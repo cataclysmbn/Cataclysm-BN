@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
 
 #include "cached_options.h"
@@ -21,7 +22,6 @@
 #include "options.h"
 #include "path_info.h"
 #include "rng.h"
-#include "sdl_wrappers.h"
 #include "sounds.h"
 #include "units_angle.h"
 
