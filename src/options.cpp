@@ -43,6 +43,7 @@
 #include "title_screen.h"
 #include "translations.h"
 #include "ui_manager.h"
+#include "utils/json_files.h"
 #include "worldfactory.h"
 
 #if defined(TILES)
@@ -1673,7 +1674,7 @@ auto options_manager::parse_option_definition_file( JsonIn &jsin ) -> void
 
 auto options_manager::load_option_definitions() -> void
 {
-    auto files = get_files_from_path( ".json", option_definitions_path(), true, true );
+    auto files = get_json_files( option_definitions_path() );
 
     for( const auto &file : files ) {
         read_from_file_json( file, [&]( JsonIn & jsin ) {
@@ -1685,7 +1686,7 @@ auto options_manager::load_option_definitions() -> void
     manager.refresh_mod_list();
     for( const auto &mod : manager.all_mod_objects() ) {
         if( mod.load_options ) {
-            files = get_files_from_path( ".json", mod.options_path, true, true );
+            files = get_json_files( mod.options_path );
 
             for( const auto &file : files ) {
                 read_from_file_json( file, [&]( JsonIn & jsin ) {
