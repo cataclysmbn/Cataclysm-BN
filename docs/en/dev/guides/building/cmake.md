@@ -390,7 +390,7 @@ Installation prefix for binaries, resources, and documentation files.
 
 | Option                | Default                                 | Effect                                                                            |
 | --------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
-| `CURSES`              | `ON`                                    | Build curses version.                                                             |
+| `CURSES`              | `ON` (`OFF` with `TILES`)               | Build curses version.                                                             |
 | `TILES`               | `OFF`                                   | Build graphical tileset version.                                                  |
 | `SOUND`               | `ON`                                    | Build audio support.                                                              |
 | `LANGUAGES`           | `" "`                                   | Build specificed language support.                                                |

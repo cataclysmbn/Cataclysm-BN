@@ -30,7 +30,11 @@ cmake_dependent_option(DYNAMIC_ATLAS
     "Enable dynamic atlas generation" ON
     TILES OFF
 )
-option(CURSES "Build curses version." "ON")
+if (TILES)
+    option(CURSES "Build curses version." "OFF")
+else ()
+    option(CURSES "Build curses version." "ON")
+endif ()
 option(SOUND "Support for in-game sounds & music." "OFF")
 option(BACKTRACE "Support for printing stack backtraces on crash" "ON")
 option(LIBBACKTRACE "Print backtrace with libbacktrace." "OFF")
@@ -201,11 +205,6 @@ else ()
             "Git binary not found. Build version will be set to NULL. \
             Install Git package or use -DGIT_BINARY to set path to git binary.")
     endif ()
-endif ()
-
-# Can't compile curses and tiles build's at same time
-if (TILES)
-    set(CURSES OFF)
 endif ()
 
 if (TILES OR CURSES OR SOUND)
@@ -609,7 +608,6 @@ if (TILES)
                  or try compiling without -DTILES=1 for a text-only compilation. \
                  See docs/en/dev/guides/building/cmake.md for details and more info.")
     endif ()
-    add_definitions(-DTILES)
 endif ()
 
 if (CURSES)
