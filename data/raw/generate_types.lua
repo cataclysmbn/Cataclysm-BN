@@ -648,6 +648,7 @@ doc_gen_func.impl = function()
 ---@field harvest_functions table<string, fun(params: { user: Character, pos: TripointBubMs, seed: Item, from_activity: boolean })>
 ---@field dialogue_functions table<string, fun(params: DialogueFunctionsParams): string?>
 ---@field addiction_functions table<string, fun(params: { char: Character, addiction: string, intensity: integer, sated: integer })>
+---@field computer_functions table<string, fun(params: ComputerParams)>
 ---@field activity_functions table<string, LuaActivityFinishFunction>
 ---@field hooks hooks
 ---@field current_mod string

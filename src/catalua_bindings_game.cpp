@@ -794,6 +794,8 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "bodytemp_hot",
                   []() -> int { return units::to_legacy_bodypart_temp( BODYTEMP_HOT ); } );
     luna::set_fx( lib, "rng", sol::resolve<int( int, int )>( &rng ) );
+    DOC( "Random float in [lo, hi)." );
+    luna::set_fx( lib, "rng_float", sol::resolve<double( double, double )>( &rng_float ) );
     DOC( "Override weather for all OMTs in a radius around center. Radius is in OMT tiles.  Optionally expires at a given time_point." );
     luna::set_fx( lib, "set_omt_weather_override",
                   []( const tripoint_abs_omt & center, const int radius,
@@ -1247,6 +1249,7 @@ void cata::detail::reg_game_api( sol::state &lua )
 
     reg_game_api_creature_queries( lib );
     reg_game_api_world_helpers( lib );
+    reg_game_api_effects( lib );
 
     luna::finalize_lib( lib );
 }
