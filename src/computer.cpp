@@ -1,6 +1,6 @@
 #include "computer.h"
 
-#include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <locale>
 #include <sstream>
@@ -8,18 +8,15 @@
 #include "debug.h"
 #include "utils/enum_conversions.h"
 #include "json.h"
-#include "output.h"
 #include "utils/string_utils.h"
 #include "translations.h"
 
-template <typename E> struct enum_traits;
-
 computer_option::computer_option()
-    : name( "Unknown" ), action( COMPACT_NULL ), security( 0 )
+    : name( "Unknown" ), action( "null" ), security( 0 )
 {
 }
 
-computer_option::computer_option( const std::string &N, computer_action A, int S )
+computer_option::computer_option( const std::string &N, const std::string &A, int S )
     : name( N ), action( A ), security( S )
 {
 }
@@ -28,8 +25,7 @@ void computer_option::serialize( JsonOut &jout ) const
 {
     jout.start_object();
     jout.member( "name", name );
-    jout.member( "action" );
-    jout.write_as_string( action );
+    jout.member( "action", action );
     jout.member( "security", security );
     jout.end_object();
 }
@@ -38,7 +34,7 @@ void computer_option::deserialize( JsonIn &jin )
 {
     const JsonObject jo = jin.get_object();
     name = jo.get_string( "name" );
-    action = jo.get_enum_value<computer_action>( "action" );
+    action = jo.get_string( "action" );
     security = jo.get_int( "security" );
 }
 
@@ -78,7 +74,7 @@ void computer::add_option( const computer_option &opt )
     options.emplace_back( opt );
 }
 
-void computer::add_option( const std::string &opt_name, computer_action action,
+void computer::add_option( const std::string &opt_name, const std::string &action,
                            int security )
 {
     add_option( computer_option( opt_name, action, security ) );
@@ -104,7 +100,69 @@ void computer::set_mission( const int id )
     mission_id = id;
 }
 
-static computer_action computer_action_from_legacy_enum( int val );
+namespace
+{
+
+auto computer_action_from_legacy_enum( const int val ) -> std::string
+{
+    // Used to migrate old saves. Do not reorder!
+    static const auto names = std::array{
+        "null",
+        "open",
+        "lock",
+        "unlock",
+        "toll",
+        "sample",
+        "release",
+        "release_bionics",
+        "terminate",
+        "portal",
+        "cascade",
+        "research",
+        "maps",
+        "map_sewer",
+        "map_subway",
+        "null", // removed missile launch option, skipped in load_legacy_data()
+        "miss_disarm",
+        "list_bionics",
+        "elevator_on",
+        "amigara_log",
+        "amigara_start",
+        "complete_disable_external_power",
+        "repeater_mod",
+        "download_software",
+        "blood_anal",
+        "data_anal",
+        "disconnect",
+        "emerg_mess",
+        "emerg_ref_center",
+        "tower_unresponsive",
+        "sr1_mess",
+        "sr2_mess",
+        "sr3_mess",
+        "sr4_mess",
+        "srcf_1_mess",
+        "srcf_2_mess",
+        "srcf_3_mess",
+        "srcf_seal_order",
+        "srcf_seal",
+        "srcf_elevator",
+        "open_disarm",
+        "unlock_disarm",
+        "release_disarm",
+        "irradiator",
+        "geiger",
+        "conveyor",
+        "shutters",
+        "extract_rad_source",
+        "deactivate_shock_vent",
+        "radio_archive"
+    };
+    return val >= 0 && val < static_cast<int>( names.size() ) ? names[val] : "null";
+}
+
+} // namespace
+
 static computer_failure_type computer_failure_type_from_legacy_enum( int val );
 
 void computer::load_legacy_data( const std::string &data )
@@ -190,73 +248,13 @@ void computer::deserialize( JsonIn &jin )
     }
 }
 
-void computer::remove_option( computer_action const action )
+void computer::remove_option( const std::string &action )
 {
     for( auto it = options.begin(); it != options.end(); ++it ) {
         if( it->action == action ) {
             options.erase( it );
             break;
         }
-    }
-}
-
-static computer_action computer_action_from_legacy_enum( const int val )
-{
-    switch( val ) {
-        // Used to migrate old saves. Do not change the numbers!
-        // *INDENT-OFF*
-        default: return COMPACT_NULL;
-        case 0: return COMPACT_NULL;
-        case 1: return COMPACT_OPEN;
-        case 2: return COMPACT_LOCK;
-        case 3: return COMPACT_UNLOCK;
-        case 4: return COMPACT_TOLL;
-        case 5: return COMPACT_SAMPLE;
-        case 6: return COMPACT_RELEASE;
-        case 7: return COMPACT_RELEASE_BIONICS;
-        case 8: return COMPACT_TERMINATE;
-        case 9: return COMPACT_PORTAL;
-        case 10: return COMPACT_CASCADE;
-        case 11: return COMPACT_RESEARCH;
-        case 12: return COMPACT_MAPS;
-        case 13: return COMPACT_MAP_SEWER;
-        case 14: return COMPACT_MAP_SUBWAY;
-        // options with action enum 15 are removed in load_legacy_data()
-        case 16: return COMPACT_MISS_DISARM;
-        case 17: return COMPACT_LIST_BIONICS;
-        case 18: return COMPACT_ELEVATOR_ON;
-        case 19: return COMPACT_AMIGARA_LOG;
-        case 20: return COMPACT_AMIGARA_START;
-        case 21: return COMPACT_COMPLETE_DISABLE_EXTERNAL_POWER;
-        case 22: return COMPACT_REPEATER_MOD;
-        case 23: return COMPACT_DOWNLOAD_SOFTWARE;
-        case 24: return COMPACT_BLOOD_ANAL;
-        case 25: return COMPACT_DATA_ANAL;
-        case 26: return COMPACT_DISCONNECT;
-        case 27: return COMPACT_EMERG_MESS;
-        case 28: return COMPACT_EMERG_REF_CENTER;
-        case 29: return COMPACT_TOWER_UNRESPONSIVE;
-        case 30: return COMPACT_SR1_MESS;
-        case 31: return COMPACT_SR2_MESS;
-        case 32: return COMPACT_SR3_MESS;
-        case 33: return COMPACT_SR4_MESS;
-        case 34: return COMPACT_SRCF_1_MESS;
-        case 35: return COMPACT_SRCF_2_MESS;
-        case 36: return COMPACT_SRCF_3_MESS;
-        case 37: return COMPACT_SRCF_SEAL_ORDER;
-        case 38: return COMPACT_SRCF_SEAL;
-        case 39: return COMPACT_SRCF_ELEVATOR;
-        case 40: return COMPACT_OPEN_DISARM;
-        case 41: return COMPACT_UNLOCK_DISARM;
-        case 42: return COMPACT_RELEASE_DISARM;
-        case 43: return COMPACT_IRRADIATOR;
-        case 44: return COMPACT_GEIGER;
-        case 45: return COMPACT_CONVEYOR;
-        case 46: return COMPACT_SHUTTERS;
-        case 47: return COMPACT_EXTRACT_RAD_SOURCE;
-        case 48: return COMPACT_DEACTIVATE_SHOCK_VENT;
-        case 49: return COMPACT_RADIO_ARCHIVE;
-        // *INDENT-ON*
     }
 }
 
@@ -284,72 +282,9 @@ static computer_failure_type computer_failure_type_from_legacy_enum( const int v
 namespace io
 {
 template<>
-std::string enum_to_string<computer_action>( const computer_action act )
-{
-    switch( act ) {
-        // *INDENT-OFF*
-        case COMPACT_NULL: return "null";
-        case COMPACT_AMIGARA_LOG: return "amigara_log";
-        case COMPACT_AMIGARA_START: return "amigara_start";
-        case COMPACT_BLOOD_ANAL: return "blood_anal";
-        case COMPACT_CASCADE: return "cascade";
-        case COMPACT_COMPLETE_DISABLE_EXTERNAL_POWER: return "complete_disable_external_power";
-        case COMPACT_CONVEYOR: return "conveyor";
-        case COMPACT_DATA_ANAL: return "data_anal";
-        case COMPACT_DEACTIVATE_SHOCK_VENT: return "deactivate_shock_vent";
-        case COMPACT_DISCONNECT: return "disconnect";
-        case COMPACT_DOWNLOAD_SOFTWARE: return "download_software";
-        case COMPACT_ELEVATOR_ON: return "elevator_on";
-        case COMPACT_EMERG_MESS: return "emerg_mess";
-        case COMPACT_EMERG_REF_CENTER: return "emerg_ref_center";
-        case COMPACT_EXTRACT_RAD_SOURCE: return "extract_rad_source";
-        case COMPACT_GEIGER: return "geiger";
-        case COMPACT_IRRADIATOR: return "irradiator";
-        case COMPACT_LIST_BIONICS: return "list_bionics";
-        case COMPACT_LOCK: return "lock";
-        case COMPACT_MAP_SEWER: return "map_sewer";
-        case COMPACT_MAP_SUBWAY: return "map_subway";
-        case COMPACT_MAPS: return "maps";
-        case COMPACT_MISS_DISARM: return "miss_disarm";
-        case COMPACT_OPEN: return "open";
-        case COMPACT_OPEN_DISARM: return "open_disarm";
-        case COMPACT_PORTAL: return "portal";
-        case COMPACT_RADIO_ARCHIVE: return "radio_archive";
-        case COMPACT_RELEASE: return "release";
-        case COMPACT_RELEASE_BIONICS: return "release_bionics";
-        case COMPACT_RELEASE_DISARM: return "release_disarm";
-        case COMPACT_REPEATER_MOD: return "repeater_mod";
-        case COMPACT_RESEARCH: return "research";
-        case COMPACT_SAMPLE: return "sample";
-        case COMPACT_SHUTTERS: return "shutters";
-        case COMPACT_SR1_MESS: return "sr1_mess";
-        case COMPACT_SR2_MESS: return "sr2_mess";
-        case COMPACT_SR3_MESS: return "sr3_mess";
-        case COMPACT_SR4_MESS: return "sr4_mess";
-        case COMPACT_SRCF_1_MESS: return "srcf_1_mess";
-        case COMPACT_SRCF_2_MESS: return "srcf_2_mess";
-        case COMPACT_SRCF_3_MESS: return "srcf_3_mess";
-        case COMPACT_SRCF_ELEVATOR: return "srcf_elevator";
-        case COMPACT_SRCF_SEAL: return "srcf_seal";
-        case COMPACT_SRCF_SEAL_ORDER: return "srcf_seal_order";
-        case COMPACT_TERMINATE: return "terminate";
-        case COMPACT_TOLL: return "toll";
-        case COMPACT_TOWER_UNRESPONSIVE: return "tower_unresponsive";
-        case COMPACT_UNLOCK: return "unlock";
-        case COMPACT_UNLOCK_DISARM: return "unlock_disarm";
-        case COMPACT_UNLOCK_LABPASS: return "unlock_labpass";
-        // *INDENT-OFF*
-        case NUM_COMPUTER_ACTIONS:
-            break;
-    }
-    debugmsg( "Invalid computer_action" );
-    abort();
-}
-
-template<>
 std::string enum_to_string<computer_failure_type>( const computer_failure_type fail )
 {
-    switch( fail ){
+    switch( fail ) {
         // *INDENT-OFF*
         case COMPFAIL_NULL: return "null";
         case COMPFAIL_ALARM: return "alarm";
@@ -371,21 +306,11 @@ std::string enum_to_string<computer_failure_type>( const computer_failure_type f
 }
 } // namespace io
 
-template<>
-struct enum_traits<computer_action> {
-    static constexpr computer_action last = NUM_COMPUTER_ACTIONS;
-};
-
-template<>
-struct enum_traits<computer_failure_type> {
-    static constexpr computer_failure_type last = NUM_COMPUTER_FAILURES;
-};
-
 computer_option computer_option::from_json( const JsonObject &jo )
 {
     translation name;
     jo.read( "name", name );
-    const computer_action action = jo.get_enum_value<computer_action>( "action" );
+    const auto action = jo.get_string( "action" );
     const int sec = jo.get_int( "security", 0 );
     return computer_option( name.translated(), action, sec );
 }
