@@ -350,6 +350,7 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["examine_functions"] = lua.create_table();
     gt["harvest_functions"] = lua.create_table();
     gt["computer_functions"] = lua.create_table();
+    gt["computer_failure_functions"] = lua.create_table();
     gt["activity_functions"] = lua.create_table();
 
     gt["recipe_functions"] = lua.create_table();
