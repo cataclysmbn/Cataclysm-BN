@@ -2508,6 +2508,8 @@ public:
     auto update_visibility_cache(int zlev, const std::function<void()>& while_gpu_pending = {})
         -> void;
     auto make_visibility_variables(int zlev) const -> visibility_variables;
+    /// Marks the overmap tile of each submap with more than 36 seen tiles as seen.
+    auto mark_overmap_seen(const std::vector<int>& sm_squares_seen) -> void;
     auto get_visibility_variables_cache() const -> const visibility_variables&;
 
     void update_submap_active_item_status(const tripoint_bub_ms& p);
