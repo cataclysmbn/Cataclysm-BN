@@ -6301,6 +6301,50 @@ void map::update_submap_active_item_status(const tripoint_bub_ms& p) {
 }
 
 
+#if defined(CATA_SDL)
+auto map::gpu_visibility_params(const int zlev, const visibility_variables& vars) const
+    -> cata_gpu::run_gpu_visibility_params {
+    const auto player_pos = g->u.bub_pos();
+    return cata_gpu::run_gpu_visibility_params{
+        .m = this,
+        .zlev = zlev,
+        .player_x = player_pos.x(),
+        .player_y = player_pos.y(),
+        .player_zlev = player_pos.z(),
+        .g_light_level = vars.g_light_level,
+        .u_clairvoyance = vars.u_clairvoyance,
+        .u_unimpaired_range = vars.u_unimpaired_range,
+        .vision_threshold = vars.vision_threshold,
+        .visibility_scale_factor = vars.visibility_scale_factor,
+        .detail_range = vars.detail_range,
+        .vision_block_mask = vision_transparency_block_mask(),
+        .rebuild_seen_cache = m_last_seen_cache_origin != player_pos,
+    };
+}
+#endif
+
+auto map::begin_visibility_prefetch(const int zlev) -> void {
+    ZoneScopedN("begin_visibility_prefetch");
+#if defined(CATA_SDL)
+    if (!cata_compute::uses_sdl_gpu_compute()) { return; }
+    SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
+    if (gpu_device == nullptr) { return; }
+    const auto& cache = get_cache_ref(zlev);
+    if (!cata_gpu::resident_lighting_ready_for_visibility({
+            .device = gpu_device,
+            .cache_x = cache.cache_x,
+            .cache_y = cache.cache_y,
+            .z_count = OVERMAP_LAYERS,
+        })) {
+        return;
+    }
+    cata_gpu::begin_gpu_visibility(
+        gpu_device, gpu_visibility_params(zlev, make_visibility_variables(zlev)));
+#else
+    (void)zlev;
+#endif
+}
+
 auto map::update_visibility_cache(const int zlev, const std::function<void()>& while_gpu_pending)
     -> void {
     ZoneScopedN("update_visibility_cache");
@@ -6353,28 +6397,12 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             mark_overmap_seen(sm_squares_seen);
         };
 
-        auto visibility_download_levels = std::vector<int>{};
-        std::ranges::copy(std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1),
-                          std::back_inserter(visibility_download_levels));
-        const auto rebuild_seen_cache = m_last_seen_cache_origin != player_pos;
-        const auto gpu_visibility_work = cata_gpu::begin_gpu_visibility(
-            gpu_device,
-            {
-                .m = this,
-                .download_levels = &visibility_download_levels,
-                .zlev = zlev,
-                .player_x = player_pos.x(),
-                .player_y = player_pos.y(),
-                .player_zlev = player_pos.z(),
-                .g_light_level = visibility_variables_cache.g_light_level,
-                .u_clairvoyance = visibility_variables_cache.u_clairvoyance,
-                .u_unimpaired_range = visibility_variables_cache.u_unimpaired_range,
-                .vision_threshold = visibility_variables_cache.vision_threshold,
-                .visibility_scale_factor = visibility_variables_cache.visibility_scale_factor,
-                .detail_range = visibility_variables_cache.detail_range,
-                .vision_block_mask = vision_transparency_block_mask(),
-                .rebuild_seen_cache = rebuild_seen_cache,
-            });
+        const auto gpu_params = gpu_visibility_params(zlev, visibility_variables_cache);
+        const auto rebuild_seen_cache = gpu_params.rebuild_seen_cache;
+        auto gpu_visibility_work = cata_gpu::adopt_gpu_visibility(gpu_device, gpu_params);
+        if (gpu_visibility_work.id == 0) {
+            gpu_visibility_work = cata_gpu::begin_gpu_visibility(gpu_device, gpu_params);
+        }
         if (gpu_visibility_work.id == 0) {
             debugmsg("SDL_GPU visibility dispatch failed; see debug.log for details");
             return;
