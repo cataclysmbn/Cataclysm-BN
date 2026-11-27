@@ -363,6 +363,20 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
                     REQUIRE(tool.ammo_remaining() == tool.ammo_capacity());
                 }
             }
+            /// Checks that the tool keeps only the charges that the vehicle battery paid for.
+            /// The station first adds all charges, then takes back the charges the vehicle
+            /// cannot pay. The station gives 600 J per turn, so 10 turns give 6 charges. The
+            /// vehicle has 3 charges, so the tool must end with 3 charges and the vehicle with 0.
+            WHEN("The vehicle has 3 charges and 10 turns pass at once") {
+                veh_ptr->discharge_battery(veh_ptr->fuel_left(fuel_type_battery) - 3, false);
+                REQUIRE(veh_ptr->fuel_left(fuel_type_battery) == 3);
+                g->m.process_items(10);
+
+                THEN("The tool gets only the 3 charges that the vehicle had") {
+                    CHECK(tool.ammo_remaining() == 3);
+                    CHECK(veh_ptr->fuel_left(fuel_type_battery) == 0);
+                }
+            }
         }
         AND_GIVEN("Rechargeable tool with a rechargeable battery in the station") {
             detached_ptr<item> battery_det = item::spawn("light_battery_cell");

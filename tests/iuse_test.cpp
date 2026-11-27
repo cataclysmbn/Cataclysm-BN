@@ -624,6 +624,9 @@ TEST_CASE("bionic_scanner_inside_worn_container_marks_corpse_stack", "[iuse][bio
     CHECK(scanner_ptr->ammo_remaining() == 90);
 }
 
+/// Checks that a UPS adds 5 charges to the empty light battery in `test_tool_without_ammo`.
+/// The tool type accepts no ammo, so the charges must go into the battery. A UPS gives at most
+/// `ups_recharge_rate` (5) charges per turn, so one item update with 500 UPS charges gives 5.
 TEST_CASE("recharges_battery_from_ups_in_tool_without_ammo_type", "[iuse][ups]") {
     clear_avatar();
     auto& you = get_avatar();
@@ -658,6 +661,7 @@ TEST_CASE("recharges_own_charges_from_ups_in_tool_without_ammo_type", "[iuse][up
 /// `test_relic_tool_without_ammo`. The tool type accepts no ammo, so the charges must go into the
 /// battery. Runs the recharge once at 1 s, the recharge interval.
 TEST_CASE("relic_recharge_charges_battery_in_tool_without_ammo_type", "[iuse][relic]") {
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
     calendar::turn = calendar::turn_zero + 1_seconds;
     auto tool = item::spawn("test_relic_tool_without_ammo", calendar::turn);
     tool->put_in(item::spawn("light_battery_cell", calendar::turn));
@@ -671,6 +675,7 @@ TEST_CASE("relic_recharge_charges_battery_in_tool_without_ammo_type", "[iuse][re
 /// The tool type accepts no ammo, so the charges must go into the battery.
 /// Starts the crank activity, then runs one turn at 144 s, the charge interval.
 TEST_CASE("hand_crank_charges_battery_in_tool_without_ammo_type", "[iuse][activity]") {
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
     clear_avatar();
     auto& you = get_avatar();
     auto tool = item::spawn("test_tool_without_ammo", calendar::turn);
