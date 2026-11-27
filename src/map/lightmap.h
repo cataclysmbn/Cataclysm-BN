@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <ostream>
 
 static constexpr float LIGHT_SOURCE_LOCAL = 0.1f;
@@ -41,7 +42,7 @@ static constexpr float VISIBILITY_FULL = 1.0f;
         -std::log(LIGHT_AMBIENT_LOW / static_cast<float>(b)) \
         * (1.0 / LIGHT_TRANSPARENCY_OPEN_AIR))
 
-enum class lit_level : int {
+enum class lit_level : std::uint8_t {
     DARK = 0,
     LOW,         // Hard to see
     BRIGHT_ONLY, // bright but indistinct
