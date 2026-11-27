@@ -140,6 +140,20 @@ TEST_CASE("opening_floor_rebuilds_below_visibility", "[vision][zlevel]") {
           != lit_level::BLANK);
 }
 
+TEST_CASE("map_cache_build_clears_seen_cache_dirty", "[vision][zlevel]") {
+    // If the flag stays set, every later build_map_cache call rebuilds the seen cache again.
+    clear_all_state();
+
+    auto& here = get_map();
+    const auto z = g->u.bub_pos().z();
+    here.set_seen_cache_dirty(z);
+    REQUIRE(here.access_cache(z).seen_cache_dirty);
+
+    here.build_map_cache(z);
+
+    CHECK_FALSE(here.access_cache(z).seen_cache_dirty);
+}
+
 /// Moves the player 4 submaps east without shifting the map, so the player's reality bubble origin
 /// and the map origin differ. After a visibility update at noon, the overmap tile at map submap 1
 /// is seen and the tile at map submap 12 stays unseen.
