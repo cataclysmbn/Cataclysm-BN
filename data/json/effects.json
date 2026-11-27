@@ -761,6 +761,24 @@
   },
   {
     "type": "effect_type",
+    "id": "lightsnare",
+    "name": [ "Stuck in a light snare" ],
+    "desc": [ "You can't move until you get free!" ],
+    "apply_message": "You are snared!",
+    "rating": "bad",
+    "show_in_info": true
+  },
+  {
+    "type": "effect_type",
+    "id": "heavysnare",
+    "name": [ "Stuck in a heavy snare" ],
+    "desc": [ "You can't move until you get free!" ],
+    "apply_message": "You are snared!",
+    "rating": "bad",
+    "show_in_info": true
+  },
+  {
+    "type": "effect_type",
     "id": "beartrap",
     "name": [ "Stuck in beartrap" ],
     "desc": [ "You can't move until you get free!" ],
@@ -2037,7 +2055,7 @@
   {
     "type": "effect_type",
     "id": "toxin_buildup",
-    "name": [ "", "Weird feeling", "Otherwordly feeling", "Mutagenic cascade" ],
+    "name": [ "", "Weird feeling", "Otherworldly feeling", "Mutagenic cascade" ],
     "desc": [
       "",
       "You don't feel entirely like yourself.",

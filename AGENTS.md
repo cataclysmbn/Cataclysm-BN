@@ -8,7 +8,7 @@ Read `docs/` and `justfile` first. Large legacy codebase: search for an existing
 const auto foo = 3; //< **MUST** use `auto`; `const` before `auto`.
 
 auto bar() -> int; //< **MUST** use trailing return types, also in aliases: std::function<auto( int ) -> bool>.
-auto baz() -> int&; // *NOPAD*  //< **MUST** append `// *NOPAD*` to reference/pointer returns and `<=>` (astyle bug).
+auto baz() -> int&; // *NOPAD*  //< **MUST** append `// *NOPAD*` to reference/pointer returns and `<=>` in astyle files (`src/*.cpp`, `src/*.h`; astyle bug). Never in clang-format files (subdirectories, `tests/`).
 auto qux() -> int { return 42; } //< **MUST** use single-line functions and lambdas whenever possible.
 
 auto qux = my_struct{ .a = 1, .b = 2 }; //< **MUST** use designated initializers.
@@ -45,6 +45,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 - Modern C++23. Keep unused parameter names as comments: `bool /*is_avatar*/`.
 - Avoid modifying headers with >10 usages (SHOULD NOT); add a new header with pure functions.
 - New files go in a subdirectory so clang-format covers them.
+- After you move code into a subdirectory, run `just fmt-return <paths>` and `just fmt-auto <paths>` on the moved files.
 - Check matcher semantics before using string prefixes: `OtMatchType.PREFIX` / `is_ot_match` take the base token without trailing `_` (`"robofachq"`); the matcher itself requires the `_`.
 - Bug fixes keep requested behavior and visible content; fix the cause instead of disabling the feature, unless the user asks to remove it.
 
@@ -71,6 +72,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
    deno task docs:gen  # when lua_annotations.lua or docs/en/mod/lua/reference/lua.md conflict
    ```
    UI regression tests follow the production refresh path; do not prepare layout or paging manually.
+   Each new test needs a short `///` comment that a developer new to that code can follow: what it checks, why, and how.
 5. Commit atomically with [Conventional Commits](./docs/en/contribute/changelog_guidelines.md); no body/footer unless critical.
 6. PR: [template](./.github/pull_request_template.md), no fluff, **SHOULD** use ASD-STE100 Simplified Technical English. `git push && gh pr create --web --fill`. Track `gh pr checks` until done; fix branch-owned failures, rerun or report transient ones with the failing job.
 

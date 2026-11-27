@@ -47,6 +47,7 @@
 #include "trap.h"
 #include "ui_manager.h"
 #include "units_mass.h"
+#include "utils/memory_stream.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -248,17 +249,19 @@ auto rotten_item_spawn(const actualize_tile_options& options, const item& source
         comestible->rot_spawn_chance * get_option<float>("CARRION_SPAWNRATE"));
     if (rng(0, 100) >= chance) { return; }
 
-    const auto spawn_details = MonsterGroupManager::GetResultFromGroup(comestible->rot_spawn);
+    const auto spawn_details_vec = MonsterGroupManager::GetResultFromGroup(comestible->rot_spawn);
     const auto disposition =
         source.has_own_flag(flag_SPAWN_FRIENDLY)
             ? spawn_disposition::SpawnDisp_Pet
             : spawn_disposition::SpawnDisp_Default;
-    add_spawn_to_submap({
-        .sm = options.sm,
-        .local = options.local,
-        .type = spawn_details.name,
-        .disposition = disposition,
-    });
+    for (const auto spawn_details : spawn_details_vec) {
+        add_spawn_to_submap({
+            .sm = options.sm,
+            .local = options.local,
+            .type = spawn_details.name,
+            .disposition = disposition,
+        });
+    }
 
     if (!options.active_bubble_pos || g == nullptr || !g->u.sees(*options.active_bubble_pos)) {
         return;
@@ -583,7 +586,8 @@ auto omt_submap_index(const point_omt_sm& local) -> std::optional<std::size_t> {
     return static_cast<std::size_t>(local.x() + local.y() * 2);
 }
 
-auto vertical_transition_target_below(const ter_id& source) -> std::optional<ter_id> {
+[[maybe_unused]] auto vertical_transition_target_below(const ter_id& source)
+    -> std::optional<ter_id> {
     static const auto t_stairs_down_no_roof = ter_id("t_stairs_down_no_roof");
     static const auto t_stairs_down_underwater = ter_id("t_stairs_down_underwater");
     static const auto t_stairs_up_underwater = ter_id("t_stairs_up_underwater");
@@ -603,7 +607,8 @@ auto vertical_transition_target_below(const ter_id& source) -> std::optional<ter
     return std::nullopt;
 }
 
-auto vertical_transition_target_above(const ter_id& source) -> std::optional<ter_id> {
+[[maybe_unused]] auto vertical_transition_target_above(const ter_id& source)
+    -> std::optional<ter_id> {
     static const auto t_stairs_down = ter_id("t_stairs_down");
     static const auto t_stairs_up_underwater = ter_id("t_stairs_up_underwater");
     static const auto t_stairs_down_underwater = ter_id("t_stairs_down_underwater");
@@ -1140,7 +1145,7 @@ void mapbuffer::remove_submap(tripoint_abs_sm addr) {
         return;
     }
     // Safety: skip freeing if submap still in bubble
-    if (g != nullptr && m_target->second) {
+    if (g != nullptr && m_target->second && g->m.get_bound_dimension() == dimension_id_) {
         const submap* doomed = m_target->second.get();
         const map& here = g->m;
         if (here.inbounds(addr)) {
@@ -1204,12 +1209,17 @@ void mapbuffer::unload_omt(const tripoint_abs_omt& omt_addr, bool save) {
             {base, base + point_rel_sm::east(), base + point_rel_sm::south(),
              base + point_rel_sm::south_east()}};
 
+        bool all_uniform = true;
+
         for (const tripoint_abs_sm& addr : addrs) {
             const auto it = submaps.find(addr);
-            if (it != submaps.end() && it->second && !it->second->is_uniform) { break; }
+            if (it != submaps.end() && it->second && !it->second->is_uniform) {
+                all_uniform = false;
+                break;
+            }
         }
 
-        if (!disable_mapgen) {
+        if (!all_uniform && !disable_mapgen) {
             std::ostringstream buf;
             {
                 JsonOut jsout(buf);
@@ -1250,7 +1260,8 @@ void mapbuffer::unload_omt(const tripoint_abs_omt& omt_addr, bool save) {
     // Safety: skip freeing submaps that map::grid[] still references.
     // This prevents use-after-free when submap_loader eviction races with
     // map::shift() / copy_grid() during large map shifts (e.g. pocket entry).
-    if (g != nullptr) {
+    // Only the bubble's own dimension can alias grid[]; other dimensions share coordinates.
+    if (g != nullptr && g->m.get_bound_dimension() == dimension_id_) {
         const map& here = g->m;
         to_delete.remove_if([&](const tripoint_abs_sm& p) {
             const auto it = submaps.find(p);
@@ -1301,7 +1312,7 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
     try {
         bool found = false;
         if (!pending_data.empty()) {
-            std::istringstream iss(pending_data);
+            memory_istream iss(pending_data);
             JsonIn jsin(iss);
             deserialize_into_vec(jsin, loaded, already_loaded);
             found = true;
@@ -1480,6 +1491,7 @@ auto mapbuffer::mark_submap_caches_dirty(const mapbuffer_mark_submap_caches_dirt
     if (options.begin.x() >= options.end.x() || options.begin.y() >= options.end.y()) { return; }
 
     const auto max = point_abs_sm(options.end.x() - 1, options.end.y() - 1);
+    auto lk = std::lock_guard<std::recursive_mutex>(submaps_mutex_);
     for (const auto pos : point_range<point_abs_sm>(options.begin, max)) {
         auto* const sm = lookup_submap_in_memory(tripoint_abs_sm(pos, options.zlev));
         if (sm == nullptr) { continue; }
@@ -3323,7 +3335,7 @@ auto mapbuffer::preload_omt(const tripoint_abs_omt& omt_addr) -> bool {
     }
 
     if (!pending_data.empty()) {
-        std::istringstream iss(pending_data);
+        memory_istream iss(pending_data);
         JsonIn jsin(iss);
         deserialize_into_vec(jsin, loaded, already_loaded);
     } else {
@@ -3428,7 +3440,7 @@ auto mapbuffer::run_omt_pillar_post_pass(const point_abs_omt& omt_pos) -> void {
         point_sm_ms local;
         ter_id desired;
     };
-    const auto ensure_vertical_transition_link =
+    [[maybe_unused]] const auto ensure_vertical_transition_link =
         [&](const vertical_transition_link_request& request) {
             auto* const target_sm = lookup_submap_in_memory(request.target_pos);
             if (target_sm == nullptr

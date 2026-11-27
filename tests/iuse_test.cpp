@@ -67,10 +67,7 @@ auto add_nearby_bionic_scanner_benchmark_items(
     return item_count;
 }
 
-auto add_bionic_scanner_benchmark_corpse(
-    map& here,
-    const tripoint_bub_ms& corpse_pos) -> item* // *NOPAD*
-{
+auto add_bionic_scanner_benchmark_corpse(map& here, const tripoint_bub_ms& corpse_pos) -> item* {
     auto corpse = item::make_corpse(mtype_id("mon_zombie_soldier"), calendar::turn, "");
     corpse->add_component(item::spawn("bio_power_storage", calendar::turn));
     auto* const corpse_ptr = corpse.get();
@@ -623,6 +620,20 @@ TEST_CASE("bionic_scanner_inside_worn_container_marks_corpse_stack", "[iuse][bio
         CHECK(corpse_ptr->has_flag(flag_CBM_SCANNED));
     }
     CHECK(scanner_ptr->ammo_remaining() == 90);
+}
+
+TEST_CASE("recharges_battery_from_ups_in_tool_without_ammo_type", "[iuse][ups]") {
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tool = item::spawn("test_tool_without_ammo", calendar::turn);
+    tool->put_in(item::spawn("light_battery_cell", calendar::turn));
+    tool->set_flag(flag_USE_UPS);
+    auto& tool_ref = you.i_add(std::move(tool));
+    you.i_add(item::spawn("UPS_off", calendar::turn, 500));
+
+    you.process_items();
+
+    CHECK(tool_ref.ammo_remaining() > 0);
 }
 
 TEST_CASE("eyedrops", "[iuse][eyedrops]") {
