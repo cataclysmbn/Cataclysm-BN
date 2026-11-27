@@ -268,6 +268,31 @@ TEST_CASE("detaching_vehicle_unboards_passengers") {
     REQUIRE(!player_character.in_vehicle);
 }
 
+TEST_CASE("installing_opaque_vehicle_board_updates_cached_line_of_sight", "[vehicle][map_cache]") {
+    // map::sees() caches results. After a board is installed at (60,62), (60,60) must not see
+    // (60,64). Adding a vehicle marks only the vehicle caches dirty, not the seen cache.
+    clear_all_state();
+    auto& here = get_map();
+    build_test_map(ter_id("t_pavement"));
+
+    const auto from = tripoint_bub_ms(60, 60, 0);
+    const auto to = tripoint_bub_ms(60, 64, 0);
+    here.build_map_cache(0, true);
+    REQUIRE(here.sees(from, to, -1));
+
+    auto* veh_ptr =
+        here.add_vehicle(vproto_id("none"), tripoint_bub_ms(60, 62, 0), 0_degrees, 0, 0);
+    REQUIRE(veh_ptr != nullptr);
+    REQUIRE(
+        veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_horizontal"), true) >= 0);
+    REQUIRE(veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("clothboard_horizontal"), true)
+            >= 0);
+    here.add_vehicle_to_cache(veh_ptr);
+    here.build_map_cache(0, true);
+
+    CHECK_FALSE(here.sees(from, to, -1));
+}
+
 TEST_CASE("detaching_opaque_vehicle_invalidates_transparency_cache", "[vehicle][map_cache]") {
     clear_all_state();
     auto& here = get_map();

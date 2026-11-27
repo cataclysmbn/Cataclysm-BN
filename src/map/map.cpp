@@ -8847,7 +8847,10 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
     }
 
     seen_cache_dirty |= build_vision_transparency_cache(get_player_character());
-    if (seen_cache_dirty && ++skew_vision_generation == 0) {
+    // Cached sees() results read transparency, floor and vehicle obscured caches.
+    const auto sees_inputs_changed =
+        seen_cache_dirty || gpu_transparency_dirty || gpu_floor_dirty || gpu_vehicle_obscured_dirty;
+    if (sees_inputs_changed && ++skew_vision_generation == 0) {
         skew_vision_cache.assign(vision_cache_slots, vision_cache_slot{});
         skew_vision_generation = 1;
     }
@@ -8862,7 +8865,9 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
                     "SDL_GPU lighting is required for 3D visibility, but no GPU device is available");
                 return;
             }
+            // Reset the origin so that the next GPU visibility pass rebuilds seen on every level.
             m_last_seen_cache_origin = tripoint_bub_ms(tripoint_min);
+            for (const int z : dirty_seen_cache_levels) { get_cache(z).seen_cache_dirty = false; }
         } else {
             build_seen_cache(p, zlev);
             m_last_seen_cache_origin = p;
