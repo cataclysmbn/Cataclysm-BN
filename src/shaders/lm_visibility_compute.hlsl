@@ -166,33 +166,16 @@ uint classify_light(
     return LIT_BLANK;
 }
 
-[numthreads(64, 1, 1)]
-void main( uint3 dispatch_id : SV_DispatchThreadID )
+uint classify_tile( int x, int y, int z )
 {
-    uint local_idx = dispatch_id.x;
-    if( local_idx >= (uint)( dispatch_z_count * cache_xy ) ) {
-        return;
-    }
-
-    uint z_idx = (uint)z_start_idx + local_idx / (uint)cache_xy;
-    if( z_idx >= (uint)z_count ) {
-        return;
-    }
-    uint tile = local_idx % (uint)cache_xy;
-    uint idx = z_idx * (uint)cache_xy + tile;
-
-    int x = (int)( tile / (uint)cache_y );
-    int y = (int)( tile % (uint)cache_y );
-    int z = (int)z_idx;
-
+    uint idx = (uint)tile_index( x, y, z );
     int dx = abs( x - player_x );
     int dy = abs( y - player_y );
     int dz = abs( z - player_z_idx );
     int dist = visibility_distance( dx, dy, dz );
 
     if( dist <= u_clairvoyance ) {
-        visibility_all[idx] = LIT_BRIGHT;
-        return;
+        return LIT_BRIGHT;
     }
 
     float camera_vis = asfloat( camera_all[idx] );
@@ -208,7 +191,32 @@ void main( uint3 dispatch_id : SV_DispatchThreadID )
         apparent_light = scaled_vis * asfloat( lm_all[idx] );
     }
 
-    visibility_all[idx] =
-        classify_light( dist, obstructed, apparent_light, source_map_all[idx] > 0.0,
-                        camera_vis > LIGHT_TRANSPARENCY_SOLID );
+    return classify_light( dist, obstructed, apparent_light, source_map_all[idx] > 0.0,
+                           camera_vis > LIGHT_TRANSPARENCY_SOLID );
+}
+
+// Each thread classifies four tiles of one z-level and packs them into one uint,
+// one byte per tile with the first tile in the lowest byte.  cache_xy is a
+// multiple of 4, so the four tiles never cross a z-level.
+[numthreads(64, 1, 1)]
+void main( uint3 dispatch_id : SV_DispatchThreadID )
+{
+    uint local_idx = dispatch_id.x * 4u;
+    if( local_idx >= (uint)( dispatch_z_count * cache_xy ) ) {
+        return;
+    }
+
+    uint z_idx = (uint)z_start_idx + local_idx / (uint)cache_xy;
+    if( z_idx >= (uint)z_count ) {
+        return;
+    }
+    uint first_tile = local_idx % (uint)cache_xy;
+
+    uint packed = 0u;
+    for( uint k = 0u; k < 4u; ++k ) {
+        uint tile = first_tile + k;
+        packed |= classify_tile( (int)( tile / (uint)cache_y ), (int)( tile % (uint)cache_y ),
+                                 (int)z_idx ) << ( 8u * k );
+    }
+    visibility_all[( z_idx * (uint)cache_xy + first_tile ) / 4u] = packed;
 }

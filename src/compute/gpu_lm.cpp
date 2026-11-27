@@ -3846,7 +3846,6 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
     auto const volume_tiles = static_cast<Uint32>(z_count * cache_xy);
     auto const float_volume_bytes = static_cast<Uint32>(volume_tiles * sizeof(float));
     auto const uint_volume_bytes = static_cast<Uint32>(volume_tiles * sizeof(uint32_t));
-    auto const uint_level_bytes = static_cast<Uint32>(cache_xy * sizeof(uint32_t));
     auto const source_bytes = static_cast<Uint32>(sizeof(GpuLightSource));
     reset_input_residency_for_shape(cache_x, cache_y, z_count);
     auto const all_levels = make_all_levels(z_count);
@@ -3857,9 +3856,13 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
         p.rebuild_seen_cache
         || !seen_levels_valid(visibility_download_levels, p.player_x, p.player_y);
     if (rebuild_seen && !ensure_seen_pipelines(device)) { return {}; }
-    auto const visibility_download_bytes =
-        static_cast<Uint32>(visibility_download_levels.size()) * uint_level_bytes;
-    auto const visibility_download_total_bytes = visibility_download_bytes;
+    // The visibility pass packs four one-byte lit_level values per uint, so cache_xy
+    // must be a multiple of 4.
+    static_assert(sizeof(lit_level) == 1);
+    static_assert(SEEX % 2 == 0 && SEEY % 2 == 0);
+    auto const visibility_level_bytes = static_cast<Uint32>(cache_xy);
+    auto const visibility_download_total_bytes =
+        static_cast<Uint32>(visibility_download_levels.size()) * visibility_level_bytes;
     auto veh_optic_pos = tripoint_bub_ms{p.player_x, p.player_y, p.player_zlev};
     bool requires_camera = true;
     if (const auto remote_vehicle = g->remoteveh()) {
@@ -4106,7 +4109,7 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
                 ._pad = {},
             };
             SDL_PushGPUComputeUniformData(cmd, 0, &visibility_push, sizeof(visibility_push));
-            SDL_DispatchGPUCompute(cp, (visibility_dispatch.tiles + 63) / 64, 1, 1);
+            SDL_DispatchGPUCompute(cp, (visibility_dispatch.tiles / 4 + 63) / 64, 1, 1);
             SDL_EndGPUComputePass(cp);
         }
         {
@@ -4117,15 +4120,15 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
                 auto const zi = z + OVERMAP_DEPTH;
                 auto const src_visibility = SDL_GPUBufferRegion{
                     .buffer = visibility_buf,
-                    .offset = static_cast<Uint32>(zi) * uint_level_bytes,
-                    .size = uint_level_bytes,
+                    .offset = static_cast<Uint32>(zi) * visibility_level_bytes,
+                    .size = visibility_level_bytes,
                 };
                 auto const dst_visibility = SDL_GPUTransferBufferLocation{
                     .transfer_buffer = visibility_dl_tbuf,
                     .offset = visibility_download_offset,
                 };
                 SDL_DownloadFromGPUBuffer(cp, &src_visibility, &dst_visibility);
-                visibility_download_offset += uint_level_bytes;
+                visibility_download_offset += visibility_level_bytes;
             }
             SDL_EndGPUCopyPass(cp);
         }
@@ -4201,7 +4204,7 @@ auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work cons
 
     {
         ZoneScopedN("gpu_visibility_unpack_download");
-        auto const* visibility_mapped = static_cast<uint32_t const*>(
+        auto const* visibility_mapped = static_cast<lit_level const*>(
             SDL_MapGPUTransferBuffer(device, visibility_dl_tbuf, false));
         if (visibility_mapped == nullptr) {
             DebugLog(DL::Error, DC::Main)
@@ -4215,9 +4218,7 @@ auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work cons
             auto& lc = const_cast<level_cache&>(pending.m->get_cache_ref(z));
             auto const sz = static_cast<std::size_t>(pending.cache_xy);
             auto const* src = visibility_mapped + visibility_level_index * pending.cache_xy;
-            std::ranges::transform(
-                std::span{src, sz}, lc.visibility_cache.begin(),
-                [](uint32_t const value) { return static_cast<lit_level>(value); });
+            std::ranges::copy(std::span{src, sz}, lc.visibility_cache.begin());
             lc.visibility_cache_dirty = false;
             ++visibility_level_index;
         }
