@@ -4016,18 +4016,18 @@ int iuse::dive_tank( player *p, item *it, bool t, const tripoint_bub_ms & )
             if( one_in( 15 ) ) {
                 p->add_msg_if_player( m_bad, _( "You take a deep breath from your %s." ), it->tname() );
             }
-            if( it->charges == 0 ) {
+            if( it->charges == 0 && it->get_var( "overwrite_env_resist", -1.0 ) != 0.0 ) {
                 p->add_msg_if_player( m_bad, _( "Air in your %s runs out." ), it->tname() );
+                // Item processing reverts the empty tank to its off version after the last tick.
                 it->set_var( "overwrite_env_resist", 0 );
+            }
+        } else if( it->is_active() ) { // not worn = off thanks to on-demand regulator
+            it->set_var( "overwrite_env_resist", 0 );
+            if( it->charges > 0 ) { // Item processing reverts an empty tank.
                 it->convert( itype_id( it->typeId().str().substr( 0,
                                        it->typeId().str().size() - 3 ) ) );
                 it->deactivate(); // 3 = "_on"
             }
-        } else { // not worn = off thanks to on-demand regulator
-            it->set_var( "overwrite_env_resist", 0 );
-            it->convert( itype_id( it->typeId().str().substr( 0,
-                                   it->typeId().str().size() - 3 ) ) );
-            it->deactivate(); // 3 = "_on"
         }
 
     } else { // Turning it on/off
@@ -4049,12 +4049,6 @@ int iuse::dive_tank( player *p, item *it, bool t, const tripoint_bub_ms & )
                 it->activate();
             }
         }
-    }
-    if( it->charges == 0 ) {
-        it->set_var( "overwrite_env_resist", 0 );
-        it->convert( itype_id( it->typeId().str().substr( 0,
-                               it->typeId().str().size() - 3 ) ) );
-        it->deactivate(); // 3 = "_on"
     }
     return it->type->charges_to_use();
 }
