@@ -293,6 +293,46 @@ TEST_CASE("detaching_opaque_vehicle_invalidates_transparency_cache", "[vehicle][
     CHECK(here.is_transparent(board_pos));
 }
 
+TEST_CASE("breaking_opaque_vehicle_board_updates_cached_line_of_sight", "[vehicle][map_cache]") {
+    // map::sees() caches results. After the board at (60,62) breaks, (60,60) must see (60,64).
+    // The intact board of another vehicle at (62,62) still blocks (62,60) from (62,64).
+    clear_all_state();
+    auto& here = get_map();
+    build_test_map(ter_id("t_pavement"));
+
+    const auto add_boarded = [&](const tripoint_bub_ms& pos) {
+        auto* const veh = here.add_vehicle(vproto_id("none"), pos, 0_degrees, 0, 0);
+        REQUIRE(veh != nullptr);
+        REQUIRE(
+            veh->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_horizontal"), true) >= 0);
+        REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("clothboard_horizontal"), true)
+                >= 0);
+        here.add_vehicle_to_cache(veh);
+        return veh;
+    };
+    const auto from = tripoint_bub_ms(60, 60, 0);
+    const auto to = tripoint_bub_ms(60, 64, 0);
+    auto* const veh_ptr = add_boarded(tripoint_bub_ms(60, 62, 0));
+    const auto board = veh_ptr->part_with_feature(0, VPFLAG_OPAQUE, true);
+    REQUIRE(board >= 0);
+    add_boarded(tripoint_bub_ms(62, 62, 0));
+    here.build_map_cache(0, true);
+    REQUIRE_FALSE(here.sees(from, to, -1));
+    REQUIRE_FALSE(here.sees(tripoint_bub_ms(62, 60, 0), tripoint_bub_ms(62, 64, 0), -1));
+
+    SECTION("hit by an attack") { veh_ptr->damage(board, 100000, DT_TRUE, true, false); }
+    SECTION("hit for exactly its durability") {
+        veh_ptr->damage(board, veh_ptr->part_info(board).durability, DT_TRUE, true, false);
+    }
+    // A monster that shoves the vehicle smashes it: 200% damage to more than every part.
+    SECTION("smashed") { veh_ptr->smash(here, 2.0f, 2.0f, 1.1f); }
+    REQUIRE(veh_ptr->part(board).is_broken());
+    here.build_map_cache(0, true);
+
+    CHECK(here.sees(from, to, -1));
+    CHECK_FALSE(here.sees(tripoint_bub_ms(62, 60, 0), tripoint_bub_ms(62, 64, 0), -1));
+}
+
 TEST_CASE("destroy_grabbed_vehicle_section") {
     clear_all_state();
     GIVEN("A vehicle grabbed by the player") {
