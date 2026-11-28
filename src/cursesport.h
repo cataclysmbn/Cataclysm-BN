@@ -64,6 +64,8 @@ struct WINDOW {
     bool inuse;
     // Tracks if the window text has been changed
     bool draw;
+    // Keeps the drawn pixels so the next draw at the same place paints only changed cells
+    bool cache_pixels = false;
     point cursor;
     std::vector<curseline> line;
 };

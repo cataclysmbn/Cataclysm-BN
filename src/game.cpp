@@ -5068,8 +5068,10 @@ void game::draw_panels( bool force_draw )
             h += spacer;
             if( panel.toggle && panel.render() && h > 0 ) {
                 if( panel.always_draw || draw_this_turn ) {
-                    panel.draw( u, catacurses::newwin( h, panel.get_width(),
-                                                       point( sidebar_right ? TERMX - panel.get_width() : 0, y ) ) );
+                    const auto w = catacurses::newwin( h, panel.get_width(),
+                                                       point( sidebar_right ? TERMX - panel.get_width() : 0, y ) );
+                    cache_window_pixels( w );
+                    panel.draw( u, w );
                 }
                 if( show_panel_adm ) {
                     const std::string panel_name = _( panel.get_name() );
