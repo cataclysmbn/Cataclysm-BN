@@ -2,6 +2,15 @@ set(MAIN_CPP ${CMAKE_SOURCE_DIR}/src/main.cpp)
 set(MESSAGES_CPP ${CMAKE_SOURCE_DIR}/src/messages.cpp)
 set(RESOURCE_RC ${CMAKE_SOURCE_DIR}/src/resource.rc)
 
+if (WIN32)
+    set(RSRC_RC_DEP "${CMAKE_SOURCE_DIR}/data/cataicon.ico")
+    set(RSRC_RC_DEP "${RSRC_RC_DEP};${CMAKE_SOURCE_DIR}/data/application_manifest.xml")
+    set_source_files_properties(
+            ${RESOURCE_RC}
+            PROPERTIES
+            OBJECT_DEPENDS "${RSRC_RC_DEP}")
+endif ()
+
 file(GLOB_RECURSE CATACLYSM_BN_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 list(FILTER CATACLYSM_BN_SOURCES EXCLUDE REGEX "/src/(lua|sol|third-party)/")
 
@@ -141,6 +150,10 @@ if (TILES)
                 ${MAIN_CPP}
                 ${MESSAGES_CPP}
                 ${RESOURCE_RC})
+        if (MSVC)
+            # Use only our RT_MANIFEST from resource.rc
+            target_link_options(cataclysm-bn-tiles PRIVATE "LINKER:/MANIFEST:NO")
+        endif ()
     else ()
         add_executable(cataclysm-bn-tiles
                 ${MAIN_CPP}
@@ -217,6 +230,10 @@ if (CURSES)
                 ${MAIN_CPP}
                 ${MESSAGES_CPP}
                 ${RESOURCE_RC})
+        if (MSVC)
+            # Use only our RT_MANIFEST from resource.rc
+            target_link_options(cataclysm-bn PRIVATE "LINKER:/MANIFEST:NO")
+        endif ()
     else ()
         add_executable(cataclysm-bn
                 ${MAIN_CPP}
