@@ -211,6 +211,7 @@ static const efftype_id effect_under_op( "under_operation" );
 static const efftype_id effect_well_fed( "well_fed" );
 
 static const fault_id fault_bionic_nonsterile( "fault_bionic_nonsterile" );
+static const auto fault_gun_unlubricated = fault_id( "fault_gun_unlubricated" );
 
 static const itype_id itype_2x4( "2x4" );
 static const itype_id itype_animal( "animal" );
@@ -3096,7 +3097,8 @@ void activity_handlers::mend_item_finish( player_activity *act, player *p )
 
     const auto mend = [&]( item * target ) -> void {
         target->faults.erase( *f );
-        if( method->turns_into )
+        if( method->turns_into && !( *method->turns_into == fault_gun_unlubricated &&
+                                     target->has_flag( flag_NEEDS_NO_LUBE ) ) )
         {
             target->faults.emplace( *method->turns_into );
         }
