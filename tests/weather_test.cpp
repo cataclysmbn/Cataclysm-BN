@@ -1,3 +1,4 @@
+#include "../src/map/map.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
@@ -7,6 +8,7 @@
 #include "map_helpers.h"
 #include "regional_settings.h"
 #include "state_helpers.h"
+#include "type_id.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 
@@ -443,4 +445,30 @@ TEST_CASE("local wind chill calculation", "[weather][wind_chill]") {
             }
         }
     }
+}
+
+/// Puts blood on dirt near the bubble corner and on a roofed floor tile across the bubble, then
+/// decays fields for 10 minutes. Rain reaches only the dirt tile, so only that blood ages, by 10
+/// minutes divided by the blood decay factor of 2.
+TEST_CASE("field_decay_ages_only_outdoor_fields", "[weather][field]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto fd_blood = field_type_id("fd_blood");
+    const auto outdoor = tripoint_bub_ms(10, 10, 0);
+    const auto indoor = tripoint_bub_ms(110, 110, 0);
+    here.ter_set(outdoor, ter_id("t_dirt"));
+    here.ter_set(indoor, ter_id("t_floor"));
+    for (const auto& roof : here.points_in_radius(indoor + tripoint_above, 1)) {
+        here.ter_set(roof, ter_id("t_flat_roof"));
+    }
+    REQUIRE(here.add_field(outdoor, fd_blood, 1));
+    REQUIRE(here.add_field(indoor, fd_blood, 1));
+    here.build_map_cache(0);
+    REQUIRE(here.is_outside(outdoor));
+    REQUIRE_FALSE(here.is_outside(indoor));
+
+    here.decay_fields_and_scent(10_minutes);
+
+    CHECK(here.get_field_age(outdoor, fd_blood) == 5_minutes);
+    CHECK(here.get_field_age(indoor, fd_blood) == 0_turns);
 }

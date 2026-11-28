@@ -3285,13 +3285,14 @@ void map::decay_fields_and_scent(const time_duration& amount) {
     // Decay scent separately, so that later we can use field count to skip empty submaps
     g->scent.decay();
 
-    // Coordinate code copied from lightmap calculations
     // TODO: Z
-    for (const auto p : bubble_submaps()) {
-        level_cache& smz_cache = get_cache(p.z());
-        const auto abs_sm = map_local_to_abs(*this, p);
-        const auto cur_submap = get_mapbuffer().lookup_submap_in_memory(abs_sm);
-        if (cur_submap == nullptr) { continue; }
+    // Skip submaps without fields through the active view, then get the others for writing.
+    for (const auto& view : active_submap_views()) {
+        if (view.get_submap().field_count == 0) { continue; }
+        const auto abs_sm = view.abs_pos();
+        const auto cur_submap = active_submaps_.get_submap(abs_sm);
+        const auto p = abs_to_map_local(*this, abs_sm);
+        auto& smz_cache = get_cache(p.z());
         int to_proc = cur_submap->field_count;
         if (to_proc < 1) {
             if (to_proc < 0) {
@@ -5502,7 +5503,7 @@ auto map::check_submap_active_item_consistency() -> std::vector<tripoint_abs_sm>
     // Lazy-border submaps are intentionally excluded: they are pre-loaded for
     // shift performance but never registered in submaps_with_active_items.
     const auto& active_item_submaps = get_mapbuffer().get_submaps_with_active_items();
-    for (const auto& view : active_submaps_.submaps()) {
+    for (const auto& view : active_submap_views()) {
         const submap& sm = view.get_submap();
         if (sm.active_items.empty()) { continue; }
         if (!active_item_submaps.contains(sm.position())) { result.push_back(sm.position()); }
@@ -9688,7 +9689,7 @@ auto map::current_lightmap_source_signature() -> std::size_t {
         cata::hash_combine(seed, quantized_light_signature_value(luminance));
     }
 
-    for (const auto& view : active_submaps_.submaps()) {
+    for (const auto& view : active_submap_views()) {
         const auto grid = abs_to_bub(view.abs_pos());
         const submap& sm = view.get_submap();
         if (sm.is_uniform) { continue; }
