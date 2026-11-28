@@ -60,7 +60,6 @@ class dynamic_atlas
         void readback_load();
         auto readback_find( const texture &tex ) -> std::tuple<bool, SDL_Surface *, SDL_Rect>;
         void readback_dump( const std::string &s );
-        void readback_clear();
 
         void start_batch();
         void end_batch();
