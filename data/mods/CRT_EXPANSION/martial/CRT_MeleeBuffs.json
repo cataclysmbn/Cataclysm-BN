@@ -80,7 +80,7 @@
       "tec_crt_cqb_arpen",
       "tec_feint"
     ],
-    "weapons": [ "glass_shiv", "scissors" ]
+    "weapon_category": [ "KNIVES" ]
   },
   {
     "type": "technique",
