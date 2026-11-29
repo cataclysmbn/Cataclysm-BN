@@ -3,6 +3,7 @@
 #include "activity_time_cadence.h"
 #include "avatar.h"
 #include "catch/catch.hpp"
+#include "clzones.h"
 #include "game.h"
 #include "item.h"
 #include "map/field.h"
@@ -13,10 +14,13 @@
 #include "morale_types.h"
 #include "player_activity.h"
 #include "rng.h"
+#include "string_formatter.h"
 #include "timed_event.h"
 
 #include <algorithm>
 #include <array>
+#include <functional>
+#include <map>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -63,7 +67,105 @@ auto check_same_body(const wait_end_state& exact, const wait_end_state& coarse) 
     }
 }
 
+/// Starts an activity on the tile east of the avatar.
+using activity_start = std::function<auto(const tripoint_bub_ms&)->void>;
+
+const auto activity_starts = std::map<std::string, activity_start>{
+    {"cracking", [](const auto&) { start_cracking(30_minutes); }},
+    {"fill pit",
+     [](const auto& target) {
+         g->m.ter_set(target, ter_str_id("t_pit_shallow"));
+         g->u.assign_activity(activity_id("ACT_FILL_PIT"), to_moves<int>(10_minutes));
+         g->u.activity->placement = bub_to_abs(target);
+     }},
+    {"move loot",
+     [](const auto& target) {
+         auto& zones = zone_manager::get_manager();
+         const auto dump = bub_to_abs(g->u.bub_pos() + point_west);
+         zones.add("unsorted", zone_type_id("LOOT_UNSORTED"), faction_id("your_followers"), false,
+                   true, bub_to_abs(target), bub_to_abs(target));
+         zones.add("dump", zone_type_id("LOOT_DUMP"), faction_id("your_followers"), false, true,
+                   dump, dump);
+         for (auto i = 0; i < 100; ++i) { g->m.add_item(target, item::spawn(itype_id("rock"))); }
+         g->u.assign_activity(activity_id("ACT_MOVE_LOOT"));
+     }},
+};
+
+/// Terrain, furniture and items east and west of the avatar.
+auto world_around_avatar() -> std::string {
+    auto text = std::string{};
+    for (const auto p : {g->u.bub_pos() + point_east, g->u.bub_pos() + point_west}) {
+        text += string_format(" | %s %s", g->m.ter(p).id().str(), g->m.furn(p).id().str());
+        for (const auto* it : g->m.i_at(p)) { text += " " + it->typeId().str(); }
+    }
+    return text;
+}
+
+struct activity_result {
+    wait_end_state state;
+    std::string world;
+};
+
+/// Runs the activity @p name in the field at TIME_ACTION_SCALE 100 from RNG seed 1. Without
+/// @p skip_windows a timed event every 5 minutes blocks the skip window.
+auto run_activity_case(const std::string& name, const bool skip_windows) -> activity_result {
+    const auto skip_options = skip_window_options{};
+    const auto action_scale = override_option("TIME_ACTION_SCALE", "100");
+    setup_wait_scene(wait_scene::field);
+    hold_weather(weather_type_id("clear"), 18_c);
+    for (auto t = 5_minutes; !skip_windows && t <= 3_hours; t += 5_minutes) {
+        g->timed_events.add(TIMED_EVENT_NULL, calendar::turn + t);
+    }
+    rng_set_engine_seed(1);
+    activity_starts.at(name)(g->u.bub_pos() + point_east);
+    REQUIRE(g->u.activity->id() != activity_id::NULL_ID());
+    const auto state = run_activity(2_hours);
+    INFO(state.error_or(""));
+    REQUIRE(state.has_value());
+    return {.state = *state, .world = world_around_avatar()};
+}
+
 } // namespace
+
+/// Activities that used to be refused by the skip window: each one ends with the same map and
+/// avatar state in a run with skip windows and a run where timed events block them.
+/// The skip run takes less than a tenth of the do_turn calls.
+TEST_CASE(
+    "activities give the same end state with and without skip windows",
+    "[activity][fixed_window]") {
+    const auto name = GENERATE(from_range(
+        activity_starts | std::views::keys | std::ranges::to<std::vector<std::string>>()));
+    CAPTURE(name);
+    const auto normal = run_activity_case(name, false);
+    const auto skip = run_activity_case(name, true);
+    CHECK(skip.world == normal.world);
+    CHECK(to_turn<int>(skip.state.turn) == Approx(to_turn<int>(normal.state.turn)).margin(1));
+    CHECK(skip.state.stored_kcal == Approx(normal.state.stored_kcal).margin(10));
+    CHECK(skip.state.thirst == Approx(normal.state.thirst).margin(1));
+    CHECK(skip.state.fatigue == Approx(normal.state.fatigue).margin(1));
+    CHECK(skip.state.do_turn_calls * 10 < normal.state.do_turn_calls);
+}
+
+/// A refused activity makes do_turn wait 1 minute before it checks the skip window again. Zone
+/// activities such as ACT_MULTIPLE_CHOP_TREES are refused and hand the work to a new activity,
+/// which must not wait. Here ACT_MULTIPLE_CHOP_TREES finds no trees and is refused, and the avatar
+/// resumes a 10 minute wait. The next do_turn skips a full window.
+TEST_CASE("a new activity skips time right after a refused one", "[activity][fixed_window]") {
+    const auto skip_options = skip_window_options{};
+    const auto action_scale = override_option("TIME_ACTION_SCALE", "100");
+    setup_wait_scene(wait_scene::field);
+    hold_weather(weather_type_id("clear"), 18_c);
+    g->u.set_moves(100);
+    g->u.assign_activity(activity_id("ACT_MULTIPLE_CHOP_TREES"));
+    g->u.backlog.push_front(
+        std::make_unique<player_activity>(activity_id("ACT_WAIT"), to_moves<int>(10_minutes), 0));
+    g->u.backlog.front()->auto_resume = true;
+    REQUIRE_FALSE(g->do_turn());
+    REQUIRE(g->u.activity->id() == activity_id("ACT_WAIT"));
+    const auto start_turn = calendar::turn;
+    REQUIRE_FALSE(g->do_turn());
+    CHECK(calendar::turn == start_turn + activity_time_cadence::fixed_window());
+}
 
 TEST_CASE(
     "waiting gives the same end state at TIME_ACTION_SCALE 100 and 10",
