@@ -128,11 +128,7 @@
         "condition": { "days_since_cataclysm": 160 },
         "effect": "npc_die"
       },
-      {
-        "text": "<end_talking_leave>",
-        "topic": "TALK_DONE",
-        "condition": { "not": { "days_since_cataclysm": 161 } }
-      }
+      { "text": "<end_talking_leave>", "topic": "TALK_DONE", "condition": { "not": { "days_since_cataclysm": 161 } } }
     ]
   },
   {
