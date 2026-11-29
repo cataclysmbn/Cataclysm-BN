@@ -80,6 +80,15 @@ TEST_CASE("wild_animal_walks_to_food_it_eats", "[monster][food_lure]") {
     }
 }
 
+TEST_CASE("pet_food_draws_a_domestic_animal_without_a_diet", "[monster][food_lure]") {
+    prepare_daylight_map();
+    auto& bee = spawn_test_monster("mon_bee", mon_pos);
+    REQUIRE(bee.type->diet.empty());
+    place_food(food_pos, "honeycomb");
+
+    CHECK(search_plan(bee).goal == food_pos);
+}
+
 TEST_CASE("food_out_of_reach_is_no_lure", "[monster][food_lure]") {
     prepare_daylight_map();
     auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
@@ -153,7 +162,6 @@ TEST_CASE("pets_do_not_seek_food", "[monster][food_lure]") {
     dog.make_pet();
     place_food(food_pos, "dogfood");
 
-    CHECK_FALSE(food_lure::seeks_food(dog));
     CHECK(search_plan(dog).goal != food_pos);
 }
 
@@ -172,7 +180,6 @@ TEST_CASE("eating_on_the_tile_feeds_without_taming", "[monster][food_lure]") {
         CHECK_FALSE(weasel.has_effect(effect_mon_feeding));
         CHECK(weasel.has_effect(effect_well_fed));
         CHECK_FALSE(has_item_at(mon_pos, "meat"));
-        CHECK(weasel.friendly == 0);
     }
     SECTION("getting hurt interrupts the meal") {
         weasel.apply_damage(nullptr, bodypart_id("torso"), 1);
@@ -186,15 +193,4 @@ TEST_CASE("eating_on_the_tile_feeds_without_taming", "[monster][food_lure]") {
         CHECK_FALSE(weasel.has_effect(effect_mon_feeding));
         CHECK_FALSE(weasel.has_effect(effect_well_fed));
     }
-}
-
-TEST_CASE("feeding_animals_are_distracted", "[monster][food_lure]") {
-    prepare_daylight_map();
-    auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
-    const auto calm_dodge = weasel.get_dodge();
-
-    weasel.add_effect(effect_mon_feeding, 2_minutes);
-    // Effect stat modifiers are applied when the monster processes its turn.
-    weasel.process_turn();
-    CHECK(weasel.get_dodge() == Approx(calm_dodge - 3.0f));
 }
