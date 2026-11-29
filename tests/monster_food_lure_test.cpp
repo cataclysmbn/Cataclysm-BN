@@ -249,31 +249,3 @@ TEST_CASE("feeding_animals_are_distracted", "[monster][food_lure]") {
     CHECK(weasel.get_dodge() == Approx(calm_dodge - 3.0f));
     CHECK(weasel.sight_range(default_daylight_level()) == calm_sight / 2);
 }
-
-TEST_CASE("domestic_animals_approach_held_pet_food", "[monster][food_lure]") {
-    prepare_daylight_map();
-    auto& you = get_avatar();
-    // Moving the avatar across submaps shifts the map, so place the cow around the avatar instead.
-    const auto cow_pos = you.bub_pos() + tripoint_rel_ms(-5, 0, 0);
-    auto& cow = spawn_test_monster("mon_cow", cow_pos);
-
-    SECTION("without food the cow is scared of a close player") {
-        CHECK(cow.compute_plan().morale < cow.morale);
-    }
-    SECTION("held pet food draws the cow and calms it") {
-        you.wield(item::spawn(itype_id("cattlefodder")));
-        REQUIRE(food_lure::is_lured_by_held_food(cow, you));
-        const auto plan = cow.compute_plan();
-        CHECK(plan.goal == you.bub_pos());
-        CHECK(plan.morale == cow.morale);
-    }
-    SECTION("food the cow does not take as pet food has no pull") {
-        you.wield(item::spawn(itype_id("meat")));
-        CHECK_FALSE(food_lure::is_lured_by_held_food(cow, you));
-    }
-    SECTION("wild animals ignore held food") {
-        auto& weasel = spawn_test_monster("mon_weasel", cow_pos + tripoint_rel_ms(0, 2, 0));
-        you.wield(item::spawn(itype_id("meat")));
-        CHECK_FALSE(food_lure::is_lured_by_held_food(weasel, you));
-    }
-}

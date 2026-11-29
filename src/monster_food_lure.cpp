@@ -148,12 +148,6 @@ auto append_tiles_for( map &here, const monster &mon, const tripoint_bub_ms &goa
     }
 }
 
-auto is_held_pet_food( const mtype &type, const item &held ) -> bool
-{
-    return matches_pet_food( type, held ) ||
-           ( !held.is_container_empty() && matches_pet_food( type, held.get_contained() ) );
-}
-
 auto find_wanted_food_at( const monster &mon, const tripoint_bub_ms &pos ) -> item *
 {
     auto &here = get_map();
@@ -224,19 +218,6 @@ auto wants_food( const monster &mon, const item &food ) -> bool
     return matches_pet_food( *mon.type, food ) || matches_diet( *mon.type, food );
 }
 
-auto is_lured_by_held_food( const monster &mon, const Character &who ) -> bool
-{
-    namespace ranges = std::ranges;
-    if( !is_domestic( *mon.type ) || mon.is_hallucination() ||
-        rl_dist( mon.bub_pos(), who.bub_pos() ) > lure_radius ) {
-        return false;
-    }
-    // Most of the time nothing is held, so the cheapest test goes first.
-    const auto is_lure = [&]( const item * held ) { return is_held_pet_food( *mon.type, *held ); };
-    return ranges::any_of( who.wielded_items(), is_lure ) && accepts_tamer( *mon.type, who ) &&
-           mon.attitude( &who ) != MATT_ATTACK && mon.sees( who );
-}
-
 auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bub_ms>
 {
     using namespace std::views;
@@ -266,9 +247,6 @@ auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bu
     if( !food_tiles.empty() && food_tiles.front() == pos ) {
         return pos;
     }
-    if( query.lured_by_player ) {
-        return rl_dist( pos, query.player_pos ) <= 1 ? pos : query.player_pos;
-    }
     if( food_tiles.empty() ) {
         return std::nullopt;
     }
@@ -284,11 +262,6 @@ auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bu
         return std::nullopt;
     }
     return *visible;
-}
-
-auto holds_position( const monster &mon ) -> bool
-{
-    return rl_dist( mon.bub_pos(), g->u.bub_pos() ) <= 1 && is_lured_by_held_food( mon, g->u );
 }
 
 auto is_feeding( const monster &mon ) -> bool

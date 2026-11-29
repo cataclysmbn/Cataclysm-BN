@@ -72,15 +72,9 @@ auto collect_lure_tiles_near( map &here, const monster &mon,
 /// Whether `mon` eats `food`: pet food it accepts, or a comestible in its diet.
 auto wants_food( const monster &mon, const item &food ) -> bool;
 
-/// Whether `who` wields pet food that draws the domestic `mon` toward them.
-auto is_lured_by_held_food( const monster &mon, const Character &who ) -> bool;
-
 struct lure_goal_query {
     const monster &mon;
     std::span<const lure_tile> tiles;
-    /// Result of is_lured_by_held_food() for the avatar.
-    bool lured_by_player = false;
-    tripoint_bub_ms player_pos;
     /// Where the monster currently heads; kept as the goal between searches while food is there.
     tripoint_bub_ms current_goal;
     /// Whether `tiles` covers the surroundings. When false, only the monster's own tile and
@@ -88,12 +82,8 @@ struct lure_goal_query {
     bool full_search = true;
 };
 
-/// Where food draws the monster: its own food tile first, then a holder of pet food, then the
-/// nearest visible food tile.
+/// Where food draws the monster: its own food tile first, then the nearest visible food tile.
 auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bub_ms>;
-
-/// Whether the monster should stay put instead of wandering, e.g. next to someone holding food.
-auto holds_position( const monster &mon ) -> bool;
 
 /// Whether the monster is eating.
 auto is_feeding( const monster &mon ) -> bool;
