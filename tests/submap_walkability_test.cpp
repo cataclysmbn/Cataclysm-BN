@@ -6,29 +6,41 @@
 #include "point.h"
 #include "type_id.h"
 
+#include <map>
 #include <memory>
 
 namespace {
 
 /// Creates a bare submap covered in walkable dirt; tests punch obstacles into it.
-auto make_dirt_submap() -> std::unique_ptr<submap> {
-    auto sm = std::make_unique<submap>(tripoint_abs_sm::zero(), dimension_id());
+auto make_dirt_submap(const tripoint_abs_sm& abs_pos) -> std::unique_ptr<submap> {
+    auto sm = std::make_unique<submap>(abs_pos, dimension_id());
     for (int y = 0; y < SEEY; ++y) {
         for (int x = 0; x < SEEX; ++x) { sm->set_ter(point_sm_ms(x, y), ter_id("t_dirt")); }
     }
     return sm;
 }
 
-/// Marks every tile of a submap row or column as a wooden wall.
-auto wall_column(submap& sm, const int x) -> void {
-    for (int y = 0; y < SEEY; ++y) { sm.set_ter(point_sm_ms(x, y), ter_id("t_wall_wood")); }
-}
-
-auto wall_row(submap& sm, const int y) -> void {
-    for (int x = 0; x < SEEX; ++x) { sm.set_ter(point_sm_ms(x, y), ter_id("t_wall_wood")); }
-}
-
 auto idx(const point_sm_ms& p) -> std::size_t { return p.y() * SEEX + p.x(); }
+
+/// Grid lookup backed by owned submaps; positions absent from the map behave
+/// like submaps missing from memory (nullptr -> treated as open).
+class test_grid {
+public:
+    auto add(const tripoint_abs_sm& abs_pos) -> submap& {
+        submaps.emplace(abs_pos, make_dirt_submap(abs_pos));
+        return *submaps.at(abs_pos);
+    }
+
+    auto lookup() -> submap_walkability::submap_lookup {
+        return [this](const tripoint_abs_sm& p) -> const submap* {
+            const auto it = submaps.find(p);
+            return it == submaps.end() ? nullptr : it->second.get();
+        };
+    }
+
+private:
+    std::map<tripoint_abs_sm, std::unique_ptr<submap>> submaps;
+};
 
 } // namespace
 
@@ -36,7 +48,7 @@ auto idx(const point_sm_ms& p) -> std::size_t { return p.y() * SEEX + p.x(); }
 /// level, mirroring map::move_cost_ter_furn, so blob movement and spawning
 /// cannot route population through solid obstacles.
 TEST_CASE("tile_walkable matches terrain and furniture passability", "[submap_walkability]") {
-    auto sm = make_dirt_submap();
+    auto sm = make_dirt_submap(tripoint_abs_sm::zero());
     CHECK(submap_walkability::tile_walkable(*sm, point_sm_ms(0, 0)));
     sm->set_ter(point_sm_ms(0, 0), ter_id("t_wall_wood"));
     CHECK_FALSE(submap_walkability::tile_walkable(*sm, point_sm_ms(0, 0)));
@@ -50,11 +62,11 @@ TEST_CASE("tile_walkable matches terrain and furniture passability", "[submap_wa
 /// a sealed boundary stops a horde like it would stop a monster walking into
 /// it; a single gap is enough to let the horde through.
 TEST_CASE("sealed boundaries block horde blob crossing", "[submap_walkability]") {
-    auto west = make_dirt_submap();
-    auto east = make_dirt_submap();
+    auto west = make_dirt_submap(tripoint_abs_sm::zero());
+    auto east = make_dirt_submap(tripoint_abs_sm::zero());
     CHECK(submap_walkability::crossable_vertical_boundary(*west, *east));
 
-    wall_column(*east, 0);
+    for (int y = 0; y < SEEY; ++y) { east->set_ter(point_sm_ms(0, y), ter_id("t_wall_wood")); }
     CHECK_FALSE(submap_walkability::crossable_vertical_boundary(*west, *east));
 
     east->set_ter(point_sm_ms(0, 5), ter_id("t_dirt"));
@@ -67,76 +79,129 @@ TEST_CASE("sealed boundaries block horde blob crossing", "[submap_walkability]")
     east->set_ter(point_sm_ms(0, 5), ter_id("t_door_o"));
     CHECK(submap_walkability::crossable_vertical_boundary(*west, *east));
 
-    auto north = make_dirt_submap();
-    auto south = make_dirt_submap();
+    auto north = make_dirt_submap(tripoint_abs_sm::zero());
+    auto south = make_dirt_submap(tripoint_abs_sm::zero());
     CHECK(submap_walkability::crossable_horizontal_boundary(*north, *south));
-    wall_row(*south, 0);
+    for (int x = 0; x < SEEX; ++x) { south->set_ter(point_sm_ms(x, 0), ter_id("t_wall_wood")); }
     CHECK_FALSE(submap_walkability::crossable_horizontal_boundary(*north, *south));
 }
 
-/// Horde population may only materialize on tiles connected to the submap
-/// boundary, so it cannot appear inside wall-sealed pockets such as a
-/// player-built compound; a gap in the wall opens the pocket back up.
-TEST_CASE("perimeter reachability seals off walled pockets", "[submap_walkability]") {
-    auto sm = make_dirt_submap();
-    const auto pocket = point_sm_ms(6, 6);
-    for (int x = 4; x <= 8; ++x) {
-        sm->set_ter(point_sm_ms(x, 4), ter_id("t_wall_wood"));
-        sm->set_ter(point_sm_ms(x, 8), ter_id("t_wall_wood"));
+/// Horde population may only materialize on tiles connected to the outside of
+/// the loaded grid, so it cannot appear inside a walled compound.  The
+/// compound here straddles three submaps - a per-submap flood fill would treat
+/// its interior boundary pairs as perimeter and flood the courtyard.
+TEST_CASE(
+    "grid reachability seals off a compound straddling submap boundaries", "[submap_walkability]") {
+    test_grid grid;
+    for (int sx = 0; sx < 3; ++sx) { grid.add(tripoint_abs_sm(sx, 0, 0)); }
+
+    // Compound ring in whole-grid tile coordinates: interior x in [8, 27],
+    // y in [3, 8], walls on the surrounding rows/columns.  The ring crosses
+    // the submap boundaries at x == 12 and x == 24.
+    const auto set_tile = [&](const int gx, const int gy, const ter_id& ter) {
+        const int sx = gx / SEEX;
+        const int sy = gy / SEEY;
+        const auto abs_pos = tripoint_abs_sm(sx, sy, 0);
+        const_cast<submap*>(grid.lookup()(abs_pos))
+            ->set_ter(point_sm_ms(gx % SEEX, gy % SEEY), ter);
+    };
+    for (int gx = 7; gx <= 28; ++gx) {
+        set_tile(gx, 2, ter_id("t_wall_wood"));
+        set_tile(gx, 9, ter_id("t_wall_wood"));
     }
-    for (int y = 4; y <= 8; ++y) {
-        sm->set_ter(point_sm_ms(4, y), ter_id("t_wall_wood"));
-        sm->set_ter(point_sm_ms(8, y), ter_id("t_wall_wood"));
+    for (int gy = 3; gy <= 8; ++gy) {
+        set_tile(7, gy, ter_id("t_wall_wood"));
+        set_tile(28, gy, ter_id("t_wall_wood"));
     }
 
-    const auto reach = submap_walkability::perimeter_reachable(*sm, {});
-    CHECK(reach.test(idx(point_sm_ms(0, 0))));
-    CHECK(reach.test(idx(point_sm_ms(SEEX - 1, SEEY - 1))));
-    CHECK_FALSE(reach.test(idx(pocket)));
+    const auto reach = submap_walkability::
+        reachable_from_grid_edge(grid.lookup(), tripoint_abs_sm::zero(), point(3, 1));
 
-    // A closed door keeps the pocket sealed, an open door opens it back up.
-    sm->set_ter(point_sm_ms(6, 4), ter_id("t_door_c"));
-    CHECK_FALSE(submap_walkability::perimeter_reachable(*sm, {}).test(idx(pocket)));
-    sm->set_ter(point_sm_ms(6, 4), ter_id("t_door_o"));
-    CHECK(submap_walkability::perimeter_reachable(*sm, {}).test(idx(pocket)));
+    // Outside the compound: reachable, in all three submaps.
+    CHECK(reach.at(point(0, 0)).test(idx(point_sm_ms(0, 0))));
+    CHECK(reach.at(point(1, 0)).test(idx(point_sm_ms(0, 1))));
+    CHECK(reach.at(point(2, 0)).test(idx(point_sm_ms(SEEX - 1, SEEY - 1))));
+
+    // Interior courtyard: unreachable on both sides of each submap boundary.
+    CHECK_FALSE(reach.at(point(0, 0)).test(idx(point_sm_ms(10, 5))));
+    CHECK_FALSE(reach.at(point(1, 0)).test(idx(point_sm_ms(4, 5))));
+    CHECK_FALSE(reach.at(point(2, 0)).test(idx(point_sm_ms(3, 4))));
+
+    // A gap in the wall opens the courtyard back up, across submaps.
+    set_tile(15, 2, ter_id("t_dirt"));
+    const auto opened = submap_walkability::
+        reachable_from_grid_edge(grid.lookup(), tripoint_abs_sm::zero(), point(3, 1));
+    CHECK(opened.at(point(0, 0)).test(idx(point_sm_ms(10, 5))));
+    CHECK(opened.at(point(1, 0)).test(idx(point_sm_ms(4, 5))));
+    CHECK(opened.at(point(2, 0)).test(idx(point_sm_ms(3, 4))));
+
+    // A closed door keeps it sealed, an open door opens it.
+    set_tile(15, 2, ter_id("t_door_c"));
+    CHECK_FALSE(
+        submap_walkability::reachable_from_grid_edge(
+            grid.lookup(), tripoint_abs_sm::zero(), point(3, 1))
+            .at(point(1, 0))
+            .test(idx(point_sm_ms(4, 5))));
+    set_tile(15, 2, ter_id("t_door_o"));
+    CHECK(
+        submap_walkability::reachable_from_grid_edge(
+            grid.lookup(), tripoint_abs_sm::zero(), point(3, 1))
+            .at(point(1, 0))
+            .test(idx(point_sm_ms(4, 5))));
 }
 
-/// Reachability is seeded from open boundary tile pairs with the neighboring
-/// submaps, so a submap whose whole boundary is sealed off by the neighbors'
-/// walls is itself sealed, and one open pair reconnects it.
-TEST_CASE("perimeter reachability respects neighboring submap edges", "[submap_walkability]") {
-    auto sm = make_dirt_submap();
-    auto west = make_dirt_submap();
-    auto east = make_dirt_submap();
-    auto north = make_dirt_submap();
-    auto south = make_dirt_submap();
+/// Seeding happens on the grid's outer boundary: a wall standing on that
+/// boundary does not leak the area behind it, because the blob cannot reach
+/// through a wall without smashing it.
+TEST_CASE("grid reachability does not seed through boundary walls", "[submap_walkability]") {
+    test_grid grid;
+    auto& sm = grid.add(tripoint_abs_sm::zero());
 
-    // Wall the neighbors' facing edges so every boundary pair is sealed.
-    wall_column(*west, SEEX - 1);
-    wall_column(*east, 0);
-    wall_row(*north, SEEY - 1);
-    wall_row(*south, 0);
-    const submap_walkability::reachability_neighbors sealed = {
-        .west = west.get(),
-        .east = east.get(),
-        .north = north.get(),
-        .south = south.get(),
-    };
-    CHECK(submap_walkability::perimeter_reachable(*sm, sealed).none());
+    // Wall the whole submap perimeter so every boundary tile is sealed.
+    for (int x = 0; x < SEEX; ++x) {
+        sm.set_ter(point_sm_ms(x, 0), ter_id("t_wall_wood"));
+        sm.set_ter(point_sm_ms(x, SEEY - 1), ter_id("t_wall_wood"));
+    }
+    for (int y = 0; y < SEEY; ++y) {
+        sm.set_ter(point_sm_ms(0, y), ter_id("t_wall_wood"));
+        sm.set_ter(point_sm_ms(SEEX - 1, y), ter_id("t_wall_wood"));
+    }
+    const auto sealed = submap_walkability::
+        reachable_from_grid_edge(grid.lookup(), tripoint_abs_sm::zero(), point(1, 1));
+    CHECK(sealed.at(point(0, 0)).none());
 
-    // One open pair across the east boundary reconnects the whole submap.
-    east->set_ter(point_sm_ms(0, 5), ter_id("t_dirt"));
-    const auto reach = submap_walkability::perimeter_reachable(*sm, sealed);
-    CHECK(reach.test(idx(point_sm_ms(SEEX - 1, 5))));
-    CHECK(reach.test(idx(point_sm_ms(0, 0))));
+    // One gap in the boundary wall reconnects the submap.
+    sm.set_ter(point_sm_ms(5, 0), ter_id("t_dirt"));
+    const auto opened = submap_walkability::
+        reachable_from_grid_edge(grid.lookup(), tripoint_abs_sm::zero(), point(1, 1));
+    CHECK(opened.at(point(0, 0)).test(idx(point_sm_ms(5, 1))));
+    CHECK(opened.at(point(0, 0)).test(idx(point_sm_ms(SEEX - 2, SEEY - 2))));
+}
 
-    // A missing neighbor is permissive: without the east submap the seeds on
-    // the east edge open regardless.
-    const submap_walkability::reachability_neighbors no_east = {
-        .west = west.get(),
-        .north = north.get(),
-        .south = south.get(),
-    };
-    CHECK(
-        submap_walkability::perimeter_reachable(*sm, no_east).test(idx(point_sm_ms(SEEX - 1, 5))));
+/// Submaps missing from memory are treated as open: a pocket adjacent to one
+/// is not considered sealed, matching the permissive treatment of unexplored
+/// terrain.
+TEST_CASE("grid reachability treats missing submaps as open", "[submap_walkability]") {
+    test_grid grid;
+    auto& west = grid.add(tripoint_abs_sm::zero());
+    // No submap registered at (1, 0, 0): the lookup returns nullptr there.
+
+    // Seal the west submap off from the grid boundary except toward the
+    // missing neighbor.
+    for (int y = 0; y < SEEY; ++y) { west.set_ter(point_sm_ms(0, y), ter_id("t_wall_wood")); }
+    for (int x = 0; x < SEEX; ++x) {
+        west.set_ter(point_sm_ms(x, 0), ter_id("t_wall_wood"));
+        west.set_ter(point_sm_ms(x, SEEY - 1), ter_id("t_wall_wood"));
+    }
+    const auto reach = submap_walkability::
+        reachable_from_grid_edge(grid.lookup(), tripoint_abs_sm::zero(), point(2, 1));
+    CHECK(reach.at(point(0, 0)).test(idx(point_sm_ms(SEEX - 1, SEEY / 2))));
+
+    // Walling off the missing neighbor seals the submap again.
+    for (int y = 0; y < SEEY; ++y) {
+        west.set_ter(point_sm_ms(SEEX - 1, y), ter_id("t_wall_wood"));
+    }
+    const auto sealed = submap_walkability::
+        reachable_from_grid_edge(grid.lookup(), tripoint_abs_sm::zero(), point(2, 1));
+    CHECK(sealed.at(point(0, 0)).none());
 }

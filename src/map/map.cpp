@@ -7997,21 +7997,22 @@ void map::spawn_monsters_submap_group(
 
     // Horde population represents monsters that physically walked here, so it
     // must not materialize inside pockets sealed off by walls: only tiles
-    // connected to the submap boundary are eligible.  Uniform submaps cannot
-    // have sealed pockets.
+    // connected to the outside world are eligible.  Reachability is computed
+    // across the whole reality bubble because player compounds usually
+    // straddle submap boundaries; seeding per submap would treat the
+    // compound's interior boundary pairs as perimeter and flood its courtyard.
+    // Uniform submaps cannot have sealed pockets.
     std::bitset<SEEX * SEEY> horde_tiles;
     const bool check_horde_reach = group.horde && !ignore_terrain_checks;
     if (check_horde_reach) {
-        const auto abs_sm = current_submap->abs_pos();
-        auto& mb = get_mapbuffer();
-        const submap_walkability::reachability_neighbors neighbors = {
-            .west = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(-1, 0, 0)),
-            .east = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(1, 0, 0)),
-            .north = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(0, -1, 0)),
-            .south = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(0, 1, 0)),
-        };
         horde_tiles =
-            submap_walkability::perimeter_reachable(current_submap->get_submap(), neighbors);
+            submap_walkability::reachable_from_grid_edge(
+                [this](const tripoint_abs_sm& p) {
+                    return get_mapbuffer().lookup_submap_in_memory(p);
+                },
+                map_local_to_abs(*this, tripoint_bub_sm(0, 0, gp.z())),
+                point(my_MAPSIZE, my_MAPSIZE))
+                .at(point(gp.x(), gp.y()));
     }
 
     for (const auto sm_ms : submap_tiles()) {

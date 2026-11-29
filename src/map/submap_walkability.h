@@ -7,6 +7,8 @@
 #    include "submap.h"
 
 #    include <bitset>
+#    include <functional>
+#    include <vector>
 
 /// Horde blobs move and spawn at submap resolution. This namespace answers the
 /// tile-level questions a blob must respect, computed on demand from live submap
@@ -27,21 +29,30 @@ auto crossable_vertical_boundary(const submap& west, const submap& east) -> bool
 /// (north has the lower y).
 auto crossable_horizontal_boundary(const submap& north, const submap& south) -> bool;
 
-/// Neighboring submaps for reachability seeding. A missing neighbor is
-/// treated as permissively open.
-struct reachability_neighbors {
-    const submap* west = nullptr;
-    const submap* east = nullptr;
-    const submap* north = nullptr;
-    const submap* south = nullptr;
+/// Resolves the submap at a grid position. Returning nullptr means the submap
+/// is not in memory (e.g. unexplored); such positions are treated as open.
+using submap_lookup = std::function<const submap*(const tripoint_abs_sm&)>;
+
+/// Per-submap reachability for a rectangular grid of submaps, row-major.
+struct grid_reachability {
+    point size;
+    std::vector<std::bitset<SEEX * SEEY>> submaps;
+
+    /// Reachability of the submap at the given grid-local position.
+    auto at(const point& submap) const -> const std::bitset<SEEX * SEEY>&;
 };
 
-/// Tiles reachable from the submap boundary through walkable tiles, seeded
-/// from open boundary pairs with the given neighbors. Used to keep horde
-/// population from materializing inside pockets sealed off by walls.
-auto perimeter_reachable(const submap& sm, const reachability_neighbors& neighbors)
-    -> std::bitset<SEEX * SEEY>;
+/// Tiles reachable from the outer edge of a submap grid through walkable
+/// tiles, seeded from the grid boundary.  Player compounds usually straddle
+/// submap boundaries, so reachability must be computed across the whole grid:
+/// seeding per submap would treat the interior boundary pairs of a straddling
+/// compound as perimeter and flood its courtyard.  Horde population may only
+/// materialize on reachable tiles, which keeps it out of pockets sealed off
+/// from the world outside the grid.
+auto reachable_from_grid_edge(
+    const submap_lookup& lookup, const tripoint_abs_sm& grid_begin, const point& grid_size)
+    -> grid_reachability;
 
 } // namespace submap_walkability
 
-#endif // CATA_SRC_MAP_SUBMAP_WALKABILITY_H
+#endif // CATA_SRC_MAP_SUBMAP_WALKABILITY_H_
