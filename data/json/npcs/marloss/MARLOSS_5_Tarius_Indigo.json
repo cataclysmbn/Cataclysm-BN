@@ -98,7 +98,7 @@
         "effect": "npc_die"
       },
       {
-        "text": "<end_talking_leave> Bye, Tarius.",
+        "text": "<end_talking> Bye, Tarius.",
         "topic": "TALK_DONE",
         "condition": { "not": { "days_since_cataclysm": 161 } }
       }
@@ -128,7 +128,7 @@
         "condition": { "days_since_cataclysm": 160 },
         "effect": "npc_die"
       },
-      { "text": "<end_talking_leave>", "topic": "TALK_DONE", "condition": { "not": { "days_since_cataclysm": 161 } } }
+      { "text": "<end_talking>", "topic": "TALK_DONE", "condition": { "not": { "days_since_cataclysm": 161 } } }
     ]
   },
   {
@@ -153,7 +153,7 @@
         "condition": { "u_has_trait_flag": "MUTATION_THRESHOLD" },
         "//": "DDA runs EOC_MARLOSS_REJECTION here; the effect lives in lua/marloss_evangelists.lua (BN has no EOC support)."
       },
-      { "text": "<end_talking_leave>", "topic": "TALK_DONE" }
+      { "text": "<end_talking>", "topic": "TALK_DONE" }
     ]
   },
   {
