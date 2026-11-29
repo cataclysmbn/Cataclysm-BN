@@ -14,6 +14,7 @@
 #include "debug.h"
 #include "effect.h"
 #include "game.h"
+#include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "init.h"
 #include "int_id.h"
@@ -30,7 +31,6 @@
 #include "messages.h"
 #include "monfaction.h"
 #include "monster.h" // IWYU pragma: associated
-#include "monster_food_lure.h"
 #include "monster_hallucination.h"
 #include "monster_oracle.h"
 #include "mtype.h"

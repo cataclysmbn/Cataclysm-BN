@@ -2,11 +2,11 @@
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "game/monster_food_lure.h"
 #include "item.h"
 #include "map/map.h"
 #include "map_helpers.h"
 #include "monster.h"
-#include "monster_food_lure.h"
 #include "monster_plan.h"
 #include "mtype.h"
 #include "state_helpers.h"
@@ -146,6 +146,22 @@ TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
     while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
     weasel.set_goal(food_pos);
     CHECK(finds_food());
+}
+
+/// Checks that each food tile enters the snapshot once. The weasel heads for cattle fodder, which
+/// it does not eat, so it searches its surroundings on a turn that is not its search turn. The
+/// fodder tile is its goal and lies in the searched area. A second entry would use up one of the
+/// eight sight checks of a search.
+TEST_CASE("food_tile_enters_the_snapshot_once", "[monster][food_lure]") {
+    prepare_daylight_map();
+    auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
+    place_food(food_pos, "cattlefodder");
+    weasel.set_goal(food_pos);
+    weasel.heading_to_food = true;
+    while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
+    const auto critters = std::vector<monster*>{&weasel};
+    const auto tiles = food_lure::collect_lure_tiles(get_map(), critters);
+    CHECK(std::ranges::count(tiles, food_pos, &food_lure::lure_tile::pos) == 1);
 }
 
 TEST_CASE("animal_looks_again_when_its_food_is_gone", "[monster][food_lure]") {
