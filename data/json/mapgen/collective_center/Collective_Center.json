@@ -124,18 +124,28 @@
         ],
         "o": [
           { "item": "maps", "chance": 5 },
-          { "item": "SUS_business_bookcase", "chance": 10 },
-          { "item": "SUS_engineering_bookcase", "chance": 3 },
-          { "item": "SUS_crafts_bookcase", "chance": 8 },
-          { "item": "SUS_cooking_bookcase", "chance": 8 },
-          { "item": "SUS_tailoring_bookcase", "chance": 8 },
-          { "item": "SUS_computers_bookcase", "chance": 5 },
-          { "item": "SUS_electronics_bookcase", "chance": 3 },
-          { "item": "SUS_historical_manufacturing_bookcase", "chance": 3 },
-          { "item": "SUS_chemistry_bookcase", "chance": 3 },
-          { "item": "SUS_medicine_bookcase", "chance": 5 },
-          { "item": "SUS_bushcraft_bookcase", "chance": 5 },
-          { "item": "SUS_fiction_bookcase", "chance": 13 }
+          {
+            "//": "One book genre per bookcase, apartment-style: a distribution behind a chance gate instead of 13 independent rolls per tile.",
+            "item": {
+              "subtype": "distribution",
+              "entries": [
+                { "group": "SUS_fiction_bookcase", "prob": 40 },
+                { "group": "magazines", "prob": 20 },
+                { "group": "SUS_crafts_bookcase", "prob": 5 },
+                { "group": "SUS_cooking_bookcase", "prob": 5 },
+                { "group": "SUS_tailoring_bookcase", "prob": 5 },
+                { "group": "SUS_business_bookcase", "prob": 4 },
+                { "group": "SUS_computers_bookcase", "prob": 2 },
+                { "group": "SUS_bushcraft_bookcase", "prob": 2 },
+                { "group": "SUS_medicine_bookcase", "prob": 2 },
+                { "group": "SUS_engineering_bookcase", "prob": 2 },
+                { "group": "SUS_chemistry_bookcase", "prob": 2 },
+                { "group": "SUS_electronics_bookcase", "prob": 2 },
+                { "group": "SUS_historical_manufacturing_bookcase", "prob": 2 }
+              ]
+            },
+            "chance": 50
+          }
         ]
       },
       "place_npcs": [
@@ -205,18 +215,28 @@
         "D": { "item": "SUS_trash_trashcan", "chance": 60 },
         "o": [
           { "item": "maps", "chance": 5 },
-          { "item": "SUS_business_bookcase", "chance": 10 },
-          { "item": "SUS_engineering_bookcase", "chance": 3 },
-          { "item": "SUS_crafts_bookcase", "chance": 8 },
-          { "item": "SUS_cooking_bookcase", "chance": 8 },
-          { "item": "SUS_tailoring_bookcase", "chance": 8 },
-          { "item": "SUS_computers_bookcase", "chance": 5 },
-          { "item": "SUS_electronics_bookcase", "chance": 3 },
-          { "item": "SUS_historical_manufacturing_bookcase", "chance": 3 },
-          { "item": "SUS_chemistry_bookcase", "chance": 3 },
-          { "item": "SUS_medicine_bookcase", "chance": 5 },
-          { "item": "SUS_bushcraft_bookcase", "chance": 5 },
-          { "item": "SUS_fiction_bookcase", "chance": 13 },
+          {
+            "//": "One book genre per bookcase, apartment-style: a distribution behind a chance gate instead of 13 independent rolls per tile.",
+            "item": {
+              "subtype": "distribution",
+              "entries": [
+                { "group": "SUS_fiction_bookcase", "prob": 40 },
+                { "group": "magazines", "prob": 20 },
+                { "group": "SUS_crafts_bookcase", "prob": 5 },
+                { "group": "SUS_cooking_bookcase", "prob": 5 },
+                { "group": "SUS_tailoring_bookcase", "prob": 5 },
+                { "group": "SUS_business_bookcase", "prob": 4 },
+                { "group": "SUS_computers_bookcase", "prob": 2 },
+                { "group": "SUS_bushcraft_bookcase", "prob": 2 },
+                { "group": "SUS_medicine_bookcase", "prob": 2 },
+                { "group": "SUS_engineering_bookcase", "prob": 2 },
+                { "group": "SUS_chemistry_bookcase", "prob": 2 },
+                { "group": "SUS_electronics_bookcase", "prob": 2 },
+                { "group": "SUS_historical_manufacturing_bookcase", "prob": 2 }
+              ]
+            },
+            "chance": 50
+          },
           { "item": "book_martial", "chance": 3 },
           { "item": "SUS_office_desk", "chance": 3 },
           { "item": "SUS_janitors_closet", "chance": 3 },
