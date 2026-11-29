@@ -2882,6 +2882,10 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
     const auto requested_turns = to_turns<int>( duration );
     // The window processes the fields of submaps with a fire every tick.
     auto fire_submaps = activity_skip_fire_submaps();
+    // Process and clear the sounds of each tick as do_turn does. Skip them as do_turn does while
+    // asleep with SLEEP_SKIP_SOUND.
+    const auto sound_skip = activity_skip_sound_skip || ( u.in_sleep_state() &&
+                            get_option<bool>( "SLEEP_SKIP_SOUND" ) );
     // A monster or NPC that appears stops the fast-forward. Time for this turn already passed, so
     // finish the turn for the player first.
     auto window_ends = false;
@@ -2941,6 +2945,13 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         debug_hour_timer.print_time();
         process_voluntary_act_interrupt();
         process_activity();
+        if( !sound_skip ) {
+            m.cull_heard_sounds();
+            sounds::process_sound_markers( &u );
+            if( u.is_deaf() ) {
+                sfx::do_hearing_loss();
+            }
+        }
         std::ranges::for_each( fire_submaps, [&]( const auto & fire_submap ) {
             const auto &[dim, pos] = fire_submap;
             auto &mb = MAPBUFFER_REGISTRY.get( dim );
@@ -2973,8 +2984,9 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         []( const shared_ptr_fast<npc> &guy ) {
             return guy && !guy->is_dead();
         } );
-        if( !window_ends && ( critter_tracker->size() > 0 || has_active_npcs ) ) {
-            if( !activity_skip_sound_skip ) {
+        if( !window_ends ) {
+            if( !sound_skip ) {
+                m.cull_heard_sounds();
                 sounds::process_sounds();
             }
             if( ( critter_tracker->size() > 0 && !activity_skip_mon_skip ) ||
@@ -2995,6 +3007,11 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                         }
                     }
                 }
+            }
+            if( !sound_skip ) {
+                m.cull_heard_sounds();
+                m.batch_flood_fill_sounds();
+                sounds::process_sounds_npc();
             }
             if( has_active_npcs && !window_ends ) {
                 if( !activity_skip_npc_skip ) {
@@ -3021,6 +3038,10 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                     }
                 }
             }
+            if( !sound_skip ) {
+                m.batch_flood_fill_sounds();
+            }
+            sounds::clear_floodfill_que( sound_skip );
         }
 
         {
