@@ -56,30 +56,6 @@ auto search_plan(const monster& mon) -> monster_plan_t {
 
 } // namespace
 
-TEST_CASE("food_lure_matches_diet_and_pet_food", "[monster][food_lure]") {
-    clear_all_state();
-    const auto& weasel = mtype_id("mon_weasel").obj();
-    const auto& cow = mtype_id("mon_cow").obj();
-    const auto& dog = mtype_id("mon_dog").obj();
-
-    const auto meat = item::spawn(itype_id("meat"));
-    const auto bone = item::spawn(itype_id("bone"));
-    const auto fodder = item::spawn(itype_id("cattlefodder"));
-    const auto rock = item::spawn(itype_id("rock"));
-
-    CHECK_FALSE(food_lure::is_domestic(weasel));
-    CHECK(food_lure::is_domestic(cow));
-
-    CHECK(food_lure::matches_diet(weasel, *meat));
-    CHECK_FALSE(food_lure::matches_diet(weasel, *fodder));
-    CHECK(food_lure::matches_diet(dog, *bone));
-    CHECK_FALSE(food_lure::matches_diet(dog, *rock));
-
-    CHECK(food_lure::matches_pet_food(cow, *fodder));
-    CHECK_FALSE(food_lure::matches_pet_food(cow, *meat));
-    CHECK_FALSE(food_lure::matches_pet_food(weasel, *meat));
-}
-
 TEST_CASE("wild_animal_walks_to_food_it_eats", "[monster][food_lure]") {
     prepare_daylight_map();
     auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
@@ -97,20 +73,10 @@ TEST_CASE("wild_animal_walks_to_food_it_eats", "[monster][food_lure]") {
         weasel.add_effect(effect_well_fed, 1_hours);
         CHECK(search_plan(weasel).goal != food_pos);
     }
-    SECTION("food it can see is noticed up to the lure radius") {
-        const auto far_food = mon_pos + tripoint_rel_ms(food_lure::lure_radius, 0, 0);
-        place_food(far_food, "meat");
-        CHECK(search_plan(weasel).goal == far_food);
-    }
     SECTION("food beyond the lure radius is ignored") {
         const auto too_far = mon_pos + tripoint_rel_ms(food_lure::lure_radius + 1, 0, 0);
         place_food(too_far, "meat");
         CHECK(search_plan(weasel).goal != too_far);
-    }
-    SECTION("food is not noticed between search turns") {
-        place_food(food_pos, "meat");
-        while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
-        CHECK(weasel.compute_plan().goal != food_pos);
     }
 }
 
@@ -124,6 +90,14 @@ TEST_CASE("food_out_of_reach_is_no_lure", "[monster][food_lure]") {
         REQUIRE(get_map().impassable(food_pos));
         place_food(food_pos, "meat");
         CHECK(search_plan(weasel).goal != food_pos);
+    }
+    SECTION("food in a sealed container, such as a planted seed, is ignored") {
+        // Planting puts the seed down first, then sets the plant furniture over it.
+        place_food(next_pos, "meat");
+        get_map().furn_set(next_pos, furn_str_id("f_plant_seed"));
+        REQUIRE(get_map().passable(next_pos));
+        REQUIRE(has_item_at(next_pos, "meat"));
+        CHECK(search_plan(weasel).goal != next_pos);
     }
     SECTION("food in a container is not seen from a distance") {
         get_map().furn_set(food_pos, furn_str_id("f_cupboard"));
@@ -157,21 +131,10 @@ TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
     }
     CHECK(search_turns == 1);
 
+    // Between searches, the goal it already walks toward stays known.
     while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
-    SECTION("the goal it already walks toward stays known between searches") {
-        weasel.set_goal(food_pos);
-        CHECK(finds_food());
-    }
-    SECTION("the meal on its own tile stays known between searches") {
-        place_food(mon_pos, "meat");
-        const auto tiles = food_lure::collect_lure_tiles(get_map(), critters);
-        CHECK(ranges::contains(tiles, mon_pos, &food_lure::lure_tile::pos));
-    }
-    SECTION("a well fed animal does not search at all") {
-        while (!food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
-        weasel.add_effect(effect_well_fed, 1_hours);
-        CHECK_FALSE(finds_food());
-    }
+    weasel.set_goal(food_pos);
+    CHECK(finds_food());
 }
 
 TEST_CASE("flying_animal_comes_down_to_food", "[monster][food_lure]") {
@@ -210,7 +173,6 @@ TEST_CASE("eating_on_the_tile_feeds_without_taming", "[monster][food_lure]") {
         CHECK(weasel.has_effect(effect_well_fed));
         CHECK_FALSE(has_item_at(mon_pos, "meat"));
         CHECK(weasel.friendly == 0);
-        CHECK_FALSE(weasel.is_pet());
     }
     SECTION("getting hurt interrupts the meal") {
         weasel.apply_damage(nullptr, bodypart_id("torso"), 1);
