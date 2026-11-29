@@ -7,7 +7,6 @@
 #include "calendar.h"
 #include "coordinates.h"
 
-class Character;
 class item;
 class map;
 class monster;
@@ -47,9 +46,6 @@ auto matches_pet_food( const mtype &type, const item &food ) -> bool;
 
 /// Whether any material of the comestible `food` is part of the diet of `type`.
 auto matches_diet( const mtype &type, const item &food ) -> bool;
-
-/// Whether `tamer` has one trait of every tamer trait set required by `type`.
-auto accepts_tamer( const mtype &type, const Character &tamer ) -> bool;
 
 /// Whether the monster can be drawn to food at all. Pets stay out of it, so that they do not eat
 /// the player's stores.

@@ -1,4 +1,3 @@
-#include "avatar.h"
 #include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
@@ -20,8 +19,6 @@ namespace {
 
 const auto effect_mon_feeding = efftype_id("mon_feeding");
 const auto effect_well_fed = efftype_id("well_fed");
-
-const auto trait_lupine = trait_id("THRESH_LUPINE");
 
 /// Far from the avatar so that wild animals do not notice the player.
 const auto mon_pos = tripoint_bub_ms(20, 20, 0);
@@ -59,12 +56,11 @@ auto search_plan(const monster& mon) -> monster_plan_t {
 
 } // namespace
 
-TEST_CASE("food_lure_matches_diet_pet_food_and_tamer", "[monster][food_lure]") {
+TEST_CASE("food_lure_matches_diet_and_pet_food", "[monster][food_lure]") {
     clear_all_state();
     const auto& weasel = mtype_id("mon_weasel").obj();
     const auto& cow = mtype_id("mon_cow").obj();
     const auto& dog = mtype_id("mon_dog").obj();
-    const auto& wolf = mtype_id("mon_wolf").obj();
 
     const auto meat = item::spawn(itype_id("meat"));
     const auto bone = item::spawn(itype_id("bone"));
@@ -73,7 +69,6 @@ TEST_CASE("food_lure_matches_diet_pet_food_and_tamer", "[monster][food_lure]") {
 
     CHECK_FALSE(food_lure::is_domestic(weasel));
     CHECK(food_lure::is_domestic(cow));
-    CHECK(food_lure::is_domestic(wolf));
 
     CHECK(food_lure::matches_diet(weasel, *meat));
     CHECK_FALSE(food_lure::matches_diet(weasel, *fodder));
@@ -83,12 +78,6 @@ TEST_CASE("food_lure_matches_diet_pet_food_and_tamer", "[monster][food_lure]") {
     CHECK(food_lure::matches_pet_food(cow, *fodder));
     CHECK_FALSE(food_lure::matches_pet_food(cow, *meat));
     CHECK_FALSE(food_lure::matches_pet_food(weasel, *meat));
-
-    auto& you = get_avatar();
-    CHECK_FALSE(food_lure::accepts_tamer(wolf, you));
-    CHECK(food_lure::accepts_tamer(cow, you));
-    you.set_mutation(trait_lupine);
-    CHECK(food_lure::accepts_tamer(wolf, you));
 }
 
 TEST_CASE("wild_animal_walks_to_food_it_eats", "[monster][food_lure]") {

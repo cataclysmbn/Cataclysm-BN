@@ -1508,16 +1508,28 @@ int iuse::petfood( player *p, item *it, bool, const tripoint_bub_ms & )
         }
 
         const pet_food_data &petfood = mon.type->petfood;
-        if( !food_lure::matches_pet_food( *mon.type, *it ) ) {
+        auto can_feed = food_lure::matches_pet_food( *mon.type, *it );
+
+        //if the item cannot be fed, give a message to the player and return
+        if( !can_feed ) {
             p->add_msg_if_player( _( "The %s doesn't want that kind of food." ),
                                   mon.type->nname() );
             return 0;
         }
 
-        if( !food_lure::accepts_tamer( *mon.type, *p ) ) {
-            p->add_msg_if_player( _( "The %s does not trust your kind." ),
-                                  mon.type->nname() );
-            return 0;
+        if( !petfood.tamer_traits.empty() ) {
+            for( const TraitSet &trait_set : petfood.tamer_traits ) {
+                if( !p->has_one_of_traits( trait_set ) ) {
+                    can_feed = false;
+                } else {
+                    can_feed = true;
+                }
+            }
+            if( !can_feed ) {
+                p->add_msg_if_player( _( "The %s does not trust your kind." ),
+                                      mon.type->nname() );
+                return 0;
+            }
         }
 
         if( !petfood.tame_skill_requirement_met( *p ) ) {

@@ -2,13 +2,11 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <functional>
 #include <ranges>
 #include <string>
 #include <unordered_set>
 
 #include "avatar.h"
-#include "character.h"
 #include "game.h"
 #include "line.h"
 #include "item.h"
@@ -41,13 +39,6 @@ auto matches_pet_food( const mtype &type, const item &food ) -> bool
 auto matches_diet( const mtype &type, const item &food ) -> bool
 {
     return !type.diet.empty() && food.is_comestible() && food.made_of_any( type.diet );
-}
-
-auto accepts_tamer( const mtype &type, const Character &tamer ) -> bool
-{
-    namespace ranges = std::ranges;
-    return ranges::all_of( type.petfood.tamer_traits,
-                           std::bind_front( &Character::has_one_of_traits, &tamer ) );
 }
 
 auto seeks_food( const monster &mon ) -> bool
