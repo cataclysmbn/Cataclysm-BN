@@ -52,7 +52,8 @@ auto accepts_tamer( const mtype &type, const Character &tamer ) -> bool
 
 auto seeks_food( const monster &mon ) -> bool
 {
-    return !mon.is_hallucination() && ( is_domestic( *mon.type ) || !mon.type->diet.empty() );
+    return mon.friendly == 0 && !mon.is_hallucination() &&
+           ( is_domestic( *mon.type ) || !mon.type->diet.empty() );
 }
 
 namespace
@@ -109,7 +110,6 @@ auto append_tile( map &here, const tripoint_bub_ms &p,
     if( !foods.empty() ) {
         tiles.push_back( {
             .pos = p,
-            .feeder = here.has_flag_furn( "PET_FEEDER", p ),
             .enclosed = enclosed,
             .foods = std::move( foods ),
         } );
@@ -121,14 +121,9 @@ auto append_tiles_near( map &here, const monster &mon,
 {
     const auto levels = lure_levels( mon );
     const auto pos = mon.bub_pos();
-    // Pets only eat from feeders, so tiles without furniture hold nothing for them.
-    const auto feeders_only = mon.friendly != 0;
     for( auto z = levels.highest; z >= levels.lowest; --z ) {
         const auto center = tripoint_bub_ms( pos.xy(), z );
         for( const auto &p : here.points_in_radius( center, lure_radius ) ) {
-            if( feeders_only && !here.has_furn( p ) ) {
-                continue;
-            }
             append_tile( here, p, visited, tiles );
         }
     }
@@ -165,9 +160,8 @@ auto find_wanted_food_at( const monster &mon, const tripoint_bub_ms &pos ) -> it
     if( !here.has_items( pos ) ) {
         return nullptr;
     }
-    const auto feeder = here.has_flag_furn( "PET_FEEDER", pos );
     for( item *it : here.i_at( pos ) ) {
-        if( it->is_comestible() && wants_food( mon, *it, feeder ) ) {
+        if( it->is_comestible() && wants_food( mon, *it ) ) {
             return it;
         }
     }
@@ -225,11 +219,8 @@ auto is_search_turn( const monster &mon ) -> bool
     return ( to_turn<int>( calendar::turn ) + offset ) % search_period == 0;
 }
 
-auto wants_food( const monster &mon, const item &food, const bool on_feeder ) -> bool
+auto wants_food( const monster &mon, const item &food ) -> bool
 {
-    if( mon.friendly != 0 ) {
-        return on_feeder && matches_pet_food( *mon.type, food );
-    }
     return matches_pet_food( *mon.type, food ) || matches_diet( *mon.type, food );
 }
 
@@ -261,7 +252,7 @@ auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bu
                    ( !t.enclosed || rl_dist( pos, t.pos ) <= 1 ) && in_lure_reach( mon, t.pos );
         };
         const auto has_wanted = [&]( const lure_tile & t ) {
-            const auto wanted = [&]( const item * f ) { return wants_food( mon, *f, t.feeder ); };
+            const auto wanted = [&]( const item * f ) { return wants_food( mon, *f ); };
             return ranges::any_of( t.foods, wanted );
         };
         food_tiles = query.tiles

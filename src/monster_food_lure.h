@@ -34,8 +34,6 @@ inline constexpr auto feeding_sight_divisor = 2;
 /// Comestibles lying on one tile, gathered on the main thread for monster planning.
 struct lure_tile {
     tripoint_bub_ms pos;
-    /// Whether the tile holds furniture flagged `PET_FEEDER`.
-    bool feeder = false;
     /// Whether the tile is a container, which shows its contents only to adjacent monsters.
     bool enclosed = false;
     /// Valid only during the planning pass that receives the snapshot.
@@ -55,7 +53,8 @@ auto matches_diet( const mtype &type, const item &food ) -> bool;
 /// Whether `tamer` has one trait of every tamer trait set required by `type`.
 auto accepts_tamer( const mtype &type, const Character &tamer ) -> bool;
 
-/// Whether the monster can be drawn to food at all.
+/// Whether the monster can be drawn to food at all. Pets stay out of it, so that they do not eat
+/// the player's stores.
 auto seeks_food( const monster &mon ) -> bool;
 
 /// Whether the monster scans its surroundings for food on the current turn. The turn depends on
@@ -70,8 +69,8 @@ auto collect_lure_tiles( map &here, std::span<monster *const> critters ) -> lure
 auto collect_lure_tiles_near( map &here, const monster &mon,
                               const tripoint_bub_ms &goal ) -> lure_snapshot;
 
-/// Whether `mon` eats `food`. Pets only eat pet food lying on a `PET_FEEDER`.
-auto wants_food( const monster &mon, const item &food, bool on_feeder ) -> bool;
+/// Whether `mon` eats `food`: pet food it accepts, or a comestible in its diet.
+auto wants_food( const monster &mon, const item &food ) -> bool;
 
 /// Whether `who` wields pet food that draws the domestic `mon` toward them.
 auto is_lured_by_held_food( const monster &mon, const Character &who ) -> bool;

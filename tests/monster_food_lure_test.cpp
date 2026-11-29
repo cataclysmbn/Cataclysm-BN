@@ -195,25 +195,14 @@ TEST_CASE("flying_animal_comes_down_to_food", "[monster][food_lure]") {
     CHECK(search_plan(turkey).goal == food_pos);
 }
 
-TEST_CASE("pets_only_eat_pet_food_from_a_feeder", "[monster][food_lure]") {
+TEST_CASE("pets_do_not_seek_food", "[monster][food_lure]") {
     prepare_daylight_map();
     auto& dog = spawn_test_monster("mon_dog", mon_pos);
     dog.make_pet();
+    place_food(food_pos, "dogfood");
 
-    SECTION("pet food on the floor is ignored") {
-        place_food(food_pos, "dogfood");
-        CHECK(search_plan(dog).goal != food_pos);
-    }
-    SECTION("diet food on a feeder is ignored") {
-        get_map().furn_set(food_pos, furn_str_id("f_trough"));
-        place_food(food_pos, "meat");
-        CHECK(search_plan(dog).goal != food_pos);
-    }
-    SECTION("pet food on a feeder becomes the goal") {
-        get_map().furn_set(food_pos, furn_str_id("f_trough"));
-        place_food(food_pos, "dogfood");
-        CHECK(search_plan(dog).goal == food_pos);
-    }
+    CHECK_FALSE(food_lure::seeks_food(dog));
+    CHECK(search_plan(dog).goal != food_pos);
 }
 
 TEST_CASE("eating_on_the_tile_feeds_without_taming", "[monster][food_lure]") {
