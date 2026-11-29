@@ -1241,6 +1241,16 @@ void npc::talk_to_u( bool radio_contact, bool enforce_first_topic )
         }
         talk_topic next = d.opt( d_win, name, d.topic_stack.back() );
 
+        // Per-topic callbacks run before the general hook so the hook observes any redirect.
+        const auto callback_result = cata::run_dialogue_callback( next.id, [ &, this ]( auto & params ) {
+            params["npc"] = this;
+            params["next_topic"] = next.id;
+        } );
+        if( callback_result && !callback_result->empty() &&
+            *callback_result != d.topic_stack.back().id ) {
+            next = talk_topic( *callback_result );
+        }
+
         const auto hook_results = cata::run_hooks( "on_dialogue_option", [ &, this]( auto & params ) {
             params["npc"] = this;
             params["next_topic"] = next.id;

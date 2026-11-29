@@ -644,6 +644,7 @@ doc_gen_func.impl = function()
 ---@field monster_attitude_functions table<string, function>
 ---@field mapgen_functions table<string, MapgenFunction>
 ---@field examine_functions table<string, fun(params: { user: Character, pos: TripointBubMs })>
+---@field dialogue_functions table<string, fun(params: DialogueFunctionsParams): string?>
 ---@field activity_functions table<string, LuaActivityFinishFunction>
 ---@field hooks hooks
 ---@field current_mod string
@@ -651,6 +652,14 @@ doc_gen_func.impl = function()
 ---@field cata_internal table
 ---@field add_hook fun(hook_name: string, entry: HookEntry) @Registers a hook.
 game = {}
+
+---@class DialogueFunctionsParams
+---Runs when the player selects a dialogue response that leads to the talk topic id
+---used as the key in `game.dialogue_functions`. Return a talk topic id string to
+---redirect the conversation, or nil to keep the topic from the JSON definition.
+---@field npc Npc @the NPC being talked to
+---@field next_topic string @id of the talk topic the selected response leads to
+dialogue_functions_params = {}
 
 ---@class OnPlayerTryMoveParams
 ---@field player Avatar
