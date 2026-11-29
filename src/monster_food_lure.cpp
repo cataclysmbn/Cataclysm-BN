@@ -264,11 +264,6 @@ auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bu
     return *visible;
 }
 
-auto is_feeding( const monster &mon ) -> bool
-{
-    return mon.has_effect( effect_mon_feeding );
-}
-
 auto process_feeding( monster &mon ) -> bool
 {
     if( !seeks_food( mon ) ) {

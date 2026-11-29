@@ -241,11 +241,9 @@ TEST_CASE("feeding_animals_are_distracted", "[monster][food_lure]") {
     prepare_daylight_map();
     auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
     const auto calm_dodge = weasel.get_dodge();
-    const auto calm_sight = weasel.sight_range(default_daylight_level());
 
     weasel.add_effect(effect_mon_feeding, 2_minutes);
     // Effect stat modifiers are applied when the monster processes its turn.
     weasel.process_turn();
     CHECK(weasel.get_dodge() == Approx(calm_dodge - 3.0f));
-    CHECK(weasel.sight_range(default_daylight_level()) == calm_sight / 2);
 }

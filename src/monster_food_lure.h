@@ -28,8 +28,6 @@ inline constexpr auto max_sight_checks = 8;
 inline constexpr auto feeding_time = 1_minutes;
 /// Duration of the well fed effect granted by any meal.
 inline constexpr auto well_fed_duration = 24_hours;
-/// Sight range is divided by this while eating.
-inline constexpr auto feeding_sight_divisor = 2;
 
 /// Comestibles lying on one tile, gathered on the main thread for monster planning.
 struct lure_tile {
@@ -84,9 +82,6 @@ struct lure_goal_query {
 
 /// Where food draws the monster: its own food tile first, then the nearest visible food tile.
 auto pick_lure_goal( const lure_goal_query &query ) -> std::optional<tripoint_bub_ms>;
-
-/// Whether the monster is eating.
-auto is_feeding( const monster &mon ) -> bool;
 
 /// Starts, continues, interrupts or finishes a meal on the monster's own tile.
 /// Eating never tames. Returns true when eating took the monster's turn.

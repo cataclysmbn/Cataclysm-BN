@@ -50,7 +50,6 @@
 #include "mondefense.h"
 #include "monfaction.h"
 #include "mongroup.h"
-#include "monster_food_lure.h"
 #include "morale_types.h"
 #include "mtype.h"
 #include "mutation.h"
@@ -1661,21 +1660,15 @@ int monster::sight_range( const int light_level ) const
         return 1;
     }
     static const int default_daylight = default_daylight_level();
-    const auto range = [&]() {
-        if( light_level == 0 ) {
-            return type->vision_night;
-        } else if( light_level == default_daylight ) {
-            return type->vision_day;
-        }
-        return ( light_level * type->vision_day + ( default_daylight - light_level ) *
-                 type->vision_night ) / default_daylight;
+    if( light_level == 0 ) {
+        return type->vision_night;
+    } else if( light_level == default_daylight ) {
+        return type->vision_day;
     }
-    ();
+    int range = light_level * type->vision_day + ( default_daylight - light_level ) *
+                type->vision_night;
+    range /= default_daylight;
 
-    // An animal busy eating keeps its head down.
-    if( food_lure::is_feeding( *this ) ) {
-        return std::max( 1, range / food_lure::feeding_sight_divisor );
-    }
     return range;
 }
 
