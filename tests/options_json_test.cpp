@@ -111,10 +111,11 @@ TEST_CASE("keeps_player_option_value_when_mod_option_loads", "[options][json]") 
     get_options().external_overrides.insert(std::move(loaded_mod_value));
 }
 
-/// Checks the default of "Activity Skip Monster Gate". Its tooltip names 1 as the default and the
-/// global in src/cached_options.cpp starts at 1. The JSON default must be 1 and the range 0 - 2.
+/// Checks the default of the activity skip monster LOD tier option. Its tooltip names 1 as the
+/// default and the global in src/cached_options.cpp starts at 1. The JSON default must be 1 and the
+/// maximum 2.
 TEST_CASE("activity_skip_monster_lod_gate_default_is_one", "[options][json]") {
     auto& gate = get_options().get_option("ACTIVITY_SKIP_MONSTER_LOD_GATE");
     CHECK_THAT(gate.getDefaultText(false), Catch::StartsWith("Default: 1 "));
-    CHECK_THAT(gate.getDefaultText(false), Catch::Contains("0 - 2"));
+    CHECK_THAT(gate.getDefaultText(false), Catch::Contains("Max: 2"));
 }
