@@ -1,6 +1,7 @@
 #include "monster_food_lure.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <ranges>
 #include <string>
@@ -126,16 +127,19 @@ auto is_hungry_seeker( const monster &mon ) -> bool
     return seeks_food( mon ) && !mon.has_effect( effect_well_fed );
 }
 
-/// Tiles for one monster: its surroundings on a search turn, otherwise only the meal underfoot
-/// and the goal it already heads for.
+/// Tiles for one monster: its surroundings when it needs a full search, otherwise only the meal
+/// underfoot and the goal it already heads for.
 auto append_tiles_for( map &here, const monster &mon, const tripoint_bub_ms &goal,
                        std::unordered_set<tripoint_bub_ms> &visited, lure_snapshot &tiles ) -> void
 {
     if( is_search_turn( mon ) ) {
         append_tiles_near( here, mon, visited, tiles );
-    } else {
-        append_tile( here, mon.bub_pos(), visited, tiles );
-        append_tile( here, goal, visited, tiles );
+        return;
+    }
+    append_tile( here, mon.bub_pos(), visited, tiles );
+    append_tile( here, goal, visited, tiles );
+    if( needs_full_search( mon, tiles, goal ) ) {
+        append_tiles_near( here, mon, visited, tiles );
     }
 }
 
@@ -191,17 +195,30 @@ auto collect_lure_tiles_near( map &here, const monster &mon,
 
 auto is_search_turn( const monster &mon ) -> bool
 {
-    // The position spreads the monsters over the period, so they do not all search on one turn.
-    // It is the same on every run of a save, unlike the address of the monster.
-    const auto p = mon.abs_pos();
-    auto hash = static_cast<std::uint32_t>( p.x() ) * 73856093u ^
-                static_cast<std::uint32_t>( p.y() ) * 19349663u ^
-                static_cast<std::uint32_t>( p.z() ) * 83492791u;
+    // Monsters have no persistent id. The address spreads them over the period, so they do not
+    // all search on one turn, and it stays the same while the monster lives, however it moves.
+    // Alignment leaves the low bits zero, so they are dropped.
+    auto hash = static_cast<std::uint32_t>( std::bit_cast<std::uintptr_t>( &mon ) >> 4 );
     hash ^= hash >> 16;
     hash *= 0x45d9f3bu;
     hash ^= hash >> 16;
     const auto offset = static_cast<int>( hash % search_period );
     return ( to_turn<int>( calendar::turn ) + offset ) % search_period == 0;
+}
+
+auto needs_full_search( const monster &mon, std::span<const lure_tile> tiles,
+                        const tripoint_bub_ms &goal ) -> bool
+{
+    namespace ranges = std::ranges;
+    if( is_search_turn( mon ) ) {
+        return true;
+    }
+    if( !mon.heading_to_food ) {
+        return false;
+    }
+    const auto at_goal = ranges::find( tiles, goal, &lure_tile::pos );
+    const auto wanted = [&]( const item * f ) { return wants_food( mon, *f ); };
+    return at_goal == tiles.end() || ranges::none_of( at_goal->foods, wanted );
 }
 
 auto wants_food( const monster &mon, const item &food ) -> bool

@@ -131,8 +131,10 @@ TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
         return ranges::contains(tiles, food_pos, &food_lure::lure_tile::pos);
     };
 
+    // A walking monster keeps its search turn.
     auto search_turns = 0;
     for (auto i = 0; i < food_lure::search_period; ++i) {
+        weasel.setpos(mon_pos + tripoint_rel_ms(0, i % 2, 0));
         const auto searching = food_lure::is_search_turn(weasel);
         search_turns += searching ? 1 : 0;
         CHECK(finds_food() == searching);
@@ -144,6 +146,25 @@ TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
     while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
     weasel.set_goal(food_pos);
     CHECK(finds_food());
+}
+
+TEST_CASE("animal_looks_again_when_its_food_is_gone", "[monster][food_lure]") {
+    prepare_daylight_map();
+    auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
+    place_food(food_pos, "meat");
+    weasel.apply_plan(search_plan(weasel));
+    REQUIRE(weasel.heading_to_food);
+    REQUIRE(weasel.move_target() == food_pos);
+
+    get_map().i_clear(food_pos);
+    const auto other_food = mon_pos + tripoint_rel_ms(0, 3, 0);
+    place_food(other_food, "meat");
+    while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
+
+    CHECK(weasel.compute_plan().goal == other_food);
+    auto critters = std::vector<monster*>{&weasel};
+    const auto tiles = food_lure::collect_lure_tiles(get_map(), critters);
+    CHECK(std::ranges::contains(tiles, other_food, &food_lure::lure_tile::pos));
 }
 
 TEST_CASE("flying_animal_comes_down_to_food", "[monster][food_lure]") {

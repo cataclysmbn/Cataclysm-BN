@@ -994,15 +994,16 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
             if( ctx.lure_tiles == nullptr ) {
                 local_tiles = food_lure::collect_lure_tiles_near( g->m, *this, goal );
             }
+            const auto &tiles = ctx.lure_tiles != nullptr ? *ctx.lure_tiles : local_tiles;
             const auto lure_goal = food_lure::pick_lure_goal( {
                 .mon = *this,
-                .tiles = ctx.lure_tiles != nullptr ? *ctx.lure_tiles : local_tiles,
+                .tiles = tiles,
                 .current_goal = goal,
-                .full_search = food_lure::is_search_turn( *this ),
+                .full_search = food_lure::needs_full_search( *this, tiles, goal ),
             } );
             if( lure_goal ) {
                 local_goal = *lure_goal;
-                local_goal_kind = monster_plan_goal_kind::none;
+                local_goal_kind = monster_plan_goal_kind::food;
             }
         }
     }
@@ -1047,6 +1048,7 @@ void monster::apply_plan( const monster_plan_t &plan )
         // set_goal(bub_pos()) preserves unset_dest() semantics.
         set_goal( plan.goal );
     }
+    heading_to_food = plan.goal_kind == monster_plan_goal_kind::food;
 
     // Apply stat changes.
     anger   = plan.anger;

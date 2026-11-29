@@ -19,8 +19,8 @@ namespace food_lure
 /// the actual distance; this caps the per-turn tile scan.
 inline constexpr auto lure_radius = 16;
 /// A monster scans its surroundings for food once per this many turns. In between it only
-/// checks its own tile and the food tile it already walks toward.
-inline constexpr auto search_period = 6;
+/// checks its own tile and the food tile it already walks toward, unless that food is gone.
+inline constexpr auto search_period = 15;
 /// Line of sight is tested for at most this many of the nearest food tiles per search.
 inline constexpr auto max_sight_checks = 8;
 /// Time a monster spends eating one unit of food before it becomes well fed.
@@ -52,11 +52,17 @@ auto matches_diet( const mtype &type, const item &food ) -> bool;
 auto seeks_food( const monster &mon ) -> bool;
 
 /// Whether the monster scans its surroundings for food on the current turn. The turn depends on
-/// the position of the monster, so that a save plays out the same way on every run.
+/// the monster instance, not its position, so that a walking monster still searches once per
+/// period.
 auto is_search_turn( const monster &mon ) -> bool;
 
+/// Whether the monster scans its surroundings now: on its search turn, or when the food it
+/// headed for at `goal` is no longer in `tiles`.
+auto needs_full_search( const monster &mon, std::span<const lure_tile> tiles,
+                        const tripoint_bub_ms &goal ) -> bool;
+
 /// Collects comestible tiles for every hungry monster in `critters` that seeks food: the full
-/// surroundings on its search turn, otherwise only its own tile and its current goal.
+/// surroundings when it needs a full search, otherwise only its own tile and its current goal.
 auto collect_lure_tiles( map &here, std::span<monster *const> critters ) -> lure_snapshot;
 
 /// Collects comestible tiles for a single monster that heads for `goal`, by the same rule.
