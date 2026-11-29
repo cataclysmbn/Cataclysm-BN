@@ -145,20 +145,13 @@
         "text": "Uh, sure?",
         "topic": "TALK_MARLOSS_EVAN_TARIUS_MARLOSS_1b",
         "condition": { "not": { "u_has_trait_flag": "MUTATION_THRESHOLD" } },
-        "//": "DDA runs EOC_MARLOSS_BERRY_CONSUME here; BN has no EOC support, so the player receives the berry instead.",
-        "effect": { "u_buy_item": "marloss_berry" }
+        "//": "DDA runs EOC_MARLOSS_BERRY_CONSUME here; the effect lives in lua/marloss_evangelists.lua (BN has no EOC support)."
       },
       {
         "text": "Uh, sure?",
         "topic": "TALK_MARLOSS_EVAN_TARIUS_MARLOSS_1c",
         "condition": { "u_has_trait_flag": "MUTATION_THRESHOLD" },
-        "//": "DDA runs EOC_MARLOSS_REJECTION here; BN has no EOC support, so the trait changes of the rejection are applied directly.",
-        "effect": [
-          { "u_lose_trait": "MARLOSS" },
-          { "u_lose_trait": "MARLOSS_BLUE" },
-          { "u_lose_trait": "MARLOSS_YELLOW" },
-          { "u_add_trait": "MARLOSS_AVOID" }
-        ]
+        "//": "DDA runs EOC_MARLOSS_REJECTION here; the effect lives in lua/marloss_evangelists.lua (BN has no EOC support)."
       },
       { "text": "<end_talking_leave>", "topic": "TALK_DONE" }
     ]
