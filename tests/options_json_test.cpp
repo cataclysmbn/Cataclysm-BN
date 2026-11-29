@@ -1,6 +1,7 @@
 #include "catch/catch.hpp"
 #include "json.h"
 #include "options.h"
+#include "worldfactory.h"
 
 #include <algorithm>
 #include <sstream>
@@ -78,4 +79,34 @@ TEST_CASE("jsonized_options_keep_existing_saved_values", "[options][json]") {
 
     default_character_name.setValue(original_default_character_name);
     sound_enabled.setValue(original_sound_enabled);
+}
+
+/// Sets SKILL_TRAINING_SPEED to 100, then loads the EXTERNAL_OPTION of Skills Through Kills (value
+/// 0). Expects 100 before the load, 0 after the load, 100 in the saved options, and 100 after the
+/// mod value is removed as on data unload. If the saved options get 0, the player loses the value
+/// 100 in worlds without the mod.
+TEST_CASE("keeps_player_option_value_when_mod_option_loads", "[options][json]") {
+    auto loaded_mod_value = get_options().external_overrides.extract("SKILL_TRAINING_SPEED");
+    auto& player_option = get_options().get_option("SKILL_TRAINING_SPEED");
+    const auto original_value = player_option.getValue(true);
+    player_option.setValue("100");
+    CHECK(get_option<float>("SKILL_TRAINING_SPEED") == 100.0f);
+
+    auto mod_json = std::istringstream(
+        R"({"name":"SKILL_TRAINING_SPEED","stype":"float","value":0.0})");
+    auto mod_input = JsonIn(mod_json);
+    load_external_option(mod_input.get_object());
+    CHECK(get_option<float>("SKILL_TRAINING_SPEED") == 0.0f);
+
+    auto saved_options = std::ostringstream();
+    auto saved_output = JsonOut(saved_options);
+    get_options().serialize(saved_output);
+    CHECK_THAT(saved_options.str(),
+               Catch::Contains(R"("name":"SKILL_TRAINING_SPEED","value":"100.00")"));
+
+    get_options().external_overrides.erase("SKILL_TRAINING_SPEED");
+    CHECK(get_option<float>("SKILL_TRAINING_SPEED") == 100.0f);
+
+    player_option.setValue(original_value);
+    get_options().external_overrides.insert(std::move(loaded_mod_value));
 }

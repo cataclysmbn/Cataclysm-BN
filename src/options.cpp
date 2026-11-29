@@ -4352,6 +4352,9 @@ options_manager::cOpt &options_manager::get_option( const std::string &name )
     if( !options.contains( name ) ) {
         debugmsg( "requested non-existing option %s", name );
     }
+    if( const auto it = external_overrides.find( name ); it != external_overrides.end() ) {
+        return it->second;
+    }
     if( !world_options.has_value() ) {
         // Global options contains the default for new worlds, which is good enough here.
         return options[name];
