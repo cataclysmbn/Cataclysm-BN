@@ -8,8 +8,9 @@
 
 namespace {
 
-/// Mines for 30 minutes, with or without a follower next to the avatar. Returns do_turn calls per
-/// calendar turn: about 1 when no skip window runs, far below 1 when one runs.
+/// Mines for 30 minutes of a 2-hour job, so the job does not finish and need a tool. Mines with or
+/// without a follower next to the avatar. Returns do_turn calls per calendar turn: about 1 when no
+/// skip window runs, far below 1 when one runs.
 auto pickaxe_calls_per_turn(const bool with_assistant) -> double {
     setup_wait_scene(wait_scene::field);
     auto& u = g->u;
@@ -19,7 +20,7 @@ auto pickaxe_calls_per_turn(const bool with_assistant) -> double {
         helper.set_attitude(NPCATT_FOLLOW);
     }
     u.set_moves(100);
-    u.assign_activity(activity_id("ACT_PICKAXE"), to_moves<int>(30_minutes), 0);
+    u.assign_activity(activity_id("ACT_PICKAXE"), to_moves<int>(2_hours), 0);
     u.activity->placement = u.abs_pos();
     REQUIRE(u.activity->assistants().size() == (with_assistant ? 1u : 0u));
 
@@ -34,8 +35,7 @@ auto pickaxe_calls_per_turn(const bool with_assistant) -> double {
 
 } // namespace
 
-/// Checks that an assistant turns off the activity skip window. can_activity_fixed_window_skip logs
-/// "Assistants prevent time skip" but has no `return false`. Mining alone must run less than 0.5
+/// Checks that an assistant turns off the activity skip window. Mining alone must run less than 0.5
 /// do_turn calls per turn. Mining with a follower in reach must run more than 0.9.
 TEST_CASE("activity skip window stays off while an assistant helps", "[activity][skip][npc]") {
     const auto skip_options = skip_window_options{};
