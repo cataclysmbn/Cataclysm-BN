@@ -36,10 +36,19 @@ lint-dialogue:
 hooks-setup:
     prek install
 
+# Download loading screen images into data/.
+loading-screens:
+    build-scripts/fetch-loading-screens.sh
+
 # Download and launch a PR tiles build: just playtest [--os OS] <PR URL>.
 [positional-arguments]
 playtest *args:
     deno run --allow-read --allow-write --allow-run --allow-env scripts/playtest.ts "$@"
+
+# Turn an asciinema recording into a PR capture: just term-capture render|frames|encode ...
+[positional-arguments, no-cd]
+term-capture *args:
+    uv run {{ quote(justfile_directory() / "scripts/term_capture.py") }} "$@"
 
 # Download the latest .po files from Transifex (needs `tx` and TX_TOKEN): just pull-po [LANG,...].
 pull-po *LANGS:

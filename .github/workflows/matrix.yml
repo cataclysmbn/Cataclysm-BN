@@ -166,6 +166,7 @@ jobs:
             ${{ matrix.ccache_key }}-main
             ${{ matrix.ccache_key }}-
           max-size: ${{ matrix.ccache_limit }}
+          evict-old-files: job
           verbose: 2
           save: ${{ github.event_name != 'pull_request' }}
 
@@ -191,6 +192,11 @@ jobs:
           build-scripts/format-json.sh
           git diff --exit-code -- '*.json'
           tools/dialogue_validator.py data/json/npcs/* data/json/npcs/*/* data/json/npcs/*/*/*
+
+      - name: Download loading screens
+        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
+        continue-on-error: true
+        run: bash build-scripts/fetch-loading-screens.sh
 
       - name: create Linux tiles playtest package
         if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}

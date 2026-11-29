@@ -129,6 +129,13 @@ auto character_has_adjacent_grabbed_target( const Character &who ) -> bool
     return false;
 }
 
+// Charge the magazine directly, since a mod-defined tool type may not accept its battery ammo
+auto charge_target( item &it ) -> item & // *NOPAD*
+{
+    auto *mag = it.magazine_current();
+    return mag ? *mag : it;
+}
+
 } // namespace
 
 void Character::recalc_speed_bonus()
@@ -251,7 +258,11 @@ void Character::process_turn()
     // Didn't just pick something up
     last_item = itype_id( "null" );
 
-    suffer();
+    // Roll mutation and bionic side effects once per calendar turn, as for effects
+    action_time_scale::for_each_calendar_turn_this_tick( [this] {
+        suffer();
+        return !is_dead_state();
+    } );
 
     // bio_portal_tap: passively draw power from a linked portal's distribution grid.
     if( bio_portal_tap_linked && has_bionic( bionic_id( "bio_portal_tap" ) ) ) {
@@ -1013,7 +1024,7 @@ void Character::process_items( int turns )
     bool update_required = get_check_encumbrance();
     for( item *&w : worn ) {
         if( w->has_flag( flag_USE_UPS ) && needs_elec_charges( w ) ) {
-            active_worn_items.push_back( w );
+            active_worn_items.push_back( &charge_target( *w ) );
         }
         if( w->has_flag( flag_IS_UPS ) ) {
             ch_UPS += std::min( w->ammo_remaining() * w->type->tool->ups_eff_mult,
@@ -1033,7 +1044,7 @@ void Character::process_items( int turns )
     }
     int ch_UPS_used = 0;
     if( weapon_active && ch_UPS_used < ch_UPS ) {
-        auto weap = &primary_weapon();
+        auto weap = &charge_target( primary_weapon() );
         int used = std::min( ch_UPS, weap->ammo_capacity() - weap->ammo_remaining() );
         ch_UPS -= used;
         ch_UPS_used += used;
@@ -1053,7 +1064,7 @@ void Character::process_items( int turns )
         if( ch_UPS <= 0 ) {
             break;
         }
-        item &it = inv.find_item( index );
+        auto &it = charge_target( inv.find_item( index ) );
         int used = std::min( ch_UPS, it.ammo_capacity() - it.ammo_remaining() );
         ch_UPS -= used;
         ch_UPS_used += used;
@@ -1301,7 +1312,11 @@ void search_surroundings( Character &who )
     // Search for traps in a larger area than before because this is the only
     // way we can "find" traps that aren't marked as visible.
     // Detection formula takes care of likelihood of seeing within this range.
-    for( const auto &tp : here.points_in_radius( who.bub_pos(), 5 ) ) {
+    const auto search_area = here.points_in_radius( who.bub_pos(), 5 );
+    if( !here.any_submap_in( search_area, []( const submap & sm ) { return !sm.trap_cache.empty(); } ) ) {
+        return;
+    }
+    for( const auto &tp : search_area ) {
         const trap &tr = here.tr_at( tp );
         if( tr.is_null() || tp == who.bub_pos() ) {
             continue;
