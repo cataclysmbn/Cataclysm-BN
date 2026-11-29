@@ -7030,8 +7030,7 @@
       { "point": [ 2, 3, 1 ], "overmap": "collective_center_18_z1_north" },
       { "point": [ 3, 3, 1 ], "overmap": "collective_center_19_z1_north" },
       { "point": [ 4, 3, 1 ], "overmap": "collective_center_20_z1_north" },
-      { "point": [ 2, 5, 0 ], "overmap": "collective_center_28_north" },
-      { "point": [ 2, 6, 0 ], "locations": [ "land", "road" ] }
+      { "point": [ 2, 5, 0 ], "overmap": "collective_center_28_north" }
     ],
     "connections": [ { "point": [ 2, 6, 0 ], "connection": "local_road", "from": [ 2, 5, 0 ] } ],
     "locations": [ "wilderness" ],
