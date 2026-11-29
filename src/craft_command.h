@@ -102,6 +102,7 @@ class craft_command
         skill_id get_skill_id();
 
         int get_batch_size() const { return batch_size; }
+        auto get_crafter() const -> Character* { return crafter; } // *NOPAD*
         const std::vector<comp_selection<item_comp>> &get_item_selections() const {
             return item_selections;
         }
