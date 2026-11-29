@@ -267,9 +267,8 @@ void mend_item( avatar &you, item &obj, bool interactive )
             auto comps = reqs.get_folded_components_list( fold_width, col, inv, is_crafting_component );
 
             std::string descr;
-            if( method.turns_into ) {
-                descr += string_format( _( "Turns into: <color_cyan>%s</color>\n" ),
-                                        method.turns_into->obj().name() );
+            if( const auto left = method.fault_left_on( obj ) ) {
+                descr += string_format( _( "Turns into: <color_cyan>%s</color>\n" ), left->obj().name() );
             }
             if( method.also_mends ) {
                 descr += string_format( _( "Also mends: <color_cyan>%s</color>\n" ),

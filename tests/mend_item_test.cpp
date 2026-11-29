@@ -1,6 +1,7 @@
 #include "activity_handlers.h"
 #include "avatar.h"
 #include "catch/catch.hpp"
+#include "fault.h"
 #include "flag.h"
 #include "item.h"
 #include "player_activity.h"
@@ -11,6 +12,7 @@
 /// The avatar holds a Glock 19 with the "fault_gun_dirt" fault, a screwdriver, a pipe cleaner,
 /// vinegar and a rag, and finishes the "Clean gun" mending method. A gun with the NEEDS_NO_LUBE
 /// flag ends with no faults. A gun without it ends with "fault_gun_unlubricated".
+/// The mend menu reads the same result from fault_left_on for its "Turns into" line.
 TEST_CASE("cleaning_a_gun_that_needs_no_lube_leaves_it_lubricated", "[mending]") {
     const auto needs_no_lube = GENERATE(true, false);
     CAPTURE(needs_no_lube);
@@ -25,6 +27,9 @@ TEST_CASE("cleaning_a_gun_that_needs_no_lube_leaves_it_lubricated", "[mending]")
     if (needs_no_lube) { gun->set_flag(flag_NEEDS_NO_LUBE); }
     gun->faults.emplace("fault_gun_dirt");
     auto& target = you.i_add(std::move(gun));
+    const auto* clean =
+        fault_id("fault_gun_dirt")->find_mending_method("mend_fault_gun_dirt_clean");
+    CHECK(clean->fault_left_on(target).has_value() == !needs_no_lube);
 
     auto act = player_activity(activity_id("ACT_MEND_ITEM"));
     act.name = "fault_gun_dirt";
