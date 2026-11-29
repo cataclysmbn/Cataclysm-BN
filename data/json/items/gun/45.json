@@ -118,7 +118,7 @@
     "copy-from": "smg_base",
     "type": "GUN",
     "name": { "str": "Thompson submachine gun" },
-    "description": "An American-made submachine gun developed during the very end of World War I, too late to see action.  Infamous during the 1920s for its use by gangsters, and was used during World War II before being mostly replaced with less-expensive alternatives.",
+    "description": "An American-made submachine gun developed at the end of World War I.  Infamous during the 1920s for its use by gangsters, and widely used by Allied forces during World War II.",
     "weight": "4900 g",
     "volume": "2 L",
     "price": "4500 USD",
