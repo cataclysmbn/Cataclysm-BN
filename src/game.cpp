@@ -2747,9 +2747,8 @@ auto activity_skip_fire_submaps() -> activity_skip_fire_submap_list
 }
 
 /// Adds the simulated neighbors of listed submaps that a fire has reached. A new submap first runs
-/// the batch step for the @p skipped_turns of the window that passed before it joined.
-auto add_activity_skip_fire_neighbors( activity_skip_fire_submap_list &fire_submaps,
-                                       const int skipped_turns ) -> void
+/// the batch step for the turns since its last_touched time.
+auto add_activity_skip_fire_neighbors( activity_skip_fire_submap_list &fire_submaps ) -> void
 {
     // Fire moves at most one tile per turn, so a fire that leaves a submap is in one of its 26
     // neighbors.
@@ -2761,7 +2760,7 @@ auto add_activity_skip_fire_neighbors( activity_skip_fire_submap_list &fire_subm
             auto *sm = mb.get_submap( nbr );
             if( sm && submap_has_fire( *sm ) &&
                 !std::ranges::contains( fire_submaps, std::pair{ dim, nbr } ) ) {
-                run_submap_batch_turns( *sm, skipped_turns );
+                run_submap_batch_turns( *sm, to_turns<int>( calendar::turn - sm->last_touched ) );
                 fire_submaps.emplace_back( dim, nbr );
             }
         }
@@ -2948,7 +2947,7 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                 process_fields_in_submap( dim, *sm, pos, mb );
             }
         } );
-        add_activity_skip_fire_neighbors( fire_submaps, skipped_turns );
+        add_activity_skip_fire_neighbors( fire_submaps );
         if( is_game_over() ) {
             if( log_activity_skip_state ) {
                 add_msg( "You died, cannot skip time" );
@@ -3061,7 +3060,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
             }
             mb.for_each_simulated_submap( [&]( const tripoint_abs_sm & pos, submap & sm ) {
                 if( !std::ranges::contains( fire_submaps, std::pair{ dim, pos } ) ) {
-                    run_submap_batch_turns( sm, skipped_turns );
+                    // A submap that loaded during the window aged up to its load time already.
+                    run_submap_batch_turns( sm, to_turns<int>( calendar::turn - sm.last_touched ) );
                 } else {
                     // The window processed the fields of this submap every tick.
                     std::ranges::for_each( sm.vehicles, []( const auto & veh ) {
