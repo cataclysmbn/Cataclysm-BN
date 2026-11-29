@@ -45,6 +45,7 @@
 #include "game_constants.h"
 #include "hanging_rope.h"
 #include "harvest.h"
+#include "horde_spawning.h"
 #include "iexamine.h"
 #include "input.h"
 #include "int_id.h"
@@ -91,6 +92,7 @@
 #include "string_id.h"
 #include "submap.h"
 #include "submap_load_manager.h"
+#include "submap_walkability.h"
 #include "thread_pool.h"
 #include "tileray.h"
 #include "timed_event.h"
@@ -111,6 +113,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cassert>
 #include <climits>
 #include <cmath>
@@ -7936,16 +7939,30 @@ void map::loadn(const tripoint_bub_sm& grid, const bool update_vehicles, const b
 
 void map::spawn_monsters_submap_group(
     const tripoint_bub_sm& gp, mongroup& group, bool ignore_sight) {
+    if (group.horde && horde_spawning::suppressed()) {
+        // The reality bubble recently shrank; its edge monsters were despawned
+        // into the overmap. Let the population wait instead of immediately
+        // re-funneling into the bubble when it regrows.
+        return;
+    }
     const int s_range =
         std::min(g_half_mapsize_x, g->u.sight_range(g->light_level(g->u.bub_pos().z())));
     int pop = group.population;
     std::vector<tripoint_bub_ms> locations;
     if (!ignore_sight) {
         // If the submap is one of the outermost submaps, assume that monsters are
-        // invisible there.
-        if (gp.x() == 0 || gp.y() == 0 || gp.x() + 1 == my_MAPSIZE || gp.y() + 1 == my_MAPSIZE) {
-            ignore_sight = true;
-        }
+        // invisible there.  But never within a fixed minimum ring around the
+        // player: a shrunken reality bubble (activities, vehicle, combat) pulls
+        // the bubble edge to within a couple of submaps, and monsters spawned
+        // there would materialize in plain sight.
+        const bool outermost =
+            gp.x() == 0 || gp.y() == 0 || gp.x() + 1 == my_MAPSIZE || gp.y() + 1 == my_MAPSIZE;
+        const auto player_abs_sm = project_to<coords::sm>(bub_to_abs(g->u.bub_pos()));
+        const auto gp_abs_sm = bub_to_abs(gp);
+        const auto dist = std::
+            max(std::abs(gp_abs_sm.x() - player_abs_sm.x()),
+                std::abs(gp_abs_sm.y() - player_abs_sm.y()));
+        if (outermost && dist >= HORDE_MIN_SPAWN_RING) { ignore_sight = true; }
     }
 
     if (gp.z() != g->u.bub_pos().z()) {
@@ -7978,6 +7995,25 @@ void map::spawn_monsters_submap_group(
         ignore_inside_checks = true;
     }
 
+    // Horde population represents monsters that physically walked here, so it
+    // must not materialize inside pockets sealed off by walls: only tiles
+    // connected to the submap boundary are eligible.  Uniform submaps cannot
+    // have sealed pockets.
+    std::bitset<SEEX * SEEY> horde_tiles;
+    const bool check_horde_reach = group.horde && !ignore_terrain_checks;
+    if (check_horde_reach) {
+        const auto abs_sm = current_submap->abs_pos();
+        auto& mb = get_mapbuffer();
+        const submap_walkability::reachability_neighbors neighbors = {
+            .west = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(-1, 0, 0)),
+            .east = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(1, 0, 0)),
+            .north = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(0, -1, 0)),
+            .south = mb.lookup_submap_in_memory(abs_sm + tripoint_rel_sm(0, 1, 0)),
+        };
+        horde_tiles =
+            submap_walkability::perimeter_reachable(current_submap->get_submap(), neighbors);
+    }
+
     for (const auto sm_ms : submap_tiles()) {
         const auto fp = project_combine(gp, sm_ms);
         // If there is already a creature at this location, skip it
@@ -7988,6 +8024,8 @@ void map::spawn_monsters_submap_group(
             (ignore_sight || !sees(g->u.bub_pos(), fp, s_range)) &&
             // monster must spawn outside.
             (ignore_inside_checks || is_outside(fp)) &&
+            // horde population must not appear inside wall-sealed pockets.
+            (!check_horde_reach || horde_tiles.test(sm_ms.y() * SEEX + sm_ms.x())) &&
             // hordes must not appear inside player-owned vehicles.
             (!horde_should_avoid_vehicle_tile(*this, fp, group))) {
             locations.push_back(fp);

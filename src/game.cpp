@@ -92,6 +92,7 @@
 #include "magic/magic.h"
 #include "map/field.h"
 #include "map/field_type.h"
+#include "map/horde_spawning.h"
 #include "map/lightmap.h"
 #include "map/map.h"
 #include "map/map_selector.h"
@@ -14098,6 +14099,10 @@ void game::resize_reality_bubble_to( int new_size )
 
     // When shrinking, despawn monsters that fall outside the new bubble radius.
     if( grid_origin_delta_in_sm > 0 ) {
+        // Suppress horde funnel spawning for a while: monsters despawned here
+        // become horde population on the overmap, and without this a bubble
+        // regrow would immediately funnel them back in right at the new edge.
+        horde_spawning::on_bubble_shrank();
         for( monster &critter : all_monsters() ) {
             const auto critter_sm = project_to<coords::sm>( critter.abs_pos() );
             const auto diff = critter_sm - player_abs_sm;
