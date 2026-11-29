@@ -109,7 +109,7 @@
       "items": {
         "@": { "item": "bed", "chance": 80 },
         "D": { "item": "SUS_trash_trashcan", "chance": 60 },
-        "F": { "item": "SUS_fridge_survivor", "chance": 60 },
+        "F": { "item": "SUS_fridge_survivor", "chance": 25 },
         "L": { "item": "allclothes", "chance": 90, "repeat": [ 1, 5 ] },
         "c": [ { "item": "kitchen_appliances", "chance": 5 }, { "item": "dishes_utility", "chance": 25 } ],
         "d": [
@@ -243,7 +243,21 @@
           { "item": "SUS_office_filing_cabinet", "chance": 8 }
         ]
       },
-      "place_npcs": [ { "class": "marloss_evan_1", "x": 61, "y": 19 } ]
+      "place_npcs": [ { "class": "marloss_evan_1", "x": 61, "y": 19 } ],
+      "place_terrain": [
+        { "ter": "t_marloss", "x": 27, "y": 12 },
+        { "ter": "t_marloss", "x": 29, "y": 12 },
+        { "ter": "t_marloss", "x": 24, "y": 13 },
+        { "ter": "t_marloss", "x": 33, "y": 13 },
+        { "ter": "t_marloss", "x": 25, "y": 14 },
+        { "ter": "t_marloss", "x": 32, "y": 14 },
+        { "ter": "t_marloss", "x": 26, "y": 15 },
+        { "ter": "t_marloss", "x": 29, "y": 15 },
+        { "ter": "t_marloss", "x": 26, "y": 16 },
+        { "ter": "t_marloss", "x": 32, "y": 16 },
+        { "ter": "t_marloss", "x": 24, "y": 17 },
+        { "ter": "t_marloss", "x": 30, "y": 17 }
+      ]
     }
   },
   {
