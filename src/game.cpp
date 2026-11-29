@@ -3190,7 +3190,11 @@ auto game::try_activity_fixed_window_skip() -> bool
         }
         return false;
     }
-    if( calendar::turn < next_activity_fixed_window_check_ ) {
+    // Wait 1 minute after a refusal only while the refused activity continues. Zone activities
+    // start a new activity for each work target, and the game may skip time for it at once.
+    const auto act_id = u.activity ? u.activity->id() : activity_id::NULL_ID();
+    if( calendar::turn < next_activity_fixed_window_check_ &&
+        act_id == activity_fixed_window_refused_ ) {
         if( log_activity_skip_state ) {
             add_msg(
                 string_format( "Before Next Fixed Window Check in %s turns",
@@ -3201,6 +3205,7 @@ auto game::try_activity_fixed_window_skip() -> bool
     const auto duration = activity_fixed_window_duration();
     if( !can_activity_fixed_window_skip( duration ) ) {
         next_activity_fixed_window_check_ = calendar::turn + 1_minutes;
+        activity_fixed_window_refused_ = act_id;
         u.in_skip_state = false;
         return false;
     }
@@ -3208,6 +3213,7 @@ auto game::try_activity_fixed_window_skip() -> bool
     const auto skipped_turns = execute_activity_fixed_window_skip( duration );
     if( skipped_turns <= 0 ) {
         next_activity_fixed_window_check_ = calendar::turn + 1_minutes;
+        activity_fixed_window_refused_ = act_id;
         if( log_activity_skip_state ) {
             add_msg( "No Turns Were Skipped" );
         }
