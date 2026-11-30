@@ -40,6 +40,7 @@
 #include "fstream_utils.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
@@ -1507,18 +1508,8 @@ int iuse::petfood( player *p, item *it, bool, const tripoint_bub_ms & )
             return 0;
         }
 
-        //check to see if the item has a petfood data entry deterimine if the item can be fed to a bet
-        bool can_feed = false;
         const pet_food_data &petfood = mon.type->petfood;
-        const std::set<std::string> &itemfood = it->get_comestible()->petfood;
-        if( !petfood.food.empty() ) {
-            for( const std::string &food : petfood.food ) {
-                if( itemfood.contains( food ) ) {
-                    can_feed = true;
-                    break;
-                }
-            }
-        }
+        auto can_feed = food_lure::matches_pet_food( *mon.type, *it );
 
         //if the item cannot be fed, give a message to the player and return
         if( !can_feed ) {

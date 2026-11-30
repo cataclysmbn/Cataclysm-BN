@@ -576,6 +576,11 @@ void Character::move_operator_common( Character &&source ) noexcept
     destination_point = source.destination_point ;
     last_item = source.last_item ;
     last_emote = source.last_emote;
+    last_craft = std::move( source.last_craft );
+    last_craft->set_crafter( this );
+    lastrecipe = source.lastrecipe;
+    last_batch = source.last_batch;
+    lastconsumed = source.lastconsumed;
 
     scent = source.scent ;
     my_bionics = std::move( source.my_bionics );

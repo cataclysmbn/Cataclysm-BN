@@ -5518,6 +5518,10 @@ auto map::check_submap_active_item_consistency() -> std::vector<tripoint_abs_sm>
 }
 
 void map::process_items(int turns) {
+    process_items([turns](const submap&) { return turns; });
+}
+
+auto map::process_items(const std::function<auto(const submap&)->int>& turns_for) -> void {
     // Defer explosion drains during processing: an item here can be detached but
     // still in-stack, and a re-entrant drain would re-detonate it forever (#9696).
     explosion_handler::scoped_drain_deferral defer_explosion_drains;
@@ -5546,7 +5550,9 @@ void map::process_items(int turns) {
                     total_rottable_active_items += counts.rottable;
                 }
             }
-            process_items_in_vehicles(*sm, turns);
+            if (const auto turns = turns_for(*sm); turns > 0) {
+                process_items_in_vehicles(*sm, turns);
+            }
         });
     }
     // Snapshot because processing can add or remove active submaps.
@@ -5568,7 +5574,8 @@ void map::process_items(int turns) {
             const auto local_pos = abs_to_map_local(*this, abs_pos);
             submap* const current_submap = get_mapbuffer().lookup_submap_in_memory(abs_pos);
             if (current_submap == nullptr) { continue; }
-            if (!current_submap->active_items.empty()) {
+            const auto turns = turns_for(*current_submap);
+            if (turns > 0 && !current_submap->active_items.empty()) {
                 {
                     ZoneScopedN("process_items_count_active_items");
                     const auto counts = current_submap->active_items.count();
@@ -9000,6 +9007,17 @@ auto map::get_submap_at(const tripoint_bub_ms& p) const -> submap* {
         abs_sub.x() + divide_round_to_minus_infinity(p.x(), SEEX),
         abs_sub.y() + divide_round_to_minus_infinity(p.y(), SEEY), p.z());
     return get_mapbuffer().lookup_submap_in_memory(abs_sm_pos);
+}
+
+auto map::any_submap_in(
+    const tripoint_range<tripoint_bub_ms>& area,
+    const std::function<auto(const submap&)->bool>& pred) const -> bool {
+    for (const auto& sm_pos : tripoint_range<tripoint_bub_sm>(
+             project_to<coords::sm>(area.min()), project_to<coords::sm>(area.max()))) {
+        const auto* sm = get_submap_at(project_to<coords::ms>(sm_pos));
+        if (sm != nullptr && pred(*sm)) { return true; }
+    }
+    return false;
 }
 
 auto map::get_submap_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const -> submap* {

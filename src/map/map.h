@@ -2279,6 +2279,10 @@ public:
      * Compatibility map-local lookup with submap-local offset.
      */
     auto get_submap_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const -> submap*;
+    /// Returns true when @p pred is true for a loaded submap that holds a tile of @p area.
+    auto any_submap_in(
+        const tripoint_range<tripoint_bub_ms>& area,
+        const std::function<auto(const submap&)->bool>& pred) const -> bool;
     /**
      * Modern map-local lookup with submap-local offset.
      */
@@ -2378,6 +2382,8 @@ public:
     auto get_roof(const tripoint_bub_ms& p, bool allow_air) const -> ter_id;
 
     void process_items(int turns = 1);
+    /// Processes the active items of each submap for the turns that @p turns_for returns.
+    auto process_items(const std::function<auto(const submap&)->int>& turns_for) -> void;
 
 private:
     // Iterates over every item on the map, passing each item to the provided function.
