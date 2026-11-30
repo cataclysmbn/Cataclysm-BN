@@ -22,7 +22,7 @@
 /// so the test doesn't reset Lua state that other tests rely on.
 TEST_CASE("lua_examine_and_harvest_callbacks", "[lua][examine]") {
     clear_all_state();
-    sol::state& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
     const auto cleanup = on_out_of_scope([&]() {
         lua.safe_script(R"(
             game.examine_functions["test_lua_examine"] = nil
@@ -61,9 +61,9 @@ TEST_CASE("lua_examine_and_harvest_callbacks", "[lua][examine]") {
         sol::script_pass_on_error);
     REQUIRE(script.valid());
 
-    avatar& who = get_avatar();
-    map& here = get_map();
-    const tripoint_bub_ms pos(60, 60, 0);
+    auto& who = get_avatar();
+    auto& here = get_map();
+    const auto pos = tripoint_bub_ms(60, 60, 0);
     who.setpos(map_local_to_abs(here, pos));
 
     SECTION("terrain examine_action lua dispatches to game.examine_functions") {
@@ -148,12 +148,13 @@ TEST_CASE("lua_examine_and_harvest_callbacks", "[lua][examine]") {
     }
 
     SECTION("a forage class without an examine action warns at load") {
-        // t_test_forage_none sets a forage class but no examine action, so
-        // the "none" examine would print "That is a X." on every auto-forage
-        // step. The data check must flag it.
-        const auto message = capture_debugmsg_during([&]() {
-            ter_str_id("t_test_forage_none").id().obj().check();
-        });
+        // check() must warn about a forage class with the "none" examine
+        // action, because auto-forage would print "That is a X." on every
+        // step. Copy t_test_lua_examine and set its examine to none here:
+        // the same terrain in TEST_DATA fails data init for every test.
+        auto unforageable = ter_str_id("t_test_lua_examine").obj();
+        unforageable.examine = iexamine::none;
+        const auto message = capture_debugmsg_during([&]() { unforageable.check(); });
         CHECK(message.find("can never be foraged") != std::string::npos);
         const auto quiet = capture_debugmsg_during([&]() {
             ter_str_id("t_test_lua_examine").id().obj().check();
