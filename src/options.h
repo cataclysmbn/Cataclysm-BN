@@ -226,6 +226,9 @@ class options_manager
         bool has_option( const std::string &name ) const;
 
         cOpt &get_option( const std::string &name );
+
+        /// Mod EXTERNAL_OPTION values, read before the player's values. Cleared on data unload.
+        options_container external_overrides;
 #if defined(__ANDROID__)
         bool android_get_default_setting( const char *settings_name, bool default_value );
 #endif

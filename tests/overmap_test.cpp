@@ -1,6 +1,7 @@
 #include "../src/overmap/overmap.h"
 #include "../src/overmap/overmapbuffer.h"
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "debug.h"
@@ -10,8 +11,11 @@
 #include "game.h"
 #include "game_constants.h"
 #include "item.h"
+#include "json.h"
 #include "map/map.h"
+#include "map/mapbuffer_registry.h"
 #include "map_helpers.h"
+#include "mapgen/mapgen_constructor.h"
 #include "numeric_interval.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap_special.h"
@@ -56,6 +60,19 @@ TEST_CASE("city building selection preserves empty bins", "[overmap][city]") {
         CHECK(settings.pick_finale() == expected);
     });
     CHECK(messages.empty());
+}
+
+TEST_CASE("apply_region_overlay reads apartment radius and sigma", "[overmap][city]") {
+    auto region = regional_settings();
+    region.city_spec.shop_radius = 30;
+    region.city_spec.shop_sigma = 50;
+    auto input = std::istringstream(R"({"city":{"apartment_radius":70,"apartment_sigma":10}})");
+    auto reader = JsonIn(input);
+    apply_region_overlay(reader.get_object(), region);
+    CHECK(region.city_spec.apartment_radius == 70);
+    CHECK(region.city_spec.apartment_sigma == 10);
+    CHECK(region.city_spec.shop_radius == 30);
+    CHECK(region.city_spec.shop_sigma == 50);
 }
 
 TEST_CASE("set_and_get_overmap_scents", "[overmap]") {
@@ -700,4 +717,53 @@ TEST_CASE("overmap_that_failed_to_load_is_not_saved", "[overmap]") {
     auto saved = std::string();
     w.read_overmap(dim.str(), pos, [&](std::istream& in) { std::getline(in, saved); });
     CHECK(saved == "not an overmap");
+}
+
+namespace {
+
+auto generates_slope_up(const overmap& om, const tripoint_om_omt& omt) -> bool {
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    disable_mapgen = false;
+    auto tm = mapgen_constructor(
+        MAPBUFFER_REGISTRY.get(mapbuffer_registry::primary_dimension_id()));
+    tm.generate(project_combine(om.pos(), omt), calendar::turn);
+    return std::ranges::any_of(tm.points_on_zlevel(), [&](const auto& p) {
+        return tm.ter(p) == t_slope_up;
+    });
+}
+
+} // namespace
+
+TEST_CASE("generates_slope_up_below_anthill_entrance", "[overmap][mapgen]") {
+    clear_all_state();
+    const auto [special, y0] = GENERATE(
+        table<std::string, int>({{"Anthill", 30}, {"Acid Anthill", 60}}));
+    auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om());
+    const auto origin = tripoint_om_omt(30, y0, 0);
+    const auto entrance = origin + tripoint_below;
+    for (const auto x : std::views::iota(10, 51)) {
+        for (const auto y : std::views::iota(y0 - 20, y0 + 21)) {
+            om.ter_set(tripoint_om_omt(x, y, 0), oter_id("field"));
+            om.ter_set(tripoint_om_omt(x, y, -1), oter_id("empty_rock"));
+        }
+    }
+    REQUIRE_FALSE(
+        om.place_special(
+              *overmap_special_id(special), origin, om_direction::type::north, city{}, false, true)
+            .empty());
+    CHECK(om.join_used_at({entrance, cube_direction::above}) != nullptr);
+    CHECK(generates_slope_up(om, entrance));
+}
+
+// Overmaps from older saves have no joins.
+// Check that the ramp appears when only the overmap terrain marks the entrance.
+TEST_CASE("generates_slope_up_below_anthill_without_saved_joins", "[overmap][mapgen]") {
+    clear_all_state();
+    const auto [surface, tunnel, y] = GENERATE(table<std::string, std::string, int>(
+        {{"anthill_north", "ants_nesw", 30}, {"acid_anthill_north", "acid_ants_nesw", 60}}));
+    auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om());
+    const auto entrance = tripoint_om_omt(70, y, -1);
+    om.ter_set(entrance + tripoint_above, oter_id(surface));
+    om.ter_set(entrance, oter_id(tunnel));
+    CHECK(generates_slope_up(om, entrance));
 }
