@@ -50,7 +50,7 @@ clean water
 ```lua
 local avatar = gapi.get_avatar()
 local coords = avatar:get_pos_ms()
-local dog_mtype = MtypeId.new("mon_dog_bcollie")
+local dog_mtype = MonsterTypeId.new("mon_dog_bcollie")
 local doggy = gapi.place_monster_around(dog_mtype, coords, 5)
 if doggy == nil then
     gdebug.log_info("Could not spawn doggy :(")
