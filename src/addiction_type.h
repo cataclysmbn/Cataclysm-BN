@@ -1,5 +1,6 @@
 #pragma once
 
+#include "calendar.h"
 #include "catalua_type_operators.h"
 #include "enum_traits.h"
 #include "translations.h"
@@ -45,6 +46,12 @@ class addiction_type_data
         // Optional Lua callback ("lua:NAME") that replaces the hardcoded
         // withdrawal behavior while suffering from this addiction.
         std::string on_withdrawal;
+        // How long a single dose keeps the addiction sated before withdrawal
+        // sets in; the hardcoded default matches the legacy behavior.
+        time_duration sated_time = 2_hours;
+        // Minimum time between withdrawal ticks while suffering from this
+        // addiction; 0 ticks every turn (the legacy behavior).
+        time_duration withdrawal_interval = 0_turns;
 
         static void load_type( const JsonObject &jo, const std::string &src );
         static void check_all();

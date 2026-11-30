@@ -1000,7 +1000,7 @@ was accepted before (`add_addiction`, `rem_addiction`, `has_addiction`,
 
 ### Lua withdrawal callbacks
 
-A type may delegate its per-turn withdrawal behavior to Lua with
+A type may delegate its withdrawal behavior to Lua with
 `"on_withdrawal": "lua:NAME"`; the callback in `game.addiction_functions`
 then fully replaces the hardcoded withdrawal logic:
 
@@ -1033,3 +1033,30 @@ end
 
 Types without `on_withdrawal` keep their hardcoded withdrawal behavior, keyed
 by `legacy_enum`. Types with neither run nothing.
+
+### Withdrawal timing
+
+Two optional fields control when the withdrawal runs:
+
+- `"sated_time"` — how long a single dose keeps the addiction sated before
+  withdrawal sets in, e.g. `"1 day"` for a daily medicine. Defaults to the
+  legacy `"2 hours"`.
+- `"withdrawal_interval"` — minimum time between withdrawal ticks, e.g.
+  `"6 hours"`. Defaults to every turn; most callbacks do not need to run
+  that often.
+
+```json
+{
+  "type": "addiction_type",
+  "id": "daily_medicine",
+  "name": "daily medicine",
+  "description": "You must take your medicine every day.",
+  "sated_time": "1 day",
+  "withdrawal_interval": "6 hours",
+  "on_withdrawal": "lua:missed_dose"
+}
+```
+
+With this definition one dose keeps the addiction sated for a day, and while
+the character is in withdrawal the `missed_dose` callback runs every six hours
+instead of every turn.

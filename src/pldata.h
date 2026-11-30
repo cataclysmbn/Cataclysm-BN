@@ -23,9 +23,13 @@ class addiction
         addiction_type_id type;
         int intensity = 0;
         time_duration sated = 1_hours;
+        // Countdown between withdrawal ticks; only meaningful while in active
+        // withdrawal and the type defines a withdrawal_interval.
+        time_duration withdrawal_timer = 0_turns;
 
         addiction() = default;
-        addiction( const addiction_type_id &t, const int i = 1 ) : type {t}, intensity {i} { }
+        addiction( const addiction_type_id &t, const int i = 1 )
+            : type {t}, intensity {i} { }
 
         void serialize( JsonOut &json ) const;
         void deserialize( JsonIn &jsin );

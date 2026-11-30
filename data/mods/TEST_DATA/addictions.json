@@ -6,5 +6,15 @@
     "description": "A test addiction whose withdrawal behavior is delegated to Lua.",
     "craving_morale": "morale_craving_marloss",
     "on_withdrawal": "lua:test_addiction_withdrawal"
+  },
+  {
+    "type": "addiction_type",
+    "id": "test_timed_addiction",
+    "name": "TEST timed addiction",
+    "description": "A test addiction with a data-defined sated time and withdrawal interval.",
+    "craving_morale": "morale_craving_marloss",
+    "sated_time": "6 hours",
+    "withdrawal_interval": "10 seconds",
+    "on_withdrawal": "lua:test_timed_withdrawal"
   }
 ]

@@ -15,6 +15,11 @@ constexpr int MAX_ADDICTION_LEVEL = 20;
 // with an optional pre-translated message.
 void addict_effect( Character &u, addiction &add );
 
+// Runs the withdrawal behavior for one addiction per turn: when the type
+// defines a withdrawal_interval the countdown between ticks runs down first,
+// so the effect fires at most once per interval instead of every turn.
+void process_withdrawal_tick( Character &u, addiction &add );
+
 std::string addiction_type_name( const addiction_type_id &cur );
 
 std::string addiction_name( const addiction &cur );

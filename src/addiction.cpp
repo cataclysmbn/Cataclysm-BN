@@ -92,6 +92,8 @@ void addiction_type_data::load( const JsonObject &jo, const std::string & )
     optional( jo, was_loaded, "craving_morale", craving_morale, morale_type() );
     optional( jo, was_loaded, "legacy_enum", legacy_enum, add_type::NONE );
     optional( jo, was_loaded, "on_withdrawal", on_withdrawal, std::string() );
+    optional( jo, was_loaded, "sated_time", sated_time, 2_hours );
+    optional( jo, was_loaded, "withdrawal_interval", withdrawal_interval, 0_turns );
 }
 
 void addiction_type_data::check() const
@@ -107,6 +109,14 @@ void addiction_type_data::check() const
     if( legacy_enum != add_type::NONE && addiction_id_from_legacy( legacy_enum ) != id ) {
         debugmsg( "Addiction type \"%s\" uses legacy_enum %s which maps to a different id",
                   id.str(), io::enum_to_string( legacy_enum ) );
+    }
+    if( sated_time < 0_turns ) {
+        debugmsg( "Addiction type \"%s\" has negative sated_time \"%s\"", id.str(),
+                  to_string( sated_time ) );
+    }
+    if( withdrawal_interval < 0_turns ) {
+        debugmsg( "Addiction type \"%s\" has negative withdrawal_interval \"%s\"", id.str(),
+                  to_string( withdrawal_interval ) );
     }
 }
 
@@ -144,6 +154,24 @@ add_type legacy_add_type( const addiction_type_id &type )
 }
 
 void marloss_add( Character &u, int in, const char *msg );
+
+void process_withdrawal_tick( Character &u, addiction &add )
+{
+    const addiction_type_data &type_data = add.type.obj();
+    const bool in_withdrawal =
+        add.sated <= 0_turns && add.intensity >= MIN_ADDICTION_LEVEL;
+    if( !in_withdrawal ) {
+        // Outside active withdrawal so the next tick starts immediately.
+        add.withdrawal_timer = 0_turns;
+        return;
+    }
+    if( type_data.withdrawal_interval <= 0_turns || add.withdrawal_timer <= 0_turns ) {
+        add.withdrawal_timer = type_data.withdrawal_interval;
+        addict_effect( u, add );
+    } else {
+        add.withdrawal_timer -= action_time_scale::calendar_duration_this_tick();
+    }
+}
 
 void addict_effect( Character &u, addiction &add )
 {

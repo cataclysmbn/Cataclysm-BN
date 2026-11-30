@@ -4164,6 +4164,9 @@ void addiction::serialize( JsonOut &json ) const
     json.member( "type", type );
     json.member( "intensity", intensity );
     json.member( "sated", sated );
+    if( withdrawal_timer != 0_turns ) {
+        json.member( "withdrawal_timer", withdrawal_timer );
+    }
     json.end_object();
 }
 
@@ -4179,6 +4182,9 @@ void addiction::deserialize( JsonIn &jsin )
     }
     intensity = jo.get_int( "intensity" );
     jo.read( "sated", sated );
+    if( jo.has_member( "withdrawal_timer" ) ) {
+        jo.read( "withdrawal_timer", withdrawal_timer );
+    }
 }
 
 void serialize( const recipe_subset &value, JsonOut &jsout )

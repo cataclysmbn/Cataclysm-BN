@@ -363,12 +363,10 @@ void Character::suffer_from_addictions()
     timer += bonus_from_enchantments( timer / 1_seconds,
                                       ench_val_ADDICTION_TIME_PER_INTENSITY ) * 1_seconds;
 
+    const time_duration tick = action_time_scale::calendar_duration_this_tick();
     for( addiction &cur_addiction : addictions ) {
-        if( cur_addiction.sated <= 0_turns &&
-            cur_addiction.intensity >= MIN_ADDICTION_LEVEL ) {
-            addict_effect( *this, cur_addiction );
-        }
-        cur_addiction.sated -= action_time_scale::calendar_duration_this_tick();
+        process_withdrawal_tick( *this, cur_addiction );
+        cur_addiction.sated -= tick;
         // Higher intensity addictions heal faster
         if( cur_addiction.sated - 10_minutes * cur_addiction.intensity < timer ) {
             if( cur_addiction.intensity <= 2 ) {
@@ -2045,7 +2043,8 @@ void Character::add_addiction( const addiction_type_id &type, int strength )
     if( type.is_empty() || !type.is_valid() ) {
         return;
     }
-    time_duration timer = 2_hours;
+    // How long one dose keeps the addiction sated is data-defined per type.
+    time_duration timer = type.obj().sated_time;
     strength += bonus_from_enchantments( strength, ench_val_ADDICTION_STRENGTH );
     timer += bonus_from_enchantments( timer / 1_seconds,
                                       ench_val_ADDICTION_TIME_PER_ADDITION ) * 1_seconds;

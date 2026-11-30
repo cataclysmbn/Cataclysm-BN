@@ -1,3 +1,4 @@
+#include "action_time_scale.h"
 #include "addiction.h"
 #include "avatar.h"
 #include "calendar.h"
@@ -245,5 +246,69 @@ TEST_CASE("json_addiction_lua_withdrawal", "[addiction][lua]") {
         });
         CHECK(message.find("unknown addiction type \"no_such_addiction\"") != std::string::npos);
         CHECK(who.addiction_level(addiction_type_id("no_such_addiction")) == 0);
+    }
+}
+
+/// Data-defined timing: `sated_time` sets how long one dose keeps the
+/// addiction sated, `withdrawal_interval` spreads the withdrawal ticks over
+/// time instead of every turn. Checked against the TEST_DATA type
+/// `test_timed_addiction` (6-hour doses, 10-turn withdrawal interval).
+TEST_CASE("json_addiction_withdrawal_timing", "[addiction][lua]") {
+    clear_all_state();
+    sol::state& lua = DynamicDataLoader::get_instance().lua->lua;
+    const auto cleanup = on_out_of_scope([&]() {
+        lua.safe_script(R"(
+            game.addiction_functions["test_timed_withdrawal"] = nil
+            test_data = nil
+        )");
+        clear_all_state();
+    });
+
+    auto& who = get_avatar();
+    const auto timed = addiction_type_id("test_timed_addiction");
+
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    const auto script = lua.safe_script(
+        R"(
+        game.addiction_functions["test_timed_withdrawal"] = function( params )
+            test_data.timed_calls = ( test_data.timed_calls or 0 ) + 1
+        end
+    )",
+        sol::script_pass_on_error);
+    REQUIRE(script.valid());
+
+    SECTION("a dose sates for the type's sated_time") {
+        // Types without the field keep the legacy 2-hour default.
+        CHECK(addiction_type_id("test_lua_addiction").obj().sated_time == 2_hours);
+        CHECK(timed.obj().sated_time == 6_hours);
+        CHECK(timed.obj().withdrawal_interval == 10_turns);
+
+        who.add_addiction(timed, 200);
+        REQUIRE(who.addictions.size() == 1);
+        // New addictions start with the 1-hour default sated timer; a dose
+        // taken after it ran out resets it to the type's sated_time.
+        who.addictions.back().sated = -1_turns;
+        who.add_addiction(timed, 200);
+        CHECK(who.addictions.back().sated == 6_hours);
+    }
+
+    SECTION("withdrawal ticks fire at the type's withdrawal_interval") {
+        who.addictions.clear();
+        who.addictions.emplace_back(timed, MIN_ADDICTION_LEVEL);
+        who.addictions.back().sated = -1_turns;
+
+        // Force a 1-turn tick per withdrawal tick so the 10-turn interval
+        // counts down deterministically (1 turn == 1 second).
+        const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(1);
+        process_withdrawal_tick(who, who.addictions.back());
+        CHECK(test_data.get<int>("timed_calls") == 1);
+        CHECK(who.addictions.back().withdrawal_timer == 10_turns);
+
+        // Counts down without firing for the whole interval.
+        for (int i = 0; i < 10; ++i) { process_withdrawal_tick(who, who.addictions.back()); }
+        CHECK(test_data.get<int>("timed_calls") == 1);
+        process_withdrawal_tick(who, who.addictions.back());
+        CHECK(test_data.get<int>("timed_calls") == 2);
     }
 }
