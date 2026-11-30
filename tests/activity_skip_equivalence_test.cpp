@@ -181,6 +181,30 @@ TEST_CASE("a new activity skips time right after a refused one", "[activity][fix
     CHECK(calendar::turn == start_turn + activity_time_cadence::fixed_window());
 }
 
+/// The same refused activity keeps the 1 minute wait. The test adds a timed event at the current
+/// turn. The event makes the game refuse the skip window for a 10 minute wait and runs in that
+/// turn. The next do_turn runs 1 turn, and the first do_turn 1 minute after the refusal skips a
+/// full window.
+TEST_CASE(
+    "a refused activity waits 1 minute for the next skip window", "[activity][fixed_window]") {
+    const auto skip_options = skip_window_options{};
+    const auto action_scale = override_option("TIME_ACTION_SCALE", "100");
+    setup_wait_scene(wait_scene::field);
+    hold_weather(weather_type_id("clear"), 18_c);
+    g->u.set_moves(100);
+    g->u.assign_activity(activity_id("ACT_WAIT"), to_moves<int>(10_minutes), 0);
+    g->timed_events.add(TIMED_EVENT_NULL, calendar::turn);
+    const auto refused_turn = calendar::turn;
+    REQUIRE_FALSE(g->do_turn());
+    REQUIRE_FALSE(g->timed_events.next_event_time());
+    REQUIRE_FALSE(g->do_turn());
+    CHECK(to_turns<int>(calendar::turn - refused_turn) == 2);
+    while (calendar::turn < refused_turn + 1_minutes) { REQUIRE_FALSE(g->do_turn()); }
+    const auto start_turn = calendar::turn;
+    REQUIRE_FALSE(g->do_turn());
+    CHECK(calendar::turn == start_turn + activity_time_cadence::fixed_window());
+}
+
 TEST_CASE(
     "waiting gives the same end state at TIME_ACTION_SCALE 100 and 10",
     "[activity][fixed_window][speed]") {
