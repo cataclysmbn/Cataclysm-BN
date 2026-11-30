@@ -9,6 +9,9 @@
 #include "effect.h"
 #include "game.h"
 #include "map/field_type.h"
+#include "map/mapbuffer.h"
+#include "map/mapbuffer_registry.h"
+#include "map/submap.h"
 #include "map_helpers.h"
 #include "player_activity.h"
 #include "state_helpers.h"
@@ -82,6 +85,11 @@ auto setup_wait_scene(const wait_scene scene) -> void {
     g->m.clear_spawns();
     clear_creatures();
     calendar::turn = calendar::turn_zero + 12_hours;
+    // Each turn stamps the simulated submaps with the current turn. Stamp them after the time
+    // change too, or a skip window ages them by the time between an earlier test and this one.
+    MAPBUFFER.for_each_simulated_submap([](const tripoint_abs_sm&, submap& sm) {
+        sm.last_touched = calendar::turn;
+    });
     zone_manager::reset_manager();
     if (scene == wait_scene::town) { build_town(); }
     if (scene == wait_scene::fireplace) { build_fireplace(); }
