@@ -4,6 +4,7 @@
 #include "avatar.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "item.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/mapbuffer.h"
@@ -188,7 +189,10 @@ TEST_CASE("waiting near a spreading fire skips time", "[activity][fixed_window]"
 /// avatar's submap, so the avatar lands in a neighbor submap and the map shifts by 1 submap. A web
 /// does not decay and ages 1 turn per turn. Webs lie in the middle of the map, on each edge, and
 /// just outside each edge, in the row or column of the avatar. For each web, the age plus the turns
-/// that the next load adds (calendar::turn - last_touched) must equal the time of the window.
+/// that the next load adds (calendar::turn - last_touched) must equal the time of the window. Each
+/// web tile also holds an active rock with a counter. A rock in the map at the end must count down
+/// 1 per turn while its submap is simulated: the whole window, or since the submap entered the map
+/// 10 turns in.
 TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixed_window]") {
     const auto skip_options = skip_window_options{};
     // 10 turns per tick, so the map shifts 10 turns into the window.
@@ -215,9 +219,15 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
         at(home.x(), origin.y() + size),
     };
     const auto generate = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::load_or_generate};
+    constexpr auto counter = 10'000;
     for (const auto& sm_pos : webs) {
         REQUIRE(buffer.add_field(
             project_to<coords::ms>(sm_pos), {.type = fd_web, .intensity = 1, .lookup = generate}));
+        auto rock = item::spawn(itype_id("rock"));
+        rock->activate();
+        rock->set_counter(counter);
+        REQUIRE(
+            buffer.add_item(project_to<coords::ms>(sm_pos), std::move(rock), generate) == nullptr);
         buffer.lookup_submap_in_memory(sm_pos)->last_touched = calendar::turn;
     }
     g->u.set_moves(100);
@@ -230,6 +240,7 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
     const auto elapsed = calendar::turn - start;
     CAPTURE(to_turns<int>(elapsed));
     REQUIRE(project_to<coords::sm>(g->u.abs_pos()).xy() != home.xy());
+    REQUIRE(g->m.get_abs_sub() != origin);
     const auto load = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::load_from_disk};
     for (const auto& sm_pos : webs) {
         auto* const sm = buffer.get_submap(sm_pos, load);
@@ -237,5 +248,14 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
         CAPTURE(sm_pos.to_string(), g->m.contains_abs_sm(sm_pos));
         const auto age = sm->get_field(point_sm_ms(0, 0)).find_field(fd_web)->get_field_age();
         CHECK(to_turns<int>(age + (calendar::turn - sm->last_touched)) == to_turns<int>(elapsed));
+        if (g->m.contains_abs_sm(sm_pos)) {
+            const auto simulated = calendar::turn - std::max(start, sm->last_actualized);
+            const auto& items = sm->get_items(point_sm_ms(0, 0));
+            const auto rock = std::ranges::find_if(items, [](const item* it) {
+                return it->typeId() == itype_id("rock");
+            });
+            REQUIRE(rock != items.end());
+            CHECK(counter - (*rock)->get_counter() == to_turns<int>(simulated));
+        }
     }
 }
