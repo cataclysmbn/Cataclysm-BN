@@ -196,7 +196,7 @@ auto mapgen_constructor::generate(
         const auto extra_it = region_extras.find(terrain_type->get_extras());
         if (extra_it != region_extras.end()) {
             const map_extras& ex = extra_it->second;
-            int chance = ex.chance / get_option<float>("EXTRAS_DENSITY");
+            int chance = std::max(ex.chance / get_option<float>("EXTRAS_DENSITY"), 1);
             if (chance > 0 && one_in(chance)) {
                 const std::string* extra = ex.values.pick();
                 if (extra == nullptr) {
