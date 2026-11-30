@@ -1,5 +1,4 @@
 #include "activity_type.h"
-#include "addiction.h"
 #include "avatar.h"
 #include "bionics.h"
 #include "bodypart.h"
@@ -57,28 +56,6 @@ LUNA_VAL( player_activity, "PlayerActivity" )
 
 namespace
 {
-
-/// Converts an addiction type id given by Lua, reporting unknown ids instead of
-/// silently ignoring them.
-auto addiction_id_from_lua( const std::string &type ) -> addiction_type_id
-{
-    const auto id = addiction_type_id( type );
-    if( !id.is_valid() ) {
-        debugmsg( "unknown addiction type \"%s\"", type );
-    }
-    return id;
-}
-
-/// Resolves the addiction type argument of the character api. `reg_enum`
-/// stores AddictionType values as plain numbers, so anything that is not a
-/// string is an enum value that maps to its JSON type id.
-auto addiction_type_from_lua( const sol::object &type ) -> addiction_type_id
-{
-    if( type.get_type() == sol::type::string ) {
-        return addiction_id_from_lua( type.as<std::string>() );
-    }
-    return addiction_id_from_legacy( type.as<add_type>() );
-}
 
 constexpr std::string_view lua_activity_data_prefix = "lua_activity_data:";
 constexpr std::string_view lua_activity_on_finish_prefix = "lua_activity_on_finish:";
