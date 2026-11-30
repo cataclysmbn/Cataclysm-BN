@@ -151,7 +151,17 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.checkout-ref }}
 
+      - name: Restore generated shaders from cache
+        id: restore-shaders
+        if: inputs.shader-artifact != ''
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+
       - name: Download generated shaders
+        if: steps.restore-shaders.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v7
         with:
           name: ${{ inputs.shader-artifact || format('generated-shaders-{0}', fromJSON(inputs.matrix-json)[0].artifact) }}
@@ -164,7 +174,8 @@ jobs:
           name: translations
           path: .
 
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+      - if: inputs.bundle-registry-mods || (runner.os == 'Linux' && matrix.artifact == 'linux-tiles-x64')
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
 
       - name: Create VERSION.TXT
         shell: bash
@@ -233,7 +244,7 @@ jobs:
           arch: x64
 
       - name: Setup msys2 (windows msvc)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && inputs.download-translations
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: mingw64
@@ -582,7 +593,9 @@ jobs:
             deno run --allow-read --allow-write --allow-net build-scripts/bundle-registry-mods.ts
             cmake --install out/build/windows-tiles-sounds-x64-msvc --prefix $dist --config Release
           }
-          Compress-Archive -Force -Path $dist/* -DestinationPath cbn-${{ matrix.artifact }}-${{ inputs.version-label }}.zip
+          if ("${{ inputs.upload-to-release }}" -eq "true") {
+            Compress-Archive -Force -Path $dist/* -DestinationPath cbn-${{ matrix.artifact }}-${{ inputs.version-label }}.zip
+          }
 
       - name: Verify statically linked SDL runtime (windows msvc)
         if: runner.os == 'Windows' && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
@@ -600,11 +613,11 @@ jobs:
           & $exe --version
 
       - name: Locate PDB (windows msvc)
-        if: runner.os == 'Windows' && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
+        if: runner.os == 'Windows' && inputs.upload-to-release
         run: Get-ChildItem -Path "${{ github.workspace }}/out/build/windows-tiles-sounds-x64-msvc" -Filter "*.pdb" -Recurse | Select-Object -ExpandProperty FullName
 
       - name: Archive PDB (windows msvc)
-        if: runner.os == 'Windows' && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
+        if: runner.os == 'Windows' && inputs.upload-to-release
         run: |
           $pdb = "${{ github.workspace }}/out/build/windows-tiles-sounds-x64-msvc/src/cataclysm-bn-tiles.pdb"
           $archive = "cbn-${{ matrix.artifact }}-${{ inputs.version-label }}-pdb.zip"
@@ -848,7 +861,7 @@ jobs:
           fi
 
       - name: Build test executable (desktop)
-        if: inputs.run-tests && (runner.os == 'Windows' || runner.os == 'macOS' || (runner.os == 'Linux' && (matrix.android == '' || matrix.android == 'none')))
+        if: inputs.run-tests && (runner.os == 'macOS' || (runner.os == 'Linux' && (matrix.android == '' || matrix.android == 'none')))
         shell: pwsh
         run: |
           $buildDir = if ($IsWindows) {
@@ -909,6 +922,7 @@ jobs:
             out/build/windows-tiles-sounds-x64-msvc/tests/mesa/
           if-no-files-found: error
           retention-days: 1
+          compression-level: 1
 
       # Delete the old ccache copy before the post step saves the new one.
       # Two copies of every cache do not fit in the 10 GB limit, and GitHub then evicts other caches.
@@ -938,7 +952,17 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.checkout-ref }}
 
+      - name: Restore generated shaders from cache
+        id: restore-shaders
+        if: inputs.shader-artifact != ''
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+
       - name: Download generated shaders
+        if: steps.restore-shaders.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v7
         with:
           name: ${{ inputs.shader-artifact || format('generated-shaders-{0}', fromJSON(inputs.matrix-json)[0].artifact) }}
