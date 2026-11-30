@@ -4819,6 +4819,34 @@ void monster::on_load()
     } );
 }
 
+namespace
+{
+
+/// Hazards this monster refuses to step on, derived the same way
+/// `monster::will_move_to()` gates single steps (monmove.cpp). Route planning
+/// uses this so paths lead around such tiles instead of through them: a path
+/// through a refused tile would be rejected step by step, leaving the monster
+/// stalled in front of the hazard.
+struct hazard_avoidance {
+    bool sharp = false;
+    bool traps = false;
+};
+
+auto hazard_avoidance_for( const monster &mon ) -> hazard_avoidance
+{
+    const bool avoids_danger = mon.has_flag( MF_AVOID_DANGER_1 ) ||
+                               mon.has_flag( MF_AVOID_DANGER_2 );
+    // Mirrors the sharp-terrain check in will_move_to(): the flag, no tiny or
+    // flying immunity, and not while attacking the player.
+    const bool sharp = avoids_danger && mon.type->size != creature_size::tiny &&
+                       !mon.flies() && mon.attitude( &g->u ) != MATT_ATTACK;
+    // Mirrors the trap check in will_move_to(): MF_AVOID_DANGER_2 plus sight.
+    const bool traps = mon.has_flag( MF_AVOID_DANGER_2 ) && mon.has_flag( MF_SEES );
+    return hazard_avoidance{ .sharp = sharp, .traps = traps };
+}
+
+} // namespace
+
 const pathfinding_settings &monster::get_legacy_pathfinding_settings() const
 {
     return !effect_cache[PATHFINDING_OVERRIDE] ?
@@ -4827,12 +4855,29 @@ const pathfinding_settings &monster::get_legacy_pathfinding_settings() const
 
 }
 
+auto monster::get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfinding_settings
+{
+    auto settings = get_legacy_pathfinding_settings();
+    const auto hazards = hazard_avoidance_for( *this );
+    settings.avoid_sharp = settings.avoid_sharp || hazards.sharp;
+    settings.avoid_traps = settings.avoid_traps || hazards.traps;
+    return settings;
+}
+
 std::pair<PathfindingSettings, RouteSettings> monster::get_pathfinding_pair()
 const
 {
-    return !effect_cache[PATHFINDING_OVERRIDE] ?
-           std::make_pair( type->path_settings, type->route_settings ) :
-           std::make_pair( type->path_settings_buffed, type->route_settings_buffed );
+    auto result = !effect_cache[PATHFINDING_OVERRIDE] ?
+                  std::make_pair( type->path_settings, type->route_settings ) :
+                  std::make_pair( type->path_settings_buffed, type->route_settings_buffed );
+    const auto hazards = hazard_avoidance_for( *this );
+    if( hazards.sharp ) {
+        result.first.sharp_terrain_cost = INFINITY;
+    }
+    if( hazards.traps ) {
+        result.first.trap_cost = INFINITY;
+    }
+    return result;
 
 }
 
