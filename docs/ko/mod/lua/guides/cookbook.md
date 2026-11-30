@@ -745,3 +745,39 @@ if itype_raw:slot_tool() then
     print("도구 품질: " .. tool_data.quality)
 end
 ```
+
+## 사용자 정의 중독 종류
+
+1. JSON에서 종류를 정의합니다([중독 종류](../../json/reference/creatures/addictions.md)의 필드 참고).
+2. 종류에 `"on_withdrawal": "lua:NAME"`을 설정합니다.
+3. 콜백을 `game.addiction_functions["NAME"]`에 넣습니다.
+
+캐릭터가 금단 중이면 기본 금단 효과 대신 콜백을 실행합니다. `withdrawal_interval`을 설정하면 매 턴보다 드물게 호출합니다.
+
+| params 필드 | 설명                                            |
+| ----------- | ----------------------------------------------- |
+| `char`      | 중독된 캐릭터                                   |
+| `addiction` | 중독 종류 id                                    |
+| `intensity` | 중독 수준                                       |
+| `sated`     | 금단이 시작될 때까지 남은 턴 (금단 중에는 음수) |
+
+```json
+{
+  "type": "addiction_type",
+  "id": "daily_medicine",
+  "name": "daily medicine",
+  "description": "You must take your medicine every day.",
+  "sated_time": "1 day",
+  "withdrawal_interval": "6 hours",
+  "on_withdrawal": "lua:missed_dose"
+}
+```
+
+```lua
+---@param params { char: Character, addiction: string, intensity: integer, sated: integer }
+game.addiction_functions["missed_dose"] = function( params )
+    gapi.add_msg( MsgType.bad, params.char:get_name() .. " missed a dose of medicine." )
+end
+```
+
+`add_addiction`, `rem_addiction`, `has_addiction`, `addiction_level`, 아이템 필터에는 id 문자열이나 `AddictionType` 값을 넘길 수 있습니다.

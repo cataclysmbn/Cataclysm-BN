@@ -971,79 +971,20 @@ replaced by the new furniture's own default transform.
 
 ## Custom Addiction Types
 
-Addiction types are defined in JSON (`data/json/addiction_types.json`; fields in
-[Addiction types](../../json/reference/creatures/addictions.md)). A type has an
-id, display name, withdrawal name and description for the character status UI,
-a craving morale type, and optionally a legacy enum alias used for old save
-files and the hardcoded withdrawal behavior:
+1. Define the type in JSON (fields in
+   [Addiction types](../../json/reference/creatures/addictions.md)).
+2. Set `"on_withdrawal": "lua:NAME"` on the type.
+3. Put the callback in `game.addiction_functions["NAME"]`.
 
-```json
-{
-  "type": "addiction_type",
-  "id": "marloss_r",
-  "name": "Marloss berries",
-  "withdrawal_name": "Marloss Longing",
-  "description": "You should try some of those pink berries.",
-  "craving_morale": "morale_craving_marloss",
-  "legacy_enum": "MARLOSS_R"
-}
-```
+The callback replaces the built-in withdrawal effects while the character is in
+withdrawal. Set `withdrawal_interval` to call it less often than every turn.
 
-Gaining or losing any addiction sends the `gains_addiction`/`loses_addiction`
-game events with the type id in their `addiction` field, so the memorial logs
-JSON-only types too.
-
-Comestibles reference the type by id via their existing `"addiction_type"`
-field, and Lua accepts the id string everywhere an `AddictionType` enum value
-was accepted before (`add_addiction`, `rem_addiction`, `has_addiction`,
-`addiction_level`, and item filters). Unknown ids are reported as errors.
-
-### Lua withdrawal callbacks
-
-A type may delegate its withdrawal behavior to Lua with
-`"on_withdrawal": "lua:NAME"`; the callback in `game.addiction_functions`
-then fully replaces the hardcoded withdrawal logic:
-
-| Callback | params fields                             |
-| -------- | ----------------------------------------- |
-| (single) | `char`, `addiction`, `intensity`, `sated` |
-
-`addiction` is the type id, `intensity` the addiction level, and `sated` the
-remaining time until withdrawal, in turns (negative while in withdrawal).
-
-```json
-{
-  "type": "addiction_type",
-  "id": "marloss_r",
-  "name": "Marloss berries",
-  "description": "You should try some of those pink berries.",
-  "craving_morale": "morale_craving_marloss",
-  "on_withdrawal": "lua:marloss_withdrawal"
-}
-```
-
-```lua
----@param params { char: Character, addiction: string, intensity: integer, sated: integer }
-game.addiction_functions["marloss_withdrawal"] = function( params )
-    if params.char.focus_pool > 40 then
-        params.char.focus_pool = params.char.focus_pool - params.intensity
-    end
-end
-```
-
-Types without `on_withdrawal` keep their hardcoded withdrawal behavior, keyed
-by `legacy_enum`. Types with neither run nothing.
-
-### Withdrawal timing
-
-Two optional fields control when the withdrawal runs:
-
-- `"sated_time"` — how long a single dose keeps the addiction sated before
-  withdrawal sets in, e.g. `"1 day"` for a daily medicine. Defaults to the
-  legacy `"2 hours"`.
-- `"withdrawal_interval"` — minimum time between withdrawal ticks, e.g.
-  `"6 hours"`. Defaults to every turn; most callbacks do not need to run
-  that often.
+| params field | Description                                                  |
+| ------------ | ------------------------------------------------------------ |
+| `char`       | The addicted character                                       |
+| `addiction`  | The addiction type id                                        |
+| `intensity`  | The addiction level                                          |
+| `sated`      | Turns until withdrawal starts (negative while in withdrawal) |
 
 ```json
 {
@@ -1057,8 +998,6 @@ Two optional fields control when the withdrawal runs:
 }
 ```
 
-Register the callback like any other; it just runs on a schedule:
-
 ```lua
 ---@param params { char: Character, addiction: string, intensity: integer, sated: integer }
 game.addiction_functions["missed_dose"] = function( params )
@@ -1066,6 +1005,5 @@ game.addiction_functions["missed_dose"] = function( params )
 end
 ```
 
-With this definition one dose keeps the addiction sated for a day, and while
-the character is in withdrawal the `missed_dose` callback runs every six hours
-instead of every turn.
+Pass the id string or an `AddictionType` value to `add_addiction`,
+`rem_addiction`, `has_addiction`, `addiction_level` and item filters.

@@ -746,3 +746,39 @@ if itype_raw:slot_tool() then
     print("ツール品質: " .. tool_data.quality)
 end
 ```
+
+## カスタム依存症の種類
+
+1. JSONで種類を定義します（フィールドは[依存症の種類](../../json/reference/creatures/addictions.md)を参照）。
+2. 種類に`"on_withdrawal": "lua:NAME"`を設定します。
+3. コールバックを`game.addiction_functions["NAME"]`に登録します。
+
+キャラクターが禁断症状の間、組み込みの禁断症状の代わりにコールバックを実行します。`withdrawal_interval`を設定すると、毎ターンより少ない頻度で呼び出します。
+
+| paramsフィールド | 説明                                                     |
+| ---------------- | -------------------------------------------------------- |
+| `char`           | 依存しているキャラクター                                 |
+| `addiction`      | 依存症の種類id                                           |
+| `intensity`      | 依存症のレベル                                           |
+| `sated`          | 禁断症状が始まるまでの残りターン（禁断症状の間は負の値） |
+
+```json
+{
+  "type": "addiction_type",
+  "id": "daily_medicine",
+  "name": "daily medicine",
+  "description": "You must take your medicine every day.",
+  "sated_time": "1 day",
+  "withdrawal_interval": "6 hours",
+  "on_withdrawal": "lua:missed_dose"
+}
+```
+
+```lua
+---@param params { char: Character, addiction: string, intensity: integer, sated: integer }
+game.addiction_functions["missed_dose"] = function( params )
+    gapi.add_msg( MsgType.bad, params.char:get_name() .. " missed a dose of medicine." )
+end
+```
+
+`add_addiction`、`rem_addiction`、`has_addiction`、`addiction_level`、アイテムフィルターには、id文字列または`AddictionType`の値を渡せます。
