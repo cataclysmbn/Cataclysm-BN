@@ -197,7 +197,8 @@ auto mapgen_constructor::generate(
         if (extra_it != region_extras.end()) {
             const map_extras& ex = extra_it->second;
             int chance = 1;
-            // This check ensures that map extras that have a base chance of 1 will always spawn regardless of scaling factor, to fix stuff like subways.
+            // This check ensures that map extras that have a base chance of 1 will always spawn
+            // regardless of scaling factor, to fix stuff like subways.
             if (ex.chance != 1) {
                 chance = std::max(ex.chance / get_option<float>("EXTRAS_DENSITY"), 1);
             }
