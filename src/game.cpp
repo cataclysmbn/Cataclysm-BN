@@ -3073,6 +3073,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
         return;
     }
 
+    // Process the items of a submap that loaded during the window only for the turns since it loaded.
+    auto item_turns = std::unordered_map<const submap *, int> {};
     {
         ZoneScopedN( "activity_fixed_window_batch_submaps" );
         MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
@@ -3091,6 +3093,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
                         }
                     } );
                 }
+                item_turns.emplace( &sm, std::min( skipped_turns,
+                                                   to_turns<int>( calendar::turn - sm.last_touched ) ) );
                 sm.last_touched = calendar::turn;
             } );
         } );
@@ -3098,7 +3102,10 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
 
     {
         ZoneScopedN( "do_map_process_items" );
-        m.process_items( skipped_turns );
+        m.process_items( [&]( const submap & sm ) {
+            const auto turns = item_turns.find( &sm );
+            return turns == item_turns.end() ? skipped_turns : turns->second;
+        } );
     }
 
     {
