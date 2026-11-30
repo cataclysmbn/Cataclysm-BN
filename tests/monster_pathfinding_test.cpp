@@ -1,4 +1,5 @@
 #include "avatar.h"
+#include "calendar.h"
 #include "catch/catch.hpp"
 #include "game.h"
 #include "map_helpers.h"
@@ -174,4 +175,42 @@ TEST_CASE(
         if (!here.tr_at(p).is_benign()) { steps_on_trap = true; }
     }
     CHECK_FALSE(steps_on_trap);
+}
+
+
+/// Checks the full follow loop through monster::move(): a tamed dog separated
+/// from the player by a 6-tile rose bush wall must actually walk around it to
+/// the player. This covers the route-request bookkeeping (a pending
+/// repath_requested must survive greedy steps until the monster is blocked),
+/// not just the route planning itself.
+TEST_CASE("tamed pet walks around a shrub wall to follow the player", "[monster][pathfinding]") {
+    clear_all_state();
+    set_time(calendar::turn_zero + 12_hours);
+    build_test_map(ter_id("t_grass"));
+    map& here = get_map();
+    // Place the player first so the map window does not shift afterwards.
+    get_avatar().setpos(tripoint_bub_ms(53, 51, 0));
+    for (int y = 49; y <= 54; ++y) {
+        here.ter_set(tripoint_bub_ms(50, y, 0), ter_id("t_shrub_rose"));
+    }
+    here.invalidate_map_cache(0);
+    here.build_map_cache(0, true);
+
+    monster& mon = spawn_test_monster(mon_dog.str(), tripoint_bub_ms(48, 51, 0));
+    mon.make_pet();
+
+    bool stepped_on_sharp = false;
+    bool reached_player = false;
+    for (int i = 0; i < 60; ++i) {
+        mon.set_moves(200);
+        mon.move();
+        if (here.has_flag("SHARP", mon.bub_pos())) { stepped_on_sharp = true; }
+        if (rl_dist(mon.bub_pos(), get_avatar().bub_pos()) <= 2) { reached_player = true; }
+        // The game clears the pathfinding cache every turn.
+        Pathfinding::clear_d_maps();
+        calendar::turn += 1_turns;
+    }
+
+    CHECK_FALSE(stepped_on_sharp);
+    CHECK(reached_player);
 }
