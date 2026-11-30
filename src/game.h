@@ -1371,6 +1371,9 @@ class game : public submap_load_listener
         // Avoid paying the fixed-window proof cost every turn when a long activity is
         // currently ineligible because of nearby simulation state.
         time_point next_activity_fixed_window_check_ = calendar::turn_zero;
+        /// Daylight in steps of 0.25 at the last lightmap build of a skip window boundary, or -1
+        /// after a normal turn.
+        int activity_skip_daylight_step_ = -1;
         bool activity_fixed_window_force_normal_turn_ = false;
 
         // Consecutive turns each dynamic condition has been continuously met.
