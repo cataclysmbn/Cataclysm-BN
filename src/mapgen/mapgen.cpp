@@ -199,9 +199,7 @@ auto mapgen_constructor::generate(
             int chance = std::max(ex.chance / get_option<float>("EXTRAS_DENSITY"), 1);
             // This check ensures that map extras that have a base chance of 1 will always spawn
             // regardless of scaling factor, to fix stuff like subways.
-            if (ex.chance == 1) {
-                chance = 1;
-            }
+            if (ex.chance == 1) { chance = 1; }
             if (chance > 0 && one_in(chance)) {
                 const std::string* extra = ex.values.pick();
                 if (extra == nullptr) {
