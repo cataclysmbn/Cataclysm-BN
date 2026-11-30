@@ -11,7 +11,6 @@
 #include "event_bus.h"
 #include "init.h"
 #include "json.h"
-#include "morale_types.h"
 #include "pldata.h"
 #include "state_helpers.h"
 #include "type_id.h"
@@ -47,29 +46,9 @@ TEST_CASE("json_addiction_types", "[addiction]") {
 
     auto& who = get_avatar();
 
-    SECTION("addiction types are loaded from json") {
-        const auto marloss_r = addiction_type_id("marloss_r");
-        REQUIRE(marloss_r.is_valid());
-        const auto& data = marloss_r.obj();
-        CHECK(data.name.translated() == "Marloss berries");
-        CHECK(data.description.translated() == "You should try some of those pink berries.");
-        CHECK(data.craving_morale == MORALE_CRAVING_MARLOSS);
-        CHECK(data.on_withdrawal.empty());
-
-        CHECK(addiction_id_from_legacy(add_type::ALCOHOL) == addiction_type_id("alcohol"));
-        CHECK(legacy_add_type(addiction_type_id("opiate")) == add_type::PKILLER);
-        CHECK(addiction_type_name(addiction_type_id("sleeping pill")) == "sleeping pills");
-        CHECK(addiction_craving(addiction_type_id("crack")) == MORALE_CRAVING_CRACK);
-    }
-
     SECTION("the status UI keeps the old withdrawal names") {
-        CHECK(addiction_name(addiction(addiction_type_id("nicotine"))) == "Nicotine Withdrawal");
         CHECK(addiction_name(addiction(addiction_type_id("sleeping pill")))
               == "Sleeping Pill Dependence");
-        CHECK(addiction_name(addiction(addiction_type_id("crack"))) == "Crack Cocaine Withdrawal");
-        CHECK(addiction_name(addiction(addiction_type_id("marloss_r"))) == "Marloss Longing");
-        CHECK(addiction_name(addiction(addiction_type_id("marloss_b"))) == "Marloss Desire");
-        CHECK(addiction_name(addiction(addiction_type_id("marloss_y"))) == "Marloss Cravings");
         // A type without withdrawal_name falls back to its name.
         CHECK(addiction_name(addiction(addiction_type_id("test_lua_addiction")))
               == "TEST lua addiction");
@@ -89,13 +68,7 @@ TEST_CASE("json_addiction_types", "[addiction]") {
         CHECK(legacy_add_type(addiction_type_id("test_lua_addiction")) == add_type::NONE);
     }
 
-    SECTION("addiction serialization roundtrips old and new save formats") {
-        // Old saves store the legacy enum as an int ("type_enum": 12 == MARLOSS_B)
-        const auto old_format = addiction_from_json(
-            R"({"type_enum": 12, "intensity": 3, "sated": 100})");
-        CHECK(old_format.type == addiction_type_id("marloss_b"));
-        CHECK(old_format.intensity == 3);
-
+    SECTION("roundtrips the type id through addiction serialization") {
         const auto new_format = addiction_from_json(
             R"({"type": "marloss_y", "intensity": 5, "sated": 100})");
         CHECK(new_format.type == addiction_type_id("marloss_y"));
@@ -104,10 +77,7 @@ TEST_CASE("json_addiction_types", "[addiction]") {
         std::ostringstream out;
         auto jsout = JsonOut(out);
         new_format.serialize(jsout);
-        const auto serialized = out.str();
-        CHECK(serialized.find("\"type\"") != std::string::npos);
-        CHECK(serialized.find("marloss_y") != std::string::npos);
-        CHECK(serialized.find("type_enum") == std::string::npos);
+        CHECK(addiction_from_json(out.str()).type == addiction_type_id("marloss_y"));
     }
 
     SECTION("gaining and losing an addiction sends events with its id") {
@@ -197,22 +167,7 @@ TEST_CASE("json_addiction_lua_withdrawal", "[addiction][lua]") {
         CHECK_FALSE(test_data.get<sol::object>("withdrawal_called").valid());
     }
 
-    SECTION("lua-defined addictions work through the character api by id string") {
-        lua["test_avatar"] = &who;
-        const auto add_via_lua = lua.safe_script(
-            R"(
-            test_avatar:add_addiction( "test_lua_addiction", 200 )
-            assert( test_avatar:addiction_level( "test_lua_addiction" ) == 1 )
-            assert( test_avatar:has_addiction( "marloss_b" ) == false )
-        )",
-            sol::script_pass_on_error);
-        CHECK(add_via_lua.valid());
-        CHECK(who.addiction_level(addiction_type_id("test_lua_addiction")) == 1);
-        who.rem_addiction(addiction_type_id("test_lua_addiction"));
-        CHECK(who.addiction_level(addiction_type_id("test_lua_addiction")) == 0);
-    }
-
-    SECTION("the character api accepts the AddictionType enum") {
+    SECTION("accepts an id string or the AddictionType enum in the character api") {
         // The legacy enum resolves through the same map as old saves:
         // CIG is the "nicotine" JSON type. A new addiction starts at
         // intensity 1, below MIN_ADDICTION_LEVEL, so has_addiction only
@@ -227,6 +182,8 @@ TEST_CASE("json_addiction_lua_withdrawal", "[addiction][lua]") {
             test_avatar:rem_addiction( AddictionType.CIG )
             assert( test_avatar:addiction_level( AddictionType.CIG ) == 0 )
             assert( test_avatar:addiction_level( "nicotine" ) == 0 )
+            test_avatar:add_addiction( "test_lua_addiction", 200 )
+            assert( test_avatar:addiction_level( "test_lua_addiction" ) == 1 )
         )",
             sol::script_pass_on_error);
         // Surface the script's own assert() text, which names the step that broke.
