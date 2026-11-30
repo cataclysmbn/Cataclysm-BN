@@ -2918,7 +2918,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
             gamemode = std::make_unique<special_game>();
         }
         gamemode->per_turn();
-        skipped_turns += advance_time_action_tick();
+        const auto tick_turns = advance_time_action_tick();
+        skipped_turns += tick_turns;
         swapping_dimensions = false;
         weather.clear_temp_cache();
         reset_light_level();
@@ -2947,6 +2948,9 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         }
 
         debug_hour_timer.print_time();
+        // Regenerate stamina before the activity as do_turn does. A finish such as filling a pit
+        // spends stamina, and the window must not regenerate it after that.
+        u.update_stamina( tick_turns );
         process_voluntary_act_interrupt();
         process_activity();
         if( !sound_skip ) {
@@ -3114,7 +3118,7 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     }
 
     {
-        u.update_body( time_duration::from_turns( skipped_turns ) );
+        u.update_body( time_duration::from_turns( skipped_turns ), false );
     }
 
     {
