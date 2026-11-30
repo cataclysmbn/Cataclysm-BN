@@ -763,9 +763,16 @@ TEST_CASE(
 
 TEST_CASE("lua_activity_bindings", "[lua]") {
     clear_all_state();
-    auto& state = *DynamicDataLoader::get_instance().lua;
-    cata::init_global_state_tables(state, {});
-    sol::state& lua = state.lua;
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    // Register into the live tables. init_global_state_tables() with no mods would drop the mod
+    // storage, and every later save in the same test run would then fail.
+    auto activities = lua.globals()["game"]["activity_functions"].get<sol::table>();
+    const auto cleanup = on_out_of_scope([&]() {
+        activities["TEST_TURN"] = sol::lua_nil;
+        activities["TEST_CALLBACK"] = sol::lua_nil;
+        lua.globals()["test_data"] = sol::lua_nil;
+        clear_all_state();
+    });
 
     auto test_data = lua.create_table();
     lua.globals()["test_data"] = test_data;
