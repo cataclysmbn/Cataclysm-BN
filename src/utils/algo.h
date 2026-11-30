@@ -220,7 +220,21 @@ template <typename T, typename BinOp> struct FoldLeftAdaptor {
     }
 };
 
+/// Calls `func` on each element after the iterator has moved past it.
+/// So `func` can erase its element from a node-based container (`std::map`, `std::list`).
+template <typename F> struct ForEachAdaptor {
+    F func;
+
+    explicit ForEachAdaptor(F f): func(std::move(f)) {}
+
+    template <std::ranges::forward_range R> auto operator()(R&& r) const -> void {
+        const auto last = std::ranges::end(r);
+        for (auto it = std::ranges::begin(r); it != last;) { std::invoke(func, *it++); }
+    }
+};
+
 template <typename Proj> struct IsAdaptor<MaxAdaptor<Proj>>: std::true_type {};
+template <typename F> struct IsAdaptor<ForEachAdaptor<F>>: std::true_type {};
 template <typename Proj> struct IsAdaptor<MinAdaptor<Proj>>: std::true_type {};
 template <typename T, typename BinOp>
 struct IsAdaptor<FoldLeftAdaptor<T, BinOp>>: std::true_type {};
@@ -245,6 +259,11 @@ inline auto min() { return MinAdaptor(std::identity{}); }
 template <typename T, typename BinOp> inline auto fold_left(T&& init, BinOp&& op) {
     return FoldLeftAdaptor<
         std::decay_t<T>, std::decay_t<BinOp>>(std::forward<T>(init), std::forward<BinOp>(op));
+}
+
+/// std::ranges::for_each but pipeable, and `func` may erase the element it gets
+template <typename F> inline auto for_each(F&& func) {
+    return ForEachAdaptor<std::decay_t<F>>(std::forward<F>(func));
 }
 
 } // namespace ranges
