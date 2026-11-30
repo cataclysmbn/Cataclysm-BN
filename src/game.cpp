@@ -62,6 +62,7 @@
 #include "flag_trait.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
+#include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "game_ui.h"
@@ -2748,9 +2749,8 @@ auto activity_skip_fire_submaps() -> activity_skip_fire_submap_list
 }
 
 /// Adds the simulated neighbors of listed submaps that a fire has reached. A new submap first runs
-/// the batch step for the @p skipped_turns of the window that passed before it joined.
-auto add_activity_skip_fire_neighbors( activity_skip_fire_submap_list &fire_submaps,
-                                       const int skipped_turns ) -> void
+/// the batch step for the turns since its last_touched time.
+auto add_activity_skip_fire_neighbors( activity_skip_fire_submap_list &fire_submaps ) -> void
 {
     // Fire moves at most one tile per turn, so a fire that leaves a submap is in one of its 26
     // neighbors.
@@ -2762,7 +2762,7 @@ auto add_activity_skip_fire_neighbors( activity_skip_fire_submap_list &fire_subm
             auto *sm = mb.get_submap( nbr );
             if( sm && submap_has_fire( *sm ) &&
                 !std::ranges::contains( fire_submaps, std::pair{ dim, nbr } ) ) {
-                run_submap_batch_turns( *sm, skipped_turns );
+                run_submap_batch_turns( *sm, to_turns<int>( calendar::turn - sm->last_touched ) );
                 fire_submaps.emplace_back( dim, nbr );
             }
         }
@@ -2826,6 +2826,7 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
                 if( log_activity_skip_state ) {
                     add_msg( "Assistants prevent time skip" );
                 }
+                return false;
             }
         }
     }
@@ -2883,6 +2884,10 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
     const auto requested_turns = to_turns<int>( duration );
     // The window processes the fields of submaps with a fire every tick.
     auto fire_submaps = activity_skip_fire_submaps();
+    // Process and clear the sounds of each tick as do_turn does. Skip them as do_turn does while
+    // asleep with SLEEP_SKIP_SOUND.
+    const auto sound_skip = activity_skip_sound_skip || ( u.in_sleep_state() &&
+                            get_option<bool>( "SLEEP_SKIP_SOUND" ) );
     // A monster or NPC that appears stops the fast-forward. Time for this turn already passed, so
     // finish the turn for the player first.
     auto window_ends = false;
@@ -2942,6 +2947,13 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         debug_hour_timer.print_time();
         process_voluntary_act_interrupt();
         process_activity();
+        if( !sound_skip ) {
+            m.cull_heard_sounds();
+            sounds::process_sound_markers( &u );
+            if( u.is_deaf() ) {
+                sfx::do_hearing_loss();
+            }
+        }
         std::ranges::for_each( fire_submaps, [&]( const auto & fire_submap ) {
             const auto &[dim, pos] = fire_submap;
             auto &mb = MAPBUFFER_REGISTRY.get( dim );
@@ -2949,7 +2961,7 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                 process_fields_in_submap( dim, *sm, pos, mb );
             }
         } );
-        add_activity_skip_fire_neighbors( fire_submaps, skipped_turns );
+        add_activity_skip_fire_neighbors( fire_submaps );
         if( is_game_over() ) {
             if( log_activity_skip_state ) {
                 add_msg( "You died, cannot skip time" );
@@ -2974,8 +2986,9 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         []( const shared_ptr_fast<npc> &guy ) {
             return guy && !guy->is_dead();
         } );
-        if( !window_ends && ( critter_tracker->size() > 0 || has_active_npcs ) ) {
-            if( !activity_skip_sound_skip ) {
+        if( !window_ends ) {
+            if( !sound_skip ) {
+                m.cull_heard_sounds();
                 sounds::process_sounds();
             }
             if( ( critter_tracker->size() > 0 && !activity_skip_mon_skip ) ||
@@ -2996,6 +3009,11 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                         }
                     }
                 }
+            }
+            if( !sound_skip ) {
+                m.cull_heard_sounds();
+                m.batch_flood_fill_sounds();
+                sounds::process_sounds_npc();
             }
             if( has_active_npcs && !window_ends ) {
                 if( !activity_skip_npc_skip ) {
@@ -3022,6 +3040,10 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                     }
                 }
             }
+            if( !sound_skip ) {
+                m.batch_flood_fill_sounds();
+            }
+            sounds::clear_floodfill_que( sound_skip );
         }
 
         {
@@ -3054,6 +3076,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
         return;
     }
 
+    // Process the items of a submap that loaded during the window only for the turns since it loaded.
+    auto item_turns = std::unordered_map<const submap *, int> {};
     {
         ZoneScopedN( "activity_fixed_window_batch_submaps" );
         MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
@@ -3062,7 +3086,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
             }
             mb.for_each_simulated_submap( [&]( const tripoint_abs_sm & pos, submap & sm ) {
                 if( !std::ranges::contains( fire_submaps, std::pair{ dim, pos } ) ) {
-                    run_submap_batch_turns( sm, skipped_turns );
+                    // A submap that loaded during the window aged up to its load time already.
+                    run_submap_batch_turns( sm, to_turns<int>( calendar::turn - sm.last_touched ) );
                 } else {
                     // The window processed the fields of this submap every tick.
                     std::ranges::for_each( sm.vehicles, []( const auto & veh ) {
@@ -3071,6 +3096,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
                         }
                     } );
                 }
+                item_turns.emplace( &sm, std::min( skipped_turns,
+                                                   to_turns<int>( calendar::turn - sm.last_touched ) ) );
                 sm.last_touched = calendar::turn;
             } );
         } );
@@ -3078,7 +3105,10 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
 
     {
         ZoneScopedN( "do_map_process_items" );
-        m.process_items( skipped_turns );
+        m.process_items( [&]( const submap & sm ) {
+            const auto turns = item_turns.find( &sm );
+            return turns == item_turns.end() ? skipped_turns : turns->second;
+        } );
     }
 
     {
@@ -6448,8 +6478,15 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
             hostile_fac_map_for_plan = &hostile_fac_map;
         }
     }
+    // Filled once the plannable set is known, before the parallel planning pass.
+    auto lure_tiles = food_lure::lure_snapshot{};
     const monster::compute_plan_context plan_ctx{ mon_snap, npc_snap, faction_snap_for_plan,
-            hostile_fac_map_for_plan };
+            hostile_fac_map_for_plan, &lure_tiles };
+    // A monster that plans again within the turn keeps its goal instead of searching for food
+    // once more; the snapshot above may also hold items that were eaten in the meantime.
+    const auto no_lure_tiles = food_lure::lure_snapshot{};
+    const monster::compute_plan_context replan_ctx{ nullptr, nullptr, nullptr, nullptr,
+            &no_lure_tiles };
 
     // -----------------------------------------------------------------------
 
@@ -6644,6 +6681,10 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     // parallel_for_chunked with a small chunk size gives the pool a queue of
     // fine-grained tasks.  Workers that finish a cheap monster immediately pull
     // the next chunk rather than sitting idle behind a costly monster.
+    {
+        ZoneScopedN( "monmove_collect_lure_tiles" );
+        lure_tiles = food_lure::collect_lure_tiles( m, plannable );
+    }
     std::vector<monster_plan_t> precomputed( plannable.size() );
     {
         ZoneScopedN( "monmove_compute_plans" );
@@ -6838,7 +6879,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
                         ++monmove_serial_replans;
                         {
                             ZoneScopedN( "monmove_serial_replan" );
-                            critter.plan();
+                            critter.apply_plan( critter.compute_plan( replan_ctx ) );
                         }
                     }
                     const monster_action_t action = [&critter]() {

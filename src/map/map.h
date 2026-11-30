@@ -2382,6 +2382,8 @@ public:
     auto get_roof(const tripoint_bub_ms& p, bool allow_air) const -> ter_id;
 
     void process_items(int turns = 1);
+    /// Processes the active items of each submap for the turns that @p turns_for returns.
+    auto process_items(const std::function<auto(const submap&)->int>& turns_for) -> void;
 
 private:
     // Iterates over every item on the map, passing each item to the provided function.

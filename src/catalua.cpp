@@ -352,6 +352,9 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
 
     gt["recipe_functions"] = lua.create_table();
 
+    // dialogue callbacks, keyed by the id of the talk topic the selected response leads to
+    gt["dialogue_functions"] = lua.create_table();
+
     // bionic/mutation functions
     gt["bionic_functions"] = lua.create_table();
     gt["mutation_functions"] = lua.create_table();
@@ -775,6 +778,40 @@ auto run_hooks( std::string_view hook_name,
     return results;
 }
 
+auto run_dialogue_callback( const std::string &topic_id,
+                            std::function < auto( sol::table &params ) -> void > init )
+-> std::optional<std::string>
+{
+    lua_state &state = *DynamicDataLoader::get_instance().lua;
+    sol::state &lua = state.lua;
+
+    const auto maybe_funcs =
+        lua.globals()["game"]["dialogue_functions"].get<sol::optional<sol::table>>();
+    if( !maybe_funcs ) {
+        return std::nullopt;
+    }
+    const sol::object callback = maybe_funcs->get<sol::object>( topic_id );
+    if( !callback.is<sol::protected_function>() ) {
+        return std::nullopt;
+    }
+
+    auto params = lua.create_table();
+    if( init ) {
+        init( params );
+    }
+
+    try {
+        const sol::protected_function func = callback.as<sol::protected_function>();
+        sol::protected_function_result res = func( params );
+        check_func_result( res );
+        if( res.get_type() == sol::type::string ) {
+            return res.get<std::string>();
+        }
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run dialogue callback for topic %s: %s", topic_id, e.what() );
+    }
+    return std::nullopt;
+}
 
 void reg_lua_icallback_actors( lua_state &state, Item_factory &ifactory )
 {

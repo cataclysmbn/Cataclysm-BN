@@ -3753,9 +3753,11 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
                     return std::make_pair( string_col( name, c_white ), string_col() );
                 }
                 case options_manager::ItemType::Option: {
-                    const cOpt &opt = cOPTIONS.find( it.data )->second;
-                    const bool hasPrerequisite = opt.hasPrerequisite();
-                    const bool hasPrerequisiteFulfilled = opt.checkPrerequisite();
+                    const auto overridden = external_overrides.find( it.data );
+                    const auto is_overridden = overridden != external_overrides.end();
+                    const auto &opt = is_overridden ? overridden->second : cOPTIONS.find( it.data )->second;
+                    const auto hasPrerequisite = is_overridden || opt.hasPrerequisite();
+                    const auto hasPrerequisiteFulfilled = !is_overridden && opt.checkPrerequisite();
 
                     std::string name_prefix = it.group.empty() ? "" : in_group_prefix;
                     string_col name( name_prefix + opt.getMenuText(), !hasPrerequisite ||
@@ -3879,6 +3881,11 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
 
         const auto on_select_option = [&]() {
             cOpt &current_opt = cOPTIONS[curr_item.data];
+
+            if( external_overrides.contains( curr_item.data ) ) {
+                popup( _( "Set by a mod in this world." ) );
+                return;
+            }
 
             bool hasPrerequisite = current_opt.hasPrerequisite();
             bool hasPrerequisiteFulfilled = current_opt.checkPrerequisite();

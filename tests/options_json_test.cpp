@@ -1,5 +1,6 @@
 #include "catch/catch.hpp"
 #include "json.h"
+#include "mod_manager.h"
 #include "options.h"
 #include "worldfactory.h"
 
@@ -109,4 +110,45 @@ TEST_CASE("keeps_player_option_value_when_mod_option_loads", "[options][json]") 
 
     player_option.setValue(original_value);
     get_options().external_overrides.insert(std::move(loaded_mod_value));
+}
+
+/// Checks the default of the activity skip monster LOD tier option. Its tooltip names 1 as the
+/// default and the global in src/cached_options.cpp starts at 1. The JSON default must be 1 and the
+/// maximum 2.
+TEST_CASE("activity_skip_monster_lod_gate_default_is_one", "[options][json]") {
+    auto& gate = get_options().get_option("ACTIVITY_SKIP_MONSTER_LOD_GATE");
+    CHECK_THAT(gate.getDefaultText(false), Catch::StartsWith("Default: 1 "));
+    CHECK_THAT(gate.getDefaultText(false), Catch::Contains("Max: 2"));
+}
+
+/// Closes the world as a canceled character creation does, with core values such as
+/// ALWAYS_SHOW_MANA loaded. Expects no EXTERNAL_OPTION value left for the main menu. If a value
+/// stays from a Skills Through Kills world, the player cannot change Skill training speed there.
+TEST_CASE("drops_external_option_values_when_world_closes", "[options][json]") {
+    const auto loaded_values = get_options().external_overrides;
+    REQUIRE_FALSE(loaded_values.empty());
+    auto* const test_world = world_generator->active_world->info;
+    world_generator->set_active_world(nullptr);
+    CHECK(get_options().external_overrides.empty());
+
+    world_generator->set_active_world(test_world);
+    get_options().external_overrides = loaded_values;
+}
+
+/// Checks every EXTERNAL_OPTION that core data loads, for example ALWAYS_SHOW_MANA. Expects each
+/// one on the "external_options" page. If core data has an entry with the name of a player option,
+/// such as SKILL_TRAINING_SPEED, the player loses that setting in every world. Skips the check when
+/// the suite runs with --mods, because mods such as Gunchair set player options on purpose.
+TEST_CASE("puts_every_loaded_external_option_on_its_own_page", "[options][json]") {
+    const auto& mods = world_generator->active_world->info->active_mod_order;
+    if (std::ranges::any_of(mods, [](const mod_id& mod) {
+            return !mod->core && mod.str() != "test_data";
+        })) {
+        return;
+    }
+    REQUIRE_FALSE(get_options().external_overrides.empty());
+    for (const auto& [name, opt] : get_options().external_overrides) {
+        INFO(name);
+        CHECK(opt.getPage() == "external_options");
+    }
 }
