@@ -1057,6 +1057,15 @@ Two optional fields control when the withdrawal runs:
 }
 ```
 
+Register the callback like any other; it just runs on a schedule:
+
+```lua
+---@param params { char: Character, addiction: string, intensity: integer, sated: integer }
+game.addiction_functions["missed_dose"] = function( params )
+    gapi.add_msg( MsgType.bad, params.char:get_name() .. " missed a dose of medicine." )
+end
+```
+
 With this definition one dose keeps the addiction sated for a day, and while
 the character is in withdrawal the `missed_dose` callback runs every six hours
 instead of every turn.
