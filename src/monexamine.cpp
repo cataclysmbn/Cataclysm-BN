@@ -1,5 +1,6 @@
 #include "monexamine.h"
 
+#include "action_time_scale.h"
 #include "avatar.h"
 #include "avatar_action.h"
 #include "bodypart.h"
@@ -1401,11 +1402,13 @@ void monexamine::play_with( monster &z )
 {
     std::string pet_name = z.get_name();
     avatar &you = get_avatar();
-    const int turns = rng( 50, 125 ) * 100;
+    const auto turns = rng( 50, 125 ) * 100;
     you.assign_activity( ACT_PLAY_WITH_PET, turns );
     you.activity->monsters.push_back( g->shared_from( z ) );
     you.activity->str_values.push_back( pet_name );
-    z.add_effect( effect_ai_waiting, time_duration::from_turns( turns ) );
+    // A slow avatar plays for more turns than the moves say. play_with_pet_finish ends the wait.
+    z.add_effect( effect_ai_waiting, time_duration::from_turns( action_time_scale::turns_for_progress(
+                      you.activity->moves_left, you.activity->speed.calendar_moves_per_turn() ) ) );
     z.on_pet_bonding( you.as_character() );
 }
 

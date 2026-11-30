@@ -2824,6 +2824,7 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
                 if( log_activity_skip_state ) {
                     add_msg( "Assistants prevent time skip" );
                 }
+                return false;
             }
         }
     }
