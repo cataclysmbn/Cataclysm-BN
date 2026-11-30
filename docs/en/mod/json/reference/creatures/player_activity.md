@@ -108,6 +108,11 @@ is reported to callbacks as absolute map-square coordinates.
 - multi_activity(false): This activity will repeat until it cannot do any more work, used for NPC
   and avatar zone activities.
 
+- time_skip( true if `bubble_size_effect` is `idle` ): If true, the game can run this activity in
+  skip windows. In a skip window, the game runs the activity every turn, but processes the map and
+  the body of the character once, at the end of the window. If false, the game runs this activity
+  one turn at a time.
+
 - refuel_fires( false ): If true, the character will automatically refuel fires during the long
   activity.
 

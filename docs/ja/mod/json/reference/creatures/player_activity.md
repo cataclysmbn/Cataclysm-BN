@@ -97,6 +97,8 @@ Example for whole block:
 
 - multi_activity(既定値 false): 作業ができなくなるまで自動で繰り返されます。NPCやアバターの「ゾーン指定」による活動に使用されます。
 
+- time_skip(既定値 `bubble_size_effect` が `idle` なら true): trueの場合、この活動中に時間スキップ区間を使えます。この区間では活動を毎ターン進め、マップとキャラクターの身体状態は区間の終わりにまとめて処理します。false の場合、この活動は1ターンずつ進めます。
+
 - refuel_fires(既定値 false): trueの場合、長期作業中に自動で火の補充（燃料投下）を行います。
 
 - auto_needs(既定値 false) : trueの場合、長期作業中に特定の「自動消費ゾーン」から自動で飲食を行います。

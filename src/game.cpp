@@ -2815,15 +2815,15 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
         if( act_id == ACT_AUTODRIVE ) {
             return false;
         }
-        // Craft has special turns but is safe.
+        if( !u.activity->time_skip() ) {
+            if( log_activity_skip_state ) {
+                add_msg( "Activity cannot be time skipped" );
+            }
+            return false;
+        }
+        // Crafting and vehicle work are safe with assistants.
         if( act_id != ACT_CRAFT && act_id != ACT_VEHICLE_DECONSTRUCTION &&
             act_id != ACT_VEHICLE_REPAIR ) {
-            if( !u.activity->has_idle_bubble_effect() || u.activity->has_special_turns() ) {
-                if( log_activity_skip_state ) {
-                    add_msg( "Activity cannot be time skipped" );
-                }
-                return false;
-            }
             if( !u.activity->assistants().empty() ) {
                 if( log_activity_skip_state ) {
                     add_msg( "Assistants prevent time skip" );
