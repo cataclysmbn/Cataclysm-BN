@@ -48,6 +48,7 @@ struct wait_end_state {
     int stored_kcal = 0;
     int thirst = 0;
     int fatigue = 0;
+    int stamina = 0;
     std::map<bodypart_str_id, units::temperature> body_temperature;
     int morale = 0;
     /// Remaining duration per effect, keyed by "effect_id:body_part".

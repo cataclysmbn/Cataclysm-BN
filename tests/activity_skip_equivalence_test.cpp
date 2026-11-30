@@ -91,12 +91,21 @@ const auto activity_starts = std::map<std::string, activity_start>{
      }},
 };
 
-/// Terrain, furniture and items east and west of the avatar.
+/// The world_around_avatar text at the end of each activity.
+const auto expected_worlds = std::map<std::string, std::string>{
+    {"cracking", " | t_grass f_safe_c | t_grass f_null"},
+    {"fill pit", " | t_dirt f_null | t_grass f_null"},
+    {"move loot", " | t_grass f_null | t_grass f_null rock:100"},
+};
+
+/// Terrain, furniture and item counts east and west of the avatar.
 auto world_around_avatar() -> std::string {
     auto text = std::string{};
     for (const auto p : {g->u.bub_pos() + point_east, g->u.bub_pos() + point_west}) {
         text += string_format(" | %s %s", g->m.ter(p).id().str(), g->m.furn(p).id().str());
-        for (const auto* it : g->m.i_at(p)) { text += " " + it->typeId().str(); }
+        auto counts = std::map<std::string, int>{};
+        for (const auto* it : g->m.i_at(p)) { counts[it->typeId().str()] += it->count(); }
+        for (const auto& [id, count] : counts) { text += string_format(" %s:%d", id, count); }
     }
     return text;
 }
@@ -106,8 +115,9 @@ struct activity_result {
     std::string world;
 };
 
-/// Runs the activity @p name in the field at TIME_ACTION_SCALE 100 from RNG seed 1. Without
-/// @p skip_windows a timed event every 5 minutes blocks the skip window.
+/// Runs the activity @p name in the field at TIME_ACTION_SCALE 100 from RNG seed 1 and checks
+/// that it ends within 2 hours. Without @p skip_windows a timed event every 5 minutes blocks the
+/// skip window.
 auto run_activity_case(const std::string& name, const bool skip_windows) -> activity_result {
     const auto skip_options = skip_window_options{};
     const auto action_scale = override_option("TIME_ACTION_SCALE", "100");
@@ -117,18 +127,20 @@ auto run_activity_case(const std::string& name, const bool skip_windows) -> acti
         g->timed_events.add(TIMED_EVENT_NULL, calendar::turn + t);
     }
     rng_set_engine_seed(1);
+    const auto start_turn = calendar::turn;
     activity_starts.at(name)(g->u.bub_pos() + point_east);
     REQUIRE(g->u.activity->id() != activity_id::NULL_ID());
     const auto state = run_activity(2_hours);
     INFO(state.error_or(""));
     REQUIRE(state.has_value());
+    REQUIRE(state->turn < start_turn + 2_hours);
     return {.state = *state, .world = world_around_avatar()};
 }
 
 } // namespace
 
-/// Activities that used to be refused by the skip window: each one ends with the same map and
-/// avatar state in a run with skip windows and a run where timed events block them.
+/// Activities that the skip window runs: each one ends with the expected map and the same avatar
+/// state in a run with skip windows and a run where timed events block them.
 /// The skip run takes less than a tenth of the do_turn calls.
 TEST_CASE(
     "activities give the same end state with and without skip windows",
@@ -138,11 +150,13 @@ TEST_CASE(
     CAPTURE(name);
     const auto normal = run_activity_case(name, false);
     const auto skip = run_activity_case(name, true);
+    CHECK(normal.world == expected_worlds.at(name));
     CHECK(skip.world == normal.world);
     CHECK(to_turn<int>(skip.state.turn) == Approx(to_turn<int>(normal.state.turn)).margin(1));
     CHECK(skip.state.stored_kcal == Approx(normal.state.stored_kcal).margin(10));
     CHECK(skip.state.thirst == Approx(normal.state.thirst).margin(1));
     CHECK(skip.state.fatigue == Approx(normal.state.fatigue).margin(1));
+    CHECK(skip.state.stamina == normal.state.stamina);
     CHECK(skip.state.do_turn_calls * 10 < normal.state.do_turn_calls);
 }
 

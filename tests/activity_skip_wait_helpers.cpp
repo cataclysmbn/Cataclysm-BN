@@ -152,6 +152,7 @@ auto run_activity(const time_duration& limit) -> std::expected<wait_end_state, s
         .stored_kcal = u.get_stored_kcal(),
         .thirst = u.get_thirst(),
         .fatigue = u.get_fatigue(),
+        .stamina = u.get_stamina(),
         .body_temperature = {},
         .morale = u.get_morale_level(),
         .effect_durations = {},
