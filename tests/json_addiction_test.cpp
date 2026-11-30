@@ -102,7 +102,7 @@ TEST_CASE("json_addiction_types", "[addiction]") {
         CHECK(new_format.intensity == 5);
 
         std::ostringstream out;
-        JsonOut jsout(out);
+        auto jsout = JsonOut(out);
         new_format.serialize(jsout);
         const auto serialized = out.str();
         CHECK(serialized.find("\"type\"") != std::string::npos);
@@ -134,11 +134,11 @@ TEST_CASE("json_addiction_types", "[addiction]") {
         saved.addictions.emplace_back(addiction_type_id("removed_mod_addiction"), 5);
         saved.addictions.emplace_back(addiction_type_id("alcohol"), 5);
         std::ostringstream out;
-        JsonOut jsout(out);
+        auto jsout = JsonOut(out);
         saved.serialize(jsout);
 
         auto buffer = std::istringstream(out.str());
-        JsonIn jsin(buffer);
+        auto jsin = JsonIn(buffer);
         auto loaded = avatar();
         loaded.deserialize(jsin);
         REQUIRE(loaded.addictions.size() == 1);
@@ -150,7 +150,7 @@ TEST_CASE("json_addiction_types", "[addiction]") {
 /// other tests keep their Lua state.
 TEST_CASE("json_addiction_lua_withdrawal", "[addiction][lua]") {
     clear_all_state();
-    sol::state& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
     const auto cleanup = on_out_of_scope([&]() {
         lua.safe_script(R"(
             game.addiction_functions["test_addiction_withdrawal"] = nil
@@ -255,7 +255,7 @@ TEST_CASE("json_addiction_lua_withdrawal", "[addiction][lua]") {
 /// `test_timed_addiction` (6-hour doses, 10-turn withdrawal interval).
 TEST_CASE("json_addiction_withdrawal_timing", "[addiction][lua]") {
     clear_all_state();
-    sol::state& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
     const auto cleanup = on_out_of_scope([&]() {
         lua.safe_script(R"(
             game.addiction_functions["test_timed_withdrawal"] = nil

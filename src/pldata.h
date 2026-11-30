@@ -1,6 +1,6 @@
 #pragma once
 
-#include "addiction_type.h"
+#include "addiction/addiction_type.h"
 #include "calendar.h"
 #include "enum_conversions.h"
 #include "enum_traits.h"

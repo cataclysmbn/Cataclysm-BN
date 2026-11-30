@@ -1,6 +1,6 @@
 #pragma once
 
-#include "addiction_type.h"
+#include "addiction/addiction_type.h"
 #include "pldata.h"
 
 #include <string>
