@@ -1687,6 +1687,9 @@ void monster::execute_action( const monster_action_t &action )
             return false;
         }
         route_attempted = true;
+        // Consume the pending route request here, where it is actually handled;
+        // an empty route below re-arms it via !route_attempted.
+        this->repath_requested = false;
         ZoneScopedN( "mon_execute_repath" );
         std::vector<tripoint_bub_ms> maybe_new_path;
         if( get_option<bool>( "USE_LEGACY_PATHFINDING" ) )
@@ -1809,8 +1812,12 @@ void monster::execute_action( const monster_action_t &action )
         this->path.clear();
     }
 
-    // Clear the repath flag now that we have handled it.
-    this->repath_requested = false;
+    // repath_requested is intentionally NOT cleared here: move/attack/bash
+    // actions never consult it, so an unconditional clear would drop a pending
+    // route request on a turn where greedy movement merely succeeded. The
+    // request must survive until the monster is blocked, so that the
+    // no-viable-step idle can convert it into a real route. try_repath()
+    // consumes it when it actually re-routes.
 
     // Shove vehicle at the chosen destination (was inline in the candidate
     //      loop in old move(); now runs once for the chosen step).
