@@ -108,10 +108,15 @@ is reported to callbacks as absolute map-square coordinates.
 - multi_activity(false): This activity will repeat until it cannot do any more work, used for NPC
   and avatar zone activities.
 
+- bubble_size_effect( none ): The size of the reality bubble during this activity: `none` for the
+  normal size, `mobile` for the "Mobile Activity Bubble Size" option (zone activities,
+  travelling), or `idle` for the "Idle Activity Bubble Size" option (sleeping, reading, waiting).
+  With `idle`, `time_skip` is true by default.
+
 - time_skip( true if `bubble_size_effect` is `idle` ): If true, the game can run this activity in
-  skip windows. In a skip window, the game runs the activity every turn, but processes the map and
-  the body of the character once, at the end of the window. If false, the game runs this activity
-  one turn at a time.
+  skip windows. In a skip window, the game runs the activity, stamina recovery, monsters, NPCs and
+  fires every turn, but processes hunger, thirst, fatigue, healing and item aging once, at the end
+  of the window. If false, the game runs this activity one turn at a time.
 
 - refuel_fires( false ): If true, the character will automatically refuel fires during the long
   activity.
