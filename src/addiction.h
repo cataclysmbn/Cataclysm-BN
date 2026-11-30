@@ -30,8 +30,7 @@ morale_type addiction_craving( const addiction_type_id &cur );
 // "marloss_r"). Returns a null id for add_type::NONE.
 addiction_type_id addiction_id_from_legacy( add_type legacy );
 
-// The legacy enum a JSON-defined addiction type aliases, add_type::NONE for
-// types without one.
+// The legacy enum of a core addiction type, add_type::NONE for other types.
 add_type legacy_add_type( const addiction_type_id &type );
 
 std::string addiction_text( const addiction &cur );

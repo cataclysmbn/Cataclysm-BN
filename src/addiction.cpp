@@ -90,7 +90,6 @@ void addiction_type_data::load( const JsonObject &jo, const std::string & )
     optional( jo, was_loaded, "withdrawal_name", withdrawal_name );
 
     optional( jo, was_loaded, "craving_morale", craving_morale, morale_type() );
-    optional( jo, was_loaded, "legacy_enum", legacy_enum, add_type::NONE );
     optional( jo, was_loaded, "on_withdrawal", on_withdrawal, std::string() );
     optional( jo, was_loaded, "sated_time", sated_time, 2_hours );
     optional( jo, was_loaded, "withdrawal_interval", withdrawal_interval, 0_turns );
@@ -105,10 +104,6 @@ void addiction_type_data::check() const
     if( !on_withdrawal.empty() && on_withdrawal.rfind( "lua:", 0 ) != 0 ) {
         debugmsg( "Addiction type \"%s\" has on_withdrawal \"%s\", which must start with \"lua:\"",
                   id.str(), on_withdrawal );
-    }
-    if( legacy_enum != add_type::NONE && addiction_id_from_legacy( legacy_enum ) != id ) {
-        debugmsg( "Addiction type \"%s\" uses legacy_enum %s which maps to a different id",
-                  id.str(), io::enum_to_string( legacy_enum ) );
     }
     if( sated_time < 0_turns ) {
         debugmsg( "Addiction type \"%s\" has negative sated_time \"%s\"", id.str(),
@@ -147,10 +142,12 @@ addiction_type_id addiction_id_from_legacy( add_type legacy )
 
 add_type legacy_add_type( const addiction_type_id &type )
 {
-    if( type.is_empty() || !type.is_valid() ) {
-        return add_type::NONE;
+    for( int i = 1; i < static_cast<int>( add_type::NUM_ADD_TYPES ); ++i ) {
+        if( addiction_id_from_legacy( static_cast<add_type>( i ) ) == type ) {
+            return static_cast<add_type>( i );
+        }
     }
-    return type.obj().legacy_enum;
+    return add_type::NONE;
 }
 
 void marloss_add( Character &u, int in, const char *msg );
@@ -182,7 +179,7 @@ void addict_effect( Character &u, addiction &add )
         return;
     }
 
-    const add_type type = type_data.legacy_enum;
+    const auto type = legacy_add_type( add.type );
     const int in = std::min( 20, add.intensity );
     const int current_stim = u.get_stim();
 

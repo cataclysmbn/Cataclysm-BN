@@ -10,8 +10,8 @@
 
 class JsonObject;
 
-// Legacy identifier for the hardcoded addiction types. JSON-defined
-// addiction types may reference one for save and event compatibility.
+// Legacy identifier for the hardcoded addiction types, kept for old saves,
+// the Lua AddictionType enum and the hardcoded withdrawal behavior.
 enum class add_type : int {
     NONE,
     CAFFEINE,
@@ -48,9 +48,6 @@ public:
     translation description;
     // Morale type applied for cravings; null when the type causes none.
     morale_type craving_morale;
-    // Legacy enum alias used for old save files and the hardcoded
-    // withdrawal behavior.
-    add_type legacy_enum = add_type::NONE;
     // Optional Lua callback ("lua:NAME") that replaces the hardcoded
     // withdrawal behavior while suffering from this addiction.
     std::string on_withdrawal;

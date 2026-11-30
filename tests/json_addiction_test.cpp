@@ -54,7 +54,6 @@ TEST_CASE("json_addiction_types", "[addiction]") {
         CHECK(data.name.translated() == "Marloss berries");
         CHECK(data.description.translated() == "You should try some of those pink berries.");
         CHECK(data.craving_morale == MORALE_CRAVING_MARLOSS);
-        CHECK(data.legacy_enum == add_type::MARLOSS_R);
         CHECK(data.on_withdrawal.empty());
 
         CHECK(addiction_id_from_legacy(add_type::ALCOHOL) == addiction_type_id("alcohol"));
@@ -87,6 +86,7 @@ TEST_CASE("json_addiction_types", "[addiction]") {
                 R"({"type_enum": )" + std::to_string(i) + R"(, "intensity": 3, "sated": 100})");
             CHECK(loaded.type == id);
         }
+        CHECK(legacy_add_type(addiction_type_id("test_lua_addiction")) == add_type::NONE);
     }
 
     SECTION("addiction serialization roundtrips old and new save formats") {
