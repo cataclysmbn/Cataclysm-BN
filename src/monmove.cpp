@@ -1692,7 +1692,7 @@ void monster::execute_action( const monster_action_t &action )
         if( get_option<bool>( "USE_LEGACY_PATHFINDING" ) )
         {
             ZoneScopedN( "mon_execute_route_legacy" );
-            auto pf_settings = get_legacy_pathfinding_settings();
+            auto pf_settings = get_legacy_pathfinding_settings_avoiding_hazards();
             maybe_new_path = g->m.route( bub_pos(), goal, pf_settings,
                                          get_legacy_path_avoid() );
         } else
@@ -2972,7 +2972,7 @@ bool monster::will_reach( const point_bub_ms &p )
     }
 
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return false;
     }
@@ -2998,7 +2998,7 @@ int monster::turns_to_reach( const point_bub_ms &p )
 {
     // HACK: This function is a(n old) temporary hack that should soon be removed
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return 999;
     }
