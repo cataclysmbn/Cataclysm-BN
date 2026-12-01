@@ -2,7 +2,6 @@
 
 #include "../overmap/omdata.h"
 #include "../overmap/overmapbuffer.h"
-#include "active_furniture_migration.h"
 #include "avatar.h"
 #include "batch_turns.h"
 #include "calendar.h"
@@ -3305,10 +3304,7 @@ void mapbuffer::deserialize_into_vec(
                          project_to<coords::ms>(submap_coordinates), get_dimension_id());
             }
         }
-        if (!skip) {
-            if (sm) { migrate_active_furniture_types(*sm); }
-            out.emplace_back(submap_coordinates, std::move(sm));
-        }
+        if (!skip) { out.emplace_back(submap_coordinates, std::move(sm)); }
     }
 }
 

@@ -1,4 +1,3 @@
-#include "../src/map/active_furniture_migration.h"
 #include "../src/map/map.h"
 #include "../src/map/submap.h"
 #include "../src/map/wind_tile.h"
@@ -12,6 +11,7 @@
 #include "catch/catch.hpp"
 #include "distribution_grid.h"
 #include "game.h"
+#include "json.h"
 #include "map/mapbuffer.h"
 #include "map_helpers.h"
 #include "state_helpers.h"
@@ -20,6 +20,7 @@
 #include "weather/weather.h"
 #include "weather/wind_power.h"
 
+#include <sstream>
 #include <vector>
 
 static furn_str_id f_battery("f_battery");
@@ -558,7 +559,7 @@ TEST_CASE("reads_wind_blocker_from_turbine_dimension", "[grids][weather]") {
 
 /// Checks that a wind turbine saved with the old fixed-output data becomes a `wind` tile on load.
 /// A save keeps each active furniture's data, so changing the furniture JSON does not reach it.
-/// The test puts old `steady_consumer` data on a placed turbine and runs the load-time migration.
+/// The test writes `steady_consumer` data for a placed turbine and loads it as a version 29 submap.
 TEST_CASE("migrates_saved_wind_turbine_to_wind_tile", "[grids]") {
     clear_all_state();
     const auto z = g->u.abs_pos().z();
@@ -577,10 +578,16 @@ TEST_CASE("migrates_saved_wind_turbine_to_wind_tile", "[grids]") {
     auto old_data = cata::poly_serialized<active_tile_data>(
         active_tile_data::create("steady_consumer"));
     old_data->set_last_updated(saved_time);
-    sm->active_furniture[pos_in_sm] = std::move(old_data);
-    REQUIRE(active_tiles::furn_at<steady_consumer_tile>(turbine_abs));
-
-    migrate_active_furniture_types(*sm);
+    auto saved = std::ostringstream{};
+    auto jsout = JsonOut(saved);
+    jsout.start_array();
+    jsout.write(pos_in_sm);
+    old_data.serialize(jsout);
+    jsout.end_array();
+    auto stream = std::istringstream(saved.str());
+    auto jsin = JsonIn(stream);
+    sm->load(jsin, "active_furniture", 29, project_to<coords::ms>(split.quotient_tripoint),
+             get_map().get_bound_dimension());
 
     auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
     REQUIRE(turbine);

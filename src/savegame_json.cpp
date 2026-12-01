@@ -4900,7 +4900,16 @@ void submap::load( JsonIn &jsin, const std::string &member_name, int version,
         while( !jsin.end_array() ) {
             point_sm_ms p;
             jsin.read( p );
-            active_furniture[p].deserialize( jsin );
+            auto &atd = active_furniture[p];
+            atd.deserialize( jsin );
+            // Saves before version 30 store wind turbines as `steady_consumer`.
+            // Replace such data with the furniture's current `active` type.
+            const auto &def = get_furn( p ).obj().active;
+            if( version < 30 && def && atd && atd->get_type() != def->get_type() ) {
+                const auto last_updated = atd->get_last_updated();
+                atd.reset( def->clone() );
+                atd->set_last_updated( last_updated );
+            }
         }
     } else if( member_name == "furniture_vars" ) {
         jsin.start_array();
