@@ -28,6 +28,8 @@ static furn_str_id f_recharge_station("f_recharge_station");
 static furn_str_id f_floor_lamp_on("f_floor_lamp_on");
 static furn_str_id f_solar_unit("f_solar_unit");
 static furn_str_id f_turbine_unit("f_turbine_unit");
+static furn_str_id f_wind_turbine_rotor("f_wind_turbine_rotor");
+static furn_str_id f_xl_turbine_unit("f_xl_turbine_unit");
 
 static itype_id itype_battery("battery");
 
@@ -556,4 +558,28 @@ TEST_CASE("migrates_saved_wind_turbine_to_wind_tile", "[grids]") {
     REQUIRE(turbine);
     CHECK(turbine->power == 30);
     CHECK(turbine->get_last_updated() == saved_time);
+}
+
+/// Checks that every wind turbine furniture uses the wind-driven `wind` tile and a rating
+/// that grows with turbine size: small < XL < wind farm rotor.
+/// The wind farm rotor once made a fixed power too, so this guards against such a regression.
+TEST_CASE("wind_turbine_furniture_ratings_grow_with_size", "[grids]") {
+    clear_all_state();
+    constexpr auto z = 0;
+    move_player_out_of_the_way();
+
+    const auto rating_of = [&](const furn_str_id& furn, int x) {
+        const auto local = tripoint_bub_ms(x, 10, z);
+        get_map().furn_set(local, furn);
+        const auto* tile = active_tiles::furn_at<wind_tile>(
+            tripoint_abs_ms(map_local_to_abs(get_map(), local)));
+        REQUIRE(tile);
+        return tile->power;
+    };
+
+    const auto small = rating_of(f_turbine_unit, 10);
+    const auto xl = rating_of(f_xl_turbine_unit, 13);
+    const auto rotor = rating_of(f_wind_turbine_rotor, 16);
+    CHECK(small < xl);
+    CHECK(xl < rotor);
 }
