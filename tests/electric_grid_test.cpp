@@ -1,5 +1,7 @@
+#include "../src/map/active_furniture_migration.h"
 #include "../src/map/map.h"
 #include "../src/map/submap.h"
+#include "../src/map/wind_tile.h"
 #include "../src/overmap/overmap.h"
 #include "../src/overmap/overmapbuffer.h"
 #include "../src/vehicle/vehicle_part.h"
@@ -15,6 +17,7 @@
 #include "state_helpers.h"
 #include "stringmaker.h"
 #include "vehicle/vehicle.h"
+#include "weather/weather.h"
 
 #include <vector>
 
@@ -24,6 +27,7 @@ static furn_str_id f_floor_lamp("f_floor_lamp");
 static furn_str_id f_recharge_station("f_recharge_station");
 static furn_str_id f_floor_lamp_on("f_floor_lamp_on");
 static furn_str_id f_solar_unit("f_solar_unit");
+static furn_str_id f_turbine_unit("f_turbine_unit");
 
 static itype_id itype_battery("battery");
 
@@ -478,4 +482,78 @@ TEST_CASE("counts_recharge_station_power_only_while_it_charges", "[grids]") {
     cell->ammo_unset();
     get_map().add_item(station_local + point_east, std::move(cell));
     CHECK(grid.get_power_stat().use_w == charger->power);
+}
+
+/// Checks that a mounted wind turbine makes power from the wind like a vehicle wind turbine.
+/// Before, the furniture made a fixed 30 W in any weather, while the vehicle part scaled with wind.
+/// The test sets the global wind speed directly: calm wind must give 0 W, double wind double W,
+/// and one 5-minute grid update must put that power into the grid battery.
+TEST_CASE("wind_turbine_furniture_follows_wind_speed", "[grids][weather]") {
+    clear_all_state();
+    // Ground level: height above it adds wind, and then double wind is not double power.
+    constexpr auto z = 0;
+    move_player_out_of_the_way();
+    clear_grid_connections(get_map());
+
+    const auto turbine_local = tripoint_bub_ms(15, 10, z);
+    const auto turbine_abs = tripoint_abs_ms(map_local_to_abs(get_map(), turbine_local));
+    get_map().furn_set(turbine_local + point_west, f_battery);
+    get_map().furn_set(turbine_local, f_turbine_unit);
+
+    auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
+    REQUIRE(turbine);
+    auto& grid = get_distribution_grid_tracker().grid_at(turbine_abs);
+    const auto& dim = get_map().get_bound_dimension();
+    auto& weather = get_weather();
+    const restore_on_out_of_scope<int> restore_wind(weather.windspeed);
+
+    weather.windspeed = 0;
+    CHECK(turbine->get_power_w(turbine_abs, dim) == 0);
+
+    weather.windspeed = 10;
+    const auto power_at_10 = turbine->get_power_w(turbine_abs, dim);
+    CHECK(power_at_10 > 0);
+    CHECK(grid.get_power_stat().gen_w == power_at_10);
+
+    weather.windspeed = 20;
+    CHECK(turbine->get_power_w(turbine_abs, dim) == 2 * power_at_10);
+
+    weather.windspeed = 10;
+    const auto stored_before = grid.get_resource();
+    turbine->set_last_updated(calendar::turn);
+    grid.update(calendar::turn + 5_minutes);
+    // W * 300 s / 1000 = kJ, the unit of grid batteries.
+    CHECK(grid.get_resource() == stored_before + power_at_10 * 300 / 1000);
+}
+
+/// Checks that a wind turbine saved with the old fixed-output data becomes a `wind` tile on load.
+/// A save keeps each active furniture's data, so changing the furniture JSON does not reach it.
+/// The test puts old `steady_consumer` data on a placed turbine and runs the load-time migration.
+TEST_CASE("migrates_saved_wind_turbine_to_wind_tile", "[grids]") {
+    clear_all_state();
+    const auto z = g->u.abs_pos().z();
+    move_player_out_of_the_way();
+
+    const auto turbine_local = tripoint_bub_ms(15, 10, z);
+    const auto turbine_abs = tripoint_abs_ms(map_local_to_abs(get_map(), turbine_local));
+    get_map().furn_set(turbine_local, f_turbine_unit);
+
+    const auto split = project_remain<coords::sm>(turbine_abs);
+    const auto& pos_in_sm = split.remainder;
+    submap* sm = MAPBUFFER.lookup_submap(split.quotient_tripoint);
+    REQUIRE(sm);
+
+    const auto saved_time = calendar::turn - 1_hours;
+    auto old_data = cata::poly_serialized<active_tile_data>(
+        active_tile_data::create("steady_consumer"));
+    old_data->set_last_updated(saved_time);
+    sm->active_furniture[pos_in_sm] = std::move(old_data);
+    REQUIRE(active_tiles::furn_at<steady_consumer_tile>(turbine_abs));
+
+    migrate_active_furniture_types(*sm);
+
+    auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
+    REQUIRE(turbine);
+    CHECK(turbine->power == 30);
+    CHECK(turbine->get_last_updated() == saved_time);
 }
