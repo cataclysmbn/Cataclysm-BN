@@ -570,7 +570,7 @@ TEST_CASE("string_formatter_vector_argument_errors") {
 
 /// Checks every split of up to 6 strings into a leading string, two vectors and a trailing
 /// string. Example: ("%s %s %s %s", "x", {"a"}, {}, "z") gives "x a z", "%2$s" gives "a", and
-/// "%4$s" throws because the call gives only 3 arguments.
+/// "%4$s" throws "Requested argument 3 but input has only 3" because the call gives 3 arguments.
 TEST_CASE("string_formatter_vector_argument_combinations") {
     using strings = std::vector<std::string>;
     const auto letters = strings{"a", "b", "c", "d"};
@@ -599,13 +599,16 @@ TEST_CASE("string_formatter_vector_argument_combinations") {
                 CHECK(
                     throwing_string_format(positional.c_str(), "x", first, second, "z") == all[i]);
             }
-            const auto past_end = string_format("%%%d$s", static_cast<int>(all.size()) + 1);
+            const auto count = static_cast<int>(all.size());
+            const auto past_end = string_format("%%%d$s", count + 1);
+            const auto error =
+                string_format("Requested argument %d but input has only %d", count, count);
             CAPTURE(past_end);
             CHECK_THROWS_WITH(throwing_string_format(past_end.c_str(), "x", first, second, "z"),
-                              Catch::Contains("Requested argument"));
+                              Catch::Contains(error));
             CHECK_THROWS_WITH(
                 throwing_string_format((format + " %s").c_str(), "x", first, second, "z"),
-                Catch::Contains("Requested argument"));
+                Catch::Contains(error));
         }
     }
 }
