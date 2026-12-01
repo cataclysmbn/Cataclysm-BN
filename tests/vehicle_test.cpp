@@ -24,6 +24,7 @@
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_wait.h"
+#include "vehicle/vpart_range.h"
 
 #include <algorithm>
 #include <memory>
@@ -498,6 +499,51 @@ TEST_CASE("can autodrive", "[vehicle][autodrive]") {
     REQUIRE(here.visibility_caches_dirty());
 
     CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+}
+
+/// Checks the autodrive cruise speed when the look-ahead area covers the bus itself.
+/// The driver cannot see some tiles under the bus because of its opaque walls. Do not treat these
+/// tiles as unseen obstacles.
+/// Steps: put a bus that faces east at 5 tiles per turn, and give the next overmap tile east as
+/// the destination. On the first autodrive step, the bus turns 15 degrees, and the long side of
+/// the bus is inside the look-ahead area. Expect a cruise speed above 1 tile per turn.
+TEST_CASE("keeps_autodrive_speed_with_unseen_tiles_under_own_vehicle", "[vehicle][autodrive]") {
+    clear_all_state();
+    set_time(calendar::turn_zero + 12_hours);
+
+    auto& here = get_map();
+    auto& you = get_avatar();
+    you.clear_map_memory();
+    auto* veh_ptr = here.add_vehicle(
+        vproto_id("bus"), tripoint_bub_ms(60, 60, 0), 0_degrees, 100, 0, true, false, true);
+    REQUIRE(veh_ptr != nullptr);
+    const auto controls = veh_ptr->get_avail_parts("CONTROLS");
+    REQUIRE(controls.begin() != controls.end());
+    const auto seat = (*controls.begin()).pos();
+    you.setpos(seat);
+    here.board_vehicle(seat, &you);
+    you.set_moves(1000);
+    veh_ptr->start_engines(true, true);
+    veh_ptr->engine_on = true;
+    REQUIRE(veh_ptr->player_in_control(you));
+    constexpr auto tile_speed = static_cast<int>(vehicles::cmps_per_tile);
+    veh_ptr->velocity = 5 * tile_speed;
+
+    const auto current_omt = project_to<coords::omt>(veh_ptr->abs_ms_location());
+    const auto memory_origin = project_to<coords::ms>(current_omt);
+    using namespace std::views;
+    constexpr auto omt_size = coords::map_squares_per(coords::omt);
+    for (const auto x : iota(-omt_size, omt_size * 2)) {
+        for (const auto y : iota(-omt_size, omt_size * 2)) {
+            you.memorize_tile(memory_origin + tripoint_rel_ms(x, y, 0), "t_grass", 0, 0);
+        }
+    }
+    you.omt_path = {current_omt + tripoint_rel_omt(1, 0, 0)};
+    veh_ptr->is_autodriving = true;
+
+    REQUIRE(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+    REQUIRE(veh_ptr->turn_dir != veh_ptr->face.dir());
+    CHECK(veh_ptr->cruise_velocity > tile_speed);
 }
 
 TEST_CASE("horde_spawns_skip_owned_vehicle_tiles", "[horde][vehicle][monster][!mayfail]") {
