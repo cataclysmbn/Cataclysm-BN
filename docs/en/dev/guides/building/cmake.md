@@ -390,7 +390,7 @@ Installation prefix for binaries, resources, and documentation files.
 
 | Option                | Default                                 | Effect                                                                            |
 | --------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
-| `CURSES`              | `ON`                                    | Build curses version.                                                             |
+| `CURSES`              | `ON` (`OFF` with `TILES`)               | Build curses version.                                                             |
 | `TILES`               | `OFF`                                   | Build graphical tileset version.                                                  |
 | `SOUND`               | `ON`                                    | Build audio support.                                                              |
 | `LANGUAGES`           | `" "`                                   | Build specificed language support.                                                |
@@ -431,8 +431,7 @@ Check the [cmake docs](https://cmake.org/cmake/help/latest/manual/cmake-presets.
 | `osx-tiles-arm-dist`       | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `osx-arm-dist`             | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `lint`                     | Lint and Format Only                                |
-| `ci-curses`                | CI Build (Curses)                                   |
-| `ci-tiles`                 | CI Build (Tiles, Sound)                             |
+| `ci`                       | CI Build (Tiles, Curses, Sound)                     |
 
 > [!NOTE]
 >

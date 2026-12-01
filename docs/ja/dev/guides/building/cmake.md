@@ -369,7 +369,7 @@ cmake-gui -S . -B out/build/linux-slim
 
 | オプション            | 既定値                                    | 効果                                                                                                        |
 | --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `CURSES`              | `ON`                                      | curses 版をビルドします。                                                                                   |
+| `CURSES`              | `ON`（`TILES` 有効時は `OFF`）            | curses 版をビルドします。                                                                                   |
 | `TILES`               | `OFF`                                     | グラフィックタイルセット版をビルドします。                                                                  |
 | `SOUND`               | `ON`                                      | オーディオサポートをビルドします。                                                                          |
 | `LANGUAGES`           | `" "`                                     | 指定した言語サポートをビルドします。                                                                        |
@@ -410,8 +410,7 @@ cmake-gui -S . -B out/build/linux-slim
 | `osx-tiles-arm-dist`       | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `osx-arm-dist`             | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `lint`                     | Lint and Format Only                                |
-| `ci-curses`                | CI Build (Curses)                                   |
-| `ci-tiles`                 | CI Build (Tiles, Sound)                             |
+| `ci`                       | CI Build (Tiles, Curses, Sound)                     |
 
 > [!NOTE]
 >

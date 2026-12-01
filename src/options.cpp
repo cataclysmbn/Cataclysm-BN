@@ -987,11 +987,7 @@ bool options_manager::cOpt::is_hidden() const
 #endif
 
         case COPT_NO_SOUND_HIDE:
-#if !defined(SDL_SOUND) // If not defined, we have no sound support.
-            return true;
-#else
-            return false;
-#endif
+            return !sound_supported();
 
         case COPT_ANDROID_HIDE:
 #if defined(__ANDROID__)
@@ -4290,9 +4286,9 @@ void options_manager::cache_to_globals()
 
     similarity_threshold = ::get_option<float>( "MERGE_COMESTIBLES_THRESHOLD" );
 
-#if defined(SDL_SOUND)
-    sounds::sound_enabled = ::get_option<bool>( "SOUND_ENABLED" );
-#endif
+    if( sound_supported() ) {
+        sounds::sound_enabled = ::get_option<bool>( "SOUND_ENABLED" );
+    }
 
 #if defined(CATA_SDL)
     if( options.contains( "COMPUTE_ACCELERATION" ) ) {
