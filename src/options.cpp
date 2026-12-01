@@ -2793,6 +2793,11 @@ void options_manager::add_options_world_default()
          -1, 72, 6
        );
 
+    add( "EXTRAS_DENSITY", world_default, translate_marker( "Map extras density factor" ),
+         translate_marker( "A scaling factor that determines density of map extras." ),
+         0.01, 10.0, 1, 0.1
+       );
+
     add( "VEHICLE_DAMAGE", world_default, translate_marker( "Vehicle damage scaling factor" ),
          translate_marker( "A scaling factor that determines how damaged vehicles are.  0 disables damage, 1 is the default, and 4 wrecks every damaged vehicle." ),
          0.0, 4.0, 1, 0.1
