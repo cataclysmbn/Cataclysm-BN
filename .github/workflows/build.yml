@@ -634,8 +634,10 @@ jobs:
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
         with:
           configurePreset: ${{ matrix.preset }}
-          configurePresetAdditionalArgs: ${{ inputs.run-tests && '["-DCATA_FORMAT_TARGETS=OFF", "-DTESTS=ON"]' || '["-DCATA_FORMAT_TARGETS=OFF"]' }}
+          configurePresetAdditionalArgs: ${{ format('["-DCATA_FORMAT_TARGETS=OFF"{0}{1}]', inputs.run-tests && ', "-DTESTS=ON"' || '', matrix.curses && ', "-DCURSES=ON"' || '') }}
           buildPreset: ${{ matrix.preset }}
+          # A tiles preset with "curses": true also builds the curses binary. The DMG holds only the tiles app.
+          buildPresetAdditionalArgs: ${{ matrix.curses && '["--target", "dmgdist", "cataclysm-bn"]' || '[]' }}
 
       - name: Create distribution package with soundpacks (macOS)
         if: runner.os == 'macOS' && matrix.tiles == true && matrix.sound == true && inputs.bundle-registry-mods && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
