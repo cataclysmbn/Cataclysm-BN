@@ -1,5 +1,6 @@
 #include "catch/catch.hpp"
 #include "string_formatter.h"
+#include "translations.h"
 #include "type_id.h"
 
 #include <cstddef>
@@ -7,6 +8,7 @@
 #include <numbers>
 #include <string>
 #include <utility>
+#include <vector>
 
 // Same as @ref string_format, but does not swallow errors and throws them instead.
 template <typename... Args>
@@ -129,7 +131,6 @@ TEST_CASE("string_formatter") {
 
     // These calls should cause *compile* errors. Try it out.
 #if 0
-    string_format( "", std::vector<int>() );
     string_format( "", std::pair<int, int>() );
     string_format( "", true );
 #endif
@@ -530,4 +531,81 @@ TEST_CASE("string_formatter_errors") {
     CHECK_THROWS(test_for_error("%d", "some string"));
 
     CHECK_THROWS(test_for_error("%d %d %d %d %d", 1, 2, 3, 4));
+}
+
+/// Checks that string_format uses each vector element as one printf argument, then continues
+/// with the next argument. Example: ("%s %s %s", {"a", "b"}, "c") gives "a b c".
+TEST_CASE("string_formatter_vector_arguments") {
+    using strings = std::vector<std::string>;
+
+    importet_test(1, "a", "%s", strings{"a"});
+    importet_test(2, "a b", "%s %s", strings{"a", "b"});
+    importet_test(3, "1 2 3", "%d %d %d", std::vector<int>{1, 2}, 3);
+    importet_test(4, "   ab", "%*s", std::vector<int>{5}, "ab");
+    importet_test(5, "ab   |", "%2$-*1$s|", std::vector<int>{5}, strings{"ab"});
+
+    const auto lvalue = strings{"a", "b"};
+    importet_test(6, "a b c", "%s %s %s", lvalue, "c");
+    importet_test(7, "Affects Incoming Electric Damage", "Affects %s %s Damage",
+                  std::vector<translation>{no_translation("Incoming"), no_translation("Electric")});
+}
+
+/// Checks that string_format reports "Requested argument" when the format asks for more
+/// arguments than the call gives. Example: ("%s", {}) throws this error, not std::out_of_range.
+TEST_CASE("string_formatter_vector_argument_errors") {
+    using strings = std::vector<std::string>;
+
+    CHECK_THROWS_WITH(
+        throwing_string_format("%s", strings{}), Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(
+        throwing_string_format("%s %s", strings{"a"}), Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(throwing_string_format("%s %s %s", strings{"a"}, "b"),
+                      Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(throwing_string_format("%s %s", strings{}, strings{"a"}),
+                      Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(
+        throwing_string_format("%3$s", strings{"a", "b"}), Catch::Contains("Requested argument"));
+    CHECK(string_format("%s", strings{}).find("Requested argument") != std::string::npos);
+}
+
+/// Checks every split of up to 6 strings into a leading string, two vectors and a trailing
+/// string. Example: ("%s %s %s %s", "x", {"a"}, {}, "z") gives "x a z", "%2$s" gives "a", and
+/// "%4$s" throws because the call gives only 3 arguments.
+TEST_CASE("string_formatter_vector_argument_combinations") {
+    using strings = std::vector<std::string>;
+    const auto letters = strings{"a", "b", "c", "d"};
+    for (auto first_size = 0; first_size <= 2; ++first_size) {
+        for (auto second_size = 0; second_size <= 2; ++second_size) {
+            const auto first = strings(letters.begin(), letters.begin() + first_size);
+            const auto second =
+                strings(letters.begin() + first_size, letters.begin() + first_size + second_size);
+            auto all = strings{"x"};
+            all.insert(all.end(), first.begin(), first.end());
+            all.insert(all.end(), second.begin(), second.end());
+            all.emplace_back("z");
+            CAPTURE(first_size, second_size);
+
+            auto format = std::string();
+            auto expected = std::string();
+            for (const auto& s : all) {
+                format += format.empty() ? "%s" : " %s";
+                expected += expected.empty() ? s : " " + s;
+            }
+            CHECK(throwing_string_format(format.c_str(), "x", first, second, "z") == expected);
+
+            for (auto i = 0; i < static_cast<int>(all.size()); ++i) {
+                const auto positional = string_format("%%%d$s", i + 1);
+                CAPTURE(positional);
+                CHECK(
+                    throwing_string_format(positional.c_str(), "x", first, second, "z") == all[i]);
+            }
+            const auto past_end = string_format("%%%d$s", static_cast<int>(all.size()) + 1);
+            CAPTURE(past_end);
+            CHECK_THROWS_WITH(throwing_string_format(past_end.c_str(), "x", first, second, "z"),
+                              Catch::Contains("Requested argument"));
+            CHECK_THROWS_WITH(
+                throwing_string_format((format + " %s").c_str(), "x", first, second, "z"),
+                Catch::Contains("Requested argument"));
+        }
+    }
 }
