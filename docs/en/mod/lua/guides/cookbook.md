@@ -867,12 +867,13 @@ callback in `game.examine_functions`:
 | -------- | ------------------------------------- |
 | (single) | `user`, `pos`, `terrain`, `furniture` |
 
-`terrain` is the terrain id at `pos`; `furniture` is the furniture id, or `nil`
-when the tile has no furniture.
+`terrain` is the `TerId` at `pos`; `furniture` is the `FurnId`, or `nil` when
+the tile has no furniture. Use `:str()` for the id string and `:int_id()` for
+map functions such as `set_ter_at`.
 
 ```lua
 game.examine_functions["my_shrine"] = function( params )
-    gdebug.log_info( params.user:get_name() .. " examines " .. params.terrain )
+    gdebug.log_info( params.user:get_name() .. " examines " .. params.terrain:str() )
     params.user:mod_fatigue( 5 )
 end
 ```
