@@ -3,10 +3,10 @@ name: matrix
 on:
   push:
     branches: [main]
-    paths-ignore: [docs/**, scripts/**, "**.md", "**.mdx"]
+    paths-ignore: [docs/**, doxygen_doc/**, lgtm/**, scripts/**, utilities/**, "**.md", "**.mdx"]
   pull_request:
     branches: [main]
-    paths-ignore: [docs/**, scripts/**, "**.md", "**.mdx"]
+    paths-ignore: [docs/**, doxygen_doc/**, lgtm/**, scripts/**, utilities/**, "**.md", "**.mdx"]
     types: [opened, reopened, synchronize]
   workflow_dispatch:
 
@@ -23,6 +23,9 @@ permissions:
 
 env:
   LLVM_VERSION: "22"
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: "*"
 
 jobs:
   skip-duplicates:
@@ -32,6 +35,7 @@ jobs:
       should_skip_code: ${{ steps.skip_code_check.outputs.should_skip }}
       should_skip_data: ${{ steps.skip_data_check.outputs.should_skip }}
       should_skip_platform: ${{ steps.skip_platform_check.outputs.should_skip }}
+      shaders_cached: ${{ steps.shader_cache.outputs.cache-hit }}
     steps:
       - id: skip_code_check
         uses: fkirc/skip-duplicate-actions@master
@@ -45,19 +49,41 @@ jobs:
         uses: fkirc/skip-duplicate-actions@master
         with:
           paths_ignore: '["docs/**", "doxygen_doc/**", "lgtm/**", "utilities/**", "scripts/**", "**.md", "**.mdx"]'
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            src/shaders
+            build-scripts/generate-shaders.sh
+      - id: shader_cache
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+          lookup-only: true
 
   shader-artifacts:
     needs: skip-duplicates
+    if: ${{ !cancelled() && needs.skip-duplicates.outputs.shaders_cached != 'true' }}
     name: Generate shader artifacts
     runs-on: ubuntu-latest
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     steps:
       - uses: actions/checkout@v5
 
-      - name: Build shadercross
-        uses: ./.github/actions/build-shadercross
-
       - name: Generate shaders
         run: bash build-scripts/generate-shaders.sh
+
+      - name: Save generated shaders to cache
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
 
       - name: Upload generated shaders
         uses: actions/upload-artifact@v6
@@ -68,6 +94,7 @@ jobs:
 
   varied_builds:
     needs: [skip-duplicates, shader-artifacts]
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' }}
     # actions: write lets the job delete its old ccache copy.
     permissions: { actions: write, contents: read }
     strategy:
@@ -93,6 +120,7 @@ jobs:
 
     name: ${{ matrix.title }}
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
       ZSTD_CLEVEL: 3
       CCACHE_SLOPPINESS: include_file_ctime,include_file_mtime,time_macros,pch_defines
@@ -108,40 +136,25 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Download generated shaders
+      - name: Restore generated shaders from cache
+        id: restore-shaders
         if: ${{ env.SKIP == 'false' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+
+      - name: Download generated shaders
+        if: ${{ env.SKIP == 'false' && steps.restore-shaders.outputs.cache-hit != 'true' }}
         uses: actions/download-artifact@v7
         with:
           name: generated-shaders-ci
           path: data/shaders
 
-      - name: install dependencies (ubuntu)
-        if: ${{ env.SKIP == 'false' }}
-        uses: ./.github/actions/linux-deps
-
-      - name: Setup LLVM build tools
-        if: ${{ env.SKIP == 'false' }}
-        uses: aminya/setup-cpp@15a6bd8cf39030f88b5da3d203a829ec4eea4955 # v1
-        with:
-          compiler: llvm-${{ env.LLVM_VERSION }}
-          cmake: true
-          ninja: true
-          setup-cpp: false
-
       - name: Show Clang version
         if: ${{ env.SKIP == 'false' }}
         run: clang++ --version
-
-      # Only the tiles build runs Deno, to generate the Lua docs.
-      - name: Setup Deno
-        if: ${{ env.SKIP == 'false' && matrix.tiles == 1 }}
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with: { cache: true }
-
-      #- name: Install SDL3 (ubuntu)
-      #  if: ${{ env.SKIP == 'false' }}
-      #  run: |
-      #    sudo apt-get install --ignore-missing libsdl3-dev libsdl3-ttf-dev libsdl3-image-dev libsdl3-mixer-dev
 
       # Problem matchers are only run on the always-on validation leg to reduce error spam.
       - name: add problem matcher
@@ -151,10 +164,6 @@ jobs:
           # (See https://github.com/actions/toolkit/blob/master/docs/problem-matchers.md)
           echo "::add-matcher::build-scripts/problem-matchers/catch2.json"
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
-
-      - name: prepare
-        if: ${{ env.SKIP == 'false' }}
-        run: bash ./build-scripts/requirements.sh
 
       - name: Setup ccache
         if: ${{ env.SKIP == 'false' }}
@@ -256,6 +265,7 @@ jobs:
         group: [1/2, 2/2]
     name: clang, ${{ matrix.tiles == 1 && 'tiles' || 'curses' }} tests ${{ matrix.group }}
     runs-on: ubuntu-24.04
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
       SKIP: ${{ matrix.tiles == 1 && ( needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true ) }}
     steps:
@@ -264,8 +274,17 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Download generated shaders
+      - name: Restore generated shaders from cache
+        id: restore-shaders
         if: ${{ env.SKIP == 'false' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+
+      - name: Download generated shaders
+        if: ${{ env.SKIP == 'false' && steps.restore-shaders.outputs.cache-hit != 'true' }}
         uses: actions/download-artifact@v7
         with:
           name: generated-shaders-ci
@@ -276,15 +295,6 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: cata_test-${{ matrix.tiles == 1 && 'tiles' || 'curses' }}
-
-      - name: install dependencies (ubuntu)
-        if: ${{ env.SKIP == 'false' }}
-        uses: ./.github/actions/linux-deps
-        with: { for: test }
-
-      - if: ${{ env.SKIP == 'false' }}
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with: { cache: true }
 
       - name: add problem matcher
         if: ${{ env.SKIP == 'false' && matrix.tiles == 0 }}
@@ -326,7 +336,7 @@ jobs:
   cache-warm-windows:
     needs: [skip-duplicates, shader-artifacts]
     permissions: { actions: write, contents: read }
-    if: ${{ github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -347,7 +357,7 @@ jobs:
   cache-warm-builds:
     needs: [skip-duplicates, shader-artifacts]
     permissions: { actions: write, contents: read }
-    if: ${{ github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -371,7 +381,7 @@ jobs:
 
   windows-builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -393,7 +403,7 @@ jobs:
 
   builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental

@@ -463,7 +463,7 @@ void cata::detail::reg_map( sol::state &lua )
             m.spawn_natural_artifact( p, prop );
         } );
 
-        DOC( "Creates a new corpse at a position on the map. You can skip `Opt` ones by omitting them or passing `nil`. `MtypeId` specifies which monster's body it is, `TimePoint` indicates when it died, `string` gives it a custom name, and `int` determines the revival time if the monster has the `REVIVES` flag." );
+        DOC( "Creates a new corpse at a position on the map. You can skip `Opt` ones by omitting them or passing `nil`. `MonsterTypeId` specifies which monster's body it is, `TimePoint` indicates when it died, `string` gives it a custom name, and `int` determines the revival time if the monster has the `REVIVES` flag." );
         luna::set_fx( ut, "create_corpse_at", []( map & m, const tripoint_bub_ms & p,
                       sol::optional<mtype_id> mtype,
                       sol::optional<time_point> turn, sol::optional<std::string> name,

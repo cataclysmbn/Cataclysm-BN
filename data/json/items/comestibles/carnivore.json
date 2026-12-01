@@ -737,7 +737,7 @@
     "volume": "250 ml",
     "charges": 2,
     "stack_size": 4,
-    "flags": [ "UNRECOVERABLE", "NO_SALVAGE", "NO_COOKING_BUFF" ],
+    "flags": [ "UNRECOVERABLE", "NO_SALVAGE", "NO_COOKING_BUFF", "NUTRIENT_OVERRIDE" ],
     "vitamins": [ [ "meat_allergen", 1 ] ],
     "fun": -18
   },
@@ -938,7 +938,7 @@
     "charges": 2,
     "stack_size": 4,
     "fun": -18,
-    "flags": [ "UNSAFE_CONSUME" ],
+    "flags": [ "UNSAFE_CONSUME", "NUTRIENT_OVERRIDE" ],
     "vitamins": [ [ "meat_allergen", 1 ] ]
   },
   {

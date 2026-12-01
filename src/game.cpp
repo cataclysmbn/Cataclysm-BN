@@ -93,6 +93,7 @@
 #include "magic/magic.h"
 #include "map/field.h"
 #include "map/field_type.h"
+#include "map/auto_forage.h"
 #include "map/lightmap.h"
 #include "map/map.h"
 #include "map/map_selector.h"
@@ -2137,6 +2138,8 @@ bool game::do_turn()
     if( try_activity_fixed_window_skip() ) {
         return false;
     }
+    // A normal turn builds the lightmap, so the next window boundary compares with its light.
+    activity_skip_daylight_step_ = -1;
     const bool asleep = u.in_sleep_state();
     const auto vehperf = asleep && !character_funcs::is_driving( u ) &&
                          get_option<bool>( "SLEEP_SKIP_VEH" );
@@ -3150,7 +3153,18 @@ auto game::run_activity_cadence_boundary() -> void
     weather.clear_temp_cache();
     weather.update_weather();
     reset_light_level();
-    m.invalidate_lightmap_caches();
+    // execute_activity_fixed_window_skip skips the lightmap. Build it when the daylight changed
+    // since the last build, so sleep, study and NPCs read the light of dawn and dusk, and for an
+    // activity that the light slows. Steps of 0.25 match the light signature of build_map_cache.
+    // Sunlight also reaches open tiles below ground, so read the daylight of z-level 0.
+    const auto daylight_step = static_cast<int>( std::lround( natural_light_level( 0 ) * 4 ) );
+    if( daylight_step != activity_skip_daylight_step_ ||
+        ( u.activity && u.activity->light_affected() ) ) {
+        activity_skip_daylight_step_ = daylight_step;
+        m.build_map_cache( get_levz() );
+    } else {
+        m.invalidate_lightmap_caches();
+    }
     m.invalidate_visibility_caches();
     mon_info_cache_dirty = true;
     if( action_time_scale::once_every_this_tick( activity_time_cadence::fixed_window() ) ) {
@@ -13476,28 +13490,17 @@ auto game::place_player( const tripoint_bub_ms &dest_loc ) -> point_rel_sm
         const std::string forage_type = get_option<std::string>( "AUTO_FORAGING" );
         if( forage_type != "off" ) {
             const auto forage = [&]( const tripoint_bub_ms & pos ) {
-                const auto &xter_t = m.ter( pos ).obj().examine;
-                const auto &xfurn_t = m.furn( pos ).obj().examine;
-                const bool forage_everything = forage_type == "both";
-                const bool forage_bushes = forage_everything || forage_type == "bushes";
-                const bool forage_trees = forage_everything || forage_type == "trees";
-                const bool forage_flowers = forage_everything || forage_type == "flowers";
-                if( xter_t == &iexamine::none && xfurn_t == &iexamine::none ) {
-                    return;
-                } else if( ( forage_bushes && xter_t == &iexamine::shrub_marloss ) ||
-                           ( forage_bushes && xter_t == &iexamine::shrub_wildveggies ) ||
-                           ( forage_bushes && xter_t == &iexamine::harvest_ter_nectar ) ||
-                           ( forage_trees && xter_t == &iexamine::tree_marloss ) ||
-                           ( forage_trees && xter_t == &iexamine::harvest_ter ) ||
-                           ( forage_trees && xter_t == &iexamine::harvest_ter_nectar )
-                         ) {
-                    xter_t( u, pos );
-                } else if( ( ( forage_flowers && xfurn_t == &iexamine::harvest_furn ) ||
-                             ( forage_flowers && xfurn_t == &iexamine::harvest_furn_nectar ) ||
-                             ( forage_everything && xfurn_t == &iexamine::harvest_furn ) ||
-                             ( forage_everything && xfurn_t == &iexamine::harvest_furn_nectar )
-                           ) ) {
-                    xfurn_t( u, pos );
+                const auto &xter = m.ter( pos ).obj();
+                const auto &xfurn = m.furn( pos ).obj();
+                switch( pick_auto_forage_target( xter.forage_classes, xfurn.forage_classes, forage_type ) ) {
+                    case auto_forage_target::terrain:
+                        xter.examine( u, pos );
+                        break;
+                    case auto_forage_target::furniture:
+                        xfurn.examine( u, pos );
+                        break;
+                    case auto_forage_target::none:
+                        break;
                 }
             };
 
