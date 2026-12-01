@@ -1014,5 +1014,27 @@
     "material": [ "veggy" ],
     "primary_material": "dried_vegetable",
     "seed_data": { "fruit": "null", "plant_name": "test lua plant", "grow": "14 days", "harvest_action": "lua:test_lua_harvest" }
+  },
+  {
+    "id": "test_enchanted_forge",
+    "type": "TOOL",
+    "name": { "str": "TEST enchanted forge" },
+    "description": "Forge granted by the TEST_ENCHANTED_FORGE mutation.",
+    "weight": "1 g",
+    "volume": "1 ml",
+    "symbol": ";",
+    "color": "red",
+    "sub": "forge",
+    "max_charges": 1000,
+    "initial_charges": 1000,
+    "flags": [ "TRADER_AVOID", "ENCHANTMENT_TOOLS" ]
+  },
+  {
+    "type": "mutation",
+    "id": "TEST_ENCHANTED_FORGE",
+    "name": { "str": "TEST enchanted forge" },
+    "points": 0,
+    "description": "Grants a forge through an enchantment.",
+    "mut_enchantments": [ { "fake_items": [ "test_enchanted_forge" ] } ]
   }
 ]

@@ -71,8 +71,8 @@ TEST_CASE("lua_examine_and_harvest_callbacks", "[lua][examine]") {
         here.examine(who, pos);
 
         CHECK(test_data.get<bool>("examine_ter_called"));
-        CHECK(test_data.get<std::string>("examine_ter_terrain") == "t_test_lua_examine");
-        CHECK_FALSE(test_data.get<sol::optional<std::string>>("examine_ter_furniture").has_value());
+        CHECK(test_data.get<ter_str_id>("examine_ter_terrain") == ter_str_id("t_test_lua_examine"));
+        CHECK_FALSE(test_data.get<sol::optional<furn_str_id>>("examine_ter_furniture").has_value());
         CHECK(test_data.get<bool>("examine_ter_user"));
         CHECK(test_data.get<bool>("examine_ter_pos"));
     }
@@ -82,7 +82,8 @@ TEST_CASE("lua_examine_and_harvest_callbacks", "[lua][examine]") {
         here.examine(who, pos);
 
         CHECK(test_data.get<bool>("examine_ter_called"));
-        CHECK(test_data.get<std::string>("examine_ter_terrain") == "t_test_lua_examine_copy");
+        CHECK(test_data.get<ter_str_id>("examine_ter_terrain")
+              == ter_str_id("t_test_lua_examine_copy"));
     }
 
     SECTION("furniture examine_action lua reports furniture and terrain ids") {
@@ -91,8 +92,9 @@ TEST_CASE("lua_examine_and_harvest_callbacks", "[lua][examine]") {
         here.examine(who, pos);
 
         CHECK(test_data.get<bool>("examine_furn_called"));
-        CHECK(test_data.get<std::string>("examine_furn_terrain") == "t_dirt");
-        CHECK(test_data.get<std::string>("examine_furn_furniture") == "f_test_lua_examine");
+        CHECK(test_data.get<ter_str_id>("examine_furn_terrain") == ter_str_id("t_dirt"));
+        CHECK(test_data.get<furn_str_id>("examine_furn_furniture")
+              == furn_str_id("f_test_lua_examine"));
     }
 
     SECTION("seed harvest_action lua replaces the hardcoded harvest") {

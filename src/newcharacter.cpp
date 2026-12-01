@@ -75,6 +75,7 @@
 #include "ui.h"
 #include "ui_manager.h"
 #include "units_utility.h"
+#include "utils/algo.h"
 #include "vehicle/veh_type.h"
 #include "worldfactory.h"
 
@@ -4586,6 +4587,12 @@ bool avatar::load_template( const std::string &template_name, points_left &point
         }
 
         deserialize( jsin );
+
+        // Drop quest progress from the world the template was made in.
+        get_values_map()
+        | std::views::keys
+        | std::views::filter( []( const auto & key ) { return key.starts_with( "npctalk_var_" ); } )
+        | cata::ranges::for_each( [&]( const auto & key ) { remove_value( key ); } );
 
         if( MAP_SHARING::isSharing() ) {
             // just to make sure we have the right name
