@@ -62,6 +62,7 @@
 #include "vpart_position.h" // IWYU pragma: associated
 #include "vpart_range.h"    // IWYU pragma: associated
 #include "weather/weather.h"
+#include "weather/wind_power.h"
 
 #include <algorithm>
 #include <array>
@@ -5214,10 +5215,9 @@ auto vehicle::total_wind_epower_w() const -> int {
 
         if (!is_sm_tile_outside(abs_part_location(part))) { continue; }
 
-        double windpower = get_local_windpower(
+        const double windpower = get_local_windpower(
             weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false);
-        if (windpower <= (weather.windspeed / 10.0)) { continue; }
-        epower_w += part_epower_w(part) * windpower;
+        epower_w += wind_turbine_power_w(part_epower_w(part), windpower, weather.windspeed);
     }
     return epower_w;
 }
