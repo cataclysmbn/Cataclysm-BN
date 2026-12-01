@@ -14,6 +14,7 @@
 #include "debug.h"
 #include "effect.h"
 #include "game.h"
+#include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "init.h"
 #include "int_id.h"
@@ -984,6 +985,30 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
         }
     }
 
+    {
+        ZoneScopedN( "cp_food_lure" );
+        const auto busy = has_effect( effect_dragging ) ||
+                          local_goal_kind == monster_plan_goal_kind::target_last_known ||
+                          ( target != nullptr && fleeing );
+        if( !busy && food_lure::seeks_food( *this ) ) {
+            auto local_tiles = food_lure::lure_snapshot{};
+            if( ctx.lure_tiles == nullptr ) {
+                local_tiles = food_lure::collect_lure_tiles_near( g->m, *this, goal );
+            }
+            const auto &tiles = ctx.lure_tiles != nullptr ? *ctx.lure_tiles : local_tiles;
+            const auto lure_goal = food_lure::pick_lure_goal( {
+                .mon = *this,
+                .tiles = tiles,
+                .current_goal = goal,
+                .full_search = food_lure::needs_full_search( *this, tiles, goal ),
+            } );
+            if( lure_goal ) {
+                local_goal = *lure_goal;
+                local_goal_kind = monster_plan_goal_kind::food;
+            }
+        }
+    }
+
     if( has_effect( effect_led_by_leash ) && local_friendly != 0 ) {
         if( target != nullptr && rl_dist( g->u.bub_pos(), target->bub_pos() ) < 2 &&
             target->attitude_to( g->u ) == Attitude::A_HOSTILE && !fleeing ) {
@@ -1024,6 +1049,7 @@ void monster::apply_plan( const monster_plan_t &plan )
         // set_goal(bub_pos()) preserves unset_dest() semantics.
         set_goal( plan.goal );
     }
+    heading_to_food = plan.goal_kind == monster_plan_goal_kind::food;
 
     // Apply stat changes.
     anger   = plan.anger;
@@ -1596,6 +1622,12 @@ void monster::execute_action( const monster_action_t &action )
     }
 
     if( moves < 0 ) {
+        return;
+    }
+
+    // Eating comes before move_effects so that a monster caught in a trap keeps eating.
+    if( food_lure::process_feeding( *this ) ) {
+        moves = 0;
         return;
     }
 

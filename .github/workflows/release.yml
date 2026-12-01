@@ -88,6 +88,7 @@ jobs:
         id: release_check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if gh release view "${{ needs.metadata.outputs.tag_name }}" --json tagName --jq .tagName > /dev/null 2>&1; then
             echo "release_exists=true" >> "$GITHUB_OUTPUT"
@@ -110,6 +111,8 @@ jobs:
       - name: Build changelog
         if: ${{ steps.release_check.outputs.release_exists == 'false' }}
         id: build_changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           changelog_file="$RUNNER_TEMP/changelog.md"
           deno run -A scripts/changelog/main.ts \

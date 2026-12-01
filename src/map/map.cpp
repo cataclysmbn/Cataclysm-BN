@@ -157,6 +157,7 @@ static const itype_id itype_hotplate("hotplate");
 static const itype_id itype_kiln("kiln");
 static const itype_id itype_press("press");
 static const itype_id itype_soldering_iron("soldering_iron");
+static const itype_id itype_UPS("UPS");
 static const itype_id itype_vac_sealer("vac_sealer");
 static const itype_id itype_welder("welder");
 static const itype_id itype_butchery("fake_adv_butchery");
@@ -5594,6 +5595,10 @@ auto map::check_submap_active_item_consistency() -> std::vector<tripoint_abs_sm>
 }
 
 void map::process_items(int turns) {
+    process_items([turns](const submap&) { return turns; });
+}
+
+auto map::process_items(const std::function<auto(const submap&)->int>& turns_for) -> void {
     // Defer explosion drains during processing: an item here can be detached but
     // still in-stack, and a re-entrant drain would re-detonate it forever (#9696).
     explosion_handler::scoped_drain_deferral defer_explosion_drains;
@@ -5622,7 +5627,9 @@ void map::process_items(int turns) {
                     total_rottable_active_items += counts.rottable;
                 }
             }
-            process_items_in_vehicles(*sm, turns);
+            if (const auto turns = turns_for(*sm); turns > 0) {
+                process_items_in_vehicles(*sm, turns);
+            }
         });
     }
     // Snapshot because processing can add or remove active submaps.
@@ -5644,7 +5651,8 @@ void map::process_items(int turns) {
             const auto local_pos = abs_to_map_local(*this, abs_pos);
             submap* const current_submap = get_mapbuffer().lookup_submap_in_memory(abs_pos);
             if (current_submap == nullptr) { continue; }
-            if (!current_submap->active_items.empty()) {
+            const auto turns = turns_for(*current_submap);
+            if (turns > 0 && !current_submap->active_items.empty()) {
                 {
                     ZoneScopedN("process_items_count_active_items");
                     const auto counts = current_submap->active_items.count();
@@ -5950,6 +5958,29 @@ auto map::use_charges(
         reachable_flood_steps(reachable_pts, origin, range, 1, 100);
     }
 
+    if (type == itype_UPS) {
+        const auto drain_ups = [&](auto&& stack, const tripoint_bub_ms& p) {
+            for (item* const top : stack) {
+                top->visit_items([&](item* it) {
+                    if (it->has_flag(flag_IS_UPS) && filter(*it)) {
+                        quantity -= it->use_ups_charges(quantity, p);
+                    }
+                    return quantity > 0 ? VisitResponse::NEXT : VisitResponse::ABORT;
+                });
+                if (quantity <= 0) { return; }
+            }
+        };
+        for (const tripoint_bub_ms& p : reachable_pts) {
+            if (accessible_items(p)) { drain_ups(i_at(p), p); }
+            const std::optional<vpart_reference> cargo = veh_at(p).part_with_feature("CARGO", true);
+            if (cargo && quantity > 0) {
+                drain_ups(cargo->vehicle().get_items(cargo->part_index()), p);
+            }
+            if (quantity <= 0) { return ret; }
+        }
+        return ret;
+    }
+
     // We prefer infinite map sources where available, so search for those
     // first
     for (const tripoint_bub_ms& p : reachable_pts) {
@@ -6027,6 +6058,14 @@ auto map::use_charges(
             if (quantity <= 0) { return ret; }
         }
     }
+
+    const auto is_ups_modded = [&type](const item* it) {
+        return it->typeId() == type && it->has_flag(flag_USE_UPS);
+    };
+    const bool has_ups_modded_tool = std::ranges::any_of(reachable_pts, [&](const auto& p) {
+        return accessible_items(p) && std::ranges::any_of(i_at(p), is_ups_modded);
+    });
+    if (has_ups_modded_tool) { use_charges(origin, range, itype_UPS, quantity, filter); }
 
     return ret;
 }
@@ -7014,7 +7053,7 @@ auto map::sees(
     {
         std::shared_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         const auto& slot = skew_vision_cache[slot_idx];
-        if (slot.key == key && slot.value >= 0) { return slot.value > 0; }
+        if (slot.key == key && slot.generation == skew_vision_generation) { return slot.value > 0; }
     }
 
     bool visible = true;
@@ -7045,7 +7084,10 @@ auto map::sees(
                   });
         {
             std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
-            skew_vision_cache[slot_idx] = {key, static_cast<char>(visible ? 1 : 0)};
+            skew_vision_cache[slot_idx] =
+                {.key = key,
+                 .generation = skew_vision_generation,
+                 .value = static_cast<char>(visible ? 1 : 0)};
         }
         return visible;
     }
@@ -7085,7 +7127,10 @@ auto map::sees(
         });
     {
         std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
-        skew_vision_cache[slot_idx] = {key, static_cast<char>(visible ? 1 : 0)};
+        skew_vision_cache[slot_idx] =
+            {.key = key,
+             .generation = skew_vision_generation,
+             .value = static_cast<char>(visible ? 1 : 0)};
     }
     return visible;
 }
@@ -8946,7 +8991,10 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
     }
 
     seen_cache_dirty |= build_vision_transparency_cache(get_player_character());
-    if (seen_cache_dirty) { skew_vision_cache.assign(vision_cache_slots, vision_cache_slot{}); }
+    if (seen_cache_dirty && ++skew_vision_generation == 0) {
+        skew_vision_cache.assign(vision_cache_slots, vision_cache_slot{});
+        skew_vision_generation = 1;
+    }
     const auto need_seen_rebuild =
         seen_cache_dirty || force_seen_rebuild_for_gpu_residency || m_last_seen_cache_origin != p;
     TracyPlot("Map Need Seen Rebuild", need_seen_rebuild ? int64_t{1} : int64_t{0});
@@ -9098,6 +9146,17 @@ auto map::get_submap_at(const tripoint_bub_ms& p) const -> submap* {
         abs_sub.x() + divide_round_to_minus_infinity(p.x(), SEEX),
         abs_sub.y() + divide_round_to_minus_infinity(p.y(), SEEY), p.z());
     return get_mapbuffer().lookup_submap_in_memory(abs_sm_pos);
+}
+
+auto map::any_submap_in(
+    const tripoint_range<tripoint_bub_ms>& area,
+    const std::function<auto(const submap&)->bool>& pred) const -> bool {
+    for (const auto& sm_pos : tripoint_range<tripoint_bub_sm>(
+             project_to<coords::sm>(area.min()), project_to<coords::sm>(area.max()))) {
+        const auto* sm = get_submap_at(project_to<coords::ms>(sm_pos));
+        if (sm != nullptr && pred(*sm)) { return true; }
+    }
+    return false;
 }
 
 auto map::get_submap_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const -> submap* {

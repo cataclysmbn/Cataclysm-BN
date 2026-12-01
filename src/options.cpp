@@ -2793,6 +2793,11 @@ void options_manager::add_options_world_default()
          -1, 72, 6
        );
 
+    add( "EXTRAS_DENSITY", world_default, translate_marker( "Map extras density factor" ),
+         translate_marker( "A scaling factor that determines density of map extras." ),
+         0.01, 10.0, 1, 0.1
+       );
+
     add( "VEHICLE_DAMAGE", world_default, translate_marker( "Vehicle damage scaling factor" ),
          translate_marker( "A scaling factor that determines how damaged vehicles are.  0 disables damage, 1 is the default, and 4 wrecks every damaged vehicle." ),
          0.0, 4.0, 1, 0.1
@@ -3083,6 +3088,12 @@ void options_manager::add_options_world_default()
     add( "CONSTRUCTION_SCALING", world_default,
          translate_marker( "Construction speed percentage" ),
          translate_marker( "Sets the time of construction in percents.  '50' is two times faster than default, '200' is two times longer.  '0' makes construction instant." ),
+         0, 1000, 100, COPT_NO_HIDE, "%i%%"
+       );
+
+    add( "VEHICLE_WORK_SCALING", world_default,
+         translate_marker( "Vehicle work speed percentage" ),
+         translate_marker( "Sets the time of vehicle part installation, repair, and removal in percents.  '50' is two times faster than default, '200' is two times longer.  '0' makes vehicle work instant." ),
          0, 1000, 100, COPT_NO_HIDE, "%i%%"
        );
 
@@ -3747,9 +3758,11 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
                     return std::make_pair( string_col( name, c_white ), string_col() );
                 }
                 case options_manager::ItemType::Option: {
-                    const cOpt &opt = cOPTIONS.find( it.data )->second;
-                    const bool hasPrerequisite = opt.hasPrerequisite();
-                    const bool hasPrerequisiteFulfilled = opt.checkPrerequisite();
+                    const auto overridden = external_overrides.find( it.data );
+                    const auto is_overridden = overridden != external_overrides.end();
+                    const auto &opt = is_overridden ? overridden->second : cOPTIONS.find( it.data )->second;
+                    const auto hasPrerequisite = is_overridden || opt.hasPrerequisite();
+                    const auto hasPrerequisiteFulfilled = !is_overridden && opt.checkPrerequisite();
 
                     std::string name_prefix = it.group.empty() ? "" : in_group_prefix;
                     string_col name( name_prefix + opt.getMenuText(), !hasPrerequisite ||
@@ -3873,6 +3886,11 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
 
         const auto on_select_option = [&]() {
             cOpt &current_opt = cOPTIONS[curr_item.data];
+
+            if( external_overrides.contains( curr_item.data ) ) {
+                popup( _( "Set by a mod in this world." ) );
+                return;
+            }
 
             bool hasPrerequisite = current_opt.hasPrerequisite();
             bool hasPrerequisiteFulfilled = current_opt.checkPrerequisite();
@@ -4345,6 +4363,9 @@ options_manager::cOpt &options_manager::get_option( const std::string &name )
 {
     if( !options.contains( name ) ) {
         debugmsg( "requested non-existing option %s", name );
+    }
+    if( const auto it = external_overrides.find( name ); it != external_overrides.end() ) {
+        return it->second;
     }
     if( !world_options.has_value() ) {
         // Global options contains the default for new worlds, which is good enough here.

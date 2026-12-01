@@ -1,5 +1,6 @@
 #include "avatar.h"
 #include "catch/catch.hpp"
+#include "filesystem.h"
 #include "game.h"
 #include "item.h"
 #include "item_contents.h"
@@ -7,6 +8,7 @@
 #include "json.h"
 #include "mutation.h"
 #include "newcharacter.h"
+#include "path_info.h"
 #include "pldata.h"
 #include "profession.h"
 #include "ret_val.h"
@@ -142,6 +144,57 @@ TEST_CASE("skin_tone_is_mandatory_with_default", "[new_character][traits]") {
     CHECK(ch.has_trait(skin_lighter));
 }
 
+// Regression test for #9368: picking a new skin tone removed Albino without refunding its trait
+// points, so switching back and forth between Albino and another skin tone gave free points.
+TEST_CASE("swapping_skin_tone_refunds_albino_trait_points", "[new_character][traits]") {
+    clear_all_state();
+
+    const auto albino = trait_id("ALBINO");
+    const auto skin_lighter = trait_id("SKIN_LIGHTER");
+    REQUIRE(albino->points < 0);
+    REQUIRE(skin_lighter->points == 0);
+
+    auto ch = get_sanitized_player();
+    ch.clear_mutations();
+    ch.toggle_trait(skin_lighter);
+
+    auto points = points_left();
+    const auto start_points = points.trait_points;
+    auto num_good = 0;
+    auto num_bad = 0;
+
+    // Same steps as picking a trait on the traits tab: swap out the conflicting skin tone, then
+    // add the new trait and pay its cost.
+    const auto pick = [&](const trait_id& new_trait, const trait_id& expected_old) {
+        const auto old_trait = newcharacter::find_swapped_trait(ch, new_trait);
+        REQUIRE(old_trait);
+        CHECK(*old_trait == expected_old);
+        newcharacter::remove_trait_and_refund(ch, *old_trait, points, num_good, num_bad);
+        ch.toggle_trait(new_trait);
+        points.trait_points -= new_trait->points;
+        if (new_trait->points > 0) {
+            num_good += new_trait->points;
+        } else {
+            num_bad += new_trait->points;
+        }
+    };
+
+    for (auto i = 0; i < 5; i++) {
+        pick(albino, skin_lighter);
+        CHECK(ch.has_trait(albino));
+        CHECK_FALSE(ch.has_trait(skin_lighter));
+        CHECK(points.trait_points == start_points - albino->points);
+        CHECK(num_bad == albino->points);
+
+        pick(skin_lighter, albino);
+        CHECK_FALSE(ch.has_trait(albino));
+        CHECK(ch.has_trait(skin_lighter));
+        CHECK(points.trait_points == start_points);
+        CHECK(num_good == 0);
+        CHECK(num_bad == 0);
+    }
+}
+
 TEST_CASE("default_character_respects_scenario_whitelist", "[new_character][scenario]") {
     const auto whitelisted_scenario = string_id<scenario>("wilderness");
     [[maybe_unused]] const auto reset_blacklist = scoped_scenario_blacklist_reset{};
@@ -185,6 +238,28 @@ TEST_CASE("scenario_reset_preserves_or_defaults_hair_style", "[new_character][sc
     }
 
     g->scen = scenario::generic();
+}
+
+/// Checks that a character made from a template starts without the quest progress of its old world.
+/// Quest progress is stored in `npctalk_var_*` values on the player (issue #11080).
+/// Saves a template with a completed Hub 01 quest var and a `THIEF_MODE` setting, then loads it.
+/// Expects the quest var to be gone and `THIEF_MODE` to stay `THIEF_STEAL`.
+TEST_CASE("drops_dialogue_vars_when_loading_character_template", "[new_character]") {
+    const auto quest_var = std::string{
+        "npctalk_var_dialogue_intercom_completed_robofac_intercom_1"};
+    const auto template_name = std::string{"test_template_dialogue_vars"};
+    auto saved = avatar{};
+    saved.set_value(quest_var, "yes");
+    saved.set_value("THIEF_MODE", "THIEF_STEAL");
+    saved.save_template(template_name, points_left{});
+
+    auto loaded = avatar{};
+    auto points = points_left{};
+    REQUIRE(loaded.load_template(template_name, points));
+    remove_file(PATH_INFO::templatedir() + template_name + ".template");
+
+    CHECK(loaded.get_value(quest_var).empty());
+    CHECK(loaded.get_value("THIEF_MODE") == "THIEF_STEAL");
 }
 
 TEST_CASE("starting_items", "[slow]") {

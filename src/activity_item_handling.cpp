@@ -31,6 +31,7 @@
 #include "map/map.h"
 #include "map/map_selector.h"
 #include "map/mapdata.h"
+#include "map/submap.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
 #include "messages.h"
@@ -1024,13 +1025,13 @@ static bool vehicle_activity( player &p, const tripoint_bub_ms &src_loc, int vpi
     const vpart_info &vp = veh->part_info( vpindex );
     if( type == 'r' ) {
         const vehicle_part &part = veh->part( vpindex );
-        time_to_take = utils::scaled_by( {
+        time_to_take = std::max( 1, utils::scaled_by( {
             .total = vp.repair_time( p ),
             .cur = part.damage(),
             .max = part.max_damage(),
-        } );
+        } ) );
     } else if( type == 'o' ) {
-        time_to_take = vp.removal_time( p );
+        time_to_take = std::max( 1, vp.removal_time( p ) );
     }
     p.assign_activity( ACT_VEHICLE, time_to_take, static_cast<int>( type ) );
     // so , NPCs can remove the last part on a position, then there is no vehicle there anymore,
@@ -3805,9 +3806,19 @@ bool find_auto_consume( player &p, const consume_type type )
 void try_fuel_fire( player_activity &act, player &p, const bool starting_fire )
 {
     const auto pos = p.bub_pos();
+    auto &here = get_map();
+    const auto lists_fire = []( const submap & sm ) {
+        return std::ranges::any_of( sm.field_cache, [&sm]( const point_sm_ms & tile ) {
+            return sm.get_field( tile ).find_field( fd_fire ) != nullptr;
+        } );
+    };
+    // Skip the search of every tile in range while no submap there lists a fire.
+    if( !starting_fire &&
+        !here.any_submap_in( here.points_in_radius( pos, PICKUP_RANGE ), lists_fire ) ) {
+        return;
+    }
     auto adjacent = closest_points_first( pos, PICKUP_RANGE );
     adjacent.erase( adjacent.begin() );
-    map &here = get_map();
 
     auto best_fire = starting_fire ? abs_to_bub( act.placement ) : find_best_fire( adjacent,
                      pos );

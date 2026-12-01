@@ -73,6 +73,7 @@
 #include "mutation_data.h"
 #include "npc.h"
 #include "npc_class.h"
+#include "options.h"
 #include "overlay_ordering.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap.h"
@@ -621,6 +622,7 @@ void DynamicDataLoader::unload_data()
 {
     finalized = false;
     loaded_data_files().clear();
+    get_options().external_overrides.clear();
 
     //Moved to the top as a temp hack until vehicles are made into game objects
     vehicle_prototype::reset();

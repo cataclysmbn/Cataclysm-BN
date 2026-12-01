@@ -336,30 +336,11 @@ class coord_point
             return coord_point( raw_.rotate( turns, dim ) );
         }
 
+        auto operator<=>( const coord_point & ) const = default; // *NOPAD*
+
     private:
         Point raw_;
 };
-
-template<typename Point, origin Origin, scale Scale>
-constexpr bool operator==( const coord_point<Point, Origin, Scale> &l,
-                           const coord_point<Point, Origin, Scale> &r )
-{
-    return l.raw() == r.raw();
-}
-
-template<typename Point, origin Origin, scale Scale>
-constexpr bool operator!=( const coord_point<Point, Origin, Scale> &l,
-                           const coord_point<Point, Origin, Scale> &r )
-{
-    return l.raw() != r.raw();
-}
-
-template<typename Point, origin Origin, scale Scale>
-constexpr bool operator<( const coord_point<Point, Origin, Scale> &l,
-                          const coord_point<Point, Origin, Scale> &r )
-{
-    return l.raw() < r.raw();
-}
 
 template<typename PointL, typename PointR, origin OriginL, scale Scale>
 constexpr auto operator+(

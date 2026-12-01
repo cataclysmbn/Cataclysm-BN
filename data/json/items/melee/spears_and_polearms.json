@@ -51,7 +51,7 @@
     "weight": "1800 g",
     "bashing": 8,
     "techniques": [ "WBLOCK_1" ],
-    "extend": { "flags": [ "REACH_ATTACK", "SHEATH_SPEAR" ] },
+    "extend": { "flags": [ "REACH_ATTACK", "SHEATH_SPEAR", "SPEAR" ] },
     "delete": { "flags": [ "JAVELIN" ] }
   },
   {

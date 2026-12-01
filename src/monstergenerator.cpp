@@ -889,6 +889,7 @@ void mtype::load( const JsonObject &jo, const std::string &src )
 
     // Load pet food data
     optional( jo, was_loaded, "petfood", petfood );
+    optional( jo, was_loaded, "diet", diet, auto_flags_reader<material_id> {} );
 
     if( jo.has_object( "pet_training" ) ) {
         JsonObject pt = jo.get_object( "pet_training" );
@@ -1620,6 +1621,11 @@ void MonsterGenerator::check_monster_definitions() const
                 debugmsg( "monster %s has unknown material: %s", mon.id.c_str(), m.c_str() );
             }
         }
+        for( const auto &m : mon.diet ) {
+            if( !m.is_valid() ) {
+                debugmsg( "monster %s has unknown diet material: %s", mon.id.c_str(), m.c_str() );
+            }
+        }
         if( !mon.revert_to_itype.is_empty() && !mon.revert_to_itype.is_valid() ) {
             debugmsg( "monster %s has unknown revert_to_itype: %s", mon.id.c_str(),
                       mon.revert_to_itype.c_str() );
@@ -1708,6 +1714,9 @@ void MonsterGenerator::check_monster_definitions() const
                 debugmsg( "item_id %s of monster %s is not a valid item id",
                           mon.baby_egg.c_str(), mon.id.c_str() );
             }
+        }
+        for( const auto &[_, special] : mon.special_attacks ) {
+            special->check( mon.id );
         }
     }
 }

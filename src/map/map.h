@@ -2288,6 +2288,10 @@ public:
      * Compatibility map-local lookup with submap-local offset.
      */
     auto get_submap_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const -> submap*;
+    /// Returns true when @p pred is true for a loaded submap that holds a tile of @p area.
+    auto any_submap_in(
+        const tripoint_range<tripoint_bub_ms>& area,
+        const std::function<auto(const submap&)->bool>& pred) const -> bool;
     /**
      * Modern map-local lookup with submap-local offset.
      */
@@ -2387,6 +2391,8 @@ public:
     auto get_roof(const tripoint_bub_ms& p, bool allow_air) const -> ter_id;
 
     void process_items(int turns = 1);
+    /// Processes the active items of each submap for the turns that @p turns_for returns.
+    auto process_items(const std::function<auto(const submap&)->int>& turns_for) -> void;
 
 private:
     // Iterates over every item on the map, passing each item to the provided function.
@@ -2441,10 +2447,13 @@ private:
         // 64-bit key: two tripoints packed as 29 bits each (12x + 12y + 5z).
         // Handles coordinates up to 4095 per axis — safe for g_mapsize up to ~340.
         int64_t key = 0;
-        char value = -1; // -1 = empty/miss
+        uint32_t generation = 0; // Valid only while equal to skew_vision_generation.
+        char value = -1;         // -1 = empty/miss
     };
     static constexpr std::size_t vision_cache_slots = 1 << 17; // 131072 entries (~1.5 MB)
     mutable std::vector<vision_cache_slot> skew_vision_cache;
+    /// Incremented to clear skew_vision_cache without rewriting it.
+    uint32_t skew_vision_generation = 1;
     // shared_mutex allows concurrent cache reads (common case)
     // while still serialising inserts.  Use shared_lock for reads and
     // unique_lock for writes in map::sees().
