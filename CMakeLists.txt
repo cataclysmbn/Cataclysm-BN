@@ -890,7 +890,7 @@ if (APPLE AND RELEASE AND (TILES OR CURSES))
         list(APPEND CATA_OSX_COPY_RESOURCE_COMMANDS
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/sound" "${CATA_OSX_DATA_DIR}/sound")
     endif()
-    if (CURSES)
+    if (NOT TILES)
         find_library(CATA_OSX_NCURSESW_LIBRARY NAMES ncursesw REQUIRED)
         find_library(CATA_OSX_FORMW_LIBRARY NAMES formw REQUIRED)
         file(REAL_PATH "${CATA_OSX_NCURSESW_LIBRARY}" CATA_OSX_NCURSESW_LIBRARY)
