@@ -418,6 +418,9 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
     auto drew_mission = targ == overmap::invalid_tripoint;
     const int start_y = start_input.y + ( height / 2 ) - 2;
     const int start_x = start_input.x + ( width / 2 ) - 2;
+    using namespace std::views;
+    // Search from the player end, like the overmap, when a ramp puts two z-levels on one tile.
+    const auto route = you.omt_path | reverse;
 
     for( int i = -( width / 2 ); i <= width - ( width / 2 ) - 1; i++ ) {
         for( int j = -( height / 2 ); j <= height - ( height / 2 ) - 1; j++ ) {
@@ -426,6 +429,7 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
             std::string ter_sym;
             const bool seen = ACTIVE_OVERMAP_BUFFER.seen( omp );
             const bool vehicle_here = ACTIVE_OVERMAP_BUFFER.has_vehicle( omp );
+            const auto path_here = std::ranges::find( route, omp.xy(), &tripoint_abs_omt::xy );
             if( ACTIVE_OVERMAP_BUFFER.has_note( omp ) ) {
 
                 const std::string &note_text = ACTIVE_OVERMAP_BUFFER.note( omp );
@@ -436,6 +440,9 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
             } else if( !seen ) {
                 ter_sym = " ";
                 ter_color = c_black;
+            } else if( path_here != route.end() && ( i != 0 || j != 0 ) ) {
+                ter_color = c_blue;
+                ter_sym = path_here->z() == omp.z() ? "!" : path_here->z() > omp.z() ? "^" : "v";
             } else if( vehicle_here ) {
                 ter_color = c_cyan;
                 ter_sym = "c";
