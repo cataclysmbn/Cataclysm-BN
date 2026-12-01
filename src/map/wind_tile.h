@@ -5,6 +5,8 @@
 
 #include <string>
 
+class mapbuffer;
+
 /// Grid generator furniture whose output follows the local wind, like a vehicle wind turbine.
 class wind_tile: public active_tile_data {
 public:
@@ -18,6 +20,6 @@ public:
     auto store(JsonOut& jsout) const -> void override;
     auto load(JsonObject& jo) -> void override;
 
-    /// Current output in W of this turbine at @p p in dimension @p dim.
-    auto get_power_w(const tripoint_abs_ms& p, const dimension_id& dim) const -> int;
+    /// Current output in W of this turbine at @p p, with walls read from @p mb.
+    auto get_power_w(const tripoint_abs_ms& p, mapbuffer& mb) const -> int;
 };

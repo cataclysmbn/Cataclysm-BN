@@ -41,11 +41,6 @@ distribution_grid::distribution_grid( const std::vector<tripoint_abs_sm> &global
     }
 }
 
-auto distribution_grid::get_dimension_id() const -> const dimension_id & // *NOPAD*
-{
-    return mb.get_dimension_id();
-}
-
 bool distribution_grid::empty() const
 {
     return contents.empty();
@@ -257,7 +252,7 @@ auto distribution_grid::get_power_stat_local() const -> power_stat
         const auto &pos = loc.absolute;
 
         if( auto *s = active_tiles::furn_at<solar_tile>( pos, mb ) ) { return to_stat( s->get_power_w() ); }
-        if( auto *w = active_tiles::furn_at<wind_tile>( pos, mb ) ) { return to_stat( w->get_power_w( pos, mb.get_dimension_id() ) ); }
+        if( auto *w = active_tiles::furn_at<wind_tile>( pos, mb ) ) { return to_stat( w->get_power_w( pos, mb ) ); }
         if( auto *c = active_tiles::furn_at<charger_tile>( pos, mb ) ) { return to_stat( c->is_charging( pos, mb ) ? -c->power : 0 ); }
         if( auto *sc = active_tiles::furn_at<steady_consumer_tile>( pos, mb ) ) { return to_stat( -sc->power ); }
         if( auto *vc = active_tiles::furn_at<vehicle_connector_tile>( pos, mb ) ) { return get_vehicle_stats( vc ); }

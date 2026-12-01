@@ -23,14 +23,14 @@ auto wind_tile::update_internal(time_point to, const tripoint_abs_ms& p, distrib
 
     // W * s = J; the grid stores kJ.
     const auto energy_kj =
-        std::int64_t{get_power_w(p, grid.get_dimension_id())}
-        * to_seconds<std::int64_t>(tick_length) * ticks / 1000;
+        std::int64_t{get_power_w(p, grid.get_mapbuffer())} * to_seconds<std::int64_t>(tick_length)
+        * ticks / 1000;
     if (energy_kj <= 0) { return; }
     grid.mod_resource(static_cast<int>(std::min<std::int64_t>(energy_kj, INT_MAX)));
 }
 
-auto wind_tile::get_power_w(const tripoint_abs_ms& p, const dimension_id& dim) const -> int {
-    return wind_turbine_power_w(power, turbine_wind_at(dim, p), get_weather().windspeed);
+auto wind_tile::get_power_w(const tripoint_abs_ms& p, mapbuffer& mb) const -> int {
+    return wind_turbine_power_w(power, turbine_wind_at(mb, p), get_weather().windspeed);
 }
 
 auto wind_tile::clone() const -> active_tile_data* { return new wind_tile(*this); }

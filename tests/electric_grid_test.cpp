@@ -18,6 +18,7 @@
 #include "stringmaker.h"
 #include "vehicle/vehicle.h"
 #include "weather/weather.h"
+#include "weather/wind_power.h"
 
 #include <vector>
 
@@ -505,20 +506,19 @@ TEST_CASE("wind_turbine_furniture_follows_wind_speed", "[grids][weather]") {
     auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
     REQUIRE(turbine);
     auto& grid = get_distribution_grid_tracker().grid_at(turbine_abs);
-    const auto& dim = get_map().get_bound_dimension();
     auto& weather = get_weather();
     const restore_on_out_of_scope<int> restore_wind(weather.windspeed);
 
     weather.windspeed = 0;
-    CHECK(turbine->get_power_w(turbine_abs, dim) == 0);
+    CHECK(turbine->get_power_w(turbine_abs, grid.get_mapbuffer()) == 0);
 
     weather.windspeed = 10;
-    const auto power_at_10 = turbine->get_power_w(turbine_abs, dim);
+    const auto power_at_10 = turbine->get_power_w(turbine_abs, grid.get_mapbuffer());
     CHECK(power_at_10 > 0);
     CHECK(grid.get_power_stat().gen_w == power_at_10);
 
     weather.windspeed = 20;
-    CHECK(turbine->get_power_w(turbine_abs, dim) == 2 * power_at_10);
+    CHECK(turbine->get_power_w(turbine_abs, grid.get_mapbuffer()) == 2 * power_at_10);
 
     weather.windspeed = 10;
     const auto stored_before = grid.get_resource();
@@ -526,6 +526,34 @@ TEST_CASE("wind_turbine_furniture_follows_wind_speed", "[grids][weather]") {
     grid.update(calendar::turn + 5_minutes);
     // W * 300 s / 1000 = kJ, the unit of grid batteries.
     CHECK(grid.get_resource() == stored_before + power_at_10 * 300 / 1000);
+}
+
+/// Checks that turbine_wind_at() finds a wall in a dimension the player is not in.
+/// A grid in such a dimension still makes power, so its walls must come from its own map buffer.
+/// The test makes a blank submap in a test dimension and reads the open wind.
+/// Then it puts `t_wall` on the upwind tile and expects a tenth of the open wind.
+TEST_CASE("reads_wind_blocker_from_turbine_dimension", "[grids][weather]") {
+    clear_all_state();
+    auto& weather = get_weather();
+    const auto restore_wind = restore_on_out_of_scope<int>(weather.windspeed);
+    weather.windspeed = 20;
+
+    const auto dim = dimension_id("wind_test_dim");
+    const auto cleanup = on_out_of_scope([&] {
+        MAPBUFFER_REGISTRY.unload_dimension(dim);
+        unload_overmapbuffer_dimension(dim);
+    });
+    auto& mb = MAPBUFFER_REGISTRY.get(dim);
+    const auto sm_pos = tripoint_abs_sm{200, 200, 0};
+    auto blank = std::make_unique<submap>(sm_pos, dim);
+    REQUIRE(mb.add_submap(sm_pos, blank));
+    const auto turbine = project_to<coords::ms>(sm_pos) + point(5, 5);
+    const auto open_wind = turbine_wind_at(mb, turbine);
+    REQUIRE(open_wind >= 10);
+
+    const auto wall = project_remain<coords::sm>(wind_blocker_pos(turbine, weather.winddirection));
+    mb.lookup_submap_in_memory(sm_pos)->set_ter(wall.remainder, ter_str_id("t_wall").id());
+    CHECK(turbine_wind_at(mb, turbine) == static_cast<int>(open_wind) / 10);
 }
 
 /// Checks that a wind turbine saved with the old fixed-output data becomes a `wind` tile on load.

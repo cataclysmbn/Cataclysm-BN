@@ -72,8 +72,10 @@ class distribution_grid
         const std::vector<tripoint_abs_ms> &get_contents() const {
             return flat_contents;
         }
-        /// Dimension of the map buffer that holds this grid.
-        auto get_dimension_id() const -> const dimension_id &; // *NOPAD*
+        /// Map buffer that holds this grid's submaps.
+        auto get_mapbuffer() const -> mapbuffer & { // *NOPAD*
+            return mb;
+        }
         /// Calculate total power generation (W) and consumption (W) in the grid,
         /// including any grids linked via grid_link_tile portals.
         auto get_power_stat() const -> power_stat;
