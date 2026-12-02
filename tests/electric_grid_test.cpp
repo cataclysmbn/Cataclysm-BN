@@ -514,15 +514,15 @@ TEST_CASE("wind_turbine_furniture_follows_wind_speed", "[grids][weather]") {
     weather.windspeed = units::speed{};
     CHECK(turbine->get_power_w(turbine_abs, grid.get_mapbuffer()) == 0);
 
-    weather.windspeed = 10 * units::legacy_speed_factor;
+    weather.windspeed = units::from_kmh(36);
     const auto power_at_10 = turbine->get_power_w(turbine_abs, grid.get_mapbuffer());
     CHECK(power_at_10 > 0);
     CHECK(grid.get_power_stat().gen_w == power_at_10);
 
-    weather.windspeed = 20 * units::legacy_speed_factor;
+    weather.windspeed = units::from_kmh(72);
     CHECK(turbine->get_power_w(turbine_abs, grid.get_mapbuffer()) == 2 * power_at_10);
 
-    weather.windspeed = 10 * units::legacy_speed_factor;
+    weather.windspeed = units::from_kmh(36);
     const auto stored_before = grid.get_resource();
     turbine->set_last_updated(calendar::turn);
     grid.update(calendar::turn + 5_minutes);
@@ -538,7 +538,7 @@ TEST_CASE("reads_wind_blocker_from_turbine_dimension", "[grids][weather]") {
     clear_all_state();
     auto& weather = get_weather();
     const auto restore_wind = restore_on_out_of_scope<units::speed>(weather.windspeed);
-    weather.windspeed = 20 * units::legacy_speed_factor;
+    weather.windspeed = units::from_kmh(32);
 
     const auto dim = dimension_id("wind_test_dim");
     const auto cleanup = on_out_of_scope([&] {
@@ -551,12 +551,11 @@ TEST_CASE("reads_wind_blocker_from_turbine_dimension", "[grids][weather]") {
     REQUIRE(mb.add_submap(sm_pos, blank));
     const auto turbine = project_to<coords::ms>(sm_pos) + point(5, 5);
     const auto open_wind = turbine_wind_at(mb, turbine);
-    REQUIRE(open_wind >= 10 * units::legacy_speed_factor);
+    REQUIRE(open_wind >= units::from_kmh(16));
 
     const auto wall = project_remain<coords::sm>(wind_blocker_pos(turbine, weather.winddirection));
     mb.lookup_submap_in_memory(sm_pos)->set_ter(wall.remainder, ter_str_id("t_wall").id());
-    CHECK(
-        turbine_wind_at(mb, turbine) == units::to_mph(open_wind) / 10 * units::legacy_speed_factor);
+    CHECK(turbine_wind_at(mb, turbine) == open_wind / 10);
 }
 
 /// Checks that a wind turbine saved with the old fixed-output data becomes a `wind` tile on load.
@@ -593,7 +592,7 @@ TEST_CASE("migrates_saved_wind_turbine_to_wind_tile", "[grids]") {
 
     auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
     REQUIRE(turbine);
-    CHECK(turbine->power == 30);
+    CHECK(turbine->power == 67);
     CHECK(turbine->get_last_updated() == saved_time);
 }
 

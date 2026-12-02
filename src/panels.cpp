@@ -53,6 +53,7 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
+#include "weather/wind_noise.h"
 
 #include <algorithm>
 #include <array>
@@ -1163,7 +1164,7 @@ static std::string get_sound( const avatar &u )
         const weather_manager &weather = get_weather();
         // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
         const short weather_vol = ( weather.weather_id->sound_attn );
-        const auto wind_volume = static_cast<short>( std::min( 150, units::to_mph( weather.windspeed ) ) );
+        const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
         const short INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
                                            2 * weather_vol ) ) / 100;
         // We also use this as the base ambient to measure horde signals against.
@@ -1176,7 +1177,7 @@ static std::string get_sound( const avatar &u )
         const weather_manager &weather = get_weather();
         // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
         const int weather_vol = ( weather.weather_id->sound_attn );
-        const auto wind_volume = std::min( 150, units::to_mph( weather.windspeed ) );
+        const auto wind_volume = wind_noise_db( weather.windspeed );
         const int INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
                                          2 * weather_vol ) ) / 100;
         // We also use this as the base ambient to measure horde signals against.

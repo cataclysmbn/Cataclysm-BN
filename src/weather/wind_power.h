@@ -6,7 +6,7 @@
 
 class mapbuffer;
 
-/// Power (W) of a wind turbine rated @p rated_w per unit of local wind speed.
+/// Power (W) of a wind turbine rated @p rated_w per m/s of local wind speed.
 /// Wind cut to a tenth of @p global_wind or less (blocked by an adjacent wall) makes no power.
 /// Vehicle wind turbines and wind turbine furniture both use this, so they make the same power.
 auto wind_turbine_power_w(int rated_w, units::speed local_wind, units::speed global_wind) -> int;
@@ -16,8 +16,8 @@ auto wind_turbine_power_w(int rated_w, units::speed local_wind, units::speed glo
 auto wind_blocker_pos(const tripoint_abs_ms& location, int winddirection) -> tripoint_abs_ms;
 
 /// Wind speed at @p location for the global wind speed @p windpower, without a wall next to it.
-/// Forest in @p omter halves it, and each z-level above ground adds up to 5.
-/// Use a tenth of the result (rounded down) when wind_blocker_pos() has `BLOCK_WIND`.
+/// Forest in @p omter halves it, and each z-level above ground adds up to 8 km/h.
+/// Use a tenth of the result when wind_blocker_pos() has `BLOCK_WIND`.
 auto open_windpower(units::speed windpower, const oter_id& omter, const tripoint_abs_ms& location)
     -> units::speed;
 

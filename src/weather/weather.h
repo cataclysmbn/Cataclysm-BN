@@ -91,6 +91,7 @@ struct weather_sum {
     int rain_amount = 0;
     int acid_amount = 0;
     float sunlight = 0.0f;
+    /// Sum of wind speed in km/h for each turn.
     int wind_amount = 0;
 };
 
@@ -129,7 +130,7 @@ auto print_humidity(double humidity, int decimals = 0) -> std::string;
 auto print_pressure(double pressure, int decimals = 0) -> std::string;
 
 // Return windchill offset in degrees F, starting from given temperature, humidity and wind
-auto get_local_windchill(double temperature_f, double humidity, double wind_mph) -> int;
+auto get_local_windchill(double temperature_f, double humidity, units::speed wind) -> int;
 
 auto get_local_humidity(double humidity, const weather_type_id& weather, bool sheltered = false)
     -> int;

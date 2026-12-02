@@ -158,8 +158,11 @@ void handbrake() {
     add_msg(_("You pull a handbrake."));
     veh->cruise_velocity = 0;
     bool is_on_rails = vehicle_movement::is_on_rails(here, *veh);
+    // Skid the vehicle above a random speed from 7 to 27 m/s. Velocity is in cm/s.
+    constexpr auto min_skid_velocity_cmps = 700;
+    constexpr auto max_skid_velocity_cmps = 2700;
     if (!is_on_rails && veh->last_turn != 0_degrees
-        && std::lround(static_cast<double>(rng(15, 60) * 100) * 0.44704) < std::abs(veh->velocity)) {
+        && rng(min_skid_velocity_cmps, max_skid_velocity_cmps) < std::abs(veh->velocity)) {
         veh->skidding = true;
         add_msg(m_warning, _("You lose control of %s."), veh->name);
         veh->turn(veh->last_turn > 0_degrees ? 60_degrees : -60_degrees);
