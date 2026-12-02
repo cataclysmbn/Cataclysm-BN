@@ -6981,10 +6981,12 @@ void Character::update_bodytemp( const map &m, const weather_manager &weather )
                                        2.23694 );
     }
     const oter_id &cur_om_ter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() );
-    body_mods.total_windpower = get_local_windpower( weather.windspeed + body_mods.vehicle_wind_speed,
+    body_mods.total_windpower = units::to_mph( get_local_windpower( weather.windspeed +
+                                units::legacy_speed_factor *
+                                body_mods.vehicle_wind_speed,
                                 cur_om_ter,
                                 abs_pos(),
-                                weather.winddirection, body_mods.sheltered );
+                                weather.winddirection, body_mods.sheltered ) );
 
     equalize_temperature( *this );
     set_clothing_map( *this, body_mods.clothing_map, body_mods.clothing_map_bonus );

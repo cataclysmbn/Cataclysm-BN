@@ -102,7 +102,7 @@ static auto apply_weather_patterns(
         result.pattern_values[pattern.id] = value;
         result.humidity += pattern.humidity_mod * value;
         result.pressure += pattern.pressure_mod * value;
-        result.windpower += pattern.windpower_mod * value;
+        result.windpower += units::to_mph(pattern.windpower_mod) * value;
         result.temperature += units::multiply_any_unit(pattern.temperature_mod, value);
         if (pattern.acidic && value >= pattern.active_threshold) { result.acidic = true; }
     }
@@ -193,7 +193,8 @@ auto weather_generator::get_weather(
     W = std::max(
         0,
         static_cast<int>(
-            base_wind * rng(1, 2) / std::pow((P + W) / 1014.78, rng(9, base_wind_distrib_peaks))
+            base_wind / units::legacy_speed_factor * rng(1, 2)
+                / std::pow((P + W) / 1014.78, rng(9, base_wind_distrib_peaks))
             + -cgyf / base_wind_season_variation * rng(1, 2)));
     // Initial static variable
     if (current_winddir == 1000) {
@@ -207,7 +208,7 @@ auto weather_generator::get_weather(
             current_winddir = convert_winddir(current_winddir);
         }
     }
-    std::string wind_desc = get_wind_desc(W);
+    const auto wind_desc = get_wind_desc(W * units::legacy_speed_factor);
     const double acid_content = base_acid * A;
     auto result = w_point{T, H, P, W, wind_desc, current_winddir, acid_content >= 1.0, {}};
     apply_weather_patterns(*this, common, result);
@@ -270,7 +271,8 @@ auto weather_generator::get_weather_conditions(const w_point& w) const -> const 
             wrequires.temperature_max > units::to_fahrenheit(w.temperature)
             && wrequires.temperature_min < units::to_fahrenheit(w.temperature);
         bool test_windspeed =
-            wrequires.windpower_max > w.windpower && wrequires.windpower_min < w.windpower;
+            wrequires.windpower_max > w.windpower * units::legacy_speed_factor
+            && wrequires.windpower_min < w.windpower * units::legacy_speed_factor;
         bool test_acidic = !wrequires.acidic || w.acidic;
         const bool test_patterns = std::ranges::all_of(
             wrequires.required_weather_patterns,
@@ -423,7 +425,7 @@ auto weather_pattern::load(const JsonObject& jo, const std::string& /*src*/) -> 
     optional(jo, was_loaded, "offset", offset, 0.0);
     optional(jo, was_loaded, "humidity_mod", humidity_mod, 0.0);
     optional(jo, was_loaded, "pressure_mod", pressure_mod, 0.0);
-    optional(jo, was_loaded, "windpower_mod", windpower_mod, 0.0);
+    optional(jo, was_loaded, "windpower_mod", windpower_mod, speed_reader(), units::speed{});
     assign(jo, "temperature_mod", temperature_mod);
     optional(jo, was_loaded, "active_threshold", active_threshold, 0.0);
     optional(jo, was_loaded, "acidic", acidic, false);
@@ -475,7 +477,7 @@ auto weather_generator::load(const JsonObject& jo, const std::string& /*src*/) -
     optional(jo, was_loaded, "base_humidity", base_humidity, 50.0);
     optional(jo, was_loaded, "base_pressure", base_pressure, 0.0);
     optional(jo, was_loaded, "base_acid", base_acid, 0.0);
-    optional(jo, was_loaded, "base_wind", base_wind, 0.0);
+    optional(jo, was_loaded, "base_wind", base_wind, speed_reader(), units::speed{});
     optional(jo, was_loaded, "base_wind_distrib_peaks", base_wind_distrib_peaks, 0);
     optional(jo, was_loaded, "base_wind_season_variation", base_wind_season_variation, 0);
 

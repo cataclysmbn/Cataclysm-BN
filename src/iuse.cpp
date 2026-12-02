@@ -8853,8 +8853,9 @@ int iuse::weather_tool( player *p, item *it, bool, const tripoint_bub_ms & )
         }
         const oter_id &cur_om_ter = get_overmapbuffer( p->get_dimension() ).ter( p->abs_omt_pos() );
         /* windpower defined in internal velocity units (=.01 mph) */
-        const double windpower = 100 * get_local_windpower( weather.windspeed + vehwindspeed, cur_om_ter,
-                                 p->abs_pos(), weather.winddirection, g->is_sheltered( p->bub_pos() ) );
+        const auto windpower = 100.0 * units::to_mph( get_local_windpower( weather.windspeed +
+                               units::legacy_speed_factor * vehwindspeed, cur_om_ter,
+                               p->abs_pos(), weather.winddirection, g->is_sheltered( p->bub_pos() ) ) );
         const int windpower_vehicle_units = std::lround( windpower * 0.44704 );
         std::string dirstring = get_dirstring( weather.winddirection );
         p->add_msg_if_player( m_neutral, _( "Wind: %.1f %2$s from the %3$s.\nFeels like: %4$s." ),

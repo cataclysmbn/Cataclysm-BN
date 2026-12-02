@@ -2,6 +2,7 @@
 
 #include "calendar.h"
 #include "coordinates.h"
+#include "units/speed.h"
 #include "units_temperature.h"
 #include "weather_type.h"
 
@@ -42,7 +43,7 @@ public:
     double base_pressure = 0;
     double base_acid = 0;
     // Average yearly windspeed
-    double base_wind = 0;
+    units::speed base_wind;
     // How much the wind peaks above average
     int base_wind_distrib_peaks = 0;
     std::array<season_modifier, 4> season_stats;
@@ -102,7 +103,7 @@ struct weather_pattern {
     double offset = 0.0;
     double humidity_mod = 0.0;
     double pressure_mod = 0.0;
-    double windpower_mod = 0.0;
+    units::speed windpower_mod;
     units::temperature temperature_mod = 0_c;
     double active_threshold = 0.0;
     bool acidic = false;

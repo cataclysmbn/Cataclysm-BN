@@ -1627,7 +1627,7 @@ auto vehicle::part_vpower_w(const int index, const bool at_full_hp) const -> int
         /// wind-powered vehicles have differing power depending on wind direction
         if (vp.info().fuel_type == fuel_type_wind) {
             const weather_manager& weather = get_weather();
-            int windpower = weather.windspeed;
+            const auto windpower = units::to_mph(weather.windspeed);
             // We're dead in the water.
             if (windpower < 1) {
                 pwr = 0;
@@ -5214,9 +5214,9 @@ auto vehicle::total_wind_epower_w() const -> int {
 
         if (!is_sm_tile_outside(abs_part_location(part))) { continue; }
 
-        double windpower = get_local_windpower(
-            weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false);
-        if (windpower <= (weather.windspeed / 10.0)) { continue; }
+        const auto windpower = units::to_mph(get_local_windpower(
+            weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false));
+        if (windpower <= (units::to_mph(weather.windspeed) / 10.0)) { continue; }
         epower_w += part_epower_w(part) * windpower;
     }
     return epower_w;

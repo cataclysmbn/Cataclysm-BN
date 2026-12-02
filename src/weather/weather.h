@@ -6,6 +6,7 @@
 #include "pimpl.h"
 #include "point.h"
 #include "type_id.h"
+#include "units/speed.h"
 #include "units_temperature.h"
 #include "weather_gen.h"
 
@@ -133,8 +134,8 @@ auto get_local_windchill(double temperature_f, double humidity, double wind_mph)
 auto get_local_humidity(double humidity, const weather_type_id& weather, bool sheltered = false)
     -> int;
 auto get_local_windpower(
-    double windpower, const oter_id& omter, const tripoint_abs_ms& location,
-    const int& winddirection, bool sheltered = false) -> double;
+    units::speed windpower, const oter_id& omter, const tripoint_abs_ms& location,
+    const int& winddirection, bool sheltered = false) -> units::speed;
 auto sum_conditions(const time_point& start, const time_point& end, const tripoint_abs_ms& location)
     -> weather_sum;
 
@@ -154,9 +155,9 @@ auto convert_wind_to_coord(int angle) -> rl_vec2d;
 
 auto get_wind_arrow(int) -> std::string;
 
-auto get_wind_desc(double) -> std::string;
+auto get_wind_desc(units::speed) -> std::string;
 
-auto get_wind_color(double) -> nc_color;
+auto get_wind_color(units::speed) -> nc_color;
 /**
  * Calculates rot per hour at given temperature. Reference in weather_data.cpp
  */
@@ -204,10 +205,10 @@ public:
     // Weather pattern
     weather_type_id weather_id = weather_type_id::NULL_ID();
     int winddirection = 0;
-    int windspeed = 0;
+    units::speed windspeed;
 
     std::optional<int> wind_direction_override;
-    std::optional<int> windspeed_override;
+    std::optional<units::speed> windspeed_override;
     weather_type_id weather_override;
     bool eternal_seasons = false;
 

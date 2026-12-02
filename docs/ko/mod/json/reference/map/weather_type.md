@@ -146,8 +146,8 @@
 | humidity_max          | 최대 습도                                                                                                                                                                                             |
 | temperature_min       | 최소 온도                                                                                                                                                                                             |
 | temperature_max       | 최대 온도                                                                                                                                                                                             |
-| windpower_min         | 최소 풍력                                                                                                                                                                                             |
-| windpower_max         | 최대 풍력                                                                                                                                                                                             |
+| windpower_min         | 최소 풍속. 숫자는 mph이고, 문자열에는 `km/h`나 `m/s`를 쓸 수 있습니다(예: `"20 km/h"`).                                                                                                               |
+| windpower_max         | 최대 풍속. 단위는 `windpower_min`과 같습니다.                                                                                                                                                         |
 | humidity_and_pressure | 압력 및 습도 요구 사항이 있는 경우 둘 다 필요합니까, 아니면 하나만 필요합니까?                                                                                                                        |
 | acidic                | 산성 침전이 필요한가요?                                                                                                                                                                               |
 | time                  | 시간. 유효한 값은 낮, 밤 및 둘 다입니다.                                                                                                                                                              |
