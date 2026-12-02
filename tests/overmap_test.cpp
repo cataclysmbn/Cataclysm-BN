@@ -457,40 +457,44 @@ TEST_CASE("mutable_overmap_placement", "[overmap][slow]") {
     }
 }
 
-TEST_CASE("overmap_special_exact_origin_restricts_placement", "[overmap]") {
+/// Checks that `overmap_origin` limits where `place_special` puts a special.
+/// `place_special( id, center, 0, 3 )` tries the tiles 1 or 2 OMT away from `center`, so the
+/// test fills that 5x5 square with field first. Far from the origin, placement fails. Near it,
+/// the special lands only on origin tiles: [10, 20] for an exact origin, x 30-32 and y 40-41
+/// for a range.
+TEST_CASE("overmap_special_origin_restricts_placement", "[overmap]") {
     clear_all_state();
-    const auto& special = *overmap_special_id("test_exact_origin");
     auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om::zero());
+    const auto square = [](const tripoint_om_omt& center) {
+        return tripoint_range<
+            tripoint_om_omt>(center - point_rel_omt(2, 2), center + point_rel_omt(2, 2));
+    };
+    const auto place_near = [&](const overmap_special_id& id, const tripoint_om_omt& center) {
+        for (const auto& p : square(center)) { om.ter_set(p, oter_id("field")); }
+        return ACTIVE_OVERMAP_BUFFER
+            .place_special(id, project_combine(point_abs_om::zero(), center), 0, 3);
+    };
 
-    const auto blocked_a = tripoint_om_omt(7, 20, 0);
-    const auto allowed = tripoint_om_omt(10, 20, 0);
-    om.ter_set(blocked_a, oter_id("field"));
-    om.ter_set(allowed, oter_id("field"));
-
-    CHECK_FALSE(ACTIVE_OVERMAP_BUFFER.place_special(
-        special.id, project_combine(point_abs_om::zero(), blocked_a), 0, 0));
-    CHECK(ACTIVE_OVERMAP_BUFFER
-              .place_special(special.id, project_combine(point_abs_om::zero(), allowed), 0, 0));
-    CHECK(om.check_overmap_special_type(special.id, allowed));
-    CHECK_FALSE(om.check_overmap_special_type(special.id, blocked_a));
-}
-
-TEST_CASE("overmap_special_origin_range_restricts_placement", "[overmap]") {
-    clear_all_state();
-    const auto& special = *overmap_special_id("test_origin_range");
-    auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om::zero());
-
-    const auto blocked = tripoint_om_omt(28, 40, 0);
-    const auto allowed = tripoint_om_omt(30, 40, 0);
-    om.ter_set(blocked, oter_id("field"));
-    om.ter_set(allowed, oter_id("field"));
-
-    CHECK_FALSE(ACTIVE_OVERMAP_BUFFER.place_special(
-        special.id, project_combine(point_abs_om::zero(), blocked), 0, 0));
-    CHECK(ACTIVE_OVERMAP_BUFFER
-              .place_special(special.id, project_combine(point_abs_om::zero(), allowed), 0, 0));
-    CHECK(om.check_overmap_special_type(special.id, allowed));
-    CHECK_FALSE(om.check_overmap_special_type(special.id, blocked));
+    SECTION("exact origin") {
+        const auto id = overmap_special_id("test_exact_origin");
+        CHECK_FALSE(place_near(id, tripoint_om_omt(60, 60, 0)));
+        CHECK(place_near(id, tripoint_om_omt(12, 20, 0)));
+        CHECK(om.check_overmap_special_type(id, tripoint_om_omt(10, 20, 0)));
+    }
+    SECTION("origin range") {
+        const auto id = overmap_special_id("test_origin_range");
+        const auto center = tripoint_om_omt(34, 40, 0);
+        CHECK_FALSE(place_near(id, tripoint_om_omt(60, 60, 0)));
+        CHECK(place_near(id, center));
+        for (const auto& p : square(center)) {
+            if (om.check_overmap_special_type(id, p)) {
+                CHECK(p.x() >= 30);
+                CHECK(p.x() <= 32);
+                CHECK(p.y() >= 40);
+                CHECK(p.y() <= 41);
+            }
+        }
+    }
 }
 
 TEST_CASE("mutable_placement_rule_connections", "[overmap][mutable_connections]") {
