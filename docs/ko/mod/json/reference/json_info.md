@@ -91,6 +91,15 @@ JSON 파일을 편집할 때 아래와 같이 올바른 형식을 적용했는�
 
 [현재 일부 JSON 값만 이 구문을 지원합니다](./../../../i18n/reference/translation.md#supported-json-values).
 
+`.jsonc` 파일에서는 번역자 주석을 `//~` 줄 주석으로도 쓸 수 있습니다. 문자열 바로 앞 줄에 쓰세요. 주석이 길면 `//~` 줄을 여러 개 쓰세요.
+
+```jsonc
+//~ as in 'foobar'
+"name": { "ctxt": "foo", "str": "bar" },
+//~ shown in the item info window
+"description": "A bar.",
+```
+
 ## 각 JSON 파일의 설명과 내용
 
 이 섹션에서는 각 json 파일과 해당 내용을 설명합니다. 각 json에는 고유한 속성이 있습니다.

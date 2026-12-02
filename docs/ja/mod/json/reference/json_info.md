@@ -91,6 +91,15 @@ JSON ファイルを編集するときは、以下に示すように正しい形
 
 [現在、この構文をサポートしているのは一部の JSON 値のみです](/i18n/reference/translation#supported-json-values)。
 
+`.jsonc` ファイルでは、翻訳者コメントを `//~` の行コメントでも書けます。文字列の直前の行に書いてください。長いコメントは `//~` の行を複数書いてください。
+
+```jsonc
+//~ as in 'foobar'
+"name": { "ctxt": "foo", "str": "bar" },
+//~ shown in the item info window
+"description": "A bar.",
+```
+
 ## 各 JSON ファイルの説明と内容
 
 このセクションでは、各 json ファイルとその内容について説明します。各 json には独自の固有のプロパティがあります
