@@ -198,7 +198,7 @@ void tutorial_game::per_turn()
         add_message( tut_lesson::LESSON_WIELD_NO_SPACE );
     }
 
-    if( g->u.weapon.ammo_remaining( &g->u ) > 0 ) {
+    if( g->u.primary_weapon().ammo_remaining( &g->u ) > 0 ) {
         add_message( tut_lesson::LESSON_GUN_FIRE );
     }
     
@@ -309,7 +309,7 @@ void tutorial_game::post_action( action_id act )
             break;
 
         case ACTION_FIRE:
-            if( g->u.weapon.is_gun() ) {
+            if( g->u.primary_weapon().is_gun() ) {
                 add_message( tut_lesson::LESSON_RECOIL );
             }
             break;
