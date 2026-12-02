@@ -216,8 +216,8 @@ void tutorial_game::per_turn()
 
     map &here = get_map();
     if( !tutorials_seen[tut_lesson::LESSON_BUTCHER] ) {
-        for( const item &it : here.i_at( g->u.bub_pos() ) ) {
-            if( it.is_corpse() ) {
+        for( const item * const &it : here.i_at( point( g->u.posx(), g->u.posy() ) ) ) {
+            if( it->is_corpse() ) {
                 add_message( tut_lesson::LESSON_BUTCHER );
                 break;
             }
@@ -343,7 +343,7 @@ void tutorial_game::post_action( action_id act )
             break;
 
         case ACTION_WEAR: {
-            item it( player_character.last_item, calendar::turn_zero );
+            item &it = *item::spawn_temporary( g->u.last_item, calendar::start_of_cataclysm );
             if( it.is_holster() ) {
                 add_message( tut_lesson::LESSON_HOLSTERS_ACTIVATE );
             } else if( it.has_pocket_type( item_pocket::pocket_type::CONTAINER ) ) {
@@ -361,7 +361,7 @@ void tutorial_game::post_action( action_id act )
 
         /* fallthrough */
         case ACTION_PICKUP: {
-            item it( player_character.last_item, calendar::turn_zero );
+            item &it = *item::spawn_temporary( g->u.last_item, calendar::start_of_cataclysm );
             if( it.is_armor() ) {
                 add_message( tut_lesson::LESSON_GOT_ARMOR );
             } else if( it.is_gun() ) {
