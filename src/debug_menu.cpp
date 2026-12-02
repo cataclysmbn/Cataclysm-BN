@@ -1822,7 +1822,7 @@ void debug()
                 weather.windspeed_override = std::nullopt;
             } else if( wind_speed_menu.ret >= 0 && wind_speed_menu.ret < 12 ) {
                 int selected_wind_speed = ( wind_speed_menu.ret - 1 ) * 10;
-                weather.windspeed_override = selected_wind_speed;
+                weather.windspeed_override = selected_wind_speed * units::legacy_speed_factor;
                 weather.set_nextweather( calendar::turn );
             }
         }

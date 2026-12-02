@@ -1055,8 +1055,9 @@ bool Character::activate_bionic( bionic &bio, bool eff_only, bool *close_bionics
         /* cache g->get_temperature( player location ) since it is used twice. No reason to recalc */
         const auto player_local_temp = weather.get_temperature( g->u.abs_pos() );
         /* windpower defined in internal velocity units (=.01 mph) */
-        double windpower = 100.0f * get_local_windpower( weather.windspeed + vehwindspeed,
-                           cur_om_ter, abs_pos(), weather.winddirection, g->is_sheltered( bub_pos() ) );
+        const auto windpower = 100.0 * units::to_mph( get_local_windpower( weather.windspeed +
+                               units::legacy_speed_factor * vehwindspeed,
+                               cur_om_ter, abs_pos(), weather.winddirection, g->is_sheltered( bub_pos() ) ) );
         add_msg_if_player( m_info, _( "Temperature: %s." ), print_temperature( player_local_temp ) );
         add_msg_if_player( m_info, _( "Relative Humidity: %s." ),
                            print_humidity(
@@ -1439,9 +1440,11 @@ bool Character::burn_fuel( bionic &bio, bool start )
                                 vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
                             }
                             const weather_manager &wm = get_weather();
-                            const double windpower = get_local_windpower( wm.windspeed + vehwindspeed,
-                                                     get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), wm.winddirection,
-                                                     g->is_sheltered( bub_pos() ) );
+                            const auto windpower = static_cast<double>( units::to_mph( get_local_windpower(
+                                                       wm.windspeed + units::legacy_speed_factor
+                                                       * vehwindspeed,
+                                                       get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), wm.winddirection,
+                                                       g->is_sheltered( bub_pos() ) ) ) );
                             mod_power_level( units::from_kilojoule( fuel_energy ) * windpower * effective_efficiency );
                         } else {
                             mod_power_level( units::from_kilojoule( fuel_energy ) * effective_efficiency );
@@ -1527,9 +1530,10 @@ void Character::passive_power_gen( bionic &bio )
                 vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
             }
             const weather_manager &weather = get_weather();
-            const double windpower = get_local_windpower( weather.windspeed + vehwindspeed,
-                                     get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), weather.winddirection,
-                                     g->is_sheltered( bub_pos() ) );
+            const auto windpower = static_cast<double>( units::to_mph( get_local_windpower( weather.windspeed +
+                                   units::legacy_speed_factor * vehwindspeed,
+                                   get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), weather.winddirection,
+                                   g->is_sheltered( bub_pos() ) ) ) );
             mod_power_level( units::from_kilojoule( fuel_energy ) * windpower * effective_passive_efficiency );
         } else {
             mod_power_level( units::from_kilojoule( fuel_energy ) * effective_passive_efficiency );

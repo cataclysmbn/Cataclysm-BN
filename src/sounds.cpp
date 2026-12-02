@@ -2095,7 +2095,7 @@ void sounds::process_sounds()
     // As a bad but conservative measurment for gameplay purposes, sound due to windspeed is 40 + windspeed dB. Capped at 180, if for whatever reason the game gives out 130mph winds.
     // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
     // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const short wind_volume = ( std::min( 150, weather.windspeed ) );
+    const auto wind_volume = static_cast<short>( std::min( 150, units::to_mph( weather.windspeed ) ) );
 
     // For use with horde signal terrain attenuation.
     const season_type season = season_of_year( calendar::turn );
@@ -2451,7 +2451,7 @@ void sounds::process_sounds_npc()
     // As a bad but conservative measurment for gameplay purposes, sound due to windspeed is 40 + windspeed dB. Capped at 180, if for whatever reason the game gives out 130mph winds.
     // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
     // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const short wind_volume = ( std::min( 150, weather.windspeed ) );
+    const auto wind_volume = static_cast<short>( std::min( 150, units::to_mph( weather.windspeed ) ) );
 
     // Its assumed when indoors that you can atleast somewhat hear the outside weather, even if its quiet.
     // Walls and rooves can effectively amplify the noise of rain and other similar weather.
@@ -2620,7 +2620,7 @@ void sounds::process_sound_markers( Character *who )
 
     // Wind volume should be somewhere VAUGELY around 40dB+mph in reality, however Cata frequently simulates absolutely batshit insane steady windspeeds.
     const short wind_volume = dBspl_to_mdBspl( ( pcunderground ||
-                              !pcoutdoors ) ? 0 : weather.windspeed );
+                              !pcoutdoors ) ? 0 : units::to_mph( weather.windspeed ) );
 
     const short ambient_vol = wind_volume + weather_vol + ( (
                                   pcunderground ) ? AMBIENT_VOLUME_UNDERGROUND : AMBIENT_VOLUME_ABOVEGROUND );

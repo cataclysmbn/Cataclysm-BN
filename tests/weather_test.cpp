@@ -4,6 +4,8 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game.h"
+#include "generic_factory.h"
+#include "generic_readers.h"
 #include "json.h"
 #include "map_helpers.h"
 #include "regional_settings.h"
@@ -490,4 +492,30 @@ TEST_CASE("wind_speed_repeats_for_same_seed_and_time", "[weather]") {
         rng_set_engine_seed(2);
         CHECK(wgen.get_weather(pos, t, seed).windpower == first);
     }
+}
+
+/// Checks that wind speed in JSON reads from a legacy mph number and from a metric unit string.
+/// Old mods give a plain number in mph, e.g. 10. New JSON can write "16 km/h" or "10 m/s".
+/// The test expects 10 * 1.609344 = 16.09 km/h,
+/// then 16 and 10 * 3.6 = 36 km/h, no value for a missing member, and an error for "10 mph"
+/// because strings take metric units only.
+TEST_CASE("reads wind speed from mph numbers and metric unit strings", "[weather]") {
+    const auto read = [](const std::string& json) -> std::optional<double> {
+        auto buffer = std::istringstream(json);
+        auto jsin = JsonIn(buffer);
+        auto speed = units::speed{};
+        if (!speed_reader()(jsin.get_object(), "wind", speed, false)) { return std::nullopt; }
+        return speed.value() * 3.6;
+    };
+    CHECK(*read(R"({"wind": 10})") == Approx(16.09344));
+    CHECK(*read(R"({"wind": "16 km/h"})") == Approx(16.0));
+    CHECK(*read(R"({"wind": "10 m/s"})") == Approx(36.0));
+    CHECK_FALSE(read("{}").has_value());
+    CHECK_THROWS(read(R"({"wind": "10 mph"})"));
+}
+
+/// Checks that `units::to_mph` rounds for the formulas that still use mph.
+/// 19.9 mph would give 19 mph if cut. The test expects 20 mph.
+TEST_CASE("rounds wind speed to whole mph for mph formulas", "[weather]") {
+    CHECK(units::to_mph(19.9 * units::legacy_speed_factor) == 20);
 }

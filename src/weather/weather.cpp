@@ -184,12 +184,12 @@ auto sum_conditions(const time_point& start, const time_point& end, const tripoi
         proc_weather_sum(wtype, data, t, tick_size);
         const weather_manager& weather = get_weather();
         data.wind_amount +=
-            get_local_windpower(
+            units::to_mph(get_local_windpower(
                 weather.windspeed,
                 // TODO: fix point types
                 get_overmapbuffer(get_avatar().get_dimension())
                     .ter(tripoint_abs_omt(project_to<coords::omt>(location))),
-                location, weather.winddirection, false)
+                location, weather.winddirection, false))
             * to_turns<int>(tick_size);
     }
     return data;
@@ -834,7 +834,8 @@ auto get_local_windchill(double temperature_f, double humidity, double wind_mph)
         lerp(std::min(windchill_f_lowtemp, windchill_f_hightemp), windchill_f_hightemp, t));
 }
 
-auto get_wind_color(double windpower) -> nc_color {
+auto get_wind_color(units::speed wind) -> nc_color {
+    const auto windpower = units::to_mph(wind);
     nc_color windcolor;
     if (windpower < 1) {
         windcolor = c_dark_gray;
@@ -950,15 +951,15 @@ auto get_local_humidity(double humidity, const weather_type_id& weather, bool sh
 }
 
 auto get_local_windpower(
-    double windpower, const oter_id& omter, const tripoint_abs_ms& location,
-    const int& winddirection, bool sheltered) -> double {
+    units::speed windpower, const oter_id& omter, const tripoint_abs_ms& location,
+    const int& winddirection, bool sheltered) -> units::speed {
     /**
      *  A player is sheltered if he is underground, in a car, or indoors.
      **/
-    if (sheltered) { return 0; }
+    if (sheltered) { return {}; }
     const auto wind = open_windpower(windpower, omter, location);
     const auto blocked = is_wind_blocker(abs_to_bub(wind_blocker_pos(location, winddirection)));
-    return blocked ? std::floor(wind / 10) : wind;
+    return blocked ? units::to_mph(wind) / 10 * units::legacy_speed_factor : wind;
 }
 
 auto is_wind_blocker(const tripoint_bub_ms& location) -> bool {
@@ -966,7 +967,8 @@ auto is_wind_blocker(const tripoint_bub_ms& location) -> bool {
 }
 
 // Description of Wind Speed - https://en.wikipedia.org/wiki/Beaufort_scale
-auto get_wind_desc(double windpower) -> std::string {
+auto get_wind_desc(units::speed wind) -> std::string {
+    const auto windpower = units::to_mph(wind);
     std::string winddesc;
     if (windpower < 1) {
         winddesc = _("Calm Air");
@@ -1113,7 +1115,8 @@ void weather_manager::update_weather() {
     prune_expired_omt_weather_overrides();
     w_point& w = weather_precise;
     winddirection = wind_direction_override.value_or(w.winddirection);
-    windspeed = windspeed_override.value_or(w.windpower);
+    windspeed = windspeed_override.value_or(
+        static_cast<int>(w.windpower) * units::legacy_speed_factor);
     if (weather_id && calendar::turn < nextweather && !needs_forced_position_refresh(current_pos)) {
         return;
     }
@@ -1172,7 +1175,7 @@ void weather_manager::update_weather() {
             params["old_weather_id"] = old_weather.str();
             params["temperature"] = units::to_celsius(temperature);
             params["temperature_f"] = units::to_fahrenheit(temperature);
-            params["windspeed"] = windspeed;
+            params["windspeed"] = units::to_mph(windspeed);
             params["winddirection"] = winddirection; // 360 degrees
             params["humidity"] = w.humidity;
             params["pressure"] = w.pressure;
@@ -1186,7 +1189,7 @@ void weather_manager::update_weather() {
             params["weather_id"] = weather_id.str();
             params["temperature"] = units::to_celsius(temperature);
             params["temperature_f"] = units::to_fahrenheit(temperature);
-            params["windspeed"] = windspeed;
+            params["windspeed"] = units::to_mph(windspeed);
             params["winddirection"] = winddirection;
             params["humidity"] = w.humidity;
             params["pressure"] = w.pressure;
