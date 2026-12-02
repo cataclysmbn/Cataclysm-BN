@@ -160,7 +160,7 @@ bool tutorial_game::init()
     const tripoint_om_omt lp( 50, 50, 0 );
     // Assume overmap zero
     const tripoint_abs_omt lp_abs = project_combine( point_abs_om(), lp );
-    overmap &starting_om = overmap_buffer.get( point_abs_om() );
+    auto &starting_om = get_primary_overmapbuffer().get( point_abs_om() );
     starting_om.place_special_forced( overmap_special_id( "tutorial" ), lp, om_direction::type::north );
     starting_om.clear_mon_groups();
 
@@ -173,9 +173,9 @@ bool tutorial_game::init()
     player_character.set_skill_level( skill_gun, 5 );
     player_character.set_skill_level( skill_melee, 5 );
     player_character.set_skill_level( skill_throwing, 5 );
-    g->load_map( project_to<coords::sm>( lp_abs ) );
-    player_character.setx( 2 );
-    player_character.sety( 2 );
+    g->load_map( project_to<coords::sm>( lp_abs.xy() ) );
+    const auto z = player_character.bub_pos().z();
+    player_character.setpos( tripoint_bub_ms( 2, 4, z ) );
 
     // This shifts the view to center the players pos
     g->update_map( player_character );
