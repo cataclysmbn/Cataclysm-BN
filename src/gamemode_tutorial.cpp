@@ -36,14 +36,31 @@
 static const itype_id itype_cig( "cig" );
 static const itype_id itype_codeine( "codeine" );
 static const itype_id itype_flashlight( "flashlight" );
+static const itype_id itype_flashlight_on( "flashlight_on" );
 static const itype_id itype_grenade_act( "grenade_act" );
-static const itype_id itype_water( "water" );
+static const itype_id itype_water_clean( "water_clean" );
 
 static const skill_id skill_gun( "gun" );
 static const skill_id skill_melee( "melee" );
+static const skill_id skill_throwing( "throwing" );
 
-static const trait_id trait_QUICK( "QUICK" );
+static const trap_str_id tr_tutorial_1( "tr_tutorial_1" );
+static const trap_str_id tr_tutorial_2( "tr_tutorial_2" );
+static const trap_str_id tr_tutorial_3( "tr_tutorial_3" );
+static const trap_str_id tr_tutorial_4( "tr_tutorial_4" );
+static const trap_str_id tr_tutorial_5( "tr_tutorial_5" );
+static const trap_str_id tr_tutorial_6( "tr_tutorial_6" );
+static const trap_str_id tr_tutorial_7( "tr_tutorial_7" );
+static const trap_str_id tr_tutorial_8( "tr_tutorial_8" );
+static const trap_str_id tr_tutorial_9( "tr_tutorial_9" );
+static const trap_str_id tr_tutorial_10( "tr_tutorial_10" );
+static const trap_str_id tr_tutorial_11( "tr_tutorial_11" );
+static const trap_str_id tr_tutorial_12( "tr_tutorial_12" );
+static const trap_str_id tr_tutorial_13( "tr_tutorial_13" );
+static const trap_str_id tr_tutorial_14( "tr_tutorial_14" );
+static const trap_str_id tr_tutorial_15( "tr_tutorial_15" );
 
+static const mtype_id mon_dummy_tutorial( "mon_dummy_tutorial" );
 static const mtype_id mon_zombie( "mon_zombie" );
 
 namespace io
@@ -56,6 +73,7 @@ std::string enum_to_string<tut_lesson>( tut_lesson data )
             // *INDENT-OFF*
         case tut_lesson::LESSON_INTRO: return "LESSON_INTRO";
         case tut_lesson::LESSON_MOVE: return "LESSON_MOVE";
+        case tut_lesson::LESSON_MOVEMENT_MODES: return "LESSON_MOVEMENT_MODES";
         case tut_lesson::LESSON_LOOK: return "LESSON_LOOK";
         case tut_lesson::LESSON_OPEN: return "LESSON_OPEN";
         case tut_lesson::LESSON_CLOSE: return "LESSON_CLOSE";
@@ -94,6 +112,19 @@ std::string enum_to_string<tut_lesson>( tut_lesson data )
         case tut_lesson::LESSON_DARK_NO_FLASH: return "LESSON_DARK_NO_FLASH";
         case tut_lesson::LESSON_DARK: return "LESSON_DARK";
         case tut_lesson::LESSON_PICKUP_WATER: return "LESSON_PICKUP_WATER";
+        case tut_lesson::LESSON_MONSTER_SIGHTED: return "LESSON_MONSTER_SIGHTED";
+        case tut_lesson::LESSON_LOCKED_DOOR: return "LESSON_LOCKED_DOOR";
+        case tut_lesson::LESSON_RESTORE_STAMINA: return "LESSON_RESTORE_STAMINA";
+        case tut_lesson::LESSON_REACH_ATTACK: return "LESSON_REACH_ATTACK";
+        case tut_lesson::LESSON_HOLSTERS_WEAR: return "LESSON_HOLSTERS_WEAR";
+        case tut_lesson::LESSON_HOLSTERS_ACTIVATE: return "LESSON_HOLSTERS_ACTIVATE";
+        case tut_lesson::LESSON_INVENTORY: return "LESSON_INVENTORY";
+        case tut_lesson::LESSON_FLASHLIGHT: return "LESSON_FLASHLIGHT";
+        case tut_lesson::LESSON_REMOTE_USE: return "LESSON_REMOTE_USE";
+        case tut_lesson::LESSON_CRAFTING_FOOD: return "LESSON_CRAFTING_FOOD";
+        case tut_lesson::LESSON_CONSTRUCTION: return "LESSON_CONSTRUCTION";
+        case tut_lesson::LESSON_THROWING: return "LESSON_THROWING";
+        case tut_lesson::LESSON_FINALE: return "LESSON_FINALE";
             // *INDENT-ON*
         case tut_lesson::NUM_LESSONS:
             break;
@@ -108,11 +139,10 @@ bool tutorial_game::init()
     // TODO: clean up old tutorial
     avatar &you = get_avatar();
 
-    // Start at noon
-    calendar::turn = calendar::turn_zero + 12_hours;
+    // Start at noon at the end of the spring to prevent freezing
+    calendar::turn = calendar::start_of_cataclysm + 8_weeks + 12_hours;
     tutorials_seen.clear();
     g->scent.reset();
-    get_weather().update_weather();
     // We use a Z-factor of 10 so that we don't plop down tutorial rooms in the
     // middle of the "real" game world
     character_funcs::normalize( you );
@@ -122,8 +152,7 @@ bool tutorial_game::init()
     you.dex_cur = you.dex_max;
 
     you.set_all_parts_hp_to_max();
-
-    const oter_id rock( "rock" );
+    
     //~ default name for the tutorial
     you.name = _( "John Smith" );
     you.prof = profession::generic();
@@ -132,25 +161,21 @@ bool tutorial_game::init()
     // Assume overmap zero
     const tripoint_abs_omt lp_abs = project_combine( point_abs_om(), lp );
     auto &starting_om = get_primary_overmapbuffer().get( point_abs_om() );
-    for( int i = 0; i < OMAPX; i++ ) {
-        for( int j = 0; j < OMAPY; j++ ) {
-            tripoint_om_omt p( i, j, 0 );
-            starting_om.ter_set( p + tripoint_below, rock );
-            // Start with the overmap revealed
-            starting_om.seen( p ) = true;
-        }
-    }
-    starting_om.ter_set( lp, oter_id( "tutorial" ) );
-    starting_om.ter_set( lp + tripoint_below, oter_id( "tutorial" ) );
+    starting_om.place_special_forced( overmap_special_id( "tutorial" ), lp, om_direction::type::north );
     starting_om.clear_mon_groups();
 
-    you.toggle_trait( trait_QUICK );
-    you.i_add( item::spawn( "lighter", calendar::start_of_cataclysm ) );
+    you.wear_item( item( "boxer_shorts" ), false );
+    you.wear_item( item( "jeans" ), false );
+    you.wear_item( item( "longshirt" ), false );
+    you.wear_item( item( "socks" ), false );
+    you.wear_item( item( "sneakers" ), false );
+    
     you.set_skill_level( skill_gun, 5 );
     you.set_skill_level( skill_melee, 5 );
+    you.set_skill_level( skill_throwing, 5 );
     g->load_map( project_to<coords::sm>( lp_abs.xy() ) );
     const auto z = you.bub_pos().z();
-    you.setpos( tripoint_bub_ms( 2, 4, z ) );
+    you.setpos( tripoint_bub_ms( 2, 2, z ) );
     return true;
 }
 
@@ -159,22 +184,30 @@ void tutorial_game::per_turn()
     // note that add_message does nothing if the message was already shown
     add_message( tut_lesson::LESSON_INTRO );
     add_message( tut_lesson::LESSON_MOVE );
-    add_message( tut_lesson::LESSON_LOOK );
 
     if( g->light_level( g->u.bub_pos().z() ) == 1 ) {
-        if( g->u.has_amount( itype_flashlight, 1 ) ) {
+        if( g->u.has_amount( itype_flashlight, 1 ) ||
+            g->u.has_amount( itype_flashlight_on, 1 ) ) {
             add_message( tut_lesson::LESSON_DARK );
         } else {
             add_message( tut_lesson::LESSON_DARK_NO_FLASH );
         }
     }
 
+    if( !g->u.primary_weapon().is_null() ) {
+        add_message( tut_lesson::LESSON_WIELD_NO_SPACE );
+    }
+
+    if( g->u.weapon.ammo_remaining( &g->u ) > 0 ) {
+        add_message( tut_lesson::LESSON_GUN_FIRE );
+    }
+    
     if( g->u.get_pain() > 0 ) {
         add_message( tut_lesson::LESSON_PAIN );
     }
 
-    if( g->u.recoil >= MAX_RECOIL ) {
-        add_message( tut_lesson::LESSON_RECOIL );
+    if( g->u.get_stamina() <= 9000 ) {
+        add_message( tut_lesson::LESSON_RESTORE_STAMINA );
     }
 
     map &here = get_map();
@@ -188,29 +221,69 @@ void tutorial_game::per_turn()
     }
 
     for( const auto &p : here.points_in_radius( g->u.bub_pos(), 1 ) ) {
-        if( here.ter( p ) == t_door_o ) {
+        if( here.ter( p ) == t_door_c ) {
             add_message( tut_lesson::LESSON_OPEN );
             break;
-        } else if( here.ter( p ) == t_door_c ) {
+        } else if( here.ter( p ) == t_door_o ) {
             add_message( tut_lesson::LESSON_CLOSE );
             break;
-        } else if( here.ter( p ) == t_window ) {
-            add_message( tut_lesson::LESSON_SMASH );
+        } else if( here.ter( p ) == t_door_locked_interior ) {
+            add_message( tut_lesson::LESSON_LOCKED_DOOR );
             break;
-        } else if( here.furn( p ) == f_rack && !here.i_at( p ).empty() ) {
+        } else if( here.ter( p ) == t_window ) {
+            add_message( tut_lesson::LESSON_WINDOW );
+            break;
+        } else if( here.furn( p ) == f_rack ) {
             add_message( tut_lesson::LESSON_EXAMINE );
             break;
         } else if( here.ter( p ) == t_stairs_down ) {
             add_message( tut_lesson::LESSON_STAIRS );
             break;
-        } else if( here.ter( p ) == t_water_sh ) {
+        } else if( here.ter( p ) == ter_id( "t_water_dispenser" ) ) {
             add_message( tut_lesson::LESSON_PICKUP_WATER );
+            break;
+        } else if( here.tr_at( p ).id == trap_str_id( "tr_bubblewrap" ) ) {
+            add_message( tut_lesson::LESSON_ACT_BUBBLEWRAP );
             break;
         }
     }
 
     if( !here.i_at( g->u.bub_pos() ).empty() ) {
         add_message( tut_lesson::LESSON_PICKUP );
+    }
+
+    if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_1 ) {
+        add_message( tut_lesson::LESSON_LOOK );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_2 ) {
+        add_message( tut_lesson::LESSON_MOVEMENT_MODES );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_3 ) {
+        add_message( tut_lesson::LESSON_MONSTER_SIGHTED );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_4 ) {
+        add_message( tut_lesson::LESSON_REACH_ATTACK );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_5 ) {
+        add_message( tut_lesson::LESSON_HOLSTERS_WEAR );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_6 ) {
+        add_message( tut_lesson::LESSON_GUN_LOAD );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_7 ) {
+        add_message( tut_lesson::LESSON_INVENTORY );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_8 ) {
+        add_message( tut_lesson::LESSON_FLASHLIGHT );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_9 ) {
+        add_message( tut_lesson::LESSON_INTERACT );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_10 ) {
+        add_message( tut_lesson::LESSON_REMOTE_USE );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_11 ) {
+        g->u.set_hunger( 100 );
+        g->u.stomach.empty();
+        add_message( tut_lesson::LESSON_CRAFTING_FOOD );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_12 ) {
+        add_message( tut_lesson::LESSON_CONSTRUCTION );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_13 ) {
+        g->u.set_pain( 20 );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_14 ) {
+        add_message( tut_lesson::LESSON_THROWING );
+    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_15 ) {
+        add_message( tut_lesson::LESSON_FINALE );
     }
 }
 
@@ -231,17 +304,14 @@ void tutorial_game::pre_action( action_id &act )
 void tutorial_game::post_action( action_id act )
 {
     switch( act ) {
-        case ACTION_RELOAD_WEAPON:
-            if( g->u.primary_weapon().is_gun() && !tutorials_seen[tut_lesson::LESSON_GUN_FIRE] ) {
-                g->place_critter_at( mon_zombie, g->u.bub_pos() + point_rel_ms( 0, -6 ) );
-                g->place_critter_at( mon_zombie, g->u.bub_pos() + point_rel_ms( 2, -5 ) );
-                g->place_critter_at( mon_zombie, g->u.bub_pos() + point_rel_ms( -2, -5 ) );
-                add_message( tut_lesson::LESSON_GUN_FIRE );
-            }
-            break;
-
         case ACTION_OPEN:
             add_message( tut_lesson::LESSON_CLOSE );
+            break;
+
+        case ACTION_FIRE:
+            if( g->u.weapon.is_gun() ) {
+                add_message( tut_lesson::LESSON_RECOIL );
+            }
             break;
 
         case ACTION_CLOSE:
@@ -252,49 +322,37 @@ void tutorial_game::post_action( action_id act )
             if( g->u.has_amount( itype_grenade_act, 1 ) ) {
                 add_message( tut_lesson::LESSON_ACT_GRENADE );
             }
-            map &here = get_map();
-            for( const auto &dest : here.points_in_radius( g->u.bub_pos(), 1 ) ) {
-                if( here.tr_at( dest ).id == trap_str_id( "tr_bubblewrap" ) ) {
-                    add_message( tut_lesson::LESSON_ACT_BUBBLEWRAP );
-                }
+            if( g->u.last_item == itype_codeine ) {
+                add_message( tut_lesson::LESSON_TOOK_PAINKILLER );
             }
         }
         break;
 
         case ACTION_EAT:
-            if( g->u.last_item == itype_codeine ) {
-                add_message( tut_lesson::LESSON_TOOK_PAINKILLER );
-            } else if( g->u.last_item == itype_cig ) {
+            if( g->u.last_item == itype_cig ) {
                 add_message( tut_lesson::LESSON_TOOK_CIG );
-            } else if( g->u.last_item == itype_water ) {
+            } else if( g->u.last_item == itype_water_clean ) {
                 add_message( tut_lesson::LESSON_DRANK_WATER );
             }
             break;
 
         case ACTION_WEAR: {
             item &it = *item::spawn_temporary( g->u.last_item, calendar::start_of_cataclysm );
-            if( it.is_armor() ) {
-                if( it.get_avg_coverage() >= 2 || it.get_thickness() >= 2 ) {
-                    add_message( tut_lesson::LESSON_WORE_ARMOR );
-                }
-                if( it.get_storage() >= units::from_liter( 5 ) ) {
-                    add_message( tut_lesson::LESSON_WORE_STORAGE );
-                }
+            if( it.is_holster() ) {
+                add_message( tut_lesson::LESSON_HOLSTERS_ACTIVATE );
+            } else if( it.has_pocket_type( item_pocket::pocket_type::CONTAINER ) ) {
+                add_message( tut_lesson::LESSON_WORE_STORAGE );
+            } else if( it.is_armor() ) {
                 if( it.get_env_resist() >= 2 ) {
                     add_message( tut_lesson::LESSON_WORE_MASK );
+                } else if( it.get_avg_coverage() >= 2 || it.get_thickness() >= 2 ) {
+                    add_message( tut_lesson::LESSON_WORE_ARMOR );
                 }
+
             }
         }
         break;
 
-        case ACTION_WIELD:
-            if( g->u.primary_weapon().is_gun() ) {
-                add_message( tut_lesson::LESSON_GUN_LOAD );
-            }
-            break;
-
-        case ACTION_EXAMINE:
-            add_message( tut_lesson::LESSON_INTERACT );
         /* fallthrough */
         case ACTION_PICKUP: {
             item &it = *item::spawn_temporary( g->u.last_item, calendar::start_of_cataclysm );
