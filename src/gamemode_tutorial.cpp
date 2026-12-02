@@ -164,11 +164,11 @@ bool tutorial_game::init()
     starting_om.place_special_forced( overmap_special_id( "tutorial" ), lp, om_direction::type::north );
     starting_om.clear_mon_groups();
 
-    you.wear_item( item( "boxer_shorts" ), false );
-    you.wear_item( item( "jeans" ), false );
-    you.wear_item( item( "longshirt" ), false );
-    you.wear_item( item( "socks" ), false );
-    you.wear_item( item( "sneakers" ), false );
+    you.wear_item( item::spawn( "boxer_shorts" ), false );
+    you.wear_item( item::spawn( "jeans" ), false );
+    you.wear_item( item::spawn( "longshirt" ), false );
+    you.wear_item( item::spawn( "socks" ), false );
+    you.wear_item( item::spawn( "sneakers" ), false );
 
     you.set_skill_level( skill_gun, 5 );
     you.set_skill_level( skill_melee, 5 );
