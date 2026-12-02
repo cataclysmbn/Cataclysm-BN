@@ -152,7 +152,7 @@ bool tutorial_game::init()
     you.dex_cur = you.dex_max;
 
     you.set_all_parts_hp_to_max();
-    
+
     //~ default name for the tutorial
     you.name = _( "John Smith" );
     you.prof = profession::generic();
@@ -169,7 +169,7 @@ bool tutorial_game::init()
     you.wear_item( item( "longshirt" ), false );
     you.wear_item( item( "socks" ), false );
     you.wear_item( item( "sneakers" ), false );
-    
+
     you.set_skill_level( skill_gun, 5 );
     you.set_skill_level( skill_melee, 5 );
     you.set_skill_level( skill_throwing, 5 );
@@ -201,7 +201,7 @@ void tutorial_game::per_turn()
     if( g->u.primary_weapon().ammo_remaining( &g->u ) > 0 ) {
         add_message( tut_lesson::LESSON_GUN_FIRE );
     }
-    
+
     if( g->u.get_pain() > 0 ) {
         add_message( tut_lesson::LESSON_PAIN );
     }
