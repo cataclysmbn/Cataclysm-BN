@@ -273,7 +273,6 @@ void tutorial_game::per_turn()
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_10 ) {
         add_message( tut_lesson::LESSON_REMOTE_USE );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_11 ) {
-        g->u.set_hunger( 100 );
         g->u.stomach.empty();
         add_message( tut_lesson::LESSON_CRAFTING_FOOD );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_12 ) {
