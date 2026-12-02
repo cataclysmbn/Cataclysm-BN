@@ -15,6 +15,10 @@ using speed = quantity<double, speed_in_meters_per_second_tag>;
 
 auto from_meters_per_second(double v) -> speed;
 
+auto from_kmh(double v) -> speed;
+
+auto to_kmh(const speed& v) -> double;
+
 /// Legacy conversion factor for old unitless wind speeds in JSON, which are in mph.
 constexpr auto legacy_speed_factor = speed(0.44704, speed_in_meters_per_second_tag{});
 

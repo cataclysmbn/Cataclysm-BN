@@ -539,7 +539,7 @@ For compatibility, the loader also accepts these legacy forms:
     "winter_humidity_manual_mod": 12,
     "base_pressure": 1015.0,
     "base_acid": 0.0,
-    "base_wind": 5.7,
+    "base_wind": "9 km/h",
     "base_wind_distrib_peaks": 30,
     "base_wind_season_variation": 64,
     "weather_types": [

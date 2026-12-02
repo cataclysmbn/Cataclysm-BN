@@ -835,33 +835,33 @@ auto get_local_windchill(double temperature_f, double humidity, double wind_mph)
 }
 
 auto get_wind_color(units::speed wind) -> nc_color {
-    const auto windpower = units::to_mph(wind);
+    const auto windpower = std::lround(units::to_kmh(wind));
     nc_color windcolor;
     if (windpower < 1) {
         windcolor = c_dark_gray;
-    } else if (windpower < 3) {
+    } else if (windpower < 6) {
         windcolor = c_dark_gray;
-    } else if (windpower < 7) {
-        windcolor = c_light_gray;
     } else if (windpower < 12) {
         windcolor = c_light_gray;
-    } else if (windpower < 18) {
+    } else if (windpower < 20) {
+        windcolor = c_light_gray;
+    } else if (windpower < 29) {
         windcolor = c_blue;
-    } else if (windpower < 24) {
+    } else if (windpower < 39) {
         windcolor = c_blue;
-    } else if (windpower < 31) {
+    } else if (windpower < 50) {
         windcolor = c_light_blue;
-    } else if (windpower < 38) {
+    } else if (windpower < 62) {
         windcolor = c_light_blue;
-    } else if (windpower < 46) {
+    } else if (windpower < 75) {
         windcolor = c_cyan;
-    } else if (windpower < 54) {
+    } else if (windpower < 89) {
         windcolor = c_cyan;
-    } else if (windpower < 63) {
+    } else if (windpower < 103) {
         windcolor = c_light_cyan;
-    } else if (windpower < 72) {
+    } else if (windpower < 118) {
         windcolor = c_light_cyan;
-    } else if (windpower > 72) {
+    } else {
         windcolor = c_white;
     }
     return windcolor;
@@ -966,35 +966,36 @@ auto is_wind_blocker(const tripoint_bub_ms& location) -> bool {
     return g->m.has_flag("BLOCK_WIND", location);
 }
 
-// Description of Wind Speed - https://en.wikipedia.org/wiki/Beaufort_scale
+// Beaufort scale in km/h:
+// https://www.canada.ca/en/environment-climate-change/services/general-marine-weather-information/understanding-forecasts/beaufort-wind-scale-table.html
 auto get_wind_desc(units::speed wind) -> std::string {
-    const auto windpower = units::to_mph(wind);
+    const auto windpower = std::lround(units::to_kmh(wind));
     std::string winddesc;
     if (windpower < 1) {
         winddesc = _("Calm Air");
-    } else if (windpower <= 3) {
+    } else if (windpower <= 5) {
         winddesc = _("Light Air");
-    } else if (windpower <= 7) {
+    } else if (windpower <= 11) {
         winddesc = _("Light Breeze");
-    } else if (windpower <= 12) {
+    } else if (windpower <= 19) {
         winddesc = _("Gentle Breeze");
-    } else if (windpower <= 18) {
+    } else if (windpower <= 28) {
         winddesc = _("Moderate Breeze");
-    } else if (windpower <= 24) {
-        winddesc = _("Fresh Breeze");
-    } else if (windpower <= 31) {
-        winddesc = _("Strong Breeze");
     } else if (windpower <= 38) {
+        winddesc = _("Fresh Breeze");
+    } else if (windpower <= 49) {
+        winddesc = _("Strong Breeze");
+    } else if (windpower <= 61) {
         winddesc = _("Moderate Gale");
-    } else if (windpower <= 46) {
+    } else if (windpower <= 74) {
         winddesc = _("Gale");
-    } else if (windpower <= 54) {
+    } else if (windpower <= 88) {
         winddesc = _("Strong Gale");
-    } else if (windpower <= 63) {
+    } else if (windpower <= 102) {
         winddesc = _("Whole Gale");
-    } else if (windpower <= 72) {
+    } else if (windpower <= 117) {
         winddesc = _("Violent Storm");
-    } else if (windpower > 72) {
+    } else {
         // Anything above Whole Gale is very unlikely to happen and has no additional effects.
         winddesc = _("Hurricane");
     }
