@@ -5789,10 +5789,12 @@ void Character::update_body()
     update_body( 1_turns );
 }
 
-void Character::update_body( const time_duration &duration )
+void Character::update_body( const time_duration &duration, const bool regen_stamina )
 {
     ZoneScoped;
-    update_stamina( to_turns<int>( duration ) );
+    if( regen_stamina ) {
+        update_stamina( to_turns<int>( duration ) );
+    }
     update_stomach( duration );
     recalculate_enchantment_cache();
 

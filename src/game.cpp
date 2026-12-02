@@ -2815,15 +2815,15 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
         if( act_id == ACT_AUTODRIVE ) {
             return false;
         }
-        // Craft has special turns but is safe.
+        if( !u.activity->time_skip() ) {
+            if( log_activity_skip_state ) {
+                add_msg( "Activity cannot be time skipped" );
+            }
+            return false;
+        }
+        // Crafting and vehicle work are safe with assistants.
         if( act_id != ACT_CRAFT && act_id != ACT_VEHICLE_DECONSTRUCTION &&
             act_id != ACT_VEHICLE_REPAIR ) {
-            if( !u.activity->has_idle_bubble_effect() || u.activity->has_special_turns() ) {
-                if( log_activity_skip_state ) {
-                    add_msg( "Activity cannot be time skipped" );
-                }
-                return false;
-            }
             if( !u.activity->assistants().empty() ) {
                 if( log_activity_skip_state ) {
                     add_msg( "Assistants prevent time skip" );
@@ -2918,7 +2918,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
             gamemode = std::make_unique<special_game>();
         }
         gamemode->per_turn();
-        skipped_turns += advance_time_action_tick();
+        const auto tick_turns = advance_time_action_tick();
+        skipped_turns += tick_turns;
         swapping_dimensions = false;
         weather.clear_temp_cache();
         reset_light_level();
@@ -2947,6 +2948,9 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         }
 
         debug_hour_timer.print_time();
+        // Regenerate stamina before the activity as do_turn does. A finish such as filling a pit
+        // spends stamina, and the window must not regenerate it after that.
+        u.update_stamina( tick_turns );
         process_voluntary_act_interrupt();
         process_activity();
         if( !sound_skip ) {
@@ -3114,7 +3118,7 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     }
 
     {
-        u.update_body( time_duration::from_turns( skipped_turns ) );
+        u.update_body( time_duration::from_turns( skipped_turns ), false );
     }
 
     {
@@ -3190,7 +3194,11 @@ auto game::try_activity_fixed_window_skip() -> bool
         }
         return false;
     }
-    if( calendar::turn < next_activity_fixed_window_check_ ) {
+    // Wait 1 minute after a refusal only while the refused activity continues. Zone activities
+    // start a new activity for each work target, and the game may skip time for it at once.
+    const auto act_id = u.activity ? u.activity->id() : activity_id::NULL_ID();
+    if( calendar::turn < next_activity_fixed_window_check_ &&
+        act_id == activity_fixed_window_refused_ ) {
         if( log_activity_skip_state ) {
             add_msg(
                 string_format( "Before Next Fixed Window Check in %s turns",
@@ -3201,6 +3209,7 @@ auto game::try_activity_fixed_window_skip() -> bool
     const auto duration = activity_fixed_window_duration();
     if( !can_activity_fixed_window_skip( duration ) ) {
         next_activity_fixed_window_check_ = calendar::turn + 1_minutes;
+        activity_fixed_window_refused_ = act_id;
         u.in_skip_state = false;
         return false;
     }
@@ -3208,6 +3217,7 @@ auto game::try_activity_fixed_window_skip() -> bool
     const auto skipped_turns = execute_activity_fixed_window_skip( duration );
     if( skipped_turns <= 0 ) {
         next_activity_fixed_window_check_ = calendar::turn + 1_minutes;
+        activity_fixed_window_refused_ = act_id;
         if( log_activity_skip_state ) {
             add_msg( "No Turns Were Skipped" );
         }
