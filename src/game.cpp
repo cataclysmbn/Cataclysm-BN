@@ -2821,16 +2821,6 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
             }
             return false;
         }
-        // Crafting and vehicle work are safe with assistants.
-        if( act_id != ACT_CRAFT && act_id != ACT_VEHICLE_DECONSTRUCTION &&
-            act_id != ACT_VEHICLE_REPAIR ) {
-            if( !u.activity->assistants().empty() ) {
-                if( log_activity_skip_state ) {
-                    add_msg( "Assistants prevent time skip" );
-                }
-                return false;
-            }
-        }
     }
     if( u.in_vehicle && u.controlling_vehicle ) {
         if( log_activity_skip_state ) {
