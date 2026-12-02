@@ -1,5 +1,7 @@
 #include "gamemode_tutorial.h" // IWYU pragma: associated
 
+#include <array>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -7,32 +9,29 @@
 #include "action.h"
 #include "avatar.h"
 #include "calendar.h"
-#include "character.h"
-#include "coordinates.h"
+#include "character_functions.h"
 #include "debug.h"
 #include "game.h"
+#include "game_constants.h"
+#include "int_id.h"
+#include "inventory.h"
 #include "item.h"
-#include "item_location.h"
-#include "loading_ui.h"
-#include "map.h"
+#include "map/map.h"
+#include "map/mapdata.h"
 #include "map_iterator.h"
-#include "omdata.h"
 #include "output.h"
-#include "overmap.h"
-#include "overmapbuffer.h"
-#include "npc.h"
-#include "pocket_type.h"
+#include "overmap/overmap.h"
+#include "overmap/overmapbuffer.h"
+#include "pldata.h"
 #include "point.h"
 #include "profession.h"
 #include "scent_map.h"
-#include "stomach.h"
 #include "text_snippets.h"
-#include "translation.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "units.h"
-#include "weather.h"
+#include "weather/weather.h"
 
 static const furn_str_id furn_f_rack( "f_rack" );
 
