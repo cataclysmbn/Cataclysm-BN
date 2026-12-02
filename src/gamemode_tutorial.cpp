@@ -198,7 +198,7 @@ void tutorial_game::per_turn()
         add_message( tut_lesson::LESSON_WIELD_NO_SPACE );
     }
 
-    if( g->u.primary_weapon().ammo_remaining( &g->u ) > 0 ) {
+    if( g->u.primary_weapon().ammo_remaining() > 0 ) {
         add_message( tut_lesson::LESSON_GUN_FIRE );
     }
 
