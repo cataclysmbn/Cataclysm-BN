@@ -340,7 +340,7 @@ void tutorial_game::post_action( action_id act )
             item &it = *item::spawn_temporary( g->u.last_item, calendar::start_of_cataclysm );
             if( it.is_holster() ) {
                 add_message( tut_lesson::LESSON_HOLSTERS_ACTIVATE );
-            } else if( it.has_pocket_type( item_pocket::pocket_type::CONTAINER ) ) {
+            } else if( it.get_storage() >= units::from_liter( 5 ) ) {
                 add_message( tut_lesson::LESSON_WORE_STORAGE );
             } else if( it.is_armor() ) {
                 if( it.get_env_resist() >= 2 ) {
