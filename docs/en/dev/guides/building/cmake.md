@@ -424,11 +424,9 @@ Check the [cmake docs](https://cmake.org/cmake/help/latest/manual/cmake-presets.
 | `linux-full-cross-aarch64` |                                                     |
 | `dist-tiles`               | Linux Distribution (Tiles, Sounds, Languages)       |
 | `dist-curses`              | Linux Distribution (Curses, Languages)              |
-| `osx-curses-x64-dist`      | macOS x64 Distribution (Curses, Languages)          |
-| `osx-tiles-x64-dist`       | macOS x64 Distribution (Tiles, Sounds, Languages)   |
+| `osx-curses-dist`          | macOS Distribution (Curses, Languages)              |
+| `osx-tiles-dist`           | macOS Distribution (Tiles, Sounds, Languages)       |
 | `osx-arm-slim`             | macOS ARM Slim Build (Tiles, Sounds)                |
-| `osx-curses-arm-dist`      | macOS ARM Distribution (Curses, Languages)          |
-| `osx-tiles-arm-dist`       | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `osx-arm-dist`             | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `lint`                     | Lint and Format Only                                |
 | `ci`                       | CI Build (Tiles, Curses, Sound)                     |
@@ -440,6 +438,14 @@ Check the [cmake docs](https://cmake.org/cmake/help/latest/manual/cmake-presets.
 >
 > ```sh
 > python3 -m pip install dmgbuild biplist
+> ```
+>
+> Use `osx-curses-dist` and `osx-tiles-dist` to build one app for Apple Silicon and Intel. These presets need universal SDL3 frameworks and ncurses. Homebrew packages have only one architecture.
+> Install the universal libraries first, then give the ncurses path to CMake:
+>
+> ```sh
+> build-scripts/macos-universal-libs.sh ~/Library/Frameworks ~/ncurses-universal
+> cmake --preset osx-curses-dist -DCMAKE_PREFIX_PATH="$HOME/ncurses-universal"
 > ```
 
 ### Building with Translations Locally

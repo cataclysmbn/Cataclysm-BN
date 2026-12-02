@@ -233,38 +233,25 @@
       }
     },
     {
-      "name": "osx-curses-x64-dist",
+      "name": "osx-curses-dist",
       "inherits": [ "osx-dist-base" ],
-      "displayName": "macOS x64 Distribution (Curses, Languages)",
-      "description": "For creating portable macOS x64 distribution packages with curses.",
-      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "x86_64", "CURSES": "ON", "TILES": "OFF", "SOUND": "OFF" }
+      "displayName": "macOS Distribution (Curses, Languages)",
+      "description": "For creating portable macOS distribution packages for Apple Silicon and Intel with curses.",
+      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64", "CURSES": "ON", "TILES": "OFF", "SOUND": "OFF" }
     },
     {
-      "name": "osx-tiles-x64-dist",
+      "name": "osx-tiles-dist",
       "inherits": [ "osx-dist-base" ],
-      "displayName": "macOS x64 Distribution (Tiles, Sounds, Languages)",
-      "description": "For creating portable macOS x64 distribution packages with tiles and sound.",
-      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "x86_64", "CURSES": "OFF", "TILES": "ON", "SOUND": "ON" }
-    },
-    {
-      "name": "osx-curses-arm-dist",
-      "inherits": [ "osx-dist-base" ],
-      "displayName": "macOS ARM Distribution (Curses, Languages)",
-      "description": "For creating portable macOS ARM distribution packages with curses.",
-      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "arm64", "CURSES": "ON", "TILES": "OFF", "SOUND": "OFF" }
-    },
-    {
-      "name": "osx-tiles-arm-dist",
-      "inherits": [ "osx-dist-base" ],
-      "displayName": "macOS ARM Distribution (Tiles, Sounds, Languages)",
-      "description": "For creating portable macOS ARM distribution packages with tiles and sound.",
-      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "arm64", "CURSES": "OFF", "TILES": "ON", "SOUND": "ON" }
+      "displayName": "macOS Distribution (Tiles, Sounds, Languages)",
+      "description": "For creating portable macOS distribution packages for Apple Silicon and Intel with tiles and sound.",
+      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64", "CURSES": "OFF", "TILES": "ON", "SOUND": "ON" }
     },
     {
       "name": "osx-arm-dist",
-      "inherits": [ "osx-tiles-arm-dist" ],
+      "inherits": [ "osx-tiles-dist" ],
       "displayName": "macOS ARM Distribution (Tiles, Sounds, Languages)",
-      "description": "For creating portable macOS ARM distribution packages with tiles and sound."
+      "description": "For creating portable macOS ARM distribution packages with tiles and sound.",
+      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "arm64" }
     },
     {
       "name": "lint",
@@ -381,28 +368,16 @@
       "description": "Build for curses distribution."
     },
     {
-      "name": "osx-curses-x64-dist",
-      "configurePreset": "osx-curses-x64-dist",
+      "name": "osx-curses-dist",
+      "configurePreset": "osx-curses-dist",
       "targets": [ "dmgdist" ],
-      "description": "Build a macOS x64 curses DMG."
+      "description": "Build a macOS universal curses DMG."
     },
     {
-      "name": "osx-tiles-x64-dist",
-      "configurePreset": "osx-tiles-x64-dist",
+      "name": "osx-tiles-dist",
+      "configurePreset": "osx-tiles-dist",
       "targets": [ "dmgdist" ],
-      "description": "Build a macOS x64 tiles DMG."
-    },
-    {
-      "name": "osx-curses-arm-dist",
-      "configurePreset": "osx-curses-arm-dist",
-      "targets": [ "dmgdist" ],
-      "description": "Build a macOS ARM curses DMG."
-    },
-    {
-      "name": "osx-tiles-arm-dist",
-      "configurePreset": "osx-tiles-arm-dist",
-      "targets": [ "dmgdist" ],
-      "description": "Build a macOS ARM tiles DMG."
+      "description": "Build a macOS universal tiles DMG."
     },
     {
       "name": "osx-arm-dist",
