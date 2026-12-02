@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <bitset>
+#include <cassert>
 #include <cmath> // pow
 #include <cstdint>
 #include <cstdio>
@@ -2272,6 +2273,15 @@ std::string JsonIn::line_number( int offset_modifier )
             break;
     }
     return ret.str();
+}
+
+void JsonIn::warn( const std::string &message, int offset, bool debug )
+{
+    try {
+        error( message, offset );
+    } catch( const JsonError &e ) {
+        debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
+    }
 }
 
 void JsonIn::error( const std::string &message, int offset )

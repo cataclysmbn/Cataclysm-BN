@@ -12,6 +12,8 @@
 #include "debug.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
+#include "generic_factory.h"
+#include "generic_readers.h"
 #include "json.h"
 #include "messages.h"
 #include "output.h"
@@ -22,6 +24,7 @@
 #include "string_id.h"
 #include "units.h"
 #include "units_serde.h"
+#include "type_id_implement.h"
 
 static const efftype_id effect_bandaged( "bandaged" );
 static const efftype_id effect_beartrap( "beartrap" );
@@ -44,7 +47,7 @@ static const trait_id trait_VEGETARIAN( "VEGETARIAN" );
 
 namespace
 {
-std::map<efftype_id, effect_type> effect_types;
+generic_factory<effect_type> all_effect_types( "Effect Types" );
 
 /// Loads enchantments from `member`, merging ones that stack with an already loaded enchantment.
 auto load_enchantments( const JsonObject &jo, const std::string &member,
@@ -68,33 +71,15 @@ auto load_enchantments( const JsonObject &jo, const std::string &member,
 }
 } // namespace
 
-/** @relates string_id */
-template<>
-const effect_type &string_id<effect_type>::obj() const
-{
-    const auto iter = effect_types.find( *this );
-    if( iter == effect_types.end() ) {
-        debugmsg( "invalid effect type id %s", c_str() );
-        static const effect_type dummy{};
-        return dummy;
-    }
-    return iter->second;
-}
-
-/** @relates string_id */
-template<>
-bool string_id<effect_type>::is_valid() const
-{
-    return effect_types.contains( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( effect_type, all_effect_types );
 
 std::vector<efftype_id> find_all_effect_types()
 {
     std::vector<efftype_id> all;
-    all.reserve( effect_types.size() );
-    std::ranges::transform( effect_types, std::back_inserter( all ),
-    []( const std::pair<efftype_id, effect_type> &pr ) {
-        return pr.first;
+    all.reserve( all_effect_types.size() );
+    std::ranges::transform( effect_type::get_all(), std::back_inserter( all ),
+    []( const effect_type & eff ) {
+        return eff.id;
     } );
     return all;
 }
@@ -595,26 +580,29 @@ bool effect_type::load_decay_msgs( const JsonObject &jo, const std::string &memb
     }
     return false;
 }
+
 void effect_type::check_consistency()
+{
+    all_effect_types.check();
+}
+
+void effect_type::check() const
 {
     std::set<enchantment_condition_type> incompatible_cond_types = {
         enchantment_condition_type::ITEM,
         enchantment_condition_type::ITEM_CHARACTER
     };
-    for( const auto &pr : effect_types ) {
-        const effect_type &et = pr.second;
-        if( et.get_morale_type() && !et.get_morale_type().is_valid() ) {
-            debugmsg( "Effect type %s has invalid morale type %s",
-                      et.id.str(), et.get_morale_type().str() );
-        }
-        for( const enchantment &ench : et.base_enchantments ) {
-            ench.check( incompatible_cond_types );
-        }
-        for( const enchantment &ench : et.scaling_enchantments ) {
-            ench.check( incompatible_cond_types );
-        }
-
+    if( get_morale_type() && !get_morale_type().is_valid() ) {
+        debugmsg( "Effect type %s has invalid morale type %s",
+                  id.str(), get_morale_type().str() );
     }
+    for( const enchantment &ench : base_enchantments ) {
+        ench.check( incompatible_cond_types );
+    }
+    for( const enchantment &ench : scaling_enchantments ) {
+        ench.check( incompatible_cond_types );
+    }
+
 }
 
 effect effect::null_effect;
@@ -1366,129 +1354,96 @@ static const std::unordered_set<efftype_id> hardcoded_movement_impairing = {{
     }
 };
 
-void load_effect_type( const JsonObject &jo )
+namespace
 {
-    effect_type new_etype;
-    new_etype.id = efftype_id( jo.get_string( "id" ) );
 
-    if( jo.has_member( "name" ) ) {
-        for( const JsonValue entry : jo.get_array( "name" ) ) {
-            translation name;
-            if( !entry.read( name ) ) {
-                entry.throw_error( "Error reading effect names" );
+class effect_rating_reader : public generic_typed_reader<effect_rating_reader>
+{
+    public:
+        effect_rating get_next( JsonIn &jin ) const {
+            std::string r = jin.get_string();
+            if( r == "good" ) {
+                return e_good;
+            } else if( r == "neutral" ) {
+                return e_neutral;
+            } else if( r == "bad" ) {
+                return e_bad;
+            } else if( r == "mixed" ) {
+                return e_mixed;
+            } else {
+                return e_neutral;
             }
-            new_etype.name.emplace_back( name );
         }
-    } else {
-        new_etype.name.emplace_back();
-    }
-    new_etype.speed_mod_name = jo.get_string( "speed_name", "" );
+};
 
-    if( jo.has_member( "desc" ) ) {
-        for( const std::string line : jo.get_array( "desc" ) ) {
-            new_etype.desc.push_back( line );
-        }
-    } else {
-        new_etype.desc.emplace_back( "" );
-    }
-    if( jo.has_member( "reduced_desc" ) ) {
-        for( const std::string line : jo.get_array( "reduced_desc" ) ) {
-            new_etype.reduced_desc.push_back( line );
-        }
-    } else {
-        new_etype.reduced_desc = new_etype.desc;
-    }
-    new_etype.looks_like = jo.get_string( "looks_like", "" );
+} // namespace
 
-    new_etype.part_descs = jo.get_bool( "part_descs", false );
+void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
+{
+    // If it was loaded and they were the same -> continue copying desc
+    // This is to maintain copy from keeping it where expected, while desc copy staying where expected
+    bool copy_reduced_desc = was_loaded && ( desc == reduced_desc );
 
-    if( jo.has_member( "rating" ) ) {
-        std::string r = jo.get_string( "rating" );
-        if( r == "good" ) {
-            new_etype.rating = e_good;
-        } else if( r == "neutral" ) {
-            new_etype.rating = e_neutral;
-        } else if( r == "bad" ) {
-            new_etype.rating = e_bad;
-        } else if( r == "mixed" ) {
-            new_etype.rating = e_mixed;
-        } else {
-            new_etype.rating = e_neutral;
-        }
-    } else {
-        new_etype.rating = e_neutral;
-    }
-    new_etype.apply_message = jo.get_string( "apply_message", "" );
-    new_etype.remove_message = jo.get_string( "remove_message", "" );
-    new_etype.apply_memorial_log = jo.get_string( "apply_memorial_log", "" );
-    new_etype.remove_memorial_log = jo.get_string( "remove_memorial_log", "" );
+    optional( jo, was_loaded, "name", name );
+    optional( jo, was_loaded, "speed_name", speed_mod_name );
+    optional( jo, was_loaded, "desc", desc );
+    optional( jo, copy_reduced_desc, "reduced_desc", reduced_desc, desc );
+    optional( jo, was_loaded, "looks_like", looks_like );
+    optional( jo, was_loaded, "part_descs", part_descs, false );
+    optional( jo, was_loaded, "rating", rating, effect_rating_reader(), e_neutral );
 
-    new_etype.blood_analysis_description = jo.get_string( "blood_analysis_description", "" );
+    optional( jo, was_loaded, "apply_message", apply_message, "" );
+    optional( jo, was_loaded, "remove_message", remove_message, "" );
+    optional( jo, was_loaded, "apply_memorial_log", apply_memorial_log, "" );
+    optional( jo, was_loaded, "remove_memorial_log", remove_memorial_log, "" );
+    optional( jo, was_loaded, "blood_analysis_description", blood_analysis_description, "" );
 
-    for( auto &&f : jo.get_string_array( "resist_traits" ) ) { // *NOPAD*
-        new_etype.resist_traits.emplace_back( f );
-    }
-    for( auto &&f : jo.get_string_array( "resist_effects" ) ) { // *NOPAD*
-        new_etype.resist_effects.emplace_back( f );
-    }
-    for( auto &&f : jo.get_string_array( "removes_effects" ) ) { // *NOPAD*
-        new_etype.removes_effects.emplace_back( f );
-    }
-    for( auto &&f : jo.get_string_array( "blocks_effects" ) ) { // *NOPAD*
-        new_etype.blocks_effects.emplace_back( f );
-    }
+    optional( jo, was_loaded, "resist_traits", resist_traits );
+    optional( jo, was_loaded, "resist_effects", resist_effects );
+    optional( jo, was_loaded, "removes_effects", removes_effects );
+    optional( jo, was_loaded, "blocks_effects", blocks_effects );
 
-    if( jo.has_string( "max_duration" ) ) {
-        new_etype.max_duration = read_from_json_string<time_duration>( *jo.get_raw( "max_duration" ),
-                                 time_duration::units );
-    } else {
-        new_etype.max_duration = time_duration::from_turns( jo.get_int( "max_duration", 0 ) );
-    }
+    optional( jo, was_loaded, "max_duration", max_duration, time_reader(), 0_turns );
+    optional( jo, was_loaded, "int_dur_factor", int_dur_factor, time_reader(), 0_turns );
 
-    if( jo.has_string( "int_dur_factor" ) ) {
-        new_etype.int_dur_factor = read_from_json_string<time_duration>( *jo.get_raw( "int_dur_factor" ),
-                                   time_duration::units );
-    } else {
-        new_etype.int_dur_factor = time_duration::from_turns( jo.get_int( "int_dur_factor", 0 ) );
-    }
+    optional( jo, was_loaded, "max_intensity", max_intensity, 1 );
+    optional( jo, was_loaded, "dur_add_perc", dur_add_perc, 100 );
+    optional( jo, was_loaded, "int_add_val", int_add_val, 0 );
+    optional( jo, was_loaded, "int_decay_step", int_decay_step, -1 );
+    optional( jo, was_loaded, "int_decay_tick", int_decay_tick, 0 );
 
-    new_etype.max_intensity = jo.get_int( "max_intensity", 1 );
-    new_etype.dur_add_perc = jo.get_int( "dur_add_perc", 100 );
-    new_etype.int_add_val = jo.get_int( "int_add_val", 0 );
-    new_etype.int_decay_step = jo.get_int( "int_decay_step", -1 );
-    new_etype.int_decay_tick = jo.get_int( "int_decay_tick", 0 );
+    load_miss_msgs( jo, "miss_messages" );
+    load_decay_msgs( jo, "decay_messages" );
 
-    new_etype.load_miss_msgs( jo, "miss_messages" );
-    new_etype.load_decay_msgs( jo, "decay_messages" );
+    optional( jo, was_loaded, "main_parts_only", main_parts_only, false );
+    optional( jo, was_loaded, "show_in_info", show_in_info, false );
+    optional( jo, was_loaded, "permanent", permanent, false );
+    optional( jo, was_loaded, "pkill_addict_reduces", pkill_addict_reduces, false );
 
-    new_etype.main_parts_only = jo.get_bool( "main_parts_only", false );
-    new_etype.show_in_info = jo.get_bool( "show_in_info", false );
-    new_etype.permanent = jo.get_bool( "permanent", false );
-    new_etype.pkill_addict_reduces = jo.get_bool( "pkill_addict_reduces", false );
+    optional( jo, was_loaded, "pain_sizing", pain_sizing, false );
+    optional( jo, was_loaded, "hurt_sizing", hurt_sizing, false );
+    optional( jo, was_loaded, "harmful_cough", harmful_cough, false );
 
-    new_etype.pain_sizing = jo.get_bool( "pain_sizing", false );
-    new_etype.hurt_sizing = jo.get_bool( "hurt_sizing", false );
-    new_etype.harmful_cough = jo.get_bool( "harmful_cough", false );
+    optional( jo, was_loaded, "max_effective_intensity", max_effective_intensity, 0 );
 
-    new_etype.max_effective_intensity = jo.get_int( "max_effective_intensity", 0 );
+    // TODO: make this cleaner too
+    load_mod_data( jo, "base_mods" );
+    load_mod_data( jo, "scaling_mods" );
 
-    new_etype.load_mod_data( jo, "base_mods" );
-    new_etype.load_mod_data( jo, "scaling_mods" );
+    impairs_movement = hardcoded_movement_impairing.contains( id );
 
-    new_etype.impairs_movement = hardcoded_movement_impairing.contains( new_etype.id );
+    optional( jo, was_loaded, "flags", flags, auto_flags_reader<flag_id>() );
 
-    new_etype.flags = jo.get_tags<flag_id>( "flags" );
+    optional( jo, was_loaded, "morale", morale );
 
-    assign( jo, "morale", new_etype.morale );
-
-    const auto morale_effect = std::ranges::find_if( new_etype.mod_data,
-    []( decltype( *new_etype.mod_data.begin() ) & pr ) {
+    const auto morale_effect = std::ranges::find_if( mod_data,
+    []( decltype( *mod_data.begin() ) & pr ) {
         return std::get<2>( pr.first ) == "MORALE";
     } );
-    bool has_morale_effect = morale_effect != new_etype.mod_data.end();
-    if( new_etype.morale && !has_morale_effect ) {
+    bool has_morale_effect = morale_effect != mod_data.end();
+    if( morale && !has_morale_effect ) {
         jo.throw_error( "Morale type set, but no MORALE base/scaling effect", "morale" );
-    } else if( !new_etype.morale && has_morale_effect ) {
+    } else if( !morale && has_morale_effect ) {
         jo.throw_error( "MORALE base/scaling effect present, but no morale type set",
                         std::get<0>( morale_effect->first ) );
     }
@@ -1501,11 +1456,11 @@ void load_effect_type( const JsonObject &jo )
     if( has_morale_effect ) {
         for( const std::string &cur_mod : mod_types ) {
             auto reduced_tuple = std::make_tuple( cur_mod, true, "MORALE", "amount" );
-            auto reduced = new_etype.mod_data.find( reduced_tuple );
+            auto reduced = mod_data.find( reduced_tuple );
             auto non_reduced_tuple = std::make_tuple( cur_mod, false, "MORALE", "amount" );
-            auto non_reduced = new_etype.mod_data.find( non_reduced_tuple );
-            bool has_reduced = reduced != new_etype.mod_data.end();
-            bool has_non_reduced = non_reduced != new_etype.mod_data.end();
+            auto non_reduced = mod_data.find( non_reduced_tuple );
+            bool has_reduced = reduced != mod_data.end();
+            bool has_non_reduced = non_reduced != mod_data.end();
             if( ( has_reduced && has_non_reduced && reduced->second != non_reduced->second )
                 || has_reduced != has_non_reduced ) {
                 jo.throw_error( "MORALE doesn't support different amounts for resisted effects yet",
@@ -1517,25 +1472,33 @@ void load_effect_type( const JsonObject &jo )
     if( jo.has_array( "effects_on_remove" ) ) {
         JsonArray jarr = jo.get_array( "effects_on_remove" );
         for( JsonObject jo_decay : jarr ) {
-            new_etype.effects_on_remove.emplace_back();
-            new_etype.effects_on_remove.back().load_decay( jo_decay );
+            effects_on_remove.emplace_back();
+            effects_on_remove.back().load_decay( jo_decay );
         }
     }
 
-    load_enchantments( jo, "base_enchantments", new_etype.base_enchantments );
-    load_enchantments( jo, "scaling_enchantments", new_etype.scaling_enchantments );
+    load_enchantments( jo, "base_enchantments", base_enchantments );
+    load_enchantments( jo, "scaling_enchantments", scaling_enchantments );
+}
 
-    effect_types[new_etype.id] = new_etype;
+void effect_type::load_effect_types( const JsonObject &jo, const std::string &src )
+{
+    all_effect_types.load( jo, src );
+}
+
+void effect_type::reset()
+{
+    all_effect_types.reset();
+}
+
+std::vector<effect_type> effect_type::get_all()
+{
+    return all_effect_types.get_all();
 }
 
 bool effect::has_flag( const flag_id &flag ) const
 {
     return eff_type->has_flag( flag );
-}
-
-void reset_effect_types()
-{
-    effect_types.clear();
 }
 
 void effect_type::register_ma_buff_effect( const effect_type &eff )
@@ -1545,7 +1508,7 @@ void effect_type::register_ma_buff_effect( const effect_type &eff )
                   eff.id.c_str() );
         return;
     }
-    effect_types.insert( std::make_pair( eff.id, eff ) );
+    all_effect_types.insert( eff );
 }
 
 void effect::serialize( JsonOut &json ) const

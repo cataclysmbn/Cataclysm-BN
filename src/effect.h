@@ -86,6 +86,7 @@ class effect_type
         effect_type() = default;
 
         efftype_id id;
+        bool was_loaded = false;
 
         /** Returns if an effect is good or bad for message display. */
         effect_rating get_rating() const;
@@ -146,8 +147,6 @@ class effect_type
 
         /** Check if the effect type has the specified flag */
         bool has_flag( const flag_id &flag ) const;
-
-        static void check_consistency();
 
         LUA_TYPE_OPS( effect_type, id );
 
@@ -219,6 +218,18 @@ class effect_type
 
         std::vector<enchantment> base_enchantments;
         std::vector<enchantment> scaling_enchantments;
+    public:
+        static void load_effect_types( const JsonObject &jo, const std::string &src );
+
+        void load( const JsonObject &jo, const std::string &src );
+
+        static void check_consistency();
+
+        void check() const;
+
+        static auto get_all() -> std::vector<effect_type>;
+
+        static void reset();
 };
 
 class effect
