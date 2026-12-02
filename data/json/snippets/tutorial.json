@@ -125,7 +125,7 @@
       },
       {
         "id": "LESSON_GUN_FIRE",
-        "text": "Finally, to fire a gun, press <color_yellow>'f'</color>. You'll automatically target the last monster you shot at, or the closest monster to you.  You can change your target with the <color_yellow>movement keys</color>, or cycle through monsters with <color_yellow>'<'</color> and <color_yellow>'>'</color>.  Select the <color_light_cyan>dummy</color> as a target and press <color_yellow>Enter</color> or <color_yellow>'f'</color> to fire a single shot.  With many guns, you can change the fire mode to burst or full auto by pressing <color_yellow>'F'</color>.\n\nThere are detailed instructions on how to aim and fire in the <color_light_cyan>Aiming and firing</color> menu, so make sure to check it carefully.\n\nTo continue the tutorial, please fire a couple of times at the dummy and move to the corridor to the west."
+        "text": "Finally, to fire a gun, press <color_yellow>'f'</color>. You'll automatically target the last monster you shot at, or the closest monster to you.  You can change your target with the <color_yellow>movement keys</color>, or cycle through monsters with <color_yellow>'<'</color> and <color_yellow>'>'</color>.  Select the <color_light_cyan>dummy</color> as a target and press <color_yellow>Enter</color> or <color_yellow>'f'</color> to fire a single shot.  With many guns, you can change the fire mode to burst or full auto by pressing <color_yellow>'s'</color>.\n\nThere are detailed instructions on how to aim and fire in the <color_light_cyan>Aiming and firing</color> menu, so make sure to check it carefully.\n\nTo continue the tutorial, please fire a couple of times at the dummy and move to the corridor to the west."
       },
       {
         "id": "LESSON_RECOIL",
@@ -149,7 +149,7 @@
       },
       {
         "id": "LESSON_MONSTER_SIGHTED",
-        "text": "There is a <color_light_cyan>dummy</color> standing before you.  Attack it by moving into it.\n\nAfter you've dealt with it, please move to the door behind it."
+        "text": "There is a <color_light_cyan>dummy</color> standing before you.\n\nNotice that the dummy has a red <color_red>!</color> next to it.  This indicates it can see your position, and is currently hostile.  Luckily, this is just a dummy that can't fight back.  Attack it by moving into it.\n\nAfter you've dealt with it, please move to the door behind it."
       },
       {
         "id": "LESSON_LOCKED_DOOR",
@@ -173,7 +173,7 @@
       },
       {
         "id": "LESSON_INVENTORY",
-        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  The <color_light_cyan>spear strap</color> is one example of such containers.\n\nTo view your inventory, press <color_yellow>'i'</color>.  You'll see that you have only your worn clothes, of which only your jeans have a small amount of storage space.  Select your jeans and press <color_yellow>Enter</color> to see their description and amount of storage space.  To scroll through the description, press <color_yellow>'PgUp'</color> and <color_yellow>'PgDn'</color>.\n\nTo continue the tutorial, move to the western rack and wear (<color_yellow>'W'</color>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
+        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  Holsters such as the <color_light_cyan>spear strap</color> do not have storage space, but instead have space for particular items which can be holstered in them using <color_yellow>'a'</color>.\n\nTo view your inventory, press <color_yellow>'i'</color>.  You'll see that you have only your worn clothes, of which only your jeans have a small amount of storage space.  Select your jeans and press <color_yellow>Enter</color> to see their description and amount of storage space.  To scroll through the description, press <color_yellow>'PgUp'</color> and <color_yellow>'PgDn'</color>.\n\nTo continue the tutorial, move to the western rack and wear (<color_yellow>'W'</color>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
       },
       {
         "id": "LESSON_FLASHLIGHT",
