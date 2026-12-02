@@ -1370,14 +1370,14 @@
         "              ",
         "||||||++||||||",
         "BB          BB",
-        "l     hh     l",
-        "BB  heeeeh  BB",
-        "l            l",
+        "l   hh  hh   l",
+        "BB  ee  ee  BB",
+        "l   hh  hh   l",
         "BB          BB"
       ],
       "palettes": [ "central_lab_palette" ],
       "terrain": { "7": "t_card_military" },
-      "furniture": { "b": "f_bookcase" },
+      "furniture": { "b": "f_bookcase", "l": "f_locker" },
       "place_loot": [ { "group": "bunker_basement_suicide", "x": 12, "y": 3, "chance": 80 } ],
       "items": {
         "b": { "item": "book_military", "chance": 50, "repeat": 2 },
