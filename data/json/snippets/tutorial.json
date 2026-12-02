@@ -9,7 +9,7 @@
       },
       {
         "id": "LESSON_MOVE",
-        "text": "The character in the center of the screen represents you.  By default, you can move around using the <color_yellow>numpad</color>, <color_yellow>vikeys</color>, or the <color_yellow>arrow keys</color>.\n\nWait in place: <color_yellow>'.' (period)</color> or <color_yellow>5</color>\n\nYou can also use <color_yellow>left mouse button</color> to select the location you want to move, and then press it again to confirm the movement.\n\nTo continue the tutorial, please move to the door to the east."
+        "text": "The character in the center of the screen represents you.  By default, you can move around using the <color_yellow>numpad</color>, <color_yellow>vikeys</color>, or the <color_yellow>arrow keys</color>.\n\nWait in place: <color_yellow>'.' (period)</color> or <color_yellow>5</color>\nJump over a tile: <color_yellow>spacebar</color>\n\nYou can also use <color_yellow>left mouse button</color> to select the location you want to move, and then press it again to confirm the movement.\n\nTo continue the tutorial, please move to the door to the east."
       },
       {
         "id": "LESSON_MOVEMENT_MODES",
@@ -37,7 +37,7 @@
       },
       {
         "id": "LESSON_PICKUP",
-        "text": "You just stepped on a space with one or more items.  If you wish to pick it up, press <color_yellow>',' (comma)</color> or <color_yellow>'g'</color>.  To select the tile directly underneath you, press <color_yellow>'.' (period)</color> or <color_yellow>5</color>.\n\nIn the <color_light_cyan>Pickup</color> menu, press:\n<color_yellow>right arrow</color> or <color_yellow>'l'</color> to select the items you wish to pick up\n<color_yellow>left arrow</color> or <color_yellow>'h'</color> to deselect to deselect\n<color_yellow>Enter</color> to confirm\n\nNote that you don't need to stand directly on the space with items to pick them up, you can pick them up when standing near them.\n\nIf the item is too big to fit in any of your pockets, or is a weapon that you want to wield, you can press <color_yellow>'w'</color> to wield it from the ground or from the <color_light_cyan>Pickup</color> menu.\n\nTo continue the tutorial, please pick up the <color_light_cyan>baseball bat</color> you're standing on and move to the door to the south."
+        "text": "You just stepped on a space with one or more items.  If you wish to pick it up, press <color_yellow>',' (comma)</color> or <color_yellow>'g'</color>.  To select the tile directly underneath you, press <color_yellow>'.' (period)</color> or <color_yellow>5</color>.\n\nIn the <color_light_cyan>Pickup</color> menu, press:\n<color_yellow>right arrow</color> or <color_yellow>'l'</color> to select the items you wish to pick up\n<color_yellow>left arrow</color> or <color_yellow>'h'</color> to deselect to deselect\n<color_yellow>Enter</color> to confirm\n\nNote that you don't need to stand directly on the space with items to pick them up, you can pick them up when standing near them.\n\nIf the item is too big to fit in your inventory, or is a weapon that you want to wield, you can press <color_yellow>'w'</color> to wield it from the ground or from the <color_light_cyan>Pickup</color> menu.\n\nTo continue the tutorial, please pick up the <color_light_cyan>baseball bat</color> you're standing on and move to the door to the south."
       },
       {
         "id": "LESSON_EXAMINE",
@@ -161,7 +161,7 @@
       },
       {
         "id": "LESSON_REACH_ATTACK",
-        "text": "There is another <color_light_cyan>dummy</color> standing behind the counters.  Most melee weapons require standing directly adjacent to your target in order to hit it.\n\nFortunately, some long weapons such as spears are able to perform reach attack with a range of 2 or 3, so if you have one, you don't need to climb onto the counters to stand next to the dummy.  The <color_light_cyan>steel spear</color> has a range of 2, so you can hit the dummy right over the counters.  To use the reach attack, press the <color_yellow>'f'</color> key.  Once you select your target, press <color_yellow>Enter</color> to confirm.\n\nAfter you've dealt with the dummy, please move to the corridor to the south."
+        "text": "There is another <color_light_cyan>dummy</color> standing behind the counters.  Most melee weapons require standing directly adjacent to your target in order to hit it.\n\nFortunately, some long weapons such as spears are able to perform reach attack with a range of 2 or 3, so if you have one, you don't need to climb onto the counters to stand next to the dummy.  The <color_light_cyan>steel spear</color> has a range of 2, so you can hit the dummy right over the counters.  To use the reach attack, press the <color_yellow>'f'</color> key.  Once you select your target, press <color_yellow>Enter</color> or the <color_yellow>'f'</color> key again to confirm.  You can also use the <color_yellow>Tab</color> key to automatically melee attack a target within range.\n\nAfter you've dealt with the dummy, please move to the corridor to the south."
       },
       {
         "id": "LESSON_HOLSTERS_WEAR",
@@ -173,7 +173,7 @@
       },
       {
         "id": "LESSON_INVENTORY",
-        "text": "Cataclysm uses a container-based inventory.  Putting something into your inventory requires wearing some clothing or container with pockets that are big enough to hold it.  The <color_light_cyan>spear strap</color> is one example of such containers.  Pockets have finite dimensions, so you can't put an item that has more volume or is longer than a pocket.\n\nTo view your inventory, press <color_yellow>'i'</color>.  You'll see that you have only your worn clothes, of which only your jeans have 4 small pockets.  Select your jeans and press <keybind:CONFIRM> to see their description and amount of pockets.  To scroll through the description, press <color_yellow>'<'</color> and <color_yellow>'>'</color>.\n\nTo continue the tutorial, move to the western rack and wear (<color_yellow>'W'</color>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
+        "text": "Cataclysm Bright Nights uses a combined inventory.  Putting something into your inventory requires wearing clothing with enough storage space that they have a combined volume big enough to hold it.  The <color_light_cyan>spear strap</color> is one example of such containers.\n\nTo view your inventory, press <color_yellow>'i'</color>.  You'll see that you have only your worn clothes, of which only your jeans have a small amount of storage space.  Select your jeans and press <color_yellow>Enter</color> to see their description and amount of storage space.  To scroll through the description, press <color_yellow>'PgUp'</color> and <color_yellow>'PgDn'</color>.\n\nTo continue the tutorial, move to the western rack and wear (<color_yellow>'W'</color>) the <color_light_cyan>backpack</color> to increase the available capacity of your inventory."
       },
       {
         "id": "LESSON_FLASHLIGHT",
