@@ -216,7 +216,7 @@ void tutorial_game::per_turn()
 
     map &here = get_map();
     if( !tutorials_seen[tut_lesson::LESSON_BUTCHER] ) {
-        for( const item &it : here.i_at( player_character.pos().xy() ) ) {
+        for( const item &it : here.i_at( g->u.bub_pos() ) ) {
             if( it.is_corpse() ) {
                 add_message( tut_lesson::LESSON_BUTCHER );
                 break;
@@ -224,7 +224,7 @@ void tutorial_game::per_turn()
         }
     }
 
-    for( const tripoint &p : here.points_in_radius( player_character.pos(), 1 ) ) {
+    for( const auto &p : here.points_in_radius( g->u.bub_pos(), 1 ) ) {
         if( here.ter( p ) == t_door_c ) {
             add_message( tut_lesson::LESSON_OPEN );
             break;
@@ -252,7 +252,7 @@ void tutorial_game::per_turn()
         }
     }
 
-    if( !here.i_at( point( player_character.posx(), player_character.posy() ) ).empty() ) {
+    if( !here.i_at( g->u.bub_pos() ).empty() ) {
         add_message( tut_lesson::LESSON_PICKUP );
     }
 
