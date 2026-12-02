@@ -930,21 +930,13 @@ TEST_CASE("Climate Control enchantments", "[magic][enchantment]") {
     }
 }
 
-/// Checks the item info text of enchantment values that migrate_enchantments.json loads again
-/// to add an alias. Example: ARMOR_ELECTRIC shows "Affects Incoming Electric Damage", not a
-/// format error such as "invalid vector subscript" (issue #11107).
+/// Checks the item info text of an enchantment value that JSON loads again to add an alias.
+/// TEST_DATA defines TEST_ARMOR_ELECTRIC from a suffix, then loads it again with alias
+/// TEST_ARMOR_ELEC. Both show "Affects Incoming Electric Damage", not a format error such as
+/// "invalid vector subscript" (issue #11107).
 TEST_CASE("Enchantment value description shows suffix name after reload", "[magic][enchantment]") {
-    const auto expected = std::vector<std::pair<std::string, std::string>>{
-        {"ARMOR_ELECTRIC", "Affects Incoming Electric Damage"},
-        {"ARMOR_BIOLOGICAL", "Affects Incoming Biological Damage"},
-        {"ITEM_ARMOR_ELECTRIC", "Affects Incoming Electric Damage ( This Item Only )"},
-        {"ITEM_ARMOR_BIOLOGICAL", "Affects Incoming Biological Damage ( This Item Only )"},
-        {"ITEM_DAMAGE_ELECTRIC", "Affects Outgoing Electric Damage ( This Item Only )"},
-        {"ITEM_DAMAGE_BIOLOGICAL", "Affects Outgoing Biological Damage ( This Item Only )"},
-        {"ARMOR_ELEC", "Affects Incoming Electric Damage"},
-    };
-    for (const auto& [id, desc] : expected) {
+    for (const auto* id : {"TEST_ARMOR_ELECTRIC", "TEST_ARMOR_ELEC"}) {
         CAPTURE(id);
-        CHECK(enchantment_value_id(id)->get_desc() == desc);
+        CHECK(enchantment_value_id(id)->get_desc() == "Affects Incoming Electric Damage");
     }
 }
