@@ -13,6 +13,7 @@
 #include "weather/weather_gen.h"
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <sstream>
 #include <vector>
@@ -470,4 +471,27 @@ TEST_CASE("reads wind speed from mph numbers and metric unit strings", "[weather
 /// 19.9 mph would give 19 mph if cut. The test expects 20 mph.
 TEST_CASE("rounds wind speed to whole mph for mph formulas", "[weather]") {
     CHECK(units::to_mph(19.9 * units::legacy_speed_factor) == 20);
+}
+
+/// Checks the wind description and color at each Beaufort force limit in km/h.
+/// The limits come from the Environment and Climate Change Canada table, e.g. force 1
+/// "Light Air" is 1-5 km/h and force 2 "Light Breeze" starts at 6 km/h. For each force, the test
+/// checks the first and the last km/h of that force.
+TEST_CASE("describes wind by Beaufort force in km/h", "[weather]") {
+    const auto first_kmh = std::array{0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118};
+    const auto descs = std::array{
+        "Calm Air",     "Light Air",     "Light Breeze",  "Gentle Breeze", "Moderate Breeze",
+        "Fresh Breeze", "Strong Breeze", "Moderate Gale", "Gale",          "Strong Gale",
+        "Whole Gale",   "Violent Storm", "Hurricane"};
+    const auto colors = std::array{
+        c_dark_gray,  c_dark_gray, c_light_gray, c_light_gray, c_blue,       c_blue, c_light_blue,
+        c_light_blue, c_cyan,      c_cyan,       c_light_cyan, c_light_cyan, c_white};
+    for (auto force = 0uz; force < descs.size(); force++) {
+        const auto last_kmh = force + 1 < descs.size() ? first_kmh[force + 1] - 1 : 200;
+        for (const auto kmh : {first_kmh[force], last_kmh}) {
+            CAPTURE(force, kmh);
+            CHECK(get_wind_desc(units::from_kmh(kmh)) == descs[force]);
+            CHECK(get_wind_color(units::from_kmh(kmh)) == colors[force]);
+        }
+    }
 }
