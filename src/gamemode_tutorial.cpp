@@ -252,37 +252,37 @@ void tutorial_game::per_turn()
         add_message( tut_lesson::LESSON_PICKUP );
     }
 
-    if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_1 ) {
+    if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_1 ) {
         add_message( tut_lesson::LESSON_LOOK );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_2 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_2 ) {
         add_message( tut_lesson::LESSON_MOVEMENT_MODES );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_3 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_3 ) {
         add_message( tut_lesson::LESSON_MONSTER_SIGHTED );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_4 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_4 ) {
         add_message( tut_lesson::LESSON_REACH_ATTACK );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_5 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_5 ) {
         add_message( tut_lesson::LESSON_HOLSTERS_WEAR );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_6 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_6 ) {
         add_message( tut_lesson::LESSON_GUN_LOAD );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_7 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_7 ) {
         add_message( tut_lesson::LESSON_INVENTORY );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_8 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_8 ) {
         add_message( tut_lesson::LESSON_FLASHLIGHT );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_9 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_9 ) {
         add_message( tut_lesson::LESSON_INTERACT );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_10 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_10 ) {
         add_message( tut_lesson::LESSON_REMOTE_USE );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_11 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_11 ) {
         g->u.set_hunger( 100 );
         g->u.stomach.empty();
         add_message( tut_lesson::LESSON_CRAFTING_FOOD );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_12 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_12 ) {
         add_message( tut_lesson::LESSON_CONSTRUCTION );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_13 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_13 ) {
         g->u.set_pain( 20 );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_14 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_14 ) {
         add_message( tut_lesson::LESSON_THROWING );
-    } else if( here.tr_at( g->u.bub_pos() ) == tr_tutorial_15 ) {
+    } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_15 ) {
         add_message( tut_lesson::LESSON_FINALE );
     }
 }
