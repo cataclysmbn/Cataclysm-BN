@@ -196,7 +196,7 @@ void vehicle::thrust(int thd, int z) {
         if (thrusting) {
             load = 1000 * std::abs(vel_inc) / accel;
         } else {
-            // brakes provide 20 mph/s of slowdown and the rest is engine braking
+            // brakes provide 8.94 m/s of slowdown per turn and the rest is engine braking
             // TODO: braking depends on wheels, traction, driver skill
             load = 1000 * std::max(0, std::abs(vel_inc) - max_brake) / accel;
         }
@@ -697,7 +697,6 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     do {
         smashed = false;
         // Velocity of vehicle for calculations
-        // Changed from mph to m/s, because mixing unit systems is a nono
         const float vel1 = cmps_to_mps(coll_velocity);
         // Velocity of car after collision
         vel1_a = (mass * vel1 + mass2 * vel2 + e * mass2 * (vel2 - vel1)) / (mass + mass2);
@@ -954,10 +953,10 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
         if (turn_amount > 120) { turn_amount = 120; }
         int turn_roll = rng(0, 100);
         // Probability of skidding increases with higher delta_v
-        if (turn_roll < std::abs(cmps_to_mps(prev_velocity - coll_velocity) * 4.47388f)) {
+        if (turn_roll < std::abs(cmps_to_mps(prev_velocity - coll_velocity) * 4.5f)) {
             // delta_v = vel1 - vel1_a
-            // delta_v = 50 mph -> 100% probability of skidding
-            // delta_v = 25 mph -> 50% probability of skidding
+            // delta_v = 80 km/h -> 100% probability of skidding
+            // delta_v = 40 km/h -> 50% probability of skidding
             skidding = true;
             turn(units::from_degrees(one_in(2) ? turn_amount : -turn_amount));
         }
@@ -1364,7 +1363,7 @@ auto vehicle::move_vec() const -> rl_vec2d { return angle_to_vec(move.dir()); }
 auto vehicle::face_vec() const -> rl_vec2d { return angle_to_vec(face.dir()); }
 
 auto vehicle::dir_vec() const -> rl_vec2d { return angle_to_vec(turn_dir); }
-// Takes delta_v in m/s, returns collision factor. Ranges from 1 at 0m/s to 0.3 at approx ~60mph.
+// Takes delta_v in m/s, returns collision factor. Ranges from 1 at 0m/s to 0.3 at approx ~27m/s.
 // Changed from e min of 0.1 as this is a nearly perfectly plastic collision, which is not common
 // outside of vehicles with engineered crumple zones. Cata vehicles dont have crumple zones.
 auto get_collision_factor(const float delta_v) -> float {
@@ -1746,7 +1745,9 @@ auto map::vehicle_wheel_traction(
 
 auto map::shake_vehicle(vehicle& veh, const int velocity_before, const units::angle direction)
     -> units::angle {
-    const int d_vel = std::abs(cmps_to_mps(veh.velocity - velocity_before)) * 2.23694;
+    // Speed change in steps of 1 / 2.24 m/s.
+    const auto d_vel = static_cast<int>(
+        std::abs(cmps_to_mps(veh.velocity - velocity_before)) * 2.24);
 
     std::vector<rider_data> riders = veh.get_riders();
 

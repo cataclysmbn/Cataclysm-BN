@@ -1158,7 +1158,7 @@ void map::vehmove() {
     // incrementally by the existing update_vehicle_list() / vehicle removal
     // paths; a full per-move scan is redundant and O(M²) in the worst case.
 
-    // 15 equals 3 >50mph vehicles, or up to 15 slow (1 square move) ones
+    // 15 equals 3 >80 km/h vehicles, or up to 15 slow (1 square move) ones
     // But 15 is too low for V12 death-bikes, let's put 100 here
     auto moved_count = int64_t{0};
     for (int count = 0; count < 100; ++count) {
@@ -1578,10 +1578,8 @@ auto map::vehicle_vehicle_collision(
     float dmg_veh2 = 0;
     // Vertical collisions will be simpler for a while (1D)
     if (!vertical) {
-        // For reference, a cargo truck weighs ~25300, a bicycle 690,
-        //  and 38mph is 3800 'velocity'
-        // Converting away from 100*mph, because mixing unit systems is bad.
-        // 1 mph = 0.44704m/s = 100 "velocity". For velocity to m/s, *0.0044704
+        // For reference, a cargo truck weighs ~25300, a bicycle 690.
+        // Velocity is in cm/s.
         rl_vec2d velo_veh1 = veh.velo_vec();
         rl_vec2d velo_veh2 = veh2.velo_vec();
         const float m1 = to_kilogram(veh.total_mass());

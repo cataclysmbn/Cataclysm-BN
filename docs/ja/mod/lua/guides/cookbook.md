@@ -300,7 +300,7 @@ end
 -- 5分ごとに現在の天気データと共に呼び出される
 mod.weather_report = function(params)
     local msg = string.format(
-        "現在の天気: %s, 温度: %.1f°C, 風: %d, 湿度: %d%%",
+        "現在の天気: %s, 温度: %.1f°C, 風: %d km/h, 湿度: %d%%",
         params.weather_id,
         params.temperature,
         params.windspeed,

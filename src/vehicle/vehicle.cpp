@@ -1211,7 +1211,7 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
     }
     int turn_x = get_turn_from_angle(angle, vehpos, target);
     int accel_y = 0;
-    // best to cruise around at a safe velocity or 40mph, whichever is lowest
+    // best to cruise around at a safe velocity or 64 km/h, whichever is lowest
     // accelerate when it dosnt need to turn.
     // when following player, take distance to player into account.
     // we really want to avoid running the player over.
@@ -1627,9 +1627,9 @@ auto vehicle::part_vpower_w(const int index, const bool at_full_hp) const -> int
         /// wind-powered vehicles have differing power depending on wind direction
         if (vp.info().fuel_type == fuel_type_wind) {
             const weather_manager& weather = get_weather();
-            const auto windpower = units::to_mph(weather.windspeed);
+            const auto windpower = units::to_meters_per_second(weather.windspeed);
             // We're dead in the water.
-            if (windpower < 1) {
+            if (windpower < 0.22) {
                 pwr = 0;
             } else {
                 // For gameplay purposes, permit adjusting sails enough to sail upwind so long as
@@ -1644,7 +1644,7 @@ auto vehicle::part_vpower_w(const int index, const bool at_full_hp) const -> int
                 double dot = windvec.dot_product(fv) + 0.5;
                 // We don't want negatives or over 100% power, however.
                 dot = std::min(1.0, std::max(0.0, dot));
-                int windeffectint = static_cast<int>((windpower * dot) * 200);
+                const auto windeffectint = static_cast<int>((windpower * dot) * 450);
                 pwr = pwr + windeffectint;
             }
         }
@@ -5012,7 +5012,7 @@ auto vehicle::handling_difficulty() const -> float {
     const float ktraction = k_traction(g->m.vehicle_wheel_traction(*this));
     const float aligned = std::max(0.0f, 1.0f - (face_vec() - dir_vec()).magnitude());
 
-    // TestVehicle: perfect steering, moving on road at 100 mph (25 tiles per turn) = 0.0
+    // TestVehicle: perfect steering, moving on road at 160 km/h (25 tiles per turn) = 0.0
     // TestVehicle but on grass (0.75 friction) = 2.5
     // TestVehicle but with bad steering (0.5 steer) = 5
     // TestVehicle but on fungal bed (0.5 friction) and bad steering = 10
@@ -5208,18 +5208,18 @@ auto vehicle::total_wind_epower_w() const -> int {
     const oter_id& cur_om_ter =
         get_overmapbuffer(dimension_id_).ter(project_to<coords::omt>(abs_ms_location()));
     const weather_manager& weather = get_weather();
-    int epower_w = 0;
+    auto epower_w = 0.0;
     for (int part : wind_turbines) {
         if (parts[part].is_unavailable()) { continue; }
 
         if (!is_sm_tile_outside(abs_part_location(part))) { continue; }
 
-        const auto windpower = units::to_mph(get_local_windpower(
-            weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false));
-        if (windpower <= (units::to_mph(weather.windspeed) / 10.0)) { continue; }
-        epower_w += part_epower_w(part) * windpower;
+        const auto windpower = get_local_windpower(
+            weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false);
+        if (windpower <= (weather.windspeed / 10.0)) { continue; }
+        epower_w += part_epower_w(part) * units::to_meters_per_second(windpower);
     }
-    return epower_w;
+    return static_cast<int>(std::lround(epower_w));
 }
 
 auto vehicle::total_water_wheel_epower_w() const -> int {
@@ -7755,7 +7755,7 @@ void vehicle::item_dropper_drop_all() {
 void vehicle::set_cruise_control_speed() {
     const auto requested_min_autodrive_speed =
         string_input_popup()
-            .title(_("Minumum Speed in tiles per tick? ( 6 km/hr and 4 mph per )"))
+            .title(_("Minimum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
             .text(std::to_string(min_autodrive_speed))
             .only_digits(true)
             .max_length(3)
@@ -7764,7 +7764,7 @@ void vehicle::set_cruise_control_speed() {
         requested_min_autodrive_speed > 0 ? requested_min_autodrive_speed : min_autodrive_speed;
     const auto requested_max_autodrive_speed =
         string_input_popup()
-            .title(_("Maxumum Speed in tiles per tick? ( 6 km/hr and 4 mph per )"))
+            .title(_("Maximum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
             .text(std::to_string(max_autodrive_speed))
             .only_digits(true)
             .max_length(3)

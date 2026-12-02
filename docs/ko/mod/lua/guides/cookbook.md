@@ -299,7 +299,7 @@ end
 -- 5분마다 현재 날씨 데이터와 함께 호출됨
 mod.weather_report = function(params)
     local msg = string.format(
-        "현재 날씨: %s, 온도: %.1f°C, 바람: %d, 습도: %d%%",
+        "현재 날씨: %s, 온도: %.1f°C, 바람: %d km/h, 습도: %d%%",
         params.weather_id,
         params.temperature,
         params.windspeed,

@@ -1,6 +1,7 @@
 #include "units_utility.h"
 
 #include "options.h"
+#include "units/speed.h"
 
 auto velocity_units(const units_type vel_units) -> const char* {
     if (get_option<std::string>("USE_METRIC_SPEEDS") == "mph") {
@@ -60,14 +61,11 @@ auto convert_velocity(int velocity, const units_type vel_units) -> double {
         return meters_per_second * 3.6;
     }
 
-    double ret = static_cast<double>(velocity) / 100;
-    if (type == "km/h") {
-        ret *= 0.447f;
-    } else if (type == "t/t") {
-        ret /= 4;
-    }
-
-    return ret;
+    // Wind is in 0.01 km/h. Show it in m/s for the "km/h" option.
+    const auto kmh = static_cast<double>(velocity) / 100;
+    if (type == "mph") { return kmh / units::kmh_per_mph; }
+    if (type == "t/t") { return kmh / 3.6 / 1.78816; }
+    return kmh / 3.6;
 }
 
 auto convert_weight(const units::mass& weight) -> double {

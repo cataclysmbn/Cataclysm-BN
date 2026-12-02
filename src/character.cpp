@@ -6317,12 +6317,12 @@ Warmth  Temperature (Comfortable)    Temperature (Very cold)    Notes
 WIND POWER
 Except for the last entry, pressures are sort of made up...
 
-Breeze : 5mph (1015 hPa)
-Strong Breeze : 20 mph (1000 hPa)
-Moderate Gale : 30 mph (990 hPa)
-Storm : 50 mph (970 hPa)
-Hurricane : 100 mph (920 hPa)
-HURRICANE : 185 mph (880 hPa) [Ref: Hurricane Wilma]
+Breeze : 8 km/h (1015 hPa)
+Strong Breeze : 32 km/h (1000 hPa)
+Moderate Gale : 48 km/h (990 hPa)
+Storm : 80 km/h (970 hPa)
+Hurricane : 160 km/h (920 hPa)
+HURRICANE : 298 km/h (880 hPa) [Ref: Hurricane Wilma]
 */
 
 struct BodyTemperatureModifiers {
@@ -6343,9 +6343,9 @@ struct BodyTemperatureModifiers {
     units::temperature_delta mutation_heat_high;
     units::temperature_delta
     mutation_heat_bonus; // Difference between high and low is the "safe" heat - one we only apply if it's beneficial
-    int vehicle_wind_speed = 0;
+    units::speed vehicle_wind_speed;
     units::temperature water_temperature;
-    double total_windpower;
+    units::speed total_windpower;
 
     // Worn items are not split by bp, so using a map prevents having to iterate all worn items for each bp
     std::map<bodypart_id, int> fire_armor_per_bp;
@@ -6584,21 +6584,21 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
     >> Chunked into 8 parts (http://imgur.com/xlTPmJF)
     -- 2 hour risk --
     Between 30F and 10F
-    Between 10F and -5F, less than 20mph, -4x + 3y - 20 > 0, x : F, y : mph
+    Between 10F and -5F, less than 32 km/h, -4x + 1.86y - 20 > 0, x : F, y : km/h
     -- 45 minute risk --
-    Between 10F and -5F, less than 20mph, -4x + 3y - 20 < 0, x : F, y : mph
-    Between 10F and -5F, greater than 20mph
-    Less than -5F, less than 10 mph
-    Less than -5F, more than 10 mph, -4x + 3y - 170 > 0, x : F, y : mph
+    Between 10F and -5F, less than 32 km/h, -4x + 1.86y - 20 < 0, x : F, y : km/h
+    Between 10F and -5F, greater than 32 km/h
+    Less than -5F, less than 16 km/h
+    Less than -5F, more than 16 km/h, -4x + 1.86y - 170 > 0, x : F, y : km/h
     -- 5 minute risk --
-    Less than -5F, more than 10 mph, -4x + 3y - 170 < 0, x : F, y : mph
-    Less than -35F, more than 10 mp
+    Less than -5F, more than 16 km/h, -4x + 1.86y - 170 < 0, x : F, y : km/h
+    Less than -35F, more than 16 km/h
     **/
 
     if( bp == body_part_mouth || bp == body_part_foot_r ||
         bp == body_part_foot_l || bp == body_part_hand_r || bp == body_part_hand_l ) {
         // Handle the frostbite timer
-        // Need temps in F, windPower already in mph
+        // Need temps in F and wind in km/h
         int wetness_percentage = 100 * bp_stats.get_wetness() / bp_stats.get_drench_capacity(); // 0 - 100
         // Warmth gives a slight buff to temperature resistance
         // Wetness gives a heavy nerf to temperature resistance
@@ -6611,7 +6611,7 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
         const auto wind_it = body_mods.wind_res_per_bp.find( bp );
         const int wind_res = ( wind_it != body_mods.wind_res_per_bp.end() ) ? wind_it->second : 0;
         int FBwindPower = static_cast<int>(
-                              body_mods.total_windpower * ( 1 - wind_res / 100.0 ) );
+                              units::to_kmh( body_mods.total_windpower ) * ( 1 - wind_res / 100.0 ) );
 
         int intense = chr.get_effect_int( effect_frostbite, bp.id() );
 
@@ -6620,7 +6620,7 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
         if( bp_stats.get_temp_cur() < BODYTEMP_COLD &&
             ( ( Ftemperature < 30 && Ftemperature >= 10 ) ||
               ( Ftemperature < 10 && Ftemperature >= -5 &&
-                FBwindPower < 20 && -4 * Ftemperature + 3 * FBwindPower - 20 >= 0 ) ) ) {
+                FBwindPower < 32 && -4 * Ftemperature + 1.86 * FBwindPower - 20 >= 0 ) ) ) {
             if( bp_stats.get_frostbite_timer() < 2000 ) {
                 bp_stats.set_frostbite_timer( bp_stats.get_frostbite_timer() + 3 );
             }
@@ -6630,12 +6630,12 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
             }
             // Medium risk zones
         } else if( bp_stats.get_temp_cur() < BODYTEMP_COLD &&
-                   ( ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower < 20 &&
-                       -4 * Ftemperature + 3 * FBwindPower - 20 < 0 ) ||
-                     ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower >= 20 ) ||
-                     ( Ftemperature < -5 && FBwindPower < 10 ) ||
-                     ( Ftemperature < -5 && FBwindPower >= 10 &&
-                       -4 * Ftemperature + 3 * FBwindPower - 170 >= 0 ) ) ) {
+                   ( ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower < 32 &&
+                       -4 * Ftemperature + 1.86 * FBwindPower - 20 < 0 ) ||
+                     ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower >= 32 ) ||
+                     ( Ftemperature < -5 && FBwindPower < 16 ) ||
+                     ( Ftemperature < -5 && FBwindPower >= 16 &&
+                       -4 * Ftemperature + 1.86 * FBwindPower - 170 >= 0 ) ) ) {
             bp_stats.set_frostbite_timer( bp_stats.get_frostbite_timer() + 8 );
             if( one_in( 100 ) && intense < 2 ) {
                 add_msg( m_warning, _( "Your %s will be frostbitten within the hour!" ),
@@ -6643,9 +6643,9 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
             }
             // High risk zones
         } else if( bp_stats.get_temp_cur() < BODYTEMP_COLD &&
-                   ( ( Ftemperature < -5 && FBwindPower >= 10 &&
-                       -4 * Ftemperature + 3 * FBwindPower - 170 < 0 ) ||
-                     ( Ftemperature < -35 && FBwindPower >= 10 ) ) ) {
+                   ( ( Ftemperature < -5 && FBwindPower >= 16 &&
+                       -4 * Ftemperature + 1.86 * FBwindPower - 170 < 0 ) ||
+                     ( Ftemperature < -35 && FBwindPower >= 16 ) ) ) {
             bp_stats.set_frostbite_timer( bp_stats.get_frostbite_timer() + 72 );
             if( one_in( 100 ) && intense < 2 ) {
                 add_msg( m_warning, _( "Your %s will be frostbitten any minute now!" ),
@@ -6859,7 +6859,7 @@ void update_bodytemp_bps( Character &chr, BodyTemperatureModifiers &body_mods )
 
         const auto wind_res_it = body_mods.wind_res_per_bp.find( bp );
         const int wind_res = ( wind_res_it != body_mods.wind_res_per_bp.end() ) ? wind_res_it->second : 0;
-        double bp_windpower = body_mods.total_windpower * ( 1 - wind_res / 100.0 );
+        const auto bp_windpower = body_mods.total_windpower * ( 1 - wind_res / 100.0 );
         const int bp_wind_chill = submerged_bp ? 0 : get_local_windchill( units::to_fahrenheit(
                                       body_mods.ambient_temperature ),
                                   body_mods.air_humidity,
@@ -6977,16 +6977,14 @@ void Character::update_bodytemp( const map &m, const weather_manager &weather )
 
     const optional_vpart_position vp = m.veh_at( _bub_pos );
     if( vp ) {
-        body_mods.vehicle_wind_speed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) *
-                                       2.23694 );
+        body_mods.vehicle_wind_speed = units::from_meters_per_second( cmps_to_mps( std::abs(
+                                           vp->vehicle().velocity ) ) );
     }
     const oter_id &cur_om_ter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() );
-    body_mods.total_windpower = units::to_mph( get_local_windpower( weather.windspeed +
-                                units::legacy_speed_factor *
-                                body_mods.vehicle_wind_speed,
+    body_mods.total_windpower = get_local_windpower( weather.windspeed + body_mods.vehicle_wind_speed,
                                 cur_om_ter,
                                 abs_pos(),
-                                weather.winddirection, body_mods.sheltered ) );
+                                weather.winddirection, body_mods.sheltered );
 
     equalize_temperature( *this );
     set_clothing_map( *this, body_mods.clothing_map, body_mods.clothing_map_bonus );

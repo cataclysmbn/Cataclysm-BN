@@ -102,7 +102,7 @@ static auto apply_weather_patterns(
         result.pattern_values[pattern.id] = value;
         result.humidity += pattern.humidity_mod * value;
         result.pressure += pattern.pressure_mod * value;
-        result.windpower += units::to_mph(pattern.windpower_mod) * value;
+        result.windpower += units::to_kmh(pattern.windpower_mod) * value;
         result.temperature += units::multiply_any_unit(pattern.temperature_mod, value);
         if (pattern.acidic && value >= pattern.active_threshold) { result.acidic = true; }
     }
@@ -193,22 +193,22 @@ auto weather_generator::get_weather(
     W = std::max(
         0,
         static_cast<int>(
-            base_wind / units::legacy_speed_factor * rng(1, 2)
+            units::to_kmh(base_wind) * rng(1, 2)
                 / std::pow((P + W) / 1014.78, rng(9, base_wind_distrib_peaks))
-            + -cgyf / base_wind_season_variation * rng(1, 2)));
+            + -cgyf * 1.6 / base_wind_season_variation * rng(1, 2)));
     // Initial static variable
     if (current_winddir == 1000) {
         current_winddir = get_wind_direction(season);
         current_winddir = convert_winddir(current_winddir);
     } else {
         // When wind strength is low, wind direction is more variable
-        bool changedir = one_in(W * 2160);
+        const auto changedir = one_in(W * 1342);
         if (changedir) {
             current_winddir = get_wind_direction(season);
             current_winddir = convert_winddir(current_winddir);
         }
     }
-    const auto wind_desc = get_wind_desc(W * units::legacy_speed_factor);
+    const auto wind_desc = get_wind_desc(units::from_kmh(static_cast<int>(W)));
     const double acid_content = base_acid * A;
     auto result = w_point{T, H, P, W, wind_desc, current_winddir, acid_content >= 1.0, {}};
     apply_weather_patterns(*this, common, result);
@@ -271,8 +271,8 @@ auto weather_generator::get_weather_conditions(const w_point& w) const -> const 
             wrequires.temperature_max > units::to_fahrenheit(w.temperature)
             && wrequires.temperature_min < units::to_fahrenheit(w.temperature);
         bool test_windspeed =
-            wrequires.windpower_max > w.windpower * units::legacy_speed_factor
-            && wrequires.windpower_min < w.windpower * units::legacy_speed_factor;
+            wrequires.windpower_max > units::from_kmh(w.windpower)
+            && wrequires.windpower_min < units::from_kmh(w.windpower);
         bool test_acidic = !wrequires.acidic || w.acidic;
         const bool test_patterns = std::ranges::all_of(
             wrequires.required_weather_patterns,
@@ -373,7 +373,7 @@ void weather_generator::test_weather(unsigned seed = 1000) const {
         "weather.output",
         [&](std::ostream& testfile) {
             testfile << "|;year;season;day;hour;minute;temperature(F);humidity(%);pressure(mB);"
-                        "weatherdesc;windspeed(mph);winddirection"
+                        "weatherdesc;windspeed(km/h);winddirection"
                      << '\n';
 
             const time_point begin = calendar::turn;

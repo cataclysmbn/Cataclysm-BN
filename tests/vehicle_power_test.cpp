@@ -393,3 +393,20 @@ TEST_CASE("vehicle battery buckets tolerate overfull batteries", "[vehicle][powe
     CHECK(veh_ptr->discharge_battery(1, false) == 0);
     CHECK(battery.ammo_remaining() == capacity + 49);
 }
+
+/// Checks that the `epower` of a wind turbine is in W per m/s of wind.
+/// The test sets 36 km/h, which is 10 m/s, and expects 10 * epower W.
+TEST_CASE("gives wind turbine epower in W per m/s", "[vehicle][power]") {
+    clear_all_state();
+    build_test_map(ter_id("t_pavement"));
+    vehicle* const veh_ptr =
+        get_map().add_vehicle(vproto_id("none"), tripoint_bub_ms(10, 10, 0), 0_degrees, 0, 0);
+    REQUIRE(veh_ptr != nullptr);
+
+    const auto turbine =
+        veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("test_wind_turbine"), true);
+    REQUIRE(turbine >= 0);
+    get_weather().windspeed = units::from_kmh(36);
+
+    CHECK(veh_ptr->total_wind_epower_w() == 10 * veh_ptr->part_info(turbine).epower);
+}

@@ -157,8 +157,7 @@ void handbrake() {
     add_msg(_("You pull a handbrake."));
     veh->cruise_velocity = 0;
     bool is_on_rails = vehicle_movement::is_on_rails(here, *veh);
-    if (!is_on_rails && veh->last_turn != 0_degrees
-        && std::lround(static_cast<double>(rng(15, 60) * 100) * 0.44704) < std::abs(veh->velocity)) {
+    if (!is_on_rails && veh->last_turn != 0_degrees && rng(700, 2700) < std::abs(veh->velocity)) {
         veh->skidding = true;
         add_msg(m_warning, _("You lose control of %s."), veh->name);
         veh->turn(veh->last_turn > 0_degrees ? 60_degrees : -60_degrees);
