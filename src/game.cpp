@@ -13695,6 +13695,11 @@ void game::place_player_overmap( const tripoint_abs_omt &om_dest )
 {
     // if player is teleporting around, they don't bring their horse with them
     if( u.is_mounted() ) {
+        const auto &mount = *u.mounted_creature;
+        if( mount.has_flag( MF_RIDEABLE_MECH ) && !mount.type->mech_weapon.is_empty() &&
+            u.primary_weapon().typeId() == mount.type->mech_weapon ) {
+            u.remove_item( u.primary_weapon() );
+        }
         u.remove_effect( effect_riding );
         u.mounted_creature->remove_effect( effect_ridden );
         u.mounted_creature = nullptr;
