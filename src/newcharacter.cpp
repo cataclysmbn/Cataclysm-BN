@@ -75,6 +75,7 @@
 #include "ui.h"
 #include "ui_manager.h"
 #include "units_utility.h"
+#include "utils/algo.h"
 #include "vehicle/veh_type.h"
 #include "worldfactory.h"
 
@@ -99,8 +100,7 @@ static const trait_flag_str_id flag_FEMALE_PREFERRED( "FEMALE_PREFERRED" );
 static auto profession_age_limits_enabled() -> bool
 {
     if( world_generator && world_generator->active_world ) {
-        return world_generator->active_world->info->WORLD_OPTIONS["ENFORCE_PROFESSION_AGE_RANGE"]
-               .value_as<bool>();
+        return get_option<bool>( "ENFORCE_PROFESSION_AGE_RANGE" );
     }
     return false;
 }
@@ -309,9 +309,7 @@ void avatar::randomize( const bool random_scenario, points_left &points, bool pl
     }
     // if adjusting min and max height from 145 and 200, make sure to see set_description()
     init_height = rng( 145, 200 );
-    const auto cities_enabled =
-        world_generator->active_world->info->WORLD_OPTIONS["CITY_SIZE"].getValue() !=
-        "0";
+    const auto cities_enabled = get_option<int>( "CITY_SIZE" ) != 0;
     if( random_scenario ) {
         std::vector<const scenario *> scenarios;
         for( const auto &scen : scenario::get_all() ) {
@@ -1615,23 +1613,29 @@ tab_direction set_traits( avatar &u, points_left &points )
                     }
                 }
             } else if( newcharacter::has_conflicting_trait( u, cur_trait ) ) {
-                const auto &new_types = cur_trait.obj().types;
-                const bool do_swap = std::ranges::any_of( new_types,
-                []( const auto & t ) { return mutation_type_swaps_on_conflict( t ); } );
-                if( do_swap ) {
-                    const auto base_traits = u.get_base_traits();
-                    auto it = std::ranges::find_if( base_traits, [&]( const trait_id & tr ) {
-                        return tr != cur_trait && std::ranges::any_of( tr.obj().types,
-                        [&]( const auto & t ) { return new_types.contains( t ); } );
-                    } );
-                    if( it != base_traits.end() ) {
-                        inc_type = 1;
-                        u.toggle_trait( *it );
-                    } else {
-                        popup( _( "You already picked a conflicting trait!" ) );
-                    }
-                } else {
+                const auto old_trait = newcharacter::find_swapped_trait( u, cur_trait );
+                if( !old_trait ) {
                     popup( _( "You already picked a conflicting trait!" ) );
+                } else {
+                    // The old trait's points are refunded on removal, so check the limits as
+                    // they will be after the swap.
+                    const int old_points = ( *old_trait )->points;
+                    const int good_after_swap = num_good - std::max( old_points, 0 );
+                    const int bad_after_swap = num_bad - std::min( old_points, 0 );
+                    if( iCurWorkingPage == 0 && good_after_swap + mdata.points >
+                        max_trait_points && !points.is_freeform() ) {
+                        popup( vgettext( "Sorry, but you can only take %d point of advantages.",
+                                         "Sorry, but you can only take %d points of advantages.", max_trait_points ),
+                               max_trait_points );
+                    } else if( iCurWorkingPage != 0 && bad_after_swap + mdata.points <
+                               -max_trait_points && !points.is_freeform() ) {
+                        popup( vgettext( "Sorry, but you can only take %d point of disadvantages.",
+                                         "Sorry, but you can only take %d points of disadvantages.", max_trait_points ),
+                               max_trait_points );
+                    } else {
+                        newcharacter::remove_trait_and_refund( u, *old_trait, points, num_good, num_bad );
+                        inc_type = 1;
+                    }
                 }
             } else if( g->scen->is_forbidden_trait( cur_trait ) ) {
                 popup( _( "The scenario you picked prevents you from taking this trait!" ) );
@@ -3009,7 +3013,6 @@ tab_direction set_magic( avatar &u, points_left &points )
         // Write the hint as to upgrade costs
         const bool knows = u.magic->knows_spell( current_spell );
         const int cost = knows ? current_spell->increase_points : current_spell->starting_points;
-        const int level = knows ? u.magic->get_spell( current_spell ).get_level() : 0;
         // We have two different strings to pluralize, so we have to use two
         // translation calls.
         const nc_color color = points.trait_points_left() >= cost ? COL_SKILL_USED : c_light_red;
@@ -3424,7 +3427,6 @@ tab_direction set_scenario( avatar &u, points_left &points,
     do {
         if( recalc_scens ) {
             sorted_scens.clear();
-            auto &wopts = world_generator->active_world->info->WORLD_OPTIONS;
             for( const auto &scen : scenario::get_all() ) {
                 if( scen.scen_is_blacklisted() ) {
                     continue;
@@ -3444,7 +3446,7 @@ tab_direction set_scenario( avatar &u, points_left &points,
             // Sort scenarios by points.
             // scenario_display_sort() keeps "Evacuee" at the top.
             scenario_sorter.male = u.male;
-            scenario_sorter.cities_enabled = wopts["CITY_SIZE"].getValue() != "0";
+            scenario_sorter.cities_enabled = get_option<int>( "CITY_SIZE" ) != 0;
             std::stable_sort( sorted_scens.begin(), sorted_scens.end(), scenario_sorter );
 
             // Reset if the current scenario is no longer selectable, such as when a mod whitelist hides it.
@@ -4348,7 +4350,7 @@ void Character::clear_mutations()
 void Character::clear_skills()
 {
     for( auto &sk : *_skills ) {
-        sk.second.level( 0 );
+        sk.second = SkillLevel{};
     }
 }
 
@@ -4586,6 +4588,12 @@ bool avatar::load_template( const std::string &template_name, points_left &point
 
         deserialize( jsin );
 
+        // Drop quest progress from the world the template was made in.
+        get_values_map()
+        | std::views::keys
+        | std::views::filter( []( const auto & key ) { return key.starts_with( "npctalk_var_" ); } )
+        | cata::ranges::for_each( [&]( const auto & key ) { remove_value( key ); } );
+
         if( MAP_SHARING::isSharing() ) {
             // just to make sure we have the right name
             name = MAP_SHARING::getUsername();
@@ -4792,6 +4800,41 @@ bool has_same_type_trait( const Character &ch, const trait_id &t )
         }
     }
     return false;
+}
+
+auto find_swapped_trait( const Character &ch, const trait_id &t ) -> std::optional<trait_id>
+{
+    const auto &new_types = t->types;
+    const bool do_swap = std::ranges::any_of( new_types, []( const auto & type ) {
+        return mutation_type_swaps_on_conflict( type );
+    } );
+    if( !do_swap ) {
+        return std::nullopt;
+    }
+    const auto base_traits = ch.get_base_traits();
+    const auto it = std::ranges::find_if( base_traits, [&]( const trait_id & tr ) {
+        return tr != t && std::ranges::any_of( tr->types, [&]( const auto & type ) {
+            return new_types.contains( type );
+        } );
+    } );
+    if( it == base_traits.end() ) {
+        return std::nullopt;
+    }
+    return *it;
+}
+
+auto remove_trait_and_refund( Character &ch, const trait_id &t, points_left &points,
+                              int &num_good, int &num_bad ) -> void
+{
+    ch.toggle_trait( t );
+    const int cost = t->points;
+    // Undo what picking the trait did: give back its cost and drop it from the totals.
+    points.trait_points += cost;
+    if( cost > 0 ) {
+        num_good -= cost;
+    } else {
+        num_bad -= cost;
+    }
 }
 
 } // namespace newcharacter

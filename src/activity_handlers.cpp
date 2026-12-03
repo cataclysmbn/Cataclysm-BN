@@ -39,6 +39,7 @@
 #include "damage.h"
 #include "digital_media.h"
 #include "debug.h"
+#include "catalua_coord.h"
 // TODO (https://github.com/cataclysmbn/Cataclysm-BN/issues/1612):
 // Remove that include after implementing repair_activity_actor.
 #include "catalua_hooks.h"
@@ -58,6 +59,7 @@
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/item_charge.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
@@ -2190,7 +2192,6 @@ void activity_handlers::start_fire_finish( player_activity *act, player *p )
     }
     p->practice( skill_survival, act->index, 5 );
 
-    map &here = get_map();
     firestarter_actor::resolve_firestarter_use( *p, abs_to_bub( act->placement ) );
     act->set_to_null();
 }
@@ -2396,11 +2397,8 @@ void activity_handlers::hand_crank_do_turn( player_activity *act, player *p )
         p->mod_fatigue( fatigue_amount );
         p->mod_stamina( -fatigue_amount * 36 );
         if( hand_crank_item.ammo_capacity() > hand_crank_item.ammo_remaining() ) {
-            const auto current = hand_crank_item.ammo_remaining();
-            const auto capacity = hand_crank_item.ammo_capacity();
-            const auto next_charges = std::min( capacity, current + charge_amount );
-            hand_crank_item.ammo_set( ammo_type, next_charges );
-            if( next_charges >= capacity ) {
+            add_charges( hand_crank_item, { .qty = charge_amount, .fallback = ammo_type } );
+            if( hand_crank_item.ammo_remaining() >= hand_crank_item.ammo_capacity() ) {
                 act->moves_left = 0;
                 add_msg( m_info, _( fully_charged_message ) );
             }
@@ -3438,7 +3436,11 @@ void activity_handlers::read_do_turn( player_activity *act, player *p )
             act->set_to_null();
             return;
         }
-        if( action_time_scale::once_every_this_tick( 1_minutes ) ) {
+        const auto drain_interval_minutes = std::max<int64_t>( 1,
+                                            reader->get().get_var( "digital_read_charge_interval_minutes",
+                                                    int64_t{ 1 } ) );
+        const auto drain_interval = time_duration::from_minutes( drain_interval_minutes );
+        if( action_time_scale::once_every_this_tick( drain_interval ) ) {
             auto &device = reader->get();
             p->consume_charges( device, device.type->charges_to_use() );
         }
@@ -3736,7 +3738,7 @@ void activity_handlers::operation_do_turn( player_activity *act, player *p )
 
             if( p->has_bionic( bid ) ) {
                 p->perform_uninstall( bid, act->values[difficulty_value], act->values[success_value],
-                                      units::from_joule( act->values[max_power_value] ), act->values[pl_skill_value] );
+                                      act->values[pl_skill_value] );
             } else {
                 debugmsg( _( "Tried to uninstall %s, but you don't have this bionic installed." ), bid.c_str() );
                 p->remove_effect( effect_under_op );
@@ -4458,7 +4460,7 @@ void activity_handlers::train_pet_finish( player_activity *act, player *p )
 {
     auto mon = act->monsters[0].lock();
     if( mon && mon->type->pet_training &&
-        p->get_skill_level( skill_survival ) < mon->type->pet_training->min_skill ) {
+        p->get_skill_level( mon->type->pet_training->skill ) < mon->type->pet_training->min_skill ) {
         p->add_msg_if_player( m_bad,
                               _( "You lack the skill to train %s effectively." ),
                               act->str_values[0] );
@@ -4472,7 +4474,9 @@ void activity_handlers::train_pet_finish( player_activity *act, player *p )
     mon->remove_effect( effect_well_fed );
     mon->remove_effect( effect_ai_waiting );
     auto const bonded = p->getID() == mon->bonded_character_id;
-    auto skill_rating = 10 * p->get_skill_level( skill_survival );
+    const skill_id pet_skill = mon->type->pet_training ? mon->type->pet_training->skill :
+                               skill_survival;
+    auto skill_rating = 10 * p->get_skill_level( pet_skill );
     if( bonded ) { skill_rating *= 2; }
     if( skill_rating >= 100 || skill_rating >= rng( 0, 100 ) ) {
         if( mon && mon->type->pet_training ) {
@@ -4954,7 +4958,7 @@ void activity_handlers::spellcasting_finish( player_activity *act, player *p )
     [ & ]( sol::table & params ) {
         params["char"] = p;
         params["spell"] = spell_being_cast;
-        params["target_pos"] = &target;
+        params["target_pos"] = cata::detail::lua_coords::to_lua( target );
     } );
     if( spell_being_cast.type->lua_callbacks ) {
         spell_being_cast.type->lua_callbacks->call_on_cast( *p->as_character(), spell_being_cast, target );

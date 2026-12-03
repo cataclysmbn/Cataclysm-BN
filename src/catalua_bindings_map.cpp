@@ -66,6 +66,15 @@ struct replace_vehicle_request {
     std::optional<bool> has_keys = std::nullopt;
 };
 
+auto tile_vars_table( const data_vars::data_set *vars, sol::this_state state ) -> sol::table
+{
+    auto table = sol::state_view( state ).create_table();
+    if( vars ) {
+        std::ranges::for_each( *vars, [&]( const auto & entry ) { table[entry.first] = entry.second; } );
+    }
+    return table;
+}
+
 auto vehicle_part_with_feature_at( map &m, const tripoint_bub_ms &pos, const std::string &feature,
                                    const bool unbroken ) -> std::optional<vpart_reference>
 {
@@ -331,10 +340,55 @@ void cata::detail::reg_map( sol::state &lua )
 
         DOC( "Returns the vehicle origin tile in local map-square coordinates." );
         luna::set_fx( ut, "pos", []( const wrapped_vehicle & wrapped ) -> tripoint_bub_ms { return wrapped.pos; } );
+        DOC( "Returns true if the wrapped vehicle still exists, false if the handle is invalid (e.g. the vehicle was destroyed)." );
+        luna::set_fx( ut, "is_valid", []( const wrapped_vehicle & wrapped ) -> bool { return wrapped.v != nullptr; } );
         DOC( "Returns the vehicle prototype id string." );
         luna::set_fx( ut, "type", []( const wrapped_vehicle & wrapped ) -> std::string {
             if( wrapped.v == nullptr ) { return ""; }
             return wrapped.v->type.str();
+        } );
+        DOC( "Returns the vehicle's display name, or an empty string if the handle is invalid." );
+        luna::set_fx( ut, "name", []( const wrapped_vehicle & wrapped ) -> std::string {
+            if( wrapped.v == nullptr ) { return ""; }
+            return wrapped.v->name;
+        } );
+        DOC( "Returns the vehicle's facing in degrees (0 = east, 90 = north), or 0 if the handle is invalid." );
+        luna::set_fx( ut, "facing", []( const wrapped_vehicle & wrapped ) -> double {
+            if( wrapped.v == nullptr ) { return 0.0; }
+            return units::to_degrees( wrapped.v->face.dir() );
+        } );
+        DOC( "Returns true if the vehicle is locked, false otherwise (also false if the handle is invalid)." );
+        luna::set_fx( ut, "is_locked", []( const wrapped_vehicle & wrapped ) -> bool {
+            if( wrapped.v == nullptr ) { return false; }
+            return wrapped.v->is_locked;
+        } );
+        DOC( "Locks or unlocks the vehicle. Does nothing if the handle is invalid." );
+        luna::set_fx( ut, "set_locked", []( wrapped_vehicle & wrapped, const bool locked ) {
+            if( wrapped.v == nullptr ) { return; }
+            wrapped.v->is_locked = locked;
+        } );
+        DOC( "Returns the charges of the given fuel type left in the vehicle (e.g. ItypeId.new(\"battery\")), or 0 if the handle is invalid." );
+        luna::set_fx( ut, "fuel_left", []( const wrapped_vehicle & wrapped, const itype_id & fuel ) -> int {
+            if( wrapped.v == nullptr ) { return 0; }
+            return wrapped.v->fuel_left( fuel );
+        } );
+        DOC( "Drains up to `amount` charges of the given fuel type from the vehicle. Returns the charges actually drained." );
+        luna::set_fx( ut, "drain_fuel", []( const wrapped_vehicle & wrapped, const itype_id & fuel,
+        const int amount ) -> int {
+            if( wrapped.v == nullptr ) { return 0; }
+            return wrapped.v->drain( fuel, amount );
+        } );
+        DOC( "Drains up to `amount` charges from the onboard batteries. Returns the charges actually drained." );
+        luna::set_fx( ut, "drain_batteries", []( const wrapped_vehicle & wrapped,
+        const int amount ) -> int {
+            if( wrapped.v == nullptr ) { return 0; }
+            return wrapped.v->drain( itype_id( "battery" ), amount );
+        } );
+        DOC( "Charges the onboard batteries by up to `amount`. Returns the charges actually added." );
+        luna::set_fx( ut, "charge_batteries", []( const wrapped_vehicle & wrapped,
+        const int amount ) -> int {
+            if( wrapped.v == nullptr ) { return 0; }
+            return wrapped.v->charge_battery( amount, false );
         } );
     }
 
@@ -409,7 +463,7 @@ void cata::detail::reg_map( sol::state &lua )
             m.spawn_natural_artifact( p, prop );
         } );
 
-        DOC( "Creates a new corpse at a position on the map. You can skip `Opt` ones by omitting them or passing `nil`. `MtypeId` specifies which monster's body it is, `TimePoint` indicates when it died, `string` gives it a custom name, and `int` determines the revival time if the monster has the `REVIVES` flag." );
+        DOC( "Creates a new corpse at a position on the map. You can skip `Opt` ones by omitting them or passing `nil`. `MonsterTypeId` specifies which monster's body it is, `TimePoint` indicates when it died, `string` gives it a custom name, and `int` determines the revival time if the monster has the `REVIVES` flag." );
         luna::set_fx( ut, "create_corpse_at", []( map & m, const tripoint_bub_ms & p,
                       sol::optional<mtype_id> mtype,
                       sol::optional<time_point> turn, sol::optional<std::string> name,
@@ -582,6 +636,9 @@ void cata::detail::reg_map( sol::state &lua )
             const auto *vars = m.furn_vars( p );
             return vars && vars->contains( key );
         } );
+        DOC( "Returns all furniture variables at the position as a table mapping each name to its value." );
+        luna::set_fx( ut, "get_furn_vars_table_at", []( const map & m, const tripoint_bub_ms & p,
+        sol::this_state state ) { return tile_vars_table( m.furn_vars( p ), state ); } );
         DOC( "Removes a furniture variable at the position. Returns whether a variable was removed." );
         luna::set_fx( ut, "erase_furn_var_at", []( map & m, const tripoint_bub_ms & p,
         const std::string & key ) -> bool {
@@ -611,6 +668,9 @@ void cata::detail::reg_map( sol::state &lua )
             const auto *vars = m.ter_vars( p );
             return vars && vars->contains( key );
         } );
+        DOC( "Returns all terrain variables at the position as a table mapping each name to its value." );
+        luna::set_fx( ut, "get_ter_vars_table_at", []( const map & m, const tripoint_bub_ms & p,
+        sol::this_state state ) { return tile_vars_table( m.ter_vars( p ), state ); } );
         DOC( "Removes a terrain variable at the position. Returns whether a variable was removed." );
         luna::set_fx( ut, "erase_ter_var_at", []( map & m, const tripoint_bub_ms & p,
         const std::string & key ) -> bool {
@@ -812,6 +872,10 @@ void cata::detail::reg_map( sol::state &lua )
             const auto *vars = m.furn_vars( p );
             return vars && vars->contains( key );
         } );
+        DOC( "Returns all furniture variables at the position as a table mapping each name to its value." );
+        luna::set_fx( ut, "get_furn_vars_table_at", []( const mapgen_constructor & m,
+                      const point_omt_ms & p,
+        sol::this_state state ) { return tile_vars_table( m.furn_vars( p ), state ); } );
         DOC( "Removes a furniture variable at the position. Returns whether a variable was removed." );
         luna::set_fx( ut, "erase_furn_var_at", []( mapgen_constructor & m, const point_omt_ms & p,
         const std::string & key ) -> bool {
@@ -841,6 +905,9 @@ void cata::detail::reg_map( sol::state &lua )
             const auto *vars = m.ter_vars( p );
             return vars && vars->contains( key );
         } );
+        DOC( "Returns all terrain variables at the position as a table mapping each name to its value." );
+        luna::set_fx( ut, "get_ter_vars_table_at", []( const mapgen_constructor & m, const point_omt_ms & p,
+        sol::this_state state ) { return tile_vars_table( m.ter_vars( p ), state ); } );
         DOC( "Removes a terrain variable at the position. Returns whether a variable was removed." );
         luna::set_fx( ut, "erase_ter_var_at", []( mapgen_constructor & m, const point_omt_ms & p,
         const std::string & key ) -> bool {

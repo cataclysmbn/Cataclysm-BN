@@ -344,6 +344,40 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
                 }
             }
         }
+        /// Checks that the station fills the light battery in a USE_UPS tool type without ammo.
+        /// The tool type accepts no ammo, so the charges must go into the battery.
+        AND_GIVEN("UPS tool without ammo type with an empty battery in the station") {
+            auto det = item::spawn("test_tool_without_ammo");
+            auto& tool = *det;
+            tool.put_in(item::spawn("light_battery_cell"));
+            tool.set_flag(flag_USE_UPS);
+            REQUIRE(tool.ammo_remaining() == 0);
+            veh_ptr->add_item(cargo_part, std::move(det));
+            WHEN("An hour passes") {
+                for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
+                    (void)_;
+                    g->m.process_items();
+                }
+
+                THEN("The battery is fully charged") {
+                    REQUIRE(tool.ammo_remaining() == tool.ammo_capacity());
+                }
+            }
+            /// Checks that the tool keeps only the charges that the vehicle battery paid for.
+            /// The station first adds all charges, then takes back the charges the vehicle
+            /// cannot pay. The station gives 600 J per turn, so 10 turns give 6 charges. The
+            /// vehicle has 3 charges, so the tool must end with 3 charges and the vehicle with 0.
+            WHEN("The vehicle has 3 charges and 10 turns pass at once") {
+                veh_ptr->discharge_battery(veh_ptr->fuel_left(fuel_type_battery) - 3, false);
+                REQUIRE(veh_ptr->fuel_left(fuel_type_battery) == 3);
+                g->m.process_items(10);
+
+                THEN("The tool gets only the 3 charges that the vehicle had") {
+                    CHECK(tool.ammo_remaining() == 3);
+                    CHECK(veh_ptr->fuel_left(fuel_type_battery) == 0);
+                }
+            }
+        }
         AND_GIVEN("Rechargeable tool with a rechargeable battery in the station") {
             detached_ptr<item> battery_det = item::spawn("light_battery_cell");
             item& battery = *battery_det;

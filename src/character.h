@@ -530,8 +530,9 @@ class Character : public Creature, public location_visitable<Character>
         virtual void update_health( int external_modifiers = 0 );
         /** Updates all "biology" by one turn. Should be called once every turn. */
         void update_body();
-        /** Updates all "biology" as if time between `from` and `to` passed. */
-        void update_body( const time_duration &duration );
+        /// Updates all "biology" as if @p duration passed. Without @p regen_stamina, stamina
+        /// stays as it is.
+        void update_body( const time_duration &duration, bool regen_stamina = true );
         /** Updates the stomach to give accurate hunger messages */
         void update_stomach( const time_duration &duration );
         /** Increases hunger, thirst, fatigue and stimulants wearing off. `rate_multiplier` is for retroactive updates. */
@@ -1165,8 +1166,7 @@ class Character : public Creature, public location_visitable<Character>
         bool uninstall_bionic( const bionic_id &b_id, Character &installer, bool autodoc = false,
                                int skill_level = -1 );
         /**Succes or failure of removal happens here*/
-        void perform_uninstall( bionic_id bid, int difficulty, int success, const units::energy &power_lvl,
-                                int pl_skill );
+        void perform_uninstall( bionic_id bid, int difficulty, int success, int pl_skill );
         /**When a player fails the surgery*/
         void bionics_uninstall_failure( int difficulty, int success, float adjusted_skill );
 
@@ -2747,3 +2747,11 @@ nc_color bodytemp_color( const Character &c, const bodypart_str_id &bp );
 
 /** Returns true if the player has a psyshield artifact, or sometimes if wearing tinfoil */
 bool has_psy_protection( const Character &c, int partial_chance );
+
+/// Counter that changes whenever the traits of a character may change: a mutation is gained or
+/// lost, or an enchantment grants or removes one. Lua caches of trait checks compare it.
+auto character_trait_generation() -> int;
+
+/// Forgets the body temperature inputs that activity skips reuse, so a new or loaded game
+/// calculates them again.
+auto reset_skip_bodytemp_cache() -> void;

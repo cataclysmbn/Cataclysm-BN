@@ -161,6 +161,7 @@ void worldfactory::set_active_world( WORLDINFO *new_world )
         active_world = std::make_unique<world>( new_world );
     } else {
         get_options().set_world_options( nullptr );
+        get_options().external_overrides.clear();
         active_world = nullptr;
     }
 }

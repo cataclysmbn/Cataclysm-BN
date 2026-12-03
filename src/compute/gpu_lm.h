@@ -81,7 +81,7 @@ static_assert(sizeof(lm_ambient_push_constants) == 144);
 // ---------------------------------------------------------------------------
 // lm_raytrace_push_constants
 // Uniform data for the per-source ray-casting pass.
-// 32 bytes.
+// 48 bytes.
 // ---------------------------------------------------------------------------
 struct lm_raytrace_push_constants {
     int32_t cache_x;        //  4 bytes
@@ -92,8 +92,10 @@ struct lm_raytrace_push_constants {
     uint32_t num_sources;   //  4 bytes
     int32_t max_radius;     //  4 bytes
     uint32_t source_offset; //  4 bytes = 32
+    uint32_t trigdist;      //  4 bytes
+    uint32_t _pad[3];       // 12 bytes = 48
 };
-static_assert(sizeof(lm_raytrace_push_constants) == 32);
+static_assert(sizeof(lm_raytrace_push_constants) == 48);
 
 // ---------------------------------------------------------------------------
 // lm_seen_push_constants
@@ -280,6 +282,8 @@ struct run_gpu_visibility_params {
     float detail_range;
     uint32_t vision_block_mask = 0;
     bool rebuild_seen_cache = false;
+
+    auto operator==(run_gpu_visibility_params const&) const -> bool = default;
 };
 
 struct gpu_visibility_work {
@@ -289,6 +293,11 @@ struct gpu_visibility_work {
 // Begin the final apparent-light classification pass and schedule the
 // requested lit_level download.
 auto begin_gpu_visibility(SDL_GPUDevice* device, run_gpu_visibility_params const& p)
+    -> gpu_visibility_work;
+
+// Return the pending visibility pass when it was begun with inputs equal to p
+// and no other GPU work wrote its inputs since; else return id 0.
+auto adopt_gpu_visibility(SDL_GPUDevice* device, run_gpu_visibility_params const& p)
     -> gpu_visibility_work;
 
 // Finish a submitted visibility pass and unpack downloaded lit_level values

@@ -60,6 +60,7 @@
 #include <optional>
 #include <ostream>
 #include <queue>
+#include <ranges>
 #include <set>
 #include <system_error>
 #include <unordered_map>
@@ -71,8 +72,6 @@
 #   if defined(_WIN32) && !defined(_MSC_VER)
 #       include "mingw.thread.h"
 #   endif
-
-#   define dbg(x) DebugLogFL((x),DC::SDL)
 #endif
 
 weather_type_id previous_weather;
@@ -1346,6 +1345,18 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
     auto sm_ms_to_cv_rel_adj = point{1, 1};
     // The bubble tripoint location of 0,0 in our cv envelope, which is -1,-1 from our submap 0,0.
     const tripoint_bub_ms cv_abs_trip = abs_trip + cv_to_sm_ms_rel_adj;
+    // Get each neighbor submap once from the active view. Index 0, 1 and 2 are the -1, 0 and +1 side.
+    const auto &mb = m.get_mapbuffer();
+    auto neighbors = std::array<std::array<const submap *, 3>, 3> {};
+    for( const auto dx : std::views::iota( -1, 2 ) ) {
+        for( const auto dy : std::views::iota( -1, 2 ) ) {
+            const auto view = m.active_submap_view( map_local_to_abs( m, grid_pos + point{ dx, dy } ) );
+            neighbors[dx + 1][dy + 1] = view ? &view->get_submap() : nullptr;
+        }
+    }
+    const auto side = []( const uint8_t v, const uint8_t max ) {
+        return v == 0 ? 0 : v == max ? 2 : 1;
+    };
 
     for( uint8_t x = 0; x < checkvars_envelope_max_x; x++ ) {
         for( uint8_t y = 0; y < checkvars_envelope_max_y; y++ ) {
@@ -1360,11 +1371,18 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
                     continue;
                 } else {
                     const auto &tidx = lev_cache.idx( tile.x(), tile.y() );
-                    const auto &ter = m.ter( tile );
-                    const auto &furn = m.furn( tile );
+                    // Read terrain, furniture and outside like map::ter, map::furn and map::is_outside.
+                    const auto pocket_edge = mb.is_outside_pocket_dimension_bounds( map_local_to_abs( m, tile ) );
+                    const auto l = point_sm_ms( ( x + SEEX - 1 ) % SEEX, ( y + SEEY - 1 ) % SEEY );
+                    const submap *const nsm = neighbors[side( x, checkvars_boundary_max_x )][side( y,
+                                              checkvars_boundary_max_y )];
+                    const auto ter = pocket_edge ? mb.get_boundary_terrain() :
+                                     nsm != nullptr ? nsm->get_ter( l ) : t_null;
+                    const auto furn = pocket_edge || nsm == nullptr ? f_null : nsm->get_furn( l );
                     // Rather common for tents, standalone curtains, and other such oddities to have one of these. These will count for adjacency purposes, so long as they are not permeable.
                     cv[7] = furn->has_flag( TFLAG_NO_SCENT ) || furn->has_flag( TFLAG_BLOCK_WIND );
-                    cv[2] = m.is_outside( tile );
+                    cv[2] = nsm == nullptr || nsm->outside_dirty ? m.is_outside( tile ) :
+                            nsm->outside_cache[l.x()][l.y()];
                     cv[3] = ( !at_max_zlev ) ? above->floor_cache[tidx] > 0 : false;
                     // There are something like 5 pieces of furniture with the reduce scent flag, and most of them are cardboard walls that are also permeable. Fine to not check that.
                     cv[4] = ter->has_flag( TFLAG_PERMEABLE ) || ter->has_flag( TFLAG_REDUCE_SCENT ) ||
@@ -1416,7 +1434,7 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
                 const auto &furn = get_furn( sm_tile ).obj();
                 // Rather common for tents, standalone curtains, and other such oddities to have one of these. These will count for adjacency purposes, so long as they are not permeable.
                 cv[7] = furn.has_flag( TFLAG_NO_SCENT ) || furn.has_flag( TFLAG_BLOCK_WIND );
-                cv[2] = m.is_outside( tile );
+                cv[2] = outside_cache[sm_tile.x()][sm_tile.y()];
                 cv[3] = ( !at_max_zlev ) ? ( above->floor_cache[tidx] != 0 ) : false;
                 // There are something like 5 pieces of furniture with the reduce scent flag, and most of them are cardboard walls that are also permeable. Fine to not check that.
                 cv[4] = ter.has_flag( TFLAG_PERMEABLE ) || ter.has_flag( TFLAG_REDUCE_SCENT ) ||
@@ -2741,15 +2759,19 @@ void sounds::process_sound_markers( Character *who )
             const int db_vol = mdBspl_to_dBspl( tile_vol - passive_sound_dampening );
             // See if we need to wake someone up
             // Remember we are working with dB spl volumes instead of tile volumes and dB spl is a logarithmic unit. 60dB is normal conversation, 80-100 is a car horn, ~160 is a gunshot, 180+ can kill a human.
-            // Noise past +10 dB should automatically wake up normal sleepers.
-            // Noise past +40 dB should automatically wake up heavy sleepers.
-            // Noise past +60 dB will cause pain and should automatically wake up heavy sleeper 2.
+            // Noise past ambient + 10 dB should automatically wake up normal sleepers.
+            // Noise past ambient + 40 dB should automatically wake up heavy sleepers.
+            // Noise past ambient + 60 dB will cause pain and should automatically wake up heavy sleeper 2.
             if( who->has_effect( effect_sleep ) ) {
-                const int diff_db_vol = mdBspl_to_dBspl( tile_vol - passive_sound_dampening - tile_vol );
-                int wake_up_vol = 10;
+                // ambient_vol is in mdB, but db_vol and wake_up_vol are in dB.
+                const int ambient_db = mdBspl_to_dBspl( ambient_vol );
+                int wake_up_vol = 10 + ambient_db;
                 wake_up_vol += who->bonus_from_enchantments( wake_up_vol, ench_val_SLEEP_DB_RESIST );
 
-                if( rng( wake_up_vol / 2, wake_up_vol ) <= db_vol && !who->has_effect( effect_narcosis ) ) {
+                // For players sake anything below ambient should never wake them up
+                int minval = ambient_db > wake_up_vol ? wake_up_vol / 2 : ambient_db;
+                int maxval = wake_up_vol;
+                if( rng( minval, maxval ) <= db_vol && !who->has_effect( effect_narcosis ) ) {
                     who->wake_up();
                     who->add_msg_if_player( m_warning, _( "Something is making noise." ) );
                 } else {
@@ -3902,7 +3924,7 @@ void sfx::play_ambient_variant_sound( const std::string &, const std::string &, 
                                       double, int ) { }
 void sfx::play_activity_sound( const std::string &, const std::string &, int ) { }
 void sfx::end_activity_sounds() { }
-void sfx::generate_gun_sound( const tripoint_bub_ms &, const item &, const short &origin_vol ) { }
+void sfx::generate_gun_sound( const tripoint_bub_ms &, const item &, const short &/*origin_vol*/ ) { }
 void sfx::generate_melee_sound( const tripoint_bub_ms &, const tripoint_bub_ms &, bool, bool,
                                 const std::string & ) { }
 void sfx::do_hearing_loss( int ) { }

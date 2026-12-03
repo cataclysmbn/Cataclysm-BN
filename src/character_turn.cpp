@@ -19,6 +19,7 @@
 #include "flag_trait.h"
 #include "game.h"
 #include "handle_liquid.h"
+#include "item/item_charge.h"
 #include "itype.h"
 #include "iuse.h"
 #include "make_static.h"
@@ -251,7 +252,11 @@ void Character::process_turn()
     // Didn't just pick something up
     last_item = itype_id( "null" );
 
-    suffer();
+    // Roll mutation and bionic side effects once per calendar turn, as for effects
+    action_time_scale::for_each_calendar_turn_this_tick( [this] {
+        suffer();
+        return !is_dead_state();
+    } );
 
     // bio_portal_tap: passively draw power from a linked portal's distribution grid.
     if( bio_portal_tap_linked && has_bionic( bionic_id( "bio_portal_tap" ) ) ) {
@@ -1032,20 +1037,13 @@ void Character::process_items( int turns )
         ch_UPS += std::min( units::to_kilojoule( get_power_level() ), 10 * turns );
     }
     int ch_UPS_used = 0;
-    if( weapon_active && ch_UPS_used < ch_UPS ) {
-        auto weap = &primary_weapon();
-        int used = std::min( ch_UPS, weap->ammo_capacity() - weap->ammo_remaining() );
+    const auto charge = [&]( auto & it ) {
+        const auto used = add_charges( it, { .qty = ch_UPS, .fallback = itype_battery } );
         ch_UPS -= used;
         ch_UPS_used += used;
-        const itype_id ammo = weap->ammo_current();
-        if( !ammo.is_null() && ammo != itype_id::NULL_ID() ) {
-            weap->ammo_set( ammo, weap->ammo_remaining() + used );
-        } else if( weap->ammo_remaining() == 0 ) {
-            weap->ammo_set( itype_battery, weap->ammo_remaining() + used );
-        } else {
-            ch_UPS_used -= used;
-            ch_UPS += used;
-        }
+    };
+    if( weapon_active ) {
+        charge( primary_weapon() );
     }
     // Load all items that use the UPS to their minimal functional charge,
     // The tool is not really useful if its charges are below charges_to_use
@@ -1053,36 +1051,13 @@ void Character::process_items( int turns )
         if( ch_UPS <= 0 ) {
             break;
         }
-        item &it = inv.find_item( index );
-        int used = std::min( ch_UPS, it.ammo_capacity() - it.ammo_remaining() );
-        ch_UPS -= used;
-        ch_UPS_used += used;
-        const itype_id ammo = it.ammo_current();
-        if( !ammo.is_null() && ammo != itype_id::NULL_ID() ) {
-            it.ammo_set( ammo, it.ammo_remaining() + used );
-        } else if( it.ammo_remaining() == 0 ) {
-            it.ammo_set( itype_battery, it.ammo_remaining() + used );
-        } else {
-            ch_UPS_used -= used;
-            ch_UPS += used;
-        }
+        charge( inv.find_item( index ) );
     }
     for( item *worn_item : active_worn_items ) {
         if( ch_UPS <= 0 ) {
             break;
         }
-        int used = std::min( ch_UPS, worn_item->ammo_capacity() - worn_item->ammo_remaining() );
-        ch_UPS -= used;
-        ch_UPS_used += used;
-        const itype_id ammo = worn_item->ammo_current();
-        if( !ammo.is_null() && ammo != itype_id::NULL_ID() ) {
-            worn_item->ammo_set( ammo, worn_item->ammo_remaining() + used );
-        } else if( worn_item->ammo_remaining() == 0 ) {
-            worn_item->ammo_set( itype_battery, worn_item->ammo_remaining() + used );
-        } else {
-            ch_UPS_used -= used;
-            ch_UPS += used;
-        }
+        charge( *worn_item );
     }
     if( ch_UPS_used > 0 ) {
         use_charges( itype_UPS, ch_UPS_used );
@@ -1301,7 +1276,11 @@ void search_surroundings( Character &who )
     // Search for traps in a larger area than before because this is the only
     // way we can "find" traps that aren't marked as visible.
     // Detection formula takes care of likelihood of seeing within this range.
-    for( const auto &tp : here.points_in_radius( who.bub_pos(), 5 ) ) {
+    const auto search_area = here.points_in_radius( who.bub_pos(), 5 );
+    if( !here.any_submap_in( search_area, []( const submap & sm ) { return !sm.trap_cache.empty(); } ) ) {
+        return;
+    }
+    for( const auto &tp : search_area ) {
         const trap &tr = here.tr_at( tp );
         if( tr.is_null() || tp == who.bub_pos() ) {
             continue;

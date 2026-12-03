@@ -62,6 +62,7 @@
 #include "profile.h"
 #include "projectile.h"
 #include "rng.h"
+#include "skill.h"
 #include "sounds.h"
 #include "string_formatter.h"
 #include "string_id.h"
@@ -148,6 +149,7 @@ static const efftype_id effect_hit_by_player( "hit_by_player" );
 static const efftype_id effect_in_pit( "in_pit" );
 static const efftype_id effect_lightsnare( "lightsnare" );
 static const efftype_id effect_migo_atmosphere( "migo_atmosphere" );
+static const efftype_id effect_mon_feeding( "mon_feeding" );
 static const efftype_id effect_monster_armor( "monster_armor" );
 static const efftype_id effect_monster_disarmed( "monster_disarmed" );
 static const efftype_id effect_no_sight( "no_sight" );
@@ -558,8 +560,10 @@ void monster::poly( const mtype_id &id )
         entry.cooldown = sa.second->cooldown;
     }
     faction = type->default_faction;
+    ammo = type->starting_ammo;
     upgrades = type->upgrades;
     reproduces = type->reproduces;
+    aggro_character = type->aggro_character;
 
     // HACK: We should know if the monster is in the bubble instead of checking it like this
     auto &tracker = get_mapbuffer().creature_tracker();
@@ -1214,8 +1218,8 @@ auto petfood_category_display_name( const std::string &category ) -> std::string
     return pretty;
 }
 
-/// Builds the "what it takes to tame this monster" text for the extended description.
-auto pet_taming_description( const monster &mon ) -> std::string
+/// Builds the "what it takes to tame and train this monster" text for the extended description.
+auto pet_requirements_description( const monster &mon ) -> std::string
 {
     std::string ss;
     const pet_food_data &petfood = mon.type->petfood;
@@ -1232,7 +1236,7 @@ auto pet_taming_description( const monster &mon ) -> std::string
         return ss;
     }
 
-    ss += std::string( _( "Taming it requires:" ) ) + "\n";
+    ss += std::string( _( "<color_yellow>Taming</color> it requires:" ) ) + "\n";
     ss += string_format( "  %s: %s\n", _( "Food" ),
                          enumerate_as_string( foods, enumeration_conjunction::or_ ) );
 
@@ -1247,8 +1251,16 @@ auto pet_taming_description( const monster &mon ) -> std::string
                              enumerate_as_string( trait_reqs, enumeration_conjunction::and_ ) );
     }
 
+    if( petfood.tame_min_skill > 0 ) {
+        ss += string_format( "  %s: %d\n", petfood.tame_skill->name(), petfood.tame_min_skill );
+    }
+
     if( mon.type->pet_training && mon.type->pet_training->min_skill > 0 ) {
-        ss += string_format( "  %s: %d\n", _( "Survival" ), mon.type->pet_training->min_skill );
+        ss += "\n";
+        ss += std::string( _( "<color_yellow>Training</color> it requires:" ) ) + "\n";
+        ss += string_format( "  %s: %d\n", mon.type->pet_training->skill->name(),
+                             mon.type->pet_training->min_skill );
+        ss += "\n";
     }
 
     const auto pet_armors = item_controller->find( [&mon]( const itype & t ) {
@@ -1428,7 +1440,7 @@ std::string monster::extended_description() const
                              static_cast<int>( convert_weight( weight_capacity() ) ) );
     }
 
-    ss += pet_taming_description( *this );
+    ss += pet_requirements_description( *this );
 
     if( training_level > 0 && type->pet_training ) {
         const auto training_adj = []( float ratio ) -> const std::string {
@@ -1898,6 +1910,11 @@ Attitude monster::attitude_to( const Creature &other ) const
                            m->type->in_species( ZOMBIE ) ) ) {
             // Zombies ignoring a feral survivor aren't quite the same as friendly
             // Ignore actually-friendly zombies/ferals but not other friendlies like reprogramed bots
+            return Attitude::A_FRIENDLY;
+        } else if( g->u.has_trait( trait_THRESH_MYCUS ) &&
+                   ( ( friendly != 0 && m->type->in_species( FUNGUS ) ) ||
+                     ( m->friendly != 0 && type->in_species( FUNGUS ) ) ) ) {
+            // A mycus survivor's pets are accepted by wild fungus, and vice versa
             return Attitude::A_FRIENDLY;
         } else if( ( friendly == 0 && m->friendly == 0 && faction_att == MFA_HATE ) ) {
             // Stuff that hates a specific faction will always attack that faction
@@ -2846,6 +2863,8 @@ void monster::apply_damage( Creature *source, item *source_weapon, item *source_
         }
 
         process_trigger( mon_trigger::HURT, 1 + ( dam / 3 ), attacker_faction );
+        // Getting hurt interrupts a meal.
+        remove_effect( effect_mon_feeding );
 
         if( source != nullptr && !aggro_character && !source->is_monster() && !source->is_fake() ) {
             trigger_character_aggro( "hurt" );
@@ -4293,6 +4312,18 @@ bool monster::make_fungus()
 
     const std::string old_name = name();
     poly( type->fungalize_into );
+
+    // A fungalized pet only stays loyal to a mycus survivor; otherwise it
+    // reverts to a wild fungus hostile to the player.
+    if( friendly != 0 && !g->u.has_trait( trait_THRESH_MYCUS ) &&
+        !g->u.has_trait( trait_MYCUS_FRIEND ) ) {
+        friendly = 0;
+        remove_effect( effect_pet );
+        get_mapbuffer().creature_tracker().update_faction( *this );
+        if( g->u.sees( bub_pos() ) ) {
+            add_msg( m_warning, _( "The %s turns on you!" ), name() );
+        }
+    }
 
     if( g->u.sees( bub_pos() ) ) {
         add_msg( m_info, _( "The spores transform %1$s into a %2$s!" ),

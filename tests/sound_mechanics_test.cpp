@@ -1,4 +1,5 @@
 #include "../src/map/map.h"
+#include "../src/map/mapdata.h"
 #include "avatar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
@@ -203,4 +204,86 @@ TEST_CASE("sounds_keep_absolute_positions_when_reality_bubble_resizes", "[sound]
     CHECK(instances.front().origin == cached_source);
     CHECK(instances.front().vol_at_tri(cached_source) == cached_volume);
     CHECK(instances.back().origin == cached_source);
+}
+
+namespace {
+const auto effect_sleep = efftype_id("sleep");
+
+auto sleeper_wakes_from(const short volume) -> bool {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() {
+        sounds::reset_sounds();
+        sounds::clear_floodfill_que(true);
+    });
+    auto& here = get_map();
+    auto& you = get_avatar();
+    you.setpos(tripoint_bub_ms(60, 60, 0));
+    here.build_map_cache(0);
+    sounds::reset_sounds();
+    you.add_effect(effect_sleep, 1_hours);
+    sounds::sound(
+        {.volume = volume,
+         .origin = tripoint_bub_ms(61, 60, 0),
+         .category = sounds::sound_t::music,
+         .description = "music"});
+    here.batch_flood_fill_sounds();
+    sounds::process_sound_markers(&you);
+    return !you.has_effect(effect_sleep);
+}
+} // namespace
+
+// Ambient volume above ground is 35 dB, so a sleeper wakes from sounds past 45 dB.
+// Checks a 70 dB car stereo on the next tile wakes the sleeper.
+// A 30 dB sound is audible but below ambient, so it does not wake the sleeper.
+TEST_CASE("sleeper_wakes_from_sounds_louder_than_ambient", "[sound][sleep]") {
+    CHECK(sleeper_wakes_from(70));
+    CHECK_FALSE(sleeper_wakes_from(30));
+}
+
+// Builds two walls 13 tiles long: one on row y=62 from x=54 to x=66, and one on column x=50 from
+// y=54 to y=66. A roof covers each wall and the row or column next to it. Submaps are 12 tiles
+// wide, so each wall crosses a submap edge between 59 and 60. Checks that each wall tile from 56 to
+// 64 absorbs 4000, the full wall value. Tiles 59 and 60 get this value only if the wall tile on the
+// other submap counts as a neighbor.
+TEST_CASE("wall_absorbs_sound_the_same_on_both_sides_of_a_submap_edge", "[sound]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto build_roofed_wall = [&](const tripoint_bub_ms& p, const point& side) {
+        here.ter_set(p, t_wall);
+        here.ter_set(p + tripoint_above, t_floor);
+        here.ter_set(p + side + tripoint_above, t_floor);
+    };
+    for (auto i = 54; i <= 66; ++i) {
+        build_roofed_wall(tripoint_bub_ms(i, 62, 0), point_south);
+        build_roofed_wall(tripoint_bub_ms(50, i, 0), point_east);
+    }
+    here.build_map_cache(0);
+    const auto& cache = here.get_cache_ref(0);
+    for (auto i = 56; i <= 64; ++i) {
+        CAPTURE(i);
+        CHECK(cache.absorption_cache[cache.idx(i, 62)] == SOUND_ABSORPTION_WALL);
+        CHECK(cache.absorption_cache[cache.idx(50, i)] == SOUND_ABSORPTION_WALL);
+    }
+}
+
+// Builds two walls 3 tiles long without a roof, each on the last row of a submap: from (46,47) to
+// (48,47) and from (71,71) to (73,71). Each has one more wall on the next row, diagonal to the
+// middle wall and across a submap corner: (48,48) and (71,72). A roof covers the two other tiles on
+// that row next to the middle wall. Checks that the middle wall absorbs 4000, the full wall value.
+// It gets this value only if the diagonal wall in the other submap counts as a neighbor.
+TEST_CASE("wall_absorbs_sound_with_a_diagonal_neighbor_across_a_submap_corner", "[sound]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto build_wall = [&](const tripoint_bub_ms& middle, const int dx) {
+        for (auto x = -1; x <= 1; ++x) { here.ter_set(middle + point(x, 0), t_wall); }
+        here.ter_set(middle + point(dx, 1), t_wall);
+        here.ter_set(middle + tripoint(-dx, 1, 1), t_floor);
+        here.ter_set(middle + tripoint(0, 1, 1), t_floor);
+    };
+    build_wall(tripoint_bub_ms(47, 47, 0), 1);
+    build_wall(tripoint_bub_ms(72, 71, 0), -1);
+    here.build_map_cache(0);
+    const auto& cache = here.get_cache_ref(0);
+    CHECK(cache.absorption_cache[cache.idx(47, 47)] == SOUND_ABSORPTION_WALL);
+    CHECK(cache.absorption_cache[cache.idx(72, 71)] == SOUND_ABSORPTION_WALL);
 }

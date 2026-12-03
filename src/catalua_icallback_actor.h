@@ -15,6 +15,7 @@ class item;
 class monster;
 struct bionic;
 struct consume_overrides;
+struct consumed_values;
 struct dealt_damage_instance;
 struct tripoint;
 
@@ -146,10 +147,12 @@ class lua_iconsume_actor : public lua_icallback_actor_base
 {
     private:
         sol::protected_function on_try_consume_func;
+        sol::protected_function on_consume_func;
 
     public:
         lua_iconsume_actor( const std::string &item_id,
-                            sol::protected_function &&on_try_consume );
+                            sol::protected_function &&on_try_consume,
+                            sol::protected_function &&on_consume );
 
         /**
          * Runs the on_try_consume callback for the item being consumed.
@@ -160,6 +163,14 @@ class lua_iconsume_actor : public lua_icallback_actor_base
          */
         auto call_on_try_consume( Character &who, item &it,
                                   consume_overrides &overrides ) const -> bool;
+
+        /**
+         * Runs the on_consume callback after the item has actually been
+         * consumed. The params table is informational; the return value is
+         * ignored.
+         */
+        auto call_on_consume( Character &who, item &it,
+                              const consumed_values &applied ) const -> void;
 };
 
 /** Lua callbacks for melee combat events. */
@@ -277,11 +288,11 @@ class lua_itrap_actor : public lua_icallback_actor_base
                        );
 
         /** Returns false to prevent triggering the trap. */
-        bool call_can_trigger( const Character &who, const trap &trap, const tripoint_bub_ms &loc ) const;
+        bool call_can_trigger( const Creature &who, const trap &trap, const tripoint_bub_ms &loc ) const;
         /** Called after triggering. */
-        void call_on_trigger( Character &who, trap &trap, const tripoint_bub_ms &loc ) const;
+        void call_on_trigger( Creature &who, trap &trap, const tripoint_bub_ms &loc ) const;
         /** Called after trap aftermath. */
-        void call_on_trigger_aftermath( Character &who, trap &trap, const tripoint_bub_ms &loc ) const;
+        void call_on_trigger_aftermath( Creature &who, trap &trap, const tripoint_bub_ms &loc ) const;
 
 };
 

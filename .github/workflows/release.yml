@@ -28,7 +28,7 @@ jobs:
       source_sha: ${{ steps.env_vars.outputs.source_sha }}
       changelog_fetch_depth: ${{ steps.env_vars.outputs.changelog_fetch_depth }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: env_vars
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -88,6 +88,7 @@ jobs:
         id: release_check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if gh release view "${{ needs.metadata.outputs.tag_name }}" --json tagName --jq .tagName > /dev/null 2>&1; then
             echo "release_exists=true" >> "$GITHUB_OUTPUT"
@@ -95,7 +96,7 @@ jobs:
             echo "release_exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.metadata.outputs.source_sha }}
           fetch-depth: ${{ needs.metadata.outputs.changelog_fetch_depth }}
@@ -110,6 +111,8 @@ jobs:
       - name: Build changelog
         if: ${{ steps.release_check.outputs.release_exists == 'false' }}
         id: build_changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           changelog_file="$RUNNER_TEMP/changelog.md"
           deno run -A scripts/changelog/main.ts \

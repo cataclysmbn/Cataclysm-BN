@@ -63,6 +63,9 @@ Examples:
 "//" : "comment", // Preferred method of leaving comments inside json files.
 ```
 
+The game also loads `.jsonc` files. Put `//` and `/* */` comments and trailing commas in `.jsonc`
+files. If you format a `.json` file with the JSON formatter, you lose its comments.
+
 Some json strings are extracted for translation, for example item names, descriptions, etc. The
 exact extraction is handled in `lang/extract_json_strings.py`. Apart from the obvious way of writing
 a string without translation context, the string can also have an optional translation context (and
@@ -89,6 +92,16 @@ entries does not matter.
 ```
 
 [Currently, only some JSON values support this syntax](./../../../i18n/reference/translation#supported-json-values).
+
+In a `.jsonc` file, you can also write a translator comment as a `//~` line comment. Put it on the
+line before the string. Use more `//~` lines for a longer comment.
+
+```jsonc
+//~ as in 'foobar'
+"name": { "ctxt": "foo", "str": "bar" },
+//~ shown in the item info window
+"description": "A bar.",
+```
 
 ## Description and content of each JSON file
 
