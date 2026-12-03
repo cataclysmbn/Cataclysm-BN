@@ -140,10 +140,10 @@ There are also more complex profiling macros available. Check following links fo
 
 1. Start BN (built with `USE_TRACY=ON`), and run the tracy profiler.
 
-![](../../../../../assets/img/tracy/main.png)
+![](img/tracy/main.png)
 
 2. Click `connect` button to connect to the game.
 
-![](../../../../../assets/img/tracy/stats.png)
+![](img/tracy/stats.png)
 
 3. Profiling data will be displayed in the GUI.
