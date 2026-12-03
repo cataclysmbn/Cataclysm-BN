@@ -748,6 +748,8 @@ void Character::set_part_hp_cur( const bodypart_id &id, int set )
         cached_dead_state.reset();
     }
     Creature::set_part_hp_cur( id, set );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::set_part_hp_max( const bodypart_id &id, int set )
@@ -756,6 +758,8 @@ void Character::set_part_hp_max( const bodypart_id &id, int set )
         cached_dead_state.reset();
     }
     Creature::set_part_hp_max( id, set );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::mod_part_hp_cur( const bodypart_id &id, int mod )
@@ -764,6 +768,8 @@ void Character::mod_part_hp_cur( const bodypart_id &id, int mod )
         cached_dead_state.reset();
     }
     Creature::mod_part_hp_cur( id, mod );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::mod_part_hp_max( const bodypart_id &id, int mod )
@@ -772,6 +778,8 @@ void Character::mod_part_hp_max( const bodypart_id &id, int mod )
         cached_dead_state.reset();
     }
     Creature::mod_part_hp_max( id, mod );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::set_all_parts_hp_cur( int set )
@@ -10417,8 +10425,6 @@ void Character::heal( const bodypart_id &healed, int dam )
     if( cur_hp + dam >= max_hp ) {
         remove_effect( effect_disabled, healed.id() );
     }
-    // update morale in case healing reduced perceived pain
-    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::healall( int dam )
