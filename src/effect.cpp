@@ -1382,12 +1382,12 @@ void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
 {
     // If it was loaded and they were the same -> continue copying desc
     // This is to maintain copy from keeping it where expected, while desc copy staying where expected
-    bool copy_reduced_desc = was_loaded && ( desc == reduced_desc );
+    bool reduced_desc_should_not_copy = was_loaded && ( desc != reduced_desc );
 
     optional( jo, was_loaded, "name", name );
     optional( jo, was_loaded, "speed_name", speed_mod_name );
     optional( jo, was_loaded, "desc", desc );
-    optional( jo, copy_reduced_desc, "reduced_desc", reduced_desc, desc );
+    optional( jo, reduced_desc_should_not_copy, "reduced_desc", reduced_desc, desc );
     optional( jo, was_loaded, "looks_like", looks_like );
     optional( jo, was_loaded, "part_descs", part_descs, false );
     optional( jo, was_loaded, "rating", rating, effect_rating_reader(), e_neutral );
