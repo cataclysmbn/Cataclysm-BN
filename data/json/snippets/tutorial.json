@@ -149,7 +149,7 @@
       },
       {
         "id": "LESSON_MONSTER_SIGHTED",
-        "text": "There is a <color_light_cyan>dummy</color> standing before you.\n\nNotice that the dummy has a red <color_red>!</color> next to it.  This indicates it can see your position, and is currently hostile.  Luckily, this is just a dummy that can't fight back.  Attack it by moving into it.\n\nAfter you've dealt with it, please move to the door behind it."
+        "text": "There is a <color_light_cyan>dummy</color> standing before you.\n\nNotice that when you approach the dummy, a red <color_red>!</color> appears next to it.\nA ! of any color indicates a creature can see you.\nA red <color_red>!</color> indicates a creature is hostile, while a yellow <color_yellow>!</color> indicates a creature is neutral.\nBe wary though, as some creatures that are initially netural can become hostile through certain actions, and vice versa.\n\nLuckily, this is just a dummy that can't fight back.  Attack it by moving into it.\n\nAfter you've dealt with it, please move to the door behind it."
       },
       {
         "id": "LESSON_LOCKED_DOOR",
