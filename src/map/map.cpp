@@ -986,8 +986,8 @@ auto map::detach_vehicle(vehicle* veh) -> std::unique_ptr<vehicle> {
         }
     };
 
-    // Unboard all passengers before detaching
-    for (auto const& part : veh->get_avail_parts(VPFLAG_BOARDABLE)) {
+    // Unboard all passengers before detaching, also from broken seats
+    for (auto const& part : veh->get_any_parts(VPFLAG_BOARDABLE)) {
         player* passenger = part.get_passenger();
         if (passenger) { unboard_vehicle(part, passenger); }
     }
