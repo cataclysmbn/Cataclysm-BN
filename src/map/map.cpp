@@ -91,6 +91,7 @@
 #include "string_formatter.h"
 #include "string_id.h"
 #include "submap.h"
+#include "submap_fields.h"
 #include "submap_load_manager.h"
 #include "thread_pool.h"
 #include "tileray.h"
@@ -3306,7 +3307,7 @@ void map::decay_fields_and_scent(const time_duration& amount) {
         }
 
         if (to_proc > 0) {
-            for (const auto sm_ms : cur_submap->field_cache) {
+            for_each_field_tile(cur_submap->field_cache, [&](const point_sm_ms& sm_ms) {
                 const auto ms_pos = project_combine(p, sm_ms);
 
                 field& fields = cur_submap->get_field(sm_ms);
@@ -3324,7 +3325,7 @@ void map::decay_fields_and_scent(const time_duration& amount) {
                         }
                     }
                 }
-            }
+            });
         }
 
         if (to_proc > 0) {
