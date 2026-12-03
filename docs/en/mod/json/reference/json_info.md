@@ -93,6 +93,16 @@ entries does not matter.
 
 [Currently, only some JSON values support this syntax](./../../../i18n/reference/translation#supported-json-values).
 
+In a `.jsonc` file, you can also write a translator comment as a `//~` line comment. Put it on the
+line before the string. Use more `//~` lines for a longer comment.
+
+```jsonc
+//~ as in 'foobar'
+"name": { "ctxt": "foo", "str": "bar" },
+//~ shown in the item info window
+"description": "A bar.",
+```
+
 ## Description and content of each JSON file
 
 This section describes each json file and their contents. Each json has their own unique properties

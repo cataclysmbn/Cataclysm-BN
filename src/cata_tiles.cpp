@@ -1499,9 +1499,6 @@ texture_result tileset::get_or_default( const int sprite_index,
     {
         ZoneScoped;
 
-        const auto &r = get_sdl_renderer();
-        const auto rp = r.get();
-
         const texture &base_tex = base_tex_it->second.tex;
         const texture *mask_tex = ( mask_tex_it != tile_lookup.end() ) ? &mask_tex_it->second.tex : nullptr;
 
@@ -1598,29 +1595,22 @@ texture_result tileset::get_or_default( const int sprite_index,
         const auto st_sub_rect_warped = SDL_Rect{ st_sub_rect.x + 0, st_sub_rect.y + spr_h * 2, out_w, out_h };
         const auto st_sub_rect_final = SDL_Rect{ st_sub_rect.x + 0, st_sub_rect.y + spr_h * 2 + out_h, out_w, out_h };
 
-        const auto state = sdl_save_render_state( rp );
-
-        SDL_SetRenderTarget( rp, st_tex );
-        SetRenderDrawColor( r, 255, 0, 255, 255 );
-        SDL_RenderClear( rp );
-
-        base_tex.set_blend_mode( SDL_BLENDMODE_NONE );
-        base_tex.render_copy( r, &st_sub_rect_source );
-        base_tex.set_blend_mode( SDL_BLENDMODE_BLEND );
-
-        if( mask_tex ) {
-            mask_tex->set_blend_mode( SDL_BLENDMODE_NONE );
-            mask_tex->render_copy( r, &st_sub_rect_mask );
-            mask_tex->set_blend_mode( SDL_BLENDMODE_BLEND );
-        }
-
-        {
-            SDL_Surface *readback = SDL_RenderReadPixels( rp, nullptr );
-            if( readback ) {
-                SDL_SetSurfaceBlendMode( readback, SDL_BLENDMODE_NONE );
-                SDL_BlitSurface( readback, nullptr, st_surf, nullptr );
-                SDL_DestroySurface( readback );
+        // Copy the sprites from the atlas's CPU copy. A GPU readback waits for every queued draw.
+        // Pixels a sprite does not cover stay magenta, and a mask stretches to the sprite size.
+        SDL_FillSurfaceRect( st_surf, &st_sub_rect,
+                             SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
+                                          nullptr, 255, 0, 255, 255 ) );
+        tileset_atlas->readback_load();
+        const auto copy_sprite = [&]( const texture & tex, SDL_Rect dst ) {
+            const auto [found, sheet_surf, src] = tileset_atlas->readback_find( tex );
+            if( found && sheet_surf != nullptr ) {
+                SDL_SetSurfaceBlendMode( sheet_surf, SDL_BLENDMODE_NONE );
+                SDL_BlitSurfaceScaled( sheet_surf, &src, st_surf, &dst, SDL_SCALEMODE_NEAREST );
             }
+        };
+        copy_sprite( base_tex, st_sub_rect_source );
+        if( mask_tex ) {
+            copy_sprite( *mask_tex, st_sub_rect_mask );
         }
 
         if( !tint.has_value() ) {
@@ -1719,7 +1709,6 @@ texture_result tileset::get_or_default( const int sprite_index,
             SDL_BlitSurface( st_surf, &srcRect, dstSurf, dstRect );
         } );
 
-        sdl_restore_render_state( rp, state );
         auto &[at_tex, at_rect] = atl_tex;
         auto [entry, ok] = tile_lookup.emplace( mod_tex_key,
                                                 tile_lookup_entry{ texture( std::move( at_tex ), at_rect ), warp_output_offset } );

@@ -20,7 +20,6 @@ permissions:
   contents: read
 
 env:
-  DENO_DIR: /home/runner/.cache/deno
   CLANG_FORMAT_VERSION: "22.1.8"
 
 jobs:
@@ -45,13 +44,6 @@ jobs:
         run: clang-format --version
 
       - uses: denoland/setup-deno@v2
-        with: { cache: true }
-
-      - name: cache deno dependencies
-        uses: actions/cache@v5
-        with:
-          path: ${{ env.DENO_DIR }}
-          key: deno-${{ hashFiles('deno.lock') }}
 
       - name: format C++ files
         run: build-scripts/format-cpp.sh

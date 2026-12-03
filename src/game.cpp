@@ -313,6 +313,14 @@ static constexpr int DANGEROUS_PROXIMITY = 5;
 namespace
 {
 
+/// Whether to simulate @p dim. With pocket simulation off, simulate only the primary dimension
+/// and the dimension that holds the player.
+auto simulates_dimension( const dimension_id &dim ) -> bool
+{
+    return pocket_simulation_level != pocket_sim_level::off || dim.is_empty() ||
+           dim == get_map().get_bound_dimension();
+}
+
 auto fling_bash_damage( const Creature &c, const float flvel ) -> int
 {
     return creature_throw::flung_creature_bash_damage( c.get_size(),
@@ -2259,8 +2267,7 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_pre_action_updates" );
         perhaps_add_random_npc();
-        if( ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
-            !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" ) ) {
+        if( player_visibility_refresh_allowed() ) {
             // If map cache needs to be updated visibility cache will handle it.
             refresh_player_visibility_cache_if_needed( true, true );
         }
@@ -2420,6 +2427,10 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_monster_visibility_cache" );
         m.build_map_cache( get_levz(), false );
+        // Overlap the player's visibility pass with the rest of the turn.
+        if( player_visibility_refresh_allowed() ) {
+            m.begin_visibility_prefetch( u.bub_pos().z() );
+        }
     }
     // This has to be done after updating our map caches, as sound propagation relies on terrain.
     if( !soundperf ) {
@@ -2738,7 +2749,7 @@ auto activity_skip_fire_submaps() -> activity_skip_fire_submap_list
 {
     auto fire_submaps = activity_skip_fire_submap_list{};
     MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
-        if( pocket_simulation_level == pocket_sim_level::off && !dim.is_empty() ) {
+        if( !simulates_dimension( dim ) ) {
             return;
         }
         mb.for_each_simulated_submap( [&]( const tripoint_abs_sm & pos, submap & sm ) {
@@ -3077,7 +3088,7 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     {
         ZoneScopedN( "activity_fixed_window_batch_submaps" );
         MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
-            if( pocket_simulation_level == pocket_sim_level::off && !dim.is_empty() ) {
+            if( !simulates_dimension( dim ) ) {
                 return;
             }
             mb.for_each_simulated_submap( [&]( const tripoint_abs_sm & pos, submap & sm ) {
@@ -5157,6 +5168,12 @@ auto game::visibility_cache_z() -> int
     return is_looking ? u.bub_pos().z() : ter_view_p.z();
 }
 
+auto game::player_visibility_refresh_allowed() -> bool
+{
+    return ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
+           !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" );
+}
+
 auto game::refresh_player_visibility_cache_if_needed( const bool player_map_cache_current,
         const bool skip_lightmap ) -> void
 {
@@ -6132,11 +6149,9 @@ void game::world_tick()
         ZoneScopedN( "world_tick_dimension" );
         ZoneText( dim.c_str(), dim.str().size() );
 
-        // When pocket simulation is disabled, skip all non-primary dimensions.
-        // The primary dimension always uses dim == "" (empty string).
         // none/minimal/moderate distinctions are deferred to a future PR —
         // for now any setting other than "off" runs the full simulation path.
-        if( pocket_simulation_level == pocket_sim_level::off && !dim.is_empty() ) {
+        if( !simulates_dimension( dim ) ) {
             return;
         }
 
