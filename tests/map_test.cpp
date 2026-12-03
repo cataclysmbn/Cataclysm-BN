@@ -1833,3 +1833,29 @@ TEST_CASE("map_shift_load_region_covers_the_whole_map", "[map]") {
     const auto corner = m.get_abs_sub() + point_rel_sm(m.getmapsize() - 1, m.getmapsize() - 1);
     CHECK(submap_loader.is_simulated(m.get_bound_dimension(), corner));
 }
+
+/// Checks that walking on rubble can hurt the right foot.
+/// Each step on ROUGH furniture gives each bare foot a 1 in 5 chance of 1 cut damage.
+/// A foot has no HP of its own, so the damage goes to the leg on the same side.
+/// The test walks 100 steps between two f_rubble tiles and expects HP loss on both legs.
+/// The chance that one leg stays unhurt is 0.8^100 (about 1 in 5 billion).
+/// Before the fix, the player took the right foot damage on the left leg.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6692
+TEST_CASE("hurts_both_legs_when_walking_on_rubble", "[map]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto first = tripoint_bub_ms(60, 60, 0);
+    const auto second = first + tripoint_rel_ms::east();
+    here.furn_set(first, furn_str_id("f_rubble"));
+    here.furn_set(second, furn_str_id("f_rubble"));
+    const auto leg_l = bodypart_id("leg_l");
+    const auto leg_r = bodypart_id("leg_r");
+    const auto full_hp = you.get_part_hp_cur(leg_r);
+    REQUIRE(you.get_part_hp_cur(leg_l) == full_hp);
+
+    for (auto i = 0; i < 100; i++) { g->place_player(i % 2 == 0 ? second : first); }
+
+    CHECK(you.get_part_hp_cur(leg_l) < full_hp);
+    CHECK(you.get_part_hp_cur(leg_r) < full_hp);
+}
