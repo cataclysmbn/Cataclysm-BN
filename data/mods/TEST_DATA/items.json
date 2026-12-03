@@ -1099,5 +1099,20 @@
     "comestible_type": "FOOD",
     "calories": 107,
     "charges": 4
+  },
+  {
+    "type": "BIONIC_ITEM",
+    "id": "test_bionic",
+    "copy-from": "bionic_general",
+    "name": { "str": "TEST CBM" },
+    "description": "A CBM for install checks.",
+    "difficulty": 1
+  },
+  {
+    "type": "bionic",
+    "id": "test_bionic",
+    "name": { "str": "TEST bionic" },
+    "description": "A bionic that has no effect.",
+    "occupied_bodyparts": [ [ "torso", 1 ] ]
   }
 ]
