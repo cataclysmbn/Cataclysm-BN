@@ -613,7 +613,7 @@ void npc::assess_danger()
                 if( friends_dirty ) {
                     ai_cache.cached_npc_friends.emplace_back( g->shared_from( guy ) );
                 }
-            } else if( attitude_to( guy ) != Attitude::A_NEUTRAL && sees( guy.bub_pos() ) ) {
+            } else if( attitude_to( guy ) != Attitude::A_NEUTRAL && sees( guy ) ) {
                 hostile_guys.emplace_back( g->shared_from( guy ) );
             }
         }
@@ -625,7 +625,10 @@ void npc::assess_danger()
             remember_friend_position( guy );
         }
     }
-    if( sees( player_character.bub_pos() ) ) {
+    // Followers must keep an invisible player in their friendly-fire checks.
+    const auto sees_player = is_enemy() ? sees( player_character ) :
+                             sees( player_character.bub_pos() );
+    if( sees_player ) {
         if( is_enemy() ) {
             hostile_guys.emplace_back( g->shared_from( player_character ) );
         } else if( is_friendly( player_character ) ) {
@@ -791,7 +794,7 @@ void npc::assess_danger()
         assessment = std::max( min_danger, assessment - guy_threat * 0.5f );
     }
 
-    if( sees( player_character.bub_pos() ) ) {
+    if( sees_player ) {
         // Mod for the player
         // cap player difficulty at 150
         float player_diff = evaluate_enemy( player_character );
