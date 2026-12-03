@@ -5926,6 +5926,7 @@ auto overmap::place_special(
     auto* fluid_connections = fluid_grid_enabled ? &fluid_grid::connections_for(*this) : nullptr;
 
     special_placement_result result = special.place(*this, p, dir);
+    joins_used.insert(result.joins_used.begin(), result.joins_used.end());
 
     // Combine fixed connections with mutable
     for (const overmap_special_connection& elem : special.connections) {

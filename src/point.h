@@ -7,6 +7,7 @@
 #include <array>
 #include <cassert>
 #include <climits>
+#include <compare>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
@@ -94,15 +95,7 @@ struct point {
     void serialize( JsonOut &jsout ) const;
     void deserialize( JsonIn &jsin );
 
-    friend constexpr bool operator<( point a, point b ) {
-        return a.x < b.x || ( a.x == b.x && a.y < b.y );
-    }
-    friend constexpr bool operator==( point a, point b ) {
-        return a.x == b.x && a.y == b.y;
-    }
-    friend constexpr bool operator!=( point a, point b ) {
-        return !( a == b );
-    }
+    auto operator<=>( const point & ) const = default; // *NOPAD*
 
     friend std::ostream &operator<<( std::ostream &, point );
 };
@@ -232,24 +225,7 @@ struct tripoint {
 
     friend std::ostream &operator<<( std::ostream &, const tripoint & );
 
-    friend constexpr bool operator==( const tripoint &a, const tripoint &b ) {
-        return a.x == b.x && a.y == b.y && a.z == b.z;
-    }
-    friend constexpr bool operator!=( const tripoint &a, const tripoint &b ) {
-        return !( a == b );
-    }
-    friend bool operator<( const tripoint &a, const tripoint &b ) {
-        if( a.x != b.x ) {
-            return a.x < b.x;
-        }
-        if( a.y != b.y ) {
-            return a.y < b.y;
-        }
-        if( a.z != b.z ) {
-            return a.z < b.z;
-        }
-        return false;
-    }
+    auto operator<=>( const tripoint & ) const = default; // *NOPAD*
 };
 
 inline tripoint multiply_xy( const tripoint &p, int f )

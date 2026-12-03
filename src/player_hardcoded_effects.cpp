@@ -26,7 +26,6 @@
 #include "player_activity.h"
 #include "pldata.h"
 #include "rng.h"
-#include "sdl_wrappers.h"
 #include "sounds.h"
 #include "stomach.h"
 #include "string_formatter.h"

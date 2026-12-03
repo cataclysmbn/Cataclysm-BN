@@ -236,6 +236,8 @@ class game : public submap_load_listener
         void draw_ter( bool draw_sounds = true );
         void draw_ter( const tripoint_bub_ms &center, bool looking = false, bool draw_sounds = true );
         auto visibility_cache_z() -> int;
+        /// False while an activity or sleep skips visibility (ACTIVITY_SKIP_VISIBILITY).
+        auto player_visibility_refresh_allowed() -> bool;
         auto refresh_player_visibility_cache_if_needed( bool player_map_cache_current = false,
                 bool skip_lightmap = false ) -> void;
 
@@ -1374,6 +1376,11 @@ class game : public submap_load_listener
         // Avoid paying the fixed-window proof cost every turn when a long activity is
         // currently ineligible because of nearby simulation state.
         time_point next_activity_fixed_window_check_ = calendar::turn_zero;
+        /// Daylight in steps of 0.25 at the last lightmap build of a skip window boundary, or -1
+        /// after a normal turn.
+        int activity_skip_daylight_step_ = -1;
+        /// The activity whose refusal set next_activity_fixed_window_check_.
+        activity_id activity_fixed_window_refused_;
         bool activity_fixed_window_force_normal_turn_ = false;
 
         // Consecutive turns each dynamic condition has been continuously met.

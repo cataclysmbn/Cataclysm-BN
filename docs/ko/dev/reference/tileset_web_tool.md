@@ -23,6 +23,21 @@ TypeScript 도구는 [PR #8151](https://github.com/cataclysmbn/Cataclysm-BN/pull
 - `tile_info.json`
 - 스프라이트 PNG와 `tile_entry` JSON 파일이 들어 있는 하나 이상의 `pngs_*` 디렉터리
 
+스프라이트 폴더 이름은 `pngs_<.png를 뺀 시트 이름>_<스프라이트 너비>x<스프라이트 높이>`입니다.
+키가 `"normal.png"`이고 스프라이트가 32x32라면 폴더 이름은 `pngs_normal_32x32`입니다:
+
+```
+MyTileset/              <- 이 폴더를 선택
+├── tileset.txt
+├── tile_info.json      <- [ { "width": 32, "height": 32 }, { "normal.png": {} } ]
+└── pngs_normal_32x32/
+    └── images0/
+        ├── t_grass.png
+        └── t_grass.json
+```
+
+고른 폴더에 `tile_info.json`과 `pngs_*` 폴더가 있으면 합성이, 그렇지 않고 `tile_config.json`이 있으면 분해가 선택됩니다.
+
 분해할 때는 다음 파일이 들어 있는 폴더를 선택하세요:
 
 - `tileset.txt`

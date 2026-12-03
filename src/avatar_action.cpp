@@ -6,6 +6,9 @@
 #include "avatar_functions.h"
 #include "bodypart.h"
 #include "calendar.h"
+#if defined(TILES)
+#include "cata_tiles.h"
+#endif
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
@@ -48,6 +51,7 @@
 #include "reload/reload_ui.h"
 #include "ret_val.h"
 #include "rng.h"
+#include "sdltiles.h"
 #include "string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
@@ -764,12 +768,43 @@ bool avatar_action::move( const tripoint_rel_ms &d )
                                             dest_loc )->part_index(), false, part_mod );
                 you.memorize_tile( dest_loc, "vp_" + vp_id.str(), 0, 0 );
             } else {
-                if( here.get_furn( dest_loc ).has_value() ) {
-                    you.memorize_tile( dest_loc, here.get_furn( dest_loc )->id().str(), 0, 0 );
+                auto subtile = 0;
+                auto rotation = 0;
+                const auto furn = here.get_furn( dest_loc ).value_or( f_null );
+                if( furn != f_null ) {
+#if defined(TILES)
+                    const auto dest_bub = abs_to_bub( dest_loc );
+                    auto connect_group = 0;
+                    if( furn.obj().connects( connect_group ) ) {
+                        tilecontext->get_furn_connect_values( dest_bub, subtile, rotation, connect_group, {} );
+                    } else {
+                        const auto neighborhood_ids = std::array{
+                            static_cast<int>( m.furn( dest_bub + point_south ) ),
+                            static_cast<int>( m.furn( dest_bub + point_east ) ),
+                            static_cast<int>( m.furn( dest_bub + point_west ) ),
+                            static_cast<int>( m.furn( dest_bub + point_north ) )
+                        };
+                        tilecontext->get_tile_values_with_ter( dest_bub, furn.to_i(), neighborhood_ids.data(), subtile,
+                                                               rotation );
+                    }
+#endif
+                    you.memorize_tile( dest_loc, furn.id().str(), 0, 0 );
                 } else {
-                    std::string ter = here.get_ter( dest_loc )->id().str();
-                    you.memorize_tile( dest_loc, ter, 0, 0 );
-                    you.memorize_terrain_tile( dest_loc, ter, 0, 0 );
+                    const auto ter = *here.get_ter( dest_loc );
+                    const auto ter_id = ter.id().str();
+#if defined(TILES)
+                    const auto dest_bub = abs_to_bub( dest_loc );
+                    auto connect_group = 0;
+                    if( ter.obj().connects( connect_group ) ) {
+                        tilecontext->get_connect_values( dest_bub, subtile, rotation, connect_group, {} );
+                    } else {
+                        // Nothing is invisible -> this way map memory is always oriented correctly
+                        // Note: this does not apply to connects group sadly
+                        tilecontext->get_terrain_orientation( dest_bub, rotation, subtile, {}, {false, false, false, false, false} );
+                    }
+#endif
+                    you.memorize_tile( dest_loc, ter_id, subtile, rotation );
+                    you.memorize_terrain_tile( dest_loc, ter_id, subtile, rotation );
                 }
             }
         }

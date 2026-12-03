@@ -9,6 +9,7 @@
 #include "character_id.h"
 #include "consumption.h"
 #include "coordinates.h"
+#include "enums.h"
 #include "game.h"
 #include "inventory.h"
 #include "item.h"
@@ -129,7 +130,10 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.invalidate_crafting_inventory();
 }
 
-void clear_avatar() { clear_character(g->u); }
+void clear_avatar() {
+    g->u.grab(OBJECT_NONE);
+    clear_character(g->u);
+}
 
 void process_activity(player& dummy) {
     do {

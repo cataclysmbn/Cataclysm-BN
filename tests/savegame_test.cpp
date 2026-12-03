@@ -1,6 +1,7 @@
 #include "avatar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "craft_command.h"
 #include "debug.h"
 #include "filesystem.h"
 #include "game.h"
@@ -8,6 +9,7 @@
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
+#include "recipe.h"
 #include "state_helpers.h"
 #include "world.h"
 #include "worldfactory.h"
@@ -72,6 +74,29 @@ TEST_CASE("loading a save loads the map only around the saved player position", 
 
     CHECK(project_to<coords::omt>(get_avatar().abs_pos()) == player_omt);
     CHECK(MAPBUFFER.find_resident_submap(wasted_sm) == nullptr);
+}
+
+/// "Craft as last time" crashed after save, quit to the main menu and load (#10083).
+/// Set a last craft, save, and load. The save does not store the last craft, so the
+/// loaded avatar must have no last craft, recipe, batch size or consumed item.
+TEST_CASE("clears the last craft when a save loads", "[save][load][crafting]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    auto& you = get_avatar();
+    const auto& rum = recipe_id("brew_rum").obj();
+    *you.last_craft = craft_command(&rum, 1, false, &you);
+    you.lastrecipe = rum.ident();
+    you.last_batch = 1;
+    you.lastconsumed = itype_id("2x4");
+    REQUIRE(g->save(false));
+
+    REQUIRE(g->load(save_t::from_save_id(you.get_save_id())));
+
+    CHECK(you.last_craft->empty());
+    CHECK(you.lastrecipe.is_empty());
+    CHECK(you.last_batch == 0);
+    CHECK(you.lastconsumed == itype_id("null"));
 }
 
 TEST_CASE("manual combat mode is serialized in save data", "[save]") {

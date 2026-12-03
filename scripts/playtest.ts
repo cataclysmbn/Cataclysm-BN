@@ -55,11 +55,11 @@ export const platformFor = (os: string): Platform => {
   }
 }
 
-export const artifactName = (pr: number, platform: Platform, arch: string): string => {
+export const artifactName = (pr: number, platform: Platform): string => {
   const builds = {
     linux: "linux-tiles-x64",
     windows: "windows-tiles-x64-msvc",
-    macos: `osx-tiles-${arch === "aarch64" ? "arm" : "x64"}`,
+    macos: "osx-tiles-universal",
     android: "android-x64",
   }
   return `${builds[platform]}-pr-${pr}`
@@ -162,7 +162,7 @@ export const playtest = async (
     throw new Error("The Linux PR artifact requires an x86_64 host.")
   }
   const pull = await resolvePull(selector, execute)
-  const name = artifactName(pull.number, platform, Deno.build.arch)
+  const name = artifactName(pull.number, platform)
   const pages = v.parse(
     v.array(v.object({ artifacts: v.array(artifactSchema) })),
     JSON.parse(

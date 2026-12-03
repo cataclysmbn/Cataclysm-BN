@@ -97,6 +97,10 @@ Example for whole block:
 
 - multi_activity(既定値 false): 作業ができなくなるまで自動で繰り返されます。NPCやアバターの「ゾーン指定」による活動に使用されます。
 
+- bubble_size_effect(既定値 none): この活動中のリアリティバブルの大きさです。`none` は通常の大きさ、`mobile` は「Mobile Activity Bubble Size」オプションの大きさ（ゾーン活動、移動）、`idle` は「Idle Activity Bubble Size」オプションの大きさ（睡眠、読書、待機）です。`idle` の場合、`time_skip` の既定値は true です。
+
+- time_skip(既定値 `bubble_size_effect` が `idle` なら true): trueの場合、この活動中に時間スキップ区間を使えます。この区間では活動、スタミナ回復、モンスター、NPC、火を毎ターン進め、空腹、渇き、疲労、治癒、アイテムの経年変化は区間の終わりにまとめて処理します。false の場合、この活動は1ターンずつ進めます。
+
 - refuel_fires(既定値 false): trueの場合、長期作業中に自動で火の補充（燃料投下）を行います。
 
 - auto_needs(既定値 false) : trueの場合、長期作業中に特定の「自動消費ゾーン」から自動で飲食を行います。

@@ -1271,6 +1271,11 @@ auto vehicle::get_angle_from_targ(const tripoint_abs_ms& targ) -> units::angle {
 void vehicle::smash(
     map& m, float hp_percent_loss_min, float hp_percent_loss_max, float percent_of_parts_to_affect,
     tripoint_rel_ms damage_origin, float damage_size) {
+    const auto blocks_sight = [](const vehicle_part& pt) {
+        return !pt.removed && !pt.is_broken() && pt.info().has_flag(VPFLAG_OPAQUE);
+    };
+    const auto blocked_sight =
+        parts | std::views::transform(blocks_sight) | std::ranges::to<std::vector>();
     for (auto& part : parts) {
         // Skip any parts already mashed up or removed.
         if (part.is_broken() || part.removed || part.info().has_flag(VPFLAG_NOSMASH)) { continue; }
@@ -1311,6 +1316,13 @@ void vehicle::smash(
             }
         }
     }
+    // A broken opaque part no longer blocks sight.
+    std::ranges::for_each(std::views::iota(size_t{0}, parts.size()), [&](const size_t p) {
+        if (!blocked_sight[p] || blocks_sight(parts[p])) { return; }
+        const auto loc = abs_to_map_local(m, abs_part_location(parts[p]));
+        m.set_transparency_cache_dirty(loc);
+        m.set_seen_cache_dirty(loc);
+    });
 
     std::unique_ptr<RemovePartHandler> handler_ptr;
     // clear out any duplicated locations
@@ -7127,6 +7139,12 @@ auto vehicle::damage_direct(int p, int dmg, damage_type type) -> int {
 
         // refresh cache in case the broken part has changed the status
         refresh();
+    }
+    // A broken opaque part no longer blocks sight. Damage equal to the remaining hp breaks the part
+    // although mod_hp() returns false.
+    if (parts[p].is_broken() && part_flag(p, VPFLAG_OPAQUE)) {
+        here.set_transparency_cache_dirty(bub_part_location(p));
+        here.set_seen_cache_dirty(bub_part_location(p));
     }
 
     if (parts[p].is_fuel_store()) {
