@@ -327,7 +327,7 @@ item::item( const itype *type, time_point turn, int qty ) : type( type ),
 
     } else if( type->magazine ) {
         if( type->magazine->count > 0 ) {
-            put_in( item::spawn( type->magazine->default_ammo, calendar::turn, type->magazine->count ) );
+            ammo_set( type->magazine->default_ammo, type->magazine->count );
         }
 
     } else if( goes_bad() ) {
@@ -690,7 +690,6 @@ void item::ammo_set( const itype_id &ammo, int qty )
         detached_ptr<item> set_ammo = item::spawn( ammo, calendar::turn, std::min( qty,
                                       ammo_capacity() ) );
         if( has_flag( flag_NO_UNLOAD ) ) {
-            set_ammo->set_flag( flag_NO_DROP );
             set_ammo->set_flag( flag_IRREMOVABLE );
         }
         put_in( std::move( set_ammo ) );
