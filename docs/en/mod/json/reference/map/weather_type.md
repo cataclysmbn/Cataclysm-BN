@@ -26,7 +26,7 @@ eligible, invalid weather type `"none"` will be used.
 | acidic               | (_optional_) Whether said precipitation is acidic.                                                                                           |
 | sound_category       | (_optional_) Sound effects to play. Valid values are: `silent`, `drizzle`, `rainy`, `thunder`, `flurries`, `snowstorm` and `snow`.           |
 | sun_intensity        | (_mandatory_) Sunlight intensity. Valid values are: `none`, `light`, `normal`, and `high`. Normal and high are considered "direct sunlight". |
-| animation            | (_optional_) Weather animation in reality bubble. [Details](#weather_animation)                                                              |
+| animation            | (_optional_) Weather animation in reality bubble. [Details](#animation)                                                                      |
 | screen_color_overlay | (_optional_) Full-screen color overlay in tiles mode. Object with `color` (RGB hex string) and `alpha` (0-255).                              |
 | effects              | (_optional_) `[string, int]` pair array for the effects the weather causes. [Details](#effects)                                              |
 | requirements         | (_optional_) Conditions under which this weather type will be eligible to be selected. [Details](#requirements)                              |
