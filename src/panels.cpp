@@ -1805,8 +1805,13 @@ static void draw_env_compact( avatar &u, const catacurses::window &w )
     mvwprintz( w, point( 8, 4 ), ll.second, ll.first );
     // wind
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
-    const auto windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                           u.abs_pos(), weather.winddirection, g->is_sheltered( u.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 5 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
 
@@ -1827,8 +1832,13 @@ static void render_wind( avatar &u, const catacurses::window &w, const std::stri
                string_format( formatstr, left_justify( _( "Wind" ), 5 ) ) );
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
     const weather_manager &weather = get_weather();
-    const auto windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                           u.abs_pos(), weather.winddirection, g->is_sheltered( u.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 0 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
     wnoutrefresh( w );

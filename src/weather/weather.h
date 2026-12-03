@@ -129,14 +129,41 @@ auto print_temperature(units::temperature temperature, int decimals = 0) -> std:
 auto print_humidity(double humidity, int decimals = 0) -> std::string;
 auto print_pressure(double pressure, int decimals = 0) -> std::string;
 
-// Return windchill offset in degrees F, starting from given temperature, humidity and wind
-auto get_local_windchill(double temperature_f, double humidity, units::speed wind) -> int;
+struct windchill_options {
+    /// Air temperature in degrees F.
+    double temperature_f = 0;
+    /// Relative humidity in percent, from 0 to 100.
+    double humidity = 0;
+    /// Wind at the body, e.g. from `get_local_windpower`.
+    units::speed wind;
+};
+
+/// Returns how many degrees F to add to the air temperature to get the felt temperature.
+/// Use the Australian apparent temperature from 70 F. Below 70 F, follow the line from that value
+/// at 70 F to the lower of that value and the North American wind chill index at 30 F.
+/// E.g. 14 F, 0% humidity and 16 km/h give -12.
+auto get_local_windchill(const windchill_options& opts) -> int;
 
 auto get_local_humidity(double humidity, const weather_type_id& weather, bool sheltered = false)
     -> int;
-auto get_local_windpower(
-    units::speed windpower, const oter_id& omter, const tripoint_abs_ms& location,
-    const int& winddirection, bool sheltered = false) -> units::speed;
+struct local_wind_options {
+    /// Wind in the open, usually `weather_manager::windspeed` plus the speed of the vehicle at
+    /// `location`.
+    units::speed windpower;
+    /// Overmap terrain at `location`. Halve the wind in a forest.
+    oter_id omter;
+    /// Add the wind again for each z-level above 0, up to 8 km/h for each level. Divide the wind
+    /// by 10 when a `BLOCK_WIND` tile is next to `location` on the side the wind comes from.
+    tripoint_abs_ms location;
+    /// The direction the wind comes from in degrees, 0 is north.
+    int winddirection = 0;
+    /// Return 0 when true, e.g. indoors or underground.
+    bool sheltered = false;
+};
+
+/// Returns the wind at `location`, e.g. for wind chill, wind turbines and the wind meter.
+/// E.g. 20 km/h in a forest on z-level 1 gives 10 + 8 = 18 km/h.
+auto get_local_windpower(const local_wind_options& opts) -> units::speed;
 auto sum_conditions(const time_point& start, const time_point& end, const tripoint_abs_ms& location)
     -> weather_sum;
 

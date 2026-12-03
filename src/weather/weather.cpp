@@ -184,12 +184,14 @@ auto sum_conditions(const time_point& start, const time_point& end, const tripoi
         proc_weather_sum(wtype, data, t, tick_size);
         const weather_manager& weather = get_weather();
         data.wind_amount +=
-            std::lround(units::to_kmh(get_local_windpower(
-                weather.windspeed,
+            std::lround(units::to_kmh(get_local_windpower({
+                .windpower = weather.windspeed,
                 // TODO: fix point types
-                get_overmapbuffer(get_avatar().get_dimension())
-                    .ter(tripoint_abs_omt(project_to<coords::omt>(location))),
-                location, weather.winddirection, false)))
+                .omter = get_overmapbuffer(get_avatar().get_dimension())
+                             .ter(tripoint_abs_omt(project_to<coords::omt>(location))),
+                .location = location,
+                .winddirection = weather.winddirection,
+            })))
             * to_turns<int>(tick_size);
     }
     return data;
@@ -779,13 +781,13 @@ auto print_pressure(double pressure, int decimals) -> std::string {
 
 namespace {
 
-auto local_windchill_lowtemp(double temperature_f, double, units::speed wind) -> double {
+auto local_windchill_lowtemp(const windchill_options& opts) -> double {
     /// Model 1, cold wind chill (only valid for temps below 50F)
     /// Is also used as a standard in North America.
 
     // This model fails when wind is less than 4.8 km/h
-    const auto wind_kmh = std::max(4.8, units::to_kmh(wind));
-    const auto temperature_c = units::fahrenheit_to_celsius(temperature_f);
+    const auto wind_kmh = std::max(4.8, units::to_kmh(opts.wind));
+    const auto temperature_c = units::fahrenheit_to_celsius(opts.temperature_f);
 
     // Temperature is removed at the end, because get_local_windchill is meant to calculate the
     // difference. Source :
@@ -797,12 +799,12 @@ auto local_windchill_lowtemp(double temperature_f, double, units::speed wind) ->
     return windchill_c * 9 / 5;
 }
 
-auto local_windchill_hightemp(double temperature_f, double humidity, units::speed wind) -> double {
+auto local_windchill_hightemp(const windchill_options& opts) -> double {
     /// Model 2, warm wind chill
 
     // Source : http://en.wikipedia.org/wiki/Wind_chill#Australian_Apparent_Temperature
-    const auto wind_meters_per_sec = units::to_meters_per_second(wind);
-    double temperature_c = units::fahrenheit_to_celsius(temperature_f);
+    const auto wind_meters_per_sec = units::to_meters_per_second(opts.wind);
+    const auto temperature_c = units::fahrenheit_to_celsius(opts.temperature_f);
 
     // Cap the vapor pressure term to 50C of extra heat, as this term
     // otherwise grows logistically to an asymptotic value of about 2e7
@@ -812,7 +814,7 @@ auto local_windchill_hightemp(double temperature_f, double humidity, units::spee
     double windchill_c =
         0.33
             * std::min<float>(
-                150.00, humidity / 100.00 * 6.105
+                150.00, opts.humidity / 100.00 * 6.105
                             * std::exp(17.27 * temperature_c / (237.70 + temperature_c)))
         - 0.70 * wind_meters_per_sec - 4.00;
     // Convert to Fahrenheit, but omit the '+ 32' because we are only dealing with a piece of the
@@ -822,20 +824,19 @@ auto local_windchill_hightemp(double temperature_f, double humidity, units::spee
 
 } // namespace
 
-auto get_local_windchill(double temperature_f, double humidity, units::speed wind) -> int {
+auto get_local_windchill(const windchill_options& opts) -> int {
     // The function must be continuous and strictly non-decreasing with temperature
     constexpr double low_temp = 30.0;
     constexpr double high_temp = 70.0;
-    if (temperature_f >= high_temp) {
-        return std::ceil(local_windchill_hightemp(temperature_f, humidity, wind));
-    }
+    if (opts.temperature_f >= high_temp) { return std::ceil(local_windchill_hightemp(opts)); }
 
     // lerp-ing both functions results in a non-monotonous function
-    const auto windchill_f_hightemp = local_windchill_hightemp(high_temp, humidity, wind);
-    double windchill_f_lowtemp =
-        std::min(windchill_f_hightemp, local_windchill_lowtemp(low_temp, humidity, wind));
+    const auto windchill_f_hightemp = local_windchill_hightemp(
+        {.temperature_f = high_temp, .humidity = opts.humidity, .wind = opts.wind});
+    const auto lowtemp = local_windchill_lowtemp({.temperature_f = low_temp, .wind = opts.wind});
+    const auto windchill_f_lowtemp = std::min(windchill_f_hightemp, lowtemp);
 
-    double t = (temperature_f - low_temp) / (high_temp - low_temp);
+    const auto t = (opts.temperature_f - low_temp) / (high_temp - low_temp);
     // Do not use `lerp`: with equal ends a, (1 - t) * a + t * a is not exactly a. If a is a whole
     // number, e.g. -10 at 8 km/h, `ceil` then jumps between -10 and -9 as t changes.
     return std::ceil(windchill_f_lowtemp + (windchill_f_hightemp - windchill_f_lowtemp) * t);
@@ -957,15 +958,14 @@ auto get_local_humidity(double humidity, const weather_type_id& weather, bool sh
     return tmphumidity;
 }
 
-auto get_local_windpower(
-    units::speed windpower, const oter_id& omter, const tripoint_abs_ms& location,
-    const int& winddirection, bool sheltered) -> units::speed {
+auto get_local_windpower(const local_wind_options& opts) -> units::speed {
     /**
      *  A player is sheltered if he is underground, in a car, or indoors.
      **/
-    if (sheltered) { return {}; }
-    const auto wind = open_windpower(windpower, omter, location);
-    const auto blocked = is_wind_blocker(abs_to_bub(wind_blocker_pos(location, winddirection)));
+    if (opts.sheltered) { return {}; }
+    const auto wind = open_windpower(opts);
+    const auto blocked = is_wind_blocker(
+        abs_to_bub(wind_blocker_pos(opts.location, opts.winddirection)));
     return blocked ? wind / 10 : wind;
 }
 

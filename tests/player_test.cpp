@@ -341,8 +341,13 @@ static void guarantee_neutral_weather(const player& p, weather_manager& weather)
     const w_point& wp = weather.get_precise();
     const oter_id& cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter(p.abs_omt_pos());
     bool sheltered = g->is_sheltered(p.bub_pos());
-    const auto total_windpower = get_local_windpower(
-        weather.windspeed, cur_om_ter, p.abs_pos(), weather.winddirection, sheltered);
+    const auto total_windpower = get_local_windpower({
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = p.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = sheltered,
+    });
     int air_humidity = get_local_humidity(wp.humidity, weather.weather_id, sheltered);
 
     REQUIRE(air_humidity == 0);

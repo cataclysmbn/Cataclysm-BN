@@ -1054,8 +1054,13 @@ bool Character::activate_bionic( bionic &bio, bool eff_only, bool *close_bionics
         const oter_id &cur_om_ter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() );
         /* cache g->get_temperature( player location ) since it is used twice. No reason to recalc */
         const auto player_local_temp = weather.get_temperature( g->u.abs_pos() );
-        const auto windpower = get_local_windpower( weather.windspeed + vehwindspeed,
-                               cur_om_ter, abs_pos(), weather.winddirection, g->is_sheltered( bub_pos() ) );
+        const auto windpower = get_local_windpower( {
+            .windpower = weather.windspeed + vehwindspeed,
+            .omter = cur_om_ter,
+            .location = abs_pos(),
+            .winddirection = weather.winddirection,
+            .sheltered = g->is_sheltered( bub_pos() ),
+        } );
         add_msg_if_player( m_info, _( "Temperature: %s." ), print_temperature( player_local_temp ) );
         add_msg_if_player( m_info, _( "Relative Humidity: %s." ),
                            print_humidity(
@@ -1066,11 +1071,13 @@ bool Character::activate_bionic( bionic &bio, bool eff_only, bool *close_bionics
         add_msg_if_player( m_info, _( "Wind Speed: %.1f %s." ),
                            convert_velocity( static_cast<int>( std::lround( 100 * units::to_kmh( windpower ) ) ), VU_WIND ),
                            velocity_units( VU_WIND ) );
+        const auto windchill = get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( weatherPoint.temperature ) ),
+            .humidity = weatherPoint.humidity,
+            .wind = windpower,
+        } );
         add_msg_if_player( m_info, _( "Feels Like: %s." ),
-                           print_temperature(
-                               get_local_windchill( units::to_fahrenheit( weatherPoint.temperature ),
-                                       weatherPoint.humidity,
-                                       windpower ) + units::to_fahrenheit( player_local_temp ) ) );
+                           print_temperature( windchill + units::to_fahrenheit( player_local_temp ) ) );
         std::string dirstring = get_dirstring( weather.winddirection );
         add_msg_if_player( m_info, _( "Wind Direction: From the %s." ), dirstring );
     } else if( bio.id == bio_remote ) {
@@ -1438,10 +1445,13 @@ bool Character::burn_fuel( bionic &bio, bool start )
                                 vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
                             }
                             const weather_manager &wm = get_weather();
-                            const auto windpower = units::to_meters_per_second( get_local_windpower(
-                                                       wm.windspeed + vehwindspeed,
-                                                       get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), wm.winddirection,
-                                                       g->is_sheltered( bub_pos() ) ) );
+                            const auto windpower = units::to_meters_per_second( get_local_windpower( {
+                                .windpower = wm.windspeed + vehwindspeed,
+                                .omter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ),
+                                .location = abs_pos(),
+                                .winddirection = wm.winddirection,
+                                .sheltered = g->is_sheltered( bub_pos() ),
+                            } ) );
                             mod_power_level( units::from_kilojoule( fuel_energy ) * windpower * effective_efficiency );
                         } else {
                             mod_power_level( units::from_kilojoule( fuel_energy ) * effective_efficiency );
@@ -1527,10 +1537,13 @@ void Character::passive_power_gen( bionic &bio )
                 vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
             }
             const weather_manager &weather = get_weather();
-            const auto windpower = units::to_meters_per_second( get_local_windpower(
-                                       weather.windspeed + vehwindspeed,
-                                       get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), weather.winddirection,
-                                       g->is_sheltered( bub_pos() ) ) );
+            const auto windpower = units::to_meters_per_second( get_local_windpower( {
+                .windpower = weather.windspeed + vehwindspeed,
+                .omter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ),
+                .location = abs_pos(),
+                .winddirection = weather.winddirection,
+                .sheltered = g->is_sheltered( bub_pos() ),
+            } ) );
             mod_power_level( units::from_kilojoule( fuel_energy ) * windpower * effective_passive_efficiency );
         } else {
             mod_power_level( units::from_kilojoule( fuel_energy ) * effective_passive_efficiency );

@@ -6869,10 +6869,11 @@ void update_bodytemp_bps( Character &chr, BodyTemperatureModifiers &body_mods )
         const auto wind_res_it = body_mods.wind_res_per_bp.find( bp );
         const int wind_res = ( wind_res_it != body_mods.wind_res_per_bp.end() ) ? wind_res_it->second : 0;
         const auto bp_windpower = body_mods.total_windpower * ( 1 - wind_res / 100.0 );
-        const int bp_wind_chill = submerged_bp ? 0 : get_local_windchill( units::to_fahrenheit(
-                                      body_mods.ambient_temperature ),
-                                  body_mods.air_humidity,
-                                  bp_windpower );
+        const auto bp_wind_chill = submerged_bp ? 0 : get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( body_mods.ambient_temperature ) ),
+            .humidity = static_cast<double>( body_mods.air_humidity ),
+            .wind = bp_windpower,
+        } );
         const auto bugged_windchill = units::from_celsius_delta( bp_wind_chill * 100.0 / 500.0 );
 
         // Convergent temperature is affected by ambient temperature,
@@ -6990,10 +6991,13 @@ void Character::update_bodytemp( const map &m, const weather_manager &weather )
                                            vp->vehicle().velocity ) ) );
     }
     const oter_id &cur_om_ter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() );
-    body_mods.total_windpower = get_local_windpower( weather.windspeed + body_mods.vehicle_wind_speed,
-                                cur_om_ter,
-                                abs_pos(),
-                                weather.winddirection, body_mods.sheltered );
+    body_mods.total_windpower = get_local_windpower( {
+        .windpower = weather.windspeed + body_mods.vehicle_wind_speed,
+        .omter = cur_om_ter,
+        .location = abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = body_mods.sheltered,
+    } );
 
     equalize_temperature( *this );
     set_clothing_map( *this, body_mods.clothing_map, body_mods.clothing_map_bonus );

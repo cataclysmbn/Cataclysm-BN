@@ -5220,9 +5220,17 @@ auto vehicle::total_wind_epower_w() const -> int {
 
         if (!is_sm_tile_outside(abs_part_location(part))) { continue; }
 
-        const auto windpower = get_local_windpower(
-            weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false);
-        epower_w += wind_turbine_power_w(part_epower_w(part), windpower, weather.windspeed);
+        const auto windpower = get_local_windpower({
+            .windpower = weather.windspeed,
+            .omter = cur_om_ter,
+            .location = abs_part_location(part),
+            .winddirection = weather.winddirection,
+        });
+        epower_w += wind_turbine_power_w({
+            .rated_w = part_epower_w(part),
+            .local_wind = windpower,
+            .global_wind = weather.windspeed,
+        });
     }
     return epower_w;
 }

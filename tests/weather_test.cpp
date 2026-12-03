@@ -314,12 +314,14 @@ TEST_CASE("weather realism", "[.]")
 TEST_CASE("windchill sanity check", "[wind_chill][slow]") {
     // Windchill function must be strictly monotonous with temperature
     // At all possible wind velocities and humidities
-    for (int humidity = 0; humidity <= 100; humidity++) {
+    for (auto humidity = 0.0; humidity <= 100; humidity++) {
         for (int wind_kmh = 0; wind_kmh <= 160; wind_kmh++) {
             int last_windchill = INT_MIN;
-            for (int temperature_f = -200; temperature_f <= 200; temperature_f++) {
-                int cur_windchill =
-                    get_local_windchill(temperature_f, humidity, units::from_kmh(wind_kmh));
+            for (auto temperature_f = -200.0; temperature_f <= 200; temperature_f++) {
+                const auto cur_windchill = get_local_windchill(
+                    {.temperature_f = temperature_f,
+                     .humidity = humidity,
+                     .wind = units::from_kmh(wind_kmh)});
                 CAPTURE(temperature_f, humidity, wind_kmh);
                 CHECK(cur_windchill >= last_windchill);
                 last_windchill = cur_windchill;
@@ -341,9 +343,19 @@ TEST_CASE("local wind chill calculation", "[weather][wind_chill]") {
 
     // CHECK expressions have the expected result on the left for readability.
 
-    double temp_f;
-    double humidity;
-    auto wind = units::speed{};
+    auto opts = windchill_options{};
+    const auto at_temperature = [&](const double temperature_f) {
+        return get_local_windchill(
+            {.temperature_f = temperature_f, .humidity = opts.humidity, .wind = opts.wind});
+    };
+    const auto at_humidity = [&](const double humidity) {
+        return get_local_windchill(
+            {.temperature_f = opts.temperature_f, .humidity = humidity, .wind = opts.wind});
+    };
+    const auto at_wind = [&](const units::speed wind) {
+        return get_local_windchill(
+            {.temperature_f = opts.temperature_f, .humidity = opts.humidity, .wind = wind});
+    };
 
     SECTION("below 50F - North American and UK wind chill index") {
 
@@ -353,21 +365,19 @@ TEST_CASE("local wind chill calculation", "[weather][wind_chill]") {
         // the air temperature were −10C (14F)."
 
         GIVEN("constant wind of 16 km/h") {
-            wind = units::from_kmh(16);
+            opts.wind = units::from_kmh(16);
 
             WHEN("temperature is -10C (14F)") {
-                temp_f = 14.0f;
+                opts.temperature_f = 14.0f;
 
-                THEN("the wind chill effect is -12F") {
-                    CHECK(-12 == get_local_windchill(temp_f, 0.0f, wind));
-                }
+                THEN("the wind chill effect is -12F") { CHECK(-12 == get_local_windchill(opts)); }
             }
 
             WHEN("temperature is -20C (-4F)") {
-                temp_f = -4.0f;
+                opts.temperature_f = -4.0f;
 
                 THEN("there is more wind chill, an effect of -12F") {
-                    CHECK(-12 == get_local_windchill(temp_f, 0.0f, wind));
+                    CHECK(-12 == get_local_windchill(opts));
                 }
             }
         }
@@ -376,77 +386,78 @@ TEST_CASE("local wind chill calculation", "[weather][wind_chill]") {
 
     SECTION("50F and above - Australian apparent temperature") {
         GIVEN("constant temperature of 50F") {
-            temp_f = 50.0f;
+            opts.temperature_f = 50.0f;
 
             WHEN("wind is steady at 16 km/h") {
-                wind = units::from_kmh(16);
+                opts.wind = units::from_kmh(16);
 
                 THEN("apparent temp increases as humidity increases") {
-                    CHECK(-12 == get_local_windchill(temp_f, 0.0f, wind));
-                    CHECK(-9 == get_local_windchill(temp_f, 20.0f, wind));
-                    CHECK(-7 == get_local_windchill(temp_f, 40.0f, wind));
-                    CHECK(-6 == get_local_windchill(temp_f, 60.0f, wind));
-                    CHECK(-4 == get_local_windchill(temp_f, 80.0f, wind));
-                    CHECK(-3 == get_local_windchill(temp_f, 100.0f, wind));
+                    CHECK(-12 == get_local_windchill(opts));
+                    CHECK(-9 == at_humidity(20.0f));
+                    CHECK(-7 == at_humidity(40.0f));
+                    CHECK(-6 == at_humidity(60.0f));
+                    CHECK(-4 == at_humidity(80.0f));
+                    CHECK(-3 == at_humidity(100.0f));
                 }
             }
 
             WHEN("humidity is steady at 90%%") {
-                humidity = 90.0f;
+                opts.humidity = 90.0f;
 
                 THEN("apparent temp decreases as wind increases") {
-                    CHECK(2 == get_local_windchill(temp_f, humidity, units::speed{}));
-                    CHECK(-4 == get_local_windchill(temp_f, humidity, units::from_kmh(16)));
-                    CHECK(-8 == get_local_windchill(temp_f, humidity, units::from_kmh(32)));
-                    CHECK(-12 == get_local_windchill(temp_f, humidity, units::from_kmh(48)));
-                    CHECK(-16 == get_local_windchill(temp_f, humidity, units::from_kmh(64)));
-                    CHECK(-21 == get_local_windchill(temp_f, humidity, units::from_kmh(80)));
+                    CHECK(2 == at_wind(units::speed{}));
+                    CHECK(-4 == at_wind(units::from_kmh(16)));
+                    CHECK(-8 == at_wind(units::from_kmh(32)));
+                    CHECK(-12 == at_wind(units::from_kmh(48)));
+                    CHECK(-16 == at_wind(units::from_kmh(64)));
+                    CHECK(-21 == at_wind(units::from_kmh(80)));
                 }
             }
         }
 
         GIVEN("humidity is zero") {
-            humidity = 0.0f;
+            opts.humidity = 0.0f;
 
             THEN("apparent temp offset is only influenced by wind speed") {
                 // No wind still gets -7 for some reason
-                CHECK(-7 == get_local_windchill(50.0f, humidity, units::speed{}));
-                CHECK(-7 == get_local_windchill(70.0f, humidity, units::speed{}));
-                CHECK(-7 == get_local_windchill(90.0f, humidity, units::speed{}));
+                CHECK(-7 == at_temperature(50.0f));
+                CHECK(-7 == at_temperature(70.0f));
+                CHECK(-7 == at_temperature(90.0f));
 
                 // 40 km/h wind == -21F to temperature
-                CHECK(-21 == get_local_windchill(50.0f, humidity, units::from_kmh(40)));
-                CHECK(-21 == get_local_windchill(70.0f, humidity, units::from_kmh(40)));
-                CHECK(-21 == get_local_windchill(90.0f, humidity, units::from_kmh(40)));
+                opts.wind = units::from_kmh(40);
+                CHECK(-21 == at_temperature(50.0f));
+                CHECK(-21 == at_temperature(70.0f));
+                CHECK(-21 == at_temperature(90.0f));
             }
         }
 
         GIVEN("humidity is 50 percent") {
-            humidity = 50.0f;
+            opts.humidity = 50.0f;
 
             WHEN("there is no wind") {
-                wind = units::speed{};
+                opts.wind = units::speed{};
 
                 THEN("apparent temp increases more as it gets hotter") {
-                    CHECK(-1 == get_local_windchill(50.0f, humidity, wind));
-                    CHECK(0 == get_local_windchill(60.0f, humidity, wind));
-                    CHECK(1 == get_local_windchill(70.0f, humidity, wind));
-                    CHECK(4 == get_local_windchill(80.0f, humidity, wind));
-                    CHECK(8 == get_local_windchill(90.0f, humidity, wind));
-                    CHECK(13 == get_local_windchill(100.0f, humidity, wind));
+                    CHECK(-1 == at_temperature(50.0f));
+                    CHECK(0 == at_temperature(60.0f));
+                    CHECK(1 == at_temperature(70.0f));
+                    CHECK(4 == at_temperature(80.0f));
+                    CHECK(8 == at_temperature(90.0f));
+                    CHECK(13 == at_temperature(100.0f));
                 }
             }
 
             WHEN("wind is steady at 16 km/h") {
-                wind = units::from_kmh(16);
+                opts.wind = units::from_kmh(16);
 
                 THEN("apparent temp is less but still increases more as it gets hotter") {
-                    CHECK(-7 == get_local_windchill(50.0f, humidity, wind));
-                    CHECK(-6 == get_local_windchill(60.0f, humidity, wind));
-                    CHECK(-5 == get_local_windchill(70.0f, humidity, wind));
-                    CHECK(-2 == get_local_windchill(80.0f, humidity, wind));
-                    CHECK(2 == get_local_windchill(90.0f, humidity, wind));
-                    CHECK(7 == get_local_windchill(100.0f, humidity, wind));
+                    CHECK(-7 == at_temperature(50.0f));
+                    CHECK(-6 == at_temperature(60.0f));
+                    CHECK(-5 == at_temperature(70.0f));
+                    CHECK(-2 == at_temperature(80.0f));
+                    CHECK(2 == at_temperature(90.0f));
+                    CHECK(7 == at_temperature(100.0f));
                 }
             }
         }
