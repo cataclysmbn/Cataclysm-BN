@@ -17,6 +17,7 @@
 #include "player.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "recipe.h"
 #include "skill.h"
 #include "state_helpers.h"
 #include "units.h"
@@ -750,6 +751,15 @@ TEST_CASE("clear_skills_resets_exercise_and_highest_level", "[skill]") {
     CHECK(electronics.level() == 0);
     CHECK(electronics.exercise(true) == 0);
     CHECK(electronics.highestLevel() == 0);
+}
+
+TEST_CASE("clear_character_learns_autolearn_recipes_without_skill_entries", "[skill]") {
+    // A new avatar has no skill entries, like the start avatar of some test seeds. After
+    // clear_character it must know test_soldering_iron_autolearn, which needs electronics 0.
+    clear_all_state();
+    auto dummy = avatar{};
+    clear_character(dummy);
+    CHECK(dummy.knows_recipe(&recipe_id("test_soldering_iron_autolearn").obj()));
 }
 
 TEST_CASE("clear_character_leaves_no_activity_state", "[activity]") {
