@@ -1415,7 +1415,11 @@ void vehicle::transform_terrain() {
     for (const vpart_reference& vp : get_enabled_parts("TRANSFORM_TERRAIN")) {
         const tripoint_bub_ms start_pos = vp.pos();
         const transform_terrain_data& ttd = vp.info().transform_terrain;
-        bool prereq_fulfilled = ttd.diggable && g->m.ter(start_pos)->is_diggable();
+        const auto new_ter = ter_id(ttd.post_terrain);
+        // Treat terrain that already is the result (a plowed dirt mound) as done.
+        auto prereq_fulfilled =
+            (ttd.diggable && g->m.ter(start_pos)->is_diggable())
+            || (new_ter != t_null && g->m.ter(start_pos) == new_ter);
         for (const std::string& flag : ttd.pre_flags) {
             if (g->m.has_flag(flag, start_pos)) {
                 prereq_fulfilled = true;
@@ -1423,7 +1427,6 @@ void vehicle::transform_terrain() {
             }
         }
         if (prereq_fulfilled) {
-            const ter_id new_ter = ter_id(ttd.post_terrain);
             if (new_ter != t_null) { g->m.ter_set(start_pos, new_ter); }
             const furn_id new_furn = furn_id(ttd.post_furniture);
             if (new_furn != f_null) { g->m.furn_set(start_pos, new_furn); }
