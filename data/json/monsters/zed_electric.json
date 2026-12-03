@@ -144,6 +144,7 @@
       "ELECTRIC",
       "NO_BREATHE",
       "REVIVES",
+      "PUSH_MON",
       "CAN_OPEN_DOORS",
       "PRIORITIZE_TARGETS",
       "NO_FUNG_DMG",
