@@ -42,6 +42,7 @@
 #include "game.h"
 #include "game_constants.h"
 #include "int_id.h"
+#include "item/sealed_charges.h"
 #include "item_contents.h"
 #include "item_hauling.h"
 #include "itype.h"
@@ -11681,6 +11682,8 @@ std::vector<detached_ptr<item>> Character::use_charges( const itype_id &what, in
     }
 
 
+    const auto sealed = sealed_charges( *this, what );
+
     bool has_tool_with_UPS = false;
     const auto p = bub_pos();
     remove_items_with( [&qty, filter, &has_tool_with_UPS, &what, &res, &p]( detached_ptr<item> &&e ) {
@@ -11732,6 +11735,8 @@ std::vector<detached_ptr<item>> Character::use_charges( const itype_id &what, in
         // recurse through any nested containers
         return VisitResponse::NEXT;
     } );
+
+    sealed.unseal_used();
 
     if( has_tool_with_UPS ) {
         std::vector<detached_ptr<item>> found = use_charges( itype_UPS, qty );
