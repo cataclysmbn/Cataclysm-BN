@@ -12,6 +12,7 @@
 #include "distribution_grid.h"
 #include "enum_conversions.h"
 #include "enums.h"
+#include "fungal_effects.h"
 #include "game.h"
 #include "map/field.h"
 #include "map/map.h"
@@ -538,6 +539,9 @@ void cata::detail::reg_map( sol::state &lua )
                                std::back_inserter( points ) );
             return points;
         } );
+        DOC( "Returns the points within `max_dist` of `center` on its z-level, nearest first (the same spiral order the game uses when it looks for the closest free tile). Points off the map are included." );
+        luna::set_fx( ut, "closest_points_first", []( const map &, const tripoint_bub_ms & center,
+                      int max_dist ) -> std::vector<tripoint_bub_ms> { return closest_points_first( center, max_dist ); } );
 
         DOC( "Returns every vehicle currently on the map." );
         luna::set_fx( ut, "get_vehicles", []( map & m ) -> std::vector<wrapped_vehicle> { return m.get_vehicles(); } );
@@ -611,6 +615,20 @@ void cata::detail::reg_map( sol::state &lua )
         luna::set_fx( ut, "get_ter_at", sol::resolve<ter_id( const tripoint_bub_ms & )const>( &map::ter ) );
         luna::set_fx( ut, "set_ter_at",
                       sol::resolve<bool( const tripoint_bub_ms &, const ter_id & )>( &map::ter_set ) );
+        DOC( "Returns true if creatures can walk through the square (its move cost is not zero)." );
+        luna::set_fx( ut, "passable", []( const map & m, const tripoint_bub_ms & p ) -> bool { return m.passable( p ); } );
+        DOC( "Turns the square into Marloss terrain or spreads fungus onto it, like the Mycus does around a Marloss eater." );
+        luna::set_fx( ut, "marlossify", []( map & m, const tripoint_bub_ms & p ) { fungal_effects( *g, m ).marlossify( p ); } );
+        DOC( "Releases fungal spores around the square, like a crumbling fungal flower. `origin` (optional) is credited with kills and makes the spores friendly when it is a Mycus player." );
+        luna::set_fx( ut, "create_spores", []( map & m, const tripoint_bub_ms & p,
+        sol::optional<Creature *> origin ) {
+            fungal_effects( *g, m ).create_spores( p, origin.value_or( nullptr ) );
+        } );
+        DOC( "Spawns `quantity` items of a type at a position, each with `charges` charges (0 for the default), born now." );
+        luna::set_fx( ut, "spawn_item", []( map & m, const tripoint_bub_ms & p, const itype_id & type,
+        int quantity, int charges ) { m.spawn_item( p, type, quantity, charges, calendar::turn ); } );
+        DOC( "Name of the furniture at a position. For a plant it includes the planted seed, for example `harvestable plant (fungal flower)`." );
+        luna::set_fx( ut, "furn_name_at", []( map & m, const tripoint_bub_ms & p ) -> std::string { return m.furnname( p ); } );
         luna::set_fx( ut, "has_furn_flag_at",
                       sol::resolve<bool( const std::string &, const tripoint_bub_ms & ) const>( &map::has_flag_furn ) );
         luna::set_fx( ut, "get_furn_at",

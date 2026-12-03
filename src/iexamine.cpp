@@ -78,6 +78,7 @@
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map/mapdata.h"
+#include "map/plant_examine.h"
 #include "map/submap.h"
 #include "map/utils/map_functions.h"
 #include "map/utils/map_utils.h"
@@ -123,6 +124,10 @@
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
 #include "world_type.h"
+
+using plant_examine::can_drink_nectar;
+using plant_examine::handle_harvest;
+using plant_examine::pick_plant;
 
 static const activity_id ACT_ATM( "ACT_ATM" );
 static const activity_id ACT_CLEAR_RUBBLE( "ACT_CLEAR_RUBBLE" );
@@ -2207,7 +2212,7 @@ static bool dead_plant( bool flower, player &p, const tripoint_bub_ms &examp )
 /**
  * Helper method to see if player has traits, hunger and mouthwear for drinking nectar.
  */
-static bool can_drink_nectar( const player &p, const item &nectar )
+auto plant_examine::can_drink_nectar( const player &p, const item &nectar ) -> bool
 {
     return ( p.has_active_mutation( trait_PROBOSCIS )  ||
              p.has_active_mutation( trait_BEAK_HUM ) ) &&
@@ -2235,7 +2240,7 @@ static bool drink_nectar( player &p )
 /**
  * Spawn an item after harvesting the plant
  */
-static void handle_harvest( player &p, const std::string &itemid, bool force_drop )
+auto plant_examine::handle_harvest( player &p, const std::string &itemid, bool force_drop ) -> void
 {
     detached_ptr<item> harvest = item::spawn( itemid );
     if( harvest->has_flag( flag_FORAGE_POISON ) && one_in( 10 ) ) {
@@ -4432,8 +4437,8 @@ detached_ptr<item> iexamine::pour_into_keg( const tripoint_bub_ms &pos,
     return std::move( liquid );
 }
 
-static void pick_plant( player &p, const tripoint_bub_ms &examp,
-                        const itype_id &itemType, ter_id new_ter, bool seeds = false )
+auto plant_examine::pick_plant( player &p, const tripoint_bub_ms &examp,
+                                const itype_id &itemType, const ter_id &new_ter, bool seeds ) -> void
 {
     map &here = get_map();
     bool auto_forage = get_option<bool>( "AUTO_FEATURES" ) &&

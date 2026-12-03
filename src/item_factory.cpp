@@ -1019,6 +1019,12 @@ void Item_factory::add_actor( std::unique_ptr<iuse_actor> ptr )
     iuse_function_list[ type ] = use_function( std::move( ptr ) );
 }
 
+auto Item_factory::get_iuse( const item_action_id &type ) const -> const use_function * // *NOPAD*
+{
+    const auto found = iuse_function_list.find( type );
+    return found != iuse_function_list.end() ? &found->second : nullptr;
+}
+
 void Item_factory::add_item_type( const itype &def )
 {
     if( m_runtimes.contains( def.id ) ) {
