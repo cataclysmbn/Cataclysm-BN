@@ -197,5 +197,14 @@
     "vision_day": 50,
     "vision_night": 8,
     "flags": [ "SEES", "NEMESIS" ]
+  },
+  {
+    "id": "mon_test_attackmon",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "attack monster test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "delete": { "flags": [ "IMMOBILE" ] },
+    "extend": { "flags": [ "ATTACKMON" ] }
   }
 ]

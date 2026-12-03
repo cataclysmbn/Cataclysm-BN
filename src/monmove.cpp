@@ -2529,7 +2529,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
             return false;
         }
         const auto attitude_to_critter = attitude_to( *critter );
-        if( attitude_to_critter == Attitude::A_HOSTILE || has_flag( MF_ATTACKMON ) ) {
+        if( attitude_to_critter == Attitude::A_HOSTILE ||
+            ( critter->is_monster() && has_flag( MF_ATTACKMON ) ) ) {
             return attack_at( destination );
         }
     }
