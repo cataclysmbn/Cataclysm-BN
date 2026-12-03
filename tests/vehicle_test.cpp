@@ -539,7 +539,8 @@ TEST_CASE("keeps_autodrive_speed_with_unseen_tiles_under_own_vehicle", "[vehicle
     REQUIRE(controls.begin() != controls.end());
     const auto seat = (*controls.begin()).pos();
     you.setpos(seat);
-    here.board_vehicle(seat, &you);
+    // setpos() can shift the map, so board at the avatar position it reads back.
+    here.board_vehicle(you.bub_pos(), &you);
     you.set_moves(1000);
     veh_ptr->start_engines(true, true);
     veh_ptr->engine_on = true;

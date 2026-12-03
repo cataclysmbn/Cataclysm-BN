@@ -157,7 +157,7 @@ TEST_CASE("map_cache_build_clears_seen_cache_dirty", "[vision][zlevel]") {
 
 /// Moves the player 4 submaps east without shifting the map, so the player's reality bubble origin
 /// and the map origin differ. After a visibility update at noon, the overmap tile at map submap 1
-/// is seen and the tile at map submap 12 stays unseen.
+/// is seen and the tile past the map's east edge stays unseen.
 TEST_CASE("visibility_marks_seen_overmap_tiles_where_the_map_is", "[vision]") {
     clear_all_state();
     auto& here = get_map();
@@ -171,7 +171,7 @@ TEST_CASE("visibility_marks_seen_overmap_tiles_where_the_map_is", "[vision]") {
         return project_to<coords::omt>(map_local_to_abs(here, tripoint_bub_sm(sm_x, 5, 0)));
     };
     const auto seen_tile = omt_at(1);
-    const auto unseen_tile = omt_at(12);
+    const auto unseen_tile = omt_at(here.getmapsize() + 1);
     overmaps.set_seen(seen_tile, false);
     overmaps.set_seen(unseen_tile, false);
 
