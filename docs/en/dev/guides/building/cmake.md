@@ -1,6 +1,4 @@
----
-title: CMake
----
+# CMake
 
 ## Prerequisites
 
@@ -279,7 +277,7 @@ tar -czvf cataclysmbn-linux-tiles.tar.gz cataclysmbn-linux-tiles
 >
 > This guide is quite old and requires manual dependency management.
 >
-> For modern alternative, see [CMake Visual Studio build with vcpkg](./vs_cmake.md)
+> For modern alternative, see [CMake Visual Studio build with vcpkg](vs_cmake.md)
 
 CMake can generate `.sln` and `.vcxproj` files used either by Visual Studio itself or by MSBuild
 command line compiler (if you don't want a full fledged IDE) and have more "native" binaries than
