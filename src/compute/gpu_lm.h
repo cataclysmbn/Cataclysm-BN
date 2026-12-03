@@ -269,7 +269,6 @@ auto run_gpu_lighting(SDL_GPUDevice* device, run_gpu_lighting_params const& p) -
 // ---------------------------------------------------------------------------
 struct run_gpu_visibility_params {
     map const* m;
-    std::vector<int> const* download_levels = nullptr;
     int zlev;
     int player_x;
     int player_y;
@@ -283,25 +282,32 @@ struct run_gpu_visibility_params {
     uint32_t vision_block_mask = 0;
     bool rebuild_seen_cache = false;
 
-    auto operator==(run_gpu_visibility_params const&) const -> bool = default;
+    auto operator<=>(run_gpu_visibility_params const&) const = default;
 };
 
 struct gpu_visibility_work {
     uint64_t id = 0;
 };
 
-// Begin the final apparent-light classification pass and schedule the
-// requested lit_level download.
+/// Begin the final apparent-light classification pass and schedule the
+/// lit_level download for every z-level. A pass that is still pending from an
+/// earlier call is waited for and dropped first.
 auto begin_gpu_visibility(SDL_GPUDevice* device, run_gpu_visibility_params const& p)
     -> gpu_visibility_work;
 
-// Return the pending visibility pass when it was begun with inputs equal to p
-// and no other GPU work wrote its inputs since; else return id 0.
+/// Returns the pending pass from begin_gpu_visibility when it can stand in for a new pass with
+/// @p p. Reuse requires the same @p device and equal @p p, and an unchanged cache size, view
+/// distance, visibility threshold, trigdist option and set of vehicle mirrors and cameras. No
+/// lighting, transparency, map shift or sight-pair GPU work may run after the pass began.
+/// Returns id 0 otherwise. Call it before begin_gpu_visibility with the same @p p, and on id 0
+/// call begin_gpu_visibility. Pass a nonzero result to finish_gpu_visibility.
+/// Example: map::begin_visibility_prefetch starts a pass before monsters move. When nothing
+/// changed, map::update_visibility_cache adopts that pass and waits only for its fence.
 auto adopt_gpu_visibility(SDL_GPUDevice* device, run_gpu_visibility_params const& p)
     -> gpu_visibility_work;
 
-// Finish a submitted visibility pass and unpack downloaded lit_level values
-// into level_cache::visibility_cache for requested z-levels.
+/// Finish a submitted visibility pass and unpack the downloaded lit_level values
+/// into level_cache::visibility_cache for every z-level.
 auto finish_gpu_visibility(SDL_GPUDevice* device, gpu_visibility_work const& work) -> bool;
 
 // Synchronous compatibility wrapper for current callers.

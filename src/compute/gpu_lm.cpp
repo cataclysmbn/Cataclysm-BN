@@ -473,7 +473,7 @@ struct GpuVehicleOptic {
     int32_t offset_distance;
     uint32_t _pad[2];
 
-    auto operator==(GpuVehicleOptic const&) const -> bool = default;
+    auto operator<=>(GpuVehicleOptic const&) const = default;
 };
 static_assert(sizeof(GpuVehicleOptic) == 32);
 
@@ -614,7 +614,8 @@ struct pending_gpu_lighting_work {
 auto s_pending_lighting_work = pending_gpu_lighting_work{};
 auto s_next_lighting_work_id = uint64_t{1};
 
-// Everything a visibility pass reads besides resident GPU buffers.
+/// Everything a visibility pass reads besides the resident GPU buffers.
+/// adopt_gpu_visibility reuses a pending pass only when these are equal.
 struct visibility_inputs {
     run_gpu_visibility_params params = {};
     int cache_x = 0;
@@ -622,10 +623,9 @@ struct visibility_inputs {
     float visible_threshold = 0.0f;
     int max_view_distance = 0;
     bool trigdist = false;
-    std::vector<int> download_levels;
     std::vector<GpuVehicleOptic> vehicle_optics;
 
-    auto operator==(visibility_inputs const&) const -> bool = default;
+    auto operator<=>(visibility_inputs const&) const = default;
 };
 
 struct pending_gpu_visibility_work {
@@ -1993,8 +1993,10 @@ auto mark_seen_rebuild_success(
     refresh_seen_valid_flag();
 }
 
-// Waits for the pending visibility pass and applies its GPU-side state changes.
-// The downloaded lit_level values stay mapped-ready for finish_gpu_visibility.
+/// Waits for the pending visibility pass, then records the seen caches it rebuilt and the camera
+/// cache it wrote as valid. The lit_level download stays in the transfer buffer for
+/// finish_gpu_visibility to unpack. Returns true when the pass is settled. Returns false when no
+/// pass is pending, or when the fence wait fails; a failed pass is dropped.
 auto settle_pending_visibility_work() -> bool {
     auto& pending = s_pending_visibility_work;
     if (!pending.active) { return false; }
@@ -2014,7 +2016,7 @@ auto settle_pending_visibility_work() -> bool {
     }
     if (pending.rebuild_seen) {
         mark_seen_rebuild_success(
-            pending.inputs.download_levels, pending.inputs.params.player_x,
+            make_all_levels(OVERMAP_LAYERS), pending.inputs.params.player_x,
             pending.inputs.params.player_y, pending.inputs.params.rebuild_seen_cache);
     }
     s_lighting_resources.camera_valid = true;
@@ -2022,7 +2024,9 @@ auto settle_pending_visibility_work() -> bool {
     return true;
 }
 
-// Called before any other GPU work writes resident inputs or transfer buffers.
+/// Settles the pending visibility pass and drops it, so adopt_gpu_visibility cannot return it.
+/// Call it before any GPU work that writes resident lighting inputs or the shared transfer
+/// buffers. Does nothing when no pass is pending.
 auto retire_pending_visibility_work() -> void {
     if (!s_pending_visibility_work.active) { return; }
     settle_pending_visibility_work();
@@ -2130,28 +2134,6 @@ auto make_seen_download_levels(
     return sorted_unique(std::move(levels));
 }
 
-auto make_visibility_download_levels(
-    run_gpu_visibility_params const& p, std::vector<int> const& all_levels) -> std::vector<int> {
-    if (p.download_levels == nullptr || p.download_levels->empty()) { return all_levels; }
-
-    auto levels = std::vector<int>{};
-    std::ranges::copy_if(*p.download_levels, std::back_inserter(levels), [](int const z) {
-        return z >= -OVERMAP_DEPTH && z <= OVERMAP_HEIGHT;
-    });
-    levels = sorted_unique(std::move(levels));
-    if (levels.empty() && p.zlev >= -OVERMAP_DEPTH && p.zlev <= OVERMAP_HEIGHT) {
-        levels.push_back(p.zlev);
-    }
-    return levels;
-}
-
-struct visibility_dispatch_plan {
-    int z_start_idx = 0;
-    int z_count = OVERMAP_LAYERS;
-    Uint32 tiles = 0;
-    bool selected_range = false;
-};
-
 struct z_level_range {
     int z_start = 0;
     int z_count = 0;
@@ -2180,37 +2162,6 @@ auto make_z_level_ranges(std::vector<int> const& levels) -> std::vector<z_level_
         .z_count = previous - range_start + 1,
     });
     return ranges;
-}
-
-auto make_visibility_dispatch_plan(
-    std::vector<int> const& levels, int const cache_xy, int const total_z_count)
-    -> visibility_dispatch_plan {
-    auto fallback = visibility_dispatch_plan{
-        .z_start_idx = 0,
-        .z_count = total_z_count,
-        .tiles = static_cast<Uint32>(total_z_count * cache_xy),
-        .selected_range = false,
-    };
-    if (levels.empty()) { return fallback; }
-
-    auto contiguous = true;
-    auto previous = levels.front();
-    for (auto const z : levels | std::views::drop(1)) {
-        if (z != previous + 1) {
-            contiguous = false;
-            break;
-        }
-        previous = z;
-    }
-    if (!contiguous) { return fallback; }
-
-    auto const selected_z_count = static_cast<int>(levels.size());
-    return visibility_dispatch_plan{
-        .z_start_idx = levels.front() + OVERMAP_DEPTH,
-        .z_count = selected_z_count,
-        .tiles = static_cast<Uint32>(selected_z_count * cache_xy),
-        .selected_range = selected_z_count != total_z_count,
-    };
 }
 
 auto make_camera_zero_plan(
@@ -2317,14 +2268,13 @@ auto make_visibility_inputs(run_gpu_visibility_params const& p) -> visibility_in
         veh_optic_pos = remote_vehicle->bub_ms_location();
         requires_camera = false;
     }
-    return visibility_inputs{
+    return {
         .params = p,
         .cache_x = lc0.cache_x,
         .cache_y = lc0.cache_y,
         .visible_threshold = g_visible_threshold,
         .max_view_distance = g_max_view_distance,
         .trigdist = trigdist,
-        .download_levels = make_visibility_download_levels(p, make_all_levels(OVERMAP_LAYERS)),
         .vehicle_optics = collect_vehicle_optics(*p.m, veh_optic_pos, p.zlev, requires_camera),
     };
 }
@@ -3915,16 +3865,12 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
     reset_input_residency_for_shape(cache_x, cache_y, z_count);
     auto const all_levels = make_all_levels(z_count);
     auto inputs = make_visibility_inputs(p);
-    auto const& visibility_download_levels = inputs.download_levels;
     auto const& vehicle_optics = inputs.vehicle_optics;
-    auto const visibility_dispatch =
-        make_visibility_dispatch_plan(visibility_download_levels, cache_xy, z_count);
     auto const rebuild_seen =
-        p.rebuild_seen_cache
-        || !seen_levels_valid(visibility_download_levels, p.player_x, p.player_y);
+        p.rebuild_seen_cache || !seen_levels_valid(all_levels, p.player_x, p.player_y);
     if (rebuild_seen && !ensure_seen_pipelines(device)) { return {}; }
     auto const visibility_download_bytes =
-        static_cast<Uint32>(visibility_download_levels.size()) * uint_level_bytes;
+        static_cast<Uint32>(all_levels.size()) * uint_level_bytes;
     auto const visibility_download_total_bytes = visibility_download_bytes;
     if (!vehicle_optics.empty() && !ensure_vehicle_optics_pipeline(device)) { return {}; }
     auto camera_zero = make_camera_zero_plan(all_levels, p.zlev, !vehicle_optics.empty());
@@ -3968,13 +3914,9 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
         return {};
     }
     TracyPlot("GPU Visibility Rebuild Seen", rebuild_seen ? int64_t{1} : int64_t{0});
-    TracyPlot("GPU Visibility Download Levels",
-              static_cast<int64_t>(visibility_download_levels.size()));
-    TracyPlot("GPU Visibility Dispatch Levels", static_cast<int64_t>(visibility_dispatch.z_count));
-    TracyPlot("GPU Visibility Dispatch Selected",
-              visibility_dispatch.selected_range ? int64_t{1} : int64_t{0});
+    TracyPlot("GPU Visibility Download Levels", static_cast<int64_t>(all_levels.size()));
     TracyPlot("GPU Visibility Seen Dispatch Levels",
-              rebuild_seen ? static_cast<int64_t>(visibility_dispatch.z_count) : int64_t{0});
+              rebuild_seen ? static_cast<int64_t>(z_count) : int64_t{0});
     TracyPlot("GPU Visibility Camera Clear Levels",
               static_cast<int64_t>(camera_zero.upload_levels.size()));
     TracyPlot("GPU Visibility Camera Clear Ranges",
@@ -4095,8 +4037,8 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
                 .cache_y = cache_y,
                 .cache_xy = cache_xy,
                 .z_count = z_count,
-                .z_start_idx = visibility_dispatch.z_start_idx,
-                .dispatch_z_count = visibility_dispatch.z_count,
+                .z_start_idx = 0,
+                .dispatch_z_count = z_count,
                 .vision_block_mask = p.vision_block_mask,
             });
         }
@@ -4160,19 +4102,19 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
                 .visibility_scale_factor = p.visibility_scale_factor,
                 .visible_threshold = g_visible_threshold,
                 .detail_range = p.detail_range,
-                .z_start_idx = visibility_dispatch.z_start_idx,
-                .dispatch_z_count = visibility_dispatch.z_count,
+                .z_start_idx = 0,
+                .dispatch_z_count = z_count,
                 ._pad = {},
             };
             SDL_PushGPUComputeUniformData(cmd, 0, &visibility_push, sizeof(visibility_push));
-            SDL_DispatchGPUCompute(cp, (visibility_dispatch.tiles + 63) / 64, 1, 1);
+            SDL_DispatchGPUCompute(cp, (volume_tiles + 63) / 64, 1, 1);
             SDL_EndGPUComputePass(cp);
         }
         {
             ZoneScopedN("gpu_visibility_record_download");
             auto* const cp = SDL_BeginGPUCopyPass(cmd);
             auto visibility_download_offset = Uint32{0};
-            for (auto const z : visibility_download_levels) {
+            for (auto const z : all_levels) {
                 auto const zi = z + OVERMAP_DEPTH;
                 auto const src_visibility = SDL_GPUBufferRegion{
                     .buffer = visibility_buf,
@@ -4259,7 +4201,7 @@ auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work cons
         }
 
         auto visibility_level_index = std::size_t{0};
-        for (auto const z : pending.inputs.download_levels) {
+        for (auto const z : make_all_levels(OVERMAP_LAYERS)) {
             auto& lc = const_cast<level_cache&>(pending.inputs.params.m->get_cache_ref(z));
             auto const sz = static_cast<std::size_t>(pending.cache_xy);
             auto const* src = visibility_mapped + visibility_level_index * pending.cache_xy;

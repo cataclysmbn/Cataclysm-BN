@@ -2511,10 +2511,18 @@ public:
 
     auto update_visibility_cache(int zlev, const std::function<void()>& while_gpu_pending = {})
         -> void;
-    /// Starts the GPU visibility pass for zlev. A later update_visibility_cache call
-    /// uses its result when the inputs did not change in between.
+    /// Starts the player's GPU visibility pass for @p zlev, so it runs while the CPU does other
+    /// work. Call it right after build_map_cache( @p zlev ). The next update_visibility_cache(
+    /// @p zlev ) uses this pass when its inputs are unchanged. After a change to the player's
+    /// position or sight, or after build_map_cache rebuilt lighting or transparency on the GPU,
+    /// update_visibility_cache starts a new pass instead.
+    /// Does nothing on the CPU path, or when the GPU does not hold the lighting inputs yet.
+    /// Example: game::do_turn calls it before monsters and NPCs move.
     auto begin_visibility_prefetch(int zlev) -> void;
-    /// Inputs of the GPU visibility pass for zlev, seen from the player's position.
+    /// Inputs of the player's GPU visibility pass for @p zlev. @p vars comes from
+    /// make_visibility_variables( @p zlev ). rebuild_seen_cache is true when the player moved or
+    /// a terrain change invalidated the seen cache since its last rebuild. Defined only in SDL
+    /// builds.
     auto gpu_visibility_params(int zlev, const visibility_variables& vars) const
         -> cata_gpu::run_gpu_visibility_params;
     auto make_visibility_variables(int zlev) const -> visibility_variables;
