@@ -351,7 +351,8 @@ TEST_CASE("mycus_fruit_branches", "[mycus]") {
         CHECK(use(you, "mycus_fruit") == 1);
         CHECK(you.get_healthy_mod() == -8);
         CHECK(you.get_fatigue() == 5);
-        CHECK(recorder.count(event_type::throws_up) == 1);
+        // The random mutation can make the eater vomit too.
+        CHECK(recorder.count(event_type::throws_up) >= 1);
     }
 }
 

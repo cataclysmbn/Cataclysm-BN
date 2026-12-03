@@ -625,7 +625,7 @@ end
 ---Runs every turn for each character with an effect that has the EFFECT_LUA_ON_TICK flag.
 ---@param params OnCharacterEffectParams
 function mycus.on_character_effect(params)
-  local id = params.effect:get_type():str()
+  local id = params.effect:get_id():str()
   if id == "fungus" then
     fungus_tick(params.char, params.effect)
   elseif id == "spores" then
