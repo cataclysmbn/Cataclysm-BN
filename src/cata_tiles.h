@@ -490,11 +490,10 @@ class tileset
         }
 
 #if defined(DYNAMIC_ATLAS)
-        /** Get sprite surface data for UV remapping. Call ensure_readback_loaded() first. */
+        /// Finds the pixels of sprite @p sprite_index for UV remapping, without a GPU readback.
+        /// Returns true, the CPU copy of its atlas sheet and the sprite's rectangle in it, or
+        /// false, nullptr and an empty rectangle when the tileset has no such sprite.
         std::tuple<bool, SDL_Surface *, SDL_Rect> get_sprite_surface( int sprite_index ) const;
-
-        /** Ensures atlas readback surfaces are loaded. Call before get_sprite_surface(). */
-        void ensure_readback_loaded() const;
 
         /**
          * Register a warp (UV modifier) surface and return its content hash.
