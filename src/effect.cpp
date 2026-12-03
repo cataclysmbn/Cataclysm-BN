@@ -11,6 +11,7 @@
 #include "color.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
+#include "enchantments/enchantment_reader.h"
 #include "enums.h"
 #include "generic_factory.h"
 #include "generic_readers.h"
@@ -48,27 +49,6 @@ static const trait_id trait_VEGETARIAN( "VEGETARIAN" );
 namespace
 {
 generic_factory<effect_type> all_effect_types( "Effect Types" );
-
-/// Loads enchantments from `member`, merging ones that stack with an already loaded enchantment.
-auto load_enchantments( const JsonObject &jo, const std::string &member,
-                        std::vector<enchantment> &enchantments ) -> void
-{
-    namespace ranges = std::ranges;
-    if( !jo.has_array( member ) ) {
-        return;
-    }
-    for( JsonObject jobj : jo.get_array( member ) ) {
-        auto ench = enchantment{};
-        ench.load( jobj );
-        if( !ench.id.is_empty() ) {
-            ench = ench.id.obj();
-        }
-        const auto merged = ranges::any_of( enchantments, [&]( auto & oench ) { return oench.add( ench ); } );
-        if( !merged ) {
-            enchantments.emplace_back( ench );
-        }
-    }
-}
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( effect_type, all_effect_types );
@@ -546,39 +526,10 @@ morale_type effect_type::get_morale_type() const
 {
     return morale;
 }
-bool effect_type::load_miss_msgs( const JsonObject &jo, const std::string &member )
+
+void effect_type::finalize_all()
 {
-    if( jo.has_array( member ) ) {
-        for( JsonArray inner : jo.get_array( member ) ) {
-            miss_msgs.emplace_back( inner.get_string( 0 ), inner.get_int( 1 ) );
-        }
-        return true;
-    }
-    return false;
-}
-bool effect_type::load_decay_msgs( const JsonObject &jo, const std::string &member )
-{
-    if( jo.has_array( member ) ) {
-        for( JsonArray inner : jo.get_array( member ) ) {
-            std::string msg = inner.get_string( 0 );
-            std::string r = inner.get_string( 1 );
-            game_message_type rate = m_neutral;
-            if( r == "good" ) {
-                rate = m_good;
-            } else if( r == "neutral" ) {
-                rate = m_neutral;
-            } else if( r == "bad" ) {
-                rate = m_bad;
-            } else if( r == "mixed" ) {
-                rate = m_mixed;
-            } else {
-                rate = m_neutral;
-            }
-            decay_msgs.emplace_back( msg, rate );
-        }
-        return true;
-    }
-    return false;
+    all_effect_types.finalize();
 }
 
 void effect_type::check_consistency()
@@ -1376,6 +1327,49 @@ class effect_rating_reader : public generic_typed_reader<effect_rating_reader>
         }
 };
 
+class miss_message_reader : public generic_typed_reader<miss_message_reader>
+{
+    public:
+        std::pair<std::string, int> get_next( JsonIn &jin ) const {
+            JsonArray inner = jin.get_array();
+            return std::pair<std::string, int>( inner.get_string( 0 ), inner.get_int( 1 ) );
+        }
+};
+class decay_message_reader : public generic_typed_reader<decay_message_reader>
+{
+    public:
+        std::pair<std::string, game_message_type> get_next( JsonIn &jin ) const {
+            JsonArray inner = jin.get_array();
+            std::string msg = inner.get_string( 0 );
+            std::string r = inner.get_string( 1 );
+            game_message_type rate = m_neutral;
+            if( r == "good" ) {
+                rate = m_good;
+            } else if( r == "neutral" ) {
+                rate = m_neutral;
+            } else if( r == "bad" ) {
+                rate = m_bad;
+            } else if( r == "mixed" ) {
+                rate = m_mixed;
+            } else {
+                rate = m_neutral;
+            }
+            return std::pair<std::string, game_message_type>( msg, rate );
+        }
+};
+
+class decayed_effect_reader : public generic_typed_reader<decayed_effect_reader>
+{
+    public:
+        caused_effect get_next( JsonIn &jin ) const {
+            JsonObject jo = jin.get_object();
+            caused_effect eff {};
+            assign( jo, "allow_on_decay", eff.allow_on_decay );
+            assign( jo, "allow_on_remove", eff.allow_on_remove );
+            eff.load( jo );
+            return eff;
+        }
+};
 } // namespace
 
 void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
@@ -1384,9 +1378,9 @@ void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
     // This is to maintain copy from keeping it where expected, while desc copy staying where expected
     bool reduced_desc_should_not_copy = was_loaded && ( desc != reduced_desc );
 
-    optional( jo, was_loaded, "name", name );
+    optional( jo, was_loaded, "name", name, { translation() } );
     optional( jo, was_loaded, "speed_name", speed_mod_name );
-    optional( jo, was_loaded, "desc", desc );
+    optional( jo, was_loaded, "desc", desc, { "" } );
     optional( jo, reduced_desc_should_not_copy, "reduced_desc", reduced_desc, desc );
     optional( jo, was_loaded, "looks_like", looks_like );
     optional( jo, was_loaded, "part_descs", part_descs, false );
@@ -1412,8 +1406,8 @@ void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
     optional( jo, was_loaded, "int_decay_step", int_decay_step, -1 );
     optional( jo, was_loaded, "int_decay_tick", int_decay_tick, 0 );
 
-    load_miss_msgs( jo, "miss_messages" );
-    load_decay_msgs( jo, "decay_messages" );
+    optional( jo, was_loaded, "miss_messages", miss_msgs, miss_message_reader() );
+    optional( jo, was_loaded, "decay_messages", decay_msgs, decay_message_reader() );
 
     optional( jo, was_loaded, "main_parts_only", main_parts_only, false );
     optional( jo, was_loaded, "show_in_info", show_in_info, false );
@@ -1469,16 +1463,9 @@ void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
         }
     }
 
-    if( jo.has_array( "effects_on_remove" ) ) {
-        JsonArray jarr = jo.get_array( "effects_on_remove" );
-        for( JsonObject jo_decay : jarr ) {
-            effects_on_remove.emplace_back();
-            effects_on_remove.back().load_decay( jo_decay );
-        }
-    }
-
-    load_enchantments( jo, "base_enchantments", base_enchantments );
-    load_enchantments( jo, "scaling_enchantments", scaling_enchantments );
+    optional( jo, was_loaded, "effects_on_remove", effects_on_remove, decayed_effect_reader() );
+    optional( jo, was_loaded, "base_enchantments", base_enchantments, enchantment_reader() );
+    optional( jo, was_loaded, "scaling_enchantments", scaling_enchantments, enchantment_reader() );
 }
 
 void effect_type::load_effect_types( const JsonObject &jo, const std::string &src )
@@ -1491,7 +1478,7 @@ void effect_type::reset()
     all_effect_types.reset();
 }
 
-std::vector<effect_type> effect_type::get_all()
+const std::vector<effect_type> &effect_type::get_all()
 {
     return all_effect_types.get_all();
 }
@@ -1592,9 +1579,6 @@ std::string texitify_healing_power( const int power )
 
 void caused_effect::load_decay( const JsonObject &jo )
 {
-    assign( jo, "allow_on_decay", allow_on_decay );
-    assign( jo, "allow_on_remove", allow_on_remove );
-    load( jo );
 }
 
 void caused_effect::load( const JsonObject &jo )

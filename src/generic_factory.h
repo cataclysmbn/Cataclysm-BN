@@ -669,9 +669,9 @@ concept SupportsProportional = supports_proportional<T>::value;
 static_assert( SupportsRelative<units::energy>, "units should support relative" );
 static_assert( SupportsProportional<units::energy>, "units should support proportional" );
 
-static_assert( !SupportsRelative<units::temperature>, "units should support relative, not temp" );
+static_assert( !SupportsRelative<units::temperature>, "not temp units should support relative" );
 static_assert( !SupportsProportional<units::temperature>,
-               "units should support proportional, not temp" );
+               "not temp units should support proportional" );
 
 static_assert( SupportsRelative<int>, "ints should support relative" );
 static_assert( SupportsProportional<int>, "ints should support proportional" );

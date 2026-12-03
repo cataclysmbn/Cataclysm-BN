@@ -73,7 +73,6 @@ struct caused_effect {
         bool operator==( const caused_effect &rhs ) const {
             return tie() == rhs.tie();
         }
-    private:
         void load( const JsonObject &jo );
 };
 
@@ -139,8 +138,6 @@ class effect_type
 
         /** Loading helper functions */
         bool load_mod_data( const JsonObject &jo, const std::string &member );
-        bool load_miss_msgs( const JsonObject &jo, const std::string &member );
-        bool load_decay_msgs( const JsonObject &jo, const std::string &member );
 
         /** Registers the effect in the global map */
         static void register_ma_buff_effect( const effect_type &eff );
@@ -224,10 +221,11 @@ class effect_type
         void load( const JsonObject &jo, const std::string &src );
 
         static void check_consistency();
+        static void finalize_all();
 
         void check() const;
 
-        static auto get_all() -> std::vector<effect_type>;
+        static auto get_all() -> const std::vector<effect_type> &;
 
         static void reset();
 };
