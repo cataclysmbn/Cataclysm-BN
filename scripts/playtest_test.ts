@@ -47,7 +47,7 @@ Deno.test("playtest selects the newest unexpired artifact for the exact PR head"
 Deno.test("playtest maps OS aliases to tiles artifacts", () => {
   assertEquals(platformFor("Darwin"), "macos")
   assertEquals(platformFor("osx"), "macos")
-  assertEquals(artifactName(123, "macos"), "osx-tiles-universal-pr-123")
+  assertEquals(artifactName(123, "macos"), "osx-tiles-arm-pr-123")
   assertEquals(artifactName(123, "windows"), "windows-tiles-x64-msvc-pr-123")
   assertEquals(artifactName(123, "android"), "android-x64-pr-123")
   assertThrows(() => platformFor("unknown"))

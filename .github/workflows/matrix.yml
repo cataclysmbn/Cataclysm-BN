@@ -331,7 +331,7 @@ jobs:
       shader-artifact: generated-shaders-ci
       matrix-json: |
         [
-          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-arm", "arch": "arm64", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk" }
         ]
       download-translations: false
@@ -376,7 +376,7 @@ jobs:
       # PR macOS jobs waited 37-69 min for a runner. cache-warm-builds builds the same configs on main.
       matrix-json: |
         [
-          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-arm", "arch": "arm64", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk", "upload-artifact": true }
         ]
       download-translations: false
