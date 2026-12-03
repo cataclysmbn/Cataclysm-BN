@@ -2556,7 +2556,8 @@ bool Character::can_install_bionics( const itype &type, Character &installer, bo
     }
 
     if( chance_of_success >= 100 ) {
-        if( !g->u.query_yn(
+        // The player already picked the CBM in the autodoc menu, and there is no risk to warn about.
+        if( !autodoc && !g->u.query_yn(
                 _( "Are you sure you wish to install the selected bionic?" ),
                 100 - chance_of_success ) ) {
             return false;
