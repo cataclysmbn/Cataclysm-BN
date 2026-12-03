@@ -26,7 +26,18 @@ auto to_rgba(SDL_Surface* const surf) -> SDL_Surface_Ptr {
 
 auto texture_pixels(SDL_Renderer* const renderer, SDL_Texture* const tex) -> SDL_Surface_Ptr {
     const auto state = sdl_save_render_state(renderer);
-    SDL_SetRenderTarget(renderer, tex);
+    // A streaming texture cannot be a render target, so read a copy drawn into one.
+    auto copy = SDL_Texture_Ptr{};
+    if (!SDL_SetRenderTarget(renderer, tex)) {
+        copy.reset(
+            SDL_CreateTexture(renderer, tex->format, SDL_TEXTUREACCESS_TARGET, tex->w, tex->h));
+        SDL_SetRenderTarget(renderer, copy.get());
+        auto mode = SDL_BlendMode{};
+        SDL_GetTextureBlendMode(tex, &mode);
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
+        SDL_RenderTexture(renderer, tex, nullptr, nullptr);
+        SDL_SetTextureBlendMode(tex, mode);
+    }
     auto read = SDL_Surface_Ptr(SDL_RenderReadPixels(renderer, nullptr));
     sdl_restore_render_state(renderer, state);
     return to_rgba(read.get());

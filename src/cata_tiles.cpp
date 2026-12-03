@@ -1600,7 +1600,6 @@ texture_result tileset::get_or_default( const int sprite_index,
         SDL_FillSurfaceRect( st_surf, &st_sub_rect,
                              SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
                                           nullptr, 255, 0, 255, 255 ) );
-        tileset_atlas->readback_load();
         const auto copy_sprite = [&]( const texture & tex, SDL_Rect dst ) {
             const auto [found, sheet_surf, src] = tileset_atlas->readback_find( tex );
             if( found && sheet_surf != nullptr ) {
@@ -1756,17 +1755,7 @@ std::tuple<bool, SDL_Surface *, SDL_Rect> tileset::get_sprite_surface( int sprit
         return std::make_tuple( false, nullptr, SDL_Rect{} );
     }
 
-    // Note: Caller must ensure readback_load() has been called on the atlas
-    // before calling this function. This is done once per character in
-    // draw_entity_with_overlays to avoid repeated GPU->CPU transfers.
     return tileset_atlas->readback_find( tex_it->second.tex );
-}
-
-void tileset::ensure_readback_loaded() const
-{
-    if( tileset_atlas ) {
-        tileset_atlas->readback_load();
-    }
 }
 
 size_t tileset::register_warp_surface( SDL_Surface_Ptr surface, const point offset,
@@ -2384,7 +2373,6 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     ts.tileset_id = tileset_id;
 #if defined(DYNAMIC_ATLAS)
     ts.tileset_atlas->end_batch();
-    ts.tileset_atlas->readback_load();
 #endif
 }
 
@@ -6533,8 +6521,6 @@ void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_
 
     if( use_state_modifiers ) {
 #if defined(DYNAMIC_ATLAS)
-        tileset_ptr->ensure_readback_loaded();
-
         // Check if any groups apply to the base sprite
         bool any_base_groups = false;
         for( bool applies : base_signature ) {

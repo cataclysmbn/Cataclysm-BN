@@ -9,7 +9,7 @@
 
 /// Copy of @p surf in RGBA32.
 auto to_rgba(SDL_Surface* surf) -> SDL_Surface_Ptr;
-/// Pixels of render target @p tex in RGBA32, read through @p renderer.
+/// Pixels of @p tex in RGBA32, read through @p renderer. Waits for every queued draw.
 auto texture_pixels(SDL_Renderer* renderer, SDL_Texture* tex) -> SDL_Surface_Ptr;
 /// true when two RGBA32 surfaces have the same size and pixels.
 auto same_pixels(SDL_Surface* a, SDL_Surface* b) -> bool;
