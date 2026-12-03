@@ -39,6 +39,7 @@
 #include "units_temperature.h"
 #include "vehicle/vpart_position.h"
 #include "weather_gen.h"
+#include "wind_power.h"
 #include "world_type.h"
 
 #include <algorithm>
@@ -955,18 +956,9 @@ auto get_local_windpower(
      *  A player is sheltered if he is underground, in a car, or indoors.
      **/
     if (sheltered) { return 0; }
-    rl_vec2d windvec = convert_wind_to_coord(winddirection);
-    int tmpwind = static_cast<int>(windpower);
-    tripoint_abs_ms triblocker(location + point(windvec.x, windvec.y));
-    // Over map terrain may modify the effect of wind.
-    if (is_ot_match("forest", omter, ot_match_type::type)
-        || is_ot_match("forest_water", omter, ot_match_type::type)) {
-        tmpwind = tmpwind / 2;
-    }
-    if (location.z() > 0) { tmpwind = tmpwind + (location.z() * std::min(5, tmpwind)); }
-    // An adjacent wall will block wind
-    if (is_wind_blocker(abs_to_bub(triblocker))) { tmpwind = tmpwind / 10; }
-    return static_cast<double>(tmpwind);
+    const auto wind = open_windpower(windpower, omter, location);
+    const auto blocked = is_wind_blocker(abs_to_bub(wind_blocker_pos(location, winddirection)));
+    return blocked ? std::floor(wind / 10) : wind;
 }
 
 auto is_wind_blocker(const tripoint_bub_ms& location) -> bool {

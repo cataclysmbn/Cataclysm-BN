@@ -1037,9 +1037,8 @@
     "color": "yellow",
     "move_cost_mod": -1,
     "required_str": -1,
-    "//": "30 watts, all of these below are staggered across 5 minutes to avoid lag.  Todo: convert to not rely on steady_consumer hacks",
-    "//2": "Please keep steady_consumer to 300 s or more to avoid lag.",
-    "active": [ "steady_consumer", { "power": -9, "consume_every": "300 s" } ],
+    "//": "30 W per unit of local wind speed, the same as the vehicle part wind_turbine.",
+    "active": [ "wind", { "power": 30 } ],
     "flags": [ "TRANSPARENT" ],
     "deconstruct": {
       "items": [
@@ -1074,9 +1073,8 @@
     "move_cost_mod": -1,
     "coverage": 30,
     "required_str": -1,
-    "//": "90 watts",
-    "//2": "Please keep steady_consumer to 300 s or more to avoid lag.",
-    "active": [ "steady_consumer", { "power": -27, "consume_every": "300 s" } ],
+    "//": "90 W per unit of local wind speed, the same as the vehicle part xl_wind_turbine.",
+    "active": [ "wind", { "power": 90 } ],
     "flags": [ "TRANSPARENT" ],
     "deconstruct": {
       "items": [
