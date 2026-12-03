@@ -36,10 +36,6 @@ const toMarkdown = (text: string): string => {
   const sections = text.trim().split("\n\n").map(parseSection).map(sectionToMarkdown).join("\n")
 
   return /*md*/ `\
----
-edit: false
----
-
 # CLI Options
 
 > [!NOTE]

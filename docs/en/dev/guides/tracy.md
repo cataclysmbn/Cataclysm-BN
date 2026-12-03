@@ -108,7 +108,7 @@ Download pre-compiled executable from <https://github.com/wolfpld/tracy/releases
 
 ## Build BN with Tracy Client
 
-Build on [cmake](../guides/building/cmake.md) with `-D USE_TRACY=ON` flag. For example,
+Build on [cmake](building/cmake.md) with `-D USE_TRACY=ON` flag. For example,
 
 ```sh
 $ cmake -B out/build/tracy -DUSE_TRACY=ON ...other flags...

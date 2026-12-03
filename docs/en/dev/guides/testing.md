@@ -17,7 +17,7 @@ platforms, artifact selection, and save locations.
 ## Showing a fix in a pull request
 
 To show a bug or a fix in the curses build as a GIF, see
-[Recording terminal captures](./terminal_capture.md).
+[Recording terminal captures](terminal_capture.md).
 
 ## Guidelines
 

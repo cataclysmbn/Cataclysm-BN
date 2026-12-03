@@ -45,6 +45,11 @@ fmt-auto *PATHS:
 fmt-docs:
     build-scripts/fmt.sh docs
 
+# Serve the docs site at http://localhost:3000 and rebuild on change. Needs mdbook.
+docs:
+    build-scripts/fetch-highlight-js.sh
+    mdbook serve docs
+
 fmt-lua:
     build-scripts/fmt.sh lua
 
