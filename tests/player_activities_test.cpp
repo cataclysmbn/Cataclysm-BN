@@ -938,8 +938,9 @@ auto put_avatar_on_submap_corner() -> tripoint_bub_ms {
     calendar::turn = calendar::turn_zero + 12_hours;
     get_weather().weather_id = weather_type_id("clear");
     get_weather().clear_temp_cache();
-    const auto pos = tripoint_bub_ms(SEEX * 5, SEEY * 5, 0);
-    g->u.setpos(pos);
+    // setpos() can shift the map, so read the avatar position back. It stays on a submap corner.
+    g->u.setpos(tripoint_bub_ms(SEEX * 5, SEEY * 5, 0));
+    const auto pos = g->u.bub_pos();
     g->reset_light_level();
     // Without this the avatar keeps the seen_cache of an earlier test and does not see these tiles.
     g->m.invalidate_map_cache(pos.z());
