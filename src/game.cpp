@@ -16217,7 +16217,7 @@ void game::perhaps_add_random_npc()
         const oter_id oter = get_overmapbuffer( current_dimension_id_ ).ter( spawn_point );
         // Shouldn't spawn on lakes or rivers.
         // TODO: Prefer greater distance
-        if( !is_river_or_lake( oter ) || rl_dist( u_omt.xy(), spawn_point.xy() ) < 30 ) {
+        if( !is_river_or_lake( oter ) ) {
             spawn_allowed = true;
         }
         counter += 1;
