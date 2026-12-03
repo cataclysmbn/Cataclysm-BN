@@ -11,6 +11,7 @@
 #include "type_id.h"
 
 class JsonObject;
+class item;
 
 struct mending_method {
     std::string id;
@@ -22,6 +23,9 @@ struct mending_method {
     requirement_id requirements;
     std::optional<fault_id> turns_into;
     std::optional<fault_id> also_mends;
+
+    /// Fault left on @p target after mending: none in place of "fault_gun_unlubricated" on a NEEDS_NO_LUBE item.
+    auto fault_left_on( const item &target ) const -> std::optional<fault_id>;
 };
 
 class fault

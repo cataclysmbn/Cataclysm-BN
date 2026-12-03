@@ -16,6 +16,7 @@
 #include "monster.h"
 #include "monster_action.h"
 #include "monster_hallucination.h"
+#include "mtype.h"
 #include "options.h"
 #include "options_helpers.h"
 #include "player.h"
@@ -750,4 +751,15 @@ TEST_CASE("zombie_technician_pull_uses_physical_clear_path", "[monster][z-level]
         CHECK_FALSE(mattack::pull_metal_weapon(&technician));
         CHECK(you.primary_weapon().typeId() == flaregun_id);
     }
+}
+
+/// Checks that monsters at the end of an evolution line do not upgrade.
+/// They copy an upgrade from the monster they evolve from, and `"upgrades": false` removes it.
+/// Without it, the hunter-killer zombie evolves into itself again and again.
+TEST_CASE("final_evolution_monsters_do_not_upgrade", "[monster]") {
+    const auto id =
+        GENERATE(as<std::string>{}, "mon_zombie_soldier_blackops_2", "mon_zombie_scientist_admin",
+                 "mon_zombie_vivisector", "mon_feral_soldier_rifle");
+    CAPTURE(id);
+    CHECK_FALSE(mtype_id(id).obj().upgrades);
 }

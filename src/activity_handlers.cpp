@@ -3097,9 +3097,9 @@ void activity_handlers::mend_item_finish( player_activity *act, player *p )
 
     const auto mend = [&]( item * target ) -> void {
         target->faults.erase( *f );
-        if( method->turns_into )
+        if( const auto left = method->fault_left_on( *target ) )
         {
-            target->faults.emplace( *method->turns_into );
+            target->faults.emplace( *left );
         }
         // also_mends removes not just the fault picked to be mended, but this as well.
         if( method->also_mends )
