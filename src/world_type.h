@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -65,23 +66,11 @@ struct world_type {
         bool permanent_daylight = false;
         bool permanent_night    = false;
 
-        void load( const JsonObject &jo, const std::string &src );
-        void check() const;
+        IMPLEMENT_GENERIC_FACTORY_HEADER(world_type, load_all)
 };
 
 namespace world_types
 {
-/** Get all currently loaded world types */
-const std::vector<world_type> &get_all();
-/** Finalize all loaded world types */
-void finalize_all();
-/** Clear all loaded world types (invalidating any pointers) */
-void reset();
-/** Load world type from JSON definition */
-void load( const JsonObject &jo, const std::string &src );
-/** Checks all loaded from JSON are valid */
-void check_consistency();
-
 /** Get the default world type (base reality) */
 const world_type_id &get_default();
 } // namespace world_types

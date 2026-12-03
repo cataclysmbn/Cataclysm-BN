@@ -68,7 +68,7 @@ player::player()
 
     set_value( "THIEF_MODE", "THIEF_ASK" );
 
-    for( const auto &v : vitamin::all() ) {
+    for( const auto &v : vitamin::get_all() ) {
         vitamin_levels[ v.id ] = 0;
     }
 

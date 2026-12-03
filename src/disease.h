@@ -8,17 +8,14 @@
 #include "bodypart.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
+#include "generic_factory_implement.h"
 #include "type_id.h"
 
 class JsonObject;
 class disease_type
 {
     public:
-        static void load_disease_type( const JsonObject &jo, const std::string &src );
-        void load( const JsonObject &jo, const std::string & );
-        static const std::vector<disease_type> &get_all();
-        static void check_disease_consistency();
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(disease_type, load_disease_type)
 
         diseasetype_id id;
         bool was_loaded = false;

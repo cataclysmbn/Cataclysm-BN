@@ -587,7 +587,7 @@ void Item_factory::finalize_pre( itype &obj )
             } ), mat.end() );
 
             // For comestibles composed of multiple edible materials we calculate the average.
-            for( const auto &v : vitamin::all() ) {
+            for( const auto &v : vitamin::get_all() ) {
                 if( !vitamins.contains( v.id ) ) {
                     for( const auto &m : mat ) {
                         double amount = m->vitamin( v.id ) * healthy / mat.size();
@@ -2530,7 +2530,7 @@ void Item_factory::load( islot_comestible &slot, const JsonObject &jo, const std
     } else {
         if( relative.has_int( "vitamins" ) ) {
             // allows easy specification of 'fortified' comestibles
-            for( auto &v : vitamin::all() ) {
+            for( auto &v : vitamin::get_all() ) {
                 slot.default_nutrition.vitamins[ v.id ] += relative.get_int( "vitamins" );
             }
         } else if( relative.has_array( "vitamins" ) ) {

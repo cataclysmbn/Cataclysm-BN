@@ -113,7 +113,7 @@ bool game::dump_stats( const std::string &what, dump_mode mode,
         header = {
             "Name", "Volume", "Weight", "Stack", "Calories", "Quench", "Healthy"
         };
-        for( const auto &v : vitamin::all() ) {
+        for( const auto &v : vitamin::get_all() ) {
             header.push_back( v.name() );
         }
         auto dump = [&rows]( const item & obj ) {
@@ -126,7 +126,7 @@ bool game::dump_stats( const std::string &what, dump_mode mode,
             r.push_back( std::to_string( obj.get_comestible()->quench ) );
             r.push_back( std::to_string( obj.get_comestible()->healthy ) );
             auto vits = obj.get_comestible()->default_nutrition.vitamins;
-            for( const auto &v : vitamin::all() ) {
+            for( const auto &v : vitamin::get_all() ) {
                 r.push_back( std::to_string( vits[ v.id ] ) );
             }
             rows.push_back( r );

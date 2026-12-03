@@ -5833,7 +5833,7 @@ void Character::update_body( const time_duration &duration, const bool regen_sta
         update_health( has_trait( trait_RADIOGENIC ) ? 0 : -get_rad() );
     }
 
-    for( const auto &v : vitamin::all() ) {
+    for( const auto &v : vitamin::get_all() ) {
         const time_duration rate = vitamin_rate( v.id );
         if( rate > 0_turns ) {
             int qty = calendar::ticks_between( duration, rate );

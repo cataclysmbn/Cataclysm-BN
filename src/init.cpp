@@ -311,7 +311,7 @@ void DynamicDataLoader::initialize()
     add( "weather_type", &weather_types::load );
     add( "weather_pattern", &weather_patterns::load );
     add( "base_weather", &base_weathers::load );
-    add( "world_type", &world_types::load );
+    add( "world_type", &world_type::load_all );
     add( "ammo_effect", &ammo_effects::load );
     add( "emit", &emit::load_emit );
     add( "activity_type", &activity_type::load );
@@ -725,7 +725,7 @@ void DynamicDataLoader::unload_data()
     weather_types::reset();
     weather_patterns::reset();
     base_weathers::reset();
-    world_types::reset();
+    world_type::reset();
     zone_type::reset();
     l10n_data::unload_mod_catalogues();
     RGBColor::unload_names();
@@ -762,7 +762,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Weather types" ), &weather_types::finalize_all },
             { _( "Weather patterns" ), &weather_patterns::finalize_all },
             { _( "Base weather" ), &base_weathers::finalize_all },
-            { _( "World types" ), &world_types::finalize_all },
+            { _( "World types" ), &world_type::finalize_all },
             { _( "Field types" ), &field_types::finalize_all },
             { _( "Ammo effects" ), &ammo_effects::finalize_all },
             { _( "Emissions" ), &emit::finalize },
@@ -863,7 +863,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "Weather types" ), &weather_types::check_consistency },
             { _( "Weather patterns" ), &weather_patterns::check_consistency },
             { _( "Base weather" ), &base_weathers::check_consistency },
-            { _( "World types" ), &world_types::check_consistency },
+            { _( "World types" ), &world_type::check_consistency },
             { _( "Field types" ), &field_types::check_consistency },
             { _( "Ammo effects" ), &ammo_effects::check_consistency },
             { _( "Emissions" ), &emit::check_consistency },

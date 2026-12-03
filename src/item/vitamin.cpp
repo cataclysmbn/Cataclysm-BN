@@ -5,6 +5,7 @@
 #include "effect.h"
 #include "enum_conversions.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "string_id.h"
 #include "type_id.h"
@@ -21,14 +22,7 @@ namespace {
 generic_factory<vitamin> all_vitamins("Vitamins");
 }
 
-IMPLEMENT_STRING_AND_INT_IDS(vitamin, all_vitamins);
-
-void vitamin::load_vitamin(const JsonObject& jo, const std::string& src) {
-    // TODO: Make this default maybe?
-    // This is here because otherwise game.cpp will segfault on start when trying to get
-    // Values from the unprepared generic factories
-    all_vitamins.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY(vitamin, all_vitamins, load_vitamin, TRUE, FALSE);
 
 void vitamin::load(const JsonObject& jo, const std::string& src) {
     const bool strict = is_strict_enabled(src);
@@ -55,10 +49,6 @@ void vitamin::load(const JsonObject& jo, const std::string& src) {
     for (std::string e : jo.get_array("flags")) { flags_.insert(e); }
 }
 
-auto vitamin::all() -> const std::vector<vitamin>& { return all_vitamins.get_all(); }
-
-void vitamin::check_consistency() { all_vitamins.check(); }
-
 void vitamin::check() const {
     if (rate_ < 0_turns) { debugmsg("vitamin %s has negative consumption rate", id.c_str()); }
     if (!(deficiency_.is_null() || deficiency_.is_valid())) {
@@ -73,8 +63,6 @@ void vitamin::check() const {
         debugmsg("vitamin %s has non-permanent excess effect %s", id.c_str(), excess_.c_str());
     }
 }
-
-void vitamin::reset() { all_vitamins.reset(); }
 
 auto vitamin::severity(int qty) const -> int {
     for (int i = 0; i != static_cast<int>(disease_.size()); ++i) {

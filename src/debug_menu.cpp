@@ -994,7 +994,7 @@ void character_edit_menu( Character &c )
             smenu.addentry( 3, true, 'd', "%s: %d", _( "Sleep Deprivation" ), p.get_sleep_deprivation() );
             smenu.addentry( 4, true, 'a', _( "Reset all basic needs" ) );
 
-            const auto &vits = vitamin::all();
+            const auto &vits = vitamin::get_all();
             for( const auto &v : vits ) {
                 smenu.addentry( -1, true, 0, "%s: %d", v.name(), p.vitamin_get( v.id ) );
             }

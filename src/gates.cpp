@@ -71,6 +71,8 @@ struct gate_data {
 
     void load( const JsonObject &jo, const std::string &src );
     void check() const;
+    // Yet another one that needs to be reworked to actually use headers
+    void finalize() {}
 
     bool is_suitable_wall( const tripoint_bub_ms &pos ) const;
 };

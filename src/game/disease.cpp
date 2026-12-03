@@ -3,6 +3,7 @@
 #include "assign.h"
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "string_id.h"
 #include "type_id_implement.h"
 
@@ -10,13 +11,7 @@ namespace {
 generic_factory<disease_type> disease_factory("disease_type");
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(disease_type, disease_factory);
-
-void disease_type::load_disease_type(const JsonObject& jo, const std::string& src) {
-    disease_factory.load(jo, src);
-}
-
-void disease_type::reset() { disease_factory.reset(); }
+IMPLEMENT_GENERIC_FACTORY(disease_type, disease_factory, load_disease_type, TRUE, FALSE)
 
 void disease_type::load(const JsonObject& jo, const std::string&) {
     disease_type new_disease;
@@ -35,16 +30,9 @@ void disease_type::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-auto disease_type::get_all() -> const std::vector<disease_type>& {
-    return disease_factory.get_all();
-}
-
-void disease_type::check_disease_consistency() {
-    for (const disease_type& dis : get_all()) {
-        const efftype_id& symp = dis.symptoms;
-        if (!symp.is_valid()) {
-            debugmsg("disease_type %s has invalid efftype_id %s in symptoms", dis.id.c_str(),
-                     symp.c_str());
-        }
+void disease_type::check() const{
+    if (!symptoms.is_valid()) {
+        debugmsg("disease_type %s has invalid efftype_id %s in symptoms", id.c_str(),
+                 symptoms.c_str());
     }
 }

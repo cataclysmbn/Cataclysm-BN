@@ -2,6 +2,7 @@
 
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
@@ -12,7 +13,7 @@ namespace {
 generic_factory<json_trait_flag> json_trait_flags_all("json_trait_flags");
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(json_trait_flag, json_trait_flags_all);
+IMPLEMENT_GENERIC_FACTORY(json_trait_flag, json_trait_flags_all, load_all, TRUE, FALSE);
 
 json_trait_flag::operator bool() const { return id.is_valid(); }
 
@@ -24,14 +25,6 @@ auto json_trait_flag::get(const std::string& id) -> const json_trait_flag& {
 
 void json_trait_flag::load(const JsonObject&, const std::string&) {}
 
-void json_trait_flag::check_consistency() { json_trait_flags_all.check(); }
-
-void json_trait_flag::reset() { json_trait_flags_all.reset(); }
-
-void json_trait_flag::load_all(const JsonObject& jo, const std::string& src) {
-    json_trait_flags_all.load(jo, src);
-}
-
 void json_trait_flag::check() const {
     for (const auto& conflicting : conflicts_) {
         if (!trait_flag_str_id(conflicting).is_valid()) {
@@ -41,10 +34,4 @@ void json_trait_flag::check() const {
     }
 }
 
-void json_trait_flag::finalize_all() { json_trait_flags_all.finalize(); }
-
 auto json_trait_flag::is_ready() -> bool { return !json_trait_flags_all.empty(); }
-
-auto json_trait_flag::get_all() -> const std::vector<json_trait_flag>& {
-    return json_trait_flags_all.get_all();
-}

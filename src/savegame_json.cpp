@@ -537,7 +537,7 @@ void Character::load( const JsonObject &data )
 
     JsonObject vits = data.get_object( "vitamin_levels" );
     vits.allow_omitted_members();
-    for( const auto &v : vitamin::all() ) {
+    for( const auto &v : vitamin::get_all() ) {
         if( vits.has_member( v.id.str() ) ) {
             int lvl = vits.get_int( v.id.str() );
             vitamin_levels[v.id] = clamp( lvl, v.id->min(), v.id->max() );

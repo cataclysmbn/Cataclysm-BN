@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "flat_set.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -74,8 +75,7 @@ class item_category
         // generic_factory stuff
         bool was_loaded = false;
 
-        static void load_item_cat( const JsonObject &jo, const std::string &src );
-        void load( const JsonObject &jo, const std::string & );
+        IMPLEMENT_GENERIC_FACTORY_HEADER( item_category, load_item_cat )
 };
 
 

@@ -8,6 +8,7 @@
 
 #include "calendar.h"
 #include "catalua_type_operators.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -79,20 +80,7 @@ class vitamin
         /** Get intensity of deficiency or zero if not deficient for specified qty */
         int severity( int qty ) const;
 
-        /** Load vitamin from JSON definition */
-        static void load_vitamin( const JsonObject &jo, const std::string &src );
-
-        void load( const JsonObject &jo, const std::string &src );
-
-        /** Get all currently loaded vitamins */
-        static const std::vector<vitamin> &all();
-
-        /** Check consistency of all loaded vitamins */
-        static void check_consistency();
-        void check() const;
-
-        /** Clear all loaded vitamins (invalidating any pointers) */
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(vitamin, load_vitamin)
 
         vitamin_id id = vitamin_id::NULL_ID();
 

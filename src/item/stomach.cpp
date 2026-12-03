@@ -12,7 +12,7 @@
 
 void nutrients::min_in_place(const nutrients& r) {
     kcal = std::min(kcal, r.kcal);
-    for (const auto& vit_obj : vitamin::all()) {
+    for (const auto& vit_obj : vitamin::get_all()) {
         const vitamin_id& vit = vit_obj.id;
         int other = r.get_vitamin(vit);
         if (other == 0) {
@@ -26,7 +26,7 @@ void nutrients::min_in_place(const nutrients& r) {
 
 void nutrients::max_in_place(const nutrients& r) {
     kcal = std::max(kcal, r.kcal);
-    for (const vitamin& vit_obj : vitamin::all()) {
+    for (const vitamin& vit_obj : vitamin::get_all()) {
         const vitamin_id& vit = vit_obj.id;
         int other = r.get_vitamin(vit);
         if (other != 0) {
@@ -46,7 +46,7 @@ auto nutrients::operator==(const nutrients& r) const -> bool {
     if (kcal != r.kcal) { return false; }
     // Can't just use vitamins == r.vitamins, because there might be zero
     // entries in the map, which need to compare equal to missing entries.
-    for (const vitamin& vit_obj : vitamin::all()) {
+    for (const vitamin& vit_obj : vitamin::get_all()) {
         const vitamin_id& vit = vit_obj.id;
         if (get_vitamin(vit) != r.get_vitamin(vit)) { return false; }
     }
