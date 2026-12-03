@@ -238,9 +238,10 @@ auto weather_generator::get_weather(
     // Wind power
     const auto d = get_wind_draws({.seed = seed, .time = t, .max_peaks = base_wind_distrib_peaks});
     W = std::max(
-        0, static_cast<int>(
-               units::to_kmh(base_wind) * d.base_mult / std::pow((P + W) / 1014.78, d.peaks)
-               + -cgyf * 1.6 / base_wind_season_variation * d.season_mult));
+        0,
+        static_cast<int>(
+            units::to_kmh(base_wind) * d.base_mult / std::pow((P + W) / 1014.78, d.peaks)
+            + -cgyf * 1.6 / base_wind_season_variation * d.season_mult));
     // Initial static variable
     if (current_winddir == 1000) {
         current_winddir = get_wind_direction(season);
