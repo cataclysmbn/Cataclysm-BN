@@ -248,7 +248,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         }
     }
 
-    if( !get_option<bool>( "AIM_AFTER_FIRING" ) ) {
+    if( !get_option<bool>( "AIM_AFTER_FIRING" ) || who.get_power_level() < bp_cost_per_shot ) {
         restore_view();
         return;
     }
