@@ -1873,3 +1873,42 @@ TEST_CASE("puts_a_roof_over_machinery_and_lab_winches", "[map]") {
         CHECK(ter_str_id(id)->roof == ter_str_id("t_flat_roof"));
     }
 }
+
+/// Checks that burning an item leaves burn products in proportion to the burned mass.
+/// Wood gives 0.018 of its mass as 1 g ash charges. Steel gives all of its mass as 50 g scrap
+/// charges. Superalloy gives all of its mass as 600 g alloy sheets, which are separate items.
+/// Before the fix, any mass gave one default stack (100 ash, 1 scrap) or one sheet.
+/// The test burns a 1.7 kg stick, a 30 kg log, a 1 kg steel lump and a 4.8 kg ballistic plate.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5561
+TEST_CASE("scales_burn_products_with_burned_mass", "[map][fire]") {
+    const auto burn = [](const char* id) {
+        const auto& fuel = *item::spawn_temporary(id);
+        auto out = std::vector<detached_ptr<item>>{};
+        create_burnproducts(out, fuel, fuel.weight());
+        return out;
+    };
+    const auto ash_charges = [&](const char* id) {
+        auto total = 0;
+        for (const auto& it : burn(id)) {
+            REQUIRE(it->typeId() == itype_id("ash"));
+            total += it->charges;
+        }
+        return total;
+    };
+
+    const auto stick_ash = ash_charges("stick");
+    CHECK(stick_ash > 0);
+    CHECK(stick_ash <= 30);
+    CHECK(ash_charges("log") > 500);
+
+    const auto scrap = burn("steel_lump");
+    REQUIRE(scrap.size() == 1);
+    CHECK(scrap.front()->typeId() == itype_id("scrap"));
+    CHECK(scrap.front()->charges == 20);
+
+    const auto sheets = burn("super_ballistic_plate");
+    CHECK(sheets.size() == 8);
+    CHECK(std::ranges::all_of(sheets, [](const auto& it) {
+        return it->typeId() == itype_id("alloy_sheet");
+    }));
+}

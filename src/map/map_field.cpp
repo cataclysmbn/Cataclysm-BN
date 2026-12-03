@@ -111,7 +111,12 @@ void create_burnproducts(
             const auto id = bp.first;
             if (fuel.typeId() == id) { return; }
             const auto n = static_cast<int>(std::floor(bp.second * (by_weight / id->weight)));
-            if (n > 0) { out.push_back(item::spawn(id)); }
+            if (n <= 0) { return; }
+            if (id->count_by_charges()) {
+                out.push_back(item::spawn(id, calendar::turn, n));
+                return;
+            }
+            for (auto i = 0; i < n; i++) { out.push_back(item::spawn(id)); }
         });
     });
 }
