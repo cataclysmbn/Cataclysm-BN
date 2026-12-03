@@ -1912,3 +1912,18 @@ TEST_CASE("scales_burn_products_with_burned_mass", "[map][fire]") {
         return it->typeId() == itype_id("alloy_sheet");
     }));
 }
+
+/// Checks which field the player sees on a tile with several fields.
+/// Add fd_toxic_gas and fd_smoke to one tile. Expect fd_toxic_gas as the displayed field.
+/// Add fd_fire. Expect fd_fire. Remove fd_fire. Expect fd_toxic_gas again.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/1240
+TEST_CASE("displays_fire_then_toxic_gas_over_smoke", "[map][field]") {
+    auto fields = field{};
+    REQUIRE(fields.add_field(fd_toxic_gas));
+    REQUIRE(fields.add_field(fd_smoke));
+    CHECK(fields.displayed_field_type() == fd_toxic_gas);
+    REQUIRE(fields.add_field(fd_fire));
+    CHECK(fields.displayed_field_type() == fd_fire);
+    REQUIRE(fields.remove_field(fd_fire));
+    CHECK(fields.displayed_field_type() == fd_toxic_gas);
+}
