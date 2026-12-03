@@ -60,6 +60,7 @@
 #include <optional>
 #include <ostream>
 #include <queue>
+#include <ranges>
 #include <set>
 #include <system_error>
 #include <unordered_map>
@@ -1344,6 +1345,18 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
     auto sm_ms_to_cv_rel_adj = point{1, 1};
     // The bubble tripoint location of 0,0 in our cv envelope, which is -1,-1 from our submap 0,0.
     const tripoint_bub_ms cv_abs_trip = abs_trip + cv_to_sm_ms_rel_adj;
+    // Get each neighbor submap once from the active view. Index 0, 1 and 2 are the -1, 0 and +1 side.
+    const auto &mb = m.get_mapbuffer();
+    auto neighbors = std::array<std::array<const submap *, 3>, 3> {};
+    for( const auto dx : std::views::iota( -1, 2 ) ) {
+        for( const auto dy : std::views::iota( -1, 2 ) ) {
+            const auto view = m.active_submap_view( map_local_to_abs( m, grid_pos + point{ dx, dy } ) );
+            neighbors[dx + 1][dy + 1] = view ? &view->get_submap() : nullptr;
+        }
+    }
+    const auto side = []( const uint8_t v, const uint8_t max ) {
+        return v == 0 ? 0 : v == max ? 2 : 1;
+    };
 
     for( uint8_t x = 0; x < checkvars_envelope_max_x; x++ ) {
         for( uint8_t y = 0; y < checkvars_envelope_max_y; y++ ) {
@@ -1358,11 +1371,18 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
                     continue;
                 } else {
                     const auto &tidx = lev_cache.idx( tile.x(), tile.y() );
-                    const auto &ter = m.ter( tile );
-                    const auto &furn = m.furn( tile );
+                    // Read terrain, furniture and outside like map::ter, map::furn and map::is_outside.
+                    const auto pocket_edge = mb.is_outside_pocket_dimension_bounds( map_local_to_abs( m, tile ) );
+                    const auto l = point_sm_ms( ( x + SEEX - 1 ) % SEEX, ( y + SEEY - 1 ) % SEEY );
+                    const submap *const nsm = neighbors[side( x, checkvars_boundary_max_x )][side( y,
+                                              checkvars_boundary_max_y )];
+                    const auto ter = pocket_edge ? mb.get_boundary_terrain() :
+                                     nsm != nullptr ? nsm->get_ter( l ) : t_null;
+                    const auto furn = pocket_edge || nsm == nullptr ? f_null : nsm->get_furn( l );
                     // Rather common for tents, standalone curtains, and other such oddities to have one of these. These will count for adjacency purposes, so long as they are not permeable.
                     cv[7] = furn->has_flag( TFLAG_NO_SCENT ) || furn->has_flag( TFLAG_BLOCK_WIND );
-                    cv[2] = m.is_outside( tile );
+                    cv[2] = nsm == nullptr || nsm->outside_dirty ? m.is_outside( tile ) :
+                            nsm->outside_cache[l.x()][l.y()];
                     cv[3] = ( !at_max_zlev ) ? above->floor_cache[tidx] > 0 : false;
                     // There are something like 5 pieces of furniture with the reduce scent flag, and most of them are cardboard walls that are also permeable. Fine to not check that.
                     cv[4] = ter->has_flag( TFLAG_PERMEABLE ) || ter->has_flag( TFLAG_REDUCE_SCENT ) ||
@@ -1414,7 +1434,7 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
                 const auto &furn = get_furn( sm_tile ).obj();
                 // Rather common for tents, standalone curtains, and other such oddities to have one of these. These will count for adjacency purposes, so long as they are not permeable.
                 cv[7] = furn.has_flag( TFLAG_NO_SCENT ) || furn.has_flag( TFLAG_BLOCK_WIND );
-                cv[2] = m.is_outside( tile );
+                cv[2] = outside_cache[sm_tile.x()][sm_tile.y()];
                 cv[3] = ( !at_max_zlev ) ? ( above->floor_cache[tidx] != 0 ) : false;
                 // There are something like 5 pieces of furniture with the reduce scent flag, and most of them are cardboard walls that are also permeable. Fine to not check that.
                 cv[4] = ter.has_flag( TFLAG_PERMEABLE ) || ter.has_flag( TFLAG_REDUCE_SCENT ) ||

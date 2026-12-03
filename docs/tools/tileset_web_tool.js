@@ -28,25 +28,22 @@ const listOrFirst = (values) => (values.length === 1 ? values[0] : values)
 
 const normalizePath = (pathname) => pathname.replaceAll("\\", "/")
 
-const stripUploadRoot = (pathname) => {
-  const normalized = normalizePath(pathname)
-  const separator = normalized.indexOf("/")
-  if (separator === -1) {
-    return normalized
+const SHEET_DIR_PATTERN = /^pngs_(.+)_(\d+x\d+)$/
+
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value)
+
+const parseJson = async (files, pathname) => {
+  try {
+    return JSON.parse(await getRequiredFile(files, pathname).text())
+  } catch (error) {
+    throw error instanceof SyntaxError ? new Error(`${pathname}: ${error.message}`) : error
   }
-  return normalized.slice(separator + 1)
 }
-
-const makeError = (message) => new Error(`Tileset web tool: ${message}`)
-
-const readText = (file) => file.text()
-
-const readJson = async (file) => JSON.parse(await readText(file))
 
 const canvasToPngBlob = async (canvas) => {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"))
   if (!blob) {
-    throw makeError("failed to encode PNG")
+    throw new Error("failed to encode PNG")
   }
   return blob
 }
@@ -86,19 +83,101 @@ const composeAtlas = (sprites, spriteWidth, spriteHeight, spritesAcross) => {
 
 const buildFileMap = (fileList) => {
   const files = new Map()
+  let rootName = ""
   for (const file of fileList) {
-    const relativePath = stripUploadRoot(file.webkitRelativePath || file.name)
-    files.set(relativePath, file)
+    const [root, ...rest] = normalizePath(file.webkitRelativePath || file.name).split("/")
+    rootName = root
+    files.set(rest.length > 0 ? rest.join("/") : root, file)
   }
-  return files
+  return { files, rootName }
 }
+
+const tilesetFolders = (files, filename) =>
+  [...files.keys()]
+    .filter((path) => path.endsWith(`/${filename}`))
+    .map((path) => path.slice(0, -filename.length - 1))
+    .filter((dir) => files.has(`${dir}/tile_info.json`) || files.has(`${dir}/tile_config.json`))
 
 const getRequiredFile = (files, pathname) => {
   const file = files.get(pathname)
-  if (!file) {
-    throw makeError(`missing required file: ${pathname}`)
+  if (file) {
+    return file
   }
-  return file
+  const parents = tilesetFolders(files, pathname)
+  throw new Error(
+    parents.length === 0
+      ? `missing required file: ${pathname}`
+      : `${pathname} is not in the selected folder. Select ${parents.join(" or ")} instead.`,
+  )
+}
+
+const hasSheetDirs = (files) =>
+  [...files.keys()].some((path) => SHEET_DIR_PATTERN.test(path.split("/")[0]))
+
+const selectionError = (files, rootName) => {
+  if (SHEET_DIR_PATTERN.test(rootName)) {
+    return `You selected the sprite folder ${rootName}. Select the folder that holds ${rootName} and tile_info.json.`
+  }
+  const parents = [
+    ...tilesetFolders(files, "tile_info.json"),
+    ...tilesetFolders(files, "tile_config.json"),
+  ]
+  return parents.length === 0
+    ? "Select a folder with tile_info.json or tile_config.json."
+    : `The selected folder has no tile_info.json or tile_config.json. Select ${
+      [...new Set(parents)].join(" or ")
+    } instead.`
+}
+
+const missingSheetDirError = (files, rootName, sheetName, sheetDir) => {
+  const lines = [`Cannot find the folder ${sheetDir}/ for the sheet ${sheetName}.`]
+  const sheetDirs = [...new Set([...files.keys()].map((path) => path.split("/")[0]))]
+    .filter((dir) => SHEET_DIR_PATTERN.test(dir))
+    .sort()
+  const [, sheetBase, sheetSize] = sheetDir.match(SHEET_DIR_PATTERN) ?? []
+  const fixHint = (dir) => {
+    const [, base, size] = dir.match(SHEET_DIR_PATTERN)
+    if (base !== sheetBase && size !== sheetSize) {
+      return ` Rename ${dir} to ${sheetDir}.`
+    }
+    if (base !== sheetBase) {
+      return ` Rename ${dir} to ${sheetDir}, or rename "${sheetName}" in tile_info.json to "${base}.png".`
+    }
+    if (size !== sheetSize) {
+      return ` If its sprites are ${size}, set "sprite_width" and "sprite_height" of "${sheetName}" in tile_info.json to match.`
+    }
+    return ""
+  }
+  for (const dir of sheetDirs) {
+    lines.push(`Found ${dir}/.${fixHint(dir)}`)
+  }
+  if (sheetDirs.length === 0 && SHEET_DIR_PATTERN.test(rootName)) {
+    lines.push(
+      `You selected the sprite folder ${rootName}. Move tile_info.json and tileset.txt to its parent folder and select the parent folder.${
+        fixHint(rootName)
+      }`,
+    )
+  } else if (sheetDirs.length === 0) {
+    lines.push(`Put the sprite PNG and JSON files of ${sheetName} in ${sheetDir}/.`)
+  }
+  return new Error(lines.join("\n"))
+}
+
+const missingSpritesWarnings = (missing, nameToIndex) => {
+  const stripIndex = (name) => name.replace(/^\d+_/, "")
+  const byStrippedName = new Map()
+  for (const name of nameToIndex.keys()) {
+    byStrippedName.set(stripIndex(name), name)
+  }
+  return [...missing].map(([jsonPath, names]) =>
+    [
+      `${jsonPath}: missing sprites`,
+      ...[...names].map((name) => {
+        const similar = byStrippedName.get(stripIndex(name))
+        return similar ? `  ${name} (found ${similar}.png)` : `  ${name}`
+      }),
+    ].join("\n")
+  )
 }
 
 const listSheetFiles = (files, prefix, extension) => {
@@ -130,7 +209,8 @@ const convertLayer = (layer, context) => {
 
     const spriteIndex = context.nameToIndex.get(spriteName) ?? 0
     if (!spriteIndex) {
-      context.log(`missing sprite reference: ${spriteName}`)
+      const names = context.missing.get(context.jsonPath) ?? new Set()
+      context.missing.set(context.jsonPath, names.add(spriteName))
       return false
     }
 
@@ -203,6 +283,14 @@ const convertTileEntry = (entry, prefix, context) => {
   const nestedPrefix = `${ids[0]}_`
   const nextAdditional = []
   for (const additional of additionalTiles) {
+    if (!isObject(additional)) {
+      context.warn(
+        `${context.jsonPath}: skipped ${JSON.stringify(additional)} in additional_tiles of ${
+          ids[0]
+        }. Each item must be an object with "id" and "fg" or "bg".`,
+      )
+      continue
+    }
     const convertedAdditional = convertTileEntry(additional, nestedPrefix, context)
     if (convertedAdditional) {
       nextAdditional.push(convertedAdditional)
@@ -231,10 +319,13 @@ const convertTileEntry = (entry, prefix, context) => {
   return converted
 }
 
-const composeSmallTileset = async (files, log) => {
-  const tileInfo = await readJson(getRequiredFile(files, "tile_info.json"))
+const composeSmallTileset = async (files, rootName, warn) => {
+  if (!files.has("tile_info.json") && !files.has("tile_config.json")) {
+    throw new Error(selectionError(files, rootName))
+  }
+  const tileInfo = await parseJson(files, "tile_info.json")
   if (!Array.isArray(tileInfo) || tileInfo.length < 2) {
-    throw makeError("tile_info.json must contain base info and one sheet entry")
+    throw new Error("tile_info.json must contain base info and one sheet entry")
   }
 
   const baseInfo = tileInfo[0] ?? {}
@@ -248,9 +339,16 @@ const composeSmallTileset = async (files, log) => {
     })
 
   const fallbackEntry = sheetEntries.find(([, spec]) => spec.fallback)
-  const composeEntry = sheetEntries.find(([, spec]) => !spec.fallback)
+  const [composeEntry, ...skippedEntries] = sheetEntries.filter(([, spec]) => !spec.fallback)
   if (!composeEntry) {
-    throw makeError("tile_info.json does not contain a non-fallback sheet")
+    throw new Error("tile_info.json does not contain a non-fallback sheet")
+  }
+  if (skippedEntries.length > 0) {
+    warn(
+      `Only the first regular sheet, ${composeEntry[0]}, was composed. Skipped: ${
+        skippedEntries.map(([name]) => name).join(", ")
+      }. Use scripts/tileset.ts to compose all sheets.`,
+    )
   }
 
   const [sheetName, spec] = composeEntry
@@ -259,16 +357,33 @@ const composeSmallTileset = async (files, log) => {
   const spritesAcross = spec.sprites_across ?? 16
 
   const sheetBase = sheetName.replace(/\.png$/i, "")
-  const sheetPrefix = `pngs_${sheetBase}_${spriteWidth}x${spriteHeight}/`
+  const sheetDir = `pngs_${sheetBase}_${spriteWidth}x${spriteHeight}`
+  const sheetPrefix = `${sheetDir}/`
+  if (![...files.keys()].some((path) => path.startsWith(sheetPrefix))) {
+    throw missingSheetDirError(files, rootName, sheetName, sheetDir)
+  }
   const pngPaths = listSheetFiles(files, sheetPrefix, ".png")
   const jsonPaths = listSheetFiles(files, sheetPrefix, ".json")
 
   if (pngPaths.length === 0) {
-    throw makeError(`no PNG sprites found in ${sheetPrefix}`)
+    throw new Error(`no PNG sprites found in ${sheetPrefix}`)
   }
 
   if (jsonPaths.length === 0) {
-    throw makeError(`no tile JSON entries found in ${sheetPrefix}`)
+    throw new Error(`no tile JSON entries found in ${sheetPrefix}`)
+  }
+
+  const parsedFiles = []
+  const syntaxErrors = []
+  for (const jsonPath of jsonPaths) {
+    try {
+      parsedFiles.push([jsonPath, await parseJson(files, jsonPath)])
+    } catch (error) {
+      syntaxErrors.push(error.message)
+    }
+  }
+  if (syntaxErrors.length > 0) {
+    throw new Error(`${syntaxErrors.length} JSON files are not valid:\n${syntaxErrors.join("\n")}`)
   }
 
   const sprites = [createTransparentImageData(spriteWidth, spriteHeight)]
@@ -278,13 +393,13 @@ const composeSmallTileset = async (files, log) => {
   for (const pngPath of pngPaths) {
     const stem = pngPath.split("/").at(-1).replace(/\.png$/i, "")
     if (nameToIndex.has(stem)) {
-      log(`duplicate sprite name skipped: ${stem}`)
+      warn(`duplicate sprite name skipped: ${pngPath}`)
       continue
     }
 
     const image = await readImageData(getRequiredFile(files, pngPath))
     if (image.width !== spriteWidth || image.height !== spriteHeight) {
-      throw makeError(
+      throw new Error(
         `${pngPath} is ${image.width}x${image.height}, expected ${spriteWidth}x${spriteHeight}`,
       )
     }
@@ -297,14 +412,20 @@ const composeSmallTileset = async (files, log) => {
 
   const processedIds = new Set()
   const tileEntries = []
+  const missing = new Map()
 
-  for (const jsonPath of jsonPaths) {
-    const parsed = await readJson(getRequiredFile(files, jsonPath))
+  for (const [jsonPath, parsed] of parsedFiles) {
     const entries = Array.isArray(parsed) ? parsed : [parsed]
 
     for (const entry of entries) {
+      if (!isObject(entry)) {
+        warn(`${jsonPath}: skipped ${JSON.stringify(entry)}. Each tile entry must be an object.`)
+        continue
+      }
       const converted = convertTileEntry(entry, "", {
-        log,
+        warn,
+        jsonPath,
+        missing,
         nameToIndex,
         processedIds,
         unreferenced,
@@ -314,6 +435,7 @@ const composeSmallTileset = async (files, log) => {
       }
     }
   }
+  missingSpritesWarnings(missing, nameToIndex).forEach(warn)
 
   for (const spriteName of unreferenced) {
     if (!processedIds.has(spriteName)) {
@@ -472,7 +594,7 @@ const extractSprite = (sourceCanvas, x, y, width, height) => {
 }
 
 const decomposeSmallTileset = async (files) => {
-  const tileConfig = await readJson(getRequiredFile(files, "tile_config.json"))
+  const tileConfig = await parseJson(files, "tile_config.json")
   const tileInfo = tileConfig.tile_info ?? []
   const baseInfo = tileInfo[0] ?? {}
   const defaultWidth = baseInfo.width ?? 16
@@ -481,7 +603,7 @@ const decomposeSmallTileset = async (files) => {
   const sheets = tileConfig["tiles-new"] ?? []
   const composeSheet = sheets.find((sheet) => sheet.file && Array.isArray(sheet.tiles))
   if (!composeSheet) {
-    throw makeError("tile_config.json does not contain a decomposable tilesheet")
+    throw new Error("tile_config.json does not contain a decomposable tilesheet")
   }
 
   const sheetName = composeSheet.file
@@ -622,6 +744,30 @@ const setupWebTool = () => {
     return selected?.value ?? "compose"
   }
 
+  input.addEventListener("change", () => {
+    logElement.textContent = ""
+    zipBlob = null
+    downloadButton.disabled = true
+    const { files, rootName } = buildFileMap(input.files)
+    if (files.size === 0) {
+      return
+    }
+    const hasTileInfo = files.has("tile_info.json")
+    const mode = hasTileInfo && hasSheetDirs(files)
+      ? "compose"
+      : files.has("tile_config.json")
+      ? "decompose"
+      : hasTileInfo
+      ? "compose"
+      : null
+    if (!mode) {
+      log(`Error: ${selectionError(files, rootName)}`)
+      return
+    }
+    document.querySelector(`input[name='mode'][value='${mode}']`).checked = true
+    log(`Selected ${mode} mode.`)
+  })
+
   runButton.addEventListener("click", async () => {
     logElement.textContent = ""
     zipBlob = null
@@ -633,25 +779,28 @@ const setupWebTool = () => {
     }
 
     runButton.disabled = true
+    input.disabled = true
+    const mode = getMode()
+    const warnings = []
 
     try {
-      const files = buildFileMap(input.files)
-      const mode = getMode()
-      log(`Loaded ${files.size} files from browser directory picker.`)
-      log(`Mode: ${mode}`)
-
+      const { files, rootName } = buildFileMap(input.files)
       const outputFiles = mode === "compose"
-        ? await composeSmallTileset(files, log)
+        ? await composeSmallTileset(files, rootName, (message) => warnings.push(message))
         : await decomposeSmallTileset(files)
 
       zipBlob = await createZipBlob(outputFiles)
       downloadButton.disabled = false
-      log(`Generated ${outputFiles.size} output files.`)
-      log("Ready to download zip.")
+      log(`${mode} finished with ${warnings.length} warnings. Download the ZIP.`)
     } catch (error) {
-      log(`Error: ${error instanceof Error ? error.message : String(error)}`)
+      log(`${mode} failed with ${warnings.length} warnings.`)
+      log(`\nError:\n${error instanceof Error ? error.message : String(error)}`)
     } finally {
       runButton.disabled = false
+      input.disabled = false
+    }
+    if (warnings.length > 0) {
+      log(`\nWarnings:\n${warnings.join("\n")}`)
     }
   })
 

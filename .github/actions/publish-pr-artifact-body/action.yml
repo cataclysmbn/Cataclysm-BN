@@ -95,7 +95,7 @@ runs:
           artifact_label="pr-${PR_NUMBER}"
           linux_url=$(artifact_url "linux-tiles-x64-${artifact_label}")
           windows_url=$(artifact_url "windows-tiles-x64-msvc-${artifact_label}")
-          macos_url=$(artifact_url "osx-tiles-x64-${artifact_label}")
+          macos_url=$(artifact_url "osx-tiles-universal-${artifact_label}")
           android_url=$(artifact_url "android-x64-${artifact_label}")
 
           content=$(

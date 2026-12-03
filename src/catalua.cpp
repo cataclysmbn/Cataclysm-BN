@@ -347,9 +347,13 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["iranged_functions"] = lua.create_table();
     gt["itrap_functions"] = lua.create_table();
     gt["examine_functions"] = lua.create_table();
+    gt["harvest_functions"] = lua.create_table();
     gt["activity_functions"] = lua.create_table();
 
     gt["recipe_functions"] = lua.create_table();
+
+    // dialogue callbacks, keyed by the id of the talk topic the selected response leads to
+    gt["dialogue_functions"] = lua.create_table();
 
     // bionic/mutation functions
     gt["bionic_functions"] = lua.create_table();
@@ -774,6 +778,40 @@ auto run_hooks( std::string_view hook_name,
     return results;
 }
 
+auto run_dialogue_callback( const std::string &topic_id,
+                            std::function < auto( sol::table &params ) -> void > init )
+-> std::optional<std::string>
+{
+    lua_state &state = *DynamicDataLoader::get_instance().lua;
+    sol::state &lua = state.lua;
+
+    const auto maybe_funcs =
+        lua.globals()["game"]["dialogue_functions"].get<sol::optional<sol::table>>();
+    if( !maybe_funcs ) {
+        return std::nullopt;
+    }
+    const sol::object callback = maybe_funcs->get<sol::object>( topic_id );
+    if( !callback.is<sol::protected_function>() ) {
+        return std::nullopt;
+    }
+
+    auto params = lua.create_table();
+    if( init ) {
+        init( params );
+    }
+
+    try {
+        const sol::protected_function func = callback.as<sol::protected_function>();
+        sol::protected_function_result res = func( params );
+        check_func_result( res );
+        if( res.get_type() == sol::type::string ) {
+            return res.get<std::string>();
+        }
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run dialogue callback for topic %s: %s", topic_id, e.what() );
+    }
+    return std::nullopt;
+}
 
 void reg_lua_icallback_actors( lua_state &state, Item_factory &ifactory )
 {
@@ -957,10 +995,11 @@ void reg_lua_icallback_actors( lua_state &state, Item_factory &ifactory )
                 }
                 const auto tbl = ref.second.as<sol::table>();
                 auto on_try_consume = tbl.get_or<sol::function>( "on_try_consume", sol::lua_nil );
+                auto on_consume = tbl.get_or<sol::function>( "on_consume", sol::lua_nil );
                 ifactory.add_iconsume_actor(
                     itype_id( key ),
                     std::make_unique<lua_iconsume_actor>(
-                        key, std::move( on_try_consume ) ) );
+                        key, std::move( on_try_consume ), std::move( on_consume ) ) );
             } catch( std::runtime_error &e ) {
                 debugmsg( "Failed to extract iconsume_functions k='%s': %s", key, e.what() );
                 break;
@@ -1239,6 +1278,22 @@ auto run_lua_examine( const std::string &callback_id, player &who,
     run_lua_callback( "examine_functions", callback_id, [&]( sol::table & params ) {
         params["user"] = who.as_character();
         params["pos"] = pos;
+        map &here = get_map();
+        const auto furn_at = here.furn( pos );
+        if( furn_at != f_null ) {
+            params["furniture"] = furn_at.id();
+        }
+        params["terrain"] = here.ter( pos ).id();
+    } );
+}
+
+auto run_lua_harvest( const lua_harvest_options &opts ) -> void
+{
+    run_lua_callback( "harvest_functions", opts.callback_id, [&]( sol::table & params ) {
+        params["user"] = opts.who.as_character();
+        params["pos"] = opts.pos;
+        params["seed"] = &opts.seed;
+        params["from_activity"] = opts.from_activity;
     } );
 }
 

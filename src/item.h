@@ -2061,6 +2061,11 @@ class item : public location_visitable<item>, public game_object<item>
          * @return weather anything was consumed ( external consumption is all or nothing )
          */
         bool consume_external_resource( Character &ch, int qty );
+        /**
+         * Use UPS charges from this IS_UPS item, scaled by its ups_eff_mult.
+         * @return UPS charges used, between 0 and qty
+         */
+        auto use_ups_charges( int qty, const tripoint_bub_ms &pos ) -> int;
 
         /** Specific ammo data, returns nullptr if item is neither ammo nor loaded with any */
         const itype *ammo_data() const;

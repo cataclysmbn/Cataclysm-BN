@@ -282,6 +282,8 @@ struct run_gpu_visibility_params {
     float detail_range;
     uint32_t vision_block_mask = 0;
     bool rebuild_seen_cache = false;
+
+    auto operator==(run_gpu_visibility_params const&) const -> bool = default;
 };
 
 struct gpu_visibility_work {
@@ -291,6 +293,11 @@ struct gpu_visibility_work {
 // Begin the final apparent-light classification pass and schedule the
 // requested lit_level download.
 auto begin_gpu_visibility(SDL_GPUDevice* device, run_gpu_visibility_params const& p)
+    -> gpu_visibility_work;
+
+// Return the pending visibility pass when it was begun with inputs equal to p
+// and no other GPU work wrote its inputs since; else return id 0.
+auto adopt_gpu_visibility(SDL_GPUDevice* device, run_gpu_visibility_params const& p)
     -> gpu_visibility_work;
 
 // Finish a submitted visibility pass and unpack downloaded lit_level values

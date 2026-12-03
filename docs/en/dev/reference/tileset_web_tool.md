@@ -23,6 +23,22 @@ For compose, select a folder that contains:
 - `tile_info.json`
 - one or more `pngs_*` directories with sprite PNGs and `tile_entry` JSON files
 
+Name each sprite folder `pngs_<sheet name without .png>_<sprite width>x<sprite height>`. For the
+key `"normal.png"` with 32x32 sprites, the folder is `pngs_normal_32x32`:
+
+```
+MyTileset/              <- select this folder
+├── tileset.txt
+├── tile_info.json      <- [ { "width": 32, "height": 32 }, { "normal.png": {} } ]
+└── pngs_normal_32x32/
+    └── images0/
+        ├── t_grass.png
+        └── t_grass.json
+```
+
+If the folder you pick has `tile_info.json` and a `pngs_*` folder, Compose is selected. If not and
+it has `tile_config.json`, Decompose is selected.
+
 For decompose, select a folder that contains:
 
 - `tileset.txt`

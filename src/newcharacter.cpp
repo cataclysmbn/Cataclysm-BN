@@ -75,6 +75,7 @@
 #include "ui.h"
 #include "ui_manager.h"
 #include "units_utility.h"
+#include "utils/algo.h"
 #include "vehicle/veh_type.h"
 #include "worldfactory.h"
 
@@ -99,8 +100,7 @@ static const trait_flag_str_id flag_FEMALE_PREFERRED( "FEMALE_PREFERRED" );
 static auto profession_age_limits_enabled() -> bool
 {
     if( world_generator && world_generator->active_world ) {
-        return world_generator->active_world->info->WORLD_OPTIONS["ENFORCE_PROFESSION_AGE_RANGE"]
-               .value_as<bool>();
+        return get_option<bool>( "ENFORCE_PROFESSION_AGE_RANGE" );
     }
     return false;
 }
@@ -309,9 +309,7 @@ void avatar::randomize( const bool random_scenario, points_left &points, bool pl
     }
     // if adjusting min and max height from 145 and 200, make sure to see set_description()
     init_height = rng( 145, 200 );
-    const auto cities_enabled =
-        world_generator->active_world->info->WORLD_OPTIONS["CITY_SIZE"].getValue() !=
-        "0";
+    const auto cities_enabled = get_option<int>( "CITY_SIZE" ) != 0;
     if( random_scenario ) {
         std::vector<const scenario *> scenarios;
         for( const auto &scen : scenario::get_all() ) {
@@ -3429,7 +3427,6 @@ tab_direction set_scenario( avatar &u, points_left &points,
     do {
         if( recalc_scens ) {
             sorted_scens.clear();
-            auto &wopts = world_generator->active_world->info->WORLD_OPTIONS;
             for( const auto &scen : scenario::get_all() ) {
                 if( scen.scen_is_blacklisted() ) {
                     continue;
@@ -3449,7 +3446,7 @@ tab_direction set_scenario( avatar &u, points_left &points,
             // Sort scenarios by points.
             // scenario_display_sort() keeps "Evacuee" at the top.
             scenario_sorter.male = u.male;
-            scenario_sorter.cities_enabled = wopts["CITY_SIZE"].getValue() != "0";
+            scenario_sorter.cities_enabled = get_option<int>( "CITY_SIZE" ) != 0;
             std::stable_sort( sorted_scens.begin(), sorted_scens.end(), scenario_sorter );
 
             // Reset if the current scenario is no longer selectable, such as when a mod whitelist hides it.
@@ -4590,6 +4587,12 @@ bool avatar::load_template( const std::string &template_name, points_left &point
         }
 
         deserialize( jsin );
+
+        // Drop quest progress from the world the template was made in.
+        get_values_map()
+        | std::views::keys
+        | std::views::filter( []( const auto & key ) { return key.starts_with( "npctalk_var_" ); } )
+        | cata::ranges::for_each( [&]( const auto & key ) { remove_value( key ); } );
 
         if( MAP_SHARING::isSharing() ) {
             // just to make sure we have the right name

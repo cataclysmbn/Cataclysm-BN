@@ -530,8 +530,9 @@ class Character : public Creature, public location_visitable<Character>
         virtual void update_health( int external_modifiers = 0 );
         /** Updates all "biology" by one turn. Should be called once every turn. */
         void update_body();
-        /** Updates all "biology" as if time between `from` and `to` passed. */
-        void update_body( const time_duration &duration );
+        /// Updates all "biology" as if @p duration passed. Without @p regen_stamina, stamina
+        /// stays as it is.
+        void update_body( const time_duration &duration, bool regen_stamina = true );
         /** Updates the stomach to give accurate hunger messages */
         void update_stomach( const time_duration &duration );
         /** Increases hunger, thirst, fatigue and stimulants wearing off. `rate_multiplier` is for retroactive updates. */

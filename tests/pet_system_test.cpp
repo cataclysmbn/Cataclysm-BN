@@ -6,6 +6,7 @@
 #include "item.h"
 #include "map_helpers.h"
 #include "memory_fast.h"
+#include "monexamine.h"
 #include "monster.h"
 #include "mtype.h"
 #include "player_activity.h"
@@ -563,4 +564,35 @@ TEST_CASE("configurable pet tame and training skills", "[pet][monster][skill]") 
         activity_handlers::train_pet_finish(&act, &p);
         CHECK(mon.training_level == 1);
     }
+}
+
+/// Checks that the pet waits as long as the play activity lasts. At speed 50 the avatar plays at 50
+/// moves per turn, so play takes about twice the turns that its moves say. The pet must wait on
+/// each turn until play ends, and not longer than play lasts.
+TEST_CASE("play_with keeps the pet waiting as long as the activity lasts", "[pet][activity]") {
+    clear_all_state();
+    auto& mon = spawn_test_monster(mon_dog.str(), mon_pos);
+    mon.make_pet();
+    auto& p = get_avatar();
+    p.set_speed_base(50);
+
+    monexamine::play_with(mon);
+
+    REQUIRE(p.activity);
+    const auto wait = mon.get_effect_dur(effect_ai_waiting);
+    const auto nominal_turns = p.activity->moves_total / 100;
+    auto turns = 0;
+    auto waiting_turns = 0;
+    while (p.activity && *p.activity && turns < 1000) {
+        waiting_turns += mon.has_effect(effect_ai_waiting) ? 1 : 0;
+        p.set_moves(100);
+        p.activity->do_turn(p);
+        calendar::turn += 1_turns;
+        mon.process_effects();
+        ++turns;
+    }
+    CHECK(turns > nominal_turns);
+    CHECK(waiting_turns == turns);
+    CHECK(to_turns<int>(wait) <= turns);
+    CHECK_FALSE(mon.has_effect(effect_ai_waiting));
 }

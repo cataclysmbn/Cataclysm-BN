@@ -1,4 +1,5 @@
 #include "../src/map/map.h"
+#include "../src/overmap/overmapbuffer.h"
 #include "avatar.h"
 #include "cached_options.h"
 #include "calendar.h"
@@ -137,4 +138,45 @@ TEST_CASE("opening_floor_rebuilds_below_visibility", "[vision][zlevel]") {
 
     CHECK(below_cache.visibility_cache[below_cache.idx(hole_pos.x(), hole_pos.y())]
           != lit_level::BLANK);
+}
+
+TEST_CASE("map_cache_build_clears_seen_cache_dirty", "[vision][zlevel]") {
+    // If the flag stays set, every later build_map_cache call rebuilds the seen cache again.
+    clear_all_state();
+
+    auto& here = get_map();
+    const auto z = g->u.bub_pos().z();
+    here.set_seen_cache_dirty(z);
+    REQUIRE(here.access_cache(z).seen_cache_dirty);
+
+    here.build_map_cache(z);
+
+    CHECK_FALSE(here.access_cache(z).seen_cache_dirty);
+}
+
+/// Moves the player 4 submaps east without shifting the map, so the player's reality bubble origin
+/// and the map origin differ. After a visibility update at noon, the overmap tile at map submap 1
+/// is seen and the tile at map submap 12 stays unseen.
+TEST_CASE("visibility_marks_seen_overmap_tiles_where_the_map_is", "[vision]") {
+    clear_all_state();
+    auto& here = get_map();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    g->u.Character::setpos(tripoint_bub_ms(108, 60, 0));
+    calendar::turn = calendar::turn_zero + 12_hours;
+    g->reset_light_level();
+
+    auto& overmaps = get_overmapbuffer(here.get_bound_dimension());
+    const auto omt_at = [&](const int sm_x) {
+        return project_to<coords::omt>(map_local_to_abs(here, tripoint_bub_sm(sm_x, 5, 0)));
+    };
+    const auto seen_tile = omt_at(1);
+    const auto unseen_tile = omt_at(12);
+    overmaps.set_seen(seen_tile, false);
+    overmaps.set_seen(unseen_tile, false);
+
+    here.build_map_cache(0);
+    here.update_visibility_cache(0);
+
+    CHECK(overmaps.seen(seen_tile));
+    CHECK_FALSE(overmaps.seen(unseen_tile));
 }

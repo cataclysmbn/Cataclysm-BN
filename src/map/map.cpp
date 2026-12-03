@@ -49,6 +49,7 @@
 #include "input.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/item_charge.h"
 #include "item_category.h"
 #include "item_contents.h"
 #include "item_factory.h"
@@ -156,6 +157,7 @@ static const itype_id itype_hotplate("hotplate");
 static const itype_id itype_kiln("kiln");
 static const itype_id itype_press("press");
 static const itype_id itype_soldering_iron("soldering_iron");
+static const itype_id itype_UPS("UPS");
 static const itype_id itype_vac_sealer("vac_sealer");
 static const itype_id itype_welder("welder");
 static const itype_id itype_butchery("fake_adv_butchery");
@@ -3284,13 +3286,14 @@ void map::decay_fields_and_scent(const time_duration& amount) {
     // Decay scent separately, so that later we can use field count to skip empty submaps
     g->scent.decay();
 
-    // Coordinate code copied from lightmap calculations
     // TODO: Z
-    for (const auto p : bubble_submaps()) {
-        level_cache& smz_cache = get_cache(p.z());
-        const auto abs_sm = map_local_to_abs(*this, p);
-        const auto cur_submap = get_mapbuffer().lookup_submap_in_memory(abs_sm);
-        if (cur_submap == nullptr) { continue; }
+    // Skip submaps without fields through the active view, then get the others for writing.
+    for (const auto& view : active_submap_views()) {
+        if (view.get_submap().field_count == 0) { continue; }
+        const auto abs_sm = view.abs_pos();
+        const auto cur_submap = active_submaps_.get_submap(abs_sm);
+        const auto p = abs_to_map_local(*this, abs_sm);
+        auto& smz_cache = get_cache(p.z());
         int to_proc = cur_submap->field_count;
         if (to_proc < 1) {
             if (to_proc < 0) {
@@ -5476,9 +5479,7 @@ static auto process_vehicle_items(vehicle& cur_veh, int turns) -> void {
             if (target.is_battery()) {
                 charged_by = units::to_joule(target.mod_energy(1_kJ * power)) / 1000;
             } else {
-                int previous_ammo = target.ammo_remaining();
-                target.ammo_set(itype_battery, previous_ammo + power);
-                charged_by = target.ammo_remaining() - previous_ammo;
+                charged_by = add_charges(target, {.qty = power, .fallback = itype_battery});
             }
 
             // deplete battery properly, rescind any charge it didn't have enough juice to provide
@@ -5487,7 +5488,7 @@ static auto process_vehicle_items(vehicle& cur_veh, int turns) -> void {
                 if (target.is_battery()) {
                     target.mod_energy(1_kJ * -1 * missing);
                 } else {
-                    target.ammo_set(itype_battery, target.ammo_remaining() - missing);
+                    target.ammo_consume(missing, cur_veh.bub_part_location(entry.cargo_part));
                 }
             }
         }
@@ -5501,7 +5502,7 @@ auto map::check_submap_active_item_consistency() -> std::vector<tripoint_abs_sm>
     // Lazy-border submaps are intentionally excluded: they are pre-loaded for
     // shift performance but never registered in submaps_with_active_items.
     const auto& active_item_submaps = get_mapbuffer().get_submaps_with_active_items();
-    for (const auto& view : active_submaps_.submaps()) {
+    for (const auto& view : active_submap_views()) {
         const submap& sm = view.get_submap();
         if (sm.active_items.empty()) { continue; }
         if (!active_item_submaps.contains(sm.position())) { result.push_back(sm.position()); }
@@ -5518,6 +5519,10 @@ auto map::check_submap_active_item_consistency() -> std::vector<tripoint_abs_sm>
 }
 
 void map::process_items(int turns) {
+    process_items([turns](const submap&) { return turns; });
+}
+
+auto map::process_items(const std::function<auto(const submap&)->int>& turns_for) -> void {
     // Defer explosion drains during processing: an item here can be detached but
     // still in-stack, and a re-entrant drain would re-detonate it forever (#9696).
     explosion_handler::scoped_drain_deferral defer_explosion_drains;
@@ -5546,7 +5551,9 @@ void map::process_items(int turns) {
                     total_rottable_active_items += counts.rottable;
                 }
             }
-            process_items_in_vehicles(*sm, turns);
+            if (const auto turns = turns_for(*sm); turns > 0) {
+                process_items_in_vehicles(*sm, turns);
+            }
         });
     }
     // Snapshot because processing can add or remove active submaps.
@@ -5568,7 +5575,8 @@ void map::process_items(int turns) {
             const auto local_pos = abs_to_map_local(*this, abs_pos);
             submap* const current_submap = get_mapbuffer().lookup_submap_in_memory(abs_pos);
             if (current_submap == nullptr) { continue; }
-            if (!current_submap->active_items.empty()) {
+            const auto turns = turns_for(*current_submap);
+            if (turns > 0 && !current_submap->active_items.empty()) {
                 {
                     ZoneScopedN("process_items_count_active_items");
                     const auto counts = current_submap->active_items.count();
@@ -5874,6 +5882,29 @@ auto map::use_charges(
         reachable_flood_steps(reachable_pts, origin, range, 1, 100);
     }
 
+    if (type == itype_UPS) {
+        const auto drain_ups = [&](auto&& stack, const tripoint_bub_ms& p) {
+            for (item* const top : stack) {
+                top->visit_items([&](item* it) {
+                    if (it->has_flag(flag_IS_UPS) && filter(*it)) {
+                        quantity -= it->use_ups_charges(quantity, p);
+                    }
+                    return quantity > 0 ? VisitResponse::NEXT : VisitResponse::ABORT;
+                });
+                if (quantity <= 0) { return; }
+            }
+        };
+        for (const tripoint_bub_ms& p : reachable_pts) {
+            if (accessible_items(p)) { drain_ups(i_at(p), p); }
+            const std::optional<vpart_reference> cargo = veh_at(p).part_with_feature("CARGO", true);
+            if (cargo && quantity > 0) {
+                drain_ups(cargo->vehicle().get_items(cargo->part_index()), p);
+            }
+            if (quantity <= 0) { return ret; }
+        }
+        return ret;
+    }
+
     // We prefer infinite map sources where available, so search for those
     // first
     for (const tripoint_bub_ms& p : reachable_pts) {
@@ -5951,6 +5982,14 @@ auto map::use_charges(
             if (quantity <= 0) { return ret; }
         }
     }
+
+    const auto is_ups_modded = [&type](const item* it) {
+        return it->typeId() == type && it->has_flag(flag_USE_UPS);
+    };
+    const bool has_ups_modded_tool = std::ranges::any_of(reachable_pts, [&](const auto& p) {
+        return accessible_items(p) && std::ranges::any_of(i_at(p), is_ups_modded);
+    });
+    if (has_ups_modded_tool) { use_charges(origin, range, itype_UPS, quantity, filter); }
 
     return ret;
 }
@@ -6261,6 +6300,50 @@ void map::update_submap_active_item_status(const tripoint_bub_ms& p) {
 }
 
 
+#if defined(CATA_SDL)
+auto map::gpu_visibility_params(const int zlev, const visibility_variables& vars) const
+    -> cata_gpu::run_gpu_visibility_params {
+    const auto player_pos = g->u.bub_pos();
+    return cata_gpu::run_gpu_visibility_params{
+        .m = this,
+        .zlev = zlev,
+        .player_x = player_pos.x(),
+        .player_y = player_pos.y(),
+        .player_zlev = player_pos.z(),
+        .g_light_level = vars.g_light_level,
+        .u_clairvoyance = vars.u_clairvoyance,
+        .u_unimpaired_range = vars.u_unimpaired_range,
+        .vision_threshold = vars.vision_threshold,
+        .visibility_scale_factor = vars.visibility_scale_factor,
+        .detail_range = vars.detail_range,
+        .vision_block_mask = vision_transparency_block_mask(),
+        .rebuild_seen_cache = m_last_seen_cache_origin != player_pos,
+    };
+}
+#endif
+
+auto map::begin_visibility_prefetch(const int zlev) -> void {
+    ZoneScopedN("begin_visibility_prefetch");
+#if defined(CATA_SDL)
+    if (!cata_compute::uses_sdl_gpu_compute()) { return; }
+    SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
+    if (gpu_device == nullptr) { return; }
+    const auto& cache = get_cache_ref(zlev);
+    if (!cata_gpu::resident_lighting_ready_for_visibility({
+            .device = gpu_device,
+            .cache_x = cache.cache_x,
+            .cache_y = cache.cache_y,
+            .z_count = OVERMAP_LAYERS,
+        })) {
+        return;
+    }
+    cata_gpu::begin_gpu_visibility(
+        gpu_device, gpu_visibility_params(zlev, make_visibility_variables(zlev)));
+#else
+    (void)zlev;
+#endif
+}
+
 auto map::update_visibility_cache(const int zlev, const std::function<void()>& while_gpu_pending)
     -> void {
     ZoneScopedN("update_visibility_cache");
@@ -6310,38 +6393,15 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
                         (ll == lit_level::BRIGHT || ll == lit_level::LIT);
                 }
             }
-            for (const auto p : bubble_submaps()) {
-                if (sm_squares_seen[p.x() * my_MAPSIZE + p.y()] > 36) {
-                    const auto abs_sm = bub_to_abs(p);
-                    const auto abs_omt(project_to<coords::omt>(abs_sm));
-                    get_overmapbuffer(bound_dimension_)
-                        .set_seen(tripoint_abs_omt(abs_omt.xy(), 0), true);
-                }
-            }
+            mark_overmap_seen(sm_squares_seen);
         };
 
-        auto visibility_download_levels = std::vector<int>{};
-        std::ranges::copy(std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1),
-                          std::back_inserter(visibility_download_levels));
-        const auto rebuild_seen_cache = m_last_seen_cache_origin != player_pos;
-        const auto gpu_visibility_work = cata_gpu::begin_gpu_visibility(
-            gpu_device,
-            {
-                .m = this,
-                .download_levels = &visibility_download_levels,
-                .zlev = zlev,
-                .player_x = player_pos.x(),
-                .player_y = player_pos.y(),
-                .player_zlev = player_pos.z(),
-                .g_light_level = visibility_variables_cache.g_light_level,
-                .u_clairvoyance = visibility_variables_cache.u_clairvoyance,
-                .u_unimpaired_range = visibility_variables_cache.u_unimpaired_range,
-                .vision_threshold = visibility_variables_cache.vision_threshold,
-                .visibility_scale_factor = visibility_variables_cache.visibility_scale_factor,
-                .detail_range = visibility_variables_cache.detail_range,
-                .vision_block_mask = vision_transparency_block_mask(),
-                .rebuild_seen_cache = rebuild_seen_cache,
-            });
+        const auto gpu_params = gpu_visibility_params(zlev, visibility_variables_cache);
+        const auto rebuild_seen_cache = gpu_params.rebuild_seen_cache;
+        auto gpu_visibility_work = cata_gpu::adopt_gpu_visibility(gpu_device, gpu_params);
+        if (gpu_visibility_work.id == 0) {
+            gpu_visibility_work = cata_gpu::begin_gpu_visibility(gpu_device, gpu_params);
+        }
         if (gpu_visibility_work.id == 0) {
             debugmsg("SDL_GPU visibility dispatch failed; see debug.log for details");
             return;
@@ -6438,17 +6498,26 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
         }
     }
 
-    for (const auto p : bubble_submaps()) {
-        if (sm_squares_seen[p.x() * my_MAPSIZE + p.y()] > 36) { // 25% of the submap is visible
-            const auto abs_sm = map_local_to_abs(*this, p);
-            const auto abs_omt(project_to<coords::omt>(abs_sm));
-            get_overmapbuffer(bound_dimension_).set_seen(tripoint_abs_omt(abs_omt.xy(), 0), true);
-        }
-    }
+    mark_overmap_seen(sm_squares_seen);
 
     // Mark all z-levels touched by this run as clean so subsequent draws within
     // the same turn can skip the rebuild entirely.
     mark_visibility_caches_clean();
+}
+
+auto map::mark_overmap_seen(const std::vector<int>& sm_squares_seen) -> void {
+    // Four submaps share one overmap tile: set each tile once.
+    auto& overmaps = get_overmapbuffer(bound_dimension_);
+    auto seen_omts = std::vector<point_abs_omt>{};
+    for (const auto p : bubble_submaps()) {
+        if (sm_squares_seen[p.x() * my_MAPSIZE + p.y()] > 36) { // 25% of the submap is visible
+            const auto omt = project_to<coords::omt>(map_local_to_abs(*this, p)).xy();
+            if (std::ranges::find(seen_omts, omt) == seen_omts.end()) {
+                seen_omts.push_back(omt);
+                overmaps.set_seen(tripoint_abs_omt(omt, 0), true);
+            }
+        }
+    }
 }
 
 auto map::get_visibility_variables_cache() const -> const visibility_variables& {
@@ -8845,7 +8914,10 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
     }
 
     seen_cache_dirty |= build_vision_transparency_cache(get_player_character());
-    if (seen_cache_dirty && ++skew_vision_generation == 0) {
+    // Cached sees() results read transparency, floor and vehicle obscured caches.
+    const auto sees_inputs_changed =
+        seen_cache_dirty || gpu_transparency_dirty || gpu_floor_dirty || gpu_vehicle_obscured_dirty;
+    if (sees_inputs_changed && ++skew_vision_generation == 0) {
         skew_vision_cache.assign(vision_cache_slots, vision_cache_slot{});
         skew_vision_generation = 1;
     }
@@ -8860,7 +8932,9 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
                     "SDL_GPU lighting is required for 3D visibility, but no GPU device is available");
                 return;
             }
+            // Reset the origin so that the next GPU visibility pass rebuilds seen on every level.
             m_last_seen_cache_origin = tripoint_bub_ms(tripoint_min);
+            for (const int z : dirty_seen_cache_levels) { get_cache(z).seen_cache_dirty = false; }
         } else {
             build_seen_cache(p, zlev);
             m_last_seen_cache_origin = p;
@@ -9000,6 +9074,17 @@ auto map::get_submap_at(const tripoint_bub_ms& p) const -> submap* {
         abs_sub.x() + divide_round_to_minus_infinity(p.x(), SEEX),
         abs_sub.y() + divide_round_to_minus_infinity(p.y(), SEEY), p.z());
     return get_mapbuffer().lookup_submap_in_memory(abs_sm_pos);
+}
+
+auto map::any_submap_in(
+    const tripoint_range<tripoint_bub_ms>& area,
+    const std::function<auto(const submap&)->bool>& pred) const -> bool {
+    for (const auto& sm_pos : tripoint_range<tripoint_bub_sm>(
+             project_to<coords::sm>(area.min()), project_to<coords::sm>(area.max()))) {
+        const auto* sm = get_submap_at(project_to<coords::ms>(sm_pos));
+        if (sm != nullptr && pred(*sm)) { return true; }
+    }
+    return false;
 }
 
 auto map::get_submap_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const -> submap* {
@@ -9631,7 +9716,7 @@ auto map::current_lightmap_source_signature() -> std::size_t {
         cata::hash_combine(seed, quantized_light_signature_value(luminance));
     }
 
-    for (const auto& view : active_submaps_.submaps()) {
+    for (const auto& view : active_submap_views()) {
         const auto grid = abs_to_bub(view.abs_pos());
         const submap& sm = view.get_submap();
         if (sm.is_uniform) { continue; }
