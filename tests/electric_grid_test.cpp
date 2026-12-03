@@ -165,6 +165,10 @@ TEST_CASE("grid_and_vehicle_outside_bubble", "[grids][vehicle]") {
     move_player_out_of_the_way();
     map& m = get_map();
     const auto old_abs_sub = m.get_abs_sub();
+    // Load the bubble back at old_abs_sub at the end, so that clear_all_state() in the next test
+    // deletes the car and the grid of this test. Else the car stays outside the bubble, and a later
+    // test that moves the bubble over it fails with "lost grid" for the car's cable.
+    const auto restore_bubble = on_out_of_scope([&]() { m.load(old_abs_sub, true); });
     // Ugly: we move the real map instead of the detached test map to reuse clear_map() results
     m.load(m.get_abs_sub() + point(m.getmapsize(), 0), true);
     GIVEN("vehicle and battery are on one grid") {
