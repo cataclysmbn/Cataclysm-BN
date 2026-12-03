@@ -90,7 +90,7 @@ auto append_submap(map& here, const tripoint_bub_sm& sm, lure_snapshot& tiles) -
     auto local = point_sm_ms{};
     const auto view = here.get_submap_view_at(origin, local);
     if (!view) { return; }
-    const auto& grid = view->get_submap();
+    const auto& grid = view->submap_ref();
     for (const auto& l : view->tiles()) {
         const auto& items = grid.get_items(l);
         if (items.empty()) { continue; }

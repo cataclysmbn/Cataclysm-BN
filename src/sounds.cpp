@@ -1351,7 +1351,7 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
     for( const auto dx : std::views::iota( -1, 2 ) ) {
         for( const auto dy : std::views::iota( -1, 2 ) ) {
             const auto view = m.active_submap_view( map_local_to_abs( m, grid_pos + point{ dx, dy } ) );
-            neighbors[dx + 1][dy + 1] = view ? &view->get_submap() : nullptr;
+            neighbors[dx + 1][dy + 1] = view ? &view->submap_ref() : nullptr;
         }
     }
     const auto side = []( const uint8_t v, const uint8_t max ) {
@@ -1749,7 +1749,7 @@ bool map::build_absorption_cache( const int zlev )
         for( int smy = 0; smy < my_MAPSIZE; ++smy ) {
 
             const auto sm_pos = tripoint_bub_sm( smx, smy, zlev );
-            auto *cur_submap = get_mapbuffer().lookup_submap_in_memory(
+            auto *cur_submap = get_mapbuffer().find_resident_submap(
                                    map_local_to_abs( *this, sm_pos ) );
             const auto sm_offset = project_to<coords::ms>( sm_pos );
 

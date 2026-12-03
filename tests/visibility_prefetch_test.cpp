@@ -66,7 +66,7 @@ TEST_CASE("visibility_prefetch_matches_fresh_pass_after_change", "[vision]") {
         DYNAMIC_SECTION(c.name) {
             clear_all_state();
             auto& here = get_map();
-            g->place_player(tripoint_bub_ms(60, 60, 0));
+            g->u.setpos(tripoint_bub_ms(60, 60, 0));
             g->u.recalc_sight_limits();
             calendar::turn = calendar::turn_zero + c.time_of_day;
             g->reset_light_level();
@@ -98,7 +98,7 @@ TEST_CASE("visibility_prefetch_matches_fresh_pass_after_change", "[vision]") {
 TEST_CASE("visibility_prefetch_is_reused_only_for_equal_inputs", "[vision]") {
     clear_all_state();
     auto& here = get_map();
-    g->place_player(tripoint_bub_ms(60, 60, 0));
+    g->u.setpos(tripoint_bub_ms(60, 60, 0));
     calendar::turn = calendar::turn_zero + 12_hours;
     g->reset_light_level();
     const auto z = g->u.bub_pos().z();
