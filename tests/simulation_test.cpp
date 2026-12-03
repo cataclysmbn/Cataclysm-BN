@@ -564,6 +564,10 @@ TEST_CASE(
     "[simulation][field]") {
     clear_all_state();
     const auto no_autosave = override_option("AUTOSAVE", "false");
+    // Keep REALITY_BUBBLE_SIZE at the current bubble size. With the default of 6, do_turn() resizes
+    // the bubble, and later tests get a shifted map.
+    const auto bubble_size =
+        override_option("REALITY_BUBBLE_SIZE", std::to_string(g_reality_bubble_size));
     const auto pocket_sim = restore_on_out_of_scope(pocket_simulation_level);
     pocket_simulation_level = pocket_sim_level::off;
     const auto dim = dimension_id("sim_test_pocket_dim");
