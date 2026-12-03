@@ -193,13 +193,6 @@ void dynamic_atlas::readback_load() {
     sdl_restore_render_state(r.get(), state);
 }
 
-void dynamic_atlas::readback_clear() {
-    for (auto& it : sheets) {
-        it.surface.reset();
-        it.dirty = true;
-    }
-}
-
 void dynamic_atlas::start_batch() {
     if (is_batching) { return; }
 
@@ -251,14 +244,13 @@ auto dynamic_atlas::create_sprite(
     }
     auto& [tex, dstRect] = atl_tex;
 
+    // Keep the CPU copy of the sheet current, so get_or_default reads sprites without a GPU
+    // readback.
+    const auto* const sheet = find_sheet(tex);
+    const auto surf = sheet == nullptr ? nullptr : sheet->surface.get();
+    if (surf != nullptr) { blitFn(surf, &dstRect); }
     if (is_batching) {
-        const auto* const sheet = find_sheet(tex);
-        const auto surf = sheet == nullptr ? nullptr : sheet->surface.get();
-        if (surf == nullptr) {
-            debugmsg("Dynamic atlas surface missing");
-        } else {
-            blitFn(surf, &dstRect);
-        }
+        if (surf == nullptr) { debugmsg("Dynamic atlas surface missing"); }
         return atl_tex;
     }
 
@@ -309,7 +301,7 @@ auto dynamic_atlas::allocate_sprite_internal(const int w, const int h) -> atlas_
     for (auto& s : sheets | std::views::drop(first_open_sheet)) {
         auto p = s.packer->pack(w, h);
         if (p.has_value()) {
-            s.dirty = true;
+            s.dirty = s.dirty || is_batching;
             return get_texture(s.texture, p.value(), w, h);
         }
     }
@@ -344,15 +336,14 @@ auto dynamic_atlas::allocate_sprite_internal(const int w, const int h) -> atlas_
     SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
     SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
 
-    auto surface =
-        is_batching ? CreateSurface(sdl_color_pixel_format, tex_width, tex_height) : nullptr;
+    auto surface = CreateSurface(sdl_color_pixel_format, tex_width, tex_height);
     auto s = sprite_sheet{
         .texture = SDL_Texture_Ptr(tex),
         .surface = std::move(surface),
         .packer = std::move(packer),
         .atlas_width = tex_width,
         .atlas_height = tex_height,
-        .dirty = true};
+        .dirty = is_batching};
     sheet_indices.emplace(tex, static_cast<int>(sheets.size()));
     const auto& entry = sheets.emplace_back(std::move(s));
 
@@ -370,7 +361,6 @@ void dynamic_atlas::readback_dump(const std::string& s) {
         // ABGR)
         IMG_SavePNG(q.surface.get(), name.c_str());
     }
-    readback_clear();
 }
 
 

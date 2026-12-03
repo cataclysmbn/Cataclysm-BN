@@ -41,6 +41,7 @@
 #    include "regional_settings.h"
 #    include "rng.h"
 #    include "runtime_handlers.h"
+#    include "sdl/window_texture_cache.h"
 #    include "sdl_font.h"
 #    include "sdl_geometry.h"
 #    include "sdl_utils.h"
@@ -156,6 +157,12 @@ static std::vector<curseline> oversized_framebuffer;
 static std::vector<curseline> terminal_framebuffer;
 static std::weak_ptr<void> winBuffer; //tracking last drawn window to fix the framebuffer
 static int fontScaleBuffer; //tracking zoom levels to fix framebuffer w/tiles
+
+namespace
+{
+// pixels of windows marked by cache_window_pixels()
+window_texture_cache window_pixels;
+} // namespace
 
 //***********************************
 //Non-curses, Window functions      *
@@ -407,6 +414,7 @@ static void WinDestroy()
     }
     geometry.reset();
     format = SDL_PIXELFORMAT_UNKNOWN;
+    window_pixels.clear();
     display_buffer.reset();
     renderer.reset();
     ::window.reset();
@@ -573,6 +581,9 @@ void reinitialize_framebuffer( const bool force_invalidate )
     } else if( force_invalidate ) {
         invalidate_framebuffer( oversized_framebuffer );
         invalidate_framebuffer( terminal_framebuffer );
+    }
+    if( force_invalidate ) {
+        window_pixels.clear();
     }
 }
 
@@ -1454,9 +1465,10 @@ static bool draw_window( Font_Ptr &font, const catacurses::window &w, point offs
         }
     }
 
-    // TODO: Get this from UTF system to make sure it is exactly the kind of space we need
-    static const std::string space_string = " ";
-
+    const auto paint = curses_paint{
+        .renderer = renderer, .geometry = geometry, .font = *font,
+        .ascii_lines = get_option<bool>( "USE_DRAW_ASCII_LINES_ROUTINE" ),
+    };
     bool update = false;
     for( int j = 0; j < win->height; j++ ) {
         if( !win->line[j].touched ) {
@@ -1496,86 +1508,7 @@ static bool draw_window( Font_Ptr &font, const catacurses::window &w, point offs
             }
             oldcell = cell;
 
-            if( cell.ch.empty() ) {
-                continue; // second cell of a multi-cell character
-            }
-
-            // Spaces are used a lot, so this does help noticeably
-            if( cell.ch == space_string ) {
-                geometry->rect( renderer, point( drawx, drawy ), font->width, font->height,
-                                color_as_sdl( cell.BG ) );
-                continue;
-            }
-            const int codepoint = UTF8_getch( cell.ch );
-            const catacurses::base_color FG = cell.FG;
-            const catacurses::base_color BG = cell.BG;
-            int cw = ( codepoint == UNKNOWN_UNICODE ) ? 1 : utf8_width( cell.ch );
-            if( cw < 1 ) {
-                // utf8_width() may return a negative width
-                continue;
-            }
-            bool use_draw_ascii_lines_routine = get_option<bool>( "USE_DRAW_ASCII_LINES_ROUTINE" );
-            unsigned char uc = static_cast<unsigned char>( cell.ch[0] );
-            switch( codepoint ) {
-                case LINE_XOXO_UNICODE:
-                    uc = LINE_XOXO_C;
-                    break;
-                case LINE_OXOX_UNICODE:
-                    uc = LINE_OXOX_C;
-                    break;
-                case LINE_XXOO_UNICODE:
-                    uc = LINE_XXOO_C;
-                    break;
-                case LINE_OXXO_UNICODE:
-                    uc = LINE_OXXO_C;
-                    break;
-                case LINE_OOXX_UNICODE:
-                    uc = LINE_OOXX_C;
-                    break;
-                case LINE_XOOX_UNICODE:
-                    uc = LINE_XOOX_C;
-                    break;
-                case LINE_XXXO_UNICODE:
-                    uc = LINE_XXXO_C;
-                    break;
-                case LINE_XXOX_UNICODE:
-                    uc = LINE_XXOX_C;
-                    break;
-                case LINE_XOXX_UNICODE:
-                    uc = LINE_XOXX_C;
-                    break;
-                case LINE_OXXX_UNICODE:
-                    uc = LINE_OXXX_C;
-                    break;
-                case LINE_XXXX_UNICODE:
-                    uc = LINE_XXXX_C;
-                    break;
-                case LINE_XDXO_UNICODE:
-                    uc = LINE_XDXO_C;
-                    break;
-                case LINE_DXOX_UNICODE:
-                    uc = LINE_DXOX_C;
-                    break;
-                case LINE_XOXD_UNICODE:
-                    uc = LINE_XOXD_C;
-                    break;
-                case LINE_OXDX_UNICODE:
-                    uc = LINE_OXDX_C;
-                    break;
-                case UNKNOWN_UNICODE:
-                    use_draw_ascii_lines_routine = true;
-                    break;
-                default:
-                    use_draw_ascii_lines_routine = false;
-                    break;
-            }
-            geometry->rect( renderer, point( drawx, drawy ), font->width * cw, font->height,
-                            color_as_sdl( BG ) );
-            if( use_draw_ascii_lines_routine ) {
-                font->draw_ascii_lines( renderer, geometry, uc, point( drawx, drawy ), FG );
-            } else {
-                font->OutputChar( renderer, geometry, cell.ch, point( drawx, drawy ), FG );
-            }
+            draw_curses_cell( paint, cell, point( drawx, drawy ) );
         }
     }
     win->draw = false; //We drew the window, mark it as so
@@ -1759,6 +1692,26 @@ void cata_cursesport::curses_drawwindow( const catacurses::window &w )
             win->width * font->width, win->height * font->height );
         update = true;
 
+    } else if( win->cache_pixels ) {
+        // present only when a line was touched, as draw_window() does
+        update = std::ranges::any_of( win->line, &curseline::touched );
+        invalidate_framebuffer_proportion( win );
+        window_pixels.draw( {
+            .renderer = renderer, .geometry = geometry, .font = *font,
+            .ascii_lines = get_option<bool>( "USE_DRAW_ASCII_LINES_ROUTINE" ),
+        }, *win, point( win->pos.x * fontwidth, win->pos.y * fontheight ) );
+        // other windows skip cells that the framebuffer says are already on screen
+        for( int j = 0; j < win->height && win->pos.y + j < static_cast<int>( terminal_framebuffer.size() );
+             j++ ) {
+            win->line[j].touched = false;
+            auto &row = terminal_framebuffer[win->pos.y + j].chars;
+            for( int i = 0; i < win->width && win->pos.x + i < static_cast<int>( row.size() ); i++ ) {
+                row[win->pos.x + i] = win->line[j].chars[i];
+            }
+        }
+        win->draw = false;
+        // record the last drawn window, as draw_window() does
+        ::winBuffer = w.weak_ptr();
     } else {
         // Either not using tiles (tilecontext) or not the w_terrain window.
         update = draw_window( font, w );
@@ -1766,6 +1719,11 @@ void cata_cursesport::curses_drawwindow( const catacurses::window &w )
     if( update ) {
         needupdate = true;
     }
+}
+
+auto cache_window_pixels( const catacurses::window &w ) -> void
+{
+    w.get<cata_cursesport::WINDOW>()->cache_pixels = true;
 }
 
 static int alt_buffer = 0;

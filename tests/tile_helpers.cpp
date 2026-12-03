@@ -6,14 +6,43 @@
 #    include "cata_tiles.h"
 #    include "game.h"
 #    include "sdl_geometry.h"
+#    include "sdl_utils.h"
 #    include "sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "type_id.h"
 
 #    include <SDL3/SDL.h>
+#    include <algorithm>
+#    include <cstddef>
+#    include <cstring>
 #    include <exception>
+#    include <ranges>
 #    include <utility>
 #    include <vector>
+
+auto to_rgba(SDL_Surface* const surf) -> SDL_Surface_Ptr {
+    return SDL_Surface_Ptr(SDL_ConvertSurface(surf, SDL_PIXELFORMAT_RGBA32));
+}
+
+auto texture_pixels(SDL_Renderer* const renderer, SDL_Texture* const tex) -> SDL_Surface_Ptr {
+    const auto state = sdl_save_render_state(renderer);
+    SDL_SetRenderTarget(renderer, tex);
+    auto read = SDL_Surface_Ptr(SDL_RenderReadPixels(renderer, nullptr));
+    sdl_restore_render_state(renderer, state);
+    return to_rgba(read.get());
+}
+
+auto same_pixels(SDL_Surface* const a, SDL_Surface* const b) -> bool {
+    if (a->w != b->w || a->h != b->h) { return false; }
+    const auto rows = std::views::iota(0, a->h);
+    return std::ranges::all_of(rows, [&](const int y) {
+        const auto* const row_a =
+            static_cast<const std::byte*>(a->pixels) + static_cast<ptrdiff_t>(y) * a->pitch;
+        const auto* const row_b =
+            static_cast<const std::byte*>(b->pixels) + static_cast<ptrdiff_t>(y) * b->pitch;
+        return std::memcmp(row_a, row_b, static_cast<size_t>(a->w) * 4) == 0;
+    });
+}
 
 // defined in sdltiles.cpp with no header declaration (cata_tiles.cpp redeclares them
 // the same way); set_draw_scale divides by them and only init_interface() sets them
