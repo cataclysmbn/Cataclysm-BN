@@ -37,7 +37,7 @@ TEST_CASE("lab_console_mission_places_consoles_underground", "[mission]") {
     find_params.search_range = {0, 8};
     find_params.search_layers = std::nullopt;
     for (const tripoint_abs_omt& p : ACTIVE_OVERMAP_BUFFER.find_all(lab, find_params)) {
-        ACTIVE_OVERMAP_BUFFER.ter_set(p, oter_id("solid_earth"));
+        ACTIVE_OVERMAP_BUFFER.ter_set(p, oter_id("empty_rock"));
     }
     ACTIVE_OVERMAP_BUFFER.ter_set(lab, oter_id("lab"));
     ACTIVE_OVERMAP_BUFFER.ter_set(tripoint_abs_omt(lab.xy(), 0), oter_id("field"));
