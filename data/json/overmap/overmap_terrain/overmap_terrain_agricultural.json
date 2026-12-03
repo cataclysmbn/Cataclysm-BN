@@ -637,16 +637,21 @@
   },
   {
     "type": "overmap_terrain",
+    "id": [ "2silos", "farm_1_silo", "2farm_6" ],
+    "copy-from": "generic_rural_building",
+    "name": "silo",
+    "sym": "O",
+    "color": "brown"
+  },
+  {
+    "type": "overmap_terrain",
     "id": [
-      "2silos",
       "2silos_1",
       "2silos_2",
       "2silos_roof",
-      "farm_1_silo",
       "farm_1_silo_1",
       "farm_1_silo_2",
       "farm_1_silo_roof",
-      "2farm_6",
       "2farm_6_1",
       "2farm_6_2",
       "2farm_6_3"
@@ -654,7 +659,8 @@
     "copy-from": "generic_rural_building",
     "name": "silo",
     "sym": "O",
-    "color": "brown"
+    "color": "brown",
+    "extras": ""
   },
   {
     "type": "overmap_terrain",
