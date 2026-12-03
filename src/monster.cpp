@@ -1659,6 +1659,10 @@ int monster::sight_range( const int light_level ) const
         ( is_underwater() && !swims() && !has_flag( MF_AQUATIC ) && !digging() ) ) {
         return 1;
     }
+    // The nemesis always finds the player, so it sees across the whole reality bubble.
+    if( is_nemesis() ) {
+        return g_max_view_distance;
+    }
     static const int default_daylight = default_daylight_level();
     if( light_level == 0 ) {
         return type->vision_night;

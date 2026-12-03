@@ -187,5 +187,15 @@
         "ranges": [ [ 0, 12, "DEFAULT" ] ]
       }
     ]
+  },
+  {
+    "id": "mon_test_nemesis",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "nemesis test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "vision_day": 50,
+    "vision_night": 8,
+    "flags": [ "SEES", "NEMESIS" ]
   }
 ]
