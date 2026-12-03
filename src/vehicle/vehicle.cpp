@@ -2320,6 +2320,7 @@ auto vehicle::merge_rackable_vehicle(vehicle* carry_veh, const std::vector<int>&
                  it != zones_on_point.second; ++it) {
                 new_zones.emplace(carry_map.carry_mount, it->second);
             }
+            carry_veh->loot_zones.erase(carry_map.old_mount);
         }
 
         for (auto& new_zone : new_zones) {
