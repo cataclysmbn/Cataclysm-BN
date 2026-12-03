@@ -48,7 +48,8 @@ class mon_spellcasting_actor : public mattack_actor
     public:
         // is the spell beneficial to target itself?
         bool self;
-        spell spell_data;
+        translation monster_message;
+        fake_spell spell_data;
         int move_cost;
 
         mon_spellcasting_actor() = default;
