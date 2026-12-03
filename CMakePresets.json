@@ -159,7 +159,7 @@
       "name": "dist-tiles",
       "binaryDir": "${sourceDir}/build",
       "displayName": "Linux Distribution (Tiles, Sounds, Languages)",
-      "description": "For creating portable distribution packages with tiles and sound.",
+      "description": "For creating portable distribution packages with tiles, curses and sound.",
       "generator": "Ninja",
       "cacheVariables": {
         "CATA_CCACHE": "ON",
@@ -171,7 +171,7 @@
         "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "CURSES": "OFF",
+        "CURSES": "ON",
         "TILES": "ON",
         "SOUND": "ON",
         "BUILD_SDL3": "ON",
@@ -358,7 +358,7 @@
     {
       "name": "dist-tiles",
       "configurePreset": "dist-tiles",
-      "targets": [ "cataclysm-bn-tiles", "json_formatter", "translations" ],
+      "targets": [ "cataclysm-bn-tiles", "cataclysm-bn", "json_formatter", "translations" ],
       "description": "Build for tiles distribution."
     },
     {

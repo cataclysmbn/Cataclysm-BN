@@ -35,10 +35,8 @@ on:
         default: |
           [
             { "name": "Windows MSVC", "platform": "windows", "artifact": "windows-tiles-x64-msvc", "os": "windows-2022", "arch": "x64", "tiles": true, "sound": true, "ext": "zip", "content-type": "application/zip" },
-            { "name": "Linux Tiles", "platform": "linux", "artifact": "linux-tiles-x64", "os": "ubuntu-24.04", "tiles": true, "sound": true, "ext": "tar.gz", "content-type": "application/gzip" },
-            { "name": "Linux Curses", "platform": "linux", "artifact": "linux-curses-x64", "os": "ubuntu-24.04", "tiles": false, "sound": false, "ext": "tar.gz", "content-type": "application/gzip" },
-            { "name": "macOS Curses", "platform": "macos", "artifact": "osx-curses-universal", "aliases": ["osx-curses-x64", "osx-curses-arm"], "os": "macos-15", "preset": "osx-curses-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-            { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "aliases": ["osx-tiles-x64", "osx-tiles-arm"], "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+            { "name": "Linux Curses, Tiles", "platform": "linux", "artifact": "linux-tiles-x64", "curses-artifact": "linux-curses-x64", "os": "ubuntu-24.04", "tiles": true, "sound": true, "ext": "tar.gz", "content-type": "application/gzip" },
+            { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "aliases": ["osx-tiles-x64", "osx-tiles-arm"], "curses-artifact": "osx-curses-universal", "curses-aliases": ["osx-curses-x64", "osx-curses-arm"], "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
             { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk" },
             { "name": "Android Bundle", "platform": "android", "artifact": "android-bundle", "os": "ubuntu-latest", "android": "bundle", "tiles": true, "sound": true, "ext": "aab", "content-type": "application/aab" }
           ]
@@ -487,40 +485,52 @@ jobs:
       - name: Create distribution package (Linux)
         if: runner.os == 'Linux' && (matrix.android == '' || matrix.android == 'none') && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
         run: |
+          set -euo pipefail
+          dist="cataclysmbn-${{ inputs.version-label }}"
           mkdir -p lang/mo
-          cmake --install build --prefix cataclysmbn-${{ inputs.version-label }}
-          tar -czvf cbn-${{ matrix.artifact }}-${{ inputs.version-label }}.tar.gz \
-            cataclysmbn-${{ inputs.version-label }}
+          cmake --install build --prefix "$dist"
+          if [ -n "${{ matrix.curses-artifact }}" ]; then
+            # Make the curses package from the same install.
+            curses="curses/$dist"
+            mkdir -p curses
+            cp -a "$dist" "$curses"
+            sed -i 's/^build type: .*/build type: ${{ matrix.curses-artifact }}/' "$curses/VERSION.txt"
+            rm "$dist/cataclysm-bn"
+            bash build-scripts/remove-tiles-files.sh "$curses"
+            tar -czf cbn-${{ matrix.curses-artifact }}-${{ inputs.version-label }}.tar.gz -C curses "$dist"
+          fi
+          tar -czvf cbn-${{ matrix.artifact }}-${{ inputs.version-label }}.tar.gz "$dist"
 
       - name: Verify bundled SDL runtime (Linux)
         if: runner.os == 'Linux' && (matrix.android == '' || matrix.android == 'none') && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
         run: |
           set -euo pipefail
+          verify() {
+            local dist="$1" exe="$1/$2"
+            test -x "$exe"
+            find "$dist/lib" -maxdepth 1 -name 'libSDL3*.so*' | grep .
+            if [ "$2" = cataclysm-bn-tiles ]; then
+              find "$dist/lib" -maxdepth 1 -name 'libSDL3_image*.so*' | grep .
+              find "$dist/lib" -maxdepth 1 -name 'libSDL3_ttf*.so*' | grep .
+            fi
+            if [ "${{ matrix.sound }}" = "true" ]; then
+              find "$dist/lib" -maxdepth 1 -name 'libSDL3_mixer*.so*' | grep .
+            fi
+
+            ldd "$exe" | tee bundled-deps.txt
+            if grep -E 'SDL3.*not found' bundled-deps.txt; then
+              exit 1
+            fi
+            if ! grep -E "libSDL3.*$dist/lib" bundled-deps.txt; then
+              echo "SDL3 is not resolved from the bundled lib directory" >&2
+              exit 1
+            fi
+            "$exe" --version
+          }
+
           dist="cataclysmbn-${{ inputs.version-label }}"
-          exe="$dist/cataclysm-bn"
-          if [ "${{ matrix.tiles }}" = "true" ]; then
-            exe="$dist/cataclysm-bn-tiles"
-          fi
-
-          test -x "$exe"
-          find "$dist/lib" -maxdepth 1 -name 'libSDL3*.so*' | grep .
-          if [ "${{ matrix.tiles }}" = "true" ]; then
-            find "$dist/lib" -maxdepth 1 -name 'libSDL3_image*.so*' | grep .
-            find "$dist/lib" -maxdepth 1 -name 'libSDL3_ttf*.so*' | grep .
-          fi
-          if [ "${{ matrix.sound }}" = "true" ]; then
-            find "$dist/lib" -maxdepth 1 -name 'libSDL3_mixer*.so*' | grep .
-          fi
-
-          ldd "$exe" | tee bundled-deps.txt
-          if grep -E 'SDL3.*not found' bundled-deps.txt; then
-            exit 1
-          fi
-          if ! grep -E "libSDL3.*$dist/lib" bundled-deps.txt; then
-            echo "SDL3 is not resolved from the bundled lib directory" >&2
-            exit 1
-          fi
-          "$exe" --version
+          verify "$dist" ${{ matrix.tiles && 'cataclysm-bn-tiles' || 'cataclysm-bn' }}
+          if [ -n "${{ matrix.curses-artifact }}" ]; then verify "curses/$dist" cataclysm-bn; fi
 
       - name: Configure CBN (windows msvc)
         if: runner.os == 'Windows'
@@ -650,6 +660,18 @@ jobs:
           # A tiles preset with "curses": true also builds the curses binary. The DMG holds only the tiles app.
           buildPresetAdditionalArgs: ${{ matrix.curses && '["--target", "dmgdist", "cataclysm-bn"]' || '[]' }}
 
+      # Run before the soundpack step below adds soundpacks to Cataclysm.app.
+      - name: Create curses distribution package (macOS)
+        if: runner.os == 'macOS' && matrix.curses-artifact && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
+        run: |
+          set -euo pipefail
+          resources="curses/Cataclysm.app/Contents/Resources"
+          mkdir -p curses
+          cp -R Cataclysm.app curses/
+          bash build-scripts/remove-tiles-files.sh "$resources"
+          cp build/src/cataclysm-bn "$resources/cataclysm-bn"
+          dmgbuild -s build-data/osx/dmgsettings.py -D app=curses/Cataclysm.app "Cataclysm BN" cbn-${{ matrix.curses-artifact }}-${{ inputs.version-label }}.dmg
+
       - name: Create distribution package with soundpacks (macOS)
         if: runner.os == 'macOS' && matrix.tiles == true && matrix.sound == true && inputs.bundle-registry-mods && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
         run: |
@@ -667,32 +689,32 @@ jobs:
         if: runner.os == 'macOS' && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
         run: |
           set -euo pipefail
-          resources="Cataclysm.app/Contents/Resources"
-          exe="$resources/cataclysm-bn"
-          if [ "${{ matrix.tiles }}" = "true" ]; then
-            exe="$resources/cataclysm-bn-tiles"
-          fi
+          verify() {
+            local resources="$1/Contents/Resources" exe="$1/Contents/Resources/$2"
+            test -x "$exe"
+            lipo "$exe" -verify_arch ${{ matrix.arch || 'arm64 x86_64' }}
+            test -L "$resources/SDL3.framework/SDL3"
+            if [ "$2" = cataclysm-bn-tiles ]; then
+              test -d "$resources/SDL3_image.framework"
+              test -d "$resources/SDL3_ttf.framework"
+            fi
+            if [ "${{ matrix.sound }}" = "true" ]; then
+              test -d "$resources/SDL3_mixer.framework"
+            fi
 
-          test -x "$exe"
-          lipo "$exe" -verify_arch ${{ matrix.arch || 'arm64 x86_64' }}
-          test -L "$resources/SDL3.framework/SDL3"
-          if [ "${{ matrix.tiles }}" = "true" ]; then
-            test -d "$resources/SDL3_image.framework"
-            test -d "$resources/SDL3_ttf.framework"
-          fi
-          if [ "${{ matrix.sound }}" = "true" ]; then
-            test -d "$resources/SDL3_mixer.framework"
-          fi
+            otool -L "$exe" | tee bundled-deps.txt
+            if grep -E '/(opt/homebrew|usr/local|Users)/' bundled-deps.txt; then
+              echo "A library resolves outside the app bundle and macOS" >&2
+              exit 1
+            fi
+            arch -arm64 "$exe" --version
+            if [ -z "${{ matrix.arch }}" ]; then
+              arch -x86_64 "$exe" --version
+            fi
+          }
 
-          otool -L "$exe" | tee bundled-deps.txt
-          if grep -E '/(opt/homebrew|usr/local|Users)/' bundled-deps.txt; then
-            echo "A library resolves outside the app bundle and macOS" >&2
-            exit 1
-          fi
-          arch -arm64 "$exe" --version
-          if [ -z "${{ matrix.arch }}" ]; then
-            arch -x86_64 "$exe" --version
-          fi
+          verify Cataclysm.app ${{ matrix.tiles && 'cataclysm-bn-tiles' || 'cataclysm-bn' }}
+          if [ -n "${{ matrix.curses-artifact }}" ]; then verify curses/Cataclysm.app cataclysm-bn; fi
 
       # Android builds
       - name: Set up JDK 11 (android)
@@ -910,17 +932,25 @@ jobs:
             gh release edit experimental --title "Experimental @ $TIMESTAMP ($SHA_SHORT)" --notes "Experimental build for commit $SHA_SHORT ($COMMIT_SUBJECT) on $TIMESTAMP"
           fi
           # Also upload under the "aliases" names. Launchers download the old names, for example osx-tiles-arm.
-          for name in ${{ matrix.artifact }} ${{ join(matrix.aliases, ' ') }}; do
-            for kind in no-soundpack- ""; do
-              src="cbn-${{ matrix.artifact }}-${kind}${{ inputs.version-label }}.${{ matrix.ext }}"
-              dst="cbn-${name}-${kind}${{ inputs.version-label }}.${{ matrix.ext }}"
-              # Only the no-soundpack package is optional.
-              [ -f "$src" ] || [ -n "$kind" ] || exit 1
-              [ -f "$src" ] || continue
-              [ "$src" = "$dst" ] || cp "$src" "$dst"
-              gh release upload "$release" --clobber "$dst"
+          upload() {
+            local artifact="$1"
+            shift
+            for name in "$artifact" "$@"; do
+              for kind in no-soundpack- ""; do
+                src="cbn-${artifact}-${kind}${{ inputs.version-label }}.${{ matrix.ext }}"
+                dst="cbn-${name}-${kind}${{ inputs.version-label }}.${{ matrix.ext }}"
+                # Only the no-soundpack package is optional.
+                [ -f "$src" ] || [ -n "$kind" ] || exit 1
+                [ -f "$src" ] || continue
+                [ "$src" = "$dst" ] || cp "$src" "$dst"
+                gh release upload "$release" --clobber "$dst"
+              done
             done
-          done
+          }
+          upload ${{ matrix.artifact }} ${{ join(matrix.aliases, ' ') }}
+          if [ -n "${{ matrix.curses-artifact }}" ]; then
+            upload ${{ matrix.curses-artifact }} ${{ join(matrix.curses-aliases, ' ') }}
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
