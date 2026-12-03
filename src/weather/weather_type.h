@@ -71,6 +71,7 @@ struct weather_screen_color_overlay {
 };
 
 struct weather_requirements {
+    /// Allow this weather only when the wind is above `windpower_min` and below `windpower_max`.
     units::speed windpower_min = units::from_meters_per_second(
         std::numeric_limits<double>::lowest());
     units::speed windpower_max = units::from_meters_per_second(std::numeric_limits<double>::max());

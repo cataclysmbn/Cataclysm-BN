@@ -21,6 +21,7 @@ struct w_point {
     units::temperature temperature = 0_f;
     double humidity = 0;
     double pressure = 0;
+    /// Wind speed in km/h.
     double windpower = 0;
     std::string wind_desc;
     int winddirection = 0;
@@ -103,6 +104,7 @@ struct weather_pattern {
     double offset = 0.0;
     double humidity_mod = 0.0;
     double pressure_mod = 0.0;
+    /// Wind added to `w_point::windpower` for each 1.0 of pattern value.
     units::speed windpower_mod;
     units::temperature temperature_mod = 0_c;
     double active_threshold = 0.0;

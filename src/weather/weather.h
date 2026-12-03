@@ -183,8 +183,14 @@ auto convert_wind_to_coord(int angle) -> rl_vec2d;
 
 auto get_wind_arrow(int) -> std::string;
 
+/// Returns the translated Beaufort scale name of a wind, rounded to whole km/h.
+/// E.g. 0 km/h gives "Calm Air", 20 km/h gives "Moderate Breeze", 118 km/h and more give
+/// "Hurricane".
 auto get_wind_desc(units::speed) -> std::string;
 
+/// Returns the sidebar color of a wind with the same km/h limits as `get_wind_desc`.
+/// Each color except white covers two Beaufort forces, e.g. dark gray for 0-5 km/h and white
+/// from 118 km/h.
 auto get_wind_color(units::speed) -> nc_color;
 /**
  * Calculates rot per hour at given temperature. Reference in weather_data.cpp
@@ -233,9 +239,11 @@ public:
     // Weather pattern
     weather_type_id weather_id = weather_type_id::NULL_ID();
     int winddirection = 0;
+    /// Wind in the open at ground level, in whole km/h from the weather generator.
     units::speed windspeed;
 
     std::optional<int> wind_direction_override;
+    /// Use this instead of `windspeed` when set, e.g. from the debug menu.
     std::optional<units::speed> windspeed_override;
     weather_type_id weather_override;
     bool eternal_seasons = false;
