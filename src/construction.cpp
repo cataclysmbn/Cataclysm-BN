@@ -485,7 +485,7 @@ std::optional<construction_id> construction_menu( const bool blueprint )
     ctxt.register_action( "FILTER" );
     ctxt.register_action( "RESET_FILTER" );
 
-    const std::vector<construction_category> &construct_cat = construction_categories::get_all();
+    const std::vector<construction_category> &construct_cat = construction_category::get_all();
     std::vector<size_t> construct_cat_order;
     construct_cat_order.reserve( construct_cat.size() );
     const auto append_category = [&]( const construction_category_id & id ) {
@@ -2430,7 +2430,7 @@ void construction::finalize()
         const_cast<requirement_data &>( requirements.obj() ).get_components().push_back( frame_items );
     }
     bool is_valid_construction_category = false;
-    for( const construction_category &cc : construction_categories::get_all() ) {
+    for( const construction_category &cc : construction_category::get_all() ) {
         if( category == cc.id ) {
             is_valid_construction_category = true;
             break;

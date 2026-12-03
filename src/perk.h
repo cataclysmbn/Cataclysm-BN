@@ -14,6 +14,7 @@
 #include "catalua_type_operators.h"
 #include "enchantments/enchantment.h"
 #include "flat_set.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
@@ -37,21 +38,7 @@ class perk
         perk() = default;
         ~perk() = default;
 
-        static void load_perks( const JsonObject &jo, const std::string &src );
-
-        void load( const JsonObject &jo, const std::string &src );
-
-        static void finalize_all();
-
-        void finalize();
-
-        static void check_consistency();
-
-        void check() const;
-
-        static std::vector<perk> get_all();
-
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(perk, load_perks)
 
         perk_id id;
         bool was_loaded = false;

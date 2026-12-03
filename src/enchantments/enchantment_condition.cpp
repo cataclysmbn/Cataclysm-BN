@@ -5,6 +5,7 @@
 #include "character.h"
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "type_id_implement.h"
@@ -17,12 +18,7 @@ generic_factory<enchantment_condition> all_enchantment_conditions("Enchantment f
 void reset_condition_functions();
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(enchantment_condition, all_enchantment_conditions);
-
-void enchantment_condition::load_enchantment_conditions(
-    const JsonObject& jo, const std::string& src) {
-    all_enchantment_conditions.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY( enchantment_condition, all_enchantment_conditions, load_enchantment_conditions, FALSE, FALSE );
 
 void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "condition_type", cond_type,
@@ -31,16 +27,7 @@ void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*
     mandatory(jo, was_loaded, "condition_info", condition_info);
 }
 
-void enchantment_condition::check() const {}
-
-void enchantment_condition::check_consistency() { all_enchantment_conditions.check(); }
-
-
-auto enchantment_condition::get_all() -> std::vector<enchantment_condition> {
-    return all_enchantment_conditions.get_all();
-}
-
-void enchantment_condition::reset() {
+void enchantment_condition::reset_all() {
     all_enchantment_conditions.reset();
     reset_condition_functions();
 }

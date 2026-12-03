@@ -7,6 +7,7 @@
 #include "event.h"
 #include "event_field_transformations.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "stats_tracker.h"
 #include "string_formatter.h"
@@ -47,42 +48,14 @@
 // conditions become true.
 
 namespace {
-
 generic_factory<event_transformation> event_transformation_factory("event_transformation");
 generic_factory<event_statistic> event_statistic_factory("event_statistic");
 generic_factory<score> score_factory("score");
-
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(event_transformation, event_transformation_factory);
-IMPLEMENT_STRING_AND_INT_IDS(event_statistic, event_statistic_factory);
-IMPLEMENT_STRING_AND_INT_IDS(score, score_factory);
-
-void event_transformation::load_transformation(const JsonObject& jo, const std::string& src) {
-    event_transformation_factory.load(jo, src);
-}
-
-void event_transformation::check_consistency() { event_transformation_factory.check(); }
-
-void event_transformation::reset() { event_transformation_factory.reset(); }
-
-void event_statistic::load_statistic(const JsonObject& jo, const std::string& src) {
-    event_statistic_factory.load(jo, src);
-}
-
-void event_statistic::check_consistency() { event_statistic_factory.check(); }
-
-void event_statistic::reset() { event_statistic_factory.reset(); }
-
-void score::load_score(const JsonObject& jo, const std::string& src) {
-    score_factory.load(jo, src);
-}
-
-void score::check_consistency() { score_factory.check(); }
-
-auto score::get_all() -> const std::vector<score>& { return score_factory.get_all(); }
-
-void score::reset() { score_factory.reset(); }
+IMPLEMENT_GENERIC_FACTORY(event_transformation, event_transformation_factory, load_transformation, TRUE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(event_statistic, event_statistic_factory, load_statistic, TRUE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(score, score_factory, load_score, TRUE, FALSE);
 
 class event_transformation::impl {
 public:

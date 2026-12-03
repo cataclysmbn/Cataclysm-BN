@@ -2,6 +2,7 @@
 
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "overmap/overmap.h"
 #include "string_id.h"
@@ -30,6 +31,8 @@ struct recipe_group_data {
 
     void load(const JsonObject& jo, const std::string& src);
     void check() const;
+    // I dont know what to do here other then this...
+    void finalize() {}
 };
 
 generic_factory<recipe_group_data> recipe_groups_data("recipe group type");

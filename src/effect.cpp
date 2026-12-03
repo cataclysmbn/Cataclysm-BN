@@ -14,6 +14,7 @@
 #include "enchantments/enchantment_reader.h"
 #include "enums.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "generic_readers.h"
 #include "json.h"
 #include "messages.h"
@@ -51,7 +52,7 @@ namespace
 generic_factory<effect_type> all_effect_types( "Effect Types" );
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS( effect_type, all_effect_types );
+IMPLEMENT_GENERIC_FACTORY( effect_type, all_effect_types, load_effect_types, TRUE, FALSE )
 
 std::vector<efftype_id> find_all_effect_types()
 {
@@ -525,16 +526,6 @@ time_duration effect_type::get_int_dur_factor() const
 morale_type effect_type::get_morale_type() const
 {
     return morale;
-}
-
-void effect_type::finalize_all()
-{
-    all_effect_types.finalize();
-}
-
-void effect_type::check_consistency()
-{
-    all_effect_types.check();
 }
 
 void effect_type::check() const
@@ -1454,21 +1445,6 @@ void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
     optional( jo, was_loaded, "effects_on_remove", effects_on_remove, decayed_effect_reader() );
     optional( jo, was_loaded, "base_enchantments", base_enchantments, enchantment_reader() );
     optional( jo, was_loaded, "scaling_enchantments", scaling_enchantments, enchantment_reader() );
-}
-
-void effect_type::load_effect_types( const JsonObject &jo, const std::string &src )
-{
-    all_effect_types.load( jo, src );
-}
-
-void effect_type::reset()
-{
-    all_effect_types.reset();
-}
-
-const std::vector<effect_type> &effect_type::get_all()
-{
-    return all_effect_types.get_all();
 }
 
 bool effect::has_flag( const flag_id &flag ) const

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "string_id.h"
 
 class JsonObject;
@@ -65,8 +66,7 @@ class node_t
         void add_child( const node_t *new_child );
 
         // Loading interface.
-        void load( const JsonObject &jo, const std::string &src );
-        void check() const;
+        IMPLEMENT_GENERIC_FACTORY_HEADER(node_t, load_behavior)
         string_id<node_t> id;
         bool was_loaded = false;
     private:
@@ -77,14 +77,8 @@ class node_t
         std::string _goal;
 };
 
-// Deserialization support.
-void load_behavior( const JsonObject &jo, const std::string &src );
-
-void reset();
-
 void finalize();
-
-void check_consistency();
+void reset();
 
 } // namespace behavior
 

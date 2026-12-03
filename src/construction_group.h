@@ -3,13 +3,14 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
 class JsonObject;
 
 struct construction_group {
-        void load( const JsonObject &jo, const std::string &src );
+        IMPLEMENT_GENERIC_FACTORY_HEADER(construction_group, load_construction_groups)
 
         construction_group_str_id id;
         bool was_loaded = false;
@@ -21,15 +22,4 @@ struct construction_group {
     private:
         translation _name;
 };
-
-namespace construction_groups
-{
-
-void load( const JsonObject &jo, const std::string &src );
-void reset();
-
-const std::vector<construction_group> &get_all();
-
-} // namespace construction_groups
-
 

@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "type_id.h"
 
 class JsonObject;
@@ -11,9 +12,7 @@ class JsonObject;
 class ascii_art
 {
     public:
-        static void reset();
-        static void load_ascii_art( const JsonObject &jo, const std::string &src );
-        void load( const JsonObject &jo, const std::string & );
+        IMPLEMENT_GENERIC_FACTORY_HEADER(ascii_art, load_ascii_art)
         bool was_loaded = false;
 
         ascii_art_id id;

@@ -6,7 +6,7 @@
 #include "json.h"
 #include "string_id.h"
 #include "type_id.h"
-
+#include "generic_factory_implement.h"
 
 class enchantment_condition_function {
 public:
@@ -63,17 +63,8 @@ class enchantment_condition {
 public:
     enchantment_condition() = default;
 
-    static void load_enchantment_conditions(const JsonObject& jo, const std::string& src);
-
-    void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
-
-    static auto get_all() -> std::vector<enchantment_condition>;
-
-    static void reset();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(enchantment_condition, load_enchantment_conditions)
+    static void reset_all();
 
     auto item_condition(const item& it) const -> bool;
     auto item_character_condition(const Character& guy, const item& it) const -> bool;

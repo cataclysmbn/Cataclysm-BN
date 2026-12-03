@@ -387,6 +387,7 @@ class generic_factory
             inc_version();
             for( size_t i = 0; i < list.size(); i++ ) {
                 list[i].id.set_cid_version( static_cast<int>( i ), version );
+                list[i].finalize();
             }
             set_finalized( true );
         }

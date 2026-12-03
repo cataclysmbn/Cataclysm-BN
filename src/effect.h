@@ -13,6 +13,7 @@
 #include "catalua_type_operators.h"
 #include "flat_set.h"
 #include "hash_utils.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -214,18 +215,7 @@ class effect_type
         std::vector<enchantment> base_enchantments;
         std::vector<enchantment> scaling_enchantments;
     public:
-        static void load_effect_types( const JsonObject &jo, const std::string &src );
-
-        void load( const JsonObject &jo, const std::string &src );
-
-        static void check_consistency();
-        static void finalize_all();
-
-        void check() const;
-
-        static auto get_all() -> const std::vector<effect_type> &;
-
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER( effect_type, load_effect_types )
 };
 
 class effect

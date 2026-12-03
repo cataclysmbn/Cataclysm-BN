@@ -461,8 +461,8 @@ void DynamicDataLoader::initialize()
     add( "effect_type", &effect_type::load_effect_types );
     add( "oter_id_migration", &overmap::load_oter_id_migration );
     add( "overmap_terrain", &overmap_terrains::load );
-    add( "construction_category", &construction_categories::load );
-    add( "construction_group", &construction_groups::load );
+    add( "construction_category", &construction_category::load_all );
+    add( "construction_group", &construction_group::load_construction_groups );
     add( "construction", &constructions::load );
     add( "mapgen_color_palette",  &MapgenColorPalette::load_palette );
     add( "mapgen", &load_mapgen );
@@ -492,7 +492,7 @@ void DynamicDataLoader::initialize()
     add( "npc", &npc_template::load );
     add( "npc_class", &npc_class::load_npc_class );
     add( "talk_topic", &load_talk_topic );
-    add( "behavior", &behavior::load_behavior );
+    add( "behavior", &behavior::node_t::load_behavior );
 
     add( "MONSTER_FACTION", &monfactions::load_monster_faction );
 
@@ -642,8 +642,8 @@ void DynamicDataLoader::unload_data()
     character_value::reset();
     clear_techniques_and_martial_arts();
     clothing_mods::reset();
-    construction_categories::reset();
-    construction_groups::reset();
+    construction_category::reset();
+    construction_group::reset();
     constructions::reset();
     Creature::reset_hit_range();
     disease_type::reset();
@@ -726,7 +726,7 @@ void DynamicDataLoader::unload_data()
     weather_patterns::reset();
     base_weathers::reset();
     world_types::reset();
-    zone_type::reset_zones();
+    zone_type::reset();
     l10n_data::unload_mod_catalogues();
     RGBColor::unload_names();
     perk::reset();
@@ -910,7 +910,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "Bionics" ), &bionic_data::check_consistency },
             { _( "Gates" ), &gates::check },
             { _( "NPC classes" ), &npc_class::check_consistency },
-            { _( "Behaviors" ), &behavior::check_consistency },
+            { _( "Behaviors" ), &behavior::node_t::check_consistency },
             { _( "Mission types" ), &mission_type::check_consistency },
             {
                 _( "Item actions" ), []()

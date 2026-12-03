@@ -1,6 +1,7 @@
 #pragma once
 
 #include "enchantment_condition.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "string_id.h"
 #include "type_id.h"
@@ -18,17 +19,7 @@ class enchantment_value {
 public:
     enchantment_value() = default;
 
-    static void load_enchantment_values(const JsonObject& jo, const std::string& src);
-
-    void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
-
-    static auto get_all() -> std::vector<enchantment_value>;
-
-    static void reset();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(enchantment_value, load_enchantment_values)
 
     enchantment_value_id id;
 

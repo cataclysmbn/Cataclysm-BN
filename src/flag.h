@@ -5,6 +5,7 @@
 
 #include "color.h"
 #include "catalua_type_operators.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -465,12 +466,8 @@ class json_flag
         /** Is this a valid (non-null) flag */
         operator bool() const;
 
-        void check() const;
-
         /** true, if flags were loaded */
         static bool is_ready();
-
-        static const std::vector<json_flag> &get_all();
 
         LUA_TYPE_OPS( json_flag, id );
 
@@ -486,18 +483,6 @@ class json_flag
         int taste_mod_ = 0;
         std::string use_method_;
 
-        /** Load flag definition from JSON */
-        void load( const JsonObject &jo, const std::string &src );
-
-        /** Load all flags from JSON */
-        static void load_all( const JsonObject &jo, const std::string &src );
-
-        /** finalize */
-        static void finalize_all( );
-
-        /** Check consistency of all loaded flags */
-        static void check_consistency();
-
-        /** Clear all loaded flags (invalidating any pointers) */
-        static void reset();
+    public:
+        IMPLEMENT_GENERIC_FACTORY_HEADER(json_flag, load_all)
 };

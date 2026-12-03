@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "clone_ptr.h"
+#include "generic_factory_implement.h"
 #include "string_id.h"
 #include "translations.h"
 
@@ -43,11 +44,7 @@ class event_transformation
         event_multiset value( stats_tracker & ) const;
         std::unique_ptr<stats_tracker_state> watch( stats_tracker & ) const;
 
-        void load( const JsonObject &, const std::string & );
-        void check() const;
-        static void load_transformation( const JsonObject &, const std::string & );
-        static void check_consistency();
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(event_transformation, load_transformation)
 
         string_id<event_transformation> id;
         bool was_loaded = false;
@@ -69,11 +66,7 @@ class event_statistic
         cata_variant value( stats_tracker & ) const;
         std::unique_ptr<stats_tracker_state> watch( stats_tracker & ) const;
 
-        void load( const JsonObject &, const std::string & );
-        void check() const;
-        static void load_statistic( const JsonObject &, const std::string & );
-        static void check_consistency();
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(event_statistic, load_statistic)
 
         string_id<event_statistic> id;
         bool was_loaded = false;
@@ -99,12 +92,7 @@ class score
         std::string description( stats_tracker & ) const;
         cata_variant value( stats_tracker & ) const;
 
-        void load( const JsonObject &, const std::string & );
-        void check() const;
-        static void load_score( const JsonObject &, const std::string & );
-        static void check_consistency();
-        static const std::vector<score> &get_all();
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(score, load_score)
 
         string_id<score> id;
         bool was_loaded = false;

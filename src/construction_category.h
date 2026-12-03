@@ -4,13 +4,14 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "type_id.h"
 #include "translations.h"
 
 class JsonObject;
 
 struct construction_category {
-        void load( const JsonObject &jo, const std::string &src );
+        IMPLEMENT_GENERIC_FACTORY_HEADER(construction_category, load_all)
 
         construction_category_id id;
         bool was_loaded = false;
@@ -23,15 +24,4 @@ struct construction_category {
     private:
         translation _name;
 };
-
-namespace construction_categories
-{
-
-void load( const JsonObject &jo, const std::string &src );
-void reset();
-
-const std::vector<construction_category> &get_all();
-
-} // namespace construction_categories
-
 

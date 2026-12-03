@@ -1,5 +1,6 @@
 #pragma once
 
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "string_id.h"
 #include "translations.h"
@@ -12,17 +13,7 @@ class enchantment_flag {
 public:
     enchantment_flag() = default;
 
-    static void load_enchantment_flags(const JsonObject& jo, const std::string& src);
-
-    void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
-
-    static auto get_all() -> std::vector<enchantment_flag>;
-
-    static void reset();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(enchantment_flag, load_enchantment_flags)
 
     auto get_parents() const -> std::set<enchantment_flag_id>;
 

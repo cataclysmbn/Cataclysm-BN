@@ -1,6 +1,7 @@
 #pragma once
 
 #include "enums.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "monster.h"
 #include "string_id.h"
@@ -20,17 +21,7 @@ class enchantment_vision {
 public:
     enchantment_vision() = default;
 
-    static void load_enchantment_vision(const JsonObject& jo, const std::string& src);
-
-    void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
-
-    static auto get_all() -> std::vector<enchantment_vision>;
-
-    static void reset();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(enchantment_vision, load_enchantment_vision)
 
     enchantment_vision_id id;
     bool was_loaded = false;

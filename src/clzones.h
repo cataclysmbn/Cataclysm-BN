@@ -18,6 +18,7 @@
 #include "point.h"
 #include "string_id.h"
 #include "type_id.h"
+#include "generic_factory_implement.h"
 
 class JsonIn;
 class JsonObject;
@@ -52,13 +53,7 @@ class zone_type
         std::string desc() const;
         auto color() const -> nc_color;
 
-        static void reset_zones();
-        static void load_zones( const JsonObject &jo, const std::string &src );
-        void load( const JsonObject &jo, const std::string & );
-        /**
-         * All spells in the game.
-         */
-        static const std::vector<zone_type> &get_all();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(zone_type, load_zones)
         bool is_valid() const;
 };
 

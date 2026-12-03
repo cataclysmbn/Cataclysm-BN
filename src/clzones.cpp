@@ -11,6 +11,7 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "item.h"
@@ -154,22 +155,7 @@ auto rectangle_points( const zone_bounds &bounds ) -> std::vector<tripoint_abs_m
 }
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS( zone_type, zone_type_factory );
-
-const std::vector<zone_type> &zone_type::get_all()
-{
-    return zone_type_factory.get_all();
-}
-
-void zone_type::load_zones( const JsonObject &jo, const std::string &src )
-{
-    zone_type_factory.load( jo, src );
-}
-
-void zone_type::reset_zones()
-{
-    zone_type_factory.reset();
-}
+IMPLEMENT_GENERIC_FACTORY( zone_type, zone_type_factory, load_zones, FALSE, FALSE)
 
 void zone_type::load( const JsonObject &jo, const std::string & )
 {

@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "enchantment_condition.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
@@ -17,11 +18,8 @@ namespace {
 generic_factory<enchantment_value> all_enchantment_values("Enchantment Values");
 }
 
-IMPLEMENT_STRING_AND_INT_IDS(enchantment_value, all_enchantment_values);
-
-void enchantment_value::load_enchantment_values(const JsonObject& jo, const std::string& src) {
-    all_enchantment_values.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY(
+    enchantment_value, all_enchantment_values, load_enchantment_values, FALSE, FALSE);
 
 // The result is the lowest nodes of the enchantment child tree
 auto enchantment_value::define_child_enchantments(
@@ -104,15 +102,6 @@ void enchantment_value::load(const JsonObject& jo, const std::string& /*src*/) {
     }
 }
 
-void enchantment_value::check() const {
-    // Currently a placeholder, needed for generic factories
-    // This will be important if anything more complex then two bools and non-c++ definitions
-    // Gets added to enchantment values
-    return;
-}
-
-void enchantment_value::check_consistency() { all_enchantment_values.check(); }
-
 auto enchantment_value::has_parent() const -> bool { return !parent_ids.empty(); }
 
 auto enchantment_value::get_parents() const -> std::vector<enchantment_value_id> {
@@ -122,8 +111,3 @@ auto enchantment_value::get_parents() const -> std::vector<enchantment_value_id>
 auto enchantment_value::get_desc() const -> std::string {
     return string_format(desc.translated(), desc_insert);
 }
-auto enchantment_value::get_all() -> std::vector<enchantment_value> {
-    return all_enchantment_values.get_all();
-}
-
-void enchantment_value::reset() { all_enchantment_values.reset(); }

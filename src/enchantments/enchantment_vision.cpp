@@ -5,6 +5,7 @@
 #include "enchantment_condition.h"
 #include "enums.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "monster.h"
 #include "mtype.h"
@@ -20,11 +21,8 @@ namespace {
 generic_factory<enchantment_vision> all_enchantment_vision("Enchantment visions");
 }
 
-IMPLEMENT_STRING_AND_INT_IDS(enchantment_vision, all_enchantment_vision);
-
-void enchantment_vision::load_enchantment_vision(const JsonObject& jo, const std::string& src) {
-    all_enchantment_vision.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY(
+    enchantment_vision, all_enchantment_vision, load_enchantment_vision, TRUE, FALSE);
 
 void enchantment_vision::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "desc", desc);
@@ -107,10 +105,6 @@ void enchantment_vision::check() const {
     }
     return;
 }
-
-void enchantment_vision::check_consistency() { all_enchantment_vision.check(); }
-
-void enchantment_vision::reset() { all_enchantment_vision.reset(); }
 
 auto enchantment_vision::mon_passes(
     const Creature& mon, const int dist, const bool on_same_zlevel, const bool has_los) const
@@ -197,7 +191,3 @@ auto enchantment_vision::get_mon_tile(const Creature& mon) const -> std::string 
 auto enchantment_vision::use_normal_mon_tile() const -> bool { return show_normal; }
 
 auto enchantment_vision::get_desc() const -> std::string { return desc.translated(); }
-
-auto enchantment_vision::get_all() -> std::vector<enchantment_vision> {
-    return all_enchantment_vision.get_all();
-}

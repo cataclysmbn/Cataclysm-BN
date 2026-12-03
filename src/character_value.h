@@ -1,6 +1,7 @@
 #pragma once
 #include "enum_traits.h"
 #include "json.h"
+#include "generic_factory_implement.h"
 #include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
@@ -40,12 +41,9 @@ class character_value
             none
         };
         character_value() = default;
-        static void load_character_values( const JsonObject &jo, const std::string &src );
-        void load( const JsonObject &jo, const std::string &src );
-        static void check_consistency();
-        void check() const;
-        static auto get_all() -> std::vector<character_value>;
-        static void reset();
+
+        IMPLEMENT_GENERIC_FACTORY_HEADER(character_value, load_character_values)
+
         character_value_id id;
         bool was_loaded = false;
 

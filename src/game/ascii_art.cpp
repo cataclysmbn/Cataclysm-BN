@@ -4,6 +4,7 @@
 #include "catacharset.h"
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "output.h"
 #include "string_id.h"
 #include "type_id_implement.h"
@@ -16,13 +17,7 @@ namespace {
 generic_factory<ascii_art> ascii_art_factory("ascii_art");
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(ascii_art, ascii_art_factory);
-
-void ascii_art::reset() { ascii_art_factory.reset(); }
-
-void ascii_art::load_ascii_art(const JsonObject& jo, const std::string& src) {
-    ascii_art_factory.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY(ascii_art, ascii_art_factory, load_ascii_art, FALSE, FALSE)
 
 void ascii_art::load(const JsonObject& jo, const std::string&) {
     assign(jo, "id", id);

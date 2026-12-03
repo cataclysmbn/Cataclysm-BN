@@ -4,6 +4,7 @@
 #include "behavior_strategy.h"
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "type_id_implement.h"
 
@@ -64,11 +65,7 @@ generic_factory<behavior::node_t> behavior_factory("behavior");
 std::list<node_data> temp_node_data;
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(behavior::node_t, behavior_factory);
-
-void behavior::load_behavior(const JsonObject& jo, const std::string& src) {
-    behavior_factory.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY(behavior::node_t, behavior_factory, load_behavior, TRUE, TRUE);
 
 node_t::node_t() { predicate = &return_running; }
 
@@ -130,8 +127,4 @@ void behavior::finalize() {
         }
     }
     temp_node_data.clear();
-}
-
-void behavior::check_consistency() {
-    for (const node_t& checked_node : behavior_factory.get_all()) { checked_node.check(); }
 }

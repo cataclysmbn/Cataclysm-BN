@@ -7,6 +7,7 @@
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 
 const flag_id flag_NULL = flag_id( "null" ); // intentionally invalid flag
 
@@ -400,7 +401,7 @@ namespace
 generic_factory<json_flag> json_flags_all( "json_flags" );
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS( json_flag, json_flags_all );
+IMPLEMENT_GENERIC_FACTORY(json_flag, json_flags_all, load_all, TRUE, FALSE);
 
 json_flag::operator bool() const
 {
@@ -433,21 +434,6 @@ void json_flag::load( const JsonObject &jo, const std::string & )
     jo.get_member( "context" );
 }
 
-void json_flag::check_consistency()
-{
-    json_flags_all.check();
-}
-
-void json_flag::reset()
-{
-    json_flags_all.reset();
-}
-
-void json_flag::load_all( const JsonObject &jo, const std::string &src )
-{
-    json_flags_all.load( jo, src );
-}
-
 void json_flag::check() const
 {
     for( const auto &conflicting : conflicts_ ) {
@@ -458,17 +444,7 @@ void json_flag::check() const
     }
 }
 
-void json_flag::finalize_all()
-{
-    json_flags_all.finalize();
-}
-
 bool json_flag::is_ready()
 {
     return !json_flags_all.empty();
-}
-
-const std::vector<json_flag> &json_flag::get_all()
-{
-    return json_flags_all.get_all();
 }
