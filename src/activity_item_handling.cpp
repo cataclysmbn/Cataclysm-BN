@@ -335,6 +335,14 @@ static void stash_on_pet( std::vector<detached_ptr<item>> &items, monster &pet,
     }
 }
 
+namespace
+{
+
+/// Returns true when both "Auto notes" and "Auto notes (dropped favorites)" are on.
+auto auto_note_dropped_favorites() -> bool { return get_option<bool>( "AUTO_NOTES" ) && get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ); }
+
+} // namespace
+
 // Helper function to collect names of all favorited items (including contents)
 static auto collect_favorited_item_names( const item &it ) -> std::vector<std::string>
 {
@@ -421,7 +429,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
         }
 
 
-        if( get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ) && it->is_favorite ) {
+        if( auto_note_dropped_favorites() && it->is_favorite ) {
             const tripoint_abs_omt your_pos = c.abs_omt_pos();
             const std::string sprite_prefix = "SPRITE:" + it->typeId().str() + ";";
             if( !get_overmapbuffer( c.get_dimension() ).has_note( your_pos ) ) {
@@ -456,7 +464,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
                 break;
         }
     }
-    if( get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ) ) {
+    if( auto_note_dropped_favorites() ) {
         const tripoint_abs_omt your_pos = c.abs_omt_pos();
 
         auto all_favorited_names = items
