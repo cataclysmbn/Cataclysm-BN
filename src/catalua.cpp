@@ -1281,9 +1281,9 @@ auto run_lua_examine( const std::string &callback_id, player &who,
         map &here = get_map();
         const auto furn_at = here.furn( pos );
         if( furn_at != f_null ) {
-            params["furniture"] = furn_at.id().str();
+            params["furniture"] = furn_at.id();
         }
-        params["terrain"] = here.ter( pos ).id().str();
+        params["terrain"] = here.ter( pos ).id();
     } );
 }
 

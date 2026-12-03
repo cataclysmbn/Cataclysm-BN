@@ -313,6 +313,14 @@ static constexpr int DANGEROUS_PROXIMITY = 5;
 namespace
 {
 
+/// Whether to simulate @p dim. With pocket simulation off, simulate only the primary dimension
+/// and the dimension that holds the player.
+auto simulates_dimension( const dimension_id &dim ) -> bool
+{
+    return pocket_simulation_level != pocket_sim_level::off || dim.is_empty() ||
+           dim == get_map().get_bound_dimension();
+}
+
 auto fling_bash_damage( const Creature &c, const float flvel ) -> int
 {
     return creature_throw::flung_creature_bash_damage( c.get_size(),
@@ -2259,8 +2267,7 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_pre_action_updates" );
         perhaps_add_random_npc();
-        if( ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
-            !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" ) ) {
+        if( player_visibility_refresh_allowed() ) {
             // If map cache needs to be updated visibility cache will handle it.
             refresh_player_visibility_cache_if_needed( true, true );
         }
@@ -2420,6 +2427,10 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_monster_visibility_cache" );
         m.build_map_cache( get_levz(), false );
+        // Overlap the player's visibility pass with the rest of the turn.
+        if( player_visibility_refresh_allowed() ) {
+            m.begin_visibility_prefetch( u.bub_pos().z() );
+        }
     }
     // This has to be done after updating our map caches, as sound propagation relies on terrain.
     if( !soundperf ) {
@@ -2738,7 +2749,7 @@ auto activity_skip_fire_submaps() -> activity_skip_fire_submap_list
 {
     auto fire_submaps = activity_skip_fire_submap_list{};
     MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
-        if( pocket_simulation_level == pocket_sim_level::off && !dim.is_empty() ) {
+        if( !simulates_dimension( dim ) ) {
             return;
         }
         mb.for_each_simulated_submap( [&]( const tripoint_abs_sm & pos, submap & sm ) {
@@ -2815,21 +2826,11 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
         if( act_id == ACT_AUTODRIVE ) {
             return false;
         }
-        // Craft has special turns but is safe.
-        if( act_id != ACT_CRAFT && act_id != ACT_VEHICLE_DECONSTRUCTION &&
-            act_id != ACT_VEHICLE_REPAIR ) {
-            if( !u.activity->has_idle_bubble_effect() || u.activity->has_special_turns() ) {
-                if( log_activity_skip_state ) {
-                    add_msg( "Activity cannot be time skipped" );
-                }
-                return false;
+        if( !u.activity->time_skip() ) {
+            if( log_activity_skip_state ) {
+                add_msg( "Activity cannot be time skipped" );
             }
-            if( !u.activity->assistants().empty() ) {
-                if( log_activity_skip_state ) {
-                    add_msg( "Assistants prevent time skip" );
-                }
-                return false;
-            }
+            return false;
         }
     }
     if( u.in_vehicle && u.controlling_vehicle ) {
@@ -2918,7 +2919,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
             gamemode = std::make_unique<special_game>();
         }
         gamemode->per_turn();
-        skipped_turns += advance_time_action_tick();
+        const auto tick_turns = advance_time_action_tick();
+        skipped_turns += tick_turns;
         swapping_dimensions = false;
         weather.clear_temp_cache();
         reset_light_level();
@@ -2947,6 +2949,9 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         }
 
         debug_hour_timer.print_time();
+        // Regenerate stamina before the activity as do_turn does. A finish such as filling a pit
+        // spends stamina, and the window must not regenerate it after that.
+        u.update_stamina( tick_turns );
         process_voluntary_act_interrupt();
         process_activity();
         if( !sound_skip ) {
@@ -3083,7 +3088,7 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     {
         ZoneScopedN( "activity_fixed_window_batch_submaps" );
         MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
-            if( pocket_simulation_level == pocket_sim_level::off && !dim.is_empty() ) {
+            if( !simulates_dimension( dim ) ) {
                 return;
             }
             mb.for_each_simulated_submap( [&]( const tripoint_abs_sm & pos, submap & sm ) {
@@ -3114,7 +3119,7 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     }
 
     {
-        u.update_body( time_duration::from_turns( skipped_turns ) );
+        u.update_body( time_duration::from_turns( skipped_turns ), false );
     }
 
     {
@@ -3190,7 +3195,11 @@ auto game::try_activity_fixed_window_skip() -> bool
         }
         return false;
     }
-    if( calendar::turn < next_activity_fixed_window_check_ ) {
+    // Wait 1 minute after a refusal only while the refused activity continues. Zone activities
+    // start a new activity for each work target, and the game may skip time for it at once.
+    const auto act_id = u.activity ? u.activity->id() : activity_id::NULL_ID();
+    if( calendar::turn < next_activity_fixed_window_check_ &&
+        act_id == activity_fixed_window_refused_ ) {
         if( log_activity_skip_state ) {
             add_msg(
                 string_format( "Before Next Fixed Window Check in %s turns",
@@ -3201,6 +3210,7 @@ auto game::try_activity_fixed_window_skip() -> bool
     const auto duration = activity_fixed_window_duration();
     if( !can_activity_fixed_window_skip( duration ) ) {
         next_activity_fixed_window_check_ = calendar::turn + 1_minutes;
+        activity_fixed_window_refused_ = act_id;
         u.in_skip_state = false;
         return false;
     }
@@ -3208,6 +3218,7 @@ auto game::try_activity_fixed_window_skip() -> bool
     const auto skipped_turns = execute_activity_fixed_window_skip( duration );
     if( skipped_turns <= 0 ) {
         next_activity_fixed_window_check_ = calendar::turn + 1_minutes;
+        activity_fixed_window_refused_ = act_id;
         if( log_activity_skip_state ) {
             add_msg( "No Turns Were Skipped" );
         }
@@ -5157,6 +5168,12 @@ auto game::visibility_cache_z() -> int
     return is_looking ? u.bub_pos().z() : ter_view_p.z();
 }
 
+auto game::player_visibility_refresh_allowed() -> bool
+{
+    return ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
+           !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" );
+}
+
 auto game::refresh_player_visibility_cache_if_needed( const bool player_map_cache_current,
         const bool skip_lightmap ) -> void
 {
@@ -6132,11 +6149,9 @@ void game::world_tick()
         ZoneScopedN( "world_tick_dimension" );
         ZoneText( dim.c_str(), dim.str().size() );
 
-        // When pocket simulation is disabled, skip all non-primary dimensions.
-        // The primary dimension always uses dim == "" (empty string).
         // none/minimal/moderate distinctions are deferred to a future PR —
         // for now any setting other than "off" runs the full simulation path.
-        if( pocket_simulation_level == pocket_sim_level::off && !dim.is_empty() ) {
+        if( !simulates_dimension( dim ) ) {
             return;
         }
 

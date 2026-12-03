@@ -7038,6 +7038,6 @@
     "city_sizes": [ 4, -1 ],
     "occurrences": [ 1, 1 ],
     "absolute_spawn_loc": { "x": 1, "y": 1 },
-    "flags": [ "GLOBALLY_UNIQUE", "SAFE_AT_WORLDGEN", "MAN_MADE" ]
+    "flags": [ "GLOBALLY_UNIQUE", "SAFE_AT_WORLDGEN", "MAN_MADE", "FUNGAL" ]
   }
 ]

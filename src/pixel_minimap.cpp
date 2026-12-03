@@ -467,6 +467,7 @@ void pixel_minimap::render( const tripoint_bub_ms &center )
     RenderClear( renderer );
 
     render_cache( center );
+    render_route( center );
     render_critters( center );
 
     //set display buffer to main screen
@@ -518,6 +519,44 @@ void pixel_minimap::render_cache( const tripoint_bub_ms &center )
                                 float( chunk_rect.w ), float( chunk_rect.h ) };
         RenderCopy( renderer, elem.second.chunk_tex, nullptr, &fchunk );
     } );
+}
+
+/// Draw the auto-travel route as a line from the player through the centers of its overmap tiles.
+/// Skip the parts of the route on other z-levels.
+auto pixel_minimap::render_route( const tripoint_bub_ms &center ) -> void
+{
+    using namespace std::views;
+    const auto tile_size = projector->get_tile_size();
+    const auto view = SDL_Rect{ .x = 0, .y = 0, .w = view_tiles_count.x, .h = view_tiles_count.y };
+    const auto half_view = view_tiles_count / 2;
+    // An overmap tile center is one submap in from its corner. Subtract half the view, so a tile
+    // index counts from the corner of the view.
+    const auto corner = point( SEEX, SEEY ) + half_view;
+    const auto origin = bub_to_abs( center ) - tripoint_rel_ms( corner.x, corner.y, 0 );
+    SetRenderDrawColor( renderer, route_color.r, route_color.g, route_color.b, route_color.a );
+    // omt_path lists the destination first, so walk it in reverse to start at the player.
+    auto prev = std::optional( half_view );
+    for( const auto &omt : get_avatar().omt_path | reverse ) {
+        if( omt.z() != center.z() ) {
+            prev.reset();
+            continue;
+        }
+        const auto next = ( project_to<coords::ms>( omt ) - origin ).xy().raw();
+        auto a = std::exchange( prev, next );
+        auto b = next;
+        // Clip to the view, so iso views do not draw past the edge of the map.
+        if( !a || !SDL_GetRectAndLineIntersection( &view, &a->x, &a->y, &b.x, &b.y ) ) {
+            continue;
+        }
+        a = projector->get_tile_pos( *a, view_tiles_count );
+        b = projector->get_tile_pos( b, view_tiles_count );
+        for( int dx = 0; dx < tile_size.x; dx++ ) {
+            for( int dy = 0; dy < tile_size.y; dy++ ) {
+                SDL_RenderLine( renderer.get(), float( a->x + dx ), float( a->y + dy ), float( b.x + dx ),
+                                float( b.y + dy ) );
+            }
+        }
+    }
 }
 
 void pixel_minimap::render_critters( const tripoint_bub_ms &center )

@@ -111,6 +111,10 @@ namespace cata {
 template <class T> class poly_serialized;
 } // namespace cata
 
+namespace cata_gpu {
+struct run_gpu_visibility_params;
+} // namespace cata_gpu
+
 struct map_stack_options {
     location_vector<item>* stack = nullptr;
     tripoint_abs_ms location;
@@ -2507,7 +2511,15 @@ public:
 
     auto update_visibility_cache(int zlev, const std::function<void()>& while_gpu_pending = {})
         -> void;
+    /// Starts the GPU visibility pass for zlev. A later update_visibility_cache call
+    /// uses its result when the inputs did not change in between.
+    auto begin_visibility_prefetch(int zlev) -> void;
+    /// Inputs of the GPU visibility pass for zlev, seen from the player's position.
+    auto gpu_visibility_params(int zlev, const visibility_variables& vars) const
+        -> cata_gpu::run_gpu_visibility_params;
     auto make_visibility_variables(int zlev) const -> visibility_variables;
+    /// Marks the overmap tile of each submap with more than 36 seen tiles as seen.
+    auto mark_overmap_seen(const std::vector<int>& sm_squares_seen) -> void;
     auto get_visibility_variables_cache() const -> const visibility_variables&;
 
     void update_submap_active_item_status(const tripoint_bub_ms& p);

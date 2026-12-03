@@ -37,10 +37,8 @@ on:
             { "name": "Windows MSVC", "platform": "windows", "artifact": "windows-tiles-x64-msvc", "os": "windows-2022", "arch": "x64", "tiles": true, "sound": true, "ext": "zip", "content-type": "application/zip" },
             { "name": "Linux Tiles", "platform": "linux", "artifact": "linux-tiles-x64", "os": "ubuntu-24.04", "tiles": true, "sound": true, "ext": "tar.gz", "content-type": "application/gzip" },
             { "name": "Linux Curses", "platform": "linux", "artifact": "linux-curses-x64", "os": "ubuntu-24.04", "tiles": false, "sound": false, "ext": "tar.gz", "content-type": "application/gzip" },
-            { "name": "macOS Curses", "platform": "macos", "artifact": "osx-curses-x64", "os": "macos-15-intel", "preset": "osx-curses-x64-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-            { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-x64", "os": "macos-15-intel", "preset": "osx-tiles-x64-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-            { "name": "macOS Curses ARM", "platform": "macos", "artifact": "osx-curses-arm", "os": "macos-15", "preset": "osx-curses-arm-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-            { "name": "macOS Tiles ARM", "platform": "macos", "artifact": "osx-tiles-arm", "os": "macos-15", "preset": "osx-tiles-arm-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+            { "name": "macOS Curses", "platform": "macos", "artifact": "osx-curses-universal", "aliases": ["osx-curses-x64", "osx-curses-arm"], "os": "macos-15", "preset": "osx-curses-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+            { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "aliases": ["osx-tiles-x64", "osx-tiles-arm"], "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
             { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk" },
             { "name": "Android Bundle", "platform": "android", "artifact": "android-bundle", "os": "ubuntu-latest", "android": "bundle", "tiles": true, "sound": true, "ext": "aab", "content-type": "application/aab" }
           ]
@@ -376,13 +374,26 @@ jobs:
       - name: Install build dependencies (mac)
         if: runner.os == 'macOS'
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=yes HOMEBREW_NO_INSTALL_CLEANUP=yes brew install sdl3 sdl3_image sdl3_ttf sdl3_mixer gettext parallel astyle sqlite3 zlib ncurses flac pkg-config dylibbundler
+          HOMEBREW_NO_AUTO_UPDATE=yes HOMEBREW_NO_INSTALL_CLEANUP=yes brew install gettext parallel astyle
           python3 -m venv ./venv
           source ./venv/bin/activate
           pip3 install mac_alias==2.2.0 dmgbuild==1.6.1 biplist polib luaparser
-          echo "CMAKE_PREFIX_PATH=$(brew --prefix ncurses):$(brew --prefix flac)" >> "$GITHUB_ENV"
-          echo "PKG_CONFIG_PATH=$(brew --prefix flac)/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$HOME/ncurses-universal" >> "$GITHUB_ENV"
           echo "$PWD/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Restore universal libraries (mac)
+        id: mac-universal-libs
+        if: runner.os == 'macOS'
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/Library/Frameworks
+            ~/ncurses-universal
+          key: mac-universal-libs-${{ hashFiles('build-scripts/macos-universal-libs.sh') }}
+
+      - name: Install universal libraries (mac)
+        if: runner.os == 'macOS' && steps.mac-universal-libs.outputs.cache-hit != 'true'
+        run: build-scripts/macos-universal-libs.sh ~/Library/Frameworks ~/ncurses-universal
 
       - name: Setup C++ build tools (mac)
         if: runner.os == 'macOS'
@@ -634,8 +645,10 @@ jobs:
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
         with:
           configurePreset: ${{ matrix.preset }}
-          configurePresetAdditionalArgs: ${{ inputs.run-tests && '["-DCATA_FORMAT_TARGETS=OFF", "-DTESTS=ON"]' || '["-DCATA_FORMAT_TARGETS=OFF"]' }}
+          configurePresetAdditionalArgs: ${{ format('["-DCATA_FORMAT_TARGETS=OFF"{0}{1}]', inputs.run-tests && ', "-DTESTS=ON"' || '', matrix.curses && ', "-DCURSES=ON"' || '') }}
           buildPreset: ${{ matrix.preset }}
+          # A tiles preset with "curses": true also builds the curses binary. The DMG holds only the tiles app.
+          buildPresetAdditionalArgs: ${{ matrix.curses && '["--target", "dmgdist", "cataclysm-bn"]' || '[]' }}
 
       - name: Create distribution package with soundpacks (macOS)
         if: runner.os == 'macOS' && matrix.tiles == true && matrix.sound == true && inputs.bundle-registry-mods && inputs.package-artifacts && (!inputs.upload-artifacts || matrix.upload-artifact == true)
@@ -661,21 +674,23 @@ jobs:
           fi
 
           test -x "$exe"
-          find "$resources/lib" -maxdepth 1 -name '*SDL3*.dylib' | grep .
+          lipo "$exe" -verify_arch arm64 x86_64
+          test -L "$resources/SDL3.framework/SDL3"
           if [ "${{ matrix.tiles }}" = "true" ]; then
-            find "$resources/lib" -maxdepth 1 -name '*SDL3_image*.dylib' | grep .
-            find "$resources/lib" -maxdepth 1 -name '*SDL3_ttf*.dylib' | grep .
+            test -d "$resources/SDL3_image.framework"
+            test -d "$resources/SDL3_ttf.framework"
           fi
           if [ "${{ matrix.sound }}" = "true" ]; then
-            find "$resources/lib" -maxdepth 1 -name '*SDL3_mixer*.dylib' | grep .
+            test -d "$resources/SDL3_mixer.framework"
           fi
 
           otool -L "$exe" | tee bundled-deps.txt
-          if grep -E '/(opt/homebrew|usr/local)/.*SDL3' bundled-deps.txt; then
-            echo "SDL3 still resolves through Homebrew instead of the app bundle" >&2
+          if grep -E '/(opt/homebrew|usr/local|Users)/' bundled-deps.txt; then
+            echo "A library resolves outside the app bundle and macOS" >&2
             exit 1
           fi
-          "$exe" --version
+          arch -arm64 "$exe" --version
+          arch -x86_64 "$exe" --version
 
       # Android builds
       - name: Set up JDK 11 (android)
@@ -892,9 +907,18 @@ jobs:
             release=experimental
             gh release edit experimental --title "Experimental @ $TIMESTAMP ($SHA_SHORT)" --notes "Experimental build for commit $SHA_SHORT ($COMMIT_SUBJECT) on $TIMESTAMP"
           fi
-          extra="cbn-${{ matrix.artifact }}-no-soundpack-${{ inputs.version-label }}.${{ matrix.ext }}"
-          [ -f "$extra" ] && gh release upload "$release" --clobber "$extra"
-          gh release upload "$release" --clobber cbn-${{ matrix.artifact }}-${{ inputs.version-label }}.${{ matrix.ext }}
+          # Also upload under the "aliases" names. Launchers download the old names, for example osx-tiles-arm.
+          for name in ${{ matrix.artifact }} ${{ join(matrix.aliases, ' ') }}; do
+            for kind in no-soundpack- ""; do
+              src="cbn-${{ matrix.artifact }}-${kind}${{ inputs.version-label }}.${{ matrix.ext }}"
+              dst="cbn-${name}-${kind}${{ inputs.version-label }}.${{ matrix.ext }}"
+              # Only the no-soundpack package is optional.
+              [ -f "$src" ] || [ -n "$kind" ] || exit 1
+              [ -f "$src" ] || continue
+              [ "$src" = "$dst" ] || cp "$src" "$dst"
+              gh release upload "$release" --clobber "$dst"
+            done
+          done
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash

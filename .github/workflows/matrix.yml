@@ -97,40 +97,15 @@ jobs:
     if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' }}
     # actions: write lets the job delete its old ccache copy.
     permissions: { actions: write, contents: read }
-    strategy:
-      fail-fast: ${{ github.ref_name == 'main' }}
-      matrix:
-        include:
-          - title: clang, curses
-            preset: ci-curses
-            os: ubuntu-24.04
-            tiles: 0
-            test-stage: 1
-            ccache_limit: 2G
-            ccache_key: linux-clang-curses
-            always-run: true
-
-          - title: clang, tiles, i18n
-            preset: ci-tiles
-            os: ubuntu-24.04
-            tiles: 1
-            ccache_limit: 2G
-            ccache_key: linux-clang-tiles
-            upload-artifact: true
-
-    name: ${{ matrix.title }}
-    runs-on: ${{ matrix.os }}
+    name: clang, curses, tiles, i18n
+    runs-on: ubuntu-24.04
     container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
       ZSTD_CLEVEL: 3
       CCACHE_SLOPPINESS: include_file_ctime,include_file_mtime,time_macros,pch_defines
-      TILES: ${{ matrix.tiles }}
-      TEST_STAGE: ${{ matrix.test-stage }}
-      SKIP: ${{ matrix.always-run != true && ( needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true ) }}
 
     steps:
       - name: checkout repository
-        if: ${{ env.SKIP == 'false' }}
         uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -138,7 +113,6 @@ jobs:
 
       - name: Restore generated shaders from cache
         id: restore-shaders
-        if: ${{ env.SKIP == 'false' }}
         uses: actions/cache/restore@v5
         with:
           path: data/shaders
@@ -146,19 +120,16 @@ jobs:
           enableCrossOsArchive: true
 
       - name: Download generated shaders
-        if: ${{ env.SKIP == 'false' && steps.restore-shaders.outputs.cache-hit != 'true' }}
+        if: ${{ steps.restore-shaders.outputs.cache-hit != 'true' }}
         uses: actions/download-artifact@v7
         with:
           name: generated-shaders-ci
           path: data/shaders
 
       - name: Show Clang version
-        if: ${{ env.SKIP == 'false' }}
         run: clang++ --version
 
-      # Problem matchers are only run on the always-on validation leg to reduce error spam.
       - name: add problem matcher
-        if: ${{ matrix.always-run == true }}
         run: |
           # Enable GitHub actions problem matchers
           # (See https://github.com/actions/toolkit/blob/master/docs/problem-matchers.md)
@@ -166,49 +137,43 @@ jobs:
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
 
       - name: Setup ccache
-        if: ${{ env.SKIP == 'false' }}
         uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2
         with:
-          key: ${{ matrix.ccache_key }}-${{ github.ref_name }}
+          key: linux-clang-${{ github.ref_name }}
           restore-keys: |
-            ${{ matrix.ccache_key }}-${{ github.ref_name }}
-            ${{ matrix.ccache_key }}-main
-            ${{ matrix.ccache_key }}-
-          max-size: ${{ matrix.ccache_limit }}
+            linux-clang-${{ github.ref_name }}
+            linux-clang-main
+            linux-clang-
+          max-size: 3G
           evict-old-files: job
           verbose: 2
           save: ${{ github.event_name != 'pull_request' }}
 
-      - name: run JSON syntax validation (test-stage only)
-        if: ${{ env.SKIP == 'false' && env.TEST_STAGE == '1' }}
+      - name: run JSON syntax validation
         run: |
           build-scripts/lint-json.sh
 
       - name: Configure and Build with CMake
-        if: ${{ env.SKIP == 'false' }}
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
         with:
-          configurePreset: ${{ matrix.preset }}
+          configurePreset: ci
           configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF', '-DCMAKE_JOB_POOLS=link=1', '-DCMAKE_JOB_POOL_LINK=link']"
-          buildPreset: ${{ matrix.preset }}
+          buildPreset: ci
           # The largest file needs about 2.5 GB to compile, so four jobs fit in the 16 GB runner.
           # The link pool above lets only one link run at a time.
           buildPresetAdditionalArgs: "['-j', '4']"
 
-      - name: run JSON formatting check (test-stage only)
-        if: ${{ env.SKIP == 'false' && env.TEST_STAGE == '1' }}
+      - name: run JSON formatting check
         run: |
           build-scripts/format-json.sh
           git diff --exit-code -- '*.json'
           tools/dialogue_validator.py data/json/npcs/* data/json/npcs/*/* data/json/npcs/*/*/*
 
       - name: Download loading screens
-        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
         continue-on-error: true
         run: bash build-scripts/fetch-loading-screens.sh
 
       - name: create Linux tiles playtest package
-        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
         env:
           VERSION_LABEL: pr-${{ github.event.pull_request.number || github.run_id }}
         run: |
@@ -217,7 +182,6 @@ jobs:
           tar -czvf cbn-linux-tiles-x64-${VERSION_LABEL}.tar.gz cataclysmbn-${VERSION_LABEL}
 
       - name: upload Linux tiles playtest package
-        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
         uses: actions/upload-artifact@v6
         with:
           name: linux-tiles-x64-pr-${{ github.event.pull_request.number || github.run_id }}
@@ -226,18 +190,19 @@ jobs:
 
       # The test binary has absolute RUNPATHs into build/, so keep the paths and symlinks of its shared libraries.
       - name: pack test executable
-        if: ${{ github.ref_name != 'main' && env.SKIP == 'false' }}
+        if: ${{ github.ref_name != 'main' }}
         run: |
           mkdir -p lang/mo
           find build -name '*.so*' > test-files
-          echo build/tests/cata_test${{ matrix.tiles == 1 && '-tiles' || '' }} >> test-files
+          echo build/tests/cata_test >> test-files
+          echo build/tests/cata_test-tiles >> test-files
           tar --zstd -cf cata-test.tar.zst -T test-files lang/mo
 
       - name: upload test executable
-        if: ${{ github.ref_name != 'main' && env.SKIP == 'false' }}
+        if: ${{ github.ref_name != 'main' }}
         uses: actions/upload-artifact@v6
         with:
-          name: cata_test-${{ matrix.tiles == 1 && 'tiles' || 'curses' }}
+          name: cata_test
           path: cata-test.tar.zst
           if-no-files-found: error
           compression-level: 0
@@ -245,38 +210,35 @@ jobs:
       # Delete the old ccache copy before the post step saves the new one.
       # Two copies of every cache do not fit in the 10 GB limit, and GitHub then evicts other caches.
       - name: Delete old ccache copy
-        if: ${{ env.SKIP == 'false' && github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' }}
         continue-on-error: true
         env: {
           GH_TOKEN: "${{ github.token }}",
           GH_REPO: "${{ github.repository }}",
-          PREFIX: "ccache-${{ matrix.ccache_key }}-${{ github.ref_name }}-",
+          PREFIX: "ccache-linux-clang-${{ github.ref_name }}-",
         }
         run: gh cache list --ref "$GITHUB_REF" --key "$PREFIX" --json id --jq '.[].id' | xargs -r -n1 gh cache delete
 
-  # Split Linux tests over two runners. One runner takes about 12 min for all shards.
+  # Split Linux tests over two runners. One runner takes about 12 min for all shards of one test binary.
   linux-tests:
     needs: [skip-duplicates, varied_builds]
     if: ${{ !cancelled() && github.ref_name != 'main' }}
     strategy:
       fail-fast: false
       matrix:
-        tiles: [0, 1]
         group: [1/2, 2/2]
-    name: clang, ${{ matrix.tiles == 1 && 'tiles' || 'curses' }} tests ${{ matrix.group }}
+    name: clang, curses, tiles tests ${{ matrix.group }}
     runs-on: ubuntu-24.04
     container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
-      SKIP: ${{ matrix.tiles == 1 && ( needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true ) }}
+      SKIP_TILES: ${{ needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true }}
     steps:
-      - if: ${{ env.SKIP == 'false' }}
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 1
 
       - name: Restore generated shaders from cache
         id: restore-shaders
-        if: ${{ env.SKIP == 'false' }}
         uses: actions/cache/restore@v5
         with:
           path: data/shaders
@@ -284,26 +246,23 @@ jobs:
           enableCrossOsArchive: true
 
       - name: Download generated shaders
-        if: ${{ env.SKIP == 'false' && steps.restore-shaders.outputs.cache-hit != 'true' }}
+        if: ${{ steps.restore-shaders.outputs.cache-hit != 'true' }}
         uses: actions/download-artifact@v7
         with:
           name: generated-shaders-ci
           path: data/shaders
 
       - name: Download test executable
-        if: ${{ env.SKIP == 'false' }}
         uses: actions/download-artifact@v7
         with:
-          name: cata_test-${{ matrix.tiles == 1 && 'tiles' || 'curses' }}
+          name: cata_test
 
       - name: add problem matcher
-        if: ${{ env.SKIP == 'false' && matrix.tiles == 0 }}
         run: |
           echo "::add-matcher::build-scripts/problem-matchers/catch2.json"
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
 
       - name: run tests
-        if: ${{ env.SKIP == 'false' }}
         timeout-minutes: 60
         run: |
           tar --zstd -xf cata-test.tar.zst
@@ -314,23 +273,30 @@ jobs:
           export LP_NUM_THREADS=2
           sleep 1
 
-          test_bin="build/tests/cata_test${{ matrix.tiles == 1 && '-tiles' || '' }}"
-          build-scripts/run-linux-test-shards.ts --mode file-tags --jobs 4 --non-slow-shards 16 \
-            --shard-group "${{ matrix.group }}" "$test_bin" -- \
-            --min-duration 20 \
-            --use-colour yes \
-            --rng-seed time \
-            --error-format=github-action \
-            --gpu-backend=software
+          test_bins=build/tests/cata_test
+          if [ "$SKIP_TILES" != "true" ]; then
+            test_bins="$test_bins build/tests/cata_test-tiles"
+          fi
+          status=0
+          for test_bin in $test_bins; do
+            build-scripts/run-linux-test-shards.ts --mode file-tags --jobs 4 --non-slow-shards 16 \
+              --shard-group "${{ matrix.group }}" "$test_bin" -- \
+              --min-duration 20 \
+              --use-colour yes \
+              --rng-seed time \
+              --error-format=github-action \
+              --gpu-backend=software || status=1
+          done
 
           # Run test with all mods (curses only, once)
-          if [ "${{ matrix.tiles }}" = "0" ] && [ "${{ matrix.group }}" = "1/2" ]; then
+          if [ "${{ matrix.group }}" = "1/2" ]; then
             blacklist=build-scripts/mod_test_blacklist
             ./build-scripts/get_all_mods.py $blacklist | \
               while read -r mods; do
-                $test_bin '~*' --user-dir=all_modded --mods="${mods}"
+                build/tests/cata_test '~*' --user-dir=all_modded --mods="${mods}"
               done
           fi
+          exit "$status"
 
   # Windows has its own call so that its test jobs do not wait for the macOS and Android builds.
   cache-warm-windows:
@@ -365,10 +331,7 @@ jobs:
       shader-artifact: generated-shaders-ci
       matrix-json: |
         [
-          { "name": "macOS Curses", "platform": "macos", "artifact": "osx-curses-x64", "os": "macos-15-intel", "preset": "osx-curses-x64-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-          { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-x64", "os": "macos-15-intel", "preset": "osx-tiles-x64-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-          { "name": "macOS Curses ARM", "platform": "macos", "artifact": "osx-curses-arm", "os": "macos-15", "preset": "osx-curses-arm-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-          { "name": "macOS Tiles ARM", "platform": "macos", "artifact": "osx-tiles-arm", "os": "macos-15", "preset": "osx-tiles-arm-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk" }
         ]
       download-translations: false
@@ -410,11 +373,10 @@ jobs:
       mode: ci
       shader-artifact: generated-shaders-ci
       artifact-label: pr-${{ github.event.pull_request.number || github.run_id }}
-      # PR macOS jobs waited 37-69 min for a runner. cache-warm-builds builds all 4 configs on main.
+      # PR macOS jobs waited 37-69 min for a runner. cache-warm-builds builds the same configs on main.
       matrix-json: |
         [
-          { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-x64", "os": "macos-15-intel", "preset": "osx-tiles-x64-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
-          { "name": "macOS Curses ARM", "platform": "macos", "artifact": "osx-curses-arm", "os": "macos-15", "preset": "osx-curses-arm-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk", "upload-artifact": true }
         ]
       download-translations: false
