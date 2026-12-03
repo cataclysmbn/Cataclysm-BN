@@ -2274,6 +2274,21 @@ std::string JsonIn::line_number( int offset_modifier )
     return ret.str();
 }
 
+void JsonIn::warn( const std::string &message, int offset, bool debug )
+{
+#ifndef CATA_IN_TOOL
+    try {
+        error( message, offset );
+    } catch( const JsonError &e ) {
+        debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
+    }
+#else
+    ( void )message;
+    ( void )offset;
+    ( void )debug;
+#endif // CATA_IN_TOOL
+}
+
 void JsonIn::error( const std::string &message, int offset )
 {
     std::ostringstream err_header;

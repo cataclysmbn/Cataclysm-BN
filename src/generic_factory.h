@@ -659,12 +659,19 @@ std::true_type {};
 template<>
 struct supports_proportional<bool> : std::false_type {};
 
+template<>
+struct supports_proportional<units::temperature> : std::false_type {};
+
 template<typename T>
 concept SupportsProportional = supports_proportional<T>::value;
 
 // This checks that all units:: types will support relative and proportional
 static_assert( SupportsRelative<units::energy>, "units should support relative" );
 static_assert( SupportsProportional<units::energy>, "units should support proportional" );
+
+static_assert( !SupportsRelative<units::temperature>, "not temp units should support relative" );
+static_assert( !SupportsProportional<units::temperature>,
+               "not temp units should support proportional" );
 
 static_assert( SupportsRelative<int>, "ints should support relative" );
 static_assert( SupportsProportional<int>, "ints should support proportional" );
