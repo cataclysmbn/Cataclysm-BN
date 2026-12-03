@@ -645,7 +645,7 @@ jobs:
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
         with:
           configurePreset: ${{ matrix.preset }}
-          configurePresetAdditionalArgs: ${{ format('["-DCATA_FORMAT_TARGETS=OFF"{0}{1}]', inputs.run-tests && ', "-DTESTS=ON"' || '', matrix.curses && ', "-DCURSES=ON"' || '') }}
+          configurePresetAdditionalArgs: ${{ format('["-DCATA_FORMAT_TARGETS=OFF"{0}{1}{2}]', inputs.run-tests && ', "-DTESTS=ON"' || '', matrix.curses && ', "-DCURSES=ON"' || '', matrix.arch && format(', "-DCMAKE_OSX_ARCHITECTURES={0}"', matrix.arch) || '') }}
           buildPreset: ${{ matrix.preset }}
           # A tiles preset with "curses": true also builds the curses binary. The DMG holds only the tiles app.
           buildPresetAdditionalArgs: ${{ matrix.curses && '["--target", "dmgdist", "cataclysm-bn"]' || '[]' }}
@@ -674,7 +674,7 @@ jobs:
           fi
 
           test -x "$exe"
-          lipo "$exe" -verify_arch arm64 x86_64
+          lipo "$exe" -verify_arch ${{ matrix.arch || 'arm64 x86_64' }}
           test -L "$resources/SDL3.framework/SDL3"
           if [ "${{ matrix.tiles }}" = "true" ]; then
             test -d "$resources/SDL3_image.framework"
@@ -690,7 +690,9 @@ jobs:
             exit 1
           fi
           arch -arm64 "$exe" --version
-          arch -x86_64 "$exe" --version
+          if [ -z "${{ matrix.arch }}" ]; then
+            arch -x86_64 "$exe" --version
+          fi
 
       # Android builds
       - name: Set up JDK 11 (android)
