@@ -147,6 +147,8 @@ static const efftype_id effect_has_bag( "has_bag" );
 static const efftype_id effect_heavysnare( "heavysnare" );
 static const efftype_id effect_hit_by_player( "hit_by_player" );
 static const efftype_id effect_in_pit( "in_pit" );
+static const auto effect_leashed = efftype_id( "leashed" );
+static const auto effect_led_by_leash = efftype_id( "led_by_leash" );
 static const efftype_id effect_lightsnare( "lightsnare" );
 static const efftype_id effect_migo_atmosphere( "migo_atmosphere" );
 static const efftype_id effect_mon_feeding( "mon_feeding" );
@@ -2929,6 +2931,8 @@ bool monster::move_effects( bool )
             }
         } else if( immediate_break ) {
             remove_effect( effect_tied );
+            remove_effect( effect_leashed );
+            remove_effect( effect_led_by_leash );
             if( tied_item ) {
                 if( u_see_me ) {
                     add_msg( _( "The %s easily slips out of its bonds." ), name() );
@@ -2955,6 +2959,8 @@ bool monster::move_effects( bool )
                 }
             }
             remove_effect( effect_tied );
+            remove_effect( effect_leashed );
+            remove_effect( effect_led_by_leash );
         }
         return false;
     }
