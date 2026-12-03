@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <numeric>
 #include <ostream>
 #include <random>
@@ -28,6 +29,51 @@ constexpr double coldest_hour = 5;
 
 generic_factory<weather_pattern> weather_pattern_factory("weather pattern");
 generic_factory<weather_generator> base_weather_factory("base weather");
+
+/// Random factors of the wind formula in get_weather().
+struct wind_draws {
+    int base_mult;
+    int peaks;
+    int season_mult;
+};
+
+/// Input of get_wind_draws().
+struct wind_draw_options {
+    /// World seed.
+    unsigned seed;
+    /// Any time in the hour to draw for.
+    time_point time;
+    /// `base_wind_distrib_peaks` of the base weather.
+    int max_peaks;
+};
+
+auto splitmix64(std::uint64_t x) -> std::uint64_t {
+    x += 0x9e3779b97f4a7c15;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
+    return x ^ (x >> 31);
+}
+
+/// Draws the random factors of the wind formula for one hour.
+/// Use it in place of the global RNG, so that the random factors change only once per hour and
+/// other RNG calls do not change them. The result depends only on the seed and the hour. The global
+/// RNG is not read or changed.
+/// `base_mult` and `season_mult` are 1 or 2. `peaks` is from the smaller to the larger of 9 and
+/// `max_peaks`, both included.
+/// Example: with `.max_peaks = 100`, `.time` at `turn_zero + 1_hours` and at
+/// `turn_zero + 119_minutes` give the same draws, and `peaks` is from 9 to 100.
+auto get_wind_draws(const wind_draw_options& opts) -> wind_draws {
+    const auto hour = static_cast<std::uint64_t>(
+        to_hours<std::int64_t>(opts.time - calendar::turn_zero));
+    const auto h = splitmix64((std::uint64_t{opts.seed} << 32) ^ hour);
+    const auto lo = std::min(9, opts.max_peaks);
+    const auto hi = std::max(9, opts.max_peaks);
+    return {
+        .base_mult = 1 + static_cast<int>(h & 1),
+        .peaks = lo + static_cast<int>((h >> 2) % static_cast<std::uint64_t>(hi - lo + 1)),
+        .season_mult = 1 + static_cast<int>((h >> 1) & 1),
+    };
+}
 } // namespace
 
 weather_generator::weather_generator() = default;
@@ -190,11 +236,9 @@ auto weather_generator::get_weather(
     double P = base_pressure + raw_noise_4d(x, y, z, modSEED + 211) * 10 * (cgyf + 2);
 
     // Wind power
-    W = std::max(
-        0,
-        static_cast<int>(
-            base_wind * rng(1, 2) / std::pow((P + W) / 1014.78, rng(9, base_wind_distrib_peaks))
-            + -cgyf / base_wind_season_variation * rng(1, 2)));
+    const auto d = get_wind_draws({.seed = seed, .time = t, .max_peaks = base_wind_distrib_peaks});
+    W = std::max(0, static_cast<int>(base_wind * d.base_mult / std::pow((P + W) / 1014.78, d.peaks)
+                                     + -cgyf / base_wind_season_variation * d.season_mult));
     // Initial static variable
     if (current_winddir == 1000) {
         current_winddir = get_wind_direction(season);

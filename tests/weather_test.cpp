@@ -7,6 +7,7 @@
 #include "json.h"
 #include "map_helpers.h"
 #include "regional_settings.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "weather/weather.h"
@@ -471,4 +472,22 @@ TEST_CASE("field_decay_ages_only_outdoor_fields", "[weather][field]") {
 
     CHECK(here.get_field_age(outdoor, fd_blood) == 5_minutes);
     CHECK(here.get_field_age(indoor, fd_blood) == 0_turns);
+}
+
+/// Checks that get_weather() returns the same windpower for the same seed, place and time, in any
+/// state of the global RNG. Other code uses the global RNG between weather updates, and the wind
+/// speed must not jump when it does.
+/// For each hour of 30 days, call get_weather() after rng_set_engine_seed(1) and again after
+/// rng_set_engine_seed(2). Expect the same windpower both times.
+TEST_CASE("wind_speed_repeats_for_same_seed_and_time", "[weather]") {
+    const auto& wgen = get_weather().get_cur_weather_gen();
+    const auto pos = tripoint_abs_ms::zero();
+    const auto seed = 317'024'741U;
+    for (auto t = calendar::turn_zero; t < calendar::turn_zero + 30_days; t += 1_hours) {
+        CAPTURE(to_hours<int>(t - calendar::turn_zero));
+        rng_set_engine_seed(1);
+        const auto first = wgen.get_weather(pos, t, seed).windpower;
+        rng_set_engine_seed(2);
+        CHECK(wgen.get_weather(pos, t, seed).windpower == first);
+    }
 }
