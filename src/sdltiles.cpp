@@ -41,6 +41,7 @@
 #    include "regional_settings.h"
 #    include "rng.h"
 #    include "runtime_handlers.h"
+#    include "sdl/sdltiles_test_seams.h"
 #    include "sdl/window_texture_cache.h"
 #    include "sdl_font.h"
 #    include "sdl_geometry.h"
@@ -4246,6 +4247,24 @@ const SDL_Renderer_Ptr &get_sdl_renderer()
 auto set_sdl_renderer( SDL_Renderer_Ptr r ) -> void
 {
     renderer = std::move( r );
+}
+
+auto swap_sdl_terminal( sdl_terminal terminal ) -> sdl_terminal
+{
+    auto old = sdl_terminal{
+        .font = std::exchange( font, std::move( terminal.font ) ),
+        .geometry = std::exchange( geometry, std::move( terminal.geometry ) ),
+        .cell_size = point( std::exchange( fontwidth, terminal.cell_size.x ),
+                            std::exchange( fontheight, terminal.cell_size.y ) ),
+        .size = point( std::exchange( TERMINAL_WIDTH, terminal.size.x ),
+                       std::exchange( TERMINAL_HEIGHT, terminal.size.y ) ),
+        .window_size = point( std::exchange( WindowWidth, terminal.window_size.x ),
+                              std::exchange( WindowHeight, terminal.window_size.y ) ),
+        .clear_display_buffer = std::exchange( clear_display_buffer_before_redraw,
+                                               terminal.clear_display_buffer ),
+    };
+    reinitialize_framebuffer( true );
+    return old;
 }
 
 const SDL_Window_Ptr &get_sdl_window()
