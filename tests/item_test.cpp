@@ -473,3 +473,28 @@ TEST_CASE("gunmod_weight_volume_test", "[item][gunmod]") {
         CHECK(gun->volume() == std::max(v0 - 999_ml, v0 / 100));
     }
 }
+
+/// Checks that a new disposable battery stacks with one that got its charge through ammo_set.
+/// Light disposable cells have NO_UNLOAD, so ammo_set marks their charge IRREMOVABLE.
+/// Before the fix, a new cell got its default charge without this flag, and the two cells did not
+/// stack. A welding tank is also NO_UNLOAD. Its gas must keep its weight in a new and a refilled
+/// tank.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2483
+TEST_CASE("stacks_new_disposable_batteries_with_refilled_ones", "[item][stacking]") {
+    auto& fresh = *item::spawn_temporary("light_disposable_cell");
+    auto& refilled = *item::spawn_temporary("light_disposable_cell");
+    refilled.ammo_set(itype_id("battery"), 300);
+
+    REQUIRE(fresh.ammo_remaining() == 300);
+    REQUIRE(refilled.ammo_remaining() == 300);
+    CHECK(fresh.weight() == refilled.weight());
+    CHECK(fresh.stacks_with(refilled));
+
+    auto& tank = *item::spawn_temporary("weldtank");
+    auto& refilled_tank = *item::spawn_temporary("weldtank");
+    refilled_tank.ammo_set(itype_id("oxyacetylene"), tank.ammo_remaining());
+    auto& empty_tank = *item::spawn_temporary("weldtank");
+    empty_tank.ammo_unset();
+    CHECK(tank.weight() > empty_tank.weight());
+    CHECK(refilled_tank.weight() == tank.weight());
+}
