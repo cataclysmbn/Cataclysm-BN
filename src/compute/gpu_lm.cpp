@@ -15,6 +15,7 @@
 #    include "map/lightmap.h"
 #    include "map/map.h"
 #    include "map/submap.h"
+#    include "map/submap_fields.h"
 #    include "math_defines.h"
 #    include "monster.h"
 #    include "npc.h"
@@ -1556,11 +1557,11 @@ auto add_field_sources(source_accumulator& acc) -> void {
             auto const& sm = view.get_submap();
             if (sm.field_count == 0) { continue; }
 
-            for (auto const sm_ms : sm.field_cache) {
+            for_each_field_tile(sm.field_cache, [&](point_sm_ms const& sm_ms) {
                 auto const& fields = sm.get_field(sm_ms);
-                if (fields.field_count() == 0) { continue; }
+                if (fields.field_count() == 0) { return; }
                 add_field_sources(acc, project_combine(grid, sm_ms), fields);
-            }
+            });
         }
     }
 }
