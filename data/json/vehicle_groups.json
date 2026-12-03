@@ -127,7 +127,8 @@
       [ "DUKW", 75 ],
       [ "floatplane_small", 25 ],
       [ "hovercraft_motor_single", 25 ],
-      [ "CG_cutter_25mm", 25 ]
+      [ "CG_cutter_25mm", 25 ],
+      [ "buoy_navigation", 100 ]
     ]
   },
   {
