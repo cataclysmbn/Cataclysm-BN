@@ -438,7 +438,7 @@ auto vehicle::select_engine() -> int {
         const bool is_available = is_engine_available(x, fuel_id);
 
         return uilist_entry(item::nname(fuel_id) + (is_active ? _(" (active)") : ""))
-            .with_enabled(is_available)
+            .with_enabled(is_active || is_available)
             .with_txt_color(is_active ? c_light_green : c_light_gray);
     };
 
