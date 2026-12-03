@@ -63,8 +63,6 @@ struct caused_effect {
         bodypart_str_id bp = bodypart_str_id::NULL_ID();
         bool inherit_body_part = true;
 
-        void load_decay( const JsonObject &jo );
-
         auto tie() const {
             return std::tie( type, intensity_requirement, allow_on_decay, allow_on_remove,
                              duration, inherit_duration, intensity, inherit_intensity );

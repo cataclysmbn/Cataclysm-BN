@@ -827,6 +827,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Localization" ), &l10n_data::load_mod_catalogues },
             { _( "Enchantments" ), &enchantment::finalize_all },
             { _( "Perks" ), &perk::finalize_all },
+            { _( "Effects" ), &effect_type::finalize_all },
 #if defined(TILES)
             { _( "Tileset" ), &load_tileset },
 #endif

@@ -1341,19 +1341,7 @@ class decay_message_reader : public generic_typed_reader<decay_message_reader>
         std::pair<std::string, game_message_type> get_next( JsonIn &jin ) const {
             JsonArray inner = jin.get_array();
             std::string msg = inner.get_string( 0 );
-            std::string r = inner.get_string( 1 );
-            game_message_type rate = m_neutral;
-            if( r == "good" ) {
-                rate = m_good;
-            } else if( r == "neutral" ) {
-                rate = m_neutral;
-            } else if( r == "bad" ) {
-                rate = m_bad;
-            } else if( r == "mixed" ) {
-                rate = m_mixed;
-            } else {
-                rate = m_neutral;
-            }
+            game_message_type rate = io::string_to_enum_fallback( inner.get_string( 1 ), m_neutral );
             return std::pair<std::string, game_message_type>( msg, rate );
         }
 };
@@ -1575,10 +1563,6 @@ std::string texitify_healing_power( const int power )
         debugmsg( "Converted value out of bounds." );
     }
     return "";
-}
-
-void caused_effect::load_decay( const JsonObject &jo )
-{
 }
 
 void caused_effect::load( const JsonObject &jo )

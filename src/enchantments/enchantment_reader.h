@@ -4,11 +4,8 @@
 #include "generic_readers.h"
 #include "type_id.h"
 
-#include <iomanip>
 #include <map>
-#include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 class enchantment_reader: public generic_typed_reader<enchantment_reader> {
