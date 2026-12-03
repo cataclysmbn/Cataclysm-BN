@@ -321,6 +321,14 @@ auto simulates_dimension( const dimension_id &dim ) -> bool
            dim == get_map().get_bound_dimension();
 }
 
+/// Whether the turn refreshes @p u's visibility. False while an activity or sleep skips
+/// visibility updates (ACTIVITY_SKIP_VISIBILITY option).
+auto player_visibility_refresh_allowed( const avatar &u ) -> bool
+{
+    return ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
+           !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" );
+}
+
 auto fling_bash_damage( const Creature &c, const float flvel ) -> int
 {
     return creature_throw::flung_creature_bash_damage( c.get_size(),
@@ -2267,7 +2275,7 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_pre_action_updates" );
         perhaps_add_random_npc();
-        if( player_visibility_refresh_allowed() ) {
+        if( player_visibility_refresh_allowed( u ) ) {
             // If map cache needs to be updated visibility cache will handle it.
             refresh_player_visibility_cache_if_needed( true, true );
         }
@@ -2428,7 +2436,7 @@ bool game::do_turn()
         ZoneScopedN( "do_turn_monster_visibility_cache" );
         m.build_map_cache( get_levz(), false );
         // Overlap the player's visibility pass with the rest of the turn.
-        if( player_visibility_refresh_allowed() ) {
+        if( player_visibility_refresh_allowed( u ) ) {
             m.begin_visibility_prefetch( u.bub_pos().z() );
         }
     }
@@ -5168,12 +5176,6 @@ void game::draw_ter( const bool draw_sounds )
 auto game::visibility_cache_z() -> int
 {
     return is_looking ? u.bub_pos().z() : ter_view_p.z();
-}
-
-auto game::player_visibility_refresh_allowed() -> bool
-{
-    return ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
-           !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" );
 }
 
 auto game::refresh_player_visibility_cache_if_needed( const bool player_map_cache_current,

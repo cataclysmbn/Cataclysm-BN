@@ -179,6 +179,20 @@ static const std::string str_OPENCLOSE_INSIDE("OPENCLOSE_INSIDE");
 
 namespace {
 
+#if defined(CATA_SDL)
+/// Whether @p device holds valid transparency, floor, vehicle and lightmap buffers for a
+/// visibility pass over @p cache. False until build_map_cache uploads them, and again after the
+/// cache size changes or an input is invalidated.
+auto resident_lighting_ready(SDL_GPUDevice* const device, const level_cache& cache) -> bool {
+    return cata_gpu::resident_lighting_ready_for_visibility({
+        .device = device,
+        .cache_x = cache.cache_x,
+        .cache_y = cache.cache_y,
+        .z_count = OVERMAP_LAYERS,
+    });
+}
+#endif
+
 auto horde_should_avoid_vehicle_tile(
     const map& here, const tripoint_bub_ms& p, const mongroup& group) -> bool {
     if (!group.horde) { return false; }
@@ -6305,7 +6319,7 @@ void map::update_submap_active_item_status(const tripoint_bub_ms& p) {
 auto map::gpu_visibility_params(const int zlev, const visibility_variables& vars) const
     -> cata_gpu::run_gpu_visibility_params {
     const auto player_pos = g->u.bub_pos();
-    return cata_gpu::run_gpu_visibility_params{
+    return {
         .m = this,
         .zlev = zlev,
         .player_x = player_pos.x(),
@@ -6329,15 +6343,7 @@ auto map::begin_visibility_prefetch(const int zlev) -> void {
     if (!cata_compute::uses_sdl_gpu_compute()) { return; }
     SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
     if (gpu_device == nullptr) { return; }
-    const auto& cache = get_cache_ref(zlev);
-    if (!cata_gpu::resident_lighting_ready_for_visibility({
-            .device = gpu_device,
-            .cache_x = cache.cache_x,
-            .cache_y = cache.cache_y,
-            .z_count = OVERMAP_LAYERS,
-        })) {
-        return;
-    }
+    if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) { return; }
     cata_gpu::begin_gpu_visibility(
         gpu_device, gpu_visibility_params(zlev, make_visibility_variables(zlev)));
 #else
@@ -6356,22 +6362,9 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             debugmsg("SDL_GPU visibility is required, but no GPU device is available");
             return;
         }
-        const auto& visibility_cache_for_residency = get_cache_ref(zlev);
-        const auto visibility_cache_x = visibility_cache_for_residency.cache_x;
-        const auto visibility_cache_y = visibility_cache_for_residency.cache_y;
-        if (!cata_gpu::resident_lighting_ready_for_visibility({
-                .device = gpu_device,
-                .cache_x = visibility_cache_x,
-                .cache_y = visibility_cache_y,
-                .z_count = OVERMAP_LAYERS,
-            })) {
+        if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
             build_map_cache(zlev);
-            if (!cata_gpu::resident_lighting_ready_for_visibility({
-                    .device = gpu_device,
-                    .cache_x = visibility_cache_x,
-                    .cache_y = visibility_cache_y,
-                    .z_count = OVERMAP_LAYERS,
-                })) {
+            if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
                 debugmsg(
                     "SDL_GPU visibility residency bootstrap failed; see debug.log for details");
                 return;
@@ -8819,13 +8812,7 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
 #if defined(CATA_SDL)
     SDL_GPUDevice* const gpu_device = use_sdl_gpu_compute ? cata_gpu::get_device() : nullptr;
     if (!skip_lightmap && use_sdl_gpu_compute && gpu_device != nullptr) {
-        const auto& visibility_cache = get_cache_ref(zlev);
-        if (!cata_gpu::resident_lighting_ready_for_visibility({
-                .device = gpu_device,
-                .cache_x = visibility_cache.cache_x,
-                .cache_y = visibility_cache.cache_y,
-                .z_count = OVERMAP_LAYERS,
-            })) {
+        if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
             force_seen_rebuild_for_gpu_residency = true;
             invalidate_lightmap_caches();
             mark_visibility_cache_dirty(zlev);
