@@ -21,19 +21,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gettext
 
-      - name: Install Transifex CLI
-        run: |
-          curl -sL https://github.com/transifex/cli/releases/download/v1.6.17/tx-linux-amd64.tar.gz | sudo tar zxvf - -C /usr/bin tx
-
       - name: Checkout local repo
         uses: actions/checkout@v5
         with:
           ref: ${{ inputs.checkout-ref }}
           sparse-checkout: |
+            .github/actions/install-transifex-cli
             .tx
             tools
             lang
           fetch-depth: 1
+
+      - uses: ./.github/actions/install-transifex-cli
 
       - name: Pull translations
         env:

@@ -22,6 +22,21 @@ compose では、次を含むフォルダーを選択します:
 - `tile_info.json`
 - スプライト PNG と `tile_entry` JSON ファイルを含む1つ以上の `pngs_*` ディレクトリ
 
+スプライトフォルダーの名前は `pngs_<.png を除いたシート名>_<スプライト幅>x<スプライト高さ>` です。
+キーが `"normal.png"` でスプライトが 32x32 なら、フォルダー名は `pngs_normal_32x32` です:
+
+```
+MyTileset/              <- このフォルダーを選択
+├── tileset.txt
+├── tile_info.json      <- [ { "width": 32, "height": 32 }, { "normal.png": {} } ]
+└── pngs_normal_32x32/
+    └── images0/
+        ├── t_grass.png
+        └── t_grass.json
+```
+
+選んだフォルダーに `tile_info.json` と `pngs_*` フォルダーがあれば compose、そうでなく `tile_config.json` があれば decompose が選択されます。
+
 decompose では、次を含むフォルダーを選択します:
 
 - `tileset.txt`

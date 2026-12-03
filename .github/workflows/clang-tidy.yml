@@ -29,9 +29,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
       CMAKE: 1
       LLVM_VERSION: "22"
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
       CLANG: clang++
       COMPILER: clang++
       TILES: 1
@@ -44,44 +48,12 @@ jobs:
         uses: actions/checkout@v5
         with: { fetch-depth: 2 }
 
-      - name: install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            gettext mold jq \
-            sqlite3 libsqlite3-dev zlib1g-dev libvulkan-dev mesa-vulkan-drivers xvfb \
-            autoconf autoconf-archive automake libtool libltdl-dev
-
-      - name: Setup LLVM lint tools
-        uses: aminya/setup-cpp@v1
-        with:
-          compiler: llvm-${{ env.LLVM_VERSION }}
-          clang-format: ${{ env.LLVM_VERSION }}
-          clang-tidy: ${{ env.LLVM_VERSION }}
-          cmake: true
-          ninja: true
-          setup-cpp: false
-
       - name: Show LLVM tool versions
         run: |
           clang++ --version
           clang-format --version
           clang-tidy --version
           llvm-config --version
-
-      #- name: Install SDL3
-      #  run: |
-      #    sudo apt-get install --ignore-missing libsdl3-dev libsdl3-ttf-dev libsdl3-image-dev libsdl3-mixer-dev
-
-      - name: Install SDL3-devel dependencies
-        run: |
-          sudo apt-get install libasound2-dev libpulse-dev libaudio-dev libjack-dev libsndio-dev libx11-dev \
-            libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
-            libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev \
-            libibus-1.0-dev libudev-dev libpipewire-0.3-dev libwayland-dev libdecor-0-dev liburing-dev \
-            libfreetype-dev libharfbuzz-dev \
-            libtiff-dev libavif-dev libwebp-dev libjpeg-dev libjxl-dev \
-            libflac-dev libvorbis-dev libxmp-dev libmpg123-dev libwavpack-dev
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
@@ -95,9 +67,6 @@ jobs:
           verbose: 2
           save: ${{ github.event_name != 'pull_request' }}
 
-      - name: Build shadercross
-        uses: ./.github/actions/build-shadercross
-
       - name: add problem matcher
         run: |
           # Enable GitHub actions problem matchers
@@ -105,13 +74,8 @@ jobs:
           echo "::add-matcher::build-scripts/problem-matchers/catch2.json"
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
 
-      - uses: denoland/setup-deno@v2
-        with: { cache: true }
-
       - name: build clang-tidy plugin
-        run: |
-          pip install --break-system-packages lit
-          bash ./build-scripts/build-clang-tidy-plugin.sh
+        run: bash ./build-scripts/build-clang-tidy-plugin.sh
 
       # - name: test clang-tidy plugin
       #   run: |
@@ -120,6 +84,7 @@ jobs:
 
       - name: gather affected files
         run: |
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
           ref=refs/remotes/pull/${{ github.event.pull_request.number }}/merge
           git fetch --no-tags --filter=blob:none --depth=2 origin "+refs/pull/${{ github.event.pull_request.number }}/merge:$ref"
           deno task affected-files --base "$ref^1" --head "$ref" --output "$AFFECTED_FILES"

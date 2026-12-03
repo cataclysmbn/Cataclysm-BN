@@ -43,6 +43,7 @@
 #include "title_screen.h"
 #include "translations.h"
 #include "ui_manager.h"
+#include "utils/json_files.h"
 #include "worldfactory.h"
 
 #if defined(TILES)
@@ -987,11 +988,7 @@ bool options_manager::cOpt::is_hidden() const
 #endif
 
         case COPT_NO_SOUND_HIDE:
-#if !defined(SDL_SOUND) // If not defined, we have no sound support.
-            return true;
-#else
-            return false;
-#endif
+            return !sound_supported();
 
         case COPT_ANDROID_HIDE:
 #if defined(__ANDROID__)
@@ -1673,7 +1670,7 @@ auto options_manager::parse_option_definition_file( JsonIn &jsin ) -> void
 
 auto options_manager::load_option_definitions() -> void
 {
-    auto files = get_files_from_path( ".json", option_definitions_path(), true, true );
+    auto files = get_json_files( option_definitions_path() );
 
     for( const auto &file : files ) {
         read_from_file_json( file, [&]( JsonIn & jsin ) {
@@ -1685,7 +1682,7 @@ auto options_manager::load_option_definitions() -> void
     manager.refresh_mod_list();
     for( const auto &mod : manager.all_mod_objects() ) {
         if( mod.load_options ) {
-            files = get_files_from_path( ".json", mod.options_path, true, true );
+            files = get_json_files( mod.options_path );
 
             for( const auto &file : files ) {
                 read_from_file_json( file, [&]( JsonIn & jsin ) {
@@ -2793,6 +2790,11 @@ void options_manager::add_options_world_default()
          -1, 72, 6
        );
 
+    add( "EXTRAS_DENSITY", world_default, translate_marker( "Map extras density factor" ),
+         translate_marker( "A scaling factor that determines density of map extras." ),
+         0.01, 10.0, 1, 0.1
+       );
+
     add( "VEHICLE_DAMAGE", world_default, translate_marker( "Vehicle damage scaling factor" ),
          translate_marker( "A scaling factor that determines how damaged vehicles are.  0 disables damage, 1 is the default, and 4 wrecks every damaged vehicle." ),
          0.0, 4.0, 1, 0.1
@@ -3753,9 +3755,11 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
                     return std::make_pair( string_col( name, c_white ), string_col() );
                 }
                 case options_manager::ItemType::Option: {
-                    const cOpt &opt = cOPTIONS.find( it.data )->second;
-                    const bool hasPrerequisite = opt.hasPrerequisite();
-                    const bool hasPrerequisiteFulfilled = opt.checkPrerequisite();
+                    const auto overridden = external_overrides.find( it.data );
+                    const auto is_overridden = overridden != external_overrides.end();
+                    const auto &opt = is_overridden ? overridden->second : cOPTIONS.find( it.data )->second;
+                    const auto hasPrerequisite = is_overridden || opt.hasPrerequisite();
+                    const auto hasPrerequisiteFulfilled = !is_overridden && opt.checkPrerequisite();
 
                     std::string name_prefix = it.group.empty() ? "" : in_group_prefix;
                     string_col name( name_prefix + opt.getMenuText(), !hasPrerequisite ||
@@ -3879,6 +3883,11 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
 
         const auto on_select_option = [&]() {
             cOpt &current_opt = cOPTIONS[curr_item.data];
+
+            if( external_overrides.contains( curr_item.data ) ) {
+                popup( _( "Set by a mod in this world." ) );
+                return;
+            }
 
             bool hasPrerequisite = current_opt.hasPrerequisite();
             bool hasPrerequisiteFulfilled = current_opt.checkPrerequisite();
@@ -4278,9 +4287,9 @@ void options_manager::cache_to_globals()
 
     similarity_threshold = ::get_option<float>( "MERGE_COMESTIBLES_THRESHOLD" );
 
-#if defined(SDL_SOUND)
-    sounds::sound_enabled = ::get_option<bool>( "SOUND_ENABLED" );
-#endif
+    if( sound_supported() ) {
+        sounds::sound_enabled = ::get_option<bool>( "SOUND_ENABLED" );
+    }
 
 #if defined(CATA_SDL)
     if( options.contains( "COMPUTE_ACCELERATION" ) ) {
@@ -4351,6 +4360,9 @@ options_manager::cOpt &options_manager::get_option( const std::string &name )
 {
     if( !options.contains( name ) ) {
         debugmsg( "requested non-existing option %s", name );
+    }
+    if( const auto it = external_overrides.find( name ); it != external_overrides.end() ) {
+        return it->second;
     }
     if( !world_options.has_value() ) {
         // Global options contains the default for new worlds, which is good enough here.

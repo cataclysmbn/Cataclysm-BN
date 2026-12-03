@@ -41,6 +41,8 @@ struct loading_image_cache {
     point image_size = point_zero;
     bool attempted = false;
 };
+#else
+struct loading_image_cache {};
 #endif
 
 auto get_scaled_loading_image_size( const loading_image_scaling_options &opts ) ->

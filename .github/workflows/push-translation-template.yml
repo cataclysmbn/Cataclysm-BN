@@ -36,8 +36,9 @@ jobs:
 
           lang/update_pot.sh
 
+      - uses: ./.github/actions/install-transifex-cli
+
       - name: "Push translation template to Transifex server"
-        uses: transifex/cli-action@v2
-        with:
-          token: ${{ secrets.TX_TOKEN }}
-          args: push --source
+        env:
+          TX_TOKEN: ${{ secrets.TX_TOKEN }}
+        run: tx push --source

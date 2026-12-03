@@ -996,6 +996,61 @@
     "volume": "250 ml",
     "material": [ "plastic" ],
     "symbol": ";",
-    "color": "magenta"
+    "color": "magenta",
+    "use_action": { "type": "HAND_CRANK", "charge_interval": "144 seconds", "charge_amount": 2, "ammo_type": "battery" }
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_lua_harvest_seed",
+    "name": { "str_sp": "TEST lua harvest seeds" },
+    "description": "Seeds whose harvest behavior is fully delegated to a Lua callback.",
+    "weight": "1 g",
+    "volume": "250 ml",
+    "price": "0 cent",
+    "comestible_type": "FOOD",
+    "symbol": ".",
+    "color": "cyan",
+    "stack_size": 100,
+    "charges": 4,
+    "material": [ "veggy" ],
+    "primary_material": "dried_vegetable",
+    "seed_data": { "fruit": "null", "plant_name": "test lua plant", "grow": "14 days", "harvest_action": "lua:test_lua_harvest" }
+  },
+  {
+    "id": "test_enchanted_forge",
+    "type": "TOOL",
+    "name": { "str": "TEST enchanted forge" },
+    "description": "Forge granted by the TEST_ENCHANTED_FORGE mutation.",
+    "weight": "1 g",
+    "volume": "1 ml",
+    "symbol": ";",
+    "color": "red",
+    "sub": "forge",
+    "max_charges": 1000,
+    "initial_charges": 1000,
+    "flags": [ "TRADER_AVOID", "ENCHANTMENT_TOOLS" ]
+  },
+  {
+    "type": "mutation",
+    "id": "TEST_ENCHANTED_FORGE",
+    "name": { "str": "TEST enchanted forge" },
+    "points": 0,
+    "description": "Grants a forge through an enchantment.",
+    "mut_enchantments": [ { "fake_items": [ "test_enchanted_forge" ] } ]
+  },
+  {
+    "id": "test_relic_tool_without_ammo",
+    "copy-from": "test_tool_without_ammo",
+    "type": "TOOL",
+    "name": { "str": "TEST relic tool without ammo" },
+    "relic_data": { "recharge_scheme": [ { "type": "time", "interval": "1 s", "rate": 2 } ] }
+  },
+  {
+    "id": "test_tool_with_charges_without_ammo",
+    "copy-from": "test_tool_without_ammo",
+    "type": "TOOL",
+    "name": { "str": "TEST tool with charges without ammo" },
+    "description": "Tool that stores its own charges and accepts no ammo.",
+    "max_charges": 10
   }
 ]

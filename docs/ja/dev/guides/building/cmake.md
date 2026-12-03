@@ -369,7 +369,7 @@ cmake-gui -S . -B out/build/linux-slim
 
 | オプション            | 既定値                                    | 効果                                                                                                        |
 | --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `CURSES`              | `ON`                                      | curses 版をビルドします。                                                                                   |
+| `CURSES`              | `ON`（`TILES` 有効時は `OFF`）            | curses 版をビルドします。                                                                                   |
 | `TILES`               | `OFF`                                     | グラフィックタイルセット版をビルドします。                                                                  |
 | `SOUND`               | `ON`                                      | オーディオサポートをビルドします。                                                                          |
 | `LANGUAGES`           | `" "`                                     | 指定した言語サポートをビルドします。                                                                        |
@@ -403,15 +403,12 @@ cmake-gui -S . -B out/build/linux-slim
 | `linux-full-cross-aarch64` |                                                     |
 | `dist-tiles`               | Linux Distribution (Tiles, Sounds, Languages)       |
 | `dist-curses`              | Linux Distribution (Curses, Languages)              |
-| `osx-curses-x64-dist`      | macOS x64 Distribution (Curses, Languages)          |
-| `osx-tiles-x64-dist`       | macOS x64 Distribution (Tiles, Sounds, Languages)   |
+| `osx-curses-dist`          | macOS Distribution (Curses, Languages)              |
+| `osx-tiles-dist`           | macOS Distribution (Tiles, Sounds, Languages)       |
 | `osx-arm-slim`             | macOS ARM Slim Build (Tiles, Sounds)                |
-| `osx-curses-arm-dist`      | macOS ARM Distribution (Curses, Languages)          |
-| `osx-tiles-arm-dist`       | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `osx-arm-dist`             | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `lint`                     | Lint and Format Only                                |
-| `ci-curses`                | CI Build (Curses)                                   |
-| `ci-tiles`                 | CI Build (Tiles, Sound)                             |
+| `ci`                       | CI Build (Tiles, Curses, Sound)                     |
 
 > [!NOTE]
 >
@@ -420,6 +417,14 @@ cmake-gui -S . -B out/build/linux-slim
 >
 > ```sh
 > python3 -m pip install dmgbuild biplist
+> ```
+>
+> `osx-curses-dist` と `osx-tiles-dist` を使うと、Apple Silicon と Intel の両方で動く 1 つのアプリをビルドできます。これらのプリセットにはユニバーサル版の SDL3 フレームワークと ncurses が必要です。Homebrew のパッケージは 1 つのアーキテクチャにしか対応していません。
+> 先にユニバーサルライブラリをインストールし、ncurses のパスを CMake に渡してください。
+>
+> ```sh
+> build-scripts/macos-universal-libs.sh ~/Library/Frameworks ~/ncurses-universal
+> cmake --preset osx-curses-dist -DCMAKE_PREFIX_PATH="$HOME/ncurses-universal"
 > ```
 
 ### ローカルで翻訳込みのビルドを行う

@@ -4,6 +4,7 @@
 #include "utils/algo.h"
 
 #include <algorithm>
+#include <map>
 #include <ranges>
 #include <unordered_map>
 #include <vector>
@@ -219,6 +220,19 @@ TEST_CASE("min_by", "[ranges]") {
 
         CHECK(output.value() == foo{1});
     }
+}
+
+/// Checks that the `for_each` callback can erase the element it gets.
+/// A plain loop that erases the current `std::map` node reads freed memory on the next step.
+/// Erases the even keys of {1, ..., 6} through a `keys | filter` view and expects {1, 3, 5} to
+/// stay.
+TEST_CASE("for_each", "[ranges]") {
+    auto m = std::map<int, int>{{1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0}};
+    m | std::views::keys | std::views::filter([](const int k) {
+        return k % 2 == 0;
+    }) | cata::ranges::for_each([&](const int k) { m.erase(k); });
+
+    CHECK(m == std::map<int, int>{{1, 0}, {3, 0}, {5, 0}});
 }
 
 TEST_CASE("complex pipeline", "[ranges]") {

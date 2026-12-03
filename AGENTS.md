@@ -59,11 +59,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 
 1. Issue link: fetch it with `gh`, then `git gtr new <type>/<issue-id>/<slug>` (`feat`, `fix`, `refactor`, `chore`, `build`, `ci`).
 2. Format touched files before building or testing (`just fmt-cpp <files>`, `just fmt-json <files>`, `deno fmt`, `deno task dprint fmt`). If only a broad target fits (`cmake --build build --target format` / `style-json-parallel`), revert unrelated formatter changes.
-3. Build the game together with tests:
-   ```sh
-   cmake --preset linux-full
-   cmake --build --preset linux-full --target cataclysm-bn-tiles cata_test-tiles
-   ```
+3. Build the game together with tests: `just build [tiles|curses|all] [--no-sound]`.
 4. Add/update Catch2 tests in `tests/` and run checks:
    ```sh
    ./out/build/linux-full/tests/cata_test-tiles "[optional-filter]"

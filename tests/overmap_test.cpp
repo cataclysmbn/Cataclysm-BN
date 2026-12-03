@@ -112,7 +112,12 @@ TEST_CASE("fluid grids preserve multiple liquid types", "[overmap][fluid_grid]")
     REQUIRE(project_to<coords::omt>(water_tank_abs_ms) == tank_abs_omt);
     REQUIRE(project_to<coords::omt>(autofill_tank_abs_ms) == tank_abs_omt);
     REQUIRE(project_to<coords::omt>(sink_abs_ms) == tank_abs_omt);
-    const auto grid_node_abs_omt = tank_abs_omt + tripoint_rel_omt{1, 0, 0};
+    // Earlier tests can leave the bubble origin on the last omt column of an overmap. The east
+    // neighbor is then on the next overmap, and grids cannot connect across overmaps. Use the west
+    // one.
+    const auto east_in_overmap =
+        project_remain<coords::om>(tank_abs_omt).remainder_tripoint.x() < OMAPX - 1;
+    const auto grid_node_abs_omt = tank_abs_omt + tripoint_rel_omt{east_in_overmap ? 1 : -1, 0, 0};
     const auto gasoline = itype_id("gasoline");
     const auto water = itype_id("water");
     const auto diesel = itype_id("diesel");
