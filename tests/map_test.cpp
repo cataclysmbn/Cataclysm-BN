@@ -1859,3 +1859,17 @@ TEST_CASE("hurts_both_legs_when_walking_on_rubble", "[map]") {
     CHECK(you.get_part_hp_cur(leg_l) < full_hp);
     CHECK(you.get_part_hp_cur(leg_r) < full_hp);
 }
+
+/// Checks that machinery and lab gate winches have a flat roof as "roof", like doors and consoles.
+/// Map post-processing puts the "roof" terrain of each tile on the open tile above it.
+/// Without a "roof", the player saw holes over these tiles on the top floor of a lab tower.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8147
+TEST_CASE("puts_a_roof_over_machinery_and_lab_winches", "[map]") {
+    for (const auto* id :
+         {"t_machinery_electronic", "t_machinery_light", "t_machinery_heavy", "t_machinery_old",
+          "t_gates_control_concrete_lab", "t_gates_control_brick_lab", "t_gates_control_metal_lab",
+          "t_gates_mech_control_lab"}) {
+        CAPTURE(id);
+        CHECK(ter_str_id(id)->roof == ter_str_id("t_flat_roof"));
+    }
+}
