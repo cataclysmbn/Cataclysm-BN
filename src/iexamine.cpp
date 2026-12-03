@@ -56,7 +56,6 @@
 #include "flat_set.h"
 #include "flood_fill.h"
 #include "fluid_grid.h"
-#include "fungal_effects.h"
 #include "game.h"
 #include "game_constants.h"
 #include "game_inventory.h"
@@ -148,7 +147,6 @@ static const efftype_id effect_pkill2( "pkill2" );
 static const efftype_id effect_sleep( "sleep" );
 static const efftype_id effect_strong_antibiotic( "strong_antibiotic" );
 static const efftype_id effect_stunned( "stunned" );
-static const efftype_id effect_teleglow( "teleglow" );
 static const efftype_id effect_weak_antibiotic( "weak_antibiotic" );
 static const efftype_id effect_zapped( "zapped" );
 
@@ -170,7 +168,6 @@ static const itype_id itype_fake_milling_item( "fake_milling_item" );
 static const itype_id itype_fake_smoke_plume( "fake_smoke_plume" );
 static const itype_id itype_fertilizer( "fertilizer" );
 static const itype_id itype_fire( "fire" );
-static const itype_id itype_fungal_seeds( "fungal_seeds" );
 static const itype_id itype_grapnel( "grapnel" );
 static const itype_id itype_hickory_root( "hickory_root" );
 static const itype_id itype_id_industrial( "id_industrial" );
@@ -178,9 +175,6 @@ static const itype_id itype_id_military( "id_military" );
 static const itype_id itype_id_science( "id_science" );
 static const itype_id itype_leg_splint( "leg_splint" );
 static const itype_id itype_maple_sap( "maple_sap" );
-static const itype_id itype_marloss_berry( "marloss_berry" );
-static const itype_id itype_marloss_seed( "marloss_seed" );
-static const itype_id itype_mycus_fruit( "mycus_fruit" );
 static const itype_id itype_nail( "nail" );
 static const itype_id itype_petrified_eye( "petrified_eye" );
 static const itype_id itype_plut_generator_item( "plut_generator_item" );
@@ -216,14 +210,8 @@ static const trait_id trait_BURROW( "BURROW" );
 static const trait_id trait_DEBUG_HS( "DEBUG_HS" );
 static const trait_id trait_ILLITERATE( "ILLITERATE" );
 static const trait_id trait_INSECT_ARMS_OK( "INSECT_ARMS_OK" );
-static const trait_id trait_M_DEFENDER( "M_DEFENDER" );
-static const trait_id trait_M_DEPENDENT( "M_DEPENDENT" );
-static const trait_id trait_M_FERTILE( "M_FERTILE" );
-static const trait_id trait_M_SPORES( "M_SPORES" );
 static const trait_id trait_PROBOSCIS( "PROBOSCIS" );
 static const trait_id trait_THRESH_FISH( "THRESH_FISH" );
-static const trait_id trait_THRESH_MARLOSS( "THRESH_MARLOSS" );
-static const trait_id trait_THRESH_MYCUS( "THRESH_MYCUS" );
 static const trait_id trait_WEB_BRIDGE( "WEB_BRIDGE" );
 
 static const quality_id qual_ANESTHESIA( "ANESTHESIA" );
@@ -232,7 +220,6 @@ static const quality_id qual_LOCKPICK( "LOCKPICK" );
 
 static const mtype_id mon_broken_cyborg( "mon_broken_cyborg" );
 static const mtype_id mon_dark_wyrm( "mon_dark_wyrm" );
-static const mtype_id mon_fungal_blossom( "mon_fungal_blossom" );
 static const mtype_id mon_prototype_cyborg( "mon_prototype_cyborg" );
 static const mtype_id mon_spider_cellar_giant_s( "mon_spider_cellar_giant_s" );
 static const mtype_id mon_spider_web_s( "mon_spider_web_s" );
@@ -2501,32 +2488,6 @@ void iexamine::harvested_plant( player &p, const tripoint_bub_ms &examp )
     iexamine::none( p, examp );
 }
 
-void iexamine::flower_marloss( player &p, const tripoint_bub_ms &examp )
-{
-    if( season_of_year( calendar::turn ) == WINTER ) {
-        add_msg( m_info, _( "This flower is still alive, despite the harsh conditions…" ) );
-    }
-    map &here = get_map();
-    item &nectar = *item::spawn_temporary( "nectar" );
-    if( can_drink_nectar( p, nectar ) ) {
-        if( !query_yn( _( "You feel out of place as you explore the %s. Drink?" ),
-                       here.furnname( examp ) ) ) {
-            return;
-        }
-        p.moves -= to_moves<int>( 30_seconds ); // Takes 30 seconds
-        add_msg( m_bad, _( "This flower tastes very wrong…" ) );
-        // If you can drink flowers, you're post-thresh and the Mycus does not want you.
-        p.add_effect( effect_teleglow, 10_minutes );
-    }
-    if( !query_yn( _( "Pick %s?" ), here.furnname( examp ) ) ) {
-        none( p, examp );
-        return;
-    }
-    here.furn_set( examp, f_null );
-    here.spawn_item( p.bub_pos(), itype_marloss_seed, 1, 3, calendar::turn );
-    handle_harvest( p, "withered", false );
-}
-
 /**
  * Spawn spiders from a spider egg sack in radius 1 around the egg sack.
  * Transforms the egg sack furniture into a ruptured egg sack (f_egg_sacke).
@@ -2581,19 +2542,6 @@ void iexamine::egg_sackws( player &p, const tripoint_bub_ms &examp )
 {
     egg_sack_generic( p, examp, mon_spider_web_s );
 }
-
-/**
- * Remove furniture. Add spore effect.
- */
-void iexamine::fungus( player &p, const tripoint_bub_ms &examp )
-{
-    map &here = get_map();
-    add_msg( _( "The %s crumbles into spores!" ), here.furnname( examp ) );
-    fungal_effects( *g, here ).create_spores( examp, &p );
-    here.furn_set( examp, f_null );
-    p.moves -= 50;
-}
-
 /**
  *  Make lists of unique seed types and names for the menu(no multiple hemp seeds etc)
  */
@@ -2791,11 +2739,9 @@ void iexamine::harvest_plant( player &p, const tripoint_bub_ms &examp, bool from
     }
     item *&seed = *seed_it;
     seed_it = map_stack::iterator();
-    const itype_id &seedType = seed->typeId();
     const std::string &harvest_action = seed->type->seed->harvest_action;
     if( harvest_action.rfind( "lua:", 0 ) == 0 ) {
-        // A seed with a Lua harvest action fully replaces the hardcoded harvest
-        // behavior, including the fungal seed special cases below.
+        // A seed with a Lua harvest action fully replaces the generic harvest below.
         cata::run_lua_harvest( {
             .callback_id = harvest_action.substr( 4 ),
             .who = p,
@@ -2818,56 +2764,31 @@ void iexamine::harvest_plant( player &p, const tripoint_bub_ms &examp, bool from
         }
         return;
     }
-    if( seedType == itype_fungal_seeds ) {
-        fungus( p, examp );
-        here.i_clear( examp );
-    } else if( seedType == itype_marloss_seed ) {
-        fungus( p, examp );
-        here.i_clear( examp );
-        if( p.has_trait( trait_M_DEPENDENT ) && ( p.get_kcal_percent() < 0.8f ||
-                p.get_thirst() > thirst_levels::very_thirsty ) ) {
-            here.ter_set( examp, t_marloss );
-            add_msg( m_info,
-                     _( "We have altered this unit's configuration to extract and provide local nutriment.  The Mycus provides." ) );
-        } else if( ( p.has_trait( trait_M_DEFENDER ) ) || ( ( p.has_trait( trait_M_SPORES ) ||
-                   p.has_trait( trait_M_FERTILE ) ) &&
-                   one_in( 2 ) ) ) {
-            g->place_critter_at( mon_fungal_blossom, examp );
-            add_msg( m_info, _( "The seed blooms forth!  We have brought true beauty to this world." ) );
-        } else if( ( p.has_trait( trait_THRESH_MYCUS ) ) || one_in( 4 ) ) {
-            here.furn_set( examp, f_flower_marloss );
-            add_msg( m_info, _( "The seed blossoms rather rapidly…" ) );
-        } else {
-            here.furn_set( examp, f_flower_fungal );
-            add_msg( m_info, _( "The seed blossoms into a flower-looking fungus." ) );
-        }
-    } else { // Generic seed, use the seed item data
-        int skillLevel = p.get_skill_level( skill_survival );
-        ///\EFFECT_SURVIVAL increases number of plants harvested from a seed
-        int plant_count = rng( skillLevel / 2, skillLevel );
-        plant_count *= here.furn( examp )->plant->harvest_multiplier;
-        const int max_harvest_count = get_option<int>( "MAX_HARVEST_COUNT" );
-        if( plant_count >= max_harvest_count ) {
-            plant_count = max_harvest_count;
-        } else if( plant_count <= 0 ) {
-            plant_count = 1;
-        }
-        const int seedCount = std::max( 1, rng( plant_count / 4, plant_count / 2 ) );
-        auto harvest = get_cultivated_harvest( *seed, {
-            .plant_count = plant_count,
-            .seed_count = seedCount,
-            .byproducts = true
-        } );
-        here.i_clear( examp );
-        here.furn_set( examp, furn_str_id( here.furn( examp )->plant->transform ) );
-        for( auto &i : harvest ) {
-            if( from_activity ) {
-                i->set_var( "activity_var", p.name );
-            }
-            here.add_item_or_charges( examp, std::move( i ) );
-        }
-        p.moves -= to_moves<int>( 10_seconds );
+    int skillLevel = p.get_skill_level( skill_survival );
+    ///\EFFECT_SURVIVAL increases number of plants harvested from a seed
+    int plant_count = rng( skillLevel / 2, skillLevel );
+    plant_count *= here.furn( examp )->plant->harvest_multiplier;
+    const int max_harvest_count = get_option<int>( "MAX_HARVEST_COUNT" );
+    if( plant_count >= max_harvest_count ) {
+        plant_count = max_harvest_count;
+    } else if( plant_count <= 0 ) {
+        plant_count = 1;
     }
+    const int seedCount = std::max( 1, rng( plant_count / 4, plant_count / 2 ) );
+    auto harvest = get_cultivated_harvest( *seed, {
+        .plant_count = plant_count,
+        .seed_count = seedCount,
+        .byproducts = true
+    } );
+    here.i_clear( examp );
+    here.furn_set( examp, furn_str_id( here.furn( examp )->plant->transform ) );
+    for( auto &i : harvest ) {
+        if( from_activity ) {
+            i->set_var( "activity_var", p.name );
+        }
+        here.add_item_or_charges( examp, std::move( i ) );
+    }
+    p.moves -= to_moves<int>( 10_seconds );
 }
 
 ret_val<bool> iexamine::can_fertilize( player &p, const tripoint_bub_ms &tile,
@@ -4623,41 +4544,6 @@ void iexamine::tree_maple_tapped( player &p, const tripoint_bub_ms &examp )
 
         default:
             return;
-    }
-}
-
-void iexamine::shrub_marloss( player &p, const tripoint_bub_ms &examp )
-{
-    if( p.has_trait( trait_THRESH_MYCUS ) ) {
-        pick_plant( p, examp, itype_mycus_fruit, t_shrub_fungal );
-    } else if( p.has_trait( trait_THRESH_MARLOSS ) ) {
-        map &here = get_map();
-        here.spawn_item( p.bub_pos(), itype_mycus_fruit, 1, 0, calendar::turn );
-        here.ter_set( examp, t_fungus );
-        add_msg( m_info, _( "The shrub offers up a fruit, then crumbles into a fungal bed." ) );
-    } else {
-        pick_plant( p, examp, itype_marloss_berry, t_shrub_fungal );
-    }
-}
-
-void iexamine::tree_marloss( player &p, const tripoint_bub_ms &examp )
-{
-    map &here = get_map();
-    if( p.has_trait( trait_THRESH_MYCUS ) ) {
-        pick_plant( p, examp, itype_mycus_fruit, t_tree_fungal );
-        if( p.has_trait( trait_M_DEPENDENT ) && one_in( 3 ) ) {
-            // Folks have a better shot at keeping fed.
-            add_msg( m_info,
-                     _( "We have located a particularly vital nutrient deposit underneath this location." ) );
-            add_msg( m_good, _( "Additional nourishment is available." ) );
-            here.ter_set( examp, t_marloss_tree );
-        }
-    } else if( p.has_trait( trait_THRESH_MARLOSS ) ) {
-        here.spawn_item( p.bub_pos(), itype_mycus_fruit, 1, 0, calendar::turn );
-        here.ter_set( examp, t_tree_fungal );
-        add_msg( m_info, _( "The tree offers up a fruit, then shrivels into a fungal tree." ) );
-    } else {
-        pick_plant( p, examp, itype_marloss_berry, t_tree_fungal );
     }
 }
 
@@ -8828,9 +8714,7 @@ iexamine_function iexamine_function_from_string( const std::string &function_nam
             { "fswitch", &iexamine::fswitch },
             { "flower_poppy", &iexamine::flower_poppy },
             { "flower_cactus", &iexamine::flower_cactus },
-            { "fungus", &iexamine::fungus },
             { "flower_dahlia", &iexamine::flower_dahlia },
-            { "flower_marloss", &iexamine::flower_marloss },
             { "egg_sackbw", &iexamine::egg_sackbw },
             { "egg_sackcs", &iexamine::egg_sackcs },
             { "egg_sackws", &iexamine::egg_sackws },
@@ -8844,9 +8728,7 @@ iexamine_function iexamine_function_from_string( const std::string &function_nam
             { "harvest_ter_nectar", &iexamine::harvest_ter_nectar },
             { "harvest_ter", &iexamine::harvest_ter },
             { "harvested_plant", &iexamine::harvested_plant },
-            { "shrub_marloss", &iexamine::shrub_marloss },
             { "translocator", &iexamine::translocator },
-            { "tree_marloss", &iexamine::tree_marloss },
             { "tree_hickory", &iexamine::tree_hickory },
             { "tree_maple", &iexamine::tree_maple },
             { "tree_maple_tapped", &iexamine::tree_maple_tapped },

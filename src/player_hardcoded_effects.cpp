@@ -84,7 +84,6 @@ static const efftype_id effect_rat( "rat" );
 static const efftype_id effect_recover( "recover" );
 static const efftype_id effect_sleep( "sleep" );
 static const efftype_id effect_slept_through_alarm( "slept_through_alarm" );
-static const efftype_id effect_spores( "spores" );
 static const efftype_id effect_strong_antibiotic( "strong_antibiotic" );
 static const efftype_id effect_tapeworm( "tapeworm" );
 static const efftype_id effect_teleglow( "teleglow" );
@@ -119,70 +118,6 @@ static void eff_fun_onfire( player &u, effect &it )
     const int intense = it.get_intensity();
     u.deal_damage( nullptr, it.get_bp(), damage_instance( DT_HEAT, rng( intense,
                    intense * 2 ) ) );
-}
-static void eff_fun_spores( player &u, effect &it )
-{
-    // Equivalent to X in 150000 + health * 100
-    const int intense = it.get_intensity();
-    if( ( !u.has_trait( trait_M_IMMUNE ) ) && ( one_in( 100 ) &&
-            x_in_y( intense, 900 + u.get_healthy() * 0.6 ) ) ) {
-        u.add_effect( effect_fungus, 1_turns, bodypart_str_id::NULL_ID() );
-    }
-}
-static void eff_fun_fungus( player &u, effect &it )
-{
-    const time_duration dur = it.get_duration();
-    const int intense = it.get_intensity();
-    const int bonus = u.get_healthy() / 10 + ( u.resists_effect( it ) ? 100 : 0 );
-    switch( intense ) {
-        case 1:
-            // First hour symptoms
-            if( one_in( 960 + bonus * 6 ) ) {
-                u.cough( true );
-            }
-            if( one_in( 600 ) ) {
-                u.add_msg_if_player( m_warning, _( "You feel nauseous." ) );
-            }
-            if( action_time_scale::once_every_this_tick( 10_minutes ) ) {
-                u.add_msg_if_player( m_warning, _( "You smell and taste mushrooms." ) );
-            }
-            it.mod_duration( 1_turns );
-            if( dur > 1_hours ) {
-                it.mod_intensity( 1 );
-            }
-            break;
-        case 2:
-            // Five hours of worse symptoms
-            if( one_in( 3600 + bonus * 18 ) ) {
-                u.add_msg_if_player( m_bad,  _( "You spasm suddenly!" ) );
-                u.moves -= 100;
-                u.apply_damage( nullptr, bodypart_id( "torso" ), 5 );
-            }
-            if( x_in_y( character_effects::vomit_mod( u ), ( 4800 + bonus * 24 ) ) ||
-                one_in( 12000 + bonus * 60 ) ) {
-                u.add_msg_player_or_npc( m_bad, _( "You vomit a thick, gray goop." ),
-                                         _( "<npcname> vomits a thick, gray goop." ) );
-
-                const int awfulness = rng( 0, 10 );
-                u.moves = -200;
-                u.mod_stored_kcal( -10 * awfulness );
-                u.mod_thirst( awfulness );
-                u.apply_damage( nullptr, bodypart_id( "torso" ), 1 );
-            }
-            it.mod_duration( 1_turns );
-            if( dur > 6_hours ) {
-                it.mod_intensity( 1 );
-            }
-            break;
-        case 3: {
-            // Permanent symptoms
-            bool is_fungal_ter = g->m.has_flag_ter( "FUNGUS", u.bub_pos() );
-            if( !is_fungal_ter && one_in( 600 + 4 * bonus ) ) {
-                u.add_effect( effect_nausea, 5_minutes );
-            }
-        }
-        break;
-    }
 }
 static void eff_fun_rat( player &u, effect &it )
 {
@@ -502,8 +437,6 @@ void Character::hardcoded_effects( effect &it )
     using hc_effect_fun = std::function<void( player &, effect & )>;
     static const std::map<efftype_id, hc_effect_fun> hc_effect_map = {{
             { effect_onfire, eff_fun_onfire },
-            { effect_spores, eff_fun_spores },
-            { effect_fungus, eff_fun_fungus },
             { effect_rat, eff_fun_rat },
             { effect_bleed, eff_fun_bleed },
             { effect_hallu, eff_fun_hallu },
