@@ -1211,6 +1211,25 @@ static bool try_start_hacking( player &p, const tripoint_bub_ms &examp )
     return true;
 }
 
+bool iexamine::unlock_connected_metal_doors( map &here, const tripoint_bub_ms &examp )
+{
+    const auto is_door = [&here]( const tripoint_bub_ms & pos ) -> bool {
+        return here.ter( pos ) == t_door_metal_locked;
+    };
+    bool opened = false;
+    std::unordered_set<tripoint_bub_ms> visited;
+    for( const tripoint_bub_ms &tmp : here.points_in_radius( examp, 3 ) ) {
+        if( !is_door( tmp ) ) {
+            continue;
+        }
+        for( const tripoint_bub_ms &door : ff::point_flood_fill_4_connected( tmp, visited, is_door ) ) {
+            here.ter_set( door, t_door_metal_c );
+            opened = true;
+        }
+    }
+    return opened;
+}
+
 /**
  * Use id/hack reader. Using an id despawns turrets.
  */
@@ -1223,17 +1242,7 @@ void iexamine::cardreader( player &p, const tripoint_bub_ms &examp )
                            itype_id_industrial );
     if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
         p.mod_moves( -to_turns<int>( 1_seconds ) );
-        for( const tripoint_bub_ms &tmp : here.points_in_radius( examp, 3 ) ) {
-            if( here.ter( tmp ) == t_door_metal_locked ) {
-                const auto is_door = [&here]( const tripoint_bub_ms & pos ) -> bool { return here.ter( pos ) == t_door_metal_locked; };
-
-                std::unordered_set<tripoint_bub_ms> visited;
-                for( const tripoint_bub_ms &tmp2 : ff::point_flood_fill_4_connected( tmp, visited, is_door ) ) {
-                    here.ter_set( tmp2, t_door_metal_c );
-                    open = true;
-                }
-            }
-        }
+        open = unlock_connected_metal_doors( here, examp );
         for( monster &critter : g->all_monsters() ) {
             // Check 1) same overmap coords, 2) turret, 3) hostile
             if( project_to<coords::omt>( critter.abs_pos() ) == project_to<coords::omt>(

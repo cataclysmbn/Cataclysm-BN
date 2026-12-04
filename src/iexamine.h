@@ -13,6 +13,7 @@
 #include "type_id.h"
 
 class item;
+class map;
 class player;
 
 using seed_tuple = std::tuple<itype_id, std::string, int>;
@@ -35,6 +36,9 @@ void nanoforge( player &p, const tripoint_bub_ms &examp );
 void toggle_lights( player &p, const tripoint_bub_ms &examp );
 void controls_gate( player &p, const tripoint_bub_ms &examp );
 void cardreader( player &p, const tripoint_bub_ms &examp );
+/** Unlocks every locked metal door connected to one within 3 tiles of examp.
+ *  Returns true if any door was unlocked. */
+bool unlock_connected_metal_doors( map &here, const tripoint_bub_ms &examp );
 void cardreader_robofac( player &p, const tripoint_bub_ms &examp );
 void cardreader_foodplace( player &p, const tripoint_bub_ms &examp );
 void intercom( player &p, const tripoint_bub_ms &examp );
