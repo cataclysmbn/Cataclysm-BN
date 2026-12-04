@@ -353,7 +353,8 @@ auto vehicle_stack::erase(vehicle_stack::const_iterator it, detached_ptr<item>* 
 }
 
 void vehicle_stack::insert(detached_ptr<item>&& newitem) {
-    myorigin->add_item(part_num, std::move(newitem));
+    auto rest = myorigin->add_item(part_num, std::move(newitem));
+    if (rest) { get_map().add_item_or_charges(location, std::move(rest)); }
 }
 
 auto vehicle_stack::remove(item* to_remove) -> detached_ptr<item> {
@@ -5869,22 +5870,6 @@ auto vehicle::get_cargo_recharge_targets() -> std::vector<cargo_recharge_target>
     return cargo_recharge_targets_;
 }
 
-auto vehicle::add_charges(int part, detached_ptr<item>&& itm) -> detached_ptr<item> {
-    if (!itm->count_by_charges()) {
-        debugmsg("Add charges was called for an item not counted by charges!");
-        return std::move(itm);
-    }
-    const int amount = get_items(part).amount_can_fit(*itm);
-    if (amount == 0) { return std::move(itm); }
-
-    detached_ptr<item> itm_copy = item::spawn(*itm);
-    itm_copy->charges = amount;
-    itm->charges -= amount;
-    detached_ptr<item> remaining = add_item(part, std::move(itm_copy));
-    if (remaining) { itm->charges += remaining->charges; }
-    return itm->charges > 0 ? std::move(itm) : detached_ptr<item>();
-}
-
 auto vehicle::add_item(vehicle_part& pt, detached_ptr<item>&& obj) -> detached_ptr<item> {
     int idx = index_of_part(&pt);
     if (idx < 0) {
@@ -5910,11 +5895,17 @@ auto vehicle::add_item(int part, detached_ptr<item>&& itm) -> detached_ptr<item>
             return std::move(itm);
         }
     }
-    bool charge = itm->count_by_charges();
-    vehicle_stack istack = get_items(part);
-    const int to_move = istack.amount_can_fit(*itm);
-    if (to_move == 0 || (charge && to_move < itm->charges)) {
-        return std::move(itm); // @add_charges should be used in the latter case
+    const auto charge = itm->count_by_charges();
+    auto istack = get_items(part);
+    const auto to_move = istack.amount_can_fit(*itm);
+    if (to_move == 0) { return std::move(itm); }
+    if (charge && to_move < itm->charges) {
+        // Store the charges that fit and give back the rest.
+        auto rest = itm->split(itm->charges - to_move);
+        if (auto lost = add_item(part, std::move(itm))) {
+            rest->merge_charges(std::move(lost), true);
+        }
+        return rest;
     }
     if (charge) {
         item* here = istack.stacks_with(*itm);

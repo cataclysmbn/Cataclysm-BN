@@ -1519,11 +1519,8 @@ void avatar_action::wield( item &loc )
                 detached_ptr<item> detached = to_wield->detach();
                 // If we fail to return the item to the vehicle for some reason, add it to the map instead.
                 if( vp ) {
-                    vp->vehicle().add_item( vp->part_index(), std::move( detached ) );
-
+                    detached = vp->vehicle().add_item( vp->part_index(), std::move( detached ) );
                 }
-
-                // NOLINTNEXTLINE(bugprone-use-after-move)
                 if( detached ) {
                     here.add_item( pos, std::move( detached ) );
                 }

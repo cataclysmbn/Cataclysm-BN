@@ -499,7 +499,7 @@ TEST_CASE("Losing book during reading", "[reading][book]") {
         REQUIRE(part >= 0);
         detached_ptr<item> det = item::spawn("novel_western");
         item& western = *det;
-        veh->add_item(part, std::move(det));
+        REQUIRE(!veh->add_item(part, std::move(det)));
         destroyed_book_test_helper(u, &western);
     }
 }
