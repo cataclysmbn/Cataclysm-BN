@@ -4861,6 +4861,7 @@ auto monster::get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfi
     const auto hazards = hazard_avoidance_for( *this );
     settings.avoid_sharp = settings.avoid_sharp || hazards.sharp;
     settings.avoid_traps = settings.avoid_traps || hazards.traps;
+    settings.can_fly = flies();
     return settings;
 }
 
@@ -4876,6 +4877,14 @@ const
     }
     if( hazards.traps ) {
         result.first.trap_cost = INFINITY;
+    }
+    // will_move_to() still lets a monster step off a hazard, so its own tile must stay routable
+    const auto &here = g->m;
+    const auto on_sharp = std::isinf( result.first.sharp_terrain_cost ) &&
+                          here.has_flag( TFLAG_SHARP, bub_pos() );
+    const auto on_trap = std::isinf( result.first.trap_cost ) && !here.tr_at( bub_pos() ).is_benign();
+    if( on_sharp || on_trap ) {
+        result.first.hazard_exempt_tile = abs_pos();
     }
     return result;
 
