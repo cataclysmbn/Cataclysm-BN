@@ -14,6 +14,7 @@
 #include "catalua_luna_doc.h"
 #include "catalua_serde.h"
 #include "character.h"
+#include "character_effects.h"
 #include "character_martial_arts.h"
 #include "craft_command.h"
 #include "crafting.h"
@@ -305,6 +306,19 @@ void cata::detail::reg_creature( sol::state &lua )
         } );
 
         SET_FX_T( clear_effects, void() );
+
+        DOC( "True if the creature resists the effect (resist traits, resist effects, or immunity)." );
+        SET_FX_T( resists_effect, bool( const effect & ) const );
+
+        DOC( "Shows a message only if this creature is the player character." );
+        luna::set_fx( ut, "add_msg_if_player", []( const Creature & cr, game_message_type type,
+        const std::string & msg ) { cr.add_msg_if_player( game_message_params( type ), msg ); } );
+        DOC( "Shows `player_msg` if this creature is the player character, else `npc_msg` when the player can see it. In `npc_msg`, `<npcname>` is replaced by the creature's name." );
+        luna::set_fx( ut, "add_msg_player_or_npc", []( const Creature & cr, game_message_type type,
+                      const std::string & player_msg, const std::string & npc_msg )
+        {
+            cr.add_msg_player_or_npc( game_message_params( type ), player_msg, npc_msg );
+        } );
 
         DOC( "Sets an arbitrary key : value pair for the creature.NPC dialogue system uses this, with the format(\"npctalk_var\" + \"_\" + type_var + \"_\" + var_context + \"_\" + var_base_name) used for the key, skipping type or context if empty." );
         SET_FX_T( set_value, void( const std::string &, const std::string & ) );
@@ -1333,6 +1347,8 @@ void cata::detail::reg_character( sol::state &lua )
         SET_FX_T( shout, void( std::string, bool ) );
 
         SET_FX_T( vomit, void() );
+        DOC( "Multiplier for the chance to vomit, from traits and stomach contents." );
+        luna::set_fx( ut, "vomit_mod", []( const Character & ch ) -> double { return character_effects::vomit_mod( ch ); } );
 
         SET_FX_T( restore_scent, void() );
 

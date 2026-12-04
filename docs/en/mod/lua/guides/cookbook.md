@@ -908,8 +908,8 @@ and trees, furniture for flowers. A `lua:` examine action needs an explicit
 `forage_class` to be auto-foraged.
 
 Without `forage_class`, the class follows the examine action: the built-in
-harvest actions keep the classes they always had (`shrub_wildveggies` and
-`shrub_marloss`: bushes; `harvest_ter` and `tree_marloss`: trees;
+harvest actions keep the classes they always had (`shrub_wildveggies`:
+bushes; `harvest_ter`: trees;
 `harvest_ter_nectar`: bushes and trees; `harvest_furn` and
 `harvest_furn_nectar`: flowers), and every other action is not foraged. An
 entry that sets its own `examine_action` (also through `copy-from` or a mod

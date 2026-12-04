@@ -1128,6 +1128,11 @@ void cata::detail::reg_time_types( sol::state &lua )
         luna::set_fx( ut, "sunset", []( const time_point & tp ) { return sunset( tp ); } );
         luna::set_fx( ut, "moon_phase", &get_moon_phase );
         luna::set_fx( ut, "season", []( const time_point & tp ) { return calendar::name_season( season_of_year( tp ) ); } );
+        DOC( "Untranslated season id: `SPRING`, `SUMMER`, `AUTUMN` or `WINTER`." );
+        luna::set_fx( ut, "season_id", []( const time_point & tp ) -> std::string {
+            constexpr auto ids = std::array{ "SPRING", "SUMMER", "AUTUMN", "WINTER" };
+            return ids.at( season_of_year( tp ) );
+        } );
 
 
         luna::set_fx( ut, "second_of_minute", []( const time_point & tp ) -> int { return to_turn<int>( tp ) % 60; } );
