@@ -5,7 +5,7 @@
 #include "catch/catch.hpp"
 #include "computer.h"
 #include "coordinates.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "state_helpers.h"
 #include "type_id.h"
 

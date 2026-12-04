@@ -5,7 +5,7 @@
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 
-#include "lua_sidebar_widgets.h"
+#include "catalua/lua_sidebar_widgets.h"
 #include "panels.h"
 #include "ui.h"
 #include "popup.h"

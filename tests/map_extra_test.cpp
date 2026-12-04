@@ -8,11 +8,11 @@
 #include "map/mapbuffer_registry.h"
 #include "mapgen/map_extras.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/point.h"
 #include "overmap/omdata.h"
-#include "point.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <array>

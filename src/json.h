@@ -17,11 +17,11 @@
 #include <optional>
 #include <iomanip>
 
-#include "enum_conversions.h"
-#include "json_source_location.h"
+#include "utils/enum_conversions.h"
+#include "utils/json_source_location.h"
 #include "memory_fast.h"
-#include "string_id.h"
-#include "detached_ptr.h"
+#include "utils/string_id.h"
+#include "utils/detached_ptr.h"
 #include "safe_reference.h"
 #include "cata_arena.h"
 #include "cata_utility.h"

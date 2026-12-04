@@ -8,14 +8,14 @@
 #include "json.h"
 #include "mutation.h"
 #include "newcharacter.h"
-#include "path_info.h"
 #include "pldata.h"
 #include "profession.h"
 #include "ret_val.h"
 #include "scenario.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/path_info.h"
+#include "utils/string_id.h"
 
 #include <array>
 #include <cstddef>

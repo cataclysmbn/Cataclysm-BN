@@ -1,7 +1,7 @@
 #pragma once
 
 #include "coordinates.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "map/map.h"
 
 class item;

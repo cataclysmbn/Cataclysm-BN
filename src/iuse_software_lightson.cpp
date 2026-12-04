@@ -11,7 +11,7 @@
 #include "cursesdef.h"
 #include "input.h"
 #include "output.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "translations.h"
 #include "ui_manager.h"

@@ -1,14 +1,14 @@
 #include "creature.h"
 #include "enums.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "magic/magic_ter_furn_transform.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "mapgen/mapgen_constructor.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <map>
 #include <memory>

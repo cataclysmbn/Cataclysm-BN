@@ -3,9 +3,9 @@
 #include "enums.h"
 #include "json.h"
 #include "monster.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <memory>
 #include <optional>

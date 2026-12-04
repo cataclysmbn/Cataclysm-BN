@@ -4,9 +4,9 @@
 #include "coordinates.h"
 #include "game_constants.h"
 #include "json.h"
-#include "lru_cache.h"
 #include "map_memory.h"
-#include "string_formatter.h"
+#include "utils/lru_cache.h"
+#include "utils/string_formatter.h"
 
 #include <cstdio>
 #include <sstream>

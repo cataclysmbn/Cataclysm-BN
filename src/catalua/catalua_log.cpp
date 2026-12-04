@@ -1,4 +1,4 @@
-#include "catalua_log.h"
+#include "catalua/catalua_log.h"
 
 namespace cata {
 

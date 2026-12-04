@@ -1,6 +1,5 @@
 #include "enchantment.h"
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_value.h"
@@ -11,18 +10,19 @@
 #include "enchantment_flag.h"
 #include "enchantment_value.h"
 #include "enchantment_vision.h"
-#include "enum_conversions.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "game/bodypart.h"
 #include "json.h"
 #include "map/map.h"
+#include "math/point.h"
 #include "mutation.h"
-#include "point.h"
 #include "rng.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "units.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <cmath>

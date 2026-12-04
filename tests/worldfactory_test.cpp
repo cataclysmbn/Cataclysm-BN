@@ -2,7 +2,7 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "filesystem.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "world.h"
 #include "worldfactory.h"
 

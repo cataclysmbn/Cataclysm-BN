@@ -6,10 +6,10 @@
 #include <sstream>
 
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "json.h"
 #include "output.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 
 template <typename E> struct enum_traits;

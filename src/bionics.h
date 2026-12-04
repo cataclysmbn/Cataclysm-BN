@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "enchantments/enchantment.h"

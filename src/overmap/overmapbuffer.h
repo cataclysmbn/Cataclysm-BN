@@ -6,8 +6,8 @@
 #include "json.h"
 #include "memory_fast.h"
 #include "overmap_types.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <array>
 #include <functional>

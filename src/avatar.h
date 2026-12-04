@@ -12,7 +12,7 @@
 #include "item.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 
 class JsonIn;
 class JsonObject;
