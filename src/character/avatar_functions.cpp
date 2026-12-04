@@ -132,7 +132,8 @@ void try_to_sleep(avatar& you, const time_duration& dur) {
             watersleep = true;
         }
     }
-    constexpr int confort_level_neutral = static_cast<int>(character_funcs::comfort_level::neutral);
+    constexpr auto confort_level_neutral = static_cast<int>(
+        character_funcs::comfort_level::neutral);
     if (!plantsleep
         && (furn_at_pos.obj().comfort > confort_level_neutral || ter_at_pos == t_improvised_shelter
             || trap_at_pos.comfort > confort_level_neutral || in_shell || websleeping || watersleep

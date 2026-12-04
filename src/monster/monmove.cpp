@@ -348,7 +348,7 @@ auto monster::rate_target(Creature& c, float best, bool smart, int precalc_dist)
     if (!smart) { return int(d); }
 
     float power = c.power_rating();
-    monster* mon = dynamic_cast<monster*>(&c);
+    auto* mon = dynamic_cast<monster*>(&c);
     // Their attitude to us and not ours to them, so that bobcats won't get gunned down
     if (mon != nullptr && mon->attitude_to(*this) == Attitude::A_HOSTILE) { power += 2; }
 
@@ -734,7 +734,7 @@ auto monster::compute_plan(const monster::compute_plan_context& ctx) const -> mo
         if (has_effect(effect_operating)) {
             local_friendly = 100;
             for (auto critter : g->m.get_creatures_in_radius(bub_pos(), 6)) {
-                monster* mon = dynamic_cast<monster*>(critter);
+                auto* mon = dynamic_cast<monster*>(critter);
                 if (mon != nullptr && mon->type->in_species(ZOMBIE)) {
                     local_anger = 100;
                 } else {
@@ -1706,7 +1706,7 @@ auto monster::find_dragged_foe() -> player* {
     // Dragged critters may die or otherwise become invalid, which is why we look
     // them up each time. Luckily, monsters dragging critters is relatively rare,
     // so this check should happen infrequently.
-    player* dragged_foe = g->critter_by_id<player>(dragged_foe_id);
+    auto* dragged_foe = g->critter_by_id<player>(dragged_foe_id);
 
     if (dragged_foe == nullptr) {
         // Target no longer valid.
@@ -2027,7 +2027,7 @@ auto monster::bash_at(const tripoint_bub_ms& p) -> bool {
     if (is_hallucination()) { return false; }
 
     // Don't bash if a friendly monster is standing there
-    monster* target = g->critter_at<monster>(p);
+    auto* target = g->critter_at<monster>(p);
     if (target != nullptr && attitude_to(*target) == Attitude::A_FRIENDLY) { return false; }
 
     bool try_bash = !can_move_to(p) || one_in(3);
@@ -2142,7 +2142,7 @@ auto monster::attack_at(const tripoint_bub_ms& p) -> bool {
         return false;
     }
 
-    npc* const guy = g->critter_at<npc>(p);
+    auto* const guy = g->critter_at<npc>(p);
     if (guy && type->melee_dice > 0) {
         // For now we're always attacking NPCs that are getting into our
         // way. This is consistent with how it worked previously, but
@@ -2394,7 +2394,7 @@ auto monster::push_to(const tripoint_bub_ms& p, const int boost, const size_t de
     if (!has_flag(MF_PUSH_MON) || depth > 2 || has_effect(effect_pushed)) { return false; }
 
     // TODO: Generalize this to Creature
-    monster* const critter = g->critter_at<monster>(p);
+    auto* const critter = g->critter_at<monster>(p);
     if (critter == nullptr || critter == this || p == bub_pos() || critter->movement_impaired()) {
         return false;
     }
@@ -2444,7 +2444,7 @@ auto monster::push_to(const tripoint_bub_ms& p, const int boost, const size_t de
         Creature* critter_recur = g->critter_at(dest);
         if (!(critter_recur == nullptr || critter_recur->is_hallucination())) {
             // Try to push recursively
-            monster* mon_recur = dynamic_cast<monster*>(critter_recur);
+            auto* mon_recur = dynamic_cast<monster*>(critter_recur);
             if (mon_recur == nullptr) { continue; }
 
             if (critter->push_to(dest, roll, depth + 1)) {
@@ -2547,7 +2547,7 @@ void monster::knock_back_to(const tripoint_bub_ms& to) {
     bool u_see = g->u.sees(to);
 
     // First, see if we hit another monster
-    if (monster* const z = g->critter_at<monster>(to)) {
+    if (auto* const z = g->critter_at<monster>(to)) {
         apply_damage(z, bodypart_id("torso"), static_cast<float>(z->type->size));
         add_effect(effect_stunned, 1_turns);
         if (type->size > 1 + z->type->size) {
@@ -2565,7 +2565,7 @@ void monster::knock_back_to(const tripoint_bub_ms& to) {
         return;
     }
 
-    if (npc* const p = g->critter_at<npc>(to)) {
+    if (auto* const p = g->critter_at<npc>(to)) {
         apply_damage(p, bodypart_id("torso"), 3);
         add_effect(effect_stunned, 1_turns);
         p->deal_damage(

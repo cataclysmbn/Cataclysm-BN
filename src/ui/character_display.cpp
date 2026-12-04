@@ -1555,7 +1555,7 @@ void character_display::disp_info(Character& ch) {
     border_helper::border_info& border_effects = borders.add_border();
     ui_adaptor ui_effects;
     ui_effects.on_screen_resize([&](ui_adaptor& ui_effects) {
-        const unsigned int maxy = static_cast<unsigned>(TERMY);
+        const auto maxy = static_cast<unsigned>(TERMY);
         effect_win_size_y = effect_win_size_y_max;
         if (effect_win_size_y + infooffsetybottom > maxy) {
             effect_win_size_y = maxy - infooffsetybottom;
@@ -1604,7 +1604,7 @@ void character_display::disp_info(Character& ch) {
     border_helper::border_info& border_skills = borders.add_border();
     ui_adaptor ui_skills;
     ui_skills.on_screen_resize([&](ui_adaptor& ui_skills) {
-        const unsigned int maxy = static_cast<unsigned>(TERMY);
+        const auto maxy = static_cast<unsigned>(TERMY);
         skill_win_size_y = skill_win_size_y_max;
         if (skill_win_size_y + infooffsetybottom > maxy) {
             skill_win_size_y = maxy - infooffsetybottom;

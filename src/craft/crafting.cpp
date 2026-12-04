@@ -790,7 +790,7 @@ void Character::craft_skill_gain(const item& craft, const int& multiplier) {
         // TODO: Don't multiply, instead divide the crafting time into more "learn bits"
         const int base_practice =
             roll_remainder((making.difficulty * 15 + 10) * batch_mult / 20.0) * multiplier;
-        const int skill_cap = static_cast<int>(making.difficulty * 1.25);
+        const auto skill_cap = static_cast<int>(making.difficulty * 1.25);
         practice(making.skill_used, base_practice, skill_cap, true);
         // Subskills gain half the experience as primary skill
         for (const auto& pr : making.required_skills) {
@@ -798,7 +798,7 @@ void Character::craft_skill_gain(const item& craft, const int& multiplier) {
                 const int secondary_practice =
                     roll_remainder((get_skill_level(pr.first) * 15 + 10) * batch_mult / 20.0)
                     * multiplier / 2.0;
-                const int skill_cap_secondary = static_cast<int>(pr.second * 1.25);
+                const auto skill_cap_secondary = static_cast<int>(pr.second * 1.25);
                 practice(pr.first, secondary_practice, skill_cap_secondary, true);
             }
         }
@@ -1483,7 +1483,7 @@ auto Character::select_item_component(
             return selected;
         }
 
-        size_t uselection = static_cast<size_t>(cmenu.ret);
+        auto uselection = static_cast<size_t>(cmenu.ret);
         if (uselection < map_has.size()) {
             selected.use_from = usage_from::map;
             selected.comp = map_has[uselection];
@@ -1597,7 +1597,7 @@ auto Character::consume_items(
     }
     // condense those items into one
     if (by_charges && ret.size() > 1) {
-        std::vector<detached_ptr<item>>::iterator b = ret.begin();
+        auto b = ret.begin();
         b++;
         while (ret.size() > 1) {
             ret.front()->charges += (*b)->charges;

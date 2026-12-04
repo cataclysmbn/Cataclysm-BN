@@ -410,7 +410,7 @@ auto parse_option_definition(const JsonObject& jo) -> option_definition {
 void options_manager::enable_json(const std::string& lvar) { post_json_verify[lvar] = blank_value; }
 
 void options_manager::add_retry(const std::string& lvar, const ::std::string& lval) {
-    std::map<std::string, std::string>::const_iterator it = post_json_verify.find(lvar);
+    auto it = post_json_verify.find(lvar);
     if (it != post_json_verify.end() && it->second == blank_value) {
         // initialized with impossible value: valid
         post_json_verify[lvar] = lval;
@@ -419,7 +419,7 @@ void options_manager::add_retry(const std::string& lvar, const ::std::string& lv
 
 void options_manager::add_value(
     const std::string& lvar, const std::string& lval, const translation& lvalname) {
-    std::map<std::string, std::string>::const_iterator it = post_json_verify.find(lvar);
+    auto it = post_json_verify.find(lvar);
     if (it != post_json_verify.end()) {
         auto ot = options.find(lvar);
         if (ot != options.end() && ot->second.sType == "string_select") {
@@ -3793,8 +3793,8 @@ auto options_manager::show(
 #if !defined(__ANDROID__) && (defined(TILES) || defined(_WIN32))
     if (terminal_size_changed) {
         int scaling_factor = get_scaling_factor();
-        int TERMX = ::get_option<int>("TERMINAL_X");
-        int TERMY = ::get_option<int>("TERMINAL_Y");
+        auto TERMX = ::get_option<int>("TERMINAL_X");
+        auto TERMY = ::get_option<int>("TERMINAL_Y");
         TERMX -= TERMX % scaling_factor;
         TERMY -= TERMY % scaling_factor;
         get_option("TERMINAL_X").setValue(std::max(FULL_SCREEN_WIDTH * scaling_factor, TERMX));

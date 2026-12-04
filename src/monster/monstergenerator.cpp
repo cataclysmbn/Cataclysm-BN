@@ -534,7 +534,7 @@ void MonsterGenerator::finalize_mtypes() {
 
     mon_templates->finalize();
     for (const auto& elem : mon_templates->get_all()) {
-        mtype& mon = const_cast<mtype&>(elem);
+        auto& mon = const_cast<mtype&>(elem);
         apply_species_attributes(mon);
         set_species_ids(mon);
         mon.size = volume_to_size(mon.volume);
@@ -569,7 +569,7 @@ void MonsterGenerator::finalize_mtypes() {
 
         for (auto& attack : mon.special_attacks) {
             const mattack_actor& actor = *attack.second;
-            mattack_actor& actor_nonconst_hack = const_cast<mattack_actor&>(actor);
+            auto& actor_nonconst_hack = const_cast<mattack_actor&>(actor);
             actor_nonconst_hack.finalize();
         }
     }
@@ -1247,8 +1247,8 @@ void mtype::setup_pathfinding_deferred() {
     this->route_settings.f_limit_based_on_max_dist = get_option<bool>(
         "PATHFINDING_MAX_F_LIMIT_BASED_ON_MAX_DIST");
 
-    const bool default_override = get_option<bool>("PATHFINDING_DEFAULT_IS_OVERRIDE");
-    const float range_mult = get_option<float>("PATHFINDING_RANGE_MULT");
+    const auto default_override = get_option<bool>("PATHFINDING_DEFAULT_IS_OVERRIDE");
+    const auto range_mult = get_option<float>("PATHFINDING_RANGE_MULT");
 
     if (this->has_flag(MF_CLIMBS)) {
         this->legacy_path_settings.climb_cost = 3;

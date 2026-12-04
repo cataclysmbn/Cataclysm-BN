@@ -1768,7 +1768,7 @@ auto firestarter_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& 
     /** @EFFECT_SURVIVAL speeds up fire starting */
     float moves_modifier = std::pow(0.8, std::min(5.0, skill_level));
     const int moves_base = moves_cost_by_fuel(pos);
-    const double moves_per_turn = to_moves<double>(1_turns);
+    const auto moves_per_turn = to_moves<double>(1_turns);
     const int min_moves =
         std::min<int>(moves_base, std::sqrt(1 + moves_base / moves_per_turn) * moves_per_turn);
     const int moves = std::max<int>(min_moves, moves_base * moves_modifier) / light;
@@ -3598,7 +3598,7 @@ void heal_actor::load(const JsonObject& obj) {
 static auto get_patient(player& healer, const tripoint_bub_ms& pos) -> player& {
     if (healer.bub_pos() == pos) { return healer; }
 
-    player* const person = g->critter_at<player>(pos);
+    auto* const person = g->critter_at<player>(pos);
     if (!person) {
         // Default to heal self on failure not to break old functionality
         add_msg(m_debug, "No heal target at position %d,%d,%d", pos.x(), pos.y(), pos.z());
@@ -4368,7 +4368,7 @@ auto mutagen_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const
     if (!checks.allowed) { return checks.charges_used; }
 
     bool no_category = mutation_category == mutation_category_id("ANY");
-    bool balanced = get_option<bool>("BALANCED_MUTATIONS");
+    auto balanced = get_option<bool>("BALANCED_MUTATIONS");
     int accumulated_mutagen = p.get_effect_int(effect_accumulated_mutagen);
     if (balanced && !is_strong && is_weak && accumulated_mutagen < 2 && no_category
         && !p.query_yn(_(
@@ -5122,7 +5122,7 @@ auto cloning_syringe_iuse::use(player& p, item& it, bool /*t*/, const tripoint_b
         return 0;
     }
 
-    monster* const m = const_cast<monster*>(critter->as_monster());
+    auto* const m = const_cast<monster*>(critter->as_monster());
     if (!m) {
         add_msg(m_info, _("There's no creature there."));
         return 0;
@@ -6367,7 +6367,7 @@ auto iuse_flowerpot_plant::on_use_harvest(player& p, item& i, const tripoint_bub
     update(i);
 
     const int skillLevel = p.get_skill_level(skill_survival);
-    const int max_harvest_count = get_option<int>("MAX_HARVEST_COUNT");
+    const auto max_harvest_count = get_option<int>("MAX_HARVEST_COUNT");
 
     // since a modded item could consume 10 seeds to produce 10 times the fruit
     // we roll n times the harvest

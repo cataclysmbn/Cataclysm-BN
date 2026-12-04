@@ -165,7 +165,7 @@ void DynamicDataLoader::load_object(
     const JsonObject& jo, const std::string& src, const std::string& base_path,
     const std::string& full_path) {
     const std::string type = jo.get_string("type");
-    const t_type_function_map::iterator it = type_function_map.find(type);
+    const auto it = type_function_map.find(type);
     if (it == type_function_map.end()) { jo.throw_error("unrecognized JSON object", "type"); }
     it->second(jo, src, base_path, full_path);
 }

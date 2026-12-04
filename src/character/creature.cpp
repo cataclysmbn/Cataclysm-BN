@@ -647,7 +647,7 @@ void Creature::deal_melee_hit(
     // If carrying a rider, there is a chance the hits may hit rider instead.
     // melee attack will start off as targeted at mount
     if (has_effect(effect_ridden)) {
-        monster* mons = dynamic_cast<monster*>(this);
+        auto* mons = dynamic_cast<monster*>(this);
         if (mons && mons->mounted_player) {
             if (!mons->has_flag(MF_MECH_DEFENSIVE)
                 && one_in(std::max(2, mons->get_size() - mons->mounted_player->get_size()))) {
@@ -800,7 +800,7 @@ void Creature::deal_projectile_attack(
 
     // If carrying a rider, there is a chance the hits may hit rider instead.
     if (has_effect(effect_ridden)) {
-        monster* mons = dynamic_cast<monster*>(this);
+        auto* mons = dynamic_cast<monster*>(this);
         if (mons && mons->mounted_player) {
             if (!mons->has_flag(MF_MECH_DEFENSIVE)
                 && one_in(std::max(2, mons->get_size() - mons->mounted_player->get_size()))) {
@@ -898,7 +898,7 @@ void Creature::deal_projectile_attack(
     // We only want to grab stats from creatures that have them, i.e. the player and NPCs.
     // Dont let magic make the check to avoid shenanagins.
     if (!magic && (sourceplayer || sourcenpc)) {
-        Character* sender = dynamic_cast<Character*>(source);
+        auto* sender = dynamic_cast<Character*>(source);
         // Call all this stuff once so we can use it elsewhere.
         const double sender_dex = sender->get_dex();
         const double sender_per = sender->get_per();
@@ -1095,8 +1095,8 @@ void Creature::deal_projectile_attack(
 
     // Apply ammo effects to target.
     if (proj.has_effect(ammo_effect_TANGLE)) {
-        monster* z = dynamic_cast<monster*>(this);
-        player* n = dynamic_cast<player*>(this);
+        auto* z = dynamic_cast<monster*>(this);
+        auto* n = dynamic_cast<player*>(this);
         // if its a tameable animal, its a good way to catch them if they are running away, like
         // them ranchers do! we assume immediate success, then certain monster types immediately
         // break free in monster.cpp move_effects()
@@ -1368,7 +1368,7 @@ void Creature::add_effect(
     if (!force && is_immune_effect(eff_id)) { return; }
     if (eff_id == efftype_id("knockdown")
         && (has_effect(effect_ridden) || has_effect(effect_riding))) {
-        monster* mons = dynamic_cast<monster*>(this);
+        auto* mons = dynamic_cast<monster*>(this);
         if (mons && mons->mounted_player) { mons->mounted_player->forced_dismount(); }
     }
 

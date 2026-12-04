@@ -442,7 +442,7 @@ void editmap::uber_draw_ter(const catacurses::window& w, map* m) {
                     m->drawsq(w, p, params);
                 }
                 if (refresh_mplans) {
-                    monster* mon = dynamic_cast<monster*>(critter);
+                    auto* mon = dynamic_cast<monster*>(critter);
                     if (mon != nullptr && mon->bub_pos() != mon->move_target()) {
                         for (auto& location : line_to(mon->bub_pos(), mon->move_target())) {
                             hilights["mplan"].points[location] = 1;
@@ -721,8 +721,7 @@ static auto get_alt_ter(bool isvert, ter_id sel_ter) -> ter_id {
     alts["_v_alarm"] = "_h_alarm";
     const std::string tersid = sel_ter.obj().id.str();
     const int sidlen = tersid.size();
-    for (std::map<std::string, std::string>::const_iterator it = alts.begin(); it != alts.end();
-         ++it) {
+    for (auto it = alts.begin(); it != alts.end(); ++it) {
         const std::string suffix = isvert ? it->first : it->second;
         const int slen = suffix.size();
         if (sidlen > slen && tersid.substr(sidlen - slen, slen) == suffix) {
@@ -1296,9 +1295,9 @@ void editmap::edit_itm() {
 
 // TODO:
 void editmap::edit_critter(Creature& critter) {
-    if (monster* const mon_ptr = dynamic_cast<monster*>(&critter)) {
+    if (auto* const mon_ptr = dynamic_cast<monster*>(&critter)) {
         edit_json(*mon_ptr);
-    } else if (npc* const npc_ptr = dynamic_cast<npc*>(&critter)) {
+    } else if (auto* const npc_ptr = dynamic_cast<npc*>(&critter)) {
         edit_json(*npc_ptr);
     }
 }

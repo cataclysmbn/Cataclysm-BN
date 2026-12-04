@@ -414,7 +414,7 @@ auto game_menus::inv::container_for(avatar& you, const item& liquid, int radius)
         }
 
         if (location.where() == item_location_type::character) {
-            Character* character = g->critter_at<Character>(location.abs_pos());
+            auto* character = g->critter_at<Character>(location.abs_pos());
             if (character == nullptr) {
                 debugmsg("Invalid location supplied to the liquid filter: no character found.");
                 return false;
@@ -1159,7 +1159,7 @@ private:
     auto is_known(const item* loc) const -> bool {
         // This is terrible and needs to be removed asap when this entire file is refactored
         // to use the new avatar class
-        if (const avatar* u = dynamic_cast<const avatar*>(&p)) {
+        if (const auto* u = dynamic_cast<const avatar*>(&p)) {
             return u->has_identified(loc->typeId());
         }
         return false;
@@ -1791,7 +1791,7 @@ void game_menus::inv::prompt_reassign_letter(Character& who, item& it) {
             break;
         } else if (invlet == ' ') {
             reassign_letter(who, it, 0);
-            const std::string auto_setting = get_option<std::string>("AUTO_INV_ASSIGN");
+            const auto auto_setting = get_option<std::string>("AUTO_INV_ASSIGN");
             if (auto_setting == "enabled" || (auto_setting == "favorites" && it.is_favorite)) {
                 popup_getkey(_(
                     "Note: The Auto Inventory Letters setting might still reassign a letter to this item.\n"

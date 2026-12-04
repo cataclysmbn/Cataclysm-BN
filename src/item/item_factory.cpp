@@ -752,7 +752,7 @@ void Item_factory::finalize() {
 
 void Item_factory::finalize_item_blacklist() {
     for (const itype_id& blackout : item_blacklist) {
-        std::unordered_map<itype_id, itype>::iterator candidate = m_templates.find(blackout);
+        auto candidate = m_templates.find(blackout);
         if (candidate == m_templates.end()) {
             debugmsg("item on blacklist %s does not exist", blackout.c_str());
             continue;
@@ -774,7 +774,7 @@ void Item_factory::finalize_item_blacklist() {
         });
     }
     for (vproto_id& vid : vehicle_prototype::get_all()) {
-        vehicle_prototype& prototype = const_cast<vehicle_prototype&>(vid.obj());
+        auto& prototype = const_cast<vehicle_prototype&>(vid.obj());
         for (vehicle_item_spawn& vis : prototype.item_spawns) {
             auto& vec = vis.item_ids;
             const auto iter = std::remove_if(vec.begin(), vec.end(), item_is_blacklisted);
@@ -867,11 +867,10 @@ void Item_factory::finalize_item_blacklist() {
         });
     }
     for (vproto_id& vid : vehicle_prototype::get_all()) {
-        vehicle_prototype& prototype = const_cast<vehicle_prototype&>(vid.obj());
+        auto& prototype = const_cast<vehicle_prototype&>(vid.obj());
         for (vehicle_item_spawn& vis : prototype.item_spawns) {
             for (itype_id& type_to_spawn : vis.item_ids) {
-                std::map<itype_id, migration>::iterator replacement = migrations.find(
-                    type_to_spawn);
+                auto replacement = migrations.find(type_to_spawn);
                 if (replacement != migrations.end()) {
                     type_to_spawn = replacement->second.replace;
                 }
@@ -1721,7 +1720,7 @@ auto Item_factory::find_template(const itype_id& id) const -> const itype* {
     // If we didn't find the item maybe it is a building instead!
     const recipe_id& making_id = recipe_id(id.c_str());
     if (oter_str_id(id.c_str()).is_valid()) {
-        itype* def = new itype();
+        auto* def = new itype();
         def->id = id;
         def->name = no_translation(string_format("DEBUG: %s", id.c_str()));
         def->description = making_id.obj().description;
@@ -1731,7 +1730,7 @@ auto Item_factory::find_template(const itype_id& id) const -> const itype* {
 
     debugmsg("Missing item definition: %s", id.c_str());
 
-    itype* def = new itype();
+    auto* def = new itype();
     def->id = id;
     def->name = no_translation(string_format("undefined-%s", id.c_str()));
     def->description = no_translation(string_format("Missing item definition for %s.", id.c_str()));
@@ -1741,7 +1740,7 @@ auto Item_factory::find_template(const itype_id& id) const -> const itype* {
 }
 
 auto Item_factory::get_group(const item_group_id& item_group_id) -> Item_spawn_data* {
-    GroupMap::iterator group_iter = m_template_groups.find(item_group_id);
+    auto group_iter = m_template_groups.find(item_group_id);
     if (group_iter != m_template_groups.end()) { return group_iter->second.get(); }
     return nullptr;
 }
@@ -3123,7 +3122,7 @@ static auto to_string(Item_group::Type t) -> std::string {
 static auto make_group_or_throw(
     const item_group_id& group_id, std::unique_ptr<Item_spawn_data>& isd, Item_group::Type t,
     int ammo_chance, int magazine_chance) -> Item_group* {
-    Item_group* ig = dynamic_cast<Item_group*>(isd.get());
+    auto* ig = dynamic_cast<Item_group*>(isd.get());
     if (ig == nullptr) {
         isd.reset(ig = new Item_group(t, 100, ammo_chance, magazine_chance));
     } else if (ig->type != t) {
@@ -3191,14 +3190,14 @@ auto Item_factory::load_sub_ref(
             entries.front().second
                 ? Single_item_creator::Type::S_ITEM_GROUP
                 : Single_item_creator::Type::S_ITEM;
-        Single_item_creator* result = new Single_item_creator(entries.front().first, type, prob);
+        auto* result = new Single_item_creator(entries.front().first, type, prob);
         result->inherit_ammo_mag_chances(parent.with_ammo, parent.with_magazine);
         ptr.reset(result);
         return true;
     } else if (entries.empty()) {
         return false;
     }
-    Item_group* result = new Item_group(
+    auto* result = new Item_group(
         Item_group::Type::G_COLLECTION, prob, parent.with_ammo, parent.with_magazine);
     ptr.reset(result);
     for (const auto& elem : entries) {
@@ -3552,7 +3551,7 @@ auto Item_factory::add_item_to_group(
     Item_spawn_data& group_to_access = *m_template_groups[group_id];
     if (group_to_access.has_item(item_id)) { group_to_access.remove_item(item_id); }
 
-    Item_group* ig = dynamic_cast<Item_group*>(&group_to_access);
+    auto* ig = dynamic_cast<Item_group*>(&group_to_access);
     if (chance != 0 && ig != nullptr) {
         // Only re-add if chance != 0
         ig->add_item_entry(item_id, chance);

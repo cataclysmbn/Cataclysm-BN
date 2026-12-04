@@ -129,7 +129,7 @@ void input_manager::init() {
     }
     t_actions& actions = action_contexts["DEFAULTMODE"];
     std::set<action_id> touched;
-    for (std::map<char, action_id>::const_iterator a = keymap.begin(); a != keymap.end(); ++a) {
+    for (auto a = keymap.begin(); a != keymap.end(); ++a) {
         const std::string action_id = action_ident(a->second);
         // Put the binding from keymap either into the global context
         // (if an action with that ident already exists there - think movement keys)
@@ -282,8 +282,7 @@ void input_manager::save() {
             JsonOut jsout(data_file, true);
 
             jsout.start_array();
-            for (t_action_contexts::const_iterator a = action_contexts.begin();
-                 a != action_contexts.end(); ++a) {
+            for (auto a = action_contexts.begin(); a != action_contexts.end(); ++a) {
                 const t_actions& actions = a->second;
                 for (const auto& action : actions) {
                     const t_input_event_list& events = action.second.input_events;
@@ -421,7 +420,7 @@ void input_manager::init_keycode_mapping() {
 }
 
 auto input_manager::get_keycode(const std::string& name) const -> int {
-    const t_name_to_key_map::const_iterator a = keyname_to_keycode.find(name);
+    const auto a = keyname_to_keycode.find(name);
     if (a != keyname_to_keycode.end()) { return a->second; }
     // Not found in map, try to parse as int
     if (name.starts_with("UNKNOWN_")) { return str_to_int(name.substr(8)); }
@@ -433,7 +432,7 @@ auto input_manager::get_keyname(int ch, input_event_t inp_type, bool portable) c
 
     std::optional<std::string> raw;
     if (inp_type == input_event_t::keyboard) {
-        const t_key_to_name_map::const_iterator a = keycode_to_keyname.find(ch);
+        const auto a = keycode_to_keyname.find(ch);
         if (a != keycode_to_keyname.end()) {
             if (IS_F_KEY(ch)) {
                 // special case it since F<num> key names are generated using loop
@@ -468,7 +467,7 @@ auto input_manager::get_keyname(int ch, input_event_t inp_type, bool portable) c
             raw = translate_marker_context("key name", "MOUSE_MOVE");
         }
     } else if (inp_type == input_event_t::gamepad) {
-        const t_key_to_name_map::const_iterator a = gamepad_keycode_to_keyname.find(ch);
+        const auto a = gamepad_keycode_to_keyname.find(ch);
         if (a != gamepad_keycode_to_keyname.end()) { raw = a->second; }
     } else {
         raw = translate_marker_context("key name", "UNKNOWN");
@@ -501,9 +500,9 @@ auto input_manager::get_action_attributes(
 
     if (context != default_context_id) {
         // Check if the action exists in the provided context
-        const t_action_contexts::const_iterator action_context = action_contexts.find(context);
+        const auto action_context = action_contexts.find(context);
         if (action_context != action_contexts.end()) {
-            const t_actions::const_iterator action = action_context->second.find(action_id);
+            const auto action = action_context->second.find(action_id);
             if (action != action_context->second.end() && !action->second.is_deleted) {
                 if (overwrites_default) { *overwrites_default = true; }
 
@@ -516,7 +515,7 @@ auto input_manager::get_action_attributes(
     if (overwrites_default) { *overwrites_default = false; }
 
     t_actions& default_action_context = action_contexts[default_context_id];
-    const t_actions::const_iterator default_action = default_action_context.find(action_id);
+    const auto default_action = default_action_context.find(action_id);
     if (default_action == default_action_context.end()) {
         // A new action is created in the event that the requested action is
         // not in the keybindings configuration e.g. the entry is missing.
@@ -527,11 +526,10 @@ auto input_manager::get_action_attributes(
 }
 
 auto input_manager::get_default_action_name(const std::string& action_id) const -> translation {
-    const t_action_contexts::const_iterator default_action_context = action_contexts.find(
-        default_context_id);
+    const auto default_action_context = action_contexts.find(default_context_id);
     if (default_action_context == action_contexts.end()) { return no_translation(action_id); }
 
-    const t_actions::const_iterator default_action = default_action_context->second.find(action_id);
+    const auto default_action = default_action_context->second.find(action_id);
     if (default_action != default_action_context->second.end()) {
         return default_action->second.name;
     } else {
@@ -562,10 +560,10 @@ auto input_manager::get_or_create_event_list(
 
 void input_manager::remove_input_for_action(
     const std::string& action_descriptor, const std::string& context) {
-    const t_action_contexts::iterator action_context = action_contexts.find(context);
+    const auto action_context = action_contexts.find(context);
     if (action_context != action_contexts.end()) {
         t_actions& actions = action_context->second;
-        t_actions::iterator action = actions.find(action_descriptor);
+        auto action = actions.find(action_descriptor);
         if (action != actions.end()) {
             if (action->second.is_user_created) {
                 // Since this is a user created hotkey, remove it so that the
@@ -615,12 +613,10 @@ void input_context::clear_conflicting_keybindings(const input_event& event) {
     input_manager::t_actions& default_actions = inp_mngr.action_contexts[default_context_id];
     input_manager::t_actions& category_actions = inp_mngr.action_contexts[category];
 
-    for (std::vector<std::string>::const_iterator registered_action = registered_actions.begin();
+    for (auto registered_action = registered_actions.begin();
          registered_action != registered_actions.end(); ++registered_action) {
-        input_manager::t_actions::iterator default_action = default_actions.find(
-            *registered_action);
-        input_manager::t_actions::iterator category_action = category_actions.find(
-            *registered_action);
+        auto default_action = default_actions.find(*registered_action);
+        auto category_action = category_actions.find(*registered_action);
         if (default_action != default_actions.end()) {
             std::vector<input_event>& events = default_action->second.input_events;
             events.erase(std::remove(events.begin(), events.end(), event), events.end());

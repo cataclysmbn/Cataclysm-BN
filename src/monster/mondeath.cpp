@@ -110,7 +110,7 @@ void mdeath::normal(monster& z) {
 
     const int max_hp = std::max(z.get_hp_max(), 1);
     float overflow_damage = -z.get_hp();
-    player* ch = dynamic_cast<player*>(z.get_killer());
+    auto* ch = dynamic_cast<player*>(z.get_killer());
     if (ch) { overflow_damage += ch->bonus_from_enchantments(overflow_damage, ench_val_OVERKILL); }
     overflow_damage = std::max(overflow_damage, 0.0f);
     const float corpse_damage = 2.5 * overflow_damage / max_hp;
@@ -276,7 +276,7 @@ void mdeath::boomer(monster& z) {
     sounds::sound(se);
     for (const tripoint_bub_ms& dest : g->m.points_in_radius(z.bub_pos(), 1)) {
         g->m.bash(dest, 10);
-        if (monster* const target = g->critter_at<monster>(dest)) {
+        if (auto* const target = g->critter_at<monster>(dest)) {
             target->stumble();
             target->moves -= 250;
         }
@@ -304,7 +304,7 @@ void mdeath::boomer_glow(monster& z) {
 
     for (const tripoint_bub_ms& dest : g->m.points_in_radius(z.bub_pos(), 1)) {
         g->m.bash(dest, 10);
-        if (monster* const target = g->critter_at<monster>(dest)) {
+        if (auto* const target = g->critter_at<monster>(dest)) {
             target->stumble();
             target->moves -= 250;
         }
@@ -323,11 +323,11 @@ void mdeath::boomer_glow(monster& z) {
 
 void mdeath::kill_vines(monster& z) {
     const std::vector<Creature*> vines = g->get_creatures_if([&](const Creature& critter) {
-        const monster* const mon = dynamic_cast<const monster*>(&critter);
+        const auto* const mon = dynamic_cast<const monster*>(&critter);
         return mon && mon->type->id == mon_creeper_vine;
     });
     const std::vector<Creature*> hubs = g->get_creatures_if([&](const Creature& critter) {
-        const monster* const mon = dynamic_cast<const monster*>(&critter);
+        const auto* const mon = dynamic_cast<const monster*>(&critter);
         return mon && mon != &z && mon->type->id == mon_creeper_hub;
     });
 
@@ -349,7 +349,7 @@ void mdeath::vine_cut(monster& z) {
         if (tmp == z.bub_pos()) {
             continue; // Skip ourselves
         }
-        if (monster* const neighbor = g->critter_at<monster>(tmp)) {
+        if (auto* const neighbor = g->critter_at<monster>(tmp)) {
             if (neighbor->type->id == mon_creeper_vine) { vines.push_back(neighbor); }
         }
     }
@@ -359,7 +359,7 @@ void mdeath::vine_cut(monster& z) {
         for (const tripoint_bub_ms& dest : g->m.points_in_radius(vine->bub_pos(), 1)) {
             if (dest != z.bub_pos()) {
                 // Not the dying vine
-                if (monster* const v = g->critter_at<monster>(dest)) {
+                if (auto* const v = g->critter_at<monster>(dest)) {
                     if (v->type->id == mon_creeper_hub || v->type->id == mon_creeper_vine) {
                         found_neighbor = true;
                         break;
@@ -546,7 +546,7 @@ void mdeath::melt(monster& z) {
 
 void mdeath::amigara(monster& z) {
     const bool has_others = g->get_creature_if([&](const Creature& critter) {
-        if (const monster* const candidate = dynamic_cast<const monster*>(&critter)) {
+        if (const auto* const candidate = dynamic_cast<const monster*>(&critter)) {
             return candidate->type == z.type;
         }
         return false;
@@ -769,7 +769,7 @@ void mdeath::fungalburst(monster& z) {
 }
 
 void mdeath::jabberwock(monster& z) {
-    player* ch = dynamic_cast<player*>(z.get_killer());
+    auto* ch = dynamic_cast<player*>(z.get_killer());
 
     bool vorpal =
         ch && ch->is_player()

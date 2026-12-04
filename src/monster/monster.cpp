@@ -180,7 +180,7 @@ namespace {
 
 auto adjacent_grabber_for(const monster& target) -> Creature* {
     for (const auto& p : get_map().points_in_radius(target.bub_pos(), 1, 0)) {
-        Creature* const grabber = g->critter_at<Creature>(p);
+        auto* const grabber = g->critter_at<Creature>(p);
         if (grabber != nullptr && grabber != &target && grabber->has_effect(effect_grabbing)) {
             return grabber;
         }
@@ -322,7 +322,7 @@ static const std::map<monster_attitude, std::pair<std::string, color_id>> attitu
 static auto find_targets_to_ungrab(const tripoint_bub_ms& pos) -> std::vector<player*> {
     std::vector<player*> result;
     for (auto& player_pos : g->m.points_in_radius(pos, 1, 0)) {
-        player* p = g->critter_at<player>(player_pos);
+        auto* p = g->critter_at<player>(player_pos);
         if (!p || !p->has_effect(effect_grabbed)) { continue; }
         bool grabbed = false;
         for (auto& mon_pos : g->m.points_in_radius(player_pos, 1, 0)) {
@@ -534,7 +534,7 @@ void monster::allow_upgrade() { upgrade_time = 0; }
 // Checking for return value of -1 is necessary.
 auto monster::next_upgrade_time() -> int {
     if (type->age_grow > 0) {
-        const int scaling = get_option<int>("ANIMAL_LIFE_CYCLE_SCALING");
+        const auto scaling = get_option<int>("ANIMAL_LIFE_CYCLE_SCALING");
         if (type->has_flag(MF_ANIMAL) && scaling == 0) {
             return std::
                 max(1, static_cast<int>(std::ceil(type->age_grow * calendar::season_ratio())));
@@ -563,7 +563,7 @@ auto monster::next_upgrade_time() -> int {
 void monster::try_upgrade(bool pin_time) {
     if (!can_upgrade()) { return; }
 
-    const int current_day = to_days<int>(calendar::turn - calendar::turn_zero);
+    const auto current_day = to_days<int>(calendar::turn - calendar::turn_zero);
     // This should only occur when a monster is created or upgraded to a new form
     if (upgrade_time < 0) {
         upgrade_time = next_upgrade_time();
@@ -587,7 +587,7 @@ void monster::try_upgrade(bool pin_time) {
         // Well-fed animals mature 30% faster (check remaining time)
         if (has_effect(effect_well_fed)) {
             const int original_grow_time = next_upgrade_time();
-            const int accelerated_grow_time = static_cast<int>(original_grow_time * 0.7);
+            const auto accelerated_grow_time = static_cast<int>(original_grow_time * 0.7);
             effective_upgrade_time = (upgrade_time - original_grow_time) + accelerated_grow_time;
         }
 
@@ -624,7 +624,7 @@ void monster::try_reproduce() {
     // This can happen if the monster type has changed (from reproducing to non-reproducing monster)
     if (!type->baby_timer) { return; }
     time_duration baby_timer_scaling = *type->baby_timer;
-    const int scaling = get_option<int>("ANIMAL_LIFE_CYCLE_SCALING");
+    const auto scaling = get_option<int>("ANIMAL_LIFE_CYCLE_SCALING");
     if (type->has_flag(MF_ANIMAL) && scaling == 0) {
         baby_timer_scaling = time_duration::from_days(
             std::max(1, static_cast<int>(std::ceil(
@@ -685,7 +685,7 @@ void monster::reproduce() {
     if (has_effect(effect_well_fed)) {
         const float exact_babies = max_babies * 1.3f;
         max_babies = static_cast<int>(exact_babies);
-        const int fractional_percent = static_cast<int>((exact_babies - max_babies) * 100);
+        const auto fractional_percent = static_cast<int>((exact_babies - max_babies) * 100);
         if (x_in_y(fractional_percent, 100)) { max_babies++; }
     }
 
@@ -971,7 +971,7 @@ static auto action_readiness_description(const monster& mon)
 
     // can_act() requires moves > 0.
     const int64_t need = static_cast<int64_t>(1) - cur_moves;
-    const int turns = static_cast<int>((need + credit - 1) / credit);
+    const auto turns = static_cast<int>((need + credit - 1) / credit);
     if (turns <= 1) { return std::make_pair(_("It will be ready next turn."), c_yellow); }
     return std::make_pair(string_format(_("It will be ready in %d turns."), turns), c_light_green);
 }
@@ -1734,7 +1734,7 @@ auto monster::attitude(const Character* u) const -> monster_attitude {
         if (has_effect(effect_docile)) { return MATT_FPASSIVE; }
         if (u == &g->u) { return MATT_FRIEND; }
         // Zombies don't understand not attacking NPCs, but dogs and bots should.
-        const npc* np = dynamic_cast<const npc*>(u);
+        const auto* np = dynamic_cast<const npc*>(u);
         if (np != nullptr && !np->guaranteed_hostile() && !type->in_species(ZOMBIE)) {
             return MATT_FRIEND;
         }
@@ -3216,7 +3216,7 @@ void monster::die(Creature* nkiller) {
         drop_monster_weapon();
     }
     // TODO: should actually be class Character
-    player* ch = dynamic_cast<player*>(get_killer());
+    auto* ch = dynamic_cast<player*>(get_killer());
     if (!is_hallucination() && ch != nullptr) {
         if ((has_flag(MF_GUILT) && ch->is_player())
             || (ch->has_trait(trait_PACIFIST) && has_flag(MF_HUMAN))) {

@@ -664,7 +664,7 @@ void Item_group::add_entry(std::unique_ptr<Item_spawn_data> ptr) {
     // Make the ammo and magazine probabilities from the outer entity apply to the nested entity:
     // If ptr is an Item_group, it already inherited its parent's ammo/magazine chances in its
     // constructor.
-    Single_item_creator* sic = dynamic_cast<Single_item_creator*>(ptr.get());
+    auto* sic = dynamic_cast<Single_item_creator*>(ptr.get());
     if (sic) { sic->inherit_ammo_mag_chances(with_ammo, with_magazine); }
     items.push_back(std::move(ptr));
 }
@@ -717,7 +717,7 @@ void Item_group::check_consistency(const std::string& context) const {
 }
 
 auto Item_group::remove_item(const itype_id& itemid) -> bool {
-    for (prop_list::iterator a = items.begin(); a != items.end();) {
+    for (auto a = items.begin(); a != items.end();) {
         if ((*a)->remove_item(itemid)) {
             sum_prob -= (*a)->probability;
             a = items.erase(a);
@@ -729,7 +729,7 @@ auto Item_group::remove_item(const itype_id& itemid) -> bool {
 }
 
 auto Item_group::remove_specific_item(const std::string& itemid) -> bool {
-    for (prop_list::iterator a = items.begin(); a != items.end();) {
+    for (auto a = items.begin(); a != items.end();) {
         auto b = dynamic_cast<Single_item_creator*>((&*a)->get());
         if (b == nullptr) {
             ++a;
@@ -748,7 +748,7 @@ auto Item_group::remove_specific_item(const std::string& itemid) -> bool {
 }
 
 auto Item_group::remove_specific_group(const std::string& itemid) -> bool {
-    for (prop_list::iterator a = items.begin(); a != items.end();) {
+    for (auto a = items.begin(); a != items.end();) {
         auto b = dynamic_cast<Single_item_creator*>((&*a)->get());
         if (b == nullptr) {
             ++a;

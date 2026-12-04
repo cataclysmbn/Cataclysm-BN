@@ -424,7 +424,7 @@ auto rate_sleep_spot(const Character& who, const tripoint_bub_ms& p) -> int {
         who.add_msg_if_player(m_info, _("You use your %s for comfort."), comfort_item->tname());
     }
 
-    int sleepy = static_cast<int>(comfort_info.level);
+    auto sleepy = static_cast<int>(comfort_info.level);
     bool watersleep = who.has_trait(trait_WATERSLEEP);
 
     if (who.has_addiction(add_type::SLEEP)) { sleepy -= 4; }

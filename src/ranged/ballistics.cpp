@@ -241,7 +241,7 @@ static void apply_net_tangle_aoe(const tripoint_bub_ms& center) {
         const auto pt = center + offset;
         if (!here.inbounds(pt)) { return; }
         if (Creature* cre = g->critter_at(pt, true)) {
-            if (monster* mon = dynamic_cast<monster*>(cre)) { tie_monster_with_net(*mon); }
+            if (auto* mon = dynamic_cast<monster*>(cre)) { tie_monster_with_net(*mon); }
         }
     });
 }

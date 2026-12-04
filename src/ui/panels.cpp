@@ -328,7 +328,7 @@ auto window_panel::get_height() const -> int {
     if (height != -1) {
         return height;
     } else if (pixel_minimap_option) {
-        const int minimap_height = get_option<int>("PIXEL_MINIMAP_HEIGHT");
+        const auto minimap_height = get_option<int>("PIXEL_MINIMAP_HEIGHT");
         return minimap_height > 0 ? minimap_height : width / 2;
     } else {
         return 0;
@@ -491,7 +491,7 @@ static auto get_moon_graphic() -> std::string {
     // moon phase display
     static std::vector<std::string> vMoonPhase = {"(   )", "(  ))", "( | )", "((  )"};
 
-    const int iPhase = static_cast<int>(get_moon_phase(calendar::turn));
+    const auto iPhase = static_cast<int>(get_moon_phase(calendar::turn));
     std::string sPhase = vMoonPhase[iPhase % 4];
 
     if (iPhase > 0) {
@@ -503,7 +503,7 @@ static auto get_moon_graphic() -> std::string {
 }
 
 static auto get_moon() -> std::string {
-    const int iPhase = static_cast<int>(get_moon_phase(calendar::turn));
+    const auto iPhase = static_cast<int>(get_moon_phase(calendar::turn));
     switch (iPhase) {
         case 0:
             return _("New moon");
@@ -529,7 +529,7 @@ static auto get_moon() -> std::string {
 }
 
 static auto time_approx() -> std::string {
-    const int iHour = hour_of_day<int>(calendar::turn);
+    const auto iHour = hour_of_day<int>(calendar::turn);
     if (iHour >= 23 || iHour <= 1) {
         return _("Around midnight");
     } else if (iHour <= 4) {
@@ -876,7 +876,7 @@ static auto mana_stat(const player& u) -> std::pair<nc_color, std::string> {
 static auto safe_color() -> nc_color {
     nc_color s_color = g->safe_mode ? c_green : c_red;
     if (g->safe_mode == SAFE_MODE_OFF && get_option<bool>("AUTOSAFEMODE")) {
-        int s_return = get_option<int>("AUTOSAFEMODETURNS");
+        auto s_return = get_option<int>("AUTOSAFEMODETURNS");
         int iPercent = g->turnssincelastmon * 100 / s_return;
         if (iPercent >= 100) {
             s_color = c_green;
@@ -1045,7 +1045,7 @@ static auto move_mode_string(avatar& u) -> std::string {
 
 static auto get_sound(const avatar& u) -> std::string {
     std::string snd;
-    const std::string sound_option = get_option<std::string>("SOUND_DISPLAY_TYPE");
+    const auto sound_option = get_option<std::string>("SOUND_DISPLAY_TYPE");
     if (sound_option == "decibels") {
         snd = std::to_string(u.volume);
     } else if (sound_option == "relative_decibels") {
@@ -1113,7 +1113,7 @@ static void draw_time_graphic(const catacurses::window& w) {
     vGlyphs.emplace_back('_', c_red);
     vGlyphs.emplace_back('_', c_cyan);
 
-    const int iHour = hour_of_day<int>(calendar::turn);
+    const auto iHour = hour_of_day<int>(calendar::turn);
     wprintz(w, c_white, "[");
     bool bAddTrail = false;
 
@@ -1948,8 +1948,8 @@ static void draw_veh_compact(const avatar& u, const catacurses::window& w) {
         nc_color col_vel =
             strain <= 0 ? c_light_blue
                         : (strain <= 0.2 ? c_yellow : (strain <= 0.4 ? c_light_red : c_red));
-        int t_speed = static_cast<int>(convert_velocity(veh->cruise_velocity, VU_VEHICLE));
-        int c_speed = static_cast<int>(convert_velocity(veh->velocity, VU_VEHICLE));
+        auto t_speed = static_cast<int>(convert_velocity(veh->cruise_velocity, VU_VEHICLE));
+        auto c_speed = static_cast<int>(convert_velocity(veh->velocity, VU_VEHICLE));
         int offset = get_int_digits(c_speed);
         const std::string type = velocity_units(VU_VEHICLE);
         mvwprintz(w, point(6, 0), c_light_gray, "%s :", type);
@@ -1989,8 +1989,8 @@ static void draw_veh_padding(const avatar& u, const catacurses::window& w) {
         nc_color col_vel =
             strain <= 0 ? c_light_blue
                         : (strain <= 0.2 ? c_yellow : (strain <= 0.4 ? c_light_red : c_red));
-        int t_speed = static_cast<int>(convert_velocity(veh->cruise_velocity, VU_VEHICLE));
-        int c_speed = static_cast<int>(convert_velocity(veh->velocity, VU_VEHICLE));
+        auto t_speed = static_cast<int>(convert_velocity(veh->cruise_velocity, VU_VEHICLE));
+        auto c_speed = static_cast<int>(convert_velocity(veh->velocity, VU_VEHICLE));
         int offset = get_int_digits(c_speed);
         const std::string type = velocity_units(VU_VEHICLE);
         mvwprintz(w, point(7, 0), c_light_gray, "%s :", type);
@@ -2030,8 +2030,8 @@ static void draw_veh_classic(const avatar& u, const catacurses::window& w) {
         nc_color col_vel =
             strain <= 0 ? c_light_blue
                         : (strain <= 0.2 ? c_yellow : (strain <= 0.4 ? c_light_red : c_red));
-        int t_speed = static_cast<int>(convert_velocity(veh->cruise_velocity, VU_VEHICLE));
-        int c_speed = static_cast<int>(convert_velocity(veh->velocity, VU_VEHICLE));
+        auto t_speed = static_cast<int>(convert_velocity(veh->cruise_velocity, VU_VEHICLE));
+        auto c_speed = static_cast<int>(convert_velocity(veh->velocity, VU_VEHICLE));
         int offset = get_int_digits(c_speed);
         const std::string type = velocity_units(VU_VEHICLE);
         mvwprintz(w, point(6, 0), c_light_gray, "%s :", type);

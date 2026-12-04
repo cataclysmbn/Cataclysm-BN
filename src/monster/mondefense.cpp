@@ -153,7 +153,7 @@ void mdefense::return_fire(monster& m, Creature* source, const dealt_projectile_
          m.type->special_attacks) {
         if (attack.second->id == "gun") {
 
-            const gun_actor* gunactor = dynamic_cast<const gun_actor*>(attack.second.get());
+            const auto* gunactor = dynamic_cast<const gun_actor*>(attack.second.get());
             if (gunactor->get_max_range() < distance_to_source) { continue; }
             sound_event se;
             se.origin = m.bub_pos();

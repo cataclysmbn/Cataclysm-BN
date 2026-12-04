@@ -376,7 +376,7 @@ void diary::edit_page_ui(const std::function<catacurses::window()>& create_windo
         // confirmed or unchanged
         if (result.first || old_text == new_text) { break; }
 
-        const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
+        const auto force_uc = get_option<bool>("FORCE_CAPITAL_YN");
         const auto& allow_key =
             force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
         const std::string action =

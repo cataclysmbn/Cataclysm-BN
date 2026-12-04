@@ -861,7 +861,7 @@ auto ranged::handle_gun_damage(Character& shooter, item& it) -> bool {
 
     int dirt = it.get_var("dirt", 0);
     int dirtadder = 0;
-    double dirt_dbl = static_cast<double>(dirt);
+    auto dirt_dbl = static_cast<double>(dirt);
     if (it.faults.contains(fault_gun_chamber_spent)) { return false; }
 
     const auto& curammo_effects = it.ammo_effects();
@@ -1986,7 +1986,7 @@ static auto print_ranged_chance(
     const std::vector<confidence_rating>& confidence_config, double range, double target_size)
     -> int {
     int window_width = getmaxx(w) - 2; // Window width minus borders.
-    std::string display_type = get_option<std::string>("ACCURACY_DISPLAY");
+    auto display_type = get_option<std::string>("ACCURACY_DISPLAY");
     std::string panel_type = panel_manager::get_manager().get_current_layout_id();
     const int bars_pad = 3; // Padding for "bars" to fit moves_to_fire value.
     if ((panel_type == "compact" || panel_type == "labels-narrow") && display_type != "numbers") {
@@ -2234,8 +2234,7 @@ auto ranged::get_aim_types(const Character& who, const item& gun) -> std::vector
          static_cast<int>(((MAX_RECOIL - sight_dispersion) / 20.0) + sight_dispersion),
          sight_dispersion};
     // Remove duplicate thresholds.
-    std::vector<int>::iterator thresholds_it =
-        std::adjacent_find(thresholds.begin(), thresholds.end());
+    auto thresholds_it = std::adjacent_find(thresholds.begin(), thresholds.end());
     while (thresholds_it != thresholds.end()) {
         thresholds.erase(thresholds_it);
         thresholds_it = std::adjacent_find(thresholds.begin(), thresholds.end());
@@ -2420,7 +2419,7 @@ void ranged::make_gun_sound_effect(const Character& who, bool burst, const item&
             // monster of some kind with wierd shenanagins done to make it fire a gun without a fake
             // gun or something. Had to pass a character, which may or may not include a tripoint.
 
-            Creature* const critter = g->critter_at<Creature>(who.bub_pos(), true);
+            auto* const critter = g->critter_at<Creature>(who.bub_pos(), true);
             if (critter) {
                 if (!critter->is_hallucination()) {
                     if (critter->is_avatar()) {
@@ -2606,7 +2605,7 @@ auto ranged::get_weapon_dispersion(const Character& who, const item& obj) -> dis
     }
 
     // Apply enchantment bonus to dispersion
-    int base_dispersion = static_cast<int>(dispersion.max());
+    auto base_dispersion = static_cast<int>(dispersion.max());
     int ench_dispersion_bonus = who.bonus_from_enchantments(
         base_dispersion, enchantment_value_id("RANGED_DISPERSION"), true);
     dispersion.add_range(ench_dispersion_bonus);
@@ -2953,7 +2952,7 @@ auto target_ui::run() -> target_handler::trajectory {
 
         // Wait for user input (or use value retrieved from activity)
         if (action.empty()) {
-            int timeout = get_option<int>("EDGE_SCROLL");
+            auto timeout = get_option<int>("EDGE_SCROLL");
             action = ctxt.handle_input(timeout);
         }
 
@@ -3057,7 +3056,7 @@ auto target_ui::run() -> target_handler::trajectory {
 }
 
 void target_ui::init_window_and_input() {
-    std::string display_type = get_option<std::string>("ACCURACY_DISPLAY");
+    auto display_type = get_option<std::string>("ACCURACY_DISPLAY");
     std::string panel_type = panel_manager::get_manager().get_current_layout_id();
     narrow = (panel_type == "compact" || panel_type == "labels-narrow");
 
@@ -3449,7 +3448,7 @@ void target_ui::set_last_target() {
 }
 
 auto target_ui::confirm_non_enemy_target() -> bool {
-    npc* const who = dynamic_cast<npc*>(dst_critter);
+    auto* const who = dynamic_cast<npc*>(dst_critter);
     if (who && !who->guaranteed_hostile()) {
         return query_yn(_("Really attack %s?"), who->name.c_str());
     }
@@ -3667,7 +3666,7 @@ void target_ui::action_switch_mode() {
 
     menu.query();
     if (menu.ret >= 0 && menu.ret < static_cast<int>(on_select.size())) {
-        size_t i = static_cast<size_t>(menu.ret);
+        auto i = static_cast<size_t>(menu.ret);
         on_select[i]();
     } // else - just refresh
 
@@ -4269,7 +4268,7 @@ void target_ui::panel_turret_list(int& text_y) {
 void target_ui::on_target_accepted(bool harmful) {
     // TODO: all of this should be moved into on-hit code
     const auto lt_ptr = you->last_target.lock();
-    if (npc* const guy = dynamic_cast<npc*>(lt_ptr.get())) {
+    if (auto* const guy = dynamic_cast<npc*>(lt_ptr.get())) {
         if (harmful) {
             if (!guy->guaranteed_hostile()) {
                 // TODO: get rid of this. Or combine it with effect_hit_by_player
@@ -4277,7 +4276,7 @@ void target_ui::on_target_accepted(bool harmful) {
             }
             guy->make_angry();
         }
-    } else if (monster* const mon = dynamic_cast<monster*>(lt_ptr.get())) {
+    } else if (auto* const mon = dynamic_cast<monster*>(lt_ptr.get())) {
         mon->add_effect(effect_hit_by_player, 10_minutes);
     }
 }

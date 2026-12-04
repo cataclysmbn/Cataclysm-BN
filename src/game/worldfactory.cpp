@@ -243,7 +243,7 @@ auto worldfactory::pick_world(bool show_prompt, bool empty_only) -> WORLDINFO* {
     std::vector<std::string> world_names = all_worldnames();
 
     // Filter out special worlds (TUTORIAL | DEFENSE) from world_names.
-    for (std::vector<std::string>::iterator it = world_names.begin(); it != world_names.end();) {
+    for (auto it = world_names.begin(); it != world_names.end();) {
         if (*it == "TUTORIAL" || *it == "DEFENSE"
             || (empty_only && !get_world(*it)->world_saves.empty())) {
             it = world_names.erase(it);
@@ -1456,8 +1456,7 @@ void worldfactory::delete_world(const std::string& worldname, const bool delete_
 
     auto file_paths = get_files_from_path("", worldpath, true, true);
     if (!delete_folder) {
-        std::vector<std::string>::iterator forbidden =
-            std::ranges::find_if(file_paths, isForbidden);
+        auto forbidden = std::ranges::find_if(file_paths, isForbidden);
         while (forbidden != file_paths.end()) {
             file_paths.erase(forbidden);
             forbidden = std::ranges::find_if(file_paths, isForbidden);

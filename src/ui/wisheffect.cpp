@@ -150,7 +150,7 @@ public:
 
     void refresh(uilist* menu) override {
         wisheffect_state& last_val = uistate.debug_menu.effect;
-        size_t selected = clamp<size_t>(menu->selected, 0, all_effects.size() - 1);
+        auto selected = clamp<size_t>(menu->selected, 0, all_effects.size() - 1);
         input_context ctxt(menu->input_category);
 
         const point start(menu->w_width - menu->pad_right, 3);

@@ -401,7 +401,7 @@ auto profession::description(bool male) const -> std::string {
 }
 
 static auto advanced_spawn_time() -> time_point {
-    const int initial_days = get_option<int>("INITIAL_DAY");
+    const auto initial_days = get_option<int>("INITIAL_DAY");
     return calendar::before_time_starts + 1_days * initial_days;
 }
 

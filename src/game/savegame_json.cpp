@@ -525,7 +525,7 @@ void Character::load(const JsonObject& data) {
             && data.read("frostbite_timer", frostbite_timer_old)) {
             // We can assume exactly num_bp body parts, since it's an old save
             for (size_t bp_iter = 0; bp_iter < num_bp; bp_iter++) {
-                body_part bp_token = static_cast<body_part>(bp_iter);
+                auto bp_token = static_cast<body_part>(bp_iter);
                 auto& part = get_part(convert_bp(bp_token));
                 part.set_temp_cur(units::from_legacy_bodypart_temp(temp_cur_old[bp_iter]));
                 part.set_temp_conv(units::from_legacy_bodypart_temp(temp_conv_old[bp_iter]));
@@ -934,10 +934,10 @@ void player::store(JsonOut& json) const {
 
 
     if (const auto lt_ptr = last_target.lock()) {
-        if (const npc* const guy = dynamic_cast<const npc*>(lt_ptr.get())) {
+        if (const auto* const guy = dynamic_cast<const npc*>(lt_ptr.get())) {
             json.member("last_target", guy->getID());
             json.member("last_target_type", +1);
-        } else if (const monster* const mon = dynamic_cast<const monster*>(lt_ptr.get())) {
+        } else if (const auto* const mon = dynamic_cast<const monster*>(lt_ptr.get())) {
             // monsters don't have IDs, so get its index in the Creature_tracker instead
             json.member("last_target", g->critter_tracker->temporary_id(*mon));
             json.member("last_target_type", -1);
@@ -4602,8 +4602,7 @@ void uistatedata::serialize(JsonOut& json) const {
         if (history.size() > input_history_save_max) {
             save_start = history.size() - input_history_save_max;
         }
-        for (std::vector<std::string>::const_iterator hit = history.begin() + save_start;
-             hit != history.end(); ++hit) {
+        for (auto hit = history.begin() + save_start; hit != history.end(); ++hit) {
             json.write(*hit);
         }
         json.end_array();

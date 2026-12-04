@@ -267,7 +267,7 @@ void distraction_manager_gui::deserialize(JsonIn& jsin) {
 
         if (!jo.has_string("Distraction Type")) { continue; }
 
-        const distraction_type type_id = jo.get_enum_value<distraction_type>("Distraction Type");
+        const auto type_id = jo.get_enum_value<distraction_type>("Distraction Type");
         const bool boolean = jo.get_bool("Bool");
 
         distractions[type_id] = boolean;

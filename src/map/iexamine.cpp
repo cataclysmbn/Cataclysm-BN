@@ -356,7 +356,7 @@ void iexamine::nanofab(player& p, const tripoint_bub_ms& examp) {
         uilist menu;
         menu.text = _("Choose a recipe:");
         for (size_t i = 0; i < recipe_ids.size(); ++i) {
-            itype_id item = itype_id(recipe_ids[i]);
+            auto item = itype_id(recipe_ids[i]);
             const auto volume_ratio = item->volume / 250_ml;
             const auto min_charge_units = decltype(volume_ratio){1};
             const auto max_charge_units = decltype(volume_ratio){INT_MAX / 5};
@@ -862,7 +862,7 @@ void iexamine::atm(player& p, const tripoint_bub_ms&) { atm_menu{p}.start(); }
  * Generates vending machine UI and allows players to purchase contained items with a cash card.
  */
 void iexamine::vending(player& p, const tripoint_bub_ms& examp) {
-    constexpr int moves_cost = to_turns<int>(5_seconds);
+    constexpr auto moves_cost = to_turns<int>(5_seconds);
     int money = p.charges_of(itype_cash_card);
     auto vend_items = get_map().i_at(examp);
 
@@ -2663,7 +2663,7 @@ void iexamine::harvest_plant(player& p, const tripoint_bub_ms& examp, bool from_
         ///\EFFECT_SURVIVAL increases number of plants harvested from a seed
         int plant_count = rng(skillLevel / 2, skillLevel);
         plant_count *= here.furn(examp)->plant->harvest_multiplier;
-        const int max_harvest_count = get_option<int>("MAX_HARVEST_COUNT");
+        const auto max_harvest_count = get_option<int>("MAX_HARVEST_COUNT");
         if (plant_count >= max_harvest_count) {
             plant_count = max_harvest_count;
         } else if (plant_count <= 0) {
@@ -2894,7 +2894,7 @@ void iexamine::kiln_full(player&, const tripoint_bub_ms& examp) {
     const time_duration firing_time = 6_hours; // 5 days in real life
     const time_duration time_left = firing_time - items.only_item().age();
     if (time_left > 0_turns) {
-        int hours = to_hours<int>(time_left);
+        auto hours = to_hours<int>(time_left);
         int minutes = to_minutes<int>(time_left) + 1;
         if (minutes > 60) {
             add_msg(vgettext("It will finish burning in about %d hour.",
@@ -3018,7 +3018,7 @@ void iexamine::arcfurnace_full(player&, const tripoint_bub_ms& examp) {
     const time_duration firing_time = 2_hours; // Arc furnaces work really fast in reality
     const time_duration time_left = firing_time - items.only_item().age();
     if (time_left > 0_turns) {
-        int hours = to_hours<int>(time_left);
+        auto hours = to_hours<int>(time_left);
         int minutes = to_minutes<int>(time_left) + 1;
         if (minutes > 60) {
             add_msg(vgettext("It will finish burning in about %d hour.",
@@ -3366,7 +3366,7 @@ void iexamine::fvat_full(player& p, const tripoint_bub_ms& examp) {
         const time_duration brew_time = brew_i.brewing_time();
         const time_duration progress = brew_i.age();
         if (progress < brew_time) {
-            int hours = to_hours<int>(brew_time - progress);
+            auto hours = to_hours<int>(brew_time - progress);
             if (hours < 1) {
                 add_msg(_("It will finish brewing in less than an hour."));
             } else {
@@ -7802,7 +7802,7 @@ void iexamine::dimensional_portal(player& p, const tripoint_bub_ms& examp) {
 
 void iexamine::check_power(player&, const tripoint_bub_ms& examp) {
     tripoint_abs_ms abspos(bub_to_abs(examp));
-    battery_tile* battery = active_tiles::furn_at<battery_tile>(abspos);
+    auto* battery = active_tiles::furn_at<battery_tile>(abspos);
     if (battery != nullptr) {
         add_msg(m_info, _("This battery stores %d out of %d kJ of electric power."),
                 battery->get_resource(), battery->max_stored);
@@ -7836,7 +7836,7 @@ void iexamine::power_portal(player& p, const tripoint_bub_ms& examp) {
         add_msg(m_bad, _("This portal has no active tile data."));
         return;
     }
-    grid_link_tile* glt = dynamic_cast<grid_link_tile*>(it->second.get());
+    auto* glt = dynamic_cast<grid_link_tile*>(it->second.get());
     if (glt == nullptr) {
         add_msg(m_bad, _("This doesn't seem to be a functioning power portal."));
         return;
@@ -7930,7 +7930,7 @@ void iexamine::power_portal(player& p, const tripoint_bub_ms& examp) {
                 if (rem_sm != nullptr) {
                     const auto rem_it = rem_sm->active_furniture.find(rem_sm_pt);
                     if (rem_it != rem_sm->active_furniture.end()) {
-                        grid_link_tile* rglt = dynamic_cast<grid_link_tile*>(rem_it->second.get());
+                        auto* rglt = dynamic_cast<grid_link_tile*>(rem_it->second.get());
                         if (rglt != nullptr) {
                             rglt->linked = true;
                             rglt->paused = false;
@@ -7980,7 +7980,7 @@ void iexamine::power_portal(player& p, const tripoint_bub_ms& examp) {
                 if (rem_sm != nullptr) {
                     const auto rem_it = rem_sm->active_furniture.find(rem_sm_pt);
                     if (rem_it != rem_sm->active_furniture.end()) {
-                        grid_link_tile* rglt = dynamic_cast<grid_link_tile*>(rem_it->second.get());
+                        auto* rglt = dynamic_cast<grid_link_tile*>(rem_it->second.get());
                         if (rglt != nullptr) {
                             rglt->linked = false;
                             rglt->paused = false;
@@ -8004,7 +8004,7 @@ void iexamine::power_portal(player& p, const tripoint_bub_ms& examp) {
 void iexamine::portal(player& p, const tripoint_bub_ms& examp) {
     const tripoint_abs_ms abs_pos(bub_to_abs(examp));
 
-    portal_tile* pt = active_tiles::furn_at<portal_tile>(abs_pos);
+    auto* pt = active_tiles::furn_at<portal_tile>(abs_pos);
     if (pt == nullptr) {
         add_msg(m_info, _("This portal doesn't appear to be active."));
         return;

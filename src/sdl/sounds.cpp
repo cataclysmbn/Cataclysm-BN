@@ -2407,7 +2407,7 @@ void sounds::process_sounds() {
         std::vector<short> filtered_list;
         // If we have more sounds in the vector than a short can point to we have bigger problems
         // than a bad memory access.
-        const short length = static_cast<short>(sound_instance_caches.size());
+        const auto length = static_cast<short>(sound_instance_caches.size());
         for (short i = 0; i < length; i++) {
             const auto& sound = sound_instance_caches[i];
 
@@ -3768,7 +3768,7 @@ void sfx::do_projectile_hit(const Creature& target) {
     const int heard_volume = sfx::get_heard_volume(target.bub_pos(), 80);
     const units::angle angle = get_heard_angle(target.bub_pos());
     if (target.is_monster()) {
-        const monster& mon = dynamic_cast<const monster&>(target);
+        const auto& mon = dynamic_cast<const monster&>(target);
         static const std::set<material_id> fleshy = {
             material_id("flesh"), material_id("hflesh"), material_id("iflesh"),
             material_id("veggy"), material_id("bone"),

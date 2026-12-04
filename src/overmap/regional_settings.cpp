@@ -894,8 +894,7 @@ void groundcover_extra::finalize() // FIXME: return bool for failure
     int wtotal = 0;
     int btotal = 0;
 
-    for (std::map<std::string, double>::const_iterator it = percent_str.begin();
-         it != percent_str.end(); ++it) {
+    for (auto it = percent_str.begin(); it != percent_str.end(); ++it) {
         tf_id.ter = t_null;
         tf_id.furn = f_null;
         if (it->second < 0.0001) { continue; }
@@ -913,8 +912,7 @@ void groundcover_extra::finalize() // FIXME: return bool for failure
         weightlist[wtotal] = tf_id;
     }
 
-    for (std::map<std::string, double>::const_iterator it = boosted_percent_str.begin();
-         it != boosted_percent_str.end(); ++it) {
+    for (auto it = boosted_percent_str.begin(); it != boosted_percent_str.end(); ++it) {
         tf_id.ter = t_null;
         tf_id.furn = f_null;
         if (it->second < 0.0001) { continue; }

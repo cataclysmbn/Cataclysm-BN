@@ -108,7 +108,7 @@ auto trapfunc::glass(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
         c->add_msg_player_or_npc(
             m_warning, _("You step on some glass!"), _("<npcname> steps on some glass!"));
 
-        monster* z = dynamic_cast<monster*>(c);
+        auto* z = dynamic_cast<monster*>(c);
         const char dmg = std::max(0, rng(-10, 10));
         if (z != nullptr && dmg > 0) { z->moves -= 80; }
         if (dmg > 0) {
@@ -131,7 +131,7 @@ auto trapfunc::glass(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
 }
 
 auto trapfunc::cot(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
-    monster* z = dynamic_cast<monster*>(c);
+    auto* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
         // Haha, only monsters stumble over a cot, humans are smart.
         add_msg(m_good, _("The %s stumbles over the cot!"), z->name());
@@ -189,7 +189,7 @@ auto trapfunc::board(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c->get_size() == creature_size::tiny) { return false; }
     c->add_msg_player_or_npc(
         m_bad, _("You step on a spiked board!"), _("<npcname> steps on a spiked board!"));
-    monster* z = dynamic_cast<monster*>(c);
+    auto* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
         if (z->has_effect(effect_ridden)) {
             add_msg(m_warning, _("Your %s stepped on a spiked board!"), c->get_name());
@@ -215,7 +215,7 @@ auto trapfunc::caltrops(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     c->add_msg_player_or_npc(
         m_bad, _("You step on a sharp metal caltrop!"),
         _("<npcname> steps on a sharp metal caltrop!"));
-    monster* z = dynamic_cast<monster*>(c);
+    auto* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
         if (z->has_effect(effect_ridden)) {
             add_msg(m_warning, _("Your %s steps on a sharp metal caltrop!"), c->get_name());
@@ -241,7 +241,7 @@ auto trapfunc::caltrops_glass(const tripoint_bub_ms& p, Creature* c, item*) -> b
     c->add_msg_player_or_npc(
         m_bad, _("You step on a sharp glass caltrop!"),
         _("<npcname> steps on a sharp glass caltrop!"));
-    monster* z = dynamic_cast<monster*>(c);
+    auto* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
         z->moves -= 80;
         c->deal_damage(nullptr, bodypart_id("foot_l"), damage_instance(DT_CUT, rng(9, 15)));
@@ -272,8 +272,8 @@ auto trapfunc::tripwire(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c->get_size() == creature_size::tiny) { return false; }
     c->add_msg_player_or_npc(
         m_bad, _("You trip over a tripwire!"), _("<npcname> trips over a tripwire!"));
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (z != nullptr) {
         if (z->has_effect(effect_ridden)) {
             add_msg(m_bad, _("Your %s trips over a tripwire!"), z->get_name());
@@ -317,8 +317,8 @@ auto trapfunc::crossbow(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
         }
         c->add_msg_player_or_npc(
             m_neutral, _("You trigger a crossbow trap!"), _("<npcname> triggers a crossbow trap!"));
-        monster* z = dynamic_cast<monster*>(c);
-        player* n = dynamic_cast<player*>(c);
+        auto* z = dynamic_cast<monster*>(c);
+        auto* n = dynamic_cast<player*>(c);
         if (n != nullptr) {
             ///\EFFECT_DODGE reduces chance of being hit by crossbow trap
             if (!one_in(4) && rng(8, 20) > n->get_dodge()) {
@@ -414,8 +414,8 @@ auto trapfunc::shotgun(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
         }
         c->add_msg_player_or_npc(
             m_neutral, _("You trigger a shotgun trap!"), _("<npcname> triggers a shotgun trap!"));
-        monster* z = dynamic_cast<monster*>(c);
-        player* n = dynamic_cast<player*>(c);
+        auto* z = dynamic_cast<monster*>(c);
+        auto* n = dynamic_cast<player*>(c);
         if (n != nullptr) {
             ///\EFFECT_DODGE reduces chance of being hit by shotgun trap
             if (rng(5, 50) > n->get_dodge()) {
@@ -515,7 +515,7 @@ auto trapfunc::snare_light(const tripoint_bub_ms& p, Creature* c, item*) -> bool
 
     // Actual effects
     c->add_effect(effect_lightsnare, 1_turns, hit.id());
-    monster* z = dynamic_cast<monster*>(c);
+    auto* z = dynamic_cast<monster*>(c);
     if (z != nullptr && z->type->size == creature_size::tiny) {
         z->deal_damage(nullptr, hit, damage_instance(DT_BASH, 10));
     }
@@ -547,8 +547,8 @@ auto trapfunc::snare_heavy(const tripoint_bub_ms& p, Creature* c, item*) -> bool
 
     // Actual effects
     c->add_effect(effect_heavysnare, 1_turns, hit.id());
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (n != nullptr) {
         damage_instance d;
         d.add_damage(DT_BASH, 10);
@@ -637,8 +637,8 @@ auto trapfunc::goo(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     c->add_msg_player_or_npc(
         m_bad, _("You step in a puddle of thick goo."),
         _("<npcname> steps in a puddle of thick goo."));
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (n != nullptr) {
         n->add_env_effect(effect_slimed, body_part_foot_l, 6, 2_minutes);
         n->add_env_effect(effect_slimed, body_part_foot_r, 6, 2_minutes);
@@ -674,7 +674,7 @@ auto trapfunc::goo(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
 
 auto trapfunc::dissector(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
-    monster* z = dynamic_cast<monster*>(c);
+    auto* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
         if (z->type->in_species(ROBOT)) {
             // The monster is a robot. So the dissector should not try to dissect the monsters
@@ -750,8 +750,8 @@ auto trapfunc::pit(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     const float eff = pit_effectiveness(p);
     c->add_msg_player_or_npc(m_bad, _("You fall in a pit!"), _("<npcname> falls in a pit!"));
     c->add_effect(effect_in_pit, 1_turns, bodypart_str_id::NULL_ID());
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (n != nullptr) {
         if ((n->has_trait(trait_WINGS_BIRD))
             || ((one_in(2)) && (n->has_trait(trait_WINGS_BUTTERFLY)))) {
@@ -798,8 +798,8 @@ auto trapfunc::pit_spikes(const tripoint_bub_ms& p, Creature* c, item*) -> bool 
     c->add_msg_player_or_npc(
         m_bad, _("You fall in a spiked pit!"), _("<npcname> falls in a spiked pit!"));
     c->add_effect(effect_in_pit, 1_turns, bodypart_str_id::NULL_ID());
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (n != nullptr) {
         int dodge = n->get_dodge();
         int damage = pit_effectiveness(p) * rng(20, 50);
@@ -873,8 +873,8 @@ auto trapfunc::pit_glass(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
         m_bad, _("You fall in a pit filled with glass shards!"),
         _("<npcname> falls in pit filled with glass shards!"));
     c->add_effect(effect_in_pit, 1_turns, bodypart_str_id::NULL_ID());
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (n != nullptr) {
         int dodge = n->get_dodge();
         int damage = pit_effectiveness(p) * rng(15, 35);
@@ -948,8 +948,8 @@ auto trapfunc::lava(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     c->add_msg_player_or_npc(
         m_bad, _("The %s burns you horribly!"), _("The %s burns <npcname>!"), g->m.tr_at(p).name());
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (n != nullptr) {
         n->deal_damage(nullptr, bodypart_id("foot_l"), damage_instance(DT_HEAT, 20));
         n->deal_damage(nullptr, bodypart_id("foot_r"), damage_instance(DT_HEAT, 20));
@@ -1039,8 +1039,8 @@ static auto sinkhole_safety_roll(player* p, const itype_id& itemname, const int 
 auto trapfunc::sinkhole(const tripoint_bub_ms& p, Creature* c, item* i) -> bool {
     // tiny creatures don't trigger the sinkhole to collapse
     if (c == nullptr || c->get_size() == creature_size::tiny) { return false; }
-    monster* z = dynamic_cast<monster*>(c);
-    player* pl = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* pl = dynamic_cast<player*>(c);
     if (z != nullptr) {
         if (z->has_effect(effect_ridden)) {
             add_msg(m_bad, _("Your %s falls into a sinkhole!"), z->get_name());
@@ -1090,7 +1090,7 @@ auto trapfunc::sinkhole(const tripoint_bub_ms& p, Creature* c, item* i) -> bool 
 
 auto trapfunc::ledge(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
-    monster* m = dynamic_cast<monster*>(c);
+    auto* m = dynamic_cast<monster*>(c);
     if (m != nullptr && m->flies()) { return false; }
 
     int height = 0;
@@ -1132,7 +1132,7 @@ auto trapfunc::ledge(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     }
 
     c->add_msg_if_npc(_("<npcname> falls down a level!"));
-    player* pl = dynamic_cast<player*>(c);
+    auto* pl = dynamic_cast<player*>(c);
     if (pl == nullptr) {
 
         // Special case: monster falling is a mount
@@ -1232,8 +1232,8 @@ auto trapfunc::temple_toggle(const tripoint_bub_ms& p, Creature* c, item*) -> bo
 
 auto trapfunc::glow(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
-    monster* z = dynamic_cast<monster*>(c);
-    player* n = dynamic_cast<player*>(c);
+    auto* z = dynamic_cast<monster*>(c);
+    auto* n = dynamic_cast<player*>(c);
     if (z != nullptr) {
         if (one_in(3)) {
             z->deal_damage(nullptr, bodypart_id("torso"), damage_instance(DT_ACID, rng(5, 10)));
@@ -1323,7 +1323,7 @@ auto trapfunc::shadow(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
 // remove the trap.
 auto trapfunc::map_regen(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c) {
-        player* n = dynamic_cast<player*>(c);
+        auto* n = dynamic_cast<player*>(c);
         if (n) {
             map& here = get_map();
             n->add_msg_if_player(m_warning, _("Your surroundings shift!"));
@@ -1345,8 +1345,8 @@ auto trapfunc::map_regen(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
 auto trapfunc::drain(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c != nullptr) {
         c->add_msg_if_player(m_bad, _("You feel your life force sapping away."));
-        monster* z = dynamic_cast<monster*>(c);
-        player* n = dynamic_cast<player*>(c);
+        auto* z = dynamic_cast<monster*>(c);
+        auto* n = dynamic_cast<player*>(c);
         if (n != nullptr) {
             n->hurtall(1, nullptr);
         } else if (z != nullptr) {

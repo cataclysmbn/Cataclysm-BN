@@ -132,7 +132,7 @@ auto inventory::const_stack(int i) const -> const std::vector<item*>& {
         return nullstack;
     }
 
-    invstack::const_iterator iter = items.begin();
+    auto iter = items.begin();
     for (int j = 0; j < i; ++j) { ++iter; }
     return *iter;
 }
@@ -323,7 +323,7 @@ void inventory::restack(player& p) {
     items_type_cached = false;
     std::vector<item*> to_restack;
     int idx = 0;
-    for (invstack::iterator iter = items.begin(); iter != items.end(); ++iter, ++idx) {
+    for (auto iter = items.begin(); iter != items.end(); ++iter, ++idx) {
         std::vector<item*>& stack = *iter;
         // Sort the inner stack itself, so the most recently used item is at front and keeps the
         // invlet
@@ -345,8 +345,8 @@ void inventory::restack(player& p) {
 
     // combine matching stacks
     // separate loop to ensure that ALL stacks are homogeneous
-    for (invstack::iterator iter = items.begin(); iter != items.end(); ++iter) {
-        for (invstack::iterator other = iter; other != items.end(); ++other) {
+    for (auto iter = items.begin(); iter != items.end(); ++iter) {
+        for (auto other = iter; other != items.end(); ++other) {
             if (iter != other && iter->front()->stacks_with(*other->front())) {
                 if (other->front()->count_by_charges()) {
                     iter->front()->charges += other->front()->charges;
@@ -553,7 +553,7 @@ auto location_inventory::reduce_stack(const int position, const int quantity)
     -> std::vector<detached_ptr<item>> {
     int pos = 0;
     std::vector<detached_ptr<item>> ret;
-    for (invstack::iterator iter = inv.items.begin(); iter != inv.items.end(); ++iter) {
+    for (auto iter = inv.items.begin(); iter != inv.items.end(); ++iter) {
         if (position == pos) {
             inv.binned = false;
             inv.items_type_cached = false;
@@ -600,7 +600,7 @@ auto inventory::remove_item(const int position) -> item& {
     binned = false;
     items_type_cached = false;
     if (iter->size() > 1) {
-        std::vector<item*>::iterator stack_member = iter->begin();
+        auto stack_member = iter->begin();
         char invlet = (*stack_member)->invlet;
         ++stack_member;
         (*stack_member)->invlet = invlet;
@@ -681,7 +681,7 @@ auto inventory::find_item(int position) const -> const item& {
     if (position < 0 || position >= static_cast<int>(items.size())) {
         return null_item_reference();
     }
-    invstack::const_iterator iter = items.begin();
+    auto iter = items.begin();
     for (int j = 0; j < position; ++j) { ++iter; }
     return *iter->front();
 }
@@ -985,7 +985,7 @@ auto inventory::count_item(const itype_id& item_type) const -> int {
 }
 
 void inventory::assign_empty_invlet(item& it, const Character& p, const bool force) {
-    const std::string auto_setting = get_option<std::string>("AUTO_INV_ASSIGN");
+    const auto auto_setting = get_option<std::string>("AUTO_INV_ASSIGN");
     if (auto_setting == "disabled" || ((auto_setting == "favorites") && !it.is_favorite)) {
         return;
     }
@@ -1104,7 +1104,7 @@ auto inventory::get_binned_items() const -> const itype_bin& {
     binned_items.clear();
 
     // HACK: Hack warning
-    inventory* this_nonconst = const_cast<inventory*>(this);
+    auto* this_nonconst = const_cast<inventory*>(this);
     this_nonconst->visit_items([this](item* e) {
         binned_items[e->typeId()].push_back(e);
         return VisitResponse::NEXT;

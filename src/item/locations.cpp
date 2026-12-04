@@ -163,12 +163,12 @@ auto character_item_location::describe(const Character* ch, const item* it) cons
 npc_mission_item_location::npc_mission_item_location(npc* h): character_item_location(h) {};
 
 auto npc_mission_item_location::detach(item* it) -> detached_ptr<item> {
-    npc* as_npc = static_cast<npc*>(holder);
+    auto* as_npc = static_cast<npc*>(holder);
     return as_npc->companion_mission_inv.remove_item(it);
 }
 
 void npc_mission_item_location::attach(detached_ptr<item>&& obj) {
-    npc* as_npc = static_cast<npc*>(holder);
+    auto* as_npc = static_cast<npc*>(holder);
     as_npc->companion_mission_inv.add_item(std::move(obj), false);
 }
 

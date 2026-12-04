@@ -176,7 +176,7 @@ struct prepared_item_consumption {
 
     auto consume(Character& c) -> bool {
         // Ugly
-        player& p = dynamic_cast<player&>(c);
+        auto& p = dynamic_cast<player&>(c);
         switch (type) {
             case item_consumption_t::none:
                 return true;
@@ -552,7 +552,7 @@ auto Character::metabolic_rate_base() const -> float {
     static const std::string hunger_rate_string("PLAYER_HUNGER_RATE");
     static const std::string metabolism_modifier("metabolism_modifier");
 
-    const float hunger_rate = get_option<float>(hunger_rate_string);
+    const auto hunger_rate = get_option<float>(hunger_rate_string);
     const float mut_bonus = 1.0f + mutation_value(metabolism_modifier);
     const float with_mut = hunger_rate * mut_bonus;
     const float ench_bonus = bonus_from_enchantments(with_mut, ench_val_METABOLISM);
@@ -1366,7 +1366,7 @@ auto Character::get_acquirable_energy(const item& it, rechargeable_cbm cbm) cons
         case rechargeable_cbm::other:
             const bionic_id& bid = get_most_efficient_bionic(get_bionic_fueled_with(it));
             const int to_consume = std::min(it.charges, bid->fuel_capacity);
-            const int to_charge = static_cast<int>(
+            const auto to_charge = static_cast<int>(
                 it.fuel_energy() * to_consume * bid->fuel_efficiency);
             return to_charge;
     }

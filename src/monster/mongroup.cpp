@@ -310,7 +310,7 @@ public:
     bool override = false;
     mutable int auto_weight = 0;
     auto get_next(JsonIn& jin) const -> MonsterGroupEntry {
-        float mon_upgrade_factor = get_option<float>("MONSTER_UPGRADE_FACTOR");
+        auto mon_upgrade_factor = get_option<float>("MONSTER_UPGRADE_FACTOR");
 
         MonsterGroupEntry entry;
         JsonObject jo = jin.get_object();
@@ -405,7 +405,7 @@ void MonsterGroup::reset() {
 }
 
 void MonsterGroup::finalize() {
-    for (FreqDef::iterator c = monsters.begin(); c != monsters.end();) {
+    for (auto c = monsters.begin(); c != monsters.end();) {
         if (MonsterGroupManager::monster_is_blacklisted(c->name)) {
             c = monsters.erase(c);
         } else {

@@ -235,7 +235,7 @@ auto get_weather_screen_overlay_color() -> std::optional<SDL_Color> {
     if (!current_weather || !current_weather->screen_color_overlay.has_value()) {
         return std::nullopt;
     }
-    SDL_Color overlay_color = static_cast<SDL_Color>(*current_weather->screen_color_overlay.color);
+    auto overlay_color = static_cast<SDL_Color>(*current_weather->screen_color_overlay.color);
     overlay_color.a = static_cast<uint8_t>(current_weather->screen_color_overlay.alpha);
     return overlay_color;
 }
@@ -1731,7 +1731,7 @@ void tileset_loader::load_tileset(const std::string& img_path, const bool pump_e
         max_texture_height = sprite_height;
     } else {
         const auto props = SDL_GetRendererProperties(renderer.get());
-        const int max_tex = static_cast<int>(
+        const auto max_tex = static_cast<int>(
             SDL_GetNumberProperty(props, SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 0));
         max_texture_width = max_tex;
         max_texture_height = max_tex;
@@ -1881,7 +1881,7 @@ auto cata_tiles::tile_type_search(const tile_search_params& tile)
                 }
                 subtile = -1;
 
-                tileray face = tileray(units::from_degrees(rota));
+                auto face = tileray(units::from_degrees(rota));
                 sym = special_symbol(face.dir_symbol(sym));
                 rota = 0;
 
@@ -4219,7 +4219,7 @@ auto cata_tiles::find_tile_looks_like(
                 "vp_" + base_vpid.obj().looks_like, category, looks_like_jumps_limit - 1);
         }
         case C_ITEM: {
-            itype_id iid = itype_id(id);
+            auto iid = itype_id(id);
             if (!iid.is_valid()) {
                 if (id.starts_with("corpse_")) {
                     return find_tile_looks_like(
@@ -4280,7 +4280,7 @@ auto cata_tiles::find_overlay_looks_like(
             looks_like = "mutation_" + looks_like.substr(16);
             continue;
         }
-        itype_id iid = itype_id(looks_like);
+        auto iid = itype_id(looks_like);
         if (!iid.is_valid()) { break; }
         looks_like = iid->looks_like.str();
     }
@@ -4416,7 +4416,7 @@ auto cata_tiles::draw_from_id_string(
 
                 // convert vehicle 360-degree direction (0=E,45=SE, etc) to 4-way tile
                 // rotation (0=N,1=W,etc)
-                tileray face = tileray(units::from_degrees(true_rota));
+                auto face = tileray(units::from_degrees(true_rota));
                 true_rota = 3 - face.dir4();
             }
             break;
@@ -4459,7 +4459,7 @@ auto cata_tiles::draw_from_id_string(
             }
             // NPC
             if (found_id.starts_with("npc_")) {
-                if (npc* const guy = g->critter_at<npc>(tripoint_bub_ms(pos))) {
+                if (auto* const guy = g->critter_at<npc>(tripoint_bub_ms(pos))) {
                     seed = guy->getID().get_value();
                     break;
                 }
@@ -5664,7 +5664,7 @@ auto cata_tiles::draw_critter_at(
             sees_player = false;
             is_player = false;
             attitude = Attitude::A_ANY;
-            const monster* m = dynamic_cast<const monster*>(&critter);
+            const auto* m = dynamic_cast<const monster*>(&critter);
             if (m != nullptr) {
                 constexpr auto ent_category = C_MONSTER;
                 std::string ent_subcategory = empty_string;
@@ -5704,7 +5704,7 @@ auto cata_tiles::draw_critter_at(
                     attitude = m->attitude_to(g->u);
                 }
             }
-            const player* pl = dynamic_cast<const player*>(&critter);
+            const auto* pl = dynamic_cast<const player*>(&critter);
             if (pl != nullptr) {
                 draw_entity_with_overlays(*pl, p, ll, height_3d);
                 result = true;
@@ -6602,7 +6602,7 @@ void cata_tiles::draw_weather_frame() {
 }
 
 void cata_tiles::draw_sct_frame(std::multimap<point, formatted_text>& overlay_strings) {
-    const bool use_font = get_option<bool>("ANIMATION_SCT_USE_FONT");
+    const auto use_font = get_option<bool>("ANIMATION_SCT_USE_FONT");
 
     for (auto iter = SCT.vSCT.begin(); iter != SCT.vSCT.end(); ++iter) {
         const point_bub_ms iD(iter->getPosX(), iter->getPosY());

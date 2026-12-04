@@ -707,8 +707,8 @@ auto select_crafting_recipe(int& batch_size_out, Character& crafter) -> const re
     int dataHalfLines = 0;
     int dataHeight = 0;
     int item_info_width = 0;
-    const bool highlight_unread_recipes = get_option<bool>("HIGHLIGHT_UNREAD_RECIPES");
-    const bool enable_nested_categories = get_option<bool>("ENABLE_NESTED_CATEGORIES");
+    const auto highlight_unread_recipes = get_option<bool>("HIGHLIGHT_UNREAD_RECIPES");
+    const auto enable_nested_categories = get_option<bool>("ENABLE_NESTED_CATEGORIES");
 
     input_context ctxt = make_crafting_context(highlight_unread_recipes);
 

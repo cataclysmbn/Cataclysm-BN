@@ -1163,7 +1163,7 @@ auto Character::handle_melee_wear(item& shield, float wear_multiplier) -> bool {
     } else {
         material_factor = shield.chip_resistance();
     }
-    int damage_chance = static_cast<int>(stat_factor * material_factor / wear_multiplier);
+    auto damage_chance = static_cast<int>(stat_factor * material_factor / wear_multiplier);
     // DURABLE_MELEE items are made to hit stuff and they do it well, so they're considered to be a
     // lot tougher than other weapons made of the same materials.
     if (shield.has_flag(flag_DURABLE_MELEE)) { damage_chance *= 4; }
@@ -1537,7 +1537,7 @@ void Character::melee_attack(
             }
             std::string material = "flesh";
             if (t.is_monster()) {
-                const monster* m = dynamic_cast<const monster*>(&t);
+                const auto* m = dynamic_cast<const monster*>(&t);
                 if (m->made_of(material_id("steel"))) { material = "steel"; }
             }
             sfx::generate_melee_sound(bub_pos(), t.bub_pos(), true, t.is_monster(), material);
@@ -2186,13 +2186,13 @@ auto Character::valid_aoe_technique(
         auto left = bub_pos() + tripoint_rel_ms(offset_a[lookup], offset_b[lookup], 0);
         auto right = bub_pos() + tripoint_rel_ms(offset_b[lookup], -offset_a[lookup], 0);
 
-        monster* const mon_l = g->critter_at<monster>(left);
+        auto* const mon_l = g->critter_at<monster>(left);
         if (mon_l && mon_l->friendly == 0) { targets.push_back(mon_l); }
-        monster* const mon_r = g->critter_at<monster>(right);
+        auto* const mon_r = g->critter_at<monster>(right);
         if (mon_r && mon_r->friendly == 0) { targets.push_back(mon_r); }
 
-        npc* const npc_l = g->critter_at<npc>(left);
-        npc* const npc_r = g->critter_at<npc>(right);
+        auto* const npc_l = g->critter_at<npc>(left);
+        auto* const npc_r = g->critter_at<npc>(right);
         if (npc_l && npc_l->is_enemy()) { targets.push_back(npc_l); }
         if (npc_r && npc_r->is_enemy()) { targets.push_back(npc_r); }
         if (!targets.empty()) { return true; }
@@ -2206,16 +2206,16 @@ auto Character::valid_aoe_technique(
         tripoint_bub_ms target_pos = t.bub_pos() + (t.bub_pos() - bub_pos());
         auto right = t.bub_pos() + tripoint_rel_ms(offset_b[lookup], -offset_b[lookup], 0);
 
-        monster* const mon_l = g->critter_at<monster>(left);
-        monster* const mon_t = g->critter_at<monster>(target_pos);
-        monster* const mon_r = g->critter_at<monster>(right);
+        auto* const mon_l = g->critter_at<monster>(left);
+        auto* const mon_t = g->critter_at<monster>(target_pos);
+        auto* const mon_r = g->critter_at<monster>(right);
         if (mon_l && mon_l->friendly == 0) { targets.push_back(mon_l); }
         if (mon_t && mon_t->friendly == 0) { targets.push_back(mon_t); }
         if (mon_r && mon_r->friendly == 0) { targets.push_back(mon_r); }
 
-        npc* const npc_l = g->critter_at<npc>(left);
-        npc* const npc_t = g->critter_at<npc>(target_pos);
-        npc* const npc_r = g->critter_at<npc>(right);
+        auto* const npc_l = g->critter_at<npc>(left);
+        auto* const npc_t = g->critter_at<npc>(target_pos);
+        auto* const npc_r = g->critter_at<npc>(right);
         if (npc_l && npc_l->is_enemy()) { targets.push_back(npc_l); }
         if (npc_t && npc_t->is_enemy()) { targets.push_back(npc_t); }
         if (npc_r && npc_r->is_enemy()) { targets.push_back(npc_r); }
@@ -2225,9 +2225,9 @@ auto Character::valid_aoe_technique(
     if (targets.empty() && technique.aoe == "spin") {
         for (const tripoint_bub_ms& tmp : g->m.points_in_radius(bub_pos(), 1)) {
             if (tmp == t.bub_pos()) { continue; }
-            monster* const mon = g->critter_at<monster>(tmp);
+            auto* const mon = g->critter_at<monster>(tmp);
             if (mon && mon->friendly == 0) { targets.push_back(mon); }
-            npc* const np = g->critter_at<npc>(tmp);
+            auto* const np = g->critter_at<npc>(tmp);
             if (np && np->is_enemy()) { targets.push_back(np); }
         }
         // don't trigger circle for fewer than 2 targets
@@ -2412,7 +2412,7 @@ void Character::perform_technique(
         }
     }
 
-    player* p = dynamic_cast<player*>(&t);
+    auto* p = dynamic_cast<player*>(&t);
     auto m = dynamic_cast<monster*>(&t);
 
     if (technique.take_weapon && !has_weapon() && p != nullptr && p->is_armed()) {

@@ -162,7 +162,7 @@ auto RouteSettings::rank_weighted_rng(const unsigned int n) const -> unsigned in
 
     const float r = rng_float(0.0, 1.0);
     const float exp = (1. + this->alpha) / (1. - this->alpha);
-    const unsigned int selected_n = static_cast<unsigned int>(n * powf(r, exp));
+    const auto selected_n = static_cast<unsigned int>(n * powf(r, exp));
     // DO NOT remove the modulo.
     // `selected_n` may sometimes be == n due to floating point_bub_ms stuff rounding
     // rarely causing r^exp being >= 1 if alpha is low enough

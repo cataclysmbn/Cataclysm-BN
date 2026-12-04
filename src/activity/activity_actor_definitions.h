@@ -194,7 +194,7 @@ private:
      */
     auto can_resume_with_internal(const activity_actor& other, const Character&) const
         -> bool override {
-        const dig_activity_actor& d_actor = static_cast<const dig_activity_actor&>(other);
+        const auto& d_actor = static_cast<const dig_activity_actor&>(other);
         return equivalent_activity(d_actor);
     }
 
@@ -242,8 +242,7 @@ private:
      */
     auto can_resume_with_internal(const activity_actor& other, const Character&) const
         -> bool override {
-        const dig_channel_activity_actor& dc_actor = static_cast<const dig_channel_activity_actor&>(
-            other);
+        const auto& dc_actor = static_cast<const dig_channel_activity_actor&>(other);
         return equivalent_activity(dc_actor);
     }
 
@@ -360,7 +359,7 @@ private:
 
     auto can_resume_with_internal(const activity_actor& other, const Character& /*who*/) const
         -> bool override {
-        const hacksaw_activity_actor& actor = static_cast<const hacksaw_activity_actor&>(other);
+        const auto& actor = static_cast<const hacksaw_activity_actor&>(other);
         return actor.target == target;
     }
 };
@@ -390,8 +389,7 @@ private:
 
     auto can_resume_with_internal(const activity_actor& other, const Character& /*who*/) const
         -> bool override {
-        const boltcutting_activity_actor& actor = static_cast<const boltcutting_activity_actor&>(
-            other);
+        const auto& actor = static_cast<const boltcutting_activity_actor&>(other);
         return actor.target == target && actor.tool == tool;
     }
 };
@@ -488,8 +486,7 @@ private:
      */
     auto can_resume_with_internal(const activity_actor& other, const Character&) const
         -> bool override {
-        const toggle_gate_activity_actor& og_actor = static_cast<const toggle_gate_activity_actor&>(
-            other);
+        const auto& og_actor = static_cast<const toggle_gate_activity_actor&>(other);
         return placement == og_actor.placement;
     }
 
@@ -606,7 +603,7 @@ private:
 
     auto can_resume_with_internal(const activity_actor& other, const Character& /*who*/) const
         -> bool override {
-        const oxytorch_activity_actor& actor = static_cast<const oxytorch_activity_actor&>(other);
+        const auto& actor = static_cast<const oxytorch_activity_actor&>(other);
         return actor.target == target;
     }
 };

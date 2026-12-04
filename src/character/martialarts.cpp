@@ -694,7 +694,7 @@ auto ma_buff::get_description(bool passive) const -> std::string {
             + "\n";
     }
 
-    const int turns = to_turns<int>(buff_duration);
+    const auto turns = to_turns<int>(buff_duration);
     if (!passive && turns) {
         dump +=
             string_format(_("* Will <info>last</info> for <stat>%d %s</stat>"), turns,

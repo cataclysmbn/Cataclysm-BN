@@ -260,8 +260,7 @@ auto main(int argc, char* argv[]) -> int {
               "Sets the random number generator's seed value", section_default,
               [&seed](int num_args, const char** params) -> int {
                   if (num_args < 1) { return -1; }
-                  const unsigned char* hash_input = reinterpret_cast<const unsigned char*>(
-                      params[0]);
+                  const auto* hash_input = reinterpret_cast<const unsigned char*>(params[0]);
                   seed = djb2_hash(hash_input);
                   return 1;
               }},
@@ -464,7 +463,7 @@ auto main(int argc, char* argv[]) -> int {
         const size_t num_second_pass_arguments =
             sizeof(second_pass_arguments) / sizeof(second_pass_arguments[0]);
         int saved_argc = --argc; // skip program name
-        const char** saved_argv = const_cast<const char**>(++argv);
+        const auto** saved_argv = const_cast<const char**>(++argv);
         bool asked_game_path = false;
         while (argc) {
             if (!strcmp(argv[0], "--help")) {

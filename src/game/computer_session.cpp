@@ -415,7 +415,7 @@ void computer_session::action_terminate() {
     g->events().send<event_type::terminates_subspace_specimens>();
     map& here = get_map();
     for (const auto& p : here.points_on_zlevel()) {
-        monster* const mon = g->critter_at<monster>(p);
+        auto* const mon = g->critter_at<monster>(p);
         if (!mon) { continue; }
         if ((here.ter(p + tripoint_north) == t_reinforced_glass
              && here.ter(p + tripoint_south) == t_concrete_wall)
@@ -1458,7 +1458,7 @@ auto computer_session::query_any() -> bool {
 template <typename... Args>
 auto computer_session::query_ynq(const std::string& text, Args&&... args) -> computer_session::ynq {
     const std::string formatted_text = string_format(text, std::forward<Args>(args)...);
-    const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
+    const auto force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
         force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
     input_context ctxt("YESNOQUIT");
@@ -1507,7 +1507,7 @@ template <typename... Args>
 void computer_session::print_indented_line(
     const int indent, const int text_width, const std::string& text, Args&&... args) {
     if (text_width <= 0 || height <= 0) { return; }
-    const size_t uheight = static_cast<size_t>(height);
+    const auto uheight = static_cast<size_t>(height);
     const std::string formatted_text = string_format(text, std::forward<Args>(args)...);
     std::vector<std::string> folded = foldstring(formatted_text, text_width);
     if (folded.size() >= uheight) {
@@ -1564,7 +1564,7 @@ void computer_session::reset_terminal() { lines.clear(); }
 
 void computer_session::print_newline() {
     if (height <= 0) { return; }
-    const size_t uheight = static_cast<size_t>(height);
+    const auto uheight = static_cast<size_t>(height);
     if (lines.size() >= uheight) { lines.erase(lines.begin(), lines.end() - (uheight - 1)); }
     lines.emplace_back();
 }

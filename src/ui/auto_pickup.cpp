@@ -522,8 +522,8 @@ void player_settings::add_rule(const item* it) {
 
 void player_settings::remove_rule(const item* it) {
     const std::string sRule = it->tname(1, false);
-    for (rule_list::iterator candidate = character_rules.begin();
-         candidate != character_rules.end(); ++candidate) {
+    for (auto candidate = character_rules.begin(); candidate != character_rules.end();
+         ++candidate) {
         if (sRule.length() == candidate->sRule.length()
             && ci_find_substr(sRule, candidate->sRule) != -1) {
             character_rules.erase(candidate);

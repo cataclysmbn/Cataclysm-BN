@@ -255,7 +255,7 @@ auto advanced_inv_area::get_container(bool in_vehicle) -> item* {
             }
         } else if (uistate.adv_inv_container_location == AIM_WORN) {
             auto& worn = g->u.worn;
-            size_t idx = static_cast<size_t>(uistate.adv_inv_container_index);
+            auto idx = static_cast<size_t>(uistate.adv_inv_container_index);
             if (worn.size() > idx) {
                 auto iter = worn.begin();
                 std::advance(iter, idx);

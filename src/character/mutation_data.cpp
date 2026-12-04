@@ -816,7 +816,7 @@ void mutation_branch::add_entry(Trait_group& tg, const JsonObject& obj) {
     }
 
     if (ptr) {
-        Trait_group& tg2 = dynamic_cast<Trait_group&>(*ptr);
+        auto& tg2 = dynamic_cast<Trait_group&>(*ptr);
         for (const JsonObject job2 : jarr) { add_entry(tg2, job2); }
         tg.add_entry(std::move(ptr));
         return;

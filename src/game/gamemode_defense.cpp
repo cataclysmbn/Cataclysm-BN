@@ -187,7 +187,7 @@ void defense_game::game_over() {
 
 void defense_game::init_mtypes() {
     for (auto& type : MonsterGenerator::generator().get_all_mtypes()) {
-        mtype* const t = const_cast<mtype*>(&type);
+        auto* const t = const_cast<mtype*>(&type);
         t->difficulty *= 1.5;
         t->difficulty += (t->difficulty / 5);
         t->set_flag(MF_BASHES);
@@ -797,7 +797,7 @@ void defense_game::caravan() {
     // Init the items for each category
     for (int i = 0; i < NUM_CARAVAN_CATEGORIES; i++) {
         items[i] = caravan_items(static_cast<caravan_category>(i));
-        for (std::vector<itype_id>::iterator it = items[i].begin(); it != items[i].end();) {
+        for (auto it = items[i].begin(); it != items[i].end();) {
             if (current_wave == 0 || !one_in(4)) {
                 item_count[i].push_back(0); // Init counts to 0 for each item
                 it++;

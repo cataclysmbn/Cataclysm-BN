@@ -1773,10 +1773,10 @@ void migration_cancel_activity_actor::do_turn(player_activity& act, Character& w
 
     // Ensure that neither avatars nor npcs end up in an invalid state
     if (who.is_npc()) {
-        npc& npc_who = dynamic_cast<npc&>(who);
+        auto& npc_who = dynamic_cast<npc&>(who);
         npc_who.revert_after_activity();
     } else {
-        avatar& avatar_who = dynamic_cast<avatar&>(who);
+        auto& avatar_who = dynamic_cast<avatar&>(who);
         avatar_who.clear_destination();
         avatar_who.backlog.clear();
     }
@@ -1980,7 +1980,7 @@ void craft_activity_actor::calc_all_moves(player_activity& act, Character& who) 
         return;
     }
 
-    const int current_turn = to_turn<int>(calendar::turn);
+    const auto current_turn = to_turn<int>(calendar::turn);
 
     // Catch-up: apply time elapsed while NPC was outside the reality bubble.
     // last_turn_nr >= 0 means start() already ran in a previous session.
@@ -2156,7 +2156,7 @@ void craft_activity_actor::do_turn(player_activity& act, Character& who) {
 
     // Keep the progress_counter in sync so the UI shows correct values
     if (!activity_actor::progress.empty()) {
-        const int new_moves_left = static_cast<int>(
+        const auto new_moves_left = static_cast<int>(
             base_total_moves * (1.0 - static_cast<double>(new_counter) / 10'000'000.0));
         const int delta = new_moves_left - activity_actor::progress.get_moves_left();
         if (delta != 0) { activity_actor::progress.mod_moves_left(delta); }
@@ -2219,14 +2219,14 @@ auto craft_activity_actor::get_progress_message(
         string_format(_("Time left: %s"), to_string(time_duration::from_turns(remaining_turns)));
 
     const auto fmt_spd = [&](float level, const std::string& name) -> std::string {
-        const int pct = static_cast<int>(level * 100);
+        const auto pct = static_cast<int>(level * 100);
         if (pct == 100) { return ""; }
         nc_color col = pct > 100 ? c_green : c_red;
         return string_format(" - %s: %s\n", name, colorize(std::to_string(pct) + '%', col));
     };
 
     std::string mults_desc = _("Crafting speed multipliers:\n");
-    const int total_pct = static_cast<int>(total_mult * 100);
+    const auto total_pct = static_cast<int>(total_mult * 100);
     nc_color total_col = total_pct > 100 ? c_green : c_red;
     mults_desc += string_format(
         " - %s: %s\n", _("Total"), colorize(std::to_string(total_pct) + '%', total_col));

@@ -15,7 +15,7 @@ template <typename T> void game_object<T>::destroy() {
 }
 
 template <typename T> void game_object<T>::destroy_in_place() {
-    T* self = static_cast<T*>(this);
+    auto* self = static_cast<T*>(this);
     self->on_destroy();
     cata_arena<T>::mark_for_destruction(self);
 }
@@ -76,7 +76,7 @@ auto game_object<T>::attempt_detach(std::function<detached_ptr<T>(detached_ptr<T
     remove_location();
 
     // Then we create a detached pointer of ourselves. Note that we haven't removed ourselves yet.
-    T* self = static_cast<T*>(this);
+    auto* self = static_cast<T*>(this);
     detached_ptr<T> orig(self);
 
     // Then run the callback.

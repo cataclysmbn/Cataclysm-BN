@@ -146,7 +146,7 @@ void draw_mid_pane(
     const bodypart_id& bp) {
     item* const& worn_item = *worn_item_it;
     const int win_width = getmaxx(w_sort_middle);
-    const size_t win_height = static_cast<size_t>(getmaxy(w_sort_middle));
+    const auto win_height = static_cast<size_t>(getmaxy(w_sort_middle));
     // NOLINTNEXTLINE(cata-use-named-point-constants)
     size_t i =
         fold_and_print(w_sort_middle, point(1, 0), win_width - 1, c_white, worn_item->type_name(1))

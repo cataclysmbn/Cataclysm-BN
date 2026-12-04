@@ -196,7 +196,7 @@ auto itype::is_seed() const -> bool { return !!seed; }
 
 
 auto islot_seed::get_plant_epoch() const -> time_duration {
-    const int scaling = get_option<int>("GROWTH_SCALING");
+    const auto scaling = get_option<int>("GROWTH_SCALING");
     // incorporate growth time scaling option
     if (scaling == 0) {
         // If scaling factor is not set, scale growth time based on

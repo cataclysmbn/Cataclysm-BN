@@ -405,10 +405,10 @@ template <typename E> void reg_enum(sol::state& lua) {
     luna::userenum<E> et = luna::begin_enum<E>(lua);
 
     using Int = std::underlying_type_t<E>;
-    constexpr Int max = static_cast<Int>(enum_traits<E>::last);
+    constexpr auto max = static_cast<Int>(enum_traits<E>::last);
 
     for (Int i = 0; i < max; ++i) {
-        E e = static_cast<E>(i);
+        auto e = static_cast<E>(i);
         std::string key = io::enum_to_string<E>(e);
         luna::add_val(et, key, e);
     }
@@ -421,10 +421,10 @@ void cata::detail::reg_colors(sol::state& lua) {
     luna::userenum<color_id> et = luna::begin_enum<color_id>(lua);
 
     using Int = std::underlying_type_t<color_id>;
-    constexpr Int max = static_cast<Int>(color_id::num_colors);
+    constexpr auto max = static_cast<Int>(color_id::num_colors);
 
     for (Int i = 0; i < max; ++i) {
-        color_id e = static_cast<color_id>(i);
+        auto e = static_cast<color_id>(i);
         std::string key = get_all_colors().id_to_name(e);
         luna::add_val(et, key, e);
     }

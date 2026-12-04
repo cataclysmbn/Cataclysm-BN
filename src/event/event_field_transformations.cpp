@@ -17,13 +17,13 @@ static auto flags_of_terrain(const cata_variant& v) -> std::vector<cata_variant>
 }
 
 static auto is_mounted(const cata_variant& v) -> std::vector<cata_variant> {
-    const mtype_id mount = v.get<mtype_id>();
+    const auto mount = v.get<mtype_id>();
     std::vector<cata_variant> result = {cata_variant(!mount.is_empty())};
     return result;
 }
 
 static auto is_swimming_terrain(const cata_variant& v) -> std::vector<cata_variant> {
-    const ter_id ter = v.get<ter_id>();
+    const auto ter = v.get<ter_id>();
     const bool swimming =
         ter->has_flag(ter_bitflags::TFLAG_DEEP_WATER)
         && ter->has_flag(ter_bitflags::TFLAG_SWIMMABLE);

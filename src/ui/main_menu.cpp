@@ -165,7 +165,7 @@ void main_menu::display_sub_menu(int sel, const point& bottom_left, int sel_line
     main_menu_sub_button_map.clear();
     std::vector<std::string> sub_opts;
     int xlen = 0;
-    main_menu_opts sel_o = static_cast<main_menu_opts>(sel);
+    auto sel_o = static_cast<main_menu_opts>(sel);
     switch (sel_o) {
         case main_menu_opts::CREDITS:
             display_text(mmenu_credits, _("Credits"), sel_line);
@@ -717,7 +717,7 @@ auto main_menu::opening_screen() -> bool {
                    || action == "PAGE_DOWN" || action == "SCROLL_UP" || action == "SCROLL_DOWN") {
             int max_item_count = 0;
             int min_item_val = 0;
-            main_menu_opts opt = static_cast<main_menu_opts>(sel1);
+            auto opt = static_cast<main_menu_opts>(sel1);
             switch (opt) {
                 case main_menu_opts::MOTD:
                 case main_menu_opts::CREDITS:

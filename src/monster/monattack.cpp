@@ -365,7 +365,7 @@ auto mattack::antqueen(monster* z) -> bool {
     for (const auto& dest : g->m.points_in_radius(z->bub_pos(), 2)) {
         if (g->m.impassable(dest)) { continue; }
 
-        if (monster* const mon = g->critter_at<monster>(dest)) {
+        if (auto* const mon = g->critter_at<monster>(dest)) {
             if (mon->type->default_faction == mfaction_id("ant") && mon->type->upgrades) {
                 ants.push_back(mon);
             }
@@ -783,7 +783,7 @@ auto mattack::pull_metal_weapon(monster* z) -> bool {
         })) {
         return false;
     }
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     if (foe != nullptr) {
         const item& weapon = foe->primary_weapon();
         // Wielded steel or iron items except for built-in things like bionic claws or monomolecular
@@ -999,7 +999,7 @@ auto mattack::resurrect(monster* z) -> bool {
         }
         // Check to see if there are any nearby living zombies to see if we should get angry
         const bool allies = g->get_creature_if([&](const Creature& critter) {
-            const monster* const zed = dynamic_cast<const monster*>(&critter);
+            const auto* const zed = dynamic_cast<const monster*>(&critter);
             return zed && zed != z && zed->type->has_flag(MF_REVIVES)
                 && zed->type->in_species(ZOMBIE) && z->attitude_to(*zed) == Attitude::A_FRIENDLY
                 && within_target_range(z, zed, 10);
@@ -1041,7 +1041,7 @@ auto mattack::resurrect(monster* z) -> bool {
         // Penalize speed by between 10% and 50% based on how damaged the corpse is.
         float speed_penalty = 0.1 + (corpse_damage * 0.1);
         z->set_speed_base(z->get_speed_base() - speed_penalty * z->type->speed);
-        monster* const zed = g->critter_at<monster>(raised.first);
+        auto* const zed = g->critter_at<monster>(raised.first);
         if (!zed) {
             debugmsg("Misplaced or failed to revive a zombie corpse");
             return true;
@@ -1208,7 +1208,7 @@ auto mattack::science(monster* const z) -> bool // I said SCIENCE again!
 
     // TODO: mutate() doesn't like non-players right now
     // It will mutate NPCs, but it will say it mutated the player
-    player* const foe = dynamic_cast<player*>(target);
+    auto* const foe = dynamic_cast<player*>(target);
     if ((foe == &g->u) && dist <= 2) { valid_attacks[valid_attack_count++] = att_radiation; }
 
     // need an open space for these attacks
@@ -1458,7 +1458,7 @@ auto mattack::grow_vine(monster* z) -> bool {
 auto mattack::vine(monster* z) -> bool {
     int vine_neighbors = 0;
     bool parent_out_of_range = !g->m.inbounds(z->move_target());
-    monster* parent = g->critter_at<monster>(z->move_target());
+    auto* parent = g->critter_at<monster>(z->move_target());
     if (!parent_out_of_range && (parent == nullptr || parent->type->id != mon_creeper_hub)) {
         // TODO: Should probably die instead.
         return true;
@@ -1484,7 +1484,7 @@ auto mattack::vine(monster* z) -> bool {
             return true;
         }
 
-        if (monster* const neighbor = g->critter_at<monster>(dest)) {
+        if (auto* const neighbor = g->critter_at<monster>(dest)) {
             if (neighbor->type->id == mon_creeper_vine) { vine_neighbors++; }
         }
     }
@@ -1651,7 +1651,7 @@ auto mattack::fungus_advanced(monster* z) -> bool {
     int radius = one_in(4) ? 2 : 1;
     double spore_chance = fungal_opt.spore_chance;
     double creatures_threshold = static_cast<float>(fungal_opt.advanced_creatures_threshold);
-    int creatures_nearby = static_cast<int>(g->num_creatures());
+    auto creatures_nearby = static_cast<int>(g->num_creatures());
     if (creatures_nearby > fungal_opt.advanced_creatures_threshold) {
         // Number of creatures in the bubble and the resulting average number of spores per "Pouf!"
         // (assuming that spore_chance is 0.25 and creatures_threshold is 25:
@@ -2107,7 +2107,7 @@ auto mattack::dermatik(monster* z) -> bool {
     if (target == nullptr || !is_adjacent(z, target, true) || !z->sees(*target)) { return false; }
 
     if (target->uncanny_dodge()) { return true; }
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     if (foe == nullptr) {
         return true; // No implanting monsters for now
     }
@@ -2369,8 +2369,7 @@ auto mattack::callblobs(monster* z) -> bool {
     // 1/3 of the available blobs, unless they would fill the entire area near the brain.
     const int num_guards = std::min(allies.size() / 3, nearby_points.size());
     int guards = 0;
-    for (std::list<monster*>::iterator ally = allies.begin(); ally != allies.end();
-         ++ally, ++guards) {
+    for (auto ally = allies.begin(); ally != allies.end(); ++ally, ++guards) {
         auto post = enemy;
         if (guards < num_guards) {
             // Each guard is assigned a spot in the nearby_points vector based on their order.
@@ -2544,7 +2543,7 @@ auto mattack::ranged_pull(monster* z) -> bool {
 
     map& here = get_map();
 
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     std::vector<tripoint_bub_ms> line = here.find_clear_path(z->bub_pos(), target->bub_pos());
     bool seen = g->u.sees(*z);
     auto prev_point = z->bub_pos();
@@ -2650,7 +2649,7 @@ auto mattack::grab(monster* z) -> bool {
         return true;
     }
 
-    player* pl = dynamic_cast<player*>(target);
+    auto* pl = dynamic_cast<player*>(target);
     if (pl != nullptr) {
         item& cur_weapon = pl->primary_weapon();
         ///\EFFECT_DEX increases chance to avoid being grabbed
@@ -2721,8 +2720,8 @@ auto mattack::grab_drag(monster* z) -> bool {
     const auto target_square = z->bub_pos() - (target->bub_pos() - z->bub_pos());
     if (z->can_move_to(target_square)
         && target->stability_roll() < dice(z->type->melee_sides, z->type->melee_dice)) {
-        player* foe = dynamic_cast<player*>(target);
-        monster* zz = dynamic_cast<monster*>(target);
+        auto* foe = dynamic_cast<player*>(target);
+        auto* zz = dynamic_cast<monster*>(target);
         auto zpt = z->bub_pos();
         z->move_to(target_square);
         if (!g->is_empty(zpt)) { // Cancel the grab if the space is occupied by something
@@ -2848,7 +2847,7 @@ auto mattack::nurse_check_up(monster* z) -> bool {
     player* target = nullptr;
     tripoint_bub_ms tmp_pos(z->bub_pos() + point_rel_ms(12, 12));
     for (auto critter : g->m.get_creatures_in_radius(z->bub_pos(), 6)) {
-        player* tmp_player = dynamic_cast<player*>(critter);
+        auto* tmp_player = dynamic_cast<player*>(critter);
         if (tmp_player != nullptr && z->sees(*tmp_player)
             && g->m.clear_path(z->bub_pos(), tmp_player->bub_pos(), 10, 0,
                                100)) { // no need to scan players we can't reach
@@ -2903,7 +2902,7 @@ auto mattack::nurse_assist(monster* z) -> bool {
     player* target = nullptr;
     tripoint_bub_ms tmp_pos(z->bub_pos() + point_rel_ms(12, 12));
     for (auto critter : g->m.get_creatures_in_radius(z->bub_pos(), 6)) {
-        player* tmp_player = dynamic_cast<player*>(critter);
+        auto* tmp_player = dynamic_cast<player*>(critter);
         // No need to scan players we can't reach
         if (tmp_player != nullptr && z->sees(*tmp_player)
             && g->m.clear_path(z->bub_pos(), tmp_player->bub_pos(), 10, 0, 100)) {
@@ -2964,7 +2963,7 @@ auto mattack::nurse_operate(monster* z) -> bool {
     player* target = nullptr;
     tripoint_bub_ms tmp_pos(z->bub_pos() + point_rel_ms(12, 12));
     for (auto critter : g->m.get_creatures_in_radius(z->bub_pos(), 6)) {
-        player* tmp_player = dynamic_cast<player*>(critter);
+        auto* tmp_player = dynamic_cast<player*>(critter);
         // No need to scan players we can't reach
         if (tmp_player != nullptr && z->sees(*tmp_player)
             && g->m.clear_path(z->bub_pos(), tmp_player->bub_pos(), 10, 0, 100)) {
@@ -3005,7 +3004,7 @@ auto mattack::nurse_operate(monster* z) -> bool {
         // Check if target is already grabbed by something else
         if (target->has_effect(effect_grabbed)) {
             for (auto critter : g->m.get_creatures_in_radius(target->bub_pos(), 1)) {
-                monster* mon = dynamic_cast<monster*>(critter);
+                auto* mon = dynamic_cast<monster*>(critter);
                 if (mon != nullptr && mon != z) {
                     sound_event se;
                     se.origin = z->bub_pos();
@@ -3876,7 +3875,7 @@ auto mattack::copbot(monster* z) -> bool {
     if (target == nullptr) { return false; }
 
     // TODO: Make it recognize zeds as human, but ignore animals
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     bool sees_u = foe != nullptr && z->sees(*foe);
     bool cuffed = foe != nullptr && foe->primary_weapon().typeId() == itype_e_handcuffs;
     // Taze first, then ask questions (simplifies later checks for non-humans)
@@ -3956,7 +3955,7 @@ auto mattack::chickenbot(monster* z) -> bool {
     }
 
     int cap = target->power_rating() - 1;
-    monster* mon = dynamic_cast<monster*>(target);
+    auto* mon = dynamic_cast<monster*>(target);
     // Their attitude to us and not ours to them, so that bobcats won't get gunned down
     // Only monster-types for now - assuming humans are smart enough not to make it obvious
     // Unless damaged - then everything is hostile
@@ -4031,7 +4030,7 @@ auto mattack::multi_robot(monster* z) -> bool {
     }
 
     int cap = target->power_rating();
-    monster* mon = dynamic_cast<monster*>(target);
+    auto* mon = dynamic_cast<monster*>(target);
     // Their attitude to us and not ours to them, so that bobcats won't get gunned down
     // Only monster-types for now - assuming humans are smart enough not to make it obvious
     // Unless damaged - then everything is hostile
@@ -4223,7 +4222,7 @@ auto mattack::breathe(monster* z) -> bool {
     bool able = (z->type->id == mon_breather_hub);
     if (!able) {
         for (const tripoint_bub_ms& dest : g->m.points_in_radius(z->bub_pos(), 3)) {
-            monster* const mon = g->critter_at<monster>(dest);
+            auto* const mon = g->critter_at<monster>(dest);
             if (mon && mon->type->id == mon_breather_hub) {
                 able = true;
                 break;
@@ -4767,7 +4766,7 @@ auto mattack::thrown_by_judo(monster* z) -> bool {
     Creature* target = z->attack_target();
     if (target == nullptr || !is_adjacent(z, target, false) || !z->sees(*target)) { return false; }
 
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     if (foe == nullptr) {
         // No mons for now
         return false;
@@ -4818,7 +4817,7 @@ auto mattack::riotbot(monster* z) -> bool {
 
     map& here = get_map();
 
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
 
     if (action_time_scale::once_every_this_tick(1_minutes)) {
         for (const tripoint_bub_ms& dest : here.points_in_radius(z->bub_pos(), 4)) {
@@ -5256,7 +5255,7 @@ auto mattack::bio_op_random_biojutsu(monster* z) -> bool {
     Creature* target = z->attack_target();
     if (target == nullptr || !is_adjacent(z, target, false) || !z->sees(*target)) { return false; }
 
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
 
     do {
         choice = rng(1, 3);
@@ -5290,7 +5289,7 @@ auto mattack::bio_op_takedown(monster* z) -> bool {
     if (target == nullptr || !is_adjacent(z, target, false) || !z->sees(*target)) { return false; }
 
     bool seen = g->u.sees(*z);
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     if (seen) {
         add_msg(_("%1$s mechanically grabs at %2$s!"), z->disp_name(false, true),
                 target->disp_name());
@@ -5376,7 +5375,7 @@ auto mattack::bio_op_impale(monster* z) -> bool {
     if (target == nullptr || !is_adjacent(z, target, false) || !z->sees(*target)) { return false; }
 
     const bool seen = g->u.sees(*z);
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
     if (seen) {
         add_msg(_("%1$s mechanically lunges at %2$s!"), z->disp_name(false, true),
                 target->disp_name());
@@ -5448,7 +5447,7 @@ auto mattack::bio_op_disarm(monster* z) -> bool {
     if (target == nullptr || !is_adjacent(z, target, false) || !z->sees(*target)) { return false; }
 
     const bool seen = g->u.sees(*z);
-    player* foe = dynamic_cast<player*>(target);
+    auto* foe = dynamic_cast<player*>(target);
 
     // disarm doesn't work on creatures or unarmed targets
     if (foe == nullptr || (foe != nullptr && !foe->is_armed())) { return false; }
@@ -5522,7 +5521,7 @@ auto mattack::kamikaze(monster* z) -> bool {
         z->disable_special("KAMIKAZE");
         return true;
     }
-    const iuse_transform* actor = dynamic_cast<const iuse_transform*>(usage->get_actor_ptr());
+    const auto* actor = dynamic_cast<const iuse_transform*>(usage->get_actor_ptr());
     if (actor == nullptr) {
         // Invalid bomb item, Toggle this special off so we stop processing
         add_msg(m_debug, "Invalid bomb type in kamikaze special for %s.", z->name());
@@ -5559,7 +5558,7 @@ auto mattack::kamikaze(monster* z) -> bool {
         z->disable_special("KAMIKAZE");
         return true;
     }
-    const explosion_iuse* exp_actor = dynamic_cast<const explosion_iuse*>(use->get_actor_ptr());
+    const auto* exp_actor = dynamic_cast<const explosion_iuse*>(use->get_actor_ptr());
     if (exp_actor == nullptr) {
         // Invalid active bomb item, Toggle this special off so we stop processing
         add_msg(m_debug, "Invalid active bomb type in kamikaze special for %s.", z->name());
@@ -5710,7 +5709,7 @@ auto mattack::grenadier(monster* const z) -> bool {
 
     // Only can actively target the player right now. Once we have the ability to grab targets that
     // we aren't actively attacking change this to use that instead.
-    Creature* const target = static_cast<Creature*>(&g->u);
+    auto* const target = static_cast<Creature*>(&g->u);
     if (z->attitude_to(*target) == Attitude::A_FRIENDLY) { return false; }
     int ret = grenade_helper(z, target, 30, 60, grenades);
     if (ret == -1) {
@@ -5741,7 +5740,7 @@ auto mattack::grenadier_elite(monster* const z) -> bool {
 
     // Only can actively target the player right now. Once we have the ability to grab targets that
     // we aren't actively attacking change this to use that instead.
-    Creature* const target = static_cast<Creature*>(&g->u);
+    auto* const target = static_cast<Creature*>(&g->u);
     if (z->attitude_to(*target) == Attitude::A_FRIENDLY) { return false; }
     int ret = grenade_helper(z, target, 30, 60, grenades);
     if (ret == -1) {

@@ -550,7 +550,7 @@ auto requirement_data::get_folded_list(
     // hack: ensure 'cached' availability is up to date
     can_make_with_inventory(crafting_inv, filter);
 
-    const bool no_unavailable = static_cast<bool>(
+    const auto no_unavailable = static_cast<bool>(
         flags & requirement_display_flags::no_unavailable);
 
     std::vector<std::string> out_buffer;
@@ -845,9 +845,9 @@ static void apply_replacement(
     // If the target and replacement are both present, remove the target.
     // If only the target is present, replace it.
     for (auto& opts : vec) {
-        typename std::vector<T>::iterator target = opts.end();
-        typename std::vector<T>::iterator replacement_target = opts.end();
-        for (typename std::vector<T>::iterator iter = opts.begin(); iter != opts.end(); ++iter) {
+        auto target = opts.end();
+        auto replacement_target = opts.end();
+        for (auto iter = opts.begin(); iter != opts.end(); ++iter) {
             if (iter->type == id) {
                 target = iter;
             } else if (iter->type == replacement) {

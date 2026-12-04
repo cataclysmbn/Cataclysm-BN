@@ -831,7 +831,7 @@ auto npc::can_read(const item& book, std::vector<std::string>& fail_reasons) -> 
             string_format(_("This %s is not good reading material."), book.tname()));
         return false;
     }
-    player* pl = dynamic_cast<player*>(this);
+    auto* pl = dynamic_cast<player*>(this);
     if (!pl) { return false; }
     const auto& type = book.type->book;
     const skill_id& skill = type->skill;
@@ -968,7 +968,7 @@ void npc::finish_read(item* it) {
 
     if (continuous) {
         activity->set_to_null();
-        player* pl = dynamic_cast<player*>(this);
+        auto* pl = dynamic_cast<player*>(this);
         if (pl) { start_read(book, pl); }
         if (activity) { return; }
     }
@@ -994,13 +994,13 @@ void npc::start_read(item& it, Character* pl) {
 
 void npc::do_npc_read() {
     // Can read items from inventory or within one tile (including in vehicles)
-    player* pl = dynamic_cast<player*>(this);
+    auto* pl = dynamic_cast<player*>(this);
     if (!pl) { return; }
     auto loc = game_menus::inv::read(*pl);
 
     if (loc) {
         std::vector<std::string> fail_reasons;
-        Character* ch = dynamic_cast<Character*>(pl);
+        auto* ch = dynamic_cast<Character*>(pl);
         if (!ch) { return; }
         if (can_read(*loc, fail_reasons)) {
             if (g->u.sees(bub_pos())) { add_msg(m_info, _("%s starts reading."), disp_name()); }
@@ -1903,7 +1903,7 @@ auto npc::is_ally(const Character& p) const -> bool {
             }
         }
     } else {
-        const npc& guy = dynamic_cast<const npc&>(p);
+        const auto& guy = dynamic_cast<const npc&>(p);
         if (my_fac && guy.get_faction() && my_fac->id == guy.get_faction()->id) { return true; }
         if (faction_api_version < 2) {
             if (is_ally(g->u) && guy.is_ally(g->u)) {
@@ -1968,7 +1968,7 @@ auto npc::is_travelling() const -> bool { return mission == NPC_MISSION_TRAVELLI
 
 auto npc::attitude_to(const Creature& other) const -> Attitude {
     if (other.is_npc() || other.is_player()) {
-        const player& guy = dynamic_cast<const player&>(other);
+        const auto& guy = dynamic_cast<const player&>(other);
         // check faction relationships first
         const auto* guy_fac = guy.get_faction();
         if (my_fac != nullptr && guy_fac != nullptr) {
@@ -2001,7 +2001,7 @@ auto npc::attitude_to(const Creature& other) const -> Attitude {
     }
 
     // TODO: Get rid of the ugly cast without duplicating checks
-    const monster& m = dynamic_cast<const monster&>(other);
+    const auto& m = dynamic_cast<const monster&>(other);
     switch (m.attitude(this)) {
         case MATT_FOLLOW:
         case MATT_FPASSIVE:
@@ -2391,7 +2391,7 @@ void npc::die(Creature* nkiller) {
 
     if (g->u.sees(*this)) { add_msg(_("%s dies!"), name); }
 
-    if (Character* ch = dynamic_cast<Character*>(get_killer())) {
+    if (auto* ch = dynamic_cast<Character*>(get_killer())) {
         g->events().send<event_type::character_kills_character>(ch->getID(), getID(), get_name());
     }
 

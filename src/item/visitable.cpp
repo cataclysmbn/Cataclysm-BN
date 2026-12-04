@@ -181,7 +181,7 @@ auto visitable<T>::has_quality(const quality_id& qual, int level, int qty) const
 /** @relates visitable */
 template <>
 auto visitable<inventory>::has_quality(const quality_id& qual, int level, int qty) const -> bool {
-    const inventory* inv = static_cast<const inventory*>(this);
+    const auto* inv = static_cast<const inventory*>(this);
     const std::map<quality_id, std::map<int, int>>& inv_qual_cache = inv->get_quality_cache();
     int res = 0;
     if (!inv_qual_cache.empty()) {
@@ -539,7 +539,7 @@ auto visitable<vehicle_selector>::visit_items(
 template <>
 auto visitable<monster>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
     -> VisitResponse {
-    monster* mon = static_cast<monster*>(this);
+    auto* mon = static_cast<monster*>(this);
 
     for (item* const& it : mon->get_items()) {
         if (visit_internal(func, it) == VisitResponse::ABORT) { return VisitResponse::ABORT; }
@@ -842,7 +842,7 @@ void location_visitable<vehicle_selector>::remove_items_with(
 template <>
 void location_visitable<monster>::remove_items_with(
     const std::function<VisitResponse(detached_ptr<item>&& e)>& filter) {
-    monster* mon = static_cast<monster*>(this);
+    auto* mon = static_cast<monster*>(this);
 
     VisitResponse last = VisitResponse::NEXT;
     auto filter_and_collect = [&last, &filter](detached_ptr<item>&& e) {

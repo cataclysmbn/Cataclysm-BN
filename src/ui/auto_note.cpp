@@ -170,7 +170,7 @@ void auto_note_manager_gui::show() {
     // the map extras. In this case, we switch to a special state that alerts the user of this
     // in order to avoid confusion a completely empty GUI might normally create.
     const bool emptyMode = displayCache.empty();
-    const int cacheSize = static_cast<int>(displayCache.size());
+    const auto cacheSize = static_cast<int>(displayCache.size());
 
     int currentLine = 0;
     int startPosition = 0;

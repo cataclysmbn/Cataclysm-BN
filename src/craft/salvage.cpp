@@ -44,7 +44,7 @@ auto minimal_weight_to_cut(const item& it) -> units::mass {
 }
 
 static auto yn_ignore_query(const std::string& text) -> q_result {
-    const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
+    const auto force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
         force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
 

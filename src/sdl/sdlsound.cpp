@@ -590,7 +590,7 @@ auto sfx::play_ambient_variant_sound(
     if (test_mode) { return; }
     if (!check_sound(volume)) { return; }
 
-    const int ch = static_cast<int>(channel);
+    const auto ch = static_cast<int>(channel);
     if (ch < 0 || ch >= MAX_CHANNEL_COUNT) { return; }
     if (is_channel_playing(channel)) { return; }
 
@@ -650,14 +650,14 @@ auto sfx::fade_audio_channel(const channel channel, const int duration) -> void 
         MIX_StopTag(g_mixer, TAG_ALL_SFX, static_cast<Sint64>(duration));
         return;
     }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     if (channel_tracks[idx]) { MIX_StopTrack(channel_tracks[idx], ms_to_frames(duration)); }
 }
 
 auto sfx::is_channel_playing(const channel channel) -> bool {
     if (test_mode) { return false; }
     if (channel == channel::any) { return false; }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     return channel_tracks[idx] && MIX_TrackPlaying(channel_tracks[idx]);
 }
 
@@ -667,14 +667,14 @@ auto sfx::stop_sound_effect_fade(const channel channel, const int duration) -> v
         MIX_StopTag(g_mixer, TAG_ALL_SFX, static_cast<Sint64>(duration));
         return;
     }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     if (channel_tracks[idx]) { MIX_StopTrack(channel_tracks[idx], ms_to_frames(duration)); }
 }
 
 auto sfx::stop_sound_effect_timed(const channel channel, const int time) -> void {
     if (test_mode) { return; }
     if (channel == channel::any) { return; }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     if (channel_tracks[idx]) {
         // SDL3_mixer has no expire-after-N-ms equivalent; treat time as fade-out duration
         MIX_StopTrack(channel_tracks[idx], ms_to_frames(time));
@@ -684,11 +684,11 @@ auto sfx::stop_sound_effect_timed(const channel channel, const int time) -> void
 auto sfx::set_channel_volume(const channel channel, const int volume) -> int {
     if (test_mode) { return 0; }
     if (channel == channel::any) { return -1; }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     auto* track = channel_tracks[idx];
     if (!track || !MIX_TrackPlaying(track)) { return -1; }
     if (MIX_GetTrackFadeFrames(track) != 0) { return -1; }
-    const int old_vol = static_cast<int>(MIX_GetTrackGain(track) * 128.0f);
+    const auto old_vol = static_cast<int>(MIX_GetTrackGain(track) * 128.0f);
     MIX_SetTrackGain(track, volume_to_gain(volume));
     return old_vol;
 }
@@ -696,7 +696,7 @@ auto sfx::set_channel_volume(const channel channel, const int volume) -> int {
 auto sfx::set_channel_3d_position(const channel channel, const units::angle angle, int /*distance*/)
     -> void {
     if (!sound_init_success || channel == channel::any) { return; }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     auto* track = channel_tracks[idx];
     if (!track) { return; }
     const float angle_rad = static_cast<float>(to_degrees(angle)) * SDL_PI_F / 180.0f;
@@ -706,7 +706,7 @@ auto sfx::set_channel_3d_position(const channel channel, const units::angle angl
 
 auto sfx::get_channel_volume(const channel channel) -> int {
     if (!sound_init_success || channel == channel::any) { return 0; }
-    const int idx = static_cast<int>(channel);
+    const auto idx = static_cast<int>(channel);
     auto* track = channel_tracks[idx];
     if (!track) { return 0; }
     return static_cast<int>(MIX_GetTrackGain(track) * 128.0f);
@@ -717,7 +717,7 @@ auto sfx::get_channel_volume(const channel channel) -> int {
 auto load_soundset() -> void {
     const std::string default_path = PATH_INFO::defaultsounddir();
     const std::string default_soundpack = "basic";
-    std::string current_soundpack = get_option<std::string>("SOUNDPACKS");
+    auto current_soundpack = get_option<std::string>("SOUNDPACKS");
     std::string soundpack_path;
 
     if (current_soundpack.empty()) {

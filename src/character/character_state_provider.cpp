@@ -34,7 +34,7 @@ auto get_character_state_for_group(const Character& ch, const std::string& group
 
     if (group_id == "activity") {
         if (ch.is_npc()) {
-            const npc* guy = dynamic_cast<const npc*>(&ch);
+            const auto* guy = dynamic_cast<const npc*>(&ch);
             if (guy && guy->current_activity_id) { return guy->current_activity_id.str(); }
         } else if (ch.activity) {
             return ch.activity->id().str();

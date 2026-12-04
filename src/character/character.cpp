@@ -1241,7 +1241,7 @@ void Character::mount_creature(monster& z) {
         }
         g->place_player(pnt);
     } else {
-        npc& guy = dynamic_cast<npc&>(*this);
+        auto& guy = dynamic_cast<npc&>(*this);
         guy.setpos(pnt);
     }
     z.facing = facing;
@@ -1660,7 +1660,7 @@ auto static try_remove_grab(Character& c) -> bool {
                 m_good, _("You break out of the grab!"), _("<npcname> breaks out of the grab!"));
             c.remove_effect(effect_grabbed);
             for (auto&& dest : here.points_in_radius(c.bub_pos(), 1, 0)) {
-                Creature* const grabber = g->critter_at<Creature>(dest);
+                auto* const grabber = g->critter_at<Creature>(dest);
                 if (grabber != nullptr && grabber != &c && grabber->has_effect(effect_grabbing)) {
                     grabber->remove_effect(effect_grabbing);
                 }
@@ -2487,7 +2487,7 @@ auto Character::invlet_to_item(const int linvlet) -> item* {
     if (linvlet > std::numeric_limits<char>::max() || linvlet < std::numeric_limits<char>::min()) {
         return nullptr;
     }
-    const char invlet = static_cast<char>(linvlet);
+    const auto invlet = static_cast<char>(linvlet);
     item* invlet_item = nullptr;
     visit_items([&invlet, &invlet_item](item* it) {
         if (it->invlet == invlet) {
@@ -4089,7 +4089,7 @@ auto Character::calc_encumbrance(const item& new_item) const -> char_encumbrance
 
     // Get swimming skill level
     int swim_skill = get_skill_level(skill_swimming);
-    bool althletics_buff = get_option<bool>("althletics_encumbrance_buff");
+    auto althletics_buff = get_option<bool>("althletics_encumbrance_buff");
     for (auto& iter : enc.elems) {
         encumbrance_data& edata = iter.second;
 
@@ -4882,7 +4882,7 @@ void Character::reset_bonuses() {
 
 auto Character::get_weight_string() const -> std::string {
     double weight = convert_weight(bodyweight());
-    int display_weight = static_cast<int>(std::round(weight));
+    auto display_weight = static_cast<int>(std::round(weight));
     return std::to_string(display_weight) + " " + weight_units();
 }
 
@@ -5204,7 +5204,7 @@ void Character::update_needs(int rate_multiplier) {
             add_msg_if_player(
                 m_bad, _("You're cramping up from stuffing yourself in this vehicle."));
             if (is_npc()) {
-                npc& as_npc = dynamic_cast<npc&>(*this);
+                auto& as_npc = dynamic_cast<npc&>(*this);
                 as_npc.complain_about("cramped_vehicle", 1_hours, "<cramped_vehicle>", false);
             }
 
@@ -5770,12 +5770,12 @@ void apply_frostbite(
         const auto it = body_mods.warmth_per_bp.find(bp);
         const int adjusted_warmth =
             (it != body_mods.warmth_per_bp.end() ? it->second : 0) - wetness_percentage;
-        int Ftemperature = static_cast<int>(
+        auto Ftemperature = static_cast<int>(
             units::to_fahrenheit(body_mods.ambient_temperature) + 0.2 * adjusted_warmth);
         // Windchill reduced by your armor
         const auto wind_it = body_mods.wind_res_per_bp.find(bp);
         const int wind_res = (wind_it != body_mods.wind_res_per_bp.end()) ? wind_it->second : 0;
-        int FBwindPower = static_cast<int>(
+        auto FBwindPower = static_cast<int>(
             units::to_kmh(body_mods.total_windpower) * (1 - wind_res / 100.0));
 
         int intense = chr.get_effect_int(effect_frostbite, bp.id());
@@ -6265,7 +6265,7 @@ auto get_best_selection_index(
             } else {
                 // PRIORITY 3: Bandaged, but can be improved
                 const int b_power = c.get_effect_int(effect_bandaged, bp_str_id);
-                int new_b_power = static_cast<int>(std::floor(bandage_power));
+                auto new_b_power = static_cast<int>(std::floor(bandage_power));
                 if (new_b_power > b_power) { current_priority = 100 + (new_b_power - b_power); }
             }
         }
@@ -6284,7 +6284,7 @@ auto get_best_selection_index(
             } else {
                 // PRIORITY 3: Disinfected, but could benefit from quality improvement
                 const int d_power = c.get_effect_int(effect_disinfected, bp_str_id);
-                int new_d_power = static_cast<int>(std::floor(disinfectant_power));
+                auto new_d_power = static_cast<int>(std::floor(disinfectant_power));
                 if (new_d_power > d_power) {
                     int potential_priority = 100 + (new_d_power - d_power);
                     if (current_priority < potential_priority) {
@@ -6373,12 +6373,12 @@ auto Character::body_window(
         bool disinfected = has_effect(effect_disinfected, bp_str_id);
         const int b_power = get_effect_int(effect_bandaged, bp_str_id);
         const int d_power = get_effect_int(effect_disinfected, bp_str_id);
-        int new_b_power = static_cast<int>(std::floor(bandage_power));
+        auto new_b_power = static_cast<int>(std::floor(bandage_power));
         if (bandaged) {
             const effect& eff = get_effect(effect_bandaged, bp_str_id);
             if (new_b_power > eff.get_max_intensity()) { new_b_power = eff.get_max_intensity(); }
         }
-        int new_d_power = static_cast<int>(std::floor(disinfectant_power));
+        auto new_d_power = static_cast<int>(std::floor(disinfectant_power));
 
         const auto& aligned_name = std::string(max_bp_name_len - utf8_width(e.name), ' ') + e.name;
         std::string hp_str;
@@ -7611,7 +7611,7 @@ auto Character::get_stamina() const -> int {
 auto Character::get_stamina_max() const -> int {
     static const std::string player_max_stamina("PLAYER_MAX_STAMINA");
     static const std::string max_stamina_modifier("max_stamina_modifier");
-    const int baseMaxStamina = get_option<int>(player_max_stamina);
+    const auto baseMaxStamina = get_option<int>(player_max_stamina);
     int maxStamina = baseMaxStamina;
     maxStamina *= Character::mutation_value(max_stamina_modifier);
     maxStamina += bonus_from_enchantments(maxStamina, enchantment_value_id("STAMINA_CAP"));
@@ -7652,7 +7652,7 @@ void Character::burn_move_stamina(int moves) {
         overburden_percentage = (current_weight - max_weight) * 100 / max_weight;
     }
 
-    int burn_ratio = get_option<int>("PLAYER_BASE_STAMINA_BURN_RATE");
+    auto burn_ratio = get_option<int>("PLAYER_BASE_STAMINA_BURN_RATE");
     for (const bionic_id& bid : get_bionic_fueled_with(*item::spawn_temporary("muscle"))) {
         if (has_active_bionic(bid)) { burn_ratio = burn_ratio * 2 - 3; }
     }
@@ -7692,7 +7692,7 @@ auto Character::running_move_cost_modifier() const -> float {
 void Character::update_stamina(int turns) {
     static const std::string player_base_stamina_regen_rate("PLAYER_BASE_STAMINA_REGEN_RATE");
     static const std::string stamina_regen_modifier("stamina_regen_modifier");
-    const float base_regen_rate = get_option<float>(player_base_stamina_regen_rate);
+    const auto base_regen_rate = get_option<float>(player_base_stamina_regen_rate);
     const int current_stim = get_stim();
     float stamina_recovery = 0.0f;
     // Recover some stamina every turn.
@@ -8514,7 +8514,7 @@ void Character::passive_absorb_hit(const bodypart_id& bp, damage_unit& du) const
 static void destroyed_armor_msg(
     Character& who, const std::string& pre_damage_name, const bool holds_items,
     units::mass item_weight, units::volume item_volume) {
-    const bool show_popup = get_option<bool>("CLOTHING_DESTRUCTION_POPUP");
+    const auto show_popup = get_option<bool>("CLOTHING_DESTRUCTION_POPUP");
     const bool container_only = !get_option<bool>("CLOTHING_DESTRUCTION_POPUP_CONTENTS");
     const units::mass required_weight = units::from_gram(
         get_option<int>("CLOTHING_DESTRUCTION_POPUP_MIN_WEIGHT"));
@@ -9292,7 +9292,7 @@ auto Character::crossed_threshold() const -> bool {
 }
 
 void Character::update_type_of_scent(bool init) {
-    scenttype_id new_scent = scenttype_id("sc_human");
+    auto new_scent = scenttype_id("sc_human");
     for (const trait_id& mut : get_mutations()) {
         if (mut.obj().scent_typeid) { new_scent = mut.obj().scent_typeid.value(); }
     }
@@ -9718,7 +9718,7 @@ void Character::assign_activity(std::unique_ptr<player_activity> act, bool allow
 
     if (is_npc()) {
         cancel_stashed_activity();
-        npc* guy = dynamic_cast<npc*>(this);
+        auto* guy = dynamic_cast<npc*>(this);
         guy->current_activity_id = activity->id();
         if (activity->id() != ACT_ASSIST) {
             guy->set_attitude(NPCATT_ACTIVITY);
@@ -10400,8 +10400,7 @@ auto Character::has_fire(const int quantity) const -> bool {
                              i->typeId().c_str());
                     continue;
                 }
-                const firestarter_actor* actor = dynamic_cast<const firestarter_actor*>(
-                    usef->get_actor_ptr());
+                const auto* actor = dynamic_cast<const firestarter_actor*>(usef->get_actor_ptr());
                 if (actor->can_use(*this->as_character(), *i, false, tripoint_bub_ms::zero())
                         .success()) {
                     return true;
@@ -10668,7 +10667,7 @@ auto Character::item_with_best_of_quality(const quality_id& qid) -> item& {
 }
 
 auto Character::run_cost(int base_cost, bool diag) const -> int {
-    float movecost = static_cast<float>(base_cost);
+    auto movecost = static_cast<float>(base_cost);
     if (diag) {
         movecost *= 0.7071f; // because everything here assumes 100 is base
     }
@@ -11559,7 +11558,7 @@ void Character::knock_back_to(const tripoint_bub_ms& to) {
     }
 
     // First, see if we hit a monster
-    if (monster* const critter = g->critter_at<monster>(to)) {
+    if (auto* const critter = g->critter_at<monster>(to)) {
         deal_damage(critter, bodypart_id("torso"),
                     damage_instance(DT_BASH, static_cast<float>(critter->type->size)));
         add_effect(effect_stunned, 1_turns);
@@ -11579,7 +11578,7 @@ void Character::knock_back_to(const tripoint_bub_ms& to) {
         return;
     }
 
-    if (npc* const np = g->critter_at<npc>(to)) {
+    if (auto* const np = g->critter_at<npc>(to)) {
         deal_damage(np, bodypart_id("torso"),
                     damage_instance(DT_BASH, static_cast<float>(np->get_size() + 1)));
         add_effect(effect_stunned, 1_turns);

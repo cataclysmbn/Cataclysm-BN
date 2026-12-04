@@ -69,7 +69,7 @@ void show_scores_ui(
         first_tab = achievements,
     };
 
-    tab_mode tab = static_cast<tab_mode>(0);
+    auto tab = static_cast<tab_mode>(0);
     input_context ctxt("SCORES");
     ctxt.register_cardinal();
     ctxt.register_action("PAGE_UP");

@@ -276,7 +276,7 @@ static auto craft_progress_message(const avatar& u, const player_activity& act) 
     // Hack to make sure total always shows
     bool first = true;
     for (const std::pair<float, std::string>& p : mults_with_data) {
-        int percent = static_cast<int>(p.first * 100);
+        auto percent = static_cast<int>(p.first * 100);
         if (first || percent != 100) {
             nc_color col = percent > 100 ? c_green : c_red;
             std::string colorized = colorize(std::to_string(percent) + '%', col);
@@ -293,7 +293,7 @@ static auto craft_progress_message(const avatar& u, const player_activity& act) 
 static auto format_spd(float level, std::string name, int indent = 0, bool force_show = false)
     -> std::string {
     if (!force_show && level == 1.0f) { return ""; }
-    int percent = static_cast<int>(std::roundf(level * 100.0f));
+    auto percent = static_cast<int>(std::roundf(level * 100.0f));
     nc_color col = percent == 100 ? c_white : percent > 100 ? c_green : c_red;
     std::string spaces = "";
     std::string colorized = colorize(std::to_string(percent) + '%', col);

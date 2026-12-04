@@ -317,7 +317,7 @@ void trap::check() const {
 
 void trap::finalize() {
     for (const trap& t_const : trap_factory.get_all()) {
-        trap& t = const_cast<trap&>(t_const);
+        auto& t = const_cast<trap&>(t_const);
         // We need to set int ids manually now
         t.loadid = t.id.id();
         if (t.is_funnel()) { funnel_traps.push_back(&t); }

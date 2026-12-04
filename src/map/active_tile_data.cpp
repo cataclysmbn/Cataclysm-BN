@@ -129,7 +129,7 @@ auto compute_solar_energy(int power, float sunlight_input) -> float {
 void solar_tile::update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) {
     constexpr time_point zero = time_point::from_turn(0);
     constexpr time_duration tick_length = 10_minutes;
-    constexpr int tick_turns = to_turns<int>(tick_length);
+    constexpr auto tick_turns = to_turns<int>(tick_length);
     time_duration till_then = get_last_updated() - zero;
     time_duration till_now = to - zero;
     // This is just for rounding to nearest tick

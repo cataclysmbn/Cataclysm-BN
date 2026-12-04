@@ -614,7 +614,7 @@ void cata_cursesport::handle_additional_window_clear(WINDOW* win) {
 }
 
 void clear_window_area(const catacurses::window& win_) {
-    cata_cursesport::WINDOW* const win = win_.get<cata_cursesport::WINDOW>();
+    auto* const win = win_.get<cata_cursesport::WINDOW>();
     geometry
         ->rect(renderer, point(win->pos.x * fontwidth, win->pos.y * fontheight),
                win->width * fontwidth, win->height * fontheight, color_as_sdl(catacurses::black));
@@ -1353,7 +1353,7 @@ static auto draw_window(Font_Ptr& font, const catacurses::window& w, point offse
             SDL_LOGICAL_PRESENTATION_STRETCH);
     }
 
-    cata_cursesport::WINDOW* const win = w.get<cata_cursesport::WINDOW>();
+    auto* const win = w.get<cata_cursesport::WINDOW>();
     // Keeping track of the last drawn window
     const cata_cursesport::WINDOW* winBuffer = static_cast<cata_cursesport::WINDOW*>(
         ::winBuffer.lock().get());
@@ -1449,7 +1449,7 @@ static auto draw_window(Font_Ptr& font, const catacurses::window& w, point offse
 }
 
 static auto draw_window(Font_Ptr& font, const catacurses::window& w) -> bool {
-    cata_cursesport::WINDOW* const win = w.get<cata_cursesport::WINDOW>();
+    auto* const win = w.get<cata_cursesport::WINDOW>();
     // Use global font sizes here to make this independent of the
     // font used for this window.
     return draw_window(font, w, point(win->pos.x * ::fontwidth, win->pos.y * ::fontheight));
@@ -1467,7 +1467,7 @@ void cata_cursesport::curses_drawwindow(const catacurses::window& w) {
             renderer.get(), WindowWidth / scaling_factor, WindowHeight / scaling_factor,
             SDL_LOGICAL_PRESENTATION_STRETCH);
     }
-    WINDOW* const win = w.get<WINDOW>();
+    auto* const win = w.get<WINDOW>();
     bool update = false;
     if (g && w == g->w_terrain && use_tiles) {
         // color blocks overlay; drawn on top of tiles and on top of overlay strings (if any).
@@ -1810,7 +1810,7 @@ static void end_arrow_combo() { arrow_combo_modifier = 0; }
 static auto sdl_keysym_to_curses(const SDL_Keycode sym, const SDL_Keymod mod) -> int {
     if (sym >= SDLK_KP_1 && sym <= SDLK_KP_0) { return 0; }
 
-    const std::string diag_mode = get_option<std::string>("DIAG_MOVE_WITH_MODIFIERS_MODE");
+    const auto diag_mode = get_option<std::string>("DIAG_MOVE_WITH_MODIFIERS_MODE");
 
     if (diag_mode == "mode1") {
         if (mod & SDL_KMOD_CTRL && sdl_keycode_is_arrow(sym)) {
@@ -3882,7 +3882,7 @@ static auto get_window_dimensions(const catacurses::window& win, point pos, poin
     dim.scaled_font_size *= get_scaling_factor();
 
     if (win) {
-        cata_cursesport::WINDOW* const pwin = win.get<cata_cursesport::WINDOW>();
+        auto* const pwin = win.get<cata_cursesport::WINDOW>();
         dim.window_pos_cell = pwin->pos;
         dim.window_size_cell.x = pwin->width;
         dim.window_size_cell.y = pwin->height;

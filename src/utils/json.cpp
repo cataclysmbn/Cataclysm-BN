@@ -1195,7 +1195,7 @@ static auto get_escaped_or_unicode(std::istream& stream, std::string& s, std::st
         err = "invalid character inside string";
         return false;
     } else {
-        unsigned char uc = static_cast<unsigned char>(ch);
+        auto uc = static_cast<unsigned char>(ch);
         uint32_t unicode = 0;
         int n = 0;
         if (uc >= 0xFC) {

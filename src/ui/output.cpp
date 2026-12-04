@@ -644,7 +644,7 @@ auto border_helper::border_connection::as_curses_line() const -> int {
 
 auto query_yn(const std::string& text) -> bool {
     // TODO: Queries are often opened in test_mode, shouldn't it be an error?
-    const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
+    const auto force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
         force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
 
@@ -1593,7 +1593,7 @@ auto get_light_level(const float light) -> std::pair<std::string, nc_color> {
     // Avoid magic number
     static const int maximum_light_level = static_cast<int>(strings.size()) - 1;
     const int light_level = clamp(static_cast<int>(std::ceil(light)), 0, maximum_light_level);
-    const size_t array_index = static_cast<size_t>(light_level);
+    const auto array_index = static_cast<size_t>(light_level);
     return pair_t{_(strings[array_index].first), strings[array_index].second};
 }
 
@@ -1758,8 +1758,7 @@ void scrollingcombattext::add(
 
         } else {
             // Message offset: this time in reverse.
-            for (std::vector<cSCT>::reverse_iterator iter = vSCT.rbegin(); iter != vSCT.rend();
-                 ++iter) {
+            for (auto iter = vSCT.rbegin(); iter != vSCT.rend(); ++iter) {
                 if (iter->getDirecton() == p_oDir
                     && (iter->getStep() + iter->getStepOffset()) == iCurStep) {
                     ++iCurStep;
@@ -1859,7 +1858,7 @@ auto scrollingcombattext::cSCT::getPosY() const -> int {
 }
 
 void scrollingcombattext::advanceAllSteps() {
-    std::vector<cSCT>::iterator iter = vSCT.begin();
+    auto iter = vSCT.begin();
 
     while (iter != vSCT.end()) {
         if (iter->advanceStep() > scrollingcombattext::iMaxSteps) {
@@ -1872,7 +1871,7 @@ void scrollingcombattext::advanceAllSteps() {
 
 void scrollingcombattext::removeCreatureHP() {
     // check for previous hp display and delete it
-    for (std::vector<cSCT>::iterator iter = vSCT.begin(); iter != vSCT.end(); ++iter) {
+    for (auto iter = vSCT.begin(); iter != vSCT.end(); ++iter) {
         if (iter->getType() == "hp") {
             vSCT.erase(iter);
             break;
@@ -1988,7 +1987,7 @@ auto format_volume(const units::volume& volume, int width, bool* out_truncated, 
 // We need to override these for Windows console resizing
 #    if !defined(_WIN32)
 auto get_terminal_width() -> int {
-    int width = get_option<int>("TERMINAL_X");
+    auto width = get_option<int>("TERMINAL_X");
     return width < FULL_SCREEN_WIDTH ? FULL_SCREEN_WIDTH : width;
 }
 

@@ -559,7 +559,7 @@ static auto pick_character(Character& preselected) -> Character& {
         return preselected;
     }
     const size_t index = charmenu.ret;
-    Character* c = g->critter_at<Character>(locations[index]);
+    auto* c = g->critter_at<Character>(locations[index]);
     return c != nullptr ? *c : preselected;
 }
 
@@ -584,7 +584,7 @@ static void control_npc_menu() {
 
 void character_edit_menu(Character& c) {
     npc* np = c.is_npc() ? static_cast<npc*>(&c) : nullptr;
-    player& p = static_cast<player&>(c);
+    auto& p = static_cast<player&>(c);
 
     const auto start_view_offset = get_avatar().view_offset;
 
@@ -783,7 +783,7 @@ void character_edit_menu(Character& c) {
             smenu.addentry(5, true, 'x', "%s: %d", _("Right leg"), leg_r_hp);
             smenu.addentry(6, true, 'e', "%s: %d", _("All"), p.get_lowest_hp());
             smenu.query();
-            bodypart_str_id bp = bodypart_str_id("no_a_real_part");
+            auto bp = bodypart_str_id("no_a_real_part");
             int bp_ptr = -1;
             bool all_select = false;
 
@@ -1102,7 +1102,7 @@ void character_edit_menu(Character& c) {
             attitudes_ui.text = _("Choose new attitude");
             std::vector<npc_attitude> attitudes;
             for (int i = NPCATT_NULL; i < NPCATT_END; i++) {
-                npc_attitude att_id = static_cast<npc_attitude>(i);
+                auto att_id = static_cast<npc_attitude>(i);
                 std::string att_name = npc_attitude_name(att_id);
                 attitudes.push_back(att_id);
                 if (att_name == _("Unknown attitude")) { continue; }
@@ -1657,7 +1657,7 @@ void debug() {
 
         case DEBUG_SPAWN_ARTIFACT:
             if (const std::optional<tripoint_bub_ms> center = g->look_around(LA_MODE_3D)) {
-                artifact_natural_property prop = static_cast<artifact_natural_property>(
+                auto prop = static_cast<artifact_natural_property>(
                     rng(ARTPROP_NULL + 1, ARTPROP_MAX - 1));
                 m.create_anomaly(*center, prop);
                 m.spawn_natural_artifact(*center, prop);

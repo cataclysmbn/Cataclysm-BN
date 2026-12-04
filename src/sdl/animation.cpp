@@ -74,7 +74,7 @@ public:
         while (remain > 0) {
             // NOLINTNEXTLINE(cata-no-long): timespec uses long int
             long int do_sleep = std::min(remain, 100'000'000L);
-            timespec to_sleep = timespec{0, do_sleep};
+            auto to_sleep = timespec{0, do_sleep};
             nanosleep(&to_sleep, nullptr);
             inp_mngr.pump_events();
             remain -= do_sleep;
@@ -848,7 +848,7 @@ void draw_line_of(const draw_sprite_line_options& options) {
 
         int rotation;
         if (options.rotate) {
-            const int step = static_cast<int>(i % 8);
+            const auto step = static_cast<int>(i % 8);
             const int cardinal_rotations[] = {0, 1, 2, 3};
             const int diagonal_rotations[] = {5, 6, 7, 8};
             rotation =

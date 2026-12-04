@@ -70,7 +70,7 @@ auto distribution_grid::mod_resource(int amt, bool recurse) -> int {
     std::vector<vehicle*> connected_vehicles;
     for (const auto& c : contents) {
         for (const tile_location& loc : c.second) {
-            battery_tile* battery = active_tiles::furn_at<battery_tile>(loc.absolute, mb);
+            auto* battery = active_tiles::furn_at<battery_tile>(loc.absolute, mb);
             if (battery != nullptr) {
                 int amt_before_battery = amt;
                 amt = battery->mod_resource(amt);
@@ -83,8 +83,7 @@ auto distribution_grid::mod_resource(int amt, bool recurse) -> int {
 
             if (!recurse) { continue; }
 
-            vehicle_connector_tile* connector =
-                active_tiles::furn_at<vehicle_connector_tile>(loc.absolute, mb);
+            auto* connector = active_tiles::furn_at<vehicle_connector_tile>(loc.absolute, mb);
             if (connector != nullptr) {
                 for (const tripoint_abs_ms& veh_abs : connector->connected_vehicles) {
                     vehicle* veh = vehicle::find_vehicle(veh_abs, mb);
@@ -133,7 +132,7 @@ auto distribution_grid::get_resource_capacity() const -> int {
     }
     for (const auto& c : contents) {
         for (const tile_location& loc : c.second) {
-            battery_tile* battery = active_tiles::furn_at<battery_tile>(loc.absolute, mb);
+            auto* battery = active_tiles::furn_at<battery_tile>(loc.absolute, mb);
             if (battery != nullptr) {
                 if (cached_maximum_amount_here) {
                     cached_maximum_amount_here = *cached_maximum_amount_here + battery->max_stored;
@@ -156,7 +155,7 @@ auto distribution_grid::get_resource(bool recurse) const -> int {
     std::vector<vehicle*> connected_vehicles;
     for (const auto& c : contents) {
         for (const tile_location& loc : c.second) {
-            battery_tile* battery = active_tiles::furn_at<battery_tile>(loc.absolute, mb);
+            auto* battery = active_tiles::furn_at<battery_tile>(loc.absolute, mb);
             if (battery != nullptr) {
                 res += battery->get_resource();
                 if (!recurse && cached_amount_here) {
@@ -167,8 +166,7 @@ auto distribution_grid::get_resource(bool recurse) const -> int {
 
             if (!recurse) { continue; }
 
-            vehicle_connector_tile* connector =
-                active_tiles::furn_at<vehicle_connector_tile>(loc.absolute, mb);
+            auto* connector = active_tiles::furn_at<vehicle_connector_tile>(loc.absolute, mb);
             if (connector != nullptr) {
                 for (const tripoint_abs_ms& veh_abs : connector->connected_vehicles) {
                     vehicle* veh = vehicle::find_vehicle(veh_abs, mb);
@@ -274,9 +272,9 @@ auto distribution_grid::get_power_stat() const -> power_stat {
 void distribution_grid::apply_net_power(int64_t delta_w) {
     if (delta_w == 0) { return; }
     // Clamp to int range before calling mod_resource().
-    constexpr int64_t INT_MAX_64 = static_cast<int64_t>(INT_MAX);
-    constexpr int64_t INT_MIN_64 = static_cast<int64_t>(INT_MIN);
-    const int clamped = static_cast<int>(std::max(INT_MIN_64, std::min(INT_MAX_64, delta_w)));
+    constexpr auto INT_MAX_64 = static_cast<int64_t>(INT_MAX);
+    constexpr auto INT_MIN_64 = static_cast<int64_t>(INT_MIN);
+    const auto clamped = static_cast<int>(std::max(INT_MIN_64, std::min(INT_MAX_64, delta_w)));
     mod_resource(clamped);
 }
 
@@ -309,7 +307,7 @@ void distribution_grid_tracker::add_export_node(
     }
 
     if (!node.paused) {
-        const int radius = get_option<int>("POWER_PORTAL_LOAD_RADIUS");
+        const auto radius = get_option<int>("POWER_PORTAL_LOAD_RADIUS");
 
         // Keep the far end's submap resident so the cross-dimension grid works.
         const auto target_sm = project_to<coords::sm>(node.target_pos);
@@ -379,7 +377,7 @@ static void sync_glt_paused(mapbuffer& buf, const tripoint_abs_ms& pos, bool pau
     if (sm == nullptr) { return; }
     const auto it = sm->active_furniture.find(sm_pt);
     if (it == sm->active_furniture.end()) { return; }
-    grid_link_tile* glt = dynamic_cast<grid_link_tile*>(it->second.get());
+    auto* glt = dynamic_cast<grid_link_tile*>(it->second.get());
     if (glt != nullptr) { glt->paused = paused; }
 }
 
@@ -402,7 +400,7 @@ void distribution_grid_tracker::resume_export_node(const tripoint_abs_ms& source
         return n.source_pos == source_pos;
     });
     if (it != export_nodes_.end() && it->paused) {
-        const int radius = get_option<int>("POWER_PORTAL_LOAD_RADIUS");
+        const auto radius = get_option<int>("POWER_PORTAL_LOAD_RADIUS");
 
         const auto target_sm = project_to<coords::sm>(it->target_pos);
         const auto target_begin = target_sm.xy() - point_rel_sm(radius, radius);
@@ -502,7 +500,7 @@ void distribution_grid_tracker::on_submap_loaded(
     submap* sm = mb.lookup_submap(pos);
     if (sm == nullptr) { return; }
     std::ranges::for_each(sm->active_furniture, [&](const auto& kv) {
-        const grid_link_tile* glt = dynamic_cast<const grid_link_tile*>(kv.second.get());
+        const auto* glt = dynamic_cast<const grid_link_tile*>(kv.second.get());
         if (glt == nullptr || !glt->linked) { return; }
         const tripoint_abs_ms abs_pos = project_combine(pos, kv.first);
         cross_dimension_export_node node;
@@ -532,7 +530,7 @@ void distribution_grid_tracker::on_submap_unloaded(
     submap* sm = mb.lookup_submap_in_memory(pos);
     if (sm != nullptr) {
         std::ranges::for_each(sm->active_furniture, [&](const auto& kv) {
-            const grid_link_tile* glt = dynamic_cast<const grid_link_tile*>(kv.second.get());
+            const auto* glt = dynamic_cast<const grid_link_tile*>(kv.second.get());
             if (glt != nullptr && glt->linked) {
                 const tripoint_abs_ms abs_pos = project_combine(pos, kv.first);
                 remove_export_node(abs_pos);

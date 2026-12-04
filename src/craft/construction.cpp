@@ -204,7 +204,7 @@ void check_consistency() {
     // and furniture id.
     // TODO: remove this after reaching BN equivalent of 0.F (or 0.G)
     for (const construction& c_it : all_constructions.get_all()) {
-        construction& c = const_cast<construction&>(c_it);
+        auto& c = const_cast<construction&>(c_it);
         bool did_migrate = false;
         if (c.pre_terrain.str().starts_with("f_")) {
             c.pre_furniture = furn_str_id(c.pre_terrain.str());
@@ -230,7 +230,7 @@ void finalize() {
     all_constructions.finalize();
 
     for (const construction& c_it : all_constructions.get_all()) {
-        construction& c = const_cast<construction&>(c_it);
+        auto& c = const_cast<construction&>(c_it);
         c.finalize();
         inp_mngr.pump_events();
     }
@@ -257,7 +257,7 @@ auto get_all_sorted() -> const std::vector<construction_id>& {
 void override_build_times(time_duration time) {
     for (const construction& it : all_constructions.get_all()) {
         // HACK: const cast is ugly, but allowed here
-        construction& c = const_cast<construction&>(it);
+        auto& c = const_cast<construction&>(it);
         c.time = time;
     }
 }
@@ -891,7 +891,7 @@ auto construction_menu(const bool blueprint) -> std::optional<construction_id> {
         const auto last_visible_tab = [&](const int start_idx) -> int {
             int used = 0;
             int last = start_idx - 1;
-            for (size_t i = static_cast<size_t>(start_idx); i < tab_labels.size(); ++i) {
+            for (auto i = static_cast<size_t>(start_idx); i < tab_labels.size(); ++i) {
                 const int needed = tab_width(i);
                 if (used + needed > tabs_available) { break; }
                 used += needed;
@@ -919,10 +919,10 @@ auto construction_menu(const bool blueprint) -> std::optional<construction_id> {
                 current_group);
             if (!group_options.empty()) {
                 const construction* first_option = group_options.front();
-                const int base_time = to_moves<int>(first_option->time);
+                const auto base_time = to_moves<int>(first_option->time);
                 const int adjusted_time = first_option->adjusted_time();
                 if (base_time > 0 && adjusted_time > 0) {
-                    const int speed_percent = static_cast<int>(
+                    const auto speed_percent = static_cast<int>(
                         std::round(100.0f * base_time / static_cast<float>(adjusted_time)));
                     const bool is_slow = speed_percent < 100;
                     const nc_color line_color = is_slow ? i_yellow : i_green;
@@ -1015,7 +1015,7 @@ auto construction_menu(const bool blueprint) -> std::optional<construction_id> {
             // Leave room for above/below indicators
             int ypos = 3;
             nc_color stored_color = color_stage;
-            for (size_t i = static_cast<size_t>(
+            for (auto i = static_cast<size_t>(
                      construct_buffer_breakpoints[current_construct_breakpoint]);
                  i < full_construct_buffer.size(); i++) {
                 const int max_content_row = w_height - notes_render_height - 2;
@@ -1658,7 +1658,7 @@ void complete_construction(Character& who, tripoint_abs_ms& where) {
     }
     if (!built.post_furniture.is_empty()) {
         here.furn_set(local, built.post_furniture);
-        active_tile_data* active = active_tiles::furn_at<active_tile_data>(where);
+        auto* active = active_tiles::furn_at<active_tile_data>(where);
         if (active != nullptr) { active->set_last_updated(calendar::turn); }
     }
 

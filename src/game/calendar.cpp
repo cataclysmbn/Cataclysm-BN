@@ -95,7 +95,7 @@ auto get_moon_phase(const time_point& p) -> moon_phase {
     // Reset moon phase at start of the year
     time_point p_year = calendar::turn_zero + time_past_new_year(p);
     // Switch moon phase at noon so it stays the same all night
-    const int num_middays = to_days<int>(p_year - calendar::turn_zero + 1_days / 2);
+    const auto num_middays = to_days<int>(p_year - calendar::turn_zero + 1_days / 2);
     const time_duration nearest_midnight = num_middays * 1_days;
     const double phase_change = nearest_midnight / moon_phase_duration;
     const int current_phase =
@@ -111,7 +111,7 @@ static auto calc_sun_event(const time_point& p, const std::array<int, 4>& start_
     static_assert(
         static_cast<int>(SPRING) == 0,
         "Expected spring to be the first season.  If not, code below will use wrong index into array");
-    const size_t season = static_cast<size_t>(season_of_year(p));
+    const auto season = static_cast<size_t>(season_of_year(p));
     assert(season < start_hours.size());
 
     const double start_hour = start_hours[season];
@@ -218,7 +218,7 @@ auto sunlight(const time_point& p, const bool vision) -> float {
 
     const double daylight_level = current_daylight_level(p);
 
-    int current_phase = static_cast<int>(get_moon_phase(p));
+    auto current_phase = static_cast<int>(get_moon_phase(p));
     if (current_phase > static_cast<int>(MOON_PHASE_MAX) / 2) {
         current_phase = static_cast<int>(MOON_PHASE_MAX) - current_phase;
     }
@@ -305,21 +305,21 @@ auto clipped_time(const time_duration& d) -> std::pair<int, clipped_unit> {
     if (d >= calendar::INDEFINITELY_LONG_DURATION) { return {0, clipped_unit::forever}; }
 
     if (d < 1_minutes) {
-        const int sec = to_seconds<int>(d);
+        const auto sec = to_seconds<int>(d);
         return {sec, clipped_unit::second};
     } else if (d < 1_hours) {
-        const int min = to_minutes<int>(d);
+        const auto min = to_minutes<int>(d);
         return {min, clipped_unit::minute};
     } else if (d < 1_days) {
-        const int hour = to_hours<int>(d);
+        const auto hour = to_hours<int>(d);
         return {hour, clipped_unit::hour};
     } else if (d < 7_days) {
-        const int day = to_days<int>(d);
+        const auto day = to_days<int>(d);
         return {day, clipped_unit::day};
     } else if (d < calendar::season_length() || calendar::eternal_season()) {
         // eternal seasons means one season is indistinguishable from the next,
         // therefore no way to count them
-        const int week = to_weeks<int>(d);
+        const auto week = to_weeks<int>(d);
         return {week, clipped_unit::week};
     } else if (d < calendar::year_length() && !calendar::eternal_season()) {
         // TODO: consider a to_season function, but season length is variable, so
@@ -407,10 +407,10 @@ auto to_string_approx(const time_duration& dur, const bool verbose) -> std::stri
 }
 
 auto to_string_time_of_day(const time_point& p) -> std::string {
-    const int hour = hour_of_day<int>(p);
-    const int minute = minute_of_hour<int>(p);
+    const auto hour = hour_of_day<int>(p);
+    const auto minute = minute_of_hour<int>(p);
     const int second = (to_seconds<int>(time_past_midnight(p))) % 60;
-    const std::string format_type = get_option<std::string>("24_HOUR");
+    const auto format_type = get_option<std::string>("24_HOUR");
 
     if (format_type == "military") {
         return string_format("%02d%02d.%02d", hour, minute, second);
@@ -453,7 +453,7 @@ auto day_of_week(const time_point& p) -> weekdays {
      * <wito> kevingranade: add four for thursday. ;)
      * <kevingranade> sounds like consensus to me
      * <kevingranade> Thursday it is */
-    const int day_since_cataclysm = to_days<int>(p - calendar::turn_zero);
+    const auto day_since_cataclysm = to_days<int>(p - calendar::turn_zero);
     static const weekdays start_day = weekdays::THURSDAY;
     const int result = day_since_cataclysm + static_cast<int>(start_day);
     return static_cast<weekdays>(result % 7);
@@ -562,7 +562,7 @@ auto to_string(const time_point& p) -> std::string {
         to_turns<int>(p - calendar::turn_zero) / to_turns<int>(calendar::year_length()) + 1;
     const std::string time = to_string_time_of_day(p);
     if (calendar::eternal_season()) {
-        const int day = to_days<int>(time_past_new_year(p));
+        const auto day = to_days<int>(time_past_new_year(p));
         //~ 1 is the year, 2 is the day (of the *year*), 3 is the time of the day in its usual
         // format
         return string_format(_("Year %1$d, day %2$d %3$s"), year, day, time);

@@ -436,7 +436,7 @@ BitmapFont::BitmapFont(
 void BitmapFont::draw_ascii_lines(
     const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry, unsigned char line_id,
     point p, unsigned char color) const {
-    BitmapFont* t = const_cast<BitmapFont*>(this);
+    auto* t = const_cast<BitmapFont*>(this);
     switch (line_id) {
         // box bottom/top side (horizontal line)
         case LINE_OXOX_C:

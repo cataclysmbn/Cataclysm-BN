@@ -1281,7 +1281,7 @@ auto choose_adjacent_highlight(
         }
     }
 
-    const bool auto_select = get_option<bool>("AUTOSELECT_SINGLE_VALID_TARGET");
+    const auto auto_select = get_option<bool>("AUTOSELECT_SINGLE_VALID_TARGET");
     if (valid.empty() && auto_select) {
         add_msg(failure_message);
         return std::nullopt;
@@ -1357,7 +1357,7 @@ auto choose_adjacent_uilist(
     }
 
 
-    const bool auto_select = get_option<bool>("AUTOSELECT_SINGLE_VALID_TARGET");
+    const auto auto_select = get_option<bool>("AUTOSELECT_SINGLE_VALID_TARGET");
     if (auto_select) {
         if (valid.empty()) {
             add_msg(failure_message);

@@ -173,7 +173,7 @@ static void eff_fun_fungus(player& u, effect& it) {
     }
 }
 static void eff_fun_rat(player& u, effect& it) {
-    const int dur = to_turns<int>(it.get_duration());
+    const auto dur = to_turns<int>(it.get_duration());
     it.set_intensity(dur / 10);
     if (rng(0, 100) < dur / 10) {
         if (!one_in(5)) {
@@ -214,12 +214,12 @@ static void eff_fun_hallu(player& u, effect& it) {
     const time_duration remaining = it.get_duration();
     const time_duration total = (calendar::turn - it.get_start_time()) + remaining;
     if (total <= 0_turns) { return; }
-    const int totalTurns = to_turns<int>(total);
-    const int comeupTime = static_cast<int>(totalTurns * 0.9);
-    const int noticeTime = static_cast<int>(comeupTime + (totalTurns - comeupTime) / 2);
-    const int peakTime = static_cast<int>(totalTurns * 0.8);
-    const int comedownTime = static_cast<int>(totalTurns * 0.3);
-    const int dur = to_turns<int>(remaining);
+    const auto totalTurns = to_turns<int>(total);
+    const auto comeupTime = static_cast<int>(totalTurns * 0.9);
+    const auto noticeTime = static_cast<int>(comeupTime + (totalTurns - comeupTime) / 2);
+    const auto peakTime = static_cast<int>(totalTurns * 0.8);
+    const auto comedownTime = static_cast<int>(totalTurns * 0.3);
+    const auto dur = to_turns<int>(remaining);
     // Baseline
     if (dur == noticeTime) {
         u.add_msg_if_player(m_warning, _("You feel a little strange."));
@@ -487,7 +487,7 @@ static void eff_fun_mutating(player& u, effect& it) {
     constexpr time_duration base_time_per_mut = 2_days;
     int mutation_mult = it.get_intensity() * it.get_intensity();
     float muts_per_second = mutation_mult / to_seconds<float>(base_time_per_mut);
-    float mgen_per_mut = to_seconds<float>(effect_accumulated_mutagen->get_int_dur_factor());
+    auto mgen_per_mut = to_seconds<float>(effect_accumulated_mutagen->get_int_dur_factor());
     float mgen_per_second = mgen_per_mut * muts_per_second;
     // How much accumulated mutagen effect do we add per second
     time_duration mgen_time_mult = 1_seconds * roll_remainder(mgen_per_second);

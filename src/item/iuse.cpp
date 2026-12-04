@@ -584,7 +584,7 @@ auto iuse::fungicide(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
             if (dest == p->bub_pos()) { continue; }
             if (g->m.passable(dest) && !get_map().obstructed_by_vehicle_rotation(p->bub_pos(), dest)
                 && x_in_y(spore_count, 8)) {
-                if (monster* const mon_ptr = g->critter_at<monster>(dest)) {
+                if (auto* const mon_ptr = g->critter_at<monster>(dest)) {
                     monster& critter = *mon_ptr;
                     if (g->u.sees(dest) && !critter.type->in_species(FUNGUS)) {
                         add_msg(m_warning, _("The %s is covered in tiny spores!"), critter.name());
@@ -752,7 +752,7 @@ auto iuse::meditate(player* p, item* it, bool t, const tripoint_bub_ms&) -> int 
         return 0;
     }
     if (p->has_trait(trait_SPIRITUAL)) {
-        const int moves = to_moves<int>(20_minutes);
+        const auto moves = to_moves<int>(20_minutes);
         p->assign_activity(ACT_MEDITATE, moves);
     } else {
         p->add_msg_if_player(_("This %s probably meant a lot to someone at one time."), it->tname());
@@ -1370,7 +1370,7 @@ auto iuse::petfood(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
 
     // First a check to see if we are trying to feed a NPC dog food.
     if (g->critter_at<npc>(pnt) != nullptr) {
-        if (npc* const person_ = g->critter_at<npc>(pnt)) {
+        if (auto* const person_ = g->critter_at<npc>(pnt)) {
             npc& person = *person_;
             if (query_yn(_("Are you sure you want to feed a person the pet food?"))) {
                 p->add_msg_if_player(
@@ -1393,7 +1393,7 @@ auto iuse::petfood(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
         }
 
         // Then monsters.
-    } else if (monster* const mon_ptr = g->critter_at<monster>(pnt, true)) {
+    } else if (auto* const mon_ptr = g->critter_at<monster>(pnt, true)) {
         monster& mon = *mon_ptr;
 
         if (mon.is_hallucination()) {
@@ -1785,7 +1785,7 @@ auto iuse::extinguisher(player* p, item* it, bool, const tripoint_bub_ms&) -> in
     g->m.mod_field_intensity(dest, fd_fire, 0 - rng(2, 3));
 
     // Also spray monsters in that tile.
-    if (monster* const mon_ptr = g->critter_at<monster>(dest, true)) {
+    if (auto* const mon_ptr = g->critter_at<monster>(dest, true)) {
         monster& critter = *mon_ptr;
         critter.moves -= to_moves<int>(2_seconds);
         bool blind = false;
@@ -2418,7 +2418,7 @@ static auto dig_pit_moves_and_byproducts(
 
     // And now determine the moves...
     int dig_minutes = channel ? 60 : g->m.ter(pos)->digging_results.num_minutes;
-    int moves = to_moves<int>(
+    auto moves = to_moves<int>(
         std::max(10_minutes, time_duration::from_minutes(dig_minutes * attr) / quality));
     // Channel can be assumed to always be moving water because it doesn't create magic terraforming
     // in theory.
@@ -2590,7 +2590,7 @@ auto iuse::fill_pit(player* p, item* it, bool t, const tripoint_bub_ms&) -> int 
         return 0;
     }
 
-    int moves = to_moves<int>(time_duration::from_minutes(ter->fill_minutes));
+    auto moves = to_moves<int>(time_duration::from_minutes(ter->fill_minutes));
 
     const std::vector<npc*> helpers = character_funcs::get_crafting_helpers(*p, 3);
     for (const npc* np : helpers) { add_msg(m_info, _("%s helps with this task…"), np->name); }
@@ -2627,7 +2627,7 @@ auto iuse::clear_rubble(player* p, item* it, bool, const tripoint_bub_ms&) -> in
         return 0;
     }
 
-    int moves = to_moves<int>(30_seconds);
+    auto moves = to_moves<int>(30_seconds);
     int bonus = std::max(it->get_quality(quality_id("DIG")) - 1, 1);
 
     const std::vector<npc*> helpers = character_funcs::get_crafting_helpers(*p, 3);
@@ -2715,7 +2715,7 @@ auto iuse::jackhammer(player* p, item* it, bool, const tripoint_bub_ms& pos) -> 
     }
 
     // Base time of 30 minutes at 8 strength
-    int moves = to_moves<int>(10_minutes);
+    auto moves = to_moves<int>(10_minutes);
     moves += (24 - std::min(p->str_cur, 24)) * to_moves<int>(75_seconds);
     if (g->m.move_cost(pnt) == 2) {
         // We're breaking up some flat surface like pavement, which is much easier
@@ -2737,7 +2737,7 @@ auto iuse::jackhammer(player* p, item* it, bool, const tripoint_bub_ms& pos) -> 
 
 auto iuse::pick_lock(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_npc()) { return 0; }
-    avatar& you = dynamic_cast<avatar&>(*p);
+    auto& you = dynamic_cast<avatar&>(*p);
 
     std::optional<tripoint_bub_ms> target;
     // Prompt for a target lock to pick, or use the given tripoint
@@ -2798,7 +2798,7 @@ auto iuse::pickaxe(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int
     }
 
     // Base time of 90 minutes at 8 strength
-    int moves = to_moves<int>(30_minutes);
+    auto moves = to_moves<int>(30_minutes);
     moves += (24 - std::min(p->str_cur, 24)) * to_moves<int>(225_seconds);
     if (g->m.move_cost(pnt) == 2) {
         // We're breaking up some flat surface like pavement, which is much easier
@@ -2847,7 +2847,7 @@ auto iuse::burrow(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int 
     }
 
     // Base time of 60 minutes at 8 strength
-    int moves = to_moves<int>(20_minutes);
+    auto moves = to_moves<int>(20_minutes);
     moves += (24 - std::min(p->str_cur, 24)) * to_moves<int>(150_seconds);
     if (g->m.move_cost(pnt) == 2) {
         // We're breaking up some flat surface like pavement, which is much easier
@@ -2936,7 +2936,7 @@ auto iuse::geiger(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> in
                     p->leak_level(flag_RADIOACTIVE));
                 break;
             }
-            if (npc* const person_ = g->critter_at<npc>(pnt)) {
+            if (auto* const person_ = g->critter_at<npc>(pnt)) {
                 npc& person = *person_;
                 p->add_msg_if_player(
                     m_info, _("%s's radiation level: %d mSv (%d mSv from items)"), person.name,
@@ -2990,7 +2990,7 @@ auto iuse::can_goo(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
         add_msg(_("Nothing happens."));
         return 0;
     }
-    if (monster* const mon_ptr = g->critter_at<monster>(goop)) {
+    if (auto* const mon_ptr = g->critter_at<monster>(goop)) {
         monster& critter = *mon_ptr;
         if (g->u.sees(goop)) {
             add_msg(_("Black goo emerges from the canister and envelopes a %s!"), critter.name());
@@ -3111,7 +3111,7 @@ auto iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms&
                 sounds::sound(se);
                 explosion_handler::draw_explosion(pos, explosion_radius, c_light_cyan, "explosion");
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(pos, explosion_radius)) {
-                    monster* const mon = g->critter_at<monster>(dest, true);
+                    auto* const mon = g->critter_at<monster>(dest, true);
                     if (mon && (mon->type->in_species(INSECT) || mon->is_hallucination())) {
                         mon->die_in_explosion(nullptr);
                     }
@@ -3123,11 +3123,11 @@ auto iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms&
                 sounds::sound(se);
                 explosion_handler::draw_explosion(pos, explosion_radius, c_green, "explosion");
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(pos, explosion_radius)) {
-                    if (monster* const mon_ptr = g->critter_at<monster>(dest)) {
+                    if (auto* const mon_ptr = g->critter_at<monster>(dest)) {
                         monster& critter = *mon_ptr;
                         critter.set_speed_base(critter.get_speed_base() * rng_float(1.1, 2.0));
                         critter.set_hp(critter.get_hp() * rng_float(1.1, 2.0));
-                    } else if (npc* const person = g->critter_at<npc>(dest)) {
+                    } else if (auto* const person = g->critter_at<npc>(dest)) {
                         /** @EFFECT_STR_MAX increases possible str buff for NPCs */
                         buff_stat(person->str_max, rng(0, person->str_max / 2));
                         /** @EFFECT_DEX_MAX increases possible dex buff for NPCs */
@@ -3166,11 +3166,11 @@ auto iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms&
                 sounds::sound(se);
                 explosion_handler::draw_explosion(pos, explosion_radius, c_red, "explosion");
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(pos, explosion_radius)) {
-                    if (monster* const mon_ptr = g->critter_at<monster>(dest)) {
+                    if (auto* const mon_ptr = g->critter_at<monster>(dest)) {
                         monster& critter = *mon_ptr;
                         critter.set_speed_base(rng(0, critter.get_speed_base()));
                         critter.set_hp(rng(1, critter.get_hp()));
-                    } else if (npc* const person = g->critter_at<npc>(dest)) {
+                    } else if (auto* const person = g->critter_at<npc>(dest)) {
                         /** @EFFECT_STR_MAX increases possible str debuff for NPCs (NEGATIVE) */
                         person->str_max -= rng(0, person->str_max / 2);
                         /** @EFFECT_DEX_MAX increases possible dex debuff for NPCs (NEGATIVE) */
@@ -3206,12 +3206,12 @@ auto iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms&
                 sounds::sound(se);
                 explosion_handler::draw_explosion(pos, explosion_radius, c_pink, "explosion");
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(pos, explosion_radius)) {
-                    if (monster* const mon_ptr = g->critter_at<monster>(dest)) {
+                    if (auto* const mon_ptr = g->critter_at<monster>(dest)) {
                         monster& critter = *mon_ptr;
                         critter.set_speed_base(critter.type->speed);
                         critter.set_hp(critter.get_hp_max());
                         critter.clear_effects();
-                    } else if (npc* const person = g->critter_at<npc>(dest)) {
+                    } else if (auto* const person = g->critter_at<npc>(dest)) {
                         person->environmental_revert_effect();
                     } else if (g->u.bub_pos() == dest) {
                         g->u.environmental_revert_effect();
@@ -3234,7 +3234,7 @@ auto iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms&
                 add_msg(m_info, _("\"EEPY!\""));
                 explosion_handler::draw_explosion(pos, explosion_radius, c_magenta, "explosion");
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(pos, explosion_radius)) {
-                    if (npc* const person = g->critter_at<npc>(dest)) {
+                    if (auto* const person = g->critter_at<npc>(dest)) {
                         person->fall_asleep(5_minutes);
                     } else if (g->u.bub_pos() == dest) {
                         g->u.fall_asleep(5_minutes);
@@ -3505,7 +3505,7 @@ auto iuse::pheromone(player* p, item* it, bool, const tripoint_bub_ms& pos) -> i
 
     int converts = 0;
     for (const tripoint_bub_ms& dest : g->m.points_in_radius(pos, 4)) {
-        monster* const mon_ptr = g->critter_at<monster>(dest, true);
+        auto* const mon_ptr = g->critter_at<monster>(dest, true);
         if (!mon_ptr) { continue; }
         monster& critter = *mon_ptr;
         if (critter.type->in_species(ZOMBIE) && critter.friendly == 0
@@ -3560,7 +3560,7 @@ auto iuse::tazer(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
         return 0;
     }
 
-    npc* foe = dynamic_cast<npc*>(target);
+    auto* foe = dynamic_cast<npc*>(target);
     if (foe != nullptr && !foe->is_enemy()
         && !p->query_yn(_("Really shock %s?"), target->disp_name())) {
         return 0;
@@ -3885,7 +3885,7 @@ auto iuse::portable_game(player* p, item* it, bool t, const tripoint_bub_ms&) ->
         }
 
         // Play in 15-minute chunks
-        const int moves = to_moves<int>(15_minutes);
+        const auto moves = to_moves<int>(15_minutes);
 
         p->add_msg_if_player(_("You play on your %s for a while."), it->tname());
         p->assign_activity(ACT_GAME, moves, -1, 0, "gaming");
@@ -3930,7 +3930,7 @@ auto iuse::vibe(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
         p->add_msg_if_player(m_info, _("*Your* batteries are dead."));
         return 0;
     } else {
-        int moves = to_moves<int>(20_minutes);
+        auto moves = to_moves<int>(20_minutes);
         if (it->ammo_remaining() > 0) {
             p->add_msg_if_player(
                 _("You fire up your %s and start getting the tension out."), it->tname());
@@ -4155,7 +4155,7 @@ void iuse::cut_log_into_planks(player& p) {
         p.add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return;
     }
-    const int moves = to_moves<int>(20_minutes);
+    const auto moves = to_moves<int>(20_minutes);
     p.add_msg_if_player(_("You cut the log into planks."));
 
     p.assign_activity(ACT_CHOP_PLANKS, moves, -1);
@@ -4589,7 +4589,7 @@ auto iuse::artifact(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
 
             case AEA_CONFUSED:
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(p->bub_pos(), 8)) {
-                    if (monster* const mon = g->critter_at<monster>(dest, true)) {
+                    if (auto* const mon = g->critter_at<monster>(dest, true)) {
                         mon->add_effect(effect_stunned, rng(5_turns, 15_turns));
                     }
                 }
@@ -4597,7 +4597,7 @@ auto iuse::artifact(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
 
             case AEA_ENTRANCE:
                 for (const tripoint_bub_ms& dest : g->m.points_in_radius(p->bub_pos(), 8)) {
-                    monster* const mon = g->critter_at<monster>(dest, true);
+                    auto* const mon = g->critter_at<monster>(dest, true);
                     if (mon && mon->friendly == 0 && rng(0, 600) > mon->get_hp()) {
                         mon->make_friendly();
                     }
@@ -6372,7 +6372,7 @@ static auto effects_description_for_creature(
         }
         if (creature->has_effect(effect_riding)) {
             pose = _("rides");
-            monster* const mon = g->critter_at<monster>(creature->bub_pos(), false);
+            auto* const mon = g->critter_at<monster>(creature->bub_pos(), false);
             figure_effects +=
                 pronoun_sex
                 + string_format(_(" is riding %s. "), colorize(mon->name(), c_light_blue));
@@ -6573,8 +6573,8 @@ static auto photo_def_for_camera_point(
         if (!g->m.sees(camera_pos, current, dist + 3)) {
             continue; // disallow photos with non-visible objects
         }
-        monster* const mon = g->critter_at<monster>(current, false);
-        Character* guy = g->critter_at<Character>(current);
+        auto* const mon = g->critter_at<monster>(current, false);
+        auto* guy = g->critter_at<Character>(current);
 
         total_tiles_num++;
         if (g->m.is_outside(current)) {
@@ -6791,7 +6791,7 @@ static auto photo_def_for_camera_point(
     if (g->get_levz() >= 0 && need_store_weather) {
         photo_text += "\n\n";
 
-        int hour = hour_of_day<int>(calendar::turn);
+        auto hour = hour_of_day<int>(calendar::turn);
         std::string time_string;
 
         if (is_dawn(calendar::turn)) {
@@ -7091,8 +7091,8 @@ auto iuse::camera(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
                 }
             }
 
-            monster* const mon = g->critter_at<monster>(trajectory_point, true);
-            player* const guy = g->critter_at<player>(trajectory_point);
+            auto* const mon = g->critter_at<monster>(trajectory_point, true);
+            auto* const guy = g->critter_at<player>(trajectory_point);
             if (mon || guy || trajectory_point == aim_point) {
                 int dist = rl_dist(p->bub_pos(), trajectory_point);
 
@@ -8247,7 +8247,7 @@ auto iuse::shavekit(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->ammo_sufficient()) {
         p->add_msg_if_player(_("You need soap to use this."));
     } else {
-        const int moves = to_moves<int>(5_minutes);
+        const auto moves = to_moves<int>(5_minutes);
         p->assign_activity(ACT_SHAVE, moves);
     }
     return it->type->charges_to_use();
@@ -8258,7 +8258,7 @@ auto iuse::hairkit(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
     }
-    const int moves = to_moves<int>(30_minutes);
+    const auto moves = to_moves<int>(30_minutes);
     p->assign_activity(ACT_HAIRCUT, moves);
     return it->type->charges_to_use();
 }
@@ -8811,7 +8811,7 @@ auto iuse::modify_grid_connections(player* p, item* it, bool, const tripoint_bub
         connection_present[i] =
             std::count(connections.begin(), connections.end(), tripoint_rel_omt(delta));
         std::string name = direction_name(direction_from(delta));
-        int i_int = static_cast<int>(i);
+        auto i_int = static_cast<int>(i);
         const char* format =
             connection_present[i]
                 ? _("Remove connection in direction: %s")
@@ -8824,7 +8824,7 @@ auto iuse::modify_grid_connections(player* p, item* it, bool, const tripoint_bub
     ui.query();
     if (ui.ret < 0) { return 0; }
 
-    size_t ret = static_cast<size_t>(ui.ret);
+    auto ret = static_cast<size_t>(ui.ret);
     tripoint_abs_omt destination_pos_abs = pos_abs + tripoint_rel_omt(six_cardinal_directions[ret]);
     if (connection_present[ret]) {
         get_overmapbuffer(p->get_dimension()).remove_grid_connection(pos_abs, destination_pos_abs);

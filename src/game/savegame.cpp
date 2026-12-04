@@ -554,7 +554,7 @@ void overmap::unserialize(std::istream& fin, const std::string& file_path) {
             std::string new_region_id;
             jsin.read(new_region_id);
             if (settings->id != new_region_id) {
-                t_regional_settings_map_citr rit = region_settings_map.find(new_region_id);
+                auto rit = region_settings_map.find(new_region_id);
                 if (rit != region_settings_map.end()) {
                     // TODO: optimize
                     settings = &rit->second;

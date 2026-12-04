@@ -1966,7 +1966,7 @@ void Character::bionics_uninstall_failure(int difficulty, int success, float adj
     // this is scaled up or down by the ratio of difficulty/skill.  At high skill levels (or low
     // difficulties), only minor consequences occur.  At low skill levels, severe consequences
     // are more likely.
-    const int failure_level = static_cast<int>(
+    const auto failure_level = static_cast<int>(
         std::sqrt(success * 4.0 * difficulty / adjusted_skill));
     const int fail_type = std::min(5, failure_level);
 
@@ -2001,7 +2001,7 @@ void Character::bionics_uninstall_failure(
     // this is scaled up or down by the ratio of difficulty/skill.  At high skill levels (or low
     // difficulties), only minor consequences occur.  At low skill levels, severe consequences
     // are more likely.
-    const int failure_level = static_cast<int>(
+    const auto failure_level = static_cast<int>(
         std::sqrt(success * 4.0 * difficulty / adjusted_skill));
     const int fail_type = std::min(5, failure_level);
 
@@ -2088,7 +2088,7 @@ auto bionic_manip_cos(float adjusted_skill, int bionic_difficulty) -> int {
     int chance_of_success = 0;
     // we will base chance_of_success on a ratio of skill and difficulty
     // when skill=difficulty, this gives us 1.  skill < difficulty gives a fraction.
-    float skill_difficulty_parameter = static_cast<float>(
+    auto skill_difficulty_parameter = static_cast<float>(
         adjusted_skill / (4.0 * bionic_difficulty));
 
     // when skill == difficulty, chance_of_success is 50%. Chance of success drops quickly below
@@ -2595,7 +2595,7 @@ void Character::bionics_install_failure(
     // this is scaled up or down by the ratio of difficulty/skill.  At high skill levels (or low
     // difficulties), only minor consequences occur.  At low skill levels, severe consequences
     // are more likely.
-    int failure_level = static_cast<int>(std::sqrt(success * 4.0 * difficulty / adjusted_skill));
+    auto failure_level = static_cast<int>(std::sqrt(success * 4.0 * difficulty / adjusted_skill));
     int fail_type = (failure_level > 5 ? 5 : failure_level);
 
     if (installer != "NOT_MED") {

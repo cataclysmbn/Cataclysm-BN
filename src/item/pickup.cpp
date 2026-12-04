@@ -122,8 +122,8 @@ static auto select_autopickup_items(
                 // AUTO_PICKUP_ZERO * 50 items will either be in the autopickup list ("true") or
                 // unmatched ("")
                 if (!do_pickup) {
-                    int weight_limit = get_option<int>("AUTO_PICKUP_WEIGHT_LIMIT");
-                    int volume_limit = get_option<int>("AUTO_PICKUP_VOL_LIMIT");
+                    auto weight_limit = get_option<int>("AUTO_PICKUP_WEIGHT_LIMIT");
+                    auto volume_limit = get_option<int>("AUTO_PICKUP_VOL_LIMIT");
                     if (weight_limit && volume_limit) {
                         if (begin->volume() <= units::from_milliliter(volume_limit * 50)
                             && begin->weight() <= weight_limit * 50_gram
@@ -199,7 +199,7 @@ static auto handle_problematic_pickup(
 
 auto pickup::query_thief() -> bool {
     player& u = g->u;
-    const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
+    const auto force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
         force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
     std::string answer =
@@ -664,7 +664,7 @@ auto pick_up_from_items(
             }
 
             pickupX = 0;
-            std::string position = get_option<std::string>("PICKUP_POSITION");
+            auto position = get_option<std::string>("PICKUP_POSITION");
             if (position == "left") {
                 pickupX = panel_manager::get_manager().get_width_left();
             } else if (position == "right") {
@@ -813,8 +813,7 @@ auto pick_up_from_items(
                             unsigned int charges = 0;
                             int item_count = getitem[true_it].count ? *getitem[true_it].count : 0;
                             int c = item_count;
-                            for (std::list<item_stack::iterator>::const_iterator it =
-                                     stacked_here[true_it].begin();
+                            for (auto it = stacked_here[true_it].begin();
                                  it != stacked_here[true_it].end() && c > 0; ++it, --c) {
                                 charges += (**it)->charges;
                             }

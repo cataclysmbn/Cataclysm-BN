@@ -386,7 +386,7 @@ auto avatar_grabbed_creature() -> Creature* {
     if (!you.has_effect(effect_grabbing)) { return nullptr; }
 
     for (const auto& p : get_map().points_in_radius(you.bub_pos(), 1, 0)) {
-        Creature* const target = g->critter_at<Creature>(p);
+        auto* const target = g->critter_at<Creature>(p);
         if (target != nullptr && target != &you && target->has_effect(effect_grabbed)) {
             return target;
         }
@@ -1150,7 +1150,7 @@ auto game::start_game() -> bool {
     // Spawn the monsters for `Surrounded` starting scenarios
     std::vector<std::pair<mongroup_id, float>> surround_groups = get_scenario()->surround_groups();
     const bool surrounded_start_scenario = !surround_groups.empty();
-    const bool surrounded_start_options = get_option<bool>("BLACK_ROAD");
+    const auto surrounded_start_options = get_option<bool>("BLACK_ROAD");
     if (surrounded_start_options && !surrounded_start_scenario) {
         surround_groups.emplace_back(mongroup_id("GROUP_BLACK_ROAD"), 70.0f);
     }
@@ -1691,7 +1691,7 @@ auto game::cleanup_at_end() -> bool {
         const time_duration survived = calendar::turn - calendar::start_of_cataclysm;
         const int minutes = to_minutes<int>(survived) % 60;
         const int hours = to_hours<int>(survived) % 24;
-        const int days = to_days<int>(survived);
+        const auto days = to_days<int>(survived);
 
         if (days > 0) {
             sTemp = string_format("%dd %dh %dm", days, hours, minutes);
@@ -1738,8 +1738,7 @@ auto game::cleanup_at_end() -> bool {
         memorial().clear();
         std::vector<std::string> characters = list_active_saves();
         // remove current player from the active characters list, as they are dead
-        std::vector<std::string>::iterator curchar =
-            std::find(characters.begin(), characters.end(), u.get_save_id());
+        auto curchar = std::find(characters.begin(), characters.end(), u.get_save_id());
         if (curchar != characters.end()) { characters.erase(curchar); }
 
         if (characters.empty()) {
@@ -3099,7 +3098,7 @@ auto game::cancel_activity_or_ignore_query(const distraction_type type, const st
         }
     }
 
-    const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
+    const auto force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
         force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
 
@@ -3287,7 +3286,7 @@ void game::validate_linked_vehicles() {
 void game::validate_mounted_npcs() {
     for (monster& m : all_monsters()) {
         if (m.has_effect(effect_ridden) && m.mounted_player_id.is_valid()) {
-            player* mounted_pl = g->critter_by_id<player>(m.mounted_player_id);
+            auto* mounted_pl = g->critter_by_id<player>(m.mounted_player_id);
             if (!mounted_pl) {
                 // Target no longer valid.
                 m.mounted_player_id = character_id();
@@ -3389,7 +3388,7 @@ auto game::handle_mouseview(input_context& ctxt, std::string& action) -> bool {
 auto game::mouse_edge_scrolling(
     input_context& ctxt, const int speed, const tripoint_rel_ms& last, bool iso)
     -> std::pair<tripoint_rel_ms, tripoint_rel_ms> {
-    const int rate = get_option<int>("EDGE_SCROLL");
+    const auto rate = get_option<int>("EDGE_SCROLL");
     auto ret = std::make_pair(tripoint_rel_ms::zero(), last);
     if (rate == -1) {
         // Fast return when the option is disabled.
@@ -4631,7 +4630,7 @@ void game::draw(ui_adaptor& ui) {
 void game::draw_panels(bool force_draw) {
     ZoneScopedN("draw_panels");
     static int previous_turn = -1;
-    const int current_turn = to_turns<int>(calendar::turn - calendar::turn_zero);
+    const auto current_turn = to_turns<int>(calendar::turn - calendar::turn_zero);
     const bool draw_this_turn = current_turn > previous_turn || force_draw;
     auto& mgr = panel_manager::get_manager();
     int y = 0;
@@ -6041,7 +6040,7 @@ void game::monmove(const monster_activity_ai_mode mode, activity_monmove_cache* 
     // -----------------------------------------------------------------------
 
     const auto player_pos = u.bub_pos();
-    const int current_turn = to_turn<int>(calendar::turn);
+    const auto current_turn = to_turn<int>(calendar::turn);
 
     // -----------------------------------------------------------------------
     // LOD-B: Lifecycle loop — runs for EVERY monster regardless of tier or
@@ -6683,7 +6682,7 @@ void game::knockback(
         return;
     }
     std::size_t force_remaining = traj.size();
-    if (monster* const targ = critter_at<monster>(tp, true)) {
+    if (auto* const targ = critter_at<monster>(tp, true)) {
         auto start_pos = targ->bub_pos();
 
         if (stun > 0) {
@@ -6713,7 +6712,7 @@ void game::knockback(
                 traj.erase(traj.begin(), traj.begin() + i);
                 if (critter_at<monster>(traj.front())) {
                     add_msg(_("%s collided with something else and sent it flying!"), targ->name());
-                } else if (npc* const guy = critter_at<npc>(traj.front())) {
+                } else if (auto* const guy = critter_at<npc>(traj.front())) {
                     if (guy->male) {
                         add_msg(_("%s collided with someone else and sent him flying!"),
                                 targ->name());
@@ -6743,7 +6742,7 @@ void game::knockback(
                 here.creature_on_trap(*targ);
             }
         }
-    } else if (npc* const targ = critter_at<npc>(tp)) {
+    } else if (auto* const targ = critter_at<npc>(tp)) {
         auto start_pos = targ->bub_pos();
 
         if (stun > 0) {
@@ -6787,7 +6786,7 @@ void game::knockback(
                 const auto& traj_front = traj.front();
                 if (critter_at<monster>(traj_front)) {
                     add_msg(_("%s collided with something else and sent it flying!"), targ->name);
-                } else if (npc* const guy = critter_at<npc>(traj_front)) {
+                } else if (auto* const guy = critter_at<npc>(traj_front)) {
                     if (guy->male) {
                         add_msg(_("%s collided with someone else and sent him flying!"),
                                 targ->name);
@@ -6878,7 +6877,7 @@ void game::knockback(
                 traj.erase(traj.begin(), traj.begin() + i);
                 if (critter_at<monster>(traj.front())) {
                     add_msg(_("You collided with something and sent it flying!"));
-                } else if (npc* const guy = critter_at<npc>(traj.front())) {
+                } else if (auto* const guy = critter_at<npc>(traj.front())) {
                     if (guy->male) {
                         add_msg(_("You collided with someone and sent him flying!"));
                     } else {
@@ -7263,8 +7262,8 @@ auto game::swap_critters(Creature& a, Creature& b) -> bool {
     // first is a player, second is an npc
     // both first and second are npcs
     if (first.is_monster()) {
-        monster* m1 = dynamic_cast<monster*>(&first);
-        monster* m2 = dynamic_cast<monster*>(&second);
+        auto* m1 = dynamic_cast<monster*>(&first);
+        auto* m2 = dynamic_cast<monster*>(&second);
         if (m1 == nullptr || m2 == nullptr || m1 == m2) {
             debugmsg("Couldn't swap two monsters");
             return false;
@@ -7274,8 +7273,8 @@ auto game::swap_critters(Creature& a, Creature& b) -> bool {
         return true;
     }
 
-    Character* u_or_npc = dynamic_cast<Character*>(&first);
-    Character* other_npc = dynamic_cast<Character*>(&second);
+    auto* u_or_npc = dynamic_cast<Character*>(&first);
+    auto* other_npc = dynamic_cast<Character*>(&second);
 
     if (u_or_npc->in_vehicle) { m.unboard_vehicle(u_or_npc->bub_pos()); }
 
@@ -7422,7 +7421,7 @@ void game::save_cyborg(item* cyborg, const tripoint_bub_ms& couch_pos, Character
         load_npcs();
 
     } else {
-        const int failure_level = static_cast<int>(
+        const auto failure_level = static_cast<int>(
             std::sqrt(std::abs(success) * 4.0 * difficulty / adjusted_skill));
         const int fail_type = std::min(5, failure_level);
         switch (fail_type) {
@@ -7496,7 +7495,7 @@ auto game::forced_door_closing(const tripoint_bub_ms& p, const ter_id& door_type
         // TODO: perhaps damage/destroy the gate
         // if the npc was really big?
     }
-    if (monster* const mon_ptr = critter_at<monster>(p)) {
+    if (auto* const mon_ptr = critter_at<monster>(p)) {
         monster& critter = *mon_ptr;
         if (bash_dmg <= 0) { return false; }
         if (can_see) { add_msg(_("The %1$s hits the %2$s."), door_name, critter.name()); }
@@ -8245,7 +8244,7 @@ void game::examine(const tripoint_bub_ms& examp) {
 
     Creature* c = critter_at(examp);
     if (c != nullptr) {
-        monster* mon = dynamic_cast<monster*>(c);
+        auto* mon = dynamic_cast<monster*>(c);
         if (mon != nullptr) {
             if (mon->get_battery_item() && mon->has_effect(effect_pet)) {
                 const itype& type = *mon->type->mech_battery;
@@ -8285,7 +8284,7 @@ void game::examine(const tripoint_bub_ms& examp) {
         } else if (u.is_mounted()) {
             add_msg(m_warning, _("You cannot do that while mounted."));
         }
-        npc* np = dynamic_cast<npc*>(c);
+        auto* np = dynamic_cast<npc*>(c);
         if (np != nullptr && !u.is_mounted()) {
             if (npc_menu(*np)) { return; }
         } else if (np != nullptr && u.is_mounted()) {
@@ -9441,7 +9440,7 @@ auto game::look_around(
     int& ly = lp.y();
     int& lz = lp.z();
 
-    int soffset = get_option<int>("FAST_SCROLL_OFFSET");
+    auto soffset = get_option<int>("FAST_SCROLL_OFFSET");
     bool fast_scroll = false;
 
     std::unique_ptr<ui_adaptor> ui;
@@ -9453,7 +9452,7 @@ auto game::look_around(
                 panel_manager::get_manager().get_current_layout().begin()->get_width();
 
 #if defined(TILES)
-            const int minimap_height_opt = get_option<int>("PIXEL_MINIMAP_HEIGHT");
+            const auto minimap_height_opt = get_option<int>("PIXEL_MINIMAP_HEIGHT");
             const int minimap_height =
                 minimap_height_opt > 0 ? minimap_height_opt : panel_width / 2;
             int height = pixel_minimap_option ? TERMY - minimap_height : TERMY;
@@ -9467,7 +9466,7 @@ auto game::look_around(
 
             int la_y = 0;
             int la_x = TERMX - panel_width;
-            std::string position = get_option<std::string>("LOOKAROUND_POSITION");
+            auto position = get_option<std::string>("LOOKAROUND_POSITION");
             if (position == "left") {
                 if (get_option<std::string>("SIDEBAR_POSITION") == "right") {
                     la_x = panel_manager::get_manager().get_width_left();
@@ -9633,7 +9632,7 @@ auto game::look_around(
         //  only specify a timeout here if "EDGE_SCROLL" is enabled
         //  otherwise use the previously set timeout
         const auto edge_scroll = mouse_edge_scrolling_terrain(ctxt);
-        const int scroll_timeout = get_option<int>("EDGE_SCROLL");
+        const auto scroll_timeout = get_option<int>("EDGE_SCROLL");
         const bool edge_scrolling = edge_scroll != tripoint_rel_ms::zero() && scroll_timeout >= 0;
         if (edge_scrolling) {
             action = ctxt.handle_input(scroll_timeout);
@@ -9907,7 +9906,7 @@ static constexpr int MAXIMUM_ZOOM_LEVEL = 4;
 static constexpr int MINIMUM_ZOOM_LEVEL = 64;
 
 static auto calc_next_zoom(float cur_zoom, int direction) -> float {
-    const int step_count = get_option<int>("ZOOM_STEP_COUNT");
+    const auto step_count = get_option<int>("ZOOM_STEP_COUNT");
     const double nth_root_2 = std::pow(2, 1. / step_count);
     // What is our current zoom index:
     // nth_root_2 ** step = cur_zoom
@@ -10282,7 +10281,7 @@ static auto list_vehicles(const vehicle_list_t& vehicle_list) -> vehicle_menu_re
 
             werase(w_vehicle_info);
             if (cur_vehicle) {
-                const int speed = static_cast<int>(
+                const auto speed = static_cast<int>(
                     convert_velocity(cur_vehicle->velocity, VU_VEHICLE));
                 const bool moving = cur_vehicle->is_moving();
                 const std::string speed_text =
@@ -10517,7 +10516,7 @@ auto game::list_items(const std::vector<map_item_stack>& item_list) -> game::vme
     int width_nob = 0;
     int max_name_width = 0;
 
-    const bool highlight_unread_items = get_option<bool>("HIGHLIGHT_UNREAD_ITEMS");
+    const auto highlight_unread_items = get_option<bool>("HIGHLIGHT_UNREAD_ITEMS");
     const nc_color item_new_col = c_light_green;
     const std::string item_new_str = pgettext("list items", "NEW!");
     const int item_new_str_width = utf8_width(item_new_str);
@@ -12525,7 +12524,7 @@ auto game::place_player(const tripoint_bub_ms& dest_loc) -> point_rel_sm {
         }
     }
 
-    if (monster* const mon_ptr = critter_at<monster>(dest_loc)) {
+    if (auto* const mon_ptr = critter_at<monster>(dest_loc)) {
         // We displaced a monster. It's probably a bug if it wasn't a friendly mon...
         // Immobile monsters can't be displaced.
         monster& critter = *mon_ptr;
@@ -12592,7 +12591,7 @@ auto game::place_player(const tripoint_bub_ms& dest_loc) -> point_rel_sm {
             {direction::NORTH, direction::NORTHEAST, direction::EAST, direction::SOUTHEAST,
              direction::SOUTH, direction::SOUTHWEST, direction::WEST, direction::NORTHWEST};
 
-        const std::string forage_type = get_option<std::string>("AUTO_FORAGING");
+        const auto forage_type = get_option<std::string>("AUTO_FORAGING");
         if (forage_type != "off") {
             const auto forage = [&](const tripoint_bub_ms& pos) {
                 const auto& xter = m.ter(pos).obj();
@@ -12613,7 +12612,7 @@ auto game::place_player(const tripoint_bub_ms& dest_loc) -> point_rel_sm {
             for (auto& elem : adjacentDir) { forage(u.bub_pos() + displace_XY(elem)); }
         }
 
-        const std::string pulp_butcher = get_option<std::string>("AUTO_PULP_BUTCHER");
+        const auto pulp_butcher = get_option<std::string>("AUTO_PULP_BUTCHER");
         if (pulp_butcher == "butcher" && u.max_quality(quality_id("BUTCHER")) > INT_MIN) {
             std::vector<item*> corpses;
 
@@ -13313,17 +13312,17 @@ void game::resize_reality_bubble() {
 }
 
 void game::update_performance_bubble() {
-    const int normal_size = get_option<int>("REALITY_BUBBLE_SIZE");
-    const int mobile_size = get_option<int>("ACTIVITY_MOBILE_BUBBLE_SIZE");
-    const int idle_size = get_option<int>("ACTIVITY_IDLE_BUBBLE_SIZE");
-    const int underground_size = get_option<int>("UNDERGROUND_BUBBLE_SIZE");
-    const int vehicle_size = get_option<int>("VEHICLE_BUBBLE_SIZE");
-    const int combat_size = get_option<int>("COMBAT_BUBBLE_SIZE");
-    const int grace_minutes = get_option<int>("ACTIVITY_BUBBLE_GRACE");
-    const int dynamic_grace = get_option<int>("DYNAMIC_BUBBLE_GRACE");
+    const auto normal_size = get_option<int>("REALITY_BUBBLE_SIZE");
+    const auto mobile_size = get_option<int>("ACTIVITY_MOBILE_BUBBLE_SIZE");
+    const auto idle_size = get_option<int>("ACTIVITY_IDLE_BUBBLE_SIZE");
+    const auto underground_size = get_option<int>("UNDERGROUND_BUBBLE_SIZE");
+    const auto vehicle_size = get_option<int>("VEHICLE_BUBBLE_SIZE");
+    const auto combat_size = get_option<int>("COMBAT_BUBBLE_SIZE");
+    const auto grace_minutes = get_option<int>("ACTIVITY_BUBBLE_GRACE");
+    const auto dynamic_grace = get_option<int>("DYNAMIC_BUBBLE_GRACE");
 
     // --- Activity-based bubble (minute-scale hysteresis) ---
-    const bool has_activity = static_cast<bool>(u.activity);
+    const auto has_activity = static_cast<bool>(u.activity);
 
     const activity_bubble_effect bubble_effect =
         has_activity ? u.activity.get()->id().obj().bubble_effect() : activity_bubble_effect::none;
@@ -13425,7 +13424,7 @@ void game::fling_creature(Creature* c, const units::angle& dir, float flvel, boo
     // Don't animate critters getting bashed if animations are off
     const bool animate = is_u || get_option<bool>("ANIMATIONS");
 
-    player* p = dynamic_cast<player*>(c);
+    auto* p = dynamic_cast<player*>(c);
 
     tileray tdir(dir);
     int range = flvel / 10;
@@ -13462,7 +13461,7 @@ void game::fling_creature(Creature* c, const units::angle& dir, float flvel, boo
         }
 
 
-        if (monster* const mon_ptr = critter_at<monster>(pt)) {
+        if (auto* const mon_ptr = critter_at<monster>(pt)) {
             monster& critter = *mon_ptr;
             // Approximate critter's "stopping power" with its max hp
             force = std::min<float>(1.5f * critter.type->hp, flvel);
@@ -13961,7 +13960,7 @@ void game::vertical_move(int movez, bool force, bool peeking) {
         bool player_displace = false;
         std::optional<tripoint_bub_ms> displace = find_empty_spot_nearby(u.bub_pos());
         if (displace.has_value()) {
-            npc* guy = g->critter_at<npc>(u.bub_pos(), true);
+            auto* guy = g->critter_at<npc>(u.bub_pos(), true);
             if (guy) {
                 crit_name = guy->get_name();
                 auto old_pos = guy->bub_pos();
@@ -13974,7 +13973,7 @@ void game::vertical_move(int movez, bool force, bool peeking) {
                     player_displace = true;
                 }
             }
-            monster* mon = g->critter_at<monster>(u.bub_pos(), true);
+            auto* mon = g->critter_at<monster>(u.bub_pos(), true);
             // if the monster is ridden by the player or an NPC:
             // Dont displace them. If they are mounted by a friendly NPC,
             // then the NPC will already have been displaced just above.
@@ -14447,8 +14446,8 @@ auto game::find_stairs(map& mp, const int z_after, bool peeking) -> std::optiona
 
     if (stairs.has_value()) {
         if (Creature* blocking_creature = critter_at(stairs.value())) {
-            npc* guy = dynamic_cast<npc*>(blocking_creature);
-            monster* mon = dynamic_cast<monster*>(blocking_creature);
+            auto* guy = dynamic_cast<npc*>(blocking_creature);
+            auto* mon = dynamic_cast<monster*>(blocking_creature);
             bool would_move = (guy && !guy->is_enemy()) || (mon && mon->friendly == -1);
             bool can_displace = find_empty_spot_nearby(*stairs).has_value();
             std::string cr_name = blocking_creature->get_name();
@@ -14980,7 +14979,7 @@ void game::update_stair_monsters() {
             critter.melee_attack(u);
             u.moves -= 50;
             return;
-        } else if (monster* const mon_ptr = critter_at<monster>(dest)) {
+        } else if (auto* const mon_ptr = critter_at<monster>(dest)) {
             // Monster attempts to displace a monster from the stairs
             monster& other = *mon_ptr;
             critter.spawn(dest);
@@ -15189,7 +15188,7 @@ void game::display_visibility() {
             creature_menu.query();
             if (creature_menu.ret >= 0
                 && static_cast<size_t>(creature_menu.ret) < locations.size()) {
-                Creature* creature = critter_at<Creature>(locations[creature_menu.ret]);
+                auto* creature = critter_at<Creature>(locations[creature_menu.ret]);
                 displaying_visibility_creature = creature;
             }
         } else {
@@ -15606,7 +15605,7 @@ void game::start_calendar() {
         }
     } else {
         // No scenario, so use the starting date+time configured in world options
-        int initial_days = get_option<int>("INITIAL_DAY");
+        auto initial_days = get_option<int>("INITIAL_DAY");
         if (initial_days == -1) {
             // 0 - 363 for a 91 day season
             initial_days = rng(0, get_option<int>("SEASON_LENGTH") * 4 - 1);

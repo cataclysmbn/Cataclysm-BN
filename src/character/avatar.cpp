@@ -839,7 +839,7 @@ void avatar::do_read(item* loc) {
         return;
     }
 
-    const bool allow_recipes = get_option<bool>("ALLOW_LEARNING_BOOK_RECIPES");
+    const auto allow_recipes = get_option<bool>("ALLOW_LEARNING_BOOK_RECIPES");
 
     // learners and their penalties
     std::vector<std::pair<player*, double>> learners;
@@ -1119,7 +1119,7 @@ auto avatar::get_per_base() const -> int {
 auto avatar::kill_xp() const -> int { return g->get_kill_tracker().kill_xp(); }
 
 static auto xp_cutoffs(unsigned int level) -> int {
-    int coeff = get_option<int>("AVATAR_LEVEL_XP_COEFF");
+    auto coeff = get_option<int>("AVATAR_LEVEL_XP_COEFF");
     // In nicer terms, this is a quadratic
     return (pow(level, 2) * coeff);
 }
@@ -1349,7 +1349,7 @@ void avatar::reset_move_mode() {
 }
 
 void avatar::cycle_move_mode() {
-    unsigned char as_uchar = static_cast<unsigned char>(move_mode);
+    auto as_uchar = static_cast<unsigned char>(move_mode);
     as_uchar = (as_uchar + 1 + CMM_COUNT) % CMM_COUNT;
     set_movement_mode(static_cast<character_movemode>(as_uchar));
     // if a movemode is disabled then just cycle to the next one

@@ -132,7 +132,7 @@ void advanced_inventory::save_settings(bool only_panes) {
 }
 
 void advanced_inventory::load_settings() {
-    aim_exit aim_code = static_cast<aim_exit>(save_state->exit_code);
+    auto aim_code = static_cast<aim_exit>(save_state->exit_code);
     panes[left].load_settings(save_state->saved_area, squares, aim_code == exit_re_entry);
     panes[right].load_settings(save_state->saved_area_right, squares, aim_code == exit_re_entry);
     save_state->exit_code = exit_none;
@@ -1085,8 +1085,8 @@ void advanced_inventory::start_activity(
             g->u.activity->targets.emplace_back(sitem->items.front());
             g->u.activity->values.push_back(amount_to_move);
         } else {
-            for (std::list<item*>::iterator it = sitem->items.begin();
-                 amount_to_move > 0 && it != sitem->items.end(); ++it) {
+            for (auto it = sitem->items.begin(); amount_to_move > 0 && it != sitem->items.end();
+                 ++it) {
                 g->u.activity->targets.emplace_back(*it);
                 g->u.activity->values.push_back(0);
                 --amount_to_move;
@@ -1100,8 +1100,8 @@ void advanced_inventory::start_activity(
             target_items.emplace_back(sitem->items.front());
             quantities.push_back(amount_to_move);
         } else {
-            for (std::list<item*>::iterator it = sitem->items.begin();
-                 amount_to_move > 0 && it != sitem->items.end(); ++it) {
+            for (auto it = sitem->items.begin(); amount_to_move > 0 && it != sitem->items.end();
+                 ++it) {
                 target_items.emplace_back(*it);
                 quantities.push_back(0);
                 --amount_to_move;
@@ -1378,7 +1378,7 @@ void advanced_inventory::display() {
                 auto& pane = panes[cside];
                 int i_location =
                     cside == left ? save_state->saved_area : save_state->saved_area_right;
-                aim_location location = static_cast<aim_location>(i_location);
+                auto location = static_cast<aim_location>(i_location);
                 if (pane.get_area() != location || location == AIM_ALL) { pane.recalc = true; }
                 pane.set_area(squares[location]);
             }

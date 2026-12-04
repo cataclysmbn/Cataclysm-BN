@@ -424,7 +424,7 @@ void talk_function::give_aid(npc& p) {
     give_aid_to(get_player_character());
 
     p.add_effect(effect_currently_busy, 30_minutes);
-    const int moves = to_moves<int>(30_minutes);
+    const auto moves = to_moves<int>(30_minutes);
     u.assign_activity(ACT_WAIT_NPC, moves);
     u.activity->str_values.push_back(p.name);
 }
@@ -440,7 +440,7 @@ void talk_function::give_all_aid(npc& p) {
     }
 
     p.add_effect(effect_currently_busy, 60_minutes);
-    const int moves = to_moves<int>(60_minutes);
+    const auto moves = to_moves<int>(60_minutes);
     u.assign_activity(ACT_WAIT_NPC, moves);
     u.activity->str_values.push_back(p.name);
 }
@@ -478,7 +478,7 @@ void talk_function::barber_hair(npc& /*p*/) { generic_barber("hair_style"); }
 
 void talk_function::buy_haircut(npc& p) {
     g->u.add_morale(MORALE_HAIRCUT, 5, 5, 720_minutes, 3_minutes);
-    const int moves = to_moves<int>(20_minutes);
+    const auto moves = to_moves<int>(20_minutes);
     g->u.assign_activity(ACT_WAIT_NPC, moves);
     g->u.activity->str_values.push_back(p.name);
     add_msg(m_good, _("%s gives you a decent haircut…"), p.name);
@@ -486,7 +486,7 @@ void talk_function::buy_haircut(npc& p) {
 
 void talk_function::buy_shave(npc& p) {
     g->u.add_morale(MORALE_SHAVE, 10, 10, 360_minutes, 3_minutes);
-    const int moves = to_moves<int>(5_minutes);
+    const auto moves = to_moves<int>(5_minutes);
     g->u.assign_activity(ACT_WAIT_NPC, moves);
     g->u.activity->str_values.push_back(p.name);
     add_msg(m_good, _("%s gives you a decent shave…"), p.name);
@@ -498,7 +498,7 @@ void talk_function::morale_chat(npc& p) {
 }
 
 void talk_function::morale_chat_activity(npc& p) {
-    const int moves = to_moves<int>(10_minutes);
+    const auto moves = to_moves<int>(10_minutes);
     g->u.assign_activity(ACT_SOCIALIZE, moves);
     g->u.activity->str_values.push_back(p.name);
     add_msg(m_good, _("That was a pleasant conversation with %s."), p.disp_name());

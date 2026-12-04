@@ -828,7 +828,7 @@ void npc::handle_sound(const short heard_vol, sound_event sound) {
 
     // What entity is the source of the sound? We effectively have two logic cases, source is a
     // monster or source is a "player" i.e., the player character or an npc.
-    Creature* const critter = g->critter_at<Creature>(spos);
+    auto* const critter = g->critter_at<Creature>(spos);
     // If we get passed a sound and we have no critter, then its an actual enviornmental sound or
     // said critter is dead. Jump out either way. If a sound is set to ambient but was played from a
     // creatures tile, we blame it on the creature because we are evil.
@@ -846,7 +846,7 @@ void npc::handle_sound(const short heard_vol, sound_event sound) {
             s_abs_pos.y(), abs_pos().x(), abs_pos().y());
 
     // bool player_ally = get_player_character().bub_pos() == spos && is_player_ally();
-    player* const sound_source = g->critter_at<player>(spos);
+    auto* const sound_source = g->critter_at<player>(spos);
     bool npc_ally = sound_source && sound_source->is_npc() && is_ally(*sound_source);
 
     // Is the player the source of the sound, and is the NPC an ally of the player?
@@ -1906,7 +1906,7 @@ void parse_tags(
             }
         } else if (tag == "<current_activity>") {
             std::string activity_name;
-            const npc* guy = dynamic_cast<const npc*>(&me);
+            const auto* guy = dynamic_cast<const npc*>(&me);
             if (guy->current_activity_id) {
                 activity_name = guy->current_activity_id.obj().verb().translated();
             } else {
@@ -1942,7 +1942,7 @@ void parse_tags(
             tmp->charges = u.charges_of(item_type);
             phrase.replace(fa, l, format_money(tmp->price(true)));
         } else if (tag == "<interval>") {
-            npc* guy = const_cast<npc*>(me.as_npc()); // remove const-ness from pointer
+            auto* guy = const_cast<npc*>(me.as_npc()); // remove const-ness from pointer
             time_duration const restock_remaining = guy->restock - calendar::turn;
             // reset if the restock rate is higher than the possible max, or null (setting has
             // changed or not oponed shop yet)
@@ -2434,7 +2434,7 @@ void talk_effect_fun_t::set_remove_item_with(
     function = [is_npc, item_name](const dialogue& d) {
         player* actor = d.alpha;
         if (is_npc) { actor = dynamic_cast<player*>(d.beta); }
-        itype_id item_id = itype_id(item_name);
+        auto item_id = itype_id(item_name);
         actor->remove_items_with([item_id](detached_ptr<item>&& it) {
             if (it->typeId() == item_id) {
                 detached_ptr<item> del = std::move(it); // This acts as a delete
@@ -2570,7 +2570,7 @@ void talk_effect_fun_t::set_mapgen_update(const JsonObject& jo, const std::strin
 void talk_effect_fun_t::set_bulk_trade_accept(bool is_trade, bool is_npc) {
     function = [is_trade, is_npc](const dialogue& d) {
         player* seller = d.alpha;
-        player* buyer = dynamic_cast<player*>(d.beta);
+        auto* buyer = dynamic_cast<player*>(d.beta);
         if (is_npc) {
             seller = dynamic_cast<player*>(d.beta);
             buyer = d.alpha;

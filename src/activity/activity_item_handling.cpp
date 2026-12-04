@@ -846,7 +846,7 @@ void activity_on_turn_wear(player_activity& act, player& p) {
 void stash_activity_actor::do_turn(player_activity&, Character& who) {
     const auto pos = who.bub_pos() + relpos;
 
-    monster* pet = g->critter_at<monster>(pos);
+    auto* pet = g->critter_at<monster>(pos);
     if (pet != nullptr && pet->has_effect(effect_pet)) {
         pet->add_effect(effect_ai_waiting, 2_turns);
         std::vector<detached_ptr<item>> stashed = obtain_activity_items(who, items);
@@ -1756,8 +1756,7 @@ static auto can_do_activity_there(
         // PICKUP_RANGE -1 because we will be adjacent to the spot when arriving.
         const inventory& pre_inv = p.crafting_inventory(src_loc, PICKUP_RANGE - 1);
         for (const zone_data& zone : zones) {
-            const blueprint_options& options = dynamic_cast<const blueprint_options&>(
-                zone.get_options());
+            const auto& options = dynamic_cast<const blueprint_options&>(zone.get_options());
             const construction_id index = options.get_index();
             if (!stuff_there.empty()) {
                 return activity_reason_info::build(do_activity_reason::BLOCKING_TILE, false, index);
@@ -1769,7 +1768,7 @@ static auto can_do_activity_there(
     } else if (act == ACT_MULTIPLE_FARM) {
         zones = mgr.get_zones(zone_type_FARM_PLOT, bub_to_abs(src_loc));
         for (const zone_data& zone : zones) {
-            const plot_options& options = dynamic_cast<const plot_options&>(zone.get_options());
+            const auto& options = dynamic_cast<const plot_options&>(zone.get_options());
             const itype_id seed = options.get_seed();
             if (here.has_flag_furn(flag_GROWTH_HARVEST, src_loc)) {
                 // simple work, pulling up plants, nothing else required.
@@ -2311,7 +2310,7 @@ static auto chop_plank_activity(player& p, const tripoint_bub_ms& src_loc) -> bo
     for (auto& i : here.i_at(src_loc)) {
         if (i->typeId() == itype_log) {
             here.i_rem(src_loc, i);
-            int moves = to_moves<int>(20_minutes);
+            auto moves = to_moves<int>(20_minutes);
             p.add_msg_if_player(_("You cut the log into planks."));
             p.assign_activity(ACT_CHOP_PLANKS, moves, -1);
             p.activity->placement = bub_to_abs(src_loc);
@@ -2551,7 +2550,7 @@ void activity_on_turn_move_loot(player_activity& act, player& p) {
     // If we got here without restarting the activity, it means we're done
     add_msg(m_info, _("%s sorted out every item possible."), p.disp_name(false, true));
     if (p.is_npc()) {
-        npc* guy = dynamic_cast<npc*>(&p);
+        auto* guy = dynamic_cast<npc*>(&p);
         guy->revert_after_activity();
     }
     p.activity->set_to_null();
@@ -2584,7 +2583,7 @@ static auto mine_activity(player& p, const tripoint_bub_ms& src_loc) -> bool {
         }
     }
     if (chosen_item == nullptr) { return false; }
-    int moves = to_moves<int>(powered ? 10_minutes : 30_minutes);
+    auto moves = to_moves<int>(powered ? 10_minutes : 30_minutes);
     if (powered) {
         moves += ((MAX_STAT + 4) - std::min(p.str_cur, MAX_STAT)) * to_moves<int>(75_seconds);
     } else {
@@ -2625,7 +2624,7 @@ static auto chop_tree_activity(player& p, const tripoint_bub_ms& src_loc) -> boo
 
 static void check_npc_revert(player& p) {
     if (p.is_npc()) {
-        npc* guy = dynamic_cast<npc*>(&p);
+        auto* guy = dynamic_cast<npc*>(&p);
         if (guy) { guy->revert_after_activity(); }
     }
 }
@@ -2633,7 +2632,7 @@ static void check_npc_revert(player& p) {
 static auto get_zone_for_act(
     const tripoint_bub_ms& src_loc, const zone_manager& mgr, const activity_id& act_id)
     -> zone_type_id {
-    zone_type_id ret = zone_type_id("");
+    auto ret = zone_type_id("");
     if (act_id == ACT_VEHICLE_DECONSTRUCTION) { ret = zone_type_VEHICLE_DECONSTRUCT; }
     if (act_id == ACT_VEHICLE_REPAIR) { ret = zone_type_VEHICLE_REPAIR; }
     if (act_id == ACT_MULTIPLE_CHOP_TREES) { ret = zone_type_CHOP_TREES; }

@@ -560,7 +560,7 @@ auto diary::get_head_text() -> std::vector<std::string> {
         const time_point prev_turn =
             (prev_page_ptr != nullptr) ? prev_page_ptr->turn : calendar::turn_zero;
         const time_duration turn_diff = get_page_ptr()->turn - prev_turn;
-        const int days = to_days<int>(turn_diff);
+        const auto days = to_days<int>(turn_diff);
         const int hours = to_hours<int>(turn_diff) % 24;
         const int minutes = to_minutes<int>(turn_diff) % 60;
         const int seconds = to_seconds<int>(turn_diff) % 60;

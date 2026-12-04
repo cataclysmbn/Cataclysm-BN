@@ -311,7 +311,7 @@ auto run(item& loc, const std::function<int()>& func_pos_x, const std::function<
     }
 
     int selected_action = 0;
-    int num_actions = static_cast<int>(actions.size());
+    auto num_actions = static_cast<int>(actions.size());
 
     std::unique_ptr<ui_adaptor> ui = std::make_unique<ui_adaptor>();
     ui->on_screen_resize([&](ui_adaptor& ui) {

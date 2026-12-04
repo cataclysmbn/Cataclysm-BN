@@ -230,7 +230,7 @@ auto base64_encode(const std::string& str) -> std::string {
     int output_length = 4 * ((input_length + 2) / 3);
 
     std::string encoded_data(output_length, '\0');
-    const unsigned char* data = reinterpret_cast<const unsigned char*>(str.c_str());
+    const auto* data = reinterpret_cast<const unsigned char*>(str.c_str());
 
     for (int i = 0, j = 0; i < input_length;) {
 

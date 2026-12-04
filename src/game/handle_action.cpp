@@ -162,7 +162,7 @@ const flag_id flag_NO_GRAB("NO_GRAB");
 
 auto nearby_grabbed_creature(const avatar& you) -> Creature* {
     for (const auto& p : get_map().points_in_radius(you.bub_pos(), 1)) {
-        Creature* const target = g->critter_at<Creature>(p, true);
+        auto* const target = g->critter_at<Creature>(p, true);
         if (target != nullptr && target != &you && target->has_effect(effect_grabbed)) {
             return target;
         }
@@ -246,7 +246,7 @@ public:
     auto has_timeout_elapsed() -> bool { return moves_elapsed() > 100; }
 
     auto moves_elapsed() -> int {
-        const float turn_duration = get_option<float>("TURN_DURATION");
+        const auto turn_duration = get_option<float>("TURN_DURATION");
         // Magic number 0.005 chosen due to option menu's 2 digit precision and
         // the option menu UI rounding <= 0.005 down to "0.00" in the display.
         // This conditional will catch values (e.g. 0.003) that the options menu
@@ -315,7 +315,7 @@ static void generate_weather_anim_frame(const weather_type_id& wtype, weather_pr
 
     wPrint.vdrops.clear();
 
-    const int dropCount = static_cast<int>(iEnd.x * iEnd.y * anim.factor);
+    const auto dropCount = static_cast<int>(iEnd.x * iEnd.y * anim.factor);
     for (int i = 0; i < dropCount; i++) {
         const point iRand{rng(iStart.x, iEnd.x - 1), rng(iStart.y, iEnd.y - 1)};
         const point_bub_ms map(iRand + offset);
@@ -743,7 +743,7 @@ static void grab() {
         you.grab(OBJECT_NONE);
         return;
     }
-    if (Creature* const target = g->critter_at<Creature>(grabp, false)) {
+    if (auto* const target = g->critter_at<Creature>(grabp, false)) {
         grab_creature(you, *target);
     } else if (const auto target = vehicle_grab_target_at(here, grabp)) {
         if (!target->vp.vehicle().handle_potential_theft(get_avatar())) { return; }

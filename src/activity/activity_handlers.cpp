@@ -1515,7 +1515,7 @@ void activity_handlers::fill_liquid_do_turn(player_activity* act, player* p) {
     try {
 
         // 1. Prepare source lambda
-        liquid_source_type source_type = static_cast<liquid_source_type>(act_ref.values.at(0));
+        auto source_type = static_cast<liquid_source_type>(act_ref.values.at(0));
         auto transfer =
             [source_type, &here,
              &act_ref](const std::function<detached_ptr<item>(detached_ptr<item>&& it)>& cb) {
@@ -1642,7 +1642,7 @@ void activity_handlers::firstaid_finish(player_activity* act, player* p) {
     }
 
     const use_function* use_fun = used_tool->get_use(iuse_name_string);
-    const heal_actor* actor = dynamic_cast<const heal_actor*>(use_fun->get_actor_ptr());
+    const auto* actor = dynamic_cast<const heal_actor*>(use_fun->get_actor_ptr());
     if (actor == nullptr) {
         debugmsg("iuse_actor type descriptor and actual type mismatch");
         act->set_to_null();
@@ -2010,7 +2010,7 @@ void activity_handlers::pulp_do_turn(player_activity* act, player* p) {
 
 void activity_handlers::pulp_finish(player_activity* act, player* p) {
     if (p->is_npc()) {
-        npc* guy = dynamic_cast<npc*>(p);
+        auto* guy = dynamic_cast<npc*>(p);
         guy->revert_after_activity();
     } else {
         act->set_to_null();
@@ -2092,8 +2092,7 @@ void activity_handlers::start_fire_finish(player_activity* act, player* p) {
     }
 
     const use_function* use_fun = used_tool->get_use(iuse_name_string);
-    const firestarter_actor* actor = dynamic_cast<const firestarter_actor*>(
-        use_fun->get_actor_ptr());
+    const auto* actor = dynamic_cast<const firestarter_actor*>(use_fun->get_actor_ptr());
     if (actor == nullptr) {
         debugmsg("iuse_actor type descriptor and actual type mismatch");
         act->set_to_null();
@@ -2142,7 +2141,7 @@ void activity_handlers::start_fire_do_turn(player_activity* act, player* p) {
     }
 
     p->mod_moves(-p->moves);
-    const firestarter_actor* actor = dynamic_cast<const firestarter_actor*>(usef->get_actor_ptr());
+    const auto* actor = dynamic_cast<const firestarter_actor*>(usef->get_actor_ptr());
     const float light = actor->light_mod(p->bub_pos());
     act->moves_left -= light * action_time_scale::activity_progress_per_tick();
     if (light < 0.1) {
@@ -2224,7 +2223,7 @@ void activity_handlers::vehicle_finish(player_activity* act, player* p) {
     // was completely dismantled, otherwise the vehicle still exist and
     // is to be examined again.
     if (act->is_null()) {
-        if (npc* guy = dynamic_cast<npc*>(p)) {
+        if (auto* guy = dynamic_cast<npc*>(p)) {
             guy->revert_after_activity();
             guy->set_moves(0);
         }
@@ -2695,7 +2694,7 @@ void activity_handlers::repair_item_finish(player_activity* act, player* p) {
     namespace hack = activity_handlers::repair_activity_hack;
 
     const std::string iuse_name_string = act->get_str_value(0, "repair_item");
-    repeat_type repeat = static_cast<repeat_type>(act->get_value(0, REPEAT_INIT));
+    auto repeat = static_cast<repeat_type>(act->get_value(0, REPEAT_INIT));
 
     // nullopt if used real tool
     std::optional<hack::hack_type_t> hack_type = hack::get_hack_type(*act);
@@ -2730,8 +2729,7 @@ void activity_handlers::repair_item_finish(player_activity* act, player* p) {
 
     const use_function* use_fun = used_tool->get_use(iuse_name_string);
     // TODO: De-uglify this block. Something like get_use<iuse_actor_type>() maybe?
-    const repair_item_actor* actor = dynamic_cast<const repair_item_actor*>(
-        use_fun->get_actor_ptr());
+    const auto* actor = dynamic_cast<const repair_item_actor*>(use_fun->get_actor_ptr());
     if (actor == nullptr) {
         debugmsg("iuse_actor type descriptor and actual type mismatch");
         act->set_to_null();
@@ -3257,10 +3255,10 @@ void activity_handlers::read_finish(player_activity* act, player* p) {
         return;
     }
     if (p->is_npc()) {
-        npc* guy = dynamic_cast<npc*>(p);
+        auto* guy = dynamic_cast<npc*>(p);
         guy->finish_read(&*act->targets.front());
     } else {
-        if (avatar* u = dynamic_cast<avatar*>(p)) {
+        if (auto* u = dynamic_cast<avatar*>(p)) {
             u->do_read(&*act->targets.front());
         } else {
             act->set_to_null();
@@ -3285,7 +3283,7 @@ void activity_handlers::find_mount_do_turn(player_activity* act, player* p) {
         act->set_to_null();
         return;
     }
-    npc& guy = dynamic_cast<npc&>(*p);
+    auto& guy = dynamic_cast<npc&>(*p);
     monster* mon = guy.chosen_mount.lock().get();
     if (!mon) {
         act->set_to_null();
@@ -3756,7 +3754,7 @@ void activity_handlers::craft_do_turn(player_activity* act, player* p) {
     const recipe& rec = craft->get_making();
     const auto bench_pos = act->coords.front();
     // Ugly
-    bench_type bench_t = bench_type(act->values[craft_bench_type_idx]);
+    auto bench_t = bench_type(act->values[craft_bench_type_idx]);
 
     while (act->values.size() <= craft_tools_mult_next_refresh_idx) { act->values.push_back(0); }
 
@@ -4151,7 +4149,7 @@ void activity_handlers::fill_pit_finish(player_activity* act, player* p) {
     const ter_id old_ter = ter;
 
     here.ter_set(bub_pos, old_ter->fill_result);
-    int act_exertion = to_moves<int>(time_duration::from_minutes(old_ter->fill_minutes));
+    auto act_exertion = to_moves<int>(time_duration::from_minutes(old_ter->fill_minutes));
     const int helpersize = character_funcs::get_crafting_helpers(*p, 3).size();
     act_exertion = act_exertion * (10 - helpersize) / 10;
     p->mod_stored_kcal(std::min(-1, -act_exertion / to_moves<int>(20_seconds)));

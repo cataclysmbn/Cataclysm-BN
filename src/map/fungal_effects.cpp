@@ -64,7 +64,7 @@ static const std::string flag_YOUNG("YOUNG");
 fungal_effects::fungal_effects(game& g, map& mp): gm(g), m(mp) {}
 
 void fungal_effects::fungalize(const tripoint_bub_ms& p, Creature* origin, double spore_chance) {
-    if (monster* const mon_ptr = g->critter_at<monster>(p)) {
+    if (auto* const mon_ptr = g->critter_at<monster>(p)) {
         monster& critter = *mon_ptr;
         if (gm.u.sees(p) && !critter.type->in_species(FUNGUS)) {
             add_msg(_("The %s is covered in tiny spores!"), critter.name());
@@ -108,7 +108,7 @@ void fungal_effects::fungalize(const tripoint_bub_ms& p, Creature* origin, doubl
     } else if (static_cast<int>(gm.num_creatures()) < fungal_opt.spore_creatures_threshold
                && x_in_y(spore_chance, 1.0)) { // Spawn a spore
         if (monster* const spore = gm.place_critter_at(mon_spore, p)) {
-            monster* origin_mon = dynamic_cast<monster*>(origin);
+            auto* origin_mon = dynamic_cast<monster*>(origin);
             if (origin_mon != nullptr) {
                 spore->make_ally(*origin_mon);
             } else if (origin != nullptr && origin->is_player()

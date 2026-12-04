@@ -99,7 +99,7 @@ template <typename T, typename Callback> void buy_helper(T& src, Callback cb) {
 auto npc_trading::init_buying(Character& buyer, Character& seller, bool is_npc)
     -> std::vector<item_pricing> {
     std::vector<item_pricing> result;
-    npc* np_p = dynamic_cast<npc*>(&buyer);
+    auto* np_p = dynamic_cast<npc*>(&buyer);
     if (is_npc) { np_p = dynamic_cast<npc*>(&seller); }
     npc& np = *np_p;
     faction* fac = np.get_faction();

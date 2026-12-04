@@ -71,7 +71,7 @@ void dump_to_json_string(T t, JsonOut& jsout, const std::vector<std::pair<std::s
     std::string str;
     bool written = false;
     for (auto it = sorted_units.rbegin(); it != sorted_units.rend(); ++it) {
-        const int val = static_cast<int>(t / it->first);
+        const auto val = static_cast<int>(t / it->first);
         if (val != 0) {
             if (written) { str += ' '; }
             int tmp = val;

@@ -138,7 +138,7 @@ template <typename F> void parallel_for(int begin, int end, F&& f) {
     }
 
     cata_thread_pool& pool = get_thread_pool();
-    const int nw = static_cast<int>(pool.num_workers());
+    const auto nw = static_cast<int>(pool.num_workers());
 
     // Workers must not wait for nested tasks queued to their own saturated pool.
     if (nw == 0 || is_pool_worker_thread()) {
@@ -182,7 +182,7 @@ template <typename F> void parallel_for_chunked(int begin, int end, int chunk_si
     if (end <= begin || chunk_size <= 0) { return; }
 
     cata_thread_pool& pool = get_thread_pool();
-    const int nw = static_cast<int>(pool.num_workers());
+    const auto nw = static_cast<int>(pool.num_workers());
 
     const int n = end - begin;
     const int num_chunks = (n + chunk_size - 1) / chunk_size;

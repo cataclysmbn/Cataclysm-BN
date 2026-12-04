@@ -157,8 +157,7 @@ void sokoban_game::draw_level(const catacurses::window& w_sokoban) {
                 (FULL_SCREEN_HEIGHT - 2 - mLevelInfo[iCurrentLevel]["MaxLevelY"]) / 2);
 
     for (auto& elem : mLevel) {
-        for (std::map<int, std::string>::iterator iterX = elem.second.begin();
-             iterX != elem.second.end(); ++iterX) {
+        for (auto iterX = elem.second.begin(); iterX != elem.second.end(); ++iterX) {
             std::string sTile = iterX->second;
 
             if (sTile == "#") {

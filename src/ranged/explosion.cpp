@@ -427,7 +427,7 @@ private:
             cur_relative_time += 1e6;
             return;
         }
-        const int animation_delay = get_option<int>("ANIMATION_DELAY");
+        const auto animation_delay = get_option<int>("ANIMATION_DELAY");
         const auto now =
             std::chrono::time_point_cast<std::chrono::milliseconds>(
                 std::chrono::system_clock::now())
@@ -453,7 +453,7 @@ private:
     auto is_animated() const -> bool {
         if (test_mode || get_option<int>("ANIMATION_DELAY") <= 0) { return false; }
 
-        const int skip_after = get_option<int>("SKIP_EXPLOSION_ANIMATION_AFTER");
+        const auto skip_after = get_option<int>("SKIP_EXPLOSION_ANIMATION_AFTER");
         return skip_after == 0 || get_explosion_queue().get_count() <= skip_after;
     }
 
@@ -572,15 +572,14 @@ auto ExplosionProcess::process_next() -> bool {
     // We don't need to wait in testing mode or if there is no animation delay
     if (is_animated()) {
         const float next_event_time = event_queue.top().first;
-        const double relative_time_step = static_cast<double>(next_event_time - cur_relative_time);
+        const auto relative_time_step = static_cast<double>(next_event_time - cur_relative_time);
         const double animation_delay = static_cast<double>(get_option<int>("ANIMATION_DELAY"));
 
         // We balance the timing in such a way
         //   that, at 10 ANIMATION_DELAY, it will take an explosion of radius 10
         //   exactly 1 second to propagate fully
         // NOLINTNEXTLINE(cata-no-long)
-        const long int delay_ms = static_cast<long int>(
-            relative_time_step * 10.0 * animation_delay);
+        const auto delay_ms = static_cast<long int>(relative_time_step * 10.0 * animation_delay);
         if (delay_ms > 0) {
             const timespec delay = timespec{0, delay_ms * 1000000L};
             nanosleep(&delay, nullptr);
@@ -1504,7 +1503,7 @@ static auto legacy_blast(
         Creature* critter = g->critter_at(pt, true);
         if (critter == nullptr) { continue; }
 
-        player* pl = dynamic_cast<player*>(critter);
+        auto* pl = dynamic_cast<player*>(critter);
         if (pl == nullptr) {
             const double dmg =
                 std::max(force - critter->get_armor_bash(bodypart_id("torso")) / 3.0, 0.0);
@@ -1757,7 +1756,7 @@ void explosion_funcs::shockwave(const queued_explosion& qe) {
 }
 
 void scrambler_blast(const tripoint_bub_ms& p) {
-    if (monster* const mon_ptr = g->critter_at<monster>(p)) {
+    if (auto* const mon_ptr = g->critter_at<monster>(p)) {
         monster& critter = *mon_ptr;
         if (critter.has_flag(MF_ELECTRONIC)) { critter.make_friendly(); }
         add_msg(m_warning, _("The %s sparks and begins searching for a target!"), critter.name());

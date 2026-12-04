@@ -79,7 +79,7 @@ public:
     template <typename C>
     void insert_values_from(
         const JsonObject& jo, const std::string& member_name, C& container) const {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         if (!jo.has_member(member_name)) { return; }
         JsonIn& jin = *jo.get_raw(member_name);
         // We allow either a single value or an array of values. Note that this will not work
@@ -92,14 +92,14 @@ public:
         }
     }
     template <typename C> void insert_next(JsonIn& jin, C& container) const {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         reader_detail::handler<C>().insert(container, derived.get_next(jin));
     }
 
     template <typename C>
     void erase_values_from(
         const JsonObject& jo, const std::string& member_name, C& container) const {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         if (!jo.has_member(member_name)) { return; }
         JsonIn& jin = *jo.get_raw(member_name);
         // Same as for inserting: either an array or a single value, same caveat applies.
@@ -111,14 +111,14 @@ public:
         }
     }
     template <typename C> void erase_next(JsonIn& jin, C& container) const {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         reader_detail::handler<C>().erase(container, derived.get_next(jin));
     }
 
     template <typename C>
     void replace_values_from(
         const JsonObject& jo, const std::string& member_name, C& container) const {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         if (!jo.has_member(member_name)) { return; }
         JsonObject obj = jo.get_object(member_name);
         int index = obj.get_int("idx");
@@ -127,7 +127,7 @@ public:
     }
 
     template <typename C> void replace_next(JsonIn& jin, C& container, int index) const {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         reader_detail::handler<C>().replace(container, derived.get_next(jin), index);
     }
 
@@ -144,7 +144,7 @@ public:
         -> bool
         requires(reader_detail::Container<C> && !reader_detail::IndexableContainer<C>)
     {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         // If you get an error about "incomplete type 'struct reader_detail::handler...",
         // you have to implement a specialization of your container type, so above for
         // existing specializations in namespace reader_detail.
@@ -186,7 +186,7 @@ public:
         -> bool
         requires(reader_detail::Container<C> && reader_detail::IndexableContainer<C>)
     {
-        const Derived& derived = static_cast<const Derived&>(*this);
+        const auto& derived = static_cast<const Derived&>(*this);
         // If you get an error about "incomplete type 'struct reader_detail::handler...",
         // you have to implement a specialization of your container type, so above for
         // existing specializations in namespace reader_detail.
@@ -242,7 +242,7 @@ public:
         if (jo.has_object("relative")) {
             JsonObject relative = jo.get_object("relative");
             relative.allow_omitted_members();
-            const Derived& derived = static_cast<const Derived&>(*this);
+            const auto& derived = static_cast<const Derived&>(*this);
             // This needs to happen here, otherwise we get unvisited members
             if (!relative.has_member(name)) { return false; }
             C adder = derived.get_next(*relative.get_raw(name));
@@ -255,7 +255,7 @@ public:
     template <typename C>
     auto read_normal(const JsonObject& jo, const std::string& name, C& member) const -> bool {
         if (jo.has_member(name)) {
-            const Derived& derived = static_cast<const Derived&>(*this);
+            const auto& derived = static_cast<const Derived&>(*this);
             member = derived.get_next(*jo.get_raw(name));
             return true;
         }

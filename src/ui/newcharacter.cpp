@@ -266,7 +266,7 @@ static void learn_spells(const profession& prof, avatar& you) {
 
 void avatar::randomize(const bool random_scenario, points_left& points, bool play_now) {
     const int max_stat_points = points.is_freeform() ? 20 : MAX_STAT;
-    const int max_trait_points = get_option<int>("MAX_TRAIT_POINTS");
+    const auto max_trait_points = get_option<int>("MAX_TRAIT_POINTS");
     // Reset everything to the defaults to have a clean state.
     *this = avatar();
 
@@ -738,8 +738,7 @@ auto avatar::create(character_type type, const std::string& tempname) -> bool {
     }
 
     std::vector<addiction> prof_addictions = prof->addictions();
-    for (std::vector<addiction>::const_iterator iter = prof_addictions.begin();
-         iter != prof_addictions.end(); ++iter) {
+    for (auto iter = prof_addictions.begin(); iter != prof_addictions.end(); ++iter) {
         addictions.push_back(*iter);
     }
 
@@ -840,7 +839,7 @@ auto set_points(avatar& u, points_left& points) -> tab_direction {
     ctxt.register_action("QUIT");
     ctxt.register_action("CONFIRM");
 
-    const std::string point_pool = get_option<std::string>("CHARACTER_POINT_POOLS");
+    const auto point_pool = get_option<std::string>("CHARACTER_POINT_POOLS");
 
     using point_limit_tuple = std::tuple<points_left::point_limit, std::string, std::string>;
     std::vector<point_limit_tuple> opts;
@@ -1146,7 +1145,7 @@ auto set_stats(avatar& u, points_left& points) -> tab_direction {
 }
 
 auto set_traits(avatar& u, points_left& points) -> tab_direction {
-    const int max_trait_points = get_option<int>("MAX_TRAIT_POINTS");
+    const auto max_trait_points = get_option<int>("MAX_TRAIT_POINTS");
 
     // Track how many good / bad POINTS we have; cap both at MAX_TRAIT_POINTS
     int num_good = 0;
@@ -1247,7 +1246,7 @@ auto set_traits(avatar& u, points_left& points) -> tab_direction {
         page_width = std::min((TERMX - 4) / used_pages, 38);
 
 #if defined(TILES)
-        const int int_page_width = static_cast<int>(page_width);
+        const auto int_page_width = static_cast<int>(page_width);
 
         if (use_character_preview) {
             constexpr int preview_nlines_min = 7;
@@ -1268,8 +1267,8 @@ auto set_traits(avatar& u, points_left& points) -> tab_direction {
 
         for (int i = 0; i < 3; i++) {
             // Shift start position to avoid iterating beyond end
-            int total = static_cast<int>(traits_size[i]);
-            int heigth = static_cast<int>(iContentHeight);
+            auto total = static_cast<int>(traits_size[i]);
+            auto heigth = static_cast<int>(iContentHeight);
             iStartPos[i] = std::min(iStartPos[i], std::max(0, total - heigth));
         }
     };
@@ -1582,7 +1581,7 @@ auto set_traits(avatar& u, points_left& points) -> tab_direction {
 }
 
 auto set_bionics(avatar& u, points_left& points) -> tab_direction {
-    const int max_trait_points = get_option<int>("MAX_TRAIT_POINTS");
+    const auto max_trait_points = get_option<int>("MAX_TRAIT_POINTS");
 
     // Track how many good / bad POINTS we have; cap both at MAX_TRAIT_POINTS
     int num_good = 0;
@@ -1677,7 +1676,7 @@ auto set_bionics(avatar& u, points_left& points) -> tab_direction {
         page_width = std::min((TERMX - 4) / used_pages, 38);
 
 #if defined(TILES)
-        const int int_page_width = static_cast<int>(page_width);
+        const auto int_page_width = static_cast<int>(page_width);
 
         if (use_character_preview) {
             constexpr int preview_nlines_min = 7;
@@ -1698,8 +1697,8 @@ auto set_bionics(avatar& u, points_left& points) -> tab_direction {
 
         for (int i = 0; i < 3; i++) {
             // Shift start position to avoid iterating beyond end
-            int total = static_cast<int>(bionics_size[i]);
-            int heigth = static_cast<int>(iContentHeight);
+            auto total = static_cast<int>(bionics_size[i]);
+            auto heigth = static_cast<int>(iContentHeight);
             iStartPos[i] = std::min(iStartPos[i], std::max(0, total - heigth));
         }
     };

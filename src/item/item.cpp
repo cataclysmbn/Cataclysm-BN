@@ -841,7 +841,7 @@ auto item::attempt_split(int qty, const std::function<detached_ptr<item>(detache
         changed = true;
     }
     if (changed) {
-        contents_item_location* contents_loc = dynamic_cast<contents_item_location*>(&*loc);
+        auto* contents_loc = dynamic_cast<contents_item_location*>(&*loc);
         if (contents_loc) { contents_loc->on_changed(this); }
     }
     after_split.unsafe_rejoin(*this);
@@ -2250,7 +2250,7 @@ void item::gun_info(
             // Intentionally not using total_damage() as it applies multipliers
             int total_damage = gun_du.amount + std::max(ammo_du.amount, thrown_du.amount);
             // Apply enchantment bonuses to damage display
-            int base_bullet_damage = static_cast<int>(total_damage);
+            auto base_bullet_damage = static_cast<int>(total_damage);
             int ench_damage_bonus = viewer.bonus_from_enchantments(
                 base_bullet_damage,
                 enchantment_value_id("RANGED_DAMAGE_" + gun_du.get_internal_name()), true);
@@ -2683,7 +2683,7 @@ void item::gunmod_info(
     if (mod.aim_speed >= 0 && parts->test(iteminfo_parts::GUNMOD_AIMSPEED)) {
         info.emplace_back("GUNMOD", _("Aim speed: "), "", iteminfo::lower_is_better, mod.aim_speed);
     }
-    int total_damage = static_cast<int>(mod.damage.total_damage());
+    auto total_damage = static_cast<int>(mod.damage.total_damage());
     if (total_damage != 0 && parts->test(iteminfo_parts::GUNMOD_DAMAGE)) {
         info.emplace_back("GUNMOD", _("Damage: "), "", iteminfo::show_plus, total_damage);
     }
@@ -4192,7 +4192,7 @@ void item::final_info(
         const item& brewed = !is_brewable() ? contents.front() : *this;
         if (parts->test(iteminfo_parts::DESCRIPTION_BREWABLE_DURATION)) {
             const time_duration btime = brewed.brewing_time();
-            int btime_i = to_days<int>(btime);
+            auto btime_i = to_days<int>(btime);
             if (btime <= 2_days) {
                 btime_i = to_hours<int>(btime);
                 info.emplace_back(
@@ -4257,8 +4257,7 @@ void item::final_info(
 
     if (parts->test(iteminfo_parts::DESCRIPTION_ACTIVATABLE_TRANSFORMATION)) {
         for (auto& u : type->use_methods) {
-            const delayed_transform_iuse* tt = dynamic_cast<const delayed_transform_iuse*>(
-                u.second.get_actor_ptr());
+            const auto* tt = dynamic_cast<const delayed_transform_iuse*>(u.second.get_actor_ptr());
             if (tt == nullptr) { continue; }
             const int time_to_do = tt->time_to_do(*this);
             if (time_to_do <= 0) {
@@ -4525,8 +4524,7 @@ auto item::color_in_inventory(const player& p) const -> nc_color {
     nc_color ret = is_favorite ? c_white : c_light_gray;
     if (type->can_use("learn_spell")) {
         const use_function* iuse = get_use("learn_spell");
-        const learn_spell_actor* actor_ptr = static_cast<const learn_spell_actor*>(
-            iuse->get_actor_ptr());
+        const auto* actor_ptr = static_cast<const learn_spell_actor*>(iuse->get_actor_ptr());
         for (const std::string& spell_id_str : actor_ptr->spells) {
             const spell_id sp_id(spell_id_str);
             if (p.magic->knows_spell(sp_id) && !p.magic->get_spell(sp_id).is_max_level()) {
@@ -5771,7 +5769,7 @@ auto item::base_damage_melee() const -> damage_instance {
     // TODO: Caching
     damage_instance ret;
     for (size_t i = DT_NULL + 1; i < NUM_DT; i++) {
-        damage_type dt = static_cast<damage_type>(i);
+        auto dt = static_cast<damage_type>(i);
         int dam = damage_melee(dt);
         if (dam > 0) { ret.add_damage(dt, dam); }
     }
@@ -6326,10 +6324,10 @@ auto item::ready_to_revive(const tripoint_bub_ms& pos) const -> bool {
     if (!can_revive()) { return false; }
     if (get_map().veh_at(pos)) { return false; }
     if (!action_time_scale::once_every_this_tick(1_seconds)) { return false; }
-    int age_in_hours = to_hours<int>(age());
+    auto age_in_hours = to_hours<int>(age());
     age_in_hours -= static_cast<int>(static_cast<float>(burnt) / (volume() / 250_ml));
     if (damage_level(4) > 0) { age_in_hours /= (damage_level(4) + 1); }
-    int rez_factor = get_option<int>("REVIVIFICATION_FREQUENCY");
+    auto rez_factor = get_option<int>("REVIVIFICATION_FREQUENCY");
     if (age_in_hours >= rez_factor && (age_in_hours >= rez_factor * 2 || one_in(rez_factor))) {
         // If we're a special revival zombie, wait to get up until the player is nearby.
         const bool isReviveSpecial = has_flag(flag_REVIVE_SPECIAL);
@@ -7363,7 +7361,7 @@ auto item::gun_dispersion(bool with_ammo, bool with_scaling) const -> int {
     int dispersion_sum = type->gun->dispersion;
     for (const item* mod : gunmods()) { dispersion_sum += mod->type->gunmod->dispersion; }
     dispersion_sum += get_dispersion_bonus();
-    int dispPerDamage = get_option<int>("DISPERSION_PER_GUN_DAMAGE");
+    auto dispPerDamage = get_option<int>("DISPERSION_PER_GUN_DAMAGE");
     dispersion_sum += damage_level(4) * dispPerDamage;
     dispersion_sum = std::max(dispersion_sum, 0);
     if (with_ammo && ammo_data()) { dispersion_sum += ammo_data()->ammo->dispersion; }

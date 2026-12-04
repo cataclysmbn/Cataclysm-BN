@@ -318,7 +318,7 @@ static auto clear_shot_reach(
 auto npc::good_escape_direction(bool include_pos) -> tripoint_bub_ms {
     map& here = get_map();
     if (path.empty()) {
-        zone_type_id retreat_zone = zone_type_id("NPC_RETREAT");
+        auto retreat_zone = zone_type_id("NPC_RETREAT");
         const zone_manager& mgr = zone_manager::get_manager();
         std::optional<tripoint_abs_ms> retreat_target =
             mgr.get_nearest(retreat_zone, abs_pos(), 60, fac_id);
@@ -398,7 +398,7 @@ auto npc::find_dangerous_explosives() const -> std::vector<sphere> {
             continue; // We can't worry about what we can't see.
         }
 
-        const explosion_iuse* actor = dynamic_cast<const explosion_iuse*>(use->get_actor_ptr());
+        const auto* actor = dynamic_cast<const explosion_iuse*>(use->get_actor_ptr());
         const int safe_range = actor->explosion.safe_range();
 
         if (rl_dist(abs_pos(), elem->abs_pos()) >= safe_range) {
@@ -420,8 +420,8 @@ auto npc::find_dangerous_explosives() const -> std::vector<sphere> {
 auto npc::evaluate_enemy(const Creature& target) const -> float {
     ZoneScopedN("evaluate_enemy");
     if (target.is_monster()) {
-        const monster& mon = dynamic_cast<const monster&>(target);
-        float diff = static_cast<float>(mon.type->difficulty);
+        const auto& mon = dynamic_cast<const monster&>(target);
+        auto diff = static_cast<float>(mon.type->difficulty);
         return std::min(diff, NPC_DANGER_MAX);
     } else if (target.is_npc() || target.is_player()) {
         return std::min(character_danger(dynamic_cast<const player&>(target)), NPC_DANGER_MAX);
@@ -1445,7 +1445,7 @@ void npc::act_look_for_player() {
 
 void npc::act_heal_player() {
     ZoneScoped;
-    player* patient = dynamic_cast<player*>(current_ally());
+    auto* patient = dynamic_cast<player*>(current_ally());
     if (patient) {
         update_path(patient->bub_pos());
         if (path.size() == 1) { // We're adjacent to u, and thus can heal u
@@ -2639,7 +2639,7 @@ void npc::move_to(const tripoint_bub_ms& pt, bool no_bashing, std::set<tripoint_
 
         // Let NPCs push each other when non-hostile
         // TODO: Have them attack each other when hostile
-        npc* np = dynamic_cast<npc*>(critter);
+        auto* np = dynamic_cast<npc*>(critter);
         if (!is_hallucination() && np != nullptr && !np->in_sleep_state()) {
             std::unique_ptr<std::set<tripoint_bub_ms>> newnomove;
             std::set<tripoint_bub_ms>* realnomove;
@@ -4267,7 +4267,7 @@ void npc::set_omt_destination() {
     surface_omt_loc.z() = 0;
 
     // also, don't bother looking if the CITY_SIZE is 0, just go somewhere at random
-    const int city_size = get_option<int>("CITY_SIZE");
+    const auto city_size = get_option<int>("CITY_SIZE");
     if (city_size == 0) {
         goal = surface_omt_loc + point(rng(-90, 90), rng(-90, 90));
         return;

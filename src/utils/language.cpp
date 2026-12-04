@@ -148,7 +148,7 @@ static auto getSystemUILang() -> std::string {
 
 void set_language() {
     // Step 1. Choose language id
-    std::string lang_opt = get_option<std::string>("USE_LANG");
+    auto lang_opt = get_option<std::string>("USE_LANG");
     if (lang_opt.empty()) {
         if (system_language) {
             lang_opt = system_language->id;
@@ -299,7 +299,7 @@ void update_global_locale() {
         dbg(DL::Warn) << "Error while setlocale(LC_ALL, '.1252').";
     }
 #else // _WIN32
-    std::string lang = ::get_option<std::string>("USE_LANG");
+    auto lang = ::get_option<std::string>("USE_LANG");
 
     bool set_user = false;
     if (lang.empty()) {

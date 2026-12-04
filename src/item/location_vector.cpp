@@ -183,7 +183,7 @@ auto location_vector<T>::erase(typename location_vector<T>::const_iterator it, d
         return location_vector<T>::iterator(contents.end(), *this);
     }
     T* subject = *it;
-    typename std::vector<T*>::iterator ret = contents.erase(it.it);
+    auto ret = contents.erase(it.it);
     subject->prepare_for_location_removal();
     subject->remove_location();
 

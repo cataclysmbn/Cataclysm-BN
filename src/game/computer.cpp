@@ -464,12 +464,12 @@ template <> struct enum_traits<computer_failure_type> {
 auto computer_option::from_json(const JsonObject& jo) -> computer_option {
     translation name;
     jo.read("name", name);
-    const computer_action action = jo.get_enum_value<computer_action>("action");
+    const auto action = jo.get_enum_value<computer_action>("action");
     const int sec = jo.get_int("security", 0);
     return computer_option(name.translated(), action, sec);
 }
 
 auto computer_failure::from_json(const JsonObject& jo) -> computer_failure {
-    const computer_failure_type type = jo.get_enum_value<computer_failure_type>("action");
+    const auto type = jo.get_enum_value<computer_failure_type>("action");
     return computer_failure(type);
 }

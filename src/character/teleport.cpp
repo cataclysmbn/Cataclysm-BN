@@ -64,8 +64,8 @@ auto teleport::teleport(
         critter.check_dead_state();
     }
     // handles telefragging other creatures
-    if (Creature* const poor_soul = g->critter_at<Creature>(new_pos)) {
-        player* const poor_player = dynamic_cast<player*>(poor_soul);
+    if (auto* const poor_soul = g->critter_at<Creature>(new_pos)) {
+        auto* const poor_player = dynamic_cast<player*>(poor_soul);
         if (safe) {
             if (c_is_u) { add_msg(m_bad, _("You cannot teleport safely.")); }
             return false;

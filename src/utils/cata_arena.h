@@ -17,7 +17,7 @@ private:
         // mark_for_destruction() during its own destruction, after a function-local
         // static cata_arena would already be destroyed. The OS reclaims all process
         // memory on exit, so not running ~cata_arena() is harmless.
-        static cata_arena<T>* instance = new cata_arena<T>();
+        static auto* instance = new cata_arena<T>();
         return *instance;
     }
 

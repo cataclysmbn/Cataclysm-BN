@@ -222,7 +222,7 @@ auto find_grabbed_creature(const avatar& you) -> Creature* {
     if (!you.has_effect(effect_grabbing)) { return nullptr; }
 
     for (const auto& p : get_map().points_in_radius(you.bub_pos(), 1)) {
-        Creature* const target = g->critter_at<Creature>(p, true);
+        auto* const target = g->critter_at<Creature>(p, true);
         if (target != nullptr && target != &you && target->has_effect(effect_grabbed)) {
             return target;
         }
@@ -359,7 +359,7 @@ auto avatar_action::move(avatar& you, map& m, const tripoint_rel_ms& d) -> bool 
         return true;
     }
 
-    const bool auto_features = get_option<bool>("AUTO_FEATURES");
+    const auto auto_features = get_option<bool>("AUTO_FEATURES");
     const bool auto_mine = auto_features && get_option<bool>("AUTO_MINING");
 
     const auto can_use_ladder = [&]() -> bool {
@@ -500,7 +500,7 @@ auto avatar_action::move(avatar& you, map& m, const tripoint_rel_ms& d) -> bool 
         return false;
     }
 
-    if (monster* const mon_ptr = g->critter_at<monster>(dest_loc, true)) {
+    if (auto* const mon_ptr = g->critter_at<monster>(dest_loc, true)) {
         monster& critter = *mon_ptr;
         // Additional checking to make sure we won't take a swing at friendly monsters.
         Character& u = get_player_character();
@@ -543,7 +543,7 @@ auto avatar_action::move(avatar& you, map& m, const tripoint_rel_ms& d) -> bool 
         // Successful displacing is handled (much) later
     }
     // If not a monster, maybe there's an NPC there
-    if (npc* const np_ = g->critter_at<npc>(dest_loc)) {
+    if (auto* const np_ = g->critter_at<npc>(dest_loc)) {
         npc& np = *np_;
         if (you.is_auto_moving()) {
             add_msg(_("NPC in the way, Auto-move canceled."));
@@ -872,10 +872,10 @@ void avatar_action::swim(map& m, avatar& you, const tripoint_bub_ms& p) {
 }
 
 static auto rate_critter(const Creature& c) -> float {
-    const npc* np = dynamic_cast<const npc*>(&c);
+    const auto* np = dynamic_cast<const npc*>(&c);
     if (np != nullptr) { return npc_ai::wielded_value(*np); }
 
-    const monster* m = dynamic_cast<const monster*>(&c);
+    const auto* m = dynamic_cast<const monster*>(&c);
     return m->type->difficulty;
 }
 

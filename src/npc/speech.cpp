@@ -25,8 +25,7 @@ void load_speech(const JsonObject& jo) {
 void reset_speech() { speech.clear(); }
 
 auto get_speech(const std::string& label) -> const SpeechBubble& {
-    const std::map<std::string, std::vector<SpeechBubble>>::iterator speech_type = speech.find(
-        label);
+    const auto speech_type = speech.find(label);
 
     if (speech_type == speech.end() || speech_type->second.empty()) {
         // Bad lookup, return a fake sound, also warn?
