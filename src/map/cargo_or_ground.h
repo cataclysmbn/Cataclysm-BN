@@ -14,6 +14,8 @@ struct cargo_or_ground_result {
 
 /// Put an item at `pos` for a character: a drop, a craft result, or an unwielded item.
 /// Use the working vehicle cargo part at `pos` first.
+/// If `pos` is a vehicle tile with no floor below, use cargo parts of that vehicle on adjacent
+/// tiles next.
 /// Put the rest on the ground at `pos`.
 /// Example: for 400 rocks (100 L) on a vehicle tile with 75 L of free cargo space, the result is
 /// `{ .in_cargo = 300, .on_ground = 100 }`.
