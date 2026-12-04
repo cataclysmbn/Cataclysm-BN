@@ -1,4 +1,4 @@
-#include "dynamic_atlas.h"
+#include "sdl/dynamic_atlas.h"
 #if defined(TILES)
 
 #    include "cata_tiles.h"

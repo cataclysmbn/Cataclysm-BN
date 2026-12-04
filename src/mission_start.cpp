@@ -5,12 +5,12 @@
 #include "game_constants.h"
 #include "int_id.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "messages.h"
-#include "mission.h" // IWYU pragma: associated
+#include "game/mission.h" // IWYU pragma: associated
 #include "name.h"
 #include "npc.h"
 #include "npc_class.h"
@@ -19,7 +19,7 @@
 #include "overmap/overmapbuffer.h"
 #include "popup.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 #include <algorithm>

@@ -1,0 +1,20 @@
+#pragma once
+
+#include "type_id.h"
+
+#include <map>
+#include <string>
+
+class JsonObject;
+class translation;
+
+namespace recipe_group {
+
+void load(const JsonObject& jo, const std::string& src);
+void check();
+void reset();
+
+std::map<recipe_id, translation> get_recipes_by_bldg(const std::string& bldg);
+std::map<recipe_id, translation> get_recipes_by_id(
+    const std::string& id, const std::string& om_terrain_id = "ANY");
+} // namespace recipe_group

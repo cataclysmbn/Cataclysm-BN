@@ -1,4 +1,4 @@
-#include "shape.h"
+#include "math/shape.h"
 
 #include "debug.h"
 #include "json.h"

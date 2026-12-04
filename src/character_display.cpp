@@ -22,14 +22,14 @@
 #include "profession.h"
 #include "ranged.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "weather/weather.h"
 
 #include <algorithm>

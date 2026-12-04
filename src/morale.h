@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "morale_types.h"
 #include "type_id.h"

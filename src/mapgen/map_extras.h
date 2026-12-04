@@ -3,8 +3,8 @@
 #include "catacharset.h"
 #include "color.h"
 #include "coordinates.h"
-#include "string_id.h"
 #include "translations.h"
+#include "utils/string_id.h"
 
 #include <cstdint>
 #include <optional>

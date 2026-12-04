@@ -5,8 +5,8 @@
 #include "game.h"
 #include "item.h"
 #include "map_helpers.h"
+#include "math/point.h"
 #include "morale_types.h"
-#include "point.h"
 #include "type_id.h"
 
 #include <map>

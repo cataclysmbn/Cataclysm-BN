@@ -1,11 +1,11 @@
 #pragma once
 
-#include "bodypart.h" // body_part::num_bp
+#include "game/bodypart.h" // body_part::num_bp
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "color.h" // nc_color
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
 #include "enums.h" // point
 #include "explosion.h"
@@ -14,8 +14,8 @@
 #include "iuse.h" // use_function
 #include "map/mapdata.h"
 #include "pldata.h" // addiction
-#include "shape.h"
-#include "stomach.h"
+#include "math/shape.h"
+#include "item/stomach.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"

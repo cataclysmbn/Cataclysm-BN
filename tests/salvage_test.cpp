@@ -3,14 +3,14 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "item.h"
+#include "item/material.h"
 #include "item_factory.h"
 #include "itype.h"
-#include "material.h"
 #include "player.h"
 #include "player_helpers.h"
 #include "salvage.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <memory>
 

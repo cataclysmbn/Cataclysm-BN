@@ -2,10 +2,10 @@
 
 #include <set>
 
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item.h"
 #include "json.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id_implement.h"
 
 namespace

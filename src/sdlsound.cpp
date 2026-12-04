@@ -23,7 +23,7 @@ bool sounds::sound_enabled = false;
 #include "json.h"
 #include "messages.h"
 #include "options.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "rng.h"
 #include "units_angle.h"
 

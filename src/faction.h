@@ -13,7 +13,7 @@
 #include "character_id.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 
 // TODO: Redefine?

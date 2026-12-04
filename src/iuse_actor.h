@@ -19,7 +19,7 @@
 #include "hsv_color.h"
 #include "iuse.h"
 #include "ret_val.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"

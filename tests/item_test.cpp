@@ -1,11 +1,10 @@
-#include "ammo_effect.h"
 #include "avatar.h"
-#include "cached_item_options.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "enums.h"
 #include "flag.h"
 #include "item.h"
+#include "item/ammo_effect.h"
 #include "itype.h"
 #include "map/field_type.h"
 #include "math_defines.h"
@@ -13,6 +12,7 @@
 #include "ret_val.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/cached_item_options.h"
 #include "value_ptr.h"
 
 #include <algorithm>

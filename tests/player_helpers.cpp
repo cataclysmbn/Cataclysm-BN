@@ -13,18 +13,18 @@
 #include "game.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/material.h"
+#include "item/stomach.h"
 #include "itype.h"
 #include "make_static.h"
 #include "map_helpers.h"
-#include "material.h"
 #include "npc.h"
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <cstddef>
 #include <list>

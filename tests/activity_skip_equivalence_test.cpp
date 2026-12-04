@@ -14,8 +14,8 @@
 #include "morale_types.h"
 #include "player_activity.h"
 #include "rng.h"
-#include "string_formatter.h"
 #include "timed_event.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <array>

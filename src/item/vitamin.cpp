@@ -1,16 +1,16 @@
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 #include "calendar.h"
 #include "debug.h"
 #include "effect.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
 #include "json.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "units.h"
 #include "units_serde.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <cstdlib>

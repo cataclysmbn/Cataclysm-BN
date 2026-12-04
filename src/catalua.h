@@ -2,7 +2,7 @@
 
 #include "calendar.h"
 #include "character.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include <memory>
 #include <filesystem>
