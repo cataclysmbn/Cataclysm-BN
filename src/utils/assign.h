@@ -27,15 +27,15 @@ template <typename T> class is_optional: public detail::is_optional_helper<std::
 /**
  * Check whether strict checks are enabled for given mod.
  */
-bool is_strict_enabled(const std::string& src);
+auto is_strict_enabled(const std::string& src) -> bool;
 
 void report_strict_violation(
     const JsonObject& jo, const std::string& message, const std::string& name);
 
 template <Arithmetic T>
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, T& val, bool = false,
-    T lo = std::numeric_limits<T>::lowest(), T hi = std::numeric_limits<T>::max()) {
+    T lo = std::numeric_limits<T>::lowest(), T hi = std::numeric_limits<T>::max()) -> bool {
     T out;
     double scalar;
 
@@ -73,12 +73,12 @@ bool assign(
 
 // Overload assign specifically for bool to avoid warnings,
 // and also to avoid potentially nonsensical interactions between relative and proportional.
-bool assign(const JsonObject& jo, const std::string& name, bool& val, bool strict = false);
+auto assign(const JsonObject& jo, const std::string& name, bool& val, bool strict = false) -> bool;
 
 template <Arithmetic T>
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, std::pair<T, T>& val, bool = false,
-    T lo = std::numeric_limits<T>::lowest(), T hi = std::numeric_limits<T>::max()) {
+    T lo = std::numeric_limits<T>::lowest(), T hi = std::numeric_limits<T>::max()) -> bool {
     std::pair<T, T> out;
 
     if (jo.has_array(name)) {
@@ -107,7 +107,7 @@ bool assign(
 // Note: is_optional excludes any types based on std::optional, which is
 // handled below in a separate function.
 template <typename T>
-bool assign(const JsonObject& jo, const std::string& name, T& val, bool = false)
+auto assign(const JsonObject& jo, const std::string& name, T& val, bool = false) -> bool
     requires(std::is_class_v<T> && !is_optional<T>::value)
 {
     T out;
@@ -121,7 +121,7 @@ bool assign(const JsonObject& jo, const std::string& name, T& val, bool = false)
 namespace details {
 
 template <typename T, typename Set>
-bool assign_set(const JsonObject& jo, const std::string& name, Set& val) {
+auto assign_set(const JsonObject& jo, const std::string& name, Set& val) -> bool {
     JsonObject add = jo.get_object("extend");
     add.allow_omitted_members();
     JsonObject del = jo.get_object("delete");
@@ -156,24 +156,25 @@ bool assign_set(const JsonObject& jo, const std::string& name, Set& val) {
 
 
 template <typename T>
-typename std::enable_if<std::is_constructible<T, std::string>::value, bool>::type assign(
-    const JsonObject& jo, const std::string& name, std::set<T>& val, bool = false) {
+auto assign(const JsonObject& jo, const std::string& name, std::set<T>& val, bool = false) ->
+    typename std::enable_if<std::is_constructible<T, std::string>::value, bool>::type {
     return details::assign_set<T, std::set<T>>(jo, name, val);
 }
 
 template <typename T>
-typename std::enable_if<std::is_constructible<T, std::string>::value, bool>::type assign(
-    const JsonObject& jo, const std::string& name, cata::flat_set<T>& val, bool = false) {
+auto assign(const JsonObject& jo, const std::string& name, cata::flat_set<T>& val, bool = false) ->
+    typename std::enable_if<std::is_constructible<T, std::string>::value, bool>::type {
     return details::assign_set<T, cata::flat_set<T>>(jo, name, val);
 }
 
 // Map of sets, like in the case of magazines for a gun
 template <typename T1, typename T2>
-typename std::enable_if<
-    std::is_constructible<T1, std::string>::value && std::is_constructible<T2, std::string>::value,
-    bool>::type
-assign(
-    const JsonObject& jo, const std::string& name, std::map<T1, std::set<T2>>& val, bool = false) {
+auto assign(
+    const JsonObject& jo, const std::string& name, std::map<T1, std::set<T2>>& val, bool = false) ->
+    typename std::enable_if<
+        std::is_constructible<T1, std::string>::value
+            && std::is_constructible<T2, std::string>::value,
+        bool>::type {
     JsonObject add = jo.get_object("extend");
     add.allow_omitted_members();
     JsonObject del = jo.get_object("delete");
@@ -230,7 +231,8 @@ assign(
  * Supports extend by pair and delete by key.
  */
 template <typename T>
-bool assign_map_from_array(const JsonObject& jo, const std::string& name, T& val, bool = false) {
+auto assign_map_from_array(const JsonObject& jo, const std::string& name, T& val, bool = false)
+    -> bool {
     using K = typename T::key_type;
     using V = typename T::mapped_type;
 
@@ -277,21 +279,21 @@ bool assign_map_from_array(const JsonObject& jo, const std::string& name, T& val
     return res;
 }
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, units::volume& val, bool strict = false,
-    const units::volume lo = units::volume_min, const units::volume hi = units::volume_max);
+    const units::volume lo = units::volume_min, const units::volume hi = units::volume_max) -> bool;
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, units::mass& val, bool strict = false,
-    const units::mass lo = units::mass_min, const units::mass hi = units::mass_max);
+    const units::mass lo = units::mass_min, const units::mass hi = units::mass_max) -> bool;
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, units::money& val, bool strict = false,
-    const units::money lo = units::money_min, const units::money hi = units::money_max);
+    const units::money lo = units::money_min, const units::money hi = units::money_max) -> bool;
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, units::energy& val, bool strict = false,
-    const units::energy lo = units::energy_min, const units::energy hi = units::energy_max);
+    const units::energy lo = units::energy_min, const units::energy hi = units::energy_max) -> bool;
 
 auto assign(
     const JsonObject& jo, const std::string& name, units::sound& val, bool strict = false,
@@ -300,16 +302,18 @@ auto assign(
 // Kinda hacky way to avoid allowing multiplying temperature
 // For example, in 10 * 0 Fahrenheit, 10 * 0 Celsius - what's the expected result of those?
 template <typename lvt, typename ut, typename s>
-inline units::quantity<lvt, ut> mult_unit(
+inline auto mult_unit(
     const JsonObject&, const std::string&, const units::quantity<lvt, ut>& val, const s scalar)
+    -> units::quantity<lvt, ut>
     requires units::quantity_details<ut>::common_zero_point::value
 {
     return val * scalar;
 }
 
 template <typename lvt, typename ut, typename s>
-inline units::quantity<lvt, ut> mult_unit(
+inline auto mult_unit(
     const JsonObject& err, const std::string& name, const units::quantity<lvt, ut>&, const s)
+    -> units::quantity<lvt, ut>
     requires(!units::quantity_details<ut>::common_zero_point::value)
 {
     err.throw_error(
@@ -318,8 +322,9 @@ inline units::quantity<lvt, ut> mult_unit(
 }
 
 template <typename T, typename F>
-inline bool assign_unit_common(
-    const JsonObject& jo, const std::string& name, T& val, F parse, bool, const T lo, const T hi) {
+inline auto assign_unit_common(
+    const JsonObject& jo, const std::string& name, T& val, F parse, bool, const T lo, const T hi)
+    -> bool {
     T out;
 
     // Object via which to report errors which differs for proportional/relative values
@@ -357,27 +362,28 @@ inline bool assign_unit_common(
     return true;
 }
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, units::probability& val, bool strict = false,
     const units::probability lo = units::probability_min,
-    const units::probability hi = units::probability_max);
+    const units::probability hi = units::probability_max) -> bool;
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, units::temperature& val, bool strict = false,
     const units::temperature lo = units::temperature_min,
-    const units::temperature hi = units::temperature_max);
+    const units::temperature hi = units::temperature_max) -> bool;
 
-bool assign(
-    const JsonObject& jo, const std::string& name, nc_color& val, const bool strict = false);
+auto assign(const JsonObject& jo, const std::string& name, nc_color& val, const bool strict = false)
+    -> bool;
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, data_vars::data_set& val,
-    const bool strict = false);
+    const bool strict = false) -> bool;
 
 class time_duration;
 
 template <typename T>
-inline bool read_with_factor(const JsonObject& jo, const std::string& name, T& val, const T& factor)
+inline auto read_with_factor(const JsonObject& jo, const std::string& name, T& val, const T& factor)
+    -> bool
     requires std::is_same_v<std::decay_t<T>, time_duration>
 {
     int tmp;
@@ -399,9 +405,9 @@ inline bool read_with_factor(const JsonObject& jo, const std::string& name, T& v
 // will be ignored. If it is called with time_duration, it is available and the
 // *caller* is responsible for including the "calendar.h" header.
 template <typename T>
-inline typename std::enable_if<
-    std::is_same<typename std::decay<T>::type, time_duration>::value, bool>::type
-assign(const JsonObject& jo, const std::string& name, T& val, bool, const T& factor) {
+inline auto assign(
+    const JsonObject& jo, const std::string& name, T& val, bool, const T& factor) -> typename std::
+    enable_if<std::is_same<typename std::decay<T>::type, time_duration>::value, bool>::type {
     T out{};
     double scalar;
 
@@ -435,12 +441,13 @@ assign(const JsonObject& jo, const std::string& name, T& val, bool, const T& fac
     return true;
 }
 
-bool assign(const JsonObject& jo, const std::string& name, resistances& val, bool strict = false);
+auto assign(const JsonObject& jo, const std::string& name, resistances& val, bool strict = false)
+    -> bool;
 
 template <typename T>
-inline bool assign(
-    const JsonObject& jo, const std::string& name, std::optional<T>& val,
-    const bool strict = false) {
+inline auto assign(
+    const JsonObject& jo, const std::string& name, std::optional<T>& val, const bool strict = false)
+    -> bool {
     if (!jo.has_member(name)) { return false; }
     if (jo.has_null(name)) {
         val.reset();
@@ -463,8 +470,8 @@ void check_assigned_dmg(
     const JsonObject& err, const std::string& name, const damage_instance& out,
     const damage_instance& lo_inst, const damage_instance& hi_inst);
 
-bool assign(
+auto assign(
     const JsonObject& jo, const std::string& name, damage_instance& val, bool strict = false,
     const damage_instance& lo = damage_instance(DT_NULL, 0.0f, 0.0f, 0.0f, 0.0f),
     const damage_instance& hi =
-        damage_instance(DT_NULL, float_max, float_max, float_max, float_max));
+        damage_instance(DT_NULL, float_max, float_max, float_max, float_max)) -> bool;

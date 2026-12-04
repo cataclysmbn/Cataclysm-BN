@@ -23,22 +23,22 @@ class recipe_dictionary {
 
 public:
     /** Returns all recipes that can be automatically learned */
-    const std::set<const recipe*>& all_autolearn() const { return autolearn; }
+    auto all_autolearn() const -> const std::set<const recipe*>& { return autolearn; }
 
     /** Returns all blueprints */
-    const std::set<const recipe*>& all_blueprints() const { return blueprints; }
+    auto all_blueprints() const -> const std::set<const recipe*>& { return blueprints; }
 
-    size_t size() const;
-    std::map<recipe_id, recipe>::const_iterator begin() const;
-    std::map<recipe_id, recipe>::const_iterator end() const;
+    auto size() const -> size_t;
+    auto begin() const -> std::map<recipe_id, recipe>::const_iterator;
+    auto end() const -> std::map<recipe_id, recipe>::const_iterator;
 
-    bool is_item_on_loop(const itype_id&) const;
+    auto is_item_on_loop(const itype_id&) const -> bool;
 
     void resolve_lua_callbacks(
         const std::map<std::string, std::unique_ptr<lua_recipe_actor>>& actors) const;
 
     /** Returns disassembly recipe (or null recipe if no match) */
-    static const recipe& get_uncraft(const itype_id& id);
+    static auto get_uncraft(const itype_id& id) -> const recipe&;
 
     static void load_recipe(const JsonObject& jo, const std::string& src);
     static void load_nested_category(const JsonObject& jo, const std::string& src);
@@ -54,8 +54,8 @@ protected:
      */
     static void delete_if(const std::function<bool(const recipe&)>& pred);
 
-    static recipe& load(
-        const JsonObject& jo, const std::string& src, std::map<recipe_id, recipe>& out);
+    static auto load(const JsonObject& jo, const std::string& src, std::map<recipe_id, recipe>& out)
+        -> recipe&;
 
 private:
     std::map<recipe_id, recipe> recipes;
@@ -72,7 +72,7 @@ extern recipe_dictionary recipe_dict;
 
 using recipe_filter = std::function<bool(const recipe& r)>;
 
-recipe_filter recipe_filter_by_component(const itype_id& c);
+auto recipe_filter_by_component(const itype_id& c) -> recipe_filter;
 
 class recipe_subset {
 public:
@@ -97,23 +97,24 @@ public:
     }
 
     /** Check if the subset contains a recipe with the specified id. */
-    bool contains(const recipe& r) const { return ids.contains(r.ident()); }
+    auto contains(const recipe& r) const -> bool { return ids.contains(r.ident()); }
 
     /**
      * Get custom difficulty for the recipe.
      * @return Either custom difficulty if it was specified, or recipe default difficulty.
      */
-    int get_custom_difficulty(const recipe* r) const;
+    auto get_custom_difficulty(const recipe* r) const -> int;
 
     /** Check if there is any recipes in given category (optionally restricted to subcategory) */
-    bool empty_category(const std::string& cat, const std::string& subcat = std::string()) const;
+    auto empty_category(const std::string& cat, const std::string& subcat = std::string()) const
+        -> bool;
 
     /** Get all recipes in given category (optionally restricted to subcategory) */
-    std::vector<const recipe*> in_category(
-        const std::string& cat, const std::string& subcat = std::string()) const;
+    auto in_category(const std::string& cat, const std::string& subcat = std::string()) const
+        -> std::vector<const recipe*>;
 
     /** Returns all recipes which could use component */
-    const std::set<const recipe*>& of_component(const itype_id& id) const;
+    auto of_component(const itype_id& id) const -> const std::set<const recipe*>&;
 
     enum class search_type {
         name,
@@ -148,36 +149,36 @@ public:
     };
 
     /** Find marked favorite recipes */
-    std::vector<const recipe*> favorite() const;
+    auto favorite() const -> std::vector<const recipe*>;
 
     /** Find recently used recipes */
-    std::vector<const recipe*> recent() const;
+    auto recent() const -> std::vector<const recipe*>;
 
     /** Find hidden recipes */
-    std::vector<const recipe*> hidden() const;
+    auto hidden() const -> std::vector<const recipe*>;
 
     /** Find nested recipe groups */
-    std::vector<const recipe*> nested() const;
+    auto nested() const -> std::vector<const recipe*>;
 
     /** Find expanded recipes */
-    std::vector<const recipe*> expanded() const;
+    auto expanded() const -> std::vector<const recipe*>;
 
     /** Find recipes matching query (left anchored partial matches are supported) */
-    std::vector<const recipe*> search(
+    auto search(
         const search_type key, const std::string& txt, const std::function<bool(int)>* cond,
-        bool mode) const;
+        bool mode) const -> std::vector<const recipe*>;
     /** Find recipes matching query and return a new recipe_subset */
-    recipe_subset reduce(
+    auto reduce(
         const search_type key, const std::string& txt, const std::function<bool(int)>* cond,
-        bool mode) const;
+        bool mode) const -> recipe_subset;
     /** Set intersection between recipe_subsets */
-    recipe_subset intersection(const recipe_subset& subset) const;
+    auto intersection(const recipe_subset& subset) const -> recipe_subset;
     /** Set difference between recipe_subsets */
-    recipe_subset difference(const recipe_subset& subset) const;
+    auto difference(const recipe_subset& subset) const -> recipe_subset;
     /** Find recipes producing the item */
-    std::vector<const recipe*> search_result(const itype_id& item) const;
+    auto search_result(const itype_id& item) const -> std::vector<const recipe*>;
 
-    size_t size() const { return recipes.size(); }
+    auto size() const -> size_t { return recipes.size(); }
 
     void clear() {
         component.clear();
@@ -186,9 +187,9 @@ public:
         ids.clear();
     }
 
-    std::set<const recipe*>::const_iterator begin() const { return recipes.begin(); }
+    auto begin() const -> std::set<const recipe*>::const_iterator { return recipes.begin(); }
 
-    std::set<const recipe*>::const_iterator end() const { return recipes.end(); }
+    auto end() const -> std::set<const recipe*>::const_iterator { return recipes.end(); }
 
 private:
     std::set<const recipe*> recipes;

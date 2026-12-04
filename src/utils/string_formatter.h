@@ -24,9 +24,10 @@ class string_formatter;
 [[noreturn]]
 void throw_error(const string_formatter&, const std::string&);
 // wrapper to access string_formatter::temp_buffer before the definition of string_formatter
-std::string_view string_formatter_set_temp_buffer(const string_formatter&, std::string_view);
+auto string_formatter_set_temp_buffer(const string_formatter&, std::string_view)
+    -> std::string_view;
 // Handle currently active exception from string_formatter and return it as string
-std::string handle_string_format_error();
+auto handle_string_format_error() -> std::string;
 
 /**
  * @defgroup string_formatter_convert Convert functions for @ref string_formatter
@@ -90,70 +91,62 @@ using is_string_id = std::conditional_t<
     is_instance_of<std::decay_t<T>, string_id>::value, std::true_type, std::false_type>;
 
 template <typename RT, typename T>
-inline typename std::enable_if<is_integer<RT>::value && is_integer<T>::value, RT>::type convert(
-    RT*, const string_formatter&, T&& value, int) {
+inline auto convert(RT*, const string_formatter&, T&& value, int) ->
+    typename std::enable_if<is_integer<RT>::value && is_integer<T>::value, RT>::type {
     return value;
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
-    is_integer<RT>::value && std::is_enum<typename std::decay<T>::type>::value, RT>::type
-convert(RT*, const string_formatter&, T&& value, int) {
+inline auto convert(RT*, const string_formatter&, T&& value, int) -> typename std::enable_if<
+    is_integer<RT>::value && std::is_enum<typename std::decay<T>::type>::value, RT>::type {
     return static_cast<RT>(value);
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
-    std::is_floating_point<RT>::value && is_numeric<T>::value && !is_integer<T>::value, RT>::type
-convert(RT*, const string_formatter&, T&& value, int) {
+inline auto convert(RT*, const string_formatter&, T&& value, int) -> typename std::enable_if<
+    std::is_floating_point<RT>::value && is_numeric<T>::value && !is_integer<T>::value, RT>::type {
     return value;
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
+inline auto convert(RT*, const string_formatter&, T&& value, int) -> typename std::enable_if<
     std::is_same<RT, void*>::value && std::is_pointer<typename std::decay<T>::type>::value,
-    void*>::type
-convert(RT*, const string_formatter&, T&& value, int) {
+    void*>::type {
     return const_cast<std::remove_const_t<std::remove_pointer_t<std::decay_t<T>>>*>(value);
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
-    std::is_same<RT, std::string_view>::value && is_string<T>::value, std::string_view>::type
-convert(RT*, const string_formatter&, T&& value, int) {
+inline auto convert(RT*, const string_formatter&, T&& value, int) -> typename std::enable_if<
+    std::is_same<RT, std::string_view>::value && is_string<T>::value, std::string_view>::type {
     return value;
 }
 template <typename RT, typename T>
-inline std::string_view convert(RT*, const string_formatter&, T&& value, int)
+inline auto convert(RT*, const string_formatter&, T&& value, int) -> std::string_view
     requires(std::is_same_v<RT, std::string_view> && is_string_view<T>::value)
 {
     return value;
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
-    std::is_same<RT, std::string_view>::value && is_cstring<T>::value, std::string_view>::type
-convert(RT*, const string_formatter&, T&& value, int) {
+inline auto convert(RT*, const string_formatter&, T&& value, int) -> typename std::enable_if<
+    std::is_same<RT, std::string_view>::value && is_cstring<T>::value, std::string_view>::type {
     return value;
 }
 template <typename RT, typename T>
     requires(is_string_view<RT>::value && is_translation<T>::value)
-inline std::string_view convert(RT*, const string_formatter& sf, T&& value, int) {
+inline auto convert(RT*, const string_formatter& sf, T&& value, int) -> std::string_view {
     return string_formatter_set_temp_buffer(sf, value.translated());
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
-    std::is_same<RT, std::string_view>::value && is_string_id<T>::value, std::string_view>::type
-convert(RT*, const string_formatter& sf, T&& value, int) {
+inline auto convert(RT*, const string_formatter& sf, T&& value, int) -> typename std::enable_if<
+    std::is_same<RT, std::string_view>::value && is_string_id<T>::value, std::string_view>::type {
     return string_formatter_set_temp_buffer(sf, value.str());
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
+inline auto convert(RT*, const string_formatter& sf, T&& value, int) -> typename std::enable_if<
     std::is_same<RT, std::string_view>::value && is_numeric<T>::value && !is_char<T>::value,
-    std::string_view>::type
-convert(RT*, const string_formatter& sf, T&& value, int) {
+    std::string_view>::type {
     return string_formatter_set_temp_buffer(sf, std::to_string(value));
 }
 template <typename RT, typename T>
-inline typename std::enable_if<
+inline auto convert(RT*, const string_formatter& sf, T&& value, int) -> typename std::enable_if<
     std::is_same<RT, std::string_view>::value && is_numeric<T>::value && is_char<T>::value,
-    std::string_view>::type
-convert(RT*, const string_formatter& sf, T&& value, int) {
+    std::string_view>::type {
     return string_formatter_set_temp_buffer(sf, std::string(1, value));
 }
 // Catch all remaining conversions (the '...' makes this the lowest overload priority).
@@ -162,7 +155,7 @@ convert(RT*, const string_formatter& sf, T&& value, int) {
 // `convert` function will match, while this one will give a static_assert error.
 template <typename RT, typename T>
 // NOLINTNEXTLINE(cert-dcl50-cpp)
-inline RT convert(RT*, const string_formatter& sf, T&&, ...) {
+inline auto convert(RT*, const string_formatter& sf, T&&, ...) -> RT {
     static_assert(
         std::is_pointer_v<std::decay_t<T>> || is_numeric<T>::value || is_string<T>::value
             || is_string_view<T>::value || is_char<T>::value || std::is_enum_v<std::decay_t<T>>
@@ -205,35 +198,35 @@ private:
     /// Return the next character from @ref format and increment @ref current_index_in_format.
     /// Returns a null-character when the end of the @ref format has been reached (and does not
     /// change @ref current_index_in_format).
-    char consume_next_input();
+    auto consume_next_input() -> char;
     /// Returns (like @ref consume_next_input) the next character from @ref format, but
     /// does *not* change @ref current_index_in_format.
-    char get_current_input() const;
+    auto get_current_input() const -> char;
     /// If the next character to read from @ref format is the given character, consume it
     /// (like @ref consume_next_input) and return `true`. Otherwise don't do anything at all
     /// and return `false`.
-    bool consume_next_input_if(char c);
+    auto consume_next_input_if(char c) -> bool;
     /// Return whether @ref get_current_input has a decimal digit ('0'...'9').
-    bool has_digit() const;
+    auto has_digit() const -> bool;
     /// Consume decimal digits, interpret them as integer and return it.
     /// A starting '0' is allowed. Leaves @ref format at the first non-digit
     /// character (or the end). Returns 0 if the first character is not a digit.
-    int parse_integer();
+    auto parse_integer() -> int;
     /// Read and consume format flag characters and append them to @ref current_format.
     /// Leaves @ref format at the first character that is not a flag (or the end).
     void read_flags();
     /// Read and forward to @ref current_format any width specifier from @ref format.
     /// Returns nothing if the width is not specified or if it is specified as fixed number,
     /// otherwise returns the index of the printf-argument to be used for the width.
-    std::optional<int> read_width();
+    auto read_width() -> std::optional<int>;
     /// See @ref read_width. This does the same, but for the precision specifier.
-    std::optional<int> read_precision();
+    auto read_precision() -> std::optional<int>;
     /// Read and return the index of the printf-argument that is to be formatted. Returns
     /// nothing if @ref format does not refer to a specific index (caller should use
     /// @ref current_argument_index).
-    std::optional<int> read_argument_index();
+    auto read_argument_index() -> std::optional<int>;
     // Helper for common logic in @ref read_width and @ref read_precision.
-    std::optional<int> read_number_or_argument_index();
+    auto read_number_or_argument_index() -> std::optional<int>;
     /// Throws an exception containing the given message and the @ref format.
     [[noreturn]]
     void throw_error(const std::string& msg) const;
@@ -244,8 +237,8 @@ private:
     /// Stores the given text in @ref temp_buffer and returns `c_str()` of it. This is used
     /// for printing non-strings through "%s". It *only* works because this prints each format
     /// specifier separately, so the content of @ref temp_buffer is only used once.
-    friend std::string_view string_formatter_set_temp_buffer(
-        const string_formatter& sf, std::string_view text) {
+    friend auto string_formatter_set_temp_buffer(const string_formatter& sf, std::string_view text)
+        -> std::string_view {
         sf.temp_buffer = text;
         return std::string_view(sf.temp_buffer);
     }
@@ -403,7 +396,7 @@ public:
             read_conversion(arg, std::forward<Args>(args)...);
         }
     }
-    std::string get_output() const { return output; }
+    auto get_output() const -> std::string { return output; }
 };
 
 } // namespace cata
@@ -432,7 +425,7 @@ public:
  */
 /**@{*/
 template <typename... Args>
-inline std::string string_format(std::string_view format, Args&&... args) {
+inline auto string_format(std::string_view format, Args&&... args) -> std::string {
     try {
         cata::string_formatter formatter(format);
         formatter.parse(std::forward<Args>(args)...);
@@ -440,7 +433,7 @@ inline std::string string_format(std::string_view format, Args&&... args) {
     } catch (...) { return cata::handle_string_format_error(); }
 }
 template <typename T, typename... Args>
-inline std::string string_format(T&& format, Args&&... args)
+inline auto string_format(T&& format, Args&&... args) -> std::string
     requires cata::is_translation<T>::value
 {
     return string_format(format.translated(), std::forward<Args>(args)...);

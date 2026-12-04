@@ -27,7 +27,7 @@ struct active_item_queue {
 
 namespace std {
 template <> struct hash<special_item_type> {
-    std::size_t operator()(const special_item_type& k) const noexcept {
+    auto operator()(const special_item_type& k) const noexcept -> std::size_t {
         return static_cast<size_t>(k);
     }
 };
@@ -54,7 +54,7 @@ public:
     /**
      * Returns true if the cache is empty
      */
-    bool empty() const;
+    auto empty() const -> bool;
 
     /**
      * Counts currently valid cached active item references.
@@ -65,7 +65,7 @@ public:
      * Returns a vector of all cached active item references.
      * Broken references are removed from the cache.
      */
-    std::vector<item*> get();
+    auto get() -> std::vector<item*>;
 
     /**
      * Returns all currently valid cached active item references without mutating the cache.
@@ -79,7 +79,7 @@ public:
      * Broken references encountered when collecting the items to be processed are removed from
      * the cache.
      */
-    std::vector<item*> get_for_processing();
+    auto get_for_processing() -> std::vector<item*>;
     /**
      * Clears and fills @p items_to_process with the same items as get_for_processing().
      * Reuses caller-owned vector capacity across submaps.
@@ -89,5 +89,5 @@ public:
     /**
      * Returns the currently tracked list of special active items.
      */
-    std::vector<item*> get_special(special_item_type type);
+    auto get_special(special_item_type type) -> std::vector<item*>;
 };

@@ -71,7 +71,7 @@ public:
 
 namespace world_types {
 /** Get all currently loaded world types */
-const std::vector<world_type>& get_all();
+auto get_all() -> const std::vector<world_type>&;
 /** Finalize all loaded world types */
 void finalize_all();
 /** Clear all loaded world types (invalidating any pointers) */
@@ -82,5 +82,5 @@ void load(const JsonObject& jo, const std::string& src);
 void check_consistency();
 
 /** Get the default world type (base reality) */
-const world_type_id& get_default();
+auto get_default() -> const world_type_id&;
 } // namespace world_types

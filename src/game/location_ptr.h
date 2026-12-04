@@ -21,36 +21,36 @@ public:
     location_ptr(location<T>* loc);
     location_ptr(const location_ptr&) = delete;
     location_ptr(location_ptr&&) noexcept;
-    location_ptr& operator=(location_ptr<T, error_if_null>&) = delete;
+    auto operator=(location_ptr<T, error_if_null>&) -> location_ptr& = delete;
 
-    location_ptr<T, error_if_null>& operator=(detached_ptr<T>&& source);
-    location_ptr<T, error_if_null>& operator=(location_ptr<T, true>&& source);
-    location_ptr<T, error_if_null>& operator=(location_ptr<T, false>&& source);
+    auto operator=(detached_ptr<T>&& source) -> location_ptr<T, error_if_null>&;
+    auto operator=(location_ptr<T, true>&& source) -> location_ptr<T, error_if_null>&;
+    auto operator=(location_ptr<T, false>&& source) -> location_ptr<T, error_if_null>&;
 
     ~location_ptr();
 
-    detached_ptr<T> swap(detached_ptr<T>&& with);
+    auto swap(detached_ptr<T>&& with) -> detached_ptr<T>;
 
-    detached_ptr<T> release();
+    auto release() -> detached_ptr<T>;
 
-    T* get() const;
+    auto get() const -> T*;
 
     explicit operator bool() const;
 
-    bool operator!() const;
+    auto operator!() const -> bool;
 
-    T& operator*() const;
+    auto operator*() const -> T&;
 
-    T* operator->() const;
+    auto operator->() const -> T*;
 
-    bool operator==(const T& against) const;
+    auto operator==(const T& against) const -> bool;
 
-    bool operator==(const T* against) const;
+    auto operator==(const T* against) const -> bool;
 
-    template <typename U> bool operator!=(const U against) const;
+    template <typename U> auto operator!=(const U against) const -> bool;
 
     /** this is needed until vehicles are GOs */
     void init_location(location<T>* loc);
     void set_loc_hack(location<T>* loc);
-    location<T>* get_loc_hack() const;
+    auto get_loc_hack() const -> location<T>*;
 };

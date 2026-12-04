@@ -31,13 +31,13 @@ public:
 
     void clear();
 
-    const std::deque<lua_log_msg>& get_entries() const { return entries; }
+    auto get_entries() const -> const std::deque<lua_log_msg>& { return entries; }
 
 private:
     std::deque<lua_log_msg> entries;
     size_t capacity = 0;
 };
 
-lua_log_handler& get_lua_log_instance();
+auto get_lua_log_instance() -> lua_log_handler&;
 
 } // namespace cata

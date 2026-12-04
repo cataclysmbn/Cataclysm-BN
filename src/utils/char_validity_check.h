@@ -1,3 +1,3 @@
 #pragma once
 
-bool is_char_allowed(int ch);
+auto is_char_allowed(int ch) -> bool;

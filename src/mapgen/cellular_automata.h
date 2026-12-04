@@ -15,7 +15,7 @@ namespace CellularAutomata {
  * @param p
  * @returns The number of neighbors that are alive, a value between 0 and 8.
  */
-int neighbor_count(const std::vector<std::vector<int>>& cells, point size, point p);
+auto neighbor_count(const std::vector<std::vector<int>>& cells, point size, point p) -> int;
 
 /**
  * Generate a cellular automaton using the provided parameters.
@@ -32,7 +32,7 @@ int neighbor_count(const std::vector<std::vector<int>>& cells, point size, point
  * @param stasis_limit Alive cells with > statis_limit neighbors stay alive
  * @returns The width x height grid of cells. Each cell is a 0 if dead or a 1 if alive.
  */
-std::vector<std::vector<int>> generate_cellular_automaton(
+auto generate_cellular_automaton(
     point size, const int alive, const int iterations, const int birth_limit,
-    const int stasis_limit);
+    const int stasis_limit) -> std::vector<std::vector<int>>;
 } // namespace CellularAutomata

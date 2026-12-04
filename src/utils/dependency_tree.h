@@ -30,18 +30,18 @@ public:
     void add_child(dependency_node* child);
     void add_conflict(const dependency_node* conflict);
 
-    bool is_available() const;
-    bool has_errors() const;
-    std::map<node_error_type, std::vector<std::string>> errors();
-    std::string s_errors();
+    auto is_available() const -> bool;
+    auto has_errors() const -> bool;
+    auto errors() -> std::map<node_error_type, std::vector<std::string>>;
+    auto s_errors() -> std::string;
 
     // Tree traversal
     // Upward towards head(s)
-    std::vector<mod_id> get_dependencies_as_strings() const;
-    std::vector<dependency_node*> get_dependencies_as_nodes() const;
+    auto get_dependencies_as_strings() const -> std::vector<mod_id>;
+    auto get_dependencies_as_nodes() const -> std::vector<dependency_node*>;
     // Downward towards leaf(ves)
-    std::vector<mod_id> get_dependents_as_strings() const;
-    std::vector<dependency_node*> get_dependents_as_nodes() const;
+    auto get_dependents_as_strings() const -> std::vector<mod_id>;
+    auto get_dependents_as_nodes() const -> std::vector<dependency_node*>;
 
     void inherit_errors();
 };
@@ -58,14 +58,14 @@ public:
 
     // tree traversal
     // Upward by key
-    std::vector<mod_id> get_dependencies_of_X_as_strings(mod_id key) const;
-    std::vector<dependency_node*> get_dependencies_of_X_as_nodes(mod_id key) const;
+    auto get_dependencies_of_X_as_strings(mod_id key) const -> std::vector<mod_id>;
+    auto get_dependencies_of_X_as_nodes(mod_id key) const -> std::vector<dependency_node*>;
     // Downward by key
-    std::vector<mod_id> get_dependents_of_X_as_strings(mod_id key) const;
-    std::vector<dependency_node*> get_dependents_of_X_as_nodes(mod_id key) const;
+    auto get_dependents_of_X_as_strings(mod_id key) const -> std::vector<mod_id>;
+    auto get_dependents_of_X_as_nodes(mod_id key) const -> std::vector<dependency_node*>;
 
-    bool is_available(mod_id key) const;
-    dependency_node* get_node(mod_id key) const;
+    auto is_available(mod_id key) const -> bool;
+    auto get_node(mod_id key) const -> dependency_node*;
 
     std::map<mod_id, dependency_node, mod_id::LexCmp> master_node_map;
 

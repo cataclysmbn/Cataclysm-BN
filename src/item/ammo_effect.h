@@ -48,7 +48,7 @@ public:
     bool was_loaded = false;
 
 public:
-    static size_t count();
+    static auto count() -> size_t;
 
     LUA_TYPE_OPS(ammo_effect, id);
 };
@@ -60,7 +60,7 @@ void finalize_all();
 void check_consistency();
 void reset();
 
-const std::vector<ammo_effect>& get_all();
+auto get_all() -> const std::vector<ammo_effect>&;
 
 } // namespace ammo_effects
 
