@@ -2,6 +2,7 @@
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "item.h"
+#include "map/cargo_or_ground.h"
 #include "map_helpers.h"
 #include "state_helpers.h"
 #include "type_id.h"
@@ -48,6 +49,13 @@ TEST_CASE("vehicle_cargo_keeps_items_that_do_not_fit", "[vehicle][cargo]") {
     SECTION("vehicle_stack::insert puts 100 rocks on the ground") {
         veh->get_items(cargo).insert(rocks());
         CHECK(count_rocks(veh->get_items(cargo)) == 300);
+        CHECK(count_rocks(here.i_at(pos)) == 100);
+    }
+
+    SECTION("put_in_cargo_or_ground counts 300 rocks in cargo and 100 on the ground") {
+        const auto put = put_in_cargo_or_ground(pos, rocks());
+        CHECK(put.in_cargo == 300);
+        CHECK(put.on_ground == 100);
         CHECK(count_rocks(here.i_at(pos)) == 100);
     }
 }
