@@ -430,6 +430,7 @@ inline const SDL_Color &color_as_sdl( const unsigned char color )
 void draw_terminal_size_preview();
 void draw_quick_shortcuts();
 void draw_virtual_joystick();
+void draw_radial_menu();
 
 static bool quick_shortcuts_enabled = true;
 
@@ -523,6 +524,7 @@ void refresh_display()
     draw_terminal_size_preview();
     draw_quick_shortcuts();
     draw_virtual_joystick();
+    draw_radial_menu();
 #endif
     SDL_RenderPresent( renderer.get() );
     SetRenderTarget( renderer, display_buffer );
@@ -2130,6 +2132,8 @@ static Uint64 ac_back_down_time = 0;
 static bool is_two_finger_touch = false;
 // did this touch start on a quick shortcut?
 static bool is_quick_shortcut_touch = false;
+// did this touch start on the radial menu button (or while the radial menu was open)?
+static bool is_radial_touch = false;
 static bool quick_shortcuts_toggle_handled = false;
 // the current finger repeat delay - will be somewhere between the min/max values depending on user input
 Uint64 finger_repeat_delay = 500;
@@ -2458,7 +2462,8 @@ void draw_quick_shortcuts()
 
     if( !quick_shortcuts_enabled ||
         SDL_TextInputActive( ::window.get() ) ||
-        ( get_option<bool>( "ANDROID_HIDE_HOLDS" ) && !is_quick_shortcut_touch && finger_down_time > 0 &&
+        ( get_option<bool>( "ANDROID_HIDE_HOLDS" ) && !is_quick_shortcut_touch && !is_radial_touch &&
+          finger_down_time > 0 &&
           SDL_GetTicks() - finger_down_time >= static_cast<Uint64>(
               get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) ) { // player is swipe + holding in a direction
         return;
@@ -2655,6 +2660,7 @@ void draw_virtual_joystick()
         SDL_GetTicks() - finger_down_time <= static_cast<uint32_t>
         ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ||
         is_quick_shortcut_touch ||
+        is_radial_touch ||
         is_two_finger_touch ) {
         return;
     }
@@ -2817,6 +2823,252 @@ void handle_finger_input( Uint64 ticks )
                 // First tap detected, waiting to decide whether it's a single or a double tap input
                 last_tap_time = ticks;
             }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Radial action menu: press and hold the ACT button, slide to an action, release.
+// Releasing on "More" switches to the second ring and keeps the menu open, so
+// the next tap picks from it. Releasing in the centre (or far outside) cancels.
+// Each action is run through the player's own keybinding for that action.
+// ---------------------------------------------------------------------------
+void android_vibrate();
+
+struct radial_slot {
+    const char *label;
+    const char *action; // action id; nullptr means the "More" ring toggle
+};
+
+static const radial_slot radial_main_ring[8] = {
+    { "Examine", "examine" },
+    { "Pickup", "pickup" },
+    { "Open", "open" },
+    { "Fire", "fire" },
+    { "Reload", "reload_weapon" },
+    { "Pass", "pause" },
+    { "Inv", "inventory" },
+    { "More", nullptr }
+};
+
+static const radial_slot radial_sub_ring[8] = {
+    { "Craft", "craft" },
+    { "Eat", "eat" },
+    { "Wear", "wear" },
+    { "Wield", "wield" },
+    { "Apply", "apply" },
+    { "Throw", "throw" },
+    { "Smash", "smash" },
+    { "Map", "map" }
+};
+
+static bool radial_open = false; // is the ring on screen?
+static bool radial_sub = false; // showing the second ring?
+static int radial_selected = -1; // slot under the finger, -1 for none
+
+struct radial_metrics_t {
+    float ring_r;
+    float slot_w;
+    float slot_h;
+    float btn;
+    float cx; // centre of the ACT button and of the ring
+    float cy;
+    float dead; // inside this radius nothing is selected
+    float limit; // outside this radius nothing is selected
+};
+
+static radial_metrics_t get_radial_metrics()
+{
+    radial_metrics_t m;
+    const float s = android_get_display_density() / 3.0f;
+    m.ring_r = 150.0f * s;
+    m.slot_w = 88.0f * s;
+    m.slot_h = 52.0f * s;
+    m.btn = 76.0f * s;
+    const float bar_h = std::floor( s * get_option<int>( "ANDROID_SHORTCUT_HEIGHT" ) );
+    const float margin_x = m.ring_r + m.slot_w * 0.5f;
+    const float margin_y = m.ring_r + m.slot_h * 0.5f;
+    m.cx = static_cast<float>( WindowWidth ) - ( margin_x + 12.0f * s );
+    m.cy = static_cast<float>( WindowHeight ) - bar_h - ( margin_y + 12.0f * s );
+    m.cx = std::max( m.cx, margin_x );
+    m.cy = std::max( m.cy, margin_y );
+    m.dead = 0.4f * m.ring_r;
+    m.limit = m.ring_r + m.slot_w;
+    return m;
+}
+
+static void radial_slot_pos( int i, const radial_metrics_t &m, float &x, float &y )
+{
+    const float pi = 3.14159265f;
+    const float ang = -pi * 0.5f + i * ( pi / 4.0f ); // slot 0 is straight up, then clockwise
+    x = m.cx + m.ring_r * std::cos( ang );
+    y = m.cy + m.ring_r * std::sin( ang );
+}
+
+static bool radial_available()
+{
+    return quick_shortcuts_enabled && touch_input_context.get_category() == "DEFAULTMODE" &&
+           !SDL_TextInputActive( ::window.get() );
+}
+
+// which slot (0-7, clockwise from the top) is at this position, -1 for the centre or outside the ring
+static int radial_slot_at( float x, float y )
+{
+    const radial_metrics_t m = get_radial_metrics();
+    const float dx = x - m.cx;
+    const float dy = y - m.cy;
+    const float dist = std::sqrt( dx * dx + dy * dy );
+    if( dist < m.dead || dist > m.limit ) {
+        return -1;
+    }
+    const float pi = 3.14159265f;
+    float rel = std::atan2( dy, dx ) + pi * 0.5f; // 0 is straight up, increasing clockwise
+    while( rel < 0.0f ) {
+        rel += 2.0f * pi;
+    }
+    return static_cast<int>( ( rel + pi / 8.0f ) / ( pi / 4.0f ) ) % 8;
+}
+
+static void radial_update_selection( float x, float y )
+{
+    const int sel = radial_slot_at( x, y );
+    if( sel != radial_selected ) {
+        radial_selected = sel;
+        if( sel >= 0 ) {
+            android_vibrate(); // haptic tick for each slice the thumb passes over
+        }
+    }
+}
+
+static bool radial_button_hit( float x, float y )
+{
+    const radial_metrics_t m = get_radial_metrics();
+    const float half = m.btn * 0.75f; // a bit bigger than what is drawn, easier to hit
+    return std::abs( x - m.cx ) <= half && std::abs( y - m.cy ) <= half;
+}
+
+static void radial_close()
+{
+    radial_open = false;
+    radial_sub = false;
+    radial_selected = -1;
+}
+
+static void radial_open_ring()
+{
+    radial_open = true;
+    radial_sub = false;
+    radial_selected = -1;
+    android_vibrate();
+}
+
+// Does a touch starting here belong to the radial menu? While the ring is open, every touch does.
+static bool radial_touch_begins( float x, float y )
+{
+    if( !radial_available() ) {
+        if( radial_open ) {
+            radial_close();
+        }
+        return false;
+    }
+    if( radial_open ) {
+        radial_update_selection( x, y );
+        return true;
+    }
+    return radial_button_hit( x, y );
+}
+
+static void radial_on_release()
+{
+    if( !radial_open ) {
+        return; // let go before the ring opened, nothing happens
+    }
+    radial_update_selection( finger_curr_x, finger_curr_y );
+    const int sel = radial_selected;
+    if( sel < 0 ) {
+        radial_close();
+        return;
+    }
+    const radial_slot &slot = ( radial_sub ? radial_sub_ring : radial_main_ring )[sel];
+    if( slot.action == nullptr ) {
+        radial_sub = !radial_sub; // "More": switch rings and keep the menu open for the next tap
+        radial_selected = -1;
+        return;
+    }
+    const int key = choose_best_key_for_action( slot.action, "DEFAULTMODE" );
+    if( key > 0 ) {
+        last_input = input_event( key, input_event_t::keyboard );
+    }
+    radial_close();
+}
+
+static void draw_radial_text( const std::string &text, float cx, float cy, float max_w, float max_h )
+{
+    float scale = std::max( 1.0f, std::floor( 0.6f * max_h / font->height ) );
+    scale = std::min( scale, 0.9f * max_w / ( font->width * utf8_width( text ) ) );
+    SDL_SetRenderScale( renderer.get(), scale, scale );
+    const int x = ( cx - ( font->width * utf8_width( text ) ) * scale * 0.5f ) / scale;
+    const int y = ( cy - font->height * scale * 0.5f ) / scale;
+    font->OutputChar( renderer, geometry, text, point( x + 1, y + 1 ), 0,
+                      get_option<int>( "ANDROID_SHORTCUT_OPACITY_SHADOW" ) * 0.01f );
+    font->OutputChar( renderer, geometry, text, point( x, y ),
+                      get_option<int>( "ANDROID_SHORTCUT_COLOR" ),
+                      get_option<int>( "ANDROID_SHORTCUT_OPACITY_FG" ) * 0.01f );
+    SDL_SetRenderScale( renderer.get(), 1.0f, 1.0f );
+}
+
+void draw_radial_menu()
+{
+    if( !radial_available() ) {
+        if( radial_open ) {
+            radial_close();
+        }
+        return;
+    }
+
+    const radial_metrics_t m = get_radial_metrics();
+    SDL_FRect rect;
+    SetRenderDrawBlendMode( renderer, SDL_BLENDMODE_BLEND );
+
+    if( radial_open ) {
+        // dim the game behind the ring
+        rect = { 0.0f, 0.0f, static_cast<float>( WindowWidth ), static_cast<float>( WindowHeight ) };
+        SetRenderDrawColor( renderer, 0, 0, 0, 110 );
+        RenderFillRect( renderer, &rect );
+    }
+
+    // the ACT button itself
+    rect = { m.cx - m.btn * 0.5f, m.cy - m.btn * 0.5f, m.btn, m.btn };
+    if( is_radial_touch || radial_open ) {
+        SetRenderDrawColor( renderer, 0, 0, 196, 255 );
+    } else {
+        SetRenderDrawColor( renderer, 0, 0, 0,
+                            get_option<int>( "ANDROID_SHORTCUT_OPACITY_BG" ) * 0.01f * 255.0f );
+    }
+    RenderFillRect( renderer, &rect );
+
+    const radial_slot *ring = radial_sub ? radial_sub_ring : radial_main_ring;
+    if( radial_open ) {
+        for( int i = 0; i < 8; i++ ) {
+            float sx, sy;
+            radial_slot_pos( i, m, sx, sy );
+            rect = { sx - m.slot_w * 0.5f, sy - m.slot_h * 0.5f, m.slot_w, m.slot_h };
+            if( i == radial_selected ) {
+                SetRenderDrawColor( renderer, 0, 0, 196, 255 );
+            } else {
+                SetRenderDrawColor( renderer, 0, 0, 0, 225 );
+            }
+            RenderFillRect( renderer, &rect );
+        }
+    }
+    SetRenderDrawBlendMode( renderer, SDL_BLENDMODE_NONE );
+
+    draw_radial_text( "ACT", m.cx, m.cy, m.btn, m.btn * 0.7f );
+    if( radial_open ) {
+        for( int i = 0; i < 8; i++ ) {
+            float sx, sy;
+            radial_slot_pos( i, m, sx, sy );
+            draw_radial_text( ring[i].label, sx, sy, m.slot_w, m.slot_h );
         }
     }
 }
@@ -3120,7 +3372,7 @@ static void CheckMessages()
         }
 
         // Handle repeating inputs from touch + holds
-        if( !is_quick_shortcut_touch && !is_two_finger_touch && finger_down_time > 0 &&
+        if( !is_quick_shortcut_touch && !is_radial_touch && !is_two_finger_touch && finger_down_time > 0 &&
             ticks - finger_down_time > static_cast<uint32_t>
             ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) {
             if( ticks - finger_repeat_time > finger_repeat_delay ) {
@@ -3143,7 +3395,7 @@ static void CheckMessages()
         }
 
         // If we received a first tap and not another one within a certain period, this was a single tap, so trigger the input event
-        if( !is_quick_shortcut_touch && !is_two_finger_touch && last_tap_time > 0 &&
+        if( !is_quick_shortcut_touch && !is_radial_touch && !is_two_finger_touch && last_tap_time > 0 &&
             ticks - last_tap_time >= static_cast<uint32_t>
             ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) {
             // Single tap
@@ -3152,6 +3404,14 @@ static void CheckMessages()
                                           get_option<std::string>( "ANDROID_TAP_KEY" ) ) : '\n', input_event_t::keyboard );
             last_tap_time = 0;
             return;
+        }
+
+        // press and hold on the radial menu button opens the ring
+        if( is_radial_touch && !radial_open && finger_down_time > 0 &&
+            ticks - finger_down_time > static_cast<uint32_t>
+            ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) {
+            radial_open_ring();
+            needupdate = true;
         }
 
         // ensure hint text pops up even if player doesn't move finger to trigger a FINGERMOTION event
@@ -3385,6 +3645,10 @@ static void CheckMessages()
                     finger_curr_x = ev.tfinger.x * WindowWidth;
                     finger_curr_y = ev.tfinger.y * WindowHeight;
 
+                    if( is_radial_touch && radial_open ) {
+                        radial_update_selection( finger_curr_x, finger_curr_y );
+                    }
+
                     if( get_option<bool>( "ANDROID_VIRTUAL_JOYSTICK_FOLLOW" ) && !is_two_finger_touch ) {
                         // If we've moved too far from joystick center, offset joystick center automatically
                         float delta_x = finger_curr_x - finger_down_x;
@@ -3410,13 +3674,14 @@ static void CheckMessages()
                     finger_down_y = finger_curr_y = ev.tfinger.y * WindowHeight;
                     finger_down_time = ticks;
                     finger_repeat_time = 0;
-                    is_quick_shortcut_touch = get_quick_shortcut_under_finger() != nullptr;
-                    if( !is_quick_shortcut_touch ) {
+                    is_radial_touch = radial_touch_begins( finger_down_x, finger_down_y );
+                    is_quick_shortcut_touch = !is_radial_touch && get_quick_shortcut_under_finger() != nullptr;
+                    if( !is_quick_shortcut_touch && !is_radial_touch ) {
                         update_finger_repeat_delay();
                     }
                     needupdate = true; // ensure virtual joystick and quick shortcuts redraw as we interact
                 } else if( ev.tfinger.fingerID == 2 ) {
-                    if( !is_quick_shortcut_touch ) {
+                    if( !is_quick_shortcut_touch && !is_radial_touch ) {
                         second_finger_down_x = second_finger_curr_x = ev.tfinger.x * WindowWidth;
                         second_finger_down_y = second_finger_curr_y = ev.tfinger.y * WindowHeight;
                         is_two_finger_touch = true;
@@ -3427,7 +3692,9 @@ static void CheckMessages()
                 if( ev.tfinger.fingerID == 1 ) {
                     finger_curr_x = ev.tfinger.x * WindowWidth;
                     finger_curr_y = ev.tfinger.y * WindowHeight;
-                    if( is_quick_shortcut_touch ) {
+                    if( is_radial_touch ) {
+                        radial_on_release();
+                    } else if( is_quick_shortcut_touch ) {
                         input_event *quick_shortcut = get_quick_shortcut_under_finger();
                         if( quick_shortcut ) {
                             last_input = *quick_shortcut;
@@ -3523,6 +3790,7 @@ static void CheckMessages()
                     is_two_finger_touch = false;
                     finger_down_time = 0;
                     finger_repeat_time = 0;
+                    is_radial_touch = false;
                     needupdate = true; // ensure virtual joystick and quick shortcuts are updated properly
                     refresh_display(); // as above, but actually redraw it now as well
                 } else if( ev.tfinger.fingerID == 2 ) {
