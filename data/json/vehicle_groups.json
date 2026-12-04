@@ -176,9 +176,12 @@
     "//": "Medium-size boats suitable for docks and marinas.",
     "vehicles": [
       [ "boat_motor_single", 750 ],
+      [ "fishing_boat", 150 ],
+      [ "scuba_boat", 100 ],
       [ "boat_motor_police", 75 ],
       [ "CG_patrol_boat", 25 ],
-      [ "DUKW", 50 ],
+      [ "boat_motor_smuggler", 25 ],
+      [ "DUKW", 75 ],
       [ "hovercraft_motor_single", 50 ]
     ]
   },
