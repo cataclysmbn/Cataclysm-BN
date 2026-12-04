@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "point.h"
+#include "math/point.h"
 
 #include <algorithm>
 #include <cstddef>

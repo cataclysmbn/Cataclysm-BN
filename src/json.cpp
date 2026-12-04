@@ -24,8 +24,8 @@
 #include "cata_utility.h"
 #include "debug.h"
 #include "utils/memory_stream.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 
 // JSON parsing and serialization tools for Cataclysm-DDA.
 // For documentation, see the included header, json.h.

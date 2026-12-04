@@ -5,8 +5,8 @@
 #include <string>
 
 #include "coordinates.h"
-#include "sdl_wrappers.h"
-#include "sdl_geometry.h"
+#include "sdl/sdl_wrappers.h"
+#include "sdl/sdl_geometry.h"
 #include "type_id.h"
 
 class pixel_minimap_projector;

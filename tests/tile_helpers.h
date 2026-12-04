@@ -5,7 +5,7 @@
 #    include <memory>
 
 #    if defined(TILES)
-#        include "sdl_wrappers.h"
+#        include "sdl/sdl_wrappers.h"
 
 /// Copy of @p surf in RGBA32.
 auto to_rgba(SDL_Surface* surf) -> SDL_Surface_Ptr;

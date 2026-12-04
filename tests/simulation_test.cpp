@@ -1,7 +1,6 @@
 #include "../src/map/submap.h"
 #include "../src/map/submap_load_manager.h"
 #include "avatar.h"
-#include "batch_turns.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
@@ -15,12 +14,13 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap_fields.h"
 #include "map_helpers.h"
+#include "math/point.h"
 #include "options_helpers.h"
-#include "point.h"
 #include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/batch_turns.h"
 
 #include <array>
 #include <ranges>

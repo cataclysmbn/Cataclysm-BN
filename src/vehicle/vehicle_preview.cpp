@@ -8,7 +8,7 @@
 #    include "map/map.h"
 #    include "output.h"
 #    include "sdltiles.h"
-#    include "units_utility.h"
+#    include "units/units_utility.h"
 #    include "veh_type.h"
 #    include "vehicle.h"
 #    include "vehicle_part.h"

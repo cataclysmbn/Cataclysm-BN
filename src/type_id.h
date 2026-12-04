@@ -1,7 +1,7 @@
 #pragma once
 
 #include "int_id.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 
 class activity_type;
 using activity_id = string_id<activity_type>;

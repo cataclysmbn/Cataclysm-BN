@@ -6,7 +6,7 @@
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 
 const flag_id flag_NULL = flag_id( "null" ); // intentionally invalid flag
 

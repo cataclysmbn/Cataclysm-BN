@@ -1,4 +1,4 @@
-#include "item_stack.h"
+#include "item/item_stack.h"
 
 #include "debug.h"
 #include "item.h"

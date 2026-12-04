@@ -1,15 +1,15 @@
 #pragma once
 
-#include "active_item_cache.h"
 #include "calendar.h"
 #include "clzones.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "item.h"
-#include "item_stack.h"
-#include "point.h"
-#include "tileray.h"
+#include "item/active_item_cache.h"
+#include "item/item_stack.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "type_id.h"
 
 #include <array>

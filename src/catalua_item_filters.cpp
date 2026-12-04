@@ -14,7 +14,7 @@
 #include "flag.h"
 #include "item.h"
 #include "itype.h"
-#include "material.h"
+#include "item/material.h"
 #include "pldata.h"
 #include "profile.h"
 #include "type_id.h"

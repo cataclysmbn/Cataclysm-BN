@@ -1,11 +1,11 @@
 #pragma once
 
 #include "calendar.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "dimension_info.h"
 #include "enums.h"
 #include "flat_set.h"
@@ -14,11 +14,11 @@
 #include "io_tags.h"
 #include "iuse.h" // use_function
 #include "item_contents.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "location_vector.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"

@@ -3,7 +3,7 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "item.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "options_helpers.h"
 #include "player_helpers.h"

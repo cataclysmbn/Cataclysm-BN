@@ -1,17 +1,17 @@
 #include "weather_gen.h"
 
-#include "assign.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "fstream_utils.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
+#include "math/point.h"
 #include "math/simplexnoise.h"
 #include "math_defines.h"
-#include "point.h"
 #include "rng.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 #include "weather.h"
 
 #include <algorithm>

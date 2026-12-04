@@ -1,4 +1,4 @@
-#include "item_action.h"
+#include "item/item_action.h"
 
 #include "avatar.h"
 #include "calendar.h"
@@ -19,10 +19,10 @@
 #include "output.h"
 #include "player.h"
 #include "ret_val.h"
-#include "string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <iterator>

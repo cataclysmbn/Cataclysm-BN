@@ -1,13 +1,13 @@
-#include "fault.h"
+#include "item/fault.h"
 
 #include "debug.h"
 #include "flag.h"
-#include "generic_factory.h"
 #include "item.h"
 #include "json.h"
 #include "requirements.h"
-#include "string_id.h"
 #include "translations.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <utility>
 
