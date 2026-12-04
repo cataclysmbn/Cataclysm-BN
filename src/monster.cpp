@@ -4745,20 +4745,28 @@ void monster::hear_sound( const sound_event &source, const short heard_vol, cons
     int target_y = source.origin.y() + rng( -max_error, max_error );
     // Allowing for z level error would cause consistant issues with monsters trying to path into solid rock.
 
-    // A goodhearing monster will follow a heard_sound of 100dB for 26 turns (10 + 16).
-    // We take in mdB, 100ths of a decibel and divide by 1000 to get our follow for turn value.
-    // If we are reinforcing a sound source, we will follow said sound for an additional 30 turns.
-    const short wander_turns = std::ceil( ( heard_vol * 0.001 ) + ( goodhearing ? 16 : 4 ) ) +
-                               ( reinforce_source ? 30 : 0 );
+    // Follow turns after arrival: heard dB / 10 + 4, or + 16 with GOODHEARING (26 at 100 dB).
+    // heard_vol unit: mdB (1/100 dB), so heard_vol * 0.001 = dB / 10.
+    // Add 30 turns for a reinforced source.
+    const auto urge = static_cast<int>( std::ceil( ( heard_vol * 0.001 ) +
+                                        ( goodhearing ? 16 : 4 ) ) ) +
+                      ( reinforce_source ? 30 : 0 );
+    // Compare turns left after arrival, to keep a louder near sound over a quieter far one.
+    const auto follow = [&]( const tripoint_bub_ms & dest ) {
+        if( urge > wandf - rl_dist( bub_pos(), wander_pos ) ) {
+            wander_pos = dest;
+            wandf = rl_dist( bub_pos(), dest ) + urge;
+        }
+    };
 
     process_trigger( mon_trigger::SOUND, ( heard_vol * 0.001 ) );
     if( morale >= 0 && anger >= 10  && !afraid_of_source ) {
 
-        wander_to( tripoint_bub_ms( target_x, target_y, source.origin.z() ), wander_turns );
+        follow( tripoint_bub_ms( target_x, target_y, source.origin.z() ) );
     } else if( morale < 0 || afraid_of_source ) {
         // Monsters afraid of sound should not go towards sound
-        wander_to( tripoint_bub_ms( 2 * bub_pos().x() - target_x, 2 * bub_pos().y() - target_y,
-                                    2 * bub_pos().z() - source.origin.z() ), wander_turns );
+        follow( tripoint_bub_ms( 2 * bub_pos().x() - target_x, 2 * bub_pos().y() - target_y,
+                                 2 * bub_pos().z() - source.origin.z() ) );
     }
 }
 
