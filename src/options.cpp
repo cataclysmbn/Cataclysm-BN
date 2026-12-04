@@ -3445,6 +3445,48 @@ void options_manager::add_options_android()
          50, 1000, 130
        );
 
+    add_empty_line();
+
+    add( "ANDROID_ACTIONBAR_ENABLED", android, translate_marker( "Action bar" ),
+         translate_marker( "If true, show the bottom HUD action bar with the MORE menu during normal gameplay. Tap the gear in the MORE menu to choose, hide and reorder its buttons." ),
+         true
+       );
+
+    add( "ANDROID_ACTIONBAR_OVERLAP", android, translate_marker( "Action bar overlaps screen" ),
+         translate_marker( "If true, the action bar is drawn transparently over the game screen. If false, the game screen is made smaller to fit the bar below it." ),
+         true
+       );
+
+    add( "ANDROID_ACTIONBAR_SIZE", android, translate_marker( "Action bar button size" ),
+         translate_marker( "Size of the action bar buttons as a percentage of the default. Buttons never get smaller than a comfortable touch target." ),
+         60, 160, 100
+       );
+
+    add( "ANDROID_ACTIONBAR_ALIGN", android, translate_marker( "Action bar position" ),
+         translate_marker( "Where the action bar sits horizontally." ),
+    { { "left", translate_marker( "Left" ) }, { "center", translate_marker( "Center" ) }, { "right", translate_marker( "Right" ) } }, "center"
+       );
+
+    add( "ANDROID_ACTIONBAR_OFFSET", android, translate_marker( "Action bar height offset" ),
+         translate_marker( "Raise the action bar this many density-independent pixels above its default position, just over the shortcuts." ),
+         0, 400, 0
+       );
+
+    add( "ANDROID_ACTIONBAR_OPACITY_BG", android, translate_marker( "Action bar opacity (background)" ),
+         translate_marker( "The opacity of the action bar's dark backdrop, as a percentage." ),
+         0, 100, 60
+       );
+
+    add( "ANDROID_ACTIONBAR_OPACITY_BTN", android, translate_marker( "Action bar opacity (buttons)" ),
+         translate_marker( "The opacity of the action bar buttons, icons and labels, as a percentage." ),
+         10, 100, 85
+       );
+
+    add( "ANDROID_ACTIONBAR_SHOW_KEYS", android, translate_marker( "Action bar key hints" ),
+         translate_marker( "If true, show the bound keyboard key in a small label on each button." ),
+         true
+       );
+
 #endif
 }
 
