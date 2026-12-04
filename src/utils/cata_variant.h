@@ -150,7 +150,8 @@ template <> struct convert<cata_variant_type::void_> {
 
 template <> struct convert<cata_variant_type::add_type>: convert_enum<add_type> {};
 
-template <> struct convert<cata_variant_type::addiction_type_id>: convert_string_id<addiction_type_id> {};
+template <>
+struct convert<cata_variant_type::addiction_type_id>: convert_string_id<addiction_type_id> {};
 
 template <> struct convert<cata_variant_type::bionic_id>: convert_string_id<bionic_id> {};
 
