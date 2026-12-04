@@ -7,12 +7,12 @@
 #include "item.h"
 #include "item_category.h"
 #include "item_factory.h"
-#include "material.h"
+#include "item/material.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 
 std::pair<std::string, std::string> get_both( const std::string &a );
 

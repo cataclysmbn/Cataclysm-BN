@@ -7,7 +7,7 @@
 
 #include "calendar.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "enums.h"
 #include "flag.h"
 #include "flat_set.h"

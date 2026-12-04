@@ -1,14 +1,14 @@
-#include "damage.h"
+#include "game/damage.h"
 
-#include "assign.h"
 #include "cata_utility.h"
 #include "debug.h"
-#include "enum_conversions.h"
 #include "item.h"
 #include "json.h"
 #include "monster.h"
 #include "mtype.h"
 #include "translations.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
 
 #include <algorithm>
 #include <cstddef>

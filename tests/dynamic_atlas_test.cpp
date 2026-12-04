@@ -2,9 +2,9 @@
 
 #    include "cata_tiles.h"
 #    include "catch/catch.hpp"
-#    include "dynamic_atlas.h"
+#    include "sdl/dynamic_atlas.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdl_utils.h"
-#    include "sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "tile_helpers.h"
 

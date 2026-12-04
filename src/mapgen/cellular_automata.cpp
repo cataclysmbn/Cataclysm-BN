@@ -1,4 +1,4 @@
-#include "cellular_automata.h"
+#include "mapgen/cellular_automata.h"
 
 auto CellularAutomata::neighbor_count(
     const std::vector<std::vector<int>>& cells, point size, point p) -> int {

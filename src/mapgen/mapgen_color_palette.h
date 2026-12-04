@@ -3,9 +3,9 @@
 #include "hsv_color.h"
 #include "json.h"
 #include "mapgen.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "units_angle.h"
+#include "utils/string_id.h"
 #include "vehicle/vehicle_group.h"
 #include "weighted_list.h"
 

@@ -1,19 +1,19 @@
-#include "achievement.h"
+#include "event/achievement.h"
 
 #include "character.h"
 #include "color.h"
 #include "debug.h"
-#include "event.h"
-#include "event_statistics.h"
+#include "event/event.h"
+#include "event/event_statistics.h"
+#include "event/kill_tracker.h"
+#include "event/stats_tracker.h"
 #include "game.h"
-#include "generic_factory.h"
 #include "json.h"
-#include "kill_tracker.h"
 #include "monstergenerator.h"
 #include "skill.h"
-#include "stats_tracker.h"
-#include "string_formatter.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
 
 #include <cassert>
 #include <cstdlib>

@@ -17,7 +17,7 @@
 #include "distribution_grid.h"
 #include "enchantments/enchantment.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "game.h"
 #include "handle_liquid.h"
 #include "item/item_charge.h"

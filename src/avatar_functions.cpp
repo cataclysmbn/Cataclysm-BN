@@ -4,7 +4,7 @@
 #include "avatar.h"
 #include "character_functions.h"
 #include "consumption.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "game.h"
 #include "game_inventory.h"

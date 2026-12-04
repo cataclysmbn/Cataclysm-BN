@@ -1,7 +1,7 @@
 #include "catch/catch.hpp"
 #include "filesystem.h"
-#include "path_info.h"
 #include "preload_config.h"
+#include "utils/path_info.h"
 
 #include <fstream>
 #include <iterator>

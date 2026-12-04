@@ -9,15 +9,15 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "hash_utils.h"
 #include "memory_fast.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units/body_temperature.h"
