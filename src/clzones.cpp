@@ -155,7 +155,7 @@ auto rectangle_points( const zone_bounds &bounds ) -> std::vector<tripoint_abs_m
 }
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY( zone_type, zone_type_factory, load_zones, FALSE, FALSE)
+IMPLEMENT_GENERIC_FACTORY( zone_type, zone_type_factory, load_zones, FALSE, FALSE, FALSE)
 
 void zone_type::load( const JsonObject &jo, const std::string & )
 {

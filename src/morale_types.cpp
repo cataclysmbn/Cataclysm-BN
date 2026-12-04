@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "itype.h"
 #include "json.h"
 #include "string_formatter.h"
@@ -96,22 +97,7 @@ generic_factory<morale_type_data> morale_data( "morale type" );
 
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS( morale_type_data, morale_data );
-
-void morale_type_data::load_type( const JsonObject &jo, const std::string &src )
-{
-    morale_data.load( jo, src );
-}
-
-void morale_type_data::check_all()
-{
-    morale_data.check();
-}
-
-void morale_type_data::reset()
-{
-    morale_data.reset();
-}
+IMPLEMENT_GENERIC_FACTORY(morale_type_data, morale_data, load_type, TRUE, FALSE, FALSE);
 
 void morale_type_data::load( const JsonObject &jo, const std::string & )
 {
@@ -119,10 +105,6 @@ void morale_type_data::load( const JsonObject &jo, const std::string & )
     mandatory( jo, was_loaded, "text", text );
 
     optional( jo, was_loaded, "permanent", permanent, false );
-}
-
-void morale_type_data::check() const
-{
 }
 
 std::string morale_type_data::describe() const

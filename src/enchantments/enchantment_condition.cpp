@@ -18,7 +18,7 @@ generic_factory<enchantment_condition> all_enchantment_conditions("Enchantment f
 void reset_condition_functions();
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY( enchantment_condition, all_enchantment_conditions, load_enchantment_conditions, FALSE, FALSE );
+IMPLEMENT_GENERIC_FACTORY( enchantment_condition, all_enchantment_conditions, load_enchantment_conditions, FALSE, FALSE, TRUE );
 
 void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "condition_type", cond_type,
@@ -27,7 +27,7 @@ void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*
     mandatory(jo, was_loaded, "condition_info", condition_info);
 }
 
-void enchantment_condition::reset_all() {
+void enchantment_condition::reset() {
     all_enchantment_conditions.reset();
     reset_condition_functions();
 }

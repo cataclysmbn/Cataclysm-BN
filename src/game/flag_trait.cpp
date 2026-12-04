@@ -13,7 +13,7 @@ namespace {
 generic_factory<json_trait_flag> json_trait_flags_all("json_trait_flags");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(json_trait_flag, json_trait_flags_all, load_all, TRUE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(json_trait_flag, json_trait_flags_all, load_all, TRUE, FALSE, FALSE);
 
 json_trait_flag::operator bool() const { return id.is_valid(); }
 

@@ -22,7 +22,7 @@ namespace {
 generic_factory<perk> all_perks("Perks");
 }
 
-IMPLEMENT_GENERIC_FACTORY(perk, all_perks, load_perks, TRUE, TRUE)
+IMPLEMENT_GENERIC_FACTORY(perk, all_perks, load_perks, TRUE, TRUE, FALSE)
 
 void perk::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "name", name);

@@ -5328,7 +5328,7 @@ int sew_advanced_actor::use( player &p, item &it, bool, const tripoint_bub_ms & 
     const int items_needed = mod.volume() / 750_ml + 1;
     const inventory &crafting_inv = p.crafting_inventory();
     // Go through all discovered repair items and see if we have any of them available
-    for( auto cm : clothing_mods::get_all() ) {
+    for( auto cm : clothing_mod::get_all() ) {
         auto item_string = cm.item_string;
 
         if( cm.use_base_material ) {
@@ -5347,7 +5347,7 @@ int sew_advanced_actor::use( player &p, item &it, bool, const tripoint_bub_ms & 
     }
 
     int mod_count = 0;
-    for( auto &cm : clothing_mods::get_all() ) {
+    for( auto &cm : clothing_mod::get_all() ) {
         mod_count += mod.has_own_flag( cm.flag );
     }
 

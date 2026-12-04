@@ -10,6 +10,7 @@
 
 #include "catalua_type_operators.h"
 #include "fire.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -70,8 +71,7 @@ class material_type
     public:
         material_type();
 
-        void load( const JsonObject &jsobj, const std::string &src );
-        void check() const;
+        IMPLEMENT_GENERIC_FACTORY_HEADER(material_type, load_all)
 
         material_id ident() const;
         std::string name() const;
@@ -124,11 +124,6 @@ class material_type
 namespace materials
 {
 
-void load( const JsonObject &jo, const std::string &src );
-void check();
-void reset();
-
-material_list get_all();
 material_list get_compactable();
 std::set<material_id> get_rotting();
 

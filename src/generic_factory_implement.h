@@ -23,9 +23,12 @@
 
 #define IMPLEMENT_GENERIC_FACTORY_FINALIZE_TRUE( T, factory )
 
-// Implement mandatory generic factory functions
-#define IMPLEMENT_GENERIC_FACTORY( T, factory, load_func, has_check, has_finalize )      \
-    void T::load_func( const JsonObject &jo, const std::string &src ) \
+#define IMPLEMENT_GENERIC_FACTORY_RESET_FALSE( T, factory ) void T::reset() { (factory).reset(); }
+
+#define IMPLEMENT_GENERIC_FACTORY_RESET_TRUE( T, factory )
+
+#define IMPLEMENT_GENERIC_FACTORY( T, factory, load_func, has_check, has_finalize, has_reset )      \
+    void T::load_func( const JsonObject &jo, const std::string &src )         \
     {                                                                         \
         (factory).load( jo, src);                                             \
     }                                                                         \
@@ -41,10 +44,7 @@
     {                                                                         \
         return (factory).get_all();                                           \
     }                                                                         \
-    void T::reset()                                                           \
-    {                                                                         \
-        (factory).reset();                                                    \
-    }                                                                         \
+    IMPLEMENT_GENERIC_FACTORY_RESET_##has_reset( T, factory )                 \
     IMPLEMENT_GENERIC_FACTORY_FINALIZE_##has_finalize( T, factory )           \
     IMPLEMENT_GENERIC_FACTORY_CHECK_##has_check( T, factory )                 \
     IMPLEMENT_STRING_AND_INT_IDS( T, factory )

@@ -6,6 +6,7 @@
 #include <vector>
 #include <string>
 
+#include "generic_factory_implement.h"
 #include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
@@ -91,21 +92,11 @@ class npc_class
 
         const item_group_id &get_shopkeeper_items() const;
 
-        void load( const JsonObject &jo, const std::string &src );
-
         static const npc_class_id &from_legacy_int( int i );
 
         static const npc_class_id &random_common();
 
-        static void load_npc_class( const JsonObject &jo, const std::string &src );
-
-        static const std::vector<npc_class> &get_all();
-
-        static void reset_npc_classes();
-
-        static void finalize_all();
-
-        static void check_consistency();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(npc_class, load_npc_class)
 };
 
 // TODO: Get rid of that

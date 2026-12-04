@@ -316,7 +316,7 @@ void DynamicDataLoader::initialize()
     add( "emit", &emit::load_emit );
     add( "activity_type", &activity_type::load );
     add( "vitamin", &vitamin::load_vitamin );
-    add( "material", &materials::load );
+    add( "material", &material_type::load_all );
     add( "bionic", &bionic_data::load_bionic );
     add( "profession", &profession::load_profession );
     add( "profession_item_substitutions", &profession::load_item_substitutions );
@@ -471,7 +471,7 @@ void DynamicDataLoader::initialize()
     add( "overmap_location", &overmap_locations::load );
     add( "overmap_special", &overmap_specials::load );
     add( "city_building", &city_buildings::load );
-    add( "map_extra", &MapExtras::load );
+    add( "map_extra", &map_extra::load_all );
     add( "map_feature_description", &map_feature_descriptions::load_map_feature_descriptions );
 
     add( "region_settings", &load_region_settings );
@@ -665,11 +665,11 @@ void DynamicDataLoader::unload_data()
     item_controller->reset();
     json_flag::reset();
     json_trait_flag::reset();
-    MapExtras::reset();
+    map_extra::reset();
     map_feature_descriptions::reset_map_feature_descriptions();
     MapgenColorPalette::reset();
     mapgen_palette::reset();
-    materials::reset();
+    material_type::reset();
     mission_type::reset();
     monfactions::reset();
     MonsterGenerator::generator().reset();
@@ -874,7 +874,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
                     item_controller->check_definitions();
                 }
             },
-            { _( "Materials" ), &materials::check },
+            { _( "Materials" ), &material_type::check },
             { _( "Engine faults" ), &fault::check_consistency },
             { _( "Vehicle parts" ), &vpart_info::check_consistency },
             { _( "Vehicle palettes" ), &VehiclePalette::check_definitions },
@@ -902,7 +902,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "Overmap terrain" ), &overmap_terrains::check_consistency },
             { _( "Overmap locations" ), &overmap_locations::check_consistency },
             { _( "Overmap specials" ), &overmap_specials::check_consistency },
-            { _( "Map extras" ), &MapExtras::check_consistency },
+            { _( "Map extras" ), &map_extra::check_consistency },
             { _( "Start locations" ), &start_locations::check_consistency },
             { _( "Regional settings" ), &check_regional_settings },
             { _( "Ammunition types" ), &ammunition_type::check_consistency },

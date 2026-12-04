@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "string_id.h"
 
 class JsonObject;
@@ -19,10 +20,8 @@ class skill_boost
         const std::vector<std::string> &skills() const;
         float calc_bonus( int skill_total ) const;
 
-        static void load_boost( const JsonObject &jo, const std::string &src );
-        static void reset();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(skill_boost, load_boost)
 
-        static const std::vector<skill_boost> &get_all();
         static std::optional<skill_boost> get( const std::string &stat_str );
 
     private:
@@ -32,8 +31,6 @@ class skill_boost
         std::vector<std::string> _skills;
         int _offset = 0;
         float _power = 0.0f;
-
-        void load( const JsonObject &jo, const std::string &src );
 };
 
 

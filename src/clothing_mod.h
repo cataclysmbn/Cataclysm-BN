@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "generic_factory_implement.h"
 #include "type_id.h"
 
 class JsonObject;
@@ -39,7 +40,7 @@ struct mod_value {
 };
 
 struct clothing_mod {
-    void load( const JsonObject &jo, const std::string &src );
+    IMPLEMENT_GENERIC_FACTORY_HEADER(clothing_mod, load_all)
     float get_mod_val( const clothing_mod_type &type, const item &it ) const;
     bool has_mod_type( const clothing_mod_type &type ) const;
 
@@ -73,10 +74,6 @@ constexpr std::array<clothing_mod_type, 9> all_clothing_mod_types = {{
     }
 };
 
-void load( const JsonObject &jo, const std::string &src );
-void reset();
-
-const std::vector<clothing_mod> &get_all();
 const std::vector<clothing_mod> &get_all_with( clothing_mod_type type );
 
 std::string string_from_clothing_mod_type( clothing_mod_type type );

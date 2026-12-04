@@ -3,6 +3,7 @@
 #include "catacharset.h"
 #include "color.h"
 #include "coordinates.h"
+#include "generic_factory_implement.h"
 #include "string_id.h"
 #include "translations.h"
 
@@ -55,8 +56,7 @@ public:
 
     // Used by generic_factory
     bool was_loaded = false;
-    void load(const JsonObject& jo, const std::string& src);
-    void check() const;
+    IMPLEMENT_GENERIC_FACTORY_HEADER(map_extra, load_all)
 
 private:
     translation _name;
@@ -74,10 +74,6 @@ void apply_function(
     const string_id<map_extra>& id, mapgen_constructor& m, const tripoint_abs_omt& abs_sub);
 void apply_function(
     const std::string& id, mapgen_constructor& m, const tripoint_abs_omt& abs_offset);
-
-void load(const JsonObject& jo, const std::string& src);
-void check_consistency();
-void reset();
 
 void debug_spawn_test();
 

@@ -65,7 +65,7 @@ generic_factory<behavior::node_t> behavior_factory("behavior");
 std::list<node_data> temp_node_data;
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(behavior::node_t, behavior_factory, load_behavior, TRUE, TRUE);
+IMPLEMENT_GENERIC_FACTORY(behavior::node_t, behavior_factory, load_behavior, TRUE, TRUE, FALSE);
 
 node_t::node_t() { predicate = &return_running; }
 

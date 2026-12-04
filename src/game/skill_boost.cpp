@@ -1,6 +1,7 @@
 #include "skill_boost.h"
 
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "json.h"
 #include "type_id_implement.h"
 
@@ -12,11 +13,7 @@ namespace {
 generic_factory<skill_boost> all_skill_boosts("skill boost", "stat");
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(skill_boost, all_skill_boosts);
-
-auto skill_boost::get_all() -> const std::vector<skill_boost>& {
-    return all_skill_boosts.get_all();
-}
+IMPLEMENT_GENERIC_FACTORY(skill_boost, all_skill_boosts, load_boost, FALSE, FALSE, FALSE);
 
 auto skill_boost::get(const std::string& stat_str) -> std::optional<skill_boost> {
     for (const skill_boost& boost : get_all()) {
@@ -25,17 +22,11 @@ auto skill_boost::get(const std::string& stat_str) -> std::optional<skill_boost>
     return std::nullopt;
 }
 
-void skill_boost::load_boost(const JsonObject& jo, const std::string& src) {
-    all_skill_boosts.load(jo, src);
-}
-
 void skill_boost::load(const JsonObject& jo, const std::string&) {
     mandatory(jo, was_loaded, "skills", _skills);
     mandatory(jo, was_loaded, "skill_offset", _offset);
     mandatory(jo, was_loaded, "scaling_power", _power);
 }
-
-void skill_boost::reset() { all_skill_boosts.reset(); }
 
 auto skill_boost::stat() const -> std::string { return id.str(); }
 

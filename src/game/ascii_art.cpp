@@ -17,7 +17,7 @@ namespace {
 generic_factory<ascii_art> ascii_art_factory("ascii_art");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(ascii_art, ascii_art_factory, load_ascii_art, FALSE, FALSE)
+IMPLEMENT_GENERIC_FACTORY(ascii_art, ascii_art_factory, load_ascii_art, FALSE, FALSE, FALSE)
 
 void ascii_art::load(const JsonObject& jo, const std::string&) {
     assign(jo, "id", id);

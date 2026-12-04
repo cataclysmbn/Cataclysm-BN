@@ -14,7 +14,7 @@ namespace
 generic_factory<item_category> item_category_factory( "item_category" );
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY( item_category, item_category_factory, load_item_cat, FALSE, FALSE );
+IMPLEMENT_GENERIC_FACTORY( item_category, item_category_factory, load_item_cat, FALSE, FALSE, FALSE );
 
 void zone_priority_data::deserialize( JsonIn &jsin )
 {

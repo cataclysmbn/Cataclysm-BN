@@ -22,7 +22,7 @@ namespace {
 generic_factory<vitamin> all_vitamins("Vitamins");
 }
 
-IMPLEMENT_GENERIC_FACTORY(vitamin, all_vitamins, load_vitamin, TRUE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(vitamin, all_vitamins, load_vitamin, TRUE, FALSE, FALSE);
 
 void vitamin::load(const JsonObject& jo, const std::string& src) {
     const bool strict = is_strict_enabled(src);

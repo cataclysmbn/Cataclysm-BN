@@ -3,6 +3,7 @@
 #include "assign.h"
 #include "debug.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "item.h"
 #include "json.h"
 #include "map/mapdata.h"
@@ -17,12 +18,10 @@
 #include <string>
 
 namespace {
-
 generic_factory<material_type> material_data("material");
-
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(material_type, material_data);
+IMPLEMENT_GENERIC_FACTORY(material_type, material_data, load_all, TRUE, FALSE, FALSE);
 
 material_type::material_type()
     : id(material_id::NULL_ID()),
@@ -196,16 +195,8 @@ auto material_type::compact_accepts() const -> const material_id_list& { return 
 
 auto material_type::compacts_into() const -> const mat_compacts_into& { return _compacts_into; }
 
-void materials::load(const JsonObject& jo, const std::string& src) { material_data.load(jo, src); }
-
-void materials::check() { material_data.check(); }
-
-void materials::reset() { material_data.reset(); }
-
-auto materials::get_all() -> material_list { return material_data.get_all(); }
-
 auto materials::get_compactable() -> material_list {
-    material_list all = get_all();
+    material_list all = material_type::get_all();
     material_list compactable;
     std::ranges::copy_if(all, std::back_inserter(compactable), [](const material_type& mt) {
         return !mt.compacts_into().empty();
@@ -219,7 +210,7 @@ auto materials::get_rotting() -> std::set<material_id> {
 
     // freshly created version is guaranteed to be invalid
     if (!material_data.is_valid(version)) {
-        material_list all = get_all();
+        material_list all = material_type::get_all();
         rotting.clear();
         for (const material_type& m : all) {
             if (m.rotting()) { rotting.emplace(m.ident()); }

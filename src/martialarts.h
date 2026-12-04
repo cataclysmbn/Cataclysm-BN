@@ -10,6 +10,7 @@
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "input.h"
+#include "generic_factory_implement.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -24,12 +25,7 @@ struct itype;
 class weapon_category
 {
     public:
-        static void load_weapon_categories( const JsonObject &jo, const std::string &src );
-        static void reset();
-
-        void load( const JsonObject &jo, const std::string &src );
-
-        static const std::vector<weapon_category> &get_all();
+        IMPLEMENT_GENERIC_FACTORY_HEADER(weapon_category, load_weapon_categories)
 
         const weapon_category_id &getId() const {
             return id;

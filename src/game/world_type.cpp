@@ -12,7 +12,7 @@ generic_factory<world_type> world_type_factory("world_type");
 const world_type_id default_world_type_id("default");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(world_type, world_type_factory, load_all, TRUE, TRUE);
+IMPLEMENT_GENERIC_FACTORY(world_type, world_type_factory, load_all, TRUE, TRUE, FALSE);
 
 void world_type::load(const JsonObject& jo, const std::string&) {
     mandatory(jo, was_loaded, "name", name);

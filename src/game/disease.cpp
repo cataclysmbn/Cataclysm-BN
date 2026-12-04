@@ -11,7 +11,7 @@ namespace {
 generic_factory<disease_type> disease_factory("disease_type");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(disease_type, disease_factory, load_disease_type, TRUE, FALSE)
+IMPLEMENT_GENERIC_FACTORY(disease_type, disease_factory, load_disease_type, TRUE, FALSE, FALSE)
 
 void disease_type::load(const JsonObject& jo, const std::string&) {
     disease_type new_disease;

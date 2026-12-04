@@ -480,7 +480,6 @@ public:
         return !(curtain_transform.is_empty() || curtain_transform.is_null());
     }
 
-public:
     auto name() const -> std::string;
 
     /*
@@ -574,6 +573,7 @@ public:
 
     virtual void load(const JsonObject& jo, const std::string& src);
     virtual void check() const;
+    virtual void finalize() const {}
 };
 
 /*

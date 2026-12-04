@@ -22,7 +22,7 @@ generic_factory<enchantment_vision> all_enchantment_vision("Enchantment visions"
 }
 
 IMPLEMENT_GENERIC_FACTORY(
-    enchantment_vision, all_enchantment_vision, load_enchantment_vision, TRUE, FALSE);
+    enchantment_vision, all_enchantment_vision, load_enchantment_vision, TRUE, FALSE, FALSE);
 
 void enchantment_vision::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "desc", desc);

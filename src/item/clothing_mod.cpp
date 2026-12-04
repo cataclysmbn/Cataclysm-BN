@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "enum_conversions.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "item.h"
 #include "json.h"
 #include "string_id.h"
@@ -16,12 +17,11 @@
 #include <utility>
 
 namespace {
-
 generic_factory<clothing_mod> all_clothing_mods("clothing mods");
-
 } // namespace
 
-IMPLEMENT_STRING_AND_INT_IDS(clothing_mod, all_clothing_mods);
+IMPLEMENT_GENERIC_FACTORY(clothing_mod, all_clothing_mods, load_all, FALSE, FALSE, TRUE);
+
 static std::map<clothing_mod_type, std::vector<clothing_mod>> clothing_mods_by_type;
 
 namespace io {
@@ -117,17 +117,9 @@ auto clothing_mod::has_mod_type(const clothing_mod_type& type) const -> bool {
 
 auto clothing_mod::count() -> size_t { return all_clothing_mods.size(); }
 
-void clothing_mods::load(const JsonObject& jo, const std::string& src) {
-    all_clothing_mods.load(jo, src);
-}
-
-void clothing_mods::reset() {
+void clothing_mod::reset() {
     all_clothing_mods.reset();
     clothing_mods_by_type.clear();
-}
-
-auto clothing_mods::get_all() -> const std::vector<clothing_mod>& {
-    return all_clothing_mods.get_all();
 }
 
 auto clothing_mods::get_all_with(clothing_mod_type type) -> const std::vector<clothing_mod>& {
@@ -137,7 +129,7 @@ auto clothing_mods::get_all_with(clothing_mod_type type) -> const std::vector<cl
     } else {
         // Build cache
         std::vector<clothing_mod> list;
-        for (auto& cm : get_all()) {
+        for (auto& cm : clothing_mod::get_all()) {
             if (cm.has_mod_type(type)) { list.push_back(cm); }
         }
         clothing_mods_by_type.emplace(type, std::move(list));

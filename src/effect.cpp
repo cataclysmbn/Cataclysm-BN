@@ -52,7 +52,7 @@ namespace
 generic_factory<effect_type> all_effect_types( "Effect Types" );
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY( effect_type, all_effect_types, load_effect_types, TRUE, FALSE )
+IMPLEMENT_GENERIC_FACTORY( effect_type, all_effect_types, load_effect_types, TRUE, FALSE, FALSE );
 
 std::vector<efftype_id> find_all_effect_types()
 {

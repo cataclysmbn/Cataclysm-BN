@@ -1,6 +1,7 @@
 #pragma once
 
 #include "coordinates.h"
+#include "generic_factory_implement.h"
 #include "type_id.h"
 #include "weighted_list.h"
 
@@ -79,10 +80,6 @@ public:
     void transform(map& m, const tripoint_bub_ms& location) const;
     auto transform(mapgen_constructor& m, const point_omt_ms& location) const -> void;
 
-    static void load_transform(const JsonObject& jo, const std::string& src);
-    void load(const JsonObject& jo, const std::string&);
-
-    static auto get_all() -> const std::vector<ter_furn_transform>&;
-    static void reset_all();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(ter_furn_transform, load_transform)
     auto is_valid() const -> bool;
 };

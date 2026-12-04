@@ -64,7 +64,6 @@ public:
     enchantment_condition() = default;
 
     IMPLEMENT_GENERIC_FACTORY_HEADER(enchantment_condition, load_enchantment_conditions)
-    static void reset_all();
 
     auto item_condition(const item& it) const -> bool;
     auto item_character_condition(const Character& guy, const item& it) const -> bool;

@@ -15,7 +15,7 @@ generic_factory<enchantment_flag> all_enchantment_flags("Enchantment flags");
 }
 
 IMPLEMENT_GENERIC_FACTORY(
-    enchantment_flag, all_enchantment_flags, load_enchantment_flags, TRUE, FALSE);
+    enchantment_flag, all_enchantment_flags, load_enchantment_flags, TRUE, FALSE, FALSE);
 
 void enchantment_flag::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "info", info);

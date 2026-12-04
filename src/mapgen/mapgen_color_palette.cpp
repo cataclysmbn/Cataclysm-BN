@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "game_constants.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "hsv_color.h"
 #include "json.h"
 #include "map/map.h"
@@ -29,11 +30,7 @@ namespace {
 generic_factory<MapgenColorPalette> all_palettes("Mapgen Palettes");
 }
 
-IMPLEMENT_STRING_AND_INT_IDS(MapgenColorPalette, all_palettes);
-
-void MapgenColorPalette::load_palette(const JsonObject& jo, const std::string& src) {
-    all_palettes.load(jo, src);
-}
+IMPLEMENT_GENERIC_FACTORY(MapgenColorPalette, all_palettes, load_palette, TRUE, FALSE, FALSE);
 
 int MapgenColorPalette::next_id = 0;
 
@@ -64,7 +61,6 @@ void MapgenColorPalette::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void MapgenColorPalette::check_definitions() { all_palettes.check(); }
 void MapgenColorPalette::check() const {
     for (auto colorstr : colors) {
         std::optional<RGBColor> color = RGBColor::try_parse(colorstr.obj);
@@ -77,5 +73,3 @@ auto MapgenColorPalette::pick_color(unsigned int seed) const -> std::optional<RG
     std::optional<RGBColor> color = RGBColor::try_parse(colorstr);
     return color;
 }
-
-void MapgenColorPalette::reset() { all_palettes.reset(); }

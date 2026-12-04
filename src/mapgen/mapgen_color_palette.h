@@ -4,6 +4,7 @@
 #include "json.h"
 #include "mapgen.h"
 #include "string_id.h"
+#include "generic_factory_implement.h"
 #include "type_id.h"
 #include "units_angle.h"
 #include "vehicle/vehicle_group.h"
@@ -22,15 +23,7 @@ class MapgenColorPalette {
 public:
     MapgenColorPalette() = default;
 
-    static void load_palette(const JsonObject& jo, const std::string& src);
-
-    void load(const JsonObject& jo, const std::string& src);
-
-    void check() const;
-
-    static void check_definitions();
-
-    static void reset();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(MapgenColorPalette, load_palette)
 
     auto pick_color(unsigned int seed) const -> std::optional<RGBColor>;
 

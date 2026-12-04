@@ -19,7 +19,7 @@ generic_factory<enchantment_value> all_enchantment_values("Enchantment Values");
 }
 
 IMPLEMENT_GENERIC_FACTORY(
-    enchantment_value, all_enchantment_values, load_enchantment_values, FALSE, FALSE);
+    enchantment_value, all_enchantment_values, load_enchantment_values, FALSE, FALSE, FALSE);
 
 // The result is the lowest nodes of the enchantment child tree
 auto enchantment_value::define_child_enchantments(

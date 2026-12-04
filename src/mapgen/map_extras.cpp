@@ -15,6 +15,7 @@
 #include "game.h"
 #include "game_constants.h"
 #include "generic_factory.h"
+#include "generic_factory_implement.h"
 #include "int_id.h"
 #include "item.h"
 #include "item_group.h"
@@ -185,7 +186,7 @@ generic_factory<map_extra> extras("map extra");
 
 } // namespace
 
-IMPLEMENT_STRING_ID(map_extra, extras)
+IMPLEMENT_GENERIC_FACTORY(map_extra, extras, load_all, TRUE, FALSE, FALSE);
 
 namespace MapExtras {
 

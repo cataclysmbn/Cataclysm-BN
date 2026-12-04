@@ -6,6 +6,7 @@
 #include "damage.h"
 #include "enum_bitset.h"
 #include "event_bus.h"
+#include "generic_factory_implement.h"
 #include "magic/spell_selector.h"
 #include "sounds.h"
 #include "translations.h"
@@ -338,14 +339,7 @@ public:
      *  Mutable because it is wired post-construction through const factory references. */
     mutable const lua_ispell_actor* lua_callbacks = nullptr;
 
-    static void load_spell(const JsonObject& jo, const std::string& src);
-    void load(const JsonObject& jo, const std::string&);
-    /**
-     * All spells in the game.
-     */
-    static auto get_all() -> const std::vector<spell_type>&;
-    static void check_consistency();
-    static void reset_all();
+    IMPLEMENT_GENERIC_FACTORY_HEADER(spell_type, load_spell)
     auto is_valid() const -> bool;
 
     static void resolve_lua_callbacks(
