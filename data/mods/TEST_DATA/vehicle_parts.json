@@ -31,5 +31,11 @@
     "type": "vehicle_part",
     "copy-from": "minifridge",
     "name": { "str": "TEST fridge" }
+  },
+  {
+    "id": "test_aisle",
+    "type": "vehicle_part",
+    "copy-from": "aisle_vertical",
+    "name": { "str": "TEST aisle" }
   }
 ]
