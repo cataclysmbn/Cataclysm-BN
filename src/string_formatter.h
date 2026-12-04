@@ -270,37 +270,38 @@ class string_formatter
         /**
          * Extracts a printf argument from the argument list and converts it to the requested type.
          * @tparam RT The type that the argument should be converted to.
-         * @tparam current_index The index of the first of the supplied arguments.
+         * @param current_index The index of the first of the supplied arguments.
          * @throws If there is no argument with the given index, or if the argument can not be
          * converted to the requested type (via @ref convert).
          */
         /**@{*/
-        template<typename RT, unsigned int current_index>
-        RT get_nth_arg_as( const unsigned int requested ) const {
+        template<typename RT>
+        auto get_nth_arg_as( const unsigned int requested, const unsigned int current_index ) const -> RT {
             throw_error( "Requested argument " + std::to_string( requested ) +
                          " but input has only " + std::to_string( current_index )
                        );
         }
-        template<typename RT, unsigned int current_index, typename T, typename ...Args>
-        RT get_nth_arg_as( const unsigned int requested, T &&head,
-                           Args &&... args ) const requires(
-                               !reader_detail::handler<std::decay_t<T>>::is_indexable_container ) {
+        template<typename RT, typename T, typename ...Args>
+        auto get_nth_arg_as( const unsigned int requested, const unsigned int current_index, T &&head,
+                             Args &&... args ) const -> RT requires(
+                                 !reader_detail::handler<std::decay_t<T>>::is_indexable_container ) {
             if( requested > current_index ) {
-                return get_nth_arg_as < RT, current_index + 1 > ( requested, std::forward<Args>( args )... );
+                return get_nth_arg_as<RT>( requested, current_index + 1, std::forward<Args>( args )... );
             } else {
                 return convert( static_cast<RT *>( nullptr ), *this, std::forward<T>( head ), 0 );
             }
         }
 
-        template<typename RT, unsigned int current_index, typename T, typename ...Args>
-        RT get_nth_arg_as( const unsigned int requested, T &&head,
-        Args &&... args ) const requires reader_detail::handler<std::decay_t<T>>::is_indexable_container {
-            if( requested <= current_index + head.size() ) {
+        template<typename RT, typename T, typename ...Args>
+        auto get_nth_arg_as( const unsigned int requested, const unsigned int current_index, T &&head,
+                             Args &&... args ) const -> RT requires
+        reader_detail::handler<std::decay_t<T>>::is_indexable_container {
+            if( requested < current_index + head.size() ) {
                 return convert<RT, decltype( head.at( 0 ) )>( static_cast<RT *>( nullptr ), *this,
                         head.at( requested - current_index ), 0 );
             } else {
-                return get_nth_arg_as < RT, current_index + 1 > ( requested - head.size(),
-                        std::forward<Args>( args )... );
+                return get_nth_arg_as<RT>( requested, current_index + static_cast<unsigned int>( head.size() ),
+                                           std::forward<Args>( args )... );
             }
         }
         /**@}*/
@@ -328,11 +329,11 @@ class string_formatter
             current_format.push_back( c );
             switch( c ) {
                 case 'c':
-                    return do_formating( get_nth_arg_as<int, 0>( format_arg_index, std::forward<Args>( args )... ) );
+                    return do_formating( get_nth_arg_as<int>( format_arg_index, 0, std::forward<Args>( args )... ) );
                 case 'd':
                 case 'i':
                     add_long_long_length_modifier();
-                    return do_formating( get_nth_arg_as<signed long long int, 0>( format_arg_index,
+                    return do_formating( get_nth_arg_as<signed long long int>( format_arg_index, 0,
                                          std::forward<Args>( args )... ) );
                 case 'o':
                 case 'x':
@@ -343,7 +344,7 @@ class string_formatter
                 // intentional fall-through
                 case 'u':
                     add_long_long_length_modifier();
-                    return do_formating( get_nth_arg_as<unsigned long long int, 0>( format_arg_index,
+                    return do_formating( get_nth_arg_as<unsigned long long int>( format_arg_index, 0,
                                          std::forward<Args>( args )... ) );
                 case 'a':
                 case 'A':
@@ -353,12 +354,12 @@ class string_formatter
                 case 'F':
                 case 'e':
                 case 'E':
-                    return do_formating( get_nth_arg_as<double, 0>( format_arg_index, std::forward<Args>( args )... ) );
+                    return do_formating( get_nth_arg_as<double>( format_arg_index, 0, std::forward<Args>( args )... ) );
                 case 'p':
-                    return do_formating( get_nth_arg_as<void *, 0>( format_arg_index,
+                    return do_formating( get_nth_arg_as<void *>( format_arg_index, 0,
                                          std::forward<Args>( args )... ) );
                 case 's':
-                    return do_formating( get_nth_arg_as<std::string_view, 0>( format_arg_index,
+                    return do_formating( get_nth_arg_as<std::string_view>( format_arg_index, 0,
                                          std::forward<Args>( args )... ) );
                 default:
                     throw_error( "Unsupported format conversion: " + std::string( 1, c ) );
@@ -401,11 +402,11 @@ class string_formatter
                 const std::optional<int> format_arg_index = read_argument_index();
                 read_flags();
                 if( const std::optional<int> width_argument_index = read_width() ) {
-                    const int w = get_nth_arg_as<int, 0>( *width_argument_index, std::forward<Args>( args )... );
+                    const auto w = get_nth_arg_as<int>( *width_argument_index, 0, std::forward<Args>( args )... );
                     current_format += std::to_string( w );
                 }
                 if( const std::optional<int> precision_argument_index = read_precision() ) {
-                    const int p = get_nth_arg_as<int, 0>( *precision_argument_index, std::forward<Args>( args )... );
+                    const auto p = get_nth_arg_as<int>( *precision_argument_index, 0, std::forward<Args>( args )... );
                     current_format += std::to_string( p );
                 }
                 const int arg = format_arg_index.value_or( current_argument_index++ );

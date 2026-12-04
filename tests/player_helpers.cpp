@@ -9,6 +9,7 @@
 #include "character_id.h"
 #include "consumption.h"
 #include "coordinates.h"
+#include "enums.h"
 #include "game.h"
 #include "inventory.h"
 #include "item.h"
@@ -20,6 +21,7 @@
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
+#include "skill.h"
 #include "stomach.h"
 #include "string_id.h"
 #include "type_id.h"
@@ -82,6 +84,9 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.environmental_revert_effect();
 
     dummy.clear_skills();
+    // forget_all_recipes stamps an empty skill map, so an avatar with no skill entries does not
+    // relearn autolearn recipes. Add level 0 entries.
+    for (const auto& skill : Skill::skills) { dummy.set_skill_level(skill.ident(), 0); }
     dummy.clear_morale();
     // Replace the activity: set_to_null keeps index, values and targets for a continued read.
     dummy.activity = std::make_unique<player_activity>();
@@ -126,7 +131,10 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.invalidate_crafting_inventory();
 }
 
-void clear_avatar() { clear_character(g->u); }
+void clear_avatar() {
+    g->u.grab(OBJECT_NONE);
+    clear_character(g->u);
+}
 
 void process_activity(player& dummy) {
     do {

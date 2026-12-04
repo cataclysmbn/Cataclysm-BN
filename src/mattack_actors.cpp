@@ -181,21 +181,17 @@ std::unique_ptr<mattack_actor> mon_spellcasting_actor::clone() const
 void mon_spellcasting_actor::load_internal( const JsonObject &obj, const std::string & )
 {
     std::string sp_id;
-    fake_spell intermediate;
-    mandatory( obj, was_loaded, "spell_data", intermediate );
-    self = intermediate.self;
-    translation monster_message;
+    mandatory( obj, was_loaded, "spell_data", spell_data );
+    self = spell_data.self;
     optional( obj, was_loaded, "monster_message", monster_message,
               //~ "<Monster Display name> cast <Spell Name> on <Target name>!"
               to_translation( "%1$s casts %2$s at %3$s!" ) );
-    spell_data = intermediate.get_spell();
-    spell_data.set_message( monster_message );
 }
 
 void mon_spellcasting_actor::finalize()
 {
     avatar fake_player;
-    move_cost = spell_data.casting_time( fake_player );
+    move_cost = spell_data.get_spell().casting_time( fake_player );
 }
 
 bool mon_spellcasting_actor::call( monster &mon ) const
@@ -211,13 +207,15 @@ bool mon_spellcasting_actor::call( monster &mon ) const
 
     const auto target = self ? mon.bub_pos() : mon.attack_target()->bub_pos();
 
-    std::string fx = spell_data.effect();
+    spell real_spell_data = spell_data.get_spell();
+    real_spell_data.set_message( monster_message );
+    std::string fx = real_spell_data.effect();
     // is the spell an attack that needs to hit the target?
     // examples of spells that don't: summons, teleport self
     const bool targeted_attack = fx == "target_attack" || fx == "projectile_attack" ||
                                  fx == "cone_attack" || fx == "line_attack";
 
-    if( targeted_attack && rl_dist( mon.bub_pos(), target ) > spell_data.range() ) {
+    if( targeted_attack && rl_dist( mon.bub_pos(), target ) > real_spell_data.range() ) {
         return false;
     }
 
@@ -227,10 +225,10 @@ bool mon_spellcasting_actor::call( monster &mon ) const
     }
 
     if( g->u.sees( target ) ) {
-        add_msg( spell_data.message(), mon.disp_name(), spell_data.name(), target_name );
+        add_msg( real_spell_data.message(), mon.disp_name(), real_spell_data.name(), target_name );
     }
 
-    spell_data.cast_all_effects( mon, target );
+    real_spell_data.cast_all_effects( mon, target );
 
     return true;
 }

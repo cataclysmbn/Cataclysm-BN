@@ -1495,6 +1495,15 @@ void deploy_furn_actor::load( const JsonObject &obj )
     furn_type = furn_str_id( obj.get_string( "furn_type" ) );
 }
 
+auto deploy_furn_actor::can_use( const Character &, const item &it, bool,
+                                 const tripoint_bub_ms & ) const -> ret_val<bool>
+{
+    if( it.is_container() && !it.is_container_empty() ) {
+        return ret_val<bool>::make_failure( _( "Empty the %s first." ), it.tname() );
+    }
+    return ret_val<bool>::make_success();
+}
+
 int deploy_furn_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
 {
     if( t ) {

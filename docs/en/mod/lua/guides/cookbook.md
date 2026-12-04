@@ -306,7 +306,7 @@ end
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d, Humidity: %d%%",
+        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %d%%",
         params.weather_id,
         params.temperature,
         params.windspeed,

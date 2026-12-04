@@ -3,6 +3,7 @@
 #include "bodypart.h"
 #include "game_constants.h"
 #include "generic_factory.h"
+#include "generic_readers.h"
 #include "type_id_implement.h"
 #include "units_serde.h"
 #include "weather.h"
@@ -241,8 +242,10 @@ void weather_type::load(const JsonObject& jo, const std::string&) {
         optional(j, was_loaded, "humidity_max", requirements.humidity_max, INT_MAX);
         optional(j, was_loaded, "temperature_min", requirements.temperature_min, INT_MIN);
         optional(j, was_loaded, "temperature_max", requirements.temperature_max, INT_MAX);
-        optional(j, was_loaded, "windpower_min", requirements.windpower_min, INT_MIN);
-        optional(j, was_loaded, "windpower_max", requirements.windpower_max, INT_MAX);
+        optional(j, was_loaded, "windpower_min", requirements.windpower_min, speed_reader(),
+                 units::from_meters_per_second(std::numeric_limits<double>::lowest()));
+        optional(j, was_loaded, "windpower_max", requirements.windpower_max, speed_reader(),
+                 units::from_meters_per_second(std::numeric_limits<double>::max()));
         optional(j, was_loaded, "humidity_and_pressure", requirements.humidity_and_pressure, true);
         optional(j, was_loaded, "acidic", requirements.acidic, false);
         optional(j, was_loaded, "time", requirements.time, weather_time_requirement_type::both);

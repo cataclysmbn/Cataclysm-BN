@@ -2,7 +2,6 @@
 
 #include "color.h"
 #include "cursesdef.h"
-#include "cursesport.h"
 #include "game.h"
 #include "map/map.h"
 #include "options.h"

@@ -59,6 +59,7 @@
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/item_charge.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
@@ -100,6 +101,7 @@
 #include "type_id.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/success_chance.h"
 #include "vehicle/veh_interact.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -1843,7 +1845,7 @@ void activity_handlers::hotwire_finish( player_activity *act, player *p )
                                            act->values[1],
                                            p->bub_pos().z() ) ) ) {
         vehicle *const veh = &vp->vehicle();
-        const int mech_skill = act->values[2];
+        const auto mech_skill = act->values[2];
         if( mech_skill > rng( 1, 6 ) ) {
             //success
             veh->is_locked = false;
@@ -2396,11 +2398,8 @@ void activity_handlers::hand_crank_do_turn( player_activity *act, player *p )
         p->mod_fatigue( fatigue_amount );
         p->mod_stamina( -fatigue_amount * 36 );
         if( hand_crank_item.ammo_capacity() > hand_crank_item.ammo_remaining() ) {
-            const auto current = hand_crank_item.ammo_remaining();
-            const auto capacity = hand_crank_item.ammo_capacity();
-            const auto next_charges = std::min( capacity, current + charge_amount );
-            hand_crank_item.ammo_set( ammo_type, next_charges );
-            if( next_charges >= capacity ) {
+            add_charges( hand_crank_item, { .qty = charge_amount, .fallback = ammo_type } );
+            if( hand_crank_item.ammo_remaining() >= hand_crank_item.ammo_capacity() ) {
                 act->moves_left = 0;
                 add_msg( m_info, _( fully_charged_message ) );
             }
@@ -3098,9 +3097,9 @@ void activity_handlers::mend_item_finish( player_activity *act, player *p )
 
     const auto mend = [&]( item * target ) -> void {
         target->faults.erase( *f );
-        if( method->turns_into )
+        if( const auto left = method->fault_left_on( *target ) )
         {
-            target->faults.emplace( *method->turns_into );
+            target->faults.emplace( *left );
         }
         // also_mends removes not just the fault picked to be mended, but this as well.
         if( method->also_mends )
@@ -4693,15 +4692,8 @@ void activity_handlers::robot_control_finish( player_activity *act, player *p )
 
     p->add_msg_if_player( _( "You unleash your override attack on the %s." ), z->name() );
 
-    /** @EFFECT_INT increases chance of successful robot reprogramming, vs difficulty */
-    /** @EFFECT_COMPUTER increases chance of successful robot reprogramming, vs difficulty */
-    const int computer_skill = p->get_skill_level( skill_id( "computer" ) );
-    const float randomized_skill = rng( 2, p->int_cur ) + computer_skill;
-    float success = computer_skill - 3 * z->type->difficulty / randomized_skill;
-    if( z->has_flag( MF_RIDEABLE_MECH ) ) {
-        success = randomized_skill - rng( 1, 11 );
-    }
-    // rideable mechs are not hostile, they have no AI, they do not resist control as much.
+    const auto success = success_chance::robot_override( { .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur },
+    { .difficulty = z->type->difficulty, .mech = z->has_flag( MF_RIDEABLE_MECH ) } );
     if( success >= 0 ) {
         p->add_msg_if_player( _( "You successfully override the %s's IFF protocols!" ),
                               z->name() );

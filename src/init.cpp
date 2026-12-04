@@ -63,6 +63,7 @@
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
 #include "material.h"
+#include "utils/json_files.h"
 #include "utils/memory_stream.h"
 #include "mission.h"
 #include "mod_manager.h"
@@ -458,7 +459,7 @@ void DynamicDataLoader::initialize()
     add( "technique", &load_technique );
     add( "weapon_category", &weapon_category::load_weapon_categories );
     add( "martial_art", &load_martial_art );
-    add( "effect_type", &load_effect_type );
+    add( "effect_type", &effect_type::load_effect_types );
     add( "oter_id_migration", &overmap::load_oter_id_migration );
     add( "overmap_terrain", &overmap_terrains::load );
     add( "construction_category", &construction_categories::load );
@@ -555,8 +556,7 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
             for( mod_id mod_info_id : mods ) {
                 std::string mod_interact_path = general_mod_interact_path + "/" + mod_info_id.str();
                 if( dir_exist( mod_interact_path ) ) {
-                    str_vec mod_compat_files = get_files_from_path( ".json", mod_interact_path, true, true );
-                    files.insert( files.end(), mod_compat_files.begin(), mod_compat_files.end() );
+                    std::ranges::copy( get_json_files( mod_interact_path ), std::back_inserter( files ) );
                 }
             }
         }
@@ -564,7 +564,8 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
             return;
         }
     } else {
-        files = get_files_from_path_exclude( ".json", "mod_interactions", path, true, true );
+        files = get_files_from_path_exclude( ".json", "mod_interactions", path, true )
+                | std::views::filter( is_json_file ) | std::ranges::to<std::vector>();
     }
 
     if( files.empty() ) {
@@ -693,7 +694,7 @@ void DynamicDataLoader::unload_data()
     recipe_dictionary::reset();
     recipe_group::reset();
     requirement_data::reset();
-    reset_effect_types();
+    effect_type::reset();
     reset_furn_ter();
     reset_mapgens();
     reset_monster_adjustment();
@@ -829,6 +830,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Localization" ), &l10n_data::load_mod_catalogues },
             { _( "Enchantments" ), &enchantment::finalize_all },
             { _( "Perks" ), &perk::finalize_all },
+            { _( "Effects" ), &effect_type::finalize_all },
 #if defined(TILES)
             { _( "Tileset" ), &load_tileset },
 #endif

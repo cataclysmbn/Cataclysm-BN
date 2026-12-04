@@ -68,6 +68,8 @@
 
 #if defined(TILES)
 #    include "vehicle_preview.h"
+#else
+struct vehicle_preview_window {};
 #endif
 
 static const itype_id fuel_type_battery("battery");

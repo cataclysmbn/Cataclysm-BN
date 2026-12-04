@@ -22,6 +22,8 @@
 #include "string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vpart_position.h"
 
 #include <algorithm>
 #include <memory>
@@ -80,6 +82,11 @@ void fungal_effects::fungalize( const tripoint_bub_ms &p, Creature *origin, doub
     } else if( gm.u.bub_pos() == p && gm.u.get_effect_int( effect_fungus ) < 3 ) {
         // TODO: Make this accept NPCs when they understand fungals
         player &pl = gm.u;
+        // Keep spores out of an NBC sealed vehicle, like spore fields.
+        if( const auto vp = m.veh_at( p ); pl.in_vehicle && vp &&
+            vp->part_with_feature( VPFLAG_NOFIELDS, true ) ) {
+            return;
+        }
         ///\EFFECT_DEX increases chance of knocking fungal spores away with your TAIL_CATTLE
         ///\EFFECT_MELEE increases chance of knocking fungal sports away with your TAIL_CATTLE
         if( pl.has_trait( trait_TAIL_CATTLE ) &&

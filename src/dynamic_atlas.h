@@ -35,10 +35,16 @@ class dynamic_atlas
     public:
         struct sprite_sheet {
             SDL_Texture_SharedPtr texture;
+            /// CPU copy of the whole sheet: atlas_width x atlas_height pixels in sdl_color_pixel_format,
+            /// 64 MiB for a 4096 x 4096 sheet. create_sprite writes every sprite here, inside a batch
+            /// and outside one. Tinted sprites and UV warps read their source pixels from it, because
+            /// a GPU readback waits for every queued draw.
             SDL_Surface_Ptr surface;
             std::unique_ptr<detail::texture_packer> packer;
             int atlas_width;
             int atlas_height;
+            /// true when texture is older than surface. Only a sprite made inside a batch sets it:
+            /// end_batch uploads the whole surface to texture and sets it back to false.
             bool dirty;
         };
         using sprite_callback = std::function<void( SDL_Surface *, const SDL_Rect * )>;
@@ -57,10 +63,14 @@ class dynamic_atlas
                                    const sprite_callback & ) -> atlas_texture;
         void clear();
 
-        void readback_load();
+        /// Finds the CPU copy of @p tex, to read its pixels without a GPU readback.
+        /// For a sprite of this atlas, returns true, the surface of its whole sheet, and the
+        /// sprite's rectangle inside that surface. For any other texture, returns false, nullptr
+        /// and an empty rectangle.
+        /// Example: `auto [found, surf, rect] = atlas.readback_find( tex );` then, if found,
+        /// `SDL_BlitSurface( surf, &rect, dst, nullptr );` draws only that sprite onto `dst`.
         auto readback_find( const texture &tex ) -> std::tuple<bool, SDL_Surface *, SDL_Rect>;
         void readback_dump( const std::string &s );
-        void readback_clear();
 
         void start_batch();
         void end_batch();

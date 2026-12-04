@@ -132,6 +132,67 @@ static bool is_whitespace( char ch )
     return ( ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r' );
 }
 
+/// Skips comments and the whitespace after each of them in `mem`, which starts at the '/' of a comment.
+/// Like JsonIn::eat_whitespace, lets the '\0' after the unread bytes stop each scan.
+/// Out of line, so that plain JSON does not pay for it in JsonIn::eat_whitespace.
+[[gnu::noinline]] static void skip_comments( JsonIn &jsin, memory_streambuf &mem )
+{
+    const auto text = mem.unread();
+    const auto *const end = text.data() + text.size();
+    const auto *next = text.data();
+    while( *next == '/' ) {
+        const auto *const start = next;
+        if( next[1] == '/' ) {
+            next = static_cast<const char *>( std::memchr( next + 2, '\n', end - next - 2 ) );
+            next = next == nullptr ? end : next + 1;
+        } else if( next[1] == '*' ) {
+            // Start after "/*", so that "/*/" does not end the comment.
+            next += 2;
+            while( ( next = static_cast<const char *>( std::memchr( next, '*', end - next ) ) ) != nullptr &&
+                   next[1] != '/' ) {
+                ++next;
+            }
+            if( next == nullptr ) {
+                mem.advance( start - text.data() );
+                jsin.error( "unterminated block comment" );
+            }
+            next += 2;
+        } else {
+            mem.advance( start - text.data() );
+            jsin.error( "expected '//' or '/*' comment" );
+        }
+        while( is_whitespace( *next ) ) {
+            ++next;
+        }
+    }
+    mem.advance( next - text.data() );
+}
+
+/// Skips comments and the whitespace after each of them in `s`, which starts at the '/' of a comment.
+[[gnu::noinline]] static void skip_comments( JsonIn &jsin, std::istream &s )
+{
+    constexpr auto all = std::numeric_limits<std::streamsize>::max();
+    do {
+        s.get();
+        const auto kind = s.get();
+        if( kind == '/' ) {
+            s.ignore( all, '\n' );
+        } else if( kind == '*' ) {
+            do {
+                s.ignore( all, '*' );
+            } while( s.good() && s.peek() != '/' );
+            if( s.get() != '/' ) {
+                jsin.error( "unterminated block comment" );
+            }
+        } else {
+            jsin.error( "expected '//' or '/*' comment" );
+        }
+        while( is_whitespace( static_cast<char>( s.peek() ) ) ) {
+            consume_char( s );
+        }
+    } while( s.peek() == '/' );
+}
+
 // for parsing \uxxxx escapes
 static std::string utf16_to_utf8( uint32_t ch )
 {
@@ -986,23 +1047,37 @@ void JsonIn::seek( int pos )
 void JsonIn::eat_whitespace()
 {
     if( auto *const mem = stream->good() ? memory_buffer( *stream ) : nullptr ) {
-        const auto unread = mem->unread();
-        const auto length = run_length( unread, is_whitespace );
-        mem->advance( length );
-        if( length < unread.size() ) {
+        // The '\0' after the unread bytes stops this scan, so it needs no bounds check.
+        const auto *const begin = mem->unread().data();
+        const auto *next = begin;
+        while( is_whitespace( *next ) ) {
+            ++next;
+        }
+        mem->advance( next - begin );
+        if( *next == '/' ) {
+            skip_comments( *this, *mem );
+            return;
+        }
+        if( *next != '\0' ) {
             return;
         }
     } else if( stream->good() ) {
         auto *const buf = stream->rdbuf();
         for( auto c = buf->sgetc(); c != std::char_traits<char>::eof(); c = buf->sgetc() ) {
             if( !is_whitespace( static_cast<char>( c ) ) ) {
-                return;
+                if( c != '/' ) {
+                    return;
+                }
+                break;
             }
             buf->sbumpc();
         }
     }
     while( is_whitespace( peek() ) ) {
         consume_char( *stream );
+    }
+    if( peek() == '/' ) {
+        skip_comments( *this, *stream );
     }
 }
 
@@ -2197,6 +2272,21 @@ std::string JsonIn::line_number( int offset_modifier )
             break;
     }
     return ret.str();
+}
+
+void JsonIn::warn( const std::string &message, int offset, bool debug )
+{
+#ifndef CATA_IN_TOOL
+    try {
+        error( message, offset );
+    } catch( const JsonError &e ) {
+        debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
+    }
+#else
+    ( void )message;
+    ( void )offset;
+    ( void )debug;
+#endif // CATA_IN_TOOL
 }
 
 void JsonIn::error( const std::string &message, int offset )

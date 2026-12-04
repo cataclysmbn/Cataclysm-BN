@@ -3,6 +3,29 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 default:
     @just --list
 
+# Build the game and its tests: just build [tiles|curses|all] [--no-sound].
+[positional-arguments]
+build *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    frontend=tiles sound=ON dir=out/build/linux-full
+    for arg in "$@"; do
+        case $arg in
+            tiles | curses | all) frontend=$arg ;;
+            --no-sound) sound=OFF ;;
+            *) echo "usage: just build [tiles|curses|all] [--no-sound]" >&2; exit 2 ;;
+        esac
+    done
+    tiles="cataclysm-bn-tiles cata_test-tiles" curses="cataclysm-bn cata_test"
+    case $frontend in
+        tiles) targets=$tiles ;;
+        curses) targets=$curses ;;
+        all) targets="$tiles $curses" ;;
+    esac
+    cmake --preset linux-full -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null
+    cmake --build "$dir" --target $targets
+    echo "binaries: $dir/src, tests: $dir/tests"
+
 fmt *ARGS:
     build-scripts/fmt.sh {{ARGS}}
 
@@ -21,6 +44,11 @@ fmt-auto *PATHS:
 
 fmt-docs:
     build-scripts/fmt.sh docs
+
+# Serve the docs site at http://localhost:3000 and rebuild on change. Needs mdbook.
+docs:
+    build-scripts/fetch-highlight-js.sh
+    mdbook serve docs
 
 fmt-lua:
     build-scripts/fmt.sh lua

@@ -197,7 +197,10 @@
     "color": "light_green",
     "move_cost_mod": 0,
     "required_str": 10,
-    "flags": [ "PLACE_ITEM", "TRANSPARENT" ]
+    "deployed_item": "decorative_wreath",
+    "examine_action": "deployed_furniture",
+    "deconstruct": { "items": [ { "item": "decorative_wreath", "count": 1 } ] },
+    "flags": [ "PLACE_ITEM", "TRANSPARENT", "EASY_DECONSTRUCT" ]
   },
   {
     "type": "furniture",

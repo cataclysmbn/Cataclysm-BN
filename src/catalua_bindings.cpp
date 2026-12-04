@@ -624,7 +624,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "* `old_weather_id` (string): Previous weather ID  " );
     DOC( "* `temperature` (float): Current temperature in Celsius  " );
     DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
-    DOC( "* `windspeed` (float): Wind speed  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
     DOC( "* `pressure` (float): Atmospheric pressure  " );
@@ -637,7 +637,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "* `weather_id` (string): Current weather ID  " );
     DOC( "* `temperature` (float): Current temperature in Celsius  " );
     DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
-    DOC( "* `windspeed` (float): Wind speed  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
     DOC( "* `pressure` (float): Atmospheric pressure  " );

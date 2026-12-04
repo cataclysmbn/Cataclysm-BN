@@ -73,7 +73,9 @@ auto build_hay_fire() -> void {
 
 auto setup_wait_scene(const wait_scene scene) -> void {
     clear_all_state();
-    g->place_player(tripoint_bub_ms(30, 66, 0));
+    // Stay in the center submap. A move to another submap shifts the map, and the new edge
+    // submaps keep terrain from earlier tests, such as a pit where the town scene puts a cow.
+    g->place_player(tripoint_bub_ms(g_half_mapsize_x + 6, g_half_mapsize_y + 6, 0));
     // Need to clear all sources of monsters (e.g. anthills) or the skip window will end.
     const auto map_omts = point_range<point_abs_omt>(
         project_to<coords::omt>(g->m.get_abs_sub()),
@@ -121,38 +123,38 @@ auto hold_weather(const weather_type_id& weather, const units::temperature tempe
     w.clear_temp_cache();
 }
 
-auto wait_through_activity(const time_duration& duration)
-    -> std::expected<wait_end_state, std::string> {
+auto run_activity(const time_duration& limit) -> std::expected<wait_end_state, std::string> {
     auto& u = g->u;
     u.set_moves(100);
-    u.assign_activity(activity_id("ACT_WAIT"), to_moves<int>(duration), 0);
-
-    const auto end_turn = calendar::turn + duration;
+    const auto start_turn = calendar::turn;
     // do_turn on a dead avatar opens the last words prompt, which never returns in a test.
     const auto is_over = [&] { return u.is_dead_state() || g->uquit != QUIT_NO; };
     const auto died = [&] {
         const auto* killer = u.get_killer();
         return std::unexpected(string_format(
-            "avatar died after %d turns, killer: %s",
-            to_turns<int>(calendar::turn - end_turn + duration),
+            "avatar died after %d turns, killer: %s", to_turns<int>(calendar::turn - start_turn),
             killer ? killer->disp_name() : "none"));
     };
     if (is_over()) { return died(); }
+    // The avatar resumes this wait when the activity ends. Without it, moves left over in that
+    // turn make do_turn wait for player input.
+    const auto idle = activity_id("ACT_WAIT_NPC");
+    u.backlog.push_back(std::make_unique<player_activity>(idle, to_moves<int>(1_hours)));
+    u.backlog.back()->auto_resume = true;
     auto calls = 0;
-    // Stop one minute late at most if the activity does not end on its own.
-    while (u.activity && *u.activity && calendar::turn < end_turn + 1_minutes) {
+    while (u.activity && *u.activity && u.activity->id() != idle
+           && calendar::turn < start_turn + limit + 1_minutes) {
         ++calls;
         if (g->do_turn() || is_over()) { return died(); }
     }
-    if (calendar::turn < end_turn) {
-        return std::unexpected(
-            string_format("wait ended %d turns early", to_turns<int>(end_turn - calendar::turn)));
-    }
+    u.cancel_activity();
+    u.backlog.clear();
 
     auto state = wait_end_state{
         .stored_kcal = u.get_stored_kcal(),
         .thirst = u.get_thirst(),
         .fatigue = u.get_fatigue(),
+        .stamina = u.get_stamina(),
         .body_temperature = {},
         .morale = u.get_morale_level(),
         .effect_durations = {},
@@ -169,4 +171,23 @@ auto wait_through_activity(const time_duration& duration)
         }
     }
     return state;
+}
+
+auto wait_through_activity(const time_duration& duration)
+    -> std::expected<wait_end_state, std::string> {
+    const auto end_turn = calendar::turn + duration;
+    g->u.assign_activity(activity_id("ACT_WAIT"), to_moves<int>(duration), 0);
+    auto state = run_activity(duration);
+    if (state && state->turn < end_turn) {
+        return std::unexpected(
+            string_format("wait ended %d turns early", to_turns<int>(end_turn - state->turn)));
+    }
+    return state;
+}
+
+auto start_cracking(const time_duration& duration) -> void {
+    const auto safe = g->u.bub_pos() + point_east;
+    g->m.furn_set(safe, furn_str_id("f_safe_l"));
+    g->u.assign_activity(activity_id("ACT_CRACKING"), to_moves<int>(duration));
+    g->u.activity->placement = bub_to_abs(safe);
 }

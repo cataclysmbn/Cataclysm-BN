@@ -46,6 +46,7 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
+#include "weather/wind_noise.h"
 
 #include <algorithm>
 #include <array>
@@ -60,6 +61,7 @@
 #include <optional>
 #include <ostream>
 #include <queue>
+#include <ranges>
 #include <set>
 #include <system_error>
 #include <unordered_map>
@@ -1344,6 +1346,18 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
     auto sm_ms_to_cv_rel_adj = point{1, 1};
     // The bubble tripoint location of 0,0 in our cv envelope, which is -1,-1 from our submap 0,0.
     const tripoint_bub_ms cv_abs_trip = abs_trip + cv_to_sm_ms_rel_adj;
+    // Get each neighbor submap once from the active view. Index 0, 1 and 2 are the -1, 0 and +1 side.
+    const auto &mb = m.get_mapbuffer();
+    auto neighbors = std::array<std::array<const submap *, 3>, 3> {};
+    for( const auto dx : std::views::iota( -1, 2 ) ) {
+        for( const auto dy : std::views::iota( -1, 2 ) ) {
+            const auto view = m.active_submap_view( map_local_to_abs( m, grid_pos + point{ dx, dy } ) );
+            neighbors[dx + 1][dy + 1] = view ? &view->get_submap() : nullptr;
+        }
+    }
+    const auto side = []( const uint8_t v, const uint8_t max ) {
+        return v == 0 ? 0 : v == max ? 2 : 1;
+    };
 
     for( uint8_t x = 0; x < checkvars_envelope_max_x; x++ ) {
         for( uint8_t y = 0; y < checkvars_envelope_max_y; y++ ) {
@@ -1358,11 +1372,18 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
                     continue;
                 } else {
                     const auto &tidx = lev_cache.idx( tile.x(), tile.y() );
-                    const auto &ter = m.ter( tile );
-                    const auto &furn = m.furn( tile );
+                    // Read terrain, furniture and outside like map::ter, map::furn and map::is_outside.
+                    const auto pocket_edge = mb.is_outside_pocket_dimension_bounds( map_local_to_abs( m, tile ) );
+                    const auto l = point_sm_ms( ( x + SEEX - 1 ) % SEEX, ( y + SEEY - 1 ) % SEEY );
+                    const submap *const nsm = neighbors[side( x, checkvars_boundary_max_x )][side( y,
+                                              checkvars_boundary_max_y )];
+                    const auto ter = pocket_edge ? mb.get_boundary_terrain() :
+                                     nsm != nullptr ? nsm->get_ter( l ) : t_null;
+                    const auto furn = pocket_edge || nsm == nullptr ? f_null : nsm->get_furn( l );
                     // Rather common for tents, standalone curtains, and other such oddities to have one of these. These will count for adjacency purposes, so long as they are not permeable.
                     cv[7] = furn->has_flag( TFLAG_NO_SCENT ) || furn->has_flag( TFLAG_BLOCK_WIND );
-                    cv[2] = m.is_outside( tile );
+                    cv[2] = nsm == nullptr || nsm->outside_dirty ? m.is_outside( tile ) :
+                            nsm->outside_cache[l.x()][l.y()];
                     cv[3] = ( !at_max_zlev ) ? above->floor_cache[tidx] > 0 : false;
                     // There are something like 5 pieces of furniture with the reduce scent flag, and most of them are cardboard walls that are also permeable. Fine to not check that.
                     cv[4] = ter->has_flag( TFLAG_PERMEABLE ) || ter->has_flag( TFLAG_REDUCE_SCENT ) ||
@@ -1414,7 +1435,7 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
                 const auto &furn = get_furn( sm_tile ).obj();
                 // Rather common for tents, standalone curtains, and other such oddities to have one of these. These will count for adjacency purposes, so long as they are not permeable.
                 cv[7] = furn.has_flag( TFLAG_NO_SCENT ) || furn.has_flag( TFLAG_BLOCK_WIND );
-                cv[2] = m.is_outside( tile );
+                cv[2] = outside_cache[sm_tile.x()][sm_tile.y()];
                 cv[3] = ( !at_max_zlev ) ? ( above->floor_cache[tidx] != 0 ) : false;
                 // There are something like 5 pieces of furniture with the reduce scent flag, and most of them are cardboard walls that are also permeable. Fine to not check that.
                 cv[4] = ter.has_flag( TFLAG_PERMEABLE ) || ter.has_flag( TFLAG_REDUCE_SCENT ) ||
@@ -2068,14 +2089,14 @@ void sounds::process_sounds()
     // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
     const short weather_vol = ( weather.weather_id->sound_attn );
 
-    // Wind can also heavily attenuate sound. Windspeed *should* be in mph.
+    // Wind can also heavily attenuate sound.
     // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
-    // Which places volume due to 10mph winds at ~85 dB, and volume at 60mph at ~120 dB, and
-    // OHSA reccommends motorcyclists riding at speeds above 37mph to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
-    // As a bad but conservative measurment for gameplay purposes, sound due to windspeed is 40 + windspeed dB. Capped at 180, if for whatever reason the game gives out 130mph winds.
+    // Which places volume due to 16 km/h winds at ~85 dB, and volume at 97 km/h at ~120 dB, and
+    // OHSA reccommends motorcyclists riding at speeds above 60 km/h to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
+    // As a bad but conservative measurment for gameplay purposes, see wind_noise_db.
     // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
     // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const short wind_volume = ( std::min( 150, weather.windspeed ) );
+    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
 
     // For use with horde signal terrain attenuation.
     const season_type season = season_of_year( calendar::turn );
@@ -2424,14 +2445,14 @@ void sounds::process_sounds_npc()
     // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
     const short weather_vol = ( weather.weather_id->sound_attn );
 
-    // Wind can also heavily attenuate sound. Windspeed *should* be in mph.
+    // Wind can also heavily attenuate sound.
     // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
-    // Which places volume due to 10mph winds at ~85 dB, and volume at 60mph at ~120 dB, and
-    // OHSA reccommends motorcyclists riding at speeds above 37mph to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
-    // As a bad but conservative measurment for gameplay purposes, sound due to windspeed is 40 + windspeed dB. Capped at 180, if for whatever reason the game gives out 130mph winds.
+    // Which places volume due to 16 km/h winds at ~85 dB, and volume at 97 km/h at ~120 dB, and
+    // OHSA reccommends motorcyclists riding at speeds above 60 km/h to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
+    // As a bad but conservative measurment for gameplay purposes, see wind_noise_db.
     // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
     // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const short wind_volume = ( std::min( 150, weather.windspeed ) );
+    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
 
     // Its assumed when indoors that you can atleast somewhat hear the outside weather, even if its quiet.
     // Walls and rooves can effectively amplify the noise of rain and other similar weather.
@@ -2598,9 +2619,9 @@ void sounds::process_sound_markers( Character *who )
                               !pcoutdoors ) ? 0 : ( !pcunderground &&
                                       !pcoutdoors ) ? 2 * ( weather.weather_id->sound_attn ) : weather.weather_id->sound_attn );
 
-    // Wind volume should be somewhere VAUGELY around 40dB+mph in reality, however Cata frequently simulates absolutely batshit insane steady windspeeds.
+    // Wind volume should be somewhere VAUGELY around 40dB + 2.24dB per m/s in reality, however Cata frequently simulates absolutely batshit insane steady windspeeds.
     const short wind_volume = dBspl_to_mdBspl( ( pcunderground ||
-                              !pcoutdoors ) ? 0 : weather.windspeed );
+                              !pcoutdoors ) ? 0 : wind_noise_db( weather.windspeed ) );
 
     const short ambient_vol = wind_volume + weather_vol + ( (
                                   pcunderground ) ? AMBIENT_VOLUME_UNDERGROUND : AMBIENT_VOLUME_ABOVEGROUND );

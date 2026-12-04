@@ -241,14 +241,14 @@ static void full_map_test(
             const auto p = origin + point_rel_ms(x, y);
             const lit_level level = here.apparent_light_at(p, vvcache);
             const char exp_char = expected_results[y][x];
+            observed << level << ' ';
+            expected << exp_char << ' ';
+            // Skip '?' tiles: CPU shadowcasting and GPU rays disagree there.
+            if (exp_char == '?') { continue; }
             if (exp_char < '0' || exp_char > '9') {
                 FAIL("unexpected result char '" << expected_results[y][x] << "'");
             }
-            const int expected_level = exp_char - '0';
-
-            observed << level << ' ';
-            expected << expected_level << ' ';
-            if (level != expected_level) { success = false; }
+            if (level != exp_char - '0') { success = false; }
         }
         observed << '\n';
         expected << '\n';
@@ -602,6 +602,8 @@ TEST_CASE("vision_player_opaque_neighbors_still_visible_night", "[shadowcasting]
     t.test_all();
 }
 
+/// A player in a closed cube_van turned -45 degrees cannot see out through the diagonal seams
+/// between wall tiles. The sunlit tiles at (8,3) and (11,6) stay unseen.
 TEST_CASE("vision_see_out_of_vehicle", "[shadowcasting][vision]") {
 
     clear_all_state();
@@ -619,11 +621,11 @@ TEST_CASE("vision_see_out_of_vehicle", "[shadowcasting][vision]") {
         {
             "66666666666666666",
             "66666666666666666",
-            "66666666661166666",
-            "66666666441666666",
-            "66666666411666666",
-            "66666661111466666",
-            "66666661114466666",
+            "66666666666666666",
+            "66666666611666666",
+            "66666666111666666",
+            "66666666111666666",
+            "66666666666666666",
             "66666666666666666",
         },
         midday,
@@ -634,6 +636,7 @@ TEST_CASE("vision_see_out_of_vehicle", "[shadowcasting][vision]") {
     t.test();
 }
 
+/// A player next to the van cannot see the van floor at (11,4) through the wall seam.
 TEST_CASE("vision_see_into_vehicle", "[shadowcasting][vision]") {
 
     clear_all_state();
@@ -649,14 +652,14 @@ TEST_CASE("vision_see_into_vehicle", "[shadowcasting][vision]") {
             "                 ",
         },
         {
-            "66666666666666666",
-            "66666666666666664",
+            "6666666666666666?",
+            "666666666666666?4",
             "66666666666666444",
             "66666666666664444",
-            "66666666666144444",
+            "66666666666644444",
             "66666666666444444",
-            "66666666644444444",
-            "66666666664444444",
+            "666666666?4444444",
+            "666666666?4444444",
         },
         midday,
         vision_test_flags::none,

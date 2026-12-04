@@ -1374,6 +1374,8 @@ class game : public submap_load_listener
         /// Daylight in steps of 0.25 at the last lightmap build of a skip window boundary, or -1
         /// after a normal turn.
         int activity_skip_daylight_step_ = -1;
+        /// The activity whose refusal set next_activity_fixed_window_check_.
+        activity_id activity_fixed_window_refused_;
         bool activity_fixed_window_force_normal_turn_ = false;
 
         // Consecutive turns each dynamic condition has been continuously met.

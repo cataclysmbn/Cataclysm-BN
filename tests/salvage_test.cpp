@@ -120,3 +120,33 @@ TEST_CASE("cut_up_yields_all", "[.]") {
         SECTION(string_format("Item number %d", i)) { cut_up_yields(itp->get_id().str()); }
     }
 }
+
+/// Checks that the player can salvage a tool with an installed UPS conversion mod and gets the mod
+/// back. Before the fix, try_salvage refused every item with contents, and a UPS mod counts as
+/// contents. complete_salvage gives removable contents back to the player before it destroys the
+/// item. A voltmeter with battery_ups must pass try_salvage, and the player must have the mod
+/// after salvage. A backpack that holds a rock must still fail.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8919
+TEST_CASE("salvages_a_tool_with_a_ups_mod", "[salvage]") {
+    clear_avatar();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    here.i_at(you.bub_pos()).clear();
+    auto q_cache = salvage::quality_cache{};
+    for (const auto& q : item::spawn_temporary("toolbox_workshop")->get_qualities()) {
+        q_cache[q.first][q.second] = 1;
+    }
+
+    auto filled = item::spawn("backpack");
+    filled->put_in(item::spawn("rock"));
+    CHECK_FALSE(salvage::try_salvage(*filled, q_cache).success());
+
+    auto modded = item::spawn("voltmeter");
+    modded->put_in(item::spawn("battery_ups"));
+    REQUIRE(salvage::try_salvage(*modded, q_cache).success());
+    auto& to_cut = *modded;
+    here.add_item_or_charges(you.bub_pos(), std::move(modded));
+    salvage::complete_salvage(you, to_cut, you.abs_pos());
+
+    CHECK(you.has_amount(itype_id("battery_ups"), 1));
+}

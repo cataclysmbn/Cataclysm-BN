@@ -1,7 +1,9 @@
 #include "fault.h"
 
 #include "debug.h"
+#include "flag.h"
 #include "generic_factory.h"
+#include "item.h"
 #include "json.h"
 #include "requirements.h"
 #include "string_id.h"
@@ -23,6 +25,13 @@ template <> auto string_id<fault>::obj() const -> const fault& {
         return null_fault;
     }
     return found->second;
+}
+
+auto mending_method::fault_left_on(const item& target) const -> std::optional<fault_id> {
+    if (turns_into == fault_id("fault_gun_unlubricated") && target.has_flag(flag_NEEDS_NO_LUBE)) {
+        return std::nullopt;
+    }
+    return turns_into;
 }
 
 void fault::load_fault(const JsonObject& jo) {
