@@ -2,8 +2,6 @@
 
 #    include "sdltiles.h" // IWYU pragma: associated
 
-#    include "android_ui/action_bar_io.h"
-#    include "android_ui/action_bar_model.h"
 #    include "avatar.h"
 #    include "cata_tiles.h"
 #    include "cata_utility.h"
@@ -127,7 +125,6 @@ static SDL_Texture_Ptr display_buffer;
 static GeometryRenderer_Ptr geometry;
 #if defined(__ANDROID__)
 static SDL_Texture_Ptr touch_joystick;
-static SDL_Texture_Ptr action_bar_icons; // 5x4 atlas of 64px icons, see action_bar::icon
 #endif
 static int WindowWidth;        //Width of the actual window, not the curses window
 static int WindowHeight;       //Height of the actual window, not the curses window
@@ -357,15 +354,6 @@ static void WinCreate()
 
     // Load virtual joystick texture
     touch_joystick = CreateTextureFromSurface( renderer, load_image( "android/joystick.png" ) );
-
-    // Load the action bar icon atlas. Without it the bar still works, with text labels only.
-    try {
-        action_bar_icons = CreateTextureFromSurface( renderer, load_image( "android/actionbar_icons.png" ) );
-        SetTextureBlendMode( action_bar_icons, SDL_BLENDMODE_BLEND );
-    } catch( const std::exception &err ) {
-        std::cerr << "Could not load action bar icons: " << err.what() << std::endl;
-        action_bar_icons.reset();
-    }
 #endif
 
     ClearScreen();
@@ -414,7 +402,6 @@ static void WinDestroy()
 {
 #if defined(__ANDROID__)
     touch_joystick.reset();
-    action_bar_icons.reset();
 #endif
 
     shutdown_sound();
@@ -444,9 +431,6 @@ void draw_terminal_size_preview();
 void draw_quick_shortcuts();
 void draw_virtual_joystick();
 void draw_radial_menu();
-void draw_action_bar();
-float action_bar_reserved_height( bool include_shortcuts );
-float android_get_display_density();
 
 static bool quick_shortcuts_enabled = true;
 
@@ -484,11 +468,7 @@ SDL_FRect get_android_render_rect( float DisplayBufferWidth, float DisplayBuffer
     SDL_FRect dstrect;
     float DisplayBufferAspect = DisplayBufferWidth / static_cast<float>( DisplayBufferHeight );
     float WindowHeightLessShortcuts = static_cast<float>( WindowHeight );
-    if( !get_option<bool>( "ANDROID_ACTIONBAR_OVERLAP" ) && get_option<bool>( "ANDROID_ACTIONBAR_ENABLED" ) &&
-        quick_shortcuts_enabled ) {
-        // the action bar sits on top of the shortcuts, so reserve everything from the bar down
-        WindowHeightLessShortcuts -= action_bar_reserved_height( true );
-    } else if( !get_option<bool>( "ANDROID_SHORTCUT_OVERLAP" ) && quick_shortcuts_enabled ) {
+    if( !get_option<bool>( "ANDROID_SHORTCUT_OVERLAP" ) && quick_shortcuts_enabled ) {
         WindowHeightLessShortcuts -= get_option<int>( "ANDROID_SHORTCUT_HEIGHT" );
     }
     float WindowAspect = WindowWidth / static_cast<float>( WindowHeightLessShortcuts );
@@ -544,7 +524,6 @@ void refresh_display()
     draw_terminal_size_preview();
     draw_quick_shortcuts();
     draw_virtual_joystick();
-    draw_action_bar();
     draw_radial_menu();
 #endif
     SDL_RenderPresent( renderer.get() );
@@ -2155,8 +2134,6 @@ static bool is_two_finger_touch = false;
 static bool is_quick_shortcut_touch = false;
 // did this touch start on the radial menu button (or while the radial menu was open)?
 static bool is_radial_touch = false;
-// did this touch start on the bottom action bar (or while its MORE menu was open)?
-static bool is_action_bar_touch = false;
 static bool quick_shortcuts_toggle_handled = false;
 // the current finger repeat delay - will be somewhere between the min/max values depending on user input
 Uint64 finger_repeat_delay = 500;
@@ -2486,7 +2463,6 @@ void draw_quick_shortcuts()
     if( !quick_shortcuts_enabled ||
         SDL_TextInputActive( ::window.get() ) ||
         ( get_option<bool>( "ANDROID_HIDE_HOLDS" ) && !is_quick_shortcut_touch && !is_radial_touch &&
-          !is_action_bar_touch &&
           finger_down_time > 0 &&
           SDL_GetTicks() - finger_down_time >= static_cast<Uint64>(
               get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) ) { // player is swipe + holding in a direction
@@ -2685,7 +2661,6 @@ void draw_virtual_joystick()
         ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ||
         is_quick_shortcut_touch ||
         is_radial_touch ||
-        is_action_bar_touch ||
         is_two_finger_touch ) {
         return;
     }
@@ -2914,8 +2889,7 @@ static radial_metrics_t get_radial_metrics()
     const float margin_x = m.ring_r + m.slot_w * 0.5f;
     const float margin_y = m.ring_r + m.slot_h * 0.5f;
     m.cx = static_cast<float>( WindowWidth ) - ( margin_x + 12.0f * s );
-    m.cy = static_cast<float>( WindowHeight ) - bar_h - action_bar_reserved_height( false ) -
-           ( margin_y + 12.0f * s );
+    m.cy = static_cast<float>( WindowHeight ) - bar_h - ( margin_y + 12.0f * s );
     m.cx = std::max( m.cx, margin_x );
     m.cy = std::max( m.cy, margin_y );
     m.dead = 0.4f * m.ring_r;
@@ -3096,537 +3070,6 @@ void draw_radial_menu()
             radial_slot_pos( i, m, sx, sy );
             draw_radial_text( ring[i].label, sx, sy, m.slot_w, m.slot_h );
         }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Bottom HUD action bar. The platform independent parts (action catalogue, customisation,
-// layout maths, hit testing) live in src/android_ui/action_bar_model.*, persistence in
-// src/android_ui/action_bar_io.*. This section only draws the bar and routes touches to it.
-// ---------------------------------------------------------------------------------------------
-namespace
-{
-
-struct action_bar_state_t {
-    action_bar::config cfg;
-    bool loaded = false;
-    bool menu_open = false;
-    bool edit_mode = false;
-    float scroll = 0.0f;
-    std::string selected; // action id picked in edit mode
-    // the touch currently being tracked
-    int press_bar = -1;
-    action_bar::menu_hit press_hit;
-    float press_y = 0.0f;
-    float scroll_at_press = 0.0f;
-    bool dragged = false;
-};
-
-action_bar_state_t ab;
-
-struct ab_tile {
-    std::string id;
-    action_bar::slot_state state;
-};
-
-constexpr std::array<SDL_Color, 20> ab_icon_tint = { {
-        { 120, 200, 90, 255 }, { 190, 140, 255, 255 }, { 235, 170, 60, 255 }, { 90, 160, 235, 255 },
-        { 225, 80, 70, 255 }, { 240, 140, 40, 255 }, { 205, 205, 205, 255 }, { 110, 180, 230, 255 },
-        { 90, 200, 190, 255 }, { 230, 200, 120, 255 }, { 160, 220, 240, 255 }, { 235, 110, 90, 255 },
-        { 205, 205, 205, 255 }, { 150, 150, 240, 255 }, { 235, 120, 120, 255 }, { 235, 235, 235, 255 },
-        { 225, 225, 225, 255 }, { 245, 245, 245, 255 }, { 245, 245, 245, 255 }, { 245, 245, 245, 255 }
-    }
-};
-
-auto ab_config() -> action_bar::config &
-{
-    if( !ab.loaded ) {
-        ab.cfg = action_bar::load_config();
-        ab.loaded = true;
-    }
-    return ab.cfg;
-}
-
-auto ab_save() -> void
-{
-    action_bar::save_config( ab.cfg );
-}
-
-auto ab_enabled() -> bool
-{
-    return get_option<bool>( "ANDROID_ACTIONBAR_ENABLED" );
-}
-
-auto ab_available() -> bool
-{
-    return ab_enabled() && quick_shortcuts_enabled &&
-           touch_input_context.get_category() == "DEFAULTMODE" &&
-           !SDL_TextInputActive( ::window.get() );
-}
-
-auto ab_screen() -> action_bar::screen_metrics
-{
-    const float dp = android_get_display_density();
-    const float shortcut_px = quick_shortcuts_enabled ?
-                              std::floor( dp / 3.0f * get_option<int>( "ANDROID_SHORTCUT_HEIGHT" ) ) : 0.0f;
-    return { .width = static_cast<float>( WindowWidth ), .height = static_cast<float>( WindowHeight ),
-             .px_per_dp = dp, .bottom_reserved = shortcut_px };
-}
-
-auto ab_style() -> action_bar::style
-{
-    const std::string al = get_option<std::string>( "ANDROID_ACTIONBAR_ALIGN" );
-    return { .size_pct = get_option<int>( "ANDROID_ACTIONBAR_SIZE" ),
-             .horizontal = al == "left" ? action_bar::align::left :
-             al == "right" ? action_bar::align::right : action_bar::align::center,
-             .offset_px = get_option<int>( "ANDROID_ACTIONBAR_OFFSET" ) * android_get_display_density() };
-}
-
-/// Actions listed in the MORE menu: pinned ones that did not fit on the bar first, then the
-/// MORE ones. In edit mode every action is listed (bar, more, off) so it can be moved around.
-auto ab_tiles( size_t visible_main, bool edit ) -> std::vector<ab_tile>
-{
-    using action_bar::slot_state;
-    const action_bar::config &cfg = ab_config();
-    std::vector<ab_tile> out;
-    const auto main_ids = action_bar::ids_in_state( cfg, slot_state::main_bar );
-    if( edit ) {
-        for( const slot_state st : { slot_state::main_bar, slot_state::more_menu, slot_state::disabled } ) {
-            for( const std::string &id : action_bar::ids_in_state( cfg, st ) ) {
-                out.push_back( { id, st } );
-            }
-        }
-        return out;
-    }
-    for( size_t i = visible_main; i < main_ids.size(); i++ ) {
-        out.push_back( { main_ids[i], slot_state::main_bar } );
-    }
-    for( const std::string &id : action_bar::ids_in_state( cfg, slot_state::more_menu ) ) {
-        out.push_back( { id, slot_state::more_menu } );
-    }
-    return out;
-}
-
-struct ab_layouts {
-    action_bar::bar_layout bar;
-    std::vector<std::string> main_ids;
-    std::vector<ab_tile> tiles;
-    action_bar::menu_layout menu; // only meaningful while the menu is open
-};
-
-auto ab_compute() -> ab_layouts
-{
-    ab_layouts out;
-    const action_bar::screen_metrics scr = ab_screen();
-    const action_bar::style st = ab_style();
-    out.main_ids = action_bar::ids_in_state( ab_config(), action_bar::slot_state::main_bar );
-    out.bar = action_bar::compute_bar_layout( scr, st, out.main_ids.size() );
-    if( ab.menu_open ) {
-        out.tiles = ab_tiles( out.bar.visible_main, ab.edit_mode );
-        out.menu = action_bar::compute_menu_layout( scr, st, out.bar, out.tiles.size(), ab.edit_mode );
-        ab.scroll = action_bar::clamp_scroll( out.menu, ab.scroll );
-    }
-    return out;
-}
-
-auto ab_close_menu() -> void
-{
-    ab.menu_open = false;
-    ab.edit_mode = false;
-    ab.scroll = 0.0f;
-    ab.selected.clear();
-}
-
-auto ab_alpha( int pct ) -> Uint8
-{
-    return static_cast<Uint8>( std::clamp( pct, 0, 100 ) * 255 / 100 );
-}
-
-auto ab_fill( const action_bar::rect &r, Uint8 red, Uint8 green, Uint8 blue, Uint8 alpha ) -> void
-{
-    const SDL_FRect rect = { r.x, r.y, r.w, r.h };
-    SetRenderDrawBlendMode( renderer, SDL_BLENDMODE_BLEND );
-    SetRenderDrawColor( renderer, red, green, blue, alpha );
-    RenderFillRect( renderer, &rect );
-}
-
-auto ab_text( const std::string &text, float cx, float cy, float max_w, float max_h,
-              float max_scale = 1000.0f ) -> void
-{
-    if( text.empty() ) {
-        return;
-    }
-    const float btn_opacity = get_option<int>( "ANDROID_ACTIONBAR_OPACITY_BTN" ) * 0.01f;
-    float scale = std::min( { max_h / font->height, max_w / ( font->width * utf8_width( text ) ), max_scale } );
-    scale = std::max( scale, 0.3f );
-    SetRenderDrawBlendMode( renderer, SDL_BLENDMODE_NONE );
-    SDL_SetRenderScale( renderer.get(), scale, scale );
-    const int x = ( cx - ( font->width * utf8_width( text ) ) * scale * 0.5f ) / scale;
-    const int y = ( cy - font->height * scale * 0.5f ) / scale;
-    font->OutputChar( renderer, geometry, text, point( x + 1, y + 1 ), 0,
-                      get_option<int>( "ANDROID_SHORTCUT_OPACITY_SHADOW" ) * 0.01f * btn_opacity );
-    font->OutputChar( renderer, geometry, text, point( x, y ), get_option<int>( "ANDROID_SHORTCUT_COLOR" ),
-                      get_option<int>( "ANDROID_SHORTCUT_OPACITY_FG" ) * 0.01f * btn_opacity );
-    SDL_SetRenderScale( renderer.get(), 1.0f, 1.0f );
-}
-
-auto ab_icon( int icon_index, const action_bar::rect &box, float opacity ) -> void
-{
-    if( !action_bar_icons || icon_index < 0 ) {
-        return;
-    }
-    const float cell = 64.0f;
-    const SDL_FRect src = { ( icon_index % action_bar::icon::atlas_cols ) * cell,
-                            ( icon_index / action_bar::icon::atlas_cols ) * cell, cell, cell
-                          };
-    const float side = std::min( box.w, box.h );
-    const SDL_FRect dst = { box.x + ( box.w - side ) * 0.5f, box.y + ( box.h - side ) * 0.5f, side, side };
-    const SDL_Color &c = ab_icon_tint[static_cast<size_t>( icon_index )];
-    SetTextureColorMod( action_bar_icons, c.r, c.g, c.b );
-    SDL_SetTextureAlphaMod( action_bar_icons.get(), static_cast<Uint8>( 255.0f * opacity ) );
-    RenderCopy( renderer, action_bar_icons, &src, &dst );
-}
-
-auto ab_key_hint( const std::string &action_id ) -> std::string
-{
-    if( action_id.empty() || !get_option<bool>( "ANDROID_ACTIONBAR_SHOW_KEYS" ) ) {
-        return std::string();
-    }
-    const int key = choose_best_key_for_action( action_id, "DEFAULTMODE" );
-    return key > 0 ? inp_mngr.get_keyname( key, input_event_t::keyboard ) : std::string();
-}
-
-struct ab_button_style {
-    bool pressed = false;
-    bool selected = false;
-    bool dimmed = false;
-};
-
-/// A bar button: icon on top, short label below, key hint in the top right corner.
-auto ab_draw_bar_button( const action_bar::rect &r, const action_bar::action_def &def,
-                         const ab_button_style &bs ) -> void
-{
-    const int btn_pct = get_option<int>( "ANDROID_ACTIONBAR_OPACITY_BTN" );
-    const float opacity = btn_pct * 0.01f * ( bs.dimmed ? 0.45f : 1.0f );
-    if( bs.pressed || bs.selected ) {
-        ab_fill( r, 0, 0, 196, 255 );
-    } else {
-        ab_fill( r, 34, 38, 48, ab_alpha( btn_pct ) );
-    }
-    const float pad = r.h * 0.08f;
-    if( def.icon >= 0 ) {
-        ab_icon( def.icon, { r.x + r.w * 0.2f, r.y + pad, r.w * 0.6f, r.h * 0.55f }, opacity );
-        ab_text( def.label, r.x + r.w * 0.5f, r.y + r.h * 0.80f, r.w * 0.94f, r.h * 0.24f );
-    } else {
-        ab_text( def.label, r.x + r.w * 0.5f, r.y + r.h * 0.5f, r.w * 0.90f, r.h * 0.32f );
-    }
-    const std::string hint = ab_key_hint( def.action_id );
-    if( !hint.empty() ) {
-        ab_text( "[" + hint + "]", r.x + r.w * 0.5f, r.y + r.h * 0.93f, r.w * 0.9f, r.h * 0.16f, 0.9f );
-    }
-}
-
-/// A wide MORE menu tile: icon at the left, label at the right.
-auto ab_draw_tile( const action_bar::rect &r, const ab_tile &tile, const ab_button_style &bs ) -> void
-{
-    const action_bar::action_def *def = action_bar::find_def( tile.id );
-    if( def == nullptr ) {
-        return;
-    }
-    const int btn_pct = get_option<int>( "ANDROID_ACTIONBAR_OPACITY_BTN" );
-    const bool no_key = choose_best_key_for_action( tile.id, "DEFAULTMODE" ) <= 0;
-    const bool dim = bs.dimmed || no_key;
-    if( bs.pressed || bs.selected ) {
-        ab_fill( r, 0, 0, 196, 255 );
-    } else {
-        ab_fill( r, 34, 38, 48, ab_alpha( std::max( btn_pct, 60 ) ) );
-    }
-    const float opacity = dim ? 0.45f : 1.0f;
-    float text_x = r.x + r.w * 0.5f;
-    float text_w = r.w * 0.9f;
-    if( def->icon >= 0 ) {
-        ab_icon( def->icon, { r.x + r.h * 0.12f, r.y + r.h * 0.12f, r.h * 0.76f, r.h * 0.76f }, opacity );
-        text_x = r.x + r.h + ( r.w - r.h ) * 0.5f;
-        text_w = ( r.w - r.h ) * 0.92f;
-    }
-    ab_text( def->label, text_x, r.y + r.h * ( ab.edit_mode ? 0.36f : 0.42f ), text_w, r.h * 0.34f );
-    const std::string hint = ab_key_hint( tile.id );
-    std::string sub = hint.empty() ? std::string() : "[" + hint + "]";
-    if( ab.edit_mode ) {
-        const std::string tag = tile.state == action_bar::slot_state::main_bar ? "BAR" :
-                                tile.state == action_bar::slot_state::more_menu ? "MENU" : "OFF";
-        sub = tag + ( sub.empty() ? "" : " " + sub );
-    }
-    ab_text( sub, text_x, r.y + r.h * 0.74f, text_w, r.h * 0.22f, 0.9f );
-}
-
-auto ab_draw_header_button( const action_bar::rect &r, int icon_index, bool active ) -> void
-{
-    ab_fill( r, active ? 0 : 52, active ? 0 : 56, active ? 196 : 68, 255 );
-    const float inset = r.w * 0.2f;
-    ab_icon( icon_index, { r.x + inset, r.y + inset, r.w - 2.0f * inset, r.h - 2.0f * inset }, 1.0f );
-}
-
-auto ab_fire_action( const std::string &action_id ) -> void
-{
-    // Reuse the game's own keybinding for the action so no logic is duplicated and the
-    // action goes through exactly the same handler as a key press.
-    const int key = choose_best_key_for_action( action_id, "DEFAULTMODE" );
-    if( key > 0 ) {
-        last_input = input_event( key, input_event_t::keyboard );
-        android_vibrate();
-    }
-}
-
-auto ab_edit_tool( int tool ) -> void
-{
-    using action_bar::slot_state;
-    action_bar::config &cfg = ab_config();
-    bool changed = false;
-    switch( tool ) {
-        case 0:
-            changed = !ab.selected.empty() && action_bar::set_state( cfg, ab.selected, slot_state::main_bar );
-            break;
-        case 1:
-            changed = !ab.selected.empty() && action_bar::set_state( cfg, ab.selected, slot_state::more_menu );
-            break;
-        case 2:
-            changed = !ab.selected.empty() && action_bar::set_state( cfg, ab.selected, slot_state::disabled );
-            break;
-        case 3:
-            changed = !ab.selected.empty() && action_bar::move_entry( cfg, ab.selected, -1 );
-            break;
-        case 4:
-            changed = !ab.selected.empty() && action_bar::move_entry( cfg, ab.selected, 1 );
-            break;
-        case 5:
-            cfg = action_bar::default_config();
-            ab.selected.clear();
-            changed = true;
-            break;
-        default:
-            break;
-    }
-    if( changed ) {
-        ab_save();
-    }
-}
-
-} // namespace
-
-bool action_bar_menu_is_open()
-{
-    return ab.menu_open;
-}
-
-/// Height in pixels that the bar takes up at the bottom of the screen, 0 when it is turned off.
-/// Used to keep the game view and the radial menu clear of it.
-float action_bar_reserved_height( bool include_shortcuts )
-{
-    if( !ab_enabled() ) {
-        return 0.0f;
-    }
-    const action_bar::screen_metrics scr = ab_screen();
-    const action_bar::bar_layout bl = action_bar::compute_bar_layout( scr, ab_style(), 1 );
-    return include_shortcuts ? scr.height - bl.bar.y : scr.height - scr.bottom_reserved - bl.bar.y;
-}
-
-void draw_action_bar()
-{
-    if( !ab_available() ) {
-        if( ab.menu_open ) {
-            ab_close_menu();
-        }
-        return;
-    }
-    const ab_layouts lay = ab_compute();
-
-    if( ab.menu_open ) {
-        // dim the game behind the menu; everything outside the panel is inert while it is open
-        ab_fill( { 0.0f, 0.0f, static_cast<float>( WindowWidth ), static_cast<float>( WindowHeight ) },
-                 0, 0, 0, 130 );
-    }
-
-    // the bar
-    ab_fill( lay.bar.bar, 0, 0, 0, ab_alpha( get_option<int>( "ANDROID_ACTIONBAR_OPACITY_BG" ) ) );
-    for( size_t i = 0; i < lay.bar.buttons.size(); i++ ) {
-        const action_bar::action_def *def = action_bar::find_def( lay.main_ids[i] );
-        if( def == nullptr ) {
-            continue;
-        }
-        const bool pressed = is_action_bar_touch && !ab.menu_open && ab.press_bar == static_cast<int>( i );
-        ab_draw_bar_button( lay.bar.buttons[i], *def, { .pressed = pressed } );
-    }
-    const bool more_pressed = ab.menu_open ||
-                              ( is_action_bar_touch && ab.press_bar == action_bar::more_button_hit );
-    ab_draw_bar_button( lay.bar.more_button, { "", "MORE", action_bar::icon::more }, { .pressed = more_pressed } );
-
-    if( !ab.menu_open ) {
-        return;
-    }
-
-    // the MORE menu
-    const action_bar::menu_layout &ml = lay.menu;
-    ab_fill( ml.panel, 14, 16, 22, 242 );
-    action_bar::rect title_box = { ml.panel.x + 8.0f, ml.panel.y, ml.gear_button.x - ml.panel.x - 8.0f,
-                                   ml.close_button.h + 8.0f };
-    ab_text( ab.edit_mode ? "CUSTOMIZE" : "ACTIONS", title_box.x + title_box.w * 0.5f,
-             title_box.y + title_box.h * 0.5f, title_box.w * 0.9f, title_box.h * 0.45f );
-    ab_draw_header_button( ml.gear_button, action_bar::icon::gear, ab.edit_mode );
-    ab_draw_header_button( ml.close_button, action_bar::icon::close, false );
-
-    if( ab.edit_mode ) {
-        static const std::array<const char *, action_bar::edit_tool_count> tool_labels = { {
-                "Bar", "Menu", "Off", "", "", "Reset"
-            }
-        };
-        static const std::array<int, action_bar::edit_tool_count> tool_icons = { {
-                -1, -1, -1, action_bar::icon::left, action_bar::icon::right, -1
-            }
-        };
-        const bool has_sel = !ab.selected.empty();
-        for( size_t i = 0; i < ml.tool_buttons.size(); i++ ) {
-            const action_bar::rect &t = ml.tool_buttons[i];
-            const bool pressed = is_action_bar_touch && ab.press_hit.kind == action_bar::hit_kind::tool &&
-                                 ab.press_hit.index == static_cast<int>( i );
-            const bool usable = i == 5 || has_sel;
-            ab_fill( t, pressed ? 0 : 52, pressed ? 0 : 56, pressed ? 196 : 68, usable ? 255 : 110 );
-            if( tool_icons[i] >= 0 ) {
-                ab_icon( tool_icons[i], { t.x + t.w * 0.25f, t.y + t.h * 0.25f, t.w * 0.5f, t.h * 0.5f },
-                         usable ? 1.0f : 0.4f );
-            } else {
-                ab_text( tool_labels[i], t.x + t.w * 0.5f, t.y + t.h * 0.5f, t.w * 0.9f, t.h * 0.4f );
-            }
-        }
-    }
-
-    // tiles, clipped to the scrollable viewport
-    const SDL_Rect clip = { static_cast<int>( ml.viewport.x ), static_cast<int>( ml.viewport.y ),
-                            static_cast<int>( ml.viewport.w ), static_cast<int>( ml.viewport.h )
-                          };
-    SDL_SetRenderClipRect( renderer.get(), &clip );
-    for( size_t i = 0; i < ml.tiles.size() && i < lay.tiles.size(); i++ ) {
-        action_bar::rect r = ml.tiles[i];
-        r.x += ml.viewport.x;
-        r.y += ml.viewport.y - ab.scroll;
-        if( r.y + r.h < ml.viewport.y || r.y > ml.viewport.y + ml.viewport.h ) {
-            continue; // scrolled out of view
-        }
-        const bool pressed = is_action_bar_touch && !ab.dragged &&
-                             ab.press_hit.kind == action_bar::hit_kind::tile &&
-                             ab.press_hit.index == static_cast<int>( i );
-        ab_draw_tile( r, lay.tiles[i], { .pressed = pressed, .selected = ab.edit_mode &&
-                                         lay.tiles[i].id == ab.selected,
-                                         .dimmed = lay.tiles[i].state == action_bar::slot_state::disabled
-                                       } );
-    }
-    if( ml.max_scroll > 0.0f ) {
-        const float track = ml.viewport.h;
-        const float thumb_h = std::max( 24.0f, track * track / ml.content_height );
-        const float thumb_y = ml.viewport.y + ( track - thumb_h ) * ( ab.scroll / ml.max_scroll );
-        ab_fill( { ml.viewport.x + ml.viewport.w - 5.0f, thumb_y, 3.0f, thumb_h }, 200, 200, 200, 150 );
-    }
-    SDL_SetRenderClipRect( renderer.get(), nullptr );
-}
-
-// Called on FINGER_DOWN. Returns true if the touch belongs to the action bar or its menu, so the
-// game's own touch handling (movement joystick, taps, shortcuts) ignores it.
-bool action_bar_touch_begins( float x, float y )
-{
-    if( !ab_available() ) {
-        if( ab.menu_open ) {
-            ab_close_menu();
-        }
-        return false;
-    }
-    const ab_layouts lay = ab_compute();
-    ab.press_bar = -1;
-    ab.press_hit = {};
-    ab.dragged = false;
-    ab.press_y = y;
-    ab.scroll_at_press = ab.scroll;
-    if( ab.menu_open ) {
-        ab.press_hit = action_bar::hit_test_menu( lay.menu, ab.scroll, x, y );
-        return true; // modal: every touch is ours while the menu is open
-    }
-    ab.press_bar = action_bar::hit_test_bar( lay.bar, x, y );
-    // touches on the bar's backdrop between the buttons are swallowed too, so they never walk the player
-    return ab.press_bar != -1 || lay.bar.bar.contains( x, y );
-}
-
-void action_bar_on_motion( float /*x*/, float y )
-{
-    if( !ab.menu_open ) {
-        return;
-    }
-    const float threshold = 8.0f * android_get_display_density();
-    const bool in_list = ab.press_hit.kind == action_bar::hit_kind::tile ||
-                         ab.press_hit.kind == action_bar::hit_kind::none;
-    if( in_list && std::abs( ab.press_y - y ) > threshold ) {
-        ab.dragged = true;
-    }
-    if( ab.dragged ) {
-        const ab_layouts lay = ab_compute();
-        ab.scroll = action_bar::clamp_scroll( lay.menu, ab.scroll_at_press + ( ab.press_y - y ) );
-    }
-}
-
-// Called on FINGER_UP for a touch that action_bar_touch_begins() claimed.
-void action_bar_on_release( float x, float y )
-{
-    if( !ab_available() ) {
-        ab_close_menu();
-        return;
-    }
-    const ab_layouts lay = ab_compute();
-    if( !ab.menu_open ) {
-        const int now = action_bar::hit_test_bar( lay.bar, x, y );
-        if( now == -1 || now != ab.press_bar ) {
-            return; // finger slid off the button it started on: cancel
-        }
-        if( now == action_bar::more_button_hit ) {
-            ab.menu_open = true;
-            ab.edit_mode = false;
-            ab.scroll = 0.0f;
-            android_vibrate();
-        } else if( static_cast<size_t>( now ) < lay.main_ids.size() ) {
-            ab_fire_action( lay.main_ids[static_cast<size_t>( now )] );
-        }
-        return;
-    }
-    if( ab.dragged ) {
-        return; // that was a scroll, not a tap
-    }
-    const action_bar::menu_hit hit = action_bar::hit_test_menu( lay.menu, ab.scroll, x, y );
-    if( !( hit == ab.press_hit ) ) {
-        return;
-    }
-    switch( hit.kind ) {
-        case action_bar::hit_kind::outside:
-        case action_bar::hit_kind::close:
-            ab_close_menu();
-            break;
-        case action_bar::hit_kind::gear:
-            ab.edit_mode = !ab.edit_mode;
-            ab.selected.clear();
-            ab.scroll = 0.0f;
-            break;
-        case action_bar::hit_kind::tool:
-            ab_edit_tool( hit.index );
-            break;
-        case action_bar::hit_kind::tile:
-            if( static_cast<size_t>( hit.index ) < lay.tiles.size() ) {
-                const std::string id = lay.tiles[static_cast<size_t>( hit.index )].id;
-                if( ab.edit_mode ) {
-                    ab.selected = id;
-                } else {
-                    ab_close_menu();
-                    ab_fire_action( id );
-                }
-            }
-            break;
-        case action_bar::hit_kind::none:
-            break;
     }
 }
 
@@ -3929,8 +3372,7 @@ static void CheckMessages()
         }
 
         // Handle repeating inputs from touch + holds
-        if( !is_quick_shortcut_touch && !is_radial_touch && !is_action_bar_touch && !is_two_finger_touch &&
-            finger_down_time > 0 &&
+        if( !is_quick_shortcut_touch && !is_radial_touch && !is_two_finger_touch && finger_down_time > 0 &&
             ticks - finger_down_time > static_cast<uint32_t>
             ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) {
             if( ticks - finger_repeat_time > finger_repeat_delay ) {
@@ -3953,8 +3395,7 @@ static void CheckMessages()
         }
 
         // If we received a first tap and not another one within a certain period, this was a single tap, so trigger the input event
-        if( !is_quick_shortcut_touch && !is_radial_touch && !is_action_bar_touch && !is_two_finger_touch &&
-            last_tap_time > 0 &&
+        if( !is_quick_shortcut_touch && !is_radial_touch && !is_two_finger_touch && last_tap_time > 0 &&
             ticks - last_tap_time >= static_cast<uint32_t>
             ( get_option<int>( "ANDROID_INITIAL_DELAY" ) ) ) {
             // Single tap
@@ -4207,9 +3648,6 @@ static void CheckMessages()
                     if( is_radial_touch && radial_open ) {
                         radial_update_selection( finger_curr_x, finger_curr_y );
                     }
-                    if( is_action_bar_touch ) {
-                        action_bar_on_motion( finger_curr_x, finger_curr_y );
-                    }
 
                     if( get_option<bool>( "ANDROID_VIRTUAL_JOYSTICK_FOLLOW" ) && !is_two_finger_touch ) {
                         // If we've moved too far from joystick center, offset joystick center automatically
@@ -4236,21 +3674,14 @@ static void CheckMessages()
                     finger_down_y = finger_curr_y = ev.tfinger.y * WindowHeight;
                     finger_down_time = ticks;
                     finger_repeat_time = 0;
-                    // while the action bar's MORE menu is open it is modal and gets every touch
-                    is_action_bar_touch = action_bar_menu_is_open() &&
-                                          action_bar_touch_begins( finger_down_x, finger_down_y );
-                    is_radial_touch = !is_action_bar_touch && radial_touch_begins( finger_down_x, finger_down_y );
-                    if( !is_action_bar_touch && !is_radial_touch ) {
-                        is_action_bar_touch = action_bar_touch_begins( finger_down_x, finger_down_y );
-                    }
-                    is_quick_shortcut_touch = !is_action_bar_touch && !is_radial_touch &&
-                                              get_quick_shortcut_under_finger() != nullptr;
-                    if( !is_quick_shortcut_touch && !is_radial_touch && !is_action_bar_touch ) {
+                    is_radial_touch = radial_touch_begins( finger_down_x, finger_down_y );
+                    is_quick_shortcut_touch = !is_radial_touch && get_quick_shortcut_under_finger() != nullptr;
+                    if( !is_quick_shortcut_touch && !is_radial_touch ) {
                         update_finger_repeat_delay();
                     }
                     needupdate = true; // ensure virtual joystick and quick shortcuts redraw as we interact
                 } else if( ev.tfinger.fingerID == 2 ) {
-                    if( !is_quick_shortcut_touch && !is_radial_touch && !is_action_bar_touch ) {
+                    if( !is_quick_shortcut_touch && !is_radial_touch ) {
                         second_finger_down_x = second_finger_curr_x = ev.tfinger.x * WindowWidth;
                         second_finger_down_y = second_finger_curr_y = ev.tfinger.y * WindowHeight;
                         is_two_finger_touch = true;
@@ -4261,9 +3692,7 @@ static void CheckMessages()
                 if( ev.tfinger.fingerID == 1 ) {
                     finger_curr_x = ev.tfinger.x * WindowWidth;
                     finger_curr_y = ev.tfinger.y * WindowHeight;
-                    if( is_action_bar_touch ) {
-                        action_bar_on_release( finger_curr_x, finger_curr_y );
-                    } else if( is_radial_touch ) {
+                    if( is_radial_touch ) {
                         radial_on_release();
                     } else if( is_quick_shortcut_touch ) {
                         input_event *quick_shortcut = get_quick_shortcut_under_finger();
@@ -4362,7 +3791,6 @@ static void CheckMessages()
                     finger_down_time = 0;
                     finger_repeat_time = 0;
                     is_radial_touch = false;
-                    is_action_bar_touch = false;
                     needupdate = true; // ensure virtual joystick and quick shortcuts are updated properly
                     refresh_display(); // as above, but actually redraw it now as well
                 } else if( ev.tfinger.fingerID == 2 ) {
