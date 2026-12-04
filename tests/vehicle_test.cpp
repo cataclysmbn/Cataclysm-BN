@@ -101,6 +101,29 @@ auto make_horde_vehicle_spawn_fixture(const horde_vehicle_spawn_options& options
                 here.ter_set(p, horde_spawn_blocking_terrain);
             }
         });
+    // Hordes only materialize on tiles connected to the submap boundary
+    // (map::spawn_monsters_submap_group), and the vehicle would sit in a
+    // wall-sealed pocket otherwise; carve a roofed corridor from the boundary
+    // to the vehicle.  The roof strip is 3 tiles wide (the outside check looks
+    // at the 3x3 above a tile) so the corridor tiles count as inside and are
+    // excluded as spawn locations; the vehicle tiles past the strip stay
+    // outside and remain the only valid spawn candidates.
+    for (int dx = 0; dx <= SEEX / 2; ++dx) {
+        const auto p = target_submap_origin + tripoint(dx, SEEY / 2, 0);
+        if (!vehicle_points.contains(map_local_to_abs(here, p))) {
+            here.ter_set(p, ter_id("t_floor"));
+        }
+    }
+    // The strip starts one tile west of the submap: the outside check looks
+    // at the 3x3 above each tile, which crosses the submap boundary.
+    for (int dx = -1; dx <= SEEX / 2; ++dx) {
+        for (int dy = -1; dy <= 1; ++dy) {
+            here.ter_set(target_submap_origin + tripoint(dx, SEEY / 2 + dy, 1),
+                         ter_id("t_flat_roof"));
+        }
+    }
+    here.invalidate_map_cache(1);
+    here.build_map_cache(1, true);
     here.invalidate_map_cache(target_submap.z());
     here.build_map_cache(target_submap.z(), true);
 
