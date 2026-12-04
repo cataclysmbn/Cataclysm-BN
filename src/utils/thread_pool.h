@@ -54,11 +54,11 @@ public:
     ~cata_thread_pool();
 
     cata_thread_pool(const cata_thread_pool&) = delete;
-    cata_thread_pool& operator=(const cata_thread_pool&) = delete;
+    auto operator=(const cata_thread_pool&) -> cata_thread_pool& = delete;
 
-    unsigned int num_workers() const { return static_cast<unsigned int>(workers_.size()); }
+    auto num_workers() const -> unsigned int { return static_cast<unsigned int>(workers_.size()); }
 
-    size_t queue_size() const {
+    auto queue_size() const -> size_t {
         std::lock_guard<std::mutex> lk(mutex_);
         return queue_.size();
     }
@@ -104,7 +104,7 @@ private:
 };
 
 /** Returns the process-lifetime thread pool (lazy-initialized, thread-safe). */
-cata_thread_pool& get_thread_pool();
+auto get_thread_pool() -> cata_thread_pool&;
 
 /**
  * Returns true when the calling thread is a pool worker thread.
@@ -112,7 +112,7 @@ cata_thread_pool& get_thread_pool();
  * Use this to guard main-thread-only APIs (Lua, SDL) that must not be called
  * from worker threads.  Set via a thread_local flag in worker_loop().
  */
-bool is_pool_worker_thread();
+auto is_pool_worker_thread() -> bool;
 
 /**
  * Submit a range of work items and block until all complete.

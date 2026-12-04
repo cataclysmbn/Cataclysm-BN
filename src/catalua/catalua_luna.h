@@ -148,7 +148,7 @@ template <typename Key> auto require_unique_member(sol::table& owner_dt, const K
 
 template <typename Val> struct doc_typename;
 
-template <typename Val> std::string doc_typename_impl() {
+template <typename Val> auto doc_typename_impl() -> std::string {
     // static_assert(luna_traits<Val>::impl, "Type must implement luna_traits" );
     if constexpr (luna_traits<Val>::impl) {
         return std::string(luna_traits<Val>::name);
@@ -165,26 +165,26 @@ template <typename Val> std::string doc_typename_impl() {
 }
 
 template <typename Val> struct doc_typename {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         auto str = doc_typename_impl<Val>();
         return str;
     }
 };
 
-template <typename Val> std::string doc_type() {
+template <typename Val> auto doc_type() -> std::string {
     return doc_typename<std::remove_cvref_t<Val>>{}();
 }
 
 template <typename Ref> struct doc_typename<sol::basic_object<Ref>> {
-    std::string operator()() const { return "any"; }
+    auto operator()() const -> std::string { return "any"; }
 };
 
 template <> struct doc_typename<sol::nil_t> {
-    std::string operator()() const { return "nil"; }
+    auto operator()() const -> std::string { return "nil"; }
 };
 
 template <typename... Args> struct doc_typename<std::variant<Args...>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Variant( ";
         bool is_first = true;
         (
@@ -202,7 +202,7 @@ template <typename... Args> struct doc_typename<std::variant<Args...>> {
 };
 
 template <typename T, typename U> struct doc_typename<std::pair<T, U>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Pair( ";
         ret += doc_type<T>();
         ret += ", ";
@@ -212,7 +212,7 @@ template <typename T, typename U> struct doc_typename<std::pair<T, U>> {
 };
 
 template <typename... Args> struct doc_typename<std::tuple<Args...>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "(";
         bool is_first = true;
         (
@@ -232,7 +232,7 @@ template <typename... Args> struct doc_typename<std::tuple<Args...>> {
 };
 
 template <typename Val> struct doc_typename<sol::optional<Val>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Opt( ";
         ret += doc_type<Val>();
         return ret + " )";
@@ -243,7 +243,7 @@ template <typename Val>
 struct doc_typename<std::optional<Val>>: doc_typename<sol::optional<Val>> {};
 
 template <typename Val, std::size_t N> struct doc_typename<std::array<Val, N>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Array( ";
         ret += doc_type<Val>();
         ret += ", ";
@@ -253,7 +253,7 @@ template <typename Val, std::size_t N> struct doc_typename<std::array<Val, N>> {
 };
 
 template <typename Val> struct doc_typename<std::vector<Val>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Vector( ";
         ret += doc_type<Val>();
         return ret + " )";
@@ -261,7 +261,7 @@ template <typename Val> struct doc_typename<std::vector<Val>> {
 };
 
 template <typename Val> struct doc_typename<std::set<Val>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Set( ";
         ret += doc_type<Val>();
         return ret + " )";
@@ -269,7 +269,7 @@ template <typename Val> struct doc_typename<std::set<Val>> {
 };
 
 template <typename Key, typename Val> struct doc_typename<std::map<Key, Val>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Dict( ";
         ret += doc_type<Key>();
         ret += ", ";
@@ -279,7 +279,7 @@ template <typename Key, typename Val> struct doc_typename<std::map<Key, Val>> {
 };
 
 template <typename Ret, typename... Args> struct doc_typename<std::function<Ret(Args...)>> {
-    std::string operator()() const {
+    auto operator()() const -> std::string {
         std::string ret = "Func";
         ret += doc_type<std::tuple<Args...>>();
         if constexpr (!std::is_same_v<Ret, void>) {
@@ -290,14 +290,14 @@ template <typename Ret, typename... Args> struct doc_typename<std::function<Ret(
     }
 };
 
-template <typename... Args> std::vector<std::string> doc_type_list() {
+template <typename... Args> auto doc_type_list() -> std::vector<std::string> {
     std::vector<std::string> ret;
     ((ret.push_back(doc_type<Args>())), ...);
     return ret;
 }
 
 template <typename RetVal, typename... Args>
-std::vector<std::string> doc_one_constructor(std::function<RetVal(Args...)>) {
+auto doc_one_constructor(std::function<RetVal(Args...)>) -> std::vector<std::string> {
     return doc_type_list<Args...>();
 }
 
@@ -328,7 +328,7 @@ inline void doc_bases(sol::table& dt, const no_bases_t&) {
     dt[KEY_BASES] = ctors;
 }
 
-inline sol::table get_global_doctable(sol::state_view& lua) {
+inline auto get_global_doctable(sol::state_view& lua) -> sol::table {
     sol::object obj = lua[detail::KEY_DOCTABLE];
     if (obj.valid()) {
         return obj;
@@ -342,14 +342,14 @@ inline sol::table get_global_doctable(sol::state_view& lua) {
     }
 }
 
-template <typename Class> inline sol::table get_type_doctable(sol::state_view& lua) {
+template <typename Class> inline auto get_type_doctable(sol::state_view& lua) -> sol::table {
     static_assert(detail::luna_traits<Class>::impl, "Type must implement luna_traits<T>");
 
     sol::table gdt = get_global_doctable(lua);
     return gdt[detail::KEY_TYPES][detail::luna_traits<Class>::name];
 }
 
-template <typename Class> inline sol::table get_enum_doctable(sol::state_view& lua) {
+template <typename Class> inline auto get_enum_doctable(sol::state_view& lua) -> sol::table {
     static_assert(detail::luna_traits<Class>::impl, "Type must implement luna_traits<T>");
 
     sol::table gdt = get_global_doctable(lua);
@@ -469,7 +469,8 @@ template <typename Func> void doc_free_fx(sol::table& dt, sol::types<Func>&&) {
     doc_free_fx_impl(dt, sol::types<Func>());
 }
 
-template <typename Key> sol::table make_type_member_doctable(sol::table type_dt, const Key& key) {
+template <typename Key>
+auto make_type_member_doctable(sol::table type_dt, const Key& key) -> sol::table {
     sol::state_view lua(type_dt.lua_state());
     std::vector<sol::object>& members = type_dt[detail::KEY_MEMBER];
     sol::table member_dt = lua.create_table();
@@ -492,8 +493,8 @@ auto doc_member_fake(sol::usertype<Class>& ut, Key&& key) {
 } // namespace detail
 
 template <typename Class, typename ConstructorScheme, typename Bases>
-sol::usertype<Class> new_usertype(
-    sol::state_view& lua, Bases&& bases, ConstructorScheme&& constructor) {
+auto new_usertype(sol::state_view& lua, Bases&& bases, ConstructorScheme&& constructor)
+    -> sol::usertype<Class> {
     static_assert(detail::luna_traits<Class>::impl, "Type must implement luna_traits<T>");
 
     // Ensure global doctable exists
@@ -599,7 +600,7 @@ template <typename E> struct userenum {
     }
 };
 
-template <typename Enum> userenum<Enum> begin_enum(sol::state_view& lua) {
+template <typename Enum> auto begin_enum(sol::state_view& lua) -> userenum<Enum> {
     static_assert(detail::luna_traits<Enum>::impl, "Type must implement luna_traits<T>");
 
     sol::table ut = lua.create_table();
@@ -646,7 +647,7 @@ struct userlib {
     }
 };
 
-inline userlib begin_lib(sol::state_view& lua, std::string_view name) {
+inline auto begin_lib(sol::state_view& lua, std::string_view name) -> userlib {
     // Ensure global doctable exists
     sol::table global_dt = detail::get_global_doctable(lua);
 

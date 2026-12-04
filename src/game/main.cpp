@@ -206,7 +206,7 @@ WinMain(HINSTANCE /* hInstance */, HINSTANCE /* hPrevInstance */, LPSTR /* lpCmd
 #elif defined(__ANDROID__)
 extern "C" int SDL_main(int argc, char** argv) {
 #else
-int main(int argc, char* argv[]) {
+auto main(int argc, char* argv[]) -> int {
 #endif
     init_crash_handlers();
     int seed = time(nullptr);

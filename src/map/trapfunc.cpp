@@ -64,7 +64,7 @@ static const mtype_id mon_shadow("mon_shadow");
 static const mtype_id mon_shadow_snake("mon_shadow_snake");
 
 // A pit becomes less effective as it fills with corpses.
-static float pit_effectiveness(const tripoint_bub_ms& p) {
+static auto pit_effectiveness(const tripoint_bub_ms& p) -> float {
     units::volume corpse_volume = 0_ml;
     for (auto& pit_content : g->m.i_at(p)) {
         if (pit_content->is_corpse()) { corpse_volume += pit_content->volume(); }
@@ -76,9 +76,9 @@ static float pit_effectiveness(const tripoint_bub_ms& p) {
     return std::max(0.0f, 1.0f - corpse_volume / filled_volume);
 }
 
-bool trapfunc::none(const tripoint_bub_ms&, Creature*, item*) { return false; }
+auto trapfunc::none(const tripoint_bub_ms&, Creature*, item*) -> bool { return false; }
 
-bool trapfunc::bubble(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::bubble(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     // tiny animals don't trigger bubble wrap
     if (c != nullptr && c->get_size() == creature_size::tiny) { return false; }
     if (c != nullptr) {
@@ -101,7 +101,7 @@ bool trapfunc::bubble(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::glass(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::glass(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c != nullptr) {
         // tiny animals and hallucinations don't trigger glass trap
         if (c->get_size() == creature_size::tiny || c->is_hallucination()) { return false; }
@@ -130,7 +130,7 @@ bool trapfunc::glass(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::cot(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::cot(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     monster* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
         // Haha, only monsters stumble over a cot, humans are smart.
@@ -144,7 +144,7 @@ bool trapfunc::cot(const tripoint_bub_ms& p, Creature* c, item*) {
     return false;
 }
 
-bool trapfunc::beartrap(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::beartrap(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     // tiny animals don't trigger bear traps
     if (c != nullptr && c->get_size() == creature_size::tiny) { return false; }
     // Increased volume relative to its origional 8 tile distance, bear traps are actually quite
@@ -183,7 +183,7 @@ bool trapfunc::beartrap(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::board(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::board(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals don't trigger spiked boards, they can squeeze between the nails
     if (c->get_size() == creature_size::tiny) { return false; }
@@ -208,7 +208,7 @@ bool trapfunc::board(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::caltrops(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::caltrops(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals don't trigger caltrops, they can squeeze between them
     if (c->get_size() == creature_size::tiny) { return false; }
@@ -234,7 +234,7 @@ bool trapfunc::caltrops(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::caltrops_glass(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::caltrops_glass(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals don't trigger caltrops, they can squeeze between them
     if (c->get_size() == creature_size::tiny || c->is_hallucination()) { return false; }
@@ -266,7 +266,7 @@ bool trapfunc::caltrops_glass(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::tripwire(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::tripwire(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals don't trigger tripwires, they just squeeze under it
     if (c->get_size() == creature_size::tiny) { return false; }
@@ -309,7 +309,7 @@ bool trapfunc::tripwire(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::crossbow(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::crossbow(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     bool add_bolt = true;
     if (c != nullptr) {
         if (c->has_effect(effect_ridden)) {
@@ -398,7 +398,7 @@ bool trapfunc::crossbow(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::shotgun(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::shotgun(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     sound_event se;
     se.origin = p;
     se.volume = 160;
@@ -477,7 +477,7 @@ bool trapfunc::shotgun(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::blade(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::blade(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     if (c->has_effect(effect_ridden)) {
         add_msg(m_bad, _("A blade swings out and hacks your %s!"), c->get_name());
@@ -494,7 +494,7 @@ bool trapfunc::blade(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::snare_light(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::snare_light(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     sound_event se;
     se.origin = p;
     se.volume = 40;
@@ -525,7 +525,7 @@ bool trapfunc::snare_light(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::snare_heavy(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::snare_heavy(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     sound_event se;
     se.origin = p;
     se.volume = 50;
@@ -574,7 +574,7 @@ bool trapfunc::snare_heavy(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-static explosion_data get_basic_explosion_data() {
+static auto get_basic_explosion_data() -> explosion_data {
     // equivalent of grenade explosion
     explosion_data data;
     data.damage = 40;
@@ -587,7 +587,7 @@ static explosion_data get_basic_explosion_data() {
     return data;
 }
 
-bool trapfunc::landmine(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::landmine(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     // tiny animals are too light to trigger land mines
     if (c != nullptr && c->get_size() == creature_size::tiny) { return false; }
     if (c != nullptr) {
@@ -599,7 +599,7 @@ bool trapfunc::landmine(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::boobytrap(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::boobytrap(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c != nullptr) {
         c->add_msg_player_or_npc(
             m_bad, _("You trigger a booby trap!"), _("<npcname> triggers a booby trap!"));
@@ -609,7 +609,7 @@ bool trapfunc::boobytrap(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::telepad(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::telepad(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     //~ the sound of a telepad functioning
     sound_event se;
     se.origin = p;
@@ -632,7 +632,7 @@ bool trapfunc::telepad(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::goo(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::goo(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     c->add_msg_player_or_npc(
         m_bad, _("You step in a puddle of thick goo."),
@@ -672,7 +672,7 @@ bool trapfunc::goo(const tripoint_bub_ms& p, Creature* c, item*) {
     return false;
 }
 
-bool trapfunc::dissector(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::dissector(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     monster* z = dynamic_cast<monster*>(c);
     if (z != nullptr) {
@@ -743,7 +743,7 @@ bool trapfunc::dissector(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::pit(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::pit(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals aren't hurt by falling into pits
     if (c->get_size() == creature_size::tiny) { return false; }
@@ -791,7 +791,7 @@ bool trapfunc::pit(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::pit_spikes(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::pit_spikes(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals aren't hurt by falling into spiked pits
     if (c->get_size() == creature_size::tiny) { return false; }
@@ -865,7 +865,7 @@ bool trapfunc::pit_spikes(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::pit_glass(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::pit_glass(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     // tiny animals aren't hurt by falling into glass pits
     if (c->get_size() == creature_size::tiny) { return false; }
@@ -944,7 +944,7 @@ bool trapfunc::pit_glass(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::lava(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::lava(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     c->add_msg_player_or_npc(
         m_bad, _("The %s burns you horribly!"), _("The %s burns <npcname>!"), g->m.tr_at(p).name());
@@ -976,32 +976,32 @@ bool trapfunc::lava(const tripoint_bub_ms& p, Creature* c, item*) {
 }
 
 // STUB
-bool trapfunc::portal(const tripoint_bub_ms& p, Creature* c, item* i) {
+auto trapfunc::portal(const tripoint_bub_ms& p, Creature* c, item* i) -> bool {
     // TODO: make this do something unique and interesting
     return telepad(p, c, i);
 }
 
 // Don't ask NPCs - they always want to do the first thing that comes to their minds
-static bool query_for_item(const player* pl, const itype_id& itemname, const char* que) {
+static auto query_for_item(const player* pl, const itype_id& itemname, const char* que) -> bool {
     return pl->has_amount(itemname, 1) && (!pl->is_player() || query_yn(que));
 }
 
-static tripoint_bub_ms random_neighbor(const tripoint_bub_ms& center) {
+static auto random_neighbor(const tripoint_bub_ms& center) -> tripoint_bub_ms {
     auto tmp = center;
     tmp.x() += rng(-1, 1);
     tmp.y() += rng(-1, 1);
     return tmp;
 }
 
-static bool sinkhole_safety_roll(player* p, const itype_id& itemname, const int diff) {
+static auto sinkhole_safety_roll(player* p, const itype_id& itemname, const int diff) -> bool {
     ///\EFFECT_STR increases chance to attach grapnel, bullwhip, or rope when falling into a
-    ///sinkhole
+    /// sinkhole
 
     ///\EFFECT_DEX increases chance to attach grapnel, bullwhip, or rope when falling into a
-    ///sinkhole
+    /// sinkhole
 
     ///\EFFECT_THROW increases chance to attach grapnel, bullwhip, or rope when falling into a
-    ///sinkhole
+    /// sinkhole
 
     map& here = get_map();
 
@@ -1036,7 +1036,7 @@ static bool sinkhole_safety_roll(player* p, const itype_id& itemname, const int 
     }
 }
 
-bool trapfunc::sinkhole(const tripoint_bub_ms& p, Creature* c, item* i) {
+auto trapfunc::sinkhole(const tripoint_bub_ms& p, Creature* c, item* i) -> bool {
     // tiny creatures don't trigger the sinkhole to collapse
     if (c == nullptr || c->get_size() == creature_size::tiny) { return false; }
     monster* z = dynamic_cast<monster*>(c);
@@ -1088,7 +1088,7 @@ bool trapfunc::sinkhole(const tripoint_bub_ms& p, Creature* c, item* i) {
     return true;
 }
 
-bool trapfunc::ledge(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::ledge(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     monster* m = dynamic_cast<monster*>(c);
     if (m != nullptr && m->flies()) { return false; }
@@ -1174,7 +1174,7 @@ bool trapfunc::ledge(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::temple_flood(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::temple_flood(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     // Monsters and npcs are completely ignored here, should they?
     if (c == &g->u) {
         add_msg(m_warning, _("You step on a loose tile, and water starts to flood the room!"));
@@ -1193,7 +1193,7 @@ bool trapfunc::temple_flood(const tripoint_bub_ms& p, Creature* c, item*) {
     return false;
 }
 
-bool trapfunc::temple_toggle(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::temple_toggle(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     // Monsters and npcs are completely ignored here, should they?
     if (c == &g->u) {
         add_msg(_("You hear the grinding of shifting rock."));
@@ -1230,7 +1230,7 @@ bool trapfunc::temple_toggle(const tripoint_bub_ms& p, Creature* c, item*) {
     return false;
 }
 
-bool trapfunc::glow(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::glow(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c == nullptr) { return false; }
     monster* z = dynamic_cast<monster*>(c);
     player* n = dynamic_cast<player*>(c);
@@ -1267,7 +1267,7 @@ bool trapfunc::glow(const tripoint_bub_ms& p, Creature* c, item*) {
     return true;
 }
 
-bool trapfunc::hum(const tripoint_bub_ms& p, Creature*, item*) {
+auto trapfunc::hum(const tripoint_bub_ms& p, Creature*, item*) -> bool {
     int volume = rng(35, 120);
     std::string sfx;
     if (volume <= 40) {
@@ -1295,7 +1295,7 @@ bool trapfunc::hum(const tripoint_bub_ms& p, Creature*, item*) {
     return true;
 }
 
-bool trapfunc::shadow(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::shadow(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c != &g->u) { return false; }
     // Monsters and npcs are completely ignored here, should they?
     for (int tries = 0; tries < 10; tries++) {
@@ -1321,7 +1321,7 @@ bool trapfunc::shadow(const tripoint_bub_ms& p, Creature* c, item*) {
 
 // Don't use trigger_aftermath here because no idea what the map might regen into or if it will
 // remove the trap.
-bool trapfunc::map_regen(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::map_regen(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c) {
         player* n = dynamic_cast<player*>(c);
         if (n) {
@@ -1342,7 +1342,7 @@ bool trapfunc::map_regen(const tripoint_bub_ms& p, Creature* c, item*) {
     return false;
 }
 
-bool trapfunc::drain(const tripoint_bub_ms& p, Creature* c, item*) {
+auto trapfunc::drain(const tripoint_bub_ms& p, Creature* c, item*) -> bool {
     if (c != nullptr) {
         c->add_msg_if_player(m_bad, _("You feel your life force sapping away."));
         monster* z = dynamic_cast<monster*>(c);
@@ -1359,7 +1359,7 @@ bool trapfunc::drain(const tripoint_bub_ms& p, Creature* c, item*) {
     return false;
 }
 
-bool trapfunc::cast_spell(const tripoint_bub_ms& p, Creature* critter, item*) {
+auto trapfunc::cast_spell(const tripoint_bub_ms& p, Creature* critter, item*) -> bool {
     if (critter == nullptr) { return false; }
     critter->add_msg_player_or_npc(
         m_bad, _("You trigger a %s!"), _("<npcname> triggers a %s!"), g->m.tr_at(p).name());
@@ -1372,7 +1372,7 @@ bool trapfunc::cast_spell(const tripoint_bub_ms& p, Creature* critter, item*) {
     return true;
 }
 
-bool trapfunc::snake(const tripoint_bub_ms& p, Creature*, item*) {
+auto trapfunc::snake(const tripoint_bub_ms& p, Creature*, item*) -> bool {
     //~ the sound a snake makes
     sound_event se;
     se.origin = p;
@@ -1406,8 +1406,8 @@ bool trapfunc::snake(const tripoint_bub_ms& p, Creature*, item*) {
     return true;
 }
 
-static bool lua_trap_can_trigger_check(
-    const Creature& target, const trap& trap, const tripoint_bub_ms& loc) {
+static auto lua_trap_can_trigger_check(
+    const Creature& target, const trap& trap, const tripoint_bub_ms& loc) -> bool {
     // Lua itrap can_trigger prevents triggering when returning false
     if (const auto* itrap_cb = trap.lua_callbacks) {
         if (!itrap_cb->call_can_trigger(target, trap, loc)) { return false; }
@@ -1426,7 +1426,7 @@ static void lua_trap_on_trigger_aftermath(
     }
 }
 
-bool trapfunc::lua(const tripoint_bub_ms& p, Creature* target, item*) {
+auto trapfunc::lua(const tripoint_bub_ms& p, Creature* target, item*) -> bool {
     // target may be a monster, which is not a Character; pass the Creature directly
     auto trap = g->m.tr_at(p);
     if (!lua_trap_can_trigger_check(*target, trap, p)) { return false; }
@@ -1446,7 +1446,7 @@ bool trapfunc::lua(const tripoint_bub_ms& p, Creature* target, item*) {
  * @return A function object with a pointer to the matched function,
  *         or to trapfunc::none if there is no match.
  */
-const trap_function& trap_function_from_string(const std::string& function_name) {
+auto trap_function_from_string(const std::string& function_name) -> const trap_function& {
     static const std::unordered_map<std::string, trap_function> funmap = {
         {{"none", trapfunc::none},
          {"bubble", trapfunc::bubble},

@@ -13,9 +13,10 @@
  * Get a function that returns true if the value matches the query.
  */
 template <typename T>
-std::function<bool(const T&)> filter_from_string(
+auto filter_from_string(
     std::string filter,
-    std::function<std::function<bool(const T&)>(const std::string&)> basic_filter) {
+    std::function<std::function<bool(const T&)>(const std::string&)> basic_filter)
+    -> std::function<bool(const T&)> {
     if (filter.empty()) {
         // Variable without name prevents unused parameter warning
         return [](const T&) { return true; };
@@ -76,19 +77,19 @@ class item;
 /**
  * Get a function that returns true if the item matches the query.
  */
-std::function<bool(const item&)> item_filter_from_string(const std::string& filter);
+auto item_filter_from_string(const std::string& filter) -> std::function<bool(const item&)>;
 /**
  * @brief Get a function that returns true if the itype matches the query.
  */
-std::function<bool(const itype&)> itype_filter_from_string(const std::string& filter);
+auto itype_filter_from_string(const std::string& filter) -> std::function<bool(const itype&)>;
 /**
  * Get a function that returns true if the value matches the basic query (no commas or minuses).
  */
-std::function<bool(const item&)> basic_item_filter(std::string filter);
+auto basic_item_filter(std::string filter) -> std::function<bool(const item&)>;
 /**
  * Similar to basic_item_filter, but for item type instead
  */
-std::function<bool(const itype&)> basic_itype_filter(std::string filter);
+auto basic_itype_filter(std::string filter) -> std::function<bool(const itype&)>;
 
-std::function<bool(const item&)> wildcard_item_filter(std::string filter);
-std::function<bool(const itype&)> wildcard_itype_filter(std::string filter);
+auto wildcard_item_filter(std::string filter) -> std::function<bool(const item&)>;
+auto wildcard_itype_filter(std::string filter) -> std::function<bool(const itype&)>;

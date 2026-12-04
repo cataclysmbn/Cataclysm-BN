@@ -13,21 +13,22 @@
 class utf8_wrapper;
 
 // get a Unicode character from a utf8 string
-uint32_t UTF8_getch(const char** src, int* srclen);
-inline uint32_t UTF8_getch(const std::string& str) {
+auto UTF8_getch(const char** src, int* srclen) -> uint32_t;
+inline auto UTF8_getch(const std::string& str) -> uint32_t {
     const char* utf8str = str.c_str();
     int len = str.length();
     return UTF8_getch(&utf8str, &len);
 }
 // convert cursorx value to byte position
-int cursorx_to_position(const char* line, int cursorx, int* prevpos = nullptr, int maxlen = -1);
-int utf8_width(const char* s, bool ignore_tags = false);
-int utf8_width(const std::string& str, bool ignore_tags = false);
-int utf8_width(const utf8_wrapper& str, bool ignore_tags = false);
+auto cursorx_to_position(const char* line, int cursorx, int* prevpos = nullptr, int maxlen = -1)
+    -> int;
+auto utf8_width(const char* s, bool ignore_tags = false) -> int;
+auto utf8_width(const std::string& str, bool ignore_tags = false) -> int;
+auto utf8_width(const utf8_wrapper& str, bool ignore_tags = false) -> int;
 
-std::string left_justify(const std::string& str, int width, bool ignore_tags = false);
-std::string right_justify(const std::string& str, int width, bool ignore_tags = false);
-std::string utf8_justify(const std::string& str, int width, bool ignore_tags = false);
+auto left_justify(const std::string& str, int width, bool ignore_tags = false) -> std::string;
+auto right_justify(const std::string& str, int width, bool ignore_tags = false) -> std::string;
+auto utf8_justify(const std::string& str, int width, bool ignore_tags = false) -> std::string;
 
 /**
  * Center text inside whole line.
@@ -36,24 +37,24 @@ std::string utf8_justify(const std::string& str, int width, bool ignore_tags = f
  * @param end_pos printable position on line.
  * @return First char position of centered text or start_pos if text is too big.
  */
-int center_text_pos(const char* text, int start_pos, int end_pos);
-int center_text_pos(const std::string& text, int start_pos, int end_pos);
-int center_text_pos(const utf8_wrapper& text, int start_pos, int end_pos);
-std::string utf32_to_utf8(uint32_t ch);
-std::string utf8_truncate(const std::string& s, size_t length);
+auto center_text_pos(const char* text, int start_pos, int end_pos) -> int;
+auto center_text_pos(const std::string& text, int start_pos, int end_pos) -> int;
+auto center_text_pos(const utf8_wrapper& text, int start_pos, int end_pos) -> int;
+auto utf32_to_utf8(uint32_t ch) -> std::string;
+auto utf8_truncate(const std::string& s, size_t length) -> std::string;
 
-std::string base64_encode(const std::string& str);
-std::string base64_decode(const std::string& str);
+auto base64_encode(const std::string& str) -> std::string;
+auto base64_decode(const std::string& str) -> std::string;
 
-std::wstring utf8_to_wstr(const std::string& str);
-std::string wstr_to_utf8(const std::wstring& wstr);
+auto utf8_to_wstr(const std::string& str) -> std::wstring;
+auto wstr_to_utf8(const std::wstring& wstr) -> std::string;
 
-std::string utf32_to_utf8(const std::u32string& str);
-std::u32string utf8_to_utf32(const std::string& str);
+auto utf32_to_utf8(const std::u32string& str) -> std::string;
+auto utf8_to_utf32(const std::string& str) -> std::u32string;
 
 // Split the given string into displayed characters.  Each element of the returned vector
 // contains one 'regular' codepoint and all subsequent combining characters.
-std::vector<std::string> utf8_display_split(const std::string&);
+auto utf8_display_split(const std::string&) -> std::vector<std::string>;
 
 /**
  * UTF8-Wrapper over std::string.
@@ -86,12 +87,12 @@ public:
     utf8_wrapper(const char* d);
 
     void insert(size_t start, const utf8_wrapper& other);
-    utf8_wrapper substr(size_t start, size_t length) const;
-    utf8_wrapper substr(size_t start) const { return substr(start, _length - start); }
+    auto substr(size_t start, size_t length) const -> utf8_wrapper;
+    auto substr(size_t start) const -> utf8_wrapper { return substr(start, _length - start); }
     void erase(size_t start, size_t length);
     void erase(size_t start) { erase(start, _length - start); }
     void append(const utf8_wrapper& other);
-    utf8_wrapper& replace_all(const utf8_wrapper& search, const utf8_wrapper& replace);
+    auto replace_all(const utf8_wrapper& search, const utf8_wrapper& replace) -> utf8_wrapper&;
     /**
      * Returns a substring based on the display width, not the number of
      * code points (as the other substr function does).
@@ -106,35 +107,35 @@ public:
      * have a shorter display length (especially if the last character is a multi-cell
      * character and including it would exceed the length parameter).
      */
-    utf8_wrapper substr_display(size_t start, size_t length) const;
-    utf8_wrapper substr_display(size_t start) const {
+    auto substr_display(size_t start, size_t length) const -> utf8_wrapper;
+    auto substr_display(size_t start) const -> utf8_wrapper {
         return substr_display(start, _length - start);
     }
 
-    utf8_wrapper& operator=(const std::string& d) {
+    auto operator=(const std::string& d) -> utf8_wrapper& {
         *this = utf8_wrapper(d);
         return *this;
     }
-    const std::string& str() const { return _data; }
+    auto str() const -> const std::string& { return _data; }
 
     // Returns Unicode character at position start
-    uint32_t at(size_t start) const;
+    auto at(size_t start) const -> uint32_t;
 
     // Returns number of Unicode characters
-    size_t size() const { return _length; }
-    size_t length() const { return size(); }
-    bool empty() const { return size() == 0; }
+    auto size() const -> size_t { return _length; }
+    auto length() const -> size_t { return size(); }
+    auto empty() const -> bool { return size() == 0; }
     // Display size might be different from length, as some characters
     // are displayed as 2 chars in a terminal
-    size_t display_width() const { return _display_width; }
-    const char* c_str() const { return _data.c_str(); }
+    auto display_width() const -> size_t { return _display_width; }
+    auto c_str() const -> const char* { return _data.c_str(); }
     /**
      * Return a substring at most maxlength width (display width).
      * If the string had to shortened, an ellipsis (...) is added. The
      * string with the ellipsis will be exactly maxlength displayed
      * characters.
      */
-    std::string shorten(size_t maxlength) const;
+    auto shorten(size_t maxlength) const -> std::string;
 
 protected:
     std::string _data;
@@ -143,13 +144,13 @@ protected:
     // Byte offset into @ref _data for codepoint at index start.
     // bstart is a initial offset (in bytes!). The function operates on
     // _data.substr(bstart), it ignores everything before bstart.
-    size_t byte_start(size_t bstart, size_t start) const;
+    auto byte_start(size_t bstart, size_t start) const -> size_t;
     // Byte offset into @ref _date for the codepoint starting at displayed cell start,
     // if the first character occupies two cells, than byte_start_display(2)
     // would return the byte offset of the second codepoint
     // byte_start_display(1) and byte_start_display(0) would return 0
-    size_t byte_start_display(size_t bstart, size_t start) const;
+    auto byte_start_display(size_t bstart, size_t start) const -> size_t;
     // Same as @ref substr, but with a byte index as start
-    utf8_wrapper substr_byte(size_t bytestart, size_t length, bool use_display_width) const;
+    auto substr_byte(size_t bytestart, size_t length, bool use_display_width) const -> utf8_wrapper;
     void init_utf8_wrapper();
 };

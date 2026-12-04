@@ -25,78 +25,80 @@ constexpr mass mass_max =
 
 
 template <typename value_type>
-constexpr quantity<value_type, mass_in_milligram_tag> from_milligram(const value_type v) {
+constexpr auto from_milligram(const value_type v) -> quantity<value_type, mass_in_milligram_tag> {
     return quantity<value_type, mass_in_milligram_tag>(v, mass_in_milligram_tag{});
 }
 
 template <typename value_type>
-constexpr quantity<value_type, mass_in_milligram_tag> from_gram(const value_type v) {
+constexpr auto from_gram(const value_type v) -> quantity<value_type, mass_in_milligram_tag> {
     return from_milligram(v * 1000);
 }
 
 template <typename value_type>
-constexpr quantity<value_type, mass_in_milligram_tag> from_kilogram(const value_type v) {
+constexpr auto from_kilogram(const value_type v) -> quantity<value_type, mass_in_milligram_tag> {
     return from_gram(v * 1000);
 }
 
 template <typename value_type>
-constexpr quantity<value_type, mass_in_milligram_tag> from_newton(const value_type v) {
+constexpr auto from_newton(const value_type v) -> quantity<value_type, mass_in_milligram_tag> {
     return from_kilogram(v / GRAVITY_OF_EARTH);
 }
 
 template <typename value_type>
-constexpr value_type to_milligram(const quantity<value_type, mass_in_milligram_tag>& v) {
+constexpr auto to_milligram(const quantity<value_type, mass_in_milligram_tag>& v) -> value_type {
     return v.value();
 }
 
 template <typename value_type>
-constexpr value_type to_gram(const quantity<value_type, mass_in_milligram_tag>& v) {
+constexpr auto to_gram(const quantity<value_type, mass_in_milligram_tag>& v) -> value_type {
     return v.value() / 1000.0;
 }
 
 template <typename value_type>
-constexpr value_type to_kilogram(const quantity<value_type, mass_in_milligram_tag>& v) {
+constexpr auto to_kilogram(const quantity<value_type, mass_in_milligram_tag>& v) -> value_type {
     return v.value() / 1000000.0;
 }
 
 template <typename value_type>
-constexpr value_type to_newton(const quantity<value_type, mass_in_milligram_tag>& v) {
+constexpr auto to_newton(const quantity<value_type, mass_in_milligram_tag>& v) -> value_type {
     return to_kilogram(v) * GRAVITY_OF_EARTH;
 }
 
 } // namespace units
 
 // Implicitly converted to mass, which has int as value_type!
-constexpr units::mass operator""_milligram(const unsigned long long v) {
+constexpr auto operator""_milligram(const unsigned long long v) -> units::mass {
     return units::from_milligram(v);
 }
 
-constexpr units::mass operator""_gram(const unsigned long long v) { return units::from_gram(v); }
-
-constexpr units::mass operator""_kilogram(const unsigned long long v) {
-    return units::from_kilogram(v);
-}
-
-constexpr units::mass operator""_newton(const unsigned long long v) {
-    return units::from_newton(v);
-}
-
-constexpr units::quantity<double, units::mass_in_milligram_tag> operator""_milligram(
-    const long double v) {
-    return units::from_milligram(v);
-}
-
-constexpr units::quantity<double, units::mass_in_milligram_tag> operator""_gram(
-    const long double v) {
+constexpr auto operator""_gram(const unsigned long long v) -> units::mass {
     return units::from_gram(v);
 }
 
-constexpr units::quantity<double, units::mass_in_milligram_tag> operator""_kilogram(
-    const long double v) {
+constexpr auto operator""_kilogram(const unsigned long long v) -> units::mass {
     return units::from_kilogram(v);
 }
 
-constexpr units::quantity<double, units::mass_in_milligram_tag> operator""_newton(
-    const long double v) {
+constexpr auto operator""_newton(const unsigned long long v) -> units::mass {
+    return units::from_newton(v);
+}
+
+constexpr auto operator""_milligram(const long double v)
+    -> units::quantity<double, units::mass_in_milligram_tag> {
+    return units::from_milligram(v);
+}
+
+constexpr auto operator""_gram(const long double v)
+    -> units::quantity<double, units::mass_in_milligram_tag> {
+    return units::from_gram(v);
+}
+
+constexpr auto operator""_kilogram(const long double v)
+    -> units::quantity<double, units::mass_in_milligram_tag> {
+    return units::from_kilogram(v);
+}
+
+constexpr auto operator""_newton(const long double v)
+    -> units::quantity<double, units::mass_in_milligram_tag> {
     return units::from_newton(v);
 }

@@ -36,29 +36,29 @@ void item_category::load(const JsonObject& jo, const std::string&) {
     optional(jo, was_loaded, "zone", zone_, std::nullopt);
 }
 
-bool item_category::operator<(const item_category& rhs) const {
+auto item_category::operator<(const item_category& rhs) const -> bool {
     if (sort_rank_ != rhs.sort_rank_) { return sort_rank_ < rhs.sort_rank_; }
     if (name_.translated_ne(rhs.name_)) { return name_.translated_lt(rhs.name_); }
     return id < rhs.id;
 }
 
-bool item_category::operator==(const item_category& rhs) const {
+auto item_category::operator==(const item_category& rhs) const -> bool {
     return sort_rank_ == rhs.sort_rank_ && name_.translated_eq(rhs.name_) && id == rhs.id;
 }
 
-bool item_category::operator!=(const item_category& rhs) const { return !operator==(rhs); }
+auto item_category::operator!=(const item_category& rhs) const -> bool { return !operator==(rhs); }
 
-std::string item_category::name() const { return name_.translated(); }
+auto item_category::name() const -> std::string { return name_.translated(); }
 
-item_category_id item_category::get_id() const { return id; }
+auto item_category::get_id() const -> item_category_id { return id; }
 
-std::optional<zone_type_id> item_category::zone() const { return zone_; }
+auto item_category::zone() const -> std::optional<zone_type_id> { return zone_; }
 
-std::optional<zone_type_id> item_category::priority_zone(const item& it) const {
+auto item_category::priority_zone(const item& it) const -> std::optional<zone_type_id> {
     for (const zone_priority_data& zone_dat : zone_priority_) {
         if (it.has_any_flag(zone_dat.flags)) { return zone_dat.id; }
     }
     return std::nullopt;
 }
 
-int item_category::sort_rank() const { return sort_rank_; }
+auto item_category::sort_rank() const -> int { return sort_rank_; }

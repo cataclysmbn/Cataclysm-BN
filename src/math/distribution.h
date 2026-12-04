@@ -15,9 +15,9 @@ public:
     int_distribution();
     explicit int_distribution(int value);
 
-    int minimum() const;
-    int sample(int scale = 1) const;
-    std::string description() const;
+    auto minimum() const -> int;
+    auto sample(int scale = 1) const -> int;
+    auto description() const -> std::string;
 
     void deserialize(JsonIn&);
 

@@ -23,17 +23,17 @@ void eat(avatar& you);
 void eat(avatar& you, item* loc);
 // special rules for eating: grazing etc
 // returns false if no rules are needed
-bool eat_here(avatar& you);
+auto eat_here(avatar& you) -> bool;
 
 // Standard movement; handles attacks, traps, &c. Returns false if auto move
 // should be canceled
-bool move(avatar& you, map& m, const tripoint_rel_ms& d);
-inline bool move(avatar& you, map& m, const point_rel_ms& d) {
+auto move(avatar& you, map& m, const tripoint_rel_ms& d) -> bool;
+inline auto move(avatar& you, map& m, const point_rel_ms& d) -> bool {
     return move(you, m, tripoint_rel_ms(d, 0));
 }
 
 // Handle moving from a ramp
-bool ramp_move(avatar& you, map& m, const tripoint_bub_ms& dest);
+auto ramp_move(avatar& you, map& m, const tripoint_bub_ms& dest) -> bool;
 
 /** Handles swimming by the player. Called by avatar_action::move(). */
 void swim(map& m, avatar& you, const tripoint_bub_ms& p);
@@ -74,21 +74,21 @@ void unload_all(avatar& you, bool inv = true);
  * Used for validating ACT_AIM and turret weapon
  * @return True if all conditions are true, otherwise false.
  */
-bool can_fire_weapon(avatar& you, const map& m, const item& weapon);
+auto can_fire_weapon(avatar& you, const map& m, const item& weapon) -> bool;
 
 /**
  * Checks if the player meets certain conditions for firing it.
  * Only call outside of can_fire_turret if using turret from vehicle controls.
  * As can_fire_turret also checks things like "do you have two hands to fire the M2HB?"
  */
-bool will_fire_turret(avatar& you, const turret_data& turret);
+auto will_fire_turret(avatar& you, const turret_data& turret) -> bool;
 
 /**
  * Checks if the turret is valid and if the player meets certain conditions for manually firing it.
  * @param turret Turret to check.
  * @return True if all conditions are true, otherwise false.
  */
-bool can_fire_turret(avatar& you, const map& m, const turret_data& turret);
+auto can_fire_turret(avatar& you, const map& m, const turret_data& turret) -> bool;
 
 /** Checks if the wielded weapon is a gun and can be fired then starts interactive aiming */
 void fire_wielded_weapon(avatar& you);

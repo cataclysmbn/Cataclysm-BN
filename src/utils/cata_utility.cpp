@@ -27,7 +27,7 @@
 #    include <ext/stdio_filebuf.h>
 #endif
 
-static double pow10(unsigned int n) {
+static auto pow10(unsigned int n) -> double {
     double ret = 1;
     double tmp = 10;
     while (n) {
@@ -38,14 +38,14 @@ static double pow10(unsigned int n) {
     return ret;
 }
 
-double round_up(double val, unsigned int dp) {
+auto round_up(double val, unsigned int dp) -> double {
     // Some implementations of std::pow does not return the accurate result even
     // for small powers of 10, so we use a specialized routine to calculate them.
     const double denominator = pow10(dp);
     return std::ceil(denominator * val) / denominator;
 }
 
-int modulo(int v, int m) {
+auto modulo(int v, int m) -> int {
     // C++11: negative v and positive m result in negative v%m (or 0),
     // but this is supposed to be mathematical modulo: 0 <= v%m < m,
     const int r = v % m;
@@ -53,15 +53,15 @@ int modulo(int v, int m) {
     return r >= 0 ? r : r + (m * (1 - r / m));
 }
 
-bool isBetween(int test, int down, int up) { return test > down && test < up; }
+auto isBetween(int test, int down, int up) -> bool { return test > down && test < up; }
 
 // --- Library functions ---
 // This stuff could be moved elsewhere, but there
 // doesn't seem to be a good place to put it right now.
 
-double logarithmic(double t) { return 1 / (1 + std::exp(-t)); }
+auto logarithmic(double t) -> double { return 1 / (1 + std::exp(-t)); }
 
-double logarithmic_range(int min, int max, int pos) {
+auto logarithmic_range(int min, int max, int pos) -> double {
     const double LOGI_CUTOFF = 4;
     const double LOGI_MIN = logarithmic(-LOGI_CUTOFF);
     const double LOGI_MAX = logarithmic(+LOGI_CUTOFF);
@@ -93,21 +93,21 @@ double logarithmic_range(int min, int max, int pos) {
     return (raw_logistic - LOGI_MIN) / LOGI_RANGE;
 }
 
-double normal_cdf(double x, double mean, double stddev) {
+auto normal_cdf(double x, double mean, double stddev) -> double {
     return 0.5 * (1.0 + std::erf((x - mean) / (stddev * M_SQRT2)));
 }
 
-int bound_mod_to_vals(int val, int mod, int max, int min) {
+auto bound_mod_to_vals(int val, int mod, int max, int min) -> int {
     if (val + mod > max && max != 0) { mod = std::max(max - val, 0); }
     if (val + mod < min && min != 0) { mod = std::min(min - val, 0); }
     return mod;
 }
 
-double clamp_to_width(double value, int width, int& scale) {
+auto clamp_to_width(double value, int width, int& scale) -> double {
     return clamp_to_width(value, width, scale, nullptr);
 }
 
-double clamp_to_width(double value, int width, int& scale, bool* out_truncated) {
+auto clamp_to_width(double value, int width, int& scale, bool* out_truncated) -> double {
     if (out_truncated != nullptr) { *out_truncated = false; }
     if (value >= std::pow(10.0, width)) {
         // above the maximum number we can fit in the width without decimal
@@ -131,7 +131,7 @@ double clamp_to_width(double value, int width, int& scale, bool* out_truncated) 
     return value;
 }
 
-float multi_lerp(const std::vector<std::pair<float, float>>& points, float x) {
+auto multi_lerp(const std::vector<std::pair<float, float>>& points, float x) -> float {
     size_t i = 0;
     while (i < points.size() && points[i].first <= x) { i++; }
 
@@ -148,7 +148,8 @@ float multi_lerp(const std::vector<std::pair<float, float>>& points, float x) {
     return (t * points[i].second) + ((1 - t) * points[i - 1].second);
 }
 
-static std::ios_base::openmode cata_ios_mode_to_std(std::ios_base::openmode dir, cata_ios_mode m) {
+static auto cata_ios_mode_to_std(std::ios_base::openmode dir, cata_ios_mode m)
+    -> std::ios_base::openmode {
     std::ios_base::openmode ret = dir;
     if (static_cast<int>(m) & static_cast<int>(cata_ios_mode::binary)) {
         ret |= std::ios_base::binary;
@@ -226,13 +227,13 @@ void cata_ofstream::close() {
 
 #else // defined (_WIN32) && !defined (_MSC_VER)
 
-cata_ofstream& cata_ofstream::operator=(cata_ofstream&& x) noexcept {
+auto cata_ofstream::operator=(cata_ofstream&& x) noexcept -> cata_ofstream& {
     _stream = std::move(x._stream);
     _mode = x._mode;
     return *this;
 }
 
-cata_ofstream& cata_ofstream::open(const std::string& path) {
+auto cata_ofstream::open(const std::string& path) -> cata_ofstream& {
     std::ios_base::openmode mode = cata_ios_mode_to_std(std::ios_base::out, _mode);
 
 #    if defined(_MSC_VER)
@@ -243,7 +244,7 @@ cata_ofstream& cata_ofstream::open(const std::string& path) {
     return *this;
 }
 
-bool cata_ofstream::is_open() { return _stream && _stream->is_open(); }
+auto cata_ofstream::is_open() -> bool { return _stream && _stream->is_open(); }
 
 void cata_ofstream::close() {
     if (_stream) {
@@ -260,15 +261,15 @@ cata_ofstream::cata_ofstream(cata_ofstream&& x) noexcept { *this = std::move(x);
 
 cata_ofstream::~cata_ofstream() { close(); }
 
-bool cata_ofstream::fail() { return !_stream || _stream->fail(); }
+auto cata_ofstream::fail() -> bool { return !_stream || _stream->fail(); }
 
-bool cata_ofstream::bad() { return !_stream || _stream->bad(); }
+auto cata_ofstream::bad() -> bool { return !_stream || _stream->bad(); }
 
 void cata_ofstream::flush() { _stream->flush(); }
 
-std::ostream& cata_ofstream::operator*() { return *_stream; }
+auto cata_ofstream::operator*() -> std::ostream& { return *_stream; }
 
-std::ostream* cata_ofstream::operator->() { return &*_stream; }
+auto cata_ofstream::operator->() -> std::ostream* { return &*_stream; }
 
 #if defined(_WIN32) && !defined(_MSC_VER)
 
@@ -311,13 +312,13 @@ void cata_ifstream::close() {
 
 #else // defined (_WIN32) && !defined (_MSC_VER)
 
-cata_ifstream& cata_ifstream::operator=(cata_ifstream&& x) noexcept {
+auto cata_ifstream::operator=(cata_ifstream&& x) noexcept -> cata_ifstream& {
     _stream = std::move(x._stream);
     _mode = x._mode;
     return *this;
 }
 
-cata_ifstream& cata_ifstream::open(const std::string& path) {
+auto cata_ifstream::open(const std::string& path) -> cata_ifstream& {
     std::ios_base::openmode mode = cata_ios_mode_to_std(std::ios_base::in, _mode);
 
 #    if defined(_MSC_VER)
@@ -328,7 +329,7 @@ cata_ifstream& cata_ifstream::open(const std::string& path) {
     return *this;
 }
 
-bool cata_ifstream::is_open() { return _stream && _stream->is_open(); }
+auto cata_ifstream::is_open() -> bool { return _stream && _stream->is_open(); }
 
 void cata_ifstream::close() {
     if (_stream) {
@@ -345,13 +346,13 @@ cata_ifstream::cata_ifstream(cata_ifstream&& x) noexcept { *this = std::move(x);
 
 cata_ifstream::~cata_ifstream() { close(); }
 
-bool cata_ifstream::fail() { return !_stream || _stream->fail(); }
+auto cata_ifstream::fail() -> bool { return !_stream || _stream->fail(); }
 
-bool cata_ifstream::bad() { return !_stream || _stream->bad(); }
+auto cata_ifstream::bad() -> bool { return !_stream || _stream->bad(); }
 
-std::istream& cata_ifstream::operator*() { return *_stream; }
+auto cata_ifstream::operator*() -> std::istream& { return *_stream; }
 
-std::istream* cata_ifstream::operator->() { return &*_stream; }
+auto cata_ifstream::operator->() -> std::istream* { return &*_stream; }
 
 /**
  * If fail_message is provided, this method will eat any exceptions and display a popup with the
@@ -365,7 +366,8 @@ std::istream* cata_ifstream::operator->() { return &*_stream; }
  * @param fail_message The message to display if the write fails.
  * @return True if the write was successful, false otherwise.
  */
-bool write_to_file(const std::string& path, file_write_fn& writer, const char* const fail_message) {
+auto write_to_file(const std::string& path, file_write_fn& writer, const char* const fail_message)
+    -> bool {
     try {
         // Any of the below may throw. ofstream_wrapper will clean up the temporary path on its own.
         ofstream_wrapper fout(path, cata_ios_mode::binary);
@@ -398,7 +400,7 @@ ofstream_wrapper::~ofstream_wrapper() {
     }
 }
 
-std::istream& safe_getline(std::istream& ins, std::string& str) {
+auto safe_getline(std::istream& ins, std::string& str) -> std::istream& {
     str.clear();
     std::istream::sentry se(ins, true);
     std::streambuf* sb = ins.rdbuf();
@@ -420,7 +422,7 @@ std::istream& safe_getline(std::istream& ins, std::string& str) {
     }
 }
 
-bool read_from_file(const std::string& path, file_read_fn reader, bool optional) {
+auto read_from_file(const std::string& path, file_read_fn reader, bool optional) -> bool {
     if (optional && !file_exist(path)) { return false; }
 
     try {
@@ -441,7 +443,7 @@ bool read_from_file(const std::string& path, file_read_fn reader, bool optional)
     }
 }
 
-bool read_from_file_json(const std::string& path, file_read_json_fn reader, bool optional) {
+auto read_from_file_json(const std::string& path, file_read_json_fn reader, bool optional) -> bool {
     return read_from_file(
         path,
         [&](std::istream& fin) {
@@ -483,13 +485,13 @@ void ofstream_wrapper::close() {
     }
 }
 
-std::string obscure_message(const std::string& str, const std::function<char()>& f) {
+auto obscure_message(const std::string& str, const std::function<char()>& f) -> std::string {
     //~ translators: place some random 1-width characters here in your language if possible, or
-    //leave it as is
+    // leave it as is
     std::string gibberish_narrow = _("abcdefghijklmnopqrstuvwxyz");
     std::string gibberish_wide =
         //~ translators: place some random 2-width characters here in your language if possible, or
-        //leave it as is
+        // leave it as is
         _("に坂索トし荷測のンおク妙免イロコヤ梅棋厚れ表幌");
     std::wstring w_gibberish_narrow = utf8_to_wstr(gibberish_narrow);
     std::wstring w_gibberish_wide = utf8_to_wstr(gibberish_wide);
@@ -527,7 +529,7 @@ std::string obscure_message(const std::string& str, const std::function<char()>&
     return result;
 }
 
-std::string serialize_wrapper(const std::function<void(JsonOut&)>& callback) {
+auto serialize_wrapper(const std::function<void(JsonOut&)>& callback) -> std::string {
     std::ostringstream buffer;
     JsonOut jsout(buffer);
     callback(jsout);
@@ -541,7 +543,7 @@ void deserialize_wrapper(const std::function<void(JsonIn&)>& callback, const std
 }
 
 /* compare against table of easter dates */
-static bool is_easter(int day, int month, int year) {
+static auto is_easter(int day, int month, int year) -> bool {
     if (month == 3) {
         switch (year) {
             // *INDENT-OFF*
@@ -580,7 +582,7 @@ static bool is_easter(int day, int month, int year) {
     return false;
 }
 
-holiday get_holiday_from_time(std::time_t time, bool force_refresh) {
+auto get_holiday_from_time(std::time_t time, bool force_refresh) -> holiday {
     static holiday cached_holiday = holiday::none;
     static bool is_cached = false;
 

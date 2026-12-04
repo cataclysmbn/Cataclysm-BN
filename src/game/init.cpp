@@ -156,7 +156,7 @@ DynamicDataLoader::DynamicDataLoader() { initialize(); }
 
 DynamicDataLoader::~DynamicDataLoader() = default;
 
-DynamicDataLoader& DynamicDataLoader::get_instance() {
+auto DynamicDataLoader::get_instance() -> DynamicDataLoader& {
     static DynamicDataLoader theDynamicDataLoader;
     return theDynamicDataLoader;
 }
@@ -170,7 +170,8 @@ void DynamicDataLoader::load_object(
     it->second(jo, src, base_path, full_path);
 }
 
-shared_ptr_fast<std::istream> DynamicDataLoader::get_cached_stream(const std::string& path) {
+auto DynamicDataLoader::get_cached_stream(const std::string& path)
+    -> shared_ptr_fast<std::istream> {
     assert(!finalized && "Cannot open data file after finalization.");
     assert(stream_cache && "Stream cache is only available during finalization");
     // Threads finalizing data in parallel each stick to their own files, so only
@@ -979,7 +980,9 @@ auto init::load_main_lua_scripts(cata::lua_state& state, const std::vector<mod_i
     return loaded;
 }
 
-bool init::is_data_loaded() { return DynamicDataLoader::get_instance().is_data_finalized(); }
+auto init::is_data_loaded() -> bool {
+    return DynamicDataLoader::get_instance().is_data_finalized();
+}
 
 static void clear_loaded_data() { DynamicDataLoader::get_instance().unload_data(); }
 

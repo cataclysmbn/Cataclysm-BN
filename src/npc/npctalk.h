@@ -90,7 +90,7 @@ void clear_overrides(npc& p);
 void go_to_sleep(npc& p);
 } // namespace talk_function
 
-time_duration calc_skill_training_time(const npc& p, const skill_id& skill);
-int calc_skill_training_cost(const npc& p, const skill_id& skill);
-time_duration calc_ma_style_training_time(const npc&, const matype_id& /* id */);
-int calc_ma_style_training_cost(const npc& p, const matype_id& /* id */);
+auto calc_skill_training_time(const npc& p, const skill_id& skill) -> time_duration;
+auto calc_skill_training_cost(const npc& p, const skill_id& skill) -> int;
+auto calc_ma_style_training_time(const npc&, const matype_id& /* id */) -> time_duration;
+auto calc_ma_style_training_cost(const npc& p, const matype_id& /* id */) -> int;

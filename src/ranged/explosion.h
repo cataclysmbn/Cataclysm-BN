@@ -19,7 +19,7 @@ struct explosion_data {
     std::optional<projectile> fragment = std::nullopt;
 
     /** Returns the range at which blast damage is 0 and shrapnel is out of range. */
-    int safe_range() const;
+    auto safe_range() const -> int;
     explicit operator bool() const;
 };
 
@@ -60,8 +60,8 @@ void shockwave(
     const tripoint_bub_ms& p, const shockwave_data& sw, const std::string& exp_name,
     Creature* source);
 
-projectile shrapnel_from_legacy(int power, float blast_radius);
-float blast_radius_from_legacy(int power, float distance_factor);
+auto shrapnel_from_legacy(int power, float blast_radius) -> projectile;
+auto blast_radius_from_legacy(int power, float distance_factor) -> float;
 } // namespace explosion_handler
 
-explosion_data load_explosion_data(const JsonObject& jo);
+auto load_explosion_data(const JsonObject& jo) -> explosion_data;

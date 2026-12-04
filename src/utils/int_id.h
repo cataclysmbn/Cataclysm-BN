@@ -53,22 +53,22 @@ public:
     /**
      * Comparison, only useful when the id is used in std::map or std::set as key.
      */
-    bool operator<(const This& rhs) const { return _id < rhs._id; }
+    auto operator<(const This& rhs) const -> bool { return _id < rhs._id; }
     /**
      * The usual comparator, compares the integer id as usual
      */
-    bool operator==(const This& rhs) const { return _id == rhs._id; }
+    auto operator==(const This& rhs) const -> bool { return _id == rhs._id; }
     /**
      * The usual comparator, compares the integer id as usual
      */
-    bool operator!=(const This& rhs) const { return _id != rhs._id; }
+    auto operator!=(const This& rhs) const -> bool { return _id != rhs._id; }
 
     /**
      * Returns the identifier as plain int. Use with care, the plain int does not
      * have any information as what type of object it refers to (the T template parameter of
      * the class).
      */
-    int to_i() const { return _id; }
+    auto to_i() const -> int { return _id; }
     /**
      * Conversion to int as with the @ref to_i function.
      */
@@ -78,17 +78,17 @@ public:
 
     // Those are optional, you need to implement them on your own if you want to use them.
     // If you don't implement them, but use them, you'll get a linker error.
-    const string_id<T>& id() const;
-    const T& obj() const;
+    auto id() const -> const string_id<T>&;
+    auto obj() const -> const T&;
 
-    const T& operator*() const { return obj(); }
+    auto operator*() const -> const T& { return obj(); }
 
-    const T* operator->() const { return &obj(); }
+    auto operator->() const -> const T* { return &obj(); }
 
     /**
      * Returns whether this id is valid, that means whether it refers to an existing object.
      */
-    bool is_valid() const;
+    auto is_valid() const -> bool;
 
 private:
     int _id;
@@ -97,6 +97,8 @@ private:
 // Support hashing of int based ids by forwarding the hash of the int.
 namespace std {
 template <typename T> struct hash<int_id<T>> {
-    std::size_t operator()(const int_id<T>& v) const noexcept { return hash<int>()(v.to_i()); }
+    auto operator()(const int_id<T>& v) const noexcept -> std::size_t {
+        return hash<int>()(v.to_i());
+    }
 };
 } // namespace std

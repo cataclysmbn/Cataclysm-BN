@@ -139,8 +139,9 @@ public:
      * when called on a simple data member, the other `operator()` will be used.
      */
     template <typename C>
-    bool operator()(
+    auto operator()(
         const JsonObject& jo, const std::string& member_name, C& container, bool was_loaded) const
+        -> bool
         requires(reader_detail::Container<C> && !reader_detail::IndexableContainer<C>)
     {
         const Derived& derived = static_cast<const Derived&>(*this);
@@ -180,8 +181,9 @@ public:
      * when called on a simple data member, the other `operator()` will be used.
      */
     template <typename C>
-    bool operator()(
+    auto operator()(
         const JsonObject& jo, const std::string& member_name, C& container, bool was_loaded) const
+        -> bool
         requires(reader_detail::Container<C> && reader_detail::IndexableContainer<C>)
     {
         const Derived& derived = static_cast<const Derived&>(*this);
@@ -223,7 +225,7 @@ public:
     // Type does not support relative
     template <typename C>
         requires(!reader_detail::Container<C> || !SupportsRelative<C>)
-    bool do_relative(const JsonObject& jo, const std::string& name, C&) const {
+    auto do_relative(const JsonObject& jo, const std::string& name, C&) const -> bool {
         if (jo.has_object("relative")) {
             JsonObject relative = jo.get_object("relative");
             relative.allow_omitted_members();
@@ -236,7 +238,7 @@ public:
 
     // Type supports relative
     template <reader_detail::RelativeContainer C>
-    bool do_relative(const JsonObject& jo, const std::string& name, C& member) const {
+    auto do_relative(const JsonObject& jo, const std::string& name, C& member) const -> bool {
         if (jo.has_object("relative")) {
             JsonObject relative = jo.get_object("relative");
             relative.allow_omitted_members();
@@ -251,7 +253,7 @@ public:
     }
 
     template <typename C>
-    bool read_normal(const JsonObject& jo, const std::string& name, C& member) const {
+    auto read_normal(const JsonObject& jo, const std::string& name, C& member) const -> bool {
         if (jo.has_member(name)) {
             const Derived& derived = static_cast<const Derived&>(*this);
             member = derived.get_next(*jo.get_raw(name));
@@ -267,13 +269,13 @@ public:
     // the caller, which will take action on their own.
     template <typename C>
         requires(!reader_detail::Container<C>)
-    bool operator()(
-        const JsonObject& jo, const std::string& member_name, C& member,
-        bool /*was_loaded*/) const {
+    auto operator()(
+        const JsonObject& jo, const std::string& member_name, C& member, bool /*was_loaded*/) const
+        -> bool {
         return read_normal(jo, member_name, member) || handle_proportional(jo, member_name, member)
             || do_relative(jo, member_name, member);
     }
-    bool override_on_copy_from() const { return true; }
+    auto override_on_copy_from() const -> bool { return true; }
 };
 
 /**
@@ -291,12 +293,12 @@ public:
 template <typename FlagType = std::string>
 class auto_flags_reader: public generic_typed_reader<auto_flags_reader<FlagType>> {
 public:
-    FlagType get_next(JsonIn& jin) const { return FlagType(jin.get_string()); }
+    auto get_next(JsonIn& jin) const -> FlagType { return FlagType(jin.get_string()); }
 };
 
 class translation_reader: public generic_typed_reader<translation_reader> {
 public:
-    translation get_next(JsonIn& jin) const { return to_translation(jin.get_string()); }
+    auto get_next(JsonIn& jin) const -> translation { return to_translation(jin.get_string()); }
 };
 
 using string_reader = auto_flags_reader<>;
@@ -316,7 +318,7 @@ protected:
           legacy_scale(legacy_scale) {}
 
 public:
-    T get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> T {
         if constexpr (permits_legacy) {
             if (legacy_scale != T{} && jin.test_int()) {
                 T ret = jin.get_int() * legacy_scale;
@@ -382,7 +384,7 @@ public:
         : flag_map(flag_map),
           flag_type(flag_type) {}
 
-    T get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> T {
         const std::string flag = jin.get_string();
         const auto iter = flag_map.find(flag);
 
@@ -396,7 +398,8 @@ public:
 };
 
 template <typename T>
-typed_flag_reader<T> make_flag_reader(const std::map<std::string, T>& m, const std::string& e) {
+auto make_flag_reader(const std::map<std::string, T>& m, const std::string& e)
+    -> typed_flag_reader<T> {
     return typed_flag_reader<T>{m, e};
 }
 
@@ -410,7 +413,7 @@ private:
 public:
     enum_flags_reader(const std::string& flag_type): flag_type(flag_type) {}
 
-    E get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> E {
         const auto position = jin.tell();
         const std::string flag = jin.get_string();
         try {
@@ -428,7 +431,7 @@ public:
  */
 template <typename T> class string_id_reader: public generic_typed_reader<string_id_reader<T>> {
 public:
-    string_id<T> get_next(JsonIn& jin) const { return string_id<T>(jin.get_string()); }
+    auto get_next(JsonIn& jin) const -> string_id<T> { return string_id<T>(jin.get_string()); }
 };
 
 /**
@@ -436,5 +439,5 @@ public:
  */
 class bodypart_reader: public generic_typed_reader<bodypart_reader> {
 public:
-    body_part get_next(JsonIn& jin) const { return get_body_part_token(jin.get_string()); }
+    auto get_next(JsonIn& jin) const -> body_part { return get_body_part_token(jin.get_string()); }
 };

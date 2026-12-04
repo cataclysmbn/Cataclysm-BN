@@ -24,7 +24,7 @@ void load_speech(const JsonObject& jo) {
 
 void reset_speech() { speech.clear(); }
 
-const SpeechBubble& get_speech(const std::string& label) {
+auto get_speech(const std::string& label) -> const SpeechBubble& {
     const std::map<std::string, std::vector<SpeechBubble>>::iterator speech_type = speech.find(
         label);
 

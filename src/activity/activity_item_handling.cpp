@@ -160,13 +160,13 @@ void cancel_aim_processing();
 // Generic activity: maximum search distance for zones, constructions, etc.
 const int ACTIVITY_SEARCH_DISTANCE = 60;
 
-static bool same_type(const std::vector<item*>& items) {
+static auto same_type(const std::vector<item*>& items) -> bool {
     return std::ranges::all_of(items, [&items](const item* const& it) {
         return it->type == (*items.begin())->type;
     });
 }
 
-static bool same_type(const std::vector<detached_ptr<item>>& items) {
+static auto same_type(const std::vector<detached_ptr<item>>& items) -> bool {
     return std::ranges::all_of(items, [&items](const detached_ptr<item>& it) {
         return it->type == (*items.begin())->type;
     });
@@ -492,8 +492,9 @@ void put_into_vehicle_or_drop(
     drop_on_map(c, reason, items, where);
 }
 
-static std::list<pickup::act_item> convert_to_items(
-    Character& p, const drop_locations& drop, const std::function<bool(item& loc)>& filter) {
+static auto convert_to_items(
+    Character& p, const drop_locations& drop, const std::function<bool(item& loc)>& filter)
+    -> std::list<pickup::act_item> {
     std::list<pickup::act_item> res;
 
     for (const drop_location& rec : drop) {
@@ -539,7 +540,7 @@ namespace pickup {
 // Prepares items for dropping by reordering them so that the drop
 // cost is minimal and "dependent" items get taken off first.
 // Implements the "backpack" logic.
-std::list<act_item> reorder_for_dropping(Character& p, const drop_locations& drop) {
+auto reorder_for_dropping(Character& p, const drop_locations& drop) -> std::list<act_item> {
     std::list<act_item> res = convert_to_items(p, drop, [&p](item& loc) {
         return p.is_wielding(loc);
     });
@@ -708,7 +709,8 @@ std::list<act_item> reorder_for_dropping(Character& p, const drop_locations& dro
     return res;
 }
 
-std::vector<detached_ptr<item>> obtain_and_tokenize_items(player& p, std::list<act_item>& items) {
+auto obtain_and_tokenize_items(player& p, std::list<act_item>& items)
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> res;
     drop_token_provider& token_provider = drop_token::get_provider();
     item_drop_token last_token = token_provider.make_next(calendar::turn);
@@ -793,8 +795,8 @@ static void debug_tokens(const std::vector<detached_ptr<item>>& items) {
     popup(ss.str(), PF_GET_KEY);
 }
 
-static std::vector<detached_ptr<item>> obtain_activity_items(
-    Character& who, std::list<pickup::act_item>& targets) {
+static auto obtain_activity_items(Character& who, std::list<pickup::act_item>& targets)
+    -> std::vector<detached_ptr<item>> {
     debug_drop_list(targets);
 
     std::vector<detached_ptr<item>> res =
@@ -873,7 +875,8 @@ static auto get_capacity_fraction(const units::volume capacity, const units::vol
     return fr;
 }
 
-static int move_cost_inv(const item& it, const tripoint_bub_ms& src, const tripoint_bub_ms& dest) {
+static auto move_cost_inv(const item& it, const tripoint_bub_ms& src, const tripoint_bub_ms& dest)
+    -> int {
     // to prevent potentially ridiculous number
     const int MAX_COST = 500;
 
@@ -901,9 +904,9 @@ static int move_cost_inv(const item& it, const tripoint_bub_ms& src, const tripo
     return std::min(pickup_cost + drop_cost + move_cost, MAX_COST);
 }
 
-static int move_cost_cart(
+static auto move_cost_cart(
     const item& it, const tripoint_bub_ms& src, const tripoint_bub_ms& dest,
-    const units::volume& capacity) {
+    const units::volume& capacity) -> int {
     // to prevent potentially ridiculous number
     const int MAX_COST = 500;
 
@@ -924,7 +927,8 @@ static int move_cost_cart(
     return std::min(pickup_cost + drop_cost + move_cost, MAX_COST);
 }
 
-static int move_cost(const item& it, const tripoint_bub_ms& src, const tripoint_bub_ms& dest) {
+static auto move_cost(const item& it, const tripoint_bub_ms& src, const tripoint_bub_ms& dest)
+    -> int {
     if (g->u.get_grab_type() == OBJECT_VEHICLE) {
         auto cart_position = g->u.bub_pos() + g->u.grab_point;
 
@@ -943,7 +947,8 @@ static int move_cost(const item& it, const tripoint_bub_ms& src, const tripoint_
 
 // return true if activity was assigned.
 // return false if it was not possible.
-static bool vehicle_activity(player& p, const tripoint_bub_ms& src_loc, int vpindex, char type) {
+static auto vehicle_activity(player& p, const tripoint_bub_ms& src_loc, int vpindex, char type)
+    -> bool {
     map& here = get_map();
     vehicle* veh = veh_pointer_or_null(here.veh_at(src_loc));
     if (!veh) { return false; }
@@ -1018,7 +1023,7 @@ static void move_item(
     put_into_vehicle_or_drop(p, item_drop_reason::deliberate, std::move(moved), dest);
 }
 
-std::vector<tripoint_bub_ms> route_adjacent(const player& p, const tripoint_bub_ms& dest) {
+auto route_adjacent(const player& p, const tripoint_bub_ms& dest) -> std::vector<tripoint_bub_ms> {
     auto passable_tiles = std::unordered_set<tripoint_bub_ms>();
     map& here = get_map();
 
@@ -1041,8 +1046,8 @@ std::vector<tripoint_bub_ms> route_adjacent(const player& p, const tripoint_bub_
     return std::vector<tripoint_bub_ms>();
 }
 
-static std::vector<construction_id> get_group_roots(
-    const std::vector<construction_id>& all, const construction_id& base) {
+static auto get_group_roots(const std::vector<construction_id>& all, const construction_id& base)
+    -> std::vector<construction_id> {
     // Get group members
     std::vector<construction_id> group_members;
     std::ranges::copy_if(all, std::back_inserter(group_members), [&](const auto& id) {
@@ -1069,10 +1074,10 @@ static std::vector<construction_id> get_group_roots(
     return ret;
 }
 
-static activity_reason_info find_base_construction(
+static auto find_base_construction(
     const std::vector<construction_id>& list_constructions, player& p, const inventory& inv,
     const tripoint_bub_ms& loc, const std::optional<construction_id>& part_con_id,
-    const construction_id id, bool strict = true) {
+    const construction_id id, bool strict = true) -> activity_reason_info {
     // already done?
     map& here = get_map();
     const furn_id furn = here.furn(loc);
@@ -1236,7 +1241,7 @@ static activity_reason_info find_base_construction(
     return activity_reason_info::build(do_activity_reason::BLOCKING_TILE, false, id);
 }
 
-static std::string random_string(size_t length) {
+static auto random_string(size_t length) -> std::string {
     auto randchar = []() -> char {
         static constexpr char charset[] =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -1249,10 +1254,10 @@ static std::string random_string(size_t length) {
     return str;
 }
 
-static bool are_requirements_nearby(
+static auto are_requirements_nearby(
     const std::vector<tripoint_bub_ms>& loot_spots, const requirement_id& needed_things, player& p,
     const activity_id& activity_to_restore, const bool in_loot_zones,
-    const tripoint_bub_ms& src_loc) {
+    const tripoint_bub_ms& src_loc) -> bool {
     zone_manager& mgr = zone_manager::get_manager();
     inventory temp_inv;
     units::volume volume_allowed = p.volume_capacity() - p.volume_carried();
@@ -1333,7 +1338,8 @@ static bool are_requirements_nearby(
     return needed_things.obj().can_make_with_inventory(temp_inv, is_crafting_component);
 }
 
-static bool has_skill_for_vehicle_work(const std::map<skill_id, int>& required_skills, player& p) {
+static auto has_skill_for_vehicle_work(const std::map<skill_id, int>& required_skills, player& p)
+    -> bool {
     for (const auto& e : required_skills) {
         bool hasSkill = p.get_skill_level(e.first) >= e.second;
         if (!hasSkill) { return false; }
@@ -1408,9 +1414,10 @@ static void set_activity_failure_message(
     }
 }
 
-static activity_reason_info can_do_activity_there(
+static auto can_do_activity_there(
     const activity_id& act, player& p, const tripoint_bub_ms& src_loc,
-    const int distance = ACTIVITY_SEARCH_DISTANCE, bool* failure_notice_sent = nullptr) {
+    const int distance = ACTIVITY_SEARCH_DISTANCE, bool* failure_notice_sent = nullptr)
+    -> activity_reason_info {
     // see activity_handlers.h cant_do_activity_reason enums
     p.invalidate_crafting_inventory();
     zone_manager& mgr = zone_manager::get_manager();
@@ -1825,8 +1832,8 @@ static activity_reason_info can_do_activity_there(
     return activity_reason_info::fail(do_activity_reason::NO_ZONE);
 }
 
-static std::vector<std::tuple<tripoint_bub_ms, itype_id, int>> requirements_map(
-    player& p, const int distance = ACTIVITY_SEARCH_DISTANCE) {
+static auto requirements_map(player& p, const int distance = ACTIVITY_SEARCH_DISTANCE)
+    -> std::vector<std::tuple<tripoint_bub_ms, itype_id, int>> {
     std::vector<std::tuple<tripoint_bub_ms, itype_id, int>> requirement_map;
     if (p.backlog.empty() || p.backlog.front()->str_values.empty()) { return requirement_map; }
     const requirement_data things_to_fetch = requirement_id(p.backlog.front()->str_values[0]).obj();
@@ -2098,9 +2105,9 @@ static std::vector<std::tuple<tripoint_bub_ms, itype_id, int>> requirements_map(
     return final_map;
 }
 
-static bool construction_activity(
+static auto construction_activity(
     player& p, const zone_data* /*zone*/, const tripoint_bub_ms& src_loc,
-    const activity_reason_info& act_info, const activity_id& activity_to_restore) {
+    const activity_reason_info& act_info, const activity_id& activity_to_restore) -> bool {
     // the actual desired construction
     if (!act_info.con_idx) {
         debugmsg("no construction selected");
@@ -2134,9 +2141,9 @@ static bool construction_activity(
     return true;
 }
 
-static bool tidy_activity(
+static auto tidy_activity(
     player& p, const tripoint_bub_ms& src_loc, const activity_id& activity_to_restore,
-    const int distance = ACTIVITY_SEARCH_DISTANCE) {
+    const int distance = ACTIVITY_SEARCH_DISTANCE) -> bool {
     auto& mgr = zone_manager::get_manager();
     map& here = get_map();
     auto loot_abspos = bub_to_abs(src_loc);
@@ -2172,9 +2179,9 @@ static bool tidy_activity(
     return true;
 }
 
-static bool fetch_activity(
+static auto fetch_activity(
     player& p, const tripoint_bub_ms& src_loc, const activity_id& activity_to_restore,
-    const int distance = ACTIVITY_SEARCH_DISTANCE) {
+    const int distance = ACTIVITY_SEARCH_DISTANCE) -> bool {
     map& here = get_map();
     if (!here.can_put_items_ter_furn(abs_to_bub(p.backlog.front()->coords.back()))) {
         return false;
@@ -2257,8 +2264,8 @@ static bool fetch_activity(
     return false;
 }
 
-static bool butcher_corpse_activity(
-    player& p, const tripoint_bub_ms& src_loc, const do_activity_reason& reason) {
+static auto butcher_corpse_activity(
+    player& p, const tripoint_bub_ms& src_loc, const do_activity_reason& reason) -> bool {
     map& here = get_map();
     map_stack items = here.i_at(src_loc);
     for (auto& elem : items) {
@@ -2278,8 +2285,8 @@ static bool butcher_corpse_activity(
     return false;
 }
 
-static bool dissect_corpse_activity(
-    player& p, const tripoint_bub_ms& src_loc, const do_activity_reason& /*reason*/) {
+static auto dissect_corpse_activity(
+    player& p, const tripoint_bub_ms& src_loc, const do_activity_reason& /*reason*/) -> bool {
     map& here = get_map();
     map_stack items = here.i_at(src_loc);
     for (auto& elem : items) {
@@ -2294,7 +2301,7 @@ static bool dissect_corpse_activity(
     return false;
 }
 
-static bool chop_plank_activity(player& p, const tripoint_bub_ms& src_loc) {
+static auto chop_plank_activity(player& p, const tripoint_bub_ms& src_loc) -> bool {
     item* best_qual = p.best_quality_item(qual_AXE);
     if (!best_qual) { return false; }
     if (best_qual->type->can_have_charges()) {
@@ -2550,7 +2557,7 @@ void activity_on_turn_move_loot(player_activity& act, player& p) {
     p.activity->set_to_null();
 }
 
-static bool mine_activity(player& p, const tripoint_bub_ms& src_loc) {
+static auto mine_activity(player& p, const tripoint_bub_ms& src_loc) -> bool {
     map& here = get_map();
     std::vector<item*> mining_inv = p.items_with([](const item& itm) {
         return (itm.has_flag(flag_DIG_TOOL) && !itm.type->can_use("JACKHAMMER"))
@@ -2593,7 +2600,7 @@ static bool mine_activity(player& p, const tripoint_bub_ms& src_loc) {
     return true;
 }
 
-static bool chop_tree_activity(player& p, const tripoint_bub_ms& src_loc) {
+static auto chop_tree_activity(player& p, const tripoint_bub_ms& src_loc) -> bool {
     item* best_qual = p.best_quality_item(qual_AXE);
     if (!best_qual) { return false; }
     int moves = iuse::chop_moves(p, *best_qual);
@@ -2623,8 +2630,9 @@ static void check_npc_revert(player& p) {
     }
 }
 
-static zone_type_id get_zone_for_act(
-    const tripoint_bub_ms& src_loc, const zone_manager& mgr, const activity_id& act_id) {
+static auto get_zone_for_act(
+    const tripoint_bub_ms& src_loc, const zone_manager& mgr, const activity_id& act_id)
+    -> zone_type_id {
     zone_type_id ret = zone_type_id("");
     if (act_id == ACT_VEHICLE_DECONSTRUCTION) { ret = zone_type_VEHICLE_DECONSTRUCT; }
     if (act_id == ACT_VEHICLE_REPAIR) { ret = zone_type_VEHICLE_REPAIR; }
@@ -2646,8 +2654,8 @@ static zone_type_id get_zone_for_act(
 
 /** Determine all locations for this generic activity */
 /** Returns locations */
-static std::unordered_set<tripoint_abs_ms> generic_multi_activity_locations(
-    player& p, const activity_id& act_id) {
+static auto generic_multi_activity_locations(player& p, const activity_id& act_id)
+    -> std::unordered_set<tripoint_abs_ms> {
     bool dark_capable = false;
     std::unordered_set<tripoint_abs_ms> src_set;
 
@@ -2796,11 +2804,11 @@ static std::unordered_set<tripoint_abs_ms> generic_multi_activity_locations(
 }
 
 /** Check if this activity can not be done immediately because it has some requirements */
-static requirement_check_result generic_multi_activity_check_requirement(
+static auto generic_multi_activity_check_requirement(
     player& p, const activity_id& act_id, activity_reason_info& act_info,
     const tripoint_abs_ms& src, const tripoint_bub_ms& src_loc,
     const std::unordered_set<tripoint_abs_ms>& src_set, const bool check_only = false,
-    bool* failure_notice_sent = nullptr) {
+    bool* failure_notice_sent = nullptr) -> requirement_check_result {
     const bool is_vehicle_activity =
         act_id == ACT_VEHICLE_DECONSTRUCTION || act_id == ACT_VEHICLE_REPAIR;
     const auto record_activity_failure = [&](const std::string& msg) {
@@ -3140,9 +3148,9 @@ static requirement_check_result generic_multi_activity_check_requirement(
 
 /** Do activity at this location */
 /** Returns true if this multi activity may be processed further */
-static bool generic_multi_activity_do(
+static auto generic_multi_activity_do(
     player& p, const activity_id& act_id, const activity_reason_info& act_info,
-    const tripoint_abs_ms& src, const tripoint_bub_ms& src_loc) {
+    const tripoint_abs_ms& src, const tripoint_bub_ms& src_loc) -> bool {
     // If any of the following activities return without processing
     // then they MUST return true here, to stop infinite loops.
     zone_manager& mgr = zone_manager::get_manager();
@@ -3256,7 +3264,7 @@ static bool generic_multi_activity_do(
     return true;
 }
 
-bool generic_multi_activity_handler(player_activity& act, player& p, bool check_only) {
+auto generic_multi_activity_handler(player_activity& act, player& p, bool check_only) -> bool {
     map& here = get_map();
     zone_manager& mgr = zone_manager::get_manager();
     const auto abspos = p.abs_pos();
@@ -3448,8 +3456,8 @@ bool generic_multi_activity_handler(player_activity& act, player& p, bool check_
     return false;
 }
 
-static std::optional<tripoint_bub_ms> find_best_fire(
-    const std::vector<tripoint_bub_ms>& from, const tripoint_bub_ms& center) {
+static auto find_best_fire(const std::vector<tripoint_bub_ms>& from, const tripoint_bub_ms& center)
+    -> std::optional<tripoint_bub_ms> {
     std::optional<tripoint_bub_ms> best_fire;
     time_duration best_fire_age = 1_days;
     map& here = get_map();
@@ -3472,14 +3480,14 @@ static std::optional<tripoint_bub_ms> find_best_fire(
     return best_fire;
 }
 
-static inline bool has_clear_path_to_pickup_items(
-    const tripoint_bub_ms& from, const tripoint_bub_ms& to) {
+static inline auto has_clear_path_to_pickup_items(
+    const tripoint_bub_ms& from, const tripoint_bub_ms& to) -> bool {
     map& here = get_map();
     return here.has_items(to) && here.accessible_items(to)
         && here.clear_path(from, to, PICKUP_RANGE, 1, 100);
 }
 
-static std::optional<tripoint_bub_ms> find_refuel_spot_zone(const tripoint_bub_ms& center) {
+static auto find_refuel_spot_zone(const tripoint_bub_ms& center) -> std::optional<tripoint_bub_ms> {
     const zone_manager& mgr = zone_manager::get_manager();
     const auto center_abs = bub_to_abs(center);
 
@@ -3496,8 +3504,9 @@ static std::optional<tripoint_bub_ms> find_refuel_spot_zone(const tripoint_bub_m
     return {};
 }
 
-static std::optional<tripoint_bub_ms> find_refuel_spot_trap(
-    const std::vector<tripoint_bub_ms>& from, const tripoint_bub_ms& center) {
+static auto find_refuel_spot_trap(
+    const std::vector<tripoint_bub_ms>& from, const tripoint_bub_ms& center)
+    -> std::optional<tripoint_bub_ms> {
     const auto tile = std::ranges::find_if(from, [center](const tripoint_bub_ms& pt) {
         // Hacky - firewood spot is a trap and it's ID-checked
         return get_map().tr_at(pt).id == tr_firewood_source
@@ -3509,7 +3518,7 @@ static std::optional<tripoint_bub_ms> find_refuel_spot_trap(
     return {};
 }
 
-bool find_auto_consume(player& p, const consume_type type) {
+auto find_auto_consume(player& p, const consume_type type) -> bool {
     // return false if there is no point searching again while the activity is still happening.
     if (p.is_npc()) { return false; }
     if (p.has_effect(effect_nausea)) { return true; }

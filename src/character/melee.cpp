@@ -775,7 +775,7 @@ class technique_help_callback: public uilist_callback {
 public:
     explicit technique_help_callback(std::string text): reference_text(std::move(text)) {}
 
-    bool key(const input_context& ctxt, const input_event& event, int, uilist*) override {
+    auto key(const input_context& ctxt, const input_event& event, int, uilist*) -> bool override {
         if (ctxt.input_to_action(event) == "HELP_KEYBINDINGS"
             || event.get_first_input() == KEY_F(1)) {
             show_technique_reference_popup(reference_text);
@@ -1052,8 +1052,9 @@ melee::technique_prompt_suppression_guard::~technique_prompt_suppression_guard()
 
 void player_hit_message(
     Character* attacker, const std::string& message, Creature& t, int dam, bool crit = false);
-int stumble(Character& u, const item& weap);
-std::string melee_message(const ma_technique& tec, Character& p, const dealt_damage_instance& ddi);
+auto stumble(Character& u, const item& weap) -> int;
+auto melee_message(const ma_technique& tec, Character& p, const dealt_damage_instance& ddi)
+    -> std::string;
 
 /* Melee Functions!
  * These all belong to class player.
@@ -1069,16 +1070,16 @@ std::string melee_message(const ma_technique& tec, Character& p, const dealt_dam
  *   skills, torso encumbrance penalties and drunken master bonuses.
  */
 
-item& Character::used_weapon() const {
+auto Character::used_weapon() const -> item& {
     return martial_arts_data->selected_force_unarmed() ? null_item_reference() : primary_weapon();
 }
 
-item& Character::primary_weapon() const {
+auto Character::primary_weapon() const -> item& {
     if (!get_body().contains(body_part_arm_r)) { return null_item_reference(); }
     return *get_part(body_part_arm_r).wielding.wielded;
 }
 
-std::vector<item*> Character::wielded_items() const {
+auto Character::wielded_items() const -> std::vector<item*> {
     if (!get_body().contains(body_part_arm_r)) { return {}; }
 
     if (!get_part(body_part_arm_r).wielding.wielded) { return {}; }
@@ -1086,7 +1087,7 @@ std::vector<item*> Character::wielded_items() const {
     return {&*get_part(body_part_arm_r).wielding.wielded};
 }
 
-detached_ptr<item> Character::set_primary_weapon(detached_ptr<item>&& new_weapon) {
+auto Character::set_primary_weapon(detached_ptr<item>&& new_weapon) -> detached_ptr<item> {
     auto& body = get_body();
     auto iter = body.find(body_part_arm_r);
     if (iter != body.end()) {
@@ -1098,7 +1099,7 @@ detached_ptr<item> Character::set_primary_weapon(detached_ptr<item>&& new_weapon
     return std::move(new_weapon);
 }
 
-detached_ptr<item> Character::remove_primary_weapon() {
+auto Character::remove_primary_weapon() -> detached_ptr<item> {
     auto& body = get_body();
     auto iter = body.find(body_part_arm_r);
     detached_ptr<item> ret;
@@ -1109,14 +1110,14 @@ detached_ptr<item> Character::remove_primary_weapon() {
     return ret;
 }
 
-bool Character::is_armed() const { return !primary_weapon().is_null(); }
+auto Character::is_armed() const -> bool { return !primary_weapon().is_null(); }
 
-bool Character::unarmed_attack() const {
+auto Character::unarmed_attack() const -> bool {
     const item& weap = used_weapon();
     return weap.is_null() || weap.has_flag(flag_UNARMED_WEAPON);
 }
 
-bool Character::handle_melee_wear(item& shield, float wear_multiplier) {
+auto Character::handle_melee_wear(item& shield, float wear_multiplier) -> bool {
     if (wear_multiplier <= 0.0f) { return false; }
     // Here is where we handle wear and tear on things we use as melee weapons or shields.
     if (shield.is_null()) { return false; }
@@ -1217,7 +1218,7 @@ bool Character::handle_melee_wear(item& shield, float wear_multiplier) {
     return true;
 }
 
-float Character::get_hit_weapon(const item& weap, const attack_statblock& attack) const {
+auto Character::get_hit_weapon(const item& weap, const attack_statblock& attack) const -> float {
     /** @EFFECT_UNARMED improves hit chance for unarmed weapons */
     /** @EFFECT_BASHING improves hit chance for bashing weapons */
     /** @EFFECT_CUTTING improves hit chance for cutting weapons */
@@ -1232,7 +1233,7 @@ float Character::get_hit_weapon(const item& weap, const attack_statblock& attack
          + weap.get_melee_hit_bonus();
 }
 
-float Character::get_melee_hit(const item& weapon, const attack_statblock& attack) const {
+auto Character::get_melee_hit(const item& weapon, const attack_statblock& attack) const -> float {
     // Dexterity, skills, weapon and martial arts
     float hit = Character::get_hit_base() + get_hit_weapon(weapon, attack) + mabuff_tohit_bonus();
 
@@ -1249,7 +1250,7 @@ float Character::get_melee_hit(const item& weapon, const attack_statblock& attac
     return hit;
 }
 
-float Character::hit_roll(const item& weapon, const attack_statblock& attack) const {
+auto Character::hit_roll(const item& weapon, const attack_statblock& attack) const -> float {
     return melee::melee_hit_range(get_melee_hit(weapon, attack));
 }
 
@@ -1259,7 +1260,7 @@ void Character::add_miss_reason(const std::string& reason, const unsigned int we
 
 void Character::clear_miss_reasons() { melee_miss_reasons.clear(); }
 
-std::string Character::get_miss_reason() {
+auto Character::get_miss_reason() -> std::string {
     // everything that lowers accuracy in player::hit_roll()
     // adding it in hit_roll() might not be safe if it's called multiple times
     // in one turn
@@ -1314,7 +1315,7 @@ static void melee_train(Character& p, int lo, int hi, const item& weap) {
 }
 
 // Broken out of below function for use by other places in the code
-int Character::get_melee_stamina_cost(const item& weapon) {
+auto Character::get_melee_stamina_cost(const item& weapon) -> int {
     const int melee = get_skill_level(skill_melee);
 
     // Previously calculated as 2_gram * std::max( 1, str_cur )
@@ -1696,7 +1697,7 @@ void Character::reach_attack(const tripoint_bub_ms& p) {
     reach_attacking = false;
 }
 
-int stumble(Character& u, const item& weap) {
+auto stumble(Character& u, const item& weap) -> int {
     if (u.has_trait(trait_DEFT)) { return 0; }
 
     // Examples:
@@ -1708,20 +1709,21 @@ int stumble(Character& u, const item& weap) {
     return (weap.volume() / 125_ml) + (weap.weight() / (u.str_cur * 10_gram + 13.0_gram));
 }
 
-bool Character::scored_crit(
-    float target_dodge, const item& weap, const attack_statblock& attack) const {
+auto Character::scored_crit(
+    float target_dodge, const item& weap, const attack_statblock& attack) const -> bool {
     return rng_float(0, 1.0) < crit_chance(hit_roll(weap, attack), target_dodge, weap, attack);
 }
 
 /**
  * Limits a probability to be between 0.0 and 1.0
  */
-inline double limit_probability(double unbounded_probability) {
+inline auto limit_probability(double unbounded_probability) -> double {
     return std::max(std::min(unbounded_probability, 1.0), 0.0);
 }
 
-double Character::crit_chance(
-    float roll_hit, float target_dodge, const item& weap, const attack_statblock& attack) const {
+auto Character::crit_chance(
+    float roll_hit, float target_dodge, const item& weap, const attack_statblock& attack) const
+    -> double {
     // Weapon to-hit roll
     double weapon_crit_chance = 0.5;
     if (weap.is_unarmed_weapon()) {
@@ -1788,7 +1790,7 @@ double Character::crit_chance(
     return chance_triple;
 }
 
-float Character::get_dodge() const {
+auto Character::get_dodge() const -> float {
     // If we're asleep, busy, or out of stamina we can't dodge
     if (in_sleep_state() || has_effect(effect_narcosis) || get_stamina() == 0) { return 0.0f; }
 
@@ -1826,11 +1828,11 @@ float Character::get_dodge() const {
     return std::max(0.0f, ret);
 }
 
-float Character::dodge_roll() { return get_dodge() * 5; }
+auto Character::dodge_roll() -> float { return get_dodge() * 5; }
 
-float Character::get_melee() const { return get_skill_level(skill_id("melee")); }
+auto Character::get_melee() const -> float { return get_skill_level(skill_id("melee")); }
 
-float Character::bonus_damage(bool random) const {
+auto Character::bonus_damage(bool random) const -> float {
     /** @EFFECT_STR increases bashing damage */
     if (random) { return rng_float(get_str() / 2.0f, get_str()); }
 
@@ -2146,8 +2148,8 @@ void melee::roll_non_physical_damage(
     di.add_damage(dt, type_dam, arpen, armor_mult, type_mul);
 }
 
-matec_id Character::pick_technique(
-    Creature& t, const item& weap, bool crit, bool dodge_counter, bool block_counter) {
+auto Character::pick_technique(
+    Creature& t, const item& weap, bool crit, bool dodge_counter, bool block_counter) -> matec_id {
     return random_entry(
         get_valid_techniques({
             .target = t,
@@ -2159,13 +2161,13 @@ matec_id Character::pick_technique(
         tec_none);
 }
 
-bool Character::valid_aoe_technique(Creature& t, const ma_technique& technique) {
+auto Character::valid_aoe_technique(Creature& t, const ma_technique& technique) -> bool {
     std::vector<Creature*> dummy_targets;
     return valid_aoe_technique(t, technique, dummy_targets);
 }
 
-bool Character::valid_aoe_technique(
-    Creature& t, const ma_technique& technique, std::vector<Creature*>& targets) {
+auto Character::valid_aoe_technique(
+    Creature& t, const ma_technique& technique, std::vector<Creature*>& targets) -> bool {
     if (technique.aoe.empty()) { return false; }
 
     // pre-computed matrix of adjacent squares
@@ -2238,12 +2240,12 @@ bool Character::valid_aoe_technique(
     return false;
 }
 
-bool character_martial_arts::has_technique(
-    const Character& guy, const matec_id& id, const item& weap) const {
+auto character_martial_arts::has_technique(
+    const Character& guy, const matec_id& id, const item& weap) const -> bool {
     return weap.has_technique(id) || style_selected->has_technique(guy, id);
 }
 
-static damage_unit& get_damage_unit(std::vector<damage_unit>& di, const damage_type dt) {
+static auto get_damage_unit(std::vector<damage_unit>& di, const damage_type dt) -> damage_unit& {
     static damage_unit nullunit(DT_NULL, 0, 0, 0, 0);
     for (auto& du : di) {
         if (du.type == dt && du.amount > 0) { return du; }
@@ -2526,7 +2528,7 @@ void Character::perform_technique(
     });
 }
 
-static int blocking_ability(const item& shield) {
+static auto blocking_ability(const item& shield) -> int {
     int block_bonus = 0;
     if (shield.has_technique(WBLOCK_3)) {
         block_bonus = 8;
@@ -2540,7 +2542,7 @@ static int blocking_ability(const item& shield) {
     return block_bonus;
 }
 
-item& Character::best_shield() {
+auto Character::best_shield() -> item& {
     // Note: wielded weapon, not one used for attacks
     int best_value = blocking_ability(primary_weapon());
     // "BLOCK_WHILE_WORN" without a blocking tech need to be worn for the bonus
@@ -2575,7 +2577,7 @@ item& Character::best_shield() {
     return *best;
 }
 
-bool Character::block_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam) {
+auto Character::block_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam) -> bool {
     // Shouldn't block if player is asleep
     if (in_sleep_state() || has_effect(effect_narcosis)) { return false; }
 
@@ -2841,7 +2843,7 @@ void Character::perform_special_attacks(Creature& t, dealt_damage_instance& deal
     }
 }
 
-std::string Character::melee_special_effects(Creature& t, damage_instance& d, item& weap) {
+auto Character::melee_special_effects(Creature& t, damage_instance& d, item& weap) -> std::string {
     std::string dump;
 
     std::string target = t.disp_name();
@@ -3004,7 +3006,7 @@ static auto hardcoded_mutation_attack(const Character& u, const trait_id& id) ->
     return damage_instance();
 }
 
-std::vector<special_attack> Character::mutation_attacks(Creature& t) const {
+auto Character::mutation_attacks(Creature& t) const -> std::vector<special_attack> {
     std::vector<special_attack> ret;
 
     std::string target = t.disp_name();
@@ -3067,7 +3069,8 @@ std::vector<special_attack> Character::mutation_attacks(Creature& t) const {
     return ret;
 }
 
-std::string melee_message(const ma_technique& tec, Character& p, const dealt_damage_instance& ddi) {
+auto melee_message(const ma_technique& tec, Character& p, const dealt_damage_instance& ddi)
+    -> std::string {
     // Those could be extracted to a json
 
     // Three last values are for low damage
@@ -3210,7 +3213,7 @@ void player_hit_message(
     attacker->add_msg_player_or_npc(msgtype, msg, msg, t.disp_name());
 }
 
-int Character::attack_cost(const item& weap) const {
+auto Character::attack_cost(const item& weap) const -> int {
     const int base_move_cost = weap.attack_cost() / 2;
     const int melee_skill =
         has_active_bionic(bionic_id(bio_cqb))
@@ -3257,7 +3260,7 @@ int Character::attack_cost(const item& weap) const {
     return move_cost;
 }
 
-double npc_ai::wielded_value(const Character& who) {
+auto npc_ai::wielded_value(const Character& who) -> double {
     const double cached = *who.get_npc_ai_info_cache(npc_ai_info::ideal_weapon_value);
     if (cached >= 0.0) {
         add_msg(m_debug, "%s ideal sum value: %.1f", who.primary_weapon().type->get_id().str(),
@@ -3274,7 +3277,7 @@ double npc_ai::wielded_value(const Character& who) {
     return weap_val;
 }
 
-double npc_ai::weapon_value(const Character& who, const item& weap, int ammo) {
+auto npc_ai::weapon_value(const Character& who, const item& weap, int ammo) -> double {
     const double val_gun = gun_value(who, weap, ammo);
     const double val_melee = melee_value(who, weap);
     const double more = std::max(val_gun, val_melee);
@@ -3286,7 +3289,7 @@ double npc_ai::weapon_value(const Character& who, const item& weap, int ammo) {
     return my_val;
 }
 
-double npc_ai::melee_value(const Character& who, const item& weap) {
+auto npc_ai::melee_value(const Character& who, const item& weap) -> double {
     item& weapon = *item::spawn_temporary(weap);
     if (weapon.has_flag(flag_COMBAT_NPC_USE) && !weapon.has_flag(flag_COMBAT_NPC_ON)) {
         if (weapon.get_use("transform")) {
@@ -3322,7 +3325,7 @@ double npc_ai::melee_value(const Character& who, const item& weap) {
     return std::max(0.0, my_value);
 }
 
-double npc_ai::unarmed_value(const Character& who) {
+auto npc_ai::unarmed_value(const Character& who) -> double {
     // TODO: Martial arts
     return melee_value(who, null_item_reference());
 }
@@ -3444,25 +3447,27 @@ void avatar_funcs::try_steal_from_npc(avatar& you, npc& target) {
  * Once the accuracy (sum of modifiers) of an attack has been determined,
  * this is used to actually roll the "hit value" of the attack to be compared to dodge.
  */
-float melee::melee_hit_range(float accuracy) {
+auto melee::melee_hit_range(float accuracy) -> float {
     return normal_roll(accuracy * accuracy_roll_stddev, accuracy_roll_stddev * accuracy_roll_stddev);
 }
 
-float melee::hit_chance(float accuracy) {
+auto melee::hit_chance(float accuracy) -> float {
     return 0.5 * (1 + erf(-(accuracy * accuracy_roll_stddev) / (accuracy_roll_stddev * M_SQRT2)));
 }
 
-melee_statistic_data melee::get_stats() { return melee_stats; }
+auto melee::get_stats() -> melee_statistic_data { return melee_stats; }
 
 void melee::clear_stats() { melee_stats = melee_statistic_data{}; }
 
 namespace melee {
-double expected_damage(
-    const Character& c, const item& weapon, const attack_statblock& attack, const monster& target);
+auto expected_damage(
+    const Character& c, const item& weapon, const attack_statblock& attack, const monster& target)
+    -> double;
 } // namespace melee
 
-double melee::expected_damage(
-    const Character& c, const item& weapon, const attack_statblock& attack, const monster& target) {
+auto melee::expected_damage(
+    const Character& c, const item& weapon, const attack_statblock& attack, const monster& target)
+    -> double {
     float to_hit = c.get_melee_hit(weapon, attack);
     float hit_difference = to_hit - target.get_dodge();
     float chance = hit_chance(hit_difference);
@@ -3481,13 +3486,13 @@ double melee::expected_damage(
     return chance * capped_near_hp;
 }
 
-const attack_statblock& melee::default_attack(const item& it) {
+auto melee::default_attack(const item& it) -> const attack_statblock& {
     assert(!it.type->attacks.empty());
     return it.type->attacks.begin()->second;
 }
 
-const attack_statblock& melee::pick_attack(
-    const Character& c, const item& weapon, const Creature& target) {
+auto melee::pick_attack(const Character& c, const item& weapon, const Creature& target)
+    -> const attack_statblock& {
     if (weapon.type->attacks.size() < 2) { return melee::default_attack(weapon); }
 
     if (target.is_monster()) { return melee::pick_attack(c, weapon, *target.as_monster()); }
@@ -3495,8 +3500,8 @@ const attack_statblock& melee::pick_attack(
     return melee::pick_attack(c, weapon, *target.as_character());
 }
 
-const attack_statblock& melee::pick_attack(
-    const Character& c, const item& weapon, const monster& target) {
+auto melee::pick_attack(const Character& c, const item& weapon, const monster& target)
+    -> const attack_statblock& {
     if (weapon.type->attacks.size() < 2) { return default_attack(weapon); }
 
     double best_dmg = 0.0;
@@ -3513,8 +3518,8 @@ const attack_statblock& melee::pick_attack(
     return *best_attack;
 }
 
-const attack_statblock& melee::pick_attack(
-    const Character& c, const item& weapon, const Character& target) {
+auto melee::pick_attack(const Character& c, const item& weapon, const Character& target)
+    -> const attack_statblock& {
     (void)c;
     (void)target;
     return default_attack(weapon);

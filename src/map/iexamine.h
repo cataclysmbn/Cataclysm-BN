@@ -125,24 +125,26 @@ void cardreader_plutgen(player& p, const tripoint_bub_ms& examp);
 void multicooker(player& p, const tripoint_bub_ms& pos);
 void enchanter(player& p, const tripoint_bub_ms& pos);
 
-detached_ptr<item> pour_into_keg(const tripoint_bub_ms& pos, detached_ptr<item>&& liquid);
-std::optional<tripoint_bub_ms> getGasPumpByNumber(const tripoint_bub_ms& p, int number);
-bool toPumpFuel(const tripoint_bub_ms& src, const tripoint_bub_ms& dst, int units);
-std::optional<tripoint_bub_ms> getNearFilledGasTank(const tripoint_bub_ms& center, int& gas_units);
+auto pour_into_keg(const tripoint_bub_ms& pos, detached_ptr<item>&& liquid) -> detached_ptr<item>;
+auto getGasPumpByNumber(const tripoint_bub_ms& p, int number) -> std::optional<tripoint_bub_ms>;
+auto toPumpFuel(const tripoint_bub_ms& src, const tripoint_bub_ms& dst, int units) -> bool;
+auto getNearFilledGasTank(const tripoint_bub_ms& center, int& gas_units)
+    -> std::optional<tripoint_bub_ms>;
 
-bool has_keg(const tripoint_bub_ms& pos);
+auto has_keg(const tripoint_bub_ms& pos) -> bool;
 
-std::vector<detached_ptr<item>> get_harvest_items(
-    const itype& type, int plant_count, int seed_count, bool byproducts);
+auto get_harvest_items(const itype& type, int plant_count, int seed_count, bool byproducts)
+    -> std::vector<detached_ptr<item>>;
 
 // Planting functions
-std::vector<seed_tuple> get_seed_entries(const std::vector<item*>& seed_inv);
-int query_seed(const std::vector<seed_tuple>& seed_entries, int min_req = 1);
+auto get_seed_entries(const std::vector<item*>& seed_inv) -> std::vector<seed_tuple>;
+auto query_seed(const std::vector<seed_tuple>& seed_entries, int min_req = 1) -> int;
 void plant_seed(player& p, const tripoint_bub_ms& examp, const itype_id& seed_id);
 void harvest_plant(player& p, const tripoint_bub_ms& examp, bool from_activity = false);
 void fertilize_plant(player& p, const tripoint_bub_ms& tile, const itype_id& fertilizer);
-itype_id choose_fertilizer(player& p, const std::string& pname, bool ask_player);
-ret_val<bool> can_fertilize(player& p, const tripoint_bub_ms& tile, const itype_id& fertilizer);
+auto choose_fertilizer(player& p, const std::string& pname, bool ask_player) -> itype_id;
+auto can_fertilize(player& p, const tripoint_bub_ms& tile, const itype_id& fertilizer)
+    -> ret_val<bool>;
 
 // Skill training common functions
 void practice_survival_while_foraging(player* p);

@@ -49,21 +49,21 @@ class JsonValue;
 class JsonError: public std::runtime_error {
 public:
     JsonError(const std::string& msg);
-    const char* c_str() const noexcept { return what(); }
+    auto c_str() const noexcept -> const char* { return what(); }
 };
 
 template <typename T, typename Enable = void> struct key_from_json_string;
 
 template <> struct key_from_json_string<std::string, void> {
-    std::string operator()(const std::string& s) { return s; }
+    auto operator()(const std::string& s) -> std::string { return s; }
 };
 
 template <typename T> struct key_from_json_string<string_id<T>, void> {
-    string_id<T> operator()(const std::string& s) { return string_id<T>(s); }
+    auto operator()(const std::string& s) -> string_id<T> { return string_id<T>(s); }
 };
 
 template <typename Enum> struct key_from_json_string<Enum, std::enable_if_t<std::is_enum_v<Enum>>> {
-    Enum operator()(const std::string& s) { return io::string_to_enum<Enum>(s); }
+    auto operator()(const std::string& s) -> Enum { return io::string_to_enum<Enum>(s); }
 };
 
 struct number_sci_notation {
@@ -184,17 +184,17 @@ public:
         seek(loc.offset);
     }
     JsonIn(const JsonIn&) = delete;
-    JsonIn& operator=(const JsonIn&) = delete;
+    auto operator=(const JsonIn&) -> JsonIn& = delete;
 
-    shared_ptr_fast<std::string> get_path() const { return path; }
+    auto get_path() const -> shared_ptr_fast<std::string> { return path; }
 
-    bool get_ate_separator() { return ate_separator; }
+    auto get_ate_separator() -> bool { return ate_separator; }
     void set_ate_separator(bool s) { ate_separator = s; }
 
-    int tell();         // get current stream position
-    void seek(int pos); // seek to specified stream position
-    char peek();        // what's the next char gonna be?
-    bool good();        // whether stream is ok
+    auto tell() -> int;  // get current stream position
+    void seek(int pos);  // seek to specified stream position
+    auto peek() -> char; // what's the next char gonna be?
+    auto good() -> bool; // whether stream is ok
 
     // advance seek head to the next non-whitespace character
     void eat_whitespace();
@@ -213,19 +213,19 @@ public:
     void skip_number();
 
     // data parsing
-    std::string get_string();      // get the next value as a string
-    int get_int();                 // get the next value as an int
-    unsigned int get_uint();       // get the next value as an unsigned int
-    int64_t get_int64();           // get the next value as an int64
-    uint64_t get_uint64();         // get the next value as a uint64
-    bool get_bool();               // get the next value as a bool
-    double get_float();            // get the next value as a double
-    std::string get_member_name(); // also strips the ':'
-    JsonObject get_object();
-    JsonArray get_array();
+    auto get_string() -> std::string;      // get the next value as a string
+    auto get_int() -> int;                 // get the next value as an int
+    auto get_uint() -> unsigned int;       // get the next value as an unsigned int
+    auto get_int64() -> int64_t;           // get the next value as an int64
+    auto get_uint64() -> uint64_t;         // get the next value as a uint64
+    auto get_bool() -> bool;               // get the next value as a bool
+    auto get_float() -> double;            // get the next value as a double
+    auto get_member_name() -> std::string; // also strips the ':'
+    auto get_object() -> JsonObject;
+    auto get_array() -> JsonArray;
 
     template <typename E>
-    E get_enum_value()
+    auto get_enum_value() -> E
         requires std::is_enum_v<E>
     {
         const auto old_offset = tell();
@@ -238,41 +238,41 @@ public:
     }
 
     // container control and iteration
-    void start_array(); // verify array start
-    bool end_array();   // returns false if it's not the end
+    void start_array();       // verify array start
+    auto end_array() -> bool; // returns false if it's not the end
     void start_object();
-    bool end_object(); // returns false if it's not the end
+    auto end_object() -> bool; // returns false if it's not the end
 
     // type testing
-    bool test_null();
-    bool test_bool();
-    bool test_number();
-    bool test_int() { return test_number(); }
-    bool test_float() { return test_number(); }
-    bool test_string();
-    bool test_bitset();
-    bool test_array();
-    bool test_object();
+    auto test_null() -> bool;
+    auto test_bool() -> bool;
+    auto test_number() -> bool;
+    auto test_int() -> bool { return test_number(); }
+    auto test_float() -> bool { return test_number(); }
+    auto test_string() -> bool;
+    auto test_bitset() -> bool;
+    auto test_array() -> bool;
+    auto test_object() -> bool;
 
     // optionally-fatal reading into values by reference
     // returns true if the data was read successfully, false otherwise
     // if throw_on_error then throws JsonError rather than returning false.
-    bool read_null(bool throw_on_error = false);
-    bool read(bool& b, bool throw_on_error = false);
-    bool read(char& c, bool throw_on_error = false);
-    bool read(signed char& c, bool throw_on_error = false);
-    bool read(unsigned char& c, bool throw_on_error = false);
-    bool read(short unsigned int& s, bool throw_on_error = false);
-    bool read(short int& s, bool throw_on_error = false);
-    bool read(int& i, bool throw_on_error = false);
-    bool read(int64_t& i, bool throw_on_error = false);
-    bool read(uint64_t& i, bool throw_on_error = false);
-    bool read(unsigned int& u, bool throw_on_error = false);
-    bool read(float& f, bool throw_on_error = false);
-    bool read(double& d, bool throw_on_error = false);
-    bool read(std::string& s, bool throw_on_error = false);
-    template <size_t N> bool read(std::bitset<N>& b, bool throw_on_error = false);
-    bool read(JsonDeserializer& j, bool throw_on_error = false);
+    auto read_null(bool throw_on_error = false) -> bool;
+    auto read(bool& b, bool throw_on_error = false) -> bool;
+    auto read(char& c, bool throw_on_error = false) -> bool;
+    auto read(signed char& c, bool throw_on_error = false) -> bool;
+    auto read(unsigned char& c, bool throw_on_error = false) -> bool;
+    auto read(short unsigned int& s, bool throw_on_error = false) -> bool;
+    auto read(short int& s, bool throw_on_error = false) -> bool;
+    auto read(int& i, bool throw_on_error = false) -> bool;
+    auto read(int64_t& i, bool throw_on_error = false) -> bool;
+    auto read(uint64_t& i, bool throw_on_error = false) -> bool;
+    auto read(unsigned int& u, bool throw_on_error = false) -> bool;
+    auto read(float& f, bool throw_on_error = false) -> bool;
+    auto read(double& d, bool throw_on_error = false) -> bool;
+    auto read(std::string& s, bool throw_on_error = false) -> bool;
+    template <size_t N> auto read(std::bitset<N>& b, bool throw_on_error = false) -> bool;
+    auto read(JsonDeserializer& j, bool throw_on_error = false) -> bool;
 
 #if defined(_MSC_VER)
     // in MSVC, long is neither int32_t, nor int64_t...
@@ -322,7 +322,7 @@ public:
     }
 
     template <typename T>
-    bool read(T& val, bool throw_on_error = false)
+    auto read(T& val, bool throw_on_error = false) -> bool
         requires std::is_enum_v<T>
     {
         int i;
@@ -358,7 +358,8 @@ public:
     }
 
     /// Overload for location pointers
-    template <typename U> bool read(location_ptr<U, false>& out, bool throw_on_error = false) {
+    template <typename U>
+    auto read(location_ptr<U, false>& out, bool throw_on_error = false) -> bool {
         try {
             out = U::spawn(*this);
             return true;
@@ -367,7 +368,8 @@ public:
             return false;
         }
     }
-    template <typename U> bool read(location_ptr<U, true>& out, bool throw_on_error = false) {
+    template <typename U>
+    auto read(location_ptr<U, true>& out, bool throw_on_error = false) -> bool {
         try {
             out = U::spawn(*this);
             return true;
@@ -378,7 +380,8 @@ public:
     }
 
     /// Overload for std::pair
-    template <typename T, typename U> bool read(std::pair<T, U>& p, bool throw_on_error = false) {
+    template <typename T, typename U>
+    auto read(std::pair<T, U>& p, bool throw_on_error = false) -> bool {
         if (!test_array()) {
             return error_or_false(throw_on_error, "Expected json array encoding pair");
         }
@@ -442,7 +445,8 @@ public:
     }
 
     // array ~> array
-    template <typename T, size_t N> bool read(std::array<T, N>& v, bool throw_on_error = false) {
+    template <typename T, size_t N>
+    auto read(std::array<T, N>& v, bool throw_on_error = false) -> bool {
         if (!test_array()) { return error_or_false(throw_on_error, "Expected json array"); }
         try {
             start_array();
@@ -467,7 +471,7 @@ public:
     // object ~> containers with matching key_type and value_type
     // set, unordered_set ~> object
     template <typename T>
-    bool read(T& v, bool throw_on_error = false)
+    auto read(T& v, bool throw_on_error = false) -> bool
         requires std::is_same_v<typename T::key_type, typename T::value_type>
     {
         if (!test_array()) { return error_or_false(throw_on_error, "Expected json array"); }
@@ -493,7 +497,7 @@ public:
     // object ~> containers with unmatching key_type and value_type
     // map, unordered_map ~> object
     template <typename T>
-    bool read(T& m, bool throw_on_error = true)
+    auto read(T& m, bool throw_on_error = true) -> bool
         requires(!std::is_same_v<typename T::key_type, typename T::value_type>)
     {
         if (!test_object()) { return error_or_false(throw_on_error, "Expected json object"); }
@@ -525,7 +529,7 @@ public:
     }
 
     // error messages
-    std::string line_number(int offset_modifier = 0); // for occasional use only
+    auto line_number(int offset_modifier = 0) -> std::string; // for occasional use only
     void warn(const std::string& message, int offset = 0, bool debug = false); // ditto
     [[noreturn]] void error(const std::string& message, int offset = 0);       // ditto
     // if the next element is a string, throw error after the `offset`th unicode
@@ -535,15 +539,15 @@ public:
 
     // If throw_, then call error( message, offset ), otherwise return
     // false
-    bool error_or_false(bool throw_, const std::string& message, int offset = 0);
+    auto error_or_false(bool throw_, const std::string& message, int offset = 0) -> bool;
     void rewind(int max_lines = -1, int max_chars = -1);
-    std::string substr(size_t pos, size_t len = std::string::npos);
+    auto substr(size_t pos, size_t len = std::string::npos) -> std::string;
 
 private:
     // This should be used to get any and all numerical data types.
-    number_sci_notation get_any_number();
+    auto get_any_number() -> number_sci_notation;
     // Calls get_any_number() then applies operations common to all integer types.
-    number_sci_notation get_any_int();
+    auto get_any_int() -> number_sci_notation;
 };
 
 /* JsonOut
@@ -586,16 +590,16 @@ private:
 public:
     JsonOut(std::ostream& stream, bool pretty_print = false, int depth = 0);
     JsonOut(const JsonOut&) = delete;
-    JsonOut& operator=(const JsonOut&) = delete;
+    auto operator=(const JsonOut&) -> JsonOut& = delete;
 
     // punctuation
     void write_indent();
     void write_separator();
     void write_member_separator();
-    bool get_need_separator() { return need_separator; }
+    auto get_need_separator() -> bool { return need_separator; }
     void set_need_separator() { need_separator = true; }
-    std::ostream* get_stream() { return stream; }
-    int tell();
+    auto get_stream() -> std::ostream* { return stream; }
+    auto tell() -> int;
     void seek(int pos);
     void start_pretty();
     void end_pretty();
@@ -858,57 +862,57 @@ private:
         -> std::vector<json_member_position>::const_iterator;
 
     JsonIn* jsin;
-    int verify_position(const std::string& name, bool throw_exception = true) const;
+    auto verify_position(const std::string& name, bool throw_exception = true) const -> int;
 
 public:
     JsonObject(JsonIn& jsin);
     JsonObject(): start(0), end_(0), jsin(nullptr) {}
     JsonObject(const JsonObject&) = default;
     JsonObject(JsonObject&&) = default;
-    JsonObject& operator=(const JsonObject&) = default;
-    JsonObject& operator=(JsonObject&&) = default;
+    auto operator=(const JsonObject&) -> JsonObject& = default;
+    auto operator=(JsonObject&&) -> JsonObject& = default;
     ~JsonObject() { finish(); }
 
     class const_iterator;
 
     friend const_iterator;
 
-    const_iterator begin() const;
-    const_iterator end() const;
+    auto begin() const -> const_iterator;
+    auto end() const -> const_iterator;
 
     void finish(); // moves the stream to the end of the object
-    size_t size() const;
-    bool empty() const;
+    auto size() const -> size_t;
+    auto empty() const -> bool;
 
     void allow_omitted_members() const;
-    bool has_member(const std::string& name) const; // true iff named member exists
-    std::string str() const;                        // copy object json as string
+    auto has_member(const std::string& name) const -> bool; // true iff named member exists
+    auto str() const -> std::string;                        // copy object json as string
     [[noreturn]] void throw_error(const std::string& err) const;
     [[noreturn]] void throw_error(const std::string& err, const std::string& name) const;
     void show_warning(const std::string& err, const bool debug = false) const;
     void show_warning(
         const std::string& err, const std::string& name, const bool debug = false) const;
     // seek to a value and return a pointer to the JsonIn (member must exist)
-    JsonIn* get_raw(const std::string& name) const;
-    JsonValue get_member(const std::string& name) const;
-    json_source_location get_source_location() const;
+    auto get_raw(const std::string& name) const -> JsonIn*;
+    auto get_member(const std::string& name) const -> JsonValue;
+    auto get_source_location() const -> json_source_location;
     /// Location of a member value without indexing it. The member must exist.
     auto get_member_source_location(const std::string& name) const -> json_source_location;
 
     // values by name
     // variants with no fallback throw an error if the name is not found.
     // variants with a fallback return the fallback value in stead.
-    bool get_bool(const std::string& name) const;
-    bool get_bool(const std::string& name, bool fallback) const;
-    int get_int(const std::string& name) const;
-    int get_int(const std::string& name, int fallback) const;
-    double get_float(const std::string& name) const;
-    double get_float(const std::string& name, double fallback) const;
-    std::string get_string(const std::string& name) const;
-    std::string get_string(const std::string& name, const std::string& fallback) const;
+    auto get_bool(const std::string& name) const -> bool;
+    auto get_bool(const std::string& name, bool fallback) const -> bool;
+    auto get_int(const std::string& name) const -> int;
+    auto get_int(const std::string& name, int fallback) const -> int;
+    auto get_float(const std::string& name) const -> double;
+    auto get_float(const std::string& name, double fallback) const -> double;
+    auto get_string(const std::string& name) const -> std::string;
+    auto get_string(const std::string& name, const std::string& fallback) const -> std::string;
 
     template <typename E>
-    E get_enum_value(const std::string& name, const E fallback) const
+    auto get_enum_value(const std::string& name, const E fallback) const -> E
         requires std::is_enum_v<E>
     {
         if (!has_member(name)) { return fallback; }
@@ -917,7 +921,7 @@ public:
         return jsin->get_enum_value<E>();
     }
     template <typename E>
-    E get_enum_value(const std::string& name) const
+    auto get_enum_value(const std::string& name) const -> E
         requires std::is_enum_v<E>
     {
         mark_visited(name);
@@ -927,27 +931,27 @@ public:
 
     // containers by name
     // get_array returns empty array if the member is not found
-    JsonArray get_array(const std::string& name) const;
-    std::vector<int> get_int_array(const std::string& name) const;
-    std::vector<std::string> get_string_array(const std::string& name) const;
+    auto get_array(const std::string& name) const -> JsonArray;
+    auto get_int_array(const std::string& name) const -> std::vector<int>;
+    auto get_string_array(const std::string& name) const -> std::vector<std::string>;
     // get_object returns empty object if not found
-    JsonObject get_object(const std::string& name) const;
+    auto get_object(const std::string& name) const -> JsonObject;
 
     // get_tags returns empty set if none found
     template <typename T = std::string, typename Res = std::set<T>>
-    Res get_tags(const std::string& name) const;
+    auto get_tags(const std::string& name) const -> Res;
 
     // TODO: some sort of get_map(), maybe
 
     // type checking
-    bool has_null(const std::string& name) const;
-    bool has_bool(const std::string& name) const;
-    bool has_number(const std::string& name) const;
-    bool has_int(const std::string& name) const { return has_number(name); }
-    bool has_float(const std::string& name) const { return has_number(name); }
-    bool has_string(const std::string& name) const;
-    bool has_array(const std::string& name) const;
-    bool has_object(const std::string& name) const;
+    auto has_null(const std::string& name) const -> bool;
+    auto has_bool(const std::string& name) const -> bool;
+    auto has_number(const std::string& name) const -> bool;
+    auto has_int(const std::string& name) const -> bool { return has_number(name); }
+    auto has_float(const std::string& name) const -> bool { return has_number(name); }
+    auto has_string(const std::string& name) const -> bool;
+    auto has_array(const std::string& name) const -> bool;
+    auto has_object(const std::string& name) const -> bool;
 
     // non-fatally read values by reference
     // return true if the value was set.
@@ -955,7 +959,7 @@ public:
     // throw_on_error dictates the behavior when the member was present
     // but the read fails.
     template <typename T>
-    bool read(const std::string& name, T& t, bool throw_on_error = true) const {
+    auto read(const std::string& name, T& t, bool throw_on_error = true) const -> bool {
         int pos = verify_position(name, false);
         if (!pos) { return false; }
         mark_visited(name);
@@ -964,7 +968,8 @@ public:
     }
 
     template <typename T>
-    bool read(const std::string& name, detached_ptr<T>& t, bool throw_on_error = true) const {
+    auto read(const std::string& name, detached_ptr<T>& t, bool throw_on_error = true) const
+        -> bool {
         int pos = verify_position(name, false);
         if (!pos) { return false; }
         mark_visited(name);
@@ -973,7 +978,7 @@ public:
     }
 
     // useful debug info
-    std::string line_number() const; // for occasional use only
+    auto line_number() const -> std::string; // for occasional use only
 };
 
 /* JsonArray
@@ -1061,14 +1066,14 @@ public:
     JsonArray(const JsonArray& ja);
     JsonArray(): start(0), index(0), end_(0), final_separator(false), jsin(nullptr) {}
     ~JsonArray() { finish(); }
-    JsonArray& operator=(const JsonArray&);
+    auto operator=(const JsonArray&) -> JsonArray&;
 
     void finish(); // move the stream position to the end of the array
 
-    bool has_more() const; // true iff more elements may be retrieved with next_*
-    size_t size() const;
-    bool empty();
-    std::string str(); // copy array json as string
+    auto has_more() const -> bool; // true iff more elements may be retrieved with next_*
+    auto size() const -> size_t;
+    auto empty() -> bool;
+    auto str() -> std::string; // copy array json as string
     [[noreturn]] void throw_error(const std::string& err);
     [[noreturn]] void throw_error(const std::string& err, int idx);
     // See JsonIn::string_error
@@ -1077,61 +1082,61 @@ public:
     void show_warning(const std::string& err, int idx, const bool debug = false);
 
     // iterative access
-    JsonValue next();
-    bool next_bool();
-    int next_int();
-    double next_float();
-    std::string next_string();
-    JsonArray next_array();
-    JsonObject next_object();
+    auto next() -> JsonValue;
+    auto next_bool() -> bool;
+    auto next_int() -> int;
+    auto next_float() -> double;
+    auto next_string() -> std::string;
+    auto next_array() -> JsonArray;
+    auto next_object() -> JsonObject;
     void skip_value(); // ignore whatever is next
 
     // static access
-    bool get_bool(size_t index) const;
-    int get_int(size_t index) const;
-    double get_float(size_t index) const;
-    std::string get_string(size_t index) const;
-    JsonArray get_array(size_t index) const;
-    JsonObject get_object(size_t index) const;
+    auto get_bool(size_t index) const -> bool;
+    auto get_int(size_t index) const -> int;
+    auto get_float(size_t index) const -> double;
+    auto get_string(size_t index) const -> std::string;
+    auto get_array(size_t index) const -> JsonArray;
+    auto get_object(size_t index) const -> JsonObject;
 
     // get_tags returns empty set if none found
     template <typename T = std::string, typename Res = std::set<T>>
-    Res get_tags(size_t index) const;
+    auto get_tags(size_t index) const -> Res;
 
     class const_iterator;
 
-    const_iterator begin() const;
-    const_iterator end() const;
+    auto begin() const -> const_iterator;
+    auto end() const -> const_iterator;
 
     // iterative type checking
-    bool test_null() const;
-    bool test_bool() const;
-    bool test_number() const;
-    bool test_int() const { return test_number(); }
-    bool test_float() const { return test_number(); }
-    bool test_string() const;
-    bool test_bitset() const;
-    bool test_array() const;
-    bool test_object() const;
+    auto test_null() const -> bool;
+    auto test_bool() const -> bool;
+    auto test_number() const -> bool;
+    auto test_int() const -> bool { return test_number(); }
+    auto test_float() const -> bool { return test_number(); }
+    auto test_string() const -> bool;
+    auto test_bitset() const -> bool;
+    auto test_array() const -> bool;
+    auto test_object() const -> bool;
 
     // random-access type checking
-    bool has_null(size_t index) const;
-    bool has_bool(size_t index) const;
-    bool has_number(size_t index) const;
-    bool has_int(size_t index) const { return has_number(index); }
-    bool has_float(size_t index) const { return has_number(index); }
-    bool has_string(size_t index) const;
-    bool has_array(size_t index) const;
-    bool has_object(size_t index) const;
+    auto has_null(size_t index) const -> bool;
+    auto has_bool(size_t index) const -> bool;
+    auto has_number(size_t index) const -> bool;
+    auto has_int(size_t index) const -> bool { return has_number(index); }
+    auto has_float(size_t index) const -> bool { return has_number(index); }
+    auto has_string(size_t index) const -> bool;
+    auto has_array(size_t index) const -> bool;
+    auto has_object(size_t index) const -> bool;
 
     // iteratively read values by reference
-    template <typename T> bool read_next(T& t) {
+    template <typename T> auto read_next(T& t) -> bool {
         verify_index(index);
         jsin->seek(positions[index++]);
         return jsin->read(t);
     }
     // random-access read values by reference
-    template <typename T> bool read(size_t i, T& t, bool throw_on_error = false) const {
+    template <typename T> auto read(size_t i, T& t, bool throw_on_error = false) const -> bool {
         verify_index(i);
         jsin->seek(positions[i]);
         return jsin->read(t, throw_on_error);
@@ -1143,7 +1148,7 @@ private:
     JsonIn& jsin_;
     int pos_;
 
-    JsonIn& seek() const;
+    auto seek() const -> JsonIn&;
 
 public:
     JsonValue(JsonIn& jsin, int pos): jsin_(jsin), pos_(pos) {}
@@ -1154,29 +1159,29 @@ public:
     operator double() const { return seek().get_float(); }
     operator JsonObject() const { return seek().get_object(); }
     operator JsonArray() const { return seek().get_array(); }
-    template <typename T> bool read(T& t, bool throw_on_error = false) const {
+    template <typename T> auto read(T& t, bool throw_on_error = false) const -> bool {
         return seek().read(t, throw_on_error);
     }
 
-    bool test_string() const { return seek().test_string(); }
-    bool test_int() const { return seek().test_int(); }
-    bool test_bool() const { return seek().test_bool(); }
-    bool test_float() const { return seek().test_float(); }
-    bool test_object() const { return seek().test_object(); }
-    bool test_array() const { return seek().test_array(); }
+    auto test_string() const -> bool { return seek().test_string(); }
+    auto test_int() const -> bool { return seek().test_int(); }
+    auto test_bool() const -> bool { return seek().test_bool(); }
+    auto test_float() const -> bool { return seek().test_float(); }
+    auto test_object() const -> bool { return seek().test_object(); }
+    auto test_array() const -> bool { return seek().test_array(); }
 
     [[noreturn]] void throw_error(const std::string& err) const { seek().error(err); }
     void show_warning(const std::string& err, const bool debug = false) const;
 
-    std::string get_string() const { return seek().get_string(); }
-    int get_int() const { return seek().get_int(); }
-    unsigned int get_uint() const { return seek().get_uint(); }
-    int64_t get_int64() const { return seek().get_int64(); }
-    uint64_t get_uint64() const { return seek().get_uint64(); }
-    bool get_bool() const { return seek().get_bool(); }
-    double get_float() const { return seek().get_float(); }
-    JsonObject get_object() const { return seek().get_object(); }
-    JsonArray get_array() const { return seek().get_array(); }
+    auto get_string() const -> std::string { return seek().get_string(); }
+    auto get_int() const -> int { return seek().get_int(); }
+    auto get_uint() const -> unsigned int { return seek().get_uint(); }
+    auto get_int64() const -> int64_t { return seek().get_int64(); }
+    auto get_uint64() const -> uint64_t { return seek().get_uint64(); }
+    auto get_bool() const -> bool { return seek().get_bool(); }
+    auto get_float() const -> double { return seek().get_float(); }
+    auto get_object() const -> JsonObject { return seek().get_object(); }
+    auto get_array() const -> JsonArray { return seek().get_array(); }
 };
 
 class JsonArray::const_iterator {
@@ -1187,26 +1192,30 @@ private:
 public:
     const_iterator(const JsonArray& array, size_t index): array_(array), index_(index) {}
 
-    const_iterator& operator++() {
+    auto operator++() -> const_iterator& {
         index_++;
         return *this;
     }
-    JsonValue operator*() const {
+    auto operator*() const -> JsonValue {
         array_.verify_index(index_);
         return JsonValue(*array_.jsin, array_.positions[index_]);
     }
 
-    friend bool operator==(const const_iterator& lhs, const const_iterator& rhs) {
+    friend auto operator==(const const_iterator& lhs, const const_iterator& rhs) -> bool {
         return lhs.index_ == rhs.index_;
     }
-    friend bool operator!=(const const_iterator& lhs, const const_iterator& rhs) {
+    friend auto operator!=(const const_iterator& lhs, const const_iterator& rhs) -> bool {
         return !operator==(lhs, rhs);
     }
 };
 
-inline JsonArray::const_iterator JsonArray::begin() const { return const_iterator(*this, 0); }
+inline auto JsonArray::begin() const -> JsonArray::const_iterator {
+    return const_iterator(*this, 0);
+}
 
-inline JsonArray::const_iterator JsonArray::end() const { return const_iterator(*this, size()); }
+inline auto JsonArray::end() const -> JsonArray::const_iterator {
+    return const_iterator(*this, size());
+}
 /**
  * Represents a member of a @ref JsonObject. This is retured when one iterates over
  * a JsonObject.
@@ -1224,13 +1233,13 @@ private:
 public:
     JsonMember(const std::string& name, const JsonValue& value): JsonValue(value), name_(name) {}
 
-    const std::string& name() const { return name_; }
+    auto name() const -> const std::string& { return name_; }
     /**
      * @returns Whether this member is considered a comment.
      * Comments should generally be ignored by game, but they should be kept
      * when this class is used within a generic JSON tool.
      */
-    bool is_comment() const { return name_ == "//"; }
+    auto is_comment() const -> bool { return name_ == "//"; }
 };
 
 class JsonObject::const_iterator {
@@ -1243,32 +1252,32 @@ public:
         : object_(object),
           iter_(iter) {}
 
-    const_iterator& operator++() {
+    auto operator++() -> const_iterator& {
         iter_++;
         return *this;
     }
-    JsonMember operator*() const {
+    auto operator*() const -> JsonMember {
         object_.mark_visited_at(static_cast<size_t>(iter_ - object_.positions.begin()));
         return JsonMember(iter_->name, JsonValue(*object_.jsin, iter_->offset));
     }
 
-    friend bool operator==(const const_iterator& lhs, const const_iterator& rhs) {
+    friend auto operator==(const const_iterator& lhs, const const_iterator& rhs) -> bool {
         return lhs.iter_ == rhs.iter_;
     }
-    friend bool operator!=(const const_iterator& lhs, const const_iterator& rhs) {
+    friend auto operator!=(const const_iterator& lhs, const const_iterator& rhs) -> bool {
         return !operator==(lhs, rhs);
     }
 };
 
-inline JsonObject::const_iterator JsonObject::begin() const {
+inline auto JsonObject::begin() const -> JsonObject::const_iterator {
     return const_iterator(*this, positions.begin());
 }
 
-inline JsonObject::const_iterator JsonObject::end() const {
+inline auto JsonObject::end() const -> JsonObject::const_iterator {
     return const_iterator(*this, positions.end());
 }
 
-template <typename T, typename Res> Res JsonArray::get_tags(const size_t index) const {
+template <typename T, typename Res> auto JsonArray::get_tags(const size_t index) const -> Res {
     Res res;
 
     verify_index(index);
@@ -1285,7 +1294,8 @@ template <typename T, typename Res> Res JsonArray::get_tags(const size_t index) 
     return res;
 }
 
-template <typename T, typename Res> Res JsonObject::get_tags(const std::string& name) const {
+template <typename T, typename Res>
+auto JsonObject::get_tags(const std::string& name) const -> Res {
     Res res;
     int pos = verify_position(name, false);
     if (!pos) { return res; }
@@ -1339,8 +1349,8 @@ public:
     JsonSerializer() = default;
     JsonSerializer(JsonSerializer&&) = default;
     JsonSerializer(const JsonSerializer&) = default;
-    JsonSerializer& operator=(JsonSerializer&&) = default;
-    JsonSerializer& operator=(const JsonSerializer&) = default;
+    auto operator=(JsonSerializer&&) -> JsonSerializer& = default;
+    auto operator=(const JsonSerializer&) -> JsonSerializer& = default;
 };
 
 /* JsonDeserializer
@@ -1371,11 +1381,11 @@ public:
     JsonDeserializer() = default;
     JsonDeserializer(JsonDeserializer&&) = default;
     JsonDeserializer(const JsonDeserializer&) = default;
-    JsonDeserializer& operator=(JsonDeserializer&&) = default;
-    JsonDeserializer& operator=(const JsonDeserializer&) = default;
+    auto operator=(JsonDeserializer&&) -> JsonDeserializer& = default;
+    auto operator=(const JsonDeserializer&) -> JsonDeserializer& = default;
 };
 
-std::ostream& operator<<(std::ostream& stream, const JsonError& err);
+auto operator<<(std::ostream& stream, const JsonError& err) -> std::ostream&;
 
 template <typename T> void serialize(const std::optional<T>& obj, JsonOut& jsout) {
     if (obj) {

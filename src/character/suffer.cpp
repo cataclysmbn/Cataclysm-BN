@@ -957,7 +957,7 @@ void Character::suffer_in_sunlight() {
     }
 }
 
-std::map<bodypart_id, float> Character::bodypart_exposure() {
+auto Character::bodypart_exposure() -> std::map<bodypart_id, float> {
     std::map<bodypart_id, float> bp_exposure;
     // May need to iterate over all body parts several times, so make a copy
     const std::vector<bodypart_id> all_body_parts = get_all_body_parts();
@@ -1665,7 +1665,7 @@ void Character::suffer() {
     }
 }
 
-bool Character::irradiate(float rads, bool bypass) {
+auto Character::irradiate(float rads, bool bypass) -> bool {
     int rad_mut = 0;
     if (has_trait(trait_RADIOACTIVE3)) {
         rad_mut = 3;
@@ -1931,7 +1931,7 @@ void Character::add_addiction(add_type type, int strength) {
     }
 }
 
-bool Character::has_addiction(add_type type) const {
+auto Character::has_addiction(add_type type) const -> bool {
     return std::ranges::any_of(addictions, [type](const addiction& ad) {
         return ad.type == type && ad.intensity >= MIN_ADDICTION_LEVEL;
     });
@@ -1948,14 +1948,14 @@ void Character::rem_addiction(add_type type) {
     }
 }
 
-int Character::addiction_level(add_type type) const {
+auto Character::addiction_level(add_type type) const -> int {
     auto iter = std::ranges::find_if(addictions, [type](const addiction& ad) {
         return ad.type == type;
     });
     return iter != addictions.end() ? iter->intensity : 0;
 }
 
-int Character::leak_level(const flag_id& flag) const {
+auto Character::leak_level(const flag_id& flag) const -> int {
     int leak_level = 0;
     leak_level = inv.leak_level(flag);
     return leak_level;

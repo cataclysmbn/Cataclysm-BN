@@ -167,7 +167,8 @@ window_texture_cache window_pixels;
 // Non-curses, Window functions      *
 //***********************************
 
-static bool operator==(const cata_cursesport::WINDOW* const lhs, const catacurses::window& rhs) {
+static auto operator==(const cata_cursesport::WINDOW* const lhs, const catacurses::window& rhs)
+    -> bool {
     return lhs == rhs.get();
 }
 
@@ -189,7 +190,7 @@ static void InitSDL() {
     atexit(SDL_Quit);
 }
 
-static bool SetupRenderTarget() {
+static auto SetupRenderTarget() -> bool {
     SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
     display_buffer.reset(SDL_CreateTexture(
         renderer.get(), SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET,
@@ -412,7 +413,9 @@ static void WinDestroy() {
 }
 
 /// Converts a color from colorscheme to SDL_Color.
-inline const SDL_Color& color_as_sdl(const unsigned char color) { return windowsPalette[color]; }
+inline auto color_as_sdl(const unsigned char color) -> const SDL_Color& {
+    return windowsPalette[color];
+}
 
 #    if defined(__ANDROID__)
 void draw_terminal_size_preview();
@@ -617,8 +620,9 @@ void clear_window_area(const catacurses::window& win_) {
                win->width * fontwidth, win->height * fontheight, color_as_sdl(catacurses::black));
 }
 
-static std::optional<std::pair<tripoint_abs_omt, std::string>> get_mission_arrow(
-    const inclusive_cuboid<tripoint_abs_omt>& overmap_area, const tripoint_abs_omt& center) {
+static auto get_mission_arrow(
+    const inclusive_cuboid<tripoint_abs_omt>& overmap_area, const tripoint_abs_omt& center)
+    -> std::optional<std::pair<tripoint_abs_omt, std::string>> {
     const auto* mission = get_avatar().get_active_mission();
     const bool custom_waypoint_valid =
         get_avatar().get_custom_mission_target() != overmap::invalid_tripoint;
@@ -699,8 +703,8 @@ static std::optional<std::pair<tripoint_abs_omt, std::string>> get_mission_arrow
     return std::make_pair(tripoint_abs_omt(arr_pos), mission_arrow_variant);
 }
 
-std::string cata_tiles::get_omt_id_rotation_and_subtile(
-    const tripoint_abs_omt& omp, int& rota, int& subtile) {
+auto cata_tiles::get_omt_id_rotation_and_subtile(
+    const tripoint_abs_omt& omp, int& rota, int& subtile) -> std::string {
     auto oter_at = [](const tripoint_abs_omt& p) {
         const oter_id& cur_ter = ACTIVE_OVERMAP_BUFFER.ter(p);
 
@@ -742,9 +746,9 @@ std::string cata_tiles::get_omt_id_rotation_and_subtile(
     return ot_type_id.id().str();
 }
 
-static point draw_string(
+static auto draw_string(
     Font& font, const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry,
-    const std::string& str, point p, const unsigned char color) {
+    const std::string& str, point p, const unsigned char color) -> point {
     const char* cstr = str.c_str();
     int len = str.length();
     while (len > 0) {
@@ -1342,7 +1346,7 @@ void cata_tiles::draw_om(point dest, const tripoint_abs_omt& center_abs_omt, boo
     printErrorIf(!SDL_SetRenderClipRect(renderer.get(), nullptr), "SDL_SetRenderClipRect failed");
 }
 
-static bool draw_window(Font_Ptr& font, const catacurses::window& w, point offset) {
+static auto draw_window(Font_Ptr& font, const catacurses::window& w, point offset) -> bool {
     if (scaling_factor > 1) {
         SDL_SetRenderLogicalPresentation(
             renderer.get(), WindowWidth / scaling_factor, WindowHeight / scaling_factor,
@@ -1444,7 +1448,7 @@ static bool draw_window(Font_Ptr& font, const catacurses::window& w, point offse
     return update;
 }
 
-static bool draw_window(Font_Ptr& font, const catacurses::window& w) {
+static auto draw_window(Font_Ptr& font, const catacurses::window& w) -> bool {
     cata_cursesport::WINDOW* const win = w.get<cata_cursesport::WINDOW>();
     // Use global font sizes here to make this independent of the
     // font used for this window.
@@ -1659,7 +1663,7 @@ static void begin_alt_code() {
     alt_down = true;
 }
 
-static bool add_alt_code(char c) {
+static auto add_alt_code(char c) -> bool {
     if (alt_down) {
         if (c >= '0' && c <= '9') { alt_buffer = alt_buffer * 10 + (c - '0'); }
 
@@ -1669,12 +1673,12 @@ static bool add_alt_code(char c) {
     return false;
 }
 
-static int end_alt_code() {
+static auto end_alt_code() -> int {
     alt_down = false;
     return alt_buffer;
 }
 
-static int HandleDPad() {
+static auto HandleDPad() -> int {
     // Check if we have a gamepad d-pad event.
     if (SDL_GetJoystickHat(joystick, 0) != SDL_HAT_CENTERED) {
         // When someone tries to press a diagonal, they likely will
@@ -1745,7 +1749,7 @@ static int HandleDPad() {
     return 0;
 }
 
-static SDL_Keycode sdl_keycode_opposite_arrow(SDL_Keycode key) {
+static auto sdl_keycode_opposite_arrow(SDL_Keycode key) -> SDL_Keycode {
     switch (key) {
         case SDLK_UP:
             return SDLK_DOWN;
@@ -1759,11 +1763,11 @@ static SDL_Keycode sdl_keycode_opposite_arrow(SDL_Keycode key) {
     return 0;
 }
 
-static bool sdl_keycode_is_arrow(SDL_Keycode key) {
+static auto sdl_keycode_is_arrow(SDL_Keycode key) -> bool {
     return static_cast<bool>(sdl_keycode_opposite_arrow(key));
 }
 
-static int arrow_combo_to_numpad(SDL_Keycode mod, SDL_Keycode key) {
+static auto arrow_combo_to_numpad(SDL_Keycode mod, SDL_Keycode key) -> int {
     if ((mod == SDLK_UP && key == SDLK_RIGHT) || (mod == SDLK_RIGHT && key == SDLK_UP)) {
         return KEY_NUM(9);
     }
@@ -1786,7 +1790,7 @@ static int arrow_combo_to_numpad(SDL_Keycode mod, SDL_Keycode key) {
 
 static int arrow_combo_modifier = 0;
 
-static int handle_arrow_combo(SDL_Keycode key) {
+static auto handle_arrow_combo(SDL_Keycode key) -> int {
     if (!arrow_combo_modifier) {
         arrow_combo_modifier = key;
         return 0;
@@ -1803,7 +1807,7 @@ static void end_arrow_combo() { arrow_combo_modifier = 0; }
  * -1 when a ALT+number sequence has been started,
  * or something that a call to ncurses getch would return.
  */
-static int sdl_keysym_to_curses(const SDL_Keycode sym, const SDL_Keymod mod) {
+static auto sdl_keysym_to_curses(const SDL_Keycode sym, const SDL_Keymod mod) -> int {
     if (sym >= SDLK_KP_1 && sym <= SDLK_KP_0) { return 0; }
 
     const std::string diag_mode = get_option<std::string>("DIAG_MOVE_WITH_MODIFIERS_MODE");
@@ -1944,7 +1948,7 @@ static int sdl_keysym_to_curses(const SDL_Keycode sym, const SDL_Keymod mod) {
     }
 }
 
-bool handle_resize(int w, int h) {
+auto handle_resize(int w, int h) -> bool {
     if ((w != WindowWidth) || (h != WindowHeight)) {
         WindowWidth = w;
         WindowHeight = h;
@@ -3485,14 +3489,14 @@ static void CheckMessages() {
 //***********************************
 
 // Calculates the new width of the window
-int projected_window_width() { return get_option<int>("TERMINAL_X") * fontwidth; }
+auto projected_window_width() -> int { return get_option<int>("TERMINAL_X") * fontwidth; }
 
 // Calculates the new height of the window
-int projected_window_height() { return get_option<int>("TERMINAL_Y") * fontheight; }
+auto projected_window_height() -> int { return get_option<int>("TERMINAL_Y") * fontheight; }
 
 #    if !defined(__ANDROID__)
 // Measures scaling factor for high-dpi displays
-static std::pair<float, float> get_display_scale(int display_index) {
+static auto get_display_scale(int display_index) -> std::pair<float, float> {
     SDL_Window* w =
         SDL_CreateWindow("probe", 16, 16, SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!w) { return std::make_pair(1.0f, 1.0f); }
@@ -3759,7 +3763,8 @@ void catacurses::endwin() {
     WinDestroy();
 }
 
-template <> SDL_Color color_loader<SDL_Color>::from_rgb(const int r, const int g, const int b) {
+template <>
+auto color_loader<SDL_Color>::from_rgb(const int r, const int g, const int b) -> SDL_Color {
     SDL_Color result;
     result.b = b;    // Blue
     result.g = g;    // Green
@@ -3785,7 +3790,7 @@ void input_manager::pump_events() {
 
 // This is how we're actually going to handle input events, SDL getch
 // is simply a wrapper around this.
-input_event input_manager::get_input_event() {
+auto input_manager::get_input_event() -> input_event {
     ZoneScopedN("sdl_input_get_input_event");
     previously_pressed_key = 0;
 
@@ -3844,12 +3849,12 @@ input_event input_manager::get_input_event() {
     return last_input;
 }
 
-bool gamepad_available() { return joystick != nullptr; }
+auto gamepad_available() -> bool { return joystick != nullptr; }
 
 void rescale_tileset(float size) { tilecontext->set_draw_scale(size); }
 
-static window_dimensions get_window_dimensions(
-    const catacurses::window& win, point pos, point size) {
+static auto get_window_dimensions(const catacurses::window& win, point pos, point size)
+    -> window_dimensions {
     window_dimensions dim;
     if (use_tiles && g && win == g->w_terrain) {
         // tiles might have different dimensions than standard font
@@ -3896,11 +3901,11 @@ static window_dimensions get_window_dimensions(
     return dim;
 }
 
-window_dimensions get_window_dimensions(const catacurses::window& win) {
+auto get_window_dimensions(const catacurses::window& win) -> window_dimensions {
     return get_window_dimensions(win, point_zero, point_zero);
 }
 
-window_dimensions get_window_dimensions(point pos, point size) {
+auto get_window_dimensions(point pos, point size) -> window_dimensions {
     return get_window_dimensions({}, pos, size);
 }
 
@@ -3933,8 +3938,8 @@ void clear_sdl_display_buffer_before_redraw() {
     reinitialize_framebuffer(true);
 }
 
-std::optional<tripoint_bub_ms> input_context::get_coordinates(
-    const catacurses::window& capture_win_) {
+auto input_context::get_coordinates(const catacurses::window& capture_win_)
+    -> std::optional<tripoint_bub_ms> {
     if (!coordinate_input_received) { return std::nullopt; }
 
     const catacurses::window& capture_win = capture_win_ ? capture_win_ : g->w_terrain;
@@ -3975,30 +3980,30 @@ std::optional<tripoint_bub_ms> input_context::get_coordinates(
     return tripoint_bub_ms(p, g->get_levz());
 }
 
-int get_terminal_width() { return TERMINAL_WIDTH; }
+auto get_terminal_width() -> int { return TERMINAL_WIDTH; }
 
-int get_terminal_height() { return TERMINAL_HEIGHT; }
+auto get_terminal_height() -> int { return TERMINAL_HEIGHT; }
 
-int get_scaling_factor() { return scaling_factor; }
+auto get_scaling_factor() -> int { return scaling_factor; }
 
-static int map_font_width() {
+static auto map_font_width() -> int {
     if (use_tiles && tilecontext) { return tilecontext->get_tile_width(); }
     return (map_font ? map_font.get() : font.get())->width;
 }
 
-static int map_font_height() {
+static auto map_font_height() -> int {
     if (use_tiles && tilecontext) { return tilecontext->get_tile_height(); }
     return (map_font ? map_font.get() : font.get())->height;
 }
 
-static int overmap_font_width() {
+static auto overmap_font_width() -> int {
     if (use_tiles && overmap_tilecontext && use_tiles_overmap) {
         return overmap_tilecontext->get_tile_width();
     }
     return (overmap_font ? overmap_font.get() : font.get())->width;
 }
 
-static int overmap_font_height() {
+static auto overmap_font_height() -> int {
     if (use_tiles && overmap_tilecontext && use_tiles_overmap) {
         return overmap_tilecontext->get_tile_height();
     }
@@ -4024,13 +4029,13 @@ void to_overmap_font_dimension(int& w, int& h) {
     h = (h * fontheight) / overmap_font_height();
 }
 
-bool is_draw_tiles_mode() { return use_tiles; }
+auto is_draw_tiles_mode() -> bool { return use_tiles; }
 
 /** Saves a screenshot of the current viewport, as a PNG file, to the given location.
  * @param file_path: A full path to the file where the screenshot should be saved.
  * @returns `true` if the screenshot generation was successful, `false` otherwise.
  */
-bool save_screenshot(const std::string& file_path) {
+auto save_screenshot(const std::string& file_path) -> bool {
     // SDL3: SDL_RenderReadPixels returns a new SDL_Surface* owned by caller.
     auto readback = SDL_Surface_Ptr(SDL_RenderReadPixels(renderer.get(), nullptr));
     if (printErrorIf(!readback, "save_screenshot: cannot read data from SDL_Renderer.")) {
@@ -4054,11 +4059,11 @@ HWND getWindowHandle() {
 }
 #    endif
 
-const SDL_Renderer_Ptr& get_sdl_renderer() { return renderer; }
+auto get_sdl_renderer() -> const SDL_Renderer_Ptr& { return renderer; }
 
 auto set_sdl_renderer(SDL_Renderer_Ptr r) -> void { renderer = std::move(r); }
 
-const SDL_Window_Ptr& get_sdl_window() { return window; }
+auto get_sdl_window() -> const SDL_Window_Ptr& { return window; }
 
 
 #endif // TILES

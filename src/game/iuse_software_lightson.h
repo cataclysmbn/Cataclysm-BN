@@ -21,14 +21,14 @@ private:
     void reset_level();
     void generate_change_coords(int changes);
     void draw_level();
-    bool check_win();
+    auto check_win() -> bool;
     void toggle_lights();
     void toggle_lights_at(point pt);
-    bool get_value_at(point pt);
+    auto get_value_at(point pt) -> bool;
     void set_value_at(point pt, bool value);
     void toggle_value_at(point pt);
 
 public:
-    int start_game();
+    auto start_game() -> int;
     lightson_game() = default;
 };

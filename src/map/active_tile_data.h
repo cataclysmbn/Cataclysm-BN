@@ -12,7 +12,7 @@ class mapbuffer;
 
 class active_tile_data {
 public:
-    static active_tile_data* create(const std::string& id);
+    static auto create(const std::string& id) -> active_tile_data*;
 
 private:
     time_point last_updated;
@@ -32,15 +32,15 @@ public:
         last_updated = to;
     }
 
-    time_point get_last_updated() { return last_updated; }
+    auto get_last_updated() -> time_point { return last_updated; }
     void set_last_updated(time_point t) { last_updated = t; }
 
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
 
     virtual ~active_tile_data();
-    virtual active_tile_data* clone() const = 0;
-    virtual const std::string& get_type() const = 0;
+    virtual auto clone() const -> active_tile_data* = 0;
+    virtual auto get_type() const -> const std::string& = 0;
 
     virtual void store(JsonOut& jsout) const = 0;
     virtual void load(JsonObject& jo) = 0;
@@ -50,10 +50,11 @@ public:
 namespace active_tiles {
 
 // TODO: Don't return a raw pointer
-template <typename T = active_tile_data> T* furn_at(const tripoint_abs_ms& pos);
+template <typename T = active_tile_data> auto furn_at(const tripoint_abs_ms& pos) -> T*;
 
 /// Dimension-explicit overload: looks up the submap in @p buffer
 /// instead of using get_map().get_bound_dimension().
-template <typename T = active_tile_data> T* furn_at(const tripoint_abs_ms& pos, mapbuffer& buffer);
+template <typename T = active_tile_data>
+auto furn_at(const tripoint_abs_ms& pos, mapbuffer& buffer) -> T*;
 
 } // namespace active_tiles

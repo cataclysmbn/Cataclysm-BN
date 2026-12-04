@@ -99,7 +99,7 @@ public:
     }
 };
 
-explosion_queue& get_explosion_queue();
+auto get_explosion_queue() -> explosion_queue&;
 
 /// RAII: defers explosion-queue drains while map item processing runs, so a
 /// re-entrant drain can't sympathetically re-detonate a detached-but-in-stack

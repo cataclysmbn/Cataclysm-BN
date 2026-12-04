@@ -25,7 +25,7 @@
 
 static constexpr int SCENT_RADIUS = 40;
 
-static nc_color sev(const size_t level) {
+static auto sev(const size_t level) -> nc_color {
     static const std::array<nc_color, 22> colors = {{
         c_cyan,        c_light_cyan,      c_light_blue, c_blue,           c_light_green,
         c_green,       c_yellow,          c_pink,       c_light_red,      c_red,
@@ -115,7 +115,7 @@ void scent_map::draw(
     }
 }
 
-int scent_map::get(const tripoint_bub_ms& p) const {
+auto scent_map::get(const tripoint_bub_ms& p) const -> int {
     if (!inbounds(p)) { return 0; }
 
     const auto raw_scent = raw_scent_at(p.x(), p.y(), p.z());
@@ -132,17 +132,17 @@ void scent_map::set_unsafe(const tripoint_bub_ms& p, int value, const scenttype_
     if (!type.is_empty()) { typescent = type; }
 }
 
-int scent_map::get_unsafe(const tripoint_bub_ms& p) const {
+auto scent_map::get_unsafe(const tripoint_bub_ms& p) const -> int {
     return raw_scent_at(p.x(), p.y(), p.z()) - std::abs(gm.get_levz() - p.z());
 }
 
-scenttype_id scent_map::get_type(const tripoint_bub_ms& p) const {
+auto scent_map::get_type(const tripoint_bub_ms& p) const -> scenttype_id {
     scenttype_id id;
     if (inbounds(p) && raw_scent_at(p.x(), p.y(), p.z()) > 0) { id = typescent; }
     return id;
 }
 
-bool scent_map::inbounds(const tripoint_bub_ms& p) const {
+auto scent_map::inbounds(const tripoint_bub_ms& p) const -> bool {
     // HACK: This weird long check here is a hack around the fact that scentmap is 2D
     // A z-level can access scentmap if it is within SCENT_MAP_Z_REACH flying z-level move from
     // player's z-level That is, if a flying critter could move directly up or down (or stand still)
@@ -404,7 +404,7 @@ void scent_map::update(const tripoint_bub_ms& center, map& m) {
     }
 }
 
-std::string scent_map::serialize(bool is_type) const {
+auto scent_map::serialize(bool is_type) const -> std::string {
     // Scent values now live on per-submap arrays and are not serialized.
     // Only typescent is retained for backward compatibility.
     if (is_type) { return typescent.str(); }
@@ -421,11 +421,13 @@ namespace {
 generic_factory<scent_type> scent_factory("scent_type");
 } // namespace
 
-template <> const scent_type& string_id<scent_type>::obj() const {
+template <> auto string_id<scent_type>::obj() const -> const scent_type& {
     return scent_factory.obj(*this);
 }
 
-template <> bool string_id<scent_type>::is_valid() const { return scent_factory.is_valid(*this); }
+template <> auto string_id<scent_type>::is_valid() const -> bool {
+    return scent_factory.is_valid(*this);
+}
 
 void scent_type::load_scent_type(const JsonObject& jo, const std::string& src) {
     scent_factory.load(jo, src);
@@ -436,7 +438,7 @@ void scent_type::load(const JsonObject& jo, const std::string&) {
     assign(jo, "receptive_species", receptive_species);
 }
 
-const std::vector<scent_type>& scent_type::get_all() { return scent_factory.get_all(); }
+auto scent_type::get_all() -> const std::vector<scent_type>& { return scent_factory.get_all(); }
 
 void scent_type::check_scent_consistency() {
     for (const scent_type& styp : get_all()) {

@@ -112,17 +112,17 @@ public:
     monster(const mtype_id& id, const tripoint_bub_ms& pos);
     monster(const monster&);
     ~monster() override;
-    monster& operator=(const monster&) = delete;
-    monster& operator=(monster&&) = delete;
+    auto operator=(const monster&) -> monster& = delete;
+    auto operator=(monster&&) -> monster& = delete;
 
-    bool is_monster() const override { return true; }
-    monster* as_monster() override { return this; }
-    const monster* as_monster() const override { return this; }
+    auto is_monster() const -> bool override { return true; }
+    auto as_monster() -> monster* override { return this; }
+    auto as_monster() const -> const monster* override { return this; }
 
     void poly(const mtype_id& id);
-    bool can_upgrade() const;
+    auto can_upgrade() const -> bool;
     void hasten_upgrade();
-    int get_upgrade_time() const;
+    auto get_upgrade_time() const -> int;
     void allow_upgrade();
     void try_upgrade(bool pin_time);
     /// Check if monster is ready to reproduce and do so if possible, refreshing baby timer.
@@ -131,64 +131,67 @@ public:
     void reproduce();
     void refill_udders();
     auto spawn(const tripoint_bub_ms& p) -> void;
-    creature_size get_size() const override;
-    units::mass get_weight() const override;
-    units::mass weight_capacity() const override;
-    units::volume get_volume() const;
-    int get_hp(const bodypart_id&) const override;
-    int get_hp() const override;
-    int get_hp_max(const bodypart_id&) const override;
-    int get_hp_max() const override;
-    int hp_percentage() const override;
+    auto get_size() const -> creature_size override;
+    auto get_weight() const -> units::mass override;
+    auto weight_capacity() const -> units::mass override;
+    auto get_volume() const -> units::volume;
+    auto get_hp(const bodypart_id&) const -> int override;
+    auto get_hp() const -> int override;
+    auto get_hp_max(const bodypart_id&) const -> int override;
+    auto get_hp_max() const -> int override;
+    auto hp_percentage() const -> int override;
 
-    float get_mountable_weight_ratio() const;
+    auto get_mountable_weight_ratio() const -> float;
 
     // Access
-    std::string get_name() const override;
-    std::string name(unsigned int quantity = 1) const; // Returns the monster's formal name
-    std::string name_with_armor() const;               // Name, with whatever our armor is called
+    auto get_name() const -> std::string override;
+    auto name(unsigned int quantity = 1) const -> std::string; // Returns the monster's formal name
+    auto name_with_armor() const -> std::string; // Name, with whatever our armor is called
     // the creature-class versions of the above
-    std::string disp_name(bool possessive = false, bool capitalize_first = false) const override;
-    std::string skin_name() const override;
+    auto disp_name(bool possessive = false, bool capitalize_first = false) const
+        -> std::string override;
+    auto skin_name() const -> std::string override;
     void get_HP_Bar(nc_color& color, std::string& text) const;
-    std::pair<std::string, nc_color> get_attitude() const;
-    int print_info(const catacurses::window& w, int vStart, int vLines, int column) const override;
+    auto get_attitude() const -> std::pair<std::string, nc_color>;
+    auto print_info(const catacurses::window& w, int vStart, int vLines, int column) const
+        -> int override;
 
-    nc_color basic_symbol_color() const override;
-    nc_color symbol_color() const override;
-    const std::string& symbol() const override;
-    bool is_symbol_highlighted() const override;
+    auto basic_symbol_color() const -> nc_color override;
+    auto symbol_color() const -> nc_color override;
+    auto symbol() const -> const std::string& override;
+    auto is_symbol_highlighted() const -> bool override;
 
-    nc_color color_with_effects() const; // Color with fire, beartrapped, etc.
+    auto color_with_effects() const -> nc_color; // Color with fire, beartrapped, etc.
 
-    std::string extended_description() const override;
+    auto extended_description() const -> std::string override;
     // Inverts color if inv==true
-    bool has_flag(m_flag f) const override; // Returns true if f is set (see mtype.h)
-    bool can_see() const;                   // MF_SEES and no MF_BLIND
-    bool can_hear() const;                  // MF_HEARS and no MF_DEAF
-    bool can_submerge() const;     // MF_AQUATIC or swims() or MF_NO_BREATH, and not MF_ELECTRONIC
-    bool can_drown() const;        // MF_AQUATIC or swims() or MF_NO_BREATHE or flies()
-    bool can_climb() const;        // climbs() or flies()
-    bool digging() const override; // digs() or can_dig() and diggable terrain
-    bool can_dig() const;
-    bool digs() const;
-    bool flies() const;
-    bool climbs() const;
-    bool swims() const;
+    auto has_flag(m_flag f) const -> bool override; // Returns true if f is set (see mtype.h)
+    auto can_see() const -> bool;                   // MF_SEES and no MF_BLIND
+    auto can_hear() const -> bool;                  // MF_HEARS and no MF_DEAF
+    auto can_submerge() const -> bool;     // MF_AQUATIC or swims() or MF_NO_BREATH, and not
+                                           // MF_ELECTRONIC
+    auto can_drown() const -> bool;        // MF_AQUATIC or swims() or MF_NO_BREATHE or flies()
+    auto can_climb() const -> bool;        // climbs() or flies()
+    auto digging() const -> bool override; // digs() or can_dig() and diggable terrain
+    auto can_dig() const -> bool;
+    auto digs() const -> bool;
+    auto flies() const -> bool;
+    auto climbs() const -> bool;
+    auto swims() const -> bool;
     // see Creature::sees
-    bool sees(const Creature& critter) const override;
-    bool sees(
+    auto sees(const Creature& critter) const -> bool override;
+    auto sees(
         const tripoint_bub_ms& t, bool is_player = false, int range_limit = 0,
-        double range_mod = 1) const override;
+        double range_mod = 1) const -> bool override;
     // Returns false if the monster is stunned, has 0 moves or otherwise wouldn't act this turn
-    bool can_act() const;
-    int sight_range(int light_level) const override;
-    int spotting_range() const override;
-    bool made_of(const material_id& m) const override; // Returns true if it's made of m
-    bool made_of_any(const std::set<material_id>& ms) const override;
-    bool made_of(phase_id p) const; // Returns true if its phase is p
+    auto can_act() const -> bool;
+    auto sight_range(int light_level) const -> int override;
+    auto spotting_range() const -> int override;
+    auto made_of(const material_id& m) const -> bool override; // Returns true if it's made of m
+    auto made_of_any(const std::set<material_id>& ms) const -> bool override;
+    auto made_of(phase_id p) const -> bool; // Returns true if its phase is p
 
-    bool avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const override;
+    auto avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const -> bool override;
 
     void serialize(JsonOut& json) const;
     auto serialize_for_overmap(JsonOut& json) const -> void;
@@ -196,15 +199,16 @@ public:
     auto deserialize_from_overmap(
         JsonIn& jsin, const point_abs_om& om_pos, const tripoint_om_sm& submap_pos) -> void;
 
-    tripoint_bub_ms move_target(); // Returns point at the end of the monster's current plans
-    Creature* attack_target();     // Returns the creature at the end of plans (if hostile)
+    auto move_target() -> tripoint_bub_ms; // Returns point at the end of the monster's current
+                                           // plans
+    auto attack_target() -> Creature*;     // Returns the creature at the end of plans (if hostile)
 
     // Movement
     auto shift(point_rel_sm sm_shift) -> void; // Shifts local navigation state after a submap shift
 
     void set_goal(const tripoint_bub_ms& p);
     // Updates current pos AND our plans
-    bool is_wandering() const; // Returns true if we have no plans
+    auto is_wandering() const -> bool; // Returns true if we have no plans
 
     /**
      * Checks whether we can move to/through p. This does not account for bashing.
@@ -216,13 +220,13 @@ public:
      * can_move_to() is a wrapper for both of them.
      * can_squeeze_to() checks for vehicle holes.
      */
-    bool can_move_to(const tripoint_bub_ms& p) const;
-    bool can_reach_to(const tripoint_bub_ms& p) const;
-    bool will_move_to(const tripoint_bub_ms& p) const;
-    bool can_squeeze_to(const tripoint_bub_ms& p) const;
+    auto can_move_to(const tripoint_bub_ms& p) const -> bool;
+    auto can_reach_to(const tripoint_bub_ms& p) const -> bool;
+    auto will_move_to(const tripoint_bub_ms& p) const -> bool;
+    auto can_squeeze_to(const tripoint_bub_ms& p) const -> bool;
 
-    bool will_reach(const point_bub_ms& p);    // Do we have plans to get to (x, y)?
-    int turns_to_reach(const point_bub_ms& p); // How long will it take?
+    auto will_reach(const point_bub_ms& p) -> bool;    // Do we have plans to get to (x, y)?
+    auto turns_to_reach(const point_bub_ms& p) -> int; // How long will it take?
 
     // Go in a straight line to p
     void set_dest(const tripoint_bub_ms& p);
@@ -245,7 +249,8 @@ public:
     // How good of a target is given creature (checks for visibility).
     // Pass precalc_dist >= 0 to skip re-computing rl_dist_fast() internally
     // when the caller already has the distance.
-    float rate_target(Creature& c, float best, bool smart = false, int precalc_dist = -1) const;
+    auto rate_target(Creature& c, float best, bool smart = false, int precalc_dist = -1) const
+        -> float;
     void plan();
     /**
      * Snapshot of alive creature pointers passed to compute_plan() so that
@@ -289,7 +294,8 @@ public:
      * P-5 (thread-local RNG), P-6 (vision cache mutex), and ctx snapshots
      * are in place.
      */
-    monster_plan_t compute_plan(const compute_plan_context& ctx = compute_plan_context{}) const;
+    auto compute_plan(const compute_plan_context& ctx = compute_plan_context{}) const
+        -> monster_plan_t;
     /**
      * Commit phase: applies a previously computed plan to *this.
      * Must be called on the main thread — calls remove_effect(),
@@ -308,7 +314,7 @@ public:
      * Sets needs_repath = true in the returned action when a fresh A* is
      * needed; execute_action() performs the actual repath.
      */
-    monster_action_t decide_action() const;
+    auto decide_action() const -> monster_action_t;
 
     /**
      * Execution pass: applies the action returned by decide_action().
@@ -333,18 +339,18 @@ public:
         const tripoint_bub_ms& nearby_destination); // shove vehicles out of the way
 
     // check if the given square could drown a drownable monster
-    bool is_aquatic_danger(const tripoint_bub_ms& at_pos);
+    auto is_aquatic_danger(const tripoint_bub_ms& at_pos) -> bool;
 
     // check if a monster at a position will drown and kill it if necessary
     // returns true if the monster dies
     // chance is the one_in( chance ) that the monster will drown
-    bool die_if_drowning(const tripoint_bub_ms& at_pos, int chance = 1);
+    auto die_if_drowning(const tripoint_bub_ms& at_pos, int chance = 1) -> bool;
 
-    tripoint_bub_ms scent_move() const;
-    int calc_movecost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const;
-    int calc_climb_cost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const;
+    auto scent_move() const -> tripoint_bub_ms;
+    auto calc_movecost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const -> int;
+    auto calc_climb_cost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const -> int;
 
-    bool is_immune_field(const field_type_id& fid) const override;
+    auto is_immune_field(const field_type_id& fid) const -> bool override;
 
     /**
      * Attempt to move to p.
@@ -363,9 +369,9 @@ public:
      *
      * @return true if movement successful, false otherwise
      */
-    bool move_to(
+    auto move_to(
         const tripoint_bub_ms& p, bool force = false, bool step_on_critter = false,
-        float stagger_adjustment = 1.0);
+        float stagger_adjustment = 1.0) -> bool;
 
     /**
      * Attack any enemies at the given location.
@@ -375,14 +381,14 @@ public:
      *
      * @return true if something was attacked, false otherwise
      */
-    bool attack_at(const tripoint_bub_ms& p);
+    auto attack_at(const tripoint_bub_ms& p) -> bool;
 
     /**
      * Try to smash/bash/destroy your way through the terrain at p.
      *
      * @return true if we destroyed something, false otherwise.
      */
-    bool bash_at(const tripoint_bub_ms& p);
+    auto bash_at(const tripoint_bub_ms& p) -> bool;
 
     /**
      * Try to push away whatever occupies p, then step in.
@@ -394,42 +400,43 @@ public:
      *
      * @return True if we managed to push something and took its place, false otherwise.
      */
-    bool push_to(const tripoint_bub_ms& p, int boost, size_t depth);
+    auto push_to(const tripoint_bub_ms& p, int boost, size_t depth) -> bool;
 
     /** Returns innate monster bash skill, without calculating additional from helpers */
-    int bash_skill() const;
-    int bash_estimate(const tripoint_bub_ms& target) const;
+    auto bash_skill() const -> int;
+    auto bash_estimate(const tripoint_bub_ms& target) const -> int;
     /** Returns ability of monster and any cooperative helpers to
      * bash the designated target.  **/
-    int group_bash_skill(const tripoint_bub_ms& target) const;
+    auto group_bash_skill(const tripoint_bub_ms& target) const -> int;
 
     void stumble();
     void knock_back_to(const tripoint_bub_ms& to) override;
 
     // Combat
-    bool is_fleeing(Character& who) const;                                 // True if we're fleeing
+    auto is_fleeing(Character& who) const -> bool;                         // True if we're fleeing
     auto attitude(const Character* u = nullptr) const -> monster_attitude; // See the enum above
     auto generic_npc_attitude_to(const mfaction_id& who_faction) const -> Attitude;
-    Attitude attitude_to(const Creature& other) const override;
+    auto attitude_to(const Creature& other) const -> Attitude override;
     void process_triggers(); // Process things that anger/scare us
 
-    bool is_underwater() const override;
-    bool is_on_ground() const override;
-    bool is_warm() const override;
-    bool in_species(const species_id& spec) const override;
+    auto is_underwater() const -> bool override;
+    auto is_on_ground() const -> bool override;
+    auto is_warm() const -> bool override;
+    auto in_species(const species_id& spec) const -> bool override;
 
-    bool has_weapon() const override;
-    bool is_dead_state() const override; // check if we should be dead or not
-    bool is_elec_immune() const override;
-    bool is_immune_effect(const efftype_id&) const override;
-    bool is_immune_damage(damage_type) const override;
+    auto has_weapon() const -> bool override;
+    auto is_dead_state() const -> bool override; // check if we should be dead or not
+    auto is_elec_immune() const -> bool override;
+    auto is_immune_effect(const efftype_id&) const -> bool override;
+    auto is_immune_damage(damage_type) const -> bool override;
 
-    bool uncanny_dodge() override;
+    auto uncanny_dodge() -> bool override;
 
-    resistances resists() const;
+    auto resists() const -> resistances;
     void absorb_hit(const bodypart_id& bp, damage_instance& dam) override;
-    bool block_hit(Creature* source, bodypart_id& bp_hit, damage_instance& d) override;
-    bool block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_instance& d) override;
+    auto block_hit(Creature* source, bodypart_id& bp_hit, damage_instance& d) -> bool override;
+    auto block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_instance& d)
+        -> bool override;
     void melee_attack(Creature& target);
     void melee_attack(Creature& target, float accuracy);
     void melee_attack(Creature& p, bool) = delete;
@@ -456,7 +463,7 @@ public:
      * Flat addition to the monsters @ref hp. If `overheal` is true, this is not capped by max hp.
      * Returns actually healed hp.
      */
-    int heal(int delta_hp, bool overheal = false);
+    auto heal(int delta_hp, bool overheal = false) -> int;
     /**
      * Directly set the current @ref hp of the monster (not capped at the maximal hp).
      * You might want to use @ref heal / @ref apply_damage or @ref deal_damage instead.
@@ -467,10 +474,10 @@ public:
     void process_effects_internal() override;
 
     /** Returns true if the monster has its movement impaired */
-    bool movement_impaired();
+    auto movement_impaired() -> bool;
     /** Processes effects which may prevent the monster from moving (bear traps, crushed, etc.).
      *  Returns false if movement is stopped. */
-    bool move_effects(bool attacking) override;
+    auto move_effects(bool attacking) -> bool override;
     /** Performs any monster-specific modifications to the arguments before passing to
      * Creature::add_effect(). */
     void add_effect(
@@ -482,42 +489,43 @@ public:
         const efftype_id& eff_id, const time_duration& dur, body_part bp, int intensity = 0,
         bool force = false, bool deferred = false) = delete;
     /** Returns a std::string containing effects for descriptions */
-    std::string get_effect_status() const;
+    auto get_effect_status() const -> std::string;
 
-    float power_rating() const override;
-    float speed_rating() const override;
+    auto power_rating() const -> float override;
+    auto speed_rating() const -> float override;
 
-    int get_worn_armor_val(damage_type dt) const;
-    int get_armor_cut(bodypart_id bp) const override;    // Natural armor, plus any worn armor
-    int get_armor_bash(bodypart_id bp) const override;   // Natural armor, plus any worn armor
-    int get_armor_bullet(bodypart_id bp) const override; // Natural armor, plus any worn armor
-    int get_armor_type(damage_type dt, bodypart_id bp) const override;
+    auto get_worn_armor_val(damage_type dt) const -> int;
+    auto get_armor_cut(bodypart_id bp) const -> int override;  // Natural armor, plus any worn armor
+    auto get_armor_bash(bodypart_id bp) const -> int override; // Natural armor, plus any worn armor
+    auto get_armor_bullet(bodypart_id bp) const -> int override; // Natural armor, plus any worn
+                                                                 // armor
+    auto get_armor_type(damage_type dt, bodypart_id bp) const -> int override;
 
-    float get_hit_base() const override;
-    float get_dodge_base() const override;
+    auto get_hit_base() const -> float override;
+    auto get_dodge_base() const -> float override;
 
-    float get_dodge() const override; // Natural dodge, or 0 if we're occupied
-    float get_melee() const override;
-    float hit_roll() const;      // For the purposes of comparing to player::dodge_roll()
-    float dodge_roll() override; // For the purposes of comparing to player::hit_roll()
+    auto get_dodge() const -> float override; // Natural dodge, or 0 if we're occupied
+    auto get_melee() const -> float override;
+    auto hit_roll() const -> float;      // For the purposes of comparing to player::dodge_roll()
+    auto dodge_roll() -> float override; // For the purposes of comparing to player::hit_roll()
 
-    int get_grab_strength() const;      // intensity of grabbed effect
-    int get_uncanny_dodge_cost() const; // moves cost for uncanny dodge, if the monster can uncanny
-                                        // dodge
+    auto get_grab_strength() const -> int;      // intensity of grabbed effect
+    auto get_uncanny_dodge_cost() const -> int; // moves cost for uncanny dodge, if the monster can
+                                                // uncanny dodge
 
-    monster_horde_attraction get_horde_attraction();
+    auto get_horde_attraction() -> monster_horde_attraction;
     void set_horde_attraction(monster_horde_attraction mha);
-    bool will_join_horde(int size);
+    auto will_join_horde(int size) -> bool;
 
     /** Returns multiplier on fall damage at low velocity (knockback/pit/1 z-level, not 5 z-levels)
      */
-    float fall_damage_mod() const override;
+    auto fall_damage_mod() const -> float override;
     /** Deals falling/collision damage with terrain/creature at pos */
-    int impact(int force, const tripoint_bub_ms& pos) override;
+    auto impact(int force, const tripoint_bub_ms& pos) -> int override;
 
-    bool has_grab_break_tec() const override;
+    auto has_grab_break_tec() const -> bool override;
 
-    float stability_roll() const override;
+    auto stability_roll() const -> float override;
     void on_hit(
         Creature* source, bodypart_id bp_hit, dealt_projectile_attack const* proj = nullptr,
         bool manual_retaliation = false);
@@ -561,7 +569,7 @@ public:
     /** Sets the enabled flag for the given special to true */
     void enable_special(const std::string& special_name);
     /** Return the lowest cooldown for an enabled special */
-    int shortest_special_cooldown() const;
+    auto shortest_special_cooldown() const -> int;
 
     void process_turn() override;
     /** Batch catchup: analytically simulate @p n missed turns. */
@@ -582,7 +590,7 @@ public:
      * Returns false if no such monster exists
      * Returns true if monster is immune to spores, or if it has been fungalized
      */
-    bool make_fungus();
+    auto make_fungus() -> bool;
     void make_friendly();
     /** Makes this monster an ally of the given monster. */
     void make_ally(const monster& z);
@@ -592,7 +600,7 @@ public:
     void make_pet(Character& actor);
 
     // check if this monster is a pet of the player
-    bool is_pet() const;
+    auto is_pet() const -> bool;
 
     character_id bonded_character_id; // id of bonded character ( for save/load )
     void on_pet_bonding(Character* ch);
@@ -600,17 +608,17 @@ public:
     // Add an item to inventory
     void add_item(detached_ptr<item>&& it);
     // check mech power levels and modify it.
-    bool use_mech_power(int amt);
-    bool check_mech_powered() const;
-    int mech_str_addition() const;
+    auto use_mech_power(int amt) -> bool;
+    auto check_mech_powered() const -> bool;
+    auto mech_str_addition() const -> int;
 
     void process_items();
 
-    const std::vector<item*>& get_items() const;
-    detached_ptr<item> remove_item(item* it);
-    location_vector<item>::iterator remove_item(
-        location_vector<item>::iterator& it, detached_ptr<item>* result = nullptr);
-    std::vector<detached_ptr<item>> clear_items();
+    auto get_items() const -> const std::vector<item*>&;
+    auto remove_item(item* it) -> detached_ptr<item>;
+    auto remove_item(location_vector<item>::iterator& it, detached_ptr<item>* result = nullptr)
+        -> location_vector<item>::iterator;
+    auto clear_items() -> std::vector<detached_ptr<item>>;
     void drop_items();
 
     void drop_items(const tripoint_bub_ms& p);
@@ -630,10 +638,10 @@ public:
         const sound_event& source, const short heard_vol, const short ambient,
         const bool reinforce_source = false, const bool afraid_of_source = false);
 
-    bool is_hallucination() const override; // true if the monster isn't actually real
+    auto is_hallucination() const -> bool override; // true if the monster isn't actually real
 
-    field_type_id bloodType() const override;
-    field_type_id gibType() const override;
+    auto bloodType() const -> field_type_id override;
+    auto gibType() const -> field_type_id override;
 
     using Creature::add_msg_if_npc;
     void add_msg_if_npc(const std::string& msg) const override;
@@ -671,8 +679,8 @@ public:
     Character* mounted_player = nullptr; // player that is mounting this creature
     character_id mounted_player_id; // id of player that is mounting this creature ( for save/load )
     character_id dragged_foe_id;    // id of character being dragged by the monster
-    units::mass get_carried_weight() const;
-    units::volume get_carried_volume() const;
+    auto get_carried_weight() const -> units::mass;
+    auto get_carried_volume() const -> units::volume;
 
     enchantment_vision_id special_seen_with;
     // DEFINING VALUES
@@ -704,10 +712,10 @@ public:
     bool no_corpse_quiet = false;
     // Turned to false for simulating monsters during distant missions so they don't drop in sight.
     bool death_drops = true;
-    bool is_dead() const;
+    auto is_dead() const -> bool;
     bool made_footstep;
     // Returns true if this is a nemesis monster from the hunted scenario.
-    bool is_nemesis() const;
+    auto is_nemesis() const -> bool;
     // If we're unique
     std::string unique_name;
     bool hallucination;
@@ -747,7 +755,7 @@ public:
      * Only useful for robots and the like, the monster must have at least
      * a non-empty item id as revert_to_itype.
      */
-    detached_ptr<item> to_item() const;
+    auto to_item() const -> detached_ptr<item>;
     /**
      * Initialize values like speed / hp from data of an item.
      * This applies to robotic monsters that are spawned by invoking an item (e.g. turret),
@@ -768,10 +776,10 @@ public:
      */
     void on_load();
 
-    const pathfinding_settings& get_legacy_pathfinding_settings() const override;
-    std::set<tripoint_bub_ms> get_legacy_path_avoid() const override;
+    auto get_legacy_pathfinding_settings() const -> const pathfinding_settings& override;
+    auto get_legacy_path_avoid() const -> std::set<tripoint_bub_ms> override;
 
-    std::pair<PathfindingSettings, RouteSettings> get_pathfinding_pair() const override;
+    auto get_pathfinding_pair() const -> std::pair<PathfindingSettings, RouteSettings> override;
 
     // Discard the cached movement path so the monster replans on its next turn.
     void clear_path() {
@@ -784,37 +792,37 @@ public:
     // handles removing the monster if the timer runs out
     void decrement_summon_timer();
 
-    item* get_tack_item() const;
-    detached_ptr<item> set_tack_item(detached_ptr<item>&& to);
-    detached_ptr<item> remove_tack_item();
+    auto get_tack_item() const -> item*;
+    auto set_tack_item(detached_ptr<item>&& to) -> detached_ptr<item>;
+    auto remove_tack_item() -> detached_ptr<item>;
 
-    item* get_tied_item() const;
+    auto get_tied_item() const -> item*;
 
-    detached_ptr<item> set_tied_item(detached_ptr<item>&& to);
-    detached_ptr<item> remove_tied_item();
+    auto set_tied_item(detached_ptr<item>&& to) -> detached_ptr<item>;
+    auto remove_tied_item() -> detached_ptr<item>;
 
-    item* get_armor_item() const;
-    detached_ptr<item> set_armor_item(detached_ptr<item>&& to);
-    detached_ptr<item> remove_armor_item();
+    auto get_armor_item() const -> item*;
+    auto set_armor_item(detached_ptr<item>&& to) -> detached_ptr<item>;
+    auto remove_armor_item() -> detached_ptr<item>;
 
-    item* get_storage_item() const;
+    auto get_storage_item() const -> item*;
 
-    detached_ptr<item> set_storage_item(detached_ptr<item>&& to);
-    detached_ptr<item> remove_storage_item();
+    auto set_storage_item(detached_ptr<item>&& to) -> detached_ptr<item>;
+    auto remove_storage_item() -> detached_ptr<item>;
 
-    item* get_battery_item() const;
-    detached_ptr<item> set_battery_item(detached_ptr<item>&& to);
-    detached_ptr<item> remove_battery_item();
+    auto get_battery_item() const -> item*;
+    auto set_battery_item(detached_ptr<item>&& to) -> detached_ptr<item>;
+    auto remove_battery_item() -> detached_ptr<item>;
 
     void add_corpse_component(detached_ptr<item>&& it);
-    detached_ptr<item> remove_corpse_component(item& it);
-    std::vector<detached_ptr<item>> remove_corpse_components();
+    auto remove_corpse_component(item& it) -> detached_ptr<item>;
+    auto remove_corpse_components() -> std::vector<detached_ptr<item>>;
 
     // Faction-specific anger tracking
     void add_faction_anger(mfaction_id target_faction, int amount);
     auto get_faction_anger(mfaction_id target_faction) const -> int;
 
-    const lua_monster_callback_actor* get_lua_callbacks() const;
+    auto get_lua_callbacks() const -> const lua_monster_callback_actor*;
 
     std::set<m_flag> monster_flags;
 
@@ -861,7 +869,7 @@ private:
     /** Legacy loading logic for monsters that are packing ammo. **/
     void normalize_ammo(int old_ammo);
     /** Normal upgrades **/
-    int next_upgrade_time();
+    auto next_upgrade_time() -> int;
     bool upgrades;
     int upgrade_time;
     bool reproduces;
@@ -875,7 +883,7 @@ private:
     std::optional<time_duration> summon_time_limit = std::nullopt;
 
 
-    player* find_dragged_foe();
+    auto find_dragged_foe() -> player*;
     void nursebot_operate(player* dragged_foe);
 
 protected:

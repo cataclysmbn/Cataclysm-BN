@@ -42,9 +42,9 @@ enum class mutation_menu_mode {
 enum class mutation_tab_mode { active, passive, none };
 // needs extensive improvement
 
-static trait_id GetTrait(
+static auto GetTrait(
     std::vector<trait_id> active, std::vector<trait_id> passive, int cursor,
-    mutation_tab_mode tab_mode) {
+    mutation_tab_mode tab_mode) -> trait_id {
     trait_id mut_id;
     if (tab_mode == mutation_tab_mode::active) {
         mut_id = active[cursor];
@@ -86,7 +86,8 @@ static void show_mutations_titlebar(
     wnoutrefresh(window);
 }
 
-static std::optional<trait_id> trait_by_invlet(const mutation_collection& mutations, int ch) {
+static auto trait_by_invlet(const mutation_collection& mutations, int ch)
+    -> std::optional<trait_id> {
     for (const std::pair<const trait_id, char_trait_data>& mut : mutations) {
         if (mut.second.key == ch) { return mut.first; }
     }
@@ -116,7 +117,7 @@ void show_mutations_ui(Character& who) {
     }
 }
 
-detail::mutations_ui_result detail::show_mutations_ui_internal(Character& who) {
+auto detail::show_mutations_ui_internal(Character& who) -> detail::mutations_ui_result {
     std::vector<trait_id> passive;
     std::vector<trait_id> active;
     for (std::pair<const trait_id, char_trait_data>& mut : who.my_mutations) {

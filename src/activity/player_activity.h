@@ -96,22 +96,22 @@ public:
     player_activity(std::unique_ptr<activity_actor>&& actor);
 
     player_activity(player_activity&&) = default;
-    player_activity& operator=(player_activity&&) = default;
+    auto operator=(player_activity&&) -> player_activity& = default;
 
     explicit operator bool() const { return !type.is_null(); }
-    bool is_null() const { return type.is_null(); }
+    auto is_null() const -> bool { return type.is_null(); }
 
-    int get_moves_left() const {
+    auto get_moves_left() const -> int {
         if (actor) { return actor->progress.get_moves_left(); }
         return moves_left;
     }
 
-    bool complete() const {
+    auto complete() const -> bool {
         if (actor) { return actor->progress.complete(); }
         return moves_left <= 0;
     }
     // Wrapper func to return assistants array properly
-    std::vector<weak_ptr_fast<npc>>& assistants();
+    auto assistants() -> std::vector<weak_ptr_fast<npc>>&;
     /*
      * Members to work with activity_actor.
      */
@@ -122,15 +122,15 @@ public:
      * possible if the player start the very same activity (with the same
      * parameters) again.
      */
-    bool is_suspendable() const { return type->suspendable(); }
+    auto is_suspendable() const -> bool { return type->suspendable(); }
 
-    bool is_multi_type() const { return type->multi_activity(); }
+    auto is_multi_type() const -> bool { return type->multi_activity(); }
 
     /** This replaces the former usage `act.type = ACT_NULL` */
     void set_to_null();
 
-    const activity_id& id() const { return type; }
-    bool rooted() const { return type != activity_id::NULL_ID() && type->rooted(); }
+    auto id() const -> const activity_id& { return type; }
+    auto rooted() const -> bool { return type != activity_id::NULL_ID() && type->rooted(); }
     auto time_skip() const -> bool { return type != activity_id::NULL_ID() && type->time_skip(); }
     auto light_affected() const -> bool {
         return type != activity_id::NULL_ID() && type->light_affected();
@@ -138,16 +138,16 @@ public:
 
     // Question to ask when the activity is to be stopped,
     // e.g. "Stop doing something?", already translated.
-    std::string get_stop_phrase() const { return type->stop_phrase(); }
+    auto get_stop_phrase() const -> std::string { return type->stop_phrase(); }
 
-    const translation& get_verb() const { return type->verb(); }
+    auto get_verb() const -> const translation& { return type->verb(); }
 
-    float get_rest_amount() const { return type->rest_amount(); }
+    auto get_rest_amount() const -> float { return type->rest_amount(); }
 
-    bool get_suppress_comfort() const { return type->suppress_comfort(); }
+    auto get_suppress_comfort() const -> bool { return type->suppress_comfort(); }
 
-    int get_value(size_t index, int def = 0) const;
-    std::string get_str_value(size_t index, const std::string& def = "") const;
+    auto get_value(size_t index, int def = 0) const -> int;
+    auto get_str_value(size_t index, const std::string& def = "") const -> std::string;
 
     /*
      * Bunch of functioins to calculate speed factors based on certain conditions
@@ -161,12 +161,13 @@ public:
 
     // Fills assistant vector with applicable assistants
     void get_assistants(const Character& who);
-    static std::vector<weak_ptr_fast<npc>> get_assistants(const Character& who, unsigned short max);
+    static auto get_assistants(const Character& who, unsigned short max)
+        -> std::vector<weak_ptr_fast<npc>>;
 
     /**
      * Helper that returns an activity specific progress message.
      */
-    std::optional<std::string> get_progress_message(const avatar& u) const;
+    auto get_progress_message(const avatar& u) const -> std::optional<std::string>;
 
     void serialize(JsonOut& json) const;
     void deserialize(JsonIn& jsin);
@@ -194,9 +195,9 @@ public:
      * Returns true if activities are similar enough that this activity
      * can be resumed instead of starting the other activity.
      */
-    bool can_resume_with(const player_activity& other, const Character& who) const;
+    auto can_resume_with(const player_activity& other, const Character& who) const -> bool;
 
-    bool is_distraction_ignored(distraction_type type) const;
+    auto is_distraction_ignored(distraction_type type) const -> bool;
     void ignore_distraction(distraction_type type);
     void allow_distractions();
     void inherit_distractions(const player_activity&);

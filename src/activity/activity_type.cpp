@@ -22,7 +22,7 @@
 static std::map<activity_id, activity_type> activity_type_all;
 
 /** @relates string_id */
-template <> const activity_type& string_id<activity_type>::obj() const {
+template <> auto string_id<activity_type>::obj() const -> const activity_type& {
     const auto found = activity_type_all.find(*this);
     if (found == activity_type_all.end()) {
         debugmsg("Tried to get invalid activity_type: %s", c_str());
@@ -33,13 +33,14 @@ template <> const activity_type& string_id<activity_type>::obj() const {
 }
 
 /** @relates string_id */
-template <> bool string_id<activity_type>::is_valid() const {
+template <> auto string_id<activity_type>::is_valid() const -> bool {
     const auto found = activity_type_all.find(*this);
     return found != activity_type_all.end();
 }
 
 namespace io {
-template <> std::string enum_to_string<activity_bubble_effect>(activity_bubble_effect data) {
+template <>
+auto enum_to_string<activity_bubble_effect>(activity_bubble_effect data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case activity_bubble_effect::none:
@@ -192,7 +193,7 @@ void activity_type::call_do_turn(player_activity* act, player* p) const {
     if (pair != activity_handlers::do_turn_functions.end()) { pair->second(act, p); }
 }
 
-bool activity_type::call_finish(player_activity* act, player* p) const {
+auto activity_type::call_finish(player_activity* act, player* p) const -> bool {
     const auto& pair = activity_handlers::finish_functions.find(id_);
     if (pair != activity_handlers::finish_functions.end()) {
         pair->second(act, p);
@@ -209,4 +210,6 @@ bool activity_type::call_finish(player_activity* act, player* p) const {
 
 void activity_type::reset() { activity_type_all.clear(); }
 
-std::string activity_type::stop_phrase() const { return string_format(_("Stop %s?"), verb_); }
+auto activity_type::stop_phrase() const -> std::string {
+    return string_format(_("Stop %s?"), verb_);
+}

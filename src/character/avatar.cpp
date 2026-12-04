@@ -110,7 +110,7 @@ class JsonOut;
 
 static void skim_book_msg(const item& book, avatar& u);
 
-avatar& get_avatar() { return g->u; }
+auto get_avatar() -> avatar& { return g->u; }
 
 avatar::avatar() {
     player_map_memory = std::make_unique<map_memory>();
@@ -124,7 +124,7 @@ avatar::avatar() {
 
 avatar::~avatar() = default;
 avatar::avatar(avatar&&) noexcept = default;
-avatar& avatar::operator=(avatar&&) noexcept = default;
+auto avatar::operator=(avatar&&) noexcept -> avatar& = default;
 
 auto avatar::get_dimension() const -> const dimension_id& { return g->get_current_dimension_id(); }
 
@@ -213,9 +213,9 @@ void avatar::control_npc(npc& np) {
 
 void avatar::toggle_map_memory() { show_map_memory = !show_map_memory; }
 
-bool avatar::should_show_map_memory() { return show_map_memory; }
+auto avatar::should_show_map_memory() -> bool { return show_map_memory; }
 
-bool avatar::save_map_memory() { return player_map_memory->save(abs_pos()); }
+auto avatar::save_map_memory() -> bool { return player_map_memory->save(abs_pos()); }
 
 void avatar::load_map_memory() { player_map_memory->load(abs_pos()); }
 
@@ -225,7 +225,7 @@ void avatar::prepare_map_memory_region(const tripoint_abs_ms& p1, const tripoint
     player_map_memory->prepare_region(p1, p2);
 }
 
-const memorized_terrain_tile& avatar::get_memorized_tile(const tripoint_abs_ms& pos) const {
+auto avatar::get_memorized_tile(const tripoint_abs_ms& pos) const -> const memorized_terrain_tile& {
     return player_map_memory->get_tile(pos);
 }
 
@@ -238,7 +238,7 @@ void avatar::memorize_symbol(const tripoint_abs_ms& pos, const int symbol) {
     player_map_memory->memorize_symbol(pos, symbol);
 }
 
-int avatar::get_memorized_symbol(const tripoint_abs_ms& p) const {
+auto avatar::get_memorized_symbol(const tripoint_abs_ms& p) const -> int {
     return player_map_memory->get_symbol(p);
 }
 
@@ -247,7 +247,7 @@ void avatar::memorize_terrain_tile(
     player_map_memory->memorize_terrain_tile(pos, ter, subtile, rotation);
 }
 
-memorized_terrain_tile avatar::get_terrain_tile(const tripoint_abs_ms& pos) const {
+auto avatar::get_terrain_tile(const tripoint_abs_ms& pos) const -> memorized_terrain_tile {
     return player_map_memory->get_terrain_tile(pos);
 }
 
@@ -259,17 +259,17 @@ void avatar::clear_memorized_tile(const tripoint_abs_ms& pos) {
     player_map_memory->clear_memorized_tile(pos);
 }
 
-bool avatar::has_memorized_tile_for_autodrive(const tripoint_abs_ms& p) const {
+auto avatar::has_memorized_tile_for_autodrive(const tripoint_abs_ms& p) const -> bool {
     return player_map_memory->has_memory_for_autodrive(p);
 }
 
-std::vector<mission*> avatar::get_active_missions() const { return active_missions; }
+auto avatar::get_active_missions() const -> std::vector<mission*> { return active_missions; }
 
-std::vector<mission*> avatar::get_completed_missions() const { return completed_missions; }
+auto avatar::get_completed_missions() const -> std::vector<mission*> { return completed_missions; }
 
-std::vector<mission*> avatar::get_failed_missions() const { return failed_missions; }
+auto avatar::get_failed_missions() const -> std::vector<mission*> { return failed_missions; }
 
-mission* avatar::get_active_mission() const { return active_mission; }
+auto avatar::get_active_mission() const -> mission* { return active_mission; }
 
 void avatar::reset_all_missions() {
     active_mission = nullptr;
@@ -278,12 +278,12 @@ void avatar::reset_all_missions() {
     failed_missions.clear();
 }
 
-tripoint_abs_omt avatar::get_active_mission_target() const {
+auto avatar::get_active_mission_target() const -> tripoint_abs_omt {
     if (active_mission == nullptr) { return overmap::invalid_tripoint; }
     return active_mission->get_target();
 }
 
-tripoint_abs_omt avatar::get_custom_mission_target() {
+auto avatar::get_custom_mission_target() -> tripoint_abs_omt {
     if (custom_waypoint == nullptr) { return overmap::invalid_tripoint; }
     return *custom_waypoint;
 }
@@ -331,8 +331,8 @@ void avatar::on_mission_finished(mission& cur_mission) {
     }
 }
 
-const Character* avatar::get_book_reader(
-    const item& book, std::vector<std::string>& reasons) const {
+auto avatar::get_book_reader(const item& book, std::vector<std::string>& reasons) const
+    -> const Character* {
     const Character* reader = nullptr;
     if (!book.is_book()) {
         reasons.push_back(string_format(_("Your %s is not good reading material."), book.tname()));
@@ -425,8 +425,8 @@ const Character* avatar::get_book_reader(
     return reader;
 }
 
-int avatar::time_to_read(
-    const item& book, const Character& reader, const Character* learner) const {
+auto avatar::time_to_read(const item& book, const Character& reader, const Character* learner) const
+    -> int {
     const auto& type = book.type->book;
     const skill_id& skill = type->skill;
     // The reader's reading speed has an effect only if they're trying to understand the book as
@@ -454,7 +454,7 @@ int avatar::time_to_read(
     return retval;
 }
 
-diary* avatar::get_avatar_diary() {
+auto avatar::get_avatar_diary() -> diary* {
     if (a_diary == nullptr) { a_diary = std::make_unique<diary>(); }
     return a_diary.get();
 }
@@ -469,7 +469,7 @@ diary* avatar::get_avatar_diary() {
  * str_values: Parallel to values, these contain the learning penalties (as doubles in string form)
  * as follows: Experience gained = Experience normally gained * penalty
  */
-bool avatar::read(item* loc, const bool continuous) {
+auto avatar::read(item* loc, const bool continuous) -> bool {
     if (!loc) {
         add_msg(m_info, _("Never mind."));
         return false;
@@ -756,7 +756,7 @@ void avatar::grab(object_type grab_type, const tripoint_rel_ms& grab_point) {
     path_settings->avoid_rough_terrain = grab_type != OBJECT_NONE;
 }
 
-object_type avatar::get_grab_type() const { return grab_type; }
+auto avatar::get_grab_type() const -> object_type { return grab_type; }
 
 static void skim_book_msg(const item& book, avatar& u) {
     if (!book.type->book) { return; }
@@ -1021,7 +1021,7 @@ void avatar::do_read(item* loc) {
     activity->set_to_null();
 }
 
-bool avatar::has_identified(const itype_id& item_id) const {
+auto avatar::has_identified(const itype_id& item_id) const -> bool {
     return items_identified.contains(item_id);
 }
 
@@ -1053,11 +1053,11 @@ void avatar::add_snippet(snippet_id snippet) {
     get_avatar().set_value(combined_name, "true");
     snippets_read.emplace(snippet);
 }
-bool avatar::has_seen_snippet(const snippet_id& snippet) const {
+auto avatar::has_seen_snippet(const snippet_id& snippet) const -> bool {
     return snippets_read.contains(snippet);
 }
 
-const std::set<snippet_id>& avatar::get_snippets() { return snippets_read; }
+auto avatar::get_snippets() -> const std::set<snippet_id>& { return snippets_read; }
 
 void avatar::vomit() {
     if (stomach.get_calories() > 0) {
@@ -1077,9 +1077,9 @@ void avatar::vomit() {
     Character::vomit();
 }
 
-bool avatar::is_hallucination() const { return false; }
+auto avatar::is_hallucination() const -> bool { return false; }
 
-bool avatar::is_dead_state() const {
+auto avatar::is_dead_state() const -> bool {
     if (cached_dead_state.has_value()) { return cached_dead_state.value(); }
 
     if (Character::is_dead_state()) {
@@ -1100,23 +1100,31 @@ void avatar::disp_morale() {
     morale->display(equilibrium, pain_penalty, fatigue_cap);
 }
 
-int avatar::get_str_base() const { return Character::get_str_base() + std::max(0, str_upgrade); }
+auto avatar::get_str_base() const -> int {
+    return Character::get_str_base() + std::max(0, str_upgrade);
+}
 
-int avatar::get_dex_base() const { return Character::get_dex_base() + std::max(0, dex_upgrade); }
+auto avatar::get_dex_base() const -> int {
+    return Character::get_dex_base() + std::max(0, dex_upgrade);
+}
 
-int avatar::get_int_base() const { return Character::get_int_base() + std::max(0, int_upgrade); }
+auto avatar::get_int_base() const -> int {
+    return Character::get_int_base() + std::max(0, int_upgrade);
+}
 
-int avatar::get_per_base() const { return Character::get_per_base() + std::max(0, per_upgrade); }
+auto avatar::get_per_base() const -> int {
+    return Character::get_per_base() + std::max(0, per_upgrade);
+}
 
-int avatar::kill_xp() const { return g->get_kill_tracker().kill_xp(); }
+auto avatar::kill_xp() const -> int { return g->get_kill_tracker().kill_xp(); }
 
-static int xp_cutoffs(unsigned int level) {
+static auto xp_cutoffs(unsigned int level) -> int {
     int coeff = get_option<int>("AVATAR_LEVEL_XP_COEFF");
     // In nicer terms, this is a quadratic
     return (pow(level, 2) * coeff);
 }
 
-int avatar::free_upgrade_points() const {
+auto avatar::free_upgrade_points() const -> int {
     const int xp = kill_xp();
     int lvl = 0;
     bool found_level = false;
@@ -1130,7 +1138,7 @@ int avatar::free_upgrade_points() const {
     return lvl - str_upgrade - dex_upgrade - int_upgrade - per_upgrade;
 }
 
-int avatar::kill_xp_for_next_point() const {
+auto avatar::kill_xp_for_next_point() const -> int {
     const int xp_gained = kill_xp();
     int level = 0;
     bool found_higher = false;
@@ -1162,7 +1170,7 @@ void avatar::upgrade_stat(character_stat stat) {
     recalc_hp();
 }
 
-faction* avatar::get_faction() const {
+auto avatar::get_faction() const -> faction* {
     return g->faction_manager_ptr->get(faction_id("your_followers"));
 }
 
@@ -1351,7 +1359,7 @@ void avatar::cycle_move_mode() {
     }
 }
 
-bool avatar::wield(item& target) {
+auto avatar::wield(item& target) -> bool {
     if (is_wielding(target)) { return true; }
 
     if (!can_wield(target).success()) { return false; }
@@ -1402,7 +1410,7 @@ bool avatar::wield(item& target) {
 }
 
 
-detached_ptr<item> avatar::wield(detached_ptr<item>&& target) {
+auto avatar::wield(detached_ptr<item>&& target) -> detached_ptr<item> {
     if (!can_wield(*target).success()) { return std::move(target); }
 
     // Lua iwieldable can_wield callback
@@ -1427,7 +1435,7 @@ detached_ptr<item> avatar::wield(detached_ptr<item>&& target) {
     return detached_ptr<item>();
 }
 
-bool avatar::invoke_item(item* used, const tripoint_bub_ms& pt) {
+auto avatar::invoke_item(item* used, const tripoint_bub_ms& pt) -> bool {
     std::map<std::string, use_function> use_methods;
     use_methods.insert(used->type->use_methods.begin(), used->type->use_methods.end());
     const auto flag_injected = used->get_flag_injected_use_methods();
@@ -1464,17 +1472,17 @@ bool avatar::invoke_item(item* used, const tripoint_bub_ms& pt) {
     return invoke_item(used, method, pt);
 }
 
-bool avatar::invoke_item(item* used) { return Character::invoke_item(used); }
+auto avatar::invoke_item(item* used) -> bool { return Character::invoke_item(used); }
 
-bool avatar::invoke_item(item* used, const std::string& method, const tripoint_bub_ms& pt) {
+auto avatar::invoke_item(item* used, const std::string& method, const tripoint_bub_ms& pt) -> bool {
     return Character::invoke_item(used, method, pt);
 }
 
-bool avatar::invoke_item(item* used, const std::string& method) {
+auto avatar::invoke_item(item* used, const std::string& method) -> bool {
     return Character::invoke_item(used, method);
 }
 
-bool avatar::add_faction_warning(const faction_id& id) {
+auto avatar::add_faction_warning(const faction_id& id) -> bool {
     const auto it = warning_record.find(id);
     if (it != warning_record.end()) {
         it->second.first += 1;

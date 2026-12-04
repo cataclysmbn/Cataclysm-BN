@@ -36,7 +36,7 @@ auto Creature_tracker::find(const tripoint_abs_ms& pos) const -> shared_ptr_fast
     return nullptr;
 }
 
-int Creature_tracker::temporary_id(const monster& critter) const {
+auto Creature_tracker::temporary_id(const monster& critter) const -> int {
     const auto iter = std::ranges::find_if(monsters_list, [&](const shared_ptr_fast<monster>& ptr) {
         return ptr.get() == &critter;
     });
@@ -44,7 +44,7 @@ int Creature_tracker::temporary_id(const monster& critter) const {
     return iter - monsters_list.begin();
 }
 
-shared_ptr_fast<monster> Creature_tracker::from_temporary_id(const int id) {
+auto Creature_tracker::from_temporary_id(const int id) -> shared_ptr_fast<monster> {
     if (static_cast<size_t>(id) < monsters_list.size()) {
         return monsters_list[id];
     } else {
@@ -52,7 +52,7 @@ shared_ptr_fast<monster> Creature_tracker::from_temporary_id(const int id) {
     }
 }
 
-bool Creature_tracker::add(const shared_ptr_fast<monster>& critter_ptr) {
+auto Creature_tracker::add(const shared_ptr_fast<monster>& critter_ptr) -> bool {
     assert(critter_ptr);
     monster& critter = *critter_ptr;
 
@@ -127,7 +127,7 @@ void Creature_tracker::update_faction(const monster& critter) {
     add_to_faction_map(*critter_ptr);
 }
 
-size_t Creature_tracker::size() const { return monsters_list.size(); }
+auto Creature_tracker::size() const -> size_t { return monsters_list.size(); }
 
 auto Creature_tracker::update_pos(const monster& critter, const tripoint_abs_ms& new_pos) -> bool {
     if (critter.is_dead()) {
@@ -263,7 +263,7 @@ void Creature_tracker::swap_positions(monster& first, monster& second) {
     if (second_ptr) { monsters_by_location[second.abs_pos()] = second_ptr; }
 }
 
-bool Creature_tracker::kill_marked_for_death() {
+auto Creature_tracker::kill_marked_for_death() -> bool {
     // Important: `Creature::die` must not be called after creature objects (NPCs, monsters) have
     // been removed, the dying creature could still have a pointer (the killer) to another creature.
     bool monster_is_dead = false;

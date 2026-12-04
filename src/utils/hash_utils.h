@@ -35,13 +35,13 @@ template <class Tuple> struct Impl<Tuple, 0> {
 } // namespace tuple_hash_detail
 
 struct tuple_hash {
-    template <typename... TT> std::size_t operator()(const std::tuple<TT...>& tt) const {
+    template <typename... TT> auto operator()(const std::tuple<TT...>& tt) const -> std::size_t {
         size_t seed = 0;
         tuple_hash_detail::Impl<std::tuple<TT...>>::apply(seed, tt);
         return seed;
     }
 
-    template <class A, class B> std::size_t operator()(const std::pair<A, B>& v) const {
+    template <class A, class B> auto operator()(const std::pair<A, B>& v) const -> std::size_t {
         std::size_t seed = 0;
         hash_combine(seed, v.first);
         hash_combine(seed, v.second);
@@ -58,7 +58,7 @@ template <typename T, typename U> struct auto_hash<std::pair<T, U>>: tuple_hash 
 template <typename... T> struct auto_hash<std::tuple<T...>>: tuple_hash {};
 
 struct range_hash {
-    template <typename Range> std::size_t operator()(const Range& range) const noexcept {
+    template <typename Range> auto operator()(const Range& range) const noexcept -> std::size_t {
         using value_type = typename Range::value_type;
         using hash_type = auto_hash<value_type>;
         hash_type hash;
@@ -72,7 +72,7 @@ struct range_hash {
 namespace hash64_detail {
 
 template <typename T>
-T maybe_mix_bits(std::uint64_t val)
+auto maybe_mix_bits(std::uint64_t val) -> T
     requires(sizeof(T) < 8)
 {
     std::uint32_t hi = val >> 32;
@@ -83,7 +83,7 @@ T maybe_mix_bits(std::uint64_t val)
 }
 
 template <typename T>
-T maybe_mix_bits(std::uint64_t val)
+auto maybe_mix_bits(std::uint64_t val) -> T
     requires(sizeof(T) >= 8)
 {
     return val;
@@ -93,7 +93,7 @@ T maybe_mix_bits(std::uint64_t val)
 
 // hash64 hashes a 64-bit integer, either using the identity function (on 64-bit systems)
 // or using hash_combine on the two 32-bit halves (on 32-bit systems)
-inline std::size_t hash64(std::uint64_t val) {
+inline auto hash64(std::uint64_t val) -> std::size_t {
     return hash64_detail::maybe_mix_bits<std::size_t>(val);
 }
 

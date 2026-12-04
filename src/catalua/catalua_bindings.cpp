@@ -50,7 +50,7 @@
 
 std::vector<std::string> luna::detail::current_comment;
 
-std::string cata::detail::fmt_lua_va(sol::variadic_args va) {
+auto cata::detail::fmt_lua_va(sol::variadic_args va) -> std::string {
     lua_State* L = va.lua_state();
     sol::state_view lua(L);
 
@@ -328,7 +328,7 @@ void cata::detail::reg_debug_api(sol::state& lua) {
     luna::finalize_lib(lib);
 }
 
-static tm* local_time_impl() {
+static auto local_time_impl() -> tm* {
     const time_t timestamp = time(nullptr);
     return localtime(&timestamp);
 }

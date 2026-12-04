@@ -222,7 +222,7 @@ standard_npc::standard_npc(
 
 static std::map<string_id<npc_template>, npc_template> npc_templates;
 
-npc& npc::operator=(npc&&) noexcept = default;
+auto npc::operator=(npc&&) noexcept -> npc& = default;
 
 void npc_template::load(const JsonObject& jsobj) {
     npc_template tem;
@@ -271,9 +271,11 @@ void npc_template::check_consistency() {
     }
 }
 
-template <> bool string_id<npc_template>::is_valid() const { return npc_templates.contains(*this); }
+template <> auto string_id<npc_template>::is_valid() const -> bool {
+    return npc_templates.contains(*this);
+}
 
-template <> const npc_template& string_id<npc_template>::obj() const {
+template <> auto string_id<npc_template>::obj() const -> const npc_template& {
     const auto found = npc_templates.find(*this);
     if (found == npc_templates.end()) {
         debugmsg("Tried to get invalid npc: %s", c_str());
@@ -478,30 +480,32 @@ void npc::apply_ownership_to_inv() {
     for (auto& e : inv_dump()) { e->set_owner(*this); }
 }
 
-faction_id npc::get_fac_id() const { return fac_id; }
+auto npc::get_fac_id() const -> faction_id { return fac_id; }
 
-faction* npc::get_faction() const {
+auto npc::get_faction() const -> faction* {
     if (!my_fac) { return g->faction_manager_ptr->get(faction_id("no_faction")); }
     return my_fac;
 }
 
 // item id from group "<class-name>_<what>" or from fallback group
 // may still be a null item!
-static detached_ptr<item> random_item_from(
-    const npc_class_id& type, const std::string& what, const item_group_id& fallback) {
+static auto random_item_from(
+    const npc_class_id& type, const std::string& what, const item_group_id& fallback)
+    -> detached_ptr<item> {
     auto result = item_group::item_from(item_group_id(type.str() + "_" + what), calendar::turn);
     if (!result || result->is_null()) { result = item_group::item_from(fallback, calendar::turn); }
     return result;
 }
 
 // item id from "<class-name>_<what>" or from "npc_<what>"
-static detached_ptr<item> random_item_from(const npc_class_id& type, const std::string& what) {
+static auto random_item_from(const npc_class_id& type, const std::string& what)
+    -> detached_ptr<item> {
     return random_item_from(type, what, item_group_id("npc_" + what));
 }
 
 // item id from "<class-name>_<what>_<gender>" or from "npc_<what>_<gender>"
-static detached_ptr<item> get_clothing_item(
-    const npc_class_id& type, const std::string& what, bool male) {
+static auto get_clothing_item(const npc_class_id& type, const std::string& what, bool male)
+    -> detached_ptr<item> {
     detached_ptr<item> result;
     // Check if class has gendered clothing
     // Then check if it has an ungendered version
@@ -627,7 +631,7 @@ void npc::set_suppress_activity_complete_message(const bool value) {
     suppress_activity_complete_message = value;
 }
 
-bool npc::consume_suppress_activity_complete_message() {
+auto npc::consume_suppress_activity_complete_message() -> bool {
     const bool suppressed = suppress_activity_complete_message;
     suppress_activity_complete_message = false;
     return suppressed;
@@ -635,19 +639,19 @@ bool npc::consume_suppress_activity_complete_message() {
 
 void npc::set_activity_failure_message(const std::string& msg) { activity_failure_message = msg; }
 
-std::string npc::consume_activity_failure_message() {
+auto npc::consume_activity_failure_message() -> std::string {
     std::string msg = activity_failure_message;
     activity_failure_message.clear();
     return msg;
 }
 
-std::string npc::peek_activity_failure_message() const { return activity_failure_message; }
+auto npc::peek_activity_failure_message() const -> std::string { return activity_failure_message; }
 
-npc_mission npc::get_previous_mission() { return previous_mission; }
+auto npc::get_previous_mission() -> npc_mission { return previous_mission; }
 
-npc_attitude npc::get_previous_attitude() { return previous_attitude; }
+auto npc::get_previous_attitude() -> npc_attitude { return previous_attitude; }
 
-bool npc::get_known_to_u() { return known_to_u; }
+auto npc::get_known_to_u() -> bool { return known_to_u; }
 
 void npc::set_known_to_u(bool known) {
     known_to_u = known;
@@ -754,7 +758,7 @@ void npc::place_on_map() {
              initial.z());
 }
 
-skill_id npc::best_skill() const {
+auto npc::best_skill() const -> skill_id {
     int highest_level = std::numeric_limits<int>::min();
     skill_id highest_skill(skill_id::NULL_ID());
 
@@ -771,7 +775,7 @@ skill_id npc::best_skill() const {
     return highest_skill;
 }
 
-int npc::best_skill_level() const {
+auto npc::best_skill_level() const -> int {
     int highest_level = std::numeric_limits<int>::min();
 
     for (const auto& p : *_skills) {
@@ -821,7 +825,7 @@ void npc::starting_weapon(const npc_class_id& type) {
     primary_weapon().set_owner(get_faction()->id);
 }
 
-bool npc::can_read(const item& book, std::vector<std::string>& fail_reasons) {
+auto npc::can_read(const item& book, std::vector<std::string>& fail_reasons) -> bool {
     if (!book.is_book()) {
         fail_reasons.push_back(
             string_format(_("This %s is not good reading material."), book.tname()));
@@ -855,7 +859,7 @@ bool npc::can_read(const item& book, std::vector<std::string>& fail_reasons) {
     return true;
 }
 
-int npc::time_to_read(const item& book, const Character& reader) const {
+auto npc::time_to_read(const item& book, const Character& reader) const -> int {
     const auto& type = book.type->book;
     const skill_id& skill = type->skill;
     // The reader's reading speed has an effect only if they're trying to understand the book as
@@ -1072,7 +1076,7 @@ void npc::do_npc_craft(const std::optional<tripoint>&) {
     }
 }
 
-detached_ptr<item> npc::wear_if_wanted(detached_ptr<item>&& it, std::string& reason) {
+auto npc::wear_if_wanted(detached_ptr<item>&& it, std::string& reason) -> detached_ptr<item> {
     // Note: this function isn't good enough to use with NPC AI alone
     // Restrict it to player's orders for now
     if (!it->is_armor()) {
@@ -1177,7 +1181,7 @@ void npc::stow_weapon() {
     }
 }
 
-bool npc::wield(item& it) {
+auto npc::wield(item& it) -> bool {
     clear_npc_ai_info_cache(npc_ai_info::ideal_weapon_value);
     if (is_armed()) { stow_weapon(); }
 
@@ -1197,7 +1201,7 @@ bool npc::wield(item& it) {
 }
 
 
-detached_ptr<item> npc::wield(detached_ptr<item>&& target) {
+auto npc::wield(detached_ptr<item>&& target) -> detached_ptr<item> {
     if (!can_wield(*target).success()) { return std::move(target); }
     clear_npc_ai_info_cache(npc_ai_info::ideal_weapon_value);
 
@@ -1360,7 +1364,7 @@ void npc::mutiny() {
     if (seen) { my_fac->known_by_u = true; }
 }
 
-float npc::vehicle_danger(int radius) const {
+auto npc::vehicle_danger(int radius) const -> float {
     const tripoint_bub_sm from(bub_pos().x() - radius, bub_pos().y() - radius, bub_pos().z());
     const tripoint_bub_sm to(bub_pos().x() + radius, bub_pos().y() + radius, bub_pos().z());
     VehicleList vehicles = g->m.get_vehicles(from, to);
@@ -1401,9 +1405,11 @@ float npc::vehicle_danger(int radius) const {
     return danger;
 }
 
-bool npc::turned_hostile() const { return (op_of_u.anger >= hostile_anger_level()); }
+auto npc::turned_hostile() const -> bool { return (op_of_u.anger >= hostile_anger_level()); }
 
-int npc::hostile_anger_level() const { return (20 + op_of_u.fear - personality.aggression); }
+auto npc::hostile_anger_level() const -> int {
+    return (20 + op_of_u.fear - personality.aggression);
+}
 
 void npc::make_angry() {
     if (is_enemy()) {
@@ -1443,13 +1449,13 @@ void npc::on_attacked(const Creature& attacker) {
     }
 }
 
-int npc::assigned_missions_value() {
+auto npc::assigned_missions_value() -> int {
     int ret = 0;
     for (auto& m : chatbin.missions_assigned) { ret += m->get_value(); }
     return ret;
 }
 
-std::vector<skill_id> npc::skills_offered_to(const Character& p) const {
+auto npc::skills_offered_to(const Character& p) const -> std::vector<skill_id> {
     std::vector<skill_id> ret;
     for (const auto& pair : *_skills) {
         const skill_id& id = pair.first;
@@ -1458,7 +1464,7 @@ std::vector<skill_id> npc::skills_offered_to(const Character& p) const {
     return ret;
 }
 
-std::vector<matype_id> npc::styles_offered_to(const Character& p) const {
+auto npc::styles_offered_to(const Character& p) const -> std::vector<matype_id> {
     return p.martial_arts_data->get_unknown_styles(*martial_arts_data);
 }
 
@@ -1558,13 +1564,13 @@ void npc::say(const std::string& line, const sounds::sound_t spriority) const {
     }
 }
 
-bool npc::wants_to_sell(const item& it) const {
+auto npc::wants_to_sell(const item& it) const -> bool {
     if (!it.is_owned_by(*this)) { return false; }
     const int market_price = it.price(true);
     return wants_to_sell(it, value(it, market_price), market_price);
 }
 
-bool npc::wants_to_sell(const item& /*it*/, int at_price, int market_price) const {
+auto npc::wants_to_sell(const item& /*it*/, int at_price, int market_price) const -> bool {
     if (mission == NPC_MISSION_SHOPKEEP) { return true; }
 
     if (is_player_ally()) { return true; }
@@ -1573,12 +1579,12 @@ bool npc::wants_to_sell(const item& /*it*/, int at_price, int market_price) cons
     return at_price - market_price <= 50;
 }
 
-bool npc::wants_to_buy(const item& it) const {
+auto npc::wants_to_buy(const item& it) const -> bool {
     const int market_price = it.price(true);
     return wants_to_buy(it, value(it, market_price), market_price);
 }
 
-bool npc::wants_to_buy(const item& /*it*/, int at_price, int /*market_price*/) const {
+auto npc::wants_to_buy(const item& /*it*/, int at_price, int /*market_price*/) const -> bool {
     if (is_player_ally()) { return true; }
 
     // TODO: Base on inventory
@@ -1586,12 +1592,12 @@ bool npc::wants_to_buy(const item& /*it*/, int at_price, int /*market_price*/) c
 }
 
 // Will the NPC freely exchange items with the player?
-bool npc::will_exchange_items_freely() const { return is_player_ally(); }
+auto npc::will_exchange_items_freely() const -> bool { return is_player_ally(); }
 
 // What's the maximum credit the NPC is willing to extend to the player?
 // This is currently very scrooge-like; NPCs are only likely to extend a few dollars
 // of credit at most.
-int npc::max_credit_extended() const {
+auto npc::max_credit_extended() const -> int {
     if (is_player_ally()) { return INT_MAX; }
 
     const int credit_trust = 50;
@@ -1607,7 +1613,7 @@ int npc::max_credit_extended() const {
 
 // How much is the NPC willing to owe the player?
 // This is much more generous, as it's the essentially the player holding the risk here.
-int npc::max_willing_to_owe() const {
+auto npc::max_willing_to_owe() const -> int {
     if (is_player_ally()) { return INT_MAX; }
 
     const int credit_trust = 10000;
@@ -1688,18 +1694,18 @@ void npc::shop_restock() {
     }
 }
 
-std::string npc::get_restock_interval() const {
+auto npc::get_restock_interval() const -> std::string {
     time_duration const restock_remaining = restock - calendar::turn;
     std::string restock_rem = to_string(restock_remaining);
     return restock_rem;
 }
 
-bool npc::is_shopkeeper() const {
+auto npc::is_shopkeeper() const -> bool {
     const item_group_id& from = myclass->get_shopkeeper_items();
     return mission == NPC_MISSION_SHOPKEEP || from != item_group_id("EMPTY_GROUP");
 }
 
-int npc::minimum_item_value() const {
+auto npc::minimum_item_value() const -> int {
     // TODO: Base on inventory
     int ret = 20;
     ret -= personality.collector;
@@ -1713,12 +1719,12 @@ void npc::update_worst_item_value() {
     if (inv_val < worst_item_value) { worst_item_value = inv_val; }
 }
 
-int npc::value(const item& it) const {
+auto npc::value(const item& it) const -> int {
     int market_price = it.price(true);
     return value(it, market_price);
 }
 
-int npc::value(const item& it, int market_price) const {
+auto npc::value(const item& it, int market_price) const -> int {
     if (it.is_dangerous() || (it.has_flag(flag_BOMB) && it.is_active()) || it.made_of(LIQUID)) {
         // NPCs won't be interested in buying active explosives or spilled liquids
         return -1000;
@@ -1791,9 +1797,9 @@ void healing_options::clear_all() {
     infect = false;
 }
 
-bool healing_options::all_false() { return !any_true(); }
+auto healing_options::all_false() -> bool { return !any_true(); }
 
-bool healing_options::any_true() { return bandage || bleed || bite || infect || disinfect; }
+auto healing_options::any_true() -> bool { return bandage || bleed || bite || infect || disinfect; }
 
 void healing_options::set_all() {
     bandage = true;
@@ -1803,17 +1809,17 @@ void healing_options::set_all() {
     disinfect = true;
 }
 
-bool npc::has_healing_item(healing_options try_to_fix) {
+auto npc::has_healing_item(healing_options try_to_fix) -> bool {
     return !get_healing_item(try_to_fix, true).is_null();
 }
 
-healing_options npc::has_healing_options() {
+auto npc::has_healing_options() -> healing_options {
     healing_options try_to_fix;
     try_to_fix.set_all();
     return has_healing_options(try_to_fix);
 }
 
-healing_options npc::has_healing_options(healing_options try_to_fix) {
+auto npc::has_healing_options(healing_options try_to_fix) -> healing_options {
     healing_options can_fix;
     can_fix.clear_all();
     healing_options* fix_p = &can_fix;
@@ -1844,7 +1850,7 @@ healing_options npc::has_healing_options(healing_options try_to_fix) {
     return can_fix;
 }
 
-item& npc::get_healing_item(healing_options try_to_fix, bool first_best) {
+auto npc::get_healing_item(healing_options try_to_fix, bool first_best) -> item& {
     item* best = &null_item_reference();
     visit_items([&best, try_to_fix, first_best](item* node) {
         const auto use = node->type->get_use("heal");
@@ -1865,26 +1871,26 @@ item& npc::get_healing_item(healing_options try_to_fix, bool first_best) {
     return *best;
 }
 
-bool npc::has_painkiller() { return inv.has_enough_painkiller(get_pain()); }
+auto npc::has_painkiller() -> bool { return inv.has_enough_painkiller(get_pain()); }
 
-bool npc::took_painkiller() const {
+auto npc::took_painkiller() const -> bool {
     return (has_effect(effect_pkill1) || has_effect(effect_pkill2) || has_effect(effect_pkill3)
             || has_effect(effect_pkill_l));
 }
 
-int npc::get_faction_ver() const { return faction_api_version; }
+auto npc::get_faction_ver() const -> int { return faction_api_version; }
 
 void npc::set_faction_ver(int new_version) { faction_api_version = new_version; }
 
-bool npc::has_faction_relationship(
-    const Character& p, const npc_factions::relationship flag) const {
+auto npc::has_faction_relationship(const Character& p, const npc_factions::relationship flag) const
+    -> bool {
     faction* p_fac = p.get_faction();
     if (!my_fac || !p_fac) { return false; }
 
     return my_fac->has_relationship(p_fac->id, flag);
 }
 
-bool npc::is_ally(const Character& p) const {
+auto npc::is_ally(const Character& p) const -> bool {
     if (p.getID() == getID()) { return true; }
     if (p.is_player()) {
         if (my_fac && my_fac->id == faction_id("your_followers")) { return true; }
@@ -1911,54 +1917,56 @@ bool npc::is_ally(const Character& p) const {
     return false;
 }
 
-bool npc::is_player_ally() const { return is_ally(g->u); }
+auto npc::is_player_ally() const -> bool { return is_ally(g->u); }
 
-bool npc::is_friendly(const Character& p) const {
+auto npc::is_friendly(const Character& p) const -> bool {
     return is_ally(p) || (p.is_player() && (is_walking_with() || is_player_ally()));
 }
 
-bool npc::is_minion() const { return is_player_ally() && op_of_u.trust >= 5; }
+auto npc::is_minion() const -> bool { return is_player_ally() && op_of_u.trust >= 5; }
 
-bool npc::guaranteed_hostile() const {
+auto npc::guaranteed_hostile() const -> bool {
     return is_enemy() || (my_fac && my_fac->likes_u < -10) || g->u.has_trait(trait_PROF_FERAL);
 }
 
-bool npc::is_walking_with() const {
+auto npc::is_walking_with() const -> bool {
     return attitude == NPCATT_FOLLOW || attitude == NPCATT_LEAD || attitude == NPCATT_WAIT;
 }
 
-bool npc::is_obeying(const Character& p) const {
+auto npc::is_obeying(const Character& p) const -> bool {
     return (p.is_player() && is_walking_with() && is_player_ally())
         || (is_ally(p) && is_stationary(true));
 }
 
-bool npc::is_following() const { return attitude == NPCATT_FOLLOW || attitude == NPCATT_WAIT; }
+auto npc::is_following() const -> bool {
+    return attitude == NPCATT_FOLLOW || attitude == NPCATT_WAIT;
+}
 
-bool npc::is_leader() const { return attitude == NPCATT_LEAD; }
+auto npc::is_leader() const -> bool { return attitude == NPCATT_LEAD; }
 
-bool npc::is_enemy() const {
+auto npc::is_enemy() const -> bool {
     return attitude == NPCATT_KILL || attitude == NPCATT_FLEE || attitude == NPCATT_FLEE_TEMP;
 }
 
-bool npc::is_stationary(bool include_guards) const {
+auto npc::is_stationary(bool include_guards) const -> bool {
     if (include_guards && is_guarding()) { return true; }
     return mission == NPC_MISSION_SHELTER || mission == NPC_MISSION_SHOPKEEP
         || has_effect(effect_infection);
 }
 
-bool npc::is_guarding() const {
+auto npc::is_guarding() const -> bool {
     return mission == NPC_MISSION_GUARD || mission == NPC_MISSION_GUARD_ALLY || is_patrolling();
 }
 
-bool npc::is_patrolling() const { return mission == NPC_MISSION_GUARD_PATROL; }
+auto npc::is_patrolling() const -> bool { return mission == NPC_MISSION_GUARD_PATROL; }
 
-bool npc::has_player_activity() const {
+auto npc::has_player_activity() const -> bool {
     return activity && mission == NPC_MISSION_ACTIVITY && attitude == NPCATT_ACTIVITY;
 }
 
-bool npc::is_travelling() const { return mission == NPC_MISSION_TRAVELLING; }
+auto npc::is_travelling() const -> bool { return mission == NPC_MISSION_TRAVELLING; }
 
-Attitude npc::attitude_to(const Creature& other) const {
+auto npc::attitude_to(const Creature& other) const -> Attitude {
     if (other.is_npc() || other.is_player()) {
         const player& guy = dynamic_cast<const player&>(other);
         // check faction relationships first
@@ -2043,7 +2051,7 @@ void npc::npc_dismount() {
     mod_moves(-100);
 }
 
-int npc::smash_ability() const {
+auto npc::smash_ability() const -> int {
     if (!is_hallucination() && (!is_player_ally() || rules.has_flag(ally_rule::allow_bash))) {
         ///\EFFECT_STR_NPC increases smash ability
         return str_cur + primary_weapon().damage_melee(DT_BASH);
@@ -2053,17 +2061,19 @@ int npc::smash_ability() const {
     return 0;
 }
 
-float npc::danger_assessment() { return ai_cache.danger_assessment; }
+auto npc::danger_assessment() -> float { return ai_cache.danger_assessment; }
 
-float npc::average_damage_dealt() {
+auto npc::average_damage_dealt() -> float {
     return static_cast<float>(npc_ai::melee_value(*this, primary_weapon()));
 }
 
-bool npc::bravery_check(int diff) { return (dice(10 + personality.bravery, 6) >= dice(diff, 4)); }
+auto npc::bravery_check(int diff) -> bool {
+    return (dice(10 + personality.bravery, 6) >= dice(diff, 4));
+}
 
-bool npc::emergency() const { return emergency(ai_cache.danger_assessment); }
+auto npc::emergency() const -> bool { return emergency(ai_cache.danger_assessment); }
 
-bool npc::emergency(float danger) const {
+auto npc::emergency(float danger) const -> bool {
     const int stamina_percent = static_cast<float>(get_stamina()) / get_stamina_max() * 100;
     // Quit early if we're below 20% stamina, plus or minus bravery and threat modifiers.
     if (20 + std::max(danger, 0.0f) > stamina_percent + personality.bravery) { return true; }
@@ -2072,13 +2082,13 @@ bool npc::emergency(float danger) const {
 
 // Check if this npc is currently in the list of active npcs.
 // Active npcs are the npcs near the player that are actively simulated.
-bool npc::is_active() const {
+auto npc::is_active() const -> bool {
     return std::ranges::any_of(g->raw_npcs(), [&](const shared_ptr_fast<npc>& guy) {
         return guy.get() == this;
     });
 }
 
-int npc::follow_distance() const {
+auto npc::follow_distance() const -> int {
     // HACK: If the player is standing on stairs, follow closely
     // This makes the stair hack less painful to use
     if (is_walking_with()
@@ -2093,7 +2103,7 @@ int npc::follow_distance() const {
     return 4;
 }
 
-nc_color npc::basic_symbol_color() const {
+auto npc::basic_symbol_color() const -> nc_color {
     const avatar& ply = get_avatar();
     if (!ply.has_trait(trait_INATTENTIVE)) {
         if (attitude == NPCATT_KILL) {
@@ -2206,7 +2216,7 @@ auto npc::print_info(const catacurses::window& w, int line, int vLines, int colu
     return line;
 }
 
-std::string npc::opinion_text() const {
+auto npc::opinion_text() const -> std::string {
     std::string ret;
     if (op_of_u.trust <= -10) {
         ret += _("Completely untrusting");
@@ -2302,7 +2312,7 @@ void npc::shift(point_rel_sm s) {
     path.clear();
 }
 
-bool npc::is_dead() const { return dead || is_dead_state(); }
+auto npc::is_dead() const -> bool { return dead || is_dead_state(); }
 
 void npc::reboot() {
     // The NPC got into an infinite loop, in game.cpp  -monmove() - a debugmsg just popped up
@@ -2414,7 +2424,7 @@ void npc::die(Creature* nkiller) {
     place_corpse();
 }
 
-bool npc::is_simulated() const {
+auto npc::is_simulated() const -> bool {
     return submap_loader.is_simulated(get_dimension(), tripoint_abs_sm(abs_sm_pos()));
 }
 
@@ -2450,7 +2460,7 @@ void npc::erase() {
     g->erase_npc(getID());
 }
 
-std::string npc_attitude_id(npc_attitude att) {
+auto npc_attitude_id(npc_attitude att) -> std::string {
     static const std::map<npc_attitude, std::string> npc_attitude_ids = {
         {NPCATT_NULL, "NPCATT_NULL"},
         {NPCATT_TALK, "NPCATT_TALK"},
@@ -2481,13 +2491,13 @@ std::string npc_attitude_id(npc_attitude att) {
     return iter->second;
 }
 
-template <> std::string io::enum_to_string<npc_attitude>(npc_attitude att) {
+template <> auto io::enum_to_string<npc_attitude>(npc_attitude att) -> std::string {
     std::string result = npc_attitude_id(att);
     if (result == "NPCATT_INVALID") { abort(); }
     return result;
 }
 
-std::string npc_attitude_name(npc_attitude att) {
+auto npc_attitude_name(npc_attitude att) -> std::string {
     const avatar& ply = get_avatar();
     if (ply.has_trait(trait_INATTENTIVE)) {
         return _("");
@@ -2650,19 +2660,19 @@ void npc_chatbin::add_new_mission(mission* miss) {
 
 constexpr tripoint_abs_omt npc::no_goal_point;
 
-bool npc::query_yn(const std::string& /*msg*/) const {
+auto npc::query_yn(const std::string& /*msg*/) const -> bool {
     // NPCs don't like queries - most of them are in the form of "Do you want to get hurt?".
     return false;
 }
 
-float npc::speed_rating() const {
+auto npc::speed_rating() const -> float {
     float ret = get_speed() / 100.0f;
     ret *= 100.0f / run_cost(100, false);
 
     return ret;
 }
 
-bool npc::dispose_item(item& obj, const std::string&) {
+auto npc::dispose_item(item& obj, const std::string&) -> bool {
     using dispose_option = struct {
         int moves;
         std::function<void()> action;
@@ -2804,7 +2814,7 @@ void npc::advance_job_progress(int n) {
     }
 }
 
-bool npc::invoke_item(item* used, const tripoint_bub_ms& pt) {
+auto npc::invoke_item(item* used, const tripoint_bub_ms& pt) -> bool {
     const auto& use_methods = used->type->use_methods;
 
     if (use_methods.empty()) {
@@ -2815,11 +2825,11 @@ bool npc::invoke_item(item* used, const tripoint_bub_ms& pt) {
     return false;
 }
 
-bool npc::invoke_item(item* used, const std::string& method) {
+auto npc::invoke_item(item* used, const std::string& method) -> bool {
     return Character::invoke_item(used, method);
 }
 
-bool npc::invoke_item(item* used) { return Character::invoke_item(used); }
+auto npc::invoke_item(item* used) -> bool { return Character::invoke_item(used); }
 
 std::array<std::pair<std::string, overmap_location_str_id>, npc_need::num_needs> npc::need_data = {
     {{"need_none", overmap_location_str_id("source_of_anything")},
@@ -2830,7 +2840,7 @@ std::array<std::pair<std::string, overmap_location_str_id>, npc_need::num_needs>
      {"need_drink", overmap_location_str_id("source_of_drink")},
      {"need_safety", overmap_location_str_id("source_of_safety")}}};
 
-template <> std::string io::enum_to_string<npc_need>(npc_need need) {
+template <> auto io::enum_to_string<npc_need>(npc_need need) -> std::string {
     // Thought about using npc::need_data, however,
     // 'Accessing a nonexistent element through [] operator is undefined behavior.'
     switch (need) {
@@ -2855,19 +2865,19 @@ template <> std::string io::enum_to_string<npc_need>(npc_need need) {
     abort();
 }
 
-std::string npc::get_need_str_id(const npc_need& need) {
+auto npc::get_need_str_id(const npc_need& need) -> std::string {
     return need_data[static_cast<size_t>(need)].first;
 }
 
-overmap_location_str_id npc::get_location_for(const npc_need& need) {
+auto npc::get_location_for(const npc_need& need) -> overmap_location_str_id {
     return need_data[static_cast<size_t>(need)].second;
 }
 
-std::ostream& operator<<(std::ostream& os, const npc_need& need) {
+auto operator<<(std::ostream& os, const npc_need& need) -> std::ostream& {
     return os << npc::get_need_str_id(need);
 }
 
-bool npc::will_accept_from_player(const item& it) const {
+auto npc::will_accept_from_player(const item& it) const -> bool {
     if (is_hallucination()) { return false; }
 
     if (is_minion() || g->u.has_trait(trait_DEBUG_MIND_CONTROL) || it.has_flag(flag_NPC_SAFE)) {
@@ -2884,11 +2894,11 @@ bool npc::will_accept_from_player(const item& it) const {
     return true;
 }
 
-const pathfinding_settings& npc::get_legacy_pathfinding_settings() const {
+auto npc::get_legacy_pathfinding_settings() const -> const pathfinding_settings& {
     return get_legacy_pathfinding_settings(false);
 }
 
-const pathfinding_settings& npc::get_legacy_pathfinding_settings(bool no_bashing) const {
+auto npc::get_legacy_pathfinding_settings(bool no_bashing) const -> const pathfinding_settings& {
     path_settings->bash_strength = no_bashing ? 0 : smash_ability();
     // TODO: Extract climb skill
     const int climb = std::min(20, get_dex());
@@ -2904,7 +2914,7 @@ const pathfinding_settings& npc::get_legacy_pathfinding_settings(bool no_bashing
     return *path_settings;
 }
 
-std::set<tripoint_bub_ms> npc::get_legacy_path_avoid() const {
+auto npc::get_legacy_path_avoid() const -> std::set<tripoint_bub_ms> {
     std::set<tripoint_bub_ms> ret;
     for (Creature& critter : g->all_creatures()) {
         // TODO: Cache this somewhere
@@ -2923,11 +2933,12 @@ std::set<tripoint_bub_ms> npc::get_legacy_path_avoid() const {
     return ret;
 }
 
-std::pair<PathfindingSettings, RouteSettings> npc::get_pathfinding_pair() const {
+auto npc::get_pathfinding_pair() const -> std::pair<PathfindingSettings, RouteSettings> {
     return this->get_pathfinding_pair(false);
 }
 
-std::pair<PathfindingSettings, RouteSettings> npc::get_pathfinding_pair(bool no_bashing) const {
+auto npc::get_pathfinding_pair(bool no_bashing) const
+    -> std::pair<PathfindingSettings, RouteSettings> {
     auto path_settings = PathfindingSettings();
 
     path_settings.door_open_cost = rules.has_flag(ally_rule::avoid_doors) ? INFINITY : 2.0;
@@ -2967,7 +2978,7 @@ std::pair<PathfindingSettings, RouteSettings> npc::get_pathfinding_pair(bool no_
     return {path_settings, route_settings};
 }
 
-mfaction_id npc::get_monster_faction() const {
+auto npc::get_monster_faction() const -> mfaction_id {
     if (my_fac && my_fac->mon_faction.is_valid()) { return my_fac->mon_faction; }
 
     // legacy checks
@@ -2983,7 +2994,7 @@ mfaction_id npc::get_monster_faction() const {
     return human_fac.id();
 }
 
-std::string npc::extended_description() const {
+auto npc::extended_description() const -> std::string {
     std::string ss;
     const avatar& ply = get_avatar();
 
@@ -3025,7 +3036,7 @@ std::string npc::extended_description() const {
     return replace_colors(ss);
 }
 
-std::string npc::get_epilogue() const {
+auto npc::get_epilogue() const -> std::string {
     return SNIPPET.random_from_category(male ? "epilogue_npc_male" : "epilogue_npc_female")
         .value_or(translation())
         .translated();
@@ -3036,7 +3047,7 @@ void npc::set_companion_mission(npc& p, const std::string& mission_id) {
     set_companion_mission(omt_pos, p.companion_mission_role_id, mission_id);
 }
 
-std::pair<std::string, nc_color> npc::hp_description() const {
+auto npc::hp_description() const -> std::pair<std::string, nc_color> {
     int cur_hp = hp_percentage();
     std::string damage_info;
     std::string pronoun;
@@ -3090,7 +3101,7 @@ void npc::reset_companion_mission() {
     if (comp_mission.destination) { comp_mission.destination = std::nullopt; }
 }
 
-std::optional<tripoint_abs_omt> npc::get_mission_destination() const {
+auto npc::get_mission_destination() const -> std::optional<tripoint_abs_omt> {
     if (comp_mission.destination) {
         return comp_mission.destination;
     } else {
@@ -3098,11 +3109,11 @@ std::optional<tripoint_abs_omt> npc::get_mission_destination() const {
     }
 }
 
-bool npc::has_companion_mission() const { return !comp_mission.mission_id.empty(); }
+auto npc::has_companion_mission() const -> bool { return !comp_mission.mission_id.empty(); }
 
-npc_companion_mission npc::get_companion_mission() const { return comp_mission; }
+auto npc::get_companion_mission() const -> npc_companion_mission { return comp_mission; }
 
-attitude_group npc::get_attitude_group(npc_attitude att) const {
+auto npc::get_attitude_group(npc_attitude att) const -> attitude_group {
     switch (att) {
         case NPCATT_MUG:
         case NPCATT_WAIT_FOR_LEAVE:
@@ -3129,11 +3140,11 @@ void npc::set_mission(npc_mission new_mission) {
     if (mission == NPC_MISSION_ACTIVITY) { current_activity_id = activity->id(); }
 }
 
-bool npc::has_activity() const {
+auto npc::has_activity() const -> bool {
     return mission == NPC_MISSION_ACTIVITY && attitude == NPCATT_ACTIVITY;
 }
 
-npc_attitude npc::get_attitude() const { return attitude; }
+auto npc::get_attitude() const -> npc_attitude { return attitude; }
 
 auto visible_attitude_change(const npc& guy, const attitude_change& change)
     -> std::optional<attitude_group_change> {
@@ -3210,7 +3221,7 @@ npc_follower_rules::npc_follower_rules() {
     set_flag(ally_rule::follow_distance_2);
 }
 
-bool npc_follower_rules::has_flag(ally_rule test, bool check_override) const {
+auto npc_follower_rules::has_flag(ally_rule test, bool check_override) const -> bool {
     if (check_override && (static_cast<int>(test) & static_cast<int>(override_enable))) {
         // if the override is set and false, return false
         if (static_cast<int>(test) & ~static_cast<int>(overrides)) {
@@ -3257,9 +3268,9 @@ void npc_follower_rules::toggle_specific_override_state(ally_rule rule, bool sta
     }
 }
 
-bool npc::is_hallucination() const { return hallucination; }
+auto npc::is_hallucination() const -> bool { return hallucination; }
 
-bool npc_follower_rules::has_override_enable(ally_rule test) const {
+auto npc_follower_rules::has_override_enable(ally_rule test) const -> bool {
     return static_cast<int>(test) & static_cast<int>(override_enable);
 }
 
@@ -3273,7 +3284,7 @@ void npc_follower_rules::disable_override(ally_rule clearit) {
         static_cast<int>(override_enable) & ~static_cast<int>(clearit));
 }
 
-bool npc_follower_rules::has_override(ally_rule test) const {
+auto npc_follower_rules::has_override(ally_rule test) const -> bool {
     return static_cast<int>(test) & static_cast<int>(overrides);
 }
 

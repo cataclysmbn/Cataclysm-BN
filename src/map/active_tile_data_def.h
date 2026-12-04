@@ -26,13 +26,13 @@ public:
     int max_stored;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 
-    int get_resource() const;
-    int mod_resource(int amt);
+    auto get_resource() const -> int;
+    auto mod_resource(int amt) -> int;
 };
 
 class charge_watcher_tile: public active_tile_data {
@@ -42,8 +42,8 @@ public:
     active_tiles::furn_transform transform;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 };
@@ -56,8 +56,8 @@ public:
     /// Returns true when an item on tile `p` needs charge.
     auto is_charging(const tripoint_abs_ms& p, mapbuffer& mb) const -> bool;
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 };
@@ -68,8 +68,8 @@ public:
     int power;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
     auto get_power_w() const -> int;
@@ -83,8 +83,8 @@ public:
     active_tiles::furn_transform transform;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 };
@@ -94,8 +94,8 @@ public:
     std::vector<tripoint_abs_ms> connected_vehicles;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 };
@@ -107,8 +107,8 @@ public:
     int ticks = -1;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 };
@@ -141,8 +141,8 @@ public:
     bool linked = false;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 
@@ -178,8 +178,8 @@ public:
     tripoint_abs_ms target_pos;
 
     void update_internal(time_point to, const tripoint_abs_ms& p, distribution_grid& grid) override;
-    active_tile_data* clone() const override;
-    const std::string& get_type() const override;
+    auto clone() const -> active_tile_data* override;
+    auto get_type() const -> const std::string& override;
     void store(JsonOut& jsout) const override;
     void load(JsonObject& jo) override;
 };

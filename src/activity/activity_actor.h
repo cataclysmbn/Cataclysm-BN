@@ -30,11 +30,11 @@ struct simple_task {
     /* The number of moves remaining for this target/task to complete */
     int moves_left = 0;
 
-    inline bool complete() const { return moves_left <= 0; }
+    inline auto complete() const -> bool { return moves_left <= 0; }
 
-    inline bool not_started() const { return moves_left == moves_total; }
+    inline auto not_started() const -> bool { return moves_left == moves_total; }
 
-    int to_counter() const;
+    auto to_counter() const -> int;
 
     // Json stuff
     void serialize(JsonOut& json) const;
@@ -74,16 +74,16 @@ public:
     }
     void pop();
     void purge();
-    inline bool empty() const { return targets.empty(); }
-    inline bool complete() const { return total_tasks > 0 && moves_left <= 0; }
-    inline bool invalid() const { return total_tasks == 0 && empty(); }
-    inline int get_index() const { return idx; }
-    inline int get_total_tasks() const { return total_tasks; }
-    inline int get_moves_total() const { return moves_total; }
-    inline int get_moves_left() const { return moves_left; }
-    inline size_t size() const { return targets.size(); }
-    inline const simple_task& front() const { return targets.front(); }
-    inline const simple_task& back() const { return targets.back(); }
+    inline auto empty() const -> bool { return targets.empty(); }
+    inline auto complete() const -> bool { return total_tasks > 0 && moves_left <= 0; }
+    inline auto invalid() const -> bool { return total_tasks == 0 && empty(); }
+    inline auto get_index() const -> int { return idx; }
+    inline auto get_total_tasks() const -> int { return total_tasks; }
+    inline auto get_moves_total() const -> int { return moves_total; }
+    inline auto get_moves_left() const -> int { return moves_left; }
+    inline auto size() const -> size_t { return targets.size(); }
+    inline auto front() const -> const simple_task& { return targets.front(); }
+    inline auto back() const -> const simple_task& { return targets.back(); }
     // Modifies move_left of the first task(and total progress)
     inline void mod_moves_left(int moves) {
         moves_left += moves;
@@ -116,7 +116,7 @@ struct act_progress_message {
     /**
      * The text will completely overwrite default message.
      */
-    static act_progress_message make_full(std::string&& text) {
+    static auto make_full(std::string&& text) -> act_progress_message {
         act_progress_message ret;
         ret.msg_full = std::move(text);
         return ret;
@@ -125,7 +125,7 @@ struct act_progress_message {
     /**
      * The text will be appended to default message.
      */
-    static act_progress_message make_extra_info(std::string&& text) {
+    static auto make_extra_info(std::string&& text) -> act_progress_message {
         act_progress_message ret;
         ret.msg_extra_info = std::move(text);
         return ret;
@@ -134,7 +134,7 @@ struct act_progress_message {
     /**
      * There will be no message shown.
      */
-    static act_progress_message make_empty() { return act_progress_message{}; }
+    static auto make_empty() -> act_progress_message { return act_progress_message{}; }
 };
 
 
@@ -148,7 +148,7 @@ protected:
      * false.
      * @pre @p other is the same type of actor as `this`
      */
-    virtual bool can_resume_with_internal(const activity_actor&, const Character&) const {
+    virtual auto can_resume_with_internal(const activity_actor&, const Character&) const -> bool {
         return false;
     }
 
@@ -160,7 +160,7 @@ public:
     /**
      * Should return the activity id of the corresponding activity
      */
-    virtual activity_id get_type() const = 0;
+    virtual auto get_type() const -> activity_id = 0;
 
 
     /**
@@ -201,7 +201,7 @@ public:
      * Checks that @p other has the same type as `this` so that
      * `can_resume_with_internal` can safely `static_cast` @p other.
      */
-    bool can_resume_with(const activity_actor& other, const Character& who) const {
+    auto can_resume_with(const activity_actor& other, const Character& who) const -> bool {
         if (other.get_type() == get_type()) { return can_resume_with_internal(other, who); }
 
         return false;
@@ -214,8 +214,8 @@ public:
      */
     virtual void serialize(JsonOut& jsout) const = 0;
 
-    virtual act_progress_message get_progress_message(
-        const player_activity&, const Character&) const {
+    virtual auto get_progress_message(const player_activity&, const Character&) const
+        -> act_progress_message {
         // TODO: make it create default message once migration to actors is complete.
         act_progress_message msg;
         msg.implemented = false;
@@ -227,8 +227,9 @@ public:
      * anything above 0 is a valid number
      * anything below 0 is invalid, promting to use default formula
      */
-    virtual float calc_skill_factor(
-        const Character& /*who*/, const std::vector<activity_req<skill_id>>& /*skills*/) const {
+    virtual auto calc_skill_factor(
+        const Character& /*who*/, const std::vector<activity_req<skill_id>>& /*skills*/) const
+        -> float {
         return -1.0f;
     }
 
@@ -237,9 +238,9 @@ public:
      * anything above 0 is a valid number
      * anything below 0 is invalid, promting to use default formula
      */
-    virtual float calc_tools_factor(
-        const std::vector<activity_req<quality_id>>& /*qualities*/,
-        const inventory& /*inv*/) const {
+    virtual auto calc_tools_factor(
+        const std::vector<activity_req<quality_id>>& /*qualities*/, const inventory& /*inv*/) const
+        -> float {
         return -1.0f;
     }
 
@@ -248,16 +249,16 @@ public:
      * anything above 0 is a valid number
      * anything below 0 is invalid, promting to use default formula
      */
-    virtual float calc_morale_factor(const Character& /*who*/) const { return -1.0f; }
+    virtual auto calc_morale_factor(const Character& /*who*/) const -> float { return -1.0f; }
 
     /*
      * actor specific formula for speed factor based on stats
      * anything above 0 is a valid number
      * anything below 0 is invalid, promting to use default formula
      */
-    std::vector<std::pair<character_stat, float>> calc_stats_factors(
-        const Character& /*who*/,
-        const std::vector<activity_req<character_stat>>& /*stats*/) const {
+    auto calc_stats_factors(
+        const Character& /*who*/, const std::vector<activity_req<character_stat>>& /*stats*/) const
+        -> std::vector<std::pair<character_stat, float>> {
         return {};
     }
 };

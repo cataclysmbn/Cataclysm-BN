@@ -86,7 +86,7 @@ public:
     /** Recharge activation message. */
     std::optional<std::string> message;
 
-    bool operator==(const relic_recharge& rhs) const;
+    auto operator==(const relic_recharge& rhs) const -> bool;
 
     void load(const JsonObject& jo);
     void serialize(JsonOut& json) const;
@@ -108,11 +108,11 @@ private:
     int moves;
 
 public:
-    bool operator==(const relic& rhs) const;
+    auto operator==(const relic& rhs) const -> bool;
 
-    std::string name() const;
+    auto name() const -> std::string;
     // returns number of charges that should be consumed
-    int activate(Creature& caster, const tripoint_bub_ms& target) const;
+    auto activate(Creature& caster, const tripoint_bub_ms& target) const -> int;
 
     void load(const JsonObject& jo);
 
@@ -123,9 +123,11 @@ public:
     void add_active_effect(const fake_spell& sp);
     void add_recharge_scheme(const relic_recharge& r);
 
-    const std::vector<fake_spell>& get_spells() const { return active_effects; }
-    const std::vector<enchantment>& get_enchantments() const { return passive_effects; }
-    const std::vector<relic_recharge>& get_recharge_scheme() const { return recharge_scheme; }
+    auto get_spells() const -> const std::vector<fake_spell>& { return active_effects; }
+    auto get_enchantments() const -> const std::vector<enchantment>& { return passive_effects; }
+    auto get_recharge_scheme() const -> const std::vector<relic_recharge>& {
+        return recharge_scheme;
+    }
 
     void check() const;
 
@@ -134,8 +136,9 @@ public:
 
 namespace relic_funcs {
 
-bool check_recharge_reqs(const item& itm, const relic_recharge& rech, const Character* carrier);
-bool process_recharge_entry(item& itm, const relic_recharge& rech, Character* carrier);
+auto check_recharge_reqs(const item& itm, const relic_recharge& rech, const Character* carrier)
+    -> bool;
+auto process_recharge_entry(item& itm, const relic_recharge& rech, Character* carrier) -> bool;
 
 void process_recharge(item& itm, Character* carrier);
 

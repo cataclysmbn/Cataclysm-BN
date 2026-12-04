@@ -223,10 +223,10 @@ public:
     static void edit_player();
     static void control_npc_menu();
     static void edit_npc(npc& who);
-    static std::string describe(const mission& m);
+    static auto describe(const mission& m) -> std::string;
 };
 
-static int info_uilist(bool display_all_entries = true) {
+static auto info_uilist(bool display_all_entries = true) -> int {
     // always displayed
     std::vector<uilist_entry> uilist_initializer = {
         {uilist_entry(DEBUG_SAVE_SCREENSHOT, true, 'H', _("Take screenshot"))},
@@ -302,7 +302,7 @@ static int info_uilist(bool display_all_entries = true) {
     return uilist(_("Info…"), uilist_initializer);
 }
 
-static int vehicle_uilist() {
+static auto vehicle_uilist() -> int {
     std::vector<uilist_entry> uilist_initializer = {
         {uilist_entry(DEBUG_VEHICLE_BATTERY_CHARGE, true, 'b', _("Change [b]attery charge"))},
         {uilist_entry(DEBUG_VEHICLE_EXPORT_JSON, true, 'j', _("Export [j]son template"))},
@@ -311,7 +311,7 @@ static int vehicle_uilist() {
     return uilist(_("Vehicle…"), uilist_initializer);
 }
 
-static int teleport_uilist() {
+static auto teleport_uilist() -> int {
     const std::vector<uilist_entry> uilist_initializer = {
         {uilist_entry(DEBUG_SHORT_TELEPORT, true, 's', _("Teleport - short range"))},
         {uilist_entry(DEBUG_LONG_TELEPORT, true, 'l', _("Teleport - long range"))},
@@ -325,7 +325,7 @@ static int teleport_uilist() {
     return uilist(_("Teleport…"), uilist_initializer);
 }
 
-static int spawning_uilist() {
+static auto spawning_uilist() -> int {
     const std::vector<uilist_entry> uilist_initializer = {
         {uilist_entry(DEBUG_WISH, true, 'w', _("Spawn an item"))},
         {uilist_entry(DEBUG_SPAWN_NPC, true, 'n', _("Spawn NPC"))},
@@ -338,7 +338,7 @@ static int spawning_uilist() {
     return uilist(_("Spawning…"), uilist_initializer);
 }
 
-static int map_uilist() {
+static auto map_uilist() -> int {
     const std::vector<uilist_entry> uilist_initializer = {
         {uilist_entry(DEBUG_REVEAL_MAP, true, 'r', _("Reveal map"))},
         {uilist_entry(DEBUG_REPRODUCE_AREA, true, 'R', _("Reproduce in Area"))},
@@ -367,7 +367,7 @@ static int map_uilist() {
  * some menu elements at the same time in the main menu and in the debug menu.
  * @returns The chosen action.
  */
-static int debug_menu_uilist(bool display_all_entries = true) {
+static auto debug_menu_uilist(bool display_all_entries = true) -> int {
     std::vector<uilist_entry> menu = {
         {uilist_entry(1, true, 'i', _("Info…"))},
     };
@@ -532,7 +532,7 @@ void spawn_nested_mapgen() {
     }
 }
 
-static Character& pick_character(Character& preselected) {
+static auto pick_character(Character& preselected) -> Character& {
     std::vector<tripoint_bub_ms> locations;
     uilist charmenu;
     int charnum = 0;
@@ -1203,7 +1203,7 @@ void character_edit_menu(Character& c) {
     character_edit_menu(c);
 }
 
-static std::string mission_status_string(mission::mission_status status) {
+static auto mission_status_string(mission::mission_status status) -> std::string {
     static const std::map<mission::mission_status, std::string> desc{
         {{mission::mission_status::yet_to_start, translate_marker("Yet to start")},
          {mission::mission_status::in_progress, translate_marker("In progress")},
@@ -1216,7 +1216,7 @@ static std::string mission_status_string(mission::mission_status status) {
     return _("Bugged");
 }
 
-std::string mission_debug::describe(const mission& m) {
+auto mission_debug::describe(const mission& m) -> std::string {
     std::stringstream data;
     data << _("Type:") << m.type->id.str();
     data << _(" Status:") << mission_status_string(m.status);
@@ -1298,7 +1298,7 @@ void mission_debug::edit_player() {
     edit_mission(*all_missions[mmenu.ret]);
 }
 
-static bool remove_from_vec(std::vector<mission*>& vec, mission* m) {
+static auto remove_from_vec(std::vector<mission*>& vec, mission* m) -> bool {
     auto iter = std::remove(vec.begin(), vec.end(), m);
     bool ret = iter != vec.end();
     vec.erase(iter, vec.end());
@@ -1419,7 +1419,7 @@ void benchmark(const int max_difference, bench_kind kind) {
 }
 
 // prompts player to select 2 points that will form a rectangular area
-static std::optional<tripoint_range<tripoint_bub_ms>> select_area() {
+static auto select_area() -> std::optional<tripoint_range<tripoint_bub_ms>> {
     static_popup popup;
     popup.on_top(true);
     popup.message("%s", _("Select first point."));
@@ -1621,7 +1621,7 @@ void debug() {
                 int menu_ind = 0;
                 for (auto& elem : veh_strings) {
                     //~ Menu entry in vehicle wish menu: 1st string: displayed name, 2nd string:
-                    //internal name of vehicle
+                    // internal name of vehicle
                     veh_menu.addentry(menu_ind, true, MENU_AUTOASSIGN, _("%1$s (%2$s)"), elem.first,
                                       elem.second.c_str());
                     ++menu_ind;

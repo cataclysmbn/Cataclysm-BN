@@ -304,27 +304,27 @@ window_panel::window_panel(
 // panels prettify and helper functions
 // ====================================
 
-static std::pair<nc_color, std::string> str_string(const avatar& p) {
+static auto str_string(const avatar& p) -> std::pair<nc_color, std::string> {
     const nc_color clr = color_compare_base(p.get_str_base(), p.get_str());
     return std::make_pair(clr, _("Str ") + value_trimmed(p.get_str()));
 }
 
-static std::pair<nc_color, std::string> dex_string(const avatar& p) {
+static auto dex_string(const avatar& p) -> std::pair<nc_color, std::string> {
     const nc_color clr = color_compare_base(p.get_dex_base(), p.get_dex());
     return std::make_pair(clr, _("Dex ") + value_trimmed(p.get_dex()));
 }
 
-static std::pair<nc_color, std::string> int_string(const avatar& p) {
+static auto int_string(const avatar& p) -> std::pair<nc_color, std::string> {
     const nc_color clr = color_compare_base(p.get_int_base(), p.get_int());
     return std::make_pair(clr, _("Int ") + value_trimmed(p.get_int()));
 }
 
-static std::pair<nc_color, std::string> per_string(const avatar& p) {
+static auto per_string(const avatar& p) -> std::pair<nc_color, std::string> {
     const nc_color clr = color_compare_base(p.get_per_base(), p.get_per());
     return std::make_pair(clr, _("Per ") + value_trimmed(p.get_per()));
 }
 
-int window_panel::get_height() const {
+auto window_panel::get_height() const -> int {
     if (height != -1) {
         return height;
     } else if (pixel_minimap_option) {
@@ -335,9 +335,9 @@ int window_panel::get_height() const {
     }
 }
 
-int window_panel::get_width() const { return width; }
+auto window_panel::get_width() const -> int { return width; }
 
-std::string window_panel::get_name() const { return name; }
+auto window_panel::get_name() const -> std::string { return name; }
 
 void overmap_ui::draw_overmap_chunk(
     const catacurses::window& w_minimap, const avatar& you, const tripoint_abs_omt& global_omt,
@@ -477,7 +477,7 @@ static void decorate_panel(const std::string& name, const catacurses::window& w)
     wprintz(w, c_white, title_suffix);
 }
 
-static std::string get_temp(const avatar& u) {
+static auto get_temp(const avatar& u) -> std::string {
     std::string temp;
     if (u.has_item_with_flag(json_flag_THERMOMETER)
         || u.has_enchantment_flag(enchantment_flag_id("THERMOMETER"))) {
@@ -487,7 +487,7 @@ static std::string get_temp(const avatar& u) {
     return temp;
 }
 
-static std::string get_moon_graphic() {
+static auto get_moon_graphic() -> std::string {
     // moon phase display
     static std::vector<std::string> vMoonPhase = {"(   )", "(  ))", "( | )", "((  )"};
 
@@ -502,7 +502,7 @@ static std::string get_moon_graphic() {
     return sPhase;
 }
 
-static std::string get_moon() {
+static auto get_moon() -> std::string {
     const int iPhase = static_cast<int>(get_moon_phase(calendar::turn));
     switch (iPhase) {
         case 0:
@@ -528,7 +528,7 @@ static std::string get_moon() {
     }
 }
 
-static std::string time_approx() {
+static auto time_approx() -> std::string {
     const int iHour = hour_of_day<int>(calendar::turn);
     if (iHour >= 23 || iHour <= 1) {
         return _("Around midnight");
@@ -552,7 +552,7 @@ static std::string time_approx() {
     return _("Night");
 }
 
-static nc_color value_color(int stat) {
+static auto value_color(int stat) -> nc_color {
     nc_color valuecolor = c_light_gray;
 
     if (stat >= 75) {
@@ -567,7 +567,7 @@ static nc_color value_color(int stat) {
     return valuecolor;
 }
 
-static std::pair<nc_color, int> morale_stat(const avatar& u) {
+static auto morale_stat(const avatar& u) -> std::pair<nc_color, int> {
     const int morale_int = u.get_morale_level();
     nc_color morale_color = c_white;
     if (morale_int >= 10) {
@@ -630,7 +630,7 @@ static auto define_temp_level(const units::temperature lvl) -> int {
     return 1;
 }
 
-static std::string temp_delta_string(const avatar& u) {
+static auto temp_delta_string(const avatar& u) -> std::string {
     std::string temp_message;
     const auto temp_struct = temp_delta(u);
     // Assign zones for comparisons
@@ -658,7 +658,7 @@ static std::string temp_delta_string(const avatar& u) {
     return temp_message;
 }
 
-static std::pair<nc_color, std::string> temp_delta_arrows(const avatar& u) {
+static auto temp_delta_arrows(const avatar& u) -> std::pair<nc_color, std::string> {
     std::string temp_message;
     nc_color temp_color = c_white;
     const auto temp_struct = temp_delta(u);
@@ -694,7 +694,7 @@ static std::pair<nc_color, std::string> temp_delta_arrows(const avatar& u) {
     return std::make_pair(temp_color, temp_message);
 }
 
-static std::pair<nc_color, std::string> temp_stat(const avatar& u) {
+static auto temp_stat(const avatar& u) -> std::pair<nc_color, std::string> {
     /// Find hottest/coldest bodypart
     // Calculate the most extreme body temperatures
     const auto temp_struct = temp_delta(u);
@@ -728,7 +728,7 @@ static std::pair<nc_color, std::string> temp_stat(const avatar& u) {
     return std::make_pair(temp_color, temp_string);
 }
 
-static std::string get_armor(const avatar& u, bodypart_id bp, unsigned int truncate = 0) {
+static auto get_armor(const avatar& u, bodypart_id bp, unsigned int truncate = 0) -> std::string {
     for (auto it = u.worn.rbegin(); it != u.worn.rend();) {
         if ((*it)->covers(bp)) { return (*it)->tname(1, true, truncate); }
 
@@ -737,7 +737,7 @@ static std::string get_armor(const avatar& u, bodypart_id bp, unsigned int trunc
     return "-";
 }
 
-static face_type get_face_type(const avatar& u) {
+static auto get_face_type(const avatar& u) -> face_type {
     face_type fc = face_human;
     if (u.has_trait(trait_THRESH_FELINE)) {
         fc = face_cat;
@@ -749,8 +749,8 @@ static face_type get_face_type(const avatar& u) {
     return fc;
 }
 
-static std::string morale_emotion(
-    const int morale_cur, const face_type face, const bool horizontal_style) {
+static auto morale_emotion(const int morale_cur, const face_type face, const bool horizontal_style)
+    -> std::string {
     if (horizontal_style) {
         if (face == face_bear || face == face_cat) {
             if (morale_cur >= 200) {
@@ -830,7 +830,7 @@ static std::string morale_emotion(
     }
 }
 
-static std::pair<nc_color, std::string> power_stat(const avatar& u) {
+static auto power_stat(const avatar& u) -> std::pair<nc_color, std::string> {
     nc_color c_pwr = c_red;
     std::string s_pwr;
     if (!u.has_max_power()) {
@@ -856,7 +856,7 @@ static std::pair<nc_color, std::string> power_stat(const avatar& u) {
     return std::make_pair(c_pwr, s_pwr);
 }
 
-static std::pair<nc_color, std::string> mana_stat(const player& u) {
+static auto mana_stat(const player& u) -> std::pair<nc_color, std::string> {
     nc_color c_mana = c_red;
     std::string s_mana;
     if (u.magic->max_mana(u) <= 0) {
@@ -873,7 +873,7 @@ static std::pair<nc_color, std::string> mana_stat(const player& u) {
     return std::make_pair(c_mana, s_mana);
 }
 
-static nc_color safe_color() {
+static auto safe_color() -> nc_color {
     nc_color s_color = g->safe_mode ? c_green : c_red;
     if (g->safe_mode == SAFE_MODE_OFF && get_option<bool>("AUTOSAFEMODE")) {
         int s_return = get_option<int>("AUTOSAFEMODETURNS");
@@ -891,7 +891,7 @@ static nc_color safe_color() {
     return s_color;
 }
 
-static int get_int_digits(const int& digits) {
+static auto get_int_digits(const int& digits) -> int {
     int temp = std::abs(digits);
     if (digits > 0) {
         return static_cast<int>(std::log10(static_cast<double>(temp))) + 1;
@@ -1019,7 +1019,7 @@ static void draw_stats(avatar& u, const catacurses::window& w) {
     wnoutrefresh(w);
 }
 
-static nc_color move_mode_color(avatar& u) {
+static auto move_mode_color(avatar& u) -> nc_color {
     if (u.movement_mode_is(CMM_RUN)) {
         return c_red;
     } else if (u.movement_mode_is(CMM_CROUCH)) {
@@ -1031,7 +1031,7 @@ static nc_color move_mode_color(avatar& u) {
     }
 }
 
-static std::string move_mode_string(avatar& u) {
+static auto move_mode_string(avatar& u) -> std::string {
     if (u.movement_mode_is(CMM_RUN)) {
         return pgettext("movement-type", "R");
     } else if (u.movement_mode_is(CMM_CROUCH)) {
@@ -1043,7 +1043,7 @@ static std::string move_mode_string(avatar& u) {
     }
 }
 
-static std::string get_sound(const avatar& u) {
+static auto get_sound(const avatar& u) -> std::string {
     std::string snd;
     const std::string sound_option = get_option<std::string>("SOUND_DISPLAY_TYPE");
     if (sound_option == "decibels") {
@@ -1187,13 +1187,13 @@ static void draw_needs_compact(const avatar& u, const catacurses::window& w) {
     wnoutrefresh(w);
 }
 
-static std::string carry_weight_string(const avatar& u) {
+static auto carry_weight_string(const avatar& u) -> std::string {
     double weight_carried = round_up(convert_weight(u.weight_carried()), 1); // In kg/lbs
     double weight_capacity = round_up(convert_weight(u.weight_capacity()), 1);
     return string_format("%.1f/%.1f", weight_carried, weight_capacity);
 }
 
-static std::string carry_volume_string(const avatar& u) {
+static auto carry_volume_string(const avatar& u) -> std::string {
     double volume_carried = round_up(convert_volume(to_milliliter(u.volume_carried())), 2);
     double volume_capacity =
         round_up(convert_volume(to_milliliter(u.volume_capacity())),
@@ -1836,7 +1836,7 @@ static void draw_armor(const avatar& u, const catacurses::window& w) {
         w, point(7, 4), color, color, get_armor(u, bodypart_id("foot_r"), max_length));
     wnoutrefresh(w);
 }
-static std::string get_armor_comp(const avatar& u, bodypart_id bp) {
+static auto get_armor_comp(const avatar& u, bodypart_id bp) -> std::string {
     for (auto it = u.worn.rbegin(); it != u.worn.rend(); ++it) {
         if ((*it)->covers(bp)) {
             std::string armor_name = (*it)->tname(1, true); // Get full name
@@ -2225,7 +2225,7 @@ static void draw_mana_wide(const player& u, const catacurses::window& w) {
 // INITIALIZERS
 // ============
 
-static bool spell_panel() {
+static auto spell_panel() -> bool {
     // If a mod says to always show it, then return early
     if (get_option<bool>("ALWAYS_SHOW_MANA")) { return true; }
     // Also return early if we're below our maximum capacity
@@ -2242,10 +2242,10 @@ static bool spell_panel() {
     return has_manacasting;
 }
 
-static bool veh_panel() { return get_avatar().in_vehicle || g->remoteveh(); }
-bool default_render() { return true; }
+static auto veh_panel() -> bool { return get_avatar().in_vehicle || g->remoteveh(); }
+auto default_render() -> bool { return true; }
 
-static std::vector<window_panel> initialize_default_classic_panels() {
+static auto initialize_default_classic_panels() -> std::vector<window_panel> {
     std::vector<window_panel> ret;
 
     ret.emplace_back(draw_health_classic, translate_marker("Health"), 7, 44, true);
@@ -2273,7 +2273,7 @@ static std::vector<window_panel> initialize_default_classic_panels() {
     return ret;
 }
 
-static std::vector<window_panel> initialize_default_compact_panels() {
+static auto initialize_default_compact_panels() -> std::vector<window_panel> {
     std::vector<window_panel> ret;
 
     ret.emplace_back(draw_limb2, translate_marker("Limbs"), 3, 32, true);
@@ -2299,7 +2299,7 @@ static std::vector<window_panel> initialize_default_compact_panels() {
     return ret;
 }
 
-static std::vector<window_panel> initialize_default_label_narrow_panels() {
+static auto initialize_default_label_narrow_panels() -> std::vector<window_panel> {
     std::vector<window_panel> ret;
 
     ret.emplace_back(draw_hint, translate_marker("Hint"), 1, 32, true);
@@ -2329,7 +2329,7 @@ static std::vector<window_panel> initialize_default_label_narrow_panels() {
     return ret;
 }
 
-static std::vector<window_panel> initialize_default_label_panels() {
+static auto initialize_default_label_panels() -> std::vector<window_panel> {
     std::vector<window_panel> ret;
 
     ret.emplace_back(draw_hint, translate_marker("Hint"), 1, 44, true);
@@ -2360,7 +2360,7 @@ static std::vector<window_panel> initialize_default_label_panels() {
     return ret;
 }
 
-static std::map<std::string, std::vector<window_panel>> initialize_default_panel_layouts() {
+static auto initialize_default_panel_layouts() -> std::map<std::string, std::vector<window_panel>> {
     std::map<std::string, std::vector<window_panel>> ret;
 
     ret.emplace(translate_marker("classic"), initialize_default_classic_panels());
@@ -2376,7 +2376,7 @@ panel_manager::panel_manager() {
     layouts = initialize_default_panel_layouts();
 }
 
-std::vector<window_panel>& panel_manager::get_current_layout() {
+auto panel_manager::get_current_layout() -> std::vector<window_panel>& {
     auto kv = layouts.find(current_layout_id);
     if (kv != layouts.end()) { return kv->second; }
     debugmsg("Invalid current panel layout, defaulting to classic");
@@ -2384,14 +2384,14 @@ std::vector<window_panel>& panel_manager::get_current_layout() {
     return get_current_layout();
 }
 
-std::string panel_manager::get_current_layout_id() const { return current_layout_id; }
+auto panel_manager::get_current_layout_id() const -> std::string { return current_layout_id; }
 
-int panel_manager::get_width_right() {
+auto panel_manager::get_width_right() -> int {
     if (get_option<std::string>("SIDEBAR_POSITION") == "left") { return width_left; }
     return width_right;
 }
 
-int panel_manager::get_width_left() {
+auto panel_manager::get_width_left() -> int {
     if (get_option<std::string>("SIDEBAR_POSITION") == "left") { return width_right; }
     return width_left;
 }
@@ -2497,7 +2497,7 @@ void panel_manager::update_offsets(int x) {
     width_left = 0;
 }
 
-bool panel_manager::save() {
+auto panel_manager::save() -> bool {
     return write_to_file(
         PATH_INFO::panel_options(),
         [&](std::ostream& fout) {
@@ -2507,7 +2507,7 @@ bool panel_manager::save() {
         _("panel options"));
 }
 
-bool panel_manager::load() {
+auto panel_manager::load() -> bool {
     return read_from_file_json(
         PATH_INFO::panel_options(), [&](JsonIn& jsin) { deserialize(jsin); }, true);
 }

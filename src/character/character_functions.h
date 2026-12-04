@@ -22,9 +22,9 @@ template <typename T> class detached_ptr;
 namespace character_funcs {
 
 /** Estimate effect duration based on relevant skill */
-time_duration estimate_effect_dur(
+auto estimate_effect_dur(
     int skill_lvl, const efftype_id& effect, const time_duration& error_magnitude, int threshold,
-    const Creature& target);
+    const Creature& target) -> time_duration;
 
 /**
  * Siphons fuel (if available) from the specified vehicle into container or
@@ -32,21 +32,21 @@ time_duration estimate_effect_dur(
  */
 void siphon(Character& ch, vehicle& veh, const itype_id& desired_liquid);
 
-bool can_noclip(const Character& ch);
+auto can_noclip(const Character& ch) -> bool;
 
-bool can_fly(Character& ch);
+auto can_fly(Character& ch) -> bool;
 
 auto is_driving(const Character& p) -> bool;
 
 
 /** Checks for trait interactions that affect both get_book_fun_for and is_fun_to_read */
-bool is_book_morale_boosted(const Character& ch, const item& book);
+auto is_book_morale_boosted(const Character& ch, const item& book) -> bool;
 
 /** Returns enjoyability value of a book for given character. */
-int get_book_fun_for(const Character& ch, const item& book);
+auto get_book_fun_for(const Character& ch, const item& book) -> int;
 
 /** Returns whether character considers it fun to read the book. */
-bool is_fun_to_read(const Character& ch, const item& book);
+auto is_fun_to_read(const Character& ch, const item& book) -> bool;
 
 /** Threshold for fine detail vision mod. */
 constexpr float FINE_VISION_THRESHOLD = 4.0f;
@@ -71,8 +71,8 @@ constexpr float FINE_VISION_PERFECT = 1.0f;
  *
  * @{
  */
-float fine_detail_vision_mod(const Character& who);
-float fine_detail_vision_mod(const Character& who, const tripoint_bub_ms& p);
+auto fine_detail_vision_mod(const Character& who) -> float;
+auto fine_detail_vision_mod(const Character& who, const tripoint_bub_ms& p) -> float;
 /** @} */
 
 /**
@@ -85,8 +85,8 @@ float fine_detail_vision_mod(const Character& who, const tripoint_bub_ms& p);
  *
  * @{
  */
-bool can_see_fine_details(const Character& who);
-bool can_see_fine_details(const Character& who, const tripoint_bub_ms& p);
+auto can_see_fine_details(const Character& who) -> bool;
+auto can_see_fine_details(const Character& who, const tripoint_bub_ms& p) -> bool;
 /** @} */
 
 enum class comfort_level {
@@ -105,20 +105,20 @@ struct comfort_response_t {
 
 /** Rate point's ability to serve as a bed. Only takes certain mutations into account, and not
  * fatigue nor stimulants. */
-comfort_response_t base_comfort_value(const Character& who, const tripoint_bub_ms& p);
+auto base_comfort_value(const Character& who, const tripoint_bub_ms& p) -> comfort_response_t;
 
 /** Rate point's ability to serve as a bed. Takes all mutations, fatigue and stimulants into
  * account. */
-int rate_sleep_spot(const Character& who, const tripoint_bub_ms& p);
+auto rate_sleep_spot(const Character& who, const tripoint_bub_ms& p) -> int;
 
 /** Checked each turn during "lying_down", returns true if the avatar falls asleep */
-bool roll_can_sleep(Character& who);
+auto roll_can_sleep(Character& who) -> bool;
 
 /** Check whether character has an active bionic capable of interfacing with power armor. */
-bool can_interface_armor(const Character& who);
+auto can_interface_armor(const Character& who) -> bool;
 
 /** Get the formatted name of the currently wielded item (if any) with current gun mode (if gun) */
-std::string fmt_wielded_weapon(const Character& who);
+auto fmt_wielded_weapon(const Character& who) -> std::string;
 
 /**
  * Add message describing how character feels pain.
@@ -153,17 +153,17 @@ void store_in_container(
  * considered
  * @param base_cost Cost due to storage type
  */
-bool try_wield_contents(
-    Character& who, item& container, item* internal_item, bool penalties, int base_cost);
+auto try_wield_contents(
+    Character& who, item& container, item* internal_item, bool penalties, int base_cost) -> bool;
 
 /**
  * Try to execute an uncanny dodge bionic ability.
  * @param who Character doing the dodging
  */
-bool try_uncanny_dodge(Character& who);
+auto try_uncanny_dodge(Character& who) -> bool;
 
 /** Returns an unoccupied, safe adjacent point. */
-std::optional<tripoint_bub_ms> pick_safe_adjacent_tile(const Character& who);
+auto pick_safe_adjacent_tile(const Character& who) -> std::optional<tripoint_bub_ms>;
 
 /**
  * Check if character's body part is immune to given damage.
@@ -176,27 +176,27 @@ std::optional<tripoint_bub_ms> pick_safe_adjacent_tile(const Character& who);
  * @param dam Damage unit to check for
  * @returns true if given damage can not reduce hp of given body part
  */
-bool is_bp_immune_to(const Character& who, body_part bp, damage_unit dam);
+auto is_bp_immune_to(const Character& who, body_part bp, damage_unit dam) -> bool;
 
 /**
  * Returns nearby NPCs ready and willing to help with crafting or some other manual task.
  * @param who Character to be assited
  * @param max If set, limits number of helpers to that value
  */
-std::vector<npc*> get_crafting_helpers(const Character& who, int max = -1);
+auto get_crafting_helpers(const Character& who, int max = -1) -> std::vector<npc*>;
 
 /** Returns Character lift strength unassisted by helpers or equipment. */
-int get_lift_strength(const Character& who);
+auto get_lift_strength(const Character& who) -> int;
 
 /** Returns Character lift strength without equipment including bonus from nearby helpers. */
-int get_lift_strength_with_helpers(const Character& who);
+auto get_lift_strength_with_helpers(const Character& who) -> int;
 
 /** Returns whether character can lift given value (includes bonus from helpers). */
-bool can_lift_with_helpers(const Character& who, int lift_required);
+auto can_lift_with_helpers(const Character& who, int lift_required) -> bool;
 
 
 /** Returns character's items that are ammo and have the matching ammo type. */
-std::vector<item*> get_ammo_items(const Character& who, const ammotype& at);
+auto get_ammo_items(const Character& who, const ammotype& at) -> std::vector<item*>;
 
 /**
  * Searches for ammo or magazines that can be used to reload given item
@@ -206,14 +206,14 @@ std::vector<item*> get_ammo_items(const Character& who, const ammotype& at);
  * @param radius adjacent map/vehicle tiles to search. 0 for only character tile, -1 for only
  * inventory
  */
-std::vector<item*> find_ammo_items_or_mags(
-    const Character& who, const item& obj, bool empty = true, int radius = 1);
+auto find_ammo_items_or_mags(
+    const Character& who, const item& obj, bool empty = true, int radius = 1) -> std::vector<item*>;
 
 /** Searches for weapons and magazines that can be reloaded. */
-std::vector<item*> find_reloadables(Character& who);
+auto find_reloadables(Character& who) -> std::vector<item*>;
 
 /** Counts ammo and UPS charges (lower of) for a given gun on the character. */
-int ammo_count_for(const Character& who, const item& gun);
+auto ammo_count_for(const Character& who, const item& gun) -> int;
 
 /** This shows warning to the player that their current activity will not give them xp */
 void show_skill_capped_notice(const Character& who, const skill_id& id);

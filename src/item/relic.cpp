@@ -26,7 +26,7 @@
 static const efftype_id effect_sleep("sleep");
 
 namespace io {
-template <> std::string enum_to_string<relic_recharge_type>(relic_recharge_type data) {
+template <> auto enum_to_string<relic_recharge_type>(relic_recharge_type data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case relic_recharge_type::time:
@@ -51,7 +51,7 @@ template <> std::string enum_to_string<relic_recharge_type>(relic_recharge_type 
     abort();
 }
 
-template <> std::string enum_to_string<relic_recharge_req>(relic_recharge_req data) {
+template <> auto enum_to_string<relic_recharge_req>(relic_recharge_req data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case relic_recharge_req::none:
@@ -77,7 +77,7 @@ template <> std::string enum_to_string<relic_recharge_req>(relic_recharge_req da
 }
 } // namespace io
 
-bool relic_recharge::operator==(const relic_recharge& rhs) const {
+auto relic_recharge::operator==(const relic_recharge& rhs) const -> bool {
     return type == rhs.type && req == rhs.req && field_type == rhs.field_type
         && trap_type == rhs.trap_type && interval == rhs.interval
         && intensity_min == rhs.intensity_min && intensity_max == rhs.intensity_max
@@ -217,7 +217,7 @@ void relic::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-int relic::activate(Creature& caster, const tripoint_bub_ms& target) const {
+auto relic::activate(Creature& caster, const tripoint_bub_ms& target) const -> int {
     caster.moves -= moves;
     for (const fake_spell& sp : active_effects) {
         sp.get_spell(sp.level).cast_all_effects(caster, target);
@@ -225,13 +225,13 @@ int relic::activate(Creature& caster, const tripoint_bub_ms& target) const {
     return charges_per_activation;
 }
 
-bool relic::operator==(const relic& rhs) const {
+auto relic::operator==(const relic& rhs) const -> bool {
     return charges_per_activation == rhs.charges_per_activation && moves == rhs.moves
         && item_name_override == rhs.item_name_override && active_effects == rhs.active_effects
         && passive_effects == rhs.passive_effects && recharge_scheme == rhs.recharge_scheme;
 }
 
-std::string relic::name() const { return item_name_override.translated(); }
+auto relic::name() const -> std::string { return item_name_override.translated(); }
 
 void relic::finalize() {
     for (enchantment& ench : passive_effects) { ench.finalize(); }
@@ -243,7 +243,8 @@ void relic::check() const {
 
 namespace relic_funcs {
 
-bool check_recharge_reqs(const item& itm, const relic_recharge& rech, const Character* carrier) {
+auto check_recharge_reqs(const item& itm, const relic_recharge& rech, const Character* carrier)
+    -> bool {
     bool possess = carrier;
 
     switch (rech.req) {
@@ -326,7 +327,7 @@ bool check_recharge_reqs(const item& itm, const relic_recharge& rech, const Char
     std::unreachable();
 }
 
-bool process_recharge_entry(item& itm, const relic_recharge& rech, Character* carrier) {
+auto process_recharge_entry(item& itm, const relic_recharge& rech, Character* carrier) -> bool {
     if (carrier) { itm.set_var("relic_was_in_inventory", true); }
     if (!action_time_scale::once_every_this_tick(rech.interval)) { return false; }
     if (!check_recharge_reqs(itm, rech, carrier)) { return false; }

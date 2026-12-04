@@ -20,10 +20,10 @@ public:
     bool was_loaded = false;
 
     /** Describes this morale type without replacing anything. */
-    std::string describe() const;
+    auto describe() const -> std::string;
     /** Describes this morale type, with some string to replace wildcard with. */
-    std::string describe(const std::string& s) const;
-    bool is_permanent() const { return permanent; }
+    auto describe(const std::string& s) const -> std::string;
+    auto is_permanent() const -> bool { return permanent; }
 
     void load(const JsonObject& jo, const std::string& src);
     void check() const;

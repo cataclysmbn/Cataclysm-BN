@@ -45,7 +45,7 @@ private:
         trait_requirements() = default;
         std::vector<trait_id> present;
         std::vector<trait_id> absent;
-        bool meets_condition(const std::vector<trait_id>& traits) const;
+        auto meets_condition(const std::vector<trait_id>& traits) const -> bool;
     };
     struct substitution {
         trait_requirements trait_reqs;
@@ -62,10 +62,10 @@ private:
     std::vector<std::pair<item_group_id, trait_requirements>> itemgroup_bonuses;
 
 public:
-    std::vector<detached_ptr<item>> get_bonus_items(
-        const std::vector<trait_id>& traits, const std::set<itype_id>& no_bonus) const;
-    std::vector<detached_ptr<item>> get_substitution(
-        const item& it, const std::vector<trait_id>& traits) const;
+    auto get_bonus_items(const std::vector<trait_id>& traits, const std::set<itype_id>& no_bonus)
+        const -> std::vector<detached_ptr<item>>;
+    auto get_substitution(const item& it, const std::vector<trait_id>& traits) const
+        -> std::vector<detached_ptr<item>>;
 } item_substitutions;
 
 profession::profession()
@@ -81,7 +81,7 @@ void profession::load_profession(const JsonObject& jo, const std::string& src) {
 
 class skilllevel_reader: public generic_typed_reader<skilllevel_reader> {
 public:
-    std::pair<skill_id, int> get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> std::pair<skill_id, int> {
         JsonObject jo = jin.get_object();
         return std::pair<skill_id, int>(skill_id(jo.get_string("name")), jo.get_int("level"));
     }
@@ -95,7 +95,7 @@ public:
 
 class addiction_reader: public generic_typed_reader<addiction_reader> {
 public:
-    addiction get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> addiction {
         JsonObject jo = jin.get_object();
         return addiction(addiction_type(jo.get_string("type")), jo.get_int("intensity"));
     }
@@ -109,7 +109,7 @@ public:
 
 class item_reader: public generic_typed_reader<item_reader> {
 public:
-    profession::itypedec get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> profession::itypedec {
         // either a plain item type id string, or an array with item type id
         // and as second entry the item description.
         if (jin.test_string()) { return profession::itypedec(jin.get_string()); }
@@ -258,9 +258,9 @@ void profession::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-const profession_id& profession::generic() { return generic_profession_id; }
+auto profession::generic() -> const profession_id& { return generic_profession_id; }
 
-const std::vector<profession>& profession::get_all() { return all_profs.get_all(); }
+auto profession::get_all() -> const std::vector<profession>& { return all_profs.get_all(); }
 
 void profession::reset() {
     all_profs.reset();
@@ -380,11 +380,11 @@ void profession::check_definition() const {
     }
 }
 
-bool profession::has_initialized() { return generic_profession_id.is_valid(); }
+auto profession::has_initialized() -> bool { return generic_profession_id.is_valid(); }
 
-const profession_id& profession::ident() const { return id; }
+auto profession::ident() const -> const profession_id& { return id; }
 
-std::string profession::gender_appropriate_name(bool male) const {
+auto profession::gender_appropriate_name(bool male) const -> std::string {
     if (male) {
         return _name_male.translated();
     } else {
@@ -392,7 +392,7 @@ std::string profession::gender_appropriate_name(bool male) const {
     }
 }
 
-std::string profession::description(bool male) const {
+auto profession::description(bool male) const -> std::string {
     if (male) {
         return _description_male.translated();
     } else {
@@ -400,14 +400,14 @@ std::string profession::description(bool male) const {
     }
 }
 
-static time_point advanced_spawn_time() {
+static auto advanced_spawn_time() -> time_point {
     const int initial_days = get_option<int>("INITIAL_DAY");
     return calendar::before_time_starts + 1_days * initial_days;
 }
 
-signed int profession::point_cost() const { return _point_cost; }
+auto profession::point_cost() const -> signed int { return _point_cost; }
 
-std::optional<int> profession::starting_cash() const { return _starting_cash; }
+auto profession::starting_cash() const -> std::optional<int> { return _starting_cash; }
 
 auto profession::starting_age_range() const -> std::optional<profession::age_range> {
     return _starting_age_range;
@@ -418,8 +418,8 @@ static void clear_faults(item& it) {
     if (it.is_faulty()) { it.faults.clear(); }
 }
 
-std::vector<detached_ptr<item>> profession::items(
-    bool male, const std::vector<trait_id>& traits) const {
+auto profession::items(bool male, const std::vector<trait_id>& traits) const
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> result;
     auto add_legacy_items = [&result](const itypedecvec& vec) {
         for (const itypedec& elem : vec) {
@@ -492,69 +492,69 @@ std::vector<detached_ptr<item>> profession::items(
     return result;
 }
 
-vproto_id profession::vehicle() const { return _starting_vehicle; }
+auto profession::vehicle() const -> vproto_id { return _starting_vehicle; }
 
-std::vector<mtype_id> profession::pets() const { return _starting_pets; }
+auto profession::pets() const -> std::vector<mtype_id> { return _starting_pets; }
 
-std::vector<addiction> profession::addictions() const { return _starting_addictions; }
+auto profession::addictions() const -> std::vector<addiction> { return _starting_addictions; }
 
-std::vector<perk_id> profession::get_perks() const { return _starting_perks; }
+auto profession::get_perks() const -> std::vector<perk_id> { return _starting_perks; }
 
-std::vector<bionic_id> profession::CBMs() const { return _starting_CBMs; }
+auto profession::CBMs() const -> std::vector<bionic_id> { return _starting_CBMs; }
 
-std::vector<trait_id> profession::get_locked_traits() const { return _starting_traits; }
+auto profession::get_locked_traits() const -> std::vector<trait_id> { return _starting_traits; }
 
-std::set<trait_id> profession::get_forbidden_traits() const { return _forbidden_traits; }
+auto profession::get_forbidden_traits() const -> std::set<trait_id> { return _forbidden_traits; }
 
-std::set<trait_id> profession::get_allowed_traits() const { return _allowed_traits; }
+auto profession::get_allowed_traits() const -> std::set<trait_id> { return _allowed_traits; }
 
-std::vector<bionic_id> profession::get_locked_bionics() const { return _starting_CBMs; }
+auto profession::get_locked_bionics() const -> std::vector<bionic_id> { return _starting_CBMs; }
 
-std::set<bionic_id> profession::get_allowed_bionics() const { return _allowed_bionics; }
+auto profession::get_allowed_bionics() const -> std::set<bionic_id> { return _allowed_bionics; }
 
-bool profession::forbids_bionics() const { return _forbids_bionics; }
+auto profession::forbids_bionics() const -> bool { return _forbids_bionics; }
 
-std::set<spell_id> profession::get_allowed_spells() const { return _allowed_spells; }
+auto profession::get_allowed_spells() const -> std::set<spell_id> { return _allowed_spells; }
 
-bool profession::forbids_spells() const { return _forbids_spells; }
-profession::StartingSkillList profession::skills() const { return _starting_skills; }
+auto profession::forbids_spells() const -> bool { return _forbids_spells; }
+auto profession::skills() const -> profession::StartingSkillList { return _starting_skills; }
 
-std::vector<npc_class_id> profession::npcs() const { return _starting_npcs; }
-bool profession::has_flag(const std::string& flag) const { return flags.contains(flag); }
+auto profession::npcs() const -> std::vector<npc_class_id> { return _starting_npcs; }
+auto profession::has_flag(const std::string& flag) const -> bool { return flags.contains(flag); }
 
-bool profession::is_locked_trait(const trait_id& trait) const {
+auto profession::is_locked_trait(const trait_id& trait) const -> bool {
     return std::ranges::find(_starting_traits, trait) != _starting_traits.end();
 }
 
-bool profession::is_forbidden_trait(const trait_id& trait) const {
+auto profession::is_forbidden_trait(const trait_id& trait) const -> bool {
     return _forbidden_traits.contains(trait);
 }
 
-bool profession::is_allowed_trait(const trait_id& trait) const {
+auto profession::is_allowed_trait(const trait_id& trait) const -> bool {
     return _allowed_traits.contains(trait);
 }
 
-bool profession::is_locked_bionic(const bionic_id& bionic) const {
+auto profession::is_locked_bionic(const bionic_id& bionic) const -> bool {
     return std::ranges::find(_starting_CBMs, bionic) != _starting_CBMs.end();
 }
 
-bool profession::is_forbidden_bionic(const bionic_id& bionic) const {
+auto profession::is_forbidden_bionic(const bionic_id& bionic) const -> bool {
     return _forbidden_bionics.contains(bionic);
 }
 
-bool profession::is_allowed_bionic(const bionic_id& bionic) const {
+auto profession::is_allowed_bionic(const bionic_id& bionic) const -> bool {
     return _allowed_bionics.contains(bionic);
 }
 
-bool profession::is_forbidden_spell(const spell_id& spell) const {
+auto profession::is_forbidden_spell(const spell_id& spell) const -> bool {
     return _forbidden_spells.contains(spell);
 }
 
-bool profession::is_allowed_spell(const spell_id& spell) const {
+auto profession::is_allowed_spell(const spell_id& spell) const -> bool {
     return _allowed_spells.contains(spell);
 }
 
-std::map<spell_id, int> profession::spells() const { return _starting_spells; }
+auto profession::spells() const -> std::map<spell_id, int> { return _starting_spells; }
 
 // item_substitution stuff:
 
@@ -657,14 +657,14 @@ void json_item_substitution::check_consistency() {
     }
 }
 
-bool json_item_substitution::trait_requirements::meets_condition(
-    const std::vector<trait_id>& traits) const {
+auto json_item_substitution::trait_requirements::meets_condition(
+    const std::vector<trait_id>& traits) const -> bool {
     const auto pred = [&traits](const trait_id& s) { return std::ranges::contains(traits, s); };
     return std::ranges::all_of(present, pred) && std::ranges::none_of(absent, pred);
 }
 
-std::vector<detached_ptr<item>> json_item_substitution::get_substitution(
-    const item& it, const std::vector<trait_id>& traits) const {
+auto json_item_substitution::get_substitution(
+    const item& it, const std::vector<trait_id>& traits) const -> std::vector<detached_ptr<item>> {
     auto iter = substitutions.find(it.typeId());
     std::vector<detached_ptr<item>> ret;
     if (iter == substitutions.end()) {
@@ -705,8 +705,9 @@ std::vector<detached_ptr<item>> json_item_substitution::get_substitution(
     return ret;
 }
 
-std::vector<detached_ptr<item>> json_item_substitution::get_bonus_items(
-    const std::vector<trait_id>& traits, const std::set<itype_id>& no_bonus) const {
+auto json_item_substitution::get_bonus_items(
+    const std::vector<trait_id>& traits, const std::set<itype_id>& no_bonus) const
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> ret;
     for (const auto& pair : bonuses) {
         if (pair.second.meets_condition(traits) && !no_bonus.contains(pair.first)) {
@@ -733,4 +734,4 @@ std::vector<detached_ptr<item>> json_item_substitution::get_bonus_items(
     return ret;
 }
 
-const std::vector<mission_type_id>& profession::missions() const { return _missions; }
+auto profession::missions() const -> const std::vector<mission_type_id>& { return _missions; }

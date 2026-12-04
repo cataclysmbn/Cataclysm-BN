@@ -43,17 +43,17 @@ protected:
 public:
     virtual ~game_object() = default;
 
-    detached_ptr<T> detach();
+    auto detach() -> detached_ptr<T>;
 
-    virtual bool attempt_detach(std::function<detached_ptr<T>(detached_ptr<T>&&)> cb);
+    virtual auto attempt_detach(std::function<detached_ptr<T>(detached_ptr<T>&&)> cb) -> bool;
 
-    bool is_detached() const;
-    bool is_loaded() const;
-    bool has_position() const;
+    auto is_detached() const -> bool;
+    auto is_loaded() const -> bool;
+    auto has_position() const -> bool;
     void set_location(location<T>* own);
 
-    tripoint_bub_ms bub_pos() const;
-    tripoint_abs_ms abs_pos() const;
+    auto bub_pos() const -> tripoint_bub_ms;
+    auto abs_pos() const -> tripoint_abs_ms;
     /** Returns the name that will be used when referring to the object in error messages */
-    virtual std::string debug_name() const = 0;
+    virtual auto debug_name() const -> std::string = 0;
 };

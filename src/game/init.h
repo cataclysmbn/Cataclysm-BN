@@ -129,7 +129,7 @@ public:
     /**
      * Returns the single instance of this class.
      */
-    static DynamicDataLoader& get_instance();
+    static auto get_instance() -> DynamicDataLoader&;
     /**
      * Load all data from json files located in
      * the path (recursive).
@@ -171,7 +171,7 @@ public:
     /**
      * Returns whether the data is finalized and ready to be utilized.
      */
-    bool is_data_finalized() const { return finalized; }
+    auto is_data_finalized() const -> bool { return finalized; }
 
     /**
      * Get a possibly cached stream for deferred data loading. If the cached
@@ -179,7 +179,7 @@ public:
      * avoid conflict of stream cursor. The stream cursor is not reset if a
      * cached stream is returned.
      */
-    shared_ptr_fast<std::istream> get_cached_stream(const std::string& path);
+    auto get_cached_stream(const std::string& path) -> shared_ptr_fast<std::istream>;
 };
 
 namespace init {
@@ -189,7 +189,7 @@ namespace init {
 auto load_main_lua_scripts(cata::lua_state& state, const std::vector<mod_id>& packs) -> int;
 
 /** Returns whether the game data is currently loaded. */
-bool is_data_loaded();
+auto is_data_loaded() -> bool;
 
 /**
  * Load & finalize modlist that consists of single vanilla BN core "mod".

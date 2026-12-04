@@ -460,7 +460,7 @@ uint32_t g_npcmove_attitude_epoch{0};
 // The one and only uistate instance
 uistatedata uistate;
 
-bool is_valid_in_w_terrain(point p) {
+auto is_valid_in_w_terrain(point p) -> bool {
     return p.x >= 0 && p.x < TERRAIN_WINDOW_WIDTH && p.y >= 0 && p.y < TERRAIN_WINDOW_HEIGHT;
 }
 
@@ -736,9 +736,11 @@ void game::setup(bool load_world_modfiles) {
     // back to menu for save loading, new game etc
 }
 
-bool game::has_gametype() const { return gamemode && gamemode->id() != special_game_type::NONE; }
+auto game::has_gametype() const -> bool {
+    return gamemode && gamemode->id() != special_game_type::NONE;
+}
 
-special_game_type game::gametype() const {
+auto game::gametype() const -> special_game_type {
     return gamemode ? gamemode->id() : special_game_type::NONE;
 }
 
@@ -910,7 +912,8 @@ auto avatar_knows_zlevel_transition_at(const avatar_remembers_stairs_at_options&
 
 } // namespace
 
-std::optional<tripoint_bub_ms> game::find_local_stairs_leading_to(map& mp, const int z_after) {
+auto game::find_local_stairs_leading_to(map& mp, const int z_after)
+    -> std::optional<tripoint_bub_ms> {
     const auto movez = z_after - get_levz();
     const auto going_down = movez == -1;
     const auto going_up = movez == 1;
@@ -977,7 +980,7 @@ auto game::suggest_auto_walk_to_stairs(Character& u, map& m, const std::string& 
 }
 
 // Set up all default values for a new game
-bool game::start_game() {
+auto game::start_game() -> bool {
     if (!gamemode) { gamemode = std::make_unique<special_game>(); }
 
     seed = rng_bits();
@@ -1258,9 +1261,9 @@ bool game::start_game() {
     return true;
 }
 
-vehicle* game::place_vehicle_nearby(
+auto game::place_vehicle_nearby(
     const vproto_id& id, const point_abs_omt& origin, int min_distance, int max_distance,
-    const std::vector<std::string>& omt_search_types, bool notwater) {
+    const std::vector<std::string>& omt_search_types, bool notwater) -> vehicle* {
     std::vector<std::string> search_types = omt_search_types;
     if (search_types.empty()) {
         vehicle veh(id);
@@ -1504,7 +1507,7 @@ void game::create_starting_npcs() {
     cata::run_hooks("on_npc_spawn", [&](sol::table& params) { params["npc"] = tmp.get(); });
 }
 
-static std::string generate_memorial_filename(const std::string& char_name) {
+static auto generate_memorial_filename(const std::string& char_name) -> std::string {
     // <name>-YYYY-MM-DD-HH-MM-SS.txt
     //       123456789012345678901234 ~> 24 chars + a null
     constexpr size_t suffix_len = 24 + 1;
@@ -1530,7 +1533,7 @@ static std::string generate_memorial_filename(const std::string& char_name) {
     return memorial_file_path.str();
 }
 
-bool game::cleanup_at_end() {
+auto game::cleanup_at_end() -> bool {
     if (uquit == QUIT_DIED || uquit == QUIT_SUICIDE) {
         // Put (non-hallucinations) into the overmap so they are not lost.
         for (monster& critter : all_monsters()) { despawn_monster(critter); }
@@ -1842,7 +1845,7 @@ bool game::cleanup_at_end() {
     return true;
 }
 
-static int veh_lumi(vehicle& veh) {
+static auto veh_lumi(vehicle& veh) -> int {
     float veh_luminance = 0.0;
     float iteration = 1.0;
     auto lights = veh.lights(true);
@@ -1992,7 +1995,7 @@ auto update_weather_and_body(const bool decay_fields) -> void {
 
 // MAIN GAME LOOP
 // Returns true if game is over (death, saved, quit, etc)
-bool game::do_turn() {
+auto game::do_turn() -> bool {
     ZoneScopedN("game::do_turn");
     const auto reset_time_action_tick = on_out_of_scope([this]() {
         action_time_scale::set_calendar_turns_this_tick_to_next_tick(
@@ -3070,7 +3073,7 @@ void game::catch_a_monster(
     fish->die(who);
 }
 
-static bool cancel_auto_move(Character& who, const std::string& text) {
+static auto cancel_auto_move(Character& who, const std::string& text) -> bool {
     if (who.has_destination() && query_yn(_("%s Cancel Auto-move?"), text)) {
         add_msg(m_warning, _("Auto-move canceled."));
         if (!who.omt_path.empty()) { who.omt_path.clear(); }
@@ -3080,7 +3083,8 @@ static bool cancel_auto_move(Character& who, const std::string& text) {
     return false;
 }
 
-bool game::cancel_activity_or_ignore_query(const distraction_type type, const std::string& text) {
+auto game::cancel_activity_or_ignore_query(const distraction_type type, const std::string& text)
+    -> bool {
     invalidate_main_ui_adaptor();
     if ((!u.activity && !u.has_distant_destination()) || u.activity->is_distraction_ignored(type)) {
         return false;
@@ -3135,7 +3139,7 @@ bool game::cancel_activity_or_ignore_query(const distraction_type type, const st
     return false;
 }
 
-bool game::cancel_activity_query(const std::string& text) {
+auto game::cancel_activity_query(const std::string& text) -> bool {
     invalidate_main_ui_adaptor();
     if (u.has_distant_destination()) {
         if (cancel_auto_move(u, text)) {
@@ -3156,13 +3160,13 @@ bool game::cancel_activity_query(const std::string& text) {
     return false;
 }
 
-unsigned int game::get_seed() const { return seed; }
+auto game::get_seed() const -> unsigned int { return seed; }
 
 void game::set_npcs_dirty() { npcs_dirty = true; }
 
 void game::set_critter_died() { critter_died = true; }
 
-int get_heat_radiation(const tripoint_bub_ms& location, bool direct) {
+auto get_heat_radiation(const tripoint_bub_ms& location, bool direct) -> int {
     // Direct heat from fire sources
     // Cache fires to avoid scanning the map around us bp times
     // Stored as intensity-distance pairs
@@ -3219,7 +3223,7 @@ int get_heat_radiation(const tripoint_bub_ms& location, bool direct) {
     return temp_mod;
 }
 
-int get_convection_temperature(const tripoint_bub_ms& location) {
+auto get_convection_temperature(const tripoint_bub_ms& location) -> int {
     int temp_mod = 0;
     map& here = get_map();
     // Directly on lava tiles
@@ -3234,13 +3238,13 @@ int get_convection_temperature(const tripoint_bub_ms& location) {
     return temp_mod + lava_mod;
 }
 
-int game::assign_mission_id() {
+auto game::assign_mission_id() -> int {
     int ret = next_mission_id;
     next_mission_id++;
     return ret;
 }
 
-npc* game::find_npc(character_id id) {
+auto game::find_npc(character_id id) -> npc* {
     // Search all dimensions — the NPC might not be in the active dimension.
     npc* result = nullptr;
     for_each_overmapbuffer([&](const dimension_id&, overmapbuffer& omb) {
@@ -3320,7 +3324,7 @@ void game::validate_npc_followers() {
     for (const auto& temp_id : u.follower_ids) { add_npc_follower(temp_id); }
 }
 
-std::set<character_id> game::get_follower_list() { return follower_ids; }
+auto game::get_follower_list() -> std::set<character_id> { return follower_ids; }
 
 void game::handle_key_blocking_activity() {
     input_context ctxt = get_default_mode_input_context();
@@ -3345,7 +3349,7 @@ void game::handle_key_blocking_activity() {
 
 // Checks input to see if mouse was moved and handles the mouse view box accordingly.
 // Returns true if input requires breaking out into a game action.
-bool game::handle_mouseview(input_context& ctxt, std::string& action) {
+auto game::handle_mouseview(input_context& ctxt, std::string& action) -> bool {
     ZoneScopedN("handle_mouseview");
     std::optional<tripoint_bub_ms> liveview_pos;
 
@@ -3382,8 +3386,9 @@ bool game::handle_mouseview(input_context& ctxt, std::string& action) {
     return true;
 }
 
-std::pair<tripoint_rel_ms, tripoint_rel_ms> game::mouse_edge_scrolling(
-    input_context& ctxt, const int speed, const tripoint_rel_ms& last, bool iso) {
+auto game::mouse_edge_scrolling(
+    input_context& ctxt, const int speed, const tripoint_rel_ms& last, bool iso)
+    -> std::pair<tripoint_rel_ms, tripoint_rel_ms> {
     const int rate = get_option<int>("EDGE_SCROLL");
     auto ret = std::make_pair(tripoint_rel_ms::zero(), last);
     if (rate == -1) {
@@ -3426,15 +3431,16 @@ std::pair<tripoint_rel_ms, tripoint_rel_ms> game::mouse_edge_scrolling(
     return ret;
 }
 
-std::pair<tripoint_rel_omt, tripoint_rel_omt> game::mouse_edge_scrolling(
-    input_context& ctxt, const int speed, const tripoint_rel_omt& last, bool iso) {
+auto game::mouse_edge_scrolling(
+    input_context& ctxt, const int speed, const tripoint_rel_omt& last, bool iso)
+    -> std::pair<tripoint_rel_omt, tripoint_rel_omt> {
     const auto ret = mouse_edge_scrolling(ctxt, speed, last.reinterpret_as<tripoint_rel_ms>(), iso);
     return std::make_pair(
         ret.first.reinterpret_as<tripoint_rel_omt>(),
         ret.second.reinterpret_as<tripoint_rel_omt>());
 }
 
-tripoint_rel_ms game::mouse_edge_scrolling_terrain(input_context& ctxt) {
+auto game::mouse_edge_scrolling_terrain(input_context& ctxt) -> tripoint_rel_ms {
     auto ret = mouse_edge_scrolling(
         ctxt, std::max<int>(DEFAULT_TILESET_ZOOM / tileset_zoom, 1),
         last_mouse_edge_scroll_vector_terrain, tile_iso);
@@ -3443,7 +3449,7 @@ tripoint_rel_ms game::mouse_edge_scrolling_terrain(input_context& ctxt) {
     return ret.first;
 }
 
-tripoint_rel_omt game::mouse_edge_scrolling_overmap(input_context& ctxt) {
+auto game::mouse_edge_scrolling_overmap(input_context& ctxt) -> tripoint_rel_omt {
     // overmap has no iso mode
     auto ret = mouse_edge_scrolling(ctxt, 2, last_mouse_edge_scroll_vector_overmap, false);
     last_mouse_edge_scroll_vector_overmap = ret.second;
@@ -3451,7 +3457,7 @@ tripoint_rel_omt game::mouse_edge_scrolling_overmap(input_context& ctxt) {
     return ret.first;
 }
 
-input_context get_default_mode_input_context() {
+auto get_default_mode_input_context() -> input_context {
     input_context ctxt("DEFAULTMODE");
     // Because those keys move the character, they don't pan, as their original name says
     ctxt.set_iso(true);
@@ -3615,7 +3621,7 @@ input_context get_default_mode_input_context() {
     return ctxt;
 }
 
-vehicle* game::remoteveh() {
+auto game::remoteveh() -> vehicle* {
     if (calendar::turn == remoteveh_cache_time) { return remoteveh_cache; }
     remoteveh_cache_time = calendar::turn;
     std::stringstream remote_veh_string(u.get_value("remote_controlling_vehicle"));
@@ -3655,7 +3661,7 @@ void game::setremoteveh(vehicle* veh) {
     u.set_value("remote_controlling_vehicle", remote_veh_string.str());
 }
 
-bool game::try_get_left_click_action(action_id& act, const tripoint_bub_ms& mouse_target) {
+auto game::try_get_left_click_action(action_id& act, const tripoint_bub_ms& mouse_target) -> bool {
     bool new_destination = true;
     if (!destination_preview.empty()) {
         auto& final_destination = destination_preview.back();
@@ -3684,7 +3690,7 @@ bool game::try_get_left_click_action(action_id& act, const tripoint_bub_ms& mous
     return true;
 }
 
-bool game::try_get_right_click_action(action_id& act, const tripoint_bub_ms& mouse_target) {
+auto game::try_get_right_click_action(action_id& act, const tripoint_bub_ms& mouse_target) -> bool {
     const bool cleared_destination = !destination_preview.empty();
     u.clear_destination();
     destination_preview.clear();
@@ -3728,7 +3734,7 @@ bool game::try_get_right_click_action(action_id& act, const tripoint_bub_ms& mou
     return true;
 }
 
-bool game::is_game_over() {
+auto game::is_game_over() -> bool {
     if (uquit == QUIT_WATCH) {
         // deny player movement and dodging
         u.moves = 0;
@@ -3895,7 +3901,7 @@ void game::load_master() {
         ->read_from_file(SAVE_MASTER, std::bind(&game::unserialize_master, this, _1), true);
 }
 
-bool game::load_dimension_data() {
+auto game::load_dimension_data() -> bool {
     using namespace std::placeholders;
 
     // Use dimension-specific filename
@@ -3911,7 +3917,7 @@ bool game::load_dimension_data() {
         ->read_from_file(filename, std::bind(&game::unserialize_dimension_data, this, _1), true);
 }
 
-bool game::load(const std::string& world) {
+auto game::load(const std::string& world) -> bool {
     world_generator->init();
     WORLDINFO* wptr = world_generator->get_world(world);
     if (!wptr) { return false; }
@@ -3932,7 +3938,7 @@ bool game::load(const std::string& world) {
     return true;
 }
 
-bool game::load(const save_t& name) {
+auto game::load(const save_t& name) -> bool {
     auto background = std::unique_ptr<background_pane>();
     auto popup = std::unique_ptr<static_popup>();
     if (!test_mode) {
@@ -4128,13 +4134,13 @@ void game::reset_npc_dispositions() {
 }
 
 // Saves all factions and missions and npcs.
-bool game::save_factions_missions_npcs() {
+auto game::save_factions_missions_npcs() -> bool {
     return get_active_world()->write_to_file(
         SAVE_MASTER, [&](std::ostream& fout) { serialize_master(fout); }, _("factions data"));
 }
 
 // Saves per-dimension data like Weather and overmapbuffer state
-bool game::save_dimension_data() {
+auto game::save_dimension_data() -> bool {
     // Use dimension-specific filename
     std::string filename = "dimension_data";
     const std::string dim_prefix = get_dimension_prefix();
@@ -4145,9 +4151,9 @@ bool game::save_dimension_data() {
         filename, [&](std::ostream& fout) { serialize_dimension_data(fout); }, _("dimension data"));
 }
 
-bool game::save_artifacts() { return ::save_artifacts(get_active_world(), SAVE_ARTIFACTS); }
+auto game::save_artifacts() -> bool { return ::save_artifacts(get_active_world(), SAVE_ARTIFACTS); }
 
-bool game::save_maps() {
+auto game::save_maps() -> bool {
     try {
         // Drain any in-flight load-manager tasks before save so save_omt workers
         // do not race with background workers calling add_submap().
@@ -4164,7 +4170,7 @@ bool game::save_maps() {
     }
 }
 
-bool game::save_player_data() {
+auto game::save_player_data() -> bool {
     world* world = get_active_world();
     const bool saved_data = world->write_to_player_file(
         SAVE_EXTENSION, [&](std::ostream& fout) { serialize(fout); }, _("player data"));
@@ -4185,17 +4191,17 @@ bool game::save_player_data() {
         ;
 }
 
-event_bus& game::events() { return *event_bus_ptr; }
+auto game::events() -> event_bus& { return *event_bus_ptr; }
 
-stats_tracker& game::stats() { return *stats_tracker_ptr; }
+auto game::stats() -> stats_tracker& { return *stats_tracker_ptr; }
 
-kill_tracker& game::get_kill_tracker() { return *kill_tracker_ptr; }
+auto game::get_kill_tracker() -> kill_tracker& { return *kill_tracker_ptr; }
 
-memorial_logger& game::memorial() { return *memorial_logger_ptr; }
+auto game::memorial() -> memorial_logger& { return *memorial_logger_ptr; }
 
-spell_events& game::spell_events_subscriber() { return *spell_events_ptr; }
+auto game::spell_events_subscriber() -> spell_events& { return *spell_events_ptr; }
 
-bool game::save_uistate_data() const {
+auto game::save_uistate_data() const -> bool {
     return get_active_world()->write_to_file(
         "uistate.json",
         [&](std::ostream& fout) {
@@ -4205,7 +4211,7 @@ bool game::save_uistate_data() const {
         _("uistate data"));
 }
 
-bool game::save(bool quitting) {
+auto game::save(bool quitting) -> bool {
     world* world = get_active_world();
     if (!world) { return false; }
     if (saving_blocked_by_failed_load) { return false; }
@@ -4242,7 +4248,7 @@ bool game::save(bool quitting) {
     }
 }
 
-std::vector<std::string> game::list_active_saves() {
+auto game::list_active_saves() -> std::vector<std::string> {
     std::vector<std::string> saves;
     for (auto& worldsave : world_generator->active_world->info->world_saves) {
         saves.push_back(worldsave.decoded_name());
@@ -4322,7 +4328,7 @@ struct npc_dist_to_player {
     const tripoint_abs_omt ppos;
     npc_dist_to_player(): ppos(get_player_character().abs_omt_pos()) {}
     // Operator overload required to leverage sort API.
-    bool operator()(const shared_ptr_fast<npc>& a, const shared_ptr_fast<npc>& b) const {
+    auto operator()(const shared_ptr_fast<npc>& a, const shared_ptr_fast<npc>& b) const -> bool {
         const tripoint_abs_omt apos = a->abs_omt_pos();
         const tripoint_abs_omt bpos = b->abs_omt_pos();
         return square_dist(ppos.xy(), apos.xy()) < square_dist(ppos.xy(), bpos.xy());
@@ -4388,7 +4394,7 @@ static void draw_footsteps(const catacurses::window& window, const tripoint_rel_
     }
 }
 
-shared_ptr_fast<ui_adaptor> game::create_or_get_main_ui_adaptor() {
+auto game::create_or_get_main_ui_adaptor() -> shared_ptr_fast<ui_adaptor> {
     shared_ptr_fast<ui_adaptor> ui = main_ui_adaptor.lock();
     if (!ui) {
         main_ui_adaptor = ui = make_shared_fast<ui_adaptor>();
@@ -4549,9 +4555,10 @@ static auto create_zone_callback(const zone_callback_options& options)
     });
 }
 
-static shared_ptr_fast<game::draw_callback_t> create_trail_callback(
+static auto create_trail_callback(
     const std::optional<tripoint_bub_ms>& trail_start,
-    const std::optional<tripoint_bub_ms>& trail_end, const bool& trail_end_x) {
+    const std::optional<tripoint_bub_ms>& trail_end, const bool& trail_end_x)
+    -> shared_ptr_fast<game::draw_callback_t> {
     return make_shared_fast<game::draw_callback_t>([&]() {
         if (trail_start && trail_end) {
             draw_trail(trail_start.value(), trail_end.value(), trail_end_x);
@@ -4724,7 +4731,7 @@ void game::draw_critter_highlighted(const Creature& critter, const tripoint_bub_
     draw_critter_internal(w_terrain, critter, center, true, m, u);
 }
 
-bool game::is_in_viewport(const tripoint_bub_ms& p, int margin) const {
+auto game::is_in_viewport(const tripoint_bub_ms& p, int margin) const -> bool {
     const tripoint_rel_ms diff(u.bub_pos() + u.view_offset - p);
 
     return (std::abs(diff.x()) <= getmaxx(w_terrain) / 2 - margin)
@@ -4791,7 +4798,7 @@ void game::draw_ter(const tripoint_bub_ms& center, const bool looking, const boo
     wmove(w_terrain, -center.xy().raw() + g->u.bub_pos().xy().raw() + point(POSX, POSY));
 }
 
-std::optional<tripoint_rel_ms> game::get_veh_dir_indicator_location(bool next) {
+auto game::get_veh_dir_indicator_location(bool next) -> std::optional<tripoint_rel_ms> {
     if (!get_option<bool>("VEHICLE_DIR_INDICATOR")) { return std::nullopt; }
     if (vehicle* veh = remoteveh()) {
         rl_vec2d face = next ? veh->dir_vec() : veh->face_vec();
@@ -4937,7 +4944,7 @@ void game::draw_minimap() {
     wnoutrefresh(w_minimap);
 }
 
-float game::natural_light_level(const int zlev) const {
+auto game::natural_light_level(const int zlev) const -> float {
     // ignore while underground or above limits
     if (zlev > OVERMAP_HEIGHT || zlev < 0) { return LIGHT_AMBIENT_MINIMAL; }
 
@@ -4992,7 +4999,7 @@ float game::natural_light_level(const int zlev) const {
     return ret;
 }
 
-unsigned char game::light_level(const int zlev) const {
+auto game::light_level(const int zlev) const -> unsigned char {
     const float light = natural_light_level(zlev);
     return LIGHT_RANGE(light);
 }
@@ -5002,20 +5009,20 @@ void game::reset_light_level() {
 }
 
 // Gets the next free ID, also used for player ID's.
-character_id game::assign_npc_id() {
+auto game::assign_npc_id() -> character_id {
     character_id ret = next_npc_id;
     ++next_npc_id;
     return ret;
 }
 
-Creature* game::is_hostile_nearby() {
+auto game::is_hostile_nearby() -> Creature* {
     auto distance = (safe_mode_proximity <= 0) ? g_max_view_distance : safe_mode_proximity;
     return is_hostile_within(distance);
 }
 
-Creature* game::is_hostile_very_close() { return is_hostile_within(DANGEROUS_PROXIMITY); }
+auto game::is_hostile_very_close() -> Creature* { return is_hostile_within(DANGEROUS_PROXIMITY); }
 
-Creature* game::is_hostile_within(int distance) {
+auto game::is_hostile_within(int distance) -> Creature* {
     for (auto& critter : u.get_visible_creatures(distance)) {
         if (u.attitude_to(*critter) == Attitude::A_HOSTILE) { return critter; }
     }
@@ -5023,8 +5030,8 @@ Creature* game::is_hostile_within(int distance) {
     return nullptr;
 }
 // Gets Contiguious Fishable Terrain in radius starting from the tripoint
-std::unordered_set<tripoint_bub_ms> game::get_fishable_locations(
-    int radius, const tripoint_bub_ms& fish_pos) {
+auto game::get_fishable_locations(int radius, const tripoint_bub_ms& fish_pos)
+    -> std::unordered_set<tripoint_bub_ms> {
     // We're going to get the contiguous fishable terrain starting at
     // the provided fishing location (e.g. where a line was cast or a fish
     // trap was set), and then check whether or not fishable monsters are
@@ -5591,7 +5598,7 @@ void game::cleanup_dead() {
 // Demotion respects a configurable cooldown (LOD_DEMOTION_COOLDOWN) to prevent
 // boundary oscillation.  Distances are configurable via LOD_TIER_FULL_DIST and
 // LOD_TIER_COARSE_DIST.
-int game::tier_assign_all() {
+auto game::tier_assign_all() -> int {
     if (!monster_lod_enabled) {
         const auto& player_dim_lod = m.get_bound_dimension();
         int count = 0;
@@ -6926,7 +6933,8 @@ void game::use_computer(const tripoint_bub_ms& p) {
     computer_session(*used).use();
 }
 
-template <typename T> T* game::critter_at(const tripoint_bub_ms& p, bool allow_hallucination) {
+template <typename T>
+auto game::critter_at(const tripoint_bub_ms& p, bool allow_hallucination) -> T* {
     using lookup_type = std::remove_cv_t<T>;
     constexpr auto wants_monster = std::is_base_of_v<lookup_type, monster>;
     constexpr auto wants_player = std::is_base_of_v<lookup_type, avatar>;
@@ -6964,7 +6972,7 @@ template <typename T> T* game::critter_at(const tripoint_bub_ms& p, bool allow_h
 }
 
 template <typename T>
-const T* game::critter_at(const tripoint_bub_ms& p, bool allow_hallucination) const {
+auto game::critter_at(const tripoint_bub_ms& p, bool allow_hallucination) const -> const T* {
     return const_cast<game*>(this)->critter_at<T>(p, allow_hallucination);
 }
 
@@ -7024,7 +7032,7 @@ template Character* game::critter_at<Character>(const tripoint_abs_ms&, bool);
 template const Creature* game::critter_at<Creature>(const tripoint_abs_ms&, bool) const;
 template Creature* game::critter_at<Creature>(const tripoint_abs_ms&, bool);
 
-template <typename T> shared_ptr_fast<T> game::shared_from(const T& critter) {
+template <typename T> auto game::shared_from(const T& critter) -> shared_ptr_fast<T> {
     if (static_cast<const Creature*>(&critter) == static_cast<const Creature*>(&u)) {
         // u is not stored in a shared_ptr, but it won't go out of scope anyway
         return std::dynamic_pointer_cast<T>(u_shared_ptr);
@@ -7056,7 +7064,7 @@ template shared_ptr_fast<avatar> game::shared_from<avatar>(const avatar&);
 template shared_ptr_fast<monster> game::shared_from<monster>(const monster&);
 template shared_ptr_fast<npc> game::shared_from<npc>(const npc&);
 
-template <typename T> T* game::critter_by_id(const character_id& id) {
+template <typename T> auto game::critter_by_id(const character_id& id) -> T* {
     if (id == u.getID()) {
         // player is always alive, therefore no is-dead check
         return dynamic_cast<T*>(&u);
@@ -7070,7 +7078,7 @@ template player* game::critter_by_id<player>(const character_id&);
 template npc* game::critter_by_id<npc>(const character_id&);
 template Creature* game::critter_by_id<Creature>(const character_id&);
 
-static bool can_place_monster(const monster& mon, const tripoint_bub_ms& p) {
+static auto can_place_monster(const monster& mon, const tripoint_bub_ms& p) -> bool {
     if (const monster* const critter = g->critter_at<monster>(p)) {
         // Creature_tracker handles this. The hallucination monster will simply vanish
         if (!critter->is_hallucination()) { return false; }
@@ -7081,21 +7089,23 @@ static bool can_place_monster(const monster& mon, const tripoint_bub_ms& p) {
     return mon.will_move_to(p);
 }
 
-static std::optional<tripoint_bub_ms> choose_where_to_place_monster(
-    const monster& mon, const tripoint_range<tripoint_bub_ms>& range) {
+static auto choose_where_to_place_monster(
+    const monster& mon, const tripoint_range<tripoint_bub_ms>& range)
+    -> std::optional<tripoint_bub_ms> {
     return random_point(range, [&](const tripoint_bub_ms& p) { return can_place_monster(mon, p); });
 }
 
-monster* game::place_critter_at(const mtype_id& id, const tripoint_bub_ms& p) {
+auto game::place_critter_at(const mtype_id& id, const tripoint_bub_ms& p) -> monster* {
     return place_critter_around(id, p, 0);
 }
 
-monster* game::place_critter_at(const shared_ptr_fast<monster>& mon, const tripoint_bub_ms& p) {
+auto game::place_critter_at(const shared_ptr_fast<monster>& mon, const tripoint_bub_ms& p)
+    -> monster* {
     return place_critter_around(mon, p, 0);
 }
 
-monster* game::place_critter_around(
-    const mtype_id& id, const tripoint_bub_ms& center, const int radius) {
+auto game::place_critter_around(const mtype_id& id, const tripoint_bub_ms& center, const int radius)
+    -> monster* {
     // TODO: change this into an assert, it must never happen.
     if (id.is_null()) { return nullptr; }
     const auto temp = make_shared_fast<monster>(id);
@@ -7108,9 +7118,9 @@ monster* game::place_critter_around(
     return place_critter_around(temp, center, radius);
 }
 
-monster* game::place_critter_around(
+auto game::place_critter_around(
     const shared_ptr_fast<monster>& mon, const tripoint_bub_ms& center, const int radius,
-    bool forced) {
+    bool forced) -> monster* {
     std::optional<tripoint_bub_ms> where;
     const auto center_sm = project_to<coords::sm>(center);
     if (m.inbounds(center_sm) && !m.active_submap_view(map_local_to_abs(m, center_sm))) {
@@ -7130,8 +7140,8 @@ monster* game::place_critter_around(
     return mon->get_mapbuffer().creature_tracker().add(mon) ? mon.get() : nullptr;
 }
 
-monster* game::place_critter_within(
-    const mtype_id& id, const tripoint_range<tripoint_bub_ms>& range) {
+auto game::place_critter_within(const mtype_id& id, const tripoint_range<tripoint_bub_ms>& range)
+    -> monster* {
     // TODO: change this into an assert, it must never happen.
     if (id.is_null()) { return nullptr; }
     const auto temp = make_shared_fast<monster>(id);
@@ -7144,8 +7154,8 @@ monster* game::place_critter_within(
     return place_critter_within(temp, range);
 }
 
-monster* game::place_critter_within(
-    const shared_ptr_fast<monster>& mon, const tripoint_range<tripoint_bub_ms>& range) {
+auto game::place_critter_within(
+    const shared_ptr_fast<monster>& mon, const tripoint_range<tripoint_bub_ms>& range) -> monster* {
     const std::optional<tripoint_bub_ms> where = choose_where_to_place_monster(*mon, range);
     if (!where) { return nullptr; }
     mon->set_dimension(m.get_bound_dimension());
@@ -7153,7 +7163,7 @@ monster* game::place_critter_within(
     return mon->get_mapbuffer().creature_tracker().add(mon) ? mon.get() : nullptr;
 }
 
-size_t game::num_creatures() const {
+auto game::num_creatures() const -> size_t {
     return critter_tracker->size() + active_npc.size() + 1; // 1 == g->u
 }
 
@@ -7186,7 +7196,7 @@ void game::clear_zombies() { critter_tracker->clear(); }
  * a monster already in the target square.
  * @return Whether or not a hallucination was successfully spawned.
  */
-bool game::spawn_hallucination(const tripoint_bub_ms& p) {
+auto game::spawn_hallucination(const tripoint_bub_ms& p) -> bool {
     if (one_in(100)) {
         shared_ptr_fast<npc> tmp = make_shared_fast<npc>();
         tmp->randomize(NC_HALLU);
@@ -7225,7 +7235,7 @@ bool game::spawn_hallucination(const tripoint_bub_ms& p) {
     }
 }
 
-bool game::swap_critters(Creature& a, Creature& b) {
+auto game::swap_critters(Creature& a, Creature& b) -> bool {
     if (&a == &b) {
         // No need to do anything, but print a debugmsg anyway
         debugmsg("Tried to swap %s with itself", a.disp_name());
@@ -7289,18 +7299,18 @@ bool game::swap_critters(Creature& a, Creature& b) {
     return true;
 }
 
-bool game::is_empty(const tripoint_bub_ms& p) {
+auto game::is_empty(const tripoint_bub_ms& p) -> bool {
     auto& cur_map = get_map();
     return (cur_map.passable(p) || cur_map.has_flag("LIQUID", p)) && critter_at(p) == nullptr;
 }
 
-bool game::is_in_sunlight(const tripoint_bub_ms& p) {
+auto game::is_in_sunlight(const tripoint_bub_ms& p) -> bool {
     return weather::is_in_sunlight(m, p, get_weather().weather_id);
 }
 
-bool game::is_sheltered(const tripoint_bub_ms& p) { return weather::is_sheltered(m, p); }
+auto game::is_sheltered(const tripoint_bub_ms& p) -> bool { return weather::is_sheltered(m, p); }
 
-bool game::revive_corpse(const tripoint_bub_ms& p, item& it) {
+auto game::revive_corpse(const tripoint_bub_ms& p, item& it) -> bool {
     if (!it.is_corpse()) {
         debugmsg("Tried to revive a non-corpse.");
         return false;
@@ -7451,7 +7461,8 @@ void game::exam_vehicle(vehicle& veh, tripoint_mnt_veh c) {
     }
 }
 
-bool game::forced_door_closing(const tripoint_bub_ms& p, const ter_id& door_type, int bash_dmg) {
+auto game::forced_door_closing(const tripoint_bub_ms& p, const ter_id& door_type, int bash_dmg)
+    -> bool {
     const auto valid_location = [&](const tripoint_bub_ms& p) { return g->is_empty(p); };
     const auto get_random_point = [&]() -> tripoint_bub_ms {
         if (auto pos = random_point(m.points_in_radius(p, 2), valid_location)) {
@@ -7702,7 +7713,7 @@ void game::control_vehicle() {
     }
 }
 
-bool game::npc_menu(npc& who, const bool& force) {
+auto game::npc_menu(npc& who, const bool& force) -> bool {
     if (!force) {
         const auto allowed =
             cata::run_hooks("on_try_npc_interaction", [&](auto& params) { params["npc"] = &who; },
@@ -8159,7 +8170,7 @@ void game::examine() {
     u.manual_examine = false;
 }
 
-static std::string get_fire_fuel_string(const tripoint_bub_ms& examp) {
+static auto get_fire_fuel_string(const tripoint_bub_ms& examp) -> std::string {
     map& here = get_map();
     if (here.has_flag(TFLAG_FIRE_CONTAINER, examp)) {
         field_entry* fire = here.get_field(examp, fd_fire);
@@ -8456,7 +8467,7 @@ void game::peek(const tripoint_rel_ms& p) {
     }
 }
 ////////////////////////////////////////////////////////////////////////////////////////////
-std::optional<tripoint_bub_ms> game::look_debug() {
+auto game::look_debug() -> std::optional<tripoint_bub_ms> {
     editmap edit;
     return edit.edit();
 }
@@ -8847,17 +8858,17 @@ void game::print_graffiti_info(
     }
 }
 
-bool game::check_zone(const zone_type_id& type, const tripoint_bub_ms& where) const {
+auto game::check_zone(const zone_type_id& type, const tripoint_bub_ms& where) const -> bool {
     return zone_manager::get_manager().has(type, bub_to_abs(where));
 }
 
-bool game::check_near_zone(const zone_type_id& type, const tripoint_bub_ms& where) const {
+auto game::check_near_zone(const zone_type_id& type, const tripoint_bub_ms& where) const -> bool {
     return zone_manager::get_manager().has_near(type, bub_to_abs(where));
 }
 
-bool game::is_zones_manager_open() const { return zones_manager_open; }
+auto game::is_zones_manager_open() const -> bool { return zones_manager_open; }
 
-bool game::is_zone_submap_grid_overlay_enabled() const { return zone_submap_grid_overlay; }
+auto game::is_zone_submap_grid_overlay_enabled() const -> bool { return zone_submap_grid_overlay; }
 
 static void zones_manager_shortcuts(
     const catacurses::window& w_info, const bool overlay_enabled, const bool submap_grid_enabled) {
@@ -9407,7 +9418,7 @@ void game::pre_print_all_tile_info(
     print_all_tile_info(lp, w_info, area_name, 1, first_line, last_line, cache);
 }
 
-std::optional<tripoint_bub_ms> game::look_around(look_around_mode mode) {
+auto game::look_around(look_around_mode mode) -> std::optional<tripoint_bub_ms> {
     auto center = u.bub_pos() + u.view_offset;
     look_around_result result = look_around(
         /*show_window=*/true, center, center, false, false, false, false, tripoint_bub_ms::zero(),
@@ -9415,10 +9426,10 @@ std::optional<tripoint_bub_ms> game::look_around(look_around_mode mode) {
     return result.position;
 }
 
-look_around_result game::look_around(
+auto game::look_around(
     bool show_window, tripoint_bub_ms& center, const tripoint_bub_ms& start_point,
     bool has_first_point, bool select_zone, bool peeking, bool is_moving_zone,
-    const tripoint_bub_ms& end_point, look_around_mode /*mode*/) {
+    const tripoint_bub_ms& end_point, look_around_mode /*mode*/) -> look_around_result {
     bVMonsterLookFire = false;
     temp_exit_fullscreen();
 
@@ -9774,7 +9785,7 @@ look_around_result game::look_around(
     return result;
 }
 
-std::vector<map_item_stack> game::find_nearby_items(int iRadius) {
+auto game::find_nearby_items(int iRadius) -> std::vector<map_item_stack> {
     std::map<std::string, map_item_stack> temp_items;
     std::vector<map_item_stack> ret;
     std::vector<std::string> item_order;
@@ -9895,7 +9906,7 @@ static void centerlistview(const tripoint_rel_ms& active_item_position, int ui_w
 static constexpr int MAXIMUM_ZOOM_LEVEL = 4;
 static constexpr int MINIMUM_ZOOM_LEVEL = 64;
 
-static float calc_next_zoom(float cur_zoom, int direction) {
+static auto calc_next_zoom(float cur_zoom, int direction) -> float {
     const int step_count = get_option<int>("ZOOM_STEP_COUNT");
     const double nth_root_2 = std::pow(2, 1. / step_count);
     // What is our current zoom index:
@@ -9997,7 +10008,7 @@ auto game::reapply_zoom() -> void {
 #endif
 }
 
-float game::get_zoom() const {
+auto game::get_zoom() const -> float {
 #if defined(TILES)
     return tileset_zoom;
 #else
@@ -10005,14 +10016,14 @@ float game::get_zoom() const {
 #endif
 }
 
-int game::get_moves_since_last_save() const { return moves_since_last_save; }
+auto game::get_moves_since_last_save() const -> int { return moves_since_last_save; }
 
-int game::get_user_action_counter() const { return user_action_counter; }
+auto game::get_user_action_counter() const -> int { return user_action_counter; }
 
 #if defined(TILES)
-bool game::take_screenshot(const std::string& path) const { return save_screenshot(path); }
+auto game::take_screenshot(const std::string& path) const -> bool { return save_screenshot(path); }
 
-bool game::take_screenshot() const {
+auto game::take_screenshot() const -> bool {
     // check that the current '<world>/screenshots' directory exists
     std::string map_directory = get_active_world()->info->folder_path() + "/screenshots/";
     assure_dir_exist(map_directory);
@@ -10038,12 +10049,12 @@ bool game::take_screenshot() const {
     }
 }
 #else
-bool game::take_screenshot(const std::string& /*path*/) const {
+auto game::take_screenshot(const std::string& /*path*/) const -> bool {
     popup(_("This binary was not compiled with tiles support."));
     return false;
 }
 
-bool game::take_screenshot() const {
+auto game::take_screenshot() const -> bool {
     popup(_("This binary was not compiled with tiles support."));
     return false;
 }
@@ -10498,7 +10509,7 @@ void game::list_items_monsters() {
     reenter_fullscreen();
 }
 
-game::vmenu_ret game::list_items(const std::vector<map_item_stack>& item_list) {
+auto game::list_items(const std::vector<map_item_stack>& item_list) -> game::vmenu_ret {
     std::vector<map_item_stack> ground_items = item_list;
     int iInfoHeight = 0;
     int iMaxRows = 0;
@@ -10947,7 +10958,7 @@ game::vmenu_ret game::list_items(const std::vector<map_item_stack>& item_list) {
     return game::vmenu_ret::QUIT;
 }
 
-game::vmenu_ret game::list_monsters(const std::vector<Creature*>& monster_list) {
+auto game::list_monsters(const std::vector<Creature*>& monster_list) -> game::vmenu_ret {
     const int iInfoHeight = 15;
     const int width = 45;
     int offsetX = 0;
@@ -11287,7 +11298,7 @@ void game::drop_in_direction() {
 }
 
 // Used to set up the first Hotkey in the display set
-static int get_initial_hotkey(const size_t menu_index) {
+static auto get_initial_hotkey(const size_t menu_index) -> int {
     return (menu_index == 0) ? hotkey_for_action(ACTION_BUTCHER) : -1;
 }
 
@@ -11296,8 +11307,8 @@ static int get_initial_hotkey(const size_t menu_index) {
 //    Pair.second is the number of equivalent items per unique tname
 // There are options for optimization here, but the function is hit infrequently
 // enough that optimizing now is not a useful time expenditure.
-static std::vector<std::pair<item*, int>> generate_butcher_stack_display(
-    const std::vector<item*>& its) {
+static auto generate_butcher_stack_display(const std::vector<item*>& its)
+    -> std::vector<std::pair<item*, int>> {
     std::vector<std::pair<item*, int>> result;
     std::vector<std::string> result_strings;
     result.reserve(its.size());
@@ -11820,7 +11831,7 @@ void game::butcher() {
     }
 }
 
-bool game::check_safe_mode_allowed(bool repeat_safe_mode_warnings) {
+auto game::check_safe_mode_allowed(bool repeat_safe_mode_warnings) -> bool {
     if (!repeat_safe_mode_warnings && safe_mode_warning_logged) {
         // Already warned player since safe_mode_warning_logged is set.
         return false;
@@ -11883,17 +11894,17 @@ void game::set_safe_mode(safe_mode_type mode) {
     safe_mode_warning_logged = false;
 }
 
-bool game::is_dangerous_tile(const tripoint_bub_ms& dest_loc) const {
+auto game::is_dangerous_tile(const tripoint_bub_ms& dest_loc) const -> bool {
     return !(get_dangerous_tile(dest_loc).empty());
 }
 
-bool game::prompt_dangerous_tile(const tripoint_bub_ms& dest_loc) const {
+auto game::prompt_dangerous_tile(const tripoint_bub_ms& dest_loc) const -> bool {
     return prompt_dangerous_tile(dest_loc, _("Really step into %s?"), true);
 }
 
-bool game::prompt_dangerous_tile(
+auto game::prompt_dangerous_tile(
     const tripoint_bub_ms& dest_loc, std::string_view query_message,
-    const bool allow_ledge_examine) const {
+    const bool allow_ledge_examine) const -> bool {
     static const iexamine_function ledge_examine = iexamine_function_from_string("ledge");
     std::vector<std::string> harmful_stuff = get_dangerous_tile(dest_loc);
 
@@ -11922,7 +11933,7 @@ bool game::prompt_dangerous_tile(
     return false;
 }
 
-std::vector<std::string> game::get_dangerous_tile(const tripoint_bub_ms& dest_loc) const {
+auto game::get_dangerous_tile(const tripoint_bub_ms& dest_loc) const -> std::vector<std::string> {
     std::vector<std::string> harmful_stuff;
     const auto fields_here = m.field_at(u.bub_pos());
     for (const auto& e : m.field_at(dest_loc)) {
@@ -11972,7 +11983,7 @@ std::vector<std::string> game::get_dangerous_tile(const tripoint_bub_ms& dest_lo
     return harmful_stuff;
 }
 
-bool game::walk_move(const tripoint_bub_ms& dest_loc, const bool via_ramp) {
+auto game::walk_move(const tripoint_bub_ms& dest_loc, const bool via_ramp) -> bool {
     ZoneScopedN("walk_move");
     if (m.has_flag_ter(TFLAG_SMALL_PASSAGE, dest_loc)) {
         if (u.get_size() > creature_size::medium) {
@@ -12785,7 +12796,7 @@ void game::place_player_overmap(const tripoint_abs_omt& om_dest) {
     load_npcs();
 }
 
-bool game::phasing_move(const tripoint_bub_ms& dest_loc, const bool via_ramp) {
+auto game::phasing_move(const tripoint_bub_ms& dest_loc, const bool via_ramp) -> bool {
     if (dest_loc.z() != u.abs_pos().z() && !via_ramp) {
         // No vertical phasing yet
         return false;
@@ -13543,8 +13554,8 @@ void game::fling_creature(Creature* c, const units::angle& dir, float flvel, boo
     }
 }
 
-static std::optional<tripoint_bub_ms> point_selection_menu(
-    const std::vector<tripoint_bub_ms>& pts) {
+static auto point_selection_menu(const std::vector<tripoint_bub_ms>& pts)
+    -> std::optional<tripoint_bub_ms> {
     if (pts.empty()) {
         debugmsg("point_selection_menu called with empty point set");
         return std::nullopt;
@@ -13571,7 +13582,7 @@ static std::optional<tripoint_bub_ms> point_selection_menu(
     return pts[ret];
 }
 
-static std::optional<tripoint_bub_ms> find_empty_spot_nearby(const tripoint_bub_ms& pos) {
+static auto find_empty_spot_nearby(const tripoint_bub_ms& pos) -> std::optional<tripoint_bub_ms> {
     map& here = get_map();
     for (const tripoint_bub_ms& p : here.points_in_radius(pos, 1)) {
         if (p == pos) { continue; }
@@ -14047,12 +14058,12 @@ void game::vertical_move(int movez, bool force, bool peeking) {
     cata_event_dispatch::avatar_moves(u, m, u.abs_pos());
 }
 
-const dimension_info* game::get_current_dimension_info() const {
+auto game::get_current_dimension_info() const -> const dimension_info* {
     auto it = loaded_dimensions_.find(current_dimension_id_);
     return it != loaded_dimensions_.end() ? &it->second : nullptr;
 }
 
-std::string game::get_dimension_prefix() const { return current_dimension_id_.str(); }
+auto game::get_dimension_prefix() const -> std::string { return current_dimension_id_.str(); }
 
 auto game::delete_dimension(const dimension_id& dim_id) -> bool {
     return delete_dimension(dim_id, true);
@@ -14394,7 +14405,7 @@ void game::start_hauling(const tripoint_bub_ms& pos) {
         target_items, quantities, to_vehicle, relative_destination)));
 }
 
-std::optional<tripoint_bub_ms> game::find_stairs(map& mp, const int z_after, bool peeking) {
+auto game::find_stairs(map& mp, const int z_after, bool peeking) -> std::optional<tripoint_bub_ms> {
     const auto bub_pos = abs_to_map_local(mp, u.abs_pos());
     const auto movez = tripoint_rel_ms(0, 0, z_after - get_levz());
     // If there are stairs on the same x and y as we currently are, use those
@@ -14454,7 +14465,7 @@ std::optional<tripoint_bub_ms> game::find_stairs(map& mp, const int z_after, boo
                 || (!would_move
                     && !query_yn(
                         //~ %s is a warning about monster/hostile NPC in the way, e.g. "There's a
-                        //zombie in the way!"
+                        // zombie in the way!"
                         _("%s  Attempt to push past?  You may have to fight your way back up."),
                         msg))) {
                 add_msg(msg);
@@ -14465,8 +14476,8 @@ std::optional<tripoint_bub_ms> game::find_stairs(map& mp, const int z_after, boo
 
     return stairs;
 }
-std::optional<tripoint_bub_ms> game::find_or_make_stairs(
-    map& mp, const int z_after, bool& rope_ladder, bool peeking) {
+auto game::find_or_make_stairs(map& mp, const int z_after, bool& rope_ladder, bool peeking)
+    -> std::optional<tripoint_bub_ms> {
     const auto bub_pos = abs_to_map_local(mp, u.abs_pos());
     const auto movez = z_after - bub_pos.z();
 
@@ -15045,7 +15056,7 @@ void game::shift_monsters(const tripoint_rel_sm& shift) {
     critter_tracker->rebuild_cache();
 }
 
-double npc_overmap::spawn_chance_in_hour(int current_npc_count, double density) {
+auto npc_overmap::spawn_chance_in_hour(int current_npc_count, double density) -> double {
     static constexpr int days_in_year = 14 * 4;
     const double expected_npc_count = days_in_year * density;
     const double overcrowding_ratio = current_npc_count / expected_npc_count;
@@ -15118,7 +15129,7 @@ void game::perhaps_add_random_npc() {
     load_npcs();
 }
 
-bool game::display_overlay_state(const action_id action) {
+auto game::display_overlay_state(const action_id action) -> bool {
     return displaying_overlays && *displaying_overlays == action;
 }
 
@@ -15497,7 +15508,7 @@ void game::process_artifact(item& it, Character& who) {
     who.per_cur = who.get_per();
 }
 // Check if an artifact's extra charge requirements are currently met
-bool check_art_charge_req(item& it) {
+auto check_art_charge_req(item& it) -> bool {
     player& p = g->u;
     bool reqsmet = true;
     const bool worn = p.is_worn(it);
@@ -15848,14 +15859,14 @@ auto game::get_levy() const -> int { return player_reality_bubble_origin().y(); 
 
 auto game::get_levz() const -> int { return u.abs_pos().z(); }
 
-overmap& game::get_cur_om() const {
+auto game::get_cur_om() const -> overmap& {
     const auto sm = project_to<coords::sm>(u.abs_pos());
     const tripoint_abs_om pos_om = project_to<coords::om>(sm);
     // TODO: fix point types
     return get_overmapbuffer(current_dimension_id_).get(pos_om.xy());
 }
 
-std::vector<npc*> game::allies() {
+auto game::allies() -> std::vector<npc*> {
     return get_npcs_if([&](const npc& guy) {
         if (!guy.is_hallucination()) {
             return guy.is_ally(g->u);
@@ -15865,7 +15876,8 @@ std::vector<npc*> game::allies() {
     });
 }
 
-std::vector<Creature*> game::get_creatures_if(const std::function<bool(const Creature&)>& pred) {
+auto game::get_creatures_if(const std::function<bool(const Creature&)>& pred)
+    -> std::vector<Creature*> {
     std::vector<Creature*> result;
     for (Creature& critter : all_creatures()) {
         if (pred(critter)) { result.push_back(&critter); }
@@ -15873,7 +15885,7 @@ std::vector<Creature*> game::get_creatures_if(const std::function<bool(const Cre
     return result;
 }
 
-std::vector<npc*> game::get_npcs_if(const std::function<bool(const npc&)>& pred) {
+auto game::get_npcs_if(const std::function<bool(const npc&)>& pred) -> std::vector<npc*> {
     std::vector<npc*> result;
     for (npc& guy : all_npcs()) {
         if (pred(guy)) { result.push_back(&guy); }
@@ -15881,8 +15893,8 @@ std::vector<npc*> game::get_npcs_if(const std::function<bool(const npc&)>& pred)
     return result;
 }
 
-std::vector<weak_ptr_fast<npc>> game::get_npcs_pointers_if(
-    const std::function<bool(const npc&)>& pred) {
+auto game::get_npcs_pointers_if(const std::function<bool(const npc&)>& pred)
+    -> std::vector<weak_ptr_fast<npc>> {
     std::vector<weak_ptr_fast<npc>> result;
     for (weak_ptr_fast<npc> guy : *all_npcs().items) {
         if (shared_ptr_fast<npc> true_guy = guy.lock()) {
@@ -15892,17 +15904,17 @@ std::vector<weak_ptr_fast<npc>> game::get_npcs_pointers_if(
     return result;
 }
 
-template <> bool game::non_dead_range<monster>::iterator::valid() {
+template <> auto game::non_dead_range<monster>::iterator::valid() -> bool {
     current = iter->lock();
     return current && !current->is_dead();
 }
 
-template <> bool game::non_dead_range<npc>::iterator::valid() {
+template <> auto game::non_dead_range<npc>::iterator::valid() -> bool {
     current = iter->lock();
     return current && !current->is_dead();
 }
 
-template <> bool game::non_dead_range<Creature>::iterator::valid() {
+template <> auto game::non_dead_range<Creature>::iterator::valid() -> bool {
     current = iter->lock();
     // There is no Creature::is_dead function, so we can't write
     // return current && !current->is_dead();
@@ -15929,26 +15941,26 @@ game::npc_range::npc_range(game& game_ref) {
     items->insert(items->end(), game_ref.active_npc.begin(), game_ref.active_npc.end());
 }
 
-game::Creature_range game::all_creatures() { return Creature_range(*this); }
+auto game::all_creatures() -> game::Creature_range { return Creature_range(*this); }
 
-game::monster_range game::all_monsters() { return monster_range(*this); }
+auto game::all_monsters() -> game::monster_range { return monster_range(*this); }
 
-game::npc_range game::all_npcs() { return npc_range(*this); }
+auto game::all_npcs() -> game::npc_range { return npc_range(*this); }
 
-Creature* game::get_creature_if(const std::function<bool(const Creature&)>& pred) {
+auto game::get_creature_if(const std::function<bool(const Creature&)>& pred) -> Creature* {
     for (Creature& critter : all_creatures()) {
         if (pred(critter)) { return &critter; }
     }
     return nullptr;
 }
 
-world* game::get_active_world() const { return world_generator->active_world.get(); }
+auto game::get_active_world() const -> world* { return world_generator->active_world.get(); }
 
 void game::shift_destination_preview(const point_rel_ms& delta) {
     for (tripoint_bub_ms& p : destination_preview) { p = p + delta; }
 }
 
-bool game::slip_down() {
+auto game::slip_down() -> bool {
     ///\EFFECT_DEX decreases chances of slipping while climbing
     int climb = u.dex_cur;
     // Parkour and Bad Knees affect it too, avoid division by zero
@@ -15962,7 +15974,7 @@ bool game::slip_down() {
     }
     return false;
 }
-item* game::add_fake_item(detached_ptr<item>&& it) {
+auto game::add_fake_item(detached_ptr<item>&& it) -> item* {
     it->set_flag(flag_TEMPORARY_ITEM);
     fake_items.push_back(std::move(it));
     return fake_items.back();
@@ -15982,9 +15994,9 @@ void avatar_moves(const avatar& u, const map& m, const tripoint_abs_ms& pos) {
 }
 } // namespace cata_event_dispatch
 
-event_bus& get_event_bus() { return g->events(); }
+auto get_event_bus() -> event_bus& { return g->events(); }
 
-distribution_grid_tracker& get_distribution_grid_tracker() {
+auto get_distribution_grid_tracker() -> distribution_grid_tracker& {
     // If a dimension tracker exists and the player is in that dimension,
     // prefer it; otherwise fall back to "".
     const auto& dim = g->m.get_bound_dimension();
@@ -16142,5 +16154,5 @@ void cleanup_arenas() {
     }
 }
 
-const scenario* get_scenario() { return g->scen; }
+auto get_scenario() -> const scenario* { return g->scen; }
 void set_scenario(const scenario* new_scenario) { g->scen = new_scenario; }

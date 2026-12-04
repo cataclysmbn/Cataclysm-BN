@@ -38,15 +38,15 @@ void remove_ammo(item& dis_item, Character& who);
  */
 void remove_ammo(std::vector<item*>& dis_items, Character& who);
 
-bench_location find_best_bench(const Character& who, const item& craft);
+auto find_best_bench(const Character& who, const item& craft) -> bench_location;
 
-float workbench_crafting_speed_multiplier(const item& craft, const bench_location& bench);
-float morale_crafting_speed_multiplier(const Character& who, const recipe& rec);
-float lighting_crafting_speed_multiplier(const Character& who, const recipe& rec);
-float crafting_speed_multiplier(const Character& who, const recipe& rec, bool);
-float crafting_speed_multiplier(
+auto workbench_crafting_speed_multiplier(const item& craft, const bench_location& bench) -> float;
+auto morale_crafting_speed_multiplier(const Character& who, const recipe& rec) -> float;
+auto lighting_crafting_speed_multiplier(const Character& who, const recipe& rec) -> float;
+auto crafting_speed_multiplier(const Character& who, const recipe& rec, bool) -> float;
+auto crafting_speed_multiplier(
     const Character& who, const item& craft, const bench_location& bench,
-    std::optional<float> tools_multi_override = std::nullopt);
+    std::optional<float> tools_multi_override = std::nullopt) -> float;
 auto highest_component_relative_rot(const std::vector<item*>& components) -> double;
 void complete_craft(Character& who, item& craft);
 
@@ -54,8 +54,8 @@ void set_components(
     item& of, const std::vector<item*>& used, const int batch_size, const size_t offset);
 
 namespace crafting {
-std::pair<bench_type, float> best_bench_here(
-    const item& craft, const tripoint_bub_ms& loc, bool can_lift);
+auto best_bench_here(const item& craft, const tripoint_bub_ms& loc, bool can_lift)
+    -> std::pair<bench_type, float>;
 /**
  * Returns the set of book types in crafting_inv that provide the
  * given recipe.
@@ -63,17 +63,17 @@ std::pair<bench_type, float> best_bench_here(
  * @param crafting_inv Current available items that may contain readable books
  * @param r Recipe to search for in the available books
  */
-std::set<itype_id> get_books_for_recipe(
-    const Character& c, const inventory& crafting_inv, const recipe* r);
+auto get_books_for_recipe(const Character& c, const inventory& crafting_inv, const recipe* r)
+    -> std::set<itype_id>;
 
 /**
  * Returns the set of book types that provide the given recipe.
  */
-std::set<itype_id> get_books_for_recipe(const recipe* r);
+auto get_books_for_recipe(const recipe* r) -> std::set<itype_id>;
 
-int charges_for_complete(int full_charges);
-int charges_for_starting(int full_charges);
-int charges_for_continuing(int full_charges);
+auto charges_for_complete(int full_charges) -> int;
+auto charges_for_starting(int full_charges) -> int;
+auto charges_for_continuing(int full_charges) -> int;
 
 /**
  * Returns selected tool component that matches one of the expected ones.
@@ -85,32 +85,32 @@ int charges_for_continuing(int full_charges);
  * @param can_cancel can the selection be aborted with no result
  * @param adjustment affects required charges, see @ref cost_adjustment
  */
-comp_selection<tool_comp> select_tool_component(
+auto select_tool_component(
     const std::vector<tool_comp>& tools, int batch, const inventory& map_inv,
     Character* player_with_inv, bool can_cancel, const std::string& hotkeys,
-    cost_adjustment adjustment);
+    cost_adjustment adjustment) -> comp_selection<tool_comp>;
 
-comp_selection<tool_comp> select_tool_component(
+auto select_tool_component(
     const std::vector<tool_comp>& tools, int batch, const inventory& map_inv,
-    Character* player_with_inv, bool can_cancel = false);
+    Character* player_with_inv, bool can_cancel = false) -> comp_selection<tool_comp>;
 
 /** Check if character can disassemble an item using the given crafting inventory. */
-ret_val<bool> can_disassemble(const Character& who, const item& obj, const inventory& inv);
+auto can_disassemble(const Character& who, const item& obj, const inventory& inv) -> ret_val<bool>;
 
 /**
  * Prompt for an item to disassemble, then start activity.
  */
-bool disassemble(avatar& you);
+auto disassemble(avatar& you) -> bool;
 
 /**
  * Prompt to disassemble given item, then start activity.
  */
-bool disassemble(avatar& you, item& target);
+auto disassemble(avatar& you, item& target) -> bool;
 
 /**
  * Start an activity to disassemble all items in avatar's square.
  */
-bool disassemble_all(avatar& you, bool recursively);
+auto disassemble_all(avatar& you, bool recursively) -> bool;
 
 /**
  * Complete disassembly of target item.

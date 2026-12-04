@@ -69,7 +69,7 @@ player::player() {
 
 player::~player() = default;
 player::player(player&&) noexcept = default;
-player& player::operator=(player&&) noexcept = default;
+auto player::operator=(player&&) noexcept -> player& = default;
 
 auto player::setpos(const tripoint_bub_ms& p) -> void { setpos(map_local_to_abs(get_map(), p)); }
 
@@ -109,4 +109,4 @@ void player::add_msg_player_or_say(
     Messages::add_msg(params, player_msg);
 }
 
-bool player::query_yn(const std::string& mes) const { return ::query_yn(mes); }
+auto player::query_yn(const std::string& mes) const -> bool { return ::query_yn(mes); }

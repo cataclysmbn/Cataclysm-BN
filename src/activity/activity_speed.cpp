@@ -34,13 +34,13 @@ static const std::string flag_BLIND_IMPOSSIBLE("BLIND_IMPOSSIBLE");
 static const quality_id qual_BUTCHER("BUTCHER");
 static const quality_id qual_CUT_FINE("CUT_FINE");
 
-inline static float limit_factor(float factor, float min = 0.25f, float max = 2.0f) {
+inline static auto limit_factor(float factor, float min = 0.25f, float max = 2.0f) -> float {
     // constrain speed between min and max
     return clamp<float>(factor, min, max);
 }
 
-inline static float refine_factor(
-    float speed, int denom = 1, float min = -75.0f, float max = 100.0f) {
+inline static auto refine_factor(float speed, int denom = 1, float min = -75.0f, float max = 100.0f)
+    -> float {
     speed = limit_factor(speed, min, max);
     denom = denom < 1.0f ? 1.0f : denom;
     speed /= denom;
@@ -212,8 +212,9 @@ void activity_speed::calc_skill_factor(
     calc_skill_factor(who, skill_req);
 }
 
-std::pair<character_stat, float> activity_speed::calc_single_stat(
-    const Character& who, const activity_req<character_stat>& stat) {
+auto activity_speed::calc_single_stat(
+    const Character& who, const activity_req<character_stat>& stat)
+    -> std::pair<character_stat, float> {
     int who_stat = 0;
     switch (stat.req) {
         case character_stat::STRENGTH:
@@ -273,7 +274,8 @@ void activity_speed::calc_stats_factors(const Character& who, const activity_tar
     calc_stats_factors(who);
 }
 
-float activity_speed::get_best_qual_mod(const activity_req<quality_id>& q, const inventory& inv) {
+auto activity_speed::get_best_qual_mod(const activity_req<quality_id>& q, const inventory& inv)
+    -> float {
     int q_level = 0;
     inv.visit_items([&q, &q_level](const item* itm) {
         int new_q = itm->get_quality(q.req);

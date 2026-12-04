@@ -40,14 +40,14 @@ decltype(Pathfinding::cached_closest_z_changes) Pathfinding::cached_closest_z_ch
 // Thanks for nothing, MVSC
 // For our MVSC builds, std::is_nan and std::is_inf are not constexpr
 //   so we have to make our own
-static constexpr bool is_nan(float x) {
+static constexpr auto is_nan(float x) -> bool {
 #if defined(_MSC_VER)
     return x != x;
 #else
     return std::isnan(x);
 #endif
 }
-static constexpr bool is_inf(float x) {
+static constexpr auto is_inf(float x) -> bool {
 #if defined(_MSC_VER)
     return x == INFINITY || x == -INFINITY;
 #else
@@ -105,18 +105,18 @@ auto passable_ter_furn_at(const mapbuffer_abs_tile_reader& reader, const tripoin
 } // namespace
 
 // PathfindingSettings impls
-int PathfindingSettings::z_move_type() const {
+auto PathfindingSettings::z_move_type() const -> int {
     int result = 0;
     result += this->can_fly ? 1 << 0 : 0;
     result += this->can_climb_stairs ? 1 << 1 : 0;
     return result;
 }
 // RouteSettings impls
-constexpr bool RouteSettings::is_relative_search_domain() const {
+constexpr auto RouteSettings::is_relative_search_domain() const -> bool {
     return !(this->search_cone_angle >= 180. || is_inf(this->search_radius_coeff));
 }
-constexpr bool RouteSettings::is_in_search_cone(
-    const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const {
+constexpr auto RouteSettings::is_in_search_cone(
+    const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const -> bool {
     assert(0.0 <= this->search_cone_angle);
 
     if (this->search_cone_angle >= 180.) { return true; }
@@ -136,8 +136,8 @@ constexpr bool RouteSettings::is_in_search_cone(
 
     return -max_cone_angle <= deviation && deviation <= max_cone_angle;
 }
-constexpr bool RouteSettings::is_in_search_radius(
-    const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const {
+constexpr auto RouteSettings::is_in_search_radius(
+    const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const -> bool {
     if (is_inf(search_radius_coeff)) { return true; }
 
     const auto midpoint = point_abs_ms((end.raw() + start.raw()) / 2);
@@ -150,7 +150,7 @@ constexpr bool RouteSettings::is_in_search_radius(
 
     return distance_to_objective <= search_radius;
 }
-unsigned int RouteSettings::rank_weighted_rng(const unsigned int n) const {
+auto RouteSettings::rank_weighted_rng(const unsigned int n) const -> unsigned int {
     assert(-1. <= this->alpha && this->alpha <= 1.);
 
     // Trivial cases
@@ -169,7 +169,7 @@ unsigned int RouteSettings::rank_weighted_rng(const unsigned int n) const {
     return selected_n % n;
 }
 /// Pathfinding: verifications
-bool Pathfinding::in_bounds(const point_abs_ms& p) {
+auto Pathfinding::in_bounds(const point_abs_ms& p) -> bool {
     // Specialized for pathfinding
     const auto offset = this->map_pos_offset(p);
     if (offset.x() < -1 || offset.x() > this->map_x_ || offset.y() < -1
@@ -178,8 +178,8 @@ bool Pathfinding::in_bounds(const point_abs_ms& p) {
     }
     return this->tile_state_at(p) != State::BOUNDS;
 }
-bool Pathfinding::is_in_limited_domain(
-    const point_abs_ms& start, const point_abs_ms& p, const RouteSettings& route_settings) {
+auto Pathfinding::is_in_limited_domain(
+    const point_abs_ms& start, const point_abs_ms& p, const RouteSettings& route_settings) -> bool {
     // Could be NaN if max_f_coeff = INFINITY * 0
     const float max_f =
         route_settings.max_f_coeff
@@ -204,22 +204,27 @@ Pathfinding::Pathfinding(int mx, int my)
       tile_state((mx + 2) * (my + 2), State::UNVISITED) {}
 
 /// Pathfinding: map indexing
-point_rel_ms Pathfinding::map_pos_offset(const point_abs_ms& p) const { return p - this->origin; }
+auto Pathfinding::map_pos_offset(const point_abs_ms& p) const -> point_rel_ms {
+    return p - this->origin;
+}
 
-float& Pathfinding::p_at(const point_abs_ms& p) {
+auto Pathfinding::p_at(const point_abs_ms& p) -> float& {
     const auto offset = this->map_pos_offset(p);
     return this->p_map[offset.y() * this->map_x_ + offset.x()];
 };
-float& Pathfinding::g_at(const point_abs_ms& p) {
+auto Pathfinding::g_at(const point_abs_ms& p) -> float& {
     const auto offset = this->map_pos_offset(p);
     return this->g_map[offset.y() * this->map_x_ + offset.x()];
 };
-float Pathfinding::get_f_unbiased(const point_abs_ms& p) { return this->p_at(p) + this->g_at(p); }
-float Pathfinding::get_f_biased(const point_abs_ms& p, const point_abs_ms& start, float h_coeff) {
+auto Pathfinding::get_f_unbiased(const point_abs_ms& p) -> float {
+    return this->p_at(p) + this->g_at(p);
+}
+auto Pathfinding::get_f_biased(const point_abs_ms& p, const point_abs_ms& start, float h_coeff)
+    -> float {
     return this->get_f_unbiased(p)
          + (h_coeff * rl_dist_exact(tripoint_abs_ms(p, 0), tripoint_abs_ms(start, 0)));
 }
-Pathfinding::State& Pathfinding::tile_state_at(const point_abs_ms& p) {
+auto Pathfinding::tile_state_at(const point_abs_ms& p) -> Pathfinding::State& {
     const auto offset = this->map_pos_offset(p);
     return this->tile_state[(offset.y() + 1) * (this->map_x_ + 2) + (offset.x() + 1)];
 }
@@ -293,14 +298,14 @@ void Pathfinding::reset_tile_state() {
     }
 }
 /// Pathfinding: Z-levels
-std::unordered_map<point_abs_ms, Pathfinding::ZLevelChangeOpenAirPair>& Pathfinding::
-    get_z_cache_open_air(const int z) {
+auto Pathfinding::get_z_cache_open_air(const int z)
+    -> std::unordered_map<point_abs_ms, Pathfinding::ZLevelChangeOpenAirPair>& {
     assert(-OVERMAP_DEPTH <= z && z <= OVERMAP_HEIGHT);
 
     return Pathfinding::z_caches_open_air[z + OVERMAP_DEPTH];
 }
 
-std::vector<Pathfinding::ZLevelChange>& Pathfinding::get_z_cache(const int z) {
+auto Pathfinding::get_z_cache(const int z) -> std::vector<Pathfinding::ZLevelChange>& {
     assert(-OVERMAP_DEPTH <= z && z <= OVERMAP_HEIGHT);
 
     return Pathfinding::z_caches[z + OVERMAP_DEPTH];
@@ -491,8 +496,8 @@ void Pathfinding::detect_culled_frontier(
     out = std::move(flood_fill);
 }
 
-Pathfinding::ExpansionOutcome Pathfinding::expand_2d_up_to(
-    const point_abs_ms& start, const RouteSettings& route_settings) {
+auto Pathfinding::expand_2d_up_to(const point_abs_ms& start, const RouteSettings& route_settings)
+    -> Pathfinding::ExpansionOutcome {
     using Frontier = std::priority_queue<val_pair, std::vector<val_pair>, pair_greater_cmp_first>;
 
     if (start == this->dest) {
@@ -833,9 +838,10 @@ Pathfinding::ExpansionOutcome Pathfinding::expand_2d_up_to(
 }
 
 
-std::vector<tripoint_abs_ms> Pathfinding::get_route_2d(
+auto Pathfinding::get_route_2d(
     const point_abs_ms from, const point_abs_ms to, const int z,
-    const PathfindingSettings path_settings, const RouteSettings route_settings) {
+    const PathfindingSettings path_settings, const RouteSettings route_settings)
+    -> std::vector<tripoint_abs_ms> {
     if (from == to) {
         return std::vector<tripoint_abs_ms>{tripoint_abs_ms(from, z), tripoint_abs_ms(to, z)};
     }
@@ -919,9 +925,9 @@ std::vector<tripoint_abs_ms> Pathfinding::get_route_2d(
     return result;
 }
 
-std::vector<tripoint_abs_ms> Pathfinding::get_route_3d(
+auto Pathfinding::get_route_3d(
     const tripoint_abs_ms from, const tripoint_abs_ms to, const PathfindingSettings path_settings,
-    const RouteSettings route_settings) {
+    const RouteSettings route_settings) -> std::vector<tripoint_abs_ms> {
     // We won't bother with complicated Z-level paths because that vastly, vastly increases the
     // pathfinding cost Instead, we will **only** consider taking z_changes that bring us closer to
     // target's Z level.
@@ -1100,10 +1106,10 @@ std::vector<tripoint_abs_ms> Pathfinding::get_route_3d(
     return result;
 }
 
-std::vector<tripoint_abs_ms> Pathfinding::route(
+auto Pathfinding::route(
     tripoint_abs_ms from, tripoint_abs_ms to,
     const std::optional<PathfindingSettings> maybe_path_settings,
-    const std::optional<RouteSettings> maybe_route_settings) {
+    const std::optional<RouteSettings> maybe_route_settings) -> std::vector<tripoint_abs_ms> {
     const map& here = get_map();
 
     PathfindingSettings path_settings =
@@ -1127,10 +1133,10 @@ std::vector<tripoint_abs_ms> Pathfinding::route(
     return Pathfinding::get_route_3d(from, to, path_settings, route_settings);
 };
 
-std::vector<tripoint_bub_ms> Pathfinding::route(
+auto Pathfinding::route(
     tripoint_bub_ms from, tripoint_bub_ms to,
     const std::optional<PathfindingSettings> maybe_path_settings,
-    const std::optional<RouteSettings> maybe_route_settings) {
+    const std::optional<RouteSettings> maybe_route_settings) -> std::vector<tripoint_bub_ms> {
     const map& here = get_map();
 
     here.clip_to_bounds(from);

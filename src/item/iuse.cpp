@@ -397,45 +397,47 @@ struct extended_photo_def: public JsonDeserializer, public JsonSerializer {
     }
 };
 
-static std::vector<std::string> describe_character(Character* guy);
+static auto describe_character(Character* guy) -> std::vector<std::string>;
 static void item_save_monsters(
     player& p, item& it, const std::vector<monster*>& monster_vec, int photo_quality);
-static bool show_photo_selection(player& p, item& it, const std::string& var_name);
+static auto show_photo_selection(player& p, item& it, const std::string& var_name) -> bool;
 
-static bool item_read_extended_photos(
-    item&, std::vector<extended_photo_def>&, const std::string&, bool = false);
+static auto item_read_extended_photos(
+    item&, std::vector<extended_photo_def>&, const std::string&, bool = false) -> bool;
 static void item_write_extended_photos(
     item&, const std::vector<extended_photo_def>&, const std::string&);
 
-static std::string format_object_pair(
-    const std::pair<std::string, int>& pair, const std::string& article);
-static std::string format_object_pair_article(const std::pair<std::string, int>& pair);
-static std::string format_object_pair_no_article(const std::pair<std::string, int>& pair);
+static auto format_object_pair(const std::pair<std::string, int>& pair, const std::string& article)
+    -> std::string;
+static auto format_object_pair_article(const std::pair<std::string, int>& pair) -> std::string;
+static auto format_object_pair_no_article(const std::pair<std::string, int>& pair) -> std::string;
 
-static std::string colorized_field_description_at(const tripoint_bub_ms& point);
-static std::string colorized_trap_name_at(const tripoint_bub_ms& point);
-static std::string colorized_ter_name_flags_at(
+static auto colorized_field_description_at(const tripoint_bub_ms& point) -> std::string;
+static auto colorized_trap_name_at(const tripoint_bub_ms& point) -> std::string;
+static auto colorized_ter_name_flags_at(
     const tripoint_bub_ms& point, const std::vector<std::string>& flags = {},
-    const std::vector<ter_str_id>& ter_whitelist = {});
-static std::string colorized_feature_description_at(
-    const tripoint_bub_ms& center_point, bool& item_found, const units::volume& min_visible_volume);
+    const std::vector<ter_str_id>& ter_whitelist = {}) -> std::string;
+static auto colorized_feature_description_at(
+    const tripoint_bub_ms& center_point, bool& item_found, const units::volume& min_visible_volume)
+    -> std::string;
 
-static std::string colorized_item_name(const item& item);
-static std::string colorized_item_description(const item& item);
-static const item& get_top_item_at_point(
-    const tripoint_bub_ms& point, const units::volume& min_visible_volume);
+static auto colorized_item_name(const item& item) -> std::string;
+static auto colorized_item_description(const item& item) -> std::string;
+static auto get_top_item_at_point(
+    const tripoint_bub_ms& point, const units::volume& min_visible_volume) -> const item&;
 
-static std::string effects_description_for_creature(
-    Creature* creature, std::string& pose, const std::string& pronoun_sex);
+static auto effects_description_for_creature(
+    Creature* creature, std::string& pose, const std::string& pronoun_sex) -> std::string;
 
-static object_names_collection enumerate_objects_around_point(
+static auto enumerate_objects_around_point(
     const tripoint_bub_ms& point, int radius, const tripoint_bub_ms& bounds_center_point,
     int bounds_radius, const tripoint_bub_ms& camera_pos, const units::volume& min_visible_volume,
     bool create_figure_desc, std::unordered_set<tripoint_bub_ms>& ignored_points,
-    std::unordered_set<const vehicle*>& vehicles_recorded);
-static extended_photo_def photo_def_for_camera_point(
+    std::unordered_set<const vehicle*>& vehicles_recorded) -> object_names_collection;
+static auto photo_def_for_camera_point(
     const tripoint_bub_ms& aim_point, const tripoint_bub_ms& camera_pos,
-    std::vector<monster*>& monster_vec, std::vector<Character*>& character_vec);
+    std::vector<monster*>& monster_vec, std::vector<Character*>& character_vec)
+    -> extended_photo_def;
 
 static const std::vector<std::string> camera_ter_whitelist_flags =
     {"HIDE_PLACE",    "FUNGUS",  "TREE",      "PERMEABLE", "SHRUB", "PLACE_ITEM", "GROWTH_HARVEST",
@@ -463,7 +465,7 @@ void remove_radio_mod(item& it, player& p) {
  * Regardless, returning 0 indicates the item has not been used up,
  * though it may have been successfully activated.
  */
-int iuse::sewage(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::sewage(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!p->query_yn(_("Are you sure you want to drink… this?"))) { return 0; }
 
     g->events().send<event_type::eats_sewage>();
@@ -472,24 +474,24 @@ int iuse::sewage(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::honeycomb(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::honeycomb(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     g->m.spawn_item(p->bub_pos(), itype_wax, 2);
     return it->type->charges_to_use();
 }
 
-int iuse::xanax(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::xanax(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(_("You take some %s."), it->tname());
     p->add_effect(effect_took_xanax, 90_minutes);
     return it->type->charges_to_use();
 }
 
-static constexpr time_duration alc_strength(
+static constexpr auto alc_strength(
     const int strength, const time_duration& weak, const time_duration& medium,
-    const time_duration& strong) {
+    const time_duration& strong) -> time_duration {
     return strength == 0 ? weak : strength == 1 ? medium : strong;
 }
 
-static int alcohol(player& p, const item& it, const int strength) {
+static auto alcohol(player& p, const item& it, const int strength) -> int {
     // Weaker characters are cheap drunks
     /** @EFFECT_STR_MAX reduces drunkenness duration */
     time_duration duration =
@@ -512,19 +514,19 @@ static int alcohol(player& p, const item& it, const int strength) {
     return it.type->charges_to_use();
 }
 
-int iuse::alcohol_weak(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::alcohol_weak(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     return alcohol(*p, *it, 0);
 }
 
-int iuse::alcohol_medium(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::alcohol_medium(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     return alcohol(*p, *it, 1);
 }
 
-int iuse::alcohol_strong(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::alcohol_strong(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     return alcohol(*p, *it, 2);
 }
 
-int iuse::antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_player_or_npc(
         m_neutral, _("You take some antibiotics."), _("<npcname> takes some antibiotics."));
     if (p->has_effect(effect_infected) && !p->has_effect(effect_antibiotic)) {
@@ -536,7 +538,7 @@ int iuse::antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::eyedrops(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::eyedrops(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -554,7 +556,7 @@ int iuse::eyedrops(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::fungicide(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::fungicide(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -600,7 +602,7 @@ int iuse::fungicide(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::antifungal(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::antifungal(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -619,7 +621,7 @@ int iuse::antifungal(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::antiparasitic(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::antiparasitic(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -664,7 +666,7 @@ int iuse::antiparasitic(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::anticonvulsant(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::anticonvulsant(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(_("You take some anticonvulsant medication."));
     /** @EFFECT_STR reduces duration of anticonvulsant medication */
     time_duration duration = 8_hours - p->str_cur * rng(0_turns, 10_minutes);
@@ -678,7 +680,7 @@ int iuse::anticonvulsant(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::meth(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::meth(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     /** @EFFECT_STR reduces duration of meth */
     time_duration duration = 1_minutes * (60 - p->str_cur);
     if (p->has_amount(itype_apparatus, 1) && p->use_charges_if_avail(itype_fire, 1)) {
@@ -711,7 +713,7 @@ int iuse::meth(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::vaccine(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::vaccine(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(_("You inject the vaccine."));
     p->add_msg_if_player(m_good, _("You feel tough."));
     p->mod_healthy_mod(200, 200);
@@ -720,14 +722,14 @@ int iuse::vaccine(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::antiasthmatic(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::antiasthmatic(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(
         m_good, _("You no longer need to worry about asthma attacks, at least for a while."));
     p->add_effect(effect_took_antiasthmatic, 1_days, bodypart_str_id::NULL_ID());
     return it->type->charges_to_use();
 }
 
-int iuse::poison(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::poison(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if ((p->has_trait(trait_EATDEAD))) { return it->type->charges_to_use(); }
 
     // NPCs have a magical sense of what is inedible
@@ -743,7 +745,7 @@ int iuse::poison(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::meditate(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::meditate(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -758,7 +760,7 @@ int iuse::meditate(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::thorazine(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::thorazine(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->has_effect(effect_took_thorazine)) {
         p->remove_effect(effect_took_thorazine);
         p->mod_fatigue(15);
@@ -777,7 +779,7 @@ int iuse::thorazine(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::prozac(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::prozac(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!p->has_effect(effect_took_prozac)) {
         p->add_effect(effect_took_prozac, 12_hours);
     } else {
@@ -790,12 +792,12 @@ int iuse::prozac(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::sleep(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::sleep(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(m_warning, _("You feel sleepy…"));
     return it->type->charges_to_use();
 }
 
-int iuse::datura(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::datura(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) { return 0; }
 
     p->add_effect(effect_datura, rng(3_hours, 13_hours));
@@ -806,20 +808,20 @@ int iuse::datura(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::flumed(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::flumed(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_effect(effect_took_flumed, 10_hours);
     p->add_msg_if_player(_("You take some %s"), it->tname());
     return it->type->charges_to_use();
 }
 
-int iuse::flusleep(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::flusleep(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_effect(effect_took_flumed, 12_hours);
     p->add_msg_if_player(_("You take some %s"), it->tname());
     p->add_msg_if_player(m_warning, _("You feel sleepy…"));
     return it->type->charges_to_use();
 }
 
-int iuse::inhaler(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::inhaler(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_player_or_npc(
         m_neutral, _("You take a puff from your inhaler."),
         _("<npcname> takes a puff from their inhaler."));
@@ -834,7 +836,7 @@ int iuse::inhaler(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::oxygen_bottle(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::oxygen_bottle(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->moves -= to_moves<int>(10_seconds);
     p->add_msg_player_or_npc(
         m_neutral, string_format(_("You breathe deeply from the %s"), it->tname()),
@@ -853,7 +855,7 @@ int iuse::oxygen_bottle(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::blech(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::blech(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     // TODO: Add more effects?
     if (it->made_of(LIQUID)) {
         if (!p->query_yn(_("This looks unhealthy, sure you want to drink it?"))) { return 0; }
@@ -882,7 +884,7 @@ int iuse::blech(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::blech_because_unclean(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::blech_because_unclean(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!p->is_npc() && !p->has_enchantment_flag(enchantment_flag_id("CONSUME_UNCLEAN"))) {
         if (it->made_of(LIQUID)) {
             if (!p->query_yn(_("This looks unclean, sure you want to drink it?"))) { return 0; }
@@ -893,7 +895,7 @@ int iuse::blech_because_unclean(player* p, item* it, bool, const tripoint_bub_ms
     return it->type->charges_to_use();
 }
 
-int iuse::plantblech(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::plantblech(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->has_trait(trait_THRESH_PLANT)) {
         double multiplier = -1;
         if (p->has_trait(trait_CHLOROMORPH)) {
@@ -956,7 +958,7 @@ static void do_purify(player& p) {
     }
 }
 
-int iuse::purifier(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::purifier(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     mutagen_attempt checks =
         mutagen_common_checks(*p, *it, false, mutagen_technique::consumed_purifier);
     if (!checks.allowed) { return checks.charges_used; }
@@ -965,7 +967,7 @@ int iuse::purifier(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::purify_iv(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::purify_iv(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     mutagen_attempt checks =
         mutagen_common_checks(*p, *it, false, mutagen_technique::injected_purifier);
     if (!checks.allowed) { return checks.charges_used; }
@@ -1019,7 +1021,7 @@ int iuse::purify_iv(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::purify_smart(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::purify_smart(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     mutagen_attempt checks =
         mutagen_common_checks(*p, *it, false, mutagen_technique::injected_smart_purifier);
     if (!checks.allowed) { return checks.charges_used; }
@@ -1203,7 +1205,7 @@ static void marloss_common(player& p, item& it, const trait_id& current_color) {
     }
 }
 
-static bool marloss_prevented(const player& p) {
+static auto marloss_prevented(const player& p) -> bool {
     if (p.is_npc()) { return true; }
     if (p.has_trait(trait_MARLOSS_AVOID)) {
         p.add_msg_if_player(
@@ -1221,7 +1223,7 @@ static bool marloss_prevented(const player& p) {
     return false;
 }
 
-int iuse::marloss(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::marloss(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (marloss_prevented(*p)) { return 0; }
 
     g->events().send<event_type::consumes_marloss_item>(p->getID(), it->typeId());
@@ -1230,7 +1232,7 @@ int iuse::marloss(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::marloss_seed(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::marloss_seed(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!query_yn(_("Sure you want to eat the %s?  You could plant it in a mound of dirt."),
                   colorize(it->tname(), it->color_in_inventory()))) {
         return 0; // Save the seed for later!
@@ -1244,7 +1246,7 @@ int iuse::marloss_seed(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::marloss_gel(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::marloss_gel(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (marloss_prevented(*p)) { return 0; }
 
     g->events().send<event_type::consumes_marloss_item>(p->getID(), it->typeId());
@@ -1253,7 +1255,7 @@ int iuse::marloss_gel(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::mycus(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::mycus(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (p->is_npc()) { return it->type->charges_to_use(); }
     // Welcome our guide.  Welcome.  To. The Mycus.
     if (p->has_trait(trait_THRESH_MARLOSS)) {
@@ -1281,8 +1283,8 @@ int iuse::mycus(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
         p->remove_effect(effect_spores);
         g->invalidate_main_ui_adaptor();
         //~ The Mycus does not use the term (or encourage the concept of) "you".  The PC is a
-        //local/native organism, but is now the Mycus. ~ It still understands the concept, but
-        //uninitelligent fungaloids and mind-bent symbiotes should not need it. ~ We are the Mycus.
+        // local/native organism, but is now the Mycus. ~ It still understands the concept, but
+        // uninitelligent fungaloids and mind-bent symbiotes should not need it. ~ We are the Mycus.
         popup(_("We welcome into us.  We have endured long in this forbidding world."));
         p->add_msg_if_player(" ");
         p->add_msg_if_player(
@@ -1354,7 +1356,7 @@ int iuse::mycus(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::petfood(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::petfood(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->is_comestible()) {
         p->add_msg_if_player(_("You doubt someone would want to eat %1$s."), it->tname());
         return 0;
@@ -1494,7 +1496,7 @@ int iuse::petfood(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::radio_mod(player* p, item*, bool, const tripoint_bub_ms&) {
+auto iuse::radio_mod(player* p, item*, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         // Now THAT would be kinda cruel
         return 0;
@@ -1550,7 +1552,7 @@ int iuse::radio_mod(player* p, item*, bool, const tripoint_bub_ms&) {
     return 1;
 }
 
-int iuse::remove_all_mods(player* p, item*, bool, const tripoint_bub_ms&) {
+auto iuse::remove_all_mods(player* p, item*, bool, const tripoint_bub_ms&) -> int {
     if (!p) { return 0; }
 
     item* loc = g->inv_map_splice(
@@ -1585,7 +1587,7 @@ int iuse::remove_all_mods(player* p, item*, bool, const tripoint_bub_ms&) {
 }
 // Returns 0-5 based on how good the fishing spot is, 5 being "Middle of the
 // ocean" and 0 being "no"
-int iuse::good_fishing_spot(const tripoint_bub_ms& pos) {
+auto iuse::good_fishing_spot(const tripoint_bub_ms& pos) -> int {
     int fishable_locations = g->get_fishable_locations(60, pos).size();
     const oter_id& cur_omt =
         get_overmapbuffer(get_map().get_bound_dimension())
@@ -1613,7 +1615,7 @@ int iuse::good_fishing_spot(const tripoint_bub_ms& pos) {
     return 0;
 }
 
-int iuse::fishing_rod(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::fishing_rod(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         // Long actions - NPCs don't like those yet.
         return 0;
@@ -1670,7 +1672,7 @@ int iuse::fishing_rod(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::fish_trap(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::fish_trap(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (!t) {
         // Handle deploying fish trap.
         if (it->is_active()) {
@@ -1769,7 +1771,7 @@ int iuse::fish_trap(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     }
 }
 
-int iuse::extinguisher(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::extinguisher(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->ammo_sufficient()) { return 0; }
     // If anyone other than the player wants to use one of these,
     // they're going to need to figure out how to aim it.
@@ -1820,7 +1822,7 @@ int iuse::extinguisher(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::unpack_item(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::unpack_item(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -1833,7 +1835,7 @@ int iuse::unpack_item(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::pack_cbm(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::pack_cbm(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     item* bionic = g->inv_map_splice(
         [](const item& e) { return e.is_bionic() && e.has_flag(flag_NO_PACKED); },
         _("Choose CBM to pack"), PICKUP_RANGE, _("You don't have any CBMs."));
@@ -1861,7 +1863,7 @@ int iuse::pack_cbm(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::pack_item(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::pack_item(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -1888,7 +1890,7 @@ int iuse::pack_item(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::water_purifier(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::water_purifier(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     constexpr auto purification_efficiency = 8; // one tablet purifies 250ml x 8 = 2L
 
     if (p->is_mounted()) {
@@ -1920,7 +1922,7 @@ int iuse::water_purifier(player* p, item* it, bool, const tripoint_bub_ms&) {
     return used_charges;
 }
 
-int iuse::radio_off(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::radio_off(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->units_sufficient(*p)) {
         p->add_msg_if_player(_("It's dead."));
     } else {
@@ -1931,7 +1933,7 @@ int iuse::radio_off(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::directional_antenna(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::directional_antenna(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     // Find out if we have an active radio
     auto radios = p->items_with([](const item& it) { return it.typeId() == itype_radio_on; });
     // If we don't wield the radio, also check on the ground
@@ -1960,7 +1962,7 @@ int iuse::directional_antenna(player* p, item* it, bool, const tripoint_bub_ms&)
     return it->type->charges_to_use();
 }
 
-int iuse::radio_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::radio_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) {
         // Normal use
         std::string message = _("Radio: Kssssssssssssh.");
@@ -2045,7 +2047,7 @@ int iuse::radio_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::noise_emitter_off(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::noise_emitter_off(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->units_sufficient(*p)) {
         p->add_msg_if_player(_("It's dead."));
     } else {
@@ -2056,7 +2058,7 @@ int iuse::noise_emitter_off(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::noise_emitter_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::noise_emitter_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) { // Normal use
         //~ the sound of a noise emitter when turned on
         sound_event se;
@@ -2076,7 +2078,7 @@ int iuse::noise_emitter_on(player* p, item* it, bool t, const tripoint_bub_ms& p
 }
 
 // Ugly and uses variables that shouldn't be public
-int iuse::note_bionics(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::note_bionics(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     const bool possess = p->has_item(*it);
 
     if (!t) {
@@ -2150,7 +2152,7 @@ int iuse::note_bionics(player* p, item* it, bool t, const tripoint_bub_ms& pos) 
     return 0;
 }
 
-int iuse::ma_manual(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::ma_manual(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     // [CR] - should NPCs just be allowed to learn this stuff? Just like that?
 
     const matype_id style_to_learn = martial_art_learned_from(*it->type);
@@ -2165,7 +2167,7 @@ int iuse::ma_manual(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 1;
 }
 
-int iuse::hammer(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::hammer(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -2200,7 +2202,7 @@ int iuse::hammer(player* p, item* it, bool, const tripoint_bub_ms&) {
     }
 }
 
-int iuse::crowbar(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::crowbar(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -2356,7 +2358,7 @@ int iuse::crowbar(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::makemound(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::makemound(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -2389,8 +2391,9 @@ struct digging_moves_and_byproducts {
     ter_id result_terrain;
 };
 
-static digging_moves_and_byproducts dig_pit_moves_and_byproducts(
-    player* p, item* it, const tripoint_bub_ms& pos, const bool channel) {
+static auto dig_pit_moves_and_byproducts(
+    player* p, item* it, const tripoint_bub_ms& pos, const bool channel)
+    -> digging_moves_and_byproducts {
     // Vastly simplified version of DDA's version, which had a 77-line-long explanation.
     //
     // Here, we simply set a target base time to dig, 60 minutes to dig a shallow pit,
@@ -2425,7 +2428,7 @@ static digging_moves_and_byproducts dig_pit_moves_and_byproducts(
     return {moves, g->m.ter(pos)->digging_results.result_items.str(), result_terrain};
 }
 
-int iuse::dig(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::dig(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -2504,7 +2507,7 @@ int iuse::dig(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::dig_channel(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::dig_channel(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -2560,7 +2563,7 @@ int iuse::dig_channel(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::fill_pit(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::fill_pit(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -2606,7 +2609,7 @@ int iuse::fill_pit(player* p, item* it, bool t, const tripoint_bub_ms&) {
  * index: The bonus, for calculating hunger and thirst penalties.
  */
 
-int iuse::clear_rubble(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::clear_rubble(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -2639,7 +2642,7 @@ int iuse::clear_rubble(player* p, item* it, bool, const tripoint_bub_ms&) {
 
 void act_vehicle_siphon(vehicle*); // veh_interact.cpp
 
-int iuse::siphon(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::siphon(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -2682,7 +2685,7 @@ int iuse::siphon(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::jackhammer(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::jackhammer(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     // use has_enough_charges to check for UPS availability
     // p is assumed to exist for iuse cases
     if (!p->has_enough_charges(*it, false)) { return 0; }
@@ -2732,7 +2735,7 @@ int iuse::jackhammer(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::pick_lock(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::pick_lock(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_npc()) { return 0; }
     avatar& you = dynamic_cast<avatar&>(*p);
 
@@ -2764,7 +2767,7 @@ int iuse::pick_lock(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::pickaxe(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::pickaxe(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_npc()) {
         // Long action
         return 0;
@@ -2813,7 +2816,7 @@ int iuse::pickaxe(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return 0; // handled when the activity finishes
 }
 
-int iuse::burrow(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::burrow(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_npc()) {
         // Long action
         return 0;
@@ -2864,7 +2867,7 @@ int iuse::burrow(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return 0; // handled when the activity finishes
 }
 
-int iuse::geiger(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::geiger(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) { // Every-turn use when it's on
         const int rads = g->m.get_radiation(pos);
         if (rads == 0) { return it->type->charges_to_use(); }
@@ -2959,7 +2962,7 @@ int iuse::geiger(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::teleport(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::teleport(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         // That would be evil
         return 0;
@@ -2974,7 +2977,7 @@ int iuse::teleport(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::can_goo(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::can_goo(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     int tries = 0;
     tripoint_bub_ms goop;
     goop.z() = p->bub_pos().z();
@@ -3024,7 +3027,7 @@ int iuse::can_goo(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::throwable_extinguisher_act(player*, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::throwable_extinguisher_act(player*, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (pos.x() == -999 || pos.y() == -999) { return 0; }
     if (g->m.get_field(pos, fd_fire) != nullptr) {
         sound_event se;
@@ -3063,7 +3066,7 @@ static auto apply_debug_grenade_skill_modifier(
     ch.mod_skill_level(skill, buff ? change : -change);
 }
 
-int iuse::debug_grenade(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::debug_grenade(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(_("You pull the pin on the %s."), it->tname());
     it->convert(itype_debug_grenade_act);
     it->charges = 5;
@@ -3071,7 +3074,7 @@ int iuse::debug_grenade(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (pos.x() == -999 || pos.y() == -999) { return 0; }
     if (t) { // Simple timer effects
         // Vol 0 = only heard if you hold it
@@ -3243,7 +3246,7 @@ int iuse::debug_grenade_act(player* p, item* it, bool t, const tripoint_bub_ms& 
     return it->type->charges_to_use();
 }
 
-int iuse::c4(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::c4(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     int time;
     bool got_value = query_int(time, _("Set the timer to (0 to cancel)?"));
     if (!got_value || time <= 0) {
@@ -3257,7 +3260,7 @@ int iuse::c4(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::c4_breaching(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::c4_breaching(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     int time;
     bool got_value = query_int(time, _("Set the timer to (0 to cancel)?"));
     if (!got_value || time <= 0) {
@@ -3271,7 +3274,7 @@ int iuse::c4_breaching(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::acidbomb_act(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::acidbomb_act(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (!p->has_item(*it)) {
         it->charges = -1;
         for (const tripoint_bub_ms& tmp :
@@ -3283,7 +3286,7 @@ int iuse::acidbomb_act(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return 0;
 }
 
-int iuse::grenade_inc_act(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::grenade_inc_act(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (pos.x() == -999 || pos.y() == -999) { return 0; }
 
 
@@ -3326,7 +3329,7 @@ int iuse::grenade_inc_act(player* p, item* it, bool t, const tripoint_bub_ms& po
     return 0;
 }
 
-int iuse::arrow_flammable(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::arrow_flammable(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -3348,7 +3351,7 @@ int iuse::arrow_flammable(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 1;
 }
 
-int iuse::molotov_lit(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::molotov_lit(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (pos.x() == -999 || pos.y() == -999) {
         return 0;
     } else if (!t) {
@@ -3375,7 +3378,7 @@ int iuse::molotov_lit(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return 0;
 }
 
-int iuse::firecracker_pack(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::firecracker_pack(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -3392,7 +3395,7 @@ int iuse::firecracker_pack(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0; // don't use any charges at all. it has became a new item
 }
 
-int iuse::firecracker_pack_act(player*, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::firecracker_pack_act(player*, item* it, bool, const tripoint_bub_ms& pos) -> int {
     time_duration timer = it->age();
     if (timer < 2_turns) {
         sound_event se;
@@ -3424,7 +3427,7 @@ int iuse::firecracker_pack_act(player*, item* it, bool, const tripoint_bub_ms& p
     return 0;
 }
 
-int iuse::firecracker(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::firecracker(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -3440,7 +3443,7 @@ int iuse::firecracker(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::firecracker_act(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::firecracker_act(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (pos.x() == -999 || pos.y() == -999) { return 0; }
 
     if (t) { // Simple timer effects
@@ -3471,7 +3474,7 @@ int iuse::firecracker_act(player* p, item* it, bool t, const tripoint_bub_ms& po
     return 0;
 }
 
-int iuse::mininuke(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::mininuke(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     int time;
     bool got_value = query_int(time, _("Set the timer to ___ turns (0 to cancel)?"));
     if (!got_value || time <= 0) {
@@ -3486,7 +3489,7 @@ int iuse::mininuke(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::pheromone(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::pheromone(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (!it->ammo_sufficient()) { return 0; }
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
@@ -3524,7 +3527,7 @@ int iuse::pheromone(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::portal(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::portal(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->ammo_sufficient()) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -3536,7 +3539,7 @@ int iuse::portal(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::tazer(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::tazer(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (!it->units_sufficient(*p)) { return 0; }
 
     auto pnt = pos;
@@ -3595,7 +3598,7 @@ int iuse::tazer(player* p, item* it, bool, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::tazer2(player* p, item* it, bool b, const tripoint_bub_ms& pos) {
+auto iuse::tazer2(player* p, item* it, bool b, const tripoint_bub_ms& pos) -> int {
     if (it->ammo_remaining() >= 100) {
         // Instead of having a ctrl+c+v of the function above, spawn a fake tazer and use it
         // Ugly, but less so than copied blocks
@@ -3609,7 +3612,7 @@ int iuse::tazer2(player* p, item* it, bool b, const tripoint_bub_ms& pos) {
     return 0;
 }
 
-static std::string get_music_description() {
+static auto get_music_description() -> std::string {
     return SNIPPET.expand(
         SNIPPET.random_from_category("<music_description>").value_or(translation()).translated());
 }
@@ -3648,7 +3651,7 @@ void iuse::play_music(
     }
 }
 
-int iuse::mp3_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::mp3_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) { // Normal use
         if (p->has_item(*it)) {
             // mp3 player in inventory, we can listen
@@ -3683,7 +3686,7 @@ int iuse::mp3_on(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::rpgdie(player* you, item* die, bool, const tripoint_bub_ms&) {
+auto iuse::rpgdie(player* you, item* die, bool, const tripoint_bub_ms&) -> int {
     if (you->is_mounted()) {
         you->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -3703,7 +3706,7 @@ int iuse::rpgdie(player* you, item* die, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::dive_tank(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::dive_tank(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (t) { // Normal use
         if (p->is_worn(*it)) {
             if (p->is_underwater() && p->oxygen < 10) { p->oxygen += 20; }
@@ -3745,7 +3748,7 @@ int iuse::dive_tank(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::solarpack(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::solarpack(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     const bionic_id rem_bid = p->get_remote_fueled_bionic();
     if (rem_bid.is_empty()) { // Cable CBM required
         p->add_msg_if_player(
@@ -3773,7 +3776,7 @@ int iuse::solarpack(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::solarpack_off(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::solarpack_off(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!p->is_worn(*it)) { // folding when not worn
         p->add_msg_if_player(_("You fold your portable solar array into the pack."));
     } else {
@@ -3786,7 +3789,7 @@ int iuse::solarpack_off(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::gasmask(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::gasmask(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) { // Normal use
         if (p->is_worn(*it)) {
             // calculate amount of absorbed gas per filter charge
@@ -3824,7 +3827,7 @@ int iuse::gasmask(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::portable_game(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::portable_game(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (t) { return 0; }
     if (p->is_npc()) {
         // Long action
@@ -3902,7 +3905,7 @@ int iuse::portable_game(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::vibe(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::vibe(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         // Long action
         // Also, that would be creepy as fuck, seriously
@@ -3941,7 +3944,7 @@ int iuse::vibe(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::vortex(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::vortex(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     std::vector<point_rel_ms> spawn;
     for (int i = -3; i <= 3; i++) {
         spawn.emplace_back(-3, i);
@@ -3967,7 +3970,7 @@ int iuse::vortex(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::dog_whistle(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::dog_whistle(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -3991,7 +3994,7 @@ int iuse::dog_whistle(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::call_of_tindalos(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::call_of_tindalos(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     for (const tripoint_bub_ms& dest : g->m.points_in_radius(p->bub_pos(), 12)) {
         if (g->m.is_cornerfloor(dest)) {
             g->m.add_field(dest, fd_tindalos_rift, 3);
@@ -4001,7 +4004,7 @@ int iuse::call_of_tindalos(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::blood_draw(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::blood_draw(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         return 0; // No NPCs for now!
     }
@@ -4108,7 +4111,7 @@ int iuse::blood_draw(player* p, item* it, bool, const tripoint_bub_ms&) {
 }
 
 // This is just used for robofac_intercom_mission_2
-int iuse::mind_splicer(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::mind_splicer(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -4159,7 +4162,7 @@ void iuse::cut_log_into_planks(player& p) {
     p.activity->placement = p.abs_pos();
 }
 
-int iuse::lumber(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::lumber(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -4196,7 +4199,7 @@ int iuse::lumber(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::chop_moves(Character& ch, item& tool) {
+auto iuse::chop_moves(Character& ch, item& tool) -> int {
     // quality of tool
     const int quality = tool.get_quality(qual_AXE);
 
@@ -4206,7 +4209,7 @@ int iuse::chop_moves(Character& ch, item& tool) {
     return to_moves<int>(std::max(10_minutes, time_duration::from_minutes(60 - attr) / quality));
 }
 
-int iuse::chop_tree(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::chop_tree(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -4242,7 +4245,7 @@ int iuse::chop_tree(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::chop_logs(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::chop_logs(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -4279,7 +4282,7 @@ int iuse::chop_logs(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::oxytorch(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::oxytorch(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         // Long action
         return 0;
@@ -4337,7 +4340,7 @@ int iuse::oxytorch(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::hacksaw(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::hacksaw(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (!p || t) { return 0; }
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -4376,7 +4379,7 @@ int iuse::hacksaw(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::boltcutters(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::boltcutters(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -4444,7 +4447,7 @@ auto iuse::mop(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     return it->type->charges_to_use();
 }
 
-int iuse::artifact(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::artifact(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()) {
         // TODO: Allow this for trusting NPCs
         return 0;
@@ -4787,14 +4790,14 @@ int iuse::artifact(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::spray_can(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::spray_can(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     const std::optional<tripoint_bub_ms> dest_ = choose_adjacent(_("Spray where?"));
     if (!dest_) { return 0; }
     return handle_ground_graffiti(*p, it, _("Spray what?"), dest_.value());
 }
 
-int iuse::handle_ground_graffiti(
-    player& p, item* it, const std::string& prefix, const tripoint_bub_ms& where) {
+auto iuse::handle_ground_graffiti(
+    player& p, item* it, const std::string& prefix, const tripoint_bub_ms& where) -> int {
     string_input_popup popup;
     std::string message =
         popup.description(prefix + " " + _("(To delete, clear the text and confirm)"))
@@ -4835,11 +4838,11 @@ int iuse::handle_ground_graffiti(
     }
 }
 
-int iuse::towel(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::towel(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     return towel_common(p, it, t);
 }
 
-int iuse::towel_common(player* p, item* it, bool t) {
+auto iuse::towel_common(player* p, item* it, bool t) -> int {
     if (t) {
         // Continuous usage, do nothing as not initiated by the player, this is for
         // wet towels only as they are active items.
@@ -4897,7 +4900,7 @@ int iuse::towel_common(player* p, item* it, bool t) {
     return it ? it->type->charges_to_use() : 0;
 }
 
-int iuse::unfold_generic(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::unfold_generic(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -4954,7 +4957,7 @@ int iuse::unfold_generic(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 1;
 }
 
-int iuse::adrenaline_injector(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::adrenaline_injector(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc() && p->get_effect_dur(effect_adrenaline) >= 3_minutes) { return 0; }
 
     p->moves -= to_moves<int>(1_seconds);
@@ -4974,7 +4977,7 @@ int iuse::adrenaline_injector(player* p, item* it, bool, const tripoint_bub_ms&)
     return it->type->charges_to_use();
 }
 
-int iuse::jet_injector(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::jet_injector(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->ammo_sufficient()) {
         p->add_msg_if_player(m_info, _("The jet injector is empty."));
         return 0;
@@ -4995,7 +4998,7 @@ int iuse::jet_injector(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::stimpack(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::stimpack(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->get_item_position(it) >= -1) {
         p->add_msg_if_player(
             m_info, _("You must wear the stimulant delivery system before you can activate it."));
@@ -5017,7 +5020,7 @@ int iuse::stimpack(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::radglove(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::radglove(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->get_item_position(it) >= -1) {
         p->add_msg_if_player(
             m_info, _("You must wear the radiation biomonitor before you can activate it."));
@@ -5042,7 +5045,7 @@ int iuse::radglove(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::contacts(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::contacts(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -5071,7 +5074,7 @@ int iuse::contacts(player* p, item* it, bool, const tripoint_bub_ms&) {
     }
 }
 
-int iuse::talking_doll(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::talking_doll(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->units_sufficient(*p)) {
         p->add_msg_if_player(m_info, _("The %s's batteries are dead."), it->tname());
         return 0;
@@ -5096,7 +5099,7 @@ int iuse::talking_doll(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::gun_clean(player* p, item*, bool, const tripoint_bub_ms&) {
+auto iuse::gun_clean(player* p, item*, bool, const tripoint_bub_ms&) -> int {
     item* loc = game_menus::inv::titled_menu(g->u, ("Select the firearm to clean or mend"));
     if (!loc) {
         p->add_msg_if_player(m_info, _("You do not have that item!"));
@@ -5122,7 +5125,7 @@ int iuse::gun_clean(player* p, item*, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::gun_repair(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::gun_repair(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->units_sufficient(*p)) { return 0; }
     if (p->is_underwater()) {
         p->add_msg_if_player(m_info, _("You can't do that while underwater."));
@@ -5207,7 +5210,7 @@ int iuse::gun_repair(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::gunmod_attach(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::gunmod_attach(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it || !it->is_gunmod()) {
         debugmsg("tried to attach non-gunmod");
         return 0;
@@ -5227,7 +5230,7 @@ int iuse::gunmod_attach(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::toolmod_attach(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::toolmod_attach(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it || !it->is_toolmod()) {
         debugmsg("tried to attach non-toolmod");
         return 0;
@@ -5268,7 +5271,7 @@ int iuse::toolmod_attach(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::bell(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::bell(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (it->typeId() == itype_cow_bell) {
         sound_event se;
         se.origin = p->bub_pos();
@@ -5302,7 +5305,7 @@ int iuse::bell(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::seed(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::seed(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_npc()
         || query_yn(_("Sure you want to eat the %s?  You could plant it in a mound of dirt."),
                     colorize(it->tname(), it->color_in_inventory()))) {
@@ -5332,12 +5335,12 @@ auto get_hackable_friendly_monsters(game& game_ref) -> std::vector<shared_ptr_fa
 }
 } // namespace
 
-bool iuse::robotcontrol_can_target(player* p, const monster& m) {
+auto iuse::robotcontrol_can_target(player* p, const monster& m) -> bool {
     return !m.is_dead() && is_hackable_robot(m) && m.friendly == 0
         && rl_dist(p->bub_pos(), m.bub_pos()) <= 10;
 }
 
-int iuse::robotcontrol(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::robotcontrol(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!it->units_sufficient(*p)) {
         p->add_msg_if_player(_("The %s's batteries are dead."), it->tname());
         return 0;
@@ -5454,7 +5457,7 @@ int iuse::robotcontrol(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-static bool einkpc_download_memory_card(player& p, item& eink, item& mc) {
+static auto einkpc_download_memory_card(player& p, item& eink, item& mc) -> bool {
     if (!digital_reader_can_access_storage(eink, mc)) {
         p.add_msg_if_player(m_info, _("This reader is not compatible with that storage device."));
         return false;
@@ -5531,7 +5534,7 @@ static bool einkpc_download_memory_card(player& p, item& eink, item& mc) {
     return true;
 }
 
-static std::string photo_quality_name(const int index) {
+static auto photo_quality_name(const int index) -> std::string {
     static const std::array<std::string, 6> names{
         {//~ photo quality adjective
          {translate_marker("awful")},
@@ -5792,7 +5795,7 @@ auto browse_digital_files(player& who, item& reader) -> void {
 }
 } // namespace
 
-int iuse::einktabletpc(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::einktabletpc(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     initialize_digital_media(*it);
     const bool is_eink_tablet = it->get_var("digital_reader_mode") == "books_and_snippets";
     if (is_eink_tablet && t) { return 0; }
@@ -6168,7 +6171,7 @@ int iuse::einktabletpc(player* p, item* it, bool t, const tripoint_bub_ms& pos) 
 }
 
 
-static std::string colorized_trap_name_at(const tripoint_bub_ms& point) {
+static auto colorized_trap_name_at(const tripoint_bub_ms& point) -> std::string {
     const trap& trap = g->m.tr_at(point);
     std::string name;
     if (!trap.is_null() && trap.get_visibility() <= 1) {
@@ -6177,7 +6180,7 @@ static std::string colorized_trap_name_at(const tripoint_bub_ms& point) {
     return name;
 }
 
-static std::string colorized_field_description_at(const tripoint_bub_ms& point) {
+static auto colorized_field_description_at(const tripoint_bub_ms& point) -> std::string {
     std::string field_text;
     const field& field = g->m.field_at(point);
     const field_entry* entry = field.find_field(field.displayed_field_type());
@@ -6189,21 +6192,21 @@ static std::string colorized_field_description_at(const tripoint_bub_ms& point) 
     return field_text;
 }
 
-static std::string colorized_item_name(const item& item) {
+static auto colorized_item_name(const item& item) -> std::string {
     nc_color color = item.color_in_inventory();
     std::string damtext = item.damage() != 0 ? item.durability_indicator() : "";
     return damtext + colorize(item.tname(1, false), color);
 }
 
-static std::string colorized_item_description(const item& item) {
+static auto colorized_item_description(const item& item) -> std::string {
     iteminfo_query query = iteminfo_query(std::vector<iteminfo_parts>{
         iteminfo_parts::DESCRIPTION, iteminfo_parts::DESCRIPTION_NOTES,
         iteminfo_parts::DESCRIPTION_CONTENTS});
     return item.info_string(query, 1);
 }
 
-static const item& get_top_item_at_point(
-    const tripoint_bub_ms& point, const units::volume& min_visible_volume) {
+static auto get_top_item_at_point(
+    const tripoint_bub_ms& point, const units::volume& min_visible_volume) -> const item& {
     map_stack items = g->m.i_at(point);
     // iterate from topmost item down to ground
     for (const item* const& it : items) {
@@ -6215,9 +6218,9 @@ static const item& get_top_item_at_point(
     return null_item_reference();
 }
 
-static std::string colorized_ter_name_flags_at(
+static auto colorized_ter_name_flags_at(
     const tripoint_bub_ms& point, const std::vector<std::string>& flags,
-    const std::vector<ter_str_id>& ter_whitelist) {
+    const std::vector<ter_str_id>& ter_whitelist) -> std::string {
     const ter_id ter = g->m.ter(point);
     std::string name = colorize(ter->name(), ter->color());
     const std::string& graffiti_message = g->m.graffiti_at(point);
@@ -6242,9 +6245,9 @@ static std::string colorized_ter_name_flags_at(
     return std::string();
 }
 
-static std::string colorized_feature_description_at(
-    const tripoint_bub_ms& center_point, bool& item_found,
-    const units::volume& min_visible_volume) {
+static auto colorized_feature_description_at(
+    const tripoint_bub_ms& center_point, bool& item_found, const units::volume& min_visible_volume)
+    -> std::string {
     item_found = false;
     const furn_id furn = g->m.furn(center_point);
     if (furn != f_null && furn.is_valid()) {
@@ -6265,8 +6268,8 @@ static std::string colorized_feature_description_at(
     return std::string();
 }
 
-static std::string format_object_pair(
-    const std::pair<std::string, int>& pair, const std::string& article) {
+static auto format_object_pair(const std::pair<std::string, int>& pair, const std::string& article)
+    -> std::string {
     if (pair.second == 1) {
         return article + pair.first;
     } else if (pair.second > 1) {
@@ -6274,19 +6277,19 @@ static std::string format_object_pair(
     }
     return std::string();
 }
-static std::string format_object_pair_article(const std::pair<std::string, int>& pair) {
+static auto format_object_pair_article(const std::pair<std::string, int>& pair) -> std::string {
     return format_object_pair(
         pair,
         pgettext("Article 'a', replace it with empty "
                  "string if it is not used in language",
                  "a "));
 }
-static std::string format_object_pair_no_article(const std::pair<std::string, int>& pair) {
+static auto format_object_pair_no_article(const std::pair<std::string, int>& pair) -> std::string {
     return format_object_pair(pair, "");
 }
 
-static std::string effects_description_for_creature(
-    Creature* const creature, std::string& pose, const std::string& pronoun_sex) {
+static auto effects_description_for_creature(
+    Creature* const creature, std::string& pose, const std::string& pronoun_sex) -> std::string {
     struct ef_con { // effect constraint
         translation status;
         translation pose;
@@ -6391,12 +6394,12 @@ struct object_names_collection {
     std::string obj_nearby_text;
 };
 
-static object_names_collection enumerate_objects_around_point(
+static auto enumerate_objects_around_point(
     const tripoint_bub_ms& point, const int radius, const tripoint_bub_ms& bounds_center_point,
     const int bounds_radius, const tripoint_bub_ms& camera_pos,
     const units::volume& min_visible_volume, bool create_figure_desc,
     std::unordered_set<tripoint_bub_ms>& ignored_points,
-    std::unordered_set<const vehicle*>& vehicles_recorded) {
+    std::unordered_set<const vehicle*>& vehicles_recorded) -> object_names_collection {
     map& here = get_map();
     const tripoint_range<tripoint_bub_ms> bounds =
         here.points_in_radius(bounds_center_point, bounds_radius);
@@ -6535,9 +6538,10 @@ static object_names_collection enumerate_objects_around_point(
     return ret_obj;
 }
 
-static extended_photo_def photo_def_for_camera_point(
+static auto photo_def_for_camera_point(
     const tripoint_bub_ms& aim_point, const tripoint_bub_ms& camera_pos,
-    std::vector<monster*>& monster_vec, std::vector<Character*>& character_vec) {
+    std::vector<monster*>& monster_vec, std::vector<Character*>& character_vec)
+    -> extended_photo_def {
     // look for big items on top of stacks in the background for the selfie description
     const units::volume min_visible_volume = 490_ml;
 
@@ -6832,7 +6836,7 @@ static extended_photo_def photo_def_for_camera_point(
     return photo;
 }
 
-static std::vector<std::string> describe_character(Character* guy) {
+static auto describe_character(Character* guy) -> std::vector<std::string> {
     std::vector<std::string> result;
     std::string pronoun = guy->male ? _("He") : _("She");
 
@@ -6906,9 +6910,9 @@ static void item_save_monsters(
 }
 
 // throws exception
-static bool item_read_extended_photos(
+static auto item_read_extended_photos(
     item& it, std::vector<extended_photo_def>& extended_photos, const std::string& var_name,
-    bool insert_at_begin) {
+    bool insert_at_begin) -> bool {
     bool result = false;
     std::istringstream extended_photos_data(it.get_var(var_name));
     JsonIn json(extended_photos_data);
@@ -6932,7 +6936,7 @@ static void item_write_extended_photos(
     it.set_var(var_name, extended_photos_data.str());
 }
 
-static bool show_photo_selection(player& p, item& it, const std::string& var_name) {
+static auto show_photo_selection(player& p, item& it, const std::string& var_name) -> bool {
     if (p.is_blind()) {
         p.add_msg_if_player(_("You can't see the camera screen, you're blind."));
         return false;
@@ -7014,7 +7018,7 @@ static bool show_photo_selection(player& p, item& it, const std::string& var_nam
     return true;
 }
 
-int iuse::camera(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::camera(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     migrate_legacy_digital_media(*it);
     const auto saved_collection = find_camera_photo_collection(*it);
     auto* collection = saved_collection ? &saved_collection->get() : nullptr;
@@ -7236,7 +7240,7 @@ int iuse::camera(player* p, item* it, bool, const tripoint_bub_ms&) {
 }
 
 
-int iuse::ehandcuffs(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::ehandcuffs(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
 
     if (t) {
 
@@ -7341,7 +7345,7 @@ int iuse::ehandcuffs(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::foodperson(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::foodperson(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) {
         if (action_time_scale::once_every_this_tick(1_minutes)) {
             const SpeechBubble& speech = get_speech("foodperson_mask");
@@ -7366,7 +7370,7 @@ int iuse::foodperson(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return 0;
 }
 
-int iuse::radiocar(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::radiocar(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     int choice = -1;
     item* bomb_it = it->contents.get_item_with([](const item& c) {
         return c.has_flag(flag_RADIOCARITEM);
@@ -7434,7 +7438,7 @@ int iuse::radiocar(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::radiocaron(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::radiocaron(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     if (t) {
         //~Sound of a radio controlled car moving around
         sound_event se;
@@ -7523,7 +7527,7 @@ static void emit_radio_signal(player& p, const flag_id& signal) {
     }
 }
 
-int iuse::radiocontrol(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::radiocontrol(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (t) {
         if (!it->units_sufficient(*p)) {
             it->deactivate();
@@ -7614,7 +7618,7 @@ int iuse::radiocontrol(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-static bool hackveh(player& p, item& it, vehicle& veh) {
+static auto hackveh(player& p, item& it, vehicle& veh) -> bool {
     if (!veh.is_locked || !veh.has_security_working()) {
         // In the event something causes a vehicle to have non-working security but still count as
         // locked.
@@ -7675,7 +7679,7 @@ static bool hackveh(player& p, item& it, vehicle& veh) {
     return success;
 }
 
-static vehicle* pickveh(const tripoint_bub_ms& /*center*/) {
+static auto pickveh(const tripoint_bub_ms& /*center*/) -> vehicle* {
     static const std::string ctrl = "REMOTE_CONTROLS";
     uilist pmenu;
     pmenu.title = _("Select vehicle to access");
@@ -7712,7 +7716,7 @@ static vehicle* pickveh(const tripoint_bub_ms& /*center*/) {
     }
 }
 
-int iuse::remoteveh(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
+auto iuse::remoteveh(player* p, item* it, bool t, const tripoint_bub_ms& pos) -> int {
     vehicle* remote = g->remoteveh();
     if (t) {
         bool stop = false;
@@ -7825,7 +7829,7 @@ int iuse::remoteveh(player* p, item* it, bool t, const tripoint_bub_ms& pos) {
     return it->type->charges_to_use();
 }
 
-int iuse::autoclave(player* p, item*, bool, const tripoint_bub_ms& pos) {
+auto iuse::autoclave(player* p, item*, bool, const tripoint_bub_ms& pos) -> int {
     iexamine::autoclave_empty(*p, pos);
     return 0;
 }
@@ -7836,8 +7840,8 @@ static auto confirm_source_vehicle(const tripoint_abs_ms& global) {
     return std::make_tuple(source_vp, source_veh);
 };
 
-static tripoint_abs_ms process_map_connection(
-    const Character* who, cable_state state, bool tow = false) {
+static auto process_map_connection(const Character* who, cable_state state, bool tow = false)
+    -> tripoint_abs_ms {
     const std::optional<tripoint_bub_ms> posp_ = choose_adjacent(_("Attach cable where?"));
     if (!posp_) { return tripoint_abs_ms_min; }
     map& here = get_map();
@@ -7883,7 +7887,8 @@ static tripoint_abs_ms process_map_connection(
     return posp;
 }
 
-static cable_state cable_menu(Character* who, cable_state& state, cable_state& state_other) {
+static auto cable_menu(Character* who, cable_state& state, cable_state& state_other)
+    -> cable_state {
     const bool has_bio_cable = !who->get_remote_fueled_bionic().is_empty();
     // const bool has_solar_pack = who->worn_with_flag( flag_SOLARPACK );
     const bool has_solar_pack_on = who->worn_with_flag(flag_SOLARPACK_ON);
@@ -7917,7 +7922,8 @@ static cable_state cable_menu(Character* who, cable_state& state, cable_state& s
 }
 
 
-static cable_state tow_cable_menu(cable_state& state, cable_state& state_other, bool towed) {
+static auto tow_cable_menu(cable_state& state, cable_state& state_other, bool towed)
+    -> cable_state {
     uilist kmenu;
     kmenu.text =
         towed ? _("Using cable tow cable. Attached vehicle will be towed:")
@@ -7940,7 +7946,7 @@ static void set_cable_active(player* const who, item* const it, const cable_conn
     who->mod_moves(-15);
 };
 
-int iuse::tow_attach(player* who, item* cable, bool, const tripoint_bub_ms&) {
+auto iuse::tow_attach(player* who, item* cable, bool, const tripoint_bub_ms&) -> int {
     if (!who) { return 0; }
     auto data = cable_connection_data::make_data(cable);
     if (!data) { return 0; }
@@ -8014,7 +8020,7 @@ int iuse::tow_attach(player* who, item* cable, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::cable_attach(player* who, item* cable, bool, const tripoint_bub_ms&) {
+auto iuse::cable_attach(player* who, item* cable, bool, const tripoint_bub_ms&) -> int {
     item* ups_loc = nullptr;
     avatar* you = who->as_avatar();
     const std::string choose_ups = _("Choose UPS:");
@@ -8233,7 +8239,7 @@ int iuse::cable_attach(player* who, item* cable, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::shavekit(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::shavekit(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -8247,7 +8253,7 @@ int iuse::shavekit(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::hairkit(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::hairkit(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -8257,7 +8263,7 @@ int iuse::hairkit(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::weather_tool(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::weather_tool(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     const weather_manager& weather = get_weather();
     const w_point& weatherPoint = get_weather().get_precise();
 
@@ -8350,7 +8356,7 @@ int iuse::weather_tool(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::directional_hologram(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::directional_hologram(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (it->is_armor() && !(p->is_worn(*it))) {
         p->add_msg_if_player(
             m_neutral, _("You need to wear the %1$s before activating it."), it->tname());
@@ -8377,7 +8383,7 @@ int iuse::directional_hologram(player* p, item* it, bool, const tripoint_bub_ms&
     return it->type->charges_to_use();
 }
 
-int iuse::capture_monster_veh(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::capture_monster_veh(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -8391,7 +8397,7 @@ int iuse::capture_monster_veh(player* p, item* it, bool, const tripoint_bub_ms& 
     return 0;
 }
 
-bool item::release_monster(const tripoint_bub_ms& target, const int radius) {
+auto item::release_monster(const tripoint_bub_ms& target, const int radius) -> bool {
     shared_ptr_fast<monster> new_monster = make_shared_fast<monster>();
     try {
         ::deserialize(*new_monster, get_var("contained_json", ""));
@@ -8409,7 +8415,7 @@ bool item::release_monster(const tripoint_bub_ms& target, const int radius) {
 
 // didn't want to drag the monster:: definition into item.h, so just reacquire the monster
 // at target
-int item::contain_monster(const tripoint_bub_ms& target) {
+auto item::contain_monster(const tripoint_bub_ms& target) -> int {
     const monster* const mon_ptr = g->critter_at<monster>(target);
     if (!mon_ptr) { return 0; }
     const monster& f = *mon_ptr;
@@ -8424,7 +8430,7 @@ int item::contain_monster(const tripoint_bub_ms& target) {
     return 0;
 }
 
-int iuse::capture_monster_act(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::capture_monster_act(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot capture a creature mounted."));
         return 0;
@@ -8510,7 +8516,7 @@ int iuse::capture_monster_act(player* p, item* it, bool, const tripoint_bub_ms& 
     return 0;
 }
 
-int iuse::ladder(player* p, item*, bool, const tripoint_bub_ms&) {
+auto iuse::ladder(player* p, item*, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -8531,7 +8537,7 @@ int iuse::ladder(player* p, item*, bool, const tripoint_bub_ms&) {
 }
 
 
-int iuse::weak_antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::weak_antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_player_or_npc(
         m_neutral, _("You take some weak antibiotics."),
         _("<npcname> takes some weak antibiotics."));
@@ -8542,7 +8548,7 @@ int iuse::weak_antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::strong_antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::strong_antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_player_or_npc(
         m_neutral, _("You take some strong antibiotics."),
         _("<npcname> takes some strong antibiotics."));
@@ -8553,7 +8559,7 @@ int iuse::strong_antibiotic(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::craft(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::craft(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (p->is_mounted()) {
         p->add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return 0;
@@ -8596,7 +8602,7 @@ int iuse::craft(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::disassemble(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::disassemble(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     if (!p->is_avatar()) {
         debugmsg("disassemble iuse is not implemented for NPCs.");
         return 0;
@@ -8612,7 +8618,7 @@ int iuse::disassemble(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::melatonin_tablet(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::melatonin_tablet(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(_("You pop a %s."), it->tname());
     if (p->has_effect(effect_melatonin_supplements)) {
         p->add_msg_if_player(
@@ -8623,13 +8629,13 @@ int iuse::melatonin_tablet(player* p, item* it, bool, const tripoint_bub_ms&) {
     return it->type->charges_to_use();
 }
 
-int iuse::coin_flip(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::coin_flip(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     p->add_msg_if_player(m_info, _("You flip a %s."), it->tname());
     p->add_msg_if_player(m_info, one_in(2) ? _("Heads!") : _("Tails!"));
     return 0;
 }
 
-int iuse::play_game(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::play_game(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (t) { return 0; }
 
     if (query_yn(_("Play a game with the %s?"), it->tname())) {
@@ -8640,7 +8646,7 @@ int iuse::play_game(player* p, item* it, bool t, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::magic_8_ball(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::magic_8_ball(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     enum { BALL8_GOOD, BALL8_UNK = 10, BALL8_BAD = 15 };
     static const std::array<const char*, 20> tab = {
         {translate_marker("It is certain."),
@@ -8671,7 +8677,7 @@ int iuse::magic_8_ball(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::toggle_heats_food(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::toggle_heats_food(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     static const flag_id json_flag_HEATS_FOOD(flag_HEATS_FOOD);
     if (!it->has_flag(json_flag_HEATS_FOOD)) {
         it->item_tags.insert(json_flag_HEATS_FOOD);
@@ -8686,7 +8692,7 @@ int iuse::toggle_heats_food(player* p, item* it, bool, const tripoint_bub_ms&) {
     return 0;
 }
 
-int iuse::toggle_ups_charging(player* p, item* it, bool, const tripoint_bub_ms&) {
+auto iuse::toggle_ups_charging(player* p, item* it, bool, const tripoint_bub_ms&) -> int {
     static const flag_id json_flag_USE_UPS(flag_USE_UPS);
     if (!it->has_flag(json_flag_USE_UPS)) {
         it->item_tags.insert(json_flag_USE_UPS);
@@ -8701,7 +8707,7 @@ int iuse::toggle_ups_charging(player* p, item* it, bool, const tripoint_bub_ms&)
     return 0;
 }
 
-int iuse::report_grid_charge(player* p, item*, bool, const tripoint_bub_ms& pos) {
+auto iuse::report_grid_charge(player* p, item*, bool, const tripoint_bub_ms& pos) -> int {
     const tripoint_abs_ms pos_abs(bub_to_abs(pos));
     const distribution_grid& gr = get_distribution_grid_tracker().grid_at(pos_abs);
     const int amt = gr.get_resource();
@@ -8729,7 +8735,7 @@ int iuse::report_grid_charge(player* p, item*, bool, const tripoint_bub_ms& pos)
     return 0;
 }
 
-int iuse::report_grid_connections(player* p, item*, bool, const tripoint_bub_ms& pos) {
+auto iuse::report_grid_connections(player* p, item*, bool, const tripoint_bub_ms& pos) -> int {
     tripoint_abs_omt pos_abs = project_to<coords::omt>(tripoint_abs_ms(bub_to_abs(pos)));
     std::vector<tripoint_rel_omt> connections =
         get_overmapbuffer(p->get_dimension()).electric_grid_connectivity_at(pos_abs);
@@ -8792,7 +8798,7 @@ auto iuse::report_fluid_grid_connections(player* p, item*, bool, const tripoint_
     return 0;
 }
 
-int iuse::modify_grid_connections(player* p, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::modify_grid_connections(player* p, item* it, bool, const tripoint_bub_ms& pos) -> int {
     tripoint_abs_omt pos_abs = project_to<coords::omt>(tripoint_abs_ms(bub_to_abs(pos)));
     std::vector<tripoint_rel_omt> connections =
         get_overmapbuffer(p->get_dimension()).electric_grid_connectivity_at(pos_abs);
@@ -8965,7 +8971,7 @@ auto iuse::modify_fluid_grid_connections(player* p, item* it, bool, const tripoi
     return 0;
 }
 
-int iuse::amputate(player*, item* it, bool, const tripoint_bub_ms& pos) {
+auto iuse::amputate(player*, item* it, bool, const tripoint_bub_ms& pos) -> int {
     if (!it->ammo_sufficient()) { return 0; }
 
     Creature* patient = g->critter_at<Character>(pos);
@@ -9000,8 +9006,8 @@ void use_function::dump_info(const item& it, std::vector<iteminfo>& dump) const 
     if (actor != nullptr) { actor->info(it, dump); }
 }
 
-ret_val<bool> use_function::can_call(
-    const Character& p, const item& it, bool t, const tripoint_bub_ms& pos) const {
+auto use_function::can_call(
+    const Character& p, const item& it, bool t, const tripoint_bub_ms& pos) const -> ret_val<bool> {
     if (actor == nullptr) {
         return ret_val<
             bool>::make_failure(_("You can't do anything interesting with your %s."), it.tname());
@@ -9010,11 +9016,11 @@ ret_val<bool> use_function::can_call(
     return actor->can_use(p, it, t, pos);
 }
 
-int use_function::call(player& p, item& it, bool active, const tripoint_bub_ms& pos) const {
+auto use_function::call(player& p, item& it, bool active, const tripoint_bub_ms& pos) const -> int {
     return actor->use(p, it, active, pos);
 }
 
-int iuse::bullet_vibe_on(player* p, item* it, bool t, const tripoint_bub_ms&) {
+auto iuse::bullet_vibe_on(player* p, item* it, bool t, const tripoint_bub_ms&) -> int {
     if (t) { // Normal use
         if (p->get_fatigue() > fatigue_levels::dead_tired) {
 

@@ -19,7 +19,7 @@
  */
 struct pair_greater_cmp_first {
     template <class T, class U>
-    bool operator()(const std::pair<T, U>& a, const std::pair<T, U>& b) const {
+    auto operator()(const std::pair<T, U>& a, const std::pair<T, U>& b) const -> bool {
         return a.first > b.first;
     }
 };
@@ -37,7 +37,7 @@ struct null_deleter {
  *
  * Optimized floor function, similar to std::floor but faster.
  */
-inline int fast_floor(double v) { return static_cast<int>(v) - (v < static_cast<int>(v)); }
+inline auto fast_floor(double v) -> int { return static_cast<int>(v) - (v < static_cast<int>(v)); }
 
 /**
  * Round a value up at a given decimal place.
@@ -46,14 +46,14 @@ inline int fast_floor(double v) { return static_cast<int>(v) - (v < static_cast<
  * @param dp Decimal place to round the value at.
  * @return Rounded value.
  */
-double round_up(double val, unsigned int dp);
+auto round_up(double val, unsigned int dp) -> double;
 
 /** Divide @p num by @p den, rounding up
  *
  * @p num must be non-negative, @p den must be positive, and @c num+den must not overflow.
  */
 template <typename T>
-T divide_round_up(T num, T den)
+auto divide_round_up(T num, T den) -> T
     requires std::is_integral_v<T>
 {
     return (num + den - 1) / den;
@@ -69,7 +69,7 @@ T divide_round_up(T num, T den)
  * @return True if test value is greater than lower boundary and less than upper
  *         boundary, otherwise returns false.
  */
-bool isBetween(int test, int down, int up);
+auto isBetween(int test, int down, int up) -> bool;
 
 /**
  * Basic logistic function.
@@ -80,7 +80,7 @@ bool isBetween(int test, int down, int up);
  *
  * @return Value of the logistic curve at the given point
  */
-double logarithmic(double t);
+auto logarithmic(double t) -> double;
 
 /**
  * Normalized logistic function
@@ -94,7 +94,7 @@ double logarithmic(double t);
  *
  * @return The value of the scaled logistic curve at point pos.
  */
-double logarithmic_range(int min, int max, int pos);
+auto logarithmic_range(int min, int max, int pos) -> double;
 
 /**
  * Cumulative distribution function of a certain normal distribution.
@@ -105,7 +105,7 @@ double logarithmic_range(int min, int max, int pos);
  *
  * @return The probability that a random point from the distribution will be lesser than @param x
  */
-double normal_cdf(double x, double mean, double stddev);
+auto normal_cdf(double x, double mean, double stddev) -> double;
 
 /**
  * Clamp the value of a modifier in order to bound the resulting value
@@ -124,7 +124,7 @@ double normal_cdf(double x, double mean, double stddev);
  *
  * @returns Value of mod, possibly altered to respect the min and max boundaries
  */
-int bound_mod_to_vals(int val, int mod, int max, int min);
+auto bound_mod_to_vals(int val, int mod, int max, int min) -> int;
 
 /**
  * Clamp (number and space wise) value to with,
@@ -133,15 +133,15 @@ int bound_mod_to_vals(int val, int mod, int max, int min);
  * optionally returning a flag that indicate if the value was truncated to fit the width
  */
 /**@{*/
-double clamp_to_width(double value, int width, int& scale);
-double clamp_to_width(double value, int width, int& scale, bool* out_truncated);
+auto clamp_to_width(double value, int width, int& scale) -> double;
+auto clamp_to_width(double value, int width, int& scale, bool* out_truncated) -> double;
 /**@}*/
 
 /**
  * Clamp first argument so that it is no lower than second and no higher than third.
  * Does not check if min is lower than max.
  */
-template <typename T> constexpr T clamp(const T& val, const T& min, const T& max) {
+template <typename T> constexpr auto clamp(const T& val, const T& min, const T& max) -> T {
     return std::max(min, std::min(max, val));
 }
 
@@ -150,12 +150,12 @@ template <typename T> constexpr T clamp(const T& val, const T& min, const T& max
  * to t. Does not clamp t, meaning it can return values lower than min (if t<0) or higher than max
  * (if t>1).
  */
-template <typename T> constexpr T lerp(const T& min, const T& max, float t) {
+template <typename T> constexpr auto lerp(const T& min, const T& max, float t) -> T {
     return (1.0f - t) * min + t * max;
 }
 
 /** Linear interpolation with t clamped to [0, 1] */
-template <typename T> constexpr T lerp_clamped(const T& min, const T& max, float t) {
+template <typename T> constexpr auto lerp_clamped(const T& min, const T& max, float t) -> T {
     return lerp(min, max, clamp(t, 0.0f, 1.0f));
 }
 
@@ -165,7 +165,7 @@ template <typename T> constexpr T lerp_clamped(const T& min, const T& max, float
  * `points` should be sorted by first elements of the pairs.
  * If x is outside range, returns second value of the first (if x < points[0].first) or last point.
  */
-float multi_lerp(const std::vector<std::pair<float, float>>& points, float x);
+auto multi_lerp(const std::vector<std::pair<float, float>>& points, float x) -> float;
 
 /**
  * @brief Class used to access a list as if it were circular.
@@ -190,7 +190,7 @@ public:
     void prev() { _index = (_index == 0 ? _list->size() - 1 : _index - 1); }
 
     /** Return list element at the current location */
-    T& cur() const {
+    auto cur() const -> T& {
         // list could be null, but it would be a design time mistake and really, the callers fault.
         return (*_list)[_index];
     }
@@ -214,7 +214,7 @@ public:
  *
  */
 
-std::string obscure_message(const std::string& str, const std::function<char()>& f);
+auto obscure_message(const std::string& str, const std::function<char()>& f) -> std::string;
 
 /**
  * Erases elements from a set that match given predicate function.
@@ -222,7 +222,7 @@ std::string obscure_message(const std::string& str, const std::function<char()>&
  * @return true if set was changed
  */
 // bool erase_if( const std::function<bool( const value_type & )> &predicate ) {
-template <typename Col, class Pred> bool erase_if(Col& set, Pred predicate) {
+template <typename Col, class Pred> auto erase_if(Col& set, Pred predicate) -> bool {
     bool ret = false;
     auto iter = set.begin();
     for (; iter != set.end();) {
@@ -246,7 +246,7 @@ template <typename Col, class Pred> bool erase_if(Col& set, Pred predicate) {
  * @return true, if sets without ignored elements are equal, false otherwise
  */
 template <typename Set, typename T = std::decay_t<decltype(*std::declval<const Set&>().begin())>>
-bool equal_ignoring_elements(const Set& set, const Set& set2, const Set& ignored_elements) {
+auto equal_ignoring_elements(const Set& set, const Set& set2, const Set& ignored_elements) -> bool {
     // general idea: splits both sets into the ranges bounded by elements from `ignored_elements`
     // and checks that these ranges are equal
 
@@ -280,7 +280,7 @@ bool equal_ignoring_elements(const Set& set, const Set& set2, const Set& ignored
         std::equal(set.upper_bound(*prev), set.end(), set2.upper_bound(*prev), set2.end()));
 }
 
-int modulo(int v, int m);
+auto modulo(int v, int m) -> int;
 
 class on_out_of_scope {
 private:
@@ -321,23 +321,25 @@ public:
  * @param time The timestampt to assess
  * @param force_refresh Force recalculation of current holiday, otherwise use cached value
  */
-holiday get_holiday_from_time(std::time_t time = 0, bool force_refresh = false);
+auto get_holiday_from_time(std::time_t time = 0, bool force_refresh = false) -> holiday;
 
-template <typename T, std::size_t... Is> constexpr T _pow10p(std::index_sequence<Is...> const&) {
+template <typename T, std::size_t... Is>
+constexpr auto _pow10p(std::index_sequence<Is...> const&) -> T {
     auto apply = [](size_t, T& v) { v *= 10; };
     T ret{1};
     (apply(Is, ret), ...);
     return ret;
 }
 
-template <typename T, std::size_t... Is> constexpr T _pow10n(std::index_sequence<Is...> const&) {
+template <typename T, std::size_t... Is>
+constexpr auto _pow10n(std::index_sequence<Is...> const&) -> T {
     auto apply = [](size_t, T& v) { v /= 10; };
     T ret{1};
     (apply(Is, ret), ...);
     return ret;
 }
 
-template <typename T, int E, std::size_t N = (E < 0 ? -E : E)> constexpr T pow10() {
+template <typename T, int E, std::size_t N = (E < 0 ? -E : E)> constexpr auto pow10() -> T {
     return E < 0 ? _pow10n<T>(std::make_index_sequence<N>{})
                  : _pow10p<T>(std::make_index_sequence<N>{});
 }

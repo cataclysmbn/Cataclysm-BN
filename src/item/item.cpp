@@ -213,7 +213,7 @@ class npc_class;
 
 using npc_class_id = string_id<npc_class>;
 
-std::string rad_badge_color(const int rad) {
+auto rad_badge_color(const int rad) -> std::string {
     using pair_t = std::pair<const int, const translation>;
 
     static const std::array<pair_t, 6> values = {{
@@ -236,12 +236,12 @@ light_emission nolight = {0, 0, 0};
 
 // Returns the default item type, used for the null item (default constructed),
 // the returned pointer is always valid, it's never cleared by the @ref Item_factory.
-static const itype* nullitem() {
+static auto nullitem() -> const itype* {
     static itype nullitem_m;
     return &nullitem_m;
 }
 
-item& null_item_reference() {
+auto null_item_reference() -> item& {
     static item result{};
     // reset it, in case a previous caller has changed it
     result = item();
@@ -361,7 +361,7 @@ item::item(const itype* type, time_point turn, solitary_tag)
 
 item::item(const itype_id& id, time_point turn, solitary_tag tag): item(&*id, turn, tag) {}
 
-static const item* get_most_rotten_component(const item& craft) {
+static auto get_most_rotten_component(const item& craft) -> const item* {
     const item* most_rotten = nullptr;
     for (const item* const& it : craft.get_components()) {
         if (it->get_shelf_life() > 0_turns) {
@@ -455,7 +455,7 @@ item::item(const item& source)
     }
 }
 
-item& item::operator=(const item& source) {
+auto item::operator=(const item& source) -> item& {
     type = source.type;
     faults = source.faults;
     item_tags = source.item_tags;
@@ -517,8 +517,9 @@ void item::on_destroy() {
 
 item::~item() = default;
 
-detached_ptr<item> item::make_corpse(
-    const mtype_id& mt, time_point turn, const std::string& name, const int upgrade_time) {
+auto item::make_corpse(
+    const mtype_id& mt, time_point turn, const std::string& name, const int upgrade_time)
+    -> detached_ptr<item> {
     if (!mt.is_valid()) { debugmsg("tried to make a corpse with an invalid mtype id"); }
 
     std::string corpse_type = mt == mtype_id::NULL_ID() ? "corpse_generic_human" : "corpse";
@@ -565,7 +566,7 @@ void item::activate() {
     invalidate_processing_cache_upwards();
 }
 
-bool item::revert(Character* ch, bool alert) {
+auto item::revert(Character* ch, bool alert) -> bool {
     const auto& tooldata = type->tool;
     // Can't be reverted, prevents destruction of irrevertable items.
     if (!tooldata->revert_to.has_value()) { return false; }
@@ -577,7 +578,7 @@ bool item::revert(Character* ch, bool alert) {
     return true;
 }
 
-units::energy item::mod_energy(const units::energy& qty) {
+auto item::mod_energy(const units::energy& qty) -> units::energy {
     if (!is_battery()) {
         debugmsg("Tried to set energy of non-battery item");
         return 0_J;
@@ -691,9 +692,9 @@ void item::ammo_unset() {
     }
 }
 
-int item::damage() const { return damage_; }
+auto item::damage() const -> int { return damage_; }
 
-int item::damage_level(int max) const {
+auto item::damage_level(int max) const -> int {
     if (damage_ == 0 || max <= 0) {
         return 0;
     } else if (max_damage() <= 1) {
@@ -761,7 +762,7 @@ auto item::prepare_for_location_removal() -> void {
     });
 }
 
-detached_ptr<item> item::split(int qty) {
+auto item::split(int qty) -> detached_ptr<item> {
     const bool split_from_preserving_container = goes_bad() && is_in_preserving_container();
     prepare_for_location_removal();
     if (qty <= 0 || !count_by_charges() || qty >= charges) { return detach(); }
@@ -772,7 +773,7 @@ detached_ptr<item> item::split(int qty) {
     return res;
 }
 
-detached_ptr<item> item::unsafe_split(int qty) {
+auto item::unsafe_split(int qty) -> detached_ptr<item> {
     if (!count_by_charges()) {
         debugmsg("Attempted to unsafe_split a non-count by charges item.");
         return detached_ptr<item>();
@@ -790,15 +791,15 @@ void item::unsafe_rejoin(item& old) {
     merge_charges(old.detach(), true);
 }
 
-bool item::attempt_detach(std::function<detached_ptr<item>(detached_ptr<item>&&)> cb) {
+auto item::attempt_detach(std::function<detached_ptr<item>(detached_ptr<item>&&)> cb) -> bool {
     if (is_null()) { return false; }
     prepare_for_location_removal();
     if (count_by_charges()) { return attempt_split(0, cb); }
     return game_object<item>::attempt_detach(cb);
 }
 
-bool item::attempt_split(
-    int qty, const std::function<detached_ptr<item>(detached_ptr<item>&&)>& cb) {
+auto item::attempt_split(int qty, const std::function<detached_ptr<item>(detached_ptr<item>&&)>& cb)
+    -> bool {
     const bool split_from_preserving_container = goes_bad() && is_in_preserving_container();
     prepare_for_location_removal();
     const bool split_needs_rot_actualization =
@@ -847,18 +848,22 @@ bool item::attempt_split(
     return ret;
 }
 
-bool item::is_null() const {
+auto item::is_null() const -> bool {
     // Actually, type should never by null at all.
     return (type == nullptr || type == nullitem() || typeId().is_null());
 }
 
-bool item::is_unarmed_weapon() const { return has_flag(flag_UNARMED_WEAPON) || is_null(); }
+auto item::is_unarmed_weapon() const -> bool { return has_flag(flag_UNARMED_WEAPON) || is_null(); }
 
-bool item::covers(const bodypart_id& bp) const { return get_covered_body_parts().test(bp.id()); }
+auto item::covers(const bodypart_id& bp) const -> bool {
+    return get_covered_body_parts().test(bp.id());
+}
 
-body_part_set item::get_covered_body_parts() const { return get_covered_body_parts(get_side()); }
+auto item::get_covered_body_parts() const -> body_part_set {
+    return get_covered_body_parts(get_side());
+}
 
-body_part_set item::get_covered_body_parts(const side s) const {
+auto item::get_covered_body_parts(const side s) const -> body_part_set {
     body_part_set res;
 
     const islot_armor* armor = find_armor_data();
@@ -900,17 +905,17 @@ body_part_set item::get_covered_body_parts(const side s) const {
     return res;
 }
 
-bool item::is_sided() const {
+auto item::is_sided() const -> bool {
     const islot_armor* armor = find_armor_data();
     return armor ? armor->sided : false;
 }
 
-side item::get_side() const {
+auto item::get_side() const -> side {
     // MSVC complains if directly cast double to enum
     return static_cast<side>(static_cast<int>(get_var("lateral", static_cast<int>(side::BOTH))));
 }
 
-bool item::set_side(side s) {
+auto item::set_side(side s) -> bool {
     if (!is_sided()) { return false; }
 
     if (s == side::BOTH) {
@@ -922,23 +927,23 @@ bool item::set_side(side s) {
     return true;
 }
 
-bool item::swap_side() { return set_side(opposite_side(get_side())); }
+auto item::swap_side() -> bool { return set_side(opposite_side(get_side())); }
 
-std::map<flag_id, int> item::get_required_slots() const {
+auto item::get_required_slots() const -> std::map<flag_id, int> {
     if (type && type->armor) { return type->armor->consumes_slot; }
     return std::map<flag_id, int>();
 }
 
-std::map<flag_id, int> item::get_provided_slots() const {
+auto item::get_provided_slots() const -> std::map<flag_id, int> {
     if (type && type->armor) { return type->armor->provides_slot; }
     return std::map<flag_id, int>();
 }
 
-bool item::requires_slots() const {
+auto item::requires_slots() const -> bool {
     return type && type->armor && !type->armor->consumes_slot.empty();
 }
 
-bool item::is_worn_only_with(const item& it) const {
+auto item::is_worn_only_with(const item& it) const -> bool {
     if (requires_slots()) {
         std::map<flag_id, int> provided_flags = it.get_provided_slots();
         for (const auto& [flag, amount] : get_required_slots()) {
@@ -951,12 +956,12 @@ bool item::is_worn_only_with(const item& it) const {
         && it.has_flag(flag_POWERARMOR_EXO));
 }
 
-detached_ptr<item> item::in_its_container(detached_ptr<item>&& self) {
+auto item::in_its_container(detached_ptr<item>&& self) -> detached_ptr<item> {
     return item::
         in_container(self->type->default_container.value_or(itype_id::NULL_ID()), std::move(self));
 }
 
-detached_ptr<item> item::in_container(const itype_id& cont, detached_ptr<item>&& self) {
+auto item::in_container(const itype_id& cont, detached_ptr<item>&& self) -> detached_ptr<item> {
     if (!cont.is_null()) {
         detached_ptr<item> ret = item::spawn(cont, self->birthday());
         ret->invlet = self->invlet;
@@ -974,7 +979,7 @@ detached_ptr<item> item::in_container(const itype_id& cont, detached_ptr<item>&&
     }
 }
 
-int item::charges_per_volume(const units::volume& vol) const {
+auto item::charges_per_volume(const units::volume& vol) const -> int {
     if (count_by_charges()) {
         if (type->volume == 0_ml) {
             debugmsg("Item '%s' with zero volume", tname());
@@ -1011,11 +1016,11 @@ auto bionic_component_type_ids(const item& corpse) -> std::vector<itype_id> {
 
 } // namespace
 
-bool item::display_stacked_with(const item& rhs, bool check_components) const {
+auto item::display_stacked_with(const item& rhs, bool check_components) const -> bool {
     return !count_by_charges() && stacks_with(rhs, check_components);
 }
 
-bool item::stacks_with(const item& rhs, bool check_components, bool skip_type_check) const {
+auto item::stacks_with(const item& rhs, bool check_components, bool skip_type_check) const -> bool {
     if (!skip_type_check && type != rhs.type) { return false; }
     if (is_relic(true) && rhs.is_relic(true) && !(*relic_data == *rhs.relic_data)) { return false; }
     if (is_money() && charges != 0 && rhs.charges != 0) {
@@ -1093,7 +1098,7 @@ bool item::stacks_with(const item& rhs, bool check_components, bool skip_type_ch
 
 namespace {
 
-time_duration weighted_averaged_rot(const item* a, const item* b) {
+auto weighted_averaged_rot(const item* a, const item* b) -> time_duration {
     const int base_charges = a->charges + b->charges;
 
     return base_charges > 0
@@ -1103,7 +1108,7 @@ time_duration weighted_averaged_rot(const item* a, const item* b) {
 
 } // namespace
 
-bool item::merge_charges(detached_ptr<item>&& rhs, bool force) {
+auto item::merge_charges(detached_ptr<item>&& rhs, bool force) -> bool {
     if (this == &*rhs) {
         debugmsg("Attempted to merge %s with itself.", debug_name());
         return false;
@@ -1153,7 +1158,7 @@ void item::add_item_with_id(const itype_id& itype, int count) {
     contents.insert_item(std::move(new_item));
 }
 
-bool item::has_item_with_id(const itype_id& itype) const {
+auto item::has_item_with_id(const itype_id& itype) const -> bool {
     // shouldn't need to check any deeper than top-level
     std::vector<item*> item_contents = contents.all_items_top();
     for (item* itm : item_contents) {
@@ -1163,13 +1168,13 @@ bool item::has_item_with_id(const itype_id& itype) const {
 }
 
 // TODO: Get rid of, handle multiple types gracefully
-static int get_ranged_pierce(const common_ranged_data& ranged) {
+static auto get_ranged_pierce(const common_ranged_data& ranged) -> int {
     if (ranged.damage.empty()) { return 0; }
 
     return ranged.damage.damage_units.front().res_pen;
 }
 
-static float get_ranged_armor_mult(const common_ranged_data& ranged) {
+static auto get_ranged_armor_mult(const common_ranged_data& ranged) -> float {
     if (ranged.damage.empty()) { return 0.0f; }
 
     return ranged.damage.damage_units.front().res_mult;
@@ -1183,8 +1188,8 @@ static auto scale_by_rot_rate(const time_duration& d) -> time_duration {
 }
 // Generates a long-form description of the freshness of the given rottable food item.
 // NB: Doesn't check for non-rottable!
-static std::string get_freshness_description(
-    const item& food_item, const temperature_flag temperature) {
+static auto get_freshness_description(const item& food_item, const temperature_flag temperature)
+    -> std::string {
     // So, skilled characters looking at food that is neither super-fresh nor about to rot
     // can guess its age as one of {quite fresh,midlife,past midlife,old soon}, and also
     // guess about how long until it spoils.
@@ -1265,7 +1270,7 @@ static std::string get_freshness_description(
     }
 }
 
-item::sizing item::get_sizing(const Character& who) const {
+auto item::get_sizing(const Character& who) const -> item::sizing {
     const islot_armor* armor_data = find_armor_data();
     if (!armor_data) { return sizing::ignore; }
     bool to_ignore = true;
@@ -1314,7 +1319,7 @@ item::sizing item::get_sizing(const Character& who) const {
     }
 }
 
-static int get_base_env_resist(const item& it) {
+static auto get_base_env_resist(const item& it) -> int {
     const islot_armor* armor = it.find_armor_data();
     if (armor == nullptr) {
         if (it.is_pet_armor()) {
@@ -1327,7 +1332,7 @@ static int get_base_env_resist(const item& it) {
     return armor->env_resist * it.get_relative_health();
 }
 
-bool item::is_owned_by(const Character& c, bool available_to_take) const {
+auto item::is_owned_by(const Character& c, bool available_to_take) const -> bool {
     // owner.is_null() implies faction_id( "no_faction" ) which shouldn't happen, or no owner at
     // all. either way, certain situations this means the thing is available to take. in other
     // scenarios we actually really want to check for id == id, even for no_faction
@@ -1339,7 +1344,7 @@ bool item::is_owned_by(const Character& c, bool available_to_take) const {
     return c.get_faction()->id == get_owner();
 }
 
-bool item::is_old_owner(const Character& c, bool available_to_take) const {
+auto item::is_old_owner(const Character& c, bool available_to_take) const -> bool {
     if (get_old_owner().is_null()) { return available_to_take; }
     if (!c.get_faction()) {
         debugmsg("Character %s has no faction.", c.disp_name());
@@ -1348,7 +1353,7 @@ bool item::is_old_owner(const Character& c, bool available_to_take) const {
     return c.get_faction()->id == get_old_owner();
 }
 
-std::string item::get_owner_name() const {
+auto item::get_owner_name() const -> std::string {
     if (!g->faction_manager_ptr->get(get_owner())) {
         debugmsg("item::get_owner_name() item %s has no valid nor null faction id ", tname());
         return "no owner";
@@ -1364,12 +1369,12 @@ void item::set_owner(const Character& c) {
     owner = c.get_faction()->id;
 }
 
-faction_id item::get_owner() const {
+auto item::get_owner() const -> faction_id {
     validate_ownership();
     return owner;
 }
 
-faction_id item::get_old_owner() const {
+auto item::get_old_owner() const -> faction_id {
     validate_ownership();
     return old_owner;
 }
@@ -1398,12 +1403,12 @@ static const double hits_by_accuracy[41] = {
     9993, 9997, 9998, 9999, 10000 // 16 to 20
 };
 
-double item::effective_dps(const player& guy, const monster& mon) const {
+auto item::effective_dps(const player& guy, const monster& mon) const -> double {
     return effective_dps(guy, mon, melee::default_attack(*this));
 }
 
-double item::effective_dps(
-    const player& guy, const monster& mon, const attack_statblock& attack) const {
+auto item::effective_dps(
+    const player& guy, const monster& mon, const attack_statblock& attack) const -> double {
     const float mon_dodge = mon.get_dodge();
     // TODO: Handle multiple attacks
     float base_hit = guy.get_dex() / 4.0f + guy.get_hit_weapon(*this, attack);
@@ -1506,9 +1511,9 @@ static const std::vector<std::pair<translation, dps_comp_data>> dps_comp_monster
     {to_translation("Vs. Mixed"), {mtype_id("debug_mon_mixed"), false, true}},
 };
 
-std::map<std::string, double> item::dps(
+auto item::dps(
     const bool for_display, const bool for_calc, const player& guy,
-    const attack_statblock& attack) const {
+    const attack_statblock& attack) const -> std::map<std::string, double> {
     std::map<std::string, double> results;
     for (const std::pair<translation, dps_comp_data>& comp_mon : dps_comp_monsters) {
         if ((comp_mon.second.display != for_display) && (comp_mon.second.evaluate != for_calc)) {
@@ -1520,12 +1525,12 @@ std::map<std::string, double> item::dps(
     return results;
 }
 
-std::map<std::string, double> item::dps(
-    const bool for_display, const bool for_calc, const attack_statblock& attack) const {
+auto item::dps(const bool for_display, const bool for_calc, const attack_statblock& attack) const
+    -> std::map<std::string, double> {
     return dps(for_display, for_calc, get_avatar(), attack);
 }
 
-double item::average_dps(const player& guy, const attack_statblock& attack) const {
+auto item::average_dps(const player& guy, const attack_statblock& attack) const -> double {
     const auto& dps_data = dps(false, true, guy, attack);
     const double sum = std::transform_reduce(
         dps_data.begin(), dps_data.end(), 0.0, std::plus{},
@@ -3356,8 +3361,8 @@ void item::disassembly_info(
             const std::string reqs_str = enumerate_as_string(reqs_list);
             descr = string_format(
                 //~ 1 is approx. time, 2 is a list of items and tools with qualities, 3 is a list of
-                //items. ~ Bold text in the middle makes it easier to see where the second list
-                //starts.
+                // items. ~ Bold text in the middle makes it easier to see where the second list
+                // starts.
                 _("<bold>Disassembly</bold> takes %1$s, requires %2$s and <bold>might yield</bold>: %3$s."),
                 approx_time, reqs_str, comps_str);
         }
@@ -4373,23 +4378,23 @@ auto storage_temperature(const item& it) -> std::optional<temperature_flag> {
 
 } // namespace
 
-std::vector<iteminfo> item::info() const {
+auto item::info() const -> std::vector<iteminfo> {
     const auto temperature = storage_temperature(*this);
     return temperature
              ? info(*temperature)
              : info(iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL);
 }
 
-std::vector<iteminfo> item::info(int batch) const {
+auto item::info(int batch) const -> std::vector<iteminfo> {
     return info(iteminfo_query::no_conditions, batch, temperature_flag::TEMP_NORMAL);
 }
 
-std::vector<iteminfo> item::info(temperature_flag temperature) const {
+auto item::info(temperature_flag temperature) const -> std::vector<iteminfo> {
     return info(iteminfo_query::all, 1, temperature);
 }
 
-std::vector<iteminfo> item::info(
-    const iteminfo_query& parts_ref, int batch, temperature_flag temperature) const {
+auto item::info(const iteminfo_query& parts_ref, int batch, temperature_flag temperature) const
+    -> std::vector<iteminfo> {
     const bool debug = g != nullptr && debug_mode;
 
     // TODO: Use reference properly
@@ -4465,18 +4470,18 @@ std::vector<iteminfo> item::info(
     return info;
 }
 
-std::string item::info_string() const {
+auto item::info_string() const -> std::string {
     return info_string(
         iteminfo_query::all, 1, storage_temperature(*this).value_or(temperature_flag::TEMP_NORMAL));
 }
 
-std::string item::info_string(
-    const iteminfo_query& parts, int batch, temperature_flag temperature) const {
+auto item::info_string(const iteminfo_query& parts, int batch, temperature_flag temperature) const
+    -> std::string {
     std::vector<iteminfo> item_info = info(parts, batch, temperature);
     return format_item_info(item_info, {});
 }
 
-std::map<gunmod_location, int> item::get_mod_locations() const {
+auto item::get_mod_locations() const -> std::map<gunmod_location, int> {
     std::map<gunmod_location, int> mod_locations = type->gun->valid_mod_locations;
 
     for (const item* mod : gunmods()) {
@@ -4492,7 +4497,7 @@ std::map<gunmod_location, int> item::get_mod_locations() const {
     return mod_locations;
 }
 
-int item::get_free_mod_locations(const gunmod_location& location) const {
+auto item::get_free_mod_locations(const gunmod_location& location) const -> int {
     if (!is_gun()) { return 0; }
 
     std::map<gunmod_location, int> mod_locations = get_mod_locations();
@@ -4507,13 +4512,15 @@ int item::get_free_mod_locations(const gunmod_location& location) const {
     return result;
 }
 
-int item::engine_displacement() const { return type->engine ? type->engine->displacement : 0; }
+auto item::engine_displacement() const -> int {
+    return type->engine ? type->engine->displacement : 0;
+}
 
-const std::string& item::symbol() const { return type->sym; }
+auto item::symbol() const -> const std::string& { return type->sym; }
 
-nc_color item::color_in_inventory() const { return item::color_in_inventory(get_avatar()); }
+auto item::color_in_inventory() const -> nc_color { return item::color_in_inventory(get_avatar()); }
 
-nc_color item::color_in_inventory(const player& p) const {
+auto item::color_in_inventory(const player& p) const -> nc_color {
     // Only item not otherwise colored gets colored as favorite
     nc_color ret = is_favorite ? c_white : c_light_gray;
     if (type->can_use("learn_spell")) {
@@ -4969,7 +4976,8 @@ void item::on_map_placement(const tripoint_abs_ms& abs_pos) {
     }
 }
 
-std::string item::tname(unsigned int quantity, bool with_prefix, unsigned int truncate) const {
+auto item::tname(unsigned int quantity, bool with_prefix, unsigned int truncate) const
+    -> std::string {
     int dirt_level = get_var("dirt", 0) / 2000;
     std::string dirt_symbol;
     // TODO: MATERIALS put this in json
@@ -5238,9 +5246,10 @@ std::string item::tname(unsigned int quantity, bool with_prefix, unsigned int tr
     }
 
     //~ This is a string to construct the item name as it is displayed. This format string has been
-    //added for maximum flexibility. The strings are: %1$s: Damage text (e.g. "bruised"). %2$s: burn
-    //adjectives (e.g. "burnt"). %3$s: tool modifier text (e.g. "atomic"). %4$s: vehicle part text
-    //(e.g. "3.8-Liter"). $5$s: main item text (e.g. "apple"). %6s: tags (e.g. "(wet) (poor fit)").
+    // added for maximum flexibility. The strings are: %1$s: Damage text (e.g. "bruised"). %2$s:
+    // burn adjectives (e.g. "burnt"). %3$s: tool modifier text (e.g. "atomic"). %4$s: vehicle part
+    // text (e.g. "3.8-Liter"). $5$s: main item text (e.g. "apple"). %6s: tags (e.g. "(wet) (poor
+    // fit)").
     std::string ret = string_format(
         _("%1$s%2$s%3$s%4$s%5$s%6$s"), damtext, burntext, modtext, vehtext, maintext, tagtext);
 
@@ -5254,11 +5263,12 @@ std::string item::tname(unsigned int quantity, bool with_prefix, unsigned int tr
     }
 }
 
-std::string item::display_money(
-    unsigned int quantity, unsigned int total, const std::optional<unsigned int>& selected) const {
+auto item::display_money(
+    unsigned int quantity, unsigned int total, const std::optional<unsigned int>& selected) const
+    -> std::string {
     if (selected) {
         //~ This is a string to display the selected and total amount of money in a stack of cash
-        //cards. ~ %1$s is the display name of cash cards. ~ %2$s is the total amount of money. ~
+        // cards. ~ %1$s is the display name of cash cards. ~ %2$s is the total amount of money. ~
         //%3$s is the selected amount of money. ~ Example: "cash cards $15.35 of $20.48"
         return string_format(
             pgettext("cash card and money", "%1$s %3$s of %2$s"), tname(quantity),
@@ -5273,7 +5283,7 @@ std::string item::display_money(
     }
 }
 
-std::string item::display_name(unsigned int quantity) const {
+auto item::display_name(unsigned int quantity) const -> std::string {
     std::string name = tname(quantity);
     std::string sidetxt;
     std::string amt;
@@ -5378,9 +5388,9 @@ std::string item::display_name(unsigned int quantity) const {
     return string_format("%s%s%s", name, sidetxt, amt);
 }
 
-std::string item::debug_name() const { return typeId().str(); }
+auto item::debug_name() const -> std::string { return typeId().str(); }
 
-nc_color item::color() const {
+auto item::color() const -> nc_color {
     if (is_null()) { return c_black; }
     if (is_corpse()) { return corpse->color; }
     return type->color;
@@ -5423,7 +5433,7 @@ auto item::price(bool practical) const -> float {
 }
 
 // TODO: MATERIALS add a density field to materials.json
-units::mass item::weight(bool include_contents, bool integral) const {
+auto item::weight(bool include_contents, bool integral) const -> units::mass {
     if (is_null()) { return 0_gram; }
 
     // Items that don't drop aren't really there, they're items just for ease of implementation
@@ -5504,7 +5514,7 @@ units::mass item::weight(bool include_contents, bool integral) const {
     return ret;
 }
 
-units::volume item::corpse_volume(const mtype* corpse) const {
+auto item::corpse_volume(const mtype* corpse) const -> units::volume {
     units::volume corpse_volume = corpse->volume;
     if (has_flag(flag_QUARTERED)) { corpse_volume /= 4; }
     if (has_flag(flag_FIELD_DRESS) || has_flag(flag_FIELD_DRESS_FAILED)) { corpse_volume *= 0.75; }
@@ -5515,7 +5525,7 @@ units::volume item::corpse_volume(const mtype* corpse) const {
     return 0_ml;
 }
 
-units::volume item::base_volume() const {
+auto item::base_volume() const -> units::volume {
     if (is_null()) { return 0_ml; }
     if (is_corpse()) { return corpse_volume(corpse); }
 
@@ -5536,7 +5546,7 @@ units::volume item::base_volume() const {
     return type->volume;
 }
 
-units::volume item::volume(bool integral) const {
+auto item::volume(bool integral) const -> units::volume {
     if (is_null()) { return 0_ml; }
 
     // Digital copies retain their physical type but need a nonzero file volume.
@@ -5603,24 +5613,24 @@ units::volume item::volume(bool integral) const {
     return ret;
 }
 
-int item::lift_strength() const {
+auto item::lift_strength() const -> int {
     const int mass = units::to_gram(weight());
     return std::max(mass / 10000, 1);
 }
 
-int item::attack_cost() const {
+auto item::attack_cost() const -> int {
     int cost = 65 + (volume() / 62.5_ml + weight() / 60_gram) / count();
     cost += bonus_from_enchantments(cost, enchantment_value_id("ITEM_ATTACK_COST"));
     return std::max(0, cost);
 }
 
-int item::stamina_cost() const { return get_avatar().get_melee_stamina_cost(*this); }
+auto item::stamina_cost() const -> int { return get_avatar().get_melee_stamina_cost(*this); }
 
-int item::damage_melee(damage_type dt) const {
+auto item::damage_melee(damage_type dt) const -> int {
     return damage_melee(melee::default_attack(*this), dt);
 }
 
-int item::damage_melee(const attack_statblock& attack, damage_type dt) const {
+auto item::damage_melee(const attack_statblock& attack, damage_type dt) const -> int {
     assert(dt >= DT_NULL && dt < NUM_DT);
     if (is_null()) { return 0; }
 
@@ -5656,7 +5666,7 @@ int item::damage_melee(const attack_statblock& attack, damage_type dt) const {
     return std::max(res, 0);
 }
 
-std::map<std::string, attack_statblock> item::get_attacks() const {
+auto item::get_attacks() const -> std::map<std::string, attack_statblock> {
     if (is_null()) { return {{"DEFAULT", attack_statblock{}}}; }
 
     std::map<std::string, attack_statblock> result;
@@ -5757,7 +5767,7 @@ auto item::get_recoil_bonus() const -> int { return recoil_bonus; }
 
 auto item::set_recoil_bonus(int bonus) -> void { recoil_bonus = bonus; }
 
-damage_instance item::base_damage_melee() const {
+auto item::base_damage_melee() const -> damage_instance {
     // TODO: Caching
     damage_instance ret;
     for (size_t i = DT_NULL + 1; i < NUM_DT; i++) {
@@ -5769,12 +5779,12 @@ damage_instance item::base_damage_melee() const {
     return ret;
 }
 
-damage_instance item::base_damage_thrown() const {
+auto item::base_damage_thrown() const -> damage_instance {
     // TODO: Create a separate cache for individual items (for modifiers like diamond etc.)
     return type->thrown_damage;
 }
 
-int item::reach_range(const Character& guy) const {
+auto item::reach_range(const Character& guy) const -> int {
     int res = 1 + (has_flag(flag_REACH_ATTACK) ? has_flag(flag_REACH3) ? 2 : 1 : 0);
 
     res = std::max(res, int(1 + bonus_from_enchantments(0, ench_val_ITEM_REACH_RANGE, true)));
@@ -5791,12 +5801,12 @@ int item::reach_range(const Character& guy) const {
     return std::max(1, res);
 }
 
-bool item::can_shatter() const {
+auto item::can_shatter() const -> bool {
     static const std::set<material_id> is_glass{material_id("glass")};
     return only_made_of(is_glass) || has_flag(flag_SHATTERS);
 }
 
-bool item::is_non_rigid() const {
+auto item::is_non_rigid() const -> bool {
     if (const islot_armor* armor = find_armor_data()) {
         if (!type->rigid) { return true; }
         bool any_encumb_increase = std::ranges::any_of(armor->data, [](armor_portion_data data) {
@@ -5815,11 +5825,11 @@ void item::unset_flags() {
     if (affects_processing) { invalidate_processing_cache_upwards(); }
 }
 
-bool item::has_fault(const fault_id& fault) const { return faults.contains(fault); }
+auto item::has_fault(const fault_id& fault) const -> bool { return faults.contains(fault); }
 
-bool item::has_own_flag(const flag_id& f) const { return item_tags.count(f); }
+auto item::has_own_flag(const flag_id& f) const -> bool { return item_tags.count(f); }
 
-bool item::has_flag(const flag_id& f) const {
+auto item::has_flag(const flag_id& f) const -> bool {
     // Check if we have any gun/toolmods with the flag, and if we do
     // check if that flag should be inherited.
     // `json_flag::get` is pretty expensive so it's faster to do it
@@ -5841,7 +5851,7 @@ bool item::has_flag(const flag_id& f) const {
     return has_own_flag(f);
 }
 
-bool item::has_vitamin(const vitamin_id& v) const {
+auto item::has_vitamin(const vitamin_id& v) const -> bool {
     if (!this->is_comestible()) { return false; }
     // We need this function to get all vitamins including from inheritance.
     // But we don't care about calories, so we can just pass a dummy.
@@ -5882,16 +5892,19 @@ void item::set_flag_recursive(const flag_id& flag) {
     for (item* const& comp : components) { comp->set_flag_recursive(flag); }
 }
 
-const item::FlagsSetType& item::get_flags() const { return item_tags; }
+auto item::get_flags() const -> const item::FlagsSetType& { return item_tags; }
 
-bool item::has_property(const std::string& prop) const { return type->properties.contains(prop); }
+auto item::has_property(const std::string& prop) const -> bool {
+    return type->properties.contains(prop);
+}
 
-std::string item::get_property_string(const std::string& prop, const std::string& def) const {
+auto item::get_property_string(const std::string& prop, const std::string& def) const
+    -> std::string {
     const auto it = type->properties.find(prop);
     return it != type->properties.end() ? it->second : def;
 }
 
-int64_t item::get_property_int64_t(const std::string& prop, int64_t def) const {
+auto item::get_property_int64_t(const std::string& prop, int64_t def) const -> int64_t {
     const auto it = type->properties.find(prop);
     if (it != type->properties.end()) {
         char* e = nullptr;
@@ -5902,7 +5915,7 @@ int64_t item::get_property_int64_t(const std::string& prop, int64_t def) const {
     return def;
 }
 
-int item::get_quality(const quality_id& id) const {
+auto item::get_quality(const quality_id& id) const -> int {
     int return_quality = INT_MIN;
 
     /**
@@ -5949,7 +5962,7 @@ int item::get_quality(const quality_id& id) const {
     return return_quality;
 }
 
-std::map<quality_id, int> item::get_qualities() const {
+auto item::get_qualities() const -> std::map<quality_id, int> {
     std::map<quality_id, int> qualities;
     for (const auto& quality : type->qualities) {
         qualities[quality.first] = get_quality(quality.first);
@@ -5957,7 +5970,7 @@ std::map<quality_id, int> item::get_qualities() const {
     return qualities;
 }
 
-bool item::has_technique(const matec_id& tech) const {
+auto item::has_technique(const matec_id& tech) const -> bool {
     return type->techniques.contains(tech) || techniques.contains(tech);
 }
 
@@ -5965,7 +5978,7 @@ void item::add_technique(const matec_id& tech) { techniques.insert(tech); }
 
 void item::remove_technique(const matec_id& tech) { techniques.erase(tech); }
 
-std::vector<item*> item::toolmods() {
+auto item::toolmods() -> std::vector<item*> {
     std::vector<item*> res;
     if (is_tool()) {
         for (item* e : contents.all_items_top()) {
@@ -5975,7 +5988,7 @@ std::vector<item*> item::toolmods() {
     return res;
 }
 
-std::vector<const item*> item::toolmods() const {
+auto item::toolmods() const -> std::vector<const item*> {
     std::vector<const item*> res;
     if (is_tool()) {
         for (const item* e : contents.all_items_top()) {
@@ -5985,13 +5998,13 @@ std::vector<const item*> item::toolmods() const {
     return res;
 }
 
-std::set<matec_id> item::get_techniques() const {
+auto item::get_techniques() const -> std::set<matec_id> {
     std::set<matec_id> result = type->techniques;
     result.insert(techniques.begin(), techniques.end());
     return result;
 }
 
-int item::get_comestible_fun() const {
+auto item::get_comestible_fun() const -> int {
     if (!is_comestible()) { return 0; }
     auto fun = get_comestible()->fun;
     for (const flag_id& flag : item_tags) { fun += flag->taste_mod(); }
@@ -6020,7 +6033,7 @@ auto temperature_flag_to_highest_temperature(temperature_flag temperature) -> un
 
 } // namespace
 
-time_duration item::minimum_freshness_duration(temperature_flag temperature) const {
+auto item::minimum_freshness_duration(temperature_flag temperature) const -> time_duration {
     if (is_in_preserving_container()) { return calendar::INDEFINITELY_LONG_DURATION; }
     if (!type->comestible) { return calendar::INDEFINITELY_LONG_DURATION; }
     const auto t = rot::time_to_rot(
@@ -6028,7 +6041,7 @@ time_duration item::minimum_freshness_duration(temperature_flag temperature) con
     return t < calendar::INDEFINITELY_LONG_DURATION ? scale_by_rot_rate(t) : t;
 }
 
-units::volume item::get_storage() const {
+auto item::get_storage() const -> units::volume {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return is_pet_armor() ? type->pet_armor->storage : 0_ml; }
     units::volume storage = armor->storage;
@@ -6038,19 +6051,19 @@ units::volume item::get_storage() const {
     return storage;
 }
 
-float item::get_weight_capacity_modifier() const {
+auto item::get_weight_capacity_modifier() const -> float {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return 1; }
     return armor->weight_capacity_modifier;
 }
 
-units::mass item::get_weight_capacity_bonus() const {
+auto item::get_weight_capacity_bonus() const -> units::mass {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return 0_gram; }
     return armor->weight_capacity_bonus;
 }
 
-int item::get_env_resist(int override_base_resist) const {
+auto item::get_env_resist(int override_base_resist) const -> int {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return is_pet_armor() ? type->pet_armor->env_resist : 0; }
     // modify if item is a gas mask and has filter
@@ -6061,18 +6074,18 @@ int item::get_env_resist(int override_base_resist) const {
     return std::lround(resist * get_relative_health());
 }
 
-int item::get_base_env_resist_w_filter() const {
+auto item::get_base_env_resist_w_filter() const -> int {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return is_pet_armor() ? type->pet_armor->env_resist_w_filter : 0; }
     return armor->env_resist_w_filter;
 }
 
-bool item::is_power_armor() const {
+auto item::is_power_armor() const -> bool {
     return (has_flag(flag_POWERARMOR_EXO) || has_flag(flag_POWERARMOR_EXTERNAL)
             || has_flag(flag_POWERARMOR_PLATING) || has_flag(flag_POWERARMOR_MOD));
 }
 
-int item::get_avg_encumber(const Character& who) const {
+auto item::get_avg_encumber(const Character& who) const -> int {
     const islot_armor* armor = find_armor_data();
     if (!armor) {
         // handle wearable guns (e.g. shoulder strap) as special case
@@ -6098,7 +6111,7 @@ int item::get_avg_encumber(const Character& who) const {
     }
 }
 
-int item::get_encumber(const Character& who, const bodypart_id& bodypart) const {
+auto item::get_encumber(const Character& who, const bodypart_id& bodypart) const -> int {
 
     units::volume contents_volume(0_ml);
 
@@ -6138,8 +6151,9 @@ int item::get_encumber(const Character& who, const bodypart_id& bodypart) const 
     return get_encumber_when_containing(who, contents_volume, bodypart);
 }
 
-int item::get_encumber_when_containing(
-    const Character& who, const units::volume& contents_volume, const bodypart_id& bodypart) const {
+auto item::get_encumber_when_containing(
+    const Character& who, const units::volume& contents_volume, const bodypart_id& bodypart) const
+    -> int {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) {
         // handle wearable guns (e.g. shoulder strap) as special case
@@ -6197,7 +6211,7 @@ int item::get_encumber_when_containing(
     return encumber;
 }
 
-layer_level item::get_layer() const {
+auto item::get_layer() const -> layer_level {
     if (type->armor) {
         // We assume that an item will never have per-item flags defining its
         // layer, so we can defer to the itype.
@@ -6221,7 +6235,7 @@ layer_level item::get_layer() const {
     }
 }
 
-int item::get_avg_coverage() const {
+auto item::get_avg_coverage() const -> int {
     const islot_armor* armor = find_armor_data();
     if (!armor) {
         // handle wearable guns (e.g. shoulder strap) as special case
@@ -6248,14 +6262,15 @@ int item::get_avg_coverage() const {
     }
 }
 
-int item::get_coverage(const bodypart_id& bodypart) const {
+auto item::get_coverage(const bodypart_id& bodypart) const -> int {
     if (std::optional<armor_portion_data> portion_data = portion_for_bodypart(bodypart)) {
         return portion_data->coverage;
     }
     return 0;
 }
 
-std::optional<armor_portion_data> item::portion_for_bodypart(const bodypart_id& bodypart) const {
+auto item::portion_for_bodypart(const bodypart_id& bodypart) const
+    -> std::optional<armor_portion_data> {
     const islot_armor* armor = find_armor_data();
     if (!armor) { return std::optional<armor_portion_data>(); }
     for (const armor_portion_data& entry : armor->data) {
@@ -6264,13 +6279,13 @@ std::optional<armor_portion_data> item::portion_for_bodypart(const bodypart_id& 
     return std::optional<armor_portion_data>();
 }
 
-int item::get_thickness() const {
+auto item::get_thickness() const -> int {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return is_pet_armor() ? type->pet_armor->thickness : 0; }
     return armor->thickness;
 }
 
-int item::get_warmth() const {
+auto item::get_warmth() const -> int {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return 0; }
     int result = armor->warmth;
@@ -6280,32 +6295,34 @@ int item::get_warmth() const {
     return result;
 }
 
-units::volume item::get_pet_armor_max_vol() const {
+auto item::get_pet_armor_max_vol() const -> units::volume {
     return is_pet_armor() ? type->pet_armor->max_vol : 0_ml;
 }
 
-units::volume item::get_pet_armor_min_vol() const {
+auto item::get_pet_armor_min_vol() const -> units::volume {
     return is_pet_armor() ? type->pet_armor->min_vol : 0_ml;
 }
 
-std::string item::get_pet_armor_bodytype() const {
+auto item::get_pet_armor_bodytype() const -> std::string {
     return is_pet_armor() ? type->pet_armor->bodytype : "";
 }
 
-time_duration item::brewing_time() const { return is_brewable() ? type->brewable->time : 0_turns; }
+auto item::brewing_time() const -> time_duration {
+    return is_brewable() ? type->brewable->time : 0_turns;
+}
 
-const std::vector<itype_id>& item::brewing_results() const {
+auto item::brewing_results() const -> const std::vector<itype_id>& {
     static const std::vector<itype_id> nulresult{};
     return is_brewable() ? type->brewable->results : nulresult;
 }
 
-bool item::can_revive() const {
+auto item::can_revive() const -> bool {
     return is_corpse() && corpse->has_flag(MF_REVIVES) && damage() < max_damage()
         && !(has_flag(flag_FIELD_DRESS) || has_flag(flag_FIELD_DRESS_FAILED)
              || has_flag(flag_QUARTERED) || has_flag(flag_SKINNED) || has_flag(flag_PULPED));
 }
 
-bool item::ready_to_revive(const tripoint_bub_ms& pos) const {
+auto item::ready_to_revive(const tripoint_bub_ms& pos) const -> bool {
     if (!can_revive()) { return false; }
     if (get_map().veh_at(pos)) { return false; }
     if (!action_time_scale::once_every_this_tick(1_seconds)) { return false; }
@@ -6327,15 +6344,15 @@ bool item::ready_to_revive(const tripoint_bub_ms& pos) const {
     return false;
 }
 
-bool item::is_money() const { return ammo_types().contains(ammotype("money")); }
+auto item::is_money() const -> bool { return ammo_types().contains(ammotype("money")); }
 
-bool item::count_by_charges() const { return type->count_by_charges(); }
+auto item::count_by_charges() const -> bool { return type->count_by_charges(); }
 
-bool item::is_stackable() const { return type->is_stackable(); }
+auto item::is_stackable() const -> bool { return type->is_stackable(); }
 
-int item::count() const { return count_by_charges() ? charges : 1; }
+auto item::count() const -> int { return count_by_charges() ? charges : 1; }
 
-bool item::craft_has_charges() {
+auto item::craft_has_charges() -> bool {
     if (count_by_charges()) {
         return true;
     } else if (ammo_types().empty()) {
@@ -6348,7 +6365,7 @@ bool item::craft_has_charges() {
 // Get the hearing protection provided by this item.
 // Returns advanced (active) hearing protection if true.
 // Advanced hearing protection does not make it harder for the character to hear other sounds.
-int item::get_hearing_protection(bool advanced) const {
+auto item::get_hearing_protection(bool advanced) const -> int {
     const islot_armor* armor = find_armor_data();
     if (armor == nullptr) { return 0; }
     return (advanced) ? armor->adv_hearing_protection : armor->hearing_protection;
@@ -6360,9 +6377,9 @@ int item::get_hearing_protection(bool advanced) const {
 #endif
 
 template <typename ResistGetter>
-static int phys_resist(
-    const item& it, damage_type dt, clothing_mod_type cmt, ResistGetter resist_getter,
-    bool to_self) {
+static auto phys_resist(
+    const item& it, damage_type dt, clothing_mod_type cmt, ResistGetter resist_getter, bool to_self)
+    -> int {
     if (it.is_null()) { return 0; }
 
     float resist = 0;
@@ -6401,11 +6418,11 @@ static int phys_resist(
     return std::lround((resist * eff_thickness) + mod);
 }
 
-int item::bash_resist(bool to_self) const {
+auto item::bash_resist(bool to_self) const -> int {
     return phys_resist(*this, DT_BASH, clothing_mod_type_bash, &material_type::bash_resist, to_self);
 }
 
-int item::cut_resist(bool to_self) const {
+auto item::cut_resist(bool to_self) const -> int {
     return phys_resist(*this, DT_CUT, clothing_mod_type_cut, &material_type::cut_resist, to_self);
 }
 
@@ -6413,17 +6430,17 @@ int item::cut_resist(bool to_self) const {
 #    pragma optimize("", on)
 #endif
 
-int item::stab_resist(bool to_self) const {
+auto item::stab_resist(bool to_self) const -> int {
     // Better than hardcoding it in multiple places
     return static_cast<int>(0.8f * cut_resist(to_self));
 }
 
-int item::bullet_resist(bool to_self) const {
+auto item::bullet_resist(bool to_self) const -> int {
     return phys_resist(
         *this, DT_BULLET, clothing_mod_type_bullet, &material_type::bullet_resist, to_self);
 }
 
-int item::acid_resist(bool to_self, int base_env_resist) const {
+auto item::acid_resist(bool to_self, int base_env_resist) const -> int {
     if (to_self) {
         // Currently no items are damaged by acid
         return INT_MAX;
@@ -6458,7 +6475,7 @@ int item::acid_resist(bool to_self, int base_env_resist) const {
     return std::lround(resist + mod);
 }
 
-int item::fire_resist(bool to_self, int base_env_resist) const {
+auto item::fire_resist(bool to_self, int base_env_resist) const -> int {
     if (to_self) {
         // Fire damages items in a different way
         return INT_MAX;
@@ -6491,7 +6508,7 @@ int item::fire_resist(bool to_self, int base_env_resist) const {
     return std::lround(resist + mod);
 }
 
-int item::chip_resistance(bool worst) const {
+auto item::chip_resistance(bool worst) const -> int {
     int res = worst ? INT_MAX : INT_MIN;
     for (const material_type* mat : made_of_types()) {
         const int val = mat->chip_resist();
@@ -6505,21 +6522,21 @@ int item::chip_resistance(bool worst) const {
     return res;
 }
 
-std::optional<resistances> item::damage_resistance_override() const {
+auto item::damage_resistance_override() const -> std::optional<resistances> {
     if (is_null() || !type->armor) { return std::optional<resistances>(); }
 
     return type->armor->resistance;
 }
 
-int item::min_damage() const { return type->damage_min(); }
+auto item::min_damage() const -> int { return type->damage_min(); }
 
-int item::max_damage() const { return type->damage_max(); }
+auto item::max_damage() const -> int { return type->damage_max(); }
 
-float item::get_relative_health() const {
+auto item::get_relative_health() const -> float {
     return (max_damage() + 1.0f - damage()) / (max_damage() + 1.0f);
 }
 
-bool item::mod_damage(int qty, damage_type dt) {
+auto item::mod_damage(int qty, damage_type dt) -> bool {
     bool destroy = false;
 
     if (count_by_charges() && !is_stackable()) {
@@ -6542,13 +6559,13 @@ bool item::mod_damage(int qty, damage_type dt) {
     return destroy;
 }
 
-bool item::mod_damage(const int qty) { return mod_damage(qty, DT_NULL); }
+auto item::mod_damage(const int qty) -> bool { return mod_damage(qty, DT_NULL); }
 
-bool item::inc_damage(const damage_type dt) { return mod_damage(itype::damage_scale, dt); }
+auto item::inc_damage(const damage_type dt) -> bool { return mod_damage(itype::damage_scale, dt); }
 
-bool item::inc_damage() { return inc_damage(DT_NULL); }
+auto item::inc_damage() -> bool { return inc_damage(DT_NULL); }
 
-nc_color item::damage_color() const {
+auto item::damage_color() const -> nc_color {
     // TODO: unify with veh_interact::countDurability
     switch (damage_level(4)) {
         default:
@@ -6576,7 +6593,7 @@ nc_color item::damage_color() const {
     }
 }
 
-std::string item::damage_symbol() const {
+auto item::damage_symbol() const -> std::string {
     switch (damage_level(4)) {
         default:
             // reinforced
@@ -6598,7 +6615,7 @@ std::string item::damage_symbol() const {
     }
 }
 
-std::string item::durability_indicator(bool include_intact) const {
+auto item::durability_indicator(bool include_intact) const -> std::string {
     std::string outputstring;
 
     if (damage() < 0) {
@@ -6636,7 +6653,7 @@ std::string item::durability_indicator(bool include_intact) const {
     return outputstring;
 }
 
-const std::set<itype_id>& item::repaired_with() const {
+auto item::repaired_with() const -> const std::set<itype_id>& {
     static std::set<itype_id> no_repair;
     return has_flag(flag_NO_REPAIR) ? no_repair : type->repair;
 }
@@ -6651,7 +6668,7 @@ void item::mitigate_damage(damage_unit& du) const {
     du.amount = std::max(0.0f, du.amount - mitigation);
 }
 
-int item::damage_resist(damage_type dt, bool to_self) const {
+auto item::damage_resist(damage_type dt, bool to_self) const -> int {
     switch (dt) {
         case DT_NULL:
         case NUM_DT:
@@ -6686,7 +6703,7 @@ int item::damage_resist(damage_type dt, bool to_self) const {
     return 0;
 }
 
-bool item::is_two_handed(const Character& guy) const {
+auto item::is_two_handed(const Character& guy) const -> bool {
     // Big weapons are always two-handed if you're Medium or smaller.
     if (has_flag(flag_ALWAYS_TWOHAND) && guy.get_size() <= creature_size::medium) { return true; }
     // Large characters get a penalty when trying to wield two-handed weapons, Huge characters treat
@@ -6697,14 +6714,14 @@ bool item::is_two_handed(const Character& guy) const {
     return ((weight() / 113_gram) > guy.str_cur * str_factor);
 }
 
-const std::vector<material_id>& item::made_of() const {
+auto item::made_of() const -> const std::vector<material_id>& {
     if (is_corpse()) { return corpse->mat; }
     return type->materials;
 }
 
-const std::map<quality_id, int>& item::quality_of() const { return type->qualities; }
+auto item::quality_of() const -> const std::map<quality_id, int>& { return type->qualities; }
 
-std::vector<const material_type*> item::made_of_types() const {
+auto item::made_of_types() const -> std::vector<const material_type*> {
     std::vector<const material_type*> material_types_composed_of;
     for (const material_id& mat_id : made_of()) {
         material_types_composed_of.push_back(&mat_id.obj());
@@ -6712,7 +6729,7 @@ std::vector<const material_type*> item::made_of_types() const {
     return material_types_composed_of;
 }
 
-bool item::made_of_any(const std::set<material_id>& mat_idents) const {
+auto item::made_of_any(const std::set<material_id>& mat_idents) const -> bool {
     const std::vector<material_id>& mats = made_of();
     if (mats.empty()) { return false; }
 
@@ -6721,7 +6738,7 @@ bool item::made_of_any(const std::set<material_id>& mat_idents) const {
     });
 }
 
-bool item::only_made_of(const std::set<material_id>& mat_idents) const {
+auto item::only_made_of(const std::set<material_id>& mat_idents) const -> bool {
     const std::vector<material_id>& mats = made_of();
     if (mats.empty()) { return false; }
 
@@ -6730,25 +6747,25 @@ bool item::only_made_of(const std::set<material_id>& mat_idents) const {
     });
 }
 
-bool item::made_of(const material_id& mat_ident) const {
+auto item::made_of(const material_id& mat_ident) const -> bool {
     const std::vector<material_id>& materials = made_of();
     return std::ranges::contains(materials, mat_ident);
 }
 
-bool item::contents_made_of(const phase_id phase) const {
+auto item::contents_made_of(const phase_id phase) const -> bool {
     return !contents.empty() && contents.front().made_of(phase);
 }
 
-bool item::contents_normally_made_of(const phase_id phase) const {
+auto item::contents_normally_made_of(const phase_id phase) const -> bool {
     return !contents.empty() && contents.front().type->phase == phase;
 }
 
-bool item::made_of(phase_id phase) const {
+auto item::made_of(phase_id phase) const -> bool {
     if (is_null()) { return false; }
     return type->phase == phase;
 }
 
-bool item::conductive() const {
+auto item::conductive() const -> bool {
     if (is_null()) { return false; }
 
     if (has_flag(flag_CONDUCTIVE)) { return true; }
@@ -6763,7 +6780,7 @@ bool item::conductive() const {
     });
 }
 
-bool item::reinforceable() const {
+auto item::reinforceable() const -> bool {
     if (is_null() || has_flag(flag_NO_REPAIR)) { return false; }
 
     // If a material is reinforceable, so are we
@@ -6771,13 +6788,15 @@ bool item::reinforceable() const {
     return std::ranges::any_of(mats, [](const material_type* mt) { return mt->reinforces(); });
 }
 
-bool item::destroyed_at_zero_charges() const { return (is_ammo() || is_food()); }
+auto item::destroyed_at_zero_charges() const -> bool { return (is_ammo() || is_food()); }
 
-bool item::is_gun() const { return !!type->gun; }
+auto item::is_gun() const -> bool { return !!type->gun; }
 
-bool item::is_firearm() const { return is_gun() && !has_flag(flag_PRIMITIVE_RANGED_WEAPON); }
+auto item::is_firearm() const -> bool {
+    return is_gun() && !has_flag(flag_PRIMITIVE_RANGED_WEAPON);
+}
 
-int item::get_reload_time() const {
+auto item::get_reload_time() const -> int {
     if (!is_gun() && !is_magazine()) { return 0; }
 
     int reload_time = is_gun() ? type->gun->reload_time : type->magazine->reload_time;
@@ -6788,42 +6807,42 @@ int item::get_reload_time() const {
     return reload_time;
 }
 
-bool item::is_silent() const {
+auto item::is_silent() const -> bool {
     // Most guns with a suppressor installed will be under this value, also see item::gun_noise in
     // ranged.cpp
     return gun_noise().volume < 50;
 }
 
-bool item::is_gunmod() const { return !!type->gunmod; }
+auto item::is_gunmod() const -> bool { return !!type->gunmod; }
 
-bool item::is_bionic() const { return !!type->bionic; }
+auto item::is_bionic() const -> bool { return !!type->bionic; }
 
-bool item::is_magazine() const { return !!type->magazine; }
+auto item::is_magazine() const -> bool { return !!type->magazine; }
 
-bool item::is_battery() const { return !!type->battery; }
+auto item::is_battery() const -> bool { return !!type->battery; }
 
-bool item::is_ammo_belt() const { return is_magazine() && has_flag(flag_MAG_BELT); }
+auto item::is_ammo_belt() const -> bool { return is_magazine() && has_flag(flag_MAG_BELT); }
 
-bool item::is_bandolier() const { return type->can_use("bandolier"); }
+auto item::is_bandolier() const -> bool { return type->can_use("bandolier"); }
 
-bool item::is_holster() const { return type->can_use("holster"); }
+auto item::is_holster() const -> bool { return type->can_use("holster"); }
 
-bool item::is_ammo() const { return !!type->ammo; }
+auto item::is_ammo() const -> bool { return !!type->ammo; }
 
-bool item::is_comestible() const { return !!get_comestible(); }
+auto item::is_comestible() const -> bool { return !!get_comestible(); }
 
-bool item::is_food() const {
+auto item::is_food() const -> bool {
     return is_comestible()
         && (get_comestible()->comesttype == "FOOD" || get_comestible()->comesttype == "DRINK");
 }
 
-bool item::is_medication() const {
+auto item::is_medication() const -> bool {
     return is_comestible() && get_comestible()->comesttype == "MED";
 }
 
-bool item::is_brewable() const { return !!type->brewable; }
+auto item::is_brewable() const -> bool { return !!type->brewable; }
 
-bool item::is_food_container() const {
+auto item::is_food_container() const -> bool {
     namespace ranges = std::ranges;
     return ranges::any_of(
                contents.all_items_top(),
@@ -6834,13 +6853,13 @@ bool item::is_food_container() const {
         || (is_craft() && craft_data_->making->create_result()->is_food_container());
 }
 
-bool item::is_med_container() const {
+auto item::is_med_container() const -> bool {
     return !contents.empty() && contents.front().is_medication();
 }
 
-bool item::is_corpse() const { return corpse != nullptr && has_flag(flag_CORPSE); }
+auto item::is_corpse() const -> bool { return corpse != nullptr && has_flag(flag_CORPSE); }
 
-const mtype* item::get_mtype() const { return corpse; }
+auto item::get_mtype() const -> const mtype* { return corpse; }
 
 namespace {
 
@@ -6855,9 +6874,9 @@ template <typename Item> auto get_food_impl(Item* it) -> Item* {
 
 } // namespace
 
-item* item::get_food() { return get_food_impl(this); }
+auto item::get_food() -> item* { return get_food_impl(this); }
 
-const item* item::get_food() const { return get_food_impl(this); }
+auto item::get_food() const -> const item* { return get_food_impl(this); }
 
 void item::set_mtype(const mtype* const m) {
     // This is potentially dangerous, e.g. for corpse items, which *must* have a valid mtype
@@ -6869,20 +6888,20 @@ void item::set_mtype(const mtype* const m) {
     corpse = m;
 }
 
-bool item::is_ammo_container() const {
+auto item::is_ammo_container() const -> bool {
     return !is_magazine() && !contents.empty() && contents.front().is_ammo();
 }
 
-bool item::is_melee() const {
+auto item::is_melee() const -> bool {
     for (int idx = DT_NULL + 1; idx != NUM_DT; ++idx) {
         if (is_melee(static_cast<damage_type>(idx))) { return true; }
     }
     return false;
 }
 
-bool item::is_melee(damage_type dt) const { return damage_melee(dt) > MELEE_STAT; }
+auto item::is_melee(damage_type dt) const -> bool { return damage_melee(dt) > MELEE_STAT; }
 
-const islot_armor* item::find_armor_data() const {
+auto item::find_armor_data() const -> const islot_armor* {
     if (type->armor) { return &*type->armor; }
     // Currently the only way to make a non-armor item into armor is to install a gun mod.
     // The gunmods are stored in the items contents, as are the contents of a container, and the
@@ -6893,34 +6912,36 @@ const islot_armor* item::find_armor_data() const {
     return nullptr;
 }
 
-bool item::is_pet_armor(bool on_pet) const {
+auto item::is_pet_armor(bool on_pet) const -> bool {
     bool is_worn = on_pet && !get_var("pet_armor", "").empty();
     return has_flag(flag_IS_PET_ARMOR) && (is_worn || !on_pet);
 }
 
-bool item::is_armor() const { return find_armor_data() != nullptr || has_flag(flag_IS_ARMOR); }
+auto item::is_armor() const -> bool {
+    return find_armor_data() != nullptr || has_flag(flag_IS_ARMOR);
+}
 
-bool item::is_book() const { return !!type->book; }
+auto item::is_book() const -> bool { return !!type->book; }
 
-bool item::is_map() const { return get_category().get_id() == itemcat_maps; }
+auto item::is_map() const -> bool { return get_category().get_id() == itemcat_maps; }
 
-bool item::is_container() const { return !!type->container; }
+auto item::is_container() const -> bool { return !!type->container; }
 
-bool item::is_watertight_container() const {
+auto item::is_watertight_container() const -> bool {
     return type->container && type->container->watertight && type->container->seals;
 }
 
-bool item::is_non_resealable_container() const {
+auto item::is_non_resealable_container() const -> bool {
     return type->container && !type->container->seals && type->container->unseals_into;
 }
 
-bool item::is_in_container() const {
+auto item::is_in_container() const -> bool {
     auto location = static_cast<item_location*>(&*loc);
     return location->where() == item_location_type::container
         || (parent_item() && parent_item()->is_container());
 }
 
-bool item::is_bucket() const {
+auto item::is_bucket() const -> bool {
     // That "preserves" part is a hack:
     // Currently all non-empty cans are effectively sealed at all times
     // Making them buckets would cause weirdness
@@ -6928,21 +6949,21 @@ bool item::is_bucket() const {
         && !type->container->unseals_into;
 }
 
-bool item::is_bucket_nonempty() const { return is_bucket() && !is_container_empty(); }
+auto item::is_bucket_nonempty() const -> bool { return is_bucket() && !is_container_empty(); }
 
-bool item::is_engine() const { return !!type->engine; }
+auto item::is_engine() const -> bool { return !!type->engine; }
 
-bool item::is_wheel() const { return !!type->wheel; }
+auto item::is_wheel() const -> bool { return !!type->wheel; }
 
-bool item::is_fuel() const { return !!type->fuel; }
+auto item::is_fuel() const -> bool { return !!type->fuel; }
 
-bool item::is_toolmod() const { return !is_gunmod() && type->mod; }
+auto item::is_toolmod() const -> bool { return !is_gunmod() && type->mod; }
 
-bool item::is_faulty() const { return is_engine() ? !faults.empty() : false; }
+auto item::is_faulty() const -> bool { return is_engine() ? !faults.empty() : false; }
 
-bool item::is_irremovable() const { return has_flag(flag_IRREMOVABLE); }
+auto item::is_irremovable() const -> bool { return has_flag(flag_IRREMOVABLE); }
 
-int item::wind_resist() const {
+auto item::wind_resist() const -> int {
     std::vector<const material_type*> materials = made_of_types();
     if (materials.empty()) {
         debugmsg("Called item::wind_resist on an item (%s [%s]) made of nothing!", tname(),
@@ -6962,30 +6983,38 @@ int item::wind_resist() const {
     return best;
 }
 
-std::set<fault_id> item::faults_potential() const {
+auto item::faults_potential() const -> std::set<fault_id> {
     std::set<fault_id> res;
     res.insert(type->faults.begin(), type->faults.end());
     return res;
 }
 
-int item::wheel_area() const { return is_wheel() ? type->wheel->diameter * type->wheel->width : 0; }
+auto item::wheel_area() const -> int {
+    return is_wheel() ? type->wheel->diameter * type->wheel->width : 0;
+}
 
-float item::fuel_energy() const { return is_fuel() ? type->fuel->energy : 0.0f; }
+auto item::fuel_energy() const -> float { return is_fuel() ? type->fuel->energy : 0.0f; }
 
-ter_id item::fuel_pump_terrain() const { return is_fuel() ? type->fuel->pump_terrain : t_null; }
+auto item::fuel_pump_terrain() const -> ter_id {
+    return is_fuel() ? type->fuel->pump_terrain : t_null;
+}
 
-bool item::has_explosion_data() const { return is_fuel() ? type->fuel->has_explode_data : false; }
+auto item::has_explosion_data() const -> bool {
+    return is_fuel() ? type->fuel->has_explode_data : false;
+}
 
-struct fuel_explosion item::get_explosion_data() {
+auto item::get_explosion_data() -> struct fuel_explosion {
     static struct fuel_explosion null_data;
     return has_explosion_data() ? type->fuel->explosion_data : null_data;
 }
 
-float item::get_kcal_mult() const { return get_var("kcal_mult", 1.0); }
+auto item::get_kcal_mult() const -> float {
+    return get_var("kcal_mult", 1.0);
+}
 void item::set_kcal_mult(float val) { set_var("kcal_mult", val); }
-bool item::is_container_empty() const { return contents.empty(); }
+auto item::is_container_empty() const -> bool { return contents.empty(); }
 
-bool item::is_container_full(bool allow_bucket) const {
+auto item::is_container_full(bool allow_bucket) const -> bool {
     if (is_container_empty()) { return false; }
     if (is_watertight_container()) {
         return get_remaining_capacity_for_liquid(contents.front(), allow_bucket) == 0;
@@ -6998,7 +7027,7 @@ bool item::is_container_full(bool allow_bucket) const {
     }
 }
 
-bool item::can_unload_liquid() const {
+auto item::can_unload_liquid() const -> bool {
     if (is_container_empty()) { return true; }
 
     const item& cts = contents.front();
@@ -7006,17 +7035,19 @@ bool item::can_unload_liquid() const {
     return is_bucket() || !cts_is_frozen_liquid;
 }
 
-bool item::can_reload_with(const ammotype& ammo) const {
+auto item::can_reload_with(const ammotype& ammo) const -> bool {
     return is_reloadable_helper(ammo->default_ammotype(), false);
 }
 
-bool item::can_reload_with(const itype_id& ammo) const { return is_reloadable_helper(ammo, false); }
+auto item::can_reload_with(const itype_id& ammo) const -> bool {
+    return is_reloadable_helper(ammo, false);
+}
 
-bool item::is_reloadable_with(const itype_id& ammo) const {
+auto item::is_reloadable_with(const itype_id& ammo) const -> bool {
     return is_reloadable_helper(ammo, true);
 }
 
-bool item::is_reloadable_helper(const itype_id& ammo, bool now) const {
+auto item::is_reloadable_helper(const itype_id& ammo, bool now) const -> bool {
     // empty ammo is passed for listing possible ammo apparently, so it needs to return true.
     if (!is_reloadable()) {
         return false;
@@ -7052,11 +7083,11 @@ bool item::is_reloadable_helper(const itype_id& ammo, bool now) const {
     }
 }
 
-bool item::is_craft() const { return craft_data_ != nullptr; }
+auto item::is_craft() const -> bool { return craft_data_ != nullptr; }
 
-bool item::is_pocket_dimension_key() const { return pocket_dim.has_value(); }
+auto item::is_pocket_dimension_key() const -> bool { return pocket_dim.has_value(); }
 
-bool item::is_funnel_container(units::volume& bigger_than) const {
+auto item::is_funnel_container(units::volume& bigger_than) const -> bool {
     if (!is_bucket() && !is_watertight_container()) { return false; }
     // TODO: consider linking funnel to item or -making- it an active item
     if (get_container_capacity() <= bigger_than) {
@@ -7073,34 +7104,34 @@ bool item::is_funnel_container(units::volume& bigger_than) const {
     return false;
 }
 
-bool item::is_emissive() const { return light.luminance > 0 || type->light_emission > 0; }
+auto item::is_emissive() const -> bool { return light.luminance > 0 || type->light_emission > 0; }
 
-bool item::is_deployable() const { return type->can_use("deploy_furn"); }
+auto item::is_deployable() const -> bool { return type->can_use("deploy_furn"); }
 
-bool item::is_tool() const { return !!type->tool; }
+auto item::is_tool() const -> bool { return !!type->tool; }
 
-bool item::is_transformable() const { return type->use_methods.contains("transform"); }
+auto item::is_transformable() const -> bool { return type->use_methods.contains("transform"); }
 
-bool item::is_artifact() const { return !!type->artifact; }
+auto item::is_artifact() const -> bool { return !!type->artifact; }
 
-bool item::is_relic(bool not_itype) const {
+auto item::is_relic(bool not_itype) const -> bool {
     return !!relic_data || (!not_itype && type->relic_data);
 }
 
-bool item::add_enchantment(const enchantment_id& ench) {
+auto item::add_enchantment(const enchantment_id& ench) -> bool {
     if (!ench.is_valid()) { return false; }
     if (!relic_data) { relic_data = cata::make_value<relic>(); }
     relic_data->add_passive_effect(ench.obj());
     return true;
 }
 
-bool item::add_enchantment(const enchantment& ench) {
+auto item::add_enchantment(const enchantment& ench) -> bool {
     if (!relic_data) { relic_data = cata::make_value<relic>(); }
     relic_data->add_passive_effect(ench);
     return true;
 }
 
-const std::vector<enchantment>& item::get_enchantments(bool dynamic) const {
+auto item::get_enchantments(bool dynamic) const -> const std::vector<enchantment>& {
     if (dynamic && is_relic(true)) {
         return relic_data->get_enchantments();
     } else if (!dynamic && type->relic_data) {
@@ -7110,8 +7141,8 @@ const std::vector<enchantment>& item::get_enchantments(bool dynamic) const {
     return fallback;
 }
 
-double item::bonus_from_enchantments(
-    const Character& owner, double base, enchantment_value_id value, bool round) const {
+auto item::bonus_from_enchantments(
+    const Character& owner, double base, enchantment_value_id value, bool round) const -> double {
     double ret = 0.0;
     for (const enchantment& ench : get_enchantments(true)) {
         if (ench.is_active(owner, *this)) { ret += ench.calc_bonus(value, base, round); }
@@ -7124,7 +7155,8 @@ double item::bonus_from_enchantments(
     return ret;
 }
 
-double item::bonus_from_enchantments(double base, enchantment_value_id value, bool round) const {
+auto item::bonus_from_enchantments(double base, enchantment_value_id value, bool round) const
+    -> double {
     // Check if it has the value first, because these enchantments
     // Are more limited in scope then most enchantments
     // Thus it can cause unwanted errors if `has_value` is not checked first
@@ -7156,7 +7188,7 @@ auto item::get_relic_recharge_scheme() const -> std::vector<relic_recharge> {
     return recharge_schemes;
 }
 
-bool item::can_contain(const item& it) const {
+auto item::can_contain(const item& it) const -> bool {
     if (is_digital_file(it) || has_flag(flag_id("DIGITAL_STORAGE"))) {
         return has_flag(flag_id("DIGITAL_STORAGE")) && is_digital_file(it);
     }
@@ -7164,7 +7196,7 @@ bool item::can_contain(const item& it) const {
     return can_contain(*it.type);
 }
 
-bool item::can_contain(const itype& tp) const {
+auto item::can_contain(const itype& tp) const -> bool {
     const auto digital_storage = has_flag(flag_id("DIGITAL_STORAGE"));
     if (tp.has_flag(flag_id("DIGITAL")) || digital_storage) {
         return digital_storage && tp.has_flag(flag_id("DIGITAL"));
@@ -7180,12 +7212,12 @@ bool item::can_contain(const itype& tp) const {
     return true;
 }
 
-const item& item::get_contained() const {
+auto item::get_contained() const -> const item& {
     if (contents.empty()) { return null_item_reference(); }
     return contents.front();
 }
 
-bool item::spill_contents(Character& c) {
+auto item::spill_contents(Character& c) -> bool {
     if (has_flag(flag_id("DIGITAL_STORAGE"))) { return true; }
     if (!is_container() || is_container_empty()) { return true; }
 
@@ -7197,7 +7229,7 @@ bool item::spill_contents(Character& c) {
     return true;
 }
 
-bool item::spill_contents(const tripoint_bub_ms& pos) {
+auto item::spill_contents(const tripoint_bub_ms& pos) -> bool {
     if (has_flag(flag_id("DIGITAL_STORAGE"))) { return true; }
     if (!is_container() || is_container_empty()) { return true; }
 
@@ -7208,12 +7240,12 @@ bool item::spill_contents(const tripoint_bub_ms& pos) {
     return true;
 }
 
-int item::get_chapters() const {
+auto item::get_chapters() const -> int {
     if (!type->book) { return 0; }
     return type->book->chapters;
 }
 
-int item::get_remaining_chapters(const Character& ch) const {
+auto item::get_remaining_chapters(const Character& ch) const -> int {
     const std::string var = string_format("remaining-chapters-%d", ch.getID().get_value());
     return get_var(var, get_chapters());
 }
@@ -7230,7 +7262,8 @@ void item::mark_chapter_as_read(const Character& ch) {
     set_var(var, remain);
 }
 
-std::vector<std::pair<const recipe*, int>> item::get_available_recipes(const Character& u) const {
+auto item::get_available_recipes(const Character& u) const
+    -> std::vector<std::pair<const recipe*, int>> {
     if (is_digital_file(*this) && !digital_reader_for(u, *this)) { return {}; }
     std::vector<std::pair<const recipe*, int>> recipe_entries;
     if (is_digital_file(*this)) {
@@ -7266,16 +7299,16 @@ std::vector<std::pair<const recipe*, int>> item::get_available_recipes(const Cha
     return recipe_entries;
 }
 
-const material_type& item::get_random_material() const {
+auto item::get_random_material() const -> const material_type& {
     return random_entry(made_of(), material_id::NULL_ID()).obj();
 }
 
-const material_type& item::get_base_material() const {
+auto item::get_base_material() const -> const material_type& {
     const std::vector<material_id>& mats = made_of();
     return mats.empty() ? material_id::NULL_ID().obj() : mats.front().obj();
 }
 
-bool item::operator<(const item& other) const {
+auto item::operator<(const item& other) const -> bool {
     const item_category& cat_a = get_category();
     const item_category& cat_b = other.get_category();
     if (cat_a != cat_b) {
@@ -7300,12 +7333,12 @@ bool item::operator<(const item& other) const {
     }
 }
 
-skill_id item::gun_skill() const {
+auto item::gun_skill() const -> skill_id {
     if (!is_gun()) { return skill_id::NULL_ID(); }
     return type->gun->skill_used;
 }
 
-skill_id item::melee_skill() const {
+auto item::melee_skill() const -> skill_id {
     if (!is_melee()) { return skill_id::NULL_ID(); }
 
     if (has_flag(flag_UNARMED_WEAPON)) { return skill_unarmed; }
@@ -7325,7 +7358,7 @@ skill_id item::melee_skill() const {
     return res;
 }
 
-int item::gun_dispersion(bool with_ammo, bool with_scaling) const {
+auto item::gun_dispersion(bool with_ammo, bool with_scaling) const -> int {
     if (!is_gun()) { return 0; }
     int dispersion_sum = type->gun->dispersion;
     for (const item* mod : gunmods()) { dispersion_sum += mod->type->gunmod->dispersion; }
@@ -7345,7 +7378,7 @@ int item::gun_dispersion(bool with_ammo, bool with_scaling) const {
     return dispersion_sum;
 }
 
-int item::sight_dispersion() const {
+auto item::sight_dispersion() const -> int {
     if (!is_gun()) { return 0; }
 
     int res = has_flag(flag_DISABLE_SIGHTS) ? 90 : type->gun->sight_dispersion;
@@ -7361,7 +7394,7 @@ int item::sight_dispersion() const {
     return res;
 }
 
-damage_instance item::gun_damage(bool with_ammo) const {
+auto item::gun_damage(bool with_ammo) const -> damage_instance {
     if (!is_gun()) { return damage_instance(); }
     damage_instance ret = type->gun->damage;
 
@@ -7383,7 +7416,7 @@ damage_instance item::gun_damage(bool with_ammo) const {
     return ret;
 }
 
-double item::gun_recoil_multiplier(bool bipod) const {
+auto item::gun_recoil_multiplier(bool bipod) const -> double {
     double handling = type->gun->handling;
     for (const item* mod : gunmods()) {
         if (bipod || !mod->has_flag(flag_BIPOD)) { handling += mod->type->gunmod->handling; }
@@ -7400,7 +7433,7 @@ double item::gun_recoil_multiplier(bool bipod) const {
     }
 }
 
-int item::gun_recoil(bool bipod) const {
+auto item::gun_recoil(bool bipod) const -> int {
     if (!is_gun() || (ammo_required() && !ammo_remaining())) { return 0; }
 
     int qty = type->gun->recoil;
@@ -7411,7 +7444,7 @@ int item::gun_recoil(bool bipod) const {
     return qty * gun_recoil_multiplier(bipod);
 }
 
-int item::gun_range(bool with_ammo) const {
+auto item::gun_range(bool with_ammo) const -> int {
     if (!is_gun()) { return 0; }
     int ret = type->gun->range;
     for (const item* mod : gunmods()) { ret += mod->type->gunmod->range; }
@@ -7433,7 +7466,7 @@ int item::gun_range(bool with_ammo) const {
     return std::min(std::max(0, ret), g_max_view_distance);
 }
 
-int item::gun_range(const player* p) const {
+auto item::gun_range(const player* p) const -> int {
     int ret = gun_range(true);
     if (p == nullptr) { return ret; }
     if (!p->meets_requirements(*this)) { return 0; }
@@ -7449,7 +7482,7 @@ int item::gun_range(const player* p) const {
     return std::max(0, ret);
 }
 
-int item::gun_speed(bool with_ammo) const {
+auto item::gun_speed(bool with_ammo) const -> int {
     if (!is_gun()) { return 10; }
     // If we dont have an ammo given, assume that it is a firearm.
     int ret = (with_ammo && ammo_data()) ? ammo_data()->ammo->speed : 1000;
@@ -7458,7 +7491,7 @@ int item::gun_speed(bool with_ammo) const {
     return std::max(0, ret);
 }
 
-double item::gun_aimed_crit_bonus(bool with_ammo) const {
+auto item::gun_aimed_crit_bonus(bool with_ammo) const -> double {
     if (!is_gun()) { return 0; }
     int ret = type->gun->aimedcritbonus;
     for (const item* mod : gunmods()) { ret += mod->type->gunmod->aimedcritbonus; }
@@ -7466,7 +7499,7 @@ double item::gun_aimed_crit_bonus(bool with_ammo) const {
     return std::max(0, ret);
 }
 
-double item::gun_aimed_crit_max_bonus(bool with_ammo) const {
+auto item::gun_aimed_crit_max_bonus(bool with_ammo) const -> double {
     if (!is_gun()) { return 0; }
     int ret = type->gun->aimedcritmaxbonus;
     for (const item* mod : gunmods()) { ret += mod->type->gunmod->aimedcritmaxbonus; }
@@ -7474,13 +7507,13 @@ double item::gun_aimed_crit_max_bonus(bool with_ammo) const {
     return std::max(0, ret);
 }
 
-units::energy item::energy_remaining() const {
+auto item::energy_remaining() const -> units::energy {
     if (is_battery()) { return energy; }
 
     return 0_J;
 }
 
-int item::ammo_remaining() const {
+auto item::ammo_remaining() const -> int {
     const item* mag = magazine_current();
     if (mag) { return mag->ammo_remaining(); }
 
@@ -7502,9 +7535,9 @@ int item::ammo_remaining() const {
     return 0;
 }
 
-int item::ammo_capacity() const { return ammo_capacity(false); }
+auto item::ammo_capacity() const -> int { return ammo_capacity(false); }
 
-int item::ammo_capacity(bool potential_capacity) const {
+auto item::ammo_capacity(bool potential_capacity) const -> int {
     int res = 0;
 
     const item* mag = magazine_current();
@@ -7538,7 +7571,7 @@ int item::ammo_capacity(bool potential_capacity) const {
     return res;
 }
 
-int item::ammo_required() const {
+auto item::ammo_required() const -> int {
     if (is_tool()) { return std::max(type->charges_to_use(), 0); }
 
     if (is_gun()) {
@@ -7564,7 +7597,9 @@ int item::ammo_required() const {
     return 0;
 }
 
-bool item::ammo_sufficient(int qty) const { return ammo_remaining() >= ammo_required() * qty; }
+auto item::ammo_sufficient(int qty) const -> bool {
+    return ammo_remaining() >= ammo_required() * qty;
+}
 
 auto item::use_ups_charges(int qty, const tripoint_bub_ms& pos) -> int {
     const int ups_eff_mult = type->tool->ups_eff_mult;
@@ -7574,7 +7609,7 @@ auto item::use_ups_charges(int qty, const tripoint_bub_ms& pos) -> int {
     return used;
 }
 
-int item::ammo_consume(int qty, const tripoint_bub_ms& pos) {
+auto item::ammo_consume(int qty, const tripoint_bub_ms& pos) -> int {
     if (qty < 0) {
         debugmsg("Cannot consume negative quantity of ammo for %s", tname());
         return 0;
@@ -7624,7 +7659,7 @@ int item::ammo_consume(int qty, const tripoint_bub_ms& pos) {
     return 0;
 }
 
-const itype* item::ammo_data() const {
+auto item::ammo_data() const -> const itype* {
     const item* mag = magazine_current();
     if (mag) { return mag->ammo_data(); }
 
@@ -7643,12 +7678,12 @@ const itype* item::ammo_data() const {
     return curammo;
 }
 
-itype_id item::ammo_current() const {
+auto item::ammo_current() const -> itype_id {
     const itype* ammo = ammo_data();
     return ammo ? ammo->get_id() : itype_id::NULL_ID();
 }
 
-const std::set<ammotype>& item::ammo_types(bool conversion) const {
+auto item::ammo_types(bool conversion) const -> const std::set<ammotype>& {
     if (conversion) {
         const std::vector<const item*>& mods = is_gun() ? gunmods() : toolmods();
         for (const item* e : mods) {
@@ -7668,12 +7703,12 @@ const std::set<ammotype>& item::ammo_types(bool conversion) const {
     return atypes;
 }
 
-ammotype item::ammo_type() const {
+auto item::ammo_type() const -> ammotype {
     if (is_ammo()) { return type->ammo->type; }
     return ammotype::NULL_ID();
 }
 
-itype_id item::ammo_default(bool conversion) const {
+auto item::ammo_default(bool conversion) const -> itype_id {
     if (is_magazine()) {
         return type->magazine->default_ammo;
     } else if (is_tool() && type->tool->default_ammo != itype_id::NULL_ID()) {
@@ -7688,7 +7723,7 @@ itype_id item::ammo_default(bool conversion) const {
     return itype_id::NULL_ID();
 }
 
-itype_id item::common_ammo_default(bool conversion) const {
+auto item::common_ammo_default(bool conversion) const -> itype_id {
     if (!ammo_types(conversion).empty()) {
         for (const ammotype& at : ammo_types(conversion)) {
             const item* mag = magazine_current();
@@ -7701,7 +7736,7 @@ itype_id item::common_ammo_default(bool conversion) const {
     return itype_id::NULL_ID();
 }
 
-std::set<ammo_effect_str_id> item::ammo_effects(bool with_ammo) const {
+auto item::ammo_effects(bool with_ammo) const -> std::set<ammo_effect_str_id> {
     if (!is_gun()) { return std::set<ammo_effect_str_id>(); }
 
     std::set<ammo_effect_str_id> res = type->gun->ammo_effects;
@@ -7716,7 +7751,7 @@ std::set<ammo_effect_str_id> item::ammo_effects(bool with_ammo) const {
     return res;
 }
 
-std::string item::ammo_sort_name() const {
+auto item::ammo_sort_name() const -> std::string {
     if (is_magazine() || is_gun() || is_tool()) {
         const std::set<ammotype>& types = ammo_types();
         if (!types.empty()) { return ammotype(*types.begin())->name(); }
@@ -7725,7 +7760,7 @@ std::string item::ammo_sort_name() const {
     return "";
 }
 
-bool item::magazine_integral() const {
+auto item::magazine_integral() const -> bool {
     // If it has a default magazine, it can't have an integral magazine.
     if (magazine_default()) {
         return false;
@@ -7739,7 +7774,7 @@ bool item::magazine_integral() const {
     return true;
 }
 
-itype_id item::magazine_default(bool conversion) const {
+auto item::magazine_default(bool conversion) const -> itype_id {
     if (!ammo_types(conversion).empty()) {
         if (conversion) {
             for (const item* m : is_gun() ? gunmods() : toolmods()) {
@@ -7761,7 +7796,7 @@ itype_id item::magazine_default(bool conversion) const {
     return itype_id::NULL_ID();
 }
 
-std::set<itype_id> item::magazine_compatible(bool conversion) const {
+auto item::magazine_compatible(bool conversion) const -> std::set<itype_id> {
     std::set<itype_id> mags = {};
     // mods that define magazine_adaptor may override the items usual magazines
     const std::vector<const item*>& mods = is_gun() ? gunmods() : toolmods();
@@ -7787,27 +7822,29 @@ std::set<itype_id> item::magazine_compatible(bool conversion) const {
     return mags;
 }
 
-item* item::magazine_current() {
+auto item::magazine_current() -> item* {
     return contents.get_item_with([](const item& it) { return it.is_magazine(); });
 }
 
-const item* item::magazine_current() const { return const_cast<item*>(this)->magazine_current(); }
+auto item::magazine_current() const -> const item* {
+    return const_cast<item*>(this)->magazine_current();
+}
 
-std::vector<item*> item::gunmods() { return contents.gunmods(); }
+auto item::gunmods() -> std::vector<item*> { return contents.gunmods(); }
 
-std::vector<const item*> item::gunmods() const { return contents.gunmods(); }
+auto item::gunmods() const -> std::vector<const item*> { return contents.gunmods(); }
 
-item* item::gunmod_find(const itype_id& mod) {
+auto item::gunmod_find(const itype_id& mod) -> item* {
     std::vector<item*> mods = gunmods();
     auto it = std::ranges::find_if(mods, [&mod](item* e) { return e->typeId() == mod; });
     return it != mods.end() ? *it : nullptr;
 }
 
-const item* item::gunmod_find(const itype_id& mod) const {
+auto item::gunmod_find(const itype_id& mod) const -> const item* {
     return const_cast<item*>(this)->gunmod_find(mod);
 }
 
-ret_val<bool> item::is_gunmod_compatible(const item& mod) const {
+auto item::is_gunmod_compatible(const item& mod) const -> ret_val<bool> {
     if (!mod.is_gunmod()) {
         debugmsg("Tried checking compatibility of non-gunmod");
         return ret_val<bool>::make_failure();
@@ -7900,7 +7937,7 @@ ret_val<bool> item::is_gunmod_compatible(const item& mod) const {
     return ret_val<bool>::make_success();
 }
 
-std::map<gun_mode_id, gun_mode> item::gun_all_modes() const {
+auto item::gun_all_modes() const -> std::map<gun_mode_id, gun_mode> {
     std::map<gun_mode_id, gun_mode> res;
 
     if (!is_gun() || is_gunmod()) { return res; }
@@ -7943,7 +7980,7 @@ std::map<gun_mode_id, gun_mode> item::gun_all_modes() const {
     return res;
 }
 
-gun_mode item::gun_get_mode(const gun_mode_id& mode) const {
+auto item::gun_get_mode(const gun_mode_id& mode) const -> gun_mode {
     if (is_gun()) {
         for (const std::pair<const gun_mode_id, gun_mode>& e : gun_all_modes()) {
             if (e.first == mode) { return e.second; }
@@ -7952,14 +7989,14 @@ gun_mode item::gun_get_mode(const gun_mode_id& mode) const {
     return gun_mode();
 }
 
-gun_mode item::gun_current_mode() const { return gun_get_mode(gun_get_mode_id()); }
+auto item::gun_current_mode() const -> gun_mode { return gun_get_mode(gun_get_mode_id()); }
 
-gun_mode_id item::gun_get_mode_id() const {
+auto item::gun_get_mode_id() const -> gun_mode_id {
     if (!is_gun() || is_gunmod()) { return gun_mode_id(); }
     return gun_mode_id(get_var(GUN_MODE_VAR_NAME, "DEFAULT"));
 }
 
-bool item::gun_set_mode(const gun_mode_id& mode) {
+auto item::gun_set_mode(const gun_mode_id& mode) -> bool {
     if (!is_gun() || is_gunmod() || !gun_all_modes().contains(mode)) { return false; }
     set_var(GUN_MODE_VAR_NAME, mode.str());
     return true;
@@ -7986,7 +8023,9 @@ void item::gun_cycle_mode() {
     return;
 }
 
-bool item::has_use() const { return type->has_use() || !get_flag_injected_use_methods().empty(); }
+auto item::has_use() const -> bool {
+    return type->has_use() || !get_flag_injected_use_methods().empty();
+}
 
 auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_function> {
     auto result = std::map<std::string, use_function>{};
@@ -8011,7 +8050,7 @@ auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_fu
     return result;
 }
 
-const use_function* item::get_use(const std::string& use_name) const {
+auto item::get_use(const std::string& use_name) const -> const use_function* {
     const use_function* fun = nullptr;
     visit_items([&fun, &use_name](const item* it) {
         if (it == nullptr) { return VisitResponse::SKIP; }
@@ -8023,12 +8062,12 @@ const use_function* item::get_use(const std::string& use_name) const {
     return fun;
 }
 
-const use_function* item::get_use_internal(const std::string& use_name) const {
+auto item::get_use_internal(const std::string& use_name) const -> const use_function* {
     if (type != nullptr) { return type->get_use(use_name); }
     return nullptr;
 }
 
-const item* item::get_usable_item(const std::string& use_name) const {
+auto item::get_usable_item(const std::string& use_name) const -> const item* {
     const item* ret = nullptr;
     visit_items([&ret, &use_name](const item* it) {
         if (it == nullptr) { return VisitResponse::SKIP; }
@@ -8042,11 +8081,11 @@ const item* item::get_usable_item(const std::string& use_name) const {
     return ret;
 }
 
-item* item::get_usable_item(const std::string& use_name) {
+auto item::get_usable_item(const std::string& use_name) -> item* {
     return const_cast<item*>(const_cast<const item*>(this)->get_usable_item(use_name));
 }
 
-int item::units_remaining(const Character& ch, int limit) const {
+auto item::units_remaining(const Character& ch, int limit) const -> int {
     if (count_by_charges()) { return std::min(static_cast<int>(charges), limit); }
 
     int res = ammo_remaining();
@@ -8066,14 +8105,14 @@ int item::units_remaining(const Character& ch, int limit) const {
     return std::min(res, limit);
 }
 
-bool item::units_sufficient(const Character& ch, int qty) const {
+auto item::units_sufficient(const Character& ch, int qty) const -> bool {
     if (qty < 0) { qty = count_by_charges() ? 1 : ammo_required(); }
 
     return units_remaining(ch, qty) == qty;
 }
 
 
-int item::casings_count() const {
+auto item::casings_count() const -> int {
     int res = 0;
 
     const_cast<item*>(this)->casings_handle([&res](detached_ptr<item>&& it) {
@@ -8090,7 +8129,7 @@ void item::casings_handle(const std::function<detached_ptr<item>(detached_ptr<it
     contents.casings_handle(func);
 }
 
-bool item::reload(Character& who, item& loc, int qty) {
+auto item::reload(Character& who, item& loc, int qty) -> bool {
     if (qty <= 0) {
         debugmsg("Tried to reload zero or less charges");
         return false;
@@ -8209,7 +8248,7 @@ bool item::reload(Character& who, item& loc, int qty) {
     return true;
 }
 
-float item::simulate_burn(fire_data& frd) const {
+auto item::simulate_burn(fire_data& frd) const -> float {
     const std::vector<material_id>& mats = made_of();
     float smoke_added = 0.0f;
     float time_added = 0.0f;
@@ -8261,7 +8300,7 @@ float item::simulate_burn(fire_data& frd) const {
     return burn_added;
 }
 
-bool item::burn(fire_data& frd) {
+auto item::burn(fire_data& frd) -> bool {
     float burn_added = simulate_burn(frd);
 
     if (burn_added <= 0) { return false; }
@@ -8295,7 +8334,7 @@ bool item::burn(fire_data& frd) {
     return burnt >= vol * 3;
 }
 
-bool item::flammable(int threshold) const {
+auto item::flammable(int threshold) const -> bool {
     const std::vector<const material_type*>& mats = made_of_types();
     if (mats.empty()) {
         // Don't know how to burn down something made of nothing.
@@ -8329,9 +8368,9 @@ bool item::flammable(int threshold) const {
     return flammability > threshold;
 }
 
-const itype_id& item::typeId() const { return type ? type->get_id() : itype_id::NULL_ID(); }
+auto item::typeId() const -> const itype_id& { return type ? type->get_id() : itype_id::NULL_ID(); }
 
-bool item::getlight(float& luminance, units::angle& width, units::angle& direction) const {
+auto item::getlight(float& luminance, units::angle& width, units::angle& direction) const -> bool {
     luminance = 0;
     width = 0_degrees;
     direction = 0_degrees;
@@ -8352,7 +8391,7 @@ bool item::getlight(float& luminance, units::angle& width, units::angle& directi
     return false;
 }
 
-int item::getlight_emit() const {
+auto item::getlight_emit() const -> int {
     float lumint = type->light_emission;
 
     if (lumint == 0) { return 0; }
@@ -8365,12 +8404,12 @@ int item::getlight_emit() const {
     return lumint;
 }
 
-units::volume item::get_container_capacity() const {
+auto item::get_container_capacity() const -> units::volume {
     if (!is_container()) { return 0_ml; }
     return type->container->contains;
 }
 
-units::volume item::get_total_capacity() const {
+auto item::get_total_capacity() const -> units::volume {
     units::volume result = get_storage() + get_container_capacity();
 
     // Consider various iuse_actors which add containing capability
@@ -8392,8 +8431,8 @@ units::volume item::get_total_capacity() const {
     return result;
 }
 
-int item::get_remaining_capacity_for_liquid(
-    const item& liquid, bool allow_bucket, std::string* err) const {
+auto item::get_remaining_capacity_for_liquid(
+    const item& liquid, bool allow_bucket, std::string* err) const -> int {
     const auto error = [&err](const std::string& message) {
         if (err != nullptr) { *err = message; }
         return 0;
@@ -8433,8 +8472,8 @@ int item::get_remaining_capacity_for_liquid(
     return remaining_capacity;
 }
 
-int item::get_remaining_capacity_for_liquid(
-    const item& liquid, const Character& who, std::string* err) const {
+auto item::get_remaining_capacity_for_liquid(
+    const item& liquid, const Character& who, std::string* err) const -> int {
     const bool allow_bucket = who.is_wielding(*this) || !who.has_item(*this);
     int res = get_remaining_capacity_for_liquid(liquid, allow_bucket, err);
 
@@ -8452,7 +8491,7 @@ int item::get_remaining_capacity_for_liquid(
     return res;
 }
 
-int item::get_remaining_capacity_for_id(const itype_id& liquid, bool allow_buckets) const {
+auto item::get_remaining_capacity_for_id(const itype_id& liquid, bool allow_buckets) const -> int {
     int rem_cap = 0;
     itype obj = liquid.obj();
     if (!is_container() && is_reloadable_with(liquid)) {
@@ -8472,9 +8511,10 @@ int item::get_remaining_capacity_for_id(const itype_id& liquid, bool allow_bucke
     return rem_cap;
 }
 
-detached_ptr<item> item::use_amount(
+auto item::use_amount(
     detached_ptr<item>&& self, const itype_id& it, int& quantity,
-    std::vector<detached_ptr<item>>& used, const std::function<bool(const item&)>& filter) {
+    std::vector<detached_ptr<item>>& used, const std::function<bool(const item&)>& filter)
+    -> detached_ptr<item> {
     // Remember quantity so that we can unseal self
     int old_quantity = quantity;
 
@@ -8498,7 +8538,7 @@ detached_ptr<item> item::use_amount(
 }
 
 
-bool item::allow_crafting_component() const {
+auto item::allow_crafting_component() const -> bool {
     if (is_toolmod() && is_irremovable()) { return false; }
 
     // vehicle batteries are implemented as magazines of charge
@@ -8521,7 +8561,7 @@ bool item::allow_crafting_component() const {
     return contents.empty();
 }
 
-detached_ptr<item> item::fill_with(detached_ptr<item>&& liquid, int amount) {
+auto item::fill_with(detached_ptr<item>&& liquid, int amount) -> detached_ptr<item> {
     if (amount == -1) { amount = INT_MAX; }
     amount = std::
         min(get_remaining_capacity_for_liquid(*liquid, true), std::min(amount, liquid->charges));
@@ -8557,9 +8597,9 @@ detached_ptr<item> item::fill_with(detached_ptr<item>&& liquid, int amount) {
 
 void item::set_counter(const int value) { item_counter = value; }
 
-int item::get_counter() const { return item_counter; }
+auto item::get_counter() const -> int { return item_counter; }
 
-bool item::has_explicit_turn_timer() const {
+auto item::has_explicit_turn_timer() const -> bool {
     return is_active() && item_counter > 0 && type->countdown_interval > 0;
 }
 
@@ -8584,10 +8624,10 @@ void item::set_charges(int value) {
     charges = value;
 }
 
-detached_ptr<item> item::use_charges(
+auto item::use_charges(
     detached_ptr<item>&& self, const itype_id& what, int& qty,
     std::vector<detached_ptr<item>>& used, const tripoint_bub_ms& pos,
-    const std::function<bool(const item&)>& filter) {
+    const std::function<bool(const item&)>& filter) -> detached_ptr<item> {
 
 
     auto handle_item = [&qty, &used, &pos, &what](detached_ptr<item>&& e) {
@@ -8656,7 +8696,7 @@ void item::set_snippet(const snippet_id& id) {
     snip_id = id;
 }
 
-const std::string& item::get_category_id() const {
+auto item::get_category_id() const -> const std::string& {
     if (is_container() && !contents.empty()) {
         return contents.front().get_category().get_id().str();
     }
@@ -8667,7 +8707,7 @@ const std::string& item::get_category_id() const {
              : null_category.get_id().str();
 }
 
-const item_category& item::get_category() const {
+auto item::get_category() const -> const item_category& {
     if (is_container() && !contents.empty()) { return contents.front().get_category(); }
 
     static item_category null_category;
@@ -8703,7 +8743,7 @@ iteminfo::iteminfo(
 iteminfo::iteminfo(const std::string& Type, const std::string& Name, double Value)
     : iteminfo(Type, Name, "", no_flags, Value) {}
 
-bool item::will_explode_in_fire() const {
+auto item::will_explode_in_fire() const -> bool {
     if (type->explode_in_fire) { return true; }
 
     if (type->ammo && (type->ammo->special_cookoff || type->ammo->cookoff)) { return true; }
@@ -8718,8 +8758,9 @@ bool item::will_explode_in_fire() const {
     return false;
 }
 
-detached_ptr<item> item::detonate(
-    detached_ptr<item>&& self, const tripoint_bub_ms& p, std::vector<detached_ptr<item>>& drops) {
+auto item::detonate(
+    detached_ptr<item>&& self, const tripoint_bub_ms& p, std::vector<detached_ptr<item>>& drops)
+    -> detached_ptr<item> {
     if (self->type->explosion) {
         explosion_handler::explosion(p, self->type->explosion, self->activated_by);
         return detached_ptr<item>();
@@ -8820,7 +8861,7 @@ auto item::actualize_rot(detached_ptr<item>&& self, const rot_context& context, 
     return std::move(self);
 }
 
-bool item_ptr_compare_by_charges(const item* left, const item* right) {
+auto item_ptr_compare_by_charges(const item* left, const item* right) -> bool {
     if (left->contents.empty()) {
         return false;
     } else if (right->contents.empty()) {
@@ -8830,12 +8871,12 @@ bool item_ptr_compare_by_charges(const item* left, const item* right) {
     }
 }
 
-bool item_compare_by_charges(const item& left, const item& right) {
+auto item_compare_by_charges(const item& left, const item& right) -> bool {
     return item_ptr_compare_by_charges(&left, &right);
 }
 
 static const std::string USED_BY_IDS("USED_BY_IDS");
-bool item::already_used_by_player(const player& p) const {
+auto item::already_used_by_player(const player& p) const -> bool {
     const auto it = item_vars_.find(USED_BY_IDS);
     if (it == item_vars_.end()) { return false; }
     // USED_BY_IDS always starts *and* ends with a ';', the search string
@@ -8855,7 +8896,7 @@ void item::mark_as_used_by_player(const player& p) {
     used_by_ids += string_format("%d;", p.getID().get_value());
 }
 
-bool item::can_holster(const item& obj, bool ignore) const {
+auto item::can_holster(const item& obj, bool ignore) const -> bool {
     if (!type->can_use("holster")) {
         return false; // item is not a holster
     }
@@ -8873,7 +8914,7 @@ bool item::can_holster(const item& obj, bool ignore) const {
     return true;
 }
 
-bool item::can_put_in_bandolier(const item& obj, bool) const {
+auto item::can_put_in_bandolier(const item& obj, bool) const -> bool {
     if (!type->can_use("bandolier")) {
         return false; // item is not a holster
     }
@@ -8887,7 +8928,7 @@ bool item::can_put_in_bandolier(const item& obj, bool) const {
     return true;
 }
 
-std::string item::components_to_string() const {
+auto item::components_to_string() const -> std::string {
     using t_count_map = std::map<std::string, int>;
     t_count_map counts;
     for (const item* const& elem : components) {
@@ -8909,7 +8950,7 @@ std::string item::components_to_string() const {
         enumeration_conjunction::none);
 }
 
-uint64_t item::make_component_hash() const {
+auto item::make_component_hash() const -> uint64_t {
     // First we need to sort the IDs so that identical ingredients give identical hashes.
     std::multiset<std::string> id_set;
     for (const item* const& it : components) { id_set.insert(it->typeId().str()); }
@@ -8921,7 +8962,7 @@ uint64_t item::make_component_hash() const {
     return hasher(concatenated_ids);
 }
 
-bool item::needs_processing() const {
+auto item::needs_processing() const -> bool {
     return is_active() || has_flag(flag_RADIO_ACTIVATION) || has_flag(flag_ETHEREAL_ITEM)
         || (!contents.empty() && contents.has_processing_items())
         || (magazine_current() && magazine_current()->needs_processing()) || is_artifact()
@@ -8959,7 +9000,7 @@ auto item::invalidate_processing_cache_upwards() -> void {
     }
 }
 
-int item::processing_speed() const {
+auto item::processing_speed() const -> int {
     auto speed = is_corpse() || is_food() || is_food_container() ? to_turns<int>(10_minutes) : 1;
     for (const item* contained_item : contents.processing_items()) {
         if (contained_item != nullptr) {
@@ -9002,7 +9043,7 @@ void item::process_artifact(player* carrier) {
     if (carrier == &get_avatar()) { g->process_artifact(*this, *carrier); }
 }
 
-std::vector<trait_id> item::mutations_from_wearing(const Character& guy) const {
+auto item::mutations_from_wearing(const Character& guy) const -> std::vector<trait_id> {
     if (!is_relic()) { return std::vector<trait_id>{}; }
     std::vector<trait_id> muts;
 
@@ -9041,8 +9082,8 @@ void item::process_relic(Character* carrier) {
     relic_funcs::process_recharge(*this, carrier);
 }
 
-detached_ptr<item> item::process_corpse(
-    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos) {
+auto item::process_corpse(detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     // some corpses rez over time
     if (self->corpse == nullptr || self->damage() >= self->max_damage()) { return std::move(self); }
@@ -9078,8 +9119,9 @@ detached_ptr<item> item::process_corpse(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_fake_mill(
-    detached_ptr<item>&& self, player* /*carrier*/, const tripoint_bub_ms& pos) {
+auto item::process_fake_mill(
+    detached_ptr<item>&& self, player* /*carrier*/, const tripoint_bub_ms& pos)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     map& here = get_map();
     if (here.furn(pos) != furn_str_id("f_wind_mill_active")
@@ -9097,8 +9139,9 @@ detached_ptr<item> item::process_fake_mill(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_fake_cloning_vat(
-    detached_ptr<item>&& self, player* /*carrier*/, const tripoint_bub_ms& pos) {
+auto item::process_fake_cloning_vat(
+    detached_ptr<item>&& self, player* /*carrier*/, const tripoint_bub_ms& pos)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     map& here = get_map();
     if (here.furn(pos) != furn_str_id("f_cloning_vat_active")) {
@@ -9115,8 +9158,9 @@ detached_ptr<item> item::process_fake_cloning_vat(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_fake_smoke(
-    detached_ptr<item>&& self, player* /*carrier*/, const tripoint_bub_ms& pos) {
+auto item::process_fake_smoke(
+    detached_ptr<item>&& self, player* /*carrier*/, const tripoint_bub_ms& pos)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     map& here = get_map();
     if (here.furn(pos) != furn_str_id("f_smoking_rack_active")
@@ -9133,8 +9177,8 @@ detached_ptr<item> item::process_fake_smoke(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_litcig(
-    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos) {
+auto item::process_litcig(detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     if (!one_in(10)) { return std::move(self); }
     self = self->process_extinguish(std::move(self), carrier, pos, 1);
@@ -9204,8 +9248,9 @@ detached_ptr<item> item::process_litcig(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_extinguish(
-    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, const int ticks) {
+auto item::process_extinguish(
+    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, const int ticks)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     // checks for water
     bool extinguish = false;
@@ -9278,8 +9323,8 @@ detached_ptr<item> item::process_extinguish(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_cable(
-    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos) {
+auto item::process_cable(detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     // No need to process cable if it' has no map connections's only connected to character
     auto data = cable_connection_data::make_data(self.ptr);
@@ -9400,8 +9445,8 @@ void item::reset_cable(Character* who) {
     }
 }
 
-detached_ptr<item> item::process_UPS(
-    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& /*pos*/) {
+auto item::process_UPS(detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& /*pos*/)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     if (carrier == nullptr) {
         self->erase_var("cable");
@@ -9418,7 +9463,7 @@ detached_ptr<item> item::process_UPS(
     return std::move(self);
 }
 
-bool item::process_wet(player* /*carrier*/, const tripoint_bub_ms& /*pos*/) {
+auto item::process_wet(player* /*carrier*/, const tripoint_bub_ms& /*pos*/) -> bool {
     if (item_counter == 0) {
         if (is_tool() && type->tool->revert_to) { convert(*type->tool->revert_to); }
         unset_flag(flag_WET);
@@ -9428,8 +9473,9 @@ bool item::process_wet(player* /*carrier*/, const tripoint_bub_ms& /*pos*/) {
     return true;
 }
 
-detached_ptr<item> item::process_tool(
-    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, const int ticks) {
+auto item::process_tool(
+    detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, const int ticks)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     avatar& you = get_avatar();
     // items with iuse set_transformed which are restricted turn off if not attached to their
@@ -9581,8 +9627,8 @@ detached_ptr<item> item::process_tool(
     return std::move(self);
 }
 
-detached_ptr<item> item::process_blackpowder_fouling(
-    detached_ptr<item>&& self, player* carrier, const int ticks) {
+auto item::process_blackpowder_fouling(detached_ptr<item>&& self, player* carrier, const int ticks)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     if (ticks == 1) {
         if (self->damage() < self->max_damage() && one_in(2000)) {
@@ -9614,15 +9660,16 @@ detached_ptr<item> item::process_blackpowder_fouling(
     return std::move(self);
 }
 
-detached_ptr<item> item::process(
+auto item::process(
     detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, bool activate,
-    const int ticks, temperature_flag flag) {
+    const int ticks, temperature_flag flag) -> detached_ptr<item> {
     return process(std::move(self), carrier, pos, activate, flag, get_weather(), ticks);
 }
 
-detached_ptr<item> item::process(
+auto item::process(
     detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, bool activate,
-    temperature_flag flag, const weather_manager& weather_generator, const int ticks) {
+    temperature_flag flag, const weather_manager& weather_generator, const int ticks)
+    -> detached_ptr<item> {
     if (!self) { return std::move(self); }
     const auto preserves = self->type->container && self->type->container->preserves;
     const auto seals = self->type->container && self->type->container->seals;
@@ -9680,10 +9727,10 @@ detached_ptr<item> item::process(
     return res;
 }
 
-detached_ptr<item> item::process_internal(
+auto item::process_internal(
     detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, bool activate,
     const bool seals, const temperature_flag flag, const weather_manager& weather_generator,
-    const int ticks) {
+    const int ticks) -> detached_ptr<item> {
     ZoneScopedN("item_process_internal");
     if (!self) { return std::move(self); }
     if (self->has_flag(flag_ETHEREAL_ITEM)) {
@@ -9864,19 +9911,19 @@ void item::mod_charges(int mod) {
     }
 }
 
-bool item::has_effect_when_wielded(art_effect_passive effect) const {
+auto item::has_effect_when_wielded(art_effect_passive effect) const -> bool {
     if (!type->artifact) { return false; }
     const std::vector<art_effect_passive>& ew = type->artifact->effects_wielded;
     return std::ranges::contains(ew, effect);
 }
 
-bool item::has_effect_when_worn(art_effect_passive effect) const {
+auto item::has_effect_when_worn(art_effect_passive effect) const -> bool {
     if (!type->artifact) { return false; }
     const std::vector<art_effect_passive>& ew = type->artifact->effects_worn;
     return std::ranges::contains(ew, effect);
 }
 
-bool item::has_effect_when_carried(art_effect_passive effect) const {
+auto item::has_effect_when_carried(art_effect_passive effect) const -> bool {
     if (!type->artifact) { return false; }
     const std::vector<art_effect_passive>& ec = type->artifact->effects_carried;
     if (std::ranges::contains(ec, effect)) { return true; }
@@ -9886,19 +9933,19 @@ bool item::has_effect_when_carried(art_effect_passive effect) const {
     return false;
 }
 
-bool item::is_seed() const { return type->is_seed(); }
+auto item::is_seed() const -> bool { return type->is_seed(); }
 
-time_duration item::get_plant_epoch() const {
+auto item::get_plant_epoch() const -> time_duration {
     if (!type->seed) { return 0_turns; }
     return type->seed->get_plant_epoch();
 }
 
-std::string item::get_plant_name() const {
+auto item::get_plant_name() const -> std::string {
     if (!type->seed) { return std::string{}; }
     return type->seed->plant_name.translated();
 }
 
-bool item::is_dangerous() const {
+auto item::is_dangerous() const -> bool {
     if (has_flag(flag_DANGEROUS)) { return true; }
 
     // Note: Item should be dangerous regardless of what type of a container is it
@@ -9909,14 +9956,14 @@ bool item::is_dangerous() const {
     return false;
 }
 
-bool item::is_tainted() const { return corpse && corpse->has_flag(MF_POISON); }
+auto item::is_tainted() const -> bool { return corpse && corpse->has_flag(MF_POISON); }
 
-bool item::is_soft() const {
+auto item::is_soft() const -> bool {
     const std::vector<material_id> mats = made_of();
     return std::ranges::any_of(mats, [](const material_id& mid) { return mid.obj().soft(); });
 }
 
-bool item::is_reloadable() const {
+auto item::is_reloadable() const -> bool {
     if (has_flag(flag_NO_RELOAD) && !has_flag(flag_VEHICLE)) {
         return false; // turrets ignore NO_RELOAD flag
 
@@ -9939,7 +9986,7 @@ bool item::is_reloadable() const {
     return true;
 }
 
-std::string item::type_name(unsigned int quantity) const {
+auto item::type_name(unsigned int quantity) const -> std::string {
     const auto iter = item_vars_.find("name");
     std::string ret_name;
     if (iter != item_vars_.end()) {
@@ -10003,18 +10050,20 @@ std::string item::type_name(unsigned int quantity) const {
     return ret_name;
 }
 
-const mtype* item::get_corpse_mon() const { return corpse; }
+auto item::get_corpse_mon() const -> const mtype* { return corpse; }
 
-std::string item::get_corpse_name() {
+auto item::get_corpse_name() -> std::string {
     if (corpse_name.empty()) { return std::string(); }
     return corpse_name;
 }
 
-std::string item::nname(const itype_id& id, unsigned int quantity) { return id->nname(quantity); }
+auto item::nname(const itype_id& id, unsigned int quantity) -> std::string {
+    return id->nname(quantity);
+}
 
-bool item::count_by_charges(const itype_id& id) { return id->count_by_charges(); }
+auto item::count_by_charges(const itype_id& id) -> bool { return id->count_by_charges(); }
 
-int item::get_gun_ups_drain() const {
+auto item::get_gun_ups_drain() const -> int {
     int draincount = 0;
     if (type->gun) {
         int modifier = 0;
@@ -10028,17 +10077,17 @@ int item::get_gun_ups_drain() const {
     return draincount;
 }
 
-bool item::has_label() const { return has_var("item_label"); }
+auto item::has_label() const -> bool { return has_var("item_label"); }
 
-std::string item::label(unsigned int quantity) const {
+auto item::label(unsigned int quantity) const -> std::string {
     if (has_label()) { return get_var("item_label"); }
 
     return type_name(quantity);
 }
 
-bool item::has_infinite_charges() const { return charges == INFINITE_CHARGES; }
+auto item::has_infinite_charges() const -> bool { return charges == INFINITE_CHARGES; }
 
-skill_id item::contextualize_skill(const skill_id& id) const {
+auto item::contextualize_skill(const skill_id& id) const -> skill_id {
     if (id->is_contextual_skill()) {
         if (id == skill_weapon) {
             if (is_gun()) {
@@ -10053,9 +10102,9 @@ skill_id item::contextualize_skill(const skill_id& id) const {
 }
 
 
-bool item::on_drop(const tripoint_bub_ms& pos) { return on_drop(pos, get_map()); }
+auto item::on_drop(const tripoint_bub_ms& pos) -> bool { return on_drop(pos, get_map()); }
 
-bool item::on_drop(const tripoint_bub_ms& pos, map& m) {
+auto item::on_drop(const tripoint_bub_ms& pos, map& m) -> bool {
     avatar& you = get_avatar();
 
     if (type->istate_callbacks) {
@@ -10084,7 +10133,7 @@ bool item::on_drop(const tripoint_bub_ms& pos, map& m) {
     return spilled_to_field || handled_by_drop_action;
 }
 
-time_duration item::age() const { return calendar::turn - birthday(); }
+auto item::age() const -> time_duration { return calendar::turn - birthday(); }
 
 void item::set_age(const time_duration& age) { set_birthday(time_point(calendar::turn) - age); }
 
@@ -10098,20 +10147,20 @@ void item::legacy_fast_forward_time() {
     last_rot_check = calendar::turn_zero + tmp_rot;
 }
 
-bool item::is_active() const { return active; }
+auto item::is_active() const -> bool { return active; }
 
-time_point item::birthday() const { return bday; }
+auto item::birthday() const -> time_point { return bday; }
 
 void item::set_birthday(const time_point& bday) {
     this->bday = std::max(calendar::turn_zero, bday);
 }
 
-bool item::is_upgrade() const {
+auto item::is_upgrade() const -> bool {
     if (!type->bionic) { return false; }
     return type->bionic->is_upgrade;
 }
 
-int item::get_min_str() const {
+auto item::get_min_str() const -> int {
     if (type->gun) {
         int min_str = type->min_str;
         for (const item* mod : gunmods()) { min_str += mod->type->gunmod->min_str_required_mod; }
@@ -10121,7 +10170,7 @@ int item::get_min_str() const {
     }
 }
 
-std::vector<item_comp> item::get_uncraft_components() const {
+auto item::get_uncraft_components() const -> std::vector<item_comp> {
     std::vector<item_comp> ret;
     if (components.empty()) {
         // If item wasn't crafted with specific components use default recipe
@@ -10147,7 +10196,7 @@ std::vector<item_comp> item::get_uncraft_components() const {
 
 void item::set_favorite(const bool favorite) { is_favorite = favorite; }
 
-const recipe& item::get_making() const {
+auto item::get_making() const -> const recipe& {
     if (!craft_data_) {
         debugmsg("'%s' is not a craft or has a null recipe", tname());
         static const recipe dummy{};
@@ -10162,7 +10211,7 @@ void item::set_tools_to_continue(bool value) {
     craft_data_->tools_to_continue = value;
 }
 
-bool item::has_tools_to_continue() const {
+auto item::has_tools_to_continue() const -> bool {
     assert(craft_data_);
     return craft_data_->tools_to_continue;
 }
@@ -10172,12 +10221,12 @@ void item::set_cached_tool_selections(const std::vector<comp_selection<tool_comp
     craft_data_->cached_tool_selections = selections;
 }
 
-const std::vector<comp_selection<tool_comp>>& item::get_cached_tool_selections() const {
+auto item::get_cached_tool_selections() const -> const std::vector<comp_selection<tool_comp>>& {
     assert(craft_data_);
     return craft_data_->cached_tool_selections;
 }
 
-const cata::value_ptr<islot_comestible>& item::get_comestible() const {
+auto item::get_comestible() const -> const cata::value_ptr<islot_comestible>& {
     if (is_craft()) {
         return craft_data_->making->result()->comestible;
     } else {
@@ -10185,7 +10234,7 @@ const cata::value_ptr<islot_comestible>& item::get_comestible() const {
     }
 }
 
-bool item::has_clothing_mod() const {
+auto item::has_clothing_mod() const -> bool {
     for (const clothing_mod& cm : clothing_mods::get_all()) {
         if (has_own_flag(cm.flag)) { return true; }
     }
@@ -10193,7 +10242,7 @@ bool item::has_clothing_mod() const {
 }
 
 namespace {
-const std::string& get_clothing_mod_val_key(clothing_mod_type type) {
+auto get_clothing_mod_val_key(clothing_mod_type type) -> const std::string& {
     const static auto cache = ([]() {
         std::array<std::string, clothing_mods::all_clothing_mod_types.size()> res;
         for (const clothing_mod_type& type : clothing_mods::all_clothing_mod_types) {
@@ -10209,7 +10258,7 @@ const std::string& get_clothing_mod_val_key(clothing_mod_type type) {
 }
 } // namespace
 
-float item::get_clothing_mod_val(clothing_mod_type type) const {
+auto item::get_clothing_mod_val(clothing_mod_type type) const -> float {
     return get_var(get_clothing_mod_val_key(type), 0.0f);
 }
 
@@ -10223,7 +10272,7 @@ void item::update_clothing_mod_val() {
     }
 }
 
-item_location_type item::where() const {
+auto item::where() const -> item_location_type {
     if (!loc) {
         if (!saved_loc) {
             debugmsg("Tried to find where of an item without a location");
@@ -10234,13 +10283,13 @@ item_location_type item::where() const {
     return static_cast<item_location*>(&*loc)->where();
 }
 
-item& item::obtain(Character& ch, int qty, bool costs_moves) {
+auto item::obtain(Character& ch, int qty, bool costs_moves) -> item& {
     if (costs_moves) { ch.moves -= obtain_cost(ch, qty); }
     if (ch.is_worn(*this) || ch.is_wielding(*this)) { return *this; }
     return ch.i_add(split(qty));
 }
 
-int item::obtain_cost(const Character& ch, int qty) const {
+auto item::obtain_cost(const Character& ch, int qty) const -> int {
     if (!loc) {
         debugmsg("Tried to find obtain cost of an item without a location");
         return 0;
@@ -10248,7 +10297,7 @@ int item::obtain_cost(const Character& ch, int qty) const {
     return static_cast<item_location*>(&*loc)->obtain_cost(ch, qty, this);
 }
 
-std::string item::describe_location(const Character* ch) const {
+auto item::describe_location(const Character* ch) const -> std::string {
     if (!loc) {
         if (!saved_loc) {
             debugmsg("Tried to describe the location of an item without a location");
@@ -10259,16 +10308,16 @@ std::string item::describe_location(const Character* ch) const {
     return loc->describe(ch, this);
 }
 
-item* item::parent_item() const {
+auto item::parent_item() const -> item* {
     const auto location = loc ? loc : saved_loc;
     auto* cont = dynamic_cast<contents_item_location*>(location);
     if (!cont) { return nullptr; }
     return cont->parent();
 }
 
-std::vector<detached_ptr<item>> item::remove_components() { return components.clear(); }
+auto item::remove_components() -> std::vector<detached_ptr<item>> { return components.clear(); }
 
-detached_ptr<item> item::remove_component(item& it) {
+auto item::remove_component(item& it) -> detached_ptr<item> {
     const auto iter = std::ranges::find(components, &it);
     if (iter != components.end()) {
         detached_ptr<item> ret;
@@ -10284,11 +10333,11 @@ void item::add_component(detached_ptr<item>&& comp) {
     components.back()->set_flag(flag_id("COMPONENT"));
 }
 
-const location_vector<item>& item::get_components() const { return components; }
+auto item::get_components() const -> const location_vector<item>& { return components; }
 
-location_vector<item>& item::get_components() { return components; }
+auto item::get_components() -> location_vector<item>& { return components; }
 
-bool item::init_kill_tracker() {
+auto item::init_kill_tracker() -> bool {
     if (kills) {
         return true;
     } else if (get_option<bool>("ENABLE_EVENTS")) {
@@ -10311,7 +10360,7 @@ void item::show_kill_list() {
     }
     show_kills(*kills);
 }
-int item::kill_count() {
+auto item::kill_count() -> int {
     if (!kills) {
         return 0;
     } else {
@@ -10319,13 +10368,13 @@ int item::kill_count() {
     }
 }
 
-bool cable_connection_data::ups_connected(const item* const cable) {
+auto cable_connection_data::ups_connected(const item* const cable) -> bool {
     return cable && cable->has_flag(flag_CABLE_SPOOL)
         && (cable_state(cable->get_var(p1_name, 0.0)) == state_UPS
             || cable_state(cable->get_var(p2_name, 0.0)) == state_UPS);
 }
 
-std::optional<cable_connection_data> cable_connection_data::make_data(const item& cable) {
+auto cable_connection_data::make_data(const item& cable) -> std::optional<cable_connection_data> {
     if (cable.has_flag(flag_CABLE_SPOOL)) {
         return cable_connection_data(cable);
     } else {

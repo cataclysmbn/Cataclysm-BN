@@ -57,7 +57,7 @@ void set_active_world_type(const std::string& world_type_id) {
 } // namespace calendar
 
 // Returns the effective time config for a dimension, falling back to world options.
-static calendar::dim_time_config get_effective_time_config(const std::string& dim_id) {
+static auto get_effective_time_config(const std::string& dim_id) -> calendar::dim_time_config {
     if (!dim_id.empty()) {
         auto it = dim_time_registry.find(dim_id);
         if (it != dim_time_registry.end()) { return it->second; }
@@ -74,21 +74,21 @@ static calendar::dim_time_config get_effective_time_config(const std::string& di
 }
 
 // Returns the resolved sunrise hours for the given config, applying world options for -1 values.
-static std::array<int, 4> resolve_sunrise_hours(const calendar::dim_time_config& cfg) {
+static auto resolve_sunrise_hours(const calendar::dim_time_config& cfg) -> std::array<int, 4> {
     auto eq = cfg.sunrise_equinox >= 0 ? cfg.sunrise_equinox : ::get_option<int>("SUNRISE_EQUINOX");
     auto su = cfg.sunrise_summer >= 0 ? cfg.sunrise_summer : ::get_option<int>("SUNRISE_SUMMER");
     auto wi = cfg.sunrise_winter >= 0 ? cfg.sunrise_winter : ::get_option<int>("SUNRISE_WINTER");
     return {{eq, su, eq, wi}};
 }
 
-static std::array<int, 4> resolve_sunset_hours(const calendar::dim_time_config& cfg) {
+static auto resolve_sunset_hours(const calendar::dim_time_config& cfg) -> std::array<int, 4> {
     auto eq = cfg.sunset_equinox >= 0 ? cfg.sunset_equinox : ::get_option<int>("SUNSET_EQUINOX");
     auto su = cfg.sunset_summer >= 0 ? cfg.sunset_summer : ::get_option<int>("SUNSET_SUMMER");
     auto wi = cfg.sunset_winter >= 0 ? cfg.sunset_winter : ::get_option<int>("SUNSET_WINTER");
     return {{eq, su, eq, wi}};
 }
 
-moon_phase get_moon_phase(const time_point& p) {
+auto get_moon_phase(const time_point& p) -> moon_phase {
     // Seasons last 14 days, not 91 like in real life
     static constexpr time_duration synodic_month = (14 / 3.0f) * 1_days;
     const time_duration moon_phase_duration = calendar::season_ratio() * synodic_month;
@@ -106,7 +106,8 @@ moon_phase get_moon_phase(const time_point& p) {
 }
 
 // Shared implementation for sunrise/sunset interpolation.
-static time_point calc_sun_event(const time_point& p, const std::array<int, 4>& start_hours) {
+static auto calc_sun_event(const time_point& p, const std::array<int, 4>& start_hours)
+    -> time_point {
     static_assert(
         static_cast<int>(SPRING) == 0,
         "Expected spring to be the first season.  If not, code below will use wrong index into array");
@@ -124,26 +125,26 @@ static time_point calc_sun_event(const time_point& p, const std::array<int, 4>& 
     return midnight + time_duration::from_minutes(static_cast<int>(time * 60));
 }
 
-time_point sunrise(const time_point& p) { return ::sunrise(p, active_dim_id_for_time); }
+auto sunrise(const time_point& p) -> time_point { return ::sunrise(p, active_dim_id_for_time); }
 
-time_point sunrise(const time_point& p, const std::string& dim_id) {
+auto sunrise(const time_point& p, const std::string& dim_id) -> time_point {
     return calc_sun_event(p, resolve_sunrise_hours(get_effective_time_config(dim_id)));
 }
 
-time_point sunset(const time_point& p) { return ::sunset(p, active_dim_id_for_time); }
+auto sunset(const time_point& p) -> time_point { return ::sunset(p, active_dim_id_for_time); }
 
-time_point sunset(const time_point& p, const std::string& dim_id) {
+auto sunset(const time_point& p, const std::string& dim_id) -> time_point {
     return calc_sun_event(p, resolve_sunset_hours(get_effective_time_config(dim_id)));
 }
 
-time_point night_time(const time_point& p) { return sunset(p) + twilight_duration; }
+auto night_time(const time_point& p) -> time_point { return sunset(p) + twilight_duration; }
 
-time_point daylight_time(const time_point& p) {
+auto daylight_time(const time_point& p) -> time_point {
     // TODO: Actual daylight should start 18 degrees before sunrise
     return sunrise(p) + 15_minutes;
 }
 
-bool is_night(const time_point& p) {
+auto is_night(const time_point& p) -> bool {
     const auto cfg = get_effective_time_config(active_dim_id_for_time);
     if (cfg.permanent_night) { return true; }
     if (cfg.permanent_daylight) { return false; }
@@ -154,7 +155,7 @@ bool is_night(const time_point& p) {
     return now >= ss + twilight_duration || now <= sr;
 }
 
-bool is_day(const time_point& p) {
+auto is_day(const time_point& p) -> bool {
     const auto cfg = get_effective_time_config(active_dim_id_for_time);
     if (cfg.permanent_daylight) { return true; }
     if (cfg.permanent_night) { return false; }
@@ -165,7 +166,7 @@ bool is_day(const time_point& p) {
     return now >= sr + twilight_duration && now <= ss;
 }
 
-bool is_dusk(const time_point& p) {
+auto is_dusk(const time_point& p) -> bool {
     const auto cfg = get_effective_time_config(active_dim_id_for_time);
     if (cfg.permanent_daylight || cfg.permanent_night) { return false; }
     const time_duration now = time_past_midnight(p);
@@ -174,7 +175,7 @@ bool is_dusk(const time_point& p) {
     return now >= ss && now <= ss + twilight_duration;
 }
 
-bool is_dawn(const time_point& p) {
+auto is_dawn(const time_point& p) -> bool {
     const auto cfg = get_effective_time_config(active_dim_id_for_time);
     if (cfg.permanent_daylight || cfg.permanent_night) { return false; }
     const time_duration now = time_past_midnight(p);
@@ -183,7 +184,7 @@ bool is_dawn(const time_point& p) {
     return now >= sr && now <= sr + twilight_duration;
 }
 
-double current_daylight_level(const time_point& p) {
+auto current_daylight_level(const time_point& p) -> double {
     const double percent =
         static_cast<double>(day_of_season<int>(p)) / to_days<int>(calendar::season_length());
     double modifier = 1.0;
@@ -210,7 +211,7 @@ double current_daylight_level(const time_point& p) {
     return modifier * default_daylight_level();
 }
 
-float sunlight(const time_point& p, const bool vision) {
+auto sunlight(const time_point& p, const bool vision) -> float {
     const time_duration now = time_past_midnight(p);
     const time_duration sunrise = time_past_midnight(::sunrise(p));
     const time_duration sunset = time_past_midnight(::sunset(p));
@@ -237,8 +238,8 @@ float sunlight(const time_point& p, const bool vision) {
     }
 }
 
-static std::string to_string_clipped(
-    const int num, const clipped_unit type, const clipped_align align) {
+static auto to_string_clipped(const int num, const clipped_unit type, const clipped_align align)
+    -> std::string {
     switch (align) {
         default:
         case clipped_align::none:
@@ -266,41 +267,41 @@ static std::string to_string_clipped(
                 default:
                 case clipped_unit::forever:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return _("    forever");
                 case clipped_unit::second:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d  second", "%3d seconds", num), num);
                 case clipped_unit::minute:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d  minute", "%3d minutes", num), num);
                 case clipped_unit::hour:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d    hour", "%3d   hours", num), num);
                 case clipped_unit::day:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d     day", "%3d    days", num), num);
                 case clipped_unit::week:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d    week", "%3d   weeks", num), num);
                 case clipped_unit::season:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d  season", "%3d seasons", num), num);
                 case clipped_unit::year:
                     //~ Right-aligned time string. should right-align with other strings with this
-                    //same comment
+                    // same comment
                     return string_format(vgettext("%3d    year", "%3d   years", num), num);
             }
     }
 }
 
-std::pair<int, clipped_unit> clipped_time(const time_duration& d) {
+auto clipped_time(const time_duration& d) -> std::pair<int, clipped_unit> {
     if (d >= calendar::INDEFINITELY_LONG_DURATION) { return {0, clipped_unit::forever}; }
 
     if (d < 1_minutes) {
@@ -333,12 +334,12 @@ std::pair<int, clipped_unit> clipped_time(const time_duration& d) {
     }
 }
 
-std::string to_string_clipped(const time_duration& d, const clipped_align align) {
+auto to_string_clipped(const time_duration& d, const clipped_align align) -> std::string {
     const std::pair<int, clipped_unit> time = clipped_time(d);
     return to_string_clipped(time.first, time.second, align);
 }
 
-std::string to_string(const time_duration& d) {
+auto to_string(const time_duration& d) -> std::string {
     if (d >= calendar::INDEFINITELY_LONG_DURATION) { return _("forever"); }
 
     if (d <= 1_minutes) { return to_string_clipped(d); }
@@ -360,14 +361,14 @@ std::string to_string(const time_duration& d) {
 
     if (d % divider != 0_turns) {
         //~ %1$s - greater units of time (e.g. 3 hours), %2$s - lesser units of time (e.g. 11
-        //minutes).
+        // minutes).
         return string_format(
             _("%1$s and %2$s"), to_string_clipped(d), to_string_clipped(d % divider));
     }
     return to_string_clipped(d);
 }
 
-std::string to_string_approx(const time_duration& dur, const bool verbose) {
+auto to_string_approx(const time_duration& dur, const bool verbose) -> std::string {
     time_duration d = dur;
     const auto make_result =
         [verbose](const time_duration& d, const char* verbose_str, const char* short_str) {
@@ -405,7 +406,7 @@ std::string to_string_approx(const time_duration& dur, const bool verbose) {
     return make_result(d, _("about %s"), "%s");
 }
 
-std::string to_string_time_of_day(const time_point& p) {
+auto to_string_time_of_day(const time_point& p) -> std::string {
     const int hour = hour_of_day<int>(p);
     const int minute = minute_of_hour<int>(p);
     const int second = (to_seconds<int>(time_past_midnight(p))) % 60;
@@ -430,7 +431,7 @@ std::string to_string_time_of_day(const time_point& p) {
     }
 }
 
-weekdays day_of_week(const time_point& p) {
+auto day_of_week(const time_point& p) -> weekdays {
     /* Design rationale:
      * <kevingranade> here's a question
      * <kevingranade> what day of the week is day 0?
@@ -458,11 +459,11 @@ weekdays day_of_week(const time_point& p) {
     return static_cast<weekdays>(result % 7);
 }
 
-bool calendar::eternal_season() { return config.eternal_season(); }
+auto calendar::eternal_season() -> bool { return config.eternal_season(); }
 
-time_duration calendar::year_length() { return season_length() * 4; }
+auto calendar::year_length() -> time_duration { return season_length() * 4; }
 
-time_duration calendar::season_length() {
+auto calendar::season_length() -> time_duration {
     return time_duration::from_days(std::max(cur_season_length, 1));
 }
 void calendar::set_eternal_season(bool is_eternal) {
@@ -473,25 +474,28 @@ void calendar::set_season_length(const int dur) { cur_season_length = dur; }
 
 static constexpr int default_season_length = 14;
 
-float calendar::season_ratio() { return to_days<float>(season_length()) / default_season_length; }
+auto calendar::season_ratio() -> float {
+    return to_days<float>(season_length()) / default_season_length;
+}
 
-bool calendar::once_every(const time_duration& event_frequency) {
+auto calendar::once_every(const time_duration& event_frequency) -> bool {
     if (event_frequency <= 0_turns) { return false; }
     return (calendar::turn - calendar::turn_zero) % event_frequency == 0_turns;
 }
 
-int calendar::ticks_between(
-    const time_point& from, const time_point& to, const time_duration& tick_length) {
+auto calendar::ticks_between(
+    const time_point& from, const time_point& to, const time_duration& tick_length) -> int {
     if (tick_length <= 0_turns) { return 0; }
     return (to_turn<int>(to) / to_turns<int>(tick_length))
          - (to_turn<int>(from) / to_turns<int>(tick_length));
 }
 
-int calendar::ticks_between(const time_duration& duration, const time_duration& tick_length) {
+auto calendar::ticks_between(const time_duration& duration, const time_duration& tick_length)
+    -> int {
     return ticks_between(calendar::turn - duration, calendar::turn, tick_length);
 }
 
-std::string calendar::name_season(season_type s) {
+auto calendar::name_season(season_type s) -> std::string {
     static const std::array<std::string, 5> season_names_untranslated = {
         {//~First letter is supposed to be uppercase
          std::string(translate_marker("Spring")),
@@ -506,11 +510,11 @@ std::string calendar::name_season(season_type s) {
     return _(season_names_untranslated[4]);
 }
 
-time_duration rng(time_duration lo, time_duration hi) {
+auto rng(time_duration lo, time_duration hi) -> time_duration {
     return time_duration(rng(lo.turns_, hi.turns_));
 }
 
-bool x_in_y(const time_duration& a, const time_duration& b) {
+auto x_in_y(const time_duration& a, const time_duration& b) -> bool {
     return ::x_in_y(to_turns<int>(a), to_turns<int>(b));
 }
 
@@ -534,7 +538,7 @@ const std::vector<std::pair<std::string, time_duration>> time_duration::units = 
     // TODO: maybe add years? Those two things depend on season length!
 }};
 
-season_type season_of_year(const time_point& p) {
+auto season_of_year(const time_point& p) -> season_type {
     // TODO: Explain why is it cached, make the cache explicit, or get rid of caching
     static time_point prev_turn = calendar::before_time_starts;
     static season_type prev_season = calendar::initial_season;
@@ -553,19 +557,19 @@ season_type season_of_year(const time_point& p) {
     return prev_season;
 }
 
-std::string to_string(const time_point& p) {
+auto to_string(const time_point& p) -> std::string {
     const int year =
         to_turns<int>(p - calendar::turn_zero) / to_turns<int>(calendar::year_length()) + 1;
     const std::string time = to_string_time_of_day(p);
     if (calendar::eternal_season()) {
         const int day = to_days<int>(time_past_new_year(p));
         //~ 1 is the year, 2 is the day (of the *year*), 3 is the time of the day in its usual
-        //format
+        // format
         return string_format(_("Year %1$d, day %2$d %3$s"), year, day, time);
     } else {
         const int day = day_of_season<int>(p) + 1;
         //~ 1 is the year, 2 is the season name, 3 is the day (of the season), 4 is the time of the
-        //day in its usual format
+        // day in its usual format
         return string_format(
             _("Year %1$d, %2$s, day %3$d %4$s"), year, calendar::name_season(season_of_year(p)),
             day, time);

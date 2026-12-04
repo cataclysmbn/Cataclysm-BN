@@ -90,7 +90,7 @@ auto get_vehicle_str_requirement(vehicle* veh) -> int {
 } // namespace
 
 
-bool game::grabbed_veh_move(const tripoint_rel_ms& dp) {
+auto game::grabbed_veh_move(const tripoint_rel_ms& dp) -> bool {
     const auto grabbed_vehicle_target = vehicle_grab_target_at(m, u.bub_pos() + u.grab_point);
     if (!grabbed_vehicle_target) {
         add_msg(m_info, _("No vehicle at grabbed point."));

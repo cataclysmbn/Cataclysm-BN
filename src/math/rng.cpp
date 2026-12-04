@@ -9,55 +9,57 @@
 #include <cmath>
 #include <utility>
 
-unsigned int rng_bits() {
+auto rng_bits() -> unsigned int {
     // Whole uint range.
     static std::uniform_int_distribution<unsigned int> rng_uint_dist;
     return rng_uint_dist(rng_get_engine());
 }
 
-int rng(int lo, int hi) {
+auto rng(int lo, int hi) -> int {
     static std::uniform_int_distribution<int> rng_int_dist;
     if (lo > hi) { std::swap(lo, hi); }
     return rng_int_dist(rng_get_engine(), std::uniform_int_distribution<>::param_type(lo, hi));
 }
 
-double rng_float(double lo, double hi) {
+auto rng_float(double lo, double hi) -> double {
     static std::uniform_real_distribution<double> rng_real_dist;
     if (lo > hi) { std::swap(lo, hi); }
     return rng_real_dist(rng_get_engine(), std::uniform_real_distribution<>::param_type(lo, hi));
 }
 
-units::angle random_direction() { return rng_float(0_pi_radians, 2_pi_radians); }
+auto random_direction() -> units::angle { return rng_float(0_pi_radians, 2_pi_radians); }
 
-double normal_roll(double mean, double stddev) {
+auto normal_roll(double mean, double stddev) -> double {
     // std::normal_distribution requires stddev > 0
     if (stddev <= 0.0) { return mean; }
     static std::normal_distribution<double> rng_normal_dist;
     return rng_normal_dist(rng_get_engine(), std::normal_distribution<>::param_type(mean, stddev));
 }
 
-double exponential_roll(double lambda) {
+auto exponential_roll(double lambda) -> double {
     static std::exponential_distribution<double> rng_exponential_dist;
     return rng_exponential_dist(
         rng_get_engine(), std::exponential_distribution<>::param_type(lambda));
 }
 
-double rng_exponential(double min, double mean) {
+auto rng_exponential(double min, double mean) -> double {
     const double adjusted_mean = mean - min;
     if (adjusted_mean <= 0.0) { return 0.0; }
     // lambda = 1 / mean
     return min + exponential_roll(1.0 / adjusted_mean);
 }
 
-bool one_in(int chance) { return (chance <= 1 || rng(0, chance - 1) == 0); }
+auto one_in(int chance) -> bool { return (chance <= 1 || rng(0, chance - 1) == 0); }
 
-bool one_turn_in(const time_duration& duration) { return one_in(to_turns<int>(duration)); }
+auto one_turn_in(const time_duration& duration) -> bool { return one_in(to_turns<int>(duration)); }
 
-bool x_in_y(double x, double y) { return rng_float(0.0, 1.0) <= x / y; }
+auto x_in_y(double x, double y) -> bool { return rng_float(0.0, 1.0) <= x / y; }
 
-bool check(units::probability p) { return rng(0, 1000000 - 1) < units::to_one_in_million(p); }
+auto check(units::probability p) -> bool {
+    return rng(0, 1000000 - 1) < units::to_one_in_million(p);
+}
 
-int dice(int number, int sides) {
+auto dice(int number, int sides) -> int {
     int ret = 0;
     for (int i = 0; i < number; i++) { ret += rng(1, sides); }
     return ret;
@@ -65,7 +67,7 @@ int dice(int number, int sides) {
 
 // probabilistically round a double to an int
 // 1.3 has a 70% chance of rounding to 1, 30% chance to 2.
-int roll_remainder(double value) {
+auto roll_remainder(double value) -> int {
     double integ;
     double frac = modf(value, &integ);
     if (value > 0.0 && value > integ && x_in_y(frac, 1.0)) {
@@ -79,7 +81,7 @@ int roll_remainder(double value) {
 
 // http://www.cse.yorku.ca/~oz/hash.html
 // for world seeding.
-int djb2_hash(const unsigned char* input) {
+auto djb2_hash(const unsigned char* input) -> int {
     unsigned int hash = 5381;
     unsigned char c = *input++;
     while (c != '\0') {
@@ -89,7 +91,7 @@ int djb2_hash(const unsigned char* input) {
     return hash;
 }
 
-double rng_normal(double lo, double hi) {
+auto rng_normal(double lo, double hi) -> double {
     if (lo > hi) { std::swap(lo, hi); }
 
     const double stddev = (hi - lo) / 4;
@@ -98,7 +100,7 @@ double rng_normal(double lo, double hi) {
 }
 
 // Main-thread global engine (default, time-seeded).
-static cata_default_random_engine& main_rng_engine() {
+static auto main_rng_engine() -> cata_default_random_engine& {
     // NOLINTNEXTLINE(cata-determinism)
     static cata_default_random_engine eng(
         std::chrono::high_resolution_clock::now().time_since_epoch().count());
@@ -111,7 +113,7 @@ static thread_local bool tl_is_worker = false;
 // NOLINTNEXTLINE(cata-determinism)
 static thread_local cata_default_random_engine tl_worker_engine;
 
-cata_default_random_engine& rng_get_engine() {
+auto rng_get_engine() -> cata_default_random_engine& {
     if (tl_is_worker) { return tl_worker_engine; }
     return main_rng_engine();
 }
@@ -126,5 +128,5 @@ void rng_set_worker_seed(unsigned int seed) {
 }
 
 namespace weighted_list_detail {
-unsigned int gen_rand_i() { return rng_bits(); }
+auto gen_rand_i() -> unsigned int { return rng_bits(); }
 } // namespace weighted_list_detail

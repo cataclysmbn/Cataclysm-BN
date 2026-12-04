@@ -97,8 +97,8 @@ struct page {
     std::vector<page_entry> entries;
 };
 
-static std::vector<page> split_to_pages(
-    const std::vector<talk_data>& responses, int page_w, int page_h) {
+static auto split_to_pages(const std::vector<talk_data>& responses, int page_w, int page_h)
+    -> std::vector<page> {
     page this_page;
     std::vector<page> ret;
     int fold_width = page_w - 3;
@@ -196,7 +196,7 @@ void dialogue_window::refresh_response_display() {
     can_scroll_up = false;
 }
 
-std::optional<size_t> dialogue_window::handle_scrolling(const int ch) {
+auto dialogue_window::handle_scrolling(const int ch) -> std::optional<size_t> {
     if (ch == KEY_NPAGE && can_scroll_down) { return next_page_start; }
     if (ch == KEY_PPAGE && can_scroll_up) { return prev_page_start; }
     return std::nullopt;

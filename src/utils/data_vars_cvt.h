@@ -41,7 +41,7 @@ template <typename T> struct json_converter {
     // Doesn't care if you ask it to not throw on error
     // And may just do so anyway
 
-    bool operator()(const T& in_val, std::string& out_val) const {
+    auto operator()(const T& in_val, std::string& out_val) const -> bool {
         try {
             std::ostringstream os;
             JsonOut jsout{os};
@@ -54,7 +54,7 @@ template <typename T> struct json_converter {
         }
     }
 
-    bool operator()(const std::string& in_val, T& out_val) const {
+    auto operator()(const std::string& in_val, T& out_val) const -> bool {
         try {
             std::istringstream is{in_val};
             JsonIn jsin{is};
@@ -77,12 +77,14 @@ private:
     static inline std::list<std::pair<key_type, value_type>> _list;
     static inline std::unordered_map<key_type, typename decltype(_list)::iterator> _map;
 
-    static constexpr std::size_t _hash(const std::string& s) { return std::hash<std::string>{}(s); }
+    static constexpr auto _hash(const std::string& s) -> std::size_t {
+        return std::hash<std::string>{}(s);
+    }
 
 public:
     cached_converter(Args&&... args): _conv(std::forward<Args>(args)...) {};
 
-    bool operator()(const value_type& val, std::string& repr) const
+    auto operator()(const value_type& val, std::string& repr) const -> bool
         requires detail::has_converter_to_str<Inner, typename Inner::value_type>
     {
         const bool res = _conv(val, repr);
@@ -102,7 +104,7 @@ public:
         return res;
     }
 
-    bool operator()(const std::string& repr, value_type& val) const
+    auto operator()(const std::string& repr, value_type& val) const -> bool
         requires detail::has_converter_from_str<Inner, typename Inner::value_type>
     {
         const auto key = _hash(repr);
@@ -121,7 +123,9 @@ public:
         return res;
     }
 
-    constexpr static bool should_cache(const std::string&, const value_type&) { return false; }
+    constexpr static auto should_cache(const std::string&, const value_type&) -> bool {
+        return false;
+    }
 
     static void cache_put(const key_type& key, const value_type& value) {
         std::unique_lock lock(listlock);
@@ -140,7 +144,7 @@ public:
         }
     }
 
-    static const value_type& cache_get(const key_type& key) {
+    static auto cache_get(const key_type& key) -> const value_type& {
         std::shared_lock lock(listlock);
         const auto it = _map.find(key);
         if (it == _map.end()) { throw std::range_error("Invalid key"); }
@@ -148,7 +152,7 @@ public:
         return it->second->second;
     }
 
-    static bool cache_contains(const key_type& key) {
+    static auto cache_contains(const key_type& key) -> bool {
         std::shared_lock lock(listlock);
         return _map.contains(key);
     }
@@ -159,12 +163,12 @@ public:
         _map.clear();
     }
 
-    static size_t cache_size() {
+    static auto cache_size() -> size_t {
         std::shared_lock lock(listlock);
         return _map.size();
     }
 
-    static constexpr size_t cache_max_size() { return MaxSize; }
+    static constexpr auto cache_max_size() -> size_t { return MaxSize; }
 };
 
 template <typename T, size_t MaxSize = 100>

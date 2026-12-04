@@ -47,8 +47,8 @@ class invlet_wrapper: private std::string {
 public:
     invlet_wrapper(const char* chars): std::string(chars) {}
 
-    bool valid(int invlet) const;
-    std::string get_allowed_chars() const { return *this; }
+    auto valid(int invlet) const -> bool;
+    auto get_allowed_chars() const -> std::string { return *this; }
 
     using std::string::begin;
     using std::string::end;
@@ -72,11 +72,11 @@ public:
 
     void set(char invlet, const itype_id&);
     void erase(char invlet);
-    bool contains(char invlet, const itype_id&) const;
-    std::string invlets_for(const itype_id&) const;
+    auto contains(char invlet, const itype_id&) const -> bool;
+    auto invlets_for(const itype_id&) const -> std::string;
 
     // For serialization only
-    const std::unordered_map<itype_id, std::string>& get_invlets_by_id() const;
+    auto get_invlets_by_id() const -> const std::unordered_map<itype_id, std::string>&;
 
 private:
     std::unordered_map<itype_id, std::string> invlets_by_id;
@@ -86,12 +86,13 @@ private:
 class inventory: public temp_visitable<inventory> {
 private:
     template <bool IsCached>
-    item& add_item_internal(item& newit, bool keep_invlet, bool assign_invlet, bool should_stack);
+    auto add_item_internal(item& newit, bool keep_invlet, bool assign_invlet, bool should_stack)
+        -> item&;
 
 public:
-    const_invslice const_slice() const;
-    const std::vector<item*>& const_stack(int i) const;
-    size_t size() const;
+    auto const_slice() const -> const_invslice;
+    auto const_stack(int i) const -> const std::vector<item*>&;
+    auto size() const -> size_t;
     bool locked = false;
 
     std::map<char, itype_id> assigned_invlet;
@@ -99,37 +100,39 @@ public:
     inventory();
     inventory(inventory&&) = default;
     inventory(const inventory&) = default;
-    inventory& operator=(inventory&&) = default;
-    inventory& operator=(const inventory&) = default;
+    auto operator=(inventory&&) -> inventory& = default;
+    auto operator=(const inventory&) -> inventory& = default;
 
     void unsort(); // flags the inventory as unsorted
     void clear();
 
     // --- Currently Unused - Kept since there was an add-assign overload before
-    inventory& add_items(
-        const inventory& rhs, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
-    inventory& add_items(
+    auto add_items(
+        const inventory& rhs, bool keep_invlet, bool assign_invlet = true, bool should_stack = true)
+        -> inventory&;
+    auto add_items(
         const item_stack& rhs, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
+        bool should_stack = true) -> inventory&;
     // ---
 
-    inventory& add_items(
+    auto add_items(
         const location_inventory& rhs, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
-    inventory& add_items(
+        bool should_stack = true) -> inventory&;
+    auto add_items(
         const std::vector<item*>& rhs, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
-    inventory& add_items(
+        bool should_stack = true) -> inventory&;
+    auto add_items(
         const location_vector<item>& rhs, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
+        bool should_stack = true) -> inventory&;
 
     // returns a reference to the added item
-    item& add_item(
-        item& newit, bool keep_invlet, bool assign_invlet = true, bool should_stack = true);
+    auto add_item(
+        item& newit, bool keep_invlet, bool assign_invlet = true, bool should_stack = true)
+        -> item&;
     // use item type cache to speed up, remember to run build_items_type_cache() before using it
-    item& add_item_by_items_type_cache(
-        item& newit, bool keep_invlet, bool assign_invlet = true, bool should_stack = true);
+    auto add_item_by_items_type_cache(
+        item& newit, bool keep_invlet, bool assign_invlet = true, bool should_stack = true)
+        -> item&;
 
     /* Check all items for proper stacking, rearranging as needed
      * game pointer is not necessary, but if supplied, will ensure no overlap with
@@ -154,11 +157,11 @@ public:
      * in this inventory.
      * @return A copy of the removed item.
      */
-    item& remove_item(const item* it);
-    item& remove_item(int position);
+    auto remove_item(const item* it) -> item&;
+    auto remove_item(int position) -> item&;
 
-    const item& find_item(int position) const;
-    item& find_item(int position);
+    auto find_item(int position) const -> const item&;
+    auto find_item(int position) -> item&;
 
     /**
      * Returns the item position of the stack that contains the given item (compared by
@@ -167,30 +170,30 @@ public:
      * same when the given item points to the container and when it points to the item inside
      * the container. All items that are part of the same stack have the same item position.
      */
-    int position_by_item(const item* it) const;
-    int position_by_type(const itype_id& type) const;
+    auto position_by_item(const item* it) const -> int;
+    auto position_by_type(const itype_id& type) const -> int;
 
     /** Return the item position of the item with given invlet, return INT_MIN if
      * the inventory does not have such an item with that invlet. Don't use this on npcs inventory.
      */
-    int invlet_to_position(char invlet) const;
+    auto invlet_to_position(char invlet) const -> int;
 
-    bool has_tools(
+    auto has_tools(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
-    bool has_components(
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
+    auto has_components(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
-    bool has_charges(
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
+    auto has_charges(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
 
-    int leak_level(const flag_id& flag) const; // level of leaked bad stuff from items
+    auto leak_level(const flag_id& flag) const -> int; // level of leaked bad stuff from items
 
     // NPC/AI functions
-    int worst_item_value(npc* p) const;
-    bool has_enough_painkiller(int pain) const;
-    item* most_appropriate_painkiller(int pain);
+    auto worst_item_value(npc* p) const -> int;
+    auto has_enough_painkiller(int pain) const -> bool;
+    auto most_appropriate_painkiller(int pain) -> item*;
 
     void rust_iron_items();
     void edit_all_items(const std::function<void(item&)>& func);
@@ -200,18 +203,18 @@ private:
     bool cached_weight_dirty = true;
 
 public:
-    units::mass weight() const;
-    units::mass weight_cached();
-    units::mass weight_without(const excluded_stacks& without) const;
-    units::volume volume() const;
-    units::volume volume_without(const excluded_stacks& without) const;
+    auto weight() const -> units::mass;
+    auto weight_cached() -> units::mass;
+    auto weight_without(const excluded_stacks& without) const -> units::mass;
+    auto volume() const -> units::volume;
+    auto volume_without(const excluded_stacks& without) const -> units::volume;
 
     // dumps contents into dest (does not delete contents)
     void dump(std::vector<item*>& dest);
 
     // vector rather than list because it's NOT an item stack
     // returns all items that need processing
-    std::vector<item*> active_items();
+    auto active_items() -> std::vector<item*>;
 
     // Assigns an invlet if any remain.  If none do, will assign ` if force is
     // true, empty (invlet = 0) otherwise.
@@ -225,23 +228,23 @@ public:
 
     void set_stack_favorite(int position, bool favorite);
 
-    invlets_bitset allocated_invlets() const;
+    auto allocated_invlets() const -> invlets_bitset;
 
     /**
      * Returns visitable items binned by their itype.
      * May not contain items that wouldn't be visited by @ref visitable methods.
      */
-    const itype_bin& get_binned_items() const;
+    auto get_binned_items() const -> const itype_bin&;
 
     void update_invlet_cache_with_item(item& newit);
     // gets a singular enchantment that is an amalgamation of all items that have active
     // enchantments
-    enchantment get_active_enchantment_cache(const Character& owner) const;
+    auto get_active_enchantment_cache(const Character& owner) const -> enchantment;
 
-    int count_item(const itype_id& item_type) const;
+    auto count_item(const itype_id& item_type) const -> int;
 
     void update_quality_cache();
-    const std::map<quality_id, std::map<int, int>>& get_quality_cache() const;
+    auto get_quality_cache() const -> const std::map<quality_id, std::map<int, int>>&;
 
     void build_items_type_cache();
 
@@ -251,7 +254,7 @@ private:
     friend temp_visitable<inventory>;
     friend location_visitable<location_inventory>;
     invlet_favorites invlet_cache;
-    char find_usable_cached_invlet(const itype_id& item_type);
+    auto find_usable_cached_invlet(const itype_id& item_type) -> char;
 
     std::list<std::vector<item*>> items;
     std::map<itype_id, std::list<std::vector<item*>*>> items_type_cache;
@@ -276,19 +279,20 @@ private:
     friend visitable<location_inventory>;
 
     template <bool IsCached>
-    item& add_item_internal(
-        detached_ptr<item>&& newit, bool keep_invlet, bool assign_invlet, bool should_stack);
+    auto add_item_internal(
+        detached_ptr<item>&& newit, bool keep_invlet, bool assign_invlet, bool should_stack)
+        -> item&;
 
 public:
-    const_invslice const_slice() const;
-    const std::vector<item*>& const_stack(int i) const;
-    size_t size() const;
+    auto const_slice() const -> const_invslice;
+    auto const_stack(int i) const -> const std::vector<item*>&;
+    auto size() const -> size_t;
 
     location_inventory(item_location* location);
     location_inventory(location_inventory&&) = delete;
     location_inventory(const location_inventory&) = delete;
-    location_inventory& operator=(location_inventory&&) noexcept;
-    location_inventory& operator=(const location_inventory&) = delete;
+    auto operator=(location_inventory&&) noexcept -> location_inventory&;
+    auto operator=(const location_inventory&) -> location_inventory& = delete;
 
     ~location_inventory();
 
@@ -301,13 +305,13 @@ public:
         std::vector<detached_ptr<item>>& newits, bool keep_invlet, bool assign_invlet = true,
         bool should_stack = true);
     // returns a reference to the added item
-    item& add_item(
+    auto add_item(
         detached_ptr<item>&& newit, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
+        bool should_stack = true) -> item&;
     // use item type cache to speed up, remember to run build_items_type_cache() before using it
-    item& add_item_by_items_type_cache(
+    auto add_item_by_items_type_cache(
         detached_ptr<item>&& newit, bool keep_invlet, bool assign_invlet = true,
-        bool should_stack = true);
+        bool should_stack = true) -> item&;
 
     /* Check all items for proper stacking, rearranging as needed
      * game pointer is not necessary, but if supplied, will ensure no overlap with
@@ -321,16 +325,16 @@ public:
      * in this inventory.
      * @return A copy of the removed item.
      */
-    detached_ptr<item> remove_item(item* it);
-    detached_ptr<item> remove_item(int position);
+    auto remove_item(item* it) -> detached_ptr<item>;
+    auto remove_item(int position) -> detached_ptr<item>;
     /**
      * Randomly select items until the volume quota is filled.
      */
-    std::vector<detached_ptr<item>> remove_randomly_by_volume(const units::volume& volume);
-    std::vector<detached_ptr<item>> reduce_stack(int position, int quantity);
+    auto remove_randomly_by_volume(const units::volume& volume) -> std::vector<detached_ptr<item>>;
+    auto reduce_stack(int position, int quantity) -> std::vector<detached_ptr<item>>;
 
-    const item& find_item(int position) const;
-    item& find_item(int position);
+    auto find_item(int position) const -> const item&;
+    auto find_item(int position) -> item&;
 
     /**
      * Returns the item position of the stack that contains the given item (compared by
@@ -339,55 +343,56 @@ public:
      * same when the given item points to the container and when it points to the item inside
      * the container. All items that are part of the same stack have the same item position.
      */
-    int position_by_item(const item* it) const;
-    int position_by_type(const itype_id& type) const;
+    auto position_by_item(const item* it) const -> int;
+    auto position_by_type(const itype_id& type) const -> int;
 
     /** Return the item position of the item with given invlet, return INT_MIN if
      * the inventory does not have such an item with that invlet. Don't use this on npcs inventory.
      */
-    int invlet_to_position(char invlet) const;
+    auto invlet_to_position(char invlet) const -> int;
 
     // Below, "amount" refers to quantity
     //        "charges" refers to charges
-    std::vector<detached_ptr<item>> use_amount(
+    auto use_amount(
         itype_id it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>);
+        const std::function<bool(const item&)>& filter = return_true<item>)
+        -> std::vector<detached_ptr<item>>;
 
-    bool has_tools(
+    auto has_tools(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
-    bool has_components(
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
+    auto has_components(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
-    bool has_charges(
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
+    auto has_charges(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
 
-    int leak_level(const flag_id& flag) const; // level of leaked bad stuff from items
+    auto leak_level(const flag_id& flag) const -> int; // level of leaked bad stuff from items
 
     // NPC/AI functions
-    int worst_item_value(npc* p) const;
-    bool has_enough_painkiller(int pain) const;
-    item* most_appropriate_painkiller(int pain);
+    auto worst_item_value(npc* p) const -> int;
+    auto has_enough_painkiller(int pain) const -> bool;
+    auto most_appropriate_painkiller(int pain) -> item*;
 
     void rust_iron_items();
 
-    units::mass weight() const;
-    units::mass weight_cached();
-    units::mass weight_without(const excluded_stacks& without) const;
-    units::volume volume() const;
-    units::volume volume_without(const excluded_stacks& without) const;
+    auto weight() const -> units::mass;
+    auto weight_cached() -> units::mass;
+    auto weight_without(const excluded_stacks& without) const -> units::mass;
+    auto volume() const -> units::volume;
+    auto volume_without(const excluded_stacks& without) const -> units::volume;
 
     // dumps contents into dest (does not delete contents)
     void dump(std::vector<item*>& dest);
 
     // dumps contents into dest (delete contents)
     void dump_remove(std::vector<detached_ptr<item>>& dest);
-    std::vector<detached_ptr<item>> dump_remove();
+    auto dump_remove() -> std::vector<detached_ptr<item>>;
 
     // vector rather than list because it's NOT an item stack
     // returns all items that need processing
-    std::vector<item*> active_items();
+    auto active_items() -> std::vector<item*>;
 
     void json_load_invcache(JsonIn& jsin);
     void json_load_items(JsonIn& jsin);
@@ -407,26 +412,26 @@ public:
 
     void set_stack_favorite(int position, bool favorite);
 
-    invlets_bitset allocated_invlets() const;
+    auto allocated_invlets() const -> invlets_bitset;
 
     /**
      * Returns visitable items binned by their itype.
      * May not contain items that wouldn't be visited by @ref visitable methods.
      */
-    const itype_bin& get_binned_items() const;
+    auto get_binned_items() const -> const itype_bin&;
 
     void update_invlet_cache_with_item(item& newit);
 
     // gets a singular enchantment that is an amalgamation of all items that have active
     // enchantments
-    enchantment get_active_enchantment_cache(const Character& owner) const;
+    auto get_active_enchantment_cache(const Character& owner) const -> enchantment;
 
-    int count_item(const itype_id& item_type) const;
+    auto count_item(const itype_id& item_type) const -> int;
 
     void update_quality_cache();
-    const std::map<quality_id, std::map<int, int>>& get_quality_cache() const;
+    auto get_quality_cache() const -> const std::map<quality_id, std::map<int, int>>&;
 
     void build_items_type_cache();
 
-    const inventory& as_inventory() const;
+    auto as_inventory() const -> const inventory&;
 };

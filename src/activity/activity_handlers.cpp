@@ -396,7 +396,7 @@ const std::map<activity_id, std::function<void(player_activity*, player*)>>
         {ACT_SPELLCASTING, spellcasting_finish},
         {ACT_STUDY_SPELL, study_spell_finish}};
 
-bool activity_handlers::resume_for_multi_activities(player& p) {
+auto activity_handlers::resume_for_multi_activities(player& p) -> bool {
     if (!p.backlog.empty()) {
         activity_ptr& back_act = p.backlog.front();
         if (back_act->is_multi_type()) {
@@ -447,7 +447,7 @@ void activity_handlers::burrow_finish(player_activity* act, player* p) {
     here.destroy(abs_to_bub(pos), true);
 }
 
-static bool check_butcher_cbm(const int roll) {
+static auto check_butcher_cbm(const int roll) -> bool {
     // Success rate for dissection rolls, simple percentage roll
     // +10% per fine cutting quality, +10% per 2 levels of first aid and electronics
     // Additional, small randomized bonus/penalty if dexterity is above/below average
@@ -530,7 +530,7 @@ enum class butcherable_rating : int {
     info_tools
 };
 
-butchery_setup consider_butchery(const item& corpse_item, player& u, butcher_type action) {
+auto consider_butchery(const item& corpse_item, player& u, butcher_type action) -> butchery_setup {
     map& here = get_map();
     butchery_setup setup;
     setup.can_do = butchery_possibility::yes;
@@ -775,7 +775,7 @@ static void set_up_butchery_activity(player_activity& act, player& u, const butc
     act.index = false;
 }
 
-static int size_factor_in_time_to_cut(creature_size size) {
+static auto size_factor_in_time_to_cut(creature_size size) -> int {
     switch (size) {
         // Time (roughly) in turns to cut up the corpse
         case creature_size::tiny:
@@ -796,7 +796,7 @@ static int size_factor_in_time_to_cut(creature_size size) {
     return 0;
 }
 
-int butcher_time_to_cut(const item& corpse_item, const butcher_type action) {
+auto butcher_time_to_cut(const item& corpse_item, const butcher_type action) -> int {
     const mtype& corpse = *corpse_item.get_mtype();
     int time_to_cut = size_factor_in_time_to_cut(corpse.size);
 
@@ -831,7 +831,8 @@ int butcher_time_to_cut(const item& corpse_item, const butcher_type action) {
 }
 
 // this function modifies the input weight by its damage level, depending on the bodypart
-static int corpse_damage_effect(int weight, const std::string& entry_type, int damage_level) {
+static auto corpse_damage_effect(int weight, const std::string& entry_type, int damage_level)
+    -> int {
     const float slight_damage = 0.9;
     const float damage = 0.75;
     const float high_damage = 0.5;
@@ -2150,7 +2151,7 @@ void activity_handlers::start_fire_do_turn(player_activity* act, player* p) {
     }
 }
 
-static bool magic_train(player_activity* act, player* p) {
+static auto magic_train(player_activity* act, player* p) -> bool {
     if (!p) { return false; }
     const spell_id& sp_id = spell_id(act->name);
     if (sp_id.is_valid()) {
@@ -2441,7 +2442,7 @@ enum repeat_type : int {
     REPEAT_CANCEL,   // Stop repeating
 };
 
-static repeat_type repeat_menu(const std::string& title, repeat_type last_selection) {
+static auto repeat_menu(const std::string& title, repeat_type last_selection) -> repeat_type {
     uilist rmenu;
     rmenu.text = title;
 
@@ -2476,7 +2477,7 @@ namespace repair_activity_hack {
 namespace {
 enum class hack_type_t : int { vehicle = 0, furniture = 1 };
 
-std::optional<hack_type_t> get_hack_type(const player_activity& activity) {
+auto get_hack_type(const player_activity& activity) -> std::optional<hack_type_t> {
     // Uses real tool
     if (activity.values.size() < 2) { return std::nullopt; }
     assert(!activity.coords.empty());
@@ -2485,11 +2486,11 @@ std::optional<hack_type_t> get_hack_type(const player_activity& activity) {
     return static_cast<hack_type_t>(activity.values[2]);
 }
 
-tripoint_bub_ms get_position(const player_activity& activity) {
+auto get_position(const player_activity& activity) -> tripoint_bub_ms {
     return abs_to_bub(activity.coords.at(0));
 }
 
-item* get_fake_tool(hack_type_t hack_type, const player_activity& activity) {
+auto get_fake_tool(hack_type_t hack_type, const player_activity& activity) -> item* {
     const tripoint_bub_ms position = get_position(activity);
     const map& m = get_map();
     // TODO!: chhhecks of big
@@ -4227,8 +4228,9 @@ void activity_handlers::haircut_finish(player_activity* act, player* p) {
     act->set_to_null();
 }
 
-std::vector<tripoint_bub_ms> get_sorted_tiles_by_distance(
-    const tripoint_bub_ms& coord, const std::unordered_set<tripoint_bub_ms>& tiles) {
+auto get_sorted_tiles_by_distance(
+    const tripoint_bub_ms& coord, const std::unordered_set<tripoint_bub_ms>& tiles)
+    -> std::vector<tripoint_bub_ms> {
     const auto cmp = [coord](tripoint_bub_ms a, tripoint_bub_ms b) {
         const int da = rl_dist(coord, a);
         const int db = rl_dist(coord, b);
@@ -4242,8 +4244,9 @@ std::vector<tripoint_bub_ms> get_sorted_tiles_by_distance(
     return sorted;
 }
 
-std::vector<tripoint_abs_ms> get_sorted_tiles_by_distance(
-    const tripoint_abs_ms& coord, const std::unordered_set<tripoint_abs_ms>& tiles) {
+auto get_sorted_tiles_by_distance(
+    const tripoint_abs_ms& coord, const std::unordered_set<tripoint_abs_ms>& tiles)
+    -> std::vector<tripoint_abs_ms> {
     const auto cmp = [coord](tripoint_abs_ms a, tripoint_abs_ms b) {
         const int da = rl_dist(coord, a);
         const int db = rl_dist(coord, b);

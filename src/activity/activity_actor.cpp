@@ -88,7 +88,7 @@ static const trait_id trait_DEBUG_HS("DEBUG_HS");
 
 static const std::string has_thievery_witness("has_thievery_witness");
 
-int simple_task::to_counter() const {
+auto simple_task::to_counter() const -> int {
     double ret = 10'000'000.0 / moves_total * (moves_total - moves_left);
     return std::round(ret);
 }
@@ -122,26 +122,27 @@ aim_activity_actor::aim_activity_actor(): fake_weapon(new fake_item_location()) 
     initial_view_offset = get_avatar().view_offset;
 }
 
-std::unique_ptr<aim_activity_actor> aim_activity_actor::use_wielded() {
+auto aim_activity_actor::use_wielded() -> std::unique_ptr<aim_activity_actor> {
     return std::make_unique<aim_activity_actor>();
 }
 
-std::unique_ptr<aim_activity_actor> aim_activity_actor::use_bionic(
-    detached_ptr<item>&& fake_gun, const units::energy& cost_per_shot) {
+auto aim_activity_actor::use_bionic(
+    detached_ptr<item>&& fake_gun, const units::energy& cost_per_shot)
+    -> std::unique_ptr<aim_activity_actor> {
     std::unique_ptr<aim_activity_actor> act(new aim_activity_actor());
     act->bp_cost_per_shot = cost_per_shot;
     act->fake_weapon = std::move(fake_gun);
     return act;
 }
 
-std::unique_ptr<aim_activity_actor> aim_activity_actor::use_gear(item* gun) {
+auto aim_activity_actor::use_gear(item* gun) -> std::unique_ptr<aim_activity_actor> {
     std::unique_ptr<aim_activity_actor> act(new aim_activity_actor());
     act->weapon = safe_reference<item>(gun);
     return act;
 }
 
-std::unique_ptr<aim_activity_actor> aim_activity_actor::use_mutation(
-    detached_ptr<item>&& fake_gun) {
+auto aim_activity_actor::use_mutation(detached_ptr<item>&& fake_gun)
+    -> std::unique_ptr<aim_activity_actor> {
     std::unique_ptr<aim_activity_actor> act(new aim_activity_actor());
     act->fake_weapon = std::move(fake_gun);
     return act;
@@ -274,7 +275,7 @@ void aim_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> aim_activity_actor::deserialize(JsonIn& jsin) {
+auto aim_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<aim_activity_actor> actor(new aim_activity_actor());
 
     JsonObject data = jsin.get_object();
@@ -298,7 +299,7 @@ std::unique_ptr<activity_actor> aim_activity_actor::deserialize(JsonIn& jsin) {
     return actor;
 }
 
-item* aim_activity_actor::get_weapon() {
+auto aim_activity_actor::get_weapon() -> item* {
     if (weapon) { return &*weapon; }
     if (fake_weapon) {
         // TODO: check if the player lost relevant bionic/mutation
@@ -321,7 +322,7 @@ void aim_activity_actor::restore_view() {
     }
 }
 
-bool aim_activity_actor::load_RAS_weapon() {
+auto aim_activity_actor::load_RAS_weapon() -> bool {
     // TODO: use activity for fetching ammo and loading weapon
     player& you = get_avatar();
     item* weapon = get_weapon();
@@ -437,7 +438,7 @@ void autodrive_activity_actor::serialize(JsonOut& jsout) const {
     jsout.write_null();
 }
 
-std::unique_ptr<activity_actor> autodrive_activity_actor::deserialize(JsonIn&) {
+auto autodrive_activity_actor::deserialize(JsonIn&) -> std::unique_ptr<activity_actor> {
     return std::make_unique<autodrive_activity_actor>();
 }
 
@@ -533,7 +534,7 @@ void dig_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> dig_activity_actor::deserialize(JsonIn& jsin) {
+auto dig_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<dig_activity_actor> actor(
         new dig_activity_actor(0, tripoint_bub_ms::zero(), {}, tripoint_bub_ms::zero(), {}));
 
@@ -608,7 +609,7 @@ void dig_channel_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> dig_channel_activity_actor::deserialize(JsonIn& jsin) {
+auto dig_channel_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<dig_channel_activity_actor> actor(
         new dig_channel_activity_actor(0, tripoint_bub_ms::zero(), {}, tripoint_bub_ms::zero(), {}));
 
@@ -624,7 +625,8 @@ std::unique_ptr<activity_actor> dig_channel_activity_actor::deserialize(JsonIn& 
     return actor;
 }
 
-bool disassemble_activity_actor::try_start_single(player_activity& /* act */, Character& who) {
+auto disassemble_activity_actor::try_start_single(player_activity& /* act */, Character& who)
+    -> bool {
     if (targets.empty()) { return false; }
     const iuse_location& target = targets.front();
     if (!target.loc) {
@@ -713,7 +715,7 @@ void disassemble_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> disassemble_activity_actor::deserialize(JsonIn& jsin) {
+auto disassemble_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<disassemble_activity_actor> actor(new disassemble_activity_actor());
 
     JsonObject data = jsin.get_object();
@@ -749,7 +751,7 @@ void drop_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> drop_activity_actor::deserialize(JsonIn& jsin) {
+auto drop_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<drop_activity_actor> actor(new drop_activity_actor());
 
     JsonObject data = jsin.get_object();
@@ -766,7 +768,7 @@ enum hack_result { HACK_UNABLE, HACK_FAIL, HACK_NOTHING, HACK_SUCCESS };
 
 enum hack_type { HACK_SAFE, HACK_DOOR, HACK_GAS, HACK_NULL };
 
-static hack_type get_hack_type(tripoint_bub_ms examp) {
+static auto get_hack_type(tripoint_bub_ms examp) -> hack_type {
     hack_type type = HACK_NULL;
     const map& here = get_map();
     const furn_t& xfurn_t = *here.furn(examp);
@@ -810,7 +812,7 @@ void hacking_activity_actor::do_turn(player_activity& /*act*/, Character&) {
     }
 }
 
-static int hack_level(const Character& who) {
+static auto hack_level(const Character& who) -> int {
     ///\EFFECT_COMPUTER increases success chance of hacking card readers
     // odds go up with int>8, down with int<8
     // 4 int stat is worth 1 computer skill here
@@ -818,7 +820,7 @@ static int hack_level(const Character& who) {
     return who.get_skill_level(skill_computer) + (who.int_cur - 8) / 4;
 }
 
-static hack_result hack_attempt(Character& who, const bool using_bionic) {
+static auto hack_attempt(Character& who, const bool using_bionic) -> hack_result {
     who.practice(skill_computer, 20);
     // only skilled supergenius never cause short circuits, but the odds are low for people
     // with moderate skills
@@ -931,7 +933,7 @@ void hacking_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> hacking_activity_actor::deserialize(JsonIn& jsin) {
+auto hacking_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<hacking_activity_actor> actor(new hacking_activity_actor());
     if (jsin.test_null()) {
         // Old saves might contain a null instead of an object.
@@ -1008,7 +1010,7 @@ void move_items_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> move_items_activity_actor::deserialize(JsonIn& jsin) {
+auto move_items_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<move_items_activity_actor> actor(
         new move_items_activity_actor({}, {}, false, tripoint_rel_ms::zero()));
 
@@ -1087,7 +1089,7 @@ void pickup_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> pickup_activity_actor::deserialize(JsonIn& jsin) {
+auto pickup_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<pickup_activity_actor> actor(new pickup_activity_actor({}, std::nullopt));
 
     JsonObject data = jsin.get_object();
@@ -1231,7 +1233,7 @@ void hacksaw_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> hacksaw_activity_actor::deserialize(JsonIn& jsin) {
+auto hacksaw_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<hacksaw_activity_actor> actor(
         new hacksaw_activity_actor(tripoint_bub_ms::zero(), safe_reference<item>()));
     JsonObject data = jsin.get_object();
@@ -1375,7 +1377,7 @@ void boltcutting_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> boltcutting_activity_actor::deserialize(JsonIn& jsin) {
+auto boltcutting_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<boltcutting_activity_actor> actor(
         new boltcutting_activity_actor(tripoint_bub_ms::zero(), safe_reference<item>()));
 
@@ -1386,14 +1388,16 @@ std::unique_ptr<activity_actor> boltcutting_activity_actor::deserialize(JsonIn& 
     return actor;
 }
 
-std::unique_ptr<lockpick_activity_actor> lockpick_activity_actor::use_item(
-    int moves_total, item& lockpick, const tripoint_abs_ms& target) {
+auto lockpick_activity_actor::use_item(
+    int moves_total, item& lockpick, const tripoint_abs_ms& target)
+    -> std::unique_ptr<lockpick_activity_actor> {
     return std::unique_ptr<lockpick_activity_actor>(new lockpick_activity_actor(
         moves_total, safe_reference<item>(lockpick), detached_ptr<item>(), target));
 }
 
-std::unique_ptr<lockpick_activity_actor> lockpick_activity_actor::use_bionic(
-    detached_ptr<item>&& fake_lockpick, const tripoint_abs_ms& target) {
+auto lockpick_activity_actor::use_bionic(
+    detached_ptr<item>&& fake_lockpick, const tripoint_abs_ms& target)
+    -> std::unique_ptr<lockpick_activity_actor> {
     return std::unique_ptr<lockpick_activity_actor>(new lockpick_activity_actor(
         to_moves<int>(5_seconds), safe_reference<item>(), std::move(fake_lockpick), target));
 }
@@ -1547,7 +1551,7 @@ void lockpick_activity_actor::finish(player_activity& act, Character& who) {
     if (destroy && lockpick) { lockpick->detach(); }
 }
 
-bool lockpick_activity_actor::is_pickable(const tripoint_bub_ms& p) {
+auto lockpick_activity_actor::is_pickable(const tripoint_bub_ms& p) -> bool {
     const ter_id ter_type = get_map().ter(p);
     const furn_id furn_type = get_map().furn(p);
     const optional_vpart_position veh = get_map().veh_at(p);
@@ -1565,7 +1569,7 @@ bool lockpick_activity_actor::is_pickable(const tripoint_bub_ms& p) {
     return result;
 }
 
-std::optional<tripoint_bub_ms> lockpick_activity_actor::select_location(avatar& you) {
+auto lockpick_activity_actor::select_location(avatar& you) -> std::optional<tripoint_bub_ms> {
     if (you.is_mounted()) {
         you.add_msg_if_player(m_info, _("You cannot do that while mounted."));
         return std::nullopt;
@@ -1605,7 +1609,7 @@ void lockpick_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> lockpick_activity_actor::deserialize(JsonIn& jsin) {
+auto lockpick_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<lockpick_activity_actor> actor(new lockpick_activity_actor(
         0, safe_reference<item>(), detached_ptr<item>(), tripoint_abs_ms::zero()));
 
@@ -1753,7 +1757,7 @@ void oxytorch_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> oxytorch_activity_actor::deserialize(JsonIn& jsin) {
+auto oxytorch_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<oxytorch_activity_actor> actor(
         new oxytorch_activity_actor(tripoint_bub_ms::zero(), safe_reference<item>()));
     JsonObject data = jsin.get_object();
@@ -1784,7 +1788,7 @@ void migration_cancel_activity_actor::serialize(JsonOut& jsout) const {
     jsout.write_null();
 }
 
-std::unique_ptr<activity_actor> migration_cancel_activity_actor::deserialize(JsonIn&) {
+auto migration_cancel_activity_actor::deserialize(JsonIn&) -> std::unique_ptr<activity_actor> {
     return std::unique_ptr<migration_cancel_activity_actor>();
 }
 
@@ -1814,7 +1818,7 @@ void toggle_gate_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> toggle_gate_activity_actor::deserialize(JsonIn& jsin) {
+auto toggle_gate_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<toggle_gate_activity_actor> actor(
         new toggle_gate_activity_actor(0, tripoint_bub_ms::zero()));
 
@@ -1849,7 +1853,7 @@ void stash_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> stash_activity_actor::deserialize(JsonIn& jsin) {
+auto stash_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<stash_activity_actor> actor(new stash_activity_actor());
 
     JsonObject data = jsin.get_object();
@@ -1912,7 +1916,7 @@ void throw_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> throw_activity_actor::deserialize(JsonIn& jsin) {
+auto throw_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<throw_activity_actor> actor(new throw_activity_actor());
 
     JsonObject data = jsin.get_object();
@@ -2199,8 +2203,8 @@ void craft_activity_actor::do_complete_craft(player_activity& act, Character& wh
     }
 }
 
-act_progress_message craft_activity_actor::get_progress_message(
-    const player_activity& act, const Character& who) const {
+auto craft_activity_actor::get_progress_message(
+    const player_activity& act, const Character& who) const -> act_progress_message {
     if (!rec || !is_valid) { return act_progress_message::make_empty(); }
 
     const int assistants = who.available_assistant_count(*rec);
@@ -2253,7 +2257,7 @@ void craft_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> craft_activity_actor::deserialize(JsonIn& jsin) {
+auto craft_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     auto actor = std::make_unique<craft_activity_actor>();
     JsonObject data = jsin.get_object();
 
@@ -2367,7 +2371,7 @@ void construction_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> construction_activity_actor::deserialize(JsonIn& jsin) {
+auto construction_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<construction_activity_actor> actor(
         new construction_activity_actor(tripoint_abs_ms(tripoint_zero)));
     JsonObject data = jsin.get_object();
@@ -2385,11 +2389,11 @@ void assist_activity_actor::serialize(JsonOut& jsout) const {
     jsout.write_null();
 }
 
-std::unique_ptr<activity_actor> assist_activity_actor::deserialize(JsonIn&) {
+auto assist_activity_actor::deserialize(JsonIn&) -> std::unique_ptr<activity_actor> {
     return std::make_unique<assist_activity_actor>();
 }
 
-std::unique_ptr<activity_actor> salvage_activity_actor::deserialize(JsonIn& jsin) {
+auto salvage_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<salvage_activity_actor> actor(new salvage_activity_actor());
 
     JsonObject data = jsin.get_object();
@@ -2476,7 +2480,7 @@ void enchant_activity_actor::serialize(JsonOut& jsout) const {
     jsout.end_object();
 }
 
-std::unique_ptr<activity_actor> enchant_activity_actor::deserialize(JsonIn& jsin) {
+auto enchant_activity_actor::deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor> {
     std::unique_ptr<enchant_activity_actor> actor(new enchant_activity_actor());
 
     JsonObject data = jsin.get_object();

@@ -19,7 +19,7 @@
 #include <string>
 
 namespace io {
-template <> std::string enum_to_string<distraction_type>(distraction_type data) {
+template <> auto enum_to_string<distraction_type>(distraction_type data) -> std::string {
     switch (data) {
             // *INDENT-OFF*
         case distraction_type::alert:
@@ -205,12 +205,12 @@ void distraction_manager_gui::show() {
     }
 }
 
-bool distraction_manager_gui::is_ignored(distraction_type& distract) {
+auto distraction_manager_gui::is_ignored(distraction_type& distract) -> bool {
     // If it doesn't exist it'll create one with a null/false value which works fine for us.
     return distractions[distract];
 }
 
-bool distraction_manager_gui::save() {
+auto distraction_manager_gui::save() -> bool {
     auto file = PATH_INFO::distraction();
 
     return write_to_file(
@@ -276,7 +276,7 @@ void distraction_manager_gui::deserialize(JsonIn& jsin) {
 
 } // namespace distraction_manager
 
-distraction_manager::distraction_manager_gui& get_distraction_manager() {
+auto get_distraction_manager() -> distraction_manager::distraction_manager_gui& {
     static distraction_manager::distraction_manager_gui staticSettings;
     return staticSettings;
 }

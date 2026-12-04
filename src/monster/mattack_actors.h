@@ -38,8 +38,8 @@ public:
     ~leap_actor() override = default;
 
     void load_internal(const JsonObject& obj, const std::string& src) override;
-    bool call(monster&) const override;
-    std::unique_ptr<mattack_actor> clone() const override;
+    auto call(monster&) const -> bool override;
+    auto clone() const -> std::unique_ptr<mattack_actor> override;
 };
 
 class mon_spellcasting_actor: public mattack_actor {
@@ -54,8 +54,8 @@ public:
     ~mon_spellcasting_actor() override = default;
 
     void load_internal(const JsonObject& obj, const std::string& src) override;
-    bool call(monster&) const override;
-    std::unique_ptr<mattack_actor> clone() const override;
+    auto call(monster&) const -> bool override;
+    auto clone() const -> std::unique_ptr<mattack_actor> override;
     void finalize() override;
 };
 
@@ -112,12 +112,12 @@ public:
     melee_actor();
     ~melee_actor() override;
 
-    virtual Creature* find_target(monster& z) const;
+    virtual auto find_target(monster& z) const -> Creature*;
     virtual void on_damage(monster& z, Creature& target, dealt_damage_instance& dealt) const;
 
     void load_internal(const JsonObject& obj, const std::string& src) override;
-    bool call(monster&) const override;
-    std::unique_ptr<mattack_actor> clone() const override;
+    auto call(monster&) const -> bool override;
+    auto clone() const -> std::unique_ptr<mattack_actor> override;
 };
 
 class bite_actor: public melee_actor {
@@ -132,7 +132,7 @@ public:
     void on_damage(monster& z, Creature& target, dealt_damage_instance& dealt) const override;
 
     void load_internal(const JsonObject& obj, const std::string& src) override;
-    std::unique_ptr<mattack_actor> clone() const override;
+    auto clone() const -> std::unique_ptr<mattack_actor> override;
 };
 
 class gun_actor: public mattack_actor {
@@ -195,19 +195,19 @@ public:
 
     /** If true then disable this attack completely if not brightly lit */
     bool require_sunlight = false;
-    bool try_target(monster& z, Creature& target) const;
+    auto try_target(monster& z, Creature& target) const -> bool;
     void shoot(
         monster& z, const tripoint_bub_ms& target, const gun_mode_id& mode,
         int inital_recoil = 0) const;
-    int get_max_range() const;
+    auto get_max_range() const -> int;
 
     gun_actor();
     ~gun_actor() override = default;
 
     void load_internal(const JsonObject& obj, const std::string& src) override;
-    bool call(monster&) const override;
+    auto call(monster&) const -> bool override;
     void check(const mtype_id& src) const override;
-    std::unique_ptr<mattack_actor> clone() const override;
+    auto clone() const -> std::unique_ptr<mattack_actor> override;
 };
 
 class deployer_actor: public mattack_actor {
@@ -228,6 +228,6 @@ public:
     ~deployer_actor() override = default;
 
     void load_internal(const JsonObject& obj, const std::string& src) override;
-    bool call(monster&) const override;
-    std::unique_ptr<mattack_actor> clone() const override;
+    auto call(monster&) const -> bool override;
+    auto clone() const -> std::unique_ptr<mattack_actor> override;
 };

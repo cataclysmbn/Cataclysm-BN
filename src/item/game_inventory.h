@@ -24,11 +24,12 @@ namespace game_menus {
 
 namespace inv {
 // item selector for all items in @you's inventory.
-item* titled_menu(avatar& you, const std::string& title, const std::string& none_message = "");
+auto titled_menu(avatar& you, const std::string& title, const std::string& none_message = "")
+    -> item*;
 // item selector for items in @you's inventory with a filter
-item* titled_filter_menu(
+auto titled_filter_menu(
     const item_filter& filter, avatar& you, const std::string& title,
-    const std::string& none_message = "", int radius = -1);
+    const std::string& none_message = "", int radius = -1) -> item*;
 
 /**
  * @name Customized inventory menus
@@ -54,52 +55,53 @@ void swap_letters(player& p);
  * Select items to drop.
  * @return A list of pairs of item_location, quantity.
  */
-drop_locations multidrop(player& p);
-std::vector<pickup::pick_drop_selection> pickup_from_tile(player& p, const tripoint_bub_ms& target);
-std::vector<pickup::pick_drop_selection> pickup_nearby(player& p);
+auto multidrop(player& p) -> drop_locations;
+auto pickup_from_tile(player& p, const tripoint_bub_ms& target)
+    -> std::vector<pickup::pick_drop_selection>;
+auto pickup_nearby(player& p) -> std::vector<pickup::pick_drop_selection>;
 
 /** Consuming an item. */
-item* consume(player& p);
+auto consume(player& p) -> item*;
 /** Consuming a food item via a custom menu. */
-item* consume_food(player& p);
+auto consume_food(player& p) -> item*;
 /** Consuming a drink item via a custom menu. */
-item* consume_drink(player& p);
+auto consume_drink(player& p) -> item*;
 /** Consuming a medication item via a custom menu. */
-item* consume_meds(player& p);
+auto consume_meds(player& p) -> item*;
 /** Choosing a container for liquid. */
-item* container_for(avatar& you, const item& liquid, int radius = 0);
+auto container_for(avatar& you, const item& liquid, int radius = 0) -> item*;
 /** Item disassembling menu. */
-item* disassemble(player& p);
+auto disassemble(player& p) -> item*;
 /** Gunmod installation menu. */
-item* gun_to_modify(player& p, const item& gunmod);
+auto gun_to_modify(player& p, const item& gunmod) -> item*;
 /** Book reading menu. */
-item* read(player& pl);
+auto read(player& pl) -> item*;
 /** Menu for stealing stuff. */
-item* steal(avatar& you, player& victim);
+auto steal(avatar& you, player& victim) -> item*;
 /** Item activation menu. */
-item* use(avatar& you);
+auto use(avatar& you) -> item*;
 /** Item wielding/unwielding menu. */
-item* wield(avatar& you);
+auto wield(avatar& you) -> item*;
 /** Item wielding/unwielding menu. */
-item* holster(player& p, item& holster);
+auto holster(player& p, item& holster) -> item*;
 /** Choosing a gun to saw down it's barrel. */
-item* saw_barrel(player& p, item& tool);
+auto saw_barrel(player& p, item& tool) -> item*;
 /** Choosing a gun to saw down its stock. */
-item* saw_stock(player& p, item& tool);
+auto saw_stock(player& p, item& tool) -> item*;
 /** Choose item to wear. */
-item* wear(player& p);
+auto wear(player& p) -> item*;
 /** Choose item to take off. */
-item* take_off(avatar& you);
+auto take_off(avatar& you) -> item*;
 /** Item cut up menu. */
-item* salvage(player& p);
+auto salvage(player& p) -> item*;
 /** Repair menu. */
-item* repair(player& p, const repair_item_actor* actor, const item* main_tool);
+auto repair(player& p, const repair_item_actor* actor, const item* main_tool) -> item*;
 /** Bionic install menu. */
-item* install_bionic(player& p, player& patient, bool surgeon = false);
+auto install_bionic(player& p, player& patient, bool surgeon = false) -> item*;
 /** Bionic uninstall menu. */
-item* uninstall_bionic(player& p, player& patient);
+auto uninstall_bionic(player& p, player& patient) -> item*;
 /**Autoclave sterilize menu*/
-item* sterilize_cbm(player& p);
+auto sterilize_cbm(player& p) -> item*;
 /*@}*/
 
 } // namespace inv

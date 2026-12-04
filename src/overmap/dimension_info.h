@@ -28,19 +28,23 @@ struct dimension_bounds {
     // What to display for out-of-bounds overmap tiles
     oter_str_id boundary_overmap_terrain;
 
-    bool contains(const tripoint_abs_sm& p) const {
+    auto contains(const tripoint_abs_sm& p) const -> bool {
         return p.x() >= min_bound.x() && p.x() <= max_bound.x() && p.y() >= min_bound.y()
             && p.y() <= max_bound.y() && p.z() >= min_bound.z() && p.z() <= max_bound.z();
     }
 
-    bool contains(const tripoint_abs_omt& p) const { return contains(project_to<coords::sm>(p)); }
+    auto contains(const tripoint_abs_omt& p) const -> bool {
+        return contains(project_to<coords::sm>(p));
+    }
 
-    bool contains(const tripoint_abs_ms& p) const { return contains(project_to<coords::sm>(p)); }
+    auto contains(const tripoint_abs_ms& p) const -> bool {
+        return contains(project_to<coords::sm>(p));
+    }
 
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
 
-    bool operator==(const dimension_bounds& rhs) const;
+    auto operator==(const dimension_bounds& rhs) const -> bool;
 };
 
 /**
@@ -65,7 +69,7 @@ struct pocket_dimension_data {
     world_type_id return_world_type;  // World type of the return dimension (may be null for
                                       // overworld)
     tripoint_abs_ms return_point;     // Where to place player on exit
-    const tripoint_abs_sm get_preload_point() const {
+    auto get_preload_point() const -> const tripoint_abs_sm {
         return project_to<coords::sm>(return_point) - point_rel_sm(g_half_mapsize, g_half_mapsize);
     }
 
@@ -76,7 +80,7 @@ struct pocket_dimension_data {
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
 
-    bool operator==(const pocket_dimension_data& rhs) const;
+    auto operator==(const pocket_dimension_data& rhs) const -> bool;
 };
 
 inline auto is_outside_pocket_dimension_bounds(

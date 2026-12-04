@@ -139,11 +139,11 @@ void draw_diary_border(catacurses::window* win, const nc_color& color = c_white)
 }
 } // namespace
 
-static std::pair<point, point> diary_window_position() {
+static auto diary_window_position() -> std::pair<point, point> {
     return {point(TERMX / 4, TERMY / 4), point(TERMX / 2, TERMY / 2)};
 }
 
-static int uis_padding() {
+static auto uis_padding() -> int {
     const int padding = TERMX - MAX_DAIRY_UI_WIDTH;
     return (padding >= 0) ? padding / 2 : 0;
 }

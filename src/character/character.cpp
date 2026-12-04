@@ -413,7 +413,7 @@ static const enchantment_value_id ench_val_PERCEPTION_PERMANENT("PERCEPTION_PERM
 
 namespace io {
 
-template <> std::string enum_to_string<character_movemode>(character_movemode data) {
+template <> auto enum_to_string<character_movemode>(character_movemode data) -> std::string {
     switch (data) {
             // *INDENT-OFF*
         case character_movemode::CMM_WALK:
@@ -453,7 +453,7 @@ static auto temp_equalizer(
     bp2.set_temp_cur(bp2.get_temp_cur() - diff);
 }
 
-Character& get_player_character() { return g->u; }
+auto get_player_character() -> Character& { return g->u; }
 
 // *INDENT-OFF*
 Character::Character()
@@ -684,7 +684,7 @@ Character::Character(Character&& source) noexcept
     move_operator_common(std::move(source));
 }
 
-Character& Character::operator=(Character&& source) noexcept {
+auto Character::operator=(Character&& source) noexcept -> Character& {
     move_operator_common(std::move(source));
 
     Creature::operator=(std::move(source));
@@ -703,7 +703,7 @@ void Character::setID(character_id i, bool force) {
     }
 }
 
-character_id Character::getID() const { return this->id; }
+auto Character::getID() const -> character_id { return this->id; }
 
 auto Character::is_dead_state() const -> bool {
     if (cached_dead_state.has_value()) { return cached_dead_state.value(); }
@@ -755,7 +755,7 @@ void Character::mod_all_parts_hp_cur(int mod) {
     Creature::mod_all_parts_hp_cur(mod);
 }
 
-field_type_id Character::bloodType() const {
+auto Character::bloodType() const -> field_type_id {
     if (has_trait(trait_ACIDBLOOD)) { return fd_acid; }
     if (has_trait(trait_THRESH_PLANT)) { return fd_blood_veggy; }
     if (has_trait(trait_THRESH_INSECT) || has_trait(trait_THRESH_SPIDER)) {
@@ -764,16 +764,16 @@ field_type_id Character::bloodType() const {
     if (has_trait(trait_THRESH_CEPHALOPOD)) { return fd_blood_invertebrate; }
     return fd_blood;
 }
-field_type_id Character::gibType() const { return fd_gibs_flesh; }
+auto Character::gibType() const -> field_type_id { return fd_gibs_flesh; }
 
-bool Character::in_species(const species_id& spec) const { return spec == HUMAN; }
+auto Character::in_species(const species_id& spec) const -> bool { return spec == HUMAN; }
 
-bool Character::is_warm() const {
+auto Character::is_warm() const -> bool {
     // TODO: is there a mutation (plant?) that makes a npc not warm blooded?
     return true;
 }
 
-const std::string& Character::symbol() const {
+auto Character::symbol() const -> const std::string& {
     static const std::string character_symbol("@");
     return character_symbol;
 }
@@ -806,9 +806,9 @@ void Character::mod_stat(const std::string& stat, float modifier) {
     }
 }
 
-creature_size Character::get_size() const { return size_class; }
+auto Character::get_size() const -> creature_size { return size_class; }
 
-std::string Character::disp_name(bool possessive, bool capitalize_first) const {
+auto Character::disp_name(bool possessive, bool capitalize_first) const -> std::string {
     if (!possessive) {
         if (is_player()) { return capitalize_first ? _("You") : _("you"); }
         return name;
@@ -818,20 +818,20 @@ std::string Character::disp_name(bool possessive, bool capitalize_first) const {
     }
 }
 
-std::string Character::skin_name() const {
+auto Character::skin_name() const -> std::string {
     // TODO: Return actual deflecting layer name
     return _("armor");
 }
 
-tripoint_bub_ms Character::bub_pos() const { return abs_to_bub(position); }
+auto Character::bub_pos() const -> tripoint_bub_ms { return abs_to_bub(position); }
 
-tripoint_abs_ms Character::abs_pos() const { return position; }
+auto Character::abs_pos() const -> tripoint_abs_ms { return position; }
 
 auto Character::setpos(const tripoint_bub_ms& p) -> void { position = bub_to_abs(p); }
 
 auto Character::setpos(const tripoint_abs_ms& p) -> void { position = p; }
 
-int Character::sight_range(int light_level) const {
+auto Character::sight_range(int light_level) const -> int {
     if (light_level == 0) { return 1; }
     /* Via Beer-Lambert we have:
      * light_level * (1 / exp( LIGHT_TRANSPARENCY_OPEN_AIR * distance) ) <= LIGHT_AMBIENT_LOW
@@ -874,7 +874,7 @@ auto Character::unimpaired_range() const -> int {
     return std::min(sight_max, g_max_view_distance);
 }
 
-bool Character::overmap_los(const tripoint_abs_omt& omt, int sight_points) {
+auto Character::overmap_los(const tripoint_abs_omt& omt, int sight_points) -> bool {
     const tripoint_abs_omt ompos = abs_omt_pos();
     const point_rel_omt offset = omt.xy() - ompos.xy();
     if (offset.x() < -sight_points || offset.x() > sight_points || offset.y() < -sight_points
@@ -893,7 +893,7 @@ bool Character::overmap_los(const tripoint_abs_omt& omt, int sight_points) {
     return true;
 }
 
-int Character::overmap_sight_range(int light_level) const {
+auto Character::overmap_sight_range(int light_level) const -> int {
     int sight = sight_range(light_level);
     if (sight < SEEX) { return 0; }
     if (sight <= SEEX * 4) { return (sight / (SEEX / 2)); }
@@ -918,7 +918,7 @@ int Character::overmap_sight_range(int light_level) const {
     return std::max(sight, 3);
 }
 
-int Character::clairvoyance() const {
+auto Character::clairvoyance() const -> int {
     // 0 would mean we have clairvoyance of own tile
     int max = -1;
     if (vision_mode_cache[VISION_CLAIRVOYANCE_SUPER]) {
@@ -934,7 +934,7 @@ int Character::clairvoyance() const {
     return max;
 }
 
-bool Character::sight_impaired() const {
+auto Character::sight_impaired() const -> bool {
     return (
         ((has_effect(effect_boomered) || has_effect(effect_no_sight) || has_effect(effect_darkness))
          && !has_trait(trait_PER_SLIME_OK))
@@ -945,7 +945,7 @@ bool Character::sight_impaired() const {
         || has_trait(trait_PER_SLIME));
 }
 
-bool Character::has_alarm_clock() const {
+auto Character::has_alarm_clock() const -> bool {
     map& here = get_map();
     return (
         has_item_with_flag(flag_ALARMCLOCK, true)
@@ -954,7 +954,7 @@ bool Character::has_alarm_clock() const {
         || has_enchantment_flag(ench_flag_ALARMCLOCK));
 }
 
-bool Character::has_watch() const {
+auto Character::has_watch() const -> bool {
     map& here = get_map();
     return (
         has_item_with_flag(flag_WATCH, true)
@@ -1011,7 +1011,7 @@ auto remaining_ratio(float value, float max_value) -> float {
     return max_value == 0 ? 0 : (max_value - value) / max_value;
 }
 
-int min_pain(const Character& c) {
+auto min_pain(const Character& c) -> int {
     constexpr int HP_LOSS_PAIN = 40;
     constexpr int BROKEN_LIMB_PAIN = 10;
     constexpr int BITE_PAIN = 5;
@@ -1039,7 +1039,7 @@ int min_pain(const Character& c) {
 }
 } // namespace
 
-int Character::get_pain() const {
+auto Character::get_pain() const -> int {
     int pain = Creature::get_pain();
     pain += bonus_from_enchantments(pain, ench_val_PAIN_MOD);
     if (get_option<bool>("CHRONIC_PAIN")) {
@@ -1050,7 +1050,7 @@ int Character::get_pain() const {
     return pain;
 }
 
-int Character::get_perceived_pain() const {
+auto Character::get_perceived_pain() const -> int {
     if (has_effect(effect_adrenaline)) { return 0; }
 
     int percieved_pain = get_pain() - get_painkiller();
@@ -1058,7 +1058,7 @@ int Character::get_perceived_pain() const {
     return std::max(percieved_pain, 0);
 }
 
-int Character::swim_speed() const {
+auto Character::swim_speed() const -> int {
     int ret;
     if (is_mounted()) {
         monster* mon = mounted_creature.get();
@@ -1129,7 +1129,7 @@ int Character::swim_speed() const {
     return ret;
 }
 
-bool Character::is_on_ground() const {
+auto Character::is_on_ground() const -> bool {
     return get_working_leg_count() < 2 || has_effect(effect_downed);
 }
 
@@ -1138,7 +1138,9 @@ void Character::cancel_stashed_activity() {
     stashed_outbounds_backlog = std::make_unique<player_activity>();
 }
 
-player_activity& Character::get_stashed_activity() const { return *stashed_outbounds_activity; }
+auto Character::get_stashed_activity() const -> player_activity& {
+    return *stashed_outbounds_activity;
+}
 
 void Character::set_stashed_activity(std::unique_ptr<player_activity>&& act) {
     set_stashed_activity(std::move(act), std::make_unique<player_activity>());
@@ -1151,11 +1153,11 @@ void Character::set_stashed_activity(
         act_back ? std::move(act_back) : std::make_unique<player_activity>();
 }
 
-bool Character::has_stashed_activity() const {
+auto Character::has_stashed_activity() const -> bool {
     return static_cast<bool>(*stashed_outbounds_activity);
 }
 
-std::unique_ptr<player_activity> Character::remove_stashed_activity() {
+auto Character::remove_stashed_activity() -> std::unique_ptr<player_activity> {
     std::unique_ptr<player_activity> ret = stashed_outbounds_activity.release();
     return ret;
 }
@@ -1167,7 +1169,7 @@ void Character::assign_stashed_activity() {
 }
 
 
-bool Character::check_outbounds_activity(player_activity& act) {
+auto Character::check_outbounds_activity(player_activity& act) -> bool {
     map& here = get_map();
     if ((act.placement != tripoint_abs_ms::zero() && act.placement != tripoint_abs_ms::min()
          && !here.inbounds(abs_to_bub(tripoint_abs_ms(act.placement))))
@@ -1183,7 +1185,7 @@ bool Character::check_outbounds_activity(player_activity& act) {
     return false;
 }
 
-bool Character::restore_outbounds_activity() {
+auto Character::restore_outbounds_activity() -> bool {
     if (check_outbounds_activity(*activity)) {
         // stash activity for when reloaded.
         stashed_outbounds_activity = std::move(activity);
@@ -1202,12 +1204,14 @@ void Character::set_destination_activity(
     destination_activity = std::move(new_destination_activity);
 }
 
-std::unique_ptr<player_activity> Character::clear_destination_activity() {
+auto Character::clear_destination_activity() -> std::unique_ptr<player_activity> {
     std::unique_ptr<player_activity> r = destination_activity.release();
     return r;
 }
 
-player_activity& Character::get_destination_activity() const { return *destination_activity; }
+auto Character::get_destination_activity() const -> player_activity& {
+    return *destination_activity;
+}
 
 void Character::mount_creature(monster& z) {
     const auto pnt = z.bub_pos();
@@ -1256,7 +1260,7 @@ void Character::mount_creature(monster& z) {
     mod_moves(-100);
 }
 
-bool Character::check_mount_will_move(const tripoint_bub_ms& dest_loc) {
+auto Character::check_mount_will_move(const tripoint_bub_ms& dest_loc) -> bool {
     if (!is_mounted()) { return true; }
     if (mounted_creature->has_flag(MF_COMBAT_MOUNT)) { return true; }
     if (mounted_creature && mounted_creature->type->has_fear_trigger(mon_trigger::HOSTILE_CLOSE)) {
@@ -1273,7 +1277,7 @@ bool Character::check_mount_will_move(const tripoint_bub_ms& dest_loc) {
     return true;
 }
 
-bool Character::check_mount_is_spooked() {
+auto Character::check_mount_is_spooked() -> bool {
     if (!is_mounted()) { return false; }
     // chance to spook per monster nearby:
     // base 1% per turn.
@@ -1316,7 +1320,7 @@ bool Character::check_mount_is_spooked() {
     return false;
 }
 
-bool Character::is_mounted() const { return has_effect(effect_riding) && mounted_creature; }
+auto Character::is_mounted() const -> bool { return has_effect(effect_riding) && mounted_creature; }
 
 void Character::forced_dismount() {
     remove_effect(effect_riding);
@@ -1445,11 +1449,11 @@ void Character::dismount() {
 }
 
 /** Returns true if the character has two functioning arms */
-bool Character::has_two_arms() const { return get_working_arm_count() >= 2; }
+auto Character::has_two_arms() const -> bool { return get_working_arm_count() >= 2; }
 
 // working is defined here as not disabled which means arms can be not broken
 // and still not count if they have low enough hitpoints
-int Character::get_working_arm_count() const {
+auto Character::get_working_arm_count() const -> int {
     if (has_active_mutation(trait_SHELL2)) { return 0; }
 
     int limb_count = 0;
@@ -1460,24 +1464,24 @@ int Character::get_working_arm_count() const {
 }
 
 // working is defined here as not broken
-int Character::get_working_leg_count() const {
+auto Character::get_working_leg_count() const -> int {
     int limb_count = 0;
     if (!is_limb_broken(bodypart_id("leg_l"))) { limb_count++; }
     if (!is_limb_broken(bodypart_id("leg_r"))) { limb_count++; }
     return limb_count;
 }
 
-bool Character::is_limb_disabled(const bodypart_id& limb) const {
+auto Character::is_limb_disabled(const bodypart_id& limb) const -> bool {
     return is_limb_broken(limb) || (get_part_hp_cur(limb) <= get_part_hp_max(limb) * 0.125);
 }
 
 // this is the source of truth on if a limb is broken so all code to determine
 // if a limb is broken should point here to make any future changes to breaking easier
-bool Character::is_limb_broken(const bodypart_id& limb) const {
+auto Character::is_limb_broken(const bodypart_id& limb) const -> bool {
     return has_effect(effect_disabled, limb.id());
 }
 
-bool Character::can_run() {
+auto Character::can_run() -> bool {
     return (get_stamina() > get_stamina_max() * 0.1f) && get_working_leg_count() >= 2;
 }
 
@@ -1609,7 +1613,7 @@ void static try_remove_crushed(Character& c) {
     }
 }
 
-bool static try_remove_grab(Character& c) {
+auto static try_remove_grab(Character& c) -> bool {
     int zed_number = 0;
     map& here = get_map();
     if (c.is_mounted()) {
@@ -1765,9 +1769,11 @@ void Character::wait_effects() {
     }
 }
 
-character_movemode Character::get_movement_mode() const { return move_mode; }
+auto Character::get_movement_mode() const -> character_movemode { return move_mode; }
 
-bool Character::movement_mode_is(const character_movemode mode) const { return move_mode == mode; }
+auto Character::movement_mode_is(const character_movemode mode) const -> bool {
+    return move_mode == mode;
+}
 
 // Change movement mode without messages, normal movecost, or potential loops from calling
 // Character::try_remove_downed
@@ -1829,7 +1835,7 @@ void Character::calc_all_parts_hp(float hp_mod, float hp_adjustment, int str_max
     }
 }
 
-float Character::night_vision_sight_range() const {
+auto Character::night_vision_sight_range() const -> float {
     float best = 0;
     if (worn_with_flag(flag_GNVE_EFFECT)) {
         best = 18.0;
@@ -1925,21 +1931,21 @@ void Character::recalc_sight_limits() {
 
 namespace vision {
 
-float threshold_for_nv_range(float range) {
+auto threshold_for_nv_range(float range) -> float {
     constexpr float epsilon = 0.0001f;
     return LIGHT_AMBIENT_LOW / std::exp(range * LIGHT_TRANSPARENCY_OPEN_AIR) - epsilon;
 }
 
-float nv_range_from_per(int per) {
+auto nv_range_from_per(int per) -> float {
     // The -1 is because the math is incorrect, but we want the UI to show correct numbers
     return per / 3.0f - 1.0f;
 }
 
-float nv_range_from_eye_encumbrance(int enc) { return -(enc / 10.0f); }
+auto nv_range_from_eye_encumbrance(int enc) -> float { return -(enc / 10.0f); }
 
 } // namespace vision
 
-float Character::get_vision_threshold(float light_level) const {
+auto Character::get_vision_threshold(float light_level) const -> float {
     if (vision_mode_cache[DEBUG_NIGHTVISION]) {
         // Debug vision always works with absurdly little light.
         return 0.01;
@@ -1980,7 +1986,7 @@ void Character::check_item_encumbrance_flag() {
     if (update_required) { reset_encumbrance(); }
 }
 
-bool Character::natural_attack_restricted_on(const bodypart_id& bp) const {
+auto Character::natural_attack_restricted_on(const bodypart_id& bp) const -> bool {
     for (const item* const& i : worn) {
         if (i->covers(bp) && !i->has_flag(flag_ALLOWS_NATURAL_ATTACKS)
             && !i->has_flag(flag_SEMITANGIBLE) && !i->has_flag(flag_PERSONAL)
@@ -1991,14 +1997,14 @@ bool Character::natural_attack_restricted_on(const bodypart_id& bp) const {
     return false;
 }
 
-bionic_collection& Character::get_bionic_collection() const { return *my_bionics; }
-std::vector<bionic_id> Character::get_bionics() const {
+auto Character::get_bionic_collection() const -> bionic_collection& { return *my_bionics; }
+auto Character::get_bionics() const -> std::vector<bionic_id> {
     std::vector<bionic_id> result;
     for (const bionic& b : get_bionic_collection()) { result.push_back(b.id); }
     return result;
 }
 
-bionic& Character::get_bionic_state(const bionic_id& id) {
+auto Character::get_bionic_state(const bionic_id& id) -> bionic& {
     for (bionic& b : get_bionic_collection()) {
         if (id == b.id) { return b; }
     }
@@ -2006,36 +2012,36 @@ bionic& Character::get_bionic_state(const bionic_id& id) {
     std::abort();
 }
 
-bool Character::has_bionic(const bionic_id& b) const {
+auto Character::has_bionic(const bionic_id& b) const -> bool {
     for (const bionic& i : get_bionic_collection()) {
         if (i.id == b) { return true; }
     }
     return false;
 }
 
-bool Character::has_active_bionic(const bionic_id& b) const {
+auto Character::has_active_bionic(const bionic_id& b) const -> bool {
     for (const bionic& i : get_bionic_collection()) {
         if (i.id == b) { return (i.powered && i.incapacitated_time == 0_turns); }
     }
     return false;
 }
 
-bool Character::has_active_bionic_with_fake(const itype_id& it) const {
+auto Character::has_active_bionic_with_fake(const itype_id& it) const -> bool {
     for (const bionic& i : get_bionic_collection()) {
         if (i.info().fake_item == it) { return (i.powered && i.incapacitated_time == 0_turns); }
     }
     return false;
 }
 
-std::set<itype_id> Character::get_enchantment_fake_items() const {
+auto Character::get_enchantment_fake_items() const -> std::set<itype_id> {
     return enchantment_cache->get_fake_items();
 }
 
-bool Character::has_enchantment_with_fake(const itype_id& it) const {
+auto Character::has_enchantment_with_fake(const itype_id& it) const -> bool {
     return enchantment_cache->get_fake_items().contains(it);
 }
 
-int Character::count_bionic_of_type(const bionic_id& bio) const {
+auto Character::count_bionic_of_type(const bionic_id& bio) const -> int {
     int i = 0;
     for (const bionic& b : get_bionic_collection()) {
         if (b.id == bio) { i++; }
@@ -2043,9 +2049,9 @@ int Character::count_bionic_of_type(const bionic_id& bio) const {
     return i;
 }
 
-bool Character::has_any_bionic() const { return !get_bionic_collection().empty(); }
+auto Character::has_any_bionic() const -> bool { return !get_bionic_collection().empty(); }
 
-bionic_id Character::get_remote_fueled_bionic() const {
+auto Character::get_remote_fueled_bionic() const -> bionic_id {
     for (const bionic& i : get_bionic_collection()) {
         const bionic_id& bid = i.id;
         if (bid->is_remote_fueled) { return bid; }
@@ -2053,7 +2059,7 @@ bionic_id Character::get_remote_fueled_bionic() const {
     return bionic_id();
 }
 
-bool Character::can_fuel_bionic_with(const item& it) const {
+auto Character::can_fuel_bionic_with(const item& it) const -> bool {
     if (!it.is_fuel()) { return false; }
 
     for (const bionic& i : get_bionic_collection()) {
@@ -2065,7 +2071,7 @@ bool Character::can_fuel_bionic_with(const item& it) const {
     return false;
 }
 
-std::vector<bionic_id> Character::get_bionic_fueled_with(const item& it) const {
+auto Character::get_bionic_fueled_with(const item& it) const -> std::vector<bionic_id> {
     std::vector<bionic_id> bionics;
 
     for (const bionic& i : get_bionic_collection()) {
@@ -2078,7 +2084,7 @@ std::vector<bionic_id> Character::get_bionic_fueled_with(const item& it) const {
     return bionics;
 }
 
-std::vector<bionic_id> Character::get_fueled_bionics() const {
+auto Character::get_fueled_bionics() const -> std::vector<bionic_id> {
     std::vector<bionic_id> bionics;
     for (const bionic& i : get_bionic_collection()) {
         const bionic_id& bid = i.id;
@@ -2087,7 +2093,7 @@ std::vector<bionic_id> Character::get_fueled_bionics() const {
     return bionics;
 }
 
-bionic_id Character::get_most_efficient_bionic(const std::vector<bionic_id>& bids) const {
+auto Character::get_most_efficient_bionic(const std::vector<bionic_id>& bids) const -> bionic_id {
     float temp_eff = 0;
     bionic_id bio("null");
     for (const bionic_id& bid : bids) {
@@ -2099,9 +2105,9 @@ bionic_id Character::get_most_efficient_bionic(const std::vector<bionic_id>& bid
     return bio;
 }
 
-units::energy Character::get_power_level() const { return power_level; }
+auto Character::get_power_level() const -> units::energy { return power_level; }
 
-units::energy Character::get_max_power_level() const { return max_power_level; }
+auto Character::get_max_power_level() const -> units::energy { return max_power_level; }
 
 void Character::set_power_level(const units::energy& npower) {
     power_level = std::min(npower, max_power_level);
@@ -2127,13 +2133,13 @@ void Character::mod_max_power_level(const units::energy& npower_max) {
     if (power_level > max_power_level) { set_power_level(max_power_level); }
 }
 
-bool Character::is_max_power() const { return power_level >= max_power_level; }
+auto Character::is_max_power() const -> bool { return power_level >= max_power_level; }
 
-bool Character::has_power() const { return power_level > 0_kJ; }
+auto Character::has_power() const -> bool { return power_level > 0_kJ; }
 
-bool Character::has_max_power() const { return max_power_level > 0_kJ; }
+auto Character::has_max_power() const -> bool { return max_power_level > 0_kJ; }
 
-bool Character::enough_power_for(const bionic_id& bid) const {
+auto Character::enough_power_for(const bionic_id& bid) const -> bool {
     return power_level >= bid->power_activate;
 }
 
@@ -2185,7 +2191,7 @@ void Character::conduct_blood_analysis() const {
     }
 }
 
-std::vector<itype_id> Character::get_fuel_available(const bionic_id& bio) const {
+auto Character::get_fuel_available(const bionic_id& bio) const -> std::vector<itype_id> {
     std::vector<itype_id> stored_fuels;
     for (const itype_id& fuel : bio->fuel_opts) {
         if (!get_value(fuel.str()).empty() || fuel->has_flag(flag_PERPETUAL)) {
@@ -2195,11 +2201,11 @@ std::vector<itype_id> Character::get_fuel_available(const bionic_id& bio) const 
     return stored_fuels;
 }
 
-int Character::get_fuel_type_available(const itype_id& fuel) const {
+auto Character::get_fuel_type_available(const itype_id& fuel) const -> int {
     return get_value_as_int(fuel.str()).value_or(0);
 }
 
-int Character::get_fuel_capacity(const itype_id& fuel) const {
+auto Character::get_fuel_capacity(const itype_id& fuel) const -> int {
     const auto amount_stored = get_value_as_int(fuel.str()).value_or(0);
     int capacity = 0;
     for (const bionic& i : get_bionic_collection()) {
@@ -2213,7 +2219,7 @@ int Character::get_fuel_capacity(const itype_id& fuel) const {
     return capacity - amount_stored;
 }
 
-int Character::get_total_fuel_capacity(const itype_id& fuel) const {
+auto Character::get_total_fuel_capacity(const itype_id& fuel) const -> int {
     int capacity = 0;
     for (const bionic& i : get_bionic_collection()) {
         const bionic_id& bid = i.id;
@@ -2265,7 +2271,7 @@ void Character::update_fuel_storage(const itype_id& fuel) {
     for (const bionic_id& bd : loaded_bio) { set_value(bd.str(), fuel.str()); }
 }
 
-int Character::get_mod_stat_from_bionic(const character_stat& Stat) const {
+auto Character::get_mod_stat_from_bionic(const character_stat& Stat) const -> int {
     ZoneScopedN("bionics_stat_bonuses");
     int ret = 0;
     for (const bionic& i : get_bionic_collection()) {
@@ -2276,17 +2282,19 @@ int Character::get_mod_stat_from_bionic(const character_stat& Stat) const {
     return ret;
 }
 
-std::vector<perk_id> Character::get_perks() const { return perks | std::ranges::to<std::vector>(); }
+auto Character::get_perks() const -> std::vector<perk_id> {
+    return perks | std::ranges::to<std::vector>();
+}
 
 void Character::add_perk(const perk_id& perk) { perks.insert(perk); }
 
 void Character::remove_perk(const perk_id& perk) { perks.erase(perk); }
 
-bool Character::has_perk(const perk_id& perk) const { return perks.contains(perk); }
+auto Character::has_perk(const perk_id& perk) const -> bool { return perks.contains(perk); }
 
-detached_ptr<item> Character::wear_item(
+auto Character::wear_item(
     detached_ptr<item>&& wear, bool interactive,
-    std::optional<location_vector<item>::iterator> position) {
+    std::optional<location_vector<item>::iterator> position) -> detached_ptr<item> {
     if (!wear) { return std::move(wear); }
     item& to_wear = *wear;
     const auto ret = can_wear(to_wear);
@@ -2368,7 +2376,8 @@ void Character::add_worn(detached_ptr<item>&& wear) {
     reset_encumbrance();
 }
 
-std::vector<item*> Character::nearby(const std::function<bool(item*, item*)>& func, int radius) {
+auto Character::nearby(const std::function<bool(item*, item*)>& func, int radius)
+    -> std::vector<item*> {
     std::vector<item*> res;
 
     visit_items([&](item* e, item* parent) {
@@ -2393,14 +2402,15 @@ std::vector<item*> Character::nearby(const std::function<bool(item*, item*)>& fu
     return res;
 }
 
-int Character::amount_worn(const itype_id& id) const {
+auto Character::amount_worn(const itype_id& id) const -> int {
     int amount = 0;
     for (auto& elem : worn) {
         if (elem->typeId() == id) { ++amount; }
     }
     return amount;
 }
-detached_ptr<item> Character::i_add_to_container(detached_ptr<item>&& it, const bool unloading) {
+auto Character::i_add_to_container(detached_ptr<item>&& it, const bool unloading)
+    -> detached_ptr<item> {
     if (!it->is_ammo() || unloading) { return std::move(it); }
 
     const itype_id item_type = it->typeId();
@@ -2431,7 +2441,7 @@ detached_ptr<item> Character::i_add_to_container(detached_ptr<item>&& it, const 
     return std::move(it);
 }
 
-item& Character::i_add(detached_ptr<item>&& it, bool should_stack) {
+auto Character::i_add(detached_ptr<item>&& it, bool should_stack) -> item& {
     itype_id item_type_id = it->typeId();
     last_item = item_type_id;
 
@@ -2469,7 +2479,7 @@ void Character::remove_worn_items_with(
     });
 }
 
-item* Character::invlet_to_item(const int linvlet) {
+auto Character::invlet_to_item(const int linvlet) -> item* {
     // Invlets may come from curses, which may also return any kind of key codes, those being
     // of type int and they can become valid, but different characters when casted to char.
     // Example: KEY_NPAGE (returned when the player presses the page-down key) is 0x152,
@@ -2492,7 +2502,7 @@ item* Character::invlet_to_item(const int linvlet) {
 }
 
 // Negative positions indicate weapon/clothing, 0 & positive indicate inventory
-const item& Character::i_at(int position) const {
+auto Character::i_at(int position) const -> const item& {
     if (position == -1) { return primary_weapon(); }
     if (position < -1) {
         int worn_index = worn_position_to_index(position);
@@ -2506,11 +2516,11 @@ const item& Character::i_at(int position) const {
     return inv.find_item(position);
 }
 
-item& Character::i_at(int position) {
+auto Character::i_at(int position) -> item& {
     return const_cast<item&>(const_cast<const Character*>(this)->i_at(position));
 }
 
-int Character::get_item_position(const item* it) const {
+auto Character::get_item_position(const item* it) const -> int {
     const item& weapon = primary_weapon();
     if (weapon.has_item(*it)) { return -1; }
 
@@ -2523,13 +2533,13 @@ int Character::get_item_position(const item* it) const {
     return inv.position_by_item(it);
 }
 
-const std::vector<item*>& Character::inv_const_stack(int position) const {
+auto Character::inv_const_stack(int position) const -> const std::vector<item*>& {
     return inv.const_stack(position);
 }
 
-const_invslice Character::inv_const_slice() const { return inv.const_slice(); }
+auto Character::inv_const_slice() const -> const_invslice { return inv.const_slice(); }
 
-size_t Character::inv_size() const { return inv.size(); }
+auto Character::inv_size() const -> size_t { return inv.size(); }
 
 void Character::inv_restack() { inv.restack(*dynamic_cast<player*>(this)); }
 
@@ -2541,7 +2551,9 @@ void Character::inv_reassign_item(item& it, char invlet, bool remove_old) {
     inv.reassign_item(it, invlet, remove_old);
 }
 
-int Character::inv_invlet_to_position(char invlet) const { return inv.invlet_to_position(invlet); }
+auto Character::inv_invlet_to_position(char invlet) const -> int {
+    return inv.invlet_to_position(invlet);
+}
 
 void Character::rust_iron_items() { inv.rust_iron_items(); }
 
@@ -2549,7 +2561,7 @@ void Character::inv_clear() { inv.clear(); }
 
 void Character::dump_inv(std::vector<item*>& to) { inv.dump(to); }
 
-int Character::inv_position_by_item(item* it) const { return inv.position_by_item(it); }
+auto Character::inv_position_by_item(item* it) const -> int { return inv.position_by_item(it); }
 
 void Character::inv_update_invlet(item& it) { inv.update_invlet(it); }
 
@@ -2557,15 +2569,15 @@ void Character::inv_update_invlet_cache_with_item(item& it) {
     inv.update_invlet_cache_with_item(it);
 }
 
-std::map<char, itype_id>& Character::inv_assigned_invlet() { return inv.assigned_invlet; }
+auto Character::inv_assigned_invlet() -> std::map<char, itype_id>& { return inv.assigned_invlet; }
 
-int Character::inv_position_by_type(const itype_id& type) const {
+auto Character::inv_position_by_type(const itype_id& type) const -> int {
     return inv.position_by_type(type);
 }
 
-item& Character::inv_find_item(int position) { return inv.find_item(position); }
+auto Character::inv_find_item(int position) -> item& { return inv.find_item(position); }
 
-const item& Character::inv_find_item(int position) const { return inv.find_item(position); }
+auto Character::inv_find_item(int position) const -> const item& { return inv.find_item(position); }
 
 void Character::inv_set_stack_favorite(int position, bool favorite) {
     inv.set_stack_favorite(position, favorite);
@@ -2573,9 +2585,9 @@ void Character::inv_set_stack_favorite(int position, bool favorite) {
 
 void Character::inv_unsort() { inv.unsort(); }
 
-detached_ptr<item> Character::inv_remove_item(item* it) { return inv.remove_item(it); }
+auto Character::inv_remove_item(item* it) -> detached_ptr<item> { return inv.remove_item(it); }
 
-detached_ptr<item> Character::i_rem(int pos) {
+auto Character::i_rem(int pos) -> detached_ptr<item> {
     if (pos == -1) {
         return remove_primary_weapon();
     } else if (pos < -1 && pos > worn_position_to_index(worn.size())) {
@@ -2590,13 +2602,13 @@ detached_ptr<item> Character::i_rem(int pos) {
     return inv.remove_item(pos);
 }
 
-detached_ptr<item> Character::i_rem_keep_contents(const int idx) {
+auto Character::i_rem_keep_contents(const int idx) -> detached_ptr<item> {
     detached_ptr<item> ret = i_rem(idx);
     ret->spill_contents(bub_pos());
     return ret;
 }
 
-detached_ptr<item> Character::i_add_or_drop(detached_ptr<item>&& it) {
+auto Character::i_add_or_drop(detached_ptr<item>&& it) -> detached_ptr<item> {
     if (it->made_of(LIQUID) || !can_pick_weight(*it, !get_option<bool>("DANGEROUS_PICKUPS"))
         || !can_pick_volume(*it)) {
         return get_map().add_item_or_charges(bub_pos(), std::move(it));
@@ -2607,7 +2619,7 @@ detached_ptr<item> Character::i_add_or_drop(detached_ptr<item>&& it) {
     }
 }
 
-std::list<item*> Character::get_dependent_worn_items(const item& it) const {
+auto Character::get_dependent_worn_items(const item& it) const -> std::list<item*> {
     std::list<item*> dependent;
     // Adds dependent worn items recursively
     const std::function<void(const item& it)> add_dependent = [&](const item& it) {
@@ -2666,7 +2678,7 @@ void Character::drop(const drop_locations& what, const tripoint_bub_ms& target, 
     }
 }
 
-invlets_bitset Character::allocated_invlets() const {
+auto Character::allocated_invlets() const -> invlets_bitset {
     invlets_bitset invlets = inv.allocated_invlets();
 
     const item& weapon = primary_weapon();
@@ -2677,16 +2689,16 @@ invlets_bitset Character::allocated_invlets() const {
 
     return invlets;
 }
-bool Character::has_active_item_with_action(const std::string& use) const {
+auto Character::has_active_item_with_action(const std::string& use) const -> bool {
     return has_item_with([use](const item& it) { return it.get_use(use) && it.is_active(); });
 }
 
-bool Character::has_active_item(const itype_id& id) const {
+auto Character::has_active_item(const itype_id& id) const -> bool {
     return has_item_with([id](const item& it) { return it.is_active() && it.typeId() == id; });
 }
 
 
-bool Character::has_mission_item(int mission_id) const {
+auto Character::has_mission_item(int mission_id) const -> bool {
     return mission_id != -1
         && has_item_with([&mission_id](const item& it) { return it.mission_id == mission_id; });
 }
@@ -2696,9 +2708,9 @@ void Character::remove_mission_items(int mission_id) {
     remove_items_with(has_mission_item_filter{mission_id});
 }
 
-units::mass Character::weight_carried() const { return weight_carried_reduced_by({}); }
+auto Character::weight_carried() const -> units::mass { return weight_carried_reduced_by({}); }
 
-units::mass Character::cached_weight_carried() {
+auto Character::cached_weight_carried() -> units::mass {
     ZoneScoped;
     units::mass ret = 0_gram;
     {
@@ -2721,11 +2733,13 @@ units::mass Character::cached_weight_carried() {
     return ret;
 }
 
-units::volume Character::volume_carried() const { return inv.volume(); }
+auto Character::volume_carried() const -> units::volume { return inv.volume(); }
 
-int Character::best_nearby_lifting_assist() const { return best_nearby_lifting_assist(bub_pos()); }
+auto Character::best_nearby_lifting_assist() const -> int {
+    return best_nearby_lifting_assist(bub_pos());
+}
 
-int Character::best_nearby_lifting_assist(const tripoint_bub_ms& world_pos) const {
+auto Character::best_nearby_lifting_assist(const tripoint_bub_ms& world_pos) const -> int {
     const quality_id LIFT("LIFT");
     int mech_lift = 0;
     if (is_mounted()) {
@@ -2738,7 +2752,7 @@ int Character::best_nearby_lifting_assist(const tripoint_bub_ms& world_pos) cons
          vehicle_selector(world_pos, PICKUP_RANGE, false).max_quality(LIFT)});
 }
 
-units::mass Character::weight_carried_reduced_by(const excluded_stacks& without) const {
+auto Character::weight_carried_reduced_by(const excluded_stacks& without) const -> units::mass {
     ZoneScoped;
     const std::map<const item*, int> empty;
 
@@ -2802,7 +2816,7 @@ units::mass Character::weight_carried_reduced_by(const excluded_stacks& without)
     return ret;
 }
 
-units::volume Character::volume_carried_reduced_by(const excluded_stacks& without) const {
+auto Character::volume_carried_reduced_by(const excluded_stacks& without) const -> units::volume {
     if (without.empty()) {
         return inv.volume();
     } else {
@@ -2810,7 +2824,7 @@ units::volume Character::volume_carried_reduced_by(const excluded_stacks& withou
     }
 }
 
-units::mass Character::weight_capacity() const {
+auto Character::weight_capacity() const -> units::mass {
     if (has_trait(trait_DEBUG_STORAGE)) {
         // Infinite enough
         return units::mass_max;
@@ -2851,10 +2865,12 @@ units::mass Character::weight_capacity() const {
     return ret;
 }
 
-units::volume Character::volume_capacity() const { return volume_capacity_reduced_by(0_ml); }
+auto Character::volume_capacity() const -> units::volume {
+    return volume_capacity_reduced_by(0_ml);
+}
 
-units::volume Character::volume_capacity_reduced_by(
-    const units::volume& mod, const excluded_stacks& without) const {
+auto Character::volume_capacity_reduced_by(
+    const units::volume& mod, const excluded_stacks& without) const -> units::volume {
     if (has_trait(trait_DEBUG_STORAGE)) { return units::volume_max; }
 
     units::volume ret = -mod;
@@ -2868,21 +2884,21 @@ units::volume Character::volume_capacity_reduced_by(
     return std::max(ret, 0_ml);
 }
 
-bool Character::can_pick_volume(const item& it) const {
+auto Character::can_pick_volume(const item& it) const -> bool {
     return inv.volume() + it.volume() <= volume_capacity();
 }
 
-bool Character::can_pick_volume(units::volume volume) const {
+auto Character::can_pick_volume(units::volume volume) const -> bool {
     // Might not be 100% true because some items restack to a very tiny bit less
     // but close enough not to matter
     return inv.volume() + volume <= volume_capacity();
 }
 
-bool Character::can_pick_weight(const item& it, bool safe) const {
+auto Character::can_pick_weight(const item& it, bool safe) const -> bool {
     return can_pick_weight(it.weight(), safe);
 }
 
-bool Character::can_pick_weight(units::mass weight, bool safe) const {
+auto Character::can_pick_weight(units::mass weight, bool safe) const -> bool {
     if (!safe) {
         // Character can carry up to four times their maximum weight
         return (weight_carried() + weight
@@ -2892,7 +2908,7 @@ bool Character::can_pick_weight(units::mass weight, bool safe) const {
     }
 }
 
-bool Character::can_use(const item& it, const item* context) const {
+auto Character::can_use(const item& it, const item* context) const -> bool {
     const auto& ctx = context ? *context : it;
 
     if (!meets_requirements(it, &ctx)) {
@@ -2917,7 +2933,7 @@ bool Character::can_use(const item& it, const item* context) const {
     return true;
 }
 
-ret_val<bool> Character::can_wear(const item& it, bool with_equip_change) const {
+auto Character::can_wear(const item& it, bool with_equip_change) const -> ret_val<bool> {
     if (!it.is_armor()) {
         return ret_val<bool>::make_failure(_("Putting on a %s would be tricky."), it.tname());
     }
@@ -3207,8 +3223,9 @@ ret_val<bool> Character::can_wear(const item& it, bool with_equip_change) const 
     return ret_val<bool>::make_success();
 }
 
-bool Character::wear_possessed(
-    item& to_wear, bool interactive, std::optional<location_vector<item>::iterator> position) {
+auto Character::wear_possessed(
+    item& to_wear, bool interactive, std::optional<location_vector<item>::iterator> position)
+    -> bool {
     if (is_worn(to_wear)) {
         if (interactive) {
             add_msg_player_or_npc(
@@ -3249,7 +3266,7 @@ bool Character::wear_possessed(
     return true;
 }
 
-ret_val<bool> Character::can_takeoff(const item& it, bool dropping) const {
+auto Character::can_takeoff(const item& it, bool dropping) const -> ret_val<bool> {
     auto iter = std::ranges::find_if(worn, [&it](item* wit) { return &it == wit; });
 
     if (iter == worn.end()) {
@@ -3297,7 +3314,7 @@ ret_val<bool> Character::can_takeoff(const item& it, bool dropping) const {
     return ret_val<bool>::make_success();
 }
 
-bool Character::takeoff(item& it, std::vector<detached_ptr<item>>* res) {
+auto Character::takeoff(item& it, std::vector<detached_ptr<item>>* res) -> bool {
     const auto ret = can_takeoff(it, res == nullptr);
     if (!ret.success()) {
         add_msg(m_info, "%s", ret.c_str());
@@ -3350,7 +3367,7 @@ bool Character::takeoff(item& it, std::vector<detached_ptr<item>>* res) {
     return true;
 }
 
-ret_val<bool> Character::can_wield(const item& it) const {
+auto Character::can_wield(const item& it) const -> ret_val<bool> {
     if (it.made_of(LIQUID)) { return ret_val<bool>::make_failure(_("Can't wield spilt liquids.")); }
 
     if (get_working_arm_count() <= 0) {
@@ -3383,7 +3400,7 @@ ret_val<bool> Character::can_wield(const item& it) const {
     return ret_val<bool>::make_success();
 }
 
-ret_val<bool> Character::can_unwield(const item& it) const {
+auto Character::can_unwield(const item& it) const -> ret_val<bool> {
     if (it.has_flag(flag_NO_UNWIELD)) {
         return ret_val<bool>::make_failure(_("You cannot unwield your %s."), it.tname());
     }
@@ -3391,7 +3408,7 @@ ret_val<bool> Character::can_unwield(const item& it) const {
     return ret_val<bool>::make_success();
 }
 
-bool Character::unwield() {
+auto Character::unwield() -> bool {
     if (primary_weapon().is_null()) { return true; }
 
     if (!can_unwield(primary_weapon()).success()) { return false; }
@@ -3416,7 +3433,7 @@ bool Character::unwield() {
     return true;
 }
 
-ret_val<bool> Character::can_swap(const item& it) const {
+auto Character::can_swap(const item& it) const -> ret_val<bool> {
     if (it.has_flag(flag_POWERARMOR_MOD)) {
         int max_layer = 2;
         std::vector<std::pair<bodypart_str_id, int>> mod_parts;
@@ -3447,9 +3464,10 @@ ret_val<bool> Character::can_swap(const item& it) const {
 
 // pretty much the same as inventory::remove_randomly_by_volume but I didn't see a point in
 // adding it to the inventory class when it's only called here in Character::drop_invalid_inventory
-std::vector<detached_ptr<item>> remove_randomly_by_weight(location_inventory&, const units::mass&);
-std::vector<detached_ptr<item>> remove_randomly_by_weight(
-    location_inventory& inv, const units::mass& weight) {
+auto remove_randomly_by_weight(location_inventory&, const units::mass&)
+    -> std::vector<detached_ptr<item>>;
+auto remove_randomly_by_weight(location_inventory& inv, const units::mass& weight)
+    -> std::vector<detached_ptr<item>> {
     std::vector<item*> contents;
     std::vector<detached_ptr<item>> result;
 
@@ -3501,7 +3519,7 @@ void Character::drop_invalid_inventory() {
     }
 }
 
-bool Character::has_artifact_with(const art_effect_passive effect) const {
+auto Character::has_artifact_with(const art_effect_passive effect) const -> bool {
     for (const item* weapon : wielded_items()) {
         if (weapon->has_effect_when_wielded(effect)) { return true; }
     }
@@ -3511,36 +3529,39 @@ bool Character::has_artifact_with(const art_effect_passive effect) const {
     return has_item_with([effect](const item& it) { return it.has_effect_when_carried(effect); });
 }
 
-bool Character::is_wielding(const item& target) const { return &primary_weapon() == &target; }
+auto Character::is_wielding(const item& target) const -> bool {
+    return &primary_weapon() == &target;
+}
 
-bool Character::is_wearing(const item& itm) const {
+auto Character::is_wearing(const item& itm) const -> bool {
     for (auto& i : worn) {
         if (i == &itm) { return true; }
     }
     return false;
 }
 
-bool Character::is_wearing(const itype_id& it) const {
+auto Character::is_wearing(const itype_id& it) const -> bool {
     for (auto& i : worn) {
         if (i->typeId() == it) { return true; }
     }
     return false;
 }
 
-bool Character::is_wearing_on_bp(const itype_id& it, const bodypart_id& bp) const {
+auto Character::is_wearing_on_bp(const itype_id& it, const bodypart_id& bp) const -> bool {
     for (auto& i : worn) {
         if (i->typeId() == it && i->covers(bp)) { return true; }
     }
     return false;
 }
 
-bool Character::worn_with_flag(const flag_id& flag, const bodypart_id& bp) const {
+auto Character::worn_with_flag(const flag_id& flag, const bodypart_id& bp) const -> bool {
     return std::ranges::any_of(worn, [&flag, bp](const item* const& it) {
         return it->has_flag(flag) && (bp == bodypart_str_id::NULL_ID() || it->covers(bp));
     });
 }
 
-const item* Character::item_worn_with_flag(const flag_id& flag, const bodypart_id& bp) const {
+auto Character::item_worn_with_flag(const flag_id& flag, const bodypart_id& bp) const
+    -> const item* {
     for (const item* const& it : worn) {
         if (it->has_flag(flag) && (bp == bodypart_str_id::NULL_ID() || it->covers(bp))) {
             return it;
@@ -3549,13 +3570,14 @@ const item* Character::item_worn_with_flag(const flag_id& flag, const bodypart_i
     return nullptr;
 }
 
-bool Character::worn_with_id(const itype_id& item_id, const bodypart_id& bp) const {
+auto Character::worn_with_id(const itype_id& item_id, const bodypart_id& bp) const -> bool {
     return std::ranges::any_of(worn, [&item_id, bp](const item* const& it) {
         return it->typeId() == item_id && (bp == bodypart_str_id::NULL_ID() || it->covers(bp));
     });
 }
 
-const item* Character::item_worn_with_id(const itype_id& item_id, const bodypart_id& bp) const {
+auto Character::item_worn_with_id(const itype_id& item_id, const bodypart_id& bp) const
+    -> const item* {
     for (const item* const& it : worn) {
         if (it->typeId() == item_id && (bp == bodypart_str_id::NULL_ID() || it->covers(bp))) {
             return it;
@@ -3564,13 +3586,14 @@ const item* Character::item_worn_with_id(const itype_id& item_id, const bodypart
     return nullptr;
 }
 
-bool Character::worn_with_quality(const quality_id& qual, const bodypart_id& bp) const {
+auto Character::worn_with_quality(const quality_id& qual, const bodypart_id& bp) const -> bool {
     return std::ranges::any_of(worn, [&qual, bp](const item* const& it) {
         return it->get_quality(qual) > 0 && (bp == bodypart_str_id::NULL_ID() || it->covers(bp));
     });
 }
 
-const item* Character::item_worn_with_quality(const quality_id& qual, const bodypart_id& bp) const {
+auto Character::item_worn_with_quality(const quality_id& qual, const bodypart_id& bp) const
+    -> const item* {
     for (const item* const& it : worn) {
         if (it->get_quality(qual) > 0 && (bp == bodypart_str_id::NULL_ID() || it->covers(bp))) {
             return it;
@@ -3606,7 +3629,7 @@ static auto get_enchantment_mut_active(
     return mut->activated && mut->starts_active;
 }
 
-std::vector<Character::overlay_entry> Character::get_overlay_ids() const {
+auto Character::get_overlay_ids() const -> std::vector<Character::overlay_entry> {
     std::vector<overlay_entry> rval;
     std::multimap<int, overlay_entry> mutation_sorting;
     int order;
@@ -3688,21 +3711,21 @@ std::vector<Character::overlay_entry> Character::get_overlay_ids() const {
     return rval;
 }
 
-const SkillLevelMap& Character::get_all_skills() const { return *_skills; }
+auto Character::get_all_skills() const -> const SkillLevelMap& { return *_skills; }
 
-const SkillLevel& Character::get_skill_level_object(const skill_id& ident) const {
+auto Character::get_skill_level_object(const skill_id& ident) const -> const SkillLevel& {
     return _skills->get_skill_level_object(ident);
 }
 
-SkillLevel& Character::get_skill_level_object(const skill_id& ident) {
+auto Character::get_skill_level_object(const skill_id& ident) -> SkillLevel& {
     return _skills->get_skill_level_object(ident);
 }
 
-int Character::get_skill_level(const skill_id& ident) const {
+auto Character::get_skill_level(const skill_id& ident) const -> int {
     return get_skill_level(ident, false);
 }
 
-int Character::get_skill_level(const skill_id& ident, const bool no_enchant) const {
+auto Character::get_skill_level(const skill_id& ident, const bool no_enchant) const -> int {
     int skill_level = _skills->get_skill_level(ident);
     if (no_enchant) { return skill_level; }
     auto ench_id = enchantment_value_id("SKILL_LEVEL_" + to_upper_case(ident.str()));
@@ -3710,12 +3733,12 @@ int Character::get_skill_level(const skill_id& ident, const bool no_enchant) con
     return std::max(0, skill_level);
 }
 
-int Character::get_skill_level(const skill_id& ident, const item& context) const {
+auto Character::get_skill_level(const skill_id& ident, const item& context) const -> int {
     return get_skill_level(ident, context, false);
 }
 
-int Character::get_skill_level(
-    const skill_id& ident, const item& context, const bool no_enchant) const {
+auto Character::get_skill_level(
+    const skill_id& ident, const item& context, const bool no_enchant) const -> int {
     int skill_level = _skills->get_skill_level(ident, context);
     if (no_enchant) { return skill_level; }
     const auto id = context.is_null() ? ident : context.contextualize_skill(ident);
@@ -3732,7 +3755,8 @@ void Character::mod_skill_level(const skill_id& ident, const int delta) {
     _skills->mod_skill_level(ident, delta);
 }
 
-std::string Character::enumerate_unmet_requirements(const item& it, const item* context) const {
+auto Character::enumerate_unmet_requirements(const item& it, const item* context) const
+    -> std::string {
     std::vector<std::string> unmet_reqs;
 
     const auto check_req = [&unmet_reqs](const std::string& name, int cur, int req) {
@@ -3752,7 +3776,7 @@ std::string Character::enumerate_unmet_requirements(const item& it, const item* 
     return enumerate_as_string(unmet_reqs);
 }
 
-int Character::rust_rate() const {
+auto Character::rust_rate() const -> int {
     const std::string& rate_option = get_option<std::string>("SKILL_RUST");
     if (rate_option == "off") { return 0; }
 
@@ -3849,7 +3873,7 @@ void Character::practice(const skill_id& id, int amount, int cap, bool suppress_
     get_skill_level_object(id).practice();
 }
 
-int Character::read_speed(bool return_stat_effect) const {
+auto Character::read_speed(bool return_stat_effect) const -> int {
     // Stat window shows stat effects on based on current stat
     const int intel = get_int();
     /** @EFFECT_INT increases reading speed by 3s per level above 8*/
@@ -3863,24 +3887,24 @@ int Character::read_speed(bool return_stat_effect) const {
     return return_stat_effect ? ret : ret * 100 / to_moves<int>(1_minutes);
 }
 
-bool Character::meets_skill_requirements(
-    const std::map<skill_id, int>& req, const item* context) const {
+auto Character::meets_skill_requirements(
+    const std::map<skill_id, int>& req, const item* context) const -> bool {
     return _skills->meets_skill_requirements(req, context ? *context : null_item_reference());
 }
 
-bool Character::meets_skill_requirements(const construction& con) const {
+auto Character::meets_skill_requirements(const construction& con) const -> bool {
     return std::ranges::all_of(con.required_skills, [&](const std::pair<skill_id, int>& pr) {
         return get_skill_level(pr.first) >= pr.second;
     });
 }
 
-bool Character::meets_stat_requirements(const item& it) const {
+auto Character::meets_stat_requirements(const item& it) const -> bool {
     return (it.has_flag(flag_STR_DRAW) || get_str() >= it.get_min_str())
         && get_dex() >= it.type->min_dex && get_int() >= it.type->min_int
         && get_per() >= it.type->min_per;
 }
 
-bool Character::meets_requirements(const item& it, const item* context) const {
+auto Character::meets_requirements(const item& it, const item* context) const -> bool {
     const auto& ctx = context ? *context : it;
     return meets_stat_requirements(it) && meets_skill_requirements(it.type->min_skills, &ctx);
 }
@@ -4050,11 +4074,11 @@ void Character::reset() {
 
 void Character::reset_encumbrance() { *encumbrance_cache = calc_encumbrance(); }
 
-char_encumbrance_data Character::calc_encumbrance() const {
+auto Character::calc_encumbrance() const -> char_encumbrance_data {
     return calc_encumbrance(null_item_reference());
 }
 
-char_encumbrance_data Character::calc_encumbrance(const item& new_item) const {
+auto Character::calc_encumbrance(const item& new_item) const -> char_encumbrance_data {
 
     char_encumbrance_data enc;
     // Make sure we have all body parts here, so that we can use ::at
@@ -4077,7 +4101,7 @@ char_encumbrance_data Character::calc_encumbrance(const item& new_item) const {
     return enc;
 }
 
-units::mass Character::get_weight() const {
+auto Character::get_weight() const -> units::mass {
     if (has_trait(trait_DEBUG_WEIGHTLESSNESS)) { return 0_gram; }
 
     auto worn_weight =
@@ -4107,13 +4131,13 @@ units::mass Character::get_weight() const {
     return weight + invweight + weaponweight + bionicsweight + worn_weight;
 }
 
-char_encumbrance_data Character::get_encumbrance() const { return *encumbrance_cache; }
+auto Character::get_encumbrance() const -> char_encumbrance_data { return *encumbrance_cache; }
 
-char_encumbrance_data Character::get_encumbrance(const item& new_item) const {
+auto Character::get_encumbrance(const item& new_item) const -> char_encumbrance_data {
     return calc_encumbrance(new_item);
 }
 
-int Character::extra_encumbrance(layer_level level, const bodypart_str_id& bp) const {
+auto Character::extra_encumbrance(layer_level level, const bodypart_str_id& bp) const -> int {
     auto iter = encumbrance_cache->elems.find(bp);
     if (iter != encumbrance_cache->elems.end()) {
         return iter->second.layer_penalty_details[static_cast<int>(level)].total;
@@ -4122,7 +4146,7 @@ int Character::extra_encumbrance(layer_level level, const bodypart_str_id& bp) c
     return 0;
 }
 
-bool Character::change_side(item& it, bool interactive) {
+auto Character::change_side(item& it, bool interactive) -> bool {
     const auto ret = can_swap(it);
     if (!ret.success()) {
         if (interactive) { add_msg_if_player(m_info, "%s", ret.c_str()); }
@@ -4150,7 +4174,7 @@ bool Character::change_side(item& it, bool interactive) {
     return true;
 }
 
-bool Character::change_side(item* it, bool interactive) {
+auto Character::change_side(item* it, bool interactive) -> bool {
     if (!it || !is_worn(*it)) {
         if (interactive) {
             add_msg_player_or_npc(
@@ -4199,7 +4223,7 @@ static void layer_item(
     }
 }
 
-bool Character::is_wearing_power_armor(bool* hasHelmet) const {
+auto Character::is_wearing_power_armor(bool* hasHelmet) const -> bool {
     bool result = false;
     for (auto& elem : worn) {
         if (!elem->is_power_armor()) { continue; }
@@ -4219,21 +4243,21 @@ bool Character::is_wearing_power_armor(bool* hasHelmet) const {
     return result;
 }
 
-bool Character::is_wearing_active_power_armor() const {
+auto Character::is_wearing_active_power_armor() const -> bool {
     for (const auto& w : worn) {
         if (w->has_flag(flag_POWERARMOR_EXO) && w->is_active()) { return true; }
     }
     return false;
 }
 
-bool Character::is_wearing_active_optcloak() const {
+auto Character::is_wearing_active_optcloak() const -> bool {
     for (const auto& w : worn) {
         if (w->is_active() && w->has_flag(flag_ACTIVE_CLOAKING)) { return true; }
     }
     return false;
 }
 
-bool Character::in_climate_control() {
+auto Character::in_climate_control() -> bool {
     bool regulated_area = false;
     // Check
     map& here = get_map();
@@ -4267,8 +4291,8 @@ bool Character::in_climate_control() {
     return regulated_area;
 }
 
-static int wind_resistance_from_item_list(
-    const std::vector<const item*>& items, const bodypart_id& bp) {
+static auto wind_resistance_from_item_list(
+    const std::vector<const item*>& items, const bodypart_id& bp) -> int {
     int total_exposed = 100;
 
     for (const item* it : items) {
@@ -4283,8 +4307,9 @@ static int wind_resistance_from_item_list(
 
 namespace warmth {
 
-std::map<bodypart_id, int> wind_resistance_from_clothing(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map) {
+auto wind_resistance_from_clothing(
+    const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> ret;
     for (const std::pair<const bodypart_id, std::vector<const item*>>& on_bp : clothing_map) {
         ret[on_bp.first] = wind_resistance_from_item_list(on_bp.second, on_bp.first);
@@ -4300,7 +4325,7 @@ void layer_details::reset() { *this = layer_details(); }
 // The stacking penalty applies by doubling the encumbrance of
 // each item except the highest encumbrance one.
 // So we add them together and then subtract out the highest.
-int layer_details::layer(const int encumbrance) {
+auto layer_details::layer(const int encumbrance) -> int {
     /*
      * We should only get to this point with an encumbrance value of 0
      * if the item is 'semitangible'. A normal item has a minimum of
@@ -4323,7 +4348,7 @@ int layer_details::layer(const int encumbrance) {
     return total - current;
 }
 
-location_vector<item>::iterator Character::position_to_wear_new_item(const item& new_item) {
+auto Character::position_to_wear_new_item(const item& new_item) -> location_vector<item>::iterator {
     // By default we put this item on after the last item on the same or any
     // lower layer.
     return std::
@@ -4391,7 +4416,7 @@ void Character::item_encumb(char_encumbrance_data& vals, const item& new_item) c
     // @todo Debugmsg if there are bps not on our body list
 }
 
-int Character::encumb(const bodypart_str_id& bp) const {
+auto Character::encumb(const bodypart_str_id& bp) const -> int {
     const auto iter = encumbrance_cache->elems.find(bp);
     if (iter != encumbrance_cache->elems.end()) {
         // @todo Debugmsg?
@@ -4435,7 +4460,7 @@ void Character::mut_cbm_encumb(char_encumbrance_data& vals) const {
     }
 }
 
-body_part_set Character::exclusive_flag_coverage(const flag_id& flag) const {
+auto Character::exclusive_flag_coverage(const flag_id& flag) const -> body_part_set {
     body_part_set ret;
     ret.fill(get_all_body_parts());
 
@@ -4455,51 +4480,51 @@ body_part_set Character::exclusive_flag_coverage(const flag_id& flag) const {
 
 // get_stat() always gets total (current) value, NEVER just the base
 // get_stat_bonus() is always just the bonus amount
-int Character::get_str() const { return std::max(0, get_str_base() + str_bonus); }
-int Character::get_dex() const { return std::max(0, get_dex_base() + dex_bonus); }
-int Character::get_per() const { return std::max(0, get_per_base() + per_bonus); }
-int Character::get_int() const { return std::max(0, get_int_base() + int_bonus); }
+auto Character::get_str() const -> int { return std::max(0, get_str_base() + str_bonus); }
+auto Character::get_dex() const -> int { return std::max(0, get_dex_base() + dex_bonus); }
+auto Character::get_per() const -> int { return std::max(0, get_per_base() + per_bonus); }
+auto Character::get_int() const -> int { return std::max(0, get_int_base() + int_bonus); }
 
-int Character::get_str_base() const {
+auto Character::get_str_base() const -> int {
     return std::
         max(0, str_max + int(bonus_from_enchantments(str_max, ench_val_STRENGTH_PERMANENT, true)));
 }
-int Character::get_dex_base() const {
+auto Character::get_dex_base() const -> int {
     return std::
         max(0, dex_max + int(bonus_from_enchantments(dex_max, ench_val_DEXTERITY_PERMANENT, true)));
 }
-int Character::get_per_base() const {
+auto Character::get_per_base() const -> int {
     return std::max(
         0, per_max + int(bonus_from_enchantments(per_max, ench_val_PERCEPTION_PERMANENT, true)));
 }
-int Character::get_int_base() const {
+auto Character::get_int_base() const -> int {
     return std::max(
         0, int_max + int(bonus_from_enchantments(int_max, ench_val_INTELLIGENCE_PERMANENT, true)));
 }
 
-int Character::get_str_bonus() const { return str_bonus; }
-int Character::get_dex_bonus() const { return dex_bonus; }
-int Character::get_per_bonus() const { return per_bonus; }
-int Character::get_int_bonus() const { return int_bonus; }
+auto Character::get_str_bonus() const -> int { return str_bonus; }
+auto Character::get_dex_bonus() const -> int { return dex_bonus; }
+auto Character::get_per_bonus() const -> int { return per_bonus; }
+auto Character::get_int_bonus() const -> int { return int_bonus; }
 
-int Character::get_speed() const {
+auto Character::get_speed() const -> int {
     if (is_mounted()) { return mounted_creature.get()->get_speed(); }
     return Creature::get_speed();
 }
 
-int Character::ranged_dex_mod() const {
+auto Character::ranged_dex_mod() const -> int {
     ///\EFFECT_DEX <20 increases ranged penalty
     return std::max((20.0 - get_dex()) * 0.5, 0.0);
 }
 
-int Character::ranged_per_mod() const {
+auto Character::ranged_per_mod() const -> int {
     ///\EFFECT_PER <20 increases ranged aiming penalty.
     return std::max((20.0 - get_per()) * 1.2, 0.0);
 }
 
-float Character::get_healthy() const { return healthy; }
-float Character::get_healthy_mod() const { return healthy_mod; }
-int Character::get_char_hearing_protection(bool advanced) const {
+auto Character::get_healthy() const -> float { return healthy; }
+auto Character::get_healthy_mod() const -> float { return healthy_mod; }
+auto Character::get_char_hearing_protection(bool advanced) const -> int {
     int ret = 0;
     for (auto& item : worn) { ret += item->get_hearing_protection(advanced); }
     return ret;
@@ -4590,7 +4615,7 @@ void Character::print_health() const {
 }
 
 namespace io {
-template <> std::string enum_to_string<character_stat>(character_stat data) {
+template <> auto enum_to_string<character_stat>(character_stat data) -> std::string {
     switch (data) {
             // *INDENT-OFF*
         case character_stat::STRENGTH:
@@ -4650,7 +4675,7 @@ void Character::mod_healthy_mod(float nhealthy_mod, float cap) {
     healthy_mod = std::max(healthy_mod, low_cap);
 }
 
-int Character::get_stored_kcal() const { return stored_calories; }
+auto Character::get_stored_kcal() const -> int { return stored_calories; }
 
 void Character::mod_stored_kcal(int nkcal) { set_stored_kcal(stored_calories + nkcal); }
 
@@ -4663,15 +4688,17 @@ void Character::set_stored_kcal(int kcal) {
     if (stored_calories != kcal) { stored_calories = std::min(kcal, max_stored_kcal()); }
 }
 
-int Character::max_stored_kcal() const { return 2500 * 7 * (1.0f + mutation_value("kcal_scale")); }
+auto Character::max_stored_kcal() const -> int {
+    return 2500 * 7 * (1.0f + mutation_value("kcal_scale"));
+}
 
-float Character::get_kcal_percent() const {
+auto Character::get_kcal_percent() const -> float {
     return static_cast<float>(get_stored_kcal()) / static_cast<float>(max_stored_kcal());
 }
 
-int Character::get_thirst() const { return thirst; }
+auto Character::get_thirst() const -> int { return thirst; }
 
-std::pair<std::string, nc_color> Character::get_thirst_description() const {
+auto Character::get_thirst_description() const -> std::pair<std::string, nc_color> {
     int thirst = get_thirst();
     std::string hydration_string;
     nc_color hydration_color = c_white;
@@ -4699,7 +4726,7 @@ std::pair<std::string, nc_color> Character::get_thirst_description() const {
     return std::make_pair(hydration_string, hydration_color);
 }
 
-std::pair<std::string, nc_color> Character::get_hunger_description() const {
+auto Character::get_hunger_description() const -> std::pair<std::string, nc_color> {
     int total_kcal = stored_calories + stomach.get_calories();
     int max_kcal = max_stored_kcal();
     float days_left = static_cast<float>(total_kcal) / bmr();
@@ -4733,7 +4760,7 @@ std::pair<std::string, nc_color> Character::get_hunger_description() const {
     return std::make_pair(hunger_string, hunger_color);
 }
 
-std::pair<std::string, nc_color> Character::get_fatigue_description() const {
+auto Character::get_fatigue_description() const -> std::pair<std::string, nc_color> {
     int fatigue = get_fatigue();
     std::string fatigue_string;
     nc_color fatigue_color = c_white;
@@ -4781,11 +4808,11 @@ void Character::set_sleep_deprivation(int nsleep_deprivation) {
         min(static_cast<int>(sleep_deprivation_levels::massive), std::max(0, nsleep_deprivation));
 }
 
-int Character::get_fatigue() const { return fatigue; }
+auto Character::get_fatigue() const -> int { return fatigue; }
 
-int Character::get_sleep_deprivation() const { return sleep_deprivation; }
+auto Character::get_sleep_deprivation() const -> int { return sleep_deprivation; }
 
-std::pair<std::string, nc_color> Character::get_pain_description() const {
+auto Character::get_pain_description() const -> std::pair<std::string, nc_color> {
     const std::pair<std::string, nc_color> pain = Creature::get_pain_description();
     nc_color pain_color = pain.second;
     std::string pain_string;
@@ -4805,7 +4832,7 @@ std::pair<std::string, nc_color> Character::get_pain_description() const {
     return std::make_pair(pain_string, pain_color);
 }
 
-bool Character::is_deaf() const {
+auto Character::is_deaf() const -> bool {
     return get_effect_int(effect_deaf) > 2 || worn_with_flag(flag_DEAF) || has_trait(trait_DEAF)
         || (has_active_bionic(bio_earplugs) && !has_active_bionic(bio_ears))
         || (has_trait(trait_M_SKIN3) && get_map().has_flag_ter_or_furn("FUNGUS", bub_pos())
@@ -4853,13 +4880,13 @@ void Character::reset_bonuses() {
     Creature::reset_bonuses();
 }
 
-std::string Character::get_weight_string() const {
+auto Character::get_weight_string() const -> std::string {
     double weight = convert_weight(bodyweight());
     int display_weight = static_cast<int>(std::round(weight));
     return std::to_string(display_weight) + " " + weight_units();
 }
 
-int Character::get_max_healthy() const { return 200; }
+auto Character::get_max_healthy() const -> int { return 200; }
 
 void Character::regen(int rate_multiplier) {
     int pain_ticks = rate_multiplier;
@@ -5026,7 +5053,7 @@ void Character::update_body(const time_duration& duration, const bool regen_stam
     do_skill_rust(duration);
 }
 
-item* Character::best_quality_item(const quality_id& qual) {
+auto Character::best_quality_item(const quality_id& qual) -> item* {
     std::vector<item*> qual_inv = items_with([qual](const item& itm) {
         return itm.has_quality(qual);
     });
@@ -5186,7 +5213,7 @@ void Character::update_needs(int rate_multiplier) {
         }
     }
 }
-needs_rates Character::calc_needs_rates() const {
+auto Character::calc_needs_rates() const -> needs_rates {
     const effect& sleep = get_effect(effect_sleep);
     const bool has_recycler = has_bionic(bio_recycler);
     const bool asleep = !sleep.is_null();
@@ -5443,7 +5470,7 @@ void Character::check_needs_extremes() {
     }
 }
 
-bool Character::is_hibernating() const {
+auto Character::is_hibernating() const -> bool {
     return has_effect(effect_sleep) && get_kcal_percent() > 0.5f
         && get_thirst() <= thirst_levels::very_thirsty && has_active_mutation(trait_HIBERNATE);
 }
@@ -5534,9 +5561,10 @@ auto skip_bodytemp_cache = skip_bodytemp_inputs{};
 
 auto reset_skip_bodytemp_cache() -> void { skip_bodytemp_cache = skip_bodytemp_inputs{}; }
 
-std::map<bodypart_id, int> get_wind_resistance(
+auto get_wind_resistance(
     const Character& chr, const std::map<bodypart_id, std::vector<const item*>>& clothing_map,
-    const std::map<bodypart_id, std::vector<const item*>>& bonus_clothing_map) {
+    const std::map<bodypart_id, std::vector<const item*>>& bonus_clothing_map)
+    -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> wind_res_per_bp = warmth::wind_resistance_from_clothing(
         clothing_map);
     std::map<bodypart_id, int> wind_res_per_bp_bonus = warmth::wind_resistance_from_clothing(
@@ -5844,7 +5872,8 @@ void apply_temp_effects(Character& chr, const bodypart_id& bp, bodypart& bp_stat
     }
 }
 
-bool is_bodypart_submerged(const bodypart_id& bp, const BodyTemperatureModifiers& body_mods) {
+auto is_bodypart_submerged(const bodypart_id& bp, const BodyTemperatureModifiers& body_mods)
+    -> bool {
     if (body_mods.submerged) { return true; }
     if (body_mods.submerged_low) {
         if (bp == body_part_foot_l || bp == body_part_foot_r || bp == body_part_leg_l
@@ -6165,7 +6194,7 @@ auto Character::set_temp_cur(units::temperature temp) -> void {
 }
 
 
-int Character::blood_loss(const bodypart_id& bp) const {
+auto Character::blood_loss(const bodypart_id& bp) const -> int {
     int hp_cur_sum = get_part_hp_cur(bp);
     int hp_max_sum = get_part_hp_max(bp);
 
@@ -6182,7 +6211,7 @@ int Character::blood_loss(const bodypart_id& bp) const {
     return 100 - (100 * hp_cur_sum) / hp_max_sum;
 }
 
-float Character::get_dodge_base() const {
+auto Character::get_dodge_base() const -> float {
     /** @EFFECT_DEX increases dodge base */
     /** @EFFECT_DODGE increases dodge_base */
     return get_dex() / 4.0f
@@ -6190,7 +6219,7 @@ float Character::get_dodge_base() const {
                 ? std::max(get_skill_level(skill_dodge), BIO_CQB_LEVEL)
                 : get_skill_level(skill_dodge));
 }
-float Character::get_hit_base() const {
+auto Character::get_hit_base() const -> float {
     /** @EFFECT_DEX increases hit base, slightly */
     return get_dex() / 4.0f;
 }
@@ -6283,10 +6312,10 @@ auto get_best_selection_index(
 
 } // namespace
 
-bodypart_str_id Character::body_window(
+auto Character::body_window(
     const std::string& menu_header, bool show_all, bool precise, int normal_bonus, int head_bonus,
     int torso_bonus, float bleed, float bite, float infect, float bandage_power,
-    float disinfectant_power) const {
+    float disinfectant_power) const -> bodypart_str_id {
     std::vector<healable_bp> parts;
     for (const bodypart_id& bp : get_all_body_parts(true)) {
         // Ugly!
@@ -6506,8 +6535,8 @@ bodypart_str_id Character::body_window(
     }
 }
 
-nc_color Character::limb_color(
-    const bodypart_str_id& bp, bool bleed, bool bite, bool infect) const {
+auto Character::limb_color(const bodypart_str_id& bp, bool bleed, bool bite, bool infect) const
+    -> nc_color {
     if (!bp) { return c_light_gray; }
     int color_bit = 0;
     nc_color i_color = c_light_gray;
@@ -6535,9 +6564,9 @@ nc_color Character::limb_color(
     return i_color;
 }
 
-std::string Character::get_name() const { return name; }
+auto Character::get_name() const -> std::string { return name; }
 
-std::vector<std::string> Character::get_grammatical_genders() const {
+auto Character::get_grammatical_genders() const -> std::vector<std::string> {
     if (male) {
         return {"m"};
     } else {
@@ -6545,7 +6574,7 @@ std::vector<std::string> Character::get_grammatical_genders() const {
     }
 }
 
-nc_color Character::basic_symbol_color() const {
+auto Character::basic_symbol_color() const -> nc_color {
     if (has_effect(effect_onfire)) { return c_red; }
     if (has_effect(effect_stunned)) { return c_light_blue; }
     if (has_effect(effect_boomered)) { return c_pink; }
@@ -6560,7 +6589,7 @@ nc_color Character::basic_symbol_color() const {
     return c_white;
 }
 
-nc_color Character::symbol_color() const {
+auto Character::symbol_color() const -> nc_color {
     nc_color basic = basic_symbol_color();
 
     if (has_effect(effect_downed)) {
@@ -6590,7 +6619,7 @@ nc_color Character::symbol_color() const {
     return basic;
 }
 
-bool Character::is_immune_field(const field_type_id& fid) const {
+auto Character::is_immune_field(const field_type_id& fid) const -> bool {
     // Obviously this makes us invincible
     if (has_trait(trait_DEBUG_NODMG)) { return true; }
     if (enchantment_cache->is_immune_field(fid)) { return true; }
@@ -6637,9 +6666,9 @@ bool Character::is_immune_field(const field_type_id& fid) const {
     return Creature::is_immune_field(fid);
 }
 
-bool Character::is_elec_immune() const { return is_immune_damage(DT_ELECTRIC); }
+auto Character::is_elec_immune() const -> bool { return is_immune_damage(DT_ELECTRIC); }
 
-bool Character::is_immune_effect(const efftype_id& eff) const {
+auto Character::is_immune_effect(const efftype_id& eff) const -> bool {
     if (enchantment_cache->is_immune_effect(eff)) { return true; }
 
     if (eff == effect_downed) {
@@ -6663,7 +6692,7 @@ bool Character::is_immune_effect(const efftype_id& eff) const {
     return false;
 }
 
-bool Character::is_immune_damage(const damage_type dt) const {
+auto Character::is_immune_damage(const damage_type dt) const -> bool {
     switch (dt) {
         case DT_NULL:
             return true;
@@ -6709,12 +6738,12 @@ bool Character::is_immune_damage(const damage_type dt) const {
     }
 }
 
-bool Character::is_rad_immune() const {
+auto Character::is_rad_immune() const -> bool {
     bool has_helmet = false;
     return (is_wearing_power_armor(&has_helmet) && has_helmet) || worn_with_flag(flag_RAD_PROOF);
 }
 
-int Character::throw_range(const item& it) const {
+auto Character::throw_range(const item& it) const -> int {
     if (it.is_null()) { return -1; }
 
     item& tmp = *item::spawn_temporary(it);
@@ -6750,30 +6779,32 @@ int Character::throw_range(const item& it) const {
 }
 
 const std::vector<material_id> Character::fleshy = {material_id("flesh"), material_id("hflesh")};
-bool Character::made_of(const material_id& m) const {
+auto Character::made_of(const material_id& m) const -> bool {
     // TODO: check for mutations that change this.
     return std::ranges::contains(fleshy, m);
 }
-bool Character::made_of_any(const std::set<material_id>& ms) const {
+auto Character::made_of_any(const std::set<material_id>& ms) const -> bool {
     // TODO: check for mutations that change this.
     return std::ranges::any_of(fleshy, [&ms](const material_id& e) { return ms.count(e); });
 }
 
-tripoint_abs_sm Character::abs_sm_pos() const { return project_to<coords::sm>(abs_pos()); }
+auto Character::abs_sm_pos() const -> tripoint_abs_sm { return project_to<coords::sm>(abs_pos()); }
 
-tripoint_abs_omt Character::abs_omt_pos() const { return project_to<coords::omt>(abs_pos()); }
+auto Character::abs_omt_pos() const -> tripoint_abs_omt {
+    return project_to<coords::omt>(abs_pos());
+}
 
-bool Character::is_blind() const {
+auto Character::is_blind() const -> bool {
     return worn_with_flag(flag_BLIND) || has_effect(effect_blind)
         || has_enchantment_flag(ench_flag_BLIND);
 }
 
-bool Character::is_invisible() const {
+auto Character::is_invisible() const -> bool {
     return (has_effect_with_flag(flag_EFFECT_INVISIBLE) || is_wearing_active_optcloak()
             || has_trait(trait_DEBUG_CLOAK) || has_artifact_with(AEP_INVISIBLE));
 }
 
-int Character::visibility(bool, int) const {
+auto Character::visibility(bool, int) const -> int {
     // 0-100 %
     if (is_invisible()) { return 0; }
     // TODO:
@@ -6803,7 +6834,7 @@ int Character::visibility(bool, int) const {
  * item.light.* is -unimplemented- for the moment, as it is a custom override for
  * applying light sources/arcs with specific angle and direction.
  */
-float Character::active_light() const {
+auto Character::active_light() const -> float {
     float lumination = 0;
 
     int maxlum = 0;
@@ -6848,8 +6879,8 @@ float Character::active_light() const {
     return lumination;
 }
 
-enchantment_vision_id Character::sees_with_specials(
-    const Creature& critter, const bool force_path) const {
+auto Character::sees_with_specials(const Creature& critter, const bool force_path) const
+    -> enchantment_vision_id {
     bool sees_position = false;
     if (force_path) {
         if (is_player() || critter.is_player()) {
@@ -6910,7 +6941,8 @@ enchantment_vision_id Character::sees_with_specials(
     return enchantment_vision_id::NULL_ID();
 }
 
-detached_ptr<item> Character::pour_into(item& container, detached_ptr<item>&& liquid, int limit) {
+auto Character::pour_into(item& container, detached_ptr<item>&& liquid, int limit)
+    -> detached_ptr<item> {
     std::string err;
     const int amount =
         std::min(limit, container.get_remaining_capacity_for_liquid(*liquid, *this, &err));
@@ -6930,7 +6962,8 @@ detached_ptr<item> Character::pour_into(item& container, detached_ptr<item>&& li
     return std::move(liquid);
 }
 
-detached_ptr<item> Character::pour_into(vehicle& veh, detached_ptr<item>&& liquid, int limit) {
+auto Character::pour_into(vehicle& veh, detached_ptr<item>&& liquid, int limit)
+    -> detached_ptr<item> {
     auto sel = [&](const vehicle_part& pt) { return pt.is_tank() && pt.can_reload(&*liquid); };
 
     auto stack = units::legacy_volume_factor / liquid->type->stack_size;
@@ -6953,7 +6986,7 @@ detached_ptr<item> Character::pour_into(vehicle& veh, detached_ptr<item>&& liqui
     return std::move(liquid);
 }
 
-resistances Character::mutation_armor(bodypart_id bp) const {
+auto Character::mutation_armor(bodypart_id bp) const -> resistances {
     resistances res;
     for (const trait_id& iter : get_mutations()) {
         res = res.combined_with(iter->damage_resistance(bp->token));
@@ -6962,15 +6995,15 @@ resistances Character::mutation_armor(bodypart_id bp) const {
     return res;
 }
 
-float Character::mutation_armor(bodypart_id bp, damage_type dt) const {
+auto Character::mutation_armor(bodypart_id bp, damage_type dt) const -> float {
     return mutation_armor(bp).type_resist(dt);
 }
 
-float Character::mutation_armor(bodypart_id bp, const damage_unit& du) const {
+auto Character::mutation_armor(bodypart_id bp, const damage_unit& du) const -> float {
     return mutation_armor(bp).get_effective_resist(du);
 }
 
-float Character::rest_quality() const {
+auto Character::rest_quality() const -> float {
     float rest_rate = 0.0f;
     const float activity_rest = activity->get_rest_amount();
 
@@ -7011,9 +7044,9 @@ float Character::rest_quality() const {
     return clamp(rest_rate, 0.0f, 1.0f);
 }
 
-bodypart_str_id Character::bp_to_hp(const bodypart_str_id& bp) { return bp->main_part; }
+auto Character::bp_to_hp(const bodypart_str_id& bp) -> bodypart_str_id { return bp->main_part; }
 
-std::string Character::extended_description() const {
+auto Character::extended_description() const -> std::string {
     std::string ss;
     if (is_player()) {
         // <bad>This is me, <player_name>.</bad>
@@ -7074,7 +7107,7 @@ std::string Character::extended_description() const {
 }
 
 
-std::vector<std::string> Character::get_apperance_description() const {
+auto Character::get_apperance_description() const -> std::vector<std::string> {
     std::map<std::string, trait_id> apperance_muts;
     std::vector<std::string> valid_apperance_categories =
         {"hair_style", "hair_color", "eye_color", "skin_tone"};
@@ -7105,7 +7138,7 @@ std::vector<std::string> Character::get_apperance_description() const {
     return apperance_desc;
 }
 
-social_modifiers Character::get_mutation_social_mods() const {
+auto Character::get_mutation_social_mods() const -> social_modifiers {
     social_modifiers mods;
     for (const mutation_branch* mut : cached_mutations) { mods += mut->social_mods; }
 
@@ -7113,7 +7146,7 @@ social_modifiers Character::get_mutation_social_mods() const {
 }
 
 template <float mutation_branch::* member>
-float calc_mutation_value(const std::vector<const mutation_branch*>& mutations) {
+auto calc_mutation_value(const std::vector<const mutation_branch*>& mutations) -> float {
     float lowest = 0.0f;
     float highest = 0.0f;
     for (const mutation_branch* mut : mutations) {
@@ -7126,14 +7159,15 @@ float calc_mutation_value(const std::vector<const mutation_branch*>& mutations) 
 }
 
 template <float mutation_branch::* member>
-float calc_mutation_value_additive(const std::vector<const mutation_branch*>& mutations) {
+auto calc_mutation_value_additive(const std::vector<const mutation_branch*>& mutations) -> float {
     float ret = 0.0f;
     for (const mutation_branch* mut : mutations) { ret += mut->*member; }
     return ret;
 }
 
 template <float mutation_branch::* member>
-float calc_mutation_value_multiplicative(const std::vector<const mutation_branch*>& mutations) {
+auto calc_mutation_value_multiplicative(const std::vector<const mutation_branch*>& mutations)
+    -> float {
     float ret = 1.0f;
     for (const mutation_branch* mut : mutations) { ret *= mut->*member; }
     return ret;
@@ -7202,7 +7236,7 @@ static const std::map<std::string, std::function<float(std::vector<const mutatio
         {"skill_rust_multiplier",
          calc_mutation_value_multiplicative<&mutation_branch::skill_rust_multiplier>}};
 
-float Character::mutation_value(const std::string& val) const {
+auto Character::mutation_value(const std::string& val) const -> float {
     // Syntax similar to tuple get<n>()
     const auto found = mutation_value_map.find(val);
 
@@ -7214,7 +7248,7 @@ float Character::mutation_value(const std::string& val) const {
     }
 }
 
-float Character::healing_rate(float at_rest_quality) const {
+auto Character::healing_rate(float at_rest_quality) const -> float {
     // TODO: Cache
     float heal_rate;
     if (!is_npc()) {
@@ -7251,7 +7285,7 @@ float Character::healing_rate(float at_rest_quality) const {
     return final_rate;
 }
 
-float Character::healing_rate_medicine(float at_rest_quality, const bodypart_id& bp) const {
+auto Character::healing_rate_medicine(float at_rest_quality, const bodypart_id& bp) const -> float {
     float rate_medicine = 0.0f;
     float bandaged_rate = 0.0f;
     float disinfected_rate = 0.0f;
@@ -7301,13 +7335,13 @@ float Character::healing_rate_medicine(float at_rest_quality, const bodypart_id&
     return rate_medicine;
 }
 
-float Character::bmi() const { return 25; }
+auto Character::bmi() const -> float { return 25; }
 
-units::mass Character::bodyweight() const {
+auto Character::bodyweight() const -> units::mass {
     return units::from_kilogram(bmi() * std::pow(height() / 100.0f, 2));
 }
 
-units::mass Character::bionics_weight() const {
+auto Character::bionics_weight() const -> units::mass {
     units::mass bio_weight = 0_gram;
     for (const bionic& i : get_bionic_collection()) {
         const bionic_id& bid = i.id;
@@ -7321,32 +7355,32 @@ void Character::reset_chargen_attributes() {
     init_height = 175;
 }
 
-int Character::base_age() const { return init_age; }
+auto Character::base_age() const -> int { return init_age; }
 
 void Character::set_base_age(int age) { init_age = age; }
 
 void Character::mod_base_age(int mod) { init_age += mod; }
 
-int Character::age() const {
+auto Character::age() const -> int {
     int years_since_cataclysm =
         to_turns<int>(calendar::turn - calendar::turn_zero)
         / to_turns<int>(calendar::year_length());
     return init_age + years_since_cataclysm;
 }
 
-std::string Character::age_string() const {
+auto Character::age_string() const -> std::string {
     //~ how old the character is in years. try to limit number of characters to fit on the screen
     std::string unformatted = _("%d years");
     return string_format(unformatted, age());
 }
 
-int Character::base_height() const { return init_height; }
+auto Character::base_height() const -> int { return init_height; }
 
 void Character::set_base_height(int height) { init_height = height; }
 
 void Character::mod_base_height(int mod) { init_height += mod; }
 
-std::string Character::height_string() const {
+auto Character::height_string() const -> std::string {
     const bool metric = get_option<std::string>("DISTANCE_UNITS") == "metric";
 
     if (metric) {
@@ -7360,7 +7394,7 @@ std::string Character::height_string() const {
     return string_format("%d\'%d\"", feet, remainder_inches);
 }
 
-int Character::height() const {
+auto Character::height() const -> int {
     switch (get_size()) {
         case creature_size::tiny:
             return init_height * 0.5;
@@ -7380,22 +7414,22 @@ int Character::height() const {
     abort();
 }
 
-int Character::bmr() const { return metabolic_rate_base() * metabolic_base_kcals; }
+auto Character::bmr() const -> int { return metabolic_rate_base() * metabolic_base_kcals; }
 
-int Character::get_armor_bash(bodypart_id bp) const {
+auto Character::get_armor_bash(bodypart_id bp) const -> int {
     return get_armor_bash_base(bp) + armor_bash_bonus;
 }
 
-int Character::get_armor_cut(bodypart_id bp) const {
+auto Character::get_armor_cut(bodypart_id bp) const -> int {
     return get_armor_cut_base(bp) + armor_cut_bonus;
 }
 
-int Character::get_armor_bullet(bodypart_id bp) const {
+auto Character::get_armor_bullet(bodypart_id bp) const -> int {
     return get_armor_bullet_base(bp) + armor_bullet_bonus;
 }
 
 // TODO: Reduce duplication with below function
-int Character::get_armor_type(damage_type dt, bodypart_id bp) const {
+auto Character::get_armor_type(damage_type dt, bodypart_id bp) const -> int {
     switch (dt) {
         case DT_TRUE:
         case DT_BIOLOGICAL:
@@ -7433,8 +7467,9 @@ int Character::get_armor_type(damage_type dt, bodypart_id bp) const {
     return 0;
 }
 
-std::map<bodypart_id, int> Character::get_all_armor_type(
-    damage_type dt, const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const {
+auto Character::get_all_armor_type(
+    damage_type dt, const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const
+    -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> ret;
     for (const bodypart_id& bp : get_all_body_parts()) { ret.emplace(bp, 0); }
 
@@ -7483,7 +7518,7 @@ std::map<bodypart_id, int> Character::get_all_armor_type(
     return ret;
 }
 
-int Character::get_armor_bash_base(bodypart_id bp) const {
+auto Character::get_armor_bash_base(bodypart_id bp) const -> int {
     int ret = 0;
     for (auto& i : worn) {
         if (i->covers(bp)) { ret += i->bash_resist(); }
@@ -7498,7 +7533,7 @@ int Character::get_armor_bash_base(bodypart_id bp) const {
     return ret;
 }
 
-int Character::get_armor_cut_base(bodypart_id bp) const {
+auto Character::get_armor_cut_base(bodypart_id bp) const -> int {
     int ret = 0;
     for (auto& i : worn) {
         if (i->covers(bp)) { ret += i->cut_resist(); }
@@ -7513,7 +7548,7 @@ int Character::get_armor_cut_base(bodypart_id bp) const {
     return ret;
 }
 
-int Character::get_armor_bullet_base(bodypart_id bp) const {
+auto Character::get_armor_bullet_base(bodypart_id bp) const -> int {
     int ret = 0;
     for (auto& i : worn) {
         if (i->covers(bp)) { ret += i->bullet_resist(); }
@@ -7529,7 +7564,7 @@ int Character::get_armor_bullet_base(bodypart_id bp) const {
     return ret;
 }
 
-int Character::get_env_resist(bodypart_id bp) const {
+auto Character::get_env_resist(bodypart_id bp) const -> int {
     int ret = 0;
     for (auto& i : worn) {
         // Head protection works on eyes too (e.g. baseball cap)
@@ -7550,15 +7585,15 @@ int Character::get_env_resist(bodypart_id bp) const {
     return ret;
 }
 
-int Character::get_armor_acid(bodypart_id bp) const { return get_armor_type(DT_ACID, bp); }
+auto Character::get_armor_acid(bodypart_id bp) const -> int { return get_armor_type(DT_ACID, bp); }
 
-int Character::get_stim() const { return stim; }
+auto Character::get_stim() const -> int { return stim; }
 
 void Character::set_stim(int new_stim) { stim = new_stim; }
 
 void Character::mod_stim(int mod) { stim += mod; }
 
-int Character::get_rad() const { return radiation; }
+auto Character::get_rad() const -> int { return radiation; }
 
 void Character::set_rad(int new_rad) { radiation = new_rad; }
 
@@ -7567,13 +7602,13 @@ void Character::mod_rad(int mod) {
     set_rad(std::max(0, get_rad() + mod));
 }
 
-int Character::get_stamina() const {
+auto Character::get_stamina() const -> int {
     if (has_trait(trait_DEBUG_STAMINA)) { return get_stamina_max(); }
 
     return stamina;
 }
 
-int Character::get_stamina_max() const {
+auto Character::get_stamina_max() const -> int {
     static const std::string player_max_stamina("PLAYER_MAX_STAMINA");
     static const std::string max_stamina_modifier("max_stamina_modifier");
     const int baseMaxStamina = get_option<int>(player_max_stamina);
@@ -7636,14 +7671,14 @@ void Character::burn_move_stamina(int moves) {
     }
 }
 
-float Character::stamina_burn_cost_modifier() const {
+auto Character::stamina_burn_cost_modifier() const -> float {
     // We no longer modify movecost with stamina, but we do modify the stamina cost
     // Convert stamina to a float first to allow for decimal place carrying
     float stamina_modifier = (static_cast<float>(get_stamina()) / get_stamina_max() + 1) / 2;
     return stamina_modifier * running_move_cost_modifier();
 }
 
-float Character::running_move_cost_modifier() const {
+auto Character::running_move_cost_modifier() const -> float {
     float movement_modifier = 1.0;
     if (move_mode == CMM_RUN && get_stamina() >= 0) {
         // Rationale: Average running speed is 2x walking speed. (NOT sprinting)
@@ -7707,15 +7742,16 @@ void Character::update_stamina(int turns) {
     set_stamina(std::min(std::max(get_stamina(), 0), max_stam));
 }
 
-bool Character::invoke_item(item* used) { return invoke_item(used, bub_pos()); }
+auto Character::invoke_item(item* used) -> bool { return invoke_item(used, bub_pos()); }
 
-bool Character::invoke_item(item*, const tripoint_bub_ms&) { return false; }
+auto Character::invoke_item(item*, const tripoint_bub_ms&) -> bool { return false; }
 
-bool Character::invoke_item(item* used, const std::string& method) {
+auto Character::invoke_item(item* used, const std::string& method) -> bool {
     return invoke_item(used, method, bub_pos());
 }
 
-bool Character::invoke_item(item* used, const std::string& method, const tripoint_bub_ms& pt) {
+auto Character::invoke_item(item* used, const std::string& method, const tripoint_bub_ms& pt)
+    -> bool {
     if (method != iuse_TOGGLE_UPS_CHARGING && !has_enough_charges(*used, true)) { return false; }
     if (method == iuse_TOGGLE_UPS_CHARGING) {
         iuse::toggle_ups_charging(this->as_player(), used, false, pt);
@@ -7751,7 +7787,8 @@ bool Character::invoke_item(item* used, const std::string& method, const tripoin
     return false;
 }
 
-detached_ptr<item> Character::dispose_item(detached_ptr<item>&& obj, const std::string& prompt) {
+auto Character::dispose_item(detached_ptr<item>&& obj, const std::string& prompt)
+    -> detached_ptr<item> {
     uilist menu;
     menu.text = prompt.empty() ? string_format(_("Dispose of %s"), obj->tname()) : prompt;
 
@@ -7823,14 +7860,14 @@ detached_ptr<item> Character::dispose_item(detached_ptr<item>&& obj, const std::
     return std::move(obj);
 }
 
-bool Character::dispose_item(item& obj, const std::string& prompt) {
+auto Character::dispose_item(item& obj, const std::string& prompt) -> bool {
     Character& who = *this;
     return obj.attempt_detach([&who, &prompt](detached_ptr<item>&& it) {
         return who.dispose_item(std::move(it), prompt);
     });
 }
 
-bool Character::has_enough_charges(const item& it, bool show_msg) const {
+auto Character::has_enough_charges(const item& it, bool show_msg) const -> bool {
     if (!it.is_tool() || !it.ammo_required()) { return true; }
     if (it.is_power_armor()) {
         if ((character_funcs::can_interface_armor(*this)
@@ -7882,7 +7919,7 @@ bool Character::has_enough_charges(const item& it, bool show_msg) const {
     return true;
 }
 
-bool Character::consume_charges(item& used, int qty) {
+auto Character::consume_charges(item& used, int qty) -> bool {
     if (qty < 0) {
         debugmsg("Tried to consume negative charges");
         return false;
@@ -7940,7 +7977,7 @@ bool Character::consume_charges(item& used, int qty) {
     return false;
 }
 
-int Character::item_handling_cost(const item& it, bool penalties, int base_cost) const {
+auto Character::item_handling_cost(const item& it, bool penalties, int base_cost) const -> int {
     int mv = base_cost;
     if (penalties) {
         // 40 moves per liter, up to 200 at 5 liters
@@ -7964,8 +8001,8 @@ int Character::item_handling_cost(const item& it, bool penalties, int base_cost)
     return std::min(std::max(mv, 0), MAX_HANDLING_COST);
 }
 
-int Character::item_store_cost(
-    const item& it, const item& /* container */, bool penalties, int base_cost) const {
+auto Character::item_store_cost(
+    const item& it, const item& /* container */, bool penalties, int base_cost) const -> int {
     /** @EFFECT_PISTOL decreases time taken to store a pistol */
     /** @EFFECT_SMG decreases time taken to store an SMG */
     /** @EFFECT_RIFLE decreases time taken to store a rifle */
@@ -7978,7 +8015,7 @@ int Character::item_store_cost(
     return item_handling_cost(it, penalties, base_cost) / ((lvl + 10.0f) / 10.0f);
 }
 
-int Character::item_wear_cost(const item& it) const {
+auto Character::item_wear_cost(const item& it) const -> int {
     double mv = item_handling_cost(it);
 
     switch (it.get_layer()) {
@@ -8061,7 +8098,7 @@ void Character::wake_up() {
     }
 }
 
-int Character::get_shout_volume() const {
+auto Character::get_shout_volume() const -> int {
     // Base shout set at 65 dB
     int base = 65;
     int shout_multiplier = 2;
@@ -8234,7 +8271,7 @@ void Character::vomit() {
 
 void Character::set_fac_id(const std::string& my_fac_id) { fac_id = faction_id(my_fac_id); }
 
-std::string get_stat_name(character_stat Stat) {
+auto get_stat_name(character_stat Stat) -> std::string {
     switch (Stat) {
             // *INDENT-OFF*
         case character_stat::STRENGTH:
@@ -8322,7 +8359,7 @@ void Character::drench_mut_calc() {
 }
 
 /// Returns the mutation category with the highest strength
-mutation_category_id Character::get_highest_category() const {
+auto Character::get_highest_category() const -> mutation_category_id {
     int iLevel = 0;
     mutation_category_id sMaxCat;
 
@@ -8447,12 +8484,12 @@ void Character::rebuild_mutation_cache() {
     }
 }
 
-bool Character::has_enchantment_flag(enchantment_flag_id flag) const {
+auto Character::has_enchantment_flag(enchantment_flag_id flag) const -> bool {
     return enchantment_cache->has_flag(flag);
 }
 
-double Character::bonus_from_enchantments(
-    double base, enchantment_value_id value, bool round) const {
+auto Character::bonus_from_enchantments(double base, enchantment_value_id value, bool round) const
+    -> double {
     return enchantment_cache->calc_bonus(value, base, round);
 }
 
@@ -8669,7 +8706,7 @@ void Character::absorb_hit(const bodypart_id& bp, damage_instance& dam) {
     if (armor_destroyed) { drop_invalid_inventory(); }
 }
 
-bool Character::armor_absorb(damage_unit& du, item& armor, const bodypart_id& bp) {
+auto Character::armor_absorb(damage_unit& du, item& armor, const bodypart_id& bp) -> bool {
     if (rng(1, 100) > armor.get_coverage(bp)) { return false; }
     // If the attack has already been negated by other armor, don't bother.
     if (du.amount <= 0) { return false; }
@@ -8752,7 +8789,7 @@ bool Character::armor_absorb(damage_unit& du, item& armor, const bodypart_id& bp
         du.type);
 }
 
-float Character::bionic_armor_bonus(const bodypart_id& bp, damage_type dt) const {
+auto Character::bionic_armor_bonus(const bodypart_id& bp, damage_type dt) const -> float {
     float result = 0.0f;
     if (dt == DT_CUT || dt == DT_STAB) {
         for (const bionic& i : get_bionic_collection()) {
@@ -8777,8 +8814,8 @@ float Character::bionic_armor_bonus(const bodypart_id& bp, damage_type dt) const
     return result;
 }
 
-std::map<bodypart_id, int> Character::get_armor_fire(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const {
+auto Character::get_armor_fire(const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    const -> std::map<bodypart_id, int> {
     return get_all_armor_type(DT_HEAT, clothing_map);
 }
 
@@ -9012,9 +9049,9 @@ void Character::apply_damage(Creature* source, bodypart_id hurt, int dam, const 
     apply_damage(source, nullptr, nullptr, hurt, dam, bypass_med);
 }
 
-dealt_damage_instance Character::deal_damage(
+auto Character::deal_damage(
     Creature* source, bodypart_id bp, const damage_instance& d, item* source_weapon,
-    item* source_projectile) {
+    item* source_projectile) -> dealt_damage_instance {
     if (has_trait(trait_DEBUG_NODMG)) { return dealt_damage_instance(); }
 
     if (bp.id().is_null()) {
@@ -9142,17 +9179,18 @@ dealt_damage_instance Character::deal_damage(
     on_hurt(source);
     return dealt_dams;
 }
-dealt_damage_instance Character::deal_damage(
-    Creature* source, bodypart_id bp, const damage_instance& d, item* source_weapon) {
+auto Character::deal_damage(
+    Creature* source, bodypart_id bp, const damage_instance& d, item* source_weapon)
+    -> dealt_damage_instance {
     return deal_damage(source, bp, d, source_weapon, nullptr);
 }
-dealt_damage_instance Character::deal_damage(
-    Creature* source, bodypart_id bp, const damage_instance& d) {
+auto Character::deal_damage(Creature* source, bodypart_id bp, const damage_instance& d)
+    -> dealt_damage_instance {
     return deal_damage(source, bp, d, nullptr, nullptr);
 }
 
-int Character::reduce_healing_effect(
-    const efftype_id& eff_id, int remove_med, const bodypart_id& hurt) {
+auto Character::reduce_healing_effect(
+    const efftype_id& eff_id, int remove_med, const bodypart_id& hurt) -> int {
     const body_part hurt_token = hurt->token;
     effect& e = get_effect(eff_id, hurt.id());
     int intensity = e.get_intensity();
@@ -9208,7 +9246,7 @@ void Character::hurtall(int dam, Creature* source, bool disturb /*= true*/) {
     on_hurt(source, disturb);
 }
 
-int Character::hitall(int dam, int vary, Creature* source) {
+auto Character::hitall(int dam, int vary, Creature* source) -> int {
     int damage_taken = 0;
     for (const bodypart_id& bp : get_all_body_parts(true)) {
         int ddam = vary ? dam * rng(100 - vary, 100) / 100 : dam;
@@ -9243,7 +9281,7 @@ void Character::on_hurt(Creature* source, bool disturb /*= true*/) {
     }
 }
 
-bool Character::crossed_threshold() const {
+auto Character::crossed_threshold() const -> bool {
     // If the thresh category is set, we have to have crossed the threshold
     // This implicitly also checks thresh_tier >= 1 because they get changed at the same time
     if (thresh_category) { return true; }
@@ -9277,7 +9315,7 @@ void Character::update_type_of_scent(const trait_id& mut, bool gain) {
 
 void Character::set_type_of_scent(const scenttype_id& id) { type_of_scent = id; }
 
-scenttype_id Character::get_type_of_scent() const { return type_of_scent; }
+auto Character::get_type_of_scent() const -> scenttype_id { return type_of_scent; }
 
 void Character::restore_scent() {
     const std::string prev_scent = get_value("prev_scent");
@@ -9382,14 +9420,14 @@ void Character::rooted()
     }
 }
 
-bool Character::wearing_something_on(const bodypart_id& bp) const {
+auto Character::wearing_something_on(const bodypart_id& bp) const -> bool {
     for (auto& i : worn) {
         if (i->covers(bp)) { return true; }
     }
     return false;
 }
 
-bool Character::is_wearing_shoes(const side& which_side) const {
+auto Character::is_wearing_shoes(const side& which_side) const -> bool {
     bool left = true;
     bool right = true;
     if (which_side == side::LEFT || which_side == side::BOTH) {
@@ -9419,7 +9457,7 @@ bool Character::is_wearing_shoes(const side& which_side) const {
     return (left && right);
 }
 
-bool Character::is_wearing_helmet() const {
+auto Character::is_wearing_helmet() const -> bool {
     for (const item* const& i : worn) {
         if (i->covers(bodypart_id("head")) && !i->has_flag(flag_HELMET_COMPAT)
             && !i->has_flag(flag_SKINTIGHT) && !i->has_flag(flag_PERSONAL)
@@ -9431,7 +9469,7 @@ bool Character::is_wearing_helmet() const {
     return false;
 }
 
-int Character::head_cloth_encumbrance() const {
+auto Character::head_cloth_encumbrance() const -> int {
     int ret = 0;
     for (auto& i : worn) {
         if (i->covers(bodypart_id("head")) && !i->has_flag(flag_SEMITANGIBLE)
@@ -9442,28 +9480,28 @@ int Character::head_cloth_encumbrance() const {
     return ret;
 }
 
-double Character::armwear_factor() const {
+auto Character::armwear_factor() const -> double {
     double ret = 0;
     if (wearing_something_on(bodypart_id("arm_l"))) { ret += .5; }
     if (wearing_something_on(bodypart_id("arm_r"))) { ret += .5; }
     return ret;
 }
 
-double Character::footwear_factor() const {
+auto Character::footwear_factor() const -> double {
     double ret = 0;
     if (wearing_something_on(bodypart_id("foot_l"))) { ret += .5; }
     if (wearing_something_on(bodypart_id("foot_r"))) { ret += .5; }
     return ret;
 }
 
-int Character::shoe_type_count(const itype_id& it) const {
+auto Character::shoe_type_count(const itype_id& it) const -> int {
     int ret = 0;
     if (is_wearing_on_bp(it, bodypart_id("foot_l"))) { ret++; }
     if (is_wearing_on_bp(it, bodypart_id("foot_r"))) { ret++; }
     return ret;
 }
 
-std::vector<item*> Character::inv_dump() {
+auto Character::inv_dump() -> std::vector<item*> {
     std::vector<item*> ret;
     if (is_armed() && can_unwield(primary_weapon()).success()) { ret.push_back(&primary_weapon()); }
     for (auto& i : worn) { ret.push_back(i); }
@@ -9471,7 +9509,7 @@ std::vector<item*> Character::inv_dump() {
     return ret;
 }
 
-std::vector<detached_ptr<item>> Character::inv_dump_remove() {
+auto Character::inv_dump_remove() -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> ret;
     if (is_armed() && can_unwield(primary_weapon()).success()) {
         ret.push_back(remove_primary_weapon());
@@ -9485,7 +9523,7 @@ std::vector<detached_ptr<item>> Character::inv_dump_remove() {
     return ret;
 }
 
-bool Character::covered_with_flag(const flag_id& flag, const body_part_set& parts) const {
+auto Character::covered_with_flag(const flag_id& flag, const body_part_set& parts) const -> bool {
     if (parts.none()) { return true; }
 
     body_part_set to_cover(parts);
@@ -9503,7 +9541,7 @@ bool Character::covered_with_flag(const flag_id& flag, const body_part_set& part
     return to_cover.none();
 }
 
-bool Character::is_waterproof(const body_part_set& parts) const {
+auto Character::is_waterproof(const body_part_set& parts) const -> bool {
     return covered_with_flag(flag_WATERPROOF, parts);
 }
 
@@ -9579,7 +9617,7 @@ void Character::apply_persistent_morale() {
     }
 }
 
-int Character::get_morale_level() const { return morale->get_level(); }
+auto Character::get_morale_level() const -> int { return morale->get_level(); }
 
 void Character::add_morale(
     const morale_type& type, int bonus, int max_bonus, const time_duration& duration,
@@ -9591,17 +9629,17 @@ void Character::add_morale(
     }
 }
 
-bool Character::has_morale(const morale_type& type) const { return morale->has(type); }
+auto Character::has_morale(const morale_type& type) const -> bool { return morale->has(type); }
 
-int Character::get_morale(const morale_type& type) const { return morale->get(type); }
+auto Character::get_morale(const morale_type& type) const -> int { return morale->get(type); }
 
 void Character::rem_morale(const morale_type& type) { morale->remove(type); }
 
 void Character::clear_morale() { morale->clear(); }
 
-bool Character::has_morale_to_read() const { return get_morale_level() >= -40; }
+auto Character::has_morale_to_read() const -> bool { return get_morale_level() >= -40; }
 
-bool Character::check_and_recover_morale() {
+auto Character::check_and_recover_morale() -> bool {
     player_morale test_morale;
 
     for (const item* const& wit : worn) { test_morale.on_item_wear(*wit); }
@@ -9649,11 +9687,11 @@ void Character::stop_hauling() {
     if (has_activity(ACT_MOVE_ITEMS)) { cancel_activity(); }
 }
 
-bool Character::is_hauling() const { return hauling; }
+auto Character::is_hauling() const -> bool { return hauling; }
 
 void Character::set_knows_creature_type(const mtype_id& c) { known_monsters.emplace(c); }
 
-std::unique_ptr<player_activity> Character::remove_activity() {
+auto Character::remove_activity() -> std::unique_ptr<player_activity> {
     std::unique_ptr<player_activity> ret = activity.release();
     return ret;
 }
@@ -9689,9 +9727,11 @@ void Character::assign_activity(std::unique_ptr<player_activity> act, bool allow
     }
 }
 
-bool Character::has_activity(const activity_id& type) const { return activity->id() == type; }
+auto Character::has_activity(const activity_id& type) const -> bool {
+    return activity->id() == type;
+}
 
-bool Character::has_activity(const std::vector<activity_id>& types) const {
+auto Character::has_activity(const std::vector<activity_id>& types) const -> bool {
     return std::ranges::contains(types, activity->id());
 }
 
@@ -9777,11 +9817,11 @@ void Character::fall_asleep(const time_duration& duration) {
     add_effect(effect_sleep, duration);
 }
 
-bool Character::in_sleep_state() const {
+auto Character::in_sleep_state() const -> bool {
     return Creature::in_sleep_state() || activity->id() == ACT_TRY_SLEEP;
 }
 
-std::string Character::is_snuggling() const {
+auto Character::is_snuggling() const -> std::string {
     map& here = get_map();
     auto begin = here.i_at(bub_pos()).begin();
     auto end = here.i_at(bub_pos()).end();
@@ -9827,8 +9867,8 @@ std::string Character::is_snuggling() const {
     return "nothing";
 }
 
-std::map<bodypart_id, int> Character::warmth(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const {
+auto Character::warmth(const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const
+    -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> ret;
     std::map<bodypart_id, float> wetness_map;
     for (const std::pair<const bodypart_str_id, bodypart>& elem : get_body()) {
@@ -9859,9 +9899,9 @@ std::map<bodypart_id, int> Character::warmth(
 namespace warmth {
 
 template <typename Acc = int const&(int const&, int const&)>
-static std::map<bodypart_id, int> acc_clothing_warmth(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map,
-    Acc accumulation_function) {
+static auto acc_clothing_warmth(
+    const std::map<bodypart_id, std::vector<const item*>>& clothing_map, Acc accumulation_function)
+    -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> ret;
     for (const std::pair<const bodypart_id, std::vector<const item*>>& pr : clothing_map) {
         ret[pr.first] = std::accumulate(
@@ -9874,17 +9914,17 @@ static std::map<bodypart_id, int> acc_clothing_warmth(
     return ret;
 }
 
-std::map<bodypart_id, int> from_clothing(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map) {
+auto from_clothing(const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    -> std::map<bodypart_id, int> {
     return acc_clothing_warmth(clothing_map, std::plus<int>());
 }
 
-std::map<bodypart_id, int> bonus_from_clothing(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map) {
+auto bonus_from_clothing(const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    -> std::map<bodypart_id, int> {
     return acc_clothing_warmth(clothing_map, std::max<int>);
 }
 
-std::map<bodypart_id, int> from_effects(const Character& c) {
+auto from_effects(const Character& c) -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> ret;
     for (const effect* e : c.get_all_effects_of_type(effect_heating_bionic)) {
         ret[e->get_bp()] += e->get_intensity();
@@ -9894,7 +9934,7 @@ std::map<bodypart_id, int> from_effects(const Character& c) {
 
 } // namespace warmth
 
-bool Character::can_use_floor_warmth() const {
+auto Character::can_use_floor_warmth() const -> bool {
     static const auto allowed_activities = std::vector<activity_id>{
         activity_id("ACT_WAIT"),
         activity_id("ACT_WAIT_NPC"),
@@ -10073,7 +10113,7 @@ auto Character::temp_corrected_by_climate_control(units::temperature temperature
     return temperature;
 }
 
-const item* Character::get_item_with_id(const itype_id& item_id, bool need_charges) const {
+auto Character::get_item_with_id(const itype_id& item_id, bool need_charges) const -> const item* {
     const item* ret = nullptr;
 
     inv.visit_items([&ret, &item_id, &need_charges](const item* it) {
@@ -10090,12 +10130,12 @@ const item* Character::get_item_with_id(const itype_id& item_id, bool need_charg
     return ret;
 }
 
-item& Character::add_item_with_id(const itype_id& item_id, int count) {
+auto Character::add_item_with_id(const itype_id& item_id, int count) -> item& {
     detached_ptr<item> new_item = item::spawn(item_id, calendar::turn, count);
     return i_add(std::move(new_item), true);
 }
 
-bool Character::has_item_with_id(const itype_id& item_id, bool need_charges) const {
+auto Character::has_item_with_id(const itype_id& item_id, bool need_charges) const -> bool {
     return has_item_with([&item_id, &need_charges](const item& it) {
         if (it.is_tool() && need_charges) {
             return it.typeId() == item_id && it.type->tool->max_charges
@@ -10106,7 +10146,8 @@ bool Character::has_item_with_id(const itype_id& item_id, bool need_charges) con
     });
 }
 
-std::vector<item*> Character::all_items_with_id(const itype_id& item_id, bool need_charges) const {
+auto Character::all_items_with_id(const itype_id& item_id, bool need_charges) const
+    -> std::vector<item*> {
     return items_with([&item_id, &need_charges](const item& it) {
         if (it.is_tool() && need_charges) {
             return it.typeId() == item_id && it.type->tool->max_charges
@@ -10117,7 +10158,7 @@ std::vector<item*> Character::all_items_with_id(const itype_id& item_id, bool ne
     });
 }
 
-bool Character::has_item_with_flag(const flag_id& flag, bool need_charges) const {
+auto Character::has_item_with_flag(const flag_id& flag, bool need_charges) const -> bool {
     return has_item_with([&flag, &need_charges](const item& it) {
         if (it.is_tool() && need_charges) {
             return it.has_flag(flag) && it.type->tool->max_charges
@@ -10128,7 +10169,8 @@ bool Character::has_item_with_flag(const flag_id& flag, bool need_charges) const
     });
 }
 
-std::vector<item*> Character::all_items_with_flag(const flag_id& flag, bool need_charges) const {
+auto Character::all_items_with_flag(const flag_id& flag, bool need_charges) const
+    -> std::vector<item*> {
     return items_with([&flag, &need_charges](const item& it) {
         if (it.is_tool() && need_charges) {
             return it.has_flag(flag) && it.type->tool->max_charges
@@ -10139,7 +10181,7 @@ std::vector<item*> Character::all_items_with_flag(const flag_id& flag, bool need
     });
 }
 
-std::vector<item*> Character::all_items(bool need_charges) const {
+auto Character::all_items(bool need_charges) const -> std::vector<item*> {
     return items_with([&need_charges](const item& it) {
         if (it.is_tool() && need_charges) {
             return it.type->tool->max_charges ? it.charges > 0 : true;
@@ -10167,8 +10209,9 @@ auto Character::remove_items_if(const std::vector<char_item_filter_fn>& filters)
     return removed;
 }
 
-bool Character::has_charges(
-    const itype_id& it, int quantity, const std::function<bool(const item&)>& filter) const {
+auto Character::has_charges(
+    const itype_id& it, int quantity, const std::function<bool(const item&)>& filter) const
+    -> bool {
     if (it == itype_fire || it == itype_apparatus) { return has_fire(quantity); }
     if (it == itype_UPS && is_mounted() && mounted_creature.get()->has_flag(MF_RIDEABLE_MECH)) {
         auto mons = mounted_creature.get();
@@ -10191,8 +10234,9 @@ bool Character::has_charges(
     return charges_of(it, quantity, filter) == quantity;
 }
 
-std::vector<detached_ptr<item>> Character::use_amount(
-    itype_id it, int quantity, const std::function<bool(const item&)>& filter) {
+auto Character::use_amount(
+    itype_id it, int quantity, const std::function<bool(const item&)>& filter)
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> ret;
 
     remove_items_with([&ret, &quantity, &it, filter](detached_ptr<item>&& a) {
@@ -10207,7 +10251,7 @@ std::vector<detached_ptr<item>> Character::use_amount(
     return ret;
 }
 
-bool Character::use_charges_if_avail(const itype_id& it, int quantity) {
+auto Character::use_charges_if_avail(const itype_id& it, int quantity) -> bool {
     if (has_charges(it, quantity)) {
         use_charges(it, quantity);
         return true;
@@ -10215,8 +10259,9 @@ bool Character::use_charges_if_avail(const itype_id& it, int quantity) {
     return false;
 }
 
-std::vector<detached_ptr<item>> Character::use_charges(
-    const itype_id& what, int qty, const std::function<bool(const item&)>& filter) {
+auto Character::use_charges(
+    const itype_id& what, int qty, const std::function<bool(const item&)>& filter)
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> res;
     if (qty <= 0) {
         return res;
@@ -10338,7 +10383,7 @@ std::vector<detached_ptr<item>> Character::use_charges(
     return res;
 }
 
-bool Character::has_fire(const int quantity) const {
+auto Character::has_fire(const int quantity) const -> bool {
     // TODO: Replace this with a "tool produces fire" flag.
 
     if (get_map().has_nearby_fire(bub_pos())) {
@@ -10396,7 +10441,7 @@ void Character::set_painkiller(int npkill) {
     }
 }
 
-int Character::get_painkiller() const { return pkill; }
+auto Character::get_painkiller() const -> int { return pkill; }
 
 void Character::use_fire(const int quantity) {
     // Okay, so checks for nearby fires first,
@@ -10507,7 +10552,7 @@ void Character::on_stat_change(const std::string& stat, int value) {
     morale->on_stat_change(stat, value);
 }
 
-bool Character::has_opposite_trait(const trait_id& flag) const {
+auto Character::has_opposite_trait(const trait_id& flag) const -> bool {
     for (const trait_id& i : flag->cancels) {
         if (has_trait(i)) { return true; }
     }
@@ -10519,7 +10564,7 @@ bool Character::has_opposite_trait(const trait_id& flag) const {
     return false;
 }
 
-int Character::adjust_for_focus(int amount) const {
+auto Character::adjust_for_focus(int amount) const -> int {
     int effective_focus = focus_pool;
     effective_focus +=
         bonus_from_enchantments(effective_focus, enchantment_value_id("EFFECTIVE_FOCUS"));
@@ -10533,7 +10578,7 @@ int Character::adjust_for_focus(int amount) const {
     return roll_remainder(tmp);
 }
 
-std::set<tripoint_bub_ms> Character::get_legacy_path_avoid() const {
+auto Character::get_legacy_path_avoid() const -> std::set<tripoint_bub_ms> {
     std::set<tripoint_bub_ms> ret;
     for (npc& guy : g->all_npcs()) {
         if (sees(guy)) { ret.insert(guy.bub_pos()); }
@@ -10544,11 +10589,11 @@ std::set<tripoint_bub_ms> Character::get_legacy_path_avoid() const {
     return ret;
 }
 
-const pathfinding_settings& Character::get_legacy_pathfinding_settings() const {
+auto Character::get_legacy_pathfinding_settings() const -> const pathfinding_settings& {
     return *path_settings;
 }
 
-std::pair<PathfindingSettings, RouteSettings> Character::get_pathfinding_pair() const {
+auto Character::get_pathfinding_pair() const -> std::pair<PathfindingSettings, RouteSettings> {
     PathfindingSettings path_settings;
 
     path_settings.door_open_cost = 2.0;
@@ -10582,7 +10627,7 @@ std::pair<PathfindingSettings, RouteSettings> Character::get_pathfinding_pair() 
     return {path_settings, route_settings};
 }
 
-float Character::power_rating() const {
+auto Character::power_rating() const -> float {
     const item& weapon = primary_weapon();
     int dmg = std::max(
         {weapon.damage_melee(DT_BASH), weapon.damage_melee(DT_CUT), weapon.damage_melee(DT_STAB)});
@@ -10603,7 +10648,7 @@ float Character::power_rating() const {
     return ret;
 }
 
-float Character::speed_rating() const {
+auto Character::speed_rating() const -> float {
     float ret = get_speed() / 100.0f;
     ret *= 100.0f / run_cost(100, false);
     // Adjustment for player being able to run, but not doing so at the moment
@@ -10613,7 +10658,7 @@ float Character::speed_rating() const {
     return ret;
 }
 
-item& Character::item_with_best_of_quality(const quality_id& qid) {
+auto Character::item_with_best_of_quality(const quality_id& qid) -> item& {
     int maxq = max_quality(qid);
     auto items_with_quality = items_with([qid](const item& it) { return it.has_quality(qid); });
     for (item* it : items_with_quality) {
@@ -10622,7 +10667,7 @@ item& Character::item_with_best_of_quality(const quality_id& qid) {
     return null_item_reference();
 }
 
-int Character::run_cost(int base_cost, bool diag) const {
+auto Character::run_cost(int base_cost, bool diag) const -> int {
     float movecost = static_cast<float>(base_cost);
     if (diag) {
         movecost *= 0.7071f; // because everything here assumes 100 is base
@@ -10799,7 +10844,7 @@ void Character::place_corpse(const tripoint_abs_omt& om_target) {
         });
 }
 
-bool Character::sees_with_infrared(const Creature& critter) const {
+auto Character::sees_with_infrared(const Creature& critter) const -> bool {
     if (!vision_mode_cache[IR_VISION] || !critter.is_warm()) { return false; }
 
     map& here = get_map();
@@ -10814,11 +10859,11 @@ bool Character::sees_with_infrared(const Creature& critter) const {
         .sees(bub_pos(), critter.bub_pos(), sight_range(current_daylight_level(calendar::turn)));
 }
 
-bool Character::is_visible_in_range(const Creature& critter, const int range) const {
+auto Character::is_visible_in_range(const Creature& critter, const int range) const -> bool {
     return sees(critter) && rl_dist(bub_pos(), critter.bub_pos()) <= range;
 }
 
-std::vector<Creature*> Character::get_visible_creatures(const int range) const {
+auto Character::get_visible_creatures(const int range) const -> std::vector<Creature*> {
     return g->get_creatures_if([this, range](const Creature& critter) -> bool {
         return this != &critter && bub_pos() != critter.bub_pos() && // TODO: get rid of fake npcs
                                                                      // (pos() check)
@@ -10826,7 +10871,7 @@ std::vector<Creature*> Character::get_visible_creatures(const int range) const {
     });
 }
 
-std::vector<Creature*> Character::get_hostile_creatures(int range) const {
+auto Character::get_hostile_creatures(int range) const -> std::vector<Creature*> {
     return g->get_creatures_if([this, range](const Creature& critter) -> bool {
         // Fixes circular distance range for ranged attacks
         float dist_to_creature = std::round(rl_dist_exact(abs_pos(), critter.abs_pos()));
@@ -10837,7 +10882,7 @@ std::vector<Creature*> Character::get_hostile_creatures(int range) const {
     });
 }
 
-bool Character::knows_trap(const tripoint_bub_ms& pos) const {
+auto Character::knows_trap(const tripoint_bub_ms& pos) const -> bool {
     const auto p = bub_to_abs(pos);
     return known_traps.contains(p);
 }
@@ -10852,7 +10897,7 @@ void Character::add_known_trap(const tripoint_bub_ms& pos, const trap& t) {
     }
 }
 
-bool Character::avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const {
+auto Character::avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const -> bool {
     /** @EFFECT_DEX increases chance to avoid traps */
 
     /** @EFFECT_DODGE increases chance to avoid traps */
@@ -10867,7 +10912,7 @@ bool Character::avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const {
     return myroll >= traproll;
 }
 
-bool Character::can_hear(const tripoint_bub_ms& source, const int volume) const {
+auto Character::can_hear(const tripoint_bub_ms& source, const int volume) const -> bool {
     if (is_deaf()) { return false; }
 
     // source is in-ear and at our square, we can hear it
@@ -10884,7 +10929,7 @@ bool Character::can_hear(const tripoint_bub_ms& source, const int volume) const 
         >= (SOUND_MINIMUM_VOLUME_FOR_PROPAGATION - ((volume_multiplier * 500) - 500));
 }
 
-float Character::hearing_ability() const {
+auto Character::hearing_ability() const -> float {
     float volume_multiplier = 1.0;
 
     // Mutation/Bionic volume modifiers
@@ -10919,7 +10964,7 @@ float Character::hearing_ability() const {
     return std::max(0.0f, volume_multiplier);
 }
 
-std::vector<std::string> Character::short_description_parts() const {
+auto Character::short_description_parts() const -> std::vector<std::string> {
     std::vector<std::string> result;
 
     std::string gender = male ? _("Male") : _("Female");
@@ -10936,7 +10981,9 @@ std::vector<std::string> Character::short_description_parts() const {
     return result;
 }
 
-std::string Character::short_description() const { return join(short_description_parts(), ";   "); }
+auto Character::short_description() const -> std::string {
+    return join(short_description_parts(), ";   ");
+}
 
 auto Character::print_info(const catacurses::window& w, int vStart, int vLines, int column) const
     -> int {
@@ -10971,9 +11018,9 @@ void Character::shift_destination(point_rel_ms shift) {
     for (auto& elem : auto_move_route) { elem = elem + shift; }
 }
 
-bool Character::has_weapon() const { return !unarmed_attack(); }
+auto Character::has_weapon() const -> bool { return !unarmed_attack(); }
 
-int Character::get_lowest_hp() const {
+auto Character::get_lowest_hp() const -> int {
     // Set lowest_hp to an arbitrarily large number.
     int lowest_hp = 999;
     for (const std::pair<const bodypart_str_id, bodypart>& elem : get_body()) {
@@ -10983,7 +11030,7 @@ int Character::get_lowest_hp() const {
     return lowest_hp;
 }
 
-Attitude Character::attitude_to(const Creature& other) const {
+auto Character::attitude_to(const Creature& other) const -> Attitude {
     const auto m = dynamic_cast<const monster*>(&other);
     if (m != nullptr) {
         if (m->friendly != 0) { return Attitude::A_FRIENDLY; }
@@ -11026,7 +11073,7 @@ Attitude Character::attitude_to(const Creature& other) const {
     return Attitude::A_NEUTRAL;
 }
 
-bool Character::sees(const tripoint_bub_ms& t, bool, int, double) const {
+auto Character::sees(const tripoint_bub_ms& t, bool, int, double) const -> bool {
     if (t == bub_pos()) { return true; }
     const int wanted_range = rl_dist(bub_pos(), t);
 
@@ -11039,7 +11086,7 @@ bool Character::sees(const tripoint_bub_ms& t, bool, int, double) const {
     return can_see;
 }
 
-bool Character::sees(const Creature& critter) const {
+auto Character::sees(const Creature& critter) const -> bool {
     // This handles only the player/npc specific stuff (monsters don't have traits or bionics).
     const int dist = rl_dist(bub_pos(), critter.bub_pos());
     if (dist < clairvoyance()) { return true; }
@@ -11064,7 +11111,7 @@ void Character::set_destination(
     destination_point.emplace(bub_to_abs(route.back()));
 }
 
-std::unique_ptr<player_activity> Character::clear_destination() {
+auto Character::clear_destination() -> std::unique_ptr<player_activity> {
     auto_move_route.clear();
     std::unique_ptr<player_activity> ret = clear_destination_activity();
     destination_point = std::nullopt;
@@ -11072,16 +11119,16 @@ std::unique_ptr<player_activity> Character::clear_destination() {
     return ret;
 }
 
-bool Character::has_distant_destination() const {
+auto Character::has_distant_destination() const -> bool {
     return has_destination() && !get_destination_activity().is_null()
         && get_destination_activity().id() == ACT_TRAVELLING && !omt_path.empty();
 }
 
-bool Character::is_auto_moving() const { return destination_point.has_value(); }
+auto Character::is_auto_moving() const -> bool { return destination_point.has_value(); }
 
-bool Character::has_destination() const { return !auto_move_route.empty(); }
+auto Character::has_destination() const -> bool { return !auto_move_route.empty(); }
 
-bool Character::has_destination_activity() const {
+auto Character::has_destination_activity() const -> bool {
     return !get_destination_activity().is_null() && destination_point
         && abs_pos() == *destination_point;
 }
@@ -11095,9 +11142,9 @@ void Character::start_destination_activity() {
     assign_activity(clear_destination());
 }
 
-std::vector<tripoint_bub_ms>& Character::get_auto_move_route() { return auto_move_route; }
+auto Character::get_auto_move_route() -> std::vector<tripoint_bub_ms>& { return auto_move_route; }
 
-action_id Character::get_next_auto_move_direction() {
+auto Character::get_next_auto_move_direction() -> action_id {
     if (!has_destination()) { return ACTION_NULL; }
 
     if (next_expected_position) {
@@ -11122,7 +11169,7 @@ action_id Character::get_next_auto_move_direction() {
     return get_movement_action_from_delta(dp, iso_rotate::yes);
 }
 
-bool Character::defer_move(const tripoint_bub_ms& next) {
+auto Character::defer_move(const tripoint_bub_ms& next) -> bool {
     // next must be adjacent to current pos
     if (square_dist(next, bub_pos()) != 1) { return false; }
     // next must be adjacent to subsequent move in any preexisting automove route
@@ -11132,7 +11179,7 @@ bool Character::defer_move(const tripoint_bub_ms& next) {
     return true;
 }
 
-const recipe_subset& Character::get_learned_recipes() const {
+auto Character::get_learned_recipes() const -> const recipe_subset& {
     if (*_skills != *autolearn_skills_stamp) {
         for (const auto& r : recipe_dict.all_autolearn()) {
             if (meets_skill_requirements(r->autolearn_requirements)) {
@@ -11145,7 +11192,7 @@ const recipe_subset& Character::get_learned_recipes() const {
     return *learned_recipes;
 }
 
-bool Character::knows_recipe(const recipe* rec) const {
+auto Character::knows_recipe(const recipe* rec) const -> bool {
     return get_learned_recipes().contains(*rec);
 }
 
@@ -11159,11 +11206,11 @@ void Character::learn_recipe(const recipe* const rec) {
     learned_recipes->include(rec);
 }
 
-bool Character::can_learn_by_disassembly(const recipe& rec) const {
+auto Character::can_learn_by_disassembly(const recipe& rec) const -> bool {
     return !rec.learn_by_disassembly.empty() && meets_skill_requirements(rec.learn_by_disassembly);
 }
 
-bool has_psy_protection(const Character& c, int partial_chance) {
+auto has_psy_protection(const Character& c, int partial_chance) -> bool {
     return c.has_artifact_with(AEP_PSYSHIELD)
         || (c.worn_with_flag(flag_PSYSHIELD_PARTIAL) && one_in(partial_chance));
 }
@@ -11181,11 +11228,11 @@ void Character::set_npc_ai_info_cache(npc_ai_info key, double val) const {
     npc_ai_info_cache[key] = val;
 }
 
-std::optional<double> Character::get_npc_ai_info_cache(npc_ai_info key) const {
+auto Character::get_npc_ai_info_cache(npc_ai_info key) const -> std::optional<double> {
     return npc_ai_info_cache[key];
 }
 
-float Character::stability_roll() const {
+auto Character::stability_roll() const -> float {
     /** @EFFECT_STR improves player stability roll */
 
     /** @EFFECT_PER slightly improves player stability roll */
@@ -11196,7 +11243,7 @@ float Character::stability_roll() const {
     return get_melee() + get_str() + (get_per() / 3.0f) + (get_dex() / 4.0f);
 }
 
-bool Character::uncanny_dodge() { return character_funcs::try_uncanny_dodge(*this); }
+auto Character::uncanny_dodge() -> bool { return character_funcs::try_uncanny_dodge(*this); }
 
 namespace {
 
@@ -11271,13 +11318,14 @@ auto get_shield_resist(const item& shield, const damage_unit& damage) -> int {
 
 } // namespace
 
-float Character::get_block_amount(const item& shield, const damage_unit& unit) {
+auto Character::get_block_amount(const item& shield, const damage_unit& unit) -> float {
     const int resist = get_shield_resist(shield, unit);
 
     return std::max(0.0f, (resist - unit.res_pen) * unit.res_mult);
 }
 
-bool Character::block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam) {
+auto Character::block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam)
+    -> bool {
     // Having access to more than one shield is not normal in vanilla, for now keep it simple and
     // only give one chance to catch a bullet.
     item& shield = best_shield();
@@ -11332,7 +11380,7 @@ bool Character::block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_i
     return true;
 }
 
-float Character::fall_damage_mod() const {
+auto Character::fall_damage_mod() const -> float {
     if (has_effect_with_flag(flag_EFFECT_FEATHER_FALL)) { return 0.0f; }
     float ret = 1.0f;
 
@@ -11357,7 +11405,7 @@ float Character::fall_damage_mod() const {
 }
 
 // force is maximum damage to hp before scaling
-int Character::impact(const int force, const tripoint_bub_ms& p) {
+auto Character::impact(const int force, const tripoint_bub_ms& p) -> int {
     // Falls over ~30m are fatal more often than not
     // But that would be quite a lot considering 21 z-levels in game
     // so let's assume 1 z-level is comparable to 30 force
@@ -11562,7 +11610,7 @@ void Character::knock_back_to(const tripoint_bub_ms& to) {
     }
 }
 
-int Character::hp_percentage() const {
+auto Character::hp_percentage() const -> int {
     const bodypart_id head_id = bodypart_id("head");
     const bodypart_id torso_id = bodypart_id("torso");
     int total_cur = 0;
@@ -11578,7 +11626,7 @@ int Character::hp_percentage() const {
     return (100 * total_cur) / total_max;
 }
 
-bool Character::can_reload(const item& it, const itype_id& ammo) const {
+auto Character::can_reload(const item& it, const itype_id& ammo) const -> bool {
     if (it.is_holster()) {
         const holster_actor* ptr = dynamic_cast<const holster_actor*>(
             it.get_use("holster")->get_actor_ptr());
@@ -11594,7 +11642,7 @@ bool Character::can_reload(const item& it, const itype_id& ammo) const {
     return true;
 }
 
-int Character::item_reload_cost(const item& it, item& ammo, int qty) const {
+auto Character::item_reload_cost(const item& it, item& ammo, int qty) const -> int {
     if (ammo.is_ammo()) {
         qty = std::max(std::min(ammo.charges, qty), 1);
     } else if (ammo.is_ammo_container() || ammo.is_container()) {
@@ -11654,7 +11702,7 @@ int Character::item_reload_cost(const item& it, item& ammo, int qty) const {
     return std::max(mv, 25);
 }
 
-bool Character::studied_all_recipes(const itype& book) const {
+auto Character::studied_all_recipes(const itype& book) const -> bool {
     if (!book.book) { return true; }
     for (auto& elem : book.book->recipes) {
         if (!knows_recipe(elem.recipe)) { return false; }
@@ -11662,8 +11710,8 @@ bool Character::studied_all_recipes(const itype& book) const {
     return true;
 }
 
-recipe_subset Character::get_recipes_from_books(
-    const inventory& crafting_inv, const recipe_filter& filter) const {
+auto Character::get_recipes_from_books(
+    const inventory& crafting_inv, const recipe_filter& filter) const -> recipe_subset {
     auto res = recipe_subset{};
 
     crafting_inv.visit_items([&](const item* candidate) {
@@ -11687,8 +11735,9 @@ recipe_subset Character::get_recipes_from_books(
     return res;
 }
 
-recipe_subset Character::get_available_recipes(
-    const inventory& crafting_inv, const std::vector<npc*>* helpers, recipe_filter filter) const {
+auto Character::get_available_recipes(
+    const inventory& crafting_inv, const std::vector<npc*>* helpers, recipe_filter filter) const
+    -> recipe_subset {
     recipe_subset res;
 
     if (filter) {
@@ -11715,12 +11764,12 @@ recipe_subset Character::get_available_recipes(
     return res;
 }
 
-bool Character::has_recipe_requirements(const recipe& rec) const {
+auto Character::has_recipe_requirements(const recipe& rec) const -> bool {
     return get_all_skills().has_recipe_requirements(rec);
 }
 
-int Character::has_recipe(
-    const recipe* r, const inventory& crafting_inv, const std::vector<npc*>& helpers) const {
+auto Character::has_recipe(
+    const recipe* r, const inventory& crafting_inv, const std::vector<npc*>& helpers) const -> int {
     if (!r->skill_used) { return 0; }
 
     if (knows_recipe(r)) { return r->difficulty; }
@@ -11730,7 +11779,7 @@ int Character::has_recipe(
 }
 
 
-detached_ptr<item> Character::reduce_charges(int position, int quantity) {
+auto Character::reduce_charges(int position, int quantity) -> detached_ptr<item> {
     item& it = i_at(position);
     if (it.is_null()) {
         debugmsg("invalid item position %d for reduce_charges", position);
@@ -11744,7 +11793,7 @@ detached_ptr<item> Character::reduce_charges(int position, int quantity) {
     return taken;
 }
 
-detached_ptr<item> Character::reduce_charges(item* it, int quantity) {
+auto Character::reduce_charges(item* it, int quantity) -> detached_ptr<item> {
     if (!has_item(*it)) {
         debugmsg("invalid item (name %s) for reduce_charges", it->tname());
         return detached_ptr<item>();

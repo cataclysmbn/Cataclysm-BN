@@ -24,9 +24,9 @@ struct lua_state_deleter {
     void operator()(lua_state* state) const;
 };
 
-bool has_lua();
-int get_lua_api_version();
-std::string get_lapi_version_string();
+auto has_lua() -> bool;
+auto get_lua_api_version() -> int;
+auto get_lapi_version_string() -> std::string;
 void startup_lua_test();
 auto generate_lua_docs(const std::filesystem::path& script_path, const std::filesystem::path& to)
     -> bool;
@@ -34,10 +34,10 @@ void show_lua_console();
 void reload_lua_code();
 void debug_write_lua_backtrace(std::ostream& out);
 
-bool save_world_lua_state(const world* world, const std::string& path);
-bool load_world_lua_state(const world* world, const std::string& path);
+auto save_world_lua_state(const world* world, const std::string& path) -> bool;
+auto load_world_lua_state(const world* world, const std::string& path) -> bool;
 
-std::unique_ptr<lua_state, lua_state_deleter> make_wrapped_state();
+auto make_wrapped_state() -> std::unique_ptr<lua_state, lua_state_deleter>;
 
 void init_global_state_tables(lua_state& state, const std::vector<mod_id>& modlist);
 void set_mod_being_loaded(lua_state& state, const mod_id& mod);
@@ -94,7 +94,7 @@ void run_on_mapgen_postprocess_hooks_batch(
     std::span<const mapgen_hook_batch_item> items);
 
 /** Return true if at least one on_mapgen_postprocess hook is registered. */
-bool has_mapgen_postprocess_hooks(lua_state& state);
+auto has_mapgen_postprocess_hooks(lua_state& state) -> bool;
 void reg_lua_icallback_actors(lua_state& state, Item_factory& ifactory);
 void resolve_extra_lua_callbacks();
 

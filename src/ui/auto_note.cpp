@@ -23,7 +23,7 @@
 namespace auto_notes {
 void auto_note_settings::clear() { autoNoteEnabled.clear(); }
 
-bool auto_note_settings::save() {
+auto auto_note_settings::save() -> bool {
     world* world = g->get_active_world();
     if (!world->player_file_exist(".sav")) { return true; }
 
@@ -96,7 +96,7 @@ void auto_note_settings::set_discovered(const string_id<map_extra>& mapExtId) {
     discovered.insert(mapExtId);
 }
 
-bool auto_note_settings::was_discovered(const string_id<map_extra>& mapExtId) const {
+auto auto_note_settings::was_discovered(const string_id<map_extra>& mapExtId) const -> bool {
     return discovered.contains(mapExtId);
 }
 
@@ -107,7 +107,7 @@ void auto_note_settings::show_gui() {
     if (gui.was_changed()) { save(); }
 }
 
-bool auto_note_settings::has_auto_note_enabled(const string_id<map_extra>& mapExtId) const {
+auto auto_note_settings::has_auto_note_enabled(const string_id<map_extra>& mapExtId) const -> bool {
     return autoNoteEnabled.contains(mapExtId);
 }
 
@@ -136,7 +136,7 @@ auto_note_manager_gui::auto_note_manager_gui() {
     }
 }
 
-bool auto_note_manager_gui::was_changed() const { return wasChanged; }
+auto auto_note_manager_gui::was_changed() const -> bool { return wasChanged; }
 
 void auto_note_manager_gui::show() {
     const int iHeaderHeight = 3;
@@ -350,7 +350,7 @@ void auto_note_manager_gui::show() {
 }
 } // namespace auto_notes
 
-auto_notes::auto_note_settings& get_auto_notes_settings() {
+auto get_auto_notes_settings() -> auto_notes::auto_note_settings& {
     static auto_notes::auto_note_settings staticSettings;
     return staticSettings;
 }

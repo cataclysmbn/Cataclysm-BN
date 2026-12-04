@@ -15,13 +15,13 @@ template <typename W, typename T> struct weighted_object {
     T obj;
     W weight;
 
-    friend bool operator==(const weighted_object& l, const weighted_object& r) {
+    friend auto operator==(const weighted_object& l, const weighted_object& r) -> bool {
         return l.obj == r.obj && l.weight == r.weight;
     }
 };
 
 namespace weighted_list_detail {
-unsigned int gen_rand_i();
+auto gen_rand_i() -> unsigned int;
 } // namespace weighted_list_detail
 
 template <typename W, typename T> struct weighted_list {
@@ -35,7 +35,7 @@ template <typename W, typename T> struct weighted_list {
      * @param obj The object that will be added to the list.
      * @param weight The weight of the object.
      */
-    T* add(const T& obj, const W& weight) {
+    auto add(const T& obj, const W& weight) -> T* {
         if (weight >= 0) {
             objects.emplace_back(obj, weight);
             total_weight += weight;
@@ -53,7 +53,7 @@ template <typename W, typename T> struct weighted_list {
      * @param obj The object that will be updated or added to the list.
      * @param weight The new weight of the object.
      */
-    T* add_or_replace(const T& obj, const W& weight) {
+    auto add_or_replace(const T& obj, const W& weight) -> T* {
         if (weight >= 0) {
             invalidate_precalc();
             for (auto& itr : objects) {
@@ -92,14 +92,14 @@ template <typename W, typename T> struct weighted_list {
      * and biased by weight. If the weighted list is empty or all items in it
      * have a weight of zero, it will return a NULL pointer.
      */
-    const T* pick(unsigned int randi) const {
+    auto pick(unsigned int randi) const -> const T* {
         if (total_weight > 0) {
             return &(objects[pick_ent(randi)].obj);
         } else {
             return nullptr;
         }
     }
-    const T* pick() const { return pick(weighted_list_detail::gen_rand_i()); }
+    auto pick() const -> const T* { return pick(weighted_list_detail::gen_rand_i()); }
 
     /**
      * This will return a pointer to an object from the list randomly selected
@@ -107,14 +107,14 @@ template <typename W, typename T> struct weighted_list {
      * have a weight of zero, it will return a NULL pointer. This is the
      * non-const version so that the returned result may be modified.
      */
-    T* pick(unsigned int randi) {
+    auto pick(unsigned int randi) -> T* {
         if (total_weight > 0) {
             return &(objects[pick_ent(randi)].obj);
         } else {
             return nullptr;
         }
     }
-    T* pick() { return pick(weighted_list_detail::gen_rand_i()); }
+    auto pick() -> T* { return pick(weighted_list_detail::gen_rand_i()); }
 
     /**
      * This will remove all objects from the list.
@@ -129,7 +129,7 @@ template <typename W, typename T> struct weighted_list {
      * This will return the weight of a specific object. If the object is not
      * in the weighted list it will return 0.
      */
-    W get_specific_weight(const T& obj) const {
+    auto get_specific_weight(const T& obj) const -> W {
         for (auto& itr : objects) {
             if (itr.obj == obj) { return itr.weight; }
         }
@@ -139,32 +139,35 @@ template <typename W, typename T> struct weighted_list {
     /**
      * This will return the sum of all the object's weights in the list.
      */
-    W get_weight() const { return total_weight; }
+    auto get_weight() const -> W { return total_weight; }
 
-    typename std::vector<weighted_object<W, T>>::iterator begin() { return objects.begin(); }
-    typename std::vector<weighted_object<W, T>>::iterator end() { return objects.end(); }
-    typename std::vector<weighted_object<W, T>>::const_iterator begin() const {
+    auto begin() -> typename std::vector<weighted_object<W, T>>::iterator {
         return objects.begin();
     }
-    typename std::vector<weighted_object<W, T>>::const_iterator end() const {
+    auto end() -> typename std::vector<weighted_object<W, T>>::iterator { return objects.end(); }
+    auto begin() const -> typename std::vector<weighted_object<W, T>>::const_iterator {
+        return objects.begin();
+    }
+    auto end() const -> typename std::vector<weighted_object<W, T>>::const_iterator {
         return objects.end();
     }
-    typename std::vector<weighted_object<W, T>>::iterator erase(
+    auto erase(
         typename std::vector<weighted_object<W, T>>::iterator first,
-        typename std::vector<weighted_object<W, T>>::iterator last) {
+        typename std::vector<weighted_object<W, T>>::iterator last) ->
+        typename std::vector<weighted_object<W, T>>::iterator {
         invalidate_precalc();
         return objects.erase(first, last);
     }
-    typename std::vector<weighted_object<W, T>>::iterator erase(
-        typename std::vector<weighted_object<W, T>>::iterator first) {
+    auto erase(typename std::vector<weighted_object<W, T>>::iterator first) ->
+        typename std::vector<weighted_object<W, T>>::iterator {
         invalidate_precalc();
         total_weight -= first->weight;
         return objects.erase(first);
     }
-    size_t size() const noexcept { return objects.size(); }
-    bool empty() const noexcept { return objects.empty(); }
+    auto size() const noexcept -> size_t { return objects.size(); }
+    auto empty() const noexcept -> bool { return objects.empty(); }
 
-    std::string to_debug_string() const {
+    auto to_debug_string() const -> std::string {
         std::ostringstream os;
         os << "[ ";
         for (const weighted_object<W, T>& o : objects) { os << o.obj << ":" << o.weight << ", "; }
@@ -172,17 +175,19 @@ template <typename W, typename T> struct weighted_list {
         return os.str();
     }
 
-    friend bool operator==(const weighted_list& l, const weighted_list& r) {
+    friend auto operator==(const weighted_list& l, const weighted_list& r) -> bool {
         return l.objects == r.objects;
     }
 
-    friend bool operator!=(const weighted_list& l, const weighted_list& r) { return !(l == r); }
+    friend auto operator!=(const weighted_list& l, const weighted_list& r) -> bool {
+        return !(l == r);
+    }
 
 protected:
     W total_weight;
     std::vector<weighted_object<W, T>> objects;
 
-    virtual size_t pick_ent(unsigned int) const = 0;
+    virtual auto pick_ent(unsigned int) const -> size_t = 0;
     virtual void invalidate_precalc() {}
 };
 
@@ -200,7 +205,7 @@ template <typename T> struct weighted_int_list: public weighted_list<int, T> {
     }
 
 protected:
-    size_t pick_ent(unsigned int randi) const override {
+    auto pick_ent(unsigned int randi) const -> size_t override {
         if (this->objects.size() == 1) { return 0; }
         size_t i;
         const int picked = (randi % (this->total_weight)) + 1;
@@ -228,7 +233,7 @@ template <typename T> struct weighted_float_list: public weighted_list<double, T
     // TODO: precalc using alias method
 
 protected:
-    size_t pick_ent(unsigned int randi) const override {
+    auto pick_ent(unsigned int randi) const -> size_t override {
         const double picked = static_cast<double>(randi) / UINT_MAX * this->total_weight;
         double accumulated_weight = 0;
         size_t i;

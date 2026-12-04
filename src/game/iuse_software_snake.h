@@ -10,5 +10,5 @@ public:
     void print_score(const catacurses::window& w_snake, int iScore);
     void print_header(const catacurses::window& w_snake, bool show_shortcut = true);
     void snake_over(const catacurses::window& w_snake, int iScore);
-    int start_game();
+    auto start_game() -> int;
 };

@@ -44,62 +44,72 @@ public:
         iterator(typename std::vector<T*>::iterator it, const location_vector<T>& home);
         iterator(const iterator& source);
         iterator(iterator&& source) noexcept;
-        iterator& operator=(const iterator& source);
-        iterator& operator=(iterator&& source) noexcept;
+        auto operator=(const iterator& source) -> iterator&;
+        auto operator=(iterator&& source) noexcept -> iterator&;
 
-        reference operator*() const { return *it; }
-        pointer operator->() { return &*it; }
+        auto operator*() const -> reference { return *it; }
+        auto operator->() -> pointer { return &*it; }
 
-        iterator& operator++() {
+        auto operator++() -> iterator& {
             it++;
             return *this;
         }
 
-        iterator& operator--() {
+        auto operator--() -> iterator& {
             it--;
             return *this;
         }
 
-        iterator operator++(int) {
+        auto operator++(int) -> iterator {
             iterator tmp = *this;
             ++(*this);
             return tmp;
         }
-        iterator operator--(int) {
+        auto operator--(int) -> iterator {
             iterator tmp = *this;
             --(*this);
             return tmp;
         }
 
-        iterator& operator+=(difference_type t) {
+        auto operator+=(difference_type t) -> iterator& {
             it += t;
             return *this;
         }
 
-        iterator& operator-=(difference_type t) {
+        auto operator-=(difference_type t) -> iterator& {
             it -= t;
             return *this;
         }
 
-        difference_type operator-(const iterator& rhs) const { return it - rhs.it; }
+        auto operator-(const iterator& rhs) const -> difference_type { return it - rhs.it; }
 
-        friend iterator operator+(difference_type n, const iterator& term) { return term + n; }
+        friend auto operator+(difference_type n, const iterator& term) -> iterator {
+            return term + n;
+        }
 
-        friend iterator operator+(const iterator& term, difference_type n) {
+        friend auto operator+(const iterator& term, difference_type n) -> iterator {
             return iterator(term.it + n, *term.home);
         }
 
-        friend iterator operator-(const iterator& term, difference_type n) {
+        friend auto operator-(const iterator& term, difference_type n) -> iterator {
             return iterator(term.it - n, *term.home);
         }
 
-        friend bool operator==(const iterator& a, const iterator& b) { return a.it == b.it; };
-        friend bool operator!=(const iterator& a, const iterator& b) { return a.it != b.it; };
+        friend auto operator==(const iterator& a, const iterator& b) -> bool {
+            return a.it == b.it;
+        };
+        friend auto operator!=(const iterator& a, const iterator& b) -> bool {
+            return a.it != b.it;
+        };
 
-        friend bool operator<(const iterator& a, const iterator& b) { return a.it < b.it; };
-        friend bool operator<=(const iterator& a, const iterator& b) { return a.it <= b.it; };
-        friend bool operator>(const iterator& a, const iterator& b) { return a.it > b.it; };
-        friend bool operator>=(const iterator& a, const iterator& b) { return a.it >= b.it; };
+        friend auto operator<(const iterator& a, const iterator& b) -> bool { return a.it < b.it; };
+        friend auto operator<=(const iterator& a, const iterator& b) -> bool {
+            return a.it <= b.it;
+        };
+        friend auto operator>(const iterator& a, const iterator& b) -> bool { return a.it > b.it; };
+        friend auto operator>=(const iterator& a, const iterator& b) -> bool {
+            return a.it >= b.it;
+        };
 
     private:
         typename std::vector<T*>::iterator it;
@@ -122,74 +132,74 @@ public:
         const_iterator(iterator&& source);
         const_iterator(const const_iterator& source);
         const_iterator(const_iterator&& source) noexcept;
-        const_iterator& operator=(const const_iterator& source);
-        const_iterator& operator=(const_iterator&& source) noexcept;
+        auto operator=(const const_iterator& source) -> const_iterator&;
+        auto operator=(const_iterator&& source) noexcept -> const_iterator&;
 
-        reference operator*() const { return *it; }
-        pointer operator->() { return &*it; }
+        auto operator*() const -> reference { return *it; }
+        auto operator->() -> pointer { return &*it; }
 
-        const_iterator& operator++() {
+        auto operator++() -> const_iterator& {
             it++;
             return *this;
         }
 
-        const_iterator& operator--() {
+        auto operator--() -> const_iterator& {
             it--;
             return *this;
         }
 
-        const_iterator operator++(int) {
+        auto operator++(int) -> const_iterator {
             const_iterator tmp = *this;
             ++(*this);
             return tmp;
         }
-        const_iterator operator--(int) {
+        auto operator--(int) -> const_iterator {
             const_iterator tmp = *this;
             --(*this);
             return tmp;
         }
 
-        const_iterator& operator+=(difference_type t) {
+        auto operator+=(difference_type t) -> const_iterator& {
             it += t;
             return *this;
         }
 
-        const_iterator& operator-=(difference_type t) {
+        auto operator-=(difference_type t) -> const_iterator& {
             it -= t;
             return *this;
         }
 
-        difference_type operator-(const const_iterator& rhs) const { return it - rhs.it; }
+        auto operator-(const const_iterator& rhs) const -> difference_type { return it - rhs.it; }
 
-        friend const_iterator operator+(difference_type n, const const_iterator& term) {
+        friend auto operator+(difference_type n, const const_iterator& term) -> const_iterator {
             return term + n;
         }
 
-        friend const_iterator operator+(const const_iterator& term, difference_type n) {
+        friend auto operator+(const const_iterator& term, difference_type n) -> const_iterator {
             return const_iterator(term.it + n, *term.home);
         }
 
-        friend const_iterator operator-(const const_iterator& term, difference_type n) {
+        friend auto operator-(const const_iterator& term, difference_type n) -> const_iterator {
             return const_iterator(term.it - n, *term.home);
         }
 
-        friend bool operator==(const const_iterator& a, const const_iterator& b) {
+        friend auto operator==(const const_iterator& a, const const_iterator& b) -> bool {
             return a.it == b.it;
         };
-        friend bool operator!=(const const_iterator& a, const const_iterator& b) {
+        friend auto operator!=(const const_iterator& a, const const_iterator& b) -> bool {
             return a.it != b.it;
         };
 
-        friend bool operator<(const const_iterator& a, const const_iterator& b) {
+        friend auto operator<(const const_iterator& a, const const_iterator& b) -> bool {
             return a.it < b.it;
         };
-        friend bool operator<=(const const_iterator& a, const const_iterator& b) {
+        friend auto operator<=(const const_iterator& a, const const_iterator& b) -> bool {
             return a.it <= b.it;
         };
-        friend bool operator>(const const_iterator& a, const const_iterator& b) {
+        friend auto operator>(const const_iterator& a, const const_iterator& b) -> bool {
             return a.it > b.it;
         };
-        friend bool operator>=(const const_iterator& a, const const_iterator& b) {
+        friend auto operator>=(const const_iterator& a, const const_iterator& b) -> bool {
             return a.it >= b.it;
         };
 
@@ -204,39 +214,39 @@ public:
     location_vector(location<T>* loc);
     location_vector(location<T>* loc, std::vector<detached_ptr<T>>& from);
     location_vector(location_vector&&) = delete;
-    location_vector& operator=(location_vector&&) noexcept;
+    auto operator=(location_vector&&) noexcept -> location_vector&;
 
     ~location_vector();
 
-    location<T>* get_location() const;
+    auto get_location() const -> location<T>*;
 
     void push_back(detached_ptr<T>&& obj);
-    size_t size() const;
-    bool empty() const;
-    T* back() const;
-    T* front() const;
-    detached_ptr<T> remove(T*);
-    const std::vector<T*>& as_vector() const;
+    auto size() const -> size_t;
+    auto empty() const -> bool;
+    auto back() const -> T*;
+    auto front() const -> T*;
+    auto remove(T*) -> detached_ptr<T>;
+    auto as_vector() const -> const std::vector<T*>&;
 
-    iterator erase(const_iterator it, detached_ptr<T>* out = nullptr);
-    iterator insert(iterator it, detached_ptr<T>&& obj);
+    auto erase(const_iterator it, detached_ptr<T>* out = nullptr) -> iterator;
+    auto insert(iterator it, detached_ptr<T>&& obj) -> iterator;
 
-    iterator insert(
+    auto insert(
         iterator it, typename std::vector<detached_ptr<T>>::iterator start,
-        typename std::vector<detached_ptr<T>>::iterator end);
-    const_iterator begin() const;
-    const_iterator end() const;
-    iterator begin();
-    iterator end();
-    const_reverse_iterator rbegin() const;
-    const_reverse_iterator rend() const;
-    const_reverse_iterator crbegin() const;
-    const_reverse_iterator crend() const;
-    reverse_iterator rbegin();
-    reverse_iterator rend();
-    const_iterator cbegin() const;
-    const_iterator cend() const;
-    std::vector<detached_ptr<T>> clear();
+        typename std::vector<detached_ptr<T>>::iterator end) -> iterator;
+    auto begin() const -> const_iterator;
+    auto end() const -> const_iterator;
+    auto begin() -> iterator;
+    auto end() -> iterator;
+    auto rbegin() const -> const_reverse_iterator;
+    auto rend() const -> const_reverse_iterator;
+    auto crbegin() const -> const_reverse_iterator;
+    auto crend() const -> const_reverse_iterator;
+    auto rbegin() -> reverse_iterator;
+    auto rend() -> reverse_iterator;
+    auto cbegin() const -> const_iterator;
+    auto cend() const -> const_iterator;
+    auto clear() -> std::vector<detached_ptr<T>>;
 
     void remove_with(std::function<detached_ptr<T>(detached_ptr<T>&&)> cb);
 

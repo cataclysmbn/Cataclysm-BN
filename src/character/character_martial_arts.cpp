@@ -38,26 +38,28 @@ character_martial_arts::character_martial_arts() {
     ma_styles = {{style_none, style_kicks}};
 }
 
-bool character_martial_arts::selected_allow_melee() const { return style_selected->allow_melee; }
+auto character_martial_arts::selected_allow_melee() const -> bool {
+    return style_selected->allow_melee;
+}
 
-bool character_martial_arts::selected_strictly_melee() const {
+auto character_martial_arts::selected_strictly_melee() const -> bool {
     return style_selected->strictly_melee;
 }
 
-std::set<trait_id> character_martial_arts::selected_mutations() const {
+auto character_martial_arts::selected_mutations() const -> std::set<trait_id> {
     return style_selected->mutation;
 }
 
-bool character_martial_arts::selected_has_weapon(const itype_id& weap) const {
+auto character_martial_arts::selected_has_weapon(const itype_id& weap) const -> bool {
     return style_selected->has_weapon(weap);
 }
 
-bool character_martial_arts::selected_force_unarmed() const {
+auto character_martial_arts::selected_force_unarmed() const -> bool {
     return style_selected->force_unarmed;
 }
 
 /** Creates the UI and handles player input for picking martial arts styles */
-bool character_martial_arts::pick_style(const avatar& you) // Style selection menu
+auto character_martial_arts::pick_style(const avatar& you) -> bool // Style selection menu
 {
     enum style_selection { KEEP_HANDS_FREE = 0, STYLE_OFFSET };
 
@@ -122,9 +124,13 @@ bool character_martial_arts::pick_style(const avatar& you) // Style selection me
     return true;
 }
 
-bool character_martial_arts::knows_selected_style() const { return has_martialart(style_selected); }
+auto character_martial_arts::knows_selected_style() const -> bool {
+    return has_martialart(style_selected);
+}
 
-bool character_martial_arts::selected_is_none() const { return style_selected == style_none; }
+auto character_martial_arts::selected_is_none() const -> bool {
+    return style_selected == style_none;
+}
 
 void character_martial_arts::learn_current_style_CQB(bool is_avatar) {
     add_martialart(style_selected);
@@ -160,13 +166,13 @@ void character_martial_arts::selected_style_check() {
     }
 }
 
-std::string character_martial_arts::enumerate_known_styles(const itype_id& weap) const {
+auto character_martial_arts::enumerate_known_styles(const itype_id& weap) const -> std::string {
     return enumerate_as_string(ma_styles.begin(), ma_styles.end(), [weap](const matype_id& mid) {
         return mid->has_weapon(weap) ? colorize(mid->name.translated(), c_cyan) : std::string();
     });
 }
 
-std::string character_martial_arts::selected_style_name(const Character& owner) const {
+auto character_martial_arts::selected_style_name(const Character& owner) const -> std::string {
     if (style_selected->force_unarmed || style_selected->weapon_valid(owner.primary_weapon())) {
         return style_selected->name.translated();
     } else if (owner.is_armed()) {
@@ -176,8 +182,8 @@ std::string character_martial_arts::selected_style_name(const Character& owner) 
     }
 }
 
-std::vector<matype_id> character_martial_arts::get_unknown_styles(
-    const character_martial_arts& from) const {
+auto character_martial_arts::get_unknown_styles(const character_martial_arts& from) const
+    -> std::vector<matype_id> {
     std::vector<matype_id> ret;
     for (const matype_id& i : from.ma_styles) {
         if (!has_martialart(i)) { ret.push_back(i); }
@@ -185,7 +191,9 @@ std::vector<matype_id> character_martial_arts::get_unknown_styles(
     return ret;
 }
 
-std::vector<matype_id> character_martial_arts::get_known_styles() const { return ma_styles; }
+auto character_martial_arts::get_known_styles() const -> std::vector<matype_id> {
+    return ma_styles;
+}
 
 void character_martial_arts::serialize(JsonOut& json) const {
     json.start_object();

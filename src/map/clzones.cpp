@@ -85,16 +85,16 @@ zone_manager::zone_manager() {
     for (const zone_type& zone : zone_type::get_all()) { types.emplace(zone.id, zone); }
 }
 
-zone_manager& zone_manager::get_manager() {
+auto zone_manager::get_manager() -> zone_manager& {
     static zone_manager manager;
     return manager;
 }
 
 void zone_manager::reset_manager() { get_manager() = zone_manager(); }
 
-std::string zone_type::name() const { return _(name_); }
+auto zone_type::name() const -> std::string { return _(name_); }
 
-std::string zone_type::desc() const { return _(desc_); }
+auto zone_type::desc() const -> std::string { return _(desc_); }
 
 auto zone_type::color() const -> nc_color { return color_; }
 
@@ -133,7 +133,7 @@ auto rectangle_points(const zone_bounds& bounds) -> std::vector<tripoint_abs_ms>
 
 IMPLEMENT_STRING_AND_INT_IDS(zone_type, zone_type_factory);
 
-const std::vector<zone_type>& zone_type::get_all() { return zone_type_factory.get_all(); }
+auto zone_type::get_all() -> const std::vector<zone_type>& { return zone_type_factory.get_all(); }
 
 void zone_type::load_zones(const JsonObject& jo, const std::string& src) {
     zone_type_factory.load(jo, src);
@@ -148,7 +148,7 @@ void zone_type::load(const JsonObject& jo, const std::string&) {
     optional(jo, was_loaded, "color", color_, c_white);
 }
 
-shared_ptr_fast<zone_options> zone_options::create(const zone_type_id& type) {
+auto zone_options::create(const zone_type_id& type) -> shared_ptr_fast<zone_options> {
     if (type == zone_FARM_PLOT) {
         return make_shared_fast<plot_options>();
     } else if (type == zone_CONSTRUCTION_BLUEPRINT) {
@@ -160,7 +160,7 @@ shared_ptr_fast<zone_options> zone_options::create(const zone_type_id& type) {
     return make_shared_fast<zone_options>();
 }
 
-bool zone_options::is_valid(const zone_type_id& type, const zone_options& options) {
+auto zone_options::is_valid(const zone_type_id& type, const zone_options& options) -> bool {
     if (type == zone_FARM_PLOT) {
         return dynamic_cast<const plot_options*>(&options) != nullptr;
     } else if (type == zone_CONSTRUCTION_BLUEPRINT) {
@@ -243,9 +243,9 @@ auto point_in_circle(const circle_shape& shape, const tripoint_abs_ms& candidate
 
 } // namespace
 
-construction_id blueprint_options::get_final_construction(
+auto blueprint_options::get_final_construction(
     const std::vector<construction_id>& list_constructions, const construction_id& id,
-    std::set<construction_id>& skip_index) {
+    std::set<construction_id>& skip_index) -> construction_id {
     if (id->post_terrain.is_empty() && id->post_furniture.is_empty()) { return id; }
 
     for (const construction_id& c_id : list_constructions) {
@@ -431,7 +431,7 @@ auto blueprint_options::query_layout() -> query_layout_result {
     return query_layout_result::changed;
 }
 
-loot_options::query_loot_result loot_options::query_loot() {
+auto loot_options::query_loot() -> loot_options::query_loot_result {
     // Show the filter syntax inside the popup itself, so it stays visible while typing.
     string_input_popup()
         .title(_("Filter:"))
@@ -443,7 +443,7 @@ loot_options::query_loot_result loot_options::query_loot() {
     return changed;
 }
 
-plot_options::query_seed_result plot_options::query_seed() {
+auto plot_options::query_seed() -> plot_options::query_seed_result {
     player& p = g->u;
     map& here = get_map();
 
@@ -494,16 +494,16 @@ plot_options::query_seed_result plot_options::query_seed() {
     }
 }
 
-bool loot_options::query_at_creation() { return query_loot() != canceled; }
+auto loot_options::query_at_creation() -> bool { return query_loot() != canceled; }
 
-bool loot_options::query() { return query_loot() == changed; }
+auto loot_options::query() -> bool { return query_loot() == changed; }
 
-std::string loot_options::get_zone_name_suggestion() const {
+auto loot_options::get_zone_name_suggestion() const -> std::string {
     if (!mark.empty()) { return string_format(_("Loot: Custom: %s"), mark); }
     return _("Loot: Custom: No Filter");
 }
 
-std::vector<std::pair<std::string, std::string>> loot_options::get_descriptions() const {
+auto loot_options::get_descriptions() const -> std::vector<std::pair<std::string, std::string>> {
     std::vector<std::pair<std::string, std::string>> options;
     options.emplace_back(_("Loot: Custom: "), !mark.empty() ? mark : _("No filter"));
 
@@ -514,14 +514,14 @@ void loot_options::serialize(JsonOut& json) const { json.member("mark", mark); }
 
 void loot_options::deserialize(const JsonObject& jo_zone) { jo_zone.read("mark", mark); }
 
-bool blueprint_options::query_at_creation() {
+auto blueprint_options::query_at_creation() -> bool {
     if (query_con() == canceled) { return false; }
     return query_layout() != query_layout_result::canceled;
 }
 
-bool plot_options::query_at_creation() { return query_seed() != canceled; }
+auto plot_options::query_at_creation() -> bool { return query_seed() != canceled; }
 
-bool blueprint_options::query() {
+auto blueprint_options::query() -> bool {
     uilist menu;
     menu.text = _("Edit blueprint options");
     menu.addentry(0, true, 'c', _("Change construction"));
@@ -538,15 +538,15 @@ bool blueprint_options::query() {
     }
 }
 
-bool plot_options::query() { return query_seed() == changed; }
+auto plot_options::query() -> bool { return query_seed() == changed; }
 
-std::string blueprint_options::get_zone_name_suggestion() const {
+auto blueprint_options::get_zone_name_suggestion() const -> std::string {
     if (group) { return group->name(); }
 
     return _("No construction");
 }
 
-std::string plot_options::get_zone_name_suggestion() const {
+auto plot_options::get_zone_name_suggestion() const -> std::string {
     if (!seed.is_empty()) {
         auto type = itype_id(seed);
         if (seed->is_seed()) {
@@ -559,7 +559,8 @@ std::string plot_options::get_zone_name_suggestion() const {
     return _("No seed");
 }
 
-std::vector<std::pair<std::string, std::string>> blueprint_options::get_descriptions() const {
+auto blueprint_options::get_descriptions() const
+    -> std::vector<std::pair<std::string, std::string>> {
     auto options = std::vector<std::pair<std::string, std::string>>();
     options.emplace_back(_("Construct: "), group ? group->name() : _("No Construction"));
     options.emplace_back(_("Layout: "), blueprint_layout_description(layout));
@@ -567,7 +568,7 @@ std::vector<std::pair<std::string, std::string>> blueprint_options::get_descript
     return options;
 }
 
-std::vector<std::pair<std::string, std::string>> plot_options::get_descriptions() const {
+auto plot_options::get_descriptions() const -> std::vector<std::pair<std::string, std::string>> {
     auto options = std::vector<std::pair<std::string, std::string>>();
     options.emplace_back(
         _("Plant seed: "), !seed.is_empty() ? item::nname(itype_id(seed)) : _("No seed"));
@@ -620,7 +621,7 @@ auto get_zone_covered_points(const zone_data& zone) -> std::vector<tripoint_abs_
     return rectangle_points(bounds);
 }
 
-std::optional<std::string> zone_manager::query_name(const std::string& default_name) const {
+auto zone_manager::query_name(const std::string& default_name) const -> std::optional<std::string> {
     string_input_popup popup;
     popup.title(_("Zone name:")).width(55).text(default_name).query();
     if (popup.canceled()) {
@@ -630,7 +631,7 @@ std::optional<std::string> zone_manager::query_name(const std::string& default_n
     }
 }
 
-std::optional<zone_type_id> zone_manager::query_type() const {
+auto zone_manager::query_type() const -> std::optional<zone_type_id> {
     const auto& types = get_manager().get_types();
     std::vector<std::pair<zone_type_id, zone_type>> types_vec;
     std::copy(types.begin(), types.end(),
@@ -663,7 +664,7 @@ std::optional<zone_type_id> zone_manager::query_type() const {
     return iter->first;
 }
 
-bool zone_data::set_name() {
+auto zone_data::set_name() -> bool {
     const auto maybe_name = zone_manager::get_manager().query_name(name);
     if (maybe_name.has_value()) {
         auto new_name = maybe_name.value();
@@ -677,7 +678,7 @@ bool zone_data::set_name() {
     return false;
 }
 
-bool zone_data::set_type() {
+auto zone_data::set_type() -> bool {
     const auto maybe_type = zone_manager::get_manager().query_type();
     if (maybe_type.has_value() && maybe_type.value() != type) {
         auto new_options = zone_options::create(maybe_type.value());
@@ -711,7 +712,7 @@ void zone_data::set_enabled(const bool enabled_arg) {
 
 void zone_data::set_is_vehicle(const bool is_vehicle_arg) { is_vehicle = is_vehicle_arg; }
 
-tripoint_abs_ms zone_data::get_center_point() const {
+auto zone_data::get_center_point() const -> tripoint_abs_ms {
     return tripoint_abs_ms(
         (start.x() + end.x()) / 2, (start.y() + end.y()) / 2, (start.z() + end.z()) / 2);
 }
@@ -731,16 +732,16 @@ auto zone_data::has_inside(const tripoint_abs_ms& p) const -> bool {
     return true;
 }
 
-std::string zone_manager::get_name_from_type(const zone_type_id& type) const {
+auto zone_manager::get_name_from_type(const zone_type_id& type) const -> std::string {
     const auto& iter = types.find(type);
     if (iter != types.end()) { return iter->second.name(); }
 
     return "Unknown Type";
 }
 
-bool zone_manager::has_type(const zone_type_id& type) const { return types.contains(type); }
+auto zone_manager::has_type(const zone_type_id& type) const -> bool { return types.contains(type); }
 
-bool zone_manager::has_defined(const zone_type_id& type, const faction_id& fac) const {
+auto zone_manager::has_defined(const zone_type_id& type, const faction_id& fac) const -> bool {
     const auto& type_iter = area_cache.find(current_dimension_zone_hash(type, fac));
     return type_iter != area_cache.end();
 }
@@ -770,21 +771,23 @@ void zone_manager::cache_vzones() {
     });
 }
 
-std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set(
-    const zone_type_id& type, const faction_id& fac) const {
+auto zone_manager::get_point_set(const zone_type_id& type, const faction_id& fac) const
+    -> std::unordered_set<tripoint_abs_ms> {
     const auto& type_iter = area_cache.find(current_dimension_zone_hash(type, fac));
     if (type_iter == area_cache.end()) { return std::unordered_set<tripoint_abs_ms>(); }
 
     return type_iter->second;
 }
 
-std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set_loot(
-    const tripoint_abs_ms& where, int radius, const faction_id& fac) const {
+auto zone_manager::get_point_set_loot(
+    const tripoint_abs_ms& where, int radius, const faction_id& fac) const
+    -> std::unordered_set<tripoint_abs_ms> {
     return get_point_set_loot(where, radius, false, fac);
 }
 
-std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set_loot(
-    const tripoint_abs_ms& where, int radius, bool npc_search, const faction_id& /*fac*/) const {
+auto zone_manager::get_point_set_loot(
+    const tripoint_abs_ms& where, int radius, bool npc_search, const faction_id& /*fac*/) const
+    -> std::unordered_set<tripoint_abs_ms> {
     std::unordered_set<tripoint_abs_ms> res;
     map& here = get_map();
     for (const tripoint_bub_ms elem : here.points_in_radius(abs_to_bub(where), radius)) {
@@ -798,8 +801,8 @@ std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set_loot(
     return res;
 }
 
-std::unordered_set<tripoint_abs_ms> zone_manager::get_vzone_set(
-    const zone_type_id& type, const faction_id& fac) const {
+auto zone_manager::get_vzone_set(const zone_type_id& type, const faction_id& fac) const
+    -> std::unordered_set<tripoint_abs_ms> {
     // Only regenerate the vehicle zone cache if any vehicles have moved
     const auto& type_iter = vzone_cache.find(current_dimension_zone_hash(type, fac));
     if (type_iter == vzone_cache.end()) { return std::unordered_set<tripoint_abs_ms>(); }
@@ -807,16 +810,16 @@ std::unordered_set<tripoint_abs_ms> zone_manager::get_vzone_set(
     return type_iter->second;
 }
 
-bool zone_manager::has(
-    const zone_type_id& type, const tripoint_abs_ms& where, const faction_id& fac) const {
+auto zone_manager::has(
+    const zone_type_id& type, const tripoint_abs_ms& where, const faction_id& fac) const -> bool {
     const auto& point_set = get_point_set(type, fac);
     const auto& vzone_set = get_vzone_set(type, fac);
     return point_set.contains(where) || vzone_set.contains(where);
 }
 
-bool zone_manager::has_near(
-    const zone_type_id& type, const tripoint_abs_ms& where, int range,
-    const faction_id& fac) const {
+auto zone_manager::has_near(
+    const zone_type_id& type, const tripoint_abs_ms& where, int range, const faction_id& fac) const
+    -> bool {
     const auto& point_set = get_point_set(type, fac);
     for (auto& point : point_set) {
         if (point.z() == where.z()) {
@@ -834,7 +837,7 @@ bool zone_manager::has_near(
     return false;
 }
 
-bool zone_manager::has_loot_dest_near(const tripoint_abs_ms& where) const {
+auto zone_manager::has_loot_dest_near(const tripoint_abs_ms& where) const -> bool {
     for (const auto& ztype : get_manager().get_types()) {
         const zone_type_id& type = ztype.first;
         if (type == zone_FARM_PLOT || type == zone_LOOT_UNSORTED || type == zone_LOOT_IGNORE
@@ -847,8 +850,8 @@ bool zone_manager::has_loot_dest_near(const tripoint_abs_ms& where) const {
     return false;
 }
 
-const zone_data* zone_manager::get_zone_at(
-    const tripoint_abs_ms& where, const zone_type_id& type) const {
+auto zone_manager::get_zone_at(const tripoint_abs_ms& where, const zone_type_id& type) const
+    -> const zone_data* {
     for (const zone_data& zone : zones) {
         if (is_in_current_dimension(zone) && zone.has_inside(where) && zone.get_type() == type) {
             return &zone;
@@ -861,7 +864,7 @@ const zone_data* zone_manager::get_zone_at(
     return nullptr;
 }
 
-bool zone_manager::custom_loot_has(const tripoint_abs_ms& where, const item* it) const {
+auto zone_manager::custom_loot_has(const tripoint_abs_ms& where, const item* it) const -> bool {
     auto zone = get_zone_at(where, zone_LOOT_CUSTOM);
     if (!zone || !it) { return false; }
     const loot_options& options = dynamic_cast<const loot_options&>(zone->get_options());
@@ -871,9 +874,9 @@ bool zone_manager::custom_loot_has(const tripoint_abs_ms& where, const item* it)
     return z(*it);
 }
 
-std::unordered_set<tripoint_abs_ms> zone_manager::get_near(
+auto zone_manager::get_near(
     const zone_type_id& type, const tripoint_abs_ms& where, int range, const item* it,
-    const faction_id& fac) const {
+    const faction_id& fac) const -> std::unordered_set<tripoint_abs_ms> {
     const auto& point_set = get_point_set(type, fac);
     auto near_point_set = std::unordered_set<tripoint_abs_ms>();
 
@@ -905,9 +908,9 @@ std::unordered_set<tripoint_abs_ms> zone_manager::get_near(
     return near_point_set;
 }
 
-std::optional<tripoint_abs_ms> zone_manager::get_nearest(
-    const zone_type_id& type, const tripoint_abs_ms& where, int range,
-    const faction_id& fac) const {
+auto zone_manager::get_nearest(
+    const zone_type_id& type, const tripoint_abs_ms& where, int range, const faction_id& fac) const
+    -> std::optional<tripoint_abs_ms> {
     if (range < 0) { return std::nullopt; }
 
     tripoint_abs_ms nearest_pos = tripoint_abs_ms(INT_MIN, INT_MIN, INT_MIN);
@@ -935,8 +938,8 @@ std::optional<tripoint_abs_ms> zone_manager::get_nearest(
     return nearest_pos;
 }
 
-zone_type_id zone_manager::get_near_zone_type_for_item(
-    const item& it, const tripoint_abs_ms& where, int range) const {
+auto zone_manager::get_near_zone_type_for_item(
+    const item& it, const tripoint_abs_ms& where, int range) const -> zone_type_id {
     const item_category& cat = it.get_category();
 
     if (has_near(zone_LOOT_CUSTOM, where, range)) {
@@ -980,8 +983,9 @@ zone_type_id zone_manager::get_near_zone_type_for_item(
     return zone_type_id();
 }
 
-std::vector<zone_data> zone_manager::get_zones(
-    const zone_type_id& type, const tripoint_abs_ms& where, const faction_id& fac) const {
+auto zone_manager::get_zones(
+    const zone_type_id& type, const tripoint_abs_ms& where, const faction_id& fac) const
+    -> std::vector<zone_data> {
     auto zones = std::vector<zone_data>();
 
     for (const auto& zone : this->zones) {
@@ -993,7 +997,7 @@ std::vector<zone_data> zone_manager::get_zones(
     return zones;
 }
 
-const zone_data* zone_manager::get_zone_at(const tripoint_abs_ms& where) const {
+auto zone_manager::get_zone_at(const tripoint_abs_ms& where) const -> const zone_data* {
     for (auto it = zones.rbegin(); it != zones.rend(); ++it) {
         const auto& zone = *it;
 
@@ -1002,8 +1006,8 @@ const zone_data* zone_manager::get_zone_at(const tripoint_abs_ms& where) const {
     return nullptr;
 }
 
-const zone_data* zone_manager::get_bottom_zone(
-    const tripoint_abs_ms& where, const faction_id& fac) const {
+auto zone_manager::get_bottom_zone(const tripoint_abs_ms& where, const faction_id& fac) const
+    -> const zone_data* {
     for (auto it = zones.rbegin(); it != zones.rend(); ++it) {
         const auto& zone = *it;
         if (zone.get_faction() != fac || !is_in_current_dimension(zone)) { continue; }
@@ -1098,7 +1102,7 @@ void zone_manager::add(
     cache_data();
 }
 
-bool zone_manager::remove(zone_data& zone) {
+auto zone_manager::remove(zone_data& zone) -> bool {
     for (auto it = zones.begin(); it != zones.end(); ++it) {
         if (&zone == &*it) {
             zones.erase(it);
@@ -1199,7 +1203,7 @@ void zone_manager::rotate_zones(map& target_map, const int turns) {
     }
 }
 
-std::vector<zone_manager::ref_zone_data> zone_manager::get_zones(const faction_id& fac) {
+auto zone_manager::get_zones(const faction_id& fac) -> std::vector<zone_manager::ref_zone_data> {
     auto zones = std::vector<ref_zone_data>();
 
     for (auto& zone : this->zones) {
@@ -1217,8 +1221,8 @@ std::vector<zone_manager::ref_zone_data> zone_manager::get_zones(const faction_i
     return zones;
 }
 
-std::vector<zone_manager::ref_const_zone_data> zone_manager::get_zones(
-    const faction_id& fac) const {
+auto zone_manager::get_zones(const faction_id& fac) const
+    -> std::vector<zone_manager::ref_const_zone_data> {
     auto zones = std::vector<ref_const_zone_data>();
 
     for (auto& zone : this->zones) {
@@ -1311,7 +1315,7 @@ void zone_data::deserialize(JsonIn& jsin) {
     options = new_options;
 }
 
-bool zone_manager::save_zones() {
+auto zone_manager::save_zones() -> bool {
     const auto saved = g->get_active_world()->write_to_player_file(
         ".zones.json",
         [&](std::ostream& fout) {

@@ -40,7 +40,7 @@ distribution_grid::distribution_grid(
     }
 }
 
-bool distribution_grid::empty() const { return contents.empty(); }
+auto distribution_grid::empty() const -> bool { return contents.empty(); }
 
 distribution_grid::operator bool() const { return !empty() && !submap_coords.empty(); }
 
@@ -65,7 +65,7 @@ void distribution_grid::update(time_point to) {
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 static itype_id itype_battery("battery");
-int distribution_grid::mod_resource(int amt, bool recurse) {
+auto distribution_grid::mod_resource(int amt, bool recurse) -> int {
     cached_maximum_amount_here_needs_update = true;
     std::vector<vehicle*> connected_vehicles;
     for (const auto& c : contents) {
@@ -124,7 +124,7 @@ int distribution_grid::mod_resource(int amt, bool recurse) {
     return amt;
 }
 
-int distribution_grid::get_resource_capacity() const {
+auto distribution_grid::get_resource_capacity() const -> int {
     if (cached_maximum_amount_here && !cached_maximum_amount_here_needs_update) {
         return *cached_maximum_amount_here;
     } else {
@@ -144,7 +144,7 @@ int distribution_grid::get_resource_capacity() const {
     return *cached_maximum_amount_here;
 }
 
-int distribution_grid::get_resource(bool recurse) const {
+auto distribution_grid::get_resource(bool recurse) const -> int {
     if (!recurse) {
         if (cached_amount_here) {
             return *cached_amount_here;
@@ -427,8 +427,8 @@ void distribution_grid_tracker::resume_export_node(const tripoint_abs_ms& source
     }
 }
 
-distribution_grid& distribution_grid_tracker::make_distribution_grid_at(
-    const tripoint_abs_sm& sm_pos) {
+auto distribution_grid_tracker::make_distribution_grid_at(const tripoint_abs_sm& sm_pos)
+    -> distribution_grid& {
     ZoneScoped;
     if (!get_option<bool>("ELECTRIC_GRID")) {
         static distribution_grid empty_grid({}, MAPBUFFER);
@@ -473,15 +473,15 @@ distribution_grid& distribution_grid_tracker::make_distribution_grid_at(
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
 }
 
-std::array<tripoint_abs_sm, 4> distribution_grid_tracker::get_submaps_for_omt(
-    tripoint_abs_omt omt_pos) {
+auto distribution_grid_tracker::get_submaps_for_omt(tripoint_abs_omt omt_pos)
+    -> std::array<tripoint_abs_sm, 4> {
     // An OMT at omt_pos contains exactly 4 submaps: SW, SE, NW, NE corners.
     const tripoint_abs_sm base = project_to<coords::sm>(omt_pos);
     return {{base, base + point_east, base + point_south, base + point_south_east}};
 }
 
-std::array<tripoint_abs_omt, 5> distribution_grid_tracker::get_omt_and_cardinal_neighbors(
-    tripoint_abs_omt omt_pos) {
+auto distribution_grid_tracker::get_omt_and_cardinal_neighbors(tripoint_abs_omt omt_pos)
+    -> std::array<tripoint_abs_omt, 5> {
     // The OMT itself plus the 4 cardinal neighbors (no diagonals: connections
     // run along cardinal axes only).
     return {{omt_pos, omt_pos + point_north, omt_pos + point_south, omt_pos + point_west,
@@ -617,7 +617,7 @@ void distribution_grid_tracker::on_options_changed() {
     for (const tripoint_abs_sm& sm_pos : tracked_submaps_) { make_distribution_grid_at(sm_pos); }
 }
 
-distribution_grid& distribution_grid_tracker::grid_at(const tripoint_abs_ms& p) {
+auto distribution_grid_tracker::grid_at(const tripoint_abs_ms& p) -> distribution_grid& {
     // Flush any deferred on_changed() rebuilds before querying so that callers
     // always see an up-to-date grid topology.  flush_dirty_omts() returns
     // immediately when the dirty set is empty, so this is free in the common case.
@@ -630,12 +630,13 @@ distribution_grid& distribution_grid_tracker::grid_at(const tripoint_abs_ms& p) 
     return make_distribution_grid_at(sm_pos);
 }
 
-const distribution_grid& distribution_grid_tracker::grid_at(const tripoint_abs_ms& p) const {
+auto distribution_grid_tracker::grid_at(const tripoint_abs_ms& p) const
+    -> const distribution_grid& {
     return const_cast<const distribution_grid&>(
         const_cast<distribution_grid_tracker*>(this)->grid_at(p));
 }
 
-std::uintptr_t distribution_grid_tracker::debug_grid_id(const tripoint_abs_omt& omp) const {
+auto distribution_grid_tracker::debug_grid_id(const tripoint_abs_omt& omp) const -> std::uintptr_t {
     tripoint_abs_sm sm_pos = project_to<coords::sm>(omp);
     auto iter = parent_distribution_grids.find(sm_pos);
     if (iter != parent_distribution_grids.end()) {
@@ -691,7 +692,7 @@ void grid_furn_transform_queue::apply(
     }
 }
 
-std::string grid_furn_transform_queue::to_string() const {
+auto grid_furn_transform_queue::to_string() const -> std::string {
     std::string ret;
     size_t i = 0;
     for (const transform_queue_entry& q : queue) {

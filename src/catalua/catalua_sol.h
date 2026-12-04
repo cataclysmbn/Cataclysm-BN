@@ -22,8 +22,8 @@ template <typename T> struct sol::unique_usertype_traits<detached_ptr<T>> {
     using type = T;
     using actual_type = detached_ptr<T>;
     static constexpr bool value = true;
-    static bool is_null(const actual_type& ptr) { return ptr == nullptr; }
-    static type* get(const actual_type& ptr) { return ptr.get(); }
+    static auto is_null(const actual_type& ptr) -> bool { return ptr == nullptr; }
+    static auto get(const actual_type& ptr) -> type* { return ptr.get(); }
 };
 
 #ifdef __clang__

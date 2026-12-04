@@ -100,7 +100,7 @@ void sokoban_game::parse_level(std::istream& fin) {
     }
 }
 
-int sokoban_game::get_wall_connection(point i) {
+auto sokoban_game::get_wall_connection(point i) -> int {
     bool bTop = false;
     bool bRight = false;
     bool bBottom = false;
@@ -184,14 +184,14 @@ void sokoban_game::draw_level(const catacurses::window& w_sokoban) {
     }
 }
 
-bool sokoban_game::check_win() {
+auto sokoban_game::check_win() -> bool {
     for (auto& elem : vLevelDone[iCurrentLevel]) {
         if (mLevel[elem.first][elem.second] != "*") { return false; }
     }
     return true;
 }
 
-int sokoban_game::start_game() {
+auto sokoban_game::start_game() -> int {
     int iScore = 0;
     int iMoves = 0;
     iTotalMoves = 0;

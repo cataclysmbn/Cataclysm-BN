@@ -76,7 +76,7 @@ static const mtype_id mon_secubot("mon_secubot");
 
 static const std::string flag_CONSOLE("CONSOLE");
 
-static catacurses::window init_window() {
+static auto init_window() -> catacurses::window {
     const int width = FULL_SCREEN_WIDTH;
     const int height = FULL_SCREEN_HEIGHT;
     const point p(std::max(0, (TERMX - width) / 2), std::max(0, (TERMY - height) / 2));
@@ -224,7 +224,7 @@ auto computer_session::warn_if_unhackable(const Character& who, const int securi
     }
 }
 
-static item* pick_usb() {
+static auto pick_usb() -> item* {
     auto filter = [](const item& it) { return it.typeId() == itype_usb_drive; };
 
     item* loc = game_menus::inv::titled_filter_menu(filter, g->u, _("Choose drive:"));
@@ -1410,7 +1410,7 @@ void computer_session::action_emerg_ref_center() {
     }
 
     //~555-0164 is a fake phone number in the US, please replace it with a number that will not
-    //cause issues in your locale if possible.
+    // cause issues in your locale if possible.
     print_line(
         _("\nREFUGEE CENTER FOUND!  LOCATION: %d %s\n\n"
           "IF YOU HAVE ANY FEEDBACK CONCERNING YOUR VISIT PLEASE CONTACT\n"
@@ -1439,24 +1439,24 @@ void computer_session::action_unlock_labpass() {
 }
 
 template <typename... Args>
-bool computer_session::query_bool(const std::string& text, Args&&... args) {
+auto computer_session::query_bool(const std::string& text, Args&&... args) -> bool {
     return query_ynq(text, std::forward<Args>(args)...) == ynq::yes;
 }
 
 template <typename... Args>
-bool computer_session::query_any(const std::string& text, Args&&... args) {
+auto computer_session::query_any(const std::string& text, Args&&... args) -> bool {
     print_indented_line(0, width, text, std::forward<Args>(args)...);
     return query_any();
 }
 
-bool computer_session::query_any() {
+auto computer_session::query_any() -> bool {
     ui_manager::redraw();
     inp_mngr.wait_for_any_key();
     return true;
 }
 
 template <typename... Args>
-computer_session::ynq computer_session::query_ynq(const std::string& text, Args&&... args) {
+auto computer_session::query_ynq(const std::string& text, Args&&... args) -> computer_session::ynq {
     const std::string formatted_text = string_format(text, std::forward<Args>(args)...);
     const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =

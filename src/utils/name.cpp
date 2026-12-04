@@ -28,13 +28,13 @@ static const std::map<std::string, nameFlags> usage_flags =
 static const std::map<std::string, nameFlags> gender_flags{
     {"male", nameIsMaleName}, {"female", nameIsFemaleName}, {"unisex", nameIsUnisexName}};
 
-nameFlags usage_flag(const std::string& usage) {
+auto usage_flag(const std::string& usage) -> nameFlags {
     const auto it = usage_flags.find(usage);
     if (it != usage_flags.end()) { return it->second; }
     return static_cast<nameFlags>(0);
 }
 
-nameFlags gender_flag(const std::string& gender) {
+auto gender_flag(const std::string& gender) -> nameFlags {
     const auto it = gender_flags.find(gender);
     if (it != gender_flags.end()) { return it->second; }
     return static_cast<nameFlags>(0);
@@ -71,7 +71,7 @@ void load_from_file(const std::string& filename) { read_from_file_json(filename,
 // i.e. if searchFlag is  [ Male|Family ]
 // it will match any group with those two flags set, such as [ Unisex|Family ]
 using names_vec = std::vector<decltype(names.cbegin())>;
-static names_vec get_matching_groups(nameFlags searchFlags) {
+static auto get_matching_groups(nameFlags searchFlags) -> names_vec {
     names_vec matching_groups;
     for (auto it = names.cbegin(), end = names.cend(); it != end; ++it) {
         const nameFlags type = it->first;
@@ -81,7 +81,7 @@ static names_vec get_matching_groups(nameFlags searchFlags) {
 }
 
 // Get a random name with the specified flag
-std::string get(nameFlags searchFlags) {
+auto get(nameFlags searchFlags) -> std::string {
     auto matching_groups = get_matching_groups(searchFlags);
     if (!matching_groups.empty()) {
         // get number of choices
@@ -103,7 +103,7 @@ std::string get(nameFlags searchFlags) {
     return std::string(_("Tom"));
 }
 
-std::string generate(bool is_male) {
+auto generate(bool is_male) -> std::string {
     const nameFlags baseSearchFlags = is_male ? nameIsMaleName : nameIsFemaleName;
     // One in twenty chance to pull from the backer list, otherwise generate a name from the parts
     // list
@@ -115,7 +115,7 @@ std::string generate(bool is_male) {
         // One in three chance to add a nickname to full name
         if (one_in(3)) {
             //~ Used for constructing full name with nickname: %1$s is `given name`, %2$s is `family
-            //name`, %3$s is `nickname`
+            // name`, %3$s is `nickname`
             full_name_format = to_translation("Full Name", "%1$s '%3$s' %2$s");
         }
         return string_format(

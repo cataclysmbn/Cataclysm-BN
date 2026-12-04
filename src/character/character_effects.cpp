@@ -43,7 +43,7 @@ static const enchantment_value_id ench_val_VOMIT_MOD("VOMIT_MOD");
 
 namespace character_effects {
 
-stat_mod get_pain_penalty(const Character& ch) {
+auto get_pain_penalty(const Character& ch) -> stat_mod {
     stat_mod ret;
     int pain = ch.get_perceived_pain();
     if (pain <= 0) { return ret; }
@@ -70,7 +70,7 @@ stat_mod get_pain_penalty(const Character& ch) {
     return ret;
 }
 
-int get_kcal_speed_penalty(float kcal_percent) {
+auto get_kcal_speed_penalty(float kcal_percent) -> int {
     static const std::vector<std::pair<float, float>> starv_thresholds = {
         {std::make_pair(0.0f, -90.0f), std::make_pair(0.1f, -50.f), std::make_pair(0.3f, -25.0f),
          std::make_pair(0.5f, 0.0f)}};
@@ -81,7 +81,7 @@ int get_kcal_speed_penalty(float kcal_percent) {
     }
 }
 
-int get_thirst_speed_penalty(int thirst) {
+auto get_thirst_speed_penalty(int thirst) -> int {
     // We die at 1200 thirst
     // Start by dropping speed really fast, but then level it off a bit
     static const std::vector<std::pair<float, float>> thirst_thresholds = {
@@ -92,7 +92,7 @@ int get_thirst_speed_penalty(int thirst) {
     return static_cast<int>(multi_lerp(thirst_thresholds, thirst));
 }
 
-int calc_morale_fatigue_cap(int fatigue) {
+auto calc_morale_fatigue_cap(int fatigue) -> int {
     if (fatigue >= fatigue_levels::massive) {
         return 20;
     } else if (fatigue >= fatigue_levels::exhausted) {
@@ -105,7 +105,7 @@ int calc_morale_fatigue_cap(int fatigue) {
     return 0;
 }
 
-double vomit_mod(const Character& ch) {
+auto vomit_mod(const Character& ch) -> double {
     double mod = 1;
     mod += ch.bonus_from_enchantments(mod, ench_val_VOMIT_MOD);
     // If you're already nauseous, any food in your stomach greatly
@@ -116,7 +116,7 @@ double vomit_mod(const Character& ch) {
     return std::max(0.0, mod);
 }
 
-int talk_skill(const Character& ch) {
+auto talk_skill(const Character& ch) -> int {
     /** @EFFECT_INT slightly increases talking skill */
 
     /** @EFFECT_PER slightly increases talking skill */
@@ -126,7 +126,7 @@ int talk_skill(const Character& ch) {
     return ret;
 }
 
-int intimidation(const Character& ch) {
+auto intimidation(const Character& ch) -> int {
     /** @EFFECT_STR increases intimidation factor */
     int ret = ch.get_str() * 2;
     if (ch.primary_weapon().is_gun()) { ret += 10; }
@@ -142,7 +142,7 @@ int intimidation(const Character& ch) {
     return ret;
 }
 
-int calc_focus_equilibrium(const Character& who) {
+auto calc_focus_equilibrium(const Character& who) -> int {
     int focus_equilibrium = 100;
 
     int eff_morale = who.get_morale_level();
@@ -198,7 +198,7 @@ int calc_focus_equilibrium(const Character& who) {
     return focus_equilibrium;
 }
 
-int calc_focus_change(const Character& who) {
+auto calc_focus_change(const Character& who) -> int {
     int focus_gap = calc_focus_equilibrium(who) - who.focus_pool;
 
     // handle negative gain rates in a symmetric manner

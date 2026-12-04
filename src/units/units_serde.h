@@ -10,7 +10,7 @@
 #include <cstdint>
 
 template <typename T>
-T read_from_json_string(JsonIn& jsin, const std::vector<std::pair<std::string, T>>& units) {
+auto read_from_json_string(JsonIn& jsin, const std::vector<std::pair<std::string, T>>& units) -> T {
     const size_t pos = jsin.tell();
     size_t i = 0;
     const auto error = [&](const char* const msg) {

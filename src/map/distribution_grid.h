@@ -61,15 +61,15 @@ private:
 
 public:
     distribution_grid(const std::vector<tripoint_abs_sm>& global_submap_coords, mapbuffer& buffer);
-    bool empty() const;
+    auto empty() const -> bool;
     explicit operator bool() const;
     void update(time_point to);
-    int mod_resource(int amt, bool recurse = true);
-    int get_resource(bool recurse = true) const;
+    auto mod_resource(int amt, bool recurse = true) -> int;
+    auto get_resource(bool recurse = true) const -> int;
     /// This never recuses into vehicles
     /// Gets the max resource amount
-    int get_resource_capacity() const;
-    const std::vector<tripoint_abs_ms>& get_contents() const { return flat_contents; }
+    auto get_resource_capacity() const -> int;
+    auto get_contents() const -> const std::vector<tripoint_abs_ms>& { return flat_contents; }
     /// Map buffer that holds this grid's submaps.
     auto get_mapbuffer() const -> mapbuffer& { return mb; }
     /// Calculate total power generation (W) and consumption (W) in the grid,
@@ -95,7 +95,7 @@ struct transform_queue_entry {
     furn_str_id id;
     std::string msg;
 
-    bool operator==(const transform_queue_entry& l) const {
+    auto operator==(const transform_queue_entry& l) const -> bool {
         return p == l.p && id == l.id && msg == l.msg;
     }
 };
@@ -124,9 +124,9 @@ public:
 
     void clear() { queue.clear(); }
 
-    bool operator==(const grid_furn_transform_queue& l) const { return queue == l.queue; }
+    auto operator==(const grid_furn_transform_queue& l) const -> bool { return queue == l.queue; }
 
-    std::string to_string() const;
+    auto to_string() const -> std::string;
 };
 
 /**
@@ -177,7 +177,7 @@ private:
     /**
      * @param sm_pos Absolute submap position of one of the tiles of the grid.
      */
-    distribution_grid& make_distribution_grid_at(const tripoint_abs_sm& sm_pos);
+    auto make_distribution_grid_at(const tripoint_abs_sm& sm_pos) -> distribution_grid&;
 
     /**
      * Set of submap positions currently tracked by this instance.
@@ -229,13 +229,14 @@ private:
      * An OMT at omt_pos contains submaps at:
      *   project_to<coords::sm>(omt_pos) + (0,0), (1,0), (0,1), (1,1)
      */
-    static std::array<tripoint_abs_sm, 4> get_submaps_for_omt(tripoint_abs_omt omt_pos);
+    static auto get_submaps_for_omt(tripoint_abs_omt omt_pos) -> std::array<tripoint_abs_sm, 4>;
 
     /**
      * Returns the OMT itself and its 4 cardinal neighbors (5 total).
      * Diagonal neighbors are excluded: electrical connections run along cardinal axes only.
      */
-    static std::array<tripoint_abs_omt, 5> get_omt_and_cardinal_neighbors(tripoint_abs_omt omt_pos);
+    static auto get_omt_and_cardinal_neighbors(tripoint_abs_omt omt_pos)
+        -> std::array<tripoint_abs_omt, 5>;
 
 public:
     distribution_grid_tracker();
@@ -286,19 +287,19 @@ public:
      * Gets grid at given global map square coordinate. @ref map::getabs
      */
     /**@{*/
-    distribution_grid& grid_at(const tripoint_abs_ms& p);
-    const distribution_grid& grid_at(const tripoint_abs_ms& p) const;
+    auto grid_at(const tripoint_abs_ms& p) -> distribution_grid&;
+    auto grid_at(const tripoint_abs_ms& p) const -> const distribution_grid&;
     /*@}*/
 
     /**
      * Identify grid at given overmap tile (for debug purposes).
      * @returns 0 if there's no grid.
      */
-    std::uintptr_t debug_grid_id(const tripoint_abs_omt& omp) const;
+    auto debug_grid_id(const tripoint_abs_omt& omp) const -> std::uintptr_t;
 
     void update(time_point to);
 
-    grid_furn_transform_queue& get_transform_queue() { return transform_queue; }
+    auto get_transform_queue() -> grid_furn_transform_queue& { return transform_queue; }
 
     /**
      * submap_load_listener overrides.
@@ -358,12 +359,12 @@ template <typename VehFunc, typename GridFunc, typename StartPoint>
 void traverse(StartPoint& start, VehFunc veh_action, GridFunc grid_action);
 
 /* Useful if we want to act only in one type. */
-constexpr traverse_visitor_result noop_visitor_grid(const distribution_grid&) {
+constexpr auto noop_visitor_grid(const distribution_grid&) -> traverse_visitor_result {
     return traverse_visitor_result::continue_further;
 }
 
 /* Useful if we want to act only in one type. */
-constexpr traverse_visitor_result noop_visitor_veh(const vehicle&) {
+constexpr auto noop_visitor_veh(const vehicle&) -> traverse_visitor_result {
     return traverse_visitor_result::continue_further;
 }
 
@@ -373,7 +374,7 @@ constexpr traverse_visitor_result noop_visitor_veh(const vehicle&) {
  * Returns distribution grid tracker that is a part of the global game *g. @ref game
  * TODO: This wouldn't be required in an ideal world
  */
-distribution_grid_tracker& get_distribution_grid_tracker();
+auto get_distribution_grid_tracker() -> distribution_grid_tracker&;
 
 /**
  * Returns the distribution grid tracker for the given dimension, or nullptr if

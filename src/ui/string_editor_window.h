@@ -65,7 +65,7 @@ public:
 
     /*loop, user input is handled. returns whether user confirmed input and
       the modified string*/
-    std::pair<bool, std::string> query_string();
+    auto query_string() -> std::pair<bool, std::string>;
 
 private:
     /*print the editor*/
@@ -78,5 +78,5 @@ private:
     void cursor_updown(const int diff);
 
     /*returns line and position in folded text for position in text*/
-    point get_line_and_position(const int position, const bool zero_x);
+    auto get_line_and_position(const int position, const bool zero_x) -> point;
 };

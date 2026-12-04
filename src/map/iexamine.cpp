@@ -557,8 +557,8 @@ public:
     atm_menu() = delete;
     atm_menu(atm_menu const&) = delete;
     atm_menu(atm_menu&&) = delete;
-    atm_menu& operator=(atm_menu const&) = delete;
-    atm_menu& operator=(atm_menu&&) = delete;
+    auto operator=(atm_menu const&) -> atm_menu& = delete;
+    auto operator=(atm_menu&&) -> atm_menu& = delete;
 
     explicit atm_menu(player& p): u(p) { reset(false); }
 
@@ -597,7 +597,7 @@ private:
     void add_choice(const int i, const char* const title) { amenu.addentry(i, true, -1, title); }
     void add_info(const int i, const char* const title) { amenu.addentry(i, false, -1, title); }
 
-    options choose_option() {
+    auto choose_option() -> options {
         if (u.activity->id() == ACT_ATM) { return static_cast<options>(u.activity->index); }
         amenu.query();
         uistate.iexamine_atm_selected = amenu.selected;
@@ -676,7 +676,7 @@ private:
     }
 
     //! Prompt for an integral value clamped to [0, max].
-    static int prompt_for_amount(const char* const msg, const int max) {
+    static auto prompt_for_amount(const char* const msg, const int max) -> int {
         const std::string formatted = string_format(msg, max);
         const int amount =
             string_input_popup()
@@ -690,7 +690,7 @@ private:
     }
 
     //! Get a new cash card. $10.00 fine.
-    bool do_purchase_card() {
+    auto do_purchase_card() -> bool {
         const char* prompt = _(
             "This will automatically deduct $10.00 from your bank account.  Continue?");
 
@@ -707,7 +707,7 @@ private:
     }
 
     //! Deposit money from cash card into bank account.
-    bool do_deposit_cash() {
+    auto do_deposit_cash() -> bool {
         int money = u.charges_of(itype_money_bundle);
 
         if (!money) {
@@ -731,7 +731,7 @@ private:
     }
 
     //! Deposit money from cash card into bank account.
-    bool do_deposit_money() {
+    auto do_deposit_money() -> bool {
         int money = u.charges_of(itype_cash_card);
 
         if (!money) {
@@ -756,7 +756,7 @@ private:
     }
 
     //! Move money from bank account onto cash card.
-    bool do_withdraw_money() {
+    auto do_withdraw_money() -> bool {
         // We may want to use visit_items here but that's fairly heavy.
         // For now, just check weapon if we didn't find it in the inventory.
         int pos = u.inv_position_by_type(itype_cash_card);
@@ -789,7 +789,7 @@ private:
     }
 
     //! Move money from bank account onto cash card.
-    bool do_withdraw_cash() {
+    auto do_withdraw_cash() -> bool {
         const int amount = prompt_for_amount(
             vgettext("Withdraw how much?  Max: %d bundles.  (0 to cancel) ",
                      "Withdraw how much?  Max: %d bundles.  (0 to cancel) ",
@@ -813,7 +813,7 @@ private:
     }
 
     //! Move the money from all the cash cards in inventory to a single card.
-    bool do_transfer_all_money() {
+    auto do_transfer_all_money() -> bool {
         item* dst;
         if (u.activity->id() == ACT_ATM) {
             u.activity->set_to_null(); // stop for now, if required, it will be created again.
@@ -1094,7 +1094,7 @@ void iexamine::controls_gate(player& p, const tripoint_bub_ms& examp) {
     g->toggle_gate(examp);
 }
 
-static bool try_start_hacking(player& p, const tripoint_bub_ms& examp) {
+static auto try_start_hacking(player& p, const tripoint_bub_ms& examp) -> bool {
     if (p.has_trait(trait_ILLITERATE)) {
         add_msg(_("You cannot read!"));
         return false;
@@ -1375,7 +1375,8 @@ void iexamine::deployed_furniture(player& p, const tripoint_bub_ms& pos) {
     map_funcs::take_down_deployed_furniture(pos, pos);
 }
 
-static std::pair<itype_id, const deploy_tent_actor*> find_tent_itype(const furn_str_id& id) {
+static auto find_tent_itype(const furn_str_id& id)
+    -> std::pair<itype_id, const deploy_tent_actor*> {
     const itype_id& iid = id->deployed_item;
     if (iid.is_valid()) {
         const itype& type = *iid;
@@ -1555,7 +1556,7 @@ static auto apply_prying_tool(player& p, item* it, const tripoint_bub_ms& examp)
     p.invoke_item(it, "CROWBAR", examp);
 }
 
-static time_duration safecracking_time(const player& p) {
+static auto safecracking_time(const player& p) -> time_duration {
     time_duration time = 120_minutes;
     time -= 10_minutes * p.get_skill_level(skill_mechanics);
     if (p.get_per() > 10) { time -= 5_minutes * (p.get_per() - 10); }
@@ -1660,7 +1661,7 @@ void iexamine::gunsafe_el(player& p, const tripoint_bub_ms& examp) {
     if (query_yn(_("Attempt to hack this safe?"))) { try_start_hacking(p, examp); }
 }
 
-static item* find_best_lock_picking_tool(player& p) {
+static auto find_best_lock_picking_tool(player& p) -> item* {
     std::vector<item*> picklocks = p.items_with([](const item& it) {
         // we want to get worn items (eg hairpin), so no check on item position
         return it.type->get_use("PICK_LOCK") != nullptr;
@@ -1698,7 +1699,7 @@ static void apply_lock_picking_tool(player& p, item* it, const tripoint_bub_ms& 
     }
 }
 
-static bool pick_lock(player& p, const tripoint_bub_ms& examp) {
+static auto pick_lock(player& p, const tripoint_bub_ms& examp) -> bool {
 
     if (p.has_bionic(bio_lockpick)) {
         if (p.get_power_level() >= bio_lockpick->power_activate) {
@@ -2065,7 +2066,7 @@ void iexamine::fswitch(player& p, const tripoint_bub_ms& examp) {
 /**
  * If it's winter: show msg and return true. Otherwise return false
  */
-static bool dead_plant(bool flower, player& p, const tripoint_bub_ms& examp) {
+static auto dead_plant(bool flower, player& p, const tripoint_bub_ms& examp) -> bool {
     if (season_of_year(calendar::turn) == WINTER) {
         if (flower) {
             add_msg(m_info, _("This flower is dead.  You can't get it."));
@@ -2083,7 +2084,7 @@ static bool dead_plant(bool flower, player& p, const tripoint_bub_ms& examp) {
 /**
  * Helper method to see if player has traits, hunger and mouthwear for drinking nectar.
  */
-static bool can_drink_nectar(const player& p, const item& nectar) {
+static auto can_drink_nectar(const player& p, const item& nectar) -> bool {
     return (p.has_active_mutation(trait_PROBOSCIS) || p.has_active_mutation(trait_BEAK_HUM))
         && ((p.max_stored_kcal() - p.get_stored_kcal())
             > nectar.get_comestible()->default_nutrition.kcal)
@@ -2093,7 +2094,7 @@ static bool can_drink_nectar(const player& p, const item& nectar) {
 /**
  * Consume Nectar. -15 hunger.
  */
-static bool drink_nectar(player& p) {
+static auto drink_nectar(player& p) -> bool {
     item& nectar = *item::spawn_temporary("nectar", calendar::turn, 1);
     if (can_drink_nectar(p, nectar)) {
         p.moves -= to_moves<int>(30_seconds);
@@ -2242,8 +2243,9 @@ void iexamine::flower_dahlia(player& p, const tripoint_bub_ms& examp) {
     // But those were useless, don't re-add until they get useful
 }
 
-static bool harvest_common(
-    player& p, const tripoint_bub_ms& examp, bool furn, bool nectar, bool auto_forage = false) {
+static auto harvest_common(
+    player& p, const tripoint_bub_ms& examp, bool furn, bool nectar, bool auto_forage = false)
+    -> bool {
     map& here = get_map();
     const auto hid = here.get_harvest(examp);
     if (hid.is_null() || hid->empty()) {
@@ -2428,7 +2430,7 @@ void iexamine::fungus(player& p, const tripoint_bub_ms& examp) {
 /**
  *  Make lists of unique seed types and names for the menu(no multiple hemp seeds etc)
  */
-std::vector<seed_tuple> iexamine::get_seed_entries(const std::vector<item*>& seed_inv) {
+auto iexamine::get_seed_entries(const std::vector<item*>& seed_inv) -> std::vector<seed_tuple> {
     std::map<itype_id, int> seed_map;
     for (auto& seed : seed_inv) {
         seed_map[seed->typeId()] += (seed->charges > 0 ? seed->charges : 1);
@@ -2451,7 +2453,7 @@ std::vector<seed_tuple> iexamine::get_seed_entries(const std::vector<item*>& see
 /**
  *  Choose seed for planting
  */
-int iexamine::query_seed(const std::vector<seed_tuple>& seed_entries, int min_req) {
+auto iexamine::query_seed(const std::vector<seed_tuple>& seed_entries, int min_req) -> int {
     uilist smenu;
 
     smenu.text = _("Use which seed?");
@@ -2547,8 +2549,9 @@ void iexamine::dirtmound(player& p, const tripoint_bub_ms& examp) {
  * @param byproducts If true, byproducts (like straw, withered plants, see
  * @ref islot_seed::byproducts) are included.
  */
-std::vector<detached_ptr<item>> iexamine::get_harvest_items(
-    const itype& type, const int plant_count, const int seed_count, const bool byproducts) {
+auto iexamine::get_harvest_items(
+    const itype& type, const int plant_count, const int seed_count, const bool byproducts)
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> result;
     if (!type.seed) { return result; }
     const islot_seed& seed_data = *type.seed;
@@ -2679,8 +2682,8 @@ void iexamine::harvest_plant(player& p, const tripoint_bub_ms& examp, bool from_
     }
 }
 
-ret_val<bool> iexamine::can_fertilize(
-    player& p, const tripoint_bub_ms& tile, const itype_id& fertilizer) {
+auto iexamine::can_fertilize(player& p, const tripoint_bub_ms& tile, const itype_id& fertilizer)
+    -> ret_val<bool> {
     map& here = get_map();
     if (!here.has_flag_furn("PLANT", tile)) {
         return ret_val<bool>::make_failure(_("Tile isn't a plant"));
@@ -2737,7 +2740,7 @@ void iexamine::fertilize_plant(player& p, const tripoint_bub_ms& tile, const ity
             planted.front()->tname());
 }
 
-itype_id iexamine::choose_fertilizer(player& p, const std::string& pname, bool ask_player) {
+auto iexamine::choose_fertilizer(player& p, const std::string& pname, bool ask_player) -> itype_id {
     std::vector<item*> f_inv = p.all_items_with_flag(flag_FERTILIZER);
     if (f_inv.empty()) {
         add_msg(m_info, _("You have no fertilizer for the %s."), pname);
@@ -3456,7 +3459,7 @@ static auto get_keg_capacity(const tripoint_bub_ms& pos) -> units::volume {
 /**
  * Check whether there is a keg on the map that can be filled via @ref pour_into_keg.
  */
-bool iexamine::has_keg(const tripoint_bub_ms& pos) { return get_keg_capacity(pos) > 0_ml; }
+auto iexamine::has_keg(const tripoint_bub_ms& pos) -> bool { return get_keg_capacity(pos) > 0_ml; }
 
 static void displace_items_except_one_liquid(const tripoint_bub_ms& examp) {
     map& here = get_map();
@@ -4086,8 +4089,8 @@ void iexamine::keg(player& p, const tripoint_bub_ms& examp) {
  * will be removed from the liquid item.
  * @return Any remaining liquid.
  */
-detached_ptr<item> iexamine::pour_into_keg(
-    const tripoint_bub_ms& pos, detached_ptr<item>&& liquid) {
+auto iexamine::pour_into_keg(const tripoint_bub_ms& pos, detached_ptr<item>&& liquid)
+    -> detached_ptr<item> {
     const units::volume keg_cap = get_keg_capacity(pos);
     if (keg_cap <= 0_ml) { return std::move(liquid); }
     map& here = get_map();
@@ -4214,7 +4217,7 @@ void iexamine::tree_hickory(player& p, const tripoint_bub_ms& examp) {
     p.moves -= to_moves<int>(20_seconds) / (p.get_skill_level(skill_survival) + 1) + 100;
 }
 
-static item* maple_tree_sap_container() {
+static auto maple_tree_sap_container() -> item* {
     const item& maple_sap = *item::spawn_temporary(itype_maple_sap, calendar::start_of_cataclysm);
     return g->inv_map_splice(
         [&](const item& it) { return it.get_remaining_capacity_for_liquid(maple_sap, true) > 0; },
@@ -4455,7 +4458,7 @@ void iexamine::recycle_compactor(player&, const tripoint_bub_ms& examp) {
     // choose output
     uilist choose_output;
     //~ %1$.3f: total mass of material in compactor, %2$s: weight units , %3$s: compactor output
-    //material
+    // material
     choose_output.text = string_format(
         _("Compact %1$.3f %2$s of %3$s into:"), convert_weight(sum_weight), weight_units(),
         m.name());
@@ -4755,14 +4758,14 @@ auto iexamine::lua_examine(player& p, const tripoint_bub_ms& examp) -> void {
     debugmsg("Lua examine called at %s without a Lua examine action id", examp.to_string());
 }
 
-std::vector<itype> furn_t::crafting_pseudo_item_types() const {
+auto furn_t::crafting_pseudo_item_types() const -> std::vector<itype> {
     std::vector<itype> conversion;
     conversion.reserve(crafting_pseudo_items.size());
     for (const itype_id& itid : crafting_pseudo_items) { conversion.push_back(*itid); }
     return conversion;
 }
 
-std::vector<itype> furn_t::crafting_ammo_item_types() const {
+auto furn_t::crafting_ammo_item_types() const -> std::vector<itype> {
     const std::vector<itype> pseudo_list = crafting_pseudo_item_types();
 
     std::vector<itype> pseudo_ammo_list;
@@ -4777,7 +4780,7 @@ std::vector<itype> furn_t::crafting_ammo_item_types() const {
     return pseudo_ammo_list;
 }
 
-static int count_charges_in_list(const itype* type, const map_stack& items) {
+static auto count_charges_in_list(const itype* type, const map_stack& items) -> int {
     for (const auto& candidate : items) {
         if (candidate->type == type) { return candidate->charges; }
     }
@@ -5143,7 +5146,7 @@ void iexamine::sign(player& p, const tripoint_bub_ms& examp) {
     }
 }
 
-static int getNearPumpCount(const tripoint_bub_ms& p) {
+static auto getNearPumpCount(const tripoint_bub_ms& p) -> int {
     int result = 0;
     map& here = get_map();
     for (const tripoint_bub_ms& tmp : here.points_in_radius(p, 12)) {
@@ -5153,8 +5156,8 @@ static int getNearPumpCount(const tripoint_bub_ms& p) {
     return result;
 }
 
-std::optional<tripoint_bub_ms> iexamine::getNearFilledGasTank(
-    const tripoint_bub_ms& center, int& gas_units) {
+auto iexamine::getNearFilledGasTank(const tripoint_bub_ms& center, int& gas_units)
+    -> std::optional<tripoint_bub_ms> {
     map& here = get_map();
     std::optional<tripoint_bub_ms> tank_loc;
     int distance = INT_MAX;
@@ -5182,7 +5185,7 @@ std::optional<tripoint_bub_ms> iexamine::getNearFilledGasTank(
     return tank_loc;
 }
 
-static int getGasDiscountCardQuality(const item& it) {
+static auto getGasDiscountCardQuality(const item& it) -> int {
     for (const flag_id& tag : it.type->get_flags()) {
         int discount_value;
         if (sscanf(tag->id.c_str(), "DISCOUNT_VALUE_%i", &discount_value) == 1) {
@@ -5192,7 +5195,7 @@ static int getGasDiscountCardQuality(const item& it) {
     return 0;
 }
 
-static int findBestGasDiscount(player& p) {
+static auto findBestGasDiscount(player& p) -> int {
     int discount = 0;
 
     for (size_t i = 0; i < p.inv_size(); i++) {
@@ -5208,7 +5211,7 @@ static int findBestGasDiscount(player& p) {
     return discount;
 }
 
-static std::string str_to_illiterate_str(std::string s) {
+static auto str_to_illiterate_str(std::string s) -> std::string {
     if (!g->u.has_trait(trait_ILLITERATE)) {
         return s;
     } else {
@@ -5226,7 +5229,7 @@ static std::string str_to_illiterate_str(std::string s) {
     }
 }
 
-static std::string getGasDiscountName(int discount) {
+static auto getGasDiscountName(int discount) -> std::string {
     if (discount == 3) {
         return str_to_illiterate_str(_("Platinum member"));
     } else if (discount == 2) {
@@ -5238,7 +5241,7 @@ static std::string getGasDiscountName(int discount) {
     }
 }
 
-static int getGasPricePerLiter(int discount) {
+static auto getGasPricePerLiter(int discount) -> int {
     // Those prices are in cents
     static const int prices[4] = {1400, 1320, 1200, 1000};
     if (discount < 0 || discount > 3) {
@@ -5248,7 +5251,8 @@ static int getGasPricePerLiter(int discount) {
     }
 }
 
-std::optional<tripoint_bub_ms> iexamine::getGasPumpByNumber(const tripoint_bub_ms& p, int number) {
+auto iexamine::getGasPumpByNumber(const tripoint_bub_ms& p, int number)
+    -> std::optional<tripoint_bub_ms> {
     map& here = get_map();
     int k = 0;
     for (const auto& tmp : here.points_in_radius(p, 12)) {
@@ -5260,7 +5264,8 @@ std::optional<tripoint_bub_ms> iexamine::getGasPumpByNumber(const tripoint_bub_m
     return std::nullopt;
 }
 
-bool iexamine::toPumpFuel(const tripoint_bub_ms& src, const tripoint_bub_ms& dst, int units) {
+auto iexamine::toPumpFuel(const tripoint_bub_ms& src, const tripoint_bub_ms& dst, int units)
+    -> bool {
     map& here = get_map();
     auto items = here.i_at(src);
     for (auto item_it = items.begin(); item_it != items.end(); ++item_it) {
@@ -5281,7 +5286,7 @@ bool iexamine::toPumpFuel(const tripoint_bub_ms& src, const tripoint_bub_ms& dst
     return false;
 }
 
-static int fromPumpFuel(const tripoint_bub_ms& dst, const tripoint_bub_ms& src) {
+static auto fromPumpFuel(const tripoint_bub_ms& dst, const tripoint_bub_ms& src) -> int {
     map& here = get_map();
     auto items = here.i_at(src);
     for (auto item_it = items.begin(); item_it != items.end(); ++item_it) {
@@ -5993,9 +5998,9 @@ void iexamine::ledge(player& p, const tripoint_bub_ms& examp_bub) {
     }
 }
 
-static player& player_on_couch(
+static auto player_on_couch(
     player& p, const tripoint_bub_ms& autodoc_loc, player& null_patient, bool& adjacent_couch,
-    tripoint_bub_ms& couch_pos) {
+    tripoint_bub_ms& couch_pos) -> player& {
     map& here = get_map();
     for (const auto& couch_loc :
          here.find_furnitures_or_vparts_with_flag_in_radius(autodoc_loc, 1, flag_AUTODOC_COUCH)) {
@@ -6009,8 +6014,8 @@ static player& player_on_couch(
     return null_patient;
 }
 
-static Character& operator_present(
-    Character& p, const tripoint_bub_ms& autodoc_loc, Character& null_patient) {
+static auto operator_present(
+    Character& p, const tripoint_bub_ms& autodoc_loc, Character& null_patient) -> Character& {
     map& here = get_map();
     for (const auto& loc : here.points_in_radius(autodoc_loc, 1)) {
         if (!here.has_flag_furn_or_vpart(flag_AUTODOC_COUCH, loc)) {
@@ -6023,7 +6028,7 @@ static Character& operator_present(
     return null_patient;
 }
 
-static item* cyborg_on_couch(const tripoint_bub_ms& couch_pos) {
+static auto cyborg_on_couch(const tripoint_bub_ms& couch_pos) -> item* {
     for (item* const& it : get_map().i_at(couch_pos)) {
         if (it->typeId() == itype_bot_broken_cyborg || it->typeId() == itype_bot_prototype_cyborg) {
             return it;
@@ -6057,7 +6062,7 @@ static item* cyborg_on_couch(const tripoint_bub_ms& couch_pos) {
     return nullptr;
 }
 
-static player& best_installer(player& p, player& null_player, int difficulty) {
+static auto best_installer(player& p, player& null_player, int difficulty) -> player& {
     float player_skill =
         p.bionics_adjusted_skill(skill_firstaid, skill_computer, skill_electronics);
 
@@ -6530,13 +6535,13 @@ void iexamine::autodoc(player& p, const tripoint_bub_ms& examp) {
     }
 }
 
-static int get_charcoal_charges(units::volume food) {
+static auto get_charcoal_charges(units::volume food) -> int {
     const int charcoal = to_liter(food) * sm_rack::CHARCOAL_PER_LITER;
 
     return std::max(charcoal, sm_rack::MIN_CHARCOAL);
 }
 
-static bool is_non_rotten_crafting_component(const item& it) {
+static auto is_non_rotten_crafting_component(const item& it) -> bool {
     return is_crafting_component(it) && !it.rotten();
 }
 

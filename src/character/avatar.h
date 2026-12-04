@@ -67,34 +67,34 @@ public:
     avatar(const avatar&) = delete;
     avatar(avatar&&) noexcept;
     ~avatar() override;
-    avatar& operator=(const avatar&) = delete;
-    avatar& operator=(avatar&&) noexcept;
+    auto operator=(const avatar&) -> avatar& = delete;
+    auto operator=(avatar&&) noexcept -> avatar&;
 
     void store(JsonOut& json) const;
     void load(const JsonObject& data);
     void serialize(JsonOut& json) const override;
     void deserialize(JsonIn& jsin) override;
-    bool save_map_memory();
+    auto save_map_memory() -> bool;
     void load_map_memory();
     void clear_map_memory();
 
     // newcharacter.cpp
-    bool create(character_type type, const std::string& tempname = "");
+    auto create(character_type type, const std::string& tempname = "") -> bool;
     void randomize(bool random_scenario, points_left& points, bool play_now = false);
     void randomize_cosmetics();
-    bool load_template(const std::string& template_name, points_left& points);
+    auto load_template(const std::string& template_name, points_left& points) -> bool;
     void save_template(const std::string& name, const points_left& points);
     void character_to_template(const std::string& name);
 
-    bool is_avatar() const override { return true; }
+    auto is_avatar() const -> bool override { return true; }
     // Avatar is always in the game's active dimension; delegate to the
     // game's authoritative current_dimension_id_ rather than the global
     // g_active_dimension_id, which lags one line behind during transitions.
     auto get_dimension() const -> const dimension_id& override;
-    avatar* as_avatar() override { return this; }
-    const avatar* as_avatar() const override { return this; }
+    auto as_avatar() -> avatar* override { return this; }
+    auto as_avatar() const -> const avatar* override { return this; }
 
-    std::string get_save_id() const { return save_id.empty() ? name : save_id; }
+    auto get_save_id() const -> std::string { return save_id.empty() ? name : save_id; }
     void set_save_id(const std::string& id) { save_id = id; }
 
     /**
@@ -104,46 +104,46 @@ public:
     void control_npc(npc&);
 
     void toggle_map_memory();
-    bool should_show_map_memory();
+    auto should_show_map_memory() -> bool;
     void prepare_map_memory_region(const tripoint_abs_ms& p1, const tripoint_abs_ms& p2);
     /** Memorizes an overlay tile (furniture, vpart, trap) in tiles mode */
     void memorize_tile(
         const tripoint_abs_ms& pos, const std::string& ter, int subtile, int rotation);
     /** Returns last stored overlay tile in given location in tiles mode */
-    const memorized_terrain_tile& get_memorized_tile(const tripoint_abs_ms& p) const;
+    auto get_memorized_tile(const tripoint_abs_ms& p) const -> const memorized_terrain_tile&;
     /** Memorizes the base terrain tile separately from the overlay slot */
     void memorize_terrain_tile(
         const tripoint_abs_ms& pos, const std::string& ter, int subtile, int rotation);
     /** Returns memorized base terrain tile in given location */
-    memorized_terrain_tile get_terrain_tile(const tripoint_abs_ms& p) const;
+    auto get_terrain_tile(const tripoint_abs_ms& p) const -> memorized_terrain_tile;
     /** Memorizes a given tile in curses mode; finalize_terrain_memory_curses needs to be called
      * after it */
     void memorize_symbol(const tripoint_abs_ms& pos, int symbol);
     /** Returns last stored map tile in given location in curses mode */
-    int get_memorized_symbol(const tripoint_abs_ms& p) const;
+    auto get_memorized_symbol(const tripoint_abs_ms& p) const -> int;
     void clear_memorized_overlay(const tripoint_abs_ms& pos);
     void clear_memorized_tile(const tripoint_abs_ms& pos);
     /** Returns last stored map tile in given location in tiles mode */
-    bool has_memorized_tile_for_autodrive(const tripoint_abs_ms& p) const;
+    auto has_memorized_tile_for_autodrive(const tripoint_abs_ms& p) const -> bool;
 
     /** Provides the window and detailed morale data */
     void disp_morale();
     /** Resets all missions before saving character to template */
     void reset_all_missions();
 
-    std::vector<mission*> get_active_missions() const;
-    std::vector<mission*> get_completed_missions() const;
-    std::vector<mission*> get_failed_missions() const;
+    auto get_active_missions() const -> std::vector<mission*>;
+    auto get_completed_missions() const -> std::vector<mission*>;
+    auto get_failed_missions() const -> std::vector<mission*>;
     /**
      * Returns the mission that is currently active. Returns null if mission is active.
      */
-    mission* get_active_mission() const;
+    auto get_active_mission() const -> mission*;
     /**
      * Returns the target of the active mission or @ref overmap::invalid_tripoint if there is
      * no active mission.
      */
     std::unique_ptr<tripoint_abs_omt> custom_waypoint = nullptr;
-    tripoint_abs_omt get_active_mission_target() const;
+    auto get_active_mission_target() const -> tripoint_abs_omt;
     /** Returns the custom mission target directly set by the player */
     auto get_custom_mission_target() -> tripoint_abs_omt;
     auto get_custom_mission_target() const -> tripoint_abs_omt;
@@ -162,7 +162,7 @@ public:
     void on_mission_finished(mission& cur_mission);
 
     // return avatar diary
-    diary* get_avatar_diary();
+    auto get_avatar_diary() -> diary*;
 
     /**
      * Helper function for player::read.
@@ -173,7 +173,8 @@ public:
      * @returns nullptr, if neither the player nor his followers can read to the player, otherwise
      * the player/NPC who can read and can read the fastest
      */
-    const Character* get_book_reader(const item& book, std::vector<std::string>& reasons) const;
+    auto get_book_reader(const item& book, std::vector<std::string>& reasons) const
+        -> const Character*;
     /**
      * Helper function for get_book_reader
      * @warning This function assumes that the everyone is able to read
@@ -183,47 +184,47 @@ public:
      * @param learner if not nullptr, assume that the caller and reader read at a pace that isn't
      * too fast for him
      */
-    int time_to_read(
-        const item& book, const Character& reader, const Character* learner = nullptr) const;
+    auto time_to_read(
+        const item& book, const Character& reader, const Character* learner = nullptr) const -> int;
     /** Handles reading effects and returns true if activity started */
-    bool read(item* loc, bool continuous = false);
+    auto read(item* loc, bool continuous = false) -> bool;
     /** Completes book reading action. **/
     void do_read(item* loc);
     /** Note that we've read a book at least once. **/
-    bool has_identified(const itype_id& item_id) const;
+    auto has_identified(const itype_id& item_id) const -> bool;
 
     void add_snippet(snippet_id snippet);
-    bool has_seen_snippet(const snippet_id& snippet) const;
-    const std::set<snippet_id>& get_snippets();
+    auto has_seen_snippet(const snippet_id& snippet) const -> bool;
+    auto get_snippets() -> const std::set<snippet_id>&;
 
     void wake_up() override;
     // Grab furniture / vehicle
     void grab(object_type grab_type, const tripoint_rel_ms& grab_point = tripoint_rel_ms::zero());
-    object_type get_grab_type() const;
+    auto get_grab_type() const -> object_type;
     /** Handles player vomiting effects */
     void vomit();
 
-    bool is_hallucination() const override;
+    auto is_hallucination() const -> bool override;
 
     auto is_dead_state() const -> bool override;
 
     pimpl<teleporter_list> translocators;
 
-    int get_str_base() const override;
-    int get_dex_base() const override;
-    int get_int_base() const override;
-    int get_per_base() const override;
+    auto get_str_base() const -> int override;
+    auto get_dex_base() const -> int override;
+    auto get_int_base() const -> int override;
+    auto get_per_base() const -> int override;
 
     // how many points are available to upgrade via STK
-    int free_upgrade_points() const;
+    auto free_upgrade_points() const -> int;
     // how much "kill xp" you have
-    int kill_xp() const;
+    auto kill_xp() const -> int;
     // how much "kill xp" needed for next point
-    int kill_xp_for_next_point() const;
+    auto kill_xp_for_next_point() const -> int;
     // upgrade stat from kills
     void upgrade_stat(character_stat stat);
 
-    faction* get_faction() const override;
+    auto get_faction() const -> faction* override;
     // Set in npc::talk_to_you for use in further NPC interactions
     bool dialogue_by_radio = false;
     // Preferred aim mode - ranged.cpp aim mode defaults to this if possible
@@ -242,22 +243,22 @@ public:
     // Toggles prone on/off.
     void toggle_prone_mode();
 
-    bool wield(item& target) override;
-    detached_ptr<item> wield(detached_ptr<item>&& target) override;
+    auto wield(item& target) -> bool override;
+    auto wield(detached_ptr<item>&& target) -> detached_ptr<item> override;
 
     /**
      * Add warning from faction.
      * @returns true if the warning is now beyond final and results in hostility
      */
-    bool add_faction_warning(const faction_id& id);
+    auto add_faction_warning(const faction_id& id) -> bool;
 
     using Character::invoke_item;
-    bool invoke_item(item*, const tripoint_bub_ms& pt) override;
-    bool invoke_item(item*) override;
-    bool invoke_item(item*, const std::string&, const tripoint_bub_ms& pt) override;
-    bool invoke_item(item*, const std::string&) override;
+    auto invoke_item(item*, const tripoint_bub_ms& pt) -> bool override;
+    auto invoke_item(item*) -> bool override;
+    auto invoke_item(item*, const std::string&, const tripoint_bub_ms& pt) -> bool override;
+    auto invoke_item(item*, const std::string&) -> bool override;
 
-    monster_visible_info& get_mon_visible() { return mon_visible; }
+    auto get_mon_visible() -> monster_visible_info& { return mon_visible; }
 
 private:
     // The name used to generate save filenames for this avatar. Not serialized in json.
@@ -331,4 +332,4 @@ public:
     bool in_skip_state = false;
 };
 
-avatar& get_avatar();
+auto get_avatar() -> avatar&;

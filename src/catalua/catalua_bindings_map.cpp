@@ -233,8 +233,9 @@ struct item_stack_lua_it_state {
     item_stack_lua_it_state(item_stack& stk): stack(&stk), index(0) {}
 };
 
-static std::tuple<sol::object, sol::object> item_stack_lua_next(
-    sol::user<item_stack_lua_it_state&> user_it_state, sol::this_state l) {
+static auto item_stack_lua_next(
+    sol::user<item_stack_lua_it_state&> user_it_state, sol::this_state l)
+    -> std::tuple<sol::object, sol::object> {
     // this gets called
     // to start the first iteration, and every
     // iteration there after
@@ -281,7 +282,7 @@ auto item_stack_lua_pairs(item_stack& stk) {
 auto item_stack_lua_length(const item_stack& stk) { return stk.size(); }
 
 
-item* item_stack_lua_index(item_stack& stk, int i) {
+auto item_stack_lua_index(item_stack& stk, int i) -> item* {
     --i;
     if (i < 0 || i >= static_cast<int>(stk.size())) { return nullptr; }
     auto it = stk.begin();

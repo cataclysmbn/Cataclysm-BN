@@ -27,23 +27,23 @@ public:
     cata_ofstream(const cata_ofstream&) = delete;
     cata_ofstream(cata_ofstream&& x) noexcept;
     ~cata_ofstream();
-    cata_ofstream& operator=(const cata_ofstream&) = delete;
-    cata_ofstream& operator=(cata_ofstream&&) noexcept;
+    auto operator=(const cata_ofstream&) -> cata_ofstream& = delete;
+    auto operator=(cata_ofstream&&) noexcept -> cata_ofstream&;
 
-    cata_ofstream& mode(cata_ios_mode m) {
+    auto mode(cata_ios_mode m) -> cata_ofstream& {
         _mode = m;
         return *this;
     }
 
-    cata_ofstream& open(const std::string& path);
-    bool is_open();
-    bool fail();
-    bool bad();
+    auto open(const std::string& path) -> cata_ofstream&;
+    auto is_open() -> bool;
+    auto fail() -> bool;
+    auto bad() -> bool;
     void flush();
     void close();
 
-    std::ostream& operator*();
-    std::ostream* operator->();
+    auto operator*() -> std::ostream&;
+    auto operator->() -> std::ostream*;
 
 private:
     cata_ios_mode _mode = cata_ios_mode::none;
@@ -65,21 +65,21 @@ public:
     cata_ifstream(const cata_ifstream&) = delete;
     cata_ifstream(cata_ifstream&& x) noexcept;
     ~cata_ifstream();
-    cata_ifstream& operator=(const cata_ifstream&) = delete;
-    cata_ifstream& operator=(cata_ifstream&&) noexcept;
+    auto operator=(const cata_ifstream&) -> cata_ifstream& = delete;
+    auto operator=(cata_ifstream&&) noexcept -> cata_ifstream&;
 
-    cata_ifstream& mode(cata_ios_mode m) {
+    auto mode(cata_ios_mode m) -> cata_ifstream& {
         _mode = m;
         return *this;
     }
-    cata_ifstream& open(const std::string& path);
-    bool is_open();
-    bool fail();
-    bool bad();
+    auto open(const std::string& path) -> cata_ifstream&;
+    auto is_open() -> bool;
+    auto fail() -> bool;
+    auto bad() -> bool;
     void close();
 
-    std::istream& operator*();
-    std::istream* operator->();
+    auto operator*() -> std::istream&;
+    auto operator->() -> std::istream*;
 
 private:
     cata_ios_mode _mode = cata_ios_mode::none;
@@ -108,8 +108,8 @@ using file_write_fn = const std::function<void(std::ostream&)>&;
  * @throw The void function throws when writing failes or when the @p writer throws.
  * The other function catches all exceptions and returns false.
  */
-bool write_to_file(
-    const std::string& path, file_write_fn& writer, const char* fail_message = nullptr);
+auto write_to_file(
+    const std::string& path, file_write_fn& writer, const char* fail_message = nullptr) -> bool;
 
 class JsonDeserializer;
 
@@ -133,8 +133,9 @@ class JsonDeserializer;
  * @return `true` is the file was read without any errors, `false` upon any error.
  */
 /**@{*/
-bool read_from_file(const std::string& path, file_read_fn reader, bool optional = false);
-bool read_from_file_json(const std::string& path, file_read_json_fn reader, bool optional = false);
+auto read_from_file(const std::string& path, file_read_fn reader, bool optional = false) -> bool;
+auto read_from_file_json(const std::string& path, file_read_json_fn reader, bool optional = false)
+    -> bool;
 
 /**@}*/
 /**
@@ -164,13 +165,13 @@ public:
     ofstream_wrapper(const std::string& path, cata_ios_mode mode);
     ~ofstream_wrapper();
 
-    std::ostream& stream() { return *file_stream; }
+    auto stream() -> std::ostream& { return *file_stream; }
     operator std::ostream&() { return *file_stream; }
 
     void close();
 };
 
-std::istream& safe_getline(std::istream& ins, std::string& str);
+auto safe_getline(std::istream& ins, std::string& str) -> std::istream&;
 
 /**
  * @group JSON (de)serialization wrappers.
@@ -187,10 +188,10 @@ std::istream& safe_getline(std::istream& ins, std::string& str);
  * JSON or unexpected/invalid content.
  */
 /**@{*/
-std::string serialize_wrapper(const std::function<void(JsonOut&)>& callback);
+auto serialize_wrapper(const std::function<void(JsonOut&)>& callback) -> std::string;
 void deserialize_wrapper(const std::function<void(JsonIn&)>& callback, const std::string& data);
 
-template <typename T> inline std::string serialize(const T& obj) {
+template <typename T> inline auto serialize(const T& obj) -> std::string {
     return serialize_wrapper([&obj](JsonOut& jsout) { obj.serialize(jsout); });
 }
 

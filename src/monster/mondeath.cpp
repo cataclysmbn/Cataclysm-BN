@@ -453,7 +453,7 @@ void mdeath::guilt(monster& z) {
         // player no longer cares
         if (kill_count == maxKills) {
             //~ Message after killing a lot of monsters which would normally affect the morale
-            //negatively. %s is the monster name, it will be pluralized with a number of 100.
+            // negatively. %s is the monster name, it will be pluralized with a number of 100.
             add_msg(m_good,
                     _("After killing so many bloody %s you no longer care "
                       "about their deaths anymore."),
@@ -879,9 +879,9 @@ void mdeath::broken_ammo(monster& z) {
     mdeath::broken(z);
 }
 
-static std::vector<detached_ptr<item>> butcher_cbm_item(
+static auto butcher_cbm_item(
     const itype_id& what, const time_point& birthday, const std::vector<flag_id>& flags,
-    const std::vector<fault_id>& faults) {
+    const std::vector<fault_id>& faults) -> std::vector<detached_ptr<item>> {
     detached_ptr<item> something = item::spawn(what, birthday);
     for (const flag_id& flg : flags) { something->set_flag(flg); }
     for (const fault_id& flt : faults) { something->faults.emplace(flt); }
@@ -890,9 +890,9 @@ static std::vector<detached_ptr<item>> butcher_cbm_item(
     return ret;
 }
 
-static std::vector<detached_ptr<item>> butcher_cbm_group(
+static auto butcher_cbm_group(
     const item_group_id& group, const time_point& birthday, const std::vector<flag_id>& flags,
-    const std::vector<fault_id>& faults) {
+    const std::vector<fault_id>& faults) -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> spawned = item_group::items_from(group, birthday);
     for (detached_ptr<item>& it : spawned) {
         for (const flag_id& flg : flags) { it->set_flag(flg); }

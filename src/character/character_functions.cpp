@@ -83,9 +83,9 @@ static const enchantment_value_id ench_val_UNCANNY_DODGE("UNCANNY_DODGE");
 static const enchantment_value_id ench_val_SLEEPY("SLEEPY");
 namespace character_funcs {
 
-time_duration estimate_effect_dur(
+auto estimate_effect_dur(
     int skill_lvl, const efftype_id& target_effect, const time_duration& error_magnitude,
-    int threshold, const Creature& target) {
+    int threshold, const Creature& target) -> time_duration {
     const time_duration zero_duration = 0_turns;
 
     time_duration estimate = std::max(
@@ -118,9 +118,9 @@ void siphon(Character& ch, vehicle& veh, const itype_id& desired_liquid) {
     }
 }
 
-bool can_noclip(const Character& ch) { return ch.has_trait(trait_id("DEBUG_NOCLIP")); }
+auto can_noclip(const Character& ch) -> bool { return ch.has_trait(trait_id("DEBUG_NOCLIP")); }
 
-bool can_fly(Character& ch) {
+auto can_fly(Character& ch) -> bool {
 
     // if the player can noclip, flying is technically a part of that
     if (can_noclip(ch)) { return true; }
@@ -164,7 +164,7 @@ auto is_driving(const Character& p) -> bool {
     return vp && vp->vehicle().is_moving() && vp->vehicle().player_in_control(p);
 }
 
-bool is_book_morale_boosted(const Character& ch, const item& book) {
+auto is_book_morale_boosted(const Character& ch, const item& book) -> bool {
     // If you don't have a problem with eating humans, To Serve Man becomes rewarding
     if ((ch.has_trait_flag(trait_flag_CANNIBAL) || ch.has_trait_flag(trait_flag_PSYCHOPATH)
          || ch.has_trait_flag(trait_flag_SAPIOVORE))
@@ -179,7 +179,7 @@ bool is_book_morale_boosted(const Character& ch, const item& book) {
     }
 }
 
-bool is_fun_to_read(const Character& ch, const item& book) {
+auto is_fun_to_read(const Character& ch, const item& book) -> bool {
     if (is_book_morale_boosted(ch, book)) {
         return true;
     } else {
@@ -187,7 +187,7 @@ bool is_fun_to_read(const Character& ch, const item& book) {
     }
 }
 
-int get_book_fun_for(const Character& ch, const item& book) {
+auto get_book_fun_for(const Character& ch, const item& book) -> int {
     int fun_bonus = book.type->book->fun;
     if (!book.is_book()) {
         debugmsg("called avatar::book_fun_for with non-book");
@@ -210,11 +210,11 @@ int get_book_fun_for(const Character& ch, const item& book) {
     return fun_bonus;
 }
 
-float fine_detail_vision_mod(const Character& who) {
+auto fine_detail_vision_mod(const Character& who) -> float {
     return fine_detail_vision_mod(who, who.bub_pos());
 }
 
-float fine_detail_vision_mod(const Character& who, const tripoint_bub_ms& p) {
+auto fine_detail_vision_mod(const Character& who, const tripoint_bub_ms& p) -> float {
     if (who.has_effect_with_flag(flag_EFFECT_SUPER_CLAIRVOYANCE)
         || who.has_effect_with_flag(flag_EFFECT_CLAIRVOYANCE)
         || who.has_effect_with_flag(flag_EFFECT_CLAIRVOYANCE_PLUS)) {
@@ -246,13 +246,15 @@ float fine_detail_vision_mod(const Character& who, const tripoint_bub_ms& p) {
     return std::min(own_light, ambient_light);
 }
 
-bool can_see_fine_details(const Character& who) { return can_see_fine_details(who, who.bub_pos()); }
+auto can_see_fine_details(const Character& who) -> bool {
+    return can_see_fine_details(who, who.bub_pos());
+}
 
-bool can_see_fine_details(const Character& who, const tripoint_bub_ms& p) {
+auto can_see_fine_details(const Character& who, const tripoint_bub_ms& p) -> bool {
     return fine_detail_vision_mod(who, p) <= FINE_VISION_THRESHOLD;
 }
 
-comfort_response_t base_comfort_value(const Character& who, const tripoint_bub_ms& p) {
+auto base_comfort_value(const Character& who, const tripoint_bub_ms& p) -> comfort_response_t {
     // Comfort of sleeping spots is "objective", while sleep_spot( p ) is "subjective"
     // As in the latter also checks for fatigue and other variables while this function
     // only looks at the base comfyness of something. It's still subjective, in a sense,
@@ -415,7 +417,7 @@ comfort_response_t base_comfort_value(const Character& who, const tripoint_bub_m
     return comfort_response;
 }
 
-int rate_sleep_spot(const Character& who, const tripoint_bub_ms& p) {
+auto rate_sleep_spot(const Character& who, const tripoint_bub_ms& p) -> int {
     const int current_stim = who.get_stim();
     const comfort_response_t comfort_info = base_comfort_value(who, p);
     for (item* comfort_item : comfort_info.aid) {
@@ -452,7 +454,7 @@ int rate_sleep_spot(const Character& who, const tripoint_bub_ms& p) {
     return sleepy;
 }
 
-bool roll_can_sleep(Character& who) {
+auto roll_can_sleep(Character& who) -> bool {
     if (who.has_effect(effect_meth)) {
         // Sleep ain't happening until that meth wears off completely.
         return false;
@@ -487,14 +489,14 @@ bool roll_can_sleep(Character& who) {
     return result;
 }
 
-bool can_interface_armor(const Character& who) {
+auto can_interface_armor(const Character& who) -> bool {
     bool okay = std::any_of(who.my_bionics->begin(), who.my_bionics->end(), [](const bionic& b) {
         return b.powered && b.info().has_flag(STATIC(flag_id("BIONIC_ARMOR_INTERFACE")));
     });
     return okay;
 }
 
-std::string fmt_wielded_weapon(const Character& who) {
+auto fmt_wielded_weapon(const Character& who) -> std::string {
     if (!who.is_armed()) { return _("fists"); }
     const item& weapon = who.primary_weapon();
     if (weapon.is_gun()) {
@@ -589,8 +591,8 @@ void store_in_container(
     who.reset_encumbrance();
 }
 
-bool try_wield_contents(
-    Character& who, item& container, item* internal_item, bool penalties, int base_cost) {
+auto try_wield_contents(
+    Character& who, item& container, item* internal_item, bool penalties, int base_cost) -> bool {
     // if index not specified and container has multiple items then ask the player to choose one
     if (internal_item == nullptr) {
         std::vector<std::string> opts;
@@ -651,7 +653,7 @@ bool try_wield_contents(
     return true;
 }
 
-bool try_uncanny_dodge(Character& who) {
+auto try_uncanny_dodge(Character& who) -> bool {
     if (who.has_active_bionic(bio_uncanny_dodge)) {
         const units::energy trigger_cost = bio_uncanny_dodge->power_trigger;
         if (who.get_power_level() < trigger_cost) { return false; }
@@ -697,7 +699,7 @@ bool try_uncanny_dodge(Character& who) {
     }
 }
 
-std::optional<tripoint_bub_ms> pick_safe_adjacent_tile(const Character& who) {
+auto pick_safe_adjacent_tile(const Character& who) -> std::optional<tripoint_bub_ms> {
     std::vector<tripoint_bub_ms> ret;
     int dangerous_fields = 0;
     map& here = get_map();
@@ -727,7 +729,7 @@ std::optional<tripoint_bub_ms> pick_safe_adjacent_tile(const Character& who) {
     return random_entry_opt(ret);
 }
 
-bool is_bp_immune_to(const Character& who, body_part bp, damage_unit dam) {
+auto is_bp_immune_to(const Character& who, body_part bp, damage_unit dam) -> bool {
     if (who.has_trait(trait_DEBUG_NODMG) || who.is_immune_damage(dam.type)) { return true; }
 
     who.passive_absorb_hit(convert_bp(bp).id(), dam);
@@ -741,7 +743,7 @@ bool is_bp_immune_to(const Character& who, body_part bp, damage_unit dam) {
     return dam.amount <= 0;
 }
 
-std::vector<npc*> get_crafting_helpers(const Character& who, int max) {
+auto get_crafting_helpers(const Character& who, int max) -> std::vector<npc*> {
     if (max == 0 || !who.is_avatar()) {
         // TODO: NPCs assisting other NPCs
         return {};
@@ -759,7 +761,7 @@ std::vector<npc*> get_crafting_helpers(const Character& who, int max) {
     });
 }
 
-int get_lift_strength(const Character& who) {
+auto get_lift_strength(const Character& who) -> int {
     int str = who.get_str();
     if (who.mounted_creature) {
         auto mons = who.mounted_creature.get();
@@ -773,19 +775,19 @@ int get_lift_strength(const Character& who) {
     return str;
 }
 
-int get_lift_strength_with_helpers(const Character& who) {
+auto get_lift_strength_with_helpers(const Character& who) -> int {
     int result = get_lift_strength(who);
     const std::vector<npc*> helpers = get_crafting_helpers(who);
     for (const npc* np : helpers) { result += get_lift_strength(*np); }
     return result;
 }
 
-bool can_lift_with_helpers(const Character& who, int lift_required) {
+auto can_lift_with_helpers(const Character& who, int lift_required) -> bool {
     return get_lift_strength_with_helpers(who) >= lift_required;
 }
 
 
-std::vector<item*> get_ammo_items(const Character& who, const ammotype& at) {
+auto get_ammo_items(const Character& who, const ammotype& at) -> std::vector<item*> {
     return who.items_with([at](const item& it) { return it.ammo_type() == at; });
 }
 
@@ -881,8 +883,8 @@ void find_ammo_helper(T& src, const item& obj, bool empty, Output out, bool nest
     }
 }
 
-std::vector<item*> find_ammo_items_or_mags(
-    const Character& who, const item& obj, bool empty, int radius) {
+auto find_ammo_items_or_mags(const Character& who, const item& obj, bool empty, int radius)
+    -> std::vector<item*> {
     std::vector<item*> res;
 
     find_ammo_helper(const_cast<Character&>(who), obj, empty, std::back_inserter(res), true);
@@ -899,7 +901,7 @@ std::vector<item*> find_ammo_items_or_mags(
     return res;
 }
 
-std::vector<item*> find_reloadables(Character& who) {
+auto find_reloadables(Character& who) -> std::vector<item*> {
     std::vector<item*> reloadables;
 
     who.visit_items([&](item* node) {
@@ -927,7 +929,7 @@ std::vector<item*> find_reloadables(Character& who) {
     return reloadables;
 }
 
-int ammo_count_for(const Character& who, const item& gun) {
+auto ammo_count_for(const Character& who, const item& gun) -> int {
     if (!gun.is_gun()) { return item::INFINITE_CHARGES; }
     int ammo_drain = gun.ammo_required();
     int energy_drain = gun.get_gun_ups_drain();

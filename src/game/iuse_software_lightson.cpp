@@ -43,7 +43,7 @@ void lightson_game::reset_level() {
     position = point_zero;
 }
 
-bool lightson_game::get_value_at(point pt) { return level[pt.y * level_size.x + pt.x]; }
+auto lightson_game::get_value_at(point pt) -> bool { return level[pt.y * level_size.x + pt.x]; }
 
 void lightson_game::set_value_at(point pt, bool value) {
     level[pt.y * level_size.x + pt.x] = value;
@@ -87,7 +87,7 @@ void lightson_game::generate_change_coords(int changes) {
     }
 }
 
-bool lightson_game::check_win() {
+auto lightson_game::check_win() -> bool {
     return std::all_of(level.begin(), level.end(), [](bool i) { return i; });
 }
 
@@ -103,7 +103,7 @@ void lightson_game::toggle_lights_at(point pt) {
     if (pt.x < level_size.x - 1) { toggle_value_at(pt + point_east); }
 }
 
-int lightson_game::start_game() {
+auto lightson_game::start_game() -> int {
     const int w_height = 15;
 
     ui_adaptor ui;

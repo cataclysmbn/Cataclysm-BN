@@ -204,7 +204,7 @@ auto blood_trail_len(int damage) -> size_t {
     return 0;
 }
 
-static bool can_be_tangled_by_net(const monster& z) {
+static auto can_be_tangled_by_net(const monster& z) -> bool {
     static const species_id species_fish("FISH");
     static const species_id species_mollusk("MOLLUSK");
     static const species_id species_robot("ROBOT");

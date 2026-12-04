@@ -24,7 +24,7 @@ item_contents::item_contents(item* container, std::vector<detached_ptr<item>>& i
 
 item_contents::~item_contents() = default;
 
-bool item_contents::empty() const { return items.empty(); }
+auto item_contents::empty() const -> bool { return items.empty(); }
 
 auto item_contents::has_processing_items() const -> bool {
     update_processing_cache();
@@ -50,7 +50,7 @@ auto item_contents::update_processing_cache() const -> void {
     processing_cache_dirty = false;
 }
 
-ret_val<bool> item_contents::insert_item(detached_ptr<item>&& it) {
+auto item_contents::insert_item(detached_ptr<item>&& it) -> ret_val<bool> {
     bool stacked = false;
     if (it->count_by_charges()) {
         for (item* check : items) {
@@ -75,9 +75,9 @@ ret_val<bool> item_contents::insert_item(detached_ptr<item>&& it) {
     return ret_val<bool>::make_success();
 }
 
-size_t item_contents::num_item_stacks() const { return items.size(); }
+auto item_contents::num_item_stacks() const -> size_t { return items.size(); }
 
-bool item_contents::spill_contents(const tripoint_bub_ms& pos) {
+auto item_contents::spill_contents(const tripoint_bub_ms& pos) -> bool {
     for (detached_ptr<item>& it : clear_items()) {
         get_map().add_item_or_charges(pos, std::move(it));
     }
@@ -128,7 +128,7 @@ void item_contents::casings_handle(
     }
 }
 
-std::vector<detached_ptr<item>> item_contents::clear_items() {
+auto item_contents::clear_items() -> std::vector<detached_ptr<item>> {
     auto ret = items.clear();
     if (owner != nullptr) {
         owner->invalidate_processing_cache_upwards();
@@ -161,13 +161,13 @@ void item_contents::migrate_item(item& obj, const std::set<itype_id>& migrations
     }
 }
 
-bool item_contents::has_any_with(const std::function<bool(const item& it)>& filter) const {
+auto item_contents::has_any_with(const std::function<bool(const item& it)>& filter) const -> bool {
     return std::ranges::any_of(items, [&filter](const item* const& it) -> bool {
         return filter(*it);
     });
 }
 
-bool item_contents::stacks_with(const item_contents& rhs) const {
+auto item_contents::stacks_with(const item_contents& rhs) const -> bool {
     return std::equal(
         items.begin(), items.end(), rhs.items.begin(),
         [](const item* const& a, const item* const& b) {
@@ -175,7 +175,7 @@ bool item_contents::stacks_with(const item_contents& rhs) const {
         });
 }
 
-item* item_contents::get_item_with(const std::function<bool(const item& it)>& filter) {
+auto item_contents::get_item_with(const std::function<bool(const item& it)>& filter) -> item* {
     auto bomb_it = std::ranges::find_if(items, [&filter](const item* const& it) -> bool {
         return filter(*it);
     });
@@ -186,9 +186,9 @@ item* item_contents::get_item_with(const std::function<bool(const item& it)>& fi
     }
 }
 
-const std::vector<item*>& item_contents::all_items_top() const { return items.as_vector(); }
+auto item_contents::all_items_top() const -> const std::vector<item*>& { return items.as_vector(); }
 
-detached_ptr<item> item_contents::remove_top(item* it) {
+auto item_contents::remove_top(item* it) -> detached_ptr<item> {
     auto iter = std::ranges::find_if(items, [&it](item*& against) { return against == it; });
     detached_ptr<item> ret;
     items.erase(iter, &ret);
@@ -200,8 +200,8 @@ detached_ptr<item> item_contents::remove_top(item* it) {
     return ret;
 }
 
-location_vector<item>::iterator item_contents::remove_top(
-    location_vector<item>::iterator& it, detached_ptr<item>* removed) {
+auto item_contents::remove_top(location_vector<item>::iterator& it, detached_ptr<item>* removed)
+    -> location_vector<item>::iterator {
     const auto ret = items.erase(it, removed);
     if (owner != nullptr) {
         owner->invalidate_processing_cache_upwards();
@@ -211,7 +211,7 @@ location_vector<item>::iterator item_contents::remove_top(
     return ret;
 }
 
-std::vector<item*> item_contents::all_items_ptr() {
+auto item_contents::all_items_ptr() -> std::vector<item*> {
     std::vector<item*> ret;
     for (item* const& it : items) {
         ret.push_back(it);
@@ -222,7 +222,7 @@ std::vector<item*> item_contents::all_items_ptr() {
     return ret;
 }
 
-std::vector<const item*> item_contents::all_items_ptr() const {
+auto item_contents::all_items_ptr() const -> std::vector<const item*> {
     std::vector<const item*> ret;
     for (const item* const& it : items) {
         ret.push_back(it);
@@ -232,7 +232,7 @@ std::vector<const item*> item_contents::all_items_ptr() const {
     return ret;
 }
 
-std::vector<item*> item_contents::gunmods() {
+auto item_contents::gunmods() -> std::vector<item*> {
     std::vector<item*> res;
     for (item*& e : items) {
         if (e->is_gunmod()) { res.push_back(e); }
@@ -240,7 +240,7 @@ std::vector<item*> item_contents::gunmods() {
     return res;
 }
 
-std::vector<const item*> item_contents::gunmods() const {
+auto item_contents::gunmods() const -> std::vector<const item*> {
     std::vector<const item*> res;
     for (const item* const& e : items) {
         if (e->is_gunmod()) { res.push_back(e); }
@@ -248,27 +248,27 @@ std::vector<const item*> item_contents::gunmods() const {
     return res;
 }
 
-item& item_contents::front() { return *items.front(); }
+auto item_contents::front() -> item& { return *items.front(); }
 
-const item& item_contents::front() const { return *items.front(); }
+auto item_contents::front() const -> const item& { return *items.front(); }
 
-item& item_contents::back() { return *items.back(); }
+auto item_contents::back() -> item& { return *items.back(); }
 
-const item& item_contents::back() const { return *items.back(); }
+auto item_contents::back() const -> const item& { return *items.back(); }
 
-units::volume item_contents::item_size_modifier() const {
+auto item_contents::item_size_modifier() const -> units::volume {
     units::volume ret = 0_ml;
     for (const item* const& it : items) { ret += it->volume(); }
     return ret;
 }
 
-units::mass item_contents::item_weight_modifier() const {
+auto item_contents::item_weight_modifier() const -> units::mass {
     units::mass ret = 0_gram;
     for (const item* const& it : items) { ret += it->weight(); }
     return ret;
 }
 
-int item_contents::best_quality(const quality_id& id) const {
+auto item_contents::best_quality(const quality_id& id) const -> int {
     int ret = INT_MIN;
     for (const item* const& it : items) { ret = std::max(ret, it->get_quality(id)); }
     return ret;

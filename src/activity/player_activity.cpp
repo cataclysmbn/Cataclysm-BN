@@ -128,11 +128,11 @@ void player_activity::set_to_null() {
 }
 
 
-int player_activity::get_value(size_t index, int def) const {
+auto player_activity::get_value(size_t index, int def) const -> int {
     return index < values.size() ? values[index] : def;
 }
 
-std::string player_activity::get_str_value(size_t index, const std::string& def) const {
+auto player_activity::get_str_value(size_t index, const std::string& def) const -> std::string {
     return index < str_values.size() ? str_values[index] : def;
 }
 
@@ -164,7 +164,7 @@ void player_activity::init_all_moves(Character& who) {
     }
 }
 
-std::vector<weak_ptr_fast<npc>>& player_activity::assistants() {
+auto player_activity::assistants() -> std::vector<weak_ptr_fast<npc>>& {
     if (!assistants_ids_.empty() && assistants_.empty()) {
         for (weak_ptr_fast<npc> guy : *(g->all_npcs().items)) {
             if (auto true_guy = guy.lock()) {
@@ -177,8 +177,8 @@ std::vector<weak_ptr_fast<npc>>& player_activity::assistants() {
     return assistants_;
 }
 
-std::vector<weak_ptr_fast<npc>> player_activity::get_assistants(
-    const Character& who, unsigned short max) {
+auto player_activity::get_assistants(const Character& who, unsigned short max)
+    -> std::vector<weak_ptr_fast<npc>> {
     if (max < 1) { return {}; }
     int n = 0;
     return g->get_npcs_pointers_if([&](const npc& guy) {
@@ -212,7 +212,7 @@ void player_activity::get_assistants(const Character& who) {
     }
 }
 
-static std::string craft_progress_message(const avatar& u, const player_activity& act) {
+static auto craft_progress_message(const avatar& u, const player_activity& act) -> std::string {
     const item* craft = &*act.targets.front();
     if (craft == nullptr) {
         // Should never happen (?)
@@ -290,8 +290,8 @@ static std::string craft_progress_message(const avatar& u, const player_activity
         mults_desc);
 }
 
-static std::string format_spd(
-    float level, std::string name, int indent = 0, bool force_show = false) {
+static auto format_spd(float level, std::string name, int indent = 0, bool force_show = false)
+    -> std::string {
     if (!force_show && level == 1.0f) { return ""; }
     int percent = static_cast<int>(std::roundf(level * 100.0f));
     nc_color col = percent == 100 ? c_white : percent > 100 ? c_green : c_red;
@@ -300,7 +300,7 @@ static std::string format_spd(
     return string_format(_(" %s- %s: %s\n"), spaces.insert(0, indent, ' '), name, colorized);
 }
 
-std::optional<std::string> player_activity::get_progress_message(const avatar& u) const {
+auto player_activity::get_progress_message(const avatar& u) const -> std::optional<std::string> {
     if (!type || get_verb().empty()) { return std::optional<std::string>(); }
     if (!type->special() && type->verbose_tooltip()) {
 
@@ -617,13 +617,14 @@ void player_activity::canceled(Character& who) {
     }
 }
 
-template <typename T> bool containers_equal(const T& left, const T& right) {
+template <typename T> auto containers_equal(const T& left, const T& right) -> bool {
     if (left.size() != right.size()) { return false; }
 
     return std::equal(left.begin(), left.end(), right.begin());
 }
 
-bool player_activity::can_resume_with(const player_activity& other, const Character& who) const {
+auto player_activity::can_resume_with(const player_activity& other, const Character& who) const
+    -> bool {
     // Should be used for relative positions
     // And to forbid resuming now-invalid crafting
 
@@ -655,7 +656,7 @@ bool player_activity::can_resume_with(const player_activity& other, const Charac
         && targets == other.targets;
 }
 
-bool player_activity::is_distraction_ignored(distraction_type type) const {
+auto player_activity::is_distraction_ignored(distraction_type type) const -> bool {
     return (get_distraction_manager().is_ignored(type) || ignored_distractions.contains(type));
 }
 
@@ -677,8 +678,8 @@ activity_ptr::activity_ptr(std::unique_ptr<player_activity>&& source) {
     check_active();
     act = std::move(source);
 }
-activity_ptr& activity_ptr::operator=(activity_ptr&&) noexcept = default;
-activity_ptr& activity_ptr::operator=(std::unique_ptr<player_activity>&& source) {
+auto activity_ptr::operator=(activity_ptr&&) noexcept -> activity_ptr& = default;
+auto activity_ptr::operator=(std::unique_ptr<player_activity>&& source) -> activity_ptr& {
     check_active();
     act = std::move(source);
     return *this;
@@ -696,7 +697,7 @@ void activity_ptr::check_active() {
     }
 }
 
-std::unique_ptr<player_activity> activity_ptr::release() {
+auto activity_ptr::release() -> std::unique_ptr<player_activity> {
     std::unique_ptr<player_activity> ret = std::move(act);
     act = std::make_unique<player_activity>();
     return ret;

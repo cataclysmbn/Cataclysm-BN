@@ -62,14 +62,14 @@ public:
     stat_factors stats;
 
     // Returns total product of all stats
-    inline float stats_total() const {
+    inline auto stats_total() const -> float {
         float acc = 1.0f;
         for (auto& stat : stats) { acc *= stat.second; }
         return acc;
     }
 
     // Returns total product of all factors
-    inline float total() const {
+    inline auto total() const -> float {
         return 1.0f * assist * bench_factor * player_speed * stats_total() * skills * tools * morale
              * light;
     }
@@ -101,11 +101,11 @@ public:
 
     void calc_stats_factors(const Character& who);
     void calc_stats_factors(const Character& who, const activity_target& target);
-    static std::pair<character_stat, float> calc_single_stat(
-        const Character& who, const activity_req<character_stat>& stat);
+    static auto calc_single_stat(const Character& who, const activity_req<character_stat>& stat)
+        -> std::pair<character_stat, float>;
 
     void calc_tools_factor(Character& who, const q_reqs& quality_reqs);
     void calc_tools_factor(
         Character& who, const q_reqs& quality_reqs, const activity_target& target);
-    static float get_best_qual_mod(const activity_req<quality_id>& q, const inventory& inv);
+    static auto get_best_qual_mod(const activity_req<quality_id>& q, const inventory& inv) -> float;
 };

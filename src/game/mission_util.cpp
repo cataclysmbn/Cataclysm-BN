@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-static tripoint_abs_omt reveal_destination(const std::string& type, overmapbuffer& omb) {
+static auto reveal_destination(const std::string& type, overmapbuffer& omb) -> tripoint_abs_omt {
     const tripoint_abs_omt your_pos = get_player_character().abs_omt_pos();
 
     omt_find_params params{};
@@ -71,8 +71,8 @@ static void reveal_any_target(mission* miss, const std::vector<std::string>& omt
     reveal_target(miss, random_entry(omter_ids));
 }
 
-bool mission_util::reveal_road(
-    const tripoint_abs_omt& source, const tripoint_abs_omt& dest, overmapbuffer& omb) {
+auto mission_util::reveal_road(
+    const tripoint_abs_omt& source, const tripoint_abs_omt& dest, overmapbuffer& omb) -> bool {
     omt_find_params find_params{};
     find_params.types.emplace_back("road", ot_match_type::type);
     find_params.search_range = {0, 3};
@@ -90,8 +90,9 @@ bool mission_util::reveal_road(
 /**
  * Reveal the cloest overmap terrain of a type and return the its location
  */
-tripoint_abs_omt mission_util::reveal_om_ter(
-    const std::string& omter, int reveal_rad, bool must_see, overmapbuffer& omb, int target_z) {
+auto mission_util::reveal_om_ter(
+    const std::string& omter, int reveal_rad, bool must_see, overmapbuffer& omb, int target_z)
+    -> tripoint_abs_omt {
     omt_find_params find_params{};
     find_params.types.emplace_back(omter, ot_match_type::type);
     find_params.search_range = {0, 0};
@@ -111,7 +112,8 @@ tripoint_abs_omt mission_util::reveal_om_ter(
  * Given a (valid!) city reference, select a random house within the city borders.
  * @return global overmap terrain coordinates of the house.
  */
-static tripoint_abs_omt random_house_in_city(const city_reference& cref, overmapbuffer& omb) {
+static auto random_house_in_city(const city_reference& cref, overmapbuffer& omb)
+    -> tripoint_abs_omt {
     // TODO: fix point types
     const tripoint_abs_omt city_center_omt = project_to<coords::omt>(cref.abs_sm_pos);
     std::vector<tripoint_abs_omt> valid;
@@ -121,7 +123,7 @@ static tripoint_abs_omt random_house_in_city(const city_reference& cref, overmap
     return random_entry(valid, city_center_omt); // center of the city is a good fallback
 }
 
-tripoint_abs_omt mission_util::random_house_in_closest_city(overmapbuffer& omb) {
+auto mission_util::random_house_in_closest_city(overmapbuffer& omb) -> tripoint_abs_omt {
     Character& player_character = get_player_character();
     // TODO: fix point types
     const tripoint_abs_sm center(player_character.abs_sm_pos());
@@ -133,8 +135,8 @@ tripoint_abs_omt mission_util::random_house_in_closest_city(overmapbuffer& omb) 
     return random_house_in_city(cref, omb);
 }
 
-tripoint_abs_omt mission_util::target_closest_lab_entrance(
-    const tripoint_abs_omt& origin, int reveal_rad, mission* miss) {
+auto mission_util::target_closest_lab_entrance(
+    const tripoint_abs_omt& origin, int reveal_rad, mission* miss) -> tripoint_abs_omt {
     auto& omb = get_overmapbuffer(miss->get_dimension());
     omt_find_params find_params;
     find_params.types.emplace_back("lab_stairs", ot_match_type::contains);
@@ -163,7 +165,7 @@ tripoint_abs_omt mission_util::target_closest_lab_entrance(
     return closest;
 }
 
-static overmapbuffer& get_omb_for_params(const mission_target_params& params) {
+static auto get_omb_for_params(const mission_target_params& params) -> overmapbuffer& {
     if (params.mission_pointer) {
         return get_overmapbuffer(params.mission_pointer->get_dimension());
     }
@@ -171,8 +173,9 @@ static overmapbuffer& get_omb_for_params(const mission_target_params& params) {
     return get_overmapbuffer(get_avatar().get_dimension());
 }
 
-static std::optional<tripoint_abs_omt> find_or_create_om_terrain(
-    const tripoint_abs_omt& origin_pos, const mission_target_params& params) {
+static auto find_or_create_om_terrain(
+    const tripoint_abs_omt& origin_pos, const mission_target_params& params)
+    -> std::optional<tripoint_abs_omt> {
     auto& omb = get_omb_for_params(params);
     tripoint_abs_omt target_pos = overmap::invalid_tripoint;
 
@@ -264,7 +267,7 @@ static std::optional<tripoint_abs_omt> find_or_create_om_terrain(
     return target_pos;
 }
 
-static tripoint_abs_omt get_mission_om_origin(const mission_target_params& params) {
+static auto get_mission_om_origin(const mission_target_params& params) -> tripoint_abs_omt {
     // use the player or NPC's current position, adjust for the z value if any
     tripoint_abs_omt origin_pos = get_player_character().abs_omt_pos();
     if (!params.origin_u) {
@@ -281,8 +284,8 @@ static tripoint_abs_omt get_mission_om_origin(const mission_target_params& param
     return origin_pos;
 }
 
-std::optional<tripoint_abs_omt> mission_util::assign_mission_target(
-    const mission_target_params& params) {
+auto mission_util::assign_mission_target(const mission_target_params& params)
+    -> std::optional<tripoint_abs_omt> {
     // use the player or NPC's current position, adjust for the z value if any
     tripoint_abs_omt origin_pos = get_mission_om_origin(params);
 
@@ -303,7 +306,7 @@ std::optional<tripoint_abs_omt> mission_util::assign_mission_target(
     return target_pos;
 }
 
-tripoint_abs_omt mission_util::get_om_terrain_pos(const mission_target_params& params) {
+auto mission_util::get_om_terrain_pos(const mission_target_params& params) -> tripoint_abs_omt {
     // use the player or NPC's current position, adjust for the z value if any
     tripoint_abs_omt origin_pos = get_mission_om_origin(params);
 
@@ -328,17 +331,18 @@ tripoint_abs_omt mission_util::get_om_terrain_pos(const mission_target_params& p
  * reveal the area around it (uses reveal with reveal_rad),
  * and returns the mission target.
  */
-tripoint_abs_omt mission_util::target_om_ter(
-    const std::string& omter, int reveal_rad, mission* miss, bool must_see, int target_z) {
+auto mission_util::target_om_ter(
+    const std::string& omter, int reveal_rad, mission* miss, bool must_see, int target_z)
+    -> tripoint_abs_omt {
     auto& omb = get_overmapbuffer(miss->get_dimension());
     const tripoint_abs_omt place = reveal_om_ter(omter, reveal_rad, must_see, omb, target_z);
     miss->set_target(place);
     return place;
 }
 
-tripoint_abs_omt mission_util::target_om_ter_random(
+auto mission_util::target_om_ter_random(
     const std::string& omter, int reveal_rad, mission* miss, bool must_see, int range,
-    tripoint_abs_omt loc) {
+    tripoint_abs_omt loc) -> tripoint_abs_omt {
     auto& omb = get_overmapbuffer(miss->get_dimension());
     if (loc == overmap::invalid_tripoint) { loc = g->u.abs_omt_pos(); }
 
@@ -364,7 +368,7 @@ tripoint_abs_omt mission_util::target_om_ter_random(
     return place;
 }
 
-mission_target_params mission_util::parse_mission_om_target(const JsonObject& jo) {
+auto mission_util::parse_mission_om_target(const JsonObject& jo) -> mission_target_params {
     mission_target_params p;
     if (jo.has_member("om_terrain")) { p.overmap_terrain = jo.get_string("om_terrain"); }
     if (jo.has_member("om_terrain_match_type")) {
@@ -422,8 +426,8 @@ void mission_util::set_assign_om_target(
     funcs.emplace_back(mission_func);
 }
 
-bool mission_util::set_update_mapgen(
-    const JsonObject& jo, std::vector<std::function<void(mission* miss)>>& funcs) {
+auto mission_util::set_update_mapgen(
+    const JsonObject& jo, std::vector<std::function<void(mission* miss)>>& funcs) -> bool {
     bool defer = false;
     mapgen_update_func update_map = add_mapgen_update_func(jo, defer);
     if (defer) {
@@ -449,8 +453,8 @@ bool mission_util::set_update_mapgen(
     return true;
 }
 
-bool mission_util::load_funcs(
-    const JsonObject& jo, std::vector<std::function<void(mission* miss)>>& funcs) {
+auto mission_util::load_funcs(
+    const JsonObject& jo, std::vector<std::function<void(mission* miss)>>& funcs) -> bool {
     if (jo.has_string("reveal_om_ter")) {
         const std::string target_terrain = jo.get_string("reveal_om_ter");
         set_reveal(target_terrain, funcs);
@@ -473,7 +477,8 @@ bool mission_util::load_funcs(
     return true;
 }
 
-bool mission_type::parse_funcs(const JsonObject& jo, std::function<void(mission*)>& phase_func) {
+auto mission_type::parse_funcs(const JsonObject& jo, std::function<void(mission*)>& phase_func)
+    -> bool {
     std::vector<std::function<void(mission * miss)>> funcs;
     if (!mission_util::load_funcs(jo, funcs)) { return false; }
 

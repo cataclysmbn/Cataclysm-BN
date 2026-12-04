@@ -154,11 +154,11 @@ struct bionic_data {
     int points = 0;
 
     std::set<flag_id> flags;
-    bool has_flag(const flag_id& flag) const;
+    auto has_flag(const flag_id& flag) const -> bool;
 
-    itype_id itype() const;
+    auto itype() const -> itype_id;
 
-    bool is_included(const bionic_id& id) const;
+    auto is_included(const bionic_id& id) const -> bool;
 
     /** Lua callback actor (non-owning, owned by catalua.cpp static maps).
      *  Mutable because it is wired post-construction through const factory references. */
@@ -167,7 +167,7 @@ struct bionic_data {
     static void load_bionic(const JsonObject& jo, const std::string& src);
     static void check_consistency();
     static void finalize_all();
-    static std::vector<bionic_data> get_all();
+    static auto get_all() -> std::vector<bionic_data>;
     static void reset();
 
     /** Wire Lua callback pointers onto bionic_data objects. */
@@ -199,22 +199,22 @@ struct bionic {
     bionic(): id("bio_batteries"), incapacitated_time(0_turns) {}
     bionic(bionic_id pid, char pinvlet): id(pid), invlet(pinvlet), incapacitated_time(0_turns) {}
 
-    const bionic_data& info() const { return *id; }
+    auto info() const -> const bionic_data& { return *id; }
 
     void set_flag(const std::string& flag);
     void remove_flag(const std::string& flag);
-    bool has_flag(const std::string& flag) const;
+    auto has_flag(const std::string& flag) const -> bool;
 
-    int get_quality(const quality_id& quality) const;
+    auto get_quality(const quality_id& quality) const -> int;
 
-    bool is_this_fuel_powered(const itype_id& this_fuel) const;
+    auto is_this_fuel_powered(const itype_id& this_fuel) const -> bool;
     void toggle_safe_fuel_mod();
     void toggle_auto_start_mod();
 
     void set_auto_start_thresh(float val);
-    float get_auto_start_thresh() const;
-    bool is_auto_start_on() const;
-    bool is_auto_start_keep_full() const;
+    auto get_auto_start_thresh() const -> float;
+    auto is_auto_start_on() const -> bool;
+    auto is_auto_start_keep_full() const -> bool;
 
     void serialize(JsonOut& json) const;
     void deserialize(JsonIn& jsin);
@@ -227,11 +227,11 @@ private:
     float auto_start_threshold = -1.0;
 };
 
-nc_color get_bionic_text_color(const bionic& bio, const bool isHighlightedBionic);
+auto get_bionic_text_color(const bionic& bio, const bool isHighlightedBionic) -> nc_color;
 struct bionic_sort_less {
     bionic_ui_sort_mode mode = bionic_ui_sort_mode::NONE;
-    bool operator()(const bionic& lhs, const bionic& rhs) const;
-    bool operator()(const bionic* lhs, const bionic* rhs) const {
+    auto operator()(const bionic& lhs, const bionic& rhs) const -> bool;
+    auto operator()(const bionic* lhs, const bionic* rhs) const -> bool {
         return lhs && rhs && operator()(*lhs, *rhs);
     }
 };
@@ -241,19 +241,20 @@ struct bionic_sort_less {
 class bionic_collection: public std::vector<bionic> {};
 
 /**List of bodyparts occupied by a bionic*/
-std::vector<bodypart_id> get_occupied_bodyparts(const bionic_id& bid);
+auto get_occupied_bodyparts(const bionic_id& bid) -> std::vector<bodypart_id>;
 
-char get_free_invlet(bionic_collection& bionics);
-std::string list_occupied_bps(
-    const bionic_id& bio_id, const std::string& intro, bool each_bp_on_new_line = true);
+auto get_free_invlet(bionic_collection& bionics) -> char;
+auto list_occupied_bps(
+    const bionic_id& bio_id, const std::string& intro, bool each_bp_on_new_line = true)
+    -> std::string;
 
 /// Checks if Character needs anesthesia at all
-bool cbm_needs_anesthesia(const Character& who);
+auto cbm_needs_anesthesia(const Character& who) -> bool;
 
 /// Has enough anesthetic for surgery
-bool has_enough_anesthesia(const itype* cbm, Character& doc, const Character& patient);
+auto has_enough_anesthesia(const itype* cbm, Character& doc, const Character& patient) -> bool;
 
-int bionic_manip_cos(float adjusted_skill, int bionic_difficulty);
+auto bionic_manip_cos(float adjusted_skill, int bionic_difficulty) -> int;
 
-std::vector<bionic_id> bionics_cancelling_trait(
-    const std::vector<bionic_id>& bios, const trait_id& tid);
+auto bionics_cancelling_trait(const std::vector<bionic_id>& bios, const trait_id& tid)
+    -> std::vector<bionic_id>;

@@ -34,17 +34,17 @@
 
 using namespace auto_pickup;
 
-bool auto_pickup::test_pattern_function(const itype& type, std::string filter) {
+auto auto_pickup::test_pattern_function(const itype& type, std::string filter) -> bool {
     auto func = filter_from_string<itype>(filter, wildcard_itype_filter);
     return func(type);
 }
 
-bool auto_pickup::autopickup_item_function(const item& object, std::string filter) {
+auto auto_pickup::autopickup_item_function(const item& object, std::string filter) -> bool {
     auto func = filter_from_string<item>(filter, wildcard_item_filter);
     return func(object);
 }
 
-auto_pickup::player_settings& get_auto_pickup() {
+auto get_auto_pickup() -> auto_pickup::player_settings& {
     static auto_pickup::player_settings single_instance;
     return single_instance;
 }
@@ -499,7 +499,7 @@ void rule::test_pattern() const {
     }
 }
 
-bool player_settings::has_rule(const item* it) {
+auto player_settings::has_rule(const item* it) -> bool {
     const std::string& name = it->tname(1);
     for (auto& elem : character_rules) {
         if (name.length() == elem.sRule.length() && ci_find_substr(name, elem.sRule) != -1) {
@@ -533,7 +533,9 @@ void player_settings::remove_rule(const item* it) {
     }
 }
 
-bool player_settings::empty() const { return global_rules.empty() && character_rules.empty(); }
+auto player_settings::empty() const -> bool {
+    return global_rules.empty() && character_rules.empty();
+}
 
 void npc_settings::create_rule(const std::string& to_match) {
     rules.create_rule(map_items, to_match);
@@ -608,7 +610,7 @@ void rule_list::refresh_map_items(cache& map_items) const {
     }
 }
 
-rule_state base_settings::check_item(const std::string& sItemName) const {
+auto base_settings::check_item(const std::string& sItemName) const -> rule_state {
     if (!map_items.ready) { recreate(); }
 
     const auto iter = map_items.find(sItemName);
@@ -622,11 +624,11 @@ void player_settings::clear_character_rules() {
     invalidate();
 }
 
-bool player_settings::save_character() { return save(true); }
+auto player_settings::save_character() -> bool { return save(true); }
 
-bool player_settings::save_global() { return save(false); }
+auto player_settings::save_global() -> bool { return save(false); }
 
-bool player_settings::save(const bool bCharacter) {
+auto player_settings::save(const bool bCharacter) -> bool {
     if (bCharacter) {
         // Character not saved yet.
         if (!g->get_active_world()->player_file_exist(".sav")) { return true; }
@@ -716,7 +718,7 @@ void npc_settings::deserialize(JsonIn& jsin) { rules.deserialize(jsin); }
 
 void npc_settings::refresh_map_items(cache& map_items) const { rules.refresh_map_items(map_items); }
 
-bool npc_settings::empty() const { return rules.empty(); }
+auto npc_settings::empty() const -> bool { return rules.empty(); }
 
 void base_settings::recreate() const {
     map_items.clear();

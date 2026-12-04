@@ -57,11 +57,11 @@ public:
           sort_rank_(sort_rank),
           id(item_category_id(id)) {}
 
-    std::string name() const;
-    item_category_id get_id() const;
-    std::optional<zone_type_id> priority_zone(const item& it) const;
-    std::optional<zone_type_id> zone() const;
-    int sort_rank() const;
+    auto name() const -> std::string;
+    auto get_id() const -> item_category_id;
+    auto priority_zone(const item& it) const -> std::optional<zone_type_id>;
+    auto zone() const -> std::optional<zone_type_id>;
+    auto sort_rank() const -> int;
 
     /**
      * Comparison operators
@@ -70,9 +70,9 @@ public:
      * id.
      */
     /*@{*/
-    bool operator<(const item_category& rhs) const;
-    bool operator==(const item_category& rhs) const;
-    bool operator!=(const item_category& rhs) const;
+    auto operator<(const item_category& rhs) const -> bool;
+    auto operator==(const item_category& rhs) const -> bool;
+    auto operator!=(const item_category& rhs) const -> bool;
     /*@}*/
 
     // generic_factory stuff

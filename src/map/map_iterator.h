@@ -94,20 +94,20 @@ public:
         return std::max(++traits::x(range) * ++traits::y(range) * ++traits::z(range), 0);
     }
 
-    bool is_point_inside(const Tripoint& point) const {
+    auto is_point_inside(const Tripoint& point) const -> bool {
         for (const Tripoint& current : *this) {
             if (current == point) { return true; }
         }
         return false;
     }
 
-    const Tripoint& min() const { return minp; }
-    const Tripoint& max() const { return maxp; }
+    auto min() const -> const Tripoint& { return minp; }
+    auto max() const -> const Tripoint& { return maxp; }
 };
 
 template <typename Tripoint>
-inline tripoint_range<Tripoint> points_in_radius(
-    const Tripoint& center, const int radius, const int radiusz = 0) {
+inline auto points_in_radius(const Tripoint& center, const int radius, const int radiusz = 0)
+    -> tripoint_range<Tripoint> {
     static_assert(Tripoint::dimension == 3, "Requires tripoint type");
     const tripoint offset(radius, radius, radiusz);
     return tripoint_range<Tripoint>(center - offset, center + offset);
@@ -201,8 +201,8 @@ public:
         return static_cast<size_t>(std::max(w * h, 0));
     }
 
-    const Point& min() const { return minp; }
-    const Point& max() const { return maxp; }
+    auto min() const -> const Point& { return minp; }
+    auto max() const -> const Point& { return maxp; }
 };
 
 // C++20 ranges compatibility verification for point_range

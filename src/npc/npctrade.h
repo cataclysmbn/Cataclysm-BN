@@ -47,14 +47,14 @@ auto npc_will_accept_trade(const trade_state& state, const npc& np) -> bool;
 auto calc_npc_owes_you(const trade_state& state, const npc& np) -> int;
 auto update_npc_owed(const trade_state& state, npc& np) -> void;
 
-bool pay_npc(npc& np, int cost);
+auto pay_npc(npc& np, int cost) -> bool;
 
-int cash_to_favor(const npc&, int cash);
+auto cash_to_favor(const npc&, int cash) -> int;
 
 void transfer_items(
     std::vector<item_pricing>& stuff, Character& giver, Character& receiver, bool npc_gives);
-double net_price_adjustment(const Character& buyer, const Character& seller);
+auto net_price_adjustment(const Character& buyer, const Character& seller) -> double;
 auto trade(npc& p, int cost, const std::string& deal) -> bool;
-std::vector<item_pricing> init_selling(npc& p);
-std::vector<item_pricing> init_buying(Character& buyer, Character& seller, bool is_npc);
+auto init_selling(npc& p) -> std::vector<item_pricing>;
+auto init_buying(Character& buyer, Character& seller, bool is_npc) -> std::vector<item_pricing>;
 } // namespace npc_trading

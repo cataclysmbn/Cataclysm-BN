@@ -27,7 +27,7 @@ constexpr scale mmr = scale::mem_map_region;
 constexpr scale seg = scale::segment;
 constexpr scale om = scale::overmap;
 
-constexpr int map_squares_per(scale s) {
+constexpr auto map_squares_per(scale s) -> int {
     static_assert(SEEX == SEEY, "we assume submaps are square");
     static_assert(OMAPX == OMAPY, "we assume overmaps are square");
 
@@ -78,7 +78,7 @@ enum class origin {
     mem_map_region,  // from corner of memory map region
 };
 
-constexpr origin origin_from_scale(scale s) {
+constexpr auto origin_from_scale(scale s) -> origin {
     switch (s) {
         case scale::vehicle:
             return origin::vehicle;
@@ -212,19 +212,19 @@ public:
     template <typename T>
     constexpr coord_point(const coord_point<point, Origin, Scale>& xy, T z): raw_(xy.raw(), z) {}
 
-    constexpr Point& raw() { return raw_; }
-    constexpr const Point& raw() const { return raw_; }
+    constexpr auto raw() -> Point& { return raw_; }
+    constexpr auto raw() const -> const Point& { return raw_; }
 
-    constexpr auto& x() { return raw_.x; }
+    constexpr auto x() -> auto& { return raw_.x; }
     constexpr auto x() const { return raw_.x; }
-    constexpr auto& y() { return raw_.y; }
+    constexpr auto y() -> auto& { return raw_.y; }
     constexpr auto y() const { return raw_.y; }
     constexpr auto xy() const
         requires std::same_as<Point, tripoint>
     {
         return coord_point<point, Origin, Scale>(raw_.xy());
     }
-    constexpr auto& z()
+    constexpr auto z() -> auto&
         requires std::same_as<Point, tripoint>
     {
         return raw_.z;
@@ -235,52 +235,56 @@ public:
         return raw_.z;
     }
 
-    std::string to_string() const { return raw_.to_string(); }
+    auto to_string() const -> std::string { return raw_.to_string(); }
 
     void serialize(JsonOut& jsout) const { raw().serialize(jsout); }
     void deserialize(JsonIn& jsin) { raw().deserialize(jsin); }
 
     auto operator-() const -> coord_point { return coord_point(-raw_); }
 
-    coord_point& operator+=(const coord_point<Point, origin::relative, Scale>& r) {
+    auto operator+=(const coord_point<Point, origin::relative, Scale>& r) -> coord_point& {
         raw_ += r.raw();
         return *this;
     }
 
-    coord_point& operator-=(const coord_point<Point, origin::relative, Scale>& r) {
+    auto operator-=(const coord_point<Point, origin::relative, Scale>& r) -> coord_point& {
         raw_ -= r.raw();
         return *this;
     }
 
-    coord_point& operator+=(point r) {
+    auto operator+=(point r) -> coord_point& {
         raw_ += r;
         return *this;
     }
 
-    coord_point& operator-=(point r) {
+    auto operator-=(point r) -> coord_point& {
         raw_ -= r;
         return *this;
     }
 
-    coord_point& operator+=(const tripoint& r) {
+    auto operator+=(const tripoint& r) -> coord_point& {
         raw_ += r;
         return *this;
     }
 
-    coord_point& operator-=(const tripoint& r) {
+    auto operator-=(const tripoint& r) -> coord_point& {
         raw_ -= r;
         return *this;
     }
 
-    friend coord_point operator+(const coord_point& l, point r) { return coord_point(l.raw() + r); }
-
-    friend coord_point operator+(const coord_point& l, const tripoint& r) {
+    friend auto operator+(const coord_point& l, point r) -> coord_point {
         return coord_point(l.raw() + r);
     }
 
-    friend coord_point operator-(const coord_point& l, point r) { return coord_point(l.raw() - r); }
+    friend auto operator+(const coord_point& l, const tripoint& r) -> coord_point {
+        return coord_point(l.raw() + r);
+    }
 
-    friend coord_point operator-(const coord_point& l, const tripoint& r) {
+    friend auto operator-(const coord_point& l, point r) -> coord_point {
+        return coord_point(l.raw() - r);
+    }
+
+    friend auto operator-(const coord_point& l, const tripoint& r) -> coord_point {
         return coord_point(l.raw() - r);
     }
 
@@ -344,19 +348,20 @@ constexpr auto operator-(
 
 // Only relative points can be multiplied by a constant
 template <typename Point, scale Scale>
-constexpr coord_point<Point, origin::relative, Scale> operator*(
-    int l, const coord_point<Point, origin::relative, Scale>& r) {
+constexpr auto operator*(int l, const coord_point<Point, origin::relative, Scale>& r)
+    -> coord_point<Point, origin::relative, Scale> {
     return coord_point<Point, origin::relative, Scale>(l * r.raw());
 }
 
 template <typename Point, scale Scale>
-constexpr coord_point<Point, origin::relative, Scale> operator*(
-    const coord_point<Point, origin::relative, Scale>& r, int l) {
+constexpr auto operator*(const coord_point<Point, origin::relative, Scale>& r, int l)
+    -> coord_point<Point, origin::relative, Scale> {
     return coord_point<Point, origin::relative, Scale>(r.raw() * l);
 }
 
 template <typename Point, origin Origin, scale Scale>
-inline std::ostream& operator<<(std::ostream& os, const coord_point<Point, Origin, Scale>& p) {
+inline auto operator<<(std::ostream& os, const coord_point<Point, Origin, Scale>& p)
+    -> std::ostream& {
     return os << p.raw();
 }
 
@@ -364,24 +369,24 @@ template <int ScaleUp, int ScaleDown, scale ResultScale> struct project_to_impl;
 
 template <int ScaleUp, scale ResultScale> struct project_to_impl<ScaleUp, 0, ResultScale> {
     template <typename Point, origin Origin, scale SourceScale>
-    coord_point<Point, Origin, ResultScale> operator()(
-        const coord_point<Point, Origin, SourceScale>& src) {
+    auto operator()(const coord_point<Point, Origin, SourceScale>& src)
+        -> coord_point<Point, Origin, ResultScale> {
         return coord_point<Point, Origin, ResultScale>(multiply_xy(src.raw(), ScaleUp));
     }
 };
 
 template <int ScaleDown, scale ResultScale> struct project_to_impl<0, ScaleDown, ResultScale> {
     template <typename Point, origin Origin, scale SourceScale>
-    coord_point<Point, Origin, ResultScale> operator()(
-        const coord_point<Point, Origin, SourceScale>& src) {
+    auto operator()(const coord_point<Point, Origin, SourceScale>& src)
+        -> coord_point<Point, Origin, ResultScale> {
         return coord_point<Point, Origin, ResultScale>(
             divide_xy_round_to_minus_infinity(src.raw(), ScaleDown));
     }
 };
 
 template <scale ResultScale, typename Point, origin Origin, scale SourceScale>
-inline coord_point<Point, Origin, ResultScale> project_to(
-    const coord_point<Point, Origin, SourceScale>& src) {
+inline auto project_to(const coord_point<Point, Origin, SourceScale>& src)
+    -> coord_point<Point, Origin, ResultScale> {
     constexpr int scale_down = map_squares_per(ResultScale) / map_squares_per(SourceScale);
     constexpr int scale_up = map_squares_per(SourceScale) / map_squares_per(ResultScale);
     return project_to_impl<scale_up, scale_down, ResultScale>()(src);
@@ -454,8 +459,8 @@ template <origin Origin, scale CoarseScale, scale FineScale> struct quotient_rem
 //  tripoint_om_sm remainder;
 //  std::tie( quotient, remainder ) = project_remain<coords::om>( val );
 template <scale ResultScale, origin Origin, scale SourceScale>
-inline quotient_remainder_point<Origin, ResultScale, SourceScale> project_remain(
-    const coord_point<point, Origin, SourceScale>& src) {
+inline auto project_remain(const coord_point<point, Origin, SourceScale>& src)
+    -> quotient_remainder_point<Origin, ResultScale, SourceScale> {
     constexpr int ScaleDown = map_squares_per(ResultScale) / map_squares_per(SourceScale);
     static_assert(ScaleDown > 0, "You can only project to coarser coordinate systems");
     constexpr static origin RemainderOrigin = origin_from_scale(ResultScale);
@@ -468,8 +473,8 @@ inline quotient_remainder_point<Origin, ResultScale, SourceScale> project_remain
 }
 
 template <scale ResultScale, origin Origin, scale SourceScale>
-inline quotient_remainder_tripoint<Origin, ResultScale, SourceScale> project_remain(
-    const coord_point<tripoint, Origin, SourceScale>& src) {
+inline auto project_remain(const coord_point<tripoint, Origin, SourceScale>& src)
+    -> quotient_remainder_tripoint<Origin, ResultScale, SourceScale> {
     quotient_remainder_point<Origin, ResultScale, SourceScale> point_result =
         project_remain<ResultScale>(src.xy());
     return {point_result.quotient,
@@ -522,7 +527,7 @@ namespace std {
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
 struct hash<coords::coord_point<Point, Origin, Scale>> {
-    std::size_t operator()(const coords::coord_point<Point, Origin, Scale>& p) const {
+    auto operator()(const coords::coord_point<Point, Origin, Scale>& p) const -> std::size_t {
         const hash<Point> h{};
         return h(p.raw());
     }
@@ -616,72 +621,73 @@ using coords::project_to;
 using coords::SameOrigin;
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline int square_dist(
+inline auto square_dist(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> int {
     return square_dist(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline int square_dist_fast(
+inline auto square_dist_fast(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> int {
     return square_dist_fast(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline float trig_dist(
+inline auto trig_dist(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> float {
     return trig_dist(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline int trig_dist_squared(
+inline auto trig_dist_squared(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> int {
     return trig_dist_squared(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline int rl_dist(
+inline auto rl_dist(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> int {
     return rl_dist(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline float rl_dist_exact(
+inline auto rl_dist_exact(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> float {
     return rl_dist_exact(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline int manhattan_dist(
+inline auto manhattan_dist(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> int {
     return manhattan_dist(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-inline int octile_dist(
+inline auto octile_dist(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2, int multiplier = 1) {
+    const coords::coord_point<Point, Origin, Scale>& loc2, int multiplier = 1) -> int {
     return octile_dist(loc1.raw(), loc2.raw(), multiplier);
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-direction direction_from(
+auto direction_from(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> direction {
     return direction_from(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-std::vector<coords::coord_point<Point, Origin, Scale>> line_to(
+auto line_to(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2)
+    -> std::vector<coords::coord_point<Point, Origin, Scale>> {
     std::vector<Point> raw_result = line_to(loc1.raw(), loc2.raw());
     std::vector<coords::coord_point<Point, Origin, Scale>> result;
     std::transform(raw_result.begin(), raw_result.end(), std::back_inserter(result),
@@ -690,8 +696,8 @@ std::vector<coords::coord_point<Point, Origin, Scale>> line_to(
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-static std::tuple<double, double, double> slope_of(
-    const std::vector<coords::coord_point<Point, Origin, Scale>>& line) {
+static auto slope_of(const std::vector<coords::coord_point<Point, Origin, Scale>>& line)
+    -> std::tuple<double, double, double> {
     assert(!line.empty() && line.front() != line.back());
     const double len = trig_dist(line.front(), line.back());
     double normDx = (line.back().x() - line.front().x()) / len;
@@ -702,9 +708,10 @@ static std::tuple<double, double, double> slope_of(
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-coords::coord_point<Point, Origin, Scale> move_along_line(
+auto move_along_line(
     const coords::coord_point<Point, Origin, Scale>& loc,
-    const std::vector<coords::coord_point<Point, Origin, Scale>>& line, const int distance) {
+    const std::vector<coords::coord_point<Point, Origin, Scale>>& line, const int distance)
+    -> coords::coord_point<Point, Origin, Scale> {
     coords::coord_point<Point, Origin, Scale> res(loc);
     const auto slope = slope_of(line);
     res.x() += distance * std::get<0>(slope);
@@ -714,8 +721,9 @@ coords::coord_point<Point, Origin, Scale> move_along_line(
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-std::vector<coords::coord_point<Point, Origin, Scale>> continue_line(
-    const std::vector<coords::coord_point<Point, Origin, Scale>>& line, const int distance) {
+auto continue_line(
+    const std::vector<coords::coord_point<Point, Origin, Scale>>& line, const int distance)
+    -> std::vector<coords::coord_point<Point, Origin, Scale>> {
     return line_to(line.back(), move_along_line(line.back(), line, distance));
 }
 
@@ -727,40 +735,41 @@ void calc_ray_end(
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-units::angle coord_to_angle(
+auto coord_to_angle(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2) -> units::angle {
     return coord_to_angle(loc1.raw(), loc2.raw());
 }
 
 template <typename Point, coords::origin Origin, coords::scale Scale>
-coords::coord_point<Point, Origin, Scale> midpoint(
+auto midpoint(
     const coords::coord_point<Point, Origin, Scale>& loc1,
-    const coords::coord_point<Point, Origin, Scale>& loc2) {
+    const coords::coord_point<Point, Origin, Scale>& loc2)
+    -> coords::coord_point<Point, Origin, Scale> {
     return coords::coord_point<Point, Origin, Scale>((loc1.raw() + loc2.raw()) / 2);
 }
 
 template <typename coords::origin Origin, coords::scale Scale>
-coords::coord_point<point, Origin, Scale> midpoint(
-    const inclusive_rectangle<coords::coord_point<point, Origin, Scale>>& rect) {
+auto midpoint(const inclusive_rectangle<coords::coord_point<point, Origin, Scale>>& rect)
+    -> coords::coord_point<point, Origin, Scale> {
     return midpoint(rect.p_min, rect.p_max + point(1, 1));
 }
 
 template <typename coords::origin Origin, coords::scale Scale>
-coords::coord_point<point, Origin, Scale> midpoint(
-    const half_open_rectangle<coords::coord_point<point, Origin, Scale>>& rect) {
+auto midpoint(const half_open_rectangle<coords::coord_point<point, Origin, Scale>>& rect)
+    -> coords::coord_point<point, Origin, Scale> {
     return midpoint(rect.p_min, rect.p_max);
 }
 
 template <typename coords::origin Origin, coords::scale Scale>
-coords::coord_point<tripoint, Origin, Scale> midpoint(
-    const inclusive_cuboid<coords::coord_point<tripoint, Origin, Scale>>& rect) {
+auto midpoint(const inclusive_cuboid<coords::coord_point<tripoint, Origin, Scale>>& rect)
+    -> coords::coord_point<tripoint, Origin, Scale> {
     return midpoint(rect.p_min, rect.p_max + tripoint(1, 1, 1));
 }
 
 template <typename coords::origin Origin, coords::scale Scale>
-coords::coord_point<tripoint, Origin, Scale> midpoint(
-    const half_open_cuboid<coords::coord_point<tripoint, Origin, Scale>>& rect) {
+auto midpoint(const half_open_cuboid<coords::coord_point<tripoint, Origin, Scale>>& rect)
+    -> coords::coord_point<tripoint, Origin, Scale> {
     return midpoint(rect.p_min, rect.p_max);
 }
 

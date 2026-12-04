@@ -30,7 +30,7 @@ template <typename T> void game_object<T>::set_location(location<T>* own) {
     loc = own;
 }
 
-template <typename T> detached_ptr<T> game_object<T>::detach() {
+template <typename T> auto game_object<T>::detach() -> detached_ptr<T> {
     if (loc == nullptr) {
         debugmsg("Tried to detach [%s] not in a location.", debug_name());
         return detached_ptr<T>();
@@ -45,7 +45,7 @@ template <typename T> detached_ptr<T> game_object<T>::detach() {
 }
 
 template <typename T>
-bool game_object<T>::attempt_detach(std::function<detached_ptr<T>(detached_ptr<T>&&)> cb) {
+auto game_object<T>::attempt_detach(std::function<detached_ptr<T>(detached_ptr<T>&&)> cb) -> bool {
     /* Before changing this function be sure to consider the following edge case:
      * get_avatar().get_weapon().attempt_detach([](detached_ptr<item> &&e){
      *     get_avatar().set_weapon(std::move(e));
@@ -127,16 +127,18 @@ template <typename T> void game_object<T>::resolve_saved_loc() {
     }
 }
 
-template <typename T> bool game_object<T>::is_detached() const { return !!loc; }
+template <typename T> auto game_object<T>::is_detached() const -> bool { return !!loc; }
 
-template <typename T> bool game_object<T>::is_loaded() const {
+template <typename T> auto game_object<T>::is_loaded() const -> bool {
     if (!loc) { return false; }
     return loc->is_loaded(static_cast<const T*>(this));
 }
 
-template <typename T> bool game_object<T>::has_position() const { return (!!loc) || (!!saved_loc); }
+template <typename T> auto game_object<T>::has_position() const -> bool {
+    return (!!loc) || (!!saved_loc);
+}
 
-template <typename T> tripoint_bub_ms game_object<T>::bub_pos() const {
+template <typename T> auto game_object<T>::bub_pos() const -> tripoint_bub_ms {
     if (!loc) {
         if (!saved_loc) {
             debugmsg("position called on [%s] without a position", debug_name());
@@ -147,7 +149,7 @@ template <typename T> tripoint_bub_ms game_object<T>::bub_pos() const {
     return loc->bub_pos(static_cast<const T*>(this));
 };
 
-template <typename T> tripoint_abs_ms game_object<T>::abs_pos() const {
+template <typename T> auto game_object<T>::abs_pos() const -> tripoint_abs_ms {
     if (!loc) {
         if (!saved_loc) {
             debugmsg("position called on [%s] without a position", debug_name());

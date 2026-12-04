@@ -23,194 +23,194 @@ struct tripoint;
 // iuse methods returning a bool indicating whether to consume a charge of the item being used.
 namespace iuse {
 // FOOD AND DRUGS (ADMINISTRATION)
-int sewage(player*, item*, bool, const tripoint_bub_ms&);
-int honeycomb(player*, item*, bool, const tripoint_bub_ms&);
-int alcohol_weak(player*, item*, bool, const tripoint_bub_ms&);
-int alcohol_medium(player*, item*, bool, const tripoint_bub_ms&);
-int alcohol_strong(player*, item*, bool, const tripoint_bub_ms&);
-int xanax(player*, item*, bool, const tripoint_bub_ms&);
-int antibiotic(player*, item*, bool, const tripoint_bub_ms&);
-int eyedrops(player*, item*, bool, const tripoint_bub_ms&);
-int fungicide(player*, item*, bool, const tripoint_bub_ms&);
-int antifungal(player*, item*, bool, const tripoint_bub_ms&);
-int antiparasitic(player*, item*, bool, const tripoint_bub_ms&);
-int anticonvulsant(player*, item*, bool, const tripoint_bub_ms&);
-int meth(player*, item*, bool, const tripoint_bub_ms&);
-int vaccine(player*, item*, bool, const tripoint_bub_ms&);
-int poison(player*, item*, bool, const tripoint_bub_ms&);
-int meditate(player*, item*, bool, const tripoint_bub_ms&);
-int thorazine(player*, item*, bool, const tripoint_bub_ms&);
-int prozac(player*, item*, bool, const tripoint_bub_ms&);
-int sleep(player*, item*, bool, const tripoint_bub_ms&);
-int datura(player*, item*, bool, const tripoint_bub_ms&);
-int flumed(player*, item*, bool, const tripoint_bub_ms&);
-int flusleep(player*, item*, bool, const tripoint_bub_ms&);
-int inhaler(player*, item*, bool, const tripoint_bub_ms&);
-int blech(player*, item*, bool, const tripoint_bub_ms&);
-int blech_because_unclean(player*, item*, bool, const tripoint_bub_ms&);
-int plantblech(player*, item*, bool, const tripoint_bub_ms&);
-int purifier(player*, item*, bool, const tripoint_bub_ms&);
-int purify_iv(player*, item*, bool, const tripoint_bub_ms&);
-int purify_smart(player*, item*, bool, const tripoint_bub_ms&);
-int marloss(player*, item*, bool, const tripoint_bub_ms&);
-int marloss_seed(player*, item*, bool, const tripoint_bub_ms&);
-int marloss_gel(player*, item*, bool, const tripoint_bub_ms&);
-int mycus(player*, item*, bool, const tripoint_bub_ms&);
-int petfood(player*, item*, bool, const tripoint_bub_ms&);
-int antiasthmatic(player*, item*, bool, const tripoint_bub_ms&);
+auto sewage(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto honeycomb(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto alcohol_weak(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto alcohol_medium(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto alcohol_strong(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto xanax(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto antibiotic(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto eyedrops(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto fungicide(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto antifungal(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto antiparasitic(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto anticonvulsant(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto meth(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto vaccine(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto poison(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto meditate(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto thorazine(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto prozac(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto sleep(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto datura(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto flumed(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto flusleep(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto inhaler(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto blech(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto blech_because_unclean(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto plantblech(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto purifier(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto purify_iv(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto purify_smart(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto marloss(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto marloss_seed(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto marloss_gel(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto mycus(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto petfood(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto antiasthmatic(player*, item*, bool, const tripoint_bub_ms&) -> int;
 // TOOLS
-int amputate(player*, item*, bool, const tripoint_bub_ms&);
-int extinguisher(player*, item*, bool, const tripoint_bub_ms&);
-int hammer(player*, item*, bool, const tripoint_bub_ms&);
-int water_purifier(player*, item*, bool, const tripoint_bub_ms&);
-int directional_antenna(player*, item*, bool, const tripoint_bub_ms&);
-int radio_off(player*, item*, bool, const tripoint_bub_ms&);
-int radio_on(player*, item*, bool, const tripoint_bub_ms&);
-int noise_emitter_off(player*, item*, bool, const tripoint_bub_ms&);
-int noise_emitter_on(player*, item*, bool, const tripoint_bub_ms&);
-int note_bionics(player*, item*, bool, const tripoint_bub_ms&);
-int ma_manual(player*, item*, bool, const tripoint_bub_ms&);
-int crowbar(player*, item*, bool, const tripoint_bub_ms&);
-int makemound(player*, item*, bool, const tripoint_bub_ms&);
-int dig(player*, item*, bool, const tripoint_bub_ms&);
-int dig_channel(player*, item*, bool, const tripoint_bub_ms&);
-int fill_pit(player*, item*, bool, const tripoint_bub_ms&);
-int clear_rubble(player*, item*, bool, const tripoint_bub_ms&);
-int siphon(player*, item*, bool, const tripoint_bub_ms&);
-int jackhammer(player*, item*, bool, const tripoint_bub_ms&);
-int pickaxe(player*, item*, bool, const tripoint_bub_ms&);
-int burrow(player*, item*, bool, const tripoint_bub_ms&);
-int geiger(player*, item*, bool, const tripoint_bub_ms&);
-int teleport(player*, item*, bool, const tripoint_bub_ms&);
-int can_goo(player*, item*, bool, const tripoint_bub_ms&);
-int throwable_extinguisher_act(player*, item*, bool, const tripoint_bub_ms&);
-int directional_hologram(player*, item*, bool, const tripoint_bub_ms&);
-int capture_monster_veh(player*, item*, bool, const tripoint_bub_ms&);
-int capture_monster_act(player*, item*, bool, const tripoint_bub_ms&);
-int debug_grenade(player*, item*, bool, const tripoint_bub_ms&);
-int debug_grenade_act(player*, item*, bool, const tripoint_bub_ms&);
-int c4(player*, item*, bool, const tripoint_bub_ms&);
-int c4_breaching(player*, item*, bool, const tripoint_bub_ms&);
-int arrow_flammable(player*, item*, bool, const tripoint_bub_ms&);
-int acidbomb_act(player*, item*, bool, const tripoint_bub_ms&);
-int grenade_inc_act(player*, item*, bool, const tripoint_bub_ms&);
-int molotov_lit(player*, item*, bool, const tripoint_bub_ms&);
-int firecracker_pack(player*, item*, bool, const tripoint_bub_ms&);
-int firecracker_pack_act(player*, item*, bool, const tripoint_bub_ms&);
-int firecracker(player*, item*, bool, const tripoint_bub_ms&);
-int firecracker_act(player*, item*, bool, const tripoint_bub_ms&);
-int mininuke(player*, item*, bool, const tripoint_bub_ms&);
-int pheromone(player*, item*, bool, const tripoint_bub_ms&);
-int pick_lock(player*, item*, bool, const tripoint_bub_ms&);
-int portal(player*, item*, bool, const tripoint_bub_ms&);
-int tazer(player*, item*, bool, const tripoint_bub_ms&);
-int tazer2(player*, item*, bool, const tripoint_bub_ms&);
-int mp3_on(player*, item*, bool, const tripoint_bub_ms&);
-int rpgdie(player*, item*, bool, const tripoint_bub_ms&);
-int dive_tank(player*, item*, bool, const tripoint_bub_ms&);
-int gasmask(player*, item*, bool, const tripoint_bub_ms&);
-int portable_game(player*, item*, bool, const tripoint_bub_ms&);
-int vibe(player*, item*, bool, const tripoint_bub_ms&);
-int vortex(player*, item*, bool, const tripoint_bub_ms&);
-int dog_whistle(player*, item*, bool, const tripoint_bub_ms&);
-int call_of_tindalos(player*, item*, bool, const tripoint_bub_ms&);
-int blood_draw(player*, item*, bool, const tripoint_bub_ms&);
-int mind_splicer(player*, item*, bool, const tripoint_bub_ms&);
+auto amputate(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto extinguisher(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto hammer(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto water_purifier(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto directional_antenna(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto radio_off(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto radio_on(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto noise_emitter_off(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto noise_emitter_on(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto note_bionics(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto ma_manual(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto crowbar(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto makemound(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto dig(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto dig_channel(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto fill_pit(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto clear_rubble(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto siphon(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto jackhammer(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto pickaxe(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto burrow(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto geiger(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto teleport(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto can_goo(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto throwable_extinguisher_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto directional_hologram(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto capture_monster_veh(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto capture_monster_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto debug_grenade(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto debug_grenade_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto c4(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto c4_breaching(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto arrow_flammable(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto acidbomb_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto grenade_inc_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto molotov_lit(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto firecracker_pack(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto firecracker_pack_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto firecracker(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto firecracker_act(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto mininuke(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto pheromone(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto pick_lock(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto portal(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto tazer(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto tazer2(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto mp3_on(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto rpgdie(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto dive_tank(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto gasmask(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto portable_game(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto vibe(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto vortex(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto dog_whistle(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto call_of_tindalos(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto blood_draw(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto mind_splicer(player*, item*, bool, const tripoint_bub_ms&) -> int;
 void cut_log_into_planks(player&);
-int lumber(player*, item*, bool, const tripoint_bub_ms&);
-int chop_tree(player*, item*, bool, const tripoint_bub_ms&);
-int chop_logs(player*, item*, bool, const tripoint_bub_ms&);
-int oxytorch(player*, item*, bool, const tripoint_bub_ms&);
-int hacksaw(player*, item*, bool, const tripoint_bub_ms&);
-int boltcutters(player*, item*, bool, const tripoint_bub_ms&);
-int mop(player*, item*, bool, const tripoint_bub_ms&);
-int spray_can(player*, item*, bool, const tripoint_bub_ms&);
-int towel(player*, item*, bool, const tripoint_bub_ms&);
-int unfold_generic(player*, item*, bool, const tripoint_bub_ms&);
-int adrenaline_injector(player*, item*, bool, const tripoint_bub_ms&);
-int jet_injector(player*, item*, bool, const tripoint_bub_ms&);
-int stimpack(player*, item*, bool, const tripoint_bub_ms&);
-int contacts(player*, item*, bool, const tripoint_bub_ms&);
-int talking_doll(player*, item*, bool, const tripoint_bub_ms&);
-int bell(player*, item*, bool, const tripoint_bub_ms&);
-int seed(player*, item*, bool, const tripoint_bub_ms&);
-int oxygen_bottle(player*, item*, bool, const tripoint_bub_ms&);
-int radio_mod(player*, item*, bool, const tripoint_bub_ms&);
-int remove_all_mods(player*, item*, bool, const tripoint_bub_ms&);
-int good_fishing_spot(const tripoint_bub_ms&);
-int fishing_rod(player*, item*, bool, const tripoint_bub_ms&);
-int fish_trap(player*, item*, bool, const tripoint_bub_ms&);
-int gun_clean(player*, item*, bool, const tripoint_bub_ms&);
-int gun_repair(player*, item*, bool, const tripoint_bub_ms&);
-int gunmod_attach(player*, item*, bool, const tripoint_bub_ms&);
-int toolmod_attach(player*, item*, bool, const tripoint_bub_ms&);
-int unpack_item(player*, item*, bool, const tripoint_bub_ms&);
-int pack_cbm(player* p, item* it, bool, const tripoint_bub_ms&);
-int pack_item(player*, item*, bool, const tripoint_bub_ms&);
-int radglove(player*, item*, bool, const tripoint_bub_ms&);
-int robotcontrol(player*, item*, bool, const tripoint_bub_ms&);
+auto lumber(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto chop_tree(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto chop_logs(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto oxytorch(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto hacksaw(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto boltcutters(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto mop(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto spray_can(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto towel(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto unfold_generic(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto adrenaline_injector(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto jet_injector(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto stimpack(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto contacts(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto talking_doll(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto bell(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto seed(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto oxygen_bottle(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto radio_mod(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto remove_all_mods(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto good_fishing_spot(const tripoint_bub_ms&) -> int;
+auto fishing_rod(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto fish_trap(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto gun_clean(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto gun_repair(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto gunmod_attach(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto toolmod_attach(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto unpack_item(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto pack_cbm(player* p, item* it, bool, const tripoint_bub_ms&) -> int;
+auto pack_item(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto radglove(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto robotcontrol(player*, item*, bool, const tripoint_bub_ms&) -> int;
 // Helper for validating a potential taget of robot control
-bool robotcontrol_can_target(player*, const monster&);
-int einktabletpc(player*, item*, bool, const tripoint_bub_ms&);
-int camera(player*, item*, bool, const tripoint_bub_ms&);
-int ehandcuffs(player*, item*, bool, const tripoint_bub_ms&);
-int foodperson(player*, item*, bool, const tripoint_bub_ms&);
-int tow_attach(player*, item*, bool, const tripoint_bub_ms&);
-int cable_attach(player*, item*, bool, const tripoint_bub_ms&);
-int shavekit(player*, item*, bool, const tripoint_bub_ms&);
-int hairkit(player*, item*, bool, const tripoint_bub_ms&);
-int weather_tool(player*, item*, bool, const tripoint_bub_ms&);
-int ladder(player*, item*, bool, const tripoint_bub_ms&);
-int solarpack(player*, item*, bool, const tripoint_bub_ms&);
-int solarpack_off(player*, item*, bool, const tripoint_bub_ms&);
-int weak_antibiotic(player*, item*, bool, const tripoint_bub_ms&);
-int strong_antibiotic(player*, item*, bool, const tripoint_bub_ms&);
-int melatonin_tablet(player*, item*, bool, const tripoint_bub_ms&);
-int coin_flip(player*, item*, bool, const tripoint_bub_ms&);
-int play_game(player*, item*, bool, const tripoint_bub_ms&);
-int magic_8_ball(player*, item*, bool, const tripoint_bub_ms&);
-int toggle_heats_food(player*, item*, bool, const tripoint_bub_ms&);
-int toggle_ups_charging(player*, item*, bool, const tripoint_bub_ms&);
-int report_grid_charge(player*, item*, bool, const tripoint_bub_ms&);
-int report_grid_connections(player*, item*, bool, const tripoint_bub_ms&);
-int modify_grid_connections(player*, item*, bool, const tripoint_bub_ms&);
-int report_fluid_grid_connections(player*, item*, bool, const tripoint_bub_ms&);
-int modify_fluid_grid_connections(player*, item*, bool, const tripoint_bub_ms&);
-int bullet_vibe_on(player*, item*, bool, const tripoint_bub_ms&);
+auto robotcontrol_can_target(player*, const monster&) -> bool;
+auto einktabletpc(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto camera(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto ehandcuffs(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto foodperson(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto tow_attach(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto cable_attach(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto shavekit(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto hairkit(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto weather_tool(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto ladder(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto solarpack(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto solarpack_off(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto weak_antibiotic(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto strong_antibiotic(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto melatonin_tablet(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto coin_flip(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto play_game(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto magic_8_ball(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto toggle_heats_food(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto toggle_ups_charging(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto report_grid_charge(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto report_grid_connections(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto modify_grid_connections(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto report_fluid_grid_connections(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto modify_fluid_grid_connections(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto bullet_vibe_on(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
 // MACGUFFINS
 
-int radiocar(player*, item*, bool, const tripoint_bub_ms&);
-int radiocaron(player*, item*, bool, const tripoint_bub_ms&);
-int radiocontrol(player*, item*, bool, const tripoint_bub_ms&);
+auto radiocar(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto radiocaron(player*, item*, bool, const tripoint_bub_ms&) -> int;
+auto radiocontrol(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
-int autoclave(player*, item*, bool, const tripoint_bub_ms&);
+auto autoclave(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
-int remoteveh(player*, item*, bool, const tripoint_bub_ms&);
+auto remoteveh(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
-int craft(player*, item*, bool, const tripoint_bub_ms&);
+auto craft(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
-int disassemble(player*, item*, bool, const tripoint_bub_ms&);
+auto disassemble(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
 // ARTIFACTS
 /* This function is used when an artifact is activated.
    It examines the item's artifact-specific properties.
    See artifact.h for a list.                        */
-int artifact(player*, item*, bool, const tripoint_bub_ms&);
+auto artifact(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
 // Helper for listening to music, might deserve a better home, but not sure where.
 void play_music(player& p, const tripoint_bub_ms& source, int volume, int max_morale);
-int towel_common(player*, item*, bool);
+auto towel_common(player*, item*, bool) -> int;
 
 // Helper for handling pesky wannabe-artists
-int handle_ground_graffiti(
-    player& p, item* it, const std::string& prefix, const tripoint_bub_ms& where);
+auto handle_ground_graffiti(
+    player& p, item* it, const std::string& prefix, const tripoint_bub_ms& where) -> int;
 
 // Helper for wood chopping
-int chop_moves(Character& ch, item& tool);
+auto chop_moves(Character& ch, item& tool) -> int;
 
 // LEGACY
-int cauterize_hotplate(player*, item*, bool, const tripoint_bub_ms&);
+auto cauterize_hotplate(player*, item*, bool, const tripoint_bub_ms&) -> int;
 
 } // namespace iuse
 
@@ -237,11 +237,11 @@ public:
 
     virtual ~iuse_actor() = default;
     virtual void load(const JsonObject& jo) = 0;
-    virtual int use(player&, item&, bool, const tripoint_bub_ms&) const = 0;
-    virtual ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const;
+    virtual auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int = 0;
+    virtual auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool>;
     virtual void info(const item&, std::vector<iteminfo>&) const {}
-    virtual bool activatable() const { return true; }
+    virtual auto activatable() const -> bool { return true; }
     /**
      * Returns a deep copy of this object. Example implementation:
      * \code
@@ -253,15 +253,15 @@ public:
      * \endcode
      * The returned value should behave like the original item and must have the same type.
      */
-    virtual std::unique_ptr<iuse_actor> clone() const = 0;
+    virtual auto clone() const -> std::unique_ptr<iuse_actor> = 0;
     /**
      * Returns whether the actor is valid (exists in the generator).
      */
-    virtual bool is_valid() const;
+    virtual auto is_valid() const -> bool;
     /**
      * Returns the translated name of the action. It is used for the item action menu.
      */
-    virtual std::string get_name() const;
+    virtual auto get_name() const -> std::string;
 
     void set_name(const translation& name) {
         use_local_display_name = true;
@@ -275,7 +275,7 @@ public:
     /**
      * Checks the actor.
      */
-    virtual std::string check() const { return ""; }
+    virtual auto check() const -> std::string { return ""; }
 
     virtual void on_spawned(item&) const {}
     virtual void on_placed(item&, const tripoint_abs_ms&) const {}
@@ -290,20 +290,21 @@ public:
     use_function(const std::string& type, use_function_pointer f);
     use_function(std::unique_ptr<iuse_actor> f): actor(std::move(f)) {}
 
-    int call(player&, item&, bool, const tripoint_bub_ms&) const;
-    ret_val<bool> can_call(const Character&, const item&, bool t, const tripoint_bub_ms& pos) const;
-    bool activatable() const { return actor->activatable(); }
+    auto call(player&, item&, bool, const tripoint_bub_ms&) const -> int;
+    auto can_call(const Character&, const item&, bool t, const tripoint_bub_ms& pos) const
+        -> ret_val<bool>;
+    auto activatable() const -> bool { return actor->activatable(); }
 
-    iuse_actor* get_actor_ptr() { return actor.get(); }
+    auto get_actor_ptr() -> iuse_actor* { return actor.get(); }
 
-    const iuse_actor* get_actor_ptr() const { return actor.get(); }
+    auto get_actor_ptr() const -> const iuse_actor* { return actor.get(); }
 
     explicit operator bool() const { return actor != nullptr; }
 
     /** @return See @ref iuse_actor::type */
-    std::string get_type() const;
+    auto get_type() const -> std::string;
     /** @return See @ref iuse_actor::get_name */
-    std::string get_name() const;
+    auto get_name() const -> std::string;
     /** @return Used by @ref item::info to get description of the actor */
     void dump_info(const item&, std::vector<iteminfo>&) const;
 };

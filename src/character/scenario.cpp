@@ -94,12 +94,12 @@ void scenario::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-const scenario* scenario::generic() { return &generic_scenario_id.obj(); }
+auto scenario::generic() -> const scenario* { return &generic_scenario_id.obj(); }
 
 // Strategy: a third of the time, return the generic scenario.  Otherwise, return a scenario,
 // weighting 0 cost scenario more likely--the weight of a scenario with cost n is 2/(|n|+2),
 // e.g., cost 1 is 2/3rds as likely, cost -2 is 1/2 as likely.
-const scenario* scenario::weighted_random() {
+auto scenario::weighted_random() -> const scenario* {
     if (one_in(3)) { return generic(); }
 
     const auto& list = all_scenarios.get_all();
@@ -111,7 +111,7 @@ const scenario* scenario::weighted_random() {
     }
 }
 
-const std::vector<scenario>& scenario::get_all() { return all_scenarios.get_all(); }
+auto scenario::get_all() -> const std::vector<scenario>& { return all_scenarios.get_all(); }
 
 void scenario::reset() { all_scenarios.reset(); }
 
@@ -201,9 +201,9 @@ void scenario::check_definition() const {
     }
 }
 
-const string_id<scenario>& scenario::ident() const { return id; }
+auto scenario::ident() const -> const string_id<scenario>& { return id; }
 
-std::string scenario::gender_appropriate_name(bool male) const {
+auto scenario::gender_appropriate_name(bool male) const -> std::string {
     if (male) {
         return _name_male.translated();
     } else {
@@ -211,7 +211,7 @@ std::string scenario::gender_appropriate_name(bool male) const {
     }
 }
 
-std::string scenario::description(bool male) const {
+auto scenario::description(bool male) const -> std::string {
     if (male) {
         return _description_male.translated();
     } else {
@@ -219,12 +219,16 @@ std::string scenario::description(bool male) const {
     }
 }
 
-signed int scenario::point_cost() const { return _point_cost; }
+auto scenario::point_cost() const -> signed int { return _point_cost; }
 
-start_location_id scenario::start_location() const { return _allowed_locs.front(); }
-start_location_id scenario::random_start_location() const { return random_entry(_allowed_locs); }
+auto scenario::start_location() const -> start_location_id { return _allowed_locs.front(); }
+auto scenario::random_start_location() const -> start_location_id {
+    return random_entry(_allowed_locs);
+}
 
-bool scenario::scen_is_blacklisted() const { return !sc_blacklist.allowed_scenarios.contains(id); }
+auto scenario::scen_is_blacklisted() const -> bool {
+    return !sc_blacklist.allowed_scenarios.contains(id);
+}
 
 void scen_blacklist::load_scen_blacklist(const JsonObject& jo, const std::string& src) {
     sc_blacklist.load(jo, src);
@@ -271,7 +275,7 @@ void scen_blacklist::finalize() {
 
 void reset_scenarios_blacklist() { sc_blacklist = scen_blacklist(); }
 
-std::vector<profession_id> scenario::permitted_professions() const {
+auto scenario::permitted_professions() const -> std::vector<profession_id> {
     if (!cached_permitted_professions.empty()) { return cached_permitted_professions; }
 
     const auto all = profession::get_all();
@@ -304,7 +308,7 @@ std::vector<profession_id> scenario::permitted_professions() const {
     return res;
 }
 
-bool scenario::scenario_traits_conflict_with_profession_traits(const profession& p) const {
+auto scenario::scenario_traits_conflict_with_profession_traits(const profession& p) const -> bool {
     for (auto& pt : p.get_forbidden_traits()) {
         if (is_locked_trait(pt)) { return true; }
     }
@@ -324,7 +328,7 @@ bool scenario::scenario_traits_conflict_with_profession_traits(const profession&
     return false;
 }
 
-const profession_id& scenario::weighted_random_profession() const {
+auto scenario::weighted_random_profession() const -> const profession_id& {
     // Strategy: 1/3 of the time, return the generic profession (if it's permitted).
     // Otherwise, the weight of each permitted profession is 2 / ( |point cost| + 2 )
     const auto choices = permitted_professions();
@@ -339,67 +343,67 @@ const profession_id& scenario::weighted_random_profession() const {
     return profession::generic(); // Suppress warnings
 }
 
-std::string scenario::prof_count_str() const {
+auto scenario::prof_count_str() const -> std::string {
     if (professions.empty()) { return _("All"); }
     return blacklist ? _("Almost all") : _("Limited");
 }
 
-std::string scenario::start_name() const { return _start_name.translated(); }
+auto scenario::start_name() const -> std::string { return _start_name.translated(); }
 
 
-int scenario::start_location_count() const { return _allowed_locs.size(); }
+auto scenario::start_location_count() const -> int { return _allowed_locs.size(); }
 
-int scenario::start_location_targets_count() const {
+auto scenario::start_location_targets_count() const -> int {
     int cnt = 0;
     for (const auto& sloc : _allowed_locs) { cnt += sloc.obj().targets_count(); }
     return cnt;
 }
 
-vproto_id scenario::vehicle() const { return _starting_vehicle; }
+auto scenario::vehicle() const -> vproto_id { return _starting_vehicle; }
 
-bool scenario::traitquery(const trait_id& trait) const {
+auto scenario::traitquery(const trait_id& trait) const -> bool {
     return _allowed_traits.contains(trait) || is_locked_trait(trait)
         || (!is_forbidden_trait(trait) && trait->startingtrait);
 }
 
-bool scenario::bionicquery(const bionic_id& bionic) const {
+auto scenario::bionicquery(const bionic_id& bionic) const -> bool {
     return _allowed_bionics.contains(bionic) || is_locked_bionic(bionic)
         || (!is_forbidden_bionic(bionic) && bionic->starting_bionic);
 }
 
-bool scenario::spellquery(const spell_id& spell) const {
+auto scenario::spellquery(const spell_id& spell) const -> bool {
     return _allowed_spells.contains(spell) || (!is_forbidden_spell(spell) && spell->starting_spell);
 }
 
-std::set<perk_id> scenario::get_perks() const { return _forced_perks; }
+auto scenario::get_perks() const -> std::set<perk_id> { return _forced_perks; }
 
-std::set<trait_id> scenario::get_locked_traits() const { return _forced_traits; }
+auto scenario::get_locked_traits() const -> std::set<trait_id> { return _forced_traits; }
 
-bool scenario::is_locked_trait(const trait_id& trait) const {
+auto scenario::is_locked_trait(const trait_id& trait) const -> bool {
     return _forced_traits.contains(trait);
 }
 
-bool scenario::is_locked_bionic(const bionic_id& bionic) const {
+auto scenario::is_locked_bionic(const bionic_id& bionic) const -> bool {
     return _forced_bionics.contains(bionic);
 }
 
 auto scenario::get_locked_bionics() const -> std::set<bionic_id> { return _forced_bionics; }
 
-bool scenario::is_forbidden_trait(const trait_id& trait) const {
+auto scenario::is_forbidden_trait(const trait_id& trait) const -> bool {
     return _forbidden_traits.contains(trait);
 }
 
-bool scenario::is_forbidden_bionic(const bionic_id& bionic) const {
+auto scenario::is_forbidden_bionic(const bionic_id& bionic) const -> bool {
     return _forbidden_bionics.contains(bionic);
 }
 
-bool scenario::is_forbidden_spell(const spell_id& spell) const {
+auto scenario::is_forbidden_spell(const spell_id& spell) const -> bool {
     return _forbidden_spells.contains(spell);
 }
 
-bool scenario::forbids_bionics() const { return _forbids_bionics; }
+auto scenario::forbids_bionics() const -> bool { return _forbids_bionics; }
 
-bool scenario::forbids_spells() const { return _forbids_spells; }
+auto scenario::forbids_spells() const -> bool { return _forbids_spells; }
 
 auto scenario::allowed_traits() const -> const std::set<trait_id>& { return _allowed_traits; }
 
@@ -423,20 +427,22 @@ auto scenario::allowed_start_locations() const -> const std::vector<start_locati
     return _allowed_locs;
 }
 
-bool scenario::has_flag(const std::string& flag) const { return flags.contains(flag); }
+auto scenario::has_flag(const std::string& flag) const -> bool { return flags.contains(flag); }
 
-bool scenario::allowed_start(const start_location_id& loc) const {
+auto scenario::allowed_start(const start_location_id& loc) const -> bool {
     auto& vec = _allowed_locs;
     return std::ranges::contains(vec, loc);
 }
 
-bool scenario::can_pick(const scenario& current_scenario, const int points) const {
+auto scenario::can_pick(const scenario& current_scenario, const int points) const -> bool {
     return point_cost() - current_scenario.point_cost() <= points;
 }
-bool scenario::has_map_extra() const { return _map_extra != string_id<map_extra>::NULL_ID(); }
-const string_id<map_extra>& scenario::get_map_extra() const { return _map_extra; }
-const std::vector<mission_type_id>& scenario::missions() const { return _missions; }
-const std::vector<std::pair<mongroup_id, float>>& scenario::surround_groups() const {
+auto scenario::has_map_extra() const -> bool {
+    return _map_extra != string_id<map_extra>::NULL_ID();
+}
+auto scenario::get_map_extra() const -> const string_id<map_extra>& { return _map_extra; }
+auto scenario::missions() const -> const std::vector<mission_type_id>& { return _missions; }
+auto scenario::surround_groups() const -> const std::vector<std::pair<mongroup_id, float>>& {
     return _surround_groups;
 }
 // vim:ts=4:sw=4:et:tw=0:fdm=marker:

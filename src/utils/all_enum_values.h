@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <utility>
 
-template <typename E> constexpr size_t num_enum_values() {
+template <typename E> constexpr auto num_enum_values() -> size_t {
     return static_cast<size_t>(enum_traits<E>::last);
 }
 

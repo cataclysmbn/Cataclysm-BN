@@ -482,7 +482,8 @@ auto sfx::has_variant_sound(const std::string& id, const std::string& variant) -
     return find_random_effect(id, variant) != nullptr;
 }
 
-bool valid_last_time_played(MIX_Audio* audio, const int res_id, const std::string& variant) {
+auto valid_last_time_played(MIX_Audio* audio, const int res_id, const std::string& variant)
+    -> bool {
     double sound_duration;
     if (!sound_durations.contains(res_id)) {
         sound_duration =

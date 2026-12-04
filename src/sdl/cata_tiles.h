@@ -119,8 +119,8 @@ class tile_lookup_res {
 
 public:
     tile_lookup_res(const std::string& id, tile_type& tile): _id(&id), _tile(&tile) {}
-    const std::string& id() { return *_id; }
-    tile_type& tile() { return *_tile; }
+    auto id() -> const std::string& { return *_id; }
+    auto tile() -> tile_type& { return *_tile; }
 };
 
 class texture {
@@ -141,23 +141,23 @@ public:
     texture() = default;
 
     /// Returns the width (first) and height (second) of the stored texture.
-    std::pair<int, int> dimension() const {
+    auto dimension() const -> std::pair<int, int> {
         return std::make_pair(static_cast<int>(srcrect.w), static_cast<int>(srcrect.h));
     }
 
     /// Interface to @ref SDL_RenderTextureRotated, using this as the texture, and
     /// null as source rectangle (render the whole texture). Other parameters
     /// are simply passed through.
-    bool render_copy_ex(
+    auto render_copy_ex(
         const SDL_Renderer_Ptr& renderer, const SDL_FRect* const dstrect, const double angle,
-        const SDL_FPoint* const center, const SDL_FlipMode flip) const {
+        const SDL_FPoint* const center, const SDL_FlipMode flip) const -> bool {
         return SDL_RenderTextureRotated(
             renderer.get(), sdl_texture_ptr.get(), &srcrect, dstrect, angle, center, flip);
     }
 
-    bool render_copy_ex(
+    auto render_copy_ex(
         const SDL_Renderer_Ptr& renderer, const SDL_Rect* const dstrect, const double angle,
-        const SDL_Point* const center, const SDL_FlipMode flip) const {
+        const SDL_Point* const center, const SDL_FlipMode flip) const -> bool {
         const std::optional<SDL_FRect> fdst =
             dstrect
                 ? std::optional<SDL_FRect>(SDL_FRect{
@@ -172,11 +172,13 @@ public:
     }
 
     /// Interface to @ref SDL_RenderTexture, using this as the texture
-    bool render_copy(const SDL_Renderer_Ptr& renderer, const SDL_FRect* const dstrect) const {
+    auto render_copy(const SDL_Renderer_Ptr& renderer, const SDL_FRect* const dstrect) const
+        -> bool {
         return SDL_RenderTexture(renderer.get(), sdl_texture_ptr.get(), &srcrect, dstrect);
     }
 
-    bool render_copy(const SDL_Renderer_Ptr& renderer, const SDL_Rect* const dstrect) const {
+    auto render_copy(const SDL_Renderer_Ptr& renderer, const SDL_Rect* const dstrect) const
+        -> bool {
         if (!dstrect) {
             return SDL_RenderTexture(renderer.get(), sdl_texture_ptr.get(), &srcrect, nullptr);
         }
@@ -185,27 +187,27 @@ public:
         return SDL_RenderTexture(renderer.get(), sdl_texture_ptr.get(), &srcrect, &fdst);
     }
 
-    bool get_blend_mode(SDL_BlendMode* mode) const {
+    auto get_blend_mode(SDL_BlendMode* mode) const -> bool {
         return SDL_GetTextureBlendMode(sdl_texture_ptr.get(), mode);
     }
 
-    bool set_blend_mode(const SDL_BlendMode mode) const {
+    auto set_blend_mode(const SDL_BlendMode mode) const -> bool {
         return SDL_SetTextureBlendMode(sdl_texture_ptr.get(), mode);
     }
 
-    bool get_alpha_mod(uint8_t* mod) const {
+    auto get_alpha_mod(uint8_t* mod) const -> bool {
         return SDL_GetTextureAlphaMod(sdl_texture_ptr.get(), mod);
     }
 
-    bool set_alpha_mod(const uint8_t mod) const {
+    auto set_alpha_mod(const uint8_t mod) const -> bool {
         return SDL_SetTextureAlphaMod(sdl_texture_ptr.get(), mod);
     }
 
-    bool set_color_mod(const uint8_t r, const uint8_t g, const uint8_t b) const {
+    auto set_color_mod(const uint8_t r, const uint8_t g, const uint8_t b) const -> bool {
         return SDL_SetTextureColorMod(sdl_texture_ptr.get(), r, g, b);
     }
 
-    int get_color_mod(uint8_t* r, uint8_t* g, uint8_t* b) const {
+    auto get_color_mod(uint8_t* r, uint8_t* g, uint8_t* b) const -> int {
         return SDL_GetTextureColorMod(sdl_texture_ptr.get(), r, g, b);
     }
 };
@@ -223,7 +225,7 @@ enum class tint_blend_mode : uint8_t {
     divide
 };
 
-static constexpr tint_blend_mode string_to_tint_blend_mode(const std::string& str) {
+static constexpr auto string_to_tint_blend_mode(const std::string& str) -> tint_blend_mode {
     if (str == "multiply") {
         return tint_blend_mode::multiply;
     } else if (str == "overlay") {
@@ -279,12 +281,12 @@ struct tint_config {
     float saturation = 1.0f; // 1.0 = no change, absent = skip
     float brightness = 1.0f; // 1.0 = no change, absent = skip
 
-    bool has_value() const {
+    auto has_value() const -> bool {
         return color != TILESET_NO_COLOR || fabs(contrast - 1.0f) > 0.001f
             || fabs(saturation - 1.0f) > 0.001f || fabs(brightness - 1.0f) > 0.001f;
     }
 
-    bool operator==(const tint_config& other) const {
+    auto operator==(const tint_config& other) const -> bool {
         return color == other.color && blend_mode == other.blend_mode && contrast == other.contrast
             && saturation == other.saturation && brightness == other.brightness;
     }
@@ -304,7 +306,7 @@ struct render_light_tint {
     SDL_Color color = TILESET_NO_COLOR;
     uint8_t alpha = 0;
 
-    bool has_value() const { return alpha != 0 && color != TILESET_NO_COLOR; }
+    auto has_value() const -> bool { return alpha != 0 && color != TILESET_NO_COLOR; }
 };
 
 struct tileset_lookup_key {
@@ -315,7 +317,7 @@ struct tileset_lookup_key {
     size_t warp_hash;    // Hash of warp surface content, or TILESET_NO_WARP (0)
     point sprite_offset; // Tile offset for UV warp coordinate mapping
 
-    bool operator==(const tileset_lookup_key& other) const {
+    auto operator==(const tileset_lookup_key& other) const -> bool {
         return sprite_index == other.sprite_index && mask_index == other.mask_index
             && effect == other.effect && tint == other.tint && warp_hash == other.warp_hash
             && sprite_offset == other.sprite_offset;
@@ -323,7 +325,7 @@ struct tileset_lookup_key {
 };
 
 template <> struct std::hash<tileset_lookup_key> {
-    size_t operator()(const tileset_lookup_key& v) const noexcept {
+    auto operator()(const tileset_lookup_key& v) const noexcept -> size_t {
         std::size_t seed = 0;
         cata::hash_combine(seed, v.sprite_index);
         cata::hash_combine(seed, v.mask_index);
@@ -375,7 +377,7 @@ private:
     mutable std::unordered_map<tileset_lookup_key, tile_lookup_entry> tile_lookup;
 
 public:
-    dynamic_atlas* texture_atlas() const { return tileset_atlas.get(); }
+    auto texture_atlas() const -> dynamic_atlas* { return tileset_atlas.get(); }
 
 private:
 #else
@@ -417,23 +419,23 @@ private:
     friend class tileset_loader;
 
 public:
-    int get_tile_width() const { return tile_width; }
-    int get_tile_height() const { return tile_height; }
-    float get_tile_pixelscale() const { return tile_pixelscale; }
+    auto get_tile_width() const -> int { return tile_width; }
+    auto get_tile_height() const -> int { return tile_height; }
+    auto get_tile_pixelscale() const -> float { return tile_pixelscale; }
     auto get_zlevel_height() const -> int { return zlevel_height; }
     auto is_iso() const -> bool { return iso; }
     auto get_prevent_occlusion_min_dist() const -> float { return prevent_occlusion_min_dist; }
     auto get_prevent_occlusion_max_dist() const -> float { return prevent_occlusion_max_dist; }
-    const std::string& get_tileset_id() const { return tileset_id; }
+    auto get_tileset_id() const -> const std::string& { return tileset_id; }
 
-    texture_result get_or_default(
+    auto get_or_default(
         const int sprite_index, const int mask_index, const tileset_fx_type& type,
         const tint_config& tint = {}, const size_t warp_hash = TILESET_NO_WARP,
-        const point sprite_offset = point_zero) const;
+        const point sprite_offset = point_zero) const -> texture_result;
 
 
-    tile_type& create_tile_type(const std::string& id, tile_type&& new_tile_type);
-    const tile_type* find_tile_type(const std::string& id) const;
+    auto create_tile_type(const std::string& id, tile_type&& new_tile_type) -> tile_type&;
+    auto find_tile_type(const std::string& id) const -> const tile_type*;
     /**
      * Looks up tile by id + season suffix AND just raw id
      * Example: if id == "t_tree_apple" and season == SPRING
@@ -450,14 +452,16 @@ public:
      * `tileset::tile_ids` collection. I.e. result of this method call is invalidated when
      *  the corresponding `tileset` is invalidated.
      */
-    std::optional<tile_lookup_res> find_tile_type_by_season(
-        const std::string& id, season_type season) const;
+    auto find_tile_type_by_season(const std::string& id, season_type season) const
+        -> std::optional<tile_lookup_res>;
 
-    const std::vector<state_modifier_group>& get_state_modifiers() const { return state_modifiers; }
-    const std::vector<std::string>& get_global_warp_whitelist() const {
+    auto get_state_modifiers() const -> const std::vector<state_modifier_group>& {
+        return state_modifiers;
+    }
+    auto get_global_warp_whitelist() const -> const std::vector<std::string>& {
         return global_warp_whitelist;
     }
-    const std::vector<std::string>& get_global_warp_blacklist() const {
+    auto get_global_warp_blacklist() const -> const std::vector<std::string>& {
         return global_warp_blacklist;
     }
 
@@ -465,7 +469,7 @@ public:
     /// Finds the pixels of sprite @p sprite_index for UV remapping, without a GPU readback.
     /// Returns true, the CPU copy of its atlas sheet and the sprite's rectangle in it, or
     /// false, nullptr and an empty rectangle when the tileset has no such sprite.
-    std::tuple<bool, SDL_Surface*, SDL_Rect> get_sprite_surface(int sprite_index) const;
+    auto get_sprite_surface(int sprite_index) const -> std::tuple<bool, SDL_Surface*, SDL_Rect>;
 
     /**
      * Register a warp (UV modifier) surface and return its content hash.
@@ -475,20 +479,20 @@ public:
      * @param offset_mode True for offset mode, false for normalized mode
      * @return The warp_hash to use with get_or_default()
      */
-    size_t register_warp_surface(
-        SDL_Surface_Ptr surface, const point offset, const bool offset_mode) const;
+    auto register_warp_surface(
+        SDL_Surface_Ptr surface, const point offset, const bool offset_mode) const -> size_t;
 
     /** Get a registered warp surface by hash. Returns nullptr if not found. */
-    std::tuple<SDL_Surface*, point, bool> get_warp_surface(const size_t warp_hash) const;
+    auto get_warp_surface(const size_t warp_hash) const -> std::tuple<SDL_Surface*, point, bool>;
 
     /** Clear all cached warp surfaces (call at start of new character render). */
     void clear_warp_cache() const;
 #endif
 
-    std::pair<std::string, bool> get_tint_controller(const std::string& tint_type);
+    auto get_tint_controller(const std::string& tint_type) -> std::pair<std::string, bool>;
 
-    const color_tint_pair* get_tint(const std::string& tint_id);
-    bool try_get_tint(const std::string& tint_id, color_tint_pair& tint);
+    auto get_tint(const std::string& tint_id) -> const color_tint_pair*;
+    auto try_get_tint(const std::string& tint_id, color_tint_pair& tint) -> bool;
 };
 
 class tileset_loader {
@@ -516,13 +520,13 @@ private:
     void ensure_default_item_highlight();
 
     /** Returns false if failed to create texture. */
-    bool copy_surface_to_texture(
-        const SDL_Surface_Ptr& surf, point offset, std::vector<texture>& target) const;
+    auto copy_surface_to_texture(
+        const SDL_Surface_Ptr& surf, point offset, std::vector<texture>& target) const -> bool;
 
-    bool copy_surface_to_dynamic_atlas(const SDL_Surface_Ptr& surf, point offset);
+    auto copy_surface_to_dynamic_atlas(const SDL_Surface_Ptr& surf, point offset) -> bool;
 
     /** Returns false if failed to create texture(s). */
-    bool create_textures_from_tile_atlas(const SDL_Surface_Ptr& tile_atlas, point offset);
+    auto create_textures_from_tile_atlas(const SDL_Surface_Ptr& tile_atlas, point offset) -> bool;
 
     void process_variations_after_loading(weighted_int_list<std::vector<int>>& v);
 
@@ -530,7 +534,7 @@ private:
         tile_type& curr_tile, const std::string& t_id, int sprite_id, const std::string& s_id);
     void load_ascii_set(const JsonObject& entry);
 
-    tile_type& load_tile(const JsonObject& entry, const std::string& id);
+    auto load_tile(const JsonObject& entry, const std::string& id) -> tile_type&;
 
     void load_tile_spritelists(
         const JsonObject& entry, weighted_int_list<std::vector<int>>& vs,
@@ -618,16 +622,16 @@ public:
     void prepare_for_redraw();
 
     /** Whether idle animations are enabled */
-    bool enabled() const { return enabled_; }
+    auto enabled() const -> bool { return enabled_; }
 
     /** Current animation frame (increments by approx. 60 per second) */
-    int current_frame() const { return frame; }
+    auto current_frame() const -> int { return frame; }
 
     /** Mark presence of an idle animation on screen */
     void mark_present() { present_ = true; }
 
     /** Whether there are idle animations on screen */
-    bool present() const { return present_; }
+    auto present() const -> bool { return present_; }
 };
 
 /** type used for color blocks overlays.
@@ -668,7 +672,7 @@ public:
     void set_draw_scale(float scale);
 
     /** Tries to find tile with specified parameters and return it if exists **/
-    std::optional<tile_search_result> tile_type_search(const tile_search_params& tile);
+    auto tile_type_search(const tile_search_params& tile) -> std::optional<tile_search_result>;
 
     void on_options_changed();
 
@@ -679,29 +683,31 @@ public:
         color_block_overlay_container& color_blocks);
     void draw_om(point dest, const tripoint_abs_omt& center_abs_omt, bool blink);
 
-    bool terrain_requires_animation() const;
+    auto terrain_requires_animation() const -> bool;
 
     /** Simply displays character on a screen with given X,Y position **/
     void display_character(const Character& ch, const point_bub_ms& p);
 
     /** Minimap functionality */
     void draw_minimap(point dest, const tripoint_bub_ms& center, int width, int height);
-    bool minimap_requires_animation() const;
+    auto minimap_requires_animation() const -> bool;
     void reset_minimap();
 
 protected:
     /** How many rows and columns of tiles fit into given dimensions **/
     void get_window_tile_counts(int width, int height, int& columns, int& rows) const;
 
-    std::optional<tile_lookup_res> find_tile_with_season(const std::string& id) const;
+    auto find_tile_with_season(const std::string& id) const -> std::optional<tile_lookup_res>;
 
     // this templated method is used only from it's own cpp file, so it's ok to declare it here
     template <typename T>
-    std::optional<tile_lookup_res> find_tile_looks_like_by_string_id(
-        const std::string& id, TILE_CATEGORY category, int looks_like_jumps_limit) const;
+    auto find_tile_looks_like_by_string_id(
+        const std::string& id, TILE_CATEGORY category, int looks_like_jumps_limit) const
+        -> std::optional<tile_lookup_res>;
 
 
-    bool find_overlay_looks_like(bool male, const std::string& overlay, std::string& draw_id);
+    auto find_overlay_looks_like(bool male, const std::string& overlay, std::string& draw_id)
+        -> bool;
 
     /**
      * @brief Try to draw a tile using the given id. calls draw_tile_at() at the end.
@@ -723,10 +729,10 @@ protected:
      * context e.g. character preview tile in character creation screen)
      * @return always true
      */
-    bool draw_from_id_string(
+    auto draw_from_id_string(
         const tile_search_params& tile, const tripoint_bub_ms& pos, const tint_config& bg_tint,
         const tint_config& fg_tint, lit_level ll, bool apply_visual_effects, int overlay_count,
-        bool as_independent_entity) {
+        bool as_independent_entity) -> bool {
         int discard = 0;
         return draw_from_id_string(
             tile, pos, bg_tint, fg_tint, ll, apply_visual_effects, overlay_count,
@@ -749,10 +755,10 @@ protected:
      * @param height_3d return parameter for height of the sprite
      * @return always true
      */
-    bool draw_from_id_string(
+    auto draw_from_id_string(
         const tile_search_params& tile, const tripoint_bub_ms& pos, const tint_config& bg_tint,
         const tint_config& fg_tint, lit_level ll, bool apply_visual_effects, int overlay_count,
-        bool as_independent_entity, int& height_3d);
+        bool as_independent_entity, int& height_3d) -> bool;
     /**
      * @brief Draw overmap tile, if it's transparent, then draw lower tile first
      *
@@ -781,11 +787,11 @@ protected:
      * @param warp_hash UV warp surface hash, or TILESET_NO_WARP
      * @return always true.
      */
-    bool draw_sprite_at(
+    auto draw_sprite_at(
         const tile_type& tile, point_bub_ms p, unsigned int loc_rand, bool is_fg, int rota,
         const tint_config& tint, lit_level ll, bool apply_visual_effects, int overlay_count,
         int* height_3d, int retract = 0, size_t warp_hash = TILESET_NO_WARP,
-        const render_light_tint& light_tint = {});
+        const render_light_tint& light_tint = {}) -> bool;
 
     /**
      * @brief Calls draw_sprite_at() twice each for foreground and background.
@@ -802,11 +808,11 @@ protected:
      * @param overlay_count how blue the tile looks for lower z levels
      * @return always true.
      */
-    bool draw_tile_at(
+    auto draw_tile_at(
         const tile_type& tile, point_bub_ms p, unsigned int loc_rand, int rota,
         const tint_config& bg_tint, const tint_config& fg_tint, lit_level ll,
         bool apply_visual_effects, int& height_3d, int overlay_count, int retract,
-        const render_light_tint& light_tint = {});
+        const render_light_tint& light_tint = {}) -> bool;
 
     /**
      * @brief Draws a colored solid color tile at position, with optional blending
@@ -816,8 +822,9 @@ protected:
      * @param blend_mode Blend mode to draw the tile with
      * @return always true.
      */
-    bool draw_color_at(
-        const SDL_Color& color, point_bub_ms p, SDL_BlendMode blend_mode = SDL_BLENDMODE_NONE);
+    auto draw_color_at(
+        const SDL_Color& color, point_bub_ms p, SDL_BlendMode blend_mode = SDL_BLENDMODE_NONE)
+        -> bool;
 
 public:
     /** Tile Picking */
@@ -843,7 +850,7 @@ public:
 
 protected:
     /** Map memory */
-    static bool has_memory_at(const tripoint_bub_ms& p);
+    static auto has_memory_at(const tripoint_bub_ms& p) -> bool;
     static auto get_ter_memory_at(const tripoint_bub_ms& p)
         -> std::optional<memorized_terrain_tile>;
     static auto get_furn_memory_at(const tripoint_bub_ms& p)
@@ -856,10 +863,10 @@ protected:
         -> std::optional<memorized_terrain_tile>;
 
     /** Drawing Layers */
-    bool would_apply_vision_effects(visibility_type visibility) const;
-    bool apply_vision_effects(const tripoint_bub_ms& pos, visibility_type visibility);
+    auto would_apply_vision_effects(visibility_type visibility) const -> bool;
+    auto apply_vision_effects(const tripoint_bub_ms& pos, visibility_type visibility) -> bool;
 
-    bool draw_block(const tripoint_bub_ms& p, SDL_Color color, int scale);
+    auto draw_block(const tripoint_bub_ms& p, SDL_Color color, int scale) -> bool;
 
     auto get_overmap_color(overmapbuffer& o, const tripoint_abs_omt& p) const -> color_tint_pair;
     auto get_terrain_color(const ter_t& t, const map& m, const tripoint_bub_ms& p) const
@@ -890,33 +897,33 @@ protected:
         const mutation& mut, const Character& c, const map& m, const tripoint_bub_ms& p) const
         -> color_tint_pair;
 
-    bool draw_terrain(
+    auto draw_terrain(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_furniture(
+        int z_drop) -> bool;
+    auto draw_furniture(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_graffiti(
+        int z_drop) -> bool;
+    auto draw_graffiti(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_trap(
+        int z_drop) -> bool;
+    auto draw_trap(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_field_or_item(
+        int z_drop) -> bool;
+    auto draw_field_or_item(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_vpart(
+        int z_drop) -> bool;
+    auto draw_vpart(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_critter_at(
+        int z_drop) -> bool;
+    auto draw_critter_at(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_zone_mark(
+        int z_drop) -> bool;
+    auto draw_zone_mark(
         const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
-    bool draw_zombie_revival_indicators(
+        int z_drop) -> bool;
+    auto draw_zombie_revival_indicators(
         const tripoint_bub_ms& pos, lit_level ll, int& height_3d, const bool (&invisible)[5],
-        int z_drop);
+        int z_drop) -> bool;
     void draw_entity_with_overlays(
         const Character& ch, const tripoint_bub_ms& p, lit_level ll, int& height_3d,
         bool as_independent_entity = false);
@@ -925,13 +932,13 @@ protected:
      *  @param group_filter Optional filter: if non-empty, only include groups where filter[i] is
      * true.
      */
-    std::tuple<SDL_Surface_Ptr, point> build_composite_uv_modifier(
+    auto build_composite_uv_modifier(
         const Character& ch, const int width, const int height,
-        const std::vector<bool>& group_filter);
-    std::tuple<SDL_Surface_Ptr, point> build_composite_uv_modifier(
-        const Character& ch, const int width, const int height);
+        const std::vector<bool>& group_filter) -> std::tuple<SDL_Surface_Ptr, point>;
+    auto build_composite_uv_modifier(const Character& ch, const int width, const int height)
+        -> std::tuple<SDL_Surface_Ptr, point>;
 
-    bool draw_item_highlight(const tripoint_bub_ms& pos);
+    auto draw_item_highlight(const tripoint_bub_ms& pos) -> bool;
 
 public:
     auto find_tile_looks_like(
@@ -1026,7 +1033,7 @@ public:
         const tripoint_bub_ms& p, const mtype_id& id, int count, bool more, Attitude att);
     void void_monster_override();
 
-    bool has_draw_override(const tripoint_bub_ms& p) const;
+    auto has_draw_override(const tripoint_bub_ms& p) const -> bool;
 
 public:
     /**
@@ -1050,21 +1057,21 @@ public:
      */
     void reinit();
 
-    int get_tile_height() const { return tile_height; }
-    int get_tile_width() const { return tile_width; }
-    float get_tile_ratiox() const { return tile_ratiox; }
-    float get_tile_ratioy() const { return tile_ratioy; }
+    auto get_tile_height() const -> int { return tile_height; }
+    auto get_tile_width() const -> int { return tile_width; }
+    auto get_tile_ratiox() const -> float { return tile_ratiox; }
+    auto get_tile_ratioy() const -> float { return tile_ratioy; }
     /// Whether this context's tileset is isometric. Shadows the global ::tile_iso, which follows
     /// tilecontext.
     bool tile_iso = false;
     void do_tile_loading_report(const std::function<void(std::string)>& out);
-    point player_to_screen(point_bub_ms) const;
-    static std::vector<options_manager::id_and_option> build_renderer_list();
-    static std::vector<options_manager::id_and_option> build_display_list();
+    auto player_to_screen(point_bub_ms) const -> point;
+    static auto build_renderer_list() -> std::vector<options_manager::id_and_option>;
+    static auto build_display_list() -> std::vector<options_manager::id_and_option>;
 
 private:
-    std::string get_omt_id_rotation_and_subtile(
-        const tripoint_abs_omt& omp, int& rota, int& subtile);
+    auto get_omt_id_rotation_and_subtile(const tripoint_abs_omt& omp, int& rota, int& subtile)
+        -> std::string;
 
 protected:
     template <typename maptype>
@@ -1192,5 +1199,5 @@ private:
 
 public:
     std::string memory_map_mode = "color_pixel_sepia";
-    tileset* current_tileset() const { return tileset_ptr.get(); }
+    auto current_tileset() const -> tileset* { return tileset_ptr.get(); }
 };

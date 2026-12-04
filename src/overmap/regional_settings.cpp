@@ -959,7 +959,7 @@ void groundcover_extra::finalize() // FIXME: return bool for failure
     boosted_percent_str.clear();
 }
 
-ter_furn_id groundcover_extra::pick(bool boosted) const {
+auto groundcover_extra::pick(bool boosted) const -> ter_furn_id {
     if (boosted) { return boosted_weightlist.lower_bound(rng(0, 1000000))->second; }
     return weightlist.lower_bound(rng(0, 1000000))->second;
 }
@@ -990,7 +990,7 @@ void forest_biome_terrain_dependent_furniture::finalize() {
     }
 }
 
-ter_furn_id forest_biome::pick() const {
+auto forest_biome::pick() const -> ter_furn_id {
     // Iterate through the biome components (which have already been put into sequence), roll for
     // the one_in chance that component contributes a feature, and if so pick that feature and
     // return it. If a given component does not roll as success, proceed to the next feature in
@@ -1134,7 +1134,7 @@ void region_terrain_and_furniture_settings::finalize() {
     }
 }
 
-ter_id region_terrain_and_furniture_settings::resolve(const ter_id& tid) const {
+auto region_terrain_and_furniture_settings::resolve(const ter_id& tid) const -> ter_id {
     ter_id result = tid;
     auto region_list = terrain.find(result);
     while (region_list != terrain.end()) {
@@ -1144,7 +1144,7 @@ ter_id region_terrain_and_furniture_settings::resolve(const ter_id& tid) const {
     return result;
 }
 
-furn_id region_terrain_and_furniture_settings::resolve(const furn_id& fid) const {
+auto region_terrain_and_furniture_settings::resolve(const furn_id& fid) const -> furn_id {
     furn_id result = fid;
     auto region_list = furniture.find(result);
     while (region_list != furniture.end()) {
@@ -1201,7 +1201,7 @@ void building_bin::add(const overmap_special_id& building, int weight) {
     unfinalized_buildings[building] = weight;
 }
 
-overmap_special_id building_bin::pick() const {
+auto building_bin::pick() const -> overmap_special_id {
     if (!finalized) {
         debugmsg("Tried to pick a special out of a non-finalized bin");
         return overmap_special_id("null");

@@ -47,7 +47,7 @@ struct species_type {
 
 class MonsterGenerator {
 public:
-    static MonsterGenerator& generator() {
+    static auto generator() -> MonsterGenerator& {
         static MonsterGenerator generator;
 
         return generator;
@@ -70,8 +70,8 @@ public:
     void resolve_lua_monster_callbacks(
         const std::map<std::string, std::unique_ptr<lua_monster_callback_actor>>& actors);
 
-    const std::vector<mtype>& get_all_mtypes() const;
-    mtype_id get_valid_hallucination() const;
+    auto get_all_mtypes() const -> const std::vector<mtype>&;
+    auto get_valid_hallucination() const -> mtype_id;
     friend struct mtype;
     friend struct species_type;
     friend class mattack_actor;
@@ -91,7 +91,7 @@ private:
     void add_attack(const mtype_special_attack& wrapper);
 
     /** Gets an actor object without saving it anywhere */
-    mtype_special_attack create_actor(const JsonObject& obj, const std::string& src) const;
+    auto create_actor(const JsonObject& obj, const std::string& src) const -> mtype_special_attack;
 
     // finalization
     void apply_species_attributes(mtype& mon);

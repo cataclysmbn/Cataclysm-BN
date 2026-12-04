@@ -21,11 +21,11 @@ static const trait_flag_str_id flag_FEMALE_EXCLUSIVE("FEMALE_EXCLUSIVE");
 static const trait_flag_str_id flag_MALE_PREFERRED("MALE_PREFERRED");
 static const trait_flag_str_id flag_FEMALE_PREFERRED("FEMALE_PREFERRED");
 
-Trait_list trait_group::traits_from(const Trait_group_tag& gid) {
+auto trait_group::traits_from(const Trait_group_tag& gid) -> Trait_list {
     return mutation_branch::get_group(gid)->create();
 }
 
-Trait_list trait_group::traits_from(const Trait_group_tag& gid, bool male) {
+auto trait_group::traits_from(const Trait_group_tag& gid, bool male) -> Trait_list {
     Trait_list result = traits_from(gid);
     std::erase_if(result, [male](const trait_id& tid) {
         const auto& flags = tid.obj().flags;
@@ -38,7 +38,7 @@ Trait_list trait_group::traits_from(const Trait_group_tag& gid, bool male) {
     return result;
 }
 
-bool trait_group::group_contains_trait(const Trait_group_tag& gid, const trait_id& tid) {
+auto trait_group::group_contains_trait(const Trait_group_tag& gid, const trait_id& tid) -> bool {
     return mutation_branch::get_group(gid)->has_trait(tid);
 }
 
@@ -48,7 +48,7 @@ void trait_group::load_trait_group(
 }
 
 // NOTE: This function is largely based on item_group::get_unique_group_id()
-static Trait_group_tag get_unique_trait_group_id() {
+static auto get_unique_trait_group_id() -> Trait_group_tag {
     // This is just a hint what id to use next. Overflow of it is defined and if the group
     // name is already used, we simply go the next id.
     static unsigned int next_id = 0;
@@ -62,8 +62,8 @@ static Trait_group_tag get_unique_trait_group_id() {
     }
 }
 
-Trait_group_tag trait_group::load_trait_group(
-    const JsonValue& value, const std::string& default_subtype) {
+auto trait_group::load_trait_group(const JsonValue& value, const std::string& default_subtype)
+    -> Trait_group_tag {
     if (value.test_string()) {
         return Trait_group_tag(value.get_string());
     } else if (value.test_object()) {
@@ -126,7 +126,7 @@ void trait_group::debug_spawn() {
     }
 }
 
-Trait_list Trait_creation_data::create() const {
+auto Trait_creation_data::create() const -> Trait_list {
     RecursionList rec;
     auto result = create(rec);
     return result;
@@ -138,25 +138,27 @@ Single_trait_creator::Single_trait_creator(const trait_id& id, int probability)
     : Trait_creation_data(probability),
       id(id) {}
 
-Trait_list Single_trait_creator::create(RecursionList& /* rec */) const { return Trait_list{id}; }
+auto Single_trait_creator::create(RecursionList& /* rec */) const -> Trait_list {
+    return Trait_list{id};
+}
 
 void Single_trait_creator::check_consistency(const std::string& context) const {
     if (!id.is_valid()) { debugmsg("trait id %s is unknown in %s", id.c_str(), context); }
 }
 
-bool Single_trait_creator::remove_trait(const trait_id& tid) {
+auto Single_trait_creator::remove_trait(const trait_id& tid) -> bool {
     // Return true if I would be empty after "removing" the given trait, thus
     // signaling to my parent that I should be removed.
     return tid == id;
 }
 
-bool Single_trait_creator::has_trait(const trait_id& tid) const { return tid == id; }
+auto Single_trait_creator::has_trait(const trait_id& tid) const -> bool { return tid == id; }
 
 Trait_group_creator::Trait_group_creator(const Trait_group_tag& id, int probability)
     : Trait_creation_data(probability),
       id(id) {}
 
-Trait_list Trait_group_creator::create(RecursionList& rec) const {
+auto Trait_group_creator::create(RecursionList& rec) const -> Trait_list {
 
     Trait_list result;
     if (std::ranges::contains(rec, id)) {
@@ -182,11 +184,11 @@ void Trait_group_creator::check_consistency(const std::string& context) const {
     if (!id.is_valid()) { debugmsg("trait group id %s is unknown in %s", id.c_str(), context); }
 }
 
-bool Trait_group_creator::remove_trait(const trait_id& tid) {
+auto Trait_group_creator::remove_trait(const trait_id& tid) -> bool {
     return mutation_branch::get_group(id)->remove_trait(tid);
 }
 
-bool Trait_group_creator::has_trait(const trait_id& tid) const {
+auto Trait_group_creator::has_trait(const trait_id& tid) const -> bool {
     return mutation_branch::get_group(id)->has_trait(tid);
 }
 
@@ -202,7 +204,7 @@ void Trait_group::check_consistency(const std::string& context) const {
     for (const auto& creator : creators) { creator->check_consistency(context); }
 }
 
-bool Trait_group::remove_trait(const trait_id& tid) {
+auto Trait_group::remove_trait(const trait_id& tid) -> bool {
     for (auto it = creators.begin(); it != creators.end();) {
         if ((*it)->remove_trait(tid)) {
             sum_prob -= (*it)->probability;
@@ -214,7 +216,7 @@ bool Trait_group::remove_trait(const trait_id& tid) {
     return creators.empty();
 }
 
-bool Trait_group::has_trait(const trait_id& tid) const {
+auto Trait_group::has_trait(const trait_id& tid) const -> bool {
     for (const auto& creator : creators) {
         if (creator->has_trait(tid)) { return true; }
     }
@@ -227,7 +229,7 @@ Trait_group_collection::Trait_group_collection(int probability): Trait_group(pro
     }
 }
 
-Trait_list Trait_group_collection::create(RecursionList& rec) const {
+auto Trait_group_collection::create(RecursionList& rec) const -> Trait_list {
     Trait_list result;
     for (const auto& creator : creators) {
         if (rng(0, 99) >= (creator)->probability) { continue; }
@@ -255,7 +257,7 @@ void Trait_group_distribution::add_entry(std::unique_ptr<Trait_creation_data> pt
     creators.push_back(std::move(ptr));
 }
 
-Trait_list Trait_group_distribution::create(RecursionList& rec) const {
+auto Trait_group_distribution::create(RecursionList& rec) const -> Trait_list {
     Trait_list result;
     int p = rng(0, sum_prob - 1);
     for (const auto& creator : creators) {

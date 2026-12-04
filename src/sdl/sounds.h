@@ -79,11 +79,11 @@ auto direction_index_to_sound_source(const tripoint_bub_ms& source, const tripoi
     -> uint8_t;
 
 // Return list of points that have sound events the player can hear.
-std::vector<tripoint_bub_ms> get_footstep_markers();
+auto get_footstep_markers() -> std::vector<tripoint_bub_ms>;
 // Return a vector of all sound events not from monsters, and all sound events from monsters.
-std::pair<std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>> get_monster_sounds();
+auto get_monster_sounds() -> std::pair<std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>>;
 // retrieve the sound event(s?) at a location.
-std::string sound_at(const tripoint_bub_ms& location);
+auto sound_at(const tripoint_bub_ms& location) -> std::string;
 /** Tells us if sound has been enabled in options */
 extern bool sound_enabled;
 
@@ -101,9 +101,13 @@ static constexpr double mdBspl_to_dBspl_coeff = 0.01;
 
 // Converts decibels sound pressure level to milli-decibels sound pressure level.
 // We do this often enough its worth it to have a constexpr even though its just *100
-static constexpr short dBspl_to_mdBspl(const short& dB) { return (dBspl_to_mdBspl_coeff * dB); }
+static constexpr auto dBspl_to_mdBspl(const short& dB) -> short {
+    return (dBspl_to_mdBspl_coeff * dB);
+}
 // Converts milli-decibels sound pressure level to decibels sound pressure level.
-static constexpr short mdBspl_to_dBspl(const short& mdB) { return (mdBspl_to_dBspl_coeff * mdB); }
+static constexpr auto mdBspl_to_dBspl(const short& mdB) -> short {
+    return (mdBspl_to_dBspl_coeff * mdB);
+}
 // Maximum mdB spl value a sound can have in atmosphere.
 static constexpr short MAXIMUM_VOLUME_ATMOSPHERE = 19100;
 // Sounds are not valid to be properly flood filled below this threshold.
@@ -230,7 +234,8 @@ static constexpr auto flood_dist_enum_by_index = std::array<sound_vol_for_flood_
      sound_vol_for_flood_dist::LOUD, sound_vol_for_flood_dist::VERY_LOUD,
      sound_vol_for_flood_dist::DEAFENING}};
 
-static constexpr uint8_t get_flood_envelope_by_enum(const sound_vol_for_flood_dist& dist_enum) {
+static constexpr auto get_flood_envelope_by_enum(const sound_vol_for_flood_dist& dist_enum)
+    -> uint8_t {
     switch (dist_enum) {
         case sound_vol_for_flood_dist::SILENT:
             return (flood_radius_SILENT * 2) + 1;
@@ -453,9 +458,9 @@ void generate_melee_sound(
 void do_hearing_loss(int turns = -1);
 void remove_hearing_loss();
 void do_projectile_hit(const Creature& target);
-int get_heard_volume(
-    const tripoint_bub_ms& source, const short& origin_volume, const bool& in_mdB = false);
-units::angle get_heard_angle(const tripoint_bub_ms& source);
+auto get_heard_volume(
+    const tripoint_bub_ms& source, const short& origin_volume, const bool& in_mdB = false) -> int;
+auto get_heard_angle(const tripoint_bub_ms& source) -> units::angle;
 void do_footstep();
 void do_danger_music();
 void do_ambient();
@@ -463,13 +468,13 @@ void do_vehicle_engine_sfx();
 void do_vehicle_exterior_engine_sfx();
 void fade_audio_group(group group, int duration);
 void fade_audio_channel(channel channel, int duration);
-bool is_channel_playing(channel channel);
-bool has_variant_sound(const std::string& id, const std::string& variant);
+auto is_channel_playing(channel channel) -> bool;
+auto has_variant_sound(const std::string& id, const std::string& variant) -> bool;
 void stop_sound_effect_fade(channel channel, int duration);
 void stop_sound_effect_timed(channel channel, int time);
-int set_channel_volume(channel channel, int volume);
+auto set_channel_volume(channel channel, int volume) -> int;
 void set_channel_3d_position(channel channel, units::angle angle, int distance = 0);
-int get_channel_volume(channel channel);
+auto get_channel_volume(channel channel) -> int;
 void do_player_death_hurt(const player& target, bool death);
 void do_fatigue();
 // @param obst should be string id of obstacle terrain or vehicle part
@@ -659,7 +664,7 @@ static constexpr auto dist_vol_loss = std::array<short, 122>{
 // [-1 , 1 ] [ 0 , 1 ] [ 1 , 1 ]   [ 0 ] [ 1 ] [ 2 ]
 // [-1 , 0 ] [ 0 , 0 ] [ 1 , 0 ] = [ 7 ] [ @ ] [ 3 ]
 // [-1 , -1] [ 0 , -1] [ 1 , -1]   [ 6 ] [ 5 ] [ 4 ]
-static constexpr std::array<point_bub_ms, 8> get_adjacent_tiles(const point_bub_ms& p) {
+static constexpr auto get_adjacent_tiles(const point_bub_ms& p) -> std::array<point_bub_ms, 8> {
     return std::array<point_bub_ms, 8>{{
         p + point_rel_ms::north_west(), // Direction 0
         p + point_rel_ms::north(),      // Direction 1
@@ -701,7 +706,8 @@ static constexpr std::array<point_bub_ms, 8> get_adjacent_tiles(const point_bub_
 // [-1 , 1 ] [ 0 , 1 ] [ 1 , 1 ]   [ 0 ] [ 1 ] [ 2 ]
 // [-1 , 0 ] [ 0 , 0 ] [ 1 , 0 ] = [ 7 ] [ @ ] [ 3 ]
 // [-1 , -1] [ 0 , -1] [ 1 , -1]   [ 6 ] [ 5 ] [ 4 ]
-static constexpr std::array<tripoint_bub_ms, 8> get_adjacent_tripoints(const tripoint_bub_ms& p) {
+static constexpr auto get_adjacent_tripoints(const tripoint_bub_ms& p)
+    -> std::array<tripoint_bub_ms, 8> {
     return std::array<tripoint_bub_ms, 8>{{
         p + tripoint_rel_ms::north_west(), // Direction 0
         p + tripoint_rel_ms::north(),      // Direction 1
@@ -745,7 +751,8 @@ static constexpr std::array<tripoint_bub_ms, 8> get_adjacent_tripoints(const tri
 // Sorry (not sorry at all) for making this abomination of out of bounds memory access requests.
 // This is the preferd array getter to use when working through a submap for the absorption cache.
 // Sanitize your inputs.
-static constexpr std::array<point_sm_ms, 8> get_adjacent_submap_points(const point_sm_ms& sp) {
+static constexpr auto get_adjacent_submap_points(const point_sm_ms& sp)
+    -> std::array<point_sm_ms, 8> {
 
     return std::array<point_sm_ms, 8>{
         {sp + point_rel_ms::north_west(), // Direction 0
@@ -755,7 +762,7 @@ static constexpr std::array<point_sm_ms, 8> get_adjacent_submap_points(const poi
          sp + point_rel_ms::south_east(), // Direction 4
          sp + point_rel_ms::south(),      // Direction 5
          sp + point_rel_ms::south_west(), // Direction 6
-         sp + point_rel_ms::west()}}; // Direction 7
+         sp + point_rel_ms::west()}};     // Direction 7
 }
 
 // All of these values are kept as static constexprs
@@ -904,8 +911,8 @@ static constexpr uint8_t MAXIMUM_DISTANCE_FOR_SOUND_PROPAGATION = 120;
 
 // used to sanitize dist_for_vol_loss[] requests so we dont get out of bound memorry access
 // segfaults.
-static constexpr uint8_t get_distance_for_volume_loss(
-    const uint8_t& tile_distance, const bool& propagating_perpendicular) {
+static constexpr auto get_distance_for_volume_loss(
+    const uint8_t& tile_distance, const bool& propagating_perpendicular) -> uint8_t {
     if (tile_distance < MINIMUM_DISTANCE_FOR_SOUND_PROPAGATION) {
         return MINIMUM_DISTANCE_FOR_SOUND_PROPAGATION;
     } else if (tile_distance > MAXIMUM_DISTANCE_FOR_SOUND_PROPAGATION) {
@@ -925,8 +932,8 @@ static constexpr uint8_t get_distance_for_volume_loss(
     @param average_terrain_absorption: Average terrain sound absorption of the terrain between the
    sound source and the listener in mdB spl.
 */
-static constexpr short get_cumulative_vol_dist_loss(
-    const int& dist1, const int& dist2, const short& t_absorp) {
+static constexpr auto get_cumulative_vol_dist_loss(
+    const int& dist1, const int& dist2, const short& t_absorp) -> short {
     // One of our potential problem cases.
     if (dist1 == dist2) { return 0; }
     const int result =
@@ -948,9 +955,9 @@ static constexpr short get_cumulative_vol_dist_loss(
  *
  *    If we ever get a dist2 that is less than dist1, we just return dist1.
  */
-static constexpr int average_minvol_distance(
+static constexpr auto average_minvol_distance(
     const int& dist1, const short& vol1, const short t_absorp = 0,
-    const short& vol2 = SOUND_MINIMUM_VOLUME_FOR_PROPAGATION) {
+    const short& vol2 = SOUND_MINIMUM_VOLUME_FOR_PROPAGATION) -> int {
     // Deal with our undefined behavior.
     // if vol2 is greater than vol1, that is a very good indication that our sound failed to
     // propagate to the boundary of its envelope. Just return the envelope radius.
@@ -971,8 +978,8 @@ static constexpr int average_minvol_distance(
  *   @param return_mdB: Do we want our answers back in mdB instead of dB.
  *    We make the wild assumption that the legacy distance is to an approximate minvol of 20dB.
  */
-static constexpr short approximate_dB_volume_from_legacy_tile_distance_vol(
-    const int& legacy_dist, const bool& return_mdB = false) {
+static constexpr auto approximate_dB_volume_from_legacy_tile_distance_vol(
+    const int& legacy_dist, const bool& return_mdB = false) -> short {
     // All sounds are taken at a base measurment distance of 1 meter, and tile distances are taken
     // at one meter. If different distance assumptions are desired, the math used to make these
     // functions is in the various function comments. If our desired distance is 0 or 1, just return

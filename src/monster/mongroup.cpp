@@ -31,16 +31,16 @@ bool monster_whitelist_is_exclusive = false;
 
 IMPLEMENT_STRING_AND_INT_IDS(MonsterGroup, all_monster_groups);
 
-bool mongroup::is_safe() const { return type.obj().is_safe; }
+auto mongroup::is_safe() const -> bool { return type.obj().is_safe; }
 
-bool mongroup::empty() const { return population <= 0 && monsters.empty(); }
+auto mongroup::empty() const -> bool { return population <= 0 && monsters.empty(); }
 
 void mongroup::clear() {
     population = 0;
     monsters.clear();
 }
 
-float mongroup::avg_speed() const {
+auto mongroup::avg_speed() const -> float {
     float avg_speed = 0;
     if (monsters.empty()) {
         const MonsterGroup& g = type.obj();
@@ -66,7 +66,7 @@ float mongroup::avg_speed() const {
     return static_cast<float>(action_time_scale::scaled_overmap_horde_speed(avg_speed));
 }
 
-const MonsterGroup& MonsterGroupManager::GetUpgradedMonsterGroup(const mongroup_id& group) {
+auto MonsterGroupManager::GetUpgradedMonsterGroup(const mongroup_id& group) -> const MonsterGroup& {
     const MonsterGroup* groupptr = &group.obj();
     if (get_option<float>("MONSTER_UPGRADE_FACTOR") > 0) {
         const time_duration replace_time =
@@ -101,8 +101,9 @@ void set_evolved_montype(const MonsterGroup& group, mtype_id& montype) {
 } // namespace
 
 // Quantity is adjusted directly as a side effect of this function
-std::vector<MonsterGroupResult> MonsterGroupManager::GetResultFromGroup(
-    const mongroup_id& group_name, int* quantity, bool use_pack_size, bool from_subgroup) {
+auto MonsterGroupManager::GetResultFromGroup(
+    const mongroup_id& group_name, int* quantity, bool use_pack_size, bool from_subgroup)
+    -> std::vector<MonsterGroupResult> {
     auto& group = GetUpgradedMonsterGroup(group_name);
     int spawn_chance = rng(1, group.freq_total); // Default 1000 unless specified
     // Our spawn details specify, by default, a single instance of the default monster
@@ -216,7 +217,7 @@ std::vector<MonsterGroupResult> MonsterGroupManager::GetResultFromGroup(
     return spawn_details;
 }
 
-bool MonsterGroup::IsMonsterInGroup(const mtype_id& mtypeid) const {
+auto MonsterGroup::IsMonsterInGroup(const mtype_id& mtypeid) const -> bool {
     if (defaultMonster == mtypeid) { return true; }
     for (auto& m : monsters) {
         if (m.name == mtypeid) { return true; }
@@ -224,18 +225,19 @@ bool MonsterGroup::IsMonsterInGroup(const mtype_id& mtypeid) const {
     return false;
 }
 
-bool MonsterGroupManager::IsMonsterInGroup(const mongroup_id& group, const mtype_id& monster) {
+auto MonsterGroupManager::IsMonsterInGroup(const mongroup_id& group, const mtype_id& monster)
+    -> bool {
     return group.obj().IsMonsterInGroup(monster);
 }
 
-const mongroup_id& MonsterGroupManager::Monster2Group(const mtype_id& monster) {
+auto MonsterGroupManager::Monster2Group(const mtype_id& monster) -> const mongroup_id& {
     for (auto& g : MonsterGroup::get_all()) {
         if (g.IsMonsterInGroup(monster)) { return g.id; }
     }
     return mongroup_id::NULL_ID();
 }
 
-std::vector<mtype_id> MonsterGroupManager::GetMonstersFromGroup(const mongroup_id& group) {
+auto MonsterGroupManager::GetMonstersFromGroup(const mongroup_id& group) -> std::vector<mtype_id> {
     const MonsterGroup& g = group.obj();
 
     std::vector<mtype_id> monsters;
@@ -246,7 +248,7 @@ std::vector<mtype_id> MonsterGroupManager::GetMonstersFromGroup(const mongroup_i
     return monsters;
 }
 
-const MonsterGroup& MonsterGroupManager::GetMonsterGroup(const mongroup_id& group) {
+auto MonsterGroupManager::GetMonsterGroup(const mongroup_id& group) -> const MonsterGroup& {
     if (group.is_valid()) {
         return group.obj();
     } else {
@@ -276,7 +278,7 @@ void MonsterGroupManager::LoadMonsterWhitelist(const JsonObject& jo) {
     add_array_to_set(monster_categories_whitelist, jo, "categories");
 }
 
-bool MonsterGroupManager::monster_is_blacklisted(const mtype_id& m) {
+auto MonsterGroupManager::monster_is_blacklisted(const mtype_id& m) -> bool {
     if (monster_whitelist.contains(m.str())) { return false; }
     const mtype& mt = m.obj();
     for (const auto& elem : monster_categories_whitelist) {
@@ -294,7 +296,7 @@ bool MonsterGroupManager::monster_is_blacklisted(const mtype_id& m) {
 namespace {
 class mongroup_time_reader: public generic_typed_reader<mongroup_time_reader> {
 public:
-    time_duration get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> time_duration {
         if (jin.test_int()) {
             return 1_hours * jin.get_int();
         } else {
@@ -307,7 +309,7 @@ class mongroup_entry_reader: public generic_typed_reader<mongroup_entry_reader> 
 public:
     bool override = false;
     mutable int auto_weight = 0;
-    MonsterGroupEntry get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> MonsterGroupEntry {
         float mon_upgrade_factor = get_option<float>("MONSTER_UPGRADE_FACTOR");
 
         MonsterGroupEntry entry;
@@ -353,7 +355,7 @@ public:
             });
         }
     }
-    bool override_on_copy_from() const { return override; }
+    auto override_on_copy_from() const -> bool { return override; }
 };
 } // namespace
 
@@ -423,7 +425,7 @@ void MonsterGroup::finalize_all() {
     all_monster_groups.finalize();
 }
 
-std::vector<MonsterGroup> MonsterGroup::get_all() { return all_monster_groups.get_all(); }
+auto MonsterGroup::get_all() -> std::vector<MonsterGroup> { return all_monster_groups.get_all(); }
 
 void MonsterGroup::check_consistency() {
     for (auto& mtid : monster_whitelist) {
@@ -456,12 +458,13 @@ void MonsterGroup::check() const {
         }
     }
 }
-bool MonsterGroupManager::is_animal(const mongroup_id& group_name) {
+auto MonsterGroupManager::is_animal(const mongroup_id& group_name) -> bool {
     const MonsterGroup* groupptr = &group_name.obj();
     return groupptr->is_animal;
 }
 
-const mtype_id& MonsterGroupManager::GetRandomMonsterFromGroup(const mongroup_id& group_name) {
+auto MonsterGroupManager::GetRandomMonsterFromGroup(const mongroup_id& group_name)
+    -> const mtype_id& {
     const auto& group = group_name.obj();
     int spawn_chance = rng(1, group.freq_total); // Default 1000 unless specified
     for (const auto& monster_type : group.monsters) {

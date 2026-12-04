@@ -6,7 +6,7 @@
 
 namespace units {
 
-constexpr double fahrenheit_to_celsius(double fahrenheit) {
+constexpr auto fahrenheit_to_celsius(double fahrenheit) -> double {
     return ((fahrenheit - 32.0) * 5.0 / 9.0);
 }
 
@@ -15,7 +15,7 @@ constexpr double fahrenheit_to_celsius(double fahrenheit) {
  *
  * @return Temperature in degrees K.
  */
-constexpr double fahrenheit_to_kelvin(double fahrenheit) {
+constexpr auto fahrenheit_to_kelvin(double fahrenheit) -> double {
     return fahrenheit_to_celsius(fahrenheit) + 273.15;
 }
 
@@ -24,21 +24,23 @@ constexpr double fahrenheit_to_kelvin(double fahrenheit) {
  *
  * @return Temperature in degrees C.
  */
-constexpr double kelvin_to_fahrenheit(double kelvin) { return 1.8 * (kelvin - 273.15) + 32; }
+constexpr auto kelvin_to_fahrenheit(double kelvin) -> double {
+    return 1.8 * (kelvin - 273.15) + 32;
+}
 
 /**
  * Convert a temperature from Celsius to degrees Fahrenheit.
  *
  * @return Temperature in degrees F.
  */
-constexpr double celsius_to_fahrenheit(double celsius) { return celsius * 9 / 5 + 32; }
+constexpr auto celsius_to_fahrenheit(double celsius) -> double { return celsius * 9 / 5 + 32; }
 
 /**
  * Convert a temperature from Celsius to kelvins.
  *
  * @return Temperature in degrees F.
  */
-constexpr double celsius_to_kelvin(double celsius) { return celsius + 273.15; }
+constexpr auto celsius_to_kelvin(double celsius) -> double { return celsius + 273.15; }
 
 class temperature_in_millidegree_celsius_tag {};
 
@@ -57,24 +59,24 @@ const temperature temperature_max = units::temperature(
     std::numeric_limits<units::temperature::value_type>::max(), units::temperature::unit_type{});
 
 template <typename value_type>
-constexpr quantity<value_type, temperature_in_millidegree_celsius_tag> from_millidegree_celsius(
-    const value_type v) {
+constexpr auto from_millidegree_celsius(const value_type v)
+    -> quantity<value_type, temperature_in_millidegree_celsius_tag> {
     return quantity<
         value_type,
         temperature_in_millidegree_celsius_tag>(v, temperature_in_millidegree_celsius_tag{});
 }
 
 template <typename value_type>
-constexpr quantity<value_type, temperature_in_millidegree_celsius_tag> from_celsius(
-    const value_type v) {
+constexpr auto from_celsius(const value_type v)
+    -> quantity<value_type, temperature_in_millidegree_celsius_tag> {
     const value_type max_temperature_celsius = std::numeric_limits<value_type>::max() / 1000;
     const value_type temperature = v > max_temperature_celsius ? max_temperature_celsius : v;
     return from_millidegree_celsius<value_type>(temperature * 1000);
 }
 
 template <typename value_type>
-constexpr quantity<value_type, temperature_in_millidegree_celsius_tag> from_fahrenheit(
-    const value_type v) {
+constexpr auto from_fahrenheit(const value_type v)
+    -> quantity<value_type, temperature_in_millidegree_celsius_tag> {
     // Explicit casts to silence warnings about lossy conversions
     constexpr value_type max_temperature_fahrenheit = static_cast<value_type>(celsius_to_fahrenheit(
         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -85,46 +87,46 @@ constexpr quantity<value_type, temperature_in_millidegree_celsius_tag> from_fahr
 }
 
 template <typename value_type>
-constexpr value_type to_millidegree_celsius(
-    const quantity<value_type, temperature_in_millidegree_celsius_tag>& v) {
+constexpr auto to_millidegree_celsius(
+    const quantity<value_type, temperature_in_millidegree_celsius_tag>& v) -> value_type {
     return v / from_millidegree_celsius<value_type>(1);
 }
 
 template <typename value_type>
-constexpr value_type to_celsius(
-    const quantity<value_type, temperature_in_millidegree_celsius_tag>& v) {
+constexpr auto to_celsius(const quantity<value_type, temperature_in_millidegree_celsius_tag>& v)
+    -> value_type {
     return to_millidegree_celsius(v) / 1000.0;
 }
 
 template <typename value_type>
-constexpr value_type to_fahrenheit(
-    const quantity<value_type, temperature_in_millidegree_celsius_tag>& v) {
+constexpr auto to_fahrenheit(const quantity<value_type, temperature_in_millidegree_celsius_tag>& v)
+    -> value_type {
     return celsius_to_fahrenheit(to_millidegree_celsius(v) / 1000.0);
 }
 
 template <typename value_type>
-constexpr value_type to_kelvins(
-    const quantity<value_type, temperature_in_millidegree_celsius_tag>& v) {
+constexpr auto to_kelvins(const quantity<value_type, temperature_in_millidegree_celsius_tag>& v)
+    -> value_type {
     return celsius_to_kelvin(to_millidegree_celsius(v) / 1000.0);
 }
 
 } // namespace units
 
-constexpr units::temperature operator""_mc(const unsigned long long v) {
+constexpr auto operator""_mc(const unsigned long long v) -> units::temperature {
     // Cast to int because fahrenheit conversion needs it
     // Rest gets it for consistency
     return units::from_millidegree_celsius<int>(v);
 }
 
-constexpr units::temperature operator""_c(const unsigned long long v) {
+constexpr auto operator""_c(const unsigned long long v) -> units::temperature {
     return units::from_celsius<int>(v);
 }
 
-constexpr units::temperature operator""_c(const long double v) {
+constexpr auto operator""_c(const long double v) -> units::temperature {
     return units::from_celsius<double>(static_cast<double>(v));
 }
 
-constexpr units::temperature operator""_f(const unsigned long long v) {
+constexpr auto operator""_f(const unsigned long long v) -> units::temperature {
     return units::from_fahrenheit<int>(v);
 }
 

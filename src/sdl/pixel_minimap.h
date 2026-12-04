@@ -33,7 +33,7 @@ public:
     void set_settings(const pixel_minimap_settings& settings);
 
     void draw(const SDL_Rect& screen_rect, const tripoint_bub_ms& center);
-    bool has_animated_elements() const;
+    auto has_animated_elements() const -> bool;
     void reset();
 
     /// Color of the auto-travel route line.
@@ -42,7 +42,7 @@ public:
 private:
     struct submap_cache;
 
-    submap_cache& get_cache_at(const tripoint_abs_sm& abs_sm_pos);
+    auto get_cache_at(const tripoint_abs_sm& abs_sm_pos) -> submap_cache&;
 
     void set_screen_rect(const SDL_Rect& screen_rect);
 
@@ -60,8 +60,8 @@ private:
     auto render_route(const tripoint_bub_ms& center) -> void;
     void render_critters(const tripoint_bub_ms& center);
 
-    std::unique_ptr<pixel_minimap_projector> create_projector(
-        const SDL_Rect& max_screen_rect) const;
+    auto create_projector(const SDL_Rect& max_screen_rect) const
+        -> std::unique_ptr<pixel_minimap_projector>;
 
 private:
     const SDL_Renderer_Ptr& renderer;

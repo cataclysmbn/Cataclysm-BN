@@ -55,7 +55,7 @@ static const trait_flag_str_id trait_flag_UNARMED_BONUS("UNARMED_BONUS");
 // use this instead of having to type out 26 spaces like before
 static const std::string header_spaces(26, ' ');
 
-static nc_color encumb_color(int level) {
+static auto encumb_color(int level) -> nc_color {
     if (level < 0) { return c_green; }
     if (level < 10) { return c_light_gray; }
     if (level < 40) { return c_yellow; }
@@ -73,7 +73,7 @@ static auto get_temp_conv(const Character& c, const bodypart_str_id& bp) -> unit
     return iter->second.get_temp_conv();
 }
 
-nc_color warmth::bodytemp_color(const Character& c, const bodypart_str_id& bp) {
+auto warmth::bodytemp_color(const Character& c, const bodypart_str_id& bp) -> nc_color {
     if (bp == body_part_eyes) {
         return c_light_gray; // Eyes don't count towards warmth
     }
@@ -103,9 +103,9 @@ static auto temperature_print_rescaling(units::temperature temp) -> int {
     return (legacy_temp / 100.0) * 2 - 100;
 }
 
-static bool should_combine_bps(
+static auto should_combine_bps(
     const Character& ch, const bodypart_str_id& l, const bodypart_str_id& r,
-    const item* selected_clothing) {
+    const item* selected_clothing) -> bool {
     const char_encumbrance_data enc_data = ch.get_encumbrance();
     return l != r &&                                         // are different parts
            l == r->opposite_part && r == l->opposite_part && // are complementary parts
@@ -120,8 +120,8 @@ static bool should_combine_bps(
             || (selected_clothing->covers(l.id()) == selected_clothing->covers(r.id())));
 }
 
-static std::vector<std::pair<bodypart_str_id, bool>> list_and_combine_bps(
-    const Character& ch, const item* selected_clothing) {
+static auto list_and_combine_bps(const Character& ch, const item* selected_clothing)
+    -> std::vector<std::pair<bodypart_str_id, bool>> {
     // bool represents whether the part has been combined with its other half
     std::vector<std::pair<bodypart_str_id, bool>> bps;
     for (auto bp : ch.get_all_body_parts()) {
@@ -141,8 +141,9 @@ static std::vector<std::pair<bodypart_str_id, bool>> list_and_combine_bps(
     return bps;
 }
 
-static std::pair<int, int> subindex_around_cursor(
+static auto subindex_around_cursor(
     const int num_entries, const int available_space, const int cursor_pos, const bool focused)
+    -> std::pair<int, int>
 /**
  * Return indexes [start, end) that should be displayed from list long `num_entries`,
  * given that cursor is at position `cursor_pos` and we have `available_space` spaces.
@@ -220,45 +221,45 @@ void character_display::print_encumbrance(
     }
 }
 
-static std::string swim_cost_text(int moves) {
+static auto swim_cost_text(int moves) -> std::string {
     return string_format(_("Swimming movement point cost: <color_white>%+d</color>\n"), moves);
 }
 
-static std::string run_cost_text(int moves) {
+static auto run_cost_text(int moves) -> std::string {
     return string_format(_("Movement point cost: <color_white>%+d</color>\n"), moves);
 }
 
-static std::string reload_cost_text(int moves) {
+static auto reload_cost_text(int moves) -> std::string {
     return string_format(_("Reloading movement point cost: <color_white>%+d</color>\n"), moves);
 }
 
-static std::string melee_cost_text(int moves) {
+static auto melee_cost_text(int moves) -> std::string {
     return string_format(
         _("Melee and thrown attack movement point cost: <color_white>%+d</color>\n"), moves);
 }
-static std::string melee_stamina_cost_text(int cost) {
+static auto melee_stamina_cost_text(int cost) -> std::string {
     return string_format(_("Melee stamina cost: <color_white>%+d</color>\n"), cost);
 }
-static std::string mouth_stamina_cost_text(int cost) {
+static auto mouth_stamina_cost_text(int cost) -> std::string {
     return string_format(_("Stamina Regeneration: <color_white>%+d</color>\n"), cost);
 }
-static std::string ranged_cost_text(double disp) {
+static auto ranged_cost_text(double disp) -> std::string {
     return string_format(
         _("Dispersion when using ranged attacks: <color_white>%+.1f</color>\n"), disp);
 }
-static std::string dodge_skill_text(double mod) {
+static auto dodge_skill_text(double mod) -> std::string {
     return string_format(_("Dodge skill: <color_white>%+.1f</color>\n"), mod);
 }
 
-static int get_encumbrance(const Character& who, body_part bp, bool combine) {
+static auto get_encumbrance(const Character& who, body_part bp, bool combine) -> int {
     // Body parts that can't combine with anything shouldn't print double values on combine
     // This shouldn't happen, but handle this, just in case
     const bool combines_with_other = static_cast<int>(bp_aiOther[bp]) != bp;
     return who.encumb(convert_bp(bp)) * ((combine && combines_with_other) ? 2 : 1);
 }
 
-static std::string get_encumbrance_description(
-    const Character& who, const bodypart_str_id& bp, bool combine) {
+static auto get_encumbrance_description(
+    const Character& who, const bodypart_str_id& bp, bool combine) -> std::string {
     std::string s;
 
     const int eff_encumbrance = get_encumbrance(who, bp->token, combine);
@@ -329,7 +330,7 @@ static std::string get_encumbrance_description(
     return s;
 }
 
-static bool is_cqb_skill(const skill_id& id) {
+static auto is_cqb_skill(const skill_id& id) -> bool {
     // TODO: this skill list here is used in other places as well. Useless redundancy and
     // dependency. Maybe change it into a flag of the skill that indicates it's a skill used
     // by the bionic?
@@ -356,7 +357,7 @@ enum class player_display_tab {
 };
 } // namespace
 
-static player_display_tab next_tab(const player_display_tab tab) {
+static auto next_tab(const player_display_tab tab) -> player_display_tab {
     if (static_cast<int>(tab) + 1 < static_cast<int>(player_display_tab::num_tabs)) {
         return static_cast<player_display_tab>(static_cast<int>(tab) + 1);
     } else {
@@ -364,7 +365,7 @@ static player_display_tab next_tab(const player_display_tab tab) {
     }
 }
 
-static player_display_tab prev_tab(const player_display_tab tab) {
+static auto prev_tab(const player_display_tab tab) -> player_display_tab {
     if (static_cast<int>(tab) > 0) {
         return static_cast<player_display_tab>(static_cast<int>(tab) - 1);
     } else {
@@ -724,7 +725,7 @@ struct HeaderSkill {
     HeaderSkill(const Skill* skill, bool is_header): skill(skill), is_header(is_header) {}
 };
 
-int character_display::display_empty_handed_base_damage(const Character& you) {
+auto character_display::display_empty_handed_base_damage(const Character& you) -> int {
     int empty_hand_base_damage =
         you.has_active_bionic(bionic_id("bio_cqb"))
             ? std::max(you.get_skill_level(skill_unarmed), BIO_CQB_LEVEL)
@@ -975,7 +976,7 @@ static void draw_speed_tab(
         if (!pen_sign.empty()) {
             pen = (player_local_temp - 65) * temperature_speed_modifier;
             //~ %s: Cold-Blooded (already left-justified), %s: sign of bonus/penalty, %2d%%: speed
-            //modifier
+            // modifier
             mvwprintz(w_speed, point(1, line), pen_color, pgettext("speed modifier", "%s%s%2d%%"),
                       left_justify(_("Cold-Blooded"), 20), pen_sign, std::abs(pen));
             ++line;
@@ -1084,14 +1085,14 @@ static void draw_tip(
     wnoutrefresh(w_tip);
 }
 
-static bool handle_player_display_action(
+static auto handle_player_display_action(
     Character& you, unsigned int& line, player_display_tab& curtab, input_context& ctxt,
     const ui_adaptor& ui_tip, const ui_adaptor& ui_info, const ui_adaptor& ui_stats,
     const ui_adaptor& ui_encumb, const ui_adaptor& ui_traits, const ui_adaptor& ui_bionics,
     const ui_adaptor& ui_effects, const ui_adaptor& ui_skills,
     const std::vector<trait_id>& traitslist, const std::vector<std::pair<bionic, int>>& bionicslist,
     const std::vector<std::pair<std::string, std::string>>& effect_name_and_text,
-    const std::vector<HeaderSkill>& skillslist) {
+    const std::vector<HeaderSkill>& skillslist) -> bool {
     const auto invalidate_tab = [&](const player_display_tab tab) {
         switch (tab) {
             case player_display_tab::stats:
@@ -1228,8 +1229,9 @@ static bool handle_player_display_action(
     return done;
 }
 
-static std::pair<unsigned, unsigned> calculate_shared_column_win_height(
+static auto calculate_shared_column_win_height(
     const unsigned available_height, unsigned first_win_size_y_max, unsigned second_win_size_y_max)
+    -> std::pair<unsigned, unsigned>
 /**
  * Calculate max allowed height of two windows sharing column space.
  */

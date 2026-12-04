@@ -123,19 +123,21 @@ static const gun_mode_id gun_mode_REACH("REACH");
 std::unique_ptr<Item_factory> item_controller = std::make_unique<Item_factory>();
 
 /** @relates string_id */
-template <> const itype& string_id<itype>::obj() const {
+template <> auto string_id<itype>::obj() const -> const itype& {
     const itype* result = item_controller->find_template(*this);
     static const itype dummy{};
     return result ? *result : dummy;
 }
 
 /** @relates string_id */
-template <> bool string_id<itype>::is_valid() const { return item_controller->has_template(*this); }
+template <> auto string_id<itype>::is_valid() const -> bool {
+    return item_controller->has_template(*this);
+}
 
-static item_category_id calc_category(const itype& obj);
+static auto calc_category(const itype& obj) -> item_category_id;
 static void hflesh_to_flesh(itype& item_template);
 
-bool item_is_blacklisted(const itype_id& id) { return item_blacklist.contains(id); }
+auto item_is_blacklisted(const itype_id& id) -> bool { return item_blacklist.contains(id); }
 
 static void assign(
     const JsonObject& jo, const std::string& name, std::map<gun_mode_id, gun_modifier_data>& mods) {
@@ -149,8 +151,8 @@ static void assign(
     }
 }
 
-static bool assign_coverage_from_json(
-    const JsonObject& jo, const std::string& key, body_part_set& parts, bool& sided) {
+static auto assign_coverage_from_json(
+    const JsonObject& jo, const std::string& key, body_part_set& parts, bool& sided) -> bool {
     auto parse = [&parts, &sided](const std::string& val_in) {
         const std::string& val = json_report_strict ? val_in : to_lower_case(val_in);
         if (val == "arms" || val == "arm_either") {
@@ -896,10 +898,10 @@ public:
           cpp_function(f) {}
 
     ~iuse_function_wrapper() override = default;
-    int use(player& p, item& it, bool a, const tripoint_bub_ms& pos) const override {
+    auto use(player& p, item& it, bool a, const tripoint_bub_ms& pos) const -> int override {
         return (*cpp_function)(&p, &it, a, pos);
     }
-    std::unique_ptr<iuse_actor> clone() const override {
+    auto clone() const -> std::unique_ptr<iuse_actor> override {
         return std::make_unique<iuse_function_wrapper>(*this);
     }
 
@@ -918,7 +920,7 @@ public:
     void info(const item&, std::vector<iteminfo>& info) const override {
         info.emplace_back("DESCRIPTION", _(info_string));
     }
-    std::unique_ptr<iuse_actor> clone() const override {
+    auto clone() const -> std::unique_ptr<iuse_actor> override {
         return std::make_unique<iuse_function_wrapper_with_info>(*this);
     }
 };
@@ -1191,7 +1193,7 @@ void Item_factory::init() {
         std::make_unique<Item_group>(Item_group::G_COLLECTION, 100, 0, 0);
 }
 
-bool Item_factory::check_ammo_type(std::string& msg, const ammotype& ammo) const {
+auto Item_factory::check_ammo_type(std::string& msg, const ammotype& ammo) const -> bool {
     if (ammo.is_null()) { return false; }
 
     if (!ammo.is_valid()) {
@@ -1704,7 +1706,7 @@ void Item_factory::check_definitions() const {
 }
 
 // Returns the template with the given identification tag
-const itype* Item_factory::find_template(const itype_id& id) const {
+auto Item_factory::find_template(const itype_id& id) const -> const itype* {
     if (!frozen) {
         debugmsg("Tried to load item definitions before finalization. This is bad, very bad");
         assert(frozen);
@@ -1738,7 +1740,7 @@ const itype* Item_factory::find_template(const itype_id& id) const {
     return def;
 }
 
-Item_spawn_data* Item_factory::get_group(const item_group_id& item_group_id) {
+auto Item_factory::get_group(const item_group_id& item_group_id) -> Item_spawn_data* {
     GroupMap::iterator group_iter = m_template_groups.find(item_group_id);
     if (group_iter != m_template_groups.end()) { return group_iter->second.get(); }
     return nullptr;
@@ -1779,7 +1781,8 @@ void load_optional_enum_array(
     while (!stream.end_array()) { vec.push_back(stream.get_enum_value<E>()); }
 }
 
-bool Item_factory::load_definition(const JsonObject& jo, const std::string& src, itype& def) {
+auto Item_factory::load_definition(const JsonObject& jo, const std::string& src, itype& def)
+    -> bool {
     if (frozen) {
         debugmsg("Tried to load item definitions after finalization. This is bad, very bad");
         assert(!frozen);
@@ -2022,7 +2025,7 @@ void Item_factory::load_pet_armor(const JsonObject& jo, const std::string& src) 
 }
 
 namespace io {
-template <> std::string enum_to_string<layer_level>(layer_level data) {
+template <> auto enum_to_string<layer_level>(layer_level data) -> std::string {
     switch (data) {
         case layer_level::PERSONAL_LAYER:
             return "Personal";
@@ -2919,7 +2922,7 @@ void Item_factory::load_migration(const JsonObject& jo) {
     }
 }
 
-itype_id Item_factory::migrate_id(const itype_id& id) {
+auto Item_factory::migrate_id(const itype_id& id) -> itype_id {
     auto iter = migrations.find(id);
     return iter != migrations.end() ? iter->second.replace : id;
 }
@@ -3106,7 +3109,7 @@ void Item_factory::resolve_lua_callbacks() {
     }
 }
 
-static std::string to_string(Item_group::Type t) {
+static auto to_string(Item_group::Type t) -> std::string {
     switch (t) {
         case Item_group::Type::G_COLLECTION:
             return "collection";
@@ -3117,9 +3120,9 @@ static std::string to_string(Item_group::Type t) {
     return "BUGGED";
 }
 
-static Item_group* make_group_or_throw(
+static auto make_group_or_throw(
     const item_group_id& group_id, std::unique_ptr<Item_spawn_data>& isd, Item_group::Type t,
-    int ammo_chance, int magazine_chance) {
+    int ammo_chance, int magazine_chance) -> Item_group* {
     Item_group* ig = dynamic_cast<Item_group*>(isd.get());
     if (ig == nullptr) {
         isd.reset(ig = new Item_group(t, 100, ammo_chance, magazine_chance));
@@ -3132,7 +3135,7 @@ static Item_group* make_group_or_throw(
 }
 
 template <typename T>
-bool load_min_max(std::pair<T, T>& pa, const JsonObject& obj, const std::string& name) {
+auto load_min_max(std::pair<T, T>& pa, const JsonObject& obj, const std::string& name) -> bool {
     bool result = false;
     if (obj.has_array(name)) {
         // An array means first is min, second entry is max. Both are mandatory.
@@ -3149,9 +3152,9 @@ bool load_min_max(std::pair<T, T>& pa, const JsonObject& obj, const std::string&
     return result;
 }
 
-bool Item_factory::load_sub_ref(
+auto Item_factory::load_sub_ref(
     std::unique_ptr<Item_spawn_data>& ptr, const JsonObject& obj, const std::string& name,
-    const Item_group& parent) {
+    const Item_group& parent) -> bool {
     const std::string iname(name + "-item");
     const std::string gname(name + "-group");
     std::vector<std::pair<const std::string, bool>> entries; // pair.second is true for groups,
@@ -3208,8 +3211,8 @@ bool Item_factory::load_sub_ref(
     return true;
 }
 
-bool Item_factory::load_string(
-    std::vector<std::string>& vec, const JsonObject& obj, const std::string& name) {
+auto Item_factory::load_string(
+    std::vector<std::string>& vec, const JsonObject& obj, const std::string& name) -> bool {
     bool result = false;
     std::string temp;
 
@@ -3442,7 +3445,8 @@ void Item_factory::emplace_usage(
     if (fun) { container.emplace(iuse_id, fun); }
 }
 
-std::pair<std::string, use_function> Item_factory::usage_from_object(const JsonObject& obj) {
+auto Item_factory::usage_from_object(const JsonObject& obj)
+    -> std::pair<std::string, use_function> {
     auto type = obj.get_string("type");
     auto internal_name = obj.get_string("internal_name", type);
 
@@ -3468,7 +3472,7 @@ std::pair<std::string, use_function> Item_factory::usage_from_object(const JsonO
     return std::make_pair(internal_name, method);
 }
 
-use_function Item_factory::usage_from_string(const std::string& type) const {
+auto Item_factory::usage_from_string(const std::string& type) const -> use_function {
     auto func = iuse_function_list.find(type);
     if (func != iuse_function_list.end()) { return func->second; }
 
@@ -3477,8 +3481,8 @@ use_function Item_factory::usage_from_string(const std::string& type) const {
     return use_function();
 }
 
-std::optional<JsonArray> Item_factory::extend_has_member(
-    const JsonObject& jo, const std::string& member) {
+auto Item_factory::extend_has_member(const JsonObject& jo, const std::string& member)
+    -> std::optional<JsonArray> {
     if (!jo.has_object("extend")) { return std::nullopt; }
     JsonObject jo_extend = jo.get_object("extend");
     jo_extend.allow_omitted_members();
@@ -3489,7 +3493,7 @@ std::optional<JsonArray> Item_factory::extend_has_member(
 }
 
 namespace io {
-template <> std::string enum_to_string<phase_id>(phase_id data) {
+template <> auto enum_to_string<phase_id>(phase_id data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case PNULL:
@@ -3511,7 +3515,7 @@ template <> std::string enum_to_string<phase_id>(phase_id data) {
 }
 } // namespace io
 
-item_category_id calc_category(const itype& obj) {
+auto calc_category(const itype& obj) -> item_category_id {
     if (obj.artifact) { return item_category_id("artifacts"); }
     if (obj.gun && !obj.gunmod) { return item_category_id("guns"); }
     if (obj.magazine) { return item_category_id("magazines"); }
@@ -3534,7 +3538,7 @@ item_category_id calc_category(const itype& obj) {
     return weap ? item_category_id("weapons") : item_category_id("other");
 }
 
-std::vector<item_group_id> Item_factory::get_all_group_names() {
+auto Item_factory::get_all_group_names() -> std::vector<item_group_id> {
     std::vector<item_group_id> rval;
     for (GroupMap::value_type& group_pair : m_template_groups) {
         rval.emplace_back(group_pair.first);
@@ -3542,8 +3546,8 @@ std::vector<item_group_id> Item_factory::get_all_group_names() {
     return rval;
 }
 
-bool Item_factory::add_item_to_group(
-    const item_group_id& group_id, const itype_id& item_id, int chance) {
+auto Item_factory::add_item_to_group(
+    const item_group_id& group_id, const itype_id& item_id, int chance) -> bool {
     if (!m_template_groups.contains(group_id)) { return false; }
     Item_spawn_data& group_to_access = *m_template_groups[group_id];
     if (group_to_access.has_item(item_id)) { group_to_access.remove_item(item_id); }
@@ -3600,11 +3604,11 @@ void item_group::debug_spawn() {
     }
 }
 
-bool Item_factory::has_template(const itype_id& id) const {
+auto Item_factory::has_template(const itype_id& id) const -> bool {
     return m_templates.contains(id) || m_runtimes.contains(id);
 }
 
-std::vector<const itype*> Item_factory::all() const {
+auto Item_factory::all() const -> std::vector<const itype*> {
     if (!frozen) {
         debugmsg("Tried to load item definitions before finalization. This is bad, very bad");
         assert(frozen);
@@ -3619,7 +3623,7 @@ std::vector<const itype*> Item_factory::all() const {
     return res;
 }
 
-std::vector<const itype*> Item_factory::get_runtime_types() const {
+auto Item_factory::get_runtime_types() const -> std::vector<const itype*> {
     std::vector<const itype*> res;
     res.reserve(m_runtimes.size());
     for (const auto& e : m_runtimes) { res.push_back(e.second.get()); }
@@ -3628,7 +3632,8 @@ std::vector<const itype*> Item_factory::get_runtime_types() const {
 }
 
 /** Find all templates matching the UnaryPredicate function */
-std::vector<const itype*> Item_factory::find(const std::function<bool(const itype&)>& func) {
+auto Item_factory::find(const std::function<bool(const itype&)>& func)
+    -> std::vector<const itype*> {
     if (!frozen) {
         debugmsg("Tried to load item definitions before finalization. This is bad, very bad");
         assert(frozen);
@@ -3648,7 +3653,7 @@ std::vector<const itype*> Item_factory::find(const std::function<bool(const ityp
     return res;
 }
 
-itype_id Item_factory::create_artifact_id() const {
+auto Item_factory::create_artifact_id() const -> itype_id {
     itype_id id;
     int i = m_runtimes.size();
     do {
@@ -3658,7 +3663,7 @@ itype_id Item_factory::create_artifact_id() const {
     return id;
 }
 
-std::list<itype_id> Item_factory::subtype_replacement(const itype_id& base) const {
+auto Item_factory::subtype_replacement(const itype_id& base) const -> std::list<itype_id> {
     std::list<itype_id> ret;
     ret.push_back(base);
     const auto replacements = tool_subtypes.find(base);

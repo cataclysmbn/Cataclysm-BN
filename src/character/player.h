@@ -16,14 +16,14 @@ public:
     player(const player&) = delete;
     player(player&&) noexcept;
     ~player() override;
-    player& operator=(const player&) = delete;
-    player& operator=(player&&) noexcept;
+    auto operator=(const player&) -> player& = delete;
+    auto operator=(player&&) noexcept -> player&;
 
-    bool is_player() const override { return true; }
-    player* as_player() override { return this; }
-    const player* as_player() const override { return this; }
+    auto is_player() const -> bool override { return true; }
+    auto as_player() -> player* override { return this; }
+    auto as_player() const -> const player* override { return this; }
 
-    bool is_npc() const override {
+    auto is_npc() const -> bool override {
         return false; // Overloaded for NPCs in npc.h
     }
 
@@ -64,7 +64,7 @@ public:
         const std::string& npc_speech) const override;
 
     using Character::query_yn;
-    bool query_yn(const std::string& mes) const override;
+    auto query_yn(const std::string& mes) const -> bool override;
 
 protected:
     void store(JsonOut& json) const;

@@ -78,7 +78,7 @@ struct folded_log_msg {
     std::string text;
 };
 
-static std::vector<folded_log_msg> build_folded_log(int width) {
+static auto build_folded_log(int width) -> std::vector<folded_log_msg> {
     std::vector<folded_log_msg> ret;
     for (const lua_log_msg& msg : get_lua_log_instance().get_entries()) {
         std::vector<std::string> lines = foldstring(msg.text, width);
@@ -89,7 +89,7 @@ static std::vector<folded_log_msg> build_folded_log(int width) {
     return ret;
 }
 
-static nc_color get_log_level_color(LuaLogLevel level) {
+static auto get_log_level_color(LuaLogLevel level) -> nc_color {
     switch (level) {
         case LuaLogLevel::Input:
             return c_white;
@@ -107,9 +107,11 @@ static nc_color get_log_level_color(LuaLogLevel level) {
     }
 }
 
-static std::vector<std::string>& get_input_history() { return uistate.gethistory("LUA_CONSOLE"); }
+static auto get_input_history() -> std::vector<std::string>& {
+    return uistate.gethistory("LUA_CONSOLE");
+}
 
-static int num_history_entries() { return static_cast<int>(get_input_history().size()); }
+static auto num_history_entries() -> int { return static_cast<int>(get_input_history().size()); }
 
 static void add_to_input_history(const std::string& s) {
     std::vector<std::string>& hist = get_input_history();

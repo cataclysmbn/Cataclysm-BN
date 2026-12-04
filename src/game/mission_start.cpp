@@ -143,7 +143,7 @@ void mission_start::kill_nemesis(mission* miss) {
  * 2011) 3) A spot near the center of the tile that is not a console 4) A random spot near the
  * center of the tile.
  */
-static tripoint_bub_ms find_potential_computer_point(const map& compmap, const int& zlev) {
+static auto find_potential_computer_point(const map& compmap, const int& zlev) -> tripoint_bub_ms {
     constexpr int rng_x_min = 10;
     constexpr int rng_x_max = SEEX * 2 - 11;
     constexpr int rng_y_min = 10;

@@ -123,7 +123,7 @@ void handle_all_liquid(detached_ptr<item>&& liquid, const int radius) {
     }
 }
 
-bool consume_liquid(item& liquid, const int radius) {
+auto consume_liquid(item& liquid, const int radius) -> bool {
     const auto original_charges = liquid.charges;
     while (liquid.charges > 0) {
         struct liquid_dest_opt liquid_target;
@@ -135,7 +135,7 @@ bool consume_liquid(item& liquid, const int radius) {
     return original_charges != liquid.charges;
 }
 
-bool consume_liquid(detached_ptr<item>&& liquid, const int radius) {
+auto consume_liquid(detached_ptr<item>&& liquid, const int radius) -> bool {
     const auto original_charges = liquid->charges;
     // NOLINTNEXTLINE(bugprone-use-after-move)
     while (liquid) {
@@ -486,7 +486,7 @@ static auto perform_liquid_transfer(vehicle* veh, int part_id, liquid_dest_opt& 
     }
 }
 
-bool handle_liquid(detached_ptr<item>&& liquid, int radius) {
+auto handle_liquid(detached_ptr<item>&& liquid, int radius) -> bool {
     if (!liquid) { return false; }
     if (liquid->made_of(SOLID)) {
         debugmsg("Tried to handle_liquid a non-liquid!");
@@ -504,7 +504,7 @@ bool handle_liquid(detached_ptr<item>&& liquid, int radius) {
     return false;
 }
 
-bool handle_liquid(item& liquid, const int radius) {
+auto handle_liquid(item& liquid, const int radius) -> bool {
     if (liquid.made_of(SOLID)) {
         debugmsg("Tried to handle_liquid a non-liquid!");
         // "canceled by the user" because we *can* not handle it.
@@ -521,7 +521,7 @@ bool handle_liquid(item& liquid, const int radius) {
     return false;
 }
 
-bool handle_liquid(const tripoint_bub_ms& pos, int radius) {
+auto handle_liquid(const tripoint_bub_ms& pos, int radius) -> bool {
     map& here = get_map();
     detached_ptr<item> liquid = here.water_from(pos);
     if (!liquid || liquid->is_null() || liquid->made_of(SOLID)) {
@@ -540,7 +540,7 @@ bool handle_liquid(const tripoint_bub_ms& pos, int radius) {
     }
     return false;
 }
-bool handle_liquid(vehicle* veh, int part_id, int radius) {
+auto handle_liquid(vehicle* veh, int part_id, int radius) -> bool {
 
     item& liquid = veh->part(part_id).get_base().contents.back();
 

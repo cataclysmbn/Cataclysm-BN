@@ -32,7 +32,7 @@ std::unordered_map<material_id, std::set<quality_id>> salvage_material_quality_d
 std::set<material_id> all_salvagable_materials;
 
 // Helper to find smallest sub-component of an item.
-units::mass minimal_weight_to_cut(const item& it) {
+auto minimal_weight_to_cut(const item& it) -> units::mass {
     units::mass min_weight = units::mass_max;
 
     for (const material_id& material : it.made_of()) {
@@ -43,7 +43,7 @@ units::mass minimal_weight_to_cut(const item& it) {
     return min_weight;
 }
 
-static q_result yn_ignore_query(const std::string& text) {
+static auto yn_ignore_query(const std::string& text) -> q_result {
     const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
         force_uc ? input_context::disallow_lower_case : input_context::allow_all_keys;
@@ -74,7 +74,7 @@ static q_result yn_ignore_query(const std::string& text) {
 
 
 // It is used to check if an item can be salvaged or not.
-ret_val<bool> try_salvage(const item& target, quality_cache& q_cache) {
+auto try_salvage(const item& target, quality_cache& q_cache) -> ret_val<bool> {
     if (target.is_null()) { return ret_val<bool>::make_failure(_("You do not have that item.")); }
     // There must be some historical significance to these items.
     if (!target.is_salvageable()) {
@@ -106,7 +106,8 @@ ret_val<bool> try_salvage(const item& target, quality_cache& q_cache) {
     return ret_val<bool>::make_success();
 }
 
-static q_result prompt_warnings(const Character& who, const item& target, quality_cache& q_cache) {
+static auto prompt_warnings(const Character& who, const item& target, quality_cache& q_cache)
+    -> q_result {
     auto& madeof = target.made_of();
 
     for (auto& mat : madeof) {
@@ -141,7 +142,8 @@ static q_result prompt_warnings(const Character& who, const item& target, qualit
 }
 
 // Returns vector of pairs <material, fraction>, where fraction = [0.0f, 1.0f]
-static std::vector<std::pair<material_id, float>> salvage_result_proportions(const item& target) {
+static auto salvage_result_proportions(const item& target)
+    -> std::vector<std::pair<material_id, float>> {
     auto& materials = target.made_of();
     std::vector<std::pair<material_id, float>> salvagable_materials;
     // For now we assume that proportions for all materials are equal
@@ -151,7 +153,7 @@ static std::vector<std::pair<material_id, float>> salvage_result_proportions(con
     return salvagable_materials;
 }
 
-std::unordered_map<itype_id, float> salvage_results(const item& target) {
+auto salvage_results(const item& target) -> std::unordered_map<itype_id, float> {
     std::unordered_map<itype_id, float> salvagable_materials;
     // For now we assume that proportions for all materials are equal
     for (auto& material : salvage_result_proportions(target)) {
@@ -214,7 +216,7 @@ void complete_salvage(Character& who, item& cut, tripoint_abs_ms pos) {
 }
 
 // Returns number of moves needed to salvage item
-int moves_to_salvage(const item& target) {
+auto moves_to_salvage(const item& target) -> int {
     int time = 0;
     for (auto& material : salvage_result_proportions(target)) {
         if (material.first && all_salvagable_materials.contains(material.first)) {
@@ -237,7 +239,7 @@ static void remove_qualities(quality_cache& q_cache, const item& item) {
 }
 
 // Checks if inventory has tools to salvage material
-bool has_salvage_tools(quality_cache& q_cache, const material_id& material) {
+auto has_salvage_tools(quality_cache& q_cache, const material_id& material) -> bool {
     auto it = salvage_material_quality_dictionary.find(material->id);
     if (it != salvage_material_quality_dictionary.end()) {
         for (auto& quality : it->second) {
@@ -250,7 +252,7 @@ bool has_salvage_tools(quality_cache& q_cache, const material_id& material) {
 // Checks if inventory has tools to salvage an item
 // strict = false - check if atleast one material is salvagable with current tools
 // strict = true - check all materials
-bool has_salvage_tools(quality_cache& q_cache, const item& item, bool strict) {
+auto has_salvage_tools(quality_cache& q_cache, const item& item, bool strict) -> bool {
     // we don't want to try and salvage item with itself
     remove_qualities(q_cache, item);
 
@@ -264,7 +266,7 @@ bool has_salvage_tools(quality_cache& q_cache, const item& item, bool strict) {
     return false;
 }
 
-bool menu_salvage_single(player& you) {
+auto menu_salvage_single(player& you) -> bool {
     item* target = game_menus::inv::salvage(you);
     if (target) {
         return prompt_salvage_single(you, *target);
@@ -273,7 +275,7 @@ bool menu_salvage_single(player& you) {
     }
 }
 
-bool prompt_salvage_single(Character& who, item& target) {
+auto prompt_salvage_single(Character& who, item& target) -> bool {
     quality_cache cache = who.crafting_inventory().get_quality_cache();
     if (auto res = try_salvage(target, cache); !res.success()) {
         add_msg(m_bad, res.str());
@@ -302,7 +304,7 @@ bool prompt_salvage_single(Character& who, item& target) {
     return true;
 }
 
-bool salvage_single(Character& who, item& target) {
+auto salvage_single(Character& who, item& target) -> bool {
     quality_cache cache = who.crafting_inventory().get_quality_cache();
 
     if (auto res = try_salvage(target, cache); !res.success()) {
@@ -317,7 +319,7 @@ bool salvage_single(Character& who, item& target) {
     return true;
 }
 
-bool salvage_all(Character& who) {
+auto salvage_all(Character& who) -> bool {
     map& here = get_map();
     auto pos = who.bub_pos();
     std::vector<iuse_location> targets;
@@ -467,7 +469,7 @@ void salvage_activity_actor::serialize(JsonOut& jsout) const {
 
 // If strict == false we check if atleast one material is salvagable
 // Else we check all materials
-bool item::is_salvageable(bool strict) const {
+auto item::is_salvageable(bool strict) const -> bool {
     if (is_null()) { return false; }
     for (auto& mat : made_of()) {
         if (salvage::all_salvagable_materials.contains(mat)) {

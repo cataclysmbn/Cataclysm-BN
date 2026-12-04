@@ -19,11 +19,11 @@
 #include "ui/ui_manager.h"
 #include "utils/wcwidth.h"
 
-static bool is_linebreak(const uint32_t uc) { return uc == '\n'; }
+static auto is_linebreak(const uint32_t uc) -> bool { return uc == '\n'; }
 
-static bool break_after(const uint32_t uc) { return uc == ' ' || uc >= 0x2E80; }
+static auto break_after(const uint32_t uc) -> bool { return uc == ' ' || uc >= 0x2E80; }
 
-static bool is_word(const uint32_t uc) { return uc != ' '; }
+static auto is_word(const uint32_t uc) -> bool { return uc != ' '; }
 
 struct folded_line {
     int cpts_start;
@@ -180,9 +180,9 @@ private:
 
 public:
     folded_text(const std::string& str, int line_width);
-    const std::vector<folded_line>& get_lines() const;
+    auto get_lines() const -> const std::vector<folded_line>&;
     // get the display coordinates of the codepoint at index 'cpt_idx'
-    point codepoint_coordinates(int cpt_idx, bool zero_x) const;
+    auto codepoint_coordinates(int cpt_idx, bool zero_x) const -> point;
 };
 
 struct ime_preview_range {
@@ -263,9 +263,9 @@ folded_text::folded_text(const std::string& str, int line_width) {
     lines.emplace_back(folded_line{cpts_start, cpts, std::string(src_start, src)});
 }
 
-const std::vector<folded_line>& folded_text::get_lines() const { return lines; }
+auto folded_text::get_lines() const -> const std::vector<folded_line>& { return lines; }
 
-point folded_text::codepoint_coordinates(int cpt_idx, bool zero_x) const {
+auto folded_text::codepoint_coordinates(int cpt_idx, bool zero_x) const -> point {
     if (lines.empty()) { return point_zero; }
     // find the line before the cursor position
     auto it = std::
@@ -314,7 +314,7 @@ string_editor_window::string_editor_window(
 
 string_editor_window::~string_editor_window() = default;
 
-point string_editor_window::get_line_and_position(const int position, const bool zero_x) {
+auto string_editor_window::get_line_and_position(const int position, const bool zero_x) -> point {
     return _folded->codepoint_coordinates(position, zero_x);
 }
 
@@ -468,7 +468,7 @@ void string_editor_window::cursor_updown(const int diff) {
     }
 }
 
-std::pair<bool, std::string> string_editor_window::query_string() {
+auto string_editor_window::query_string() -> std::pair<bool, std::string> {
     if (!ctxt) { create_context(); }
 
     utf8_wrapper edit(ctxt->get_edittext());

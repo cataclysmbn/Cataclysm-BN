@@ -52,12 +52,13 @@ void draw_custom_explosion(
 } // namespace explosion_handler
 
 // TODO: Better file
-bucketed_points bucket_by_distance(
-    const tripoint_bub_ms& origin, const std::map<tripoint_bub_ms, double>& to_bucket);
-bucketed_points optimal_bucketing(const bucketed_points& buckets, size_t max_buckets);
+auto bucket_by_distance(
+    const tripoint_bub_ms& origin, const std::map<tripoint_bub_ms, double>& to_bucket)
+    -> bucketed_points;
+auto optimal_bucketing(const bucketed_points& buckets, size_t max_buckets) -> bucketed_points;
 
-bool minimap_requires_animation();
-bool terrain_requires_animation();
+auto minimap_requires_animation() -> bool;
+auto terrain_requires_animation() -> bool;
 
 struct draw_sprite_line_options {
     const tripoint_bub_ms& p;

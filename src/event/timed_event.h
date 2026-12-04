@@ -57,10 +57,10 @@ public:
     void add(timed_event_type type, const time_point& when, int faction_id,
              const tripoint_abs_sm& where);
     /// @returns Whether at least one element of the given type is queued.
-    bool queued(timed_event_type type) const;
+    auto queued(timed_event_type type) const -> bool;
     /// @returns One of the queued events of the given type, or `nullptr`
     /// if no event of that type is queued.
-    timed_event* get(timed_event_type type);
+    auto get(timed_event_type type) -> timed_event*;
     /// @returns The next queued event time, or std::nullopt when no events are queued.
     auto next_event_time() const -> std::optional<time_point>;
     /// Process all queued events, potentially altering the game state and

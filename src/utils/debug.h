@@ -198,7 +198,7 @@ void setDebugLogClasses(const enum_bitset<DC>& mask, bool silent = false);
 /**
  * @return true if any error has been logged in this run.
  */
-bool debug_has_error_been_observed();
+auto debug_has_error_been_observed() -> bool;
 
 /**
  * Reset any ignored debug messages
@@ -210,7 +210,7 @@ void debug_reset_ignored_messages();
  * used to test debugmsg calls in the unit tests
  * @return std::string debugmsg
  */
-std::string capture_debugmsg_during(const std::function<void()>& func);
+auto capture_debugmsg_during(const std::function<void()>& func) -> std::string;
 
 /**
  * Should be called after catacurses::stdscr is initialized.
@@ -234,7 +234,7 @@ void drain_worker_thread_debugmsgs();
 /**
  * Retrieves OS bitness (32, 64 or nullopt if detection failed)
  */
-std::optional<int> get_os_bitness();
+auto get_os_bitness() -> std::optional<int>;
 
 // Debug Only                                                       {{{1
 // ---------------------------------------------------------------------
@@ -264,12 +264,12 @@ public:
     explicit DebugLogGuard(std::ostream& s): s(&s) {}
     ~DebugLogGuard();
 
-    std::ostream& operator*() { return *s; }
-    const std::ostream& operator*() const { return *s; }
+    auto operator*() -> std::ostream& { return *s; }
+    auto operator*() const -> const std::ostream& { return *s; }
 };
 
-DebugLogGuard realDebugLog(
-    DL lev, DC cl, const char* filename, const char* line, const char* funcname);
+auto realDebugLog(DL lev, DC cl, const char* filename, const char* line, const char* funcname)
+    -> DebugLogGuard;
 } // namespace detail
 
 /**

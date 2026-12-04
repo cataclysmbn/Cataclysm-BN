@@ -367,7 +367,7 @@ auto unload_monster_weapons(avatar& you, monster& z) -> void {
 
 } // namespace
 
-bool monexamine::pet_menu(monster& z) {
+auto monexamine::pet_menu(monster& z) -> bool {
     enum choices {
         push_zlave = 0,
         lead,
@@ -815,7 +815,7 @@ void monexamine::shear_animal(monster& z) {
     add_msg(_("You start shearing the %s."), z.get_name());
 }
 
-static item* pet_armor_loc(monster& z) {
+static auto pet_armor_loc(monster& z) -> item* {
     auto filter = [z](const item& it) {
         return z.type->bodytype == it.get_pet_armor_bodytype()
             && z.get_volume() >= it.get_pet_armor_min_vol()
@@ -826,7 +826,7 @@ static item* pet_armor_loc(monster& z) {
         titled_filter_menu(filter, get_avatar(), _("Pet armor"), "", ITEM_RADIUS);
 }
 
-static item* tack_loc() {
+static auto tack_loc() -> item* {
     auto filter = [](const item& it) { return it.has_flag(json_flag_TACK); };
 
     return game_menus::inv::titled_filter_menu(filter, get_avatar(), _("Tack"), "", ITEM_RADIUS);
@@ -866,7 +866,7 @@ void monexamine::insert_battery(monster& z) {
     if (item_pos != INT_MIN) { z.set_battery_item(you.i_rem(item_pos)); }
 }
 
-bool monexamine::mech_hack(monster& z) {
+auto monexamine::mech_hack(monster& z) -> bool {
     itype_id card_type = (z.has_flag(MF_MILITARY_MECH) ? itype_id_military : itype_id_industrial);
     avatar& you = get_avatar();
     if (you.has_amount(card_type, 1)) {
@@ -892,7 +892,7 @@ bool monexamine::mech_hack(monster& z) {
     return false;
 }
 
-static int prompt_for_amount(const char* const msg, const int max) {
+static auto prompt_for_amount(const char* const msg, const int max) -> int {
     const std::string formatted = string_format(msg, max);
     const int amount =
         string_input_popup()
@@ -905,7 +905,7 @@ static int prompt_for_amount(const char* const msg, const int max) {
     return clamp(amount, 0, max);
 }
 
-bool monexamine::pay_bot(monster& z) {
+auto monexamine::pay_bot(monster& z) -> bool {
     avatar& you = get_avatar();
     time_duration friend_time = z.get_effect_dur(effect_pet);
     const int charge_count = you.charges_of(itype_cash_card);
@@ -948,7 +948,7 @@ bool monexamine::pay_bot(monster& z) {
     return false;
 }
 
-bool monexamine::mfriend_menu(monster& z) {
+auto monexamine::mfriend_menu(monster& z) -> bool {
     enum choices {
         push_monster = 0,
         rename,
@@ -1089,12 +1089,12 @@ void monexamine::attach_or_remove_saddle(monster& z) {
     }
 }
 
-bool Character::can_mount(const monster& critter) const {
+auto Character::can_mount(const monster& critter) const -> bool {
     auto status = get_mountable_status(critter);
     return status.can_mount();
 }
 
-mountable_status Character::get_mountable_status(const monster& critter) const {
+auto Character::get_mountable_status(const monster& critter) const -> mountable_status {
     const auto& avoid = get_legacy_path_avoid();
     auto route =
         get_map().route(bub_pos(), critter.bub_pos(), get_legacy_pathfinding_settings(), avoid);
@@ -1180,7 +1180,7 @@ void monexamine::dump_items(monster& z) {
     you.moves -= 200;
 }
 
-bool monexamine::give_items_to(monster& z) {
+auto monexamine::give_items_to(monster& z) -> bool {
     std::string pet_name = z.get_name();
     if (!z.get_storage_item()) {
         add_msg(_("There is no container on your %s to put things in!"), pet_name);
@@ -1252,7 +1252,7 @@ void monexamine::take_items_from(monster& z) {
     you.i_add(std::move(detached));
 }
 
-bool monexamine::add_armor(monster& z) {
+auto monexamine::add_armor(monster& z) -> bool {
     std::string pet_name = z.get_name();
     item* loc = pet_armor_loc(z);
 

@@ -127,7 +127,7 @@ static const std::map<std::string, std::function<bool(const tripoint_abs_omt&)>>
          {"near_town", mission_place::near_town}}};
 
 namespace io {
-template <> std::string enum_to_string<mission_origin>(mission_origin data) {
+template <> auto enum_to_string<mission_origin>(mission_origin data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case ORIGIN_NULL:
@@ -150,7 +150,7 @@ template <> std::string enum_to_string<mission_origin>(mission_origin data) {
     abort();
 }
 
-template <> std::string enum_to_string<mission_goal>(mission_goal data) {
+template <> auto enum_to_string<mission_goal>(mission_goal data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case MGOAL_NULL:
@@ -310,7 +310,7 @@ void mission_type::load(const JsonObject& jo, const std::string& src) {
     }
 }
 
-bool mission_type::test_goal_condition(const mission_goal_condition_context& d) const {
+auto mission_type::test_goal_condition(const mission_goal_condition_context& d) const -> bool {
     if (goal_condition) { return goal_condition(d); }
     return true;
 }
@@ -333,7 +333,7 @@ void mission_type::check_consistency() {
     }
 }
 
-mission_type_id mission_type::from_legacy(int old_id) {
+auto mission_type::from_legacy(int old_id) -> mission_type_id {
     static const std::vector<mission_type_id> old_id_vec = {
         {mission_type_id("MISSION_NULL"), mission_type_id("MISSION_GET_ANTIBIOTICS"),
          mission_type_id("MISSION_GET_SOFTWARE"), mission_type_id("MISSION_GET_ZOMBIE_BLOOD_ANAL"),
@@ -391,16 +391,18 @@ mission_type_id mission_type::from_legacy(int old_id) {
     return mission_type_id("MISSION_NULL");
 }
 
-const mission_type* mission_type::get(const mission_type_id& id) {
+auto mission_type::get(const mission_type_id& id) -> const mission_type* {
     if (id.is_null()) { return nullptr; }
 
     return &id.obj();
 }
 
-const std::vector<mission_type>& mission_type::get_all() { return mission_type_factory.get_all(); }
+auto mission_type::get_all() -> const std::vector<mission_type>& {
+    return mission_type_factory.get_all();
+}
 
-mission_type_id mission_type::get_random_id(
-    const mission_origin origin, const tripoint_abs_omt& p) {
+auto mission_type::get_random_id(const mission_origin origin, const tripoint_abs_omt& p)
+    -> mission_type_id {
     std::vector<mission_type_id> valid;
     for (auto& t : get_all()) {
         if (!std::ranges::contains(t.origins, origin)) { continue; }

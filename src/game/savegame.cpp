@@ -974,7 +974,7 @@ void overmap::serialize_view(std::ostream& fout) const {
 // Compares all fields except position and monsters
 // If any group has monsters, it is never equal to any group (because monsters are unique)
 struct mongroup_bin_eq {
-    bool operator()(const mongroup& a, const mongroup& b) const {
+    auto operator()(const mongroup& a, const mongroup& b) const -> bool {
         return a.monsters.empty() && b.monsters.empty() && a.type == b.type && a.radius == b.radius
             && a.population == b.population && a.target == b.target && a.interest == b.interest
             && a.dying == b.dying && a.horde == b.horde && a.horde_behaviour == b.horde_behaviour
@@ -983,7 +983,7 @@ struct mongroup_bin_eq {
 };
 
 struct mongroup_hash {
-    std::size_t operator()(const mongroup& mg) const {
+    auto operator()(const mongroup& mg) const -> std::size_t {
         // Note: not hashing monsters or position
         size_t ret = std::hash<mongroup_id>()(mg.type);
         cata::hash_combine(ret, mg.radius);

@@ -71,7 +71,7 @@ auto get_lua_activity_prefixed_value(const player_activity& act, const std::stri
 
 } // namespace
 
-std::string get_lapi_version_string() { return string_format("%d", get_lua_api_version()); }
+auto get_lapi_version_string() -> std::string { return string_format("%d", get_lua_api_version()); }
 
 void startup_lua_test() {
     sol::state lua = make_lua_state();
@@ -144,7 +144,7 @@ void debug_write_lua_backtrace(std::ostream& out) {
     out << data << '\n';
 }
 
-static sol::table get_mod_storage_table(lua_state& state) {
+static auto get_mod_storage_table(lua_state& state) -> sol::table {
     return state.lua.globals()["game"]["cata_internal"]["mod_storage"];
 }
 
@@ -201,7 +201,7 @@ auto make_lua_activity_data_table(sol::state& lua, const player_activity& act) -
     return data;
 }
 
-bool save_world_lua_state(const world* world, const std::string& path) {
+auto save_world_lua_state(const world* world, const std::string& path) -> bool {
     lua_state& state = *DynamicDataLoader::get_instance().lua;
 
     const mod_management::t_mod_list& mods = world_generator->active_world->info->active_mod_order;
@@ -226,7 +226,7 @@ bool save_world_lua_state(const world* world, const std::string& path) {
     return ret;
 }
 
-bool load_world_lua_state(const world* world, const std::string& path) {
+auto load_world_lua_state(const world* world, const std::string& path) -> bool {
     lua_state& state = *DynamicDataLoader::get_instance().lua;
     const mod_management::t_mod_list& mods = world_generator->active_world->info->active_mod_order;
     sol::table t = get_mod_storage_table(state);
@@ -257,7 +257,7 @@ bool load_world_lua_state(const world* world, const std::string& path) {
     return ret;
 }
 
-std::unique_ptr<lua_state, lua_state_deleter> make_wrapped_state() {
+auto make_wrapped_state() -> std::unique_ptr<lua_state, lua_state_deleter> {
     auto state = new lua_state{};
     state->lua = make_lua_state();
     std::unique_ptr<lua_state, lua_state_deleter> ret(state, lua_state_deleter{});
@@ -1235,7 +1235,7 @@ auto run_lua_activity_callback(const std::string& callback_id, player& who, play
 
 namespace cata {
 
-int get_lua_api_version() { return LUA_API_VERSION; }
+auto get_lua_api_version() -> int { return LUA_API_VERSION; }
 
 void lua_state_deleter::operator()(lua_state* state) const {
     cata::lua_action_menu::clear_entries();
@@ -1324,7 +1324,7 @@ void run_on_mapgen_postprocess_hooks_batch(
     });
 }
 
-bool has_mapgen_postprocess_hooks(lua_state& state) {
+auto has_mapgen_postprocess_hooks(lua_state& state) -> bool {
     const auto maybe_hooks =
         state.lua.globals()["game"]["hooks"]["on_mapgen_postprocess"]
             .get<sol::optional<sol::table>>();

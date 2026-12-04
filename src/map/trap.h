@@ -27,42 +27,42 @@ namespace trapfunc {
 // creature is the creature that triggered the trap,
 // item is the item that triggered the trap,
 // creature and item can be nullptr.
-bool none(const tripoint_bub_ms&, Creature*, item*);
-bool bubble(const tripoint_bub_ms& p, Creature* c, item* i);
-bool glass(const tripoint_bub_ms& p, Creature* c, item* i);
-bool cot(const tripoint_bub_ms& p, Creature* c, item* i);
-bool beartrap(const tripoint_bub_ms& p, Creature* c, item* i);
-bool snare_light(const tripoint_bub_ms& p, Creature* c, item* i);
-bool snare_heavy(const tripoint_bub_ms& p, Creature* c, item* i);
-bool board(const tripoint_bub_ms& p, Creature* c, item* i);
-bool caltrops(const tripoint_bub_ms& p, Creature* c, item* i);
-bool caltrops_glass(const tripoint_bub_ms& p, Creature* c, item* i);
-bool tripwire(const tripoint_bub_ms& p, Creature* c, item* i);
-bool crossbow(const tripoint_bub_ms& p, Creature* c, item* i);
-bool shotgun(const tripoint_bub_ms& p, Creature* c, item* i);
-bool blade(const tripoint_bub_ms& p, Creature* c, item* i);
-bool landmine(const tripoint_bub_ms& p, Creature* c, item* i);
-bool telepad(const tripoint_bub_ms& p, Creature* c, item* i);
-bool goo(const tripoint_bub_ms& p, Creature* c, item* i);
-bool dissector(const tripoint_bub_ms& p, Creature* c, item* i);
-bool sinkhole(const tripoint_bub_ms& p, Creature* c, item* i);
-bool pit(const tripoint_bub_ms& p, Creature* c, item* i);
-bool pit_spikes(const tripoint_bub_ms& p, Creature* c, item* i);
-bool pit_glass(const tripoint_bub_ms& p, Creature* c, item* i);
-bool lava(const tripoint_bub_ms& p, Creature* c, item* i);
-bool portal(const tripoint_bub_ms& p, Creature* c, item* i);
-bool ledge(const tripoint_bub_ms& p, Creature* c, item* i);
-bool boobytrap(const tripoint_bub_ms& p, Creature* c, item* i);
-bool temple_flood(const tripoint_bub_ms& p, Creature* c, item* i);
-bool temple_toggle(const tripoint_bub_ms& p, Creature* c, item* i);
-bool glow(const tripoint_bub_ms& p, Creature* c, item* i);
-bool hum(const tripoint_bub_ms& p, Creature* c, item* i);
-bool shadow(const tripoint_bub_ms& p, Creature* c, item* i);
-bool map_regen(const tripoint_bub_ms& p, Creature* c, item* i);
-bool drain(const tripoint_bub_ms& p, Creature* c, item* i);
-bool snake(const tripoint_bub_ms& p, Creature* c, item* i);
-bool cast_spell(const tripoint_bub_ms& p, Creature* critter, item*);
-bool lua(const tripoint_bub_ms& p, Creature* target, item* trap);
+auto none(const tripoint_bub_ms&, Creature*, item*) -> bool;
+auto bubble(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto glass(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto cot(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto beartrap(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto snare_light(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto snare_heavy(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto board(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto caltrops(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto caltrops_glass(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto tripwire(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto crossbow(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto shotgun(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto blade(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto landmine(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto telepad(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto goo(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto dissector(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto sinkhole(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto pit(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto pit_spikes(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto pit_glass(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto lava(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto portal(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto ledge(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto boobytrap(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto temple_flood(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto temple_toggle(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto glow(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto hum(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto shadow(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto map_regen(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto drain(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto snake(const tripoint_bub_ms& p, Creature* c, item* i) -> bool;
+auto cast_spell(const tripoint_bub_ms& p, Creature* critter, item*) -> bool;
+auto lua(const tripoint_bub_ms& p, Creature* target, item* trap) -> bool;
 } // namespace trapfunc
 
 struct vehicle_handle_trap_data {
@@ -129,48 +129,48 @@ public:
 public:
     std::string looks_like;
     vehicle_handle_trap_data vehicle_data;
-    std::string name() const;
+    auto name() const -> std::string;
     /**
      * There are special always invisible traps. See player::search_surroundings
      */
-    bool is_always_invisible() const { return always_invisible; }
+    auto is_always_invisible() const -> bool { return always_invisible; }
     /**
      * How easy it is to spot the trap. Smaller values means it's easier to spot.
      */
-    int get_visibility() const { return visibility; }
+    auto get_visibility() const -> int { return visibility; }
 
-    std::string map_regen_target() const;
+    auto map_regen_target() const -> std::string;
 
     /**
      * Whether triggering the trap can be avoid (if greater than 0) and if so, this is
      * compared to dodge skill (with some adjustments). Smaller values means it's easier
      * to dodge.
      */
-    int get_avoidance() const { return avoidance; }
+    auto get_avoidance() const -> int { return avoidance; }
     /**
      * This is used when disarming the trap. A value of 0 means disarming will always work
      * (e.g. for funnels), a values of 99 means it can not be disarmed at all. Smaller values
      * makes it easier to disarm the trap.
      */
-    int get_difficulty() const { return difficulty; }
+    auto get_difficulty() const -> int { return difficulty; }
     /**
      * If true, this is not really a trap and there won't be any safety queries before stepping
      * onto it (e.g. for funnels).
      */
-    bool is_benign() const { return benign; }
+    auto is_benign() const -> bool { return benign; }
     /**
      * If true, remove this trap during trap::trigger_aftermath when the trap is set off.
      * Warning: won't affect underlying terrain, so not worth using for things like t_pit.
      */
-    bool remove_trap_when_triggered() const { return remove_on_trigger; }
+    auto remove_trap_when_triggered() const -> bool { return remove_on_trigger; }
     /** Player has not yet seen the trap and returns the variable chance, at this moment,
      of whether the trap is seen or not. */
-    bool detect_trap(const tripoint_bub_ms& pos, const Character& p) const;
+    auto detect_trap(const tripoint_bub_ms& pos, const Character& p) const -> bool;
     /**
      * Can player/npc p see this kind of trap, either by their memory (they known there is
      * the trap) or by the visibility of the trap (the trap is not hidden at all)?
      */
-    bool can_see(const tripoint_bub_ms& pos, const Character& p) const;
+    auto can_see(const tripoint_bub_ms& pos, const Character& p) const -> bool;
     /**
      * Trigger trap effects.
      * @param creature The creature that triggered the trap, it does not necessarily have to
@@ -185,7 +185,7 @@ public:
     /**
      * If the given item is throw onto the trap, does it trigger the trap?
      */
-    bool triggered_by_item(const item& itm) const;
+    auto triggered_by_item(const item& itm) const -> bool;
     /**
      * Cleanup after a trap has been triggered, spawns items (if any) and.
      * if remove_on_trigger is set to true removes the trap via
@@ -202,11 +202,11 @@ public:
      * This is used when defining area this trap occupies. A value of 0 means trap occupies exactly
      * 1 tile.
      */
-    int get_trap_radius() const { return trap_radius; }
+    auto get_trap_radius() const -> int { return trap_radius; }
     /**
      * Whether this is the null-traps, aka no trap at all.
      */
-    bool is_null() const;
+    auto is_null() const -> bool;
     /**
      * Loads this specific trap.
      */
@@ -222,13 +222,13 @@ public:
      * weather.cpp. is_funnel is used the check whether the funnel specific code should be run for
      * this trap.
      */
-    bool is_funnel() const;
-    double funnel_turns_per_charge(double rain_depth_mm_per_hour) const;
+    auto is_funnel() const -> bool;
+    auto funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> double;
     /**
      * Returns all trap objects that are actually funnels (is_funnel returns true for all
      * of them).
      */
-    static const std::vector<const trap*>& get_funnels();
+    static auto get_funnels() -> const std::vector<const trap*>&;
     /*@}*/
 
     /*@{*/
@@ -258,7 +258,7 @@ public:
     static void check_consistency();
     void check() const;
 
-    const std::map<trap_id, std::unique_ptr<lua_itrap_actor>>& get_itrap_callbacks();
+    auto get_itrap_callbacks() -> const std::map<trap_id, std::unique_ptr<lua_itrap_actor>>&;
 
     static void resolve_lua_callbacks(
         const std::map<std::string, std::unique_ptr<lua_itrap_actor>>& actors);
@@ -268,12 +268,12 @@ public:
     mutable const lua_itrap_actor* lua_callbacks = nullptr;
 
     /*@}*/
-    static size_t count();
+    static auto count() -> size_t;
 
     LUA_TYPE_OPS(trap, id);
 };
 
-const trap_function& trap_function_from_string(const std::string& function_name);
+auto trap_function_from_string(const std::string& function_name) -> const trap_function&;
 
 extern trap_id tr_null, tr_bubblewrap, tr_glass, tr_cot, tr_funnel, tr_metal_funnel,
     tr_makeshift_funnel, tr_leather_funnel, tr_rollmat, tr_fur_rollmat, tr_beartrap,

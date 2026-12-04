@@ -897,7 +897,7 @@ void Character::environmental_revert_effect() {
     reset_encumbrance();
 }
 
-static bool needs_elec_charges(item* it) {
+static auto needs_elec_charges(item* it) -> bool {
     bool not_full = it->ammo_capacity() > it->ammo_remaining();
     if (!not_full) { return false; }
     const item* mag = it->magazine_current();

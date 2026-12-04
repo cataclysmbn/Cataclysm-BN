@@ -67,11 +67,11 @@ public:
         : name_(n),
           qty_(q),
           flags_(f) {}
-    std::string name() const { return name_; }
+    auto name() const -> std::string { return name_; }
     /// @returns The translated name of the gun mode.
-    std::string tname() const { return _(name_); }
-    int qty() const { return qty_; }
-    const std::set<std::string>& flags() const { return flags_; }
+    auto tname() const -> std::string { return _(name_); }
+    auto qty() const -> int { return qty_; }
+    auto flags() const -> const std::set<std::string>& { return flags_; }
 };
 
 class gunmod_location {
@@ -83,12 +83,12 @@ public:
     gunmod_location(const std::string& id): _id(id) {}
 
     /// Returns the translated name.
-    std::string name() const;
+    auto name() const -> std::string;
     /// Returns the location id.
-    std::string str() const { return _id; }
+    auto str() const -> std::string { return _id; }
 
-    bool operator==(const gunmod_location& rhs) const { return _id == rhs._id; }
-    bool operator<(const gunmod_location& rhs) const { return _id < rhs._id; }
+    auto operator==(const gunmod_location& rhs) const -> bool { return _id == rhs._id; }
+    auto operator<(const gunmod_location& rhs) const -> bool { return _id < rhs._id; }
 };
 
 struct islot_tool {
@@ -183,9 +183,9 @@ public:
     /** 1 nutr ~= 8.7kcal (1 nutr/5min = 288 nutr/day at 2500kcal/day) */
     static constexpr float kcal_per_nutr = 2500.0f / (12 * 24);
 
-    bool has_calories() const { return default_nutrition.kcal > 0; }
+    auto has_calories() const -> bool { return default_nutrition.kcal > 0; }
 
-    int get_default_nutr() const { return default_nutrition.kcal / kcal_per_nutr; }
+    auto get_default_nutr() const -> int { return default_nutrition.kcal / kcal_per_nutr; }
 
     /** The monster group that is drawn from when the item rots away */
     mongroup_id rot_spawn = mongroup_id::NULL_ID();
@@ -371,7 +371,7 @@ struct book_recipe {
      * Hidden means it does not show up in the description of the book.
      */
     bool hidden;
-    bool is_hidden() const { return hidden; }
+    auto is_hidden() const -> bool { return hidden; }
 
     LUA_TYPE_OPS(book_recipe, recipe);
 };
@@ -861,7 +861,7 @@ struct islot_seed {
      * Time it takes to grow from one stage to another. There are 4 plant stages:
      * seed, seedling, mature and harvest. Non-seed items return 0.
      */
-    time_duration get_plant_epoch() const;
+    auto get_plant_epoch() const -> time_duration;
 };
 
 struct islot_artifact {
@@ -964,8 +964,8 @@ public:
     itype();
     virtual ~itype();
 
-    int damage_min() const;
-    int damage_max() const;
+    auto damage_min() const -> int;
+    auto damage_max() const -> int;
 
     // used for generic_factory for copy-from
     bool was_loaded = false;
@@ -1141,54 +1141,55 @@ public:
 
     FlagsSetType item_tags;
 
-    std::string get_item_type_string() const;
+    auto get_item_type_string() const -> std::string;
 
     // Returns the name of the item type in the correct language and with respect to its grammatical
     // number, based on quantity (example: item type “anvil”, nname(4) would return “anvils” (as in
     // “4 anvils”).
-    std::string nname(unsigned int quantity) const;
+    auto nname(unsigned int quantity) const -> std::string;
 
     // Allow direct access to the type id for the few cases that need it.
-    const itype_id& get_id() const;
+    auto get_id() const -> const itype_id&;
 
-    bool count_by_charges() const;
+    auto count_by_charges() const -> bool;
     // Separate check for stackable generics, for functions that are allowed to treat them
     // separately from ammo or comestibles.
-    bool is_stackable() const;
+    auto is_stackable() const -> bool;
 
-    int charges_default() const;
+    auto charges_default() const -> int;
 
-    int charges_to_use() const;
+    auto charges_to_use() const -> int;
 
     // for tools that sub another tool, but use a different ratio of charges
-    int charge_factor() const;
+    auto charge_factor() const -> int;
 
-    int maximum_charges() const;
-    bool can_have_charges() const;
+    auto maximum_charges() const -> int;
+    auto can_have_charges() const -> bool;
 
     /**
      * Number of (charges of) this type of item that fit into the given volume.
      * May return 0 if not even one charge fits into the volume.
      */
-    int charges_per_volume(const units::volume& vol) const;
+    auto charges_per_volume(const units::volume& vol) const -> int;
 
-    bool has_use() const;
+    auto has_use() const -> bool;
 
-    bool has_flag(const flag_id& flag) const;
+    auto has_flag(const flag_id& flag) const -> bool;
 
     // returns read-only set of all item tags/flags
-    const FlagsSetType& get_flags() const;
+    auto get_flags() const -> const FlagsSetType&;
 
-    bool can_use(const std::string& iuse_name) const;
-    const use_function* get_use(const std::string& iuse_name) const;
+    auto can_use(const std::string& iuse_name) const -> bool;
+    auto get_use(const std::string& iuse_name) const -> const use_function*;
 
     // Here "invoke" means "actively use". "Tick" means "active item working"
-    int invoke(
+    auto invoke(
         player& p, item& it,
-        const tripoint_bub_ms& pos) const; // Picks first method or returns 0
-    int invoke(player& p, item& it, const tripoint_bub_ms& pos, const std::string& iuse_name) const;
+        const tripoint_bub_ms& pos) const -> int; // Picks first method or returns 0
+    auto invoke(player& p, item& it, const tripoint_bub_ms& pos, const std::string& iuse_name) const
+        -> int;
     void tick(player& p, item& it, const tripoint_bub_ms& pos) const;
 
-    bool is_fuel() const;
-    bool is_seed() const;
+    auto is_fuel() const -> bool;
+    auto is_seed() const -> bool;
 };

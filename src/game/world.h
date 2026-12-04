@@ -21,16 +21,16 @@ private:
     save_t(const std::string& name);
 
 public:
-    std::string decoded_name() const;
-    std::string base_path() const;
+    auto decoded_name() const -> std::string;
+    auto base_path() const -> std::string;
 
-    static save_t from_save_id(const std::string& save_id);
-    static save_t from_base_path(const std::string& base_path);
+    static auto from_save_id(const std::string& save_id) -> save_t;
+    static auto from_base_path(const std::string& base_path) -> save_t;
 
-    bool operator==(const save_t& rhs) const { return name == rhs.name; }
-    bool operator!=(const save_t& rhs) const { return !operator==(rhs); }
+    auto operator==(const save_t& rhs) const -> bool { return name == rhs.name; }
+    auto operator!=(const save_t& rhs) const -> bool { return !operator==(rhs); }
     save_t(const save_t&) = default;
-    save_t& operator=(const save_t&) = default;
+    auto operator=(const save_t&) -> save_t& = default;
 };
 
 enum save_format : int {
@@ -54,7 +54,7 @@ public:
      * all the world specific files. It depends on @ref world_name,
      * changing that will also change the result of this function.
      */
-    std::string folder_path() const;
+    auto folder_path() const -> std::string;
 
     std::string world_name;
     options_manager::options_container WORLD_OPTIONS;
@@ -70,13 +70,13 @@ public:
     WORLDINFO();
     void COPY_WORLD(const WORLDINFO* world_to_copy);
 
-    bool save_exists(const save_t& name) const;
+    auto save_exists(const save_t& name) const -> bool;
     void add_save(const save_t& name);
 
-    bool save(bool is_conversion = false) const;
+    auto save(bool is_conversion = false) const -> bool;
 
     void load_options(JsonIn& jsin);
-    bool load_options();
+    auto load_options() -> bool;
     void load_legacy_options(std::istream& fin);
 };
 
@@ -97,7 +97,7 @@ public:
      */
     /**@{*/
     void start_save_tx();
-    int64_t commit_save_tx();
+    auto commit_save_tx() -> int64_t;
     auto rollback_save_tx() -> void;
     auto is_save_tx_active() const -> bool { return save_tx_start_ts != 0; }
     void release_player_db();
@@ -112,65 +112,68 @@ public:
     // dim_id == "" → primary path; dim_id != "" → "dimensions/<dim_id>/..." subdir.
     // Obtain dim_id from the owning buffer, not global state.
 
-    bool read_map_omt(
-        const std::string& dim_id, const tripoint_abs_omt& omt_addr,
-        file_read_json_fn reader) const;
-    bool write_map_omt(
-        const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_write_fn writer) const;
+    auto read_map_omt(
+        const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const
+        -> bool;
+    auto write_map_omt(
+        const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_write_fn writer) const
+        -> bool;
 
-    bool overmap_exists(const std::string& dim_id, const point_abs_om& p) const;
-    bool read_overmap(const std::string& dim_id, const point_abs_om& p, file_read_fn reader) const;
-    bool read_overmap_player_visibility(
-        const std::string& dim_id, const point_abs_om& p, file_read_fn reader);
-    bool write_overmap(
-        const std::string& dim_id, const point_abs_om& p, file_write_fn writer) const;
-    bool write_overmap_player_visibility(
-        const std::string& dim_id, const point_abs_om& p, file_write_fn writer);
+    auto overmap_exists(const std::string& dim_id, const point_abs_om& p) const -> bool;
+    auto read_overmap(const std::string& dim_id, const point_abs_om& p, file_read_fn reader) const
+        -> bool;
+    auto read_overmap_player_visibility(
+        const std::string& dim_id, const point_abs_om& p, file_read_fn reader) -> bool;
+    auto write_overmap(const std::string& dim_id, const point_abs_om& p, file_write_fn writer) const
+        -> bool;
+    auto write_overmap_player_visibility(
+        const std::string& dim_id, const point_abs_om& p, file_write_fn writer) -> bool;
 
-    bool read_player_mm_omt(
-        const std::string& dim_id, const tripoint_abs_mmr& p, file_read_json_fn reader);
-    bool write_player_mm_omt(
-        const std::string& dim_id, const tripoint_abs_mmr& p, file_write_fn writer);
+    auto read_player_mm_omt(
+        const std::string& dim_id, const tripoint_abs_mmr& p, file_read_json_fn reader) -> bool;
+    auto write_player_mm_omt(
+        const std::string& dim_id, const tripoint_abs_mmr& p, file_write_fn writer) -> bool;
 
     // Legacy overloads without dim_id — do not call from background threads.
 
     /** @deprecated Use read_map_omt(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool read_map_omt(const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const;
+    auto read_map_omt(const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const -> bool;
     /** @deprecated Use write_map_omt(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool write_map_omt(const tripoint_abs_omt& om_addr, file_write_fn writer) const;
+    auto write_map_omt(const tripoint_abs_omt& om_addr, file_write_fn writer) const -> bool;
 
     /** @deprecated Use overmap_exists(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool overmap_exists(const point_abs_om& p) const;
+    auto overmap_exists(const point_abs_om& p) const -> bool;
     /** @deprecated Use read_overmap(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool read_overmap(const point_abs_om& p, file_read_fn reader) const;
+    auto read_overmap(const point_abs_om& p, file_read_fn reader) const -> bool;
     /** @deprecated Use read_overmap_player_visibility(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool read_overmap_player_visibility(const point_abs_om& p, file_read_fn reader);
+    auto read_overmap_player_visibility(const point_abs_om& p, file_read_fn reader) -> bool;
     /** @deprecated Use write_overmap(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool write_overmap(const point_abs_om& p, file_write_fn writer) const;
+    auto write_overmap(const point_abs_om& p, file_write_fn writer) const -> bool;
     /** @deprecated Use write_overmap_player_visibility(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool write_overmap_player_visibility(const point_abs_om& p, file_write_fn writer);
+    auto write_overmap_player_visibility(const point_abs_om& p, file_write_fn writer) -> bool;
 
     /** @deprecated Use read_player_mm_omt(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool read_player_mm_omt(const tripoint_abs_mmr& p, file_read_json_fn reader);
+    auto read_player_mm_omt(const tripoint_abs_mmr& p, file_read_json_fn reader) -> bool;
     /** @deprecated Use write_player_mm_omt(dim_id, ...) */ // NOLINT(cata-text-style)
-    bool write_player_mm_omt(const tripoint_abs_mmr& p, file_write_fn writer);
+    auto write_player_mm_omt(const tripoint_abs_mmr& p, file_write_fn writer) -> bool;
 
     /*
      * Player-specific file operations. Paths will be prefixed with the player's save ID.
      */
-    bool player_file_exist(const std::string& path);
-    bool write_to_player_file(
-        const std::string& path, file_write_fn writer, const char* fail_message = nullptr);
-    bool read_from_player_file(const std::string& path, file_read_fn reader, bool optional = true);
-    bool read_from_player_file_json(
-        const std::string& path, file_read_json_fn reader, bool optional = true);
+    auto player_file_exist(const std::string& path) -> bool;
+    auto write_to_player_file(
+        const std::string& path, file_write_fn writer, const char* fail_message = nullptr) -> bool;
+    auto read_from_player_file(const std::string& path, file_read_fn reader, bool optional = true)
+        -> bool;
+    auto read_from_player_file_json(
+        const std::string& path, file_read_json_fn reader, bool optional = true) -> bool;
 
     /*
      * Generic file operations, acting as a catch-all for miscellaneous save files
      * living in the root of the world directory.
      */
-    bool assure_dir_exist(const std::string& path) const;
-    bool file_exist(const std::string& path) const;
+    auto assure_dir_exist(const std::string& path) const -> bool;
+    auto file_exist(const std::string& path) const -> bool;
 
     /**
      * If fail_message is provided, this method will eat any exceptions and display a popup with the
@@ -184,11 +187,13 @@ public:
      * @param fail_message The message to display if the write fails.
      * @return True if the write was successful, false otherwise.
      */
-    bool write_to_file(
-        const std::string& path, file_write_fn writer, const char* fail_message = nullptr) const;
-    bool read_from_file(const std::string& path, file_read_fn reader, bool optional = true) const;
-    bool read_from_file_json(
-        const std::string& path, file_read_json_fn reader, bool optional = true) const;
+    auto write_to_file(
+        const std::string& path, file_write_fn writer, const char* fail_message = nullptr) const
+        -> bool;
+    auto read_from_file(const std::string& path, file_read_fn reader, bool optional = true) const
+        -> bool;
+    auto read_from_file_json(
+        const std::string& path, file_read_json_fn reader, bool optional = true) const -> bool;
     auto has_dimension_data(const std::string& dim_id) -> bool;
     auto delete_dimension_data(const std::string& dim_id) -> bool;
 
@@ -202,14 +207,14 @@ private:
     /** If non-zero, indicates we're in the middle of a save event */
     int64_t save_tx_start_ts = 0;
 
-    std::string overmap_terrain_filename(const point_abs_om& p) const;
-    std::string overmap_player_filename(const point_abs_om& p) const;
-    std::string get_player_path() const;
+    auto overmap_terrain_filename(const point_abs_om& p) const -> std::string;
+    auto overmap_player_filename(const point_abs_om& p) const -> std::string;
+    auto get_player_path() const -> std::string;
     auto get_player_paths() const -> std::vector<std::string>;
 
     std::unique_ptr<sqlite_map_db> map_db;
 
     sqlite3* save_db = nullptr;
     std::string last_save_id = "";
-    sqlite3* get_player_db();
+    auto get_player_db() -> sqlite3*;
 };

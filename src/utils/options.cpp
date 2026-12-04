@@ -116,7 +116,7 @@ static const std::vector<debug_log_class> debug_log_classes = {{
      translate_marker("Messages from Lua scripts."), true},
 }};
 
-options_manager& get_options() {
+auto get_options() -> options_manager& {
     static options_manager single_instance;
     return single_instance;
 }
@@ -487,7 +487,7 @@ options_manager::cOpt::cOpt() {
     hide = COPT_NO_HIDE;
 }
 
-static options_manager::cOpt::COPT_VALUE_TYPE get_value_type(const std::string& sType) {
+static auto get_value_type(const std::string& sType) -> options_manager::cOpt::COPT_VALUE_TYPE {
     using CVT = options_manager::cOpt::COPT_VALUE_TYPE;
 
     static std::unordered_map<std::string, CVT> vt_map =
@@ -772,7 +772,7 @@ void options_manager::add_option_group(
     adding_to_group_.clear();
 }
 
-const options_manager::Group& options_manager::find_group(const std::string& id) const {
+auto options_manager::find_group(const std::string& id) const -> const options_manager::Group& {
     static Group null_group;
     if (id.empty()) { return null_group; }
     for (const Group& g : groups_) {
@@ -809,11 +809,11 @@ void options_manager::cOpt::setPrerequisites(
     sPrerequisiteAllowedValues = sAllowedValues;
 }
 
-std::string options_manager::cOpt::getPrerequisite() const { return sPrerequisite; }
+auto options_manager::cOpt::getPrerequisite() const -> std::string { return sPrerequisite; }
 
-bool options_manager::cOpt::hasPrerequisite() const { return !sPrerequisite.empty(); }
+auto options_manager::cOpt::hasPrerequisite() const -> bool { return !sPrerequisite.empty(); }
 
-bool options_manager::cOpt::checkPrerequisite() const {
+auto options_manager::cOpt::checkPrerequisite() const -> bool {
     if (!hasPrerequisite()) { return true; }
     bool isPrerequisiteFulfilled = false;
     const std::string prerequisite_option_value =
@@ -828,7 +828,7 @@ bool options_manager::cOpt::checkPrerequisite() const {
 }
 
 // helper functions
-bool options_manager::cOpt::is_hidden() const {
+auto options_manager::cOpt::is_hidden() const -> bool {
     switch (hide) {
         case COPT_NO_HIDE:
             return false;
@@ -872,17 +872,17 @@ bool options_manager::cOpt::is_hidden() const {
     return false;
 }
 
-std::string options_manager::cOpt::getName() const { return sName; }
+auto options_manager::cOpt::getName() const -> std::string { return sName; }
 
-std::string options_manager::cOpt::getPage() const { return sPage; }
+auto options_manager::cOpt::getPage() const -> std::string { return sPage; }
 
-std::string options_manager::cOpt::getMenuText() const { return _(sMenuText); }
+auto options_manager::cOpt::getMenuText() const -> std::string { return _(sMenuText); }
 
-std::string options_manager::cOpt::getTooltip() const { return _(sTooltip); }
+auto options_manager::cOpt::getTooltip() const -> std::string { return _(sTooltip); }
 
-std::string options_manager::cOpt::getType() const { return sType; }
+auto options_manager::cOpt::getType() const -> std::string { return sType; }
 
-bool options_manager::cOpt::operator==(const cOpt& rhs) const {
+auto options_manager::cOpt::operator==(const cOpt& rhs) const -> bool {
     if (sType != rhs.sType) {
         return false;
     } else if (sType == "string_select" || sType == "string_input") {
@@ -901,7 +901,7 @@ bool options_manager::cOpt::operator==(const cOpt& rhs) const {
     }
 }
 
-std::string options_manager::cOpt::getValue(bool classis_locale) const {
+auto options_manager::cOpt::getValue(bool classis_locale) const -> std::string {
     if (sType == "string_select" || sType == "string_input") {
         return sSet;
 
@@ -923,35 +923,35 @@ std::string options_manager::cOpt::getValue(bool classis_locale) const {
     return "";
 }
 
-template <> std::string options_manager::cOpt::value_as<std::string>() const {
+template <> auto options_manager::cOpt::value_as<std::string>() const -> std::string {
     if (eType != CVT_STRING) {
         debugmsg("%s tried to get string value from option of type %s", sName, sType);
     }
     return sSet;
 }
 
-template <> bool options_manager::cOpt::value_as<bool>() const {
+template <> auto options_manager::cOpt::value_as<bool>() const -> bool {
     if (eType != CVT_BOOL) {
         debugmsg("%s tried to get boolean value from option of type %s", sName, sType);
     }
     return bSet;
 }
 
-template <> float options_manager::cOpt::value_as<float>() const {
+template <> auto options_manager::cOpt::value_as<float>() const -> float {
     if (eType != CVT_FLOAT) {
         debugmsg("%s tried to get float value from option of type %s", sName, sType);
     }
     return fSet;
 }
 
-template <> int options_manager::cOpt::value_as<int>() const {
+template <> auto options_manager::cOpt::value_as<int>() const -> int {
     if (eType != CVT_INT) {
         debugmsg("%s tried to get integer value from option of type %s", sName, sType);
     }
     return iSet;
 }
 
-std::string options_manager::cOpt::getValueName() const {
+auto options_manager::cOpt::getValueName() const -> std::string {
     if (sType == "string_select") {
         const auto iter = std::ranges::find_if(vItems, [&](const id_and_option& e) {
             return e.first == sSet;
@@ -973,7 +973,7 @@ std::string options_manager::cOpt::getValueName() const {
     return getValue();
 }
 
-std::string options_manager::cOpt::getDefaultText(const bool bTranslated) const {
+auto options_manager::cOpt::getDefaultText(const bool bTranslated) const -> std::string {
     if (sType == "string_select") {
         const auto iter = std::ranges::find_if(vItems, [this](const id_and_option& elem) {
             return elem.first == sDefault;
@@ -1015,7 +1015,7 @@ std::string options_manager::cOpt::getDefaultText(const bool bTranslated) const 
     return "";
 }
 
-int options_manager::cOpt::getItemPos(const std::string& sSearch) const {
+auto options_manager::cOpt::getItemPos(const std::string& sSearch) const -> int {
     if (sType == "string_select") {
         for (size_t i = 0; i < vItems.size(); i++) {
             if (vItems[i].first == sSearch) { return i; }
@@ -1025,11 +1025,11 @@ int options_manager::cOpt::getItemPos(const std::string& sSearch) const {
     return -1;
 }
 
-std::vector<options_manager::id_and_option> options_manager::cOpt::getItems() const {
+auto options_manager::cOpt::getItems() const -> std::vector<options_manager::id_and_option> {
     return vItems;
 }
 
-int options_manager::cOpt::getIntPos(const int iSearch) const {
+auto options_manager::cOpt::getIntPos(const int iSearch) const -> int {
     if (sType == "int_map") {
         for (size_t i = 0; i < mIntValues.size(); i++) {
             if (std::get<0>(mIntValues[i]) == iSearch) { return i; }
@@ -1039,14 +1039,14 @@ int options_manager::cOpt::getIntPos(const int iSearch) const {
     return -1;
 }
 
-std::optional<std::tuple<int, std::string>> options_manager::cOpt::findInt(
-    const int iSearch) const {
+auto options_manager::cOpt::findInt(const int iSearch) const
+    -> std::optional<std::tuple<int, std::string>> {
     int i = getIntPos(iSearch);
     if (i == -1) { return std::nullopt; }
     return mIntValues[i];
 }
 
-int options_manager::cOpt::getMaxLength() const {
+auto options_manager::cOpt::getMaxLength() const -> int {
     if (sType == "string_input") { return iMaxLength; }
 
     return 0;
@@ -1180,9 +1180,10 @@ void options_manager::cOpt::setValue(const std::string& sSetIn) {
  * All found values added to resource_option as name, resource_dir.
  * Furthermore, it builds possible values list for cOpt class.
  */
-static std::vector<options_manager::id_and_option> build_resource_list(
+static auto build_resource_list(
     std::map<std::string, std::string>& resource_option, const std::string& operation_name,
-    const std::string& dirname, const std::string& filename) {
+    const std::string& dirname, const std::string& filename)
+    -> std::vector<options_manager::id_and_option> {
     std::vector<options_manager::id_and_option> resource_names;
 
     resource_option.clear();
@@ -1231,8 +1232,8 @@ static std::vector<options_manager::id_and_option> build_resource_list(
     return resource_names;
 }
 
-std::vector<options_manager::id_and_option> options_manager::load_tilesets_from(
-    const std::string& path) {
+auto options_manager::load_tilesets_from(const std::string& path)
+    -> std::vector<options_manager::id_and_option> {
     // Use local map as build_resource_list will clear the first parameter
     std::map<std::string, std::string> local_tilesets;
     auto tileset_names =
@@ -1244,7 +1245,7 @@ std::vector<options_manager::id_and_option> options_manager::load_tilesets_from(
     return tileset_names;
 }
 
-std::vector<options_manager::id_and_option> options_manager::build_tilesets_list() {
+auto options_manager::build_tilesets_list() -> std::vector<options_manager::id_and_option> {
     // Clear tilesets
     TILESETS.clear();
     std::vector<id_and_option> result;
@@ -1269,8 +1270,8 @@ std::vector<options_manager::id_and_option> options_manager::build_tilesets_list
     return result;
 }
 
-std::vector<options_manager::id_and_option> options_manager::load_soundpack_from(
-    const std::string& path) {
+auto options_manager::load_soundpack_from(const std::string& path)
+    -> std::vector<options_manager::id_and_option> {
     // build_resource_list will clear &resource_option - first param
     std::map<std::string, std::string> local_soundpacks;
     auto soundpack_names =
@@ -1283,7 +1284,7 @@ std::vector<options_manager::id_and_option> options_manager::load_soundpack_from
     return soundpack_names;
 }
 
-std::vector<options_manager::id_and_option> options_manager::build_soundpacks_list() {
+auto options_manager::build_soundpacks_list() -> std::vector<options_manager::id_and_option> {
     // Clear soundpacks before loading
     SOUNDPACKS.clear();
     std::vector<id_and_option> result;
@@ -3252,8 +3253,8 @@ static void draw_borders_internal(const catacurses::window& w, std::set<int>& ve
     wnoutrefresh(w);
 }
 
-std::string options_manager::PageItem::fmt_tooltip(
-    const Group& group, const options_manager::options_container& cont) const {
+auto options_manager::PageItem::fmt_tooltip(
+    const Group& group, const options_manager::options_container& cont) const -> std::string {
     switch (type) {
         case ItemType::BlankLine:
             return "";
@@ -3303,8 +3304,9 @@ struct string_col {
     string_col(const std::string& s, nc_color col): s(s), col(col) {}
 };
 
-std::string options_manager::show(
-    bool ingame, const bool world_options_only, const std::function<bool()>& on_quit) {
+auto options_manager::show(
+    bool ingame, const bool world_options_only, const std::function<bool()>& on_quit)
+    -> std::string {
     const int iWorldOptPage =
         std::ranges::find_if(pages_, [&](const Page& p) { return p.id_ == world_default; })
         - pages_.begin();
@@ -3850,13 +3852,13 @@ void options_manager::deserialize(JsonIn& jsin) {
     }
 }
 
-std::string options_manager::migrateOptionName(const std::string& name) const {
+auto options_manager::migrateOptionName(const std::string& name) const -> std::string {
     const auto iter = mMigrateOption.find(name);
     return iter != mMigrateOption.end() ? iter->second.first : name;
 }
 
-std::string options_manager::migrateOptionValue(
-    const std::string& name, const std::string& val) const {
+auto options_manager::migrateOptionValue(const std::string& name, const std::string& val) const
+    -> std::string {
     const auto iter = mMigrateOption.find(name);
     if (iter == mMigrateOption.end()) { return val; }
 
@@ -3991,7 +3993,7 @@ void options_manager::cache_to_globals() {
 #endif
 }
 
-bool options_manager::save() {
+auto options_manager::save() -> bool {
     const auto savefile = PATH_INFO::options();
     cache_to_globals();
     update_volumes();
@@ -4032,9 +4034,11 @@ void options_manager::cache_balance_options() {
 }
 
 
-bool options_manager::has_option(const std::string& name) const { return options.contains(name); }
+auto options_manager::has_option(const std::string& name) const -> bool {
+    return options.contains(name);
+}
 
-options_manager::cOpt& options_manager::get_option(const std::string& name) {
+auto options_manager::get_option(const std::string& name) -> options_manager::cOpt& {
     if (!options.contains(name)) { debugmsg("requested non-existing option %s", name); }
     if (const auto it = external_overrides.find(name); it != external_overrides.end()) {
         return it->second;
@@ -4056,7 +4060,7 @@ options_manager::cOpt& options_manager::get_option(const std::string& name) {
     return wopts[name];
 }
 
-options_manager::options_container options_manager::get_world_defaults() const {
+auto options_manager::get_world_defaults() const -> options_manager::options_container {
     std::unordered_map<std::string, cOpt> result;
     for (auto& elem : options) {
         if (elem.second.getPage() == world_default) { result.insert(elem); }

@@ -75,8 +75,8 @@ template <> struct enum_traits<art_charge> {
 enum art_charge_req : int {
     ACR_NULL = 0, // No extra requirement
     ACR_EQUIP,    // Must be worn/wielded as appropriate
-    ACR_SKIN, // As ACR_EQUIP, plus must be only 50+-coverage thing on a bodypart (or no gloves if
-              // wielded)
+    ACR_SKIN,  // As ACR_EQUIP, plus must be only 50+-coverage thing on a bodypart (or no gloves if
+               // wielded)
     ACR_SLEEP, // Only while sleeping
     ACR_RAD,   // Must be irradiated/in irradiated tile
     ACR_WET,   // Must be wet or in rain
@@ -117,12 +117,12 @@ public:
 
 /* FUNCTIONS */
 
-itype_id new_artifact();
-itype_id new_natural_artifact(artifact_natural_property prop);
+auto new_artifact() -> itype_id;
+auto new_natural_artifact(artifact_natural_property prop) -> itype_id;
 
 // note: needs to be called by main() before MAPBUFFER.load
 void load_artifacts(const world* world, const std::string& path);
 // save artifact definitions to json, path must be the same as for loading.
-bool save_artifacts(const world* world, const std::string& path);
+auto save_artifacts(const world* world, const std::string& path) -> bool;
 
-bool check_art_charge_req(item& it);
+auto check_art_charge_req(item& it) -> bool;

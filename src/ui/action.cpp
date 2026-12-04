@@ -59,7 +59,7 @@ static const trait_flag_str_id trait_flag_MUTATION_SWIM("MUTATION_SWIM");
 #define PAIR(x) \
     case x:     \
         return #x;
-template <> std::string io::enum_to_string<action_id>(action_id data) {
+template <> auto io::enum_to_string<action_id>(action_id data) -> std::string {
     switch (data) {
         PAIR(ACTION_NULL)
         PAIR(ACTION_SELECT)
@@ -233,19 +233,19 @@ template <> std::string io::enum_to_string<action_id>(action_id data) {
 
 class inventory;
 
-std::vector<char> keys_bound_to(action_id act, const bool restrict_to_printable) {
+auto keys_bound_to(action_id act, const bool restrict_to_printable) -> std::vector<char> {
     input_context ctxt = get_default_mode_input_context();
     return ctxt.keys_bound_to(action_ident(act), restrict_to_printable);
 }
 
-action_id action_from_key(char ch) {
+auto action_from_key(char ch) -> action_id {
     input_context ctxt = get_default_mode_input_context();
     const input_event event(ch, input_event_t::keyboard);
     const std::string& action = ctxt.input_to_action(event);
     return look_up_action(action);
 }
 
-std::string action_ident(action_id act) {
+auto action_ident(action_id act) -> std::string {
     switch (act) {
         case ACTION_PAUSE:
             return "pause";
@@ -564,7 +564,7 @@ std::string action_ident(action_id act) {
     }
 }
 
-bool can_action_change_worldstate(const action_id act) {
+auto can_action_change_worldstate(const action_id act) -> bool {
     switch (act) {
         // Shift view
         case ACTION_TOGGLE_MAP_MEMORY:
@@ -640,7 +640,7 @@ bool can_action_change_worldstate(const action_id act) {
     }
 }
 
-action_id look_up_action(const std::string& ident) {
+auto look_up_action(const std::string& ident) -> action_id {
     // Temporarily for the interface with the input manager!
     if (ident == "move_nw") {
         return ACTION_MOVE_FORTH_LEFT;
@@ -671,28 +671,29 @@ action_id look_up_action(const std::string& ident) {
 }
 
 // (Press X (or Y)|Try) to Z
-std::string press_x(action_id act) {
+auto press_x(action_id act) -> std::string {
     input_context ctxt = get_default_mode_input_context();
     return ctxt.press_x(action_ident(act), _("Press "), "", _("Try"));
 }
-std::string press_x(action_id act, const std::string& key_bound, const std::string& key_unbound) {
+auto press_x(action_id act, const std::string& key_bound, const std::string& key_unbound)
+    -> std::string {
     input_context ctxt = get_default_mode_input_context();
     return ctxt.press_x(action_ident(act), key_bound, "", key_unbound);
 }
-std::string press_x(
+auto press_x(
     action_id act, const std::string& key_bound_pre, const std::string& key_bound_suf,
-    const std::string& key_unbound) {
+    const std::string& key_unbound) -> std::string {
     input_context ctxt = get_default_mode_input_context();
     return ctxt.press_x(action_ident(act), key_bound_pre, key_bound_suf, key_unbound);
 }
-std::optional<std::string> press_x_if_bound(action_id act) {
+auto press_x_if_bound(action_id act) -> std::optional<std::string> {
     input_context ctxt = get_default_mode_input_context();
     std::string description = action_ident(act);
     if (ctxt.keys_bound_to(description).empty()) { return std::nullopt; }
     return press_x(act);
 }
 
-action_id get_movement_action_from_delta(const tripoint_rel_ms& d, iso_rotate rot) {
+auto get_movement_action_from_delta(const tripoint_rel_ms& d, iso_rotate rot) -> action_id {
     if (d.z() == -1) {
         return ACTION_MOVE_DOWN;
     } else if (d.z() == 1) {
@@ -719,7 +720,7 @@ action_id get_movement_action_from_delta(const tripoint_rel_ms& d, iso_rotate ro
     }
 }
 
-point_rel_ms get_delta_from_movement_action(const action_id act, const iso_rotate rot) {
+auto get_delta_from_movement_action(const action_id act, const iso_rotate rot) -> point_rel_ms {
     const bool iso_mode = rot == iso_rotate::yes && use_tiles && tile_iso;
     switch (act) {
         case ACTION_MOVE_FORTH:
@@ -743,14 +744,14 @@ point_rel_ms get_delta_from_movement_action(const action_id act, const iso_rotat
     }
 }
 
-int hotkey_for_action(action_id action, const bool restrict_to_printable) {
+auto hotkey_for_action(action_id action, const bool restrict_to_printable) -> int {
     auto is_valid_key = [](char key) { return key != '?'; };
     std::vector<char> keys = keys_bound_to(action, restrict_to_printable);
     auto valid = std::ranges::find_if(keys, is_valid_key);
     return valid == keys.end() ? -1 : *valid;
 }
 
-bool can_butcher_at(const tripoint_bub_ms& p) {
+auto can_butcher_at(const tripoint_bub_ms& p) -> bool {
     avatar& you = get_avatar();
     // TODO: unify this with game::butcher
     const int factor = you.max_quality(qual_BUTCHER);
@@ -770,7 +771,7 @@ bool can_butcher_at(const tripoint_bub_ms& p) {
     return false;
 }
 
-bool can_move_vertical_at(const tripoint_bub_ms& p, int movez) {
+auto can_move_vertical_at(const tripoint_bub_ms& p, int movez) -> bool {
     map& here = get_map();
     // TODO: unify this with game::move_vertical
     if (here.has_flag(flag_SWIMMABLE, p) && here.has_flag(TFLAG_DEEP_WATER, p)) {
@@ -790,7 +791,7 @@ bool can_move_vertical_at(const tripoint_bub_ms& p, int movez) {
     }
 }
 
-bool can_examine_at(const tripoint_bub_ms& p) {
+auto can_examine_at(const tripoint_bub_ms& p) -> bool {
     map& here = get_map();
     Character& u = get_player_character();
     if (here.veh_at(p)) { return true; }
@@ -811,7 +812,7 @@ bool can_examine_at(const tripoint_bub_ms& p) {
     return here.can_see_trap_at(p, u);
 }
 
-static bool can_pickup_at(const tripoint_bub_ms& p) {
+static auto can_pickup_at(const tripoint_bub_ms& p) -> bool {
     bool veh_has_items = false;
     map& here = get_map();
     const optional_vpart_position vp = here.veh_at(p);
@@ -822,7 +823,7 @@ static bool can_pickup_at(const tripoint_bub_ms& p) {
     return (here.has_items(p) && !here.has_flag(flag_SEALED, p)) || veh_has_items;
 }
 
-bool can_interact_at(action_id action, const tripoint_bub_ms& p) {
+auto can_interact_at(action_id action, const tripoint_bub_ms& p) -> bool {
     map& here = get_map();
     switch (action) {
         case ACTION_OPEN:
@@ -903,7 +904,7 @@ auto make_register_categories(
 
 } // namespace
 
-action_id handle_action_menu() {
+auto handle_action_menu() -> action_id {
     const input_context ctxt = get_default_mode_input_context();
 
     // Calculate weightings for the various actions to give the player suggestions
@@ -1175,7 +1176,7 @@ action_id handle_action_menu() {
     }
 }
 
-action_id handle_main_menu() {
+auto handle_main_menu() -> action_id {
     const input_context ctxt = get_default_mode_input_context();
     std::vector<uilist_entry> entries;
 
@@ -1200,8 +1201,8 @@ action_id handle_main_menu() {
     }
 }
 
-std::optional<tripoint_rel_ms> choose_direction(
-    const std::string& message, const bool allow_vertical) {
+auto choose_direction(const std::string& message, const bool allow_vertical)
+    -> std::optional<tripoint_rel_ms> {
     input_context ctxt("DEFAULTMODE");
     ctxt.set_iso(true);
     ctxt.register_directions();
@@ -1243,8 +1244,8 @@ std::optional<tripoint_rel_ms> choose_direction(
     return std::nullopt;
 }
 
-std::optional<tripoint_bub_ms> choose_adjacent(
-    const std::string& message, const bool allow_vertical) {
+auto choose_adjacent(const std::string& message, const bool allow_vertical)
+    -> std::optional<tripoint_bub_ms> {
     const std::optional<tripoint_rel_ms> dir = choose_direction(message, allow_vertical);
 
     if (!dir) { return std::nullopt; }
@@ -1257,18 +1258,19 @@ std::optional<tripoint_bub_ms> choose_adjacent(
     return *dir + g->u.bub_pos();
 }
 
-std::optional<tripoint_bub_ms> choose_adjacent_highlight(
+auto choose_adjacent_highlight(
     const std::string& message, const std::string& failure_message, const action_id action,
-    bool allow_vertical) {
+    bool allow_vertical) -> std::optional<tripoint_bub_ms> {
     const std::function<bool(const tripoint_bub_ms&)> f = [&action](const tripoint_bub_ms& p) {
         return can_interact_at(action, p);
     };
     return choose_adjacent_highlight(message, failure_message, f, allow_vertical);
 }
 
-std::optional<tripoint_bub_ms> choose_adjacent_highlight(
+auto choose_adjacent_highlight(
     const std::string& message, const std::string& failure_message,
-    const std::function<auto(const tripoint_bub_ms&)->bool>& allowed, const bool allow_vertical) {
+    const std::function<auto(const tripoint_bub_ms&)->bool>& allowed, const bool allow_vertical)
+    -> std::optional<tripoint_bub_ms> {
     std::vector<tripoint_bub_ms> valid;
     map& here = get_map();
     if (allowed) {
@@ -1305,11 +1307,11 @@ std::optional<tripoint_bub_ms> choose_adjacent_highlight(
     return std::nullopt;
 }
 
-std::optional<tripoint_bub_ms> choose_adjacent_uilist(
+auto choose_adjacent_uilist(
     const std::string& message, const std::string& failure_message,
     const std::function<auto(const tripoint_bub_ms&)->bool>& allowed,
     const std::function<auto(const tripoint_bub_ms&)->std::optional<std::string>>& name,
-    const bool allow_vertical) {
+    const bool allow_vertical) -> std::optional<tripoint_bub_ms> {
     struct direction_entry {
         std::string short_name;
         std::string long_name;
@@ -1392,8 +1394,8 @@ std::optional<tripoint_bub_ms> choose_adjacent_uilist(
     return valid.at(lst.ret);
 }
 
-std::optional<std::pair<tripoint_bub_ms, tripoint_bub_ms>> choose_area(
-    const std::string& message, const tripoint_bub_ms& _start_pos, bool allow_vertical) {
+auto choose_area(const std::string& message, const tripoint_bub_ms& _start_pos, bool allow_vertical)
+    -> std::optional<std::pair<tripoint_bub_ms, tripoint_bub_ms>> {
 
     auto& u = g->u;
     ui_adaptor ui;

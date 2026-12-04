@@ -33,7 +33,7 @@ color_pixel_function_pointer get_color_pixel_function(const std::string& name) {
     return iter->second;
 }
 
-SDL_Color adjust_color_brightness(const SDL_Color& color, int percent) {
+auto adjust_color_brightness(const SDL_Color& color, int percent) -> SDL_Color {
     if (percent <= 0) { return {0x00, 0x00, 0x00, color.a}; }
 
     if (percent == 100) { return color; }
@@ -44,7 +44,7 @@ SDL_Color adjust_color_brightness(const SDL_Color& color, int percent) {
         static_cast<Uint8>(std::min(color.b * percent / 100, 0xFF)), color.a};
 }
 
-SDL_Color mix_colors(const SDL_Color& first, const SDL_Color& second, int second_percent) {
+auto mix_colors(const SDL_Color& first, const SDL_Color& second, int second_percent) -> SDL_Color {
     if (second_percent <= 0) { return first; }
 
     if (second_percent >= 100) { return second; }
@@ -62,7 +62,7 @@ SDL_Color mix_colors(const SDL_Color& first, const SDL_Color& second, int second
             std::min((first.a * first_percent + second.a * second_percent) / 100, 0xFF))};
 }
 
-SDL_Color color_pixel_grayscale(const SDL_Color& color) {
+auto color_pixel_grayscale(const SDL_Color& color) -> SDL_Color {
     if (is_black(color)) { return color; }
 
     const Uint8 av = average_pixel_color(color);
@@ -71,7 +71,7 @@ SDL_Color color_pixel_grayscale(const SDL_Color& color) {
     return {result, result, result, color.a};
 }
 
-SDL_Color color_pixel_nightvision(const SDL_Color& color) {
+auto color_pixel_nightvision(const SDL_Color& color) -> SDL_Color {
     const Uint8 av = average_pixel_color(color);
     const Uint8 result = std::min((av * ((av * 3 >> 2) + 64) >> 8) + 16, 0xFF);
 
@@ -79,7 +79,7 @@ SDL_Color color_pixel_nightvision(const SDL_Color& color) {
             static_cast<Uint8>(result >> 3), color.a};
 }
 
-SDL_Color color_pixel_overexposed(const SDL_Color& color) {
+auto color_pixel_overexposed(const SDL_Color& color) -> SDL_Color {
     const Uint8 av = average_pixel_color(color);
     const Uint8 result = std::min(64 + (av * ((av >> 2) + 0xC0) >> 8), 0xFF);
 
@@ -87,14 +87,14 @@ SDL_Color color_pixel_overexposed(const SDL_Color& color) {
             static_cast<Uint8>(result >> 3), color.a};
 }
 
-SDL_Color color_pixel_underwater(const SDL_Color& color) {
+auto color_pixel_underwater(const SDL_Color& color) -> SDL_Color {
     if (is_black(color)) { return color; }
 
     return {std::max<Uint8>(175 * color.r >> 8, 0x01), std::max<Uint8>(225 * color.g >> 8, 0x01),
             std::max<Uint8>(250 * color.b >> 8, 0x01), color.a};
 }
 
-SDL_Color color_pixel_underwater_dark(const SDL_Color& color) {
+auto color_pixel_underwater_dark(const SDL_Color& color) -> SDL_Color {
     if (is_black(color)) { return color; }
 
     // Half the levels of bright version, except slightly more red to keep it from getting too dark.
@@ -102,9 +102,9 @@ SDL_Color color_pixel_underwater_dark(const SDL_Color& color) {
             std::max<Uint8>(125 * color.b >> 8, 0x01), color.a};
 }
 
-SDL_Color color_pixel_copy(const SDL_Color& color) { return color; }
+auto color_pixel_copy(const SDL_Color& color) -> SDL_Color { return color; }
 
-SDL_Color color_pixel_darken(const SDL_Color& color) {
+auto color_pixel_darken(const SDL_Color& color) -> SDL_Color {
     if (is_black(color)) { return color; }
 
     // 85/256 ~ 1/3
@@ -112,7 +112,7 @@ SDL_Color color_pixel_darken(const SDL_Color& color) {
             std::max<Uint8>(85 * color.b >> 8, 0x01), color.a};
 }
 
-SDL_Color color_pixel_sepia(const SDL_Color& color) {
+auto color_pixel_sepia(const SDL_Color& color) -> SDL_Color {
     if (is_black(color)) { return color; }
 
     /*
@@ -132,12 +132,12 @@ SDL_Color color_pixel_sepia(const SDL_Color& color) {
     return mix_colors(sepia_dark, sepia_light, finalv);
 }
 
-SDL_Color color_pixel_z_overlay(const SDL_Color& color) {
+auto color_pixel_z_overlay(const SDL_Color& color) -> SDL_Color {
     if (static_z_effect) { return mix_colors(color, {128, 255, 255, color.a}, color.a / 8); }
     return {128, 255, 255, color.a};
 }
 
-SDL_Color curses_color_to_SDL(const nc_color& color) {
+auto curses_color_to_SDL(const nc_color& color) -> SDL_Color {
     const int pair_id = color.to_color_pair_index();
     const auto pair = cata_cursesport::colorpairs[pair_id];
 
@@ -148,8 +148,9 @@ SDL_Color curses_color_to_SDL(const nc_color& color) {
     return windowsPalette[palette_index];
 }
 
-std::vector<SDL_Color> color_linear_interpolate(
-    const SDL_Color& start_color, const SDL_Color& end_color, const unsigned additional_steps) {
+auto color_linear_interpolate(
+    const SDL_Color& start_color, const SDL_Color& end_color, const unsigned additional_steps)
+    -> std::vector<SDL_Color> {
     const unsigned steps = additional_steps + 2;
     std::vector<SDL_Color> colors;
     colors.reserve(steps);
@@ -170,11 +171,11 @@ std::vector<SDL_Color> color_linear_interpolate(
     return colors;
 }
 
-SDL_Surface_Ptr create_surface_32(int w, int h) {
+auto create_surface_32(int w, int h) -> SDL_Surface_Ptr {
     return CreateSurface(SDL_PIXELFORMAT_RGBA32, w, h);
 }
 
-SDL_Rect fit_rect_inside(const SDL_Rect& inner, const SDL_Rect& outer) {
+auto fit_rect_inside(const SDL_Rect& inner, const SDL_Rect& outer) -> SDL_Rect {
     const float inner_ratio = static_cast<float>(inner.w) / inner.h;
     const float outer_ratio = static_cast<float>(outer.w) / outer.h;
     const float factor =

@@ -145,9 +145,9 @@ auto run_lua_monster_ai(monster& mon) -> bool {
 } // namespace
 static const std::string flag_LIQUID("LIQUID");
 
-bool monster::is_wandering() const { return (goal == bub_pos()); }
+auto monster::is_wandering() const -> bool { return (goal == bub_pos()); }
 
-bool monster::is_immune_field(const field_type_id& fid) const {
+auto monster::is_immune_field(const field_type_id& fid) const -> bool {
     if (fid == fd_fungal_haze) { return has_flag(MF_NO_BREATHE) || type->in_species(FUNGUS); }
     if (fid == fd_fungicidal_gas) { return !type->in_species(FUNGUS); }
     if (fid == fd_insecticidal_gas) {
@@ -163,7 +163,7 @@ bool monster::is_immune_field(const field_type_id& fid) const {
     return Creature::is_immune_field(fid);
 }
 
-bool monster::will_move_to(const tripoint_bub_ms& p) const {
+auto monster::will_move_to(const tripoint_bub_ms& p) const -> bool {
     if (g->m.impassable(p)) {
         auto above_p = p + tripoint_above;
         if (digging()) {
@@ -257,7 +257,7 @@ bool monster::will_move_to(const tripoint_bub_ms& p) const {
     return true;
 }
 
-bool monster::can_reach_to(const tripoint_bub_ms& p) const {
+auto monster::can_reach_to(const tripoint_bub_ms& p) const -> bool {
     const map& here = get_map();
 
     // This one needs explanation
@@ -290,13 +290,13 @@ bool monster::can_reach_to(const tripoint_bub_ms& p) const {
     }
 }
 
-bool monster::can_squeeze_to(const tripoint_bub_ms& p) const {
+auto monster::can_squeeze_to(const tripoint_bub_ms& p) const -> bool {
     map& m = get_map();
 
     return !m.obstructed_by_vehicle_rotation(bub_pos(), p);
 }
 
-bool monster::can_move_to(const tripoint_bub_ms& p) const {
+auto monster::can_move_to(const tripoint_bub_ms& p) const -> bool {
     if (p == bub_pos()) { return true; }
     return !has_effect(effect_grabbed) && can_reach_to(p) && will_move_to(p)
         && !has_flag(MF_STATIONARY);
@@ -331,7 +331,7 @@ static auto terrain_los_cache_blocks_current_positions(const Creature& seer, con
     return g->terrain_los_blocks_sight_between(seer.bub_pos(), target.bub_pos());
 }
 
-float monster::rate_target(Creature& c, float best, bool smart, int precalc_dist) const {
+auto monster::rate_target(Creature& c, float best, bool smart, int precalc_dist) const -> float {
     // Use caller-supplied distance when available to avoid
     // recomputing rl_dist_fast() for targets that already passed a guard.
     const auto d =
@@ -360,7 +360,7 @@ float monster::rate_target(Creature& c, float best, bool smart, int precalc_dist
 void monster::plan() { apply_plan(compute_plan()); }
 
 
-monster_plan_t monster::compute_plan(const monster::compute_plan_context& ctx) const {
+auto monster::compute_plan(const monster::compute_plan_context& ctx) const -> monster_plan_t {
     ZoneScoped;
 
     // Thread-safe helpers: use pre-built snapshots when called from a worker
@@ -948,8 +948,8 @@ void monster::apply_plan(const monster_plan_t& plan) {
  * Since it incorporates the current distance metric,
  * it also scales for diagonal vs orthogonal movement.
  **/
-static float get_stagger_adjust(
-    const tripoint& source, const tripoint& destination, const tripoint& next_step) {
+static auto get_stagger_adjust(
+    const tripoint& source, const tripoint& destination, const tripoint& next_step) -> float {
     if (source.z != next_step.z) { return 1.0f; }
 
     // TODO: push this down into rl_dist
@@ -965,12 +965,12 @@ static float get_stagger_adjust(
  * Returns true if the given square presents a possibility of drowning for the monster: it's deep
  * water, it's liquid, the monster can drown, and there is no boardable vehicle part present.
  */
-bool monster::is_aquatic_danger(const tripoint_bub_ms& at_pos) {
+auto monster::is_aquatic_danger(const tripoint_bub_ms& at_pos) -> bool {
     return g->m.has_flag_ter(TFLAG_DEEP_WATER, at_pos) && g->m.has_flag(flag_LIQUID, at_pos)
         && can_drown() && !g->m.veh_at(at_pos).part_with_feature("BOARDABLE", false);
 }
 
-bool monster::die_if_drowning(const tripoint_bub_ms& at_pos, const int chance) {
+auto monster::die_if_drowning(const tripoint_bub_ms& at_pos, const int chance) -> bool {
     if (is_aquatic_danger(at_pos) && one_in(chance)) {
         die(nullptr);
         if (g->u.sees(at_pos)) { add_msg(_("The %s drowns!"), name()); }
@@ -987,7 +987,7 @@ bool monster::die_if_drowning(const tripoint_bub_ms& at_pos, const int chance) {
 //   2) Special attacks
 //   3) Early-exit guard checks (immobile, stunned, harness, etc.)
 //   4) Movement: destination → candidate selection → action kind
-monster_action_t monster::decide_action() const {
+auto monster::decide_action() const -> monster_action_t {
     auto action = monster_action_t{};
     const auto pos = bub_pos();
     const auto hallucination = is_hallucination();
@@ -1696,7 +1696,7 @@ void monster::move() {
     monster_action_t action = decide_action();
     execute_action(action);
 }
-player* monster::find_dragged_foe() {
+auto monster::find_dragged_foe() -> player* {
     // Make sure they're actually dragging someone.
     if (!dragged_foe_id.is_valid() || !has_effect(effect_dragging)) {
         dragged_foe_id = character_id();
@@ -1824,7 +1824,7 @@ void monster::footsteps(const tripoint_bub_ms& p) {
     return;
 }
 
-tripoint_bub_ms monster::scent_move() const {
+auto monster::scent_move() const -> tripoint_bub_ms {
     const auto pos = bub_pos();
     const auto& here = g->m;
 
@@ -1906,7 +1906,7 @@ tripoint_bub_ms monster::scent_move() const {
     return smoves[selected];
 }
 
-int monster::calc_movecost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const {
+auto monster::calc_movecost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const -> int {
     int movecost = 0;
 
     const int source_cost = g->m.move_cost(f);
@@ -1978,7 +1978,7 @@ int monster::calc_movecost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) c
     return movecost;
 }
 
-int monster::calc_climb_cost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const {
+auto monster::calc_climb_cost(const tripoint_bub_ms& f, const tripoint_bub_ms& t) const -> int {
     if (flies()) { return 100; }
 
     if (climbs() && !g->m.has_flag(TFLAG_NO_FLOOR, t)) {
@@ -1993,8 +1993,9 @@ int monster::calc_climb_cost(const tripoint_bub_ms& f, const tripoint_bub_ms& t)
  * Return points of an area extending 1 tile to either side and
  * (maxdepth) tiles behind basher.
  */
-static std::vector<tripoint_bub_ms> get_bashing_zone(
-    const tripoint_bub_ms& bashee, const tripoint_bub_ms& basher, int maxdepth) {
+static auto get_bashing_zone(
+    const tripoint_bub_ms& bashee, const tripoint_bub_ms& basher, int maxdepth)
+    -> std::vector<tripoint_bub_ms> {
     std::vector<tripoint_bub_ms> direction;
     direction.push_back(bashee);
     direction.push_back(basher);
@@ -2016,7 +2017,7 @@ static std::vector<tripoint_bub_ms> get_bashing_zone(
     return zone;
 }
 
-bool monster::bash_at(const tripoint_bub_ms& p) {
+auto monster::bash_at(const tripoint_bub_ms& p) -> bool {
     if (p.z() != bub_pos().z()) {
         // TODO: Remove this
         return false;
@@ -2057,11 +2058,13 @@ bool monster::bash_at(const tripoint_bub_ms& p) {
     return true;
 }
 
-int monster::bash_estimate(const tripoint_bub_ms& target) const { return group_bash_skill(target); }
+auto monster::bash_estimate(const tripoint_bub_ms& target) const -> int {
+    return group_bash_skill(target);
+}
 
-int monster::bash_skill() const { return type->bash_skill; }
+auto monster::bash_skill() const -> int { return type->bash_skill; }
 
-int monster::group_bash_skill(const tripoint_bub_ms& target) const {
+auto monster::group_bash_skill(const tripoint_bub_ms& target) const -> int {
     if (!has_flag(MF_GROUP_BASH)) { return bash_skill(); }
     int bashskill = 0;
 
@@ -2099,7 +2102,7 @@ int monster::group_bash_skill(const tripoint_bub_ms& target) const {
     return bashskill;
 }
 
-bool monster::attack_at(const tripoint_bub_ms& p) {
+auto monster::attack_at(const tripoint_bub_ms& p) -> bool {
     if (has_flag(MF_PACIFIST)) { return false; }
     if (p.z() != bub_pos().z()
         && !map_funcs::physical_clear_path({
@@ -2153,8 +2156,8 @@ bool monster::attack_at(const tripoint_bub_ms& p) {
     return false;
 }
 
-static tripoint_bub_ms find_closest_stair(
-    const tripoint_bub_ms& near_this, const ter_bitflags stair_type) {
+static auto find_closest_stair(const tripoint_bub_ms& near_this, const ter_bitflags stair_type)
+    -> tripoint_bub_ms {
     map& here = get_map();
     for (const tripoint_bub_ms& candidate : closest_points_first(near_this, 10)) {
         if (here.has_flag(stair_type, tripoint_bub_ms(candidate))) { return candidate; }
@@ -2163,8 +2166,9 @@ static tripoint_bub_ms find_closest_stair(
     return near_this;
 }
 
-bool monster::move_to(
-    const tripoint_bub_ms& p, bool force, bool step_on_critter, const float stagger_adjustment) {
+auto monster::move_to(
+    const tripoint_bub_ms& p, bool force, bool step_on_critter, const float stagger_adjustment)
+    -> bool {
     const auto hook_results = cata::run_hooks("on_monster_try_move", [&, this](sol::table& params) {
         params["monster"] = this;
         params["from"] = cata::detail::lua_coords::to_lua(bub_pos());
@@ -2381,7 +2385,7 @@ bool monster::move_to(
     return true;
 }
 
-bool monster::push_to(const tripoint_bub_ms& p, const int boost, const size_t depth) {
+auto monster::push_to(const tripoint_bub_ms& p, const int boost, const size_t depth) -> bool {
     if (is_hallucination()) {
         // Don't let hallucinations push, not even other hallucinations
         return false;
@@ -2602,7 +2606,7 @@ void monster::knock_back_to(const tripoint_bub_ms& to) {
          Make sure that non-smashing monsters won't "teleport" through windows
          Injure monsters if they're gonna be walking through pits or whatever
  */
-bool monster::will_reach(const point_bub_ms& p) {
+auto monster::will_reach(const point_bub_ms& p) -> bool {
     monster_attitude att = attitude(&g->u);
     if (att != MATT_FOLLOW && att != MATT_ATTACK && att != MATT_FRIEND && att != MATT_ZLAVE) {
         return false;
@@ -2634,7 +2638,7 @@ bool monster::will_reach(const point_bub_ms& p) {
     return false;
 }
 
-int monster::turns_to_reach(const point_bub_ms& p) {
+auto monster::turns_to_reach(const point_bub_ms& p) -> int {
     // HACK: This function is a(n old) temporary hack that should soon be removed
     auto path =
         g->m.route(bub_pos(), tripoint_bub_ms(p, bub_pos().z()), get_legacy_pathfinding_settings());

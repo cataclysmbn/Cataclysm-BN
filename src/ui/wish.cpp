@@ -57,13 +57,14 @@ public:
     std::unordered_map<mutation_category_id, std::set<mutation_branch>> category_mutations;
     Character* p;
 
-    nc_color mcolor(const trait_id& m) {
+    auto mcolor(const trait_id& m) -> nc_color {
         if (pTraits[m]) { return c_green; }
         return c_light_gray;
     }
 
     wish_mutate_callback() = default;
-    bool key(const input_context&, const input_event& event, int entnum, uilist* menu) override {
+    auto key(const input_context&, const input_event& event, int entnum, uilist* menu)
+        -> bool override {
         const int input = event.get_first_input();
         if (input == 't' && p->has_trait(vTraits[entnum])) {
             if (p->has_base_trait(vTraits[entnum])) {
@@ -477,8 +478,8 @@ public:
         lastent = -2;
     }
 
-    bool key(
-        const input_context&, const input_event& event, int /*entnum*/, uilist* /*menu*/) override {
+    auto key(const input_context&, const input_event& event, int /*entnum*/, uilist* /*menu*/)
+        -> bool override {
         if (event.get_first_input() == 'f') {
             friendly = !friendly;
             // Force tmp monster regen
@@ -655,8 +656,8 @@ public:
         }
     }
 
-    bool key(
-        const input_context&, const input_event& event, int /*entnum*/, uilist* menu) override {
+    auto key(const input_context&, const input_event& event, int /*entnum*/, uilist* menu)
+        -> bool override {
         if (event.get_first_input() == 'f') {
             choose_container(menu);
             return true;

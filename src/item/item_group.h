@@ -23,11 +23,11 @@ namespace item_group {
  * Note that this may return a null-item, if the group does not exist, is empty or did not
  * create an item this time. You have to check this with @ref item::is_null.
  */
-detached_ptr<item> item_from(const item_group_id& group_id, const time_point& birthday);
+auto item_from(const item_group_id& group_id, const time_point& birthday) -> detached_ptr<item>;
 /**
  * Same as above but with implicit birthday at turn 0.
  */
-detached_ptr<item> item_from(const item_group_id& group_id);
+auto item_from(const item_group_id& group_id) -> detached_ptr<item>;
 
 using ItemList = std::vector<item*>;
 /**
@@ -44,27 +44,27 @@ using ItemList = std::vector<item*>;
  * with @ref group_is_defined.
  * @param birthday The birthday (@ref item::bday) of the items created by this function.
  */
-std::vector<detached_ptr<item>> items_from(
-    const item_group_id& group_id, const time_point& birthday);
+auto items_from(const item_group_id& group_id, const time_point& birthday)
+    -> std::vector<detached_ptr<item>>;
 
 /**
  * Same as above but with implicit birthday at turn 0.
  */
-std::vector<detached_ptr<item>> items_from(const item_group_id& group_id);
+auto items_from(const item_group_id& group_id) -> std::vector<detached_ptr<item>>;
 /**
  * Check whether a specific item group contains a specific item type.
  */
-bool group_contains_item(const item_group_id& group_id, const itype_id& type_id);
+auto group_contains_item(const item_group_id& group_id, const itype_id& type_id) -> bool;
 /**
  * Return every item type that can possibly be spawned by the item group
  */
-std::set<const itype*> every_possible_item_from(const item_group_id& group_id);
+auto every_possible_item_from(const item_group_id& group_id) -> std::set<const itype*>;
 /**
  * Check whether an item group of the given id exists. You may use this to either choose an
  * alternative group or check the json definitions for consistency (spawn data in json that
  * refers to a non-existing group is broken), or just alert the player.
  */
-bool group_is_defined(const item_group_id& group_id);
+auto group_is_defined(const item_group_id& group_id) -> bool;
 /**
  * Shows an menu to debug the item groups.
  */
@@ -93,7 +93,7 @@ void load_item_group(
  * subtype. It must be either "distribution" or "collection". See @ref Item_group.
  * @throw JsonError as usual for JSON errors, including invalid input values.
  */
-item_group_id load_item_group(const JsonValue& value, const std::string& default_subtype);
+auto load_item_group(const JsonValue& value, const std::string& default_subtype) -> item_group_id;
 } // namespace item_group
 
 /**
@@ -113,16 +113,16 @@ public:
      * @param[in] birthday All items have that value as birthday.
      * @param[out] rec Recursion list, output goes here
      */
-    virtual std::vector<detached_ptr<item>> create(
-        const time_point& birthday, RecursionList& rec) const = 0;
-    std::vector<detached_ptr<item>> create(const time_point& birthday) const;
+    virtual auto create(const time_point& birthday, RecursionList& rec) const
+        -> std::vector<detached_ptr<item>> = 0;
+    auto create(const time_point& birthday) const -> std::vector<detached_ptr<item>>;
     /**
      * The same as create, but create a single item only.
      * The returned item might be a null item!
      */
-    virtual detached_ptr<item> create_single(
-        const time_point& birthday, RecursionList& rec) const = 0;
-    detached_ptr<item> create_single(const time_point& birthday) const;
+    virtual auto create_single(const time_point& birthday, RecursionList& rec) const
+        -> detached_ptr<item> = 0;
+    auto create_single(const time_point& birthday) const -> detached_ptr<item>;
     /**
      * Check item / spawn settings for consistency. Includes
      * checking for valid item types and valid settings.
@@ -132,14 +132,16 @@ public:
      * For item blacklisted, remove the given item from this and
      * all linked groups.
      */
-    virtual bool remove_item(const itype_id& itemid) = 0;
-    virtual bool replace_item(
-        const itype_id& itemid, const itype_id& replacementid, const std::string& context) = 0;
-    virtual bool has_item(const itype_id& itemid) const = 0;
+    virtual auto remove_item(const itype_id& itemid) -> bool = 0;
+    virtual auto replace_item(
+        const itype_id& itemid, const itype_id& replacementid, const std::string& context)
+        -> bool = 0;
+    virtual auto has_item(const itype_id& itemid) const -> bool = 0;
 
-    virtual std::set<const itype*> every_item() const = 0;
+    virtual auto every_item() const -> std::set<const itype*> = 0;
 
-    virtual std::vector<detached_ptr<item>> every_item_modified(bool modify = true) const = 0;
+    virtual auto every_item_modified(bool modify = true) const
+        -> std::vector<detached_ptr<item>> = 0;
 
     /** probability, used by the parent object. */
     int probability;
@@ -199,11 +201,11 @@ public:
     Item_modifier();
     Item_modifier(Item_modifier&&) = default;
 
-    detached_ptr<item> modify(detached_ptr<item>&& new_item) const;
+    auto modify(detached_ptr<item>&& new_item) const -> detached_ptr<item>;
     void check_consistency(const std::string& context) const;
-    bool remove_item(const itype_id& itemid);
-    bool replace_item(
-        const itype_id& itemid, const itype_id& replacementid, const std::string& context);
+    auto remove_item(const itype_id& itemid) -> bool;
+    auto replace_item(
+        const itype_id& itemid, const itype_id& replacementid, const std::string& context) -> bool;
 
     // Currently these always have the same chance as the item group it's part of, but
     // theoretically it could be defined per-item / per-group.
@@ -246,17 +248,19 @@ public:
 
     void inherit_ammo_mag_chances(int ammo, int mag);
 
-    std::vector<detached_ptr<item>> create(
-        const time_point& birthday, RecursionList& rec) const override;
-    detached_ptr<item> create_single(const time_point& birthday, RecursionList& rec) const override;
+    auto create(const time_point& birthday, RecursionList& rec) const
+        -> std::vector<detached_ptr<item>> override;
+    auto create_single(const time_point& birthday, RecursionList& rec) const
+        -> detached_ptr<item> override;
     void check_consistency(const std::string& context) const override;
-    bool remove_item(const itype_id& itemid) override;
-    bool replace_item(
-        const itype_id& itemid, const itype_id& replacementid, const std::string& context) override;
+    auto remove_item(const itype_id& itemid) -> bool override;
+    auto replace_item(
+        const itype_id& itemid, const itype_id& replacementid, const std::string& context)
+        -> bool override;
 
-    bool has_item(const itype_id& itemid) const override;
-    std::set<const itype*> every_item() const override;
-    std::vector<detached_ptr<item>> every_item_modified(bool modify = true) const override;
+    auto has_item(const itype_id& itemid) const -> bool override;
+    auto every_item() const -> std::set<const itype*> override;
+    auto every_item_modified(bool modify = true) const -> std::vector<detached_ptr<item>> override;
 };
 
 /**
@@ -291,22 +295,24 @@ public:
      */
     void add_entry(std::unique_ptr<Item_spawn_data> ptr);
 
-    std::vector<detached_ptr<item>> create(
-        const time_point& birthday, RecursionList& rec) const override;
-    detached_ptr<item> create_single(const time_point& birthday, RecursionList& rec) const override;
+    auto create(const time_point& birthday, RecursionList& rec) const
+        -> std::vector<detached_ptr<item>> override;
+    auto create_single(const time_point& birthday, RecursionList& rec) const
+        -> detached_ptr<item> override;
     void check_consistency(const std::string& context) const override;
-    bool remove_item(const itype_id& itemid) override;
-    bool remove_specific_item(const std::string& itemid);
-    bool remove_specific_group(const std::string& itemid);
-    bool replace_item(
-        const itype_id& itemid, const itype_id& replacementid, const std::string& context) override;
-    bool has_item(const itype_id& itemid) const override;
-    std::set<const itype*> every_item() const override;
-    std::vector<detached_ptr<item>> every_item_modified(bool modify = true) const override;
+    auto remove_item(const itype_id& itemid) -> bool override;
+    auto remove_specific_item(const std::string& itemid) -> bool;
+    auto remove_specific_group(const std::string& itemid) -> bool;
+    auto replace_item(
+        const itype_id& itemid, const itype_id& replacementid, const std::string& context)
+        -> bool override;
+    auto has_item(const itype_id& itemid) const -> bool override;
+    auto every_item() const -> std::set<const itype*> override;
+    auto every_item_modified(bool modify = true) const -> std::vector<detached_ptr<item>> override;
     /**
      * Hack for testing. TODO: Find a better way.
      */
-    const prop_list& get_items() const { return items; }
+    auto get_items() const -> const prop_list& { return items; }
 
     /**
      * These aren't directly used. Instead, the values (both with a default value of 0) "trickle

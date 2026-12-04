@@ -6,7 +6,7 @@
 
 namespace cata {
 namespace detail {
-std::string fmt_lua_va(sol::variadic_args va);
+auto fmt_lua_va(sol::variadic_args va) -> std::string;
 void override_default_print(sol::state& lua);
 void forbid_unsafe_functions(sol::state& lua);
 

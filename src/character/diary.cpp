@@ -32,14 +32,14 @@
 
 diary_page::diary_page() = default;
 
-std::vector<std::string> diary::get_pages_list() {
+auto diary::get_pages_list() -> std::vector<std::string> {
     std::vector<std::string> result;
     result.reserve(pages.size());
     for (std::unique_ptr<diary_page>& n : pages) { result.push_back(to_string(n->turn)); }
     return result;
 }
 
-int diary::set_opened_page(int page_number) {
+auto diary::set_opened_page(int page_number) -> int {
     if (page_number != opened_page) {
         change_list.clear();
         desc_map.clear();
@@ -55,7 +55,7 @@ int diary::set_opened_page(int page_number) {
 }
 
 
-diary_page* diary::get_page_ptr(int offset) {
+auto diary::get_page_ptr(int offset) -> diary_page* {
     if (!pages.empty() && opened_page + offset >= 0) { return pages[opened_page + offset].get(); }
     return nullptr;
 }
@@ -521,7 +521,7 @@ void diary::max_power_level_changes() {
     }
 }
 
-std::vector<std::string> diary::get_change_list() {
+auto diary::get_change_list() -> std::vector<std::string> {
     if (!change_list.empty()) { return change_list; }
     if (!pages.empty()) {
         stat_changes();
@@ -537,7 +537,7 @@ std::vector<std::string> diary::get_change_list() {
     return change_list;
 }
 
-std::map<int, std::string> diary::get_desc_map() {
+auto diary::get_desc_map() -> std::map<int, std::string> {
     if (!desc_map.empty()) {
         return desc_map;
     } else {
@@ -547,13 +547,13 @@ std::map<int, std::string> diary::get_desc_map() {
 }
 
 
-std::string diary::get_page_text() {
+auto diary::get_page_text() -> std::string {
 
     if (!pages.empty()) { return get_page_ptr()->m_text; }
     return "";
 }
 
-std::vector<std::string> diary::get_head_text() {
+auto diary::get_head_text() -> std::vector<std::string> {
 
     if (!pages.empty()) {
         const diary_page* prev_page_ptr = get_page_ptr(-1);
@@ -694,7 +694,7 @@ void diary::export_to_md(bool last_export) {
     myfile.close();
 }
 
-bool diary::store() {
+auto diary::store() -> bool {
     if (!g->get_active_world()) { return false; }
 
     std::string name = base64_encode(get_avatar().get_save_id() + "_diary");

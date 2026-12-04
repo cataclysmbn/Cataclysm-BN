@@ -72,7 +72,7 @@ using item_count = std::pair<item*, int>;
 using pickup_map = std::map<std::string, item_count>;
 
 static void show_pickup_message(const pickup_map& mapPickup);
-static std::optional<tripoint_abs_omt> get_note_pos_from_item(const item& it);
+static auto get_note_pos_from_item(const item& it) -> std::optional<tripoint_abs_omt>;
 static void maybe_remove_favorite_drop_note(
     const tripoint_abs_omt& note_pos, const std::string& item_name);
 
@@ -85,8 +85,9 @@ struct pickup_count {
     bool all_children_picked = false;
 };
 
-static bool select_autopickup_items(
-    const std::vector<std::list<item_stack::iterator>>& here, std::vector<pickup_count>& getitem) {
+static auto select_autopickup_items(
+    const std::vector<std::list<item_stack::iterator>>& here, std::vector<pickup_count>& getitem)
+    -> bool {
     bool found_something = false;
 
     // Loop through Items lowest Volume first
@@ -153,8 +154,9 @@ struct pick_one_up_options {
     std::optional<pickup_answer> preferred_option;
 };
 
-static pickup_answer handle_problematic_pickup(
-    const item& it, bool& offered_swap, bool has_children, const std::string& explain) {
+static auto handle_problematic_pickup(
+    const item& it, bool& offered_swap, bool has_children, const std::string& explain)
+    -> pickup_answer {
     if (offered_swap) { return CANCEL; }
 
     player& u = g->u;
@@ -195,7 +197,7 @@ static pickup_answer handle_problematic_pickup(
     return static_cast<pickup_answer>(choice);
 }
 
-bool pickup::query_thief() {
+auto pickup::query_thief() -> bool {
     player& u = g->u;
     const bool force_uc = get_option<bool>("FORCE_CAPITAL_YN");
     const auto& allow_key =
@@ -423,7 +425,7 @@ static auto pick_one_up(const pick_one_up_options& opts) -> bool {
 
 namespace pickup {
 
-bool do_pickup(std::vector<pick_drop_selection>& targets, bool autopickup) {
+auto do_pickup(std::vector<pick_drop_selection>& targets, bool autopickup) -> bool {
     bool got_water = false;
     Character& u = get_avatar();
     bool weight_was_okay = (u.weight_carried() <= u.weight_capacity());
@@ -465,8 +467,8 @@ bool do_pickup(std::vector<pick_drop_selection>& targets, bool autopickup) {
     return !problem;
 }
 
-static std::vector<std::optional<size_t>> calculate_parents(
-    const std::vector<std::list<item_stack::iterator>>& stacked_here) {
+static auto calculate_parents(const std::vector<std::list<item_stack::iterator>>& stacked_here)
+    -> std::vector<std::optional<size_t>> {
     std::vector<std::optional<size_t>> parents(stacked_here.size());
     if (!stacked_here.empty()) {
         size_t last_parent_index = 0;
@@ -496,7 +498,8 @@ struct unstacked_items {
     std::list<item_stack::iterator> unstacked_children;
 };
 
-std::vector<stacked_items> stack_for_pickup_ui(const std::vector<item_stack::iterator>& unstacked) {
+auto stack_for_pickup_ui(const std::vector<item_stack::iterator>& unstacked)
+    -> std::vector<stacked_items> {
     const std::pair<time_point, int> no_parent = std::make_pair(calendar::before_time_starts, 0);
     std::map<std::pair<time_point, int>, parent_child_check_t> parent_child_check;
     // First, we need to check which parent-child groups exist
@@ -572,7 +575,8 @@ std::vector<stacked_items> stack_for_pickup_ui(const std::vector<item_stack::ite
     return restacked_with_parents;
 }
 
-std::vector<std::list<item_stack::iterator>> flatten(const std::vector<stacked_items>& stacked) {
+auto flatten(const std::vector<stacked_items>& stacked)
+    -> std::vector<std::list<item_stack::iterator>> {
     std::vector<std::list<item_stack::iterator>> flat;
     for (const stacked_items& s : stacked) {
         if (s.parent) { flat.emplace_back(std::list<item_stack::iterator>({*s.parent})); }
@@ -1307,7 +1311,7 @@ void show_pickup_message(const pickup_map& mapPickup) {
     }
 }
 
-static std::optional<tripoint_abs_omt> get_note_pos_from_item(const item& it) {
+static auto get_note_pos_from_item(const item& it) -> std::optional<tripoint_abs_omt> {
     if (!it.has_position()) { return std::nullopt; }
     return tripoint_abs_omt(project_to<coords::omt>(it.abs_pos()));
 }
@@ -1343,8 +1347,8 @@ static void maybe_remove_favorite_drop_note(
     get_overmapbuffer(get_avatar().get_dimension()).add_note(note_pos, updated);
 }
 
-detached_ptr<item> pickup::handle_spillable_contents(
-    Character& c, detached_ptr<item>&& it, map& m) {
+auto pickup::handle_spillable_contents(Character& c, detached_ptr<item>&& it, map& m)
+    -> detached_ptr<item> {
     if (it->is_bucket_nonempty()) {
         const item& it_cont = it->contents.front();
         int num_charges = it_cont.charges;
@@ -1371,7 +1375,7 @@ detached_ptr<item> pickup::handle_spillable_contents(
     return std::move(it);
 }
 
-int pickup::cost_to_move_item(const Character& who, const item& it) {
+auto pickup::cost_to_move_item(const Character& who, const item& it) -> int {
     // Do not involve inventory capacity, it's not like you put it in backpack
     int ret = 50;
     if (who.is_armed()) {
@@ -1407,8 +1411,8 @@ void pick_drop_selection::deserialize(JsonIn& jin) {
     jo.read("children", children);
 }
 
-std::vector<pick_drop_selection> optimize_pickup(
-    const std::vector<item*>& targets, const std::vector<int>& quantities) {
+auto optimize_pickup(const std::vector<item*>& targets, const std::vector<int>& quantities)
+    -> std::vector<pick_drop_selection> {
     // This is essentially legacy code handling, so checks are good design
     if (targets.size() != quantities.size()) {
         debugmsg("Sizes of targets and quantity vectors don't match: %x != %x", targets.size(),

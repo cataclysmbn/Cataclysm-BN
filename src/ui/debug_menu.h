@@ -32,7 +32,7 @@ void debug();
 
 /* Splits a string by @param delimiter and push_back's the elements into _Container */
 template <typename Container>
-Container string_to_iterable(const std::string_view str, const std::string_view delimiter) {
+auto string_to_iterable(const std::string_view str, const std::string_view delimiter) -> Container {
     Container res;
 
     size_t pos = 0;
@@ -51,8 +51,8 @@ Container string_to_iterable(const std::string_view str, const std::string_view 
  * @param f is callable that is called to transform each value
  * */
 template <typename Container, typename Mapper>
-std::string iterable_to_string(
-    const Container& values, const std::string_view delimiter, const Mapper& f) {
+auto iterable_to_string(const Container& values, const std::string_view delimiter, const Mapper& f)
+    -> std::string {
     std::string res;
     for (auto iter = values.begin(); iter != values.end(); ++iter) {
         if (iter != values.begin()) { res += delimiter; }
@@ -62,7 +62,7 @@ std::string iterable_to_string(
 }
 
 template <typename Container>
-std::string iterable_to_string(const Container& values, const std::string_view delimiter) {
+auto iterable_to_string(const Container& values, const std::string_view delimiter) -> std::string {
     return iterable_to_string(values, delimiter, [](const std::string_view f) { return f; });
 }
 

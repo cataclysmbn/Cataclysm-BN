@@ -19,10 +19,10 @@
 // TODO: Redefine?
 static constexpr int MAX_FAC_NAME_SIZE = 40;
 
-std::string fac_ranking_text(int val);
-std::string fac_respect_text(int val);
-std::string fac_wealth_text(int val, int size);
-std::string fac_combat_ability_text(int val);
+auto fac_ranking_text(int val) -> std::string;
+auto fac_respect_text(int val) -> std::string;
+auto fac_wealth_text(int val, int size) -> std::string;
+auto fac_combat_ability_text(int val) -> std::string;
 
 class JsonIn;
 class JsonObject;
@@ -65,7 +65,7 @@ private:
 
 public:
     explicit faction_template(const faction_template&) = default;
-    faction_template& operator=(const faction_template&) = default;
+    auto operator=(const faction_template&) -> faction_template& = default;
     static void load(const JsonObject& jsobj);
     static void check_consistency();
     static void reset();
@@ -96,17 +96,17 @@ public:
     void serialize(JsonOut& json) const;
     void faction_display(const catacurses::window& fac_w, int width) const;
 
-    std::string describe() const;
-    std::vector<std::string> epilogue() const;
+    auto describe() const -> std::string;
+    auto epilogue() const -> std::vector<std::string>;
 
     LUA_TYPE_OPS(faction, id);
 
-    std::string food_supply_text();
-    nc_color food_supply_color();
+    auto food_supply_text() -> std::string;
+    auto food_supply_color() -> nc_color;
 
     auto relationship_flags_with(const faction_id& guy_id) const
         -> const std::bitset<npc_factions::rel_types>*;
-    bool has_relationship(const faction_id& guy_id, npc_factions::relationship flag) const;
+    auto has_relationship(const faction_id& guy_id, npc_factions::relationship flag) const -> bool;
     void add_to_membership(const character_id& guy_id, const std::string& guy_name, bool known);
     void remove_member(const character_id& guy_id);
     std::vector<int> opinion_of;
@@ -125,10 +125,11 @@ public:
     void clear();
     void create_if_needed();
     void display() const;
-    faction* add_new_faction(
-        const std::string& name_new, const faction_id& id_new, const faction_id& template_id);
+    auto add_new_faction(
+        const std::string& name_new, const faction_id& id_new, const faction_id& template_id)
+        -> faction*;
     void remove_faction(const faction_id& id);
-    const std::map<faction_id, faction>& all() const { return factions; }
+    auto all() const -> const std::map<faction_id, faction>& { return factions; }
 
-    faction* get(const faction_id& id, bool complain = true);
+    auto get(const faction_id& id, bool complain = true) -> faction*;
 };

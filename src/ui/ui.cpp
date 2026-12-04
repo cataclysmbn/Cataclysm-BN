@@ -27,7 +27,7 @@
 #    include <SDL3/SDL.h>
 #endif
 
-catacurses::window new_centered_win(int nlines, int ncols) {
+auto new_centered_win(int nlines, int ncols) -> catacurses::window {
     int height = std::min(nlines, TERMY);
     int width = std::min(ncols, TERMX);
     point pos((TERMX - width) / 2, (TERMY - height) / 2);
@@ -39,32 +39,32 @@ catacurses::window new_centered_win(int nlines, int ncols) {
  * @{
  */
 
-uilist::size_scalar& uilist::size_scalar::operator=(auto_assign) {
+auto uilist::size_scalar::operator=(auto_assign) -> uilist::size_scalar& {
     fun = nullptr;
     return *this;
 }
 
-uilist::size_scalar& uilist::size_scalar::operator=(const int val) {
+auto uilist::size_scalar::operator=(const int val) -> uilist::size_scalar& {
     fun = [val]() -> int { return val; };
     return *this;
 }
 
-uilist::size_scalar& uilist::size_scalar::operator=(const std::function<int()>& fun) {
+auto uilist::size_scalar::operator=(const std::function<int()>& fun) -> uilist::size_scalar& {
     this->fun = fun;
     return *this;
 }
 
-uilist::pos_scalar& uilist::pos_scalar::operator=(auto_assign) {
+auto uilist::pos_scalar::operator=(auto_assign) -> uilist::pos_scalar& {
     fun = nullptr;
     return *this;
 }
 
-uilist::pos_scalar& uilist::pos_scalar::operator=(const int val) {
+auto uilist::pos_scalar::operator=(const int val) -> uilist::pos_scalar& {
     fun = [val](int) -> int { return val; };
     return *this;
 }
 
-uilist::pos_scalar& uilist::pos_scalar::operator=(const std::function<int(int)>& fun) {
+auto uilist::pos_scalar::operator=(const std::function<int(int)>& fun) -> uilist::pos_scalar& {
     this->fun = fun;
     return *this;
 }
@@ -186,7 +186,7 @@ void uilist::init() {
     dynamic_categories = false;
 }
 
-input_context uilist::create_main_input_context() const {
+auto uilist::create_main_input_context() const -> input_context {
     input_context ctxt(input_category);
     ctxt.register_updown();
     if (categories.size() > 1 || dynamic_categories) {
@@ -211,7 +211,7 @@ input_context uilist::create_main_input_context() const {
     return ctxt;
 }
 
-input_context uilist::create_filter_input_context() const {
+auto uilist::create_filter_input_context() const -> input_context {
     input_context ctxt(input_category);
     // string input popup actions
     ctxt.register_action("TEXT.LEFT");
@@ -398,7 +398,7 @@ void uilist::inputfilter() {
     filter_popup.reset();
 }
 
-bool uilist::set_selected(int sel) {
+auto uilist::set_selected(int sel) -> bool {
     if (sel < 0 || sel >= static_cast<int>(entries.size())) {
         // Shortcut
         return false;
@@ -435,8 +435,8 @@ auto uilist::set_entry_hotkey(const std::size_t entry_index, const int hotkey) -
  * or no more than the minimum number of lines possible, assuming that
  * foldstring( width ).size() decreases monotonously with width.
  **/
-static int find_minimum_fold_width(
-    const std::string& str, int max_lines, int min_width, int max_width) {
+static auto find_minimum_fold_width(
+    const std::string& str, int max_lines, int min_width, int max_width) -> int {
     if (str.empty()) { return std::max(min_width, 1); }
     min_width = std::max(min_width, 1);
     // max_width could be further limited by the string width, but utf8_width is
@@ -804,7 +804,7 @@ void uilist::show(ui_adaptor& ui) {
     }
 }
 
-int uilist::scroll_amount_from_action(const std::string& action) {
+auto uilist::scroll_amount_from_action(const std::string& action) -> int {
     if (action == "UP") {
         return -1;
     } else if (action == "PAGE_UP") {
@@ -825,7 +825,7 @@ int uilist::scroll_amount_from_action(const std::string& action) {
 /**
  * check for valid scrolling keypress and handle. return false if invalid keypress
  */
-bool uilist::scrollby(const int scrollby) {
+auto uilist::scrollby(const int scrollby) -> bool {
     if (scrollby == 0) { return false; }
     if (fentries.empty()) {
         fselected = -1;
@@ -868,7 +868,7 @@ bool uilist::scrollby(const int scrollby) {
     return true;
 }
 
-shared_ptr_fast<ui_adaptor> uilist::create_or_get_ui_adaptor() {
+auto uilist::create_or_get_ui_adaptor() -> shared_ptr_fast<ui_adaptor> {
     shared_ptr_fast<ui_adaptor> current_ui = ui.lock();
     if (!current_ui) {
         ui = current_ui = make_shared_fast<ui_adaptor>();

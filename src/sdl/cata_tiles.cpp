@@ -143,13 +143,13 @@ static const std::array<std::string, 14> TILE_CATEGORY_IDS = {
 
 namespace {
 
-std::string get_ascii_tile_id(const uint32_t sym, const int FG, const int BG) {
+auto get_ascii_tile_id(const uint32_t sym, const int FG, const int BG) -> std::string {
     return std::string(
         {'A', 'S', 'C', 'I', 'I', '_', static_cast<char>(sym), static_cast<char>(FG),
          static_cast<char>(BG)});
 }
 
-pixel_minimap_mode pixel_minimap_mode_from_string(const std::string& mode) {
+auto pixel_minimap_mode_from_string(const std::string& mode) -> pixel_minimap_mode {
     if (mode == "solid") {
         return pixel_minimap_mode::solid;
     } else if (mode == "squares") {
@@ -266,7 +266,7 @@ void draw_zone_overlay(const draw_zone_overlay_options& opt) {
 
 } // namespace
 
-static int msgtype_to_tilecolor(const game_message_type type, const bool bOldMsg) {
+static auto msgtype_to_tilecolor(const game_message_type type, const bool bOldMsg) -> int {
     const int iBold = bOldMsg ? 0 : 8;
 
     switch (type) {
@@ -394,13 +394,13 @@ void cata_tiles::on_options_changed() {
     minimap->set_settings(settings);
 }
 
-const tile_type* tileset::find_tile_type(const std::string& id) const {
+auto tileset::find_tile_type(const std::string& id) const -> const tile_type* {
     const auto iter = tile_ids.find(id);
     return iter != tile_ids.end() ? &iter->second : nullptr;
 }
 
-std::optional<tile_lookup_res> tileset::find_tile_type_by_season(
-    const std::string& id, season_type season) const {
+auto tileset::find_tile_type_by_season(const std::string& id, season_type season) const
+    -> std::optional<tile_lookup_res> {
     assert(season < season_type::NUM_SEASONS);
     const auto iter = tile_ids_by_season[season].find(id);
 
@@ -415,7 +415,7 @@ std::optional<tile_lookup_res> tileset::find_tile_type_by_season(
     return std::nullopt;
 }
 
-tile_type& tileset::create_tile_type(const std::string& id, tile_type&& new_tile_type) {
+auto tileset::create_tile_type(const std::string& id, tile_type&& new_tile_type) -> tile_type& {
     // Must overwrite existing tile
     // TODO: c++17 - replace [] + find() with insert_or_assign()
     tile_ids[id] = std::move(new_tile_type);
@@ -524,7 +524,7 @@ static void get_tile_information(
     }
 }
 
-static size_t get_surface_hash(SDL_Surface* surf, const SDL_Rect* rect) {
+static auto get_surface_hash(SDL_Surface* surf, const SDL_Rect* rect) -> size_t {
 
     if (SDL_MUSTLOCK(surf)) { SDL_LockSurface(surf); }
 
@@ -625,8 +625,8 @@ static void apply_blend_filter(
 }
 
 template <bool SkipTransparent = true, typename FilterFn>
-static SDL_Surface_Ptr apply_color_filter_blit_copy(
-    const SDL_Surface_Ptr& src, FilterFn filter_func) {
+static auto apply_color_filter_blit_copy(const SDL_Surface_Ptr& src, FilterFn filter_func)
+    -> SDL_Surface_Ptr {
     assert(src);
     SDL_Surface_Ptr dst = create_surface_32(src->w, src->h);
     assert(dst);
@@ -646,7 +646,7 @@ static SDL_Surface_Ptr apply_color_filter_blit_copy(
     return dst;
 }
 
-static bool is_contained(const SDL_Rect& smaller, const SDL_Rect& larger) {
+static auto is_contained(const SDL_Rect& smaller, const SDL_Rect& larger) -> bool {
     return smaller.x >= larger.x && smaller.y >= larger.y
         && smaller.x + smaller.w <= larger.x + larger.w
         && smaller.y + smaller.h <= larger.y + larger.h;
@@ -657,7 +657,7 @@ static bool is_contained(const SDL_Rect& smaller, const SDL_Rect& larger) {
  * In offset mode, all pixels are (127, 127) meaning no displacement.
  * In normalized mode, pixels map directly to their own coordinates.
  */
-static SDL_Surface_Ptr create_identity_uv_surface(int w, int h, bool offset_mode) {
+static auto create_identity_uv_surface(int w, int h, bool offset_mode) -> SDL_Surface_Ptr {
     SDL_Surface_Ptr surf = create_surface_32(w, h);
     if (!surf) { return nullptr; }
 
@@ -991,8 +991,8 @@ static void apply_uv_remap(
     if (SDL_MUSTLOCK(uv_modifier)) { SDL_UnlockSurface(uv_modifier); }
 }
 
-bool tileset_loader::copy_surface_to_texture(
-    const SDL_Surface_Ptr& surf, const point offset, std::vector<texture>& target) const {
+auto tileset_loader::copy_surface_to_texture(
+    const SDL_Surface_Ptr& surf, const point offset, std::vector<texture>& target) const -> bool {
     assert(surf);
     const rect_range<SDL_Rect> input_range(
         sprite_width, sprite_height, point(surf->w / sprite_width, surf->h / sprite_height));
@@ -1016,8 +1016,8 @@ bool tileset_loader::copy_surface_to_texture(
     return true;
 }
 
-bool tileset_loader::copy_surface_to_dynamic_atlas(
-    const SDL_Surface_Ptr& surf, const point offset) {
+auto tileset_loader::copy_surface_to_dynamic_atlas(const SDL_Surface_Ptr& surf, const point offset)
+    -> bool {
 #    if !defined(DYNAMIC_ATLAS)
     return false;
 #    else
@@ -1107,7 +1107,7 @@ static color_pixel_function_pointer get_pixel_function(const tileset_fx_type& ty
 }
 
 template <typename T, typename U, U max_t = std::numeric_limits<U>::max()>
-static T ilerp(const T a, const T b, const U t) {
+static auto ilerp(const T a, const T b, const U t) -> T {
     return ((b * t) + (a * (max_t - t))) / max_t;
 };
 
@@ -1280,9 +1280,10 @@ static void apply_surf_blend_effect(
     }
 }
 
-texture_result tileset::get_or_default(
+auto tileset::get_or_default(
     const int sprite_index, const int mask_index, const tileset_fx_type& type,
-    const tint_config& tint, const size_t warp_hash, const point sprite_offset) const {
+    const tint_config& tint, const size_t warp_hash, const point sprite_offset) const
+    -> texture_result {
     ZoneScoped;
 
 #    if defined(DYNAMIC_ATLAS)
@@ -1578,7 +1579,8 @@ texture_result tileset::get_or_default(
 }
 
 #    if defined(DYNAMIC_ATLAS)
-std::tuple<bool, SDL_Surface*, SDL_Rect> tileset::get_sprite_surface(int sprite_index) const {
+auto tileset::get_sprite_surface(int sprite_index) const
+    -> std::tuple<bool, SDL_Surface*, SDL_Rect> {
     const auto base_tex_key = tileset_lookup_key{
         sprite_index,     TILESET_NO_MASK, tileset_fx_type::none,
         TILESET_NO_COLOR, TILESET_NO_WARP, point_zero};
@@ -1589,8 +1591,8 @@ std::tuple<bool, SDL_Surface*, SDL_Rect> tileset::get_sprite_surface(int sprite_
     return tileset_atlas->readback_find(tex_it->second.tex);
 }
 
-size_t tileset::register_warp_surface(
-    SDL_Surface_Ptr surface, const point offset, const bool offset_mode) const {
+auto tileset::register_warp_surface(
+    SDL_Surface_Ptr surface, const point offset, const bool offset_mode) const -> size_t {
     // Compute hash of the surface content
     const size_t hash = get_surface_hash(surface.get(), nullptr);
     if (hash == TILESET_NO_WARP) {
@@ -1606,7 +1608,8 @@ size_t tileset::register_warp_surface(
     return hash;
 }
 
-std::tuple<SDL_Surface*, point, bool> tileset::get_warp_surface(const size_t warp_hash) const {
+auto tileset::get_warp_surface(const size_t warp_hash) const
+    -> std::tuple<SDL_Surface*, point, bool> {
     const auto it = warp_cache.find(warp_hash);
     if (it == warp_cache.end()) { return std::make_tuple(nullptr, point_zero, true); }
     const auto& entry = it->second;
@@ -1616,8 +1619,8 @@ std::tuple<SDL_Surface*, point, bool> tileset::get_warp_surface(const size_t war
 void tileset::clear_warp_cache() const { warp_cache.clear(); }
 #    endif
 
-bool tileset_loader::create_textures_from_tile_atlas(
-    const SDL_Surface_Ptr& tile_atlas, point offset) {
+auto tileset_loader::create_textures_from_tile_atlas(
+    const SDL_Surface_Ptr& tile_atlas, point offset) -> bool {
     assert(tile_atlas);
 
 #    if defined(DYNAMIC_ATLAS)
@@ -1831,7 +1834,8 @@ void cata_tiles::set_draw_scale(float scale) {
     tile_ratioy = (static_cast<float>(tile_height) / static_cast<float>(fontheight));
 }
 
-std::optional<tile_search_result> cata_tiles::tile_type_search(const tile_search_params& tile) {
+auto cata_tiles::tile_type_search(const tile_search_params& tile)
+    -> std::optional<tile_search_result> {
     ZoneScoped;
     auto [id, category, subcategory, subtile, rota] = tile;
     std::optional<tile_lookup_res> res = find_tile_looks_like(id, category);
@@ -2443,17 +2447,17 @@ void tileset_loader::load_internal(
     }
 }
 
-std::pair<std::string, bool> tileset::get_tint_controller(const std::string& tint_type) {
+auto tileset::get_tint_controller(const std::string& tint_type) -> std::pair<std::string, bool> {
     if (tint_pairs.contains(tint_type)) { return tint_pairs[tint_type]; }
     return {};
 }
 
-const color_tint_pair* tileset::get_tint(const std::string& tint_id) {
+auto tileset::get_tint(const std::string& tint_id) -> const color_tint_pair* {
     if (tints.contains(tint_id)) { return &tints[tint_id]; }
     return nullptr;
 }
 
-bool tileset::try_get_tint(const std::string& tint_id, color_tint_pair& tint) {
+auto tileset::try_get_tint(const std::string& tint_id, color_tint_pair& tint) -> bool {
     if (tints.contains(tint_id)) {
         tint = tints[tint_id];
         return true;
@@ -2674,7 +2678,7 @@ void tileset_loader::load_tilejson_from_file(const JsonObject& config) {
  * existing definition of the same id is overridden.
  * @return A reference to the loaded tile inside the @ref tileset::tile_ids map.
  */
-tile_type& tileset_loader::load_tile(const JsonObject& entry, const std::string& id) {
+auto tileset_loader::load_tile(const JsonObject& entry, const std::string& id) -> tile_type& {
     tile_type curr_subtile;
 
     load_tile_spritelists(entry, curr_subtile.sprite.fg, "fg");
@@ -2850,7 +2854,7 @@ void tileset_loader::load_state_modifiers(const JsonObject& config) {
     dbg(DL::Info) << "Total state modifier groups: " << ts.state_modifiers.size();
 }
 
-static int divide_round_down(int a, int b) {
+static auto divide_round_down(int a, int b) -> int {
     if (b < 0) {
         a = -a;
         b = -b;
@@ -4110,7 +4114,7 @@ void cata_tiles::draw(
     printErrorIf(!SDL_SetRenderClipRect(renderer.get(), nullptr), "SDL_SetRenderClipRect failed");
 }
 
-bool cata_tiles::terrain_requires_animation() const {
+auto cata_tiles::terrain_requires_animation() const -> bool {
     return idle_animations.enabled() && idle_animations.present();
 }
 
@@ -4123,7 +4127,9 @@ void cata_tiles::draw_minimap(point dest, const tripoint_bub_ms& center, int wid
     minimap->draw(SDL_Rect{dest.x, dest.y, width, height}, center);
 }
 
-bool cata_tiles::minimap_requires_animation() const { return minimap->has_animated_elements(); }
+auto cata_tiles::minimap_requires_animation() const -> bool {
+    return minimap->has_animated_elements();
+}
 
 void cata_tiles::reset_minimap() { minimap->reset(); }
 
@@ -4138,14 +4144,16 @@ void cata_tiles::get_window_tile_counts(
     }
 }
 
-std::optional<tile_lookup_res> cata_tiles::find_tile_with_season(const std::string& id) const {
+auto cata_tiles::find_tile_with_season(const std::string& id) const
+    -> std::optional<tile_lookup_res> {
     const season_type season = season_of_year(calendar::turn);
     return tileset_ptr->find_tile_type_by_season(id, season);
 }
 
 template <typename T>
-std::optional<tile_lookup_res> cata_tiles::find_tile_looks_like_by_string_id(
-    const std::string& id, TILE_CATEGORY category, const int looks_like_jumps_limit) const {
+auto cata_tiles::find_tile_looks_like_by_string_id(
+    const std::string& id, TILE_CATEGORY category, const int looks_like_jumps_limit) const
+    -> std::optional<tile_lookup_res> {
     const string_id<T> s_id(id);
     if (!s_id.is_valid()) { return std::nullopt; }
     const T& obj = s_id.obj();
@@ -4240,8 +4248,8 @@ auto cata_tiles::find_tile_looks_like(
     }
 }
 
-bool cata_tiles::find_overlay_looks_like(
-    const bool male, const std::string& overlay, std::string& draw_id) {
+auto cata_tiles::find_overlay_looks_like(
+    const bool male, const std::string& overlay, std::string& draw_id) -> bool {
     bool exists = false;
 
     std::string looks_like;
@@ -4279,10 +4287,10 @@ bool cata_tiles::find_overlay_looks_like(
     return exists;
 }
 
-bool cata_tiles::draw_from_id_string(
+auto cata_tiles::draw_from_id_string(
     const tile_search_params& tile, const tripoint_bub_ms& pos, const tint_config& bg_tint,
     const tint_config& fg_tint, lit_level ll, bool apply_visual_effects, int overlay_count,
-    const bool as_independent_entity, int& height_3d) {
+    const bool as_independent_entity, int& height_3d) -> bool {
     // If the ID string does not produce a drawable tile
     // it will revert to the "unknown" tile.
     // The "unknown" tile is one that is highly visible so you kinda can't miss it :D
@@ -4551,10 +4559,10 @@ void cata_tiles::draw_om_tile_recursively(
         tile, omp.reinterpret_as<tripoint_bub_ms>(), bgCol, fgCol, ll, false, base_z_offset, false);
 }
 
-bool cata_tiles::draw_sprite_at(
+auto cata_tiles::draw_sprite_at(
     const tile_type& tile, point_bub_ms p, unsigned int loc_rand, bool is_fg, int rota,
     const tint_config& tint, lit_level ll, bool apply_visual_effects, int overlay_count,
-    int* height_3d, int retract, size_t warp_hash, const render_light_tint& light_tint) {
+    int* height_3d, int retract, size_t warp_hash, const render_light_tint& light_tint) -> bool {
 
 
     const auto& sv_list_sprite = is_fg ? tile.sprite.fg : tile.sprite.bg;
@@ -4803,10 +4811,10 @@ bool cata_tiles::draw_sprite_at(
     return true;
 }
 
-bool cata_tiles::draw_tile_at(
+auto cata_tiles::draw_tile_at(
     const tile_type& tile, point_bub_ms p, unsigned int loc_rand, int rota,
     const tint_config& bg_tint, const tint_config& fg_tint, lit_level ll, bool apply_visual_effects,
-    int& height_3d, int overlay_count, int retract, const render_light_tint& light_tint) {
+    int& height_3d, int overlay_count, int retract, const render_light_tint& light_tint) -> bool {
     ZoneScoped;
     draw_sprite_at(tile, p, loc_rand, /*fg:*/ false, rota, bg_tint, ll, apply_visual_effects,
                    overlay_count, nullptr, retract, TILESET_NO_WARP, light_tint);
@@ -4815,7 +4823,8 @@ bool cata_tiles::draw_tile_at(
     return true;
 }
 
-bool cata_tiles::draw_color_at(const SDL_Color& color, point_bub_ms pos, SDL_BlendMode blend_mode) {
+auto cata_tiles::draw_color_at(const SDL_Color& color, point_bub_ms pos, SDL_BlendMode blend_mode)
+    -> bool {
     SDL_FRect rect{float(pos.x()), float(pos.y()), float(tile_width), float(tile_height)};
 
     SDL_BlendMode old_blend_mode;
@@ -4827,12 +4836,12 @@ bool cata_tiles::draw_color_at(const SDL_Color& color, point_bub_ms pos, SDL_Ble
     return true;
 }
 
-bool cata_tiles::would_apply_vision_effects(const visibility_type visibility) const {
+auto cata_tiles::would_apply_vision_effects(const visibility_type visibility) const -> bool {
     return visibility != VIS_CLEAR;
 }
 
-bool cata_tiles::apply_vision_effects(
-    const tripoint_bub_ms& pos, const visibility_type visibility) {
+auto cata_tiles::apply_vision_effects(const tripoint_bub_ms& pos, const visibility_type visibility)
+    -> bool {
     ZoneScoped;
     if (!would_apply_vision_effects(visibility)) { return false; }
     const std::string* light_name = nullptr;
@@ -4893,7 +4902,7 @@ auto get_map_memory_of_at<vpart_info>(const tripoint_bub_ms& p)
     return t;
 }
 
-bool cata_tiles::has_memory_at(const tripoint_bub_ms& p) {
+auto cata_tiles::has_memory_at(const tripoint_bub_ms& p) -> bool {
     ZoneScoped;
     if (!g->u.should_show_map_memory()) { return false; }
 
@@ -4936,7 +4945,7 @@ auto cata_tiles::get_vpart_memory_at(const tripoint_bub_ms& p)
     return get_map_memory_of_at<vpart_info>(p);
 }
 
-bool cata_tiles::draw_block(const tripoint_bub_ms& p, SDL_Color color, int scale) {
+auto cata_tiles::draw_block(const tripoint_bub_ms& p, SDL_Color color, int scale) -> bool {
     ZoneScoped;
     SDL_Rect rect;
     rect.h = tile_width / scale;
@@ -4969,9 +4978,9 @@ bool cata_tiles::draw_block(const tripoint_bub_ms& p, SDL_Color color, int scale
     return true;
 }
 
-bool cata_tiles::draw_terrain(
+auto cata_tiles::draw_terrain(
     const tripoint_bub_ms& p, const lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+    int z_drop) -> bool {
     ZoneScoped;
     map& here = get_map();
     const auto override = terrain_override.find(p);
@@ -5070,9 +5079,9 @@ bool cata_tiles::draw_terrain(
     return false;
 }
 
-bool cata_tiles::draw_furniture(
+auto cata_tiles::draw_furniture(
     const tripoint_bub_ms& p, const lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+    int z_drop) -> bool {
     ZoneScoped;
     const auto override = furniture_override.find(p);
     const bool overridden = override != furniture_override.end();
@@ -5167,9 +5176,9 @@ bool cata_tiles::draw_furniture(
     return false;
 }
 
-bool cata_tiles::draw_trap(
+auto cata_tiles::draw_trap(
     const tripoint_bub_ms& p, const lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+    int z_drop) -> bool {
     ZoneScoped;
     const auto override = trap_override.find(p);
     const bool overridden = override != trap_override.end();
@@ -5256,9 +5265,9 @@ bool cata_tiles::draw_trap(
     return false;
 }
 
-bool cata_tiles::draw_graffiti(
+auto cata_tiles::draw_graffiti(
     const tripoint_bub_ms& p, const lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+    int z_drop) -> bool {
     ZoneScoped;
     const auto override = graffiti_override.find(p);
     const bool overridden = override != graffiti_override.end();
@@ -5273,9 +5282,9 @@ bool cata_tiles::draw_graffiti(
     return draw_from_id_string(tile, p, bgCol, fgCol, lit, false, z_drop, false, height_3d);
 }
 
-bool cata_tiles::draw_field_or_item(
+auto cata_tiles::draw_field_or_item(
     const tripoint_bub_ms& p, const lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+    int z_drop) -> bool {
     ZoneScoped;
     if (z_drop > OVERMAP_HEIGHT + OVERMAP_DEPTH) { return false; }
     const auto fld_override = field_override.find(p);
@@ -5403,9 +5412,9 @@ bool cata_tiles::draw_field_or_item(
     return ret_draw_field && ret_draw_items;
 }
 
-bool cata_tiles::draw_vpart(
-    const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+auto cata_tiles::draw_vpart(
+    const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5], int z_drop)
+    -> bool {
     ZoneScoped;
     const auto override = vpart_override.find(p);
     const bool overridden = override != vpart_override.end();
@@ -5604,9 +5613,9 @@ bool cata_tiles::draw_vpart(
     return false;
 }
 
-bool cata_tiles::draw_critter_at(
-    const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+auto cata_tiles::draw_critter_at(
+    const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5], int z_drop)
+    -> bool {
     ZoneScoped;
     bool result = false;
     bool is_player;
@@ -5742,9 +5751,9 @@ bool cata_tiles::draw_critter_at(
     return result;
 }
 
-bool cata_tiles::draw_zone_mark(
-    const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5],
-    int z_drop) {
+auto cata_tiles::draw_zone_mark(
+    const tripoint_bub_ms& p, lit_level ll, int& height_3d, const bool (&invisible)[5], int z_drop)
+    -> bool {
     ZoneScoped;
     if (invisible[0]) { return false; }
 
@@ -5767,9 +5776,9 @@ bool cata_tiles::draw_zone_mark(
     return false;
 }
 
-bool cata_tiles::draw_zombie_revival_indicators(
+auto cata_tiles::draw_zombie_revival_indicators(
     const tripoint_bub_ms& pos, const lit_level /*ll*/, int& /*height_3d*/,
-    const bool (&invisible)[5], int z_drop) {
+    const bool (&invisible)[5], int z_drop) -> bool {
     ZoneScoped;
     map& here = get_map();
     if (tileset_ptr->find_tile_type(ZOMBIE_REVIVAL_INDICATOR) && !invisible[0]
@@ -5795,8 +5804,8 @@ bool cata_tiles::draw_zombie_revival_indicators(
 
 // Check if overlay matches any prefix in the list
 // overlay_id is like "wielded_katana", "worn_boots", "mutation_HORNS", etc.
-static bool matches_overlay_prefix_list(
-    const std::string& overlay_id, const std::vector<std::string>& prefixes) {
+static auto matches_overlay_prefix_list(
+    const std::string& overlay_id, const std::vector<std::string>& prefixes) -> bool {
     for (const auto& prefix : prefixes) {
         if (overlay_id.compare(0, prefix.size(), prefix) == 0) { return true; }
     }
@@ -5804,10 +5813,10 @@ static bool matches_overlay_prefix_list(
 }
 
 // Determine if a state modifier group applies to a given overlay
-static bool group_applies_to_overlay(
+static auto group_applies_to_overlay(
     const state_modifier_group& group, const std::string& overlay_id,
     const std::vector<std::string>& global_whitelist,
-    const std::vector<std::string>& global_blacklist) {
+    const std::vector<std::string>& global_blacklist) -> bool {
     // Per-group filters override global if either list is non-empty
     const bool group_has_filters = !group.whitelist.empty() || !group.blacklist.empty();
     const auto& whitelist = group_has_filters ? group.whitelist : global_whitelist;
@@ -5822,8 +5831,9 @@ static bool group_applies_to_overlay(
     return true; // No whitelist = applies to all (that passed blacklist)
 }
 
-std::tuple<SDL_Surface_Ptr, point> cata_tiles::build_composite_uv_modifier(
-    const Character& ch, const int width, const int height, const std::vector<bool>& group_filter) {
+auto cata_tiles::build_composite_uv_modifier(
+    const Character& ch, const int width, const int height, const std::vector<bool>& group_filter)
+    -> std::tuple<SDL_Surface_Ptr, point> {
 #    if !defined(DYNAMIC_ATLAS)
     // UV modifier system requires dynamic atlas for sprite surface access
     (void)ch;
@@ -5932,8 +5942,8 @@ std::tuple<SDL_Surface_Ptr, point> cata_tiles::build_composite_uv_modifier(
 #    endif
 }
 
-std::tuple<SDL_Surface_Ptr, point> cata_tiles::build_composite_uv_modifier(
-    const Character& ch, const int width, const int height) {
+auto cata_tiles::build_composite_uv_modifier(const Character& ch, const int width, const int height)
+    -> std::tuple<SDL_Surface_Ptr, point> {
     // No filter = include all groups
     return build_composite_uv_modifier(ch, width, height, {});
 }
@@ -6176,7 +6186,7 @@ void cata_tiles::draw_entity_with_overlays(
 #    endif
 }
 
-bool cata_tiles::draw_item_highlight(const tripoint_bub_ms& pos) {
+auto cata_tiles::draw_item_highlight(const tripoint_bub_ms& pos) -> bool {
     const tile_search_params tile{ITEM_HIGHLIGHT, C_NONE, empty_string, 0, 0};
     return draw_from_id_string(
         tile, pos, std::nullopt, std::nullopt, lit_level::LIT, false, 0, false);
@@ -6388,7 +6398,7 @@ void cata_tiles::void_item_override() { item_override.clear(); }
 void cata_tiles::void_vpart_override() { vpart_override.clear(); }
 void cata_tiles::void_draw_below_override() { draw_below_override.clear(); }
 void cata_tiles::void_monster_override() { monster_override.clear(); }
-bool cata_tiles::has_draw_override(const tripoint_bub_ms& p) const {
+auto cata_tiles::has_draw_override(const tripoint_bub_ms& p) const -> bool {
 
     ZoneScoped;
     return radiation_override.contains(p) || terrain_override.contains(p)
@@ -6935,7 +6945,7 @@ void cata_tiles::do_tile_loading_report(const std::function<void(std::string)>& 
     tile_loading_report<field_type>(field_type::count(), C_FIELD, out, "");
 }
 
-point cata_tiles::player_to_screen(point_bub_ms p) const {
+auto cata_tiles::player_to_screen(point_bub_ms p) const -> point {
     point screen;
     if (tile_iso) {
         screen.x =
@@ -7004,7 +7014,7 @@ void cata_tiles::tile_loading_report(
         prefix);
 }
 
-std::vector<options_manager::id_and_option> cata_tiles::build_renderer_list() {
+auto cata_tiles::build_renderer_list() -> std::vector<options_manager::id_and_option> {
     std::vector<options_manager::id_and_option> renderer_names;
     std::vector<options_manager::id_and_option> default_renderer_names = {
 #    if defined(_WIN32)
@@ -7032,7 +7042,7 @@ std::vector<options_manager::id_and_option> cata_tiles::build_renderer_list() {
     return renderer_names.empty() ? default_renderer_names : renderer_names;
 }
 
-std::vector<options_manager::id_and_option> cata_tiles::build_display_list() {
+auto cata_tiles::build_display_list() -> std::vector<options_manager::id_and_option> {
     std::vector<options_manager::id_and_option> display_names;
     std::vector<options_manager::id_and_option> default_display_names = {
         {"0", translate_marker("Display 0")}};

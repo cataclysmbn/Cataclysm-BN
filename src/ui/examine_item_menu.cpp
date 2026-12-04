@@ -34,8 +34,8 @@ struct action_entry {
 
 namespace examine_item_menu {
 
-bool run(item& loc, const std::function<int()>& func_pos_x, const std::function<int()>& func_width,
-         menu_pos_t menu_pos) {
+auto run(item& loc, const std::function<int()>& func_pos_x, const std::function<int()>& func_width,
+         menu_pos_t menu_pos) -> bool {
     avatar& you = get_avatar();
     item& itm = loc;
 
@@ -374,7 +374,7 @@ bool run(item& loc, const std::function<int()>& func_pos_x, const std::function<
     return ret_val;
 }
 
-hint_rating rate_action_use(const avatar& you, const item& it) {
+auto rate_action_use(const avatar& you, const item& it) -> hint_rating {
     if (it.is_tool()) {
         return it.ammo_sufficient() ? hint_rating::good : hint_rating::iffy;
     } else if (it.is_gunmod()) {
@@ -397,7 +397,7 @@ hint_rating rate_action_use(const avatar& you, const item& it) {
     return hint_rating::cant;
 }
 
-hint_rating rate_action_read(const avatar& you, const item& it) {
+auto rate_action_read(const avatar& you, const item& it) -> hint_rating {
     if (!it.is_book()) { return hint_rating::cant; }
 
     if (!you.has_identified(it.typeId())) { return hint_rating::good; }
@@ -406,7 +406,7 @@ hint_rating rate_action_read(const avatar& you, const item& it) {
     return you.get_book_reader(it, dummy) == nullptr ? hint_rating::iffy : hint_rating::good;
 }
 
-hint_rating rate_action_eat(const avatar& you, const item& it) {
+auto rate_action_eat(const avatar& you, const item& it) -> hint_rating {
     if (!you.can_consume(it)) { return hint_rating::cant; }
     const auto& fuel = you.get_consumable_from(const_cast<item&>(it));
     if (!fuel.is_comestible()) {
@@ -436,7 +436,7 @@ hint_rating rate_action_eat(const avatar& you, const item& it) {
     return hint_rating::iffy;
 }
 
-hint_rating rate_action_wear(const avatar& you, const item& it) {
+auto rate_action_wear(const avatar& you, const item& it) -> hint_rating {
     if (!it.is_armor()) { return hint_rating::cant; }
 
     if (you.is_wearing(it)) { return hint_rating::iffy; }
@@ -444,7 +444,7 @@ hint_rating rate_action_wear(const avatar& you, const item& it) {
     return you.can_wear(it).success() ? hint_rating::good : hint_rating::iffy;
 }
 
-hint_rating rate_action_change_side(const avatar& you, const item& it) {
+auto rate_action_change_side(const avatar& you, const item& it) -> hint_rating {
     if (!you.is_worn(it)) { return hint_rating::iffy; }
 
     if (!it.is_sided()) { return hint_rating::cant; }
@@ -452,7 +452,7 @@ hint_rating rate_action_change_side(const avatar& you, const item& it) {
     return hint_rating::good;
 }
 
-hint_rating rate_action_takeoff(const avatar& you, const item& it) {
+auto rate_action_takeoff(const avatar& you, const item& it) -> hint_rating {
     if (!it.is_armor()) { return hint_rating::cant; }
 
     if (you.is_worn(it) && you.can_takeoff(it).success()) { return hint_rating::good; }
@@ -460,7 +460,7 @@ hint_rating rate_action_takeoff(const avatar& you, const item& it) {
     return hint_rating::iffy;
 }
 
-hint_rating rate_action_reload(const avatar& you, const item& it) {
+auto rate_action_reload(const avatar& you, const item& it) -> hint_rating {
     hint_rating res = hint_rating::cant;
 
     // Guns may contain additional reloadable mods so check these first
@@ -486,17 +486,17 @@ hint_rating rate_action_reload(const avatar& you, const item& it) {
     return you.can_reload(it) ? hint_rating::good : hint_rating::iffy;
 }
 
-hint_rating rate_action_unload(const avatar& /*you*/, const item& it) {
+auto rate_action_unload(const avatar& /*you*/, const item& it) -> hint_rating {
     return item_funcs::can_be_unloaded(it) ? hint_rating::good : hint_rating::cant;
 }
 
-hint_rating rate_action_mend(const avatar& /*you*/, const item& it) {
+auto rate_action_mend(const avatar& /*you*/, const item& it) -> hint_rating {
     // TODO: check also if item damage could be repaired via a tool
     if (!it.faults.empty()) { return hint_rating::good; }
     return it.faults_potential().empty() ? hint_rating::cant : hint_rating::iffy;
 }
 
-hint_rating rate_action_disassemble(avatar& you, const item& it) {
+auto rate_action_disassemble(avatar& you, const item& it) -> hint_rating {
     if (crafting::can_disassemble(you, it, you.crafting_inventory()).success()) {
         return hint_rating::good; // possible
     } else if (recipe_dictionary::get_uncraft(it.typeId())) {
@@ -506,7 +506,7 @@ hint_rating rate_action_disassemble(avatar& you, const item& it) {
     }
 }
 
-hint_rating rate_action_salvage(avatar& you, const item& it) {
+auto rate_action_salvage(avatar& you, const item& it) -> hint_rating {
     // is_salvageable is much cheaper so we do it first
     if (!it.is_salvageable()) {
         return hint_rating::cant; // never possible

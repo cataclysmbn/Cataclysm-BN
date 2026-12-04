@@ -37,7 +37,7 @@ namespace {
 enum bionic_tab_mode { TAB_ACTIVE, TAB_PASSIVE };
 enum bionic_menu_mode { ACTIVATING, EXAMINING, REASSIGNING };
 
-std::string sort_mode_str(bionic_ui_sort_mode mode) {
+auto sort_mode_str(bionic_ui_sort_mode mode) -> std::string {
     switch (mode) {
         case bionic_ui_sort_mode::nsort:
         case bionic_ui_sort_mode::NONE:
@@ -52,11 +52,11 @@ std::string sort_mode_str(bionic_ui_sort_mode mode) {
     return "error";
 }
 
-bool is_power_cbm(const bionic_data& data) {
+auto is_power_cbm(const bionic_data& data) -> bool {
     return !data.fuel_opts.empty() || data.is_remote_fueled;
 }
 
-units::energy bionic_sort_power(const bionic_data& lbd) {
+auto bionic_sort_power(const bionic_data& lbd) -> units::energy {
     return is_power_cbm(lbd)
              ? units::energy(-1_kJ * lbd.fuel_efficiency)
              : lbd.power_activate + lbd.power_over_time;
@@ -64,7 +64,7 @@ units::energy bionic_sort_power(const bionic_data& lbd) {
 
 using sorted_bionics = cata::flat_set<bionic*, bionic_sort_less>;
 
-sorted_bionics filtered_bionics(bionic_collection& all_bionics, bionic_tab_mode mode) {
+auto filtered_bionics(bionic_collection& all_bionics, bionic_tab_mode mode) -> sorted_bionics {
     const auto less = bionic_sort_less{uistate.bionic_sort_mode};
     sorted_bionics filtered_entries(less);
     std::set<bionic_id> displayed_bionics;
@@ -77,7 +77,7 @@ sorted_bionics filtered_bionics(bionic_collection& all_bionics, bionic_tab_mode 
     return filtered_entries;
 }
 
-bionic_ui_sort_mode pick_sort_mode() {
+auto pick_sort_mode() -> bionic_ui_sort_mode {
     uilist tmenu;
     tmenu.text = _("Sort bionics by:");
     tmenu.addentry(1, true, 'p', sort_mode_str(bionic_ui_sort_mode::POWER));
@@ -102,7 +102,7 @@ bionic_ui_sort_mode pick_sort_mode() {
 
 } // namespace
 
-bool bionic_sort_less::operator()(const bionic& lhs, const bionic& rhs) const {
+auto bionic_sort_less::operator()(const bionic& lhs, const bionic& rhs) const -> bool {
     const bionic_data& lbd = lhs.info();
     const bionic_data& rbd = rhs.info();
 
@@ -126,7 +126,7 @@ bool bionic_sort_less::operator()(const bionic& lhs, const bionic& rhs) const {
 }
 
 namespace io {
-template <> std::string enum_to_string<bionic_ui_sort_mode>(bionic_ui_sort_mode mode) {
+template <> auto enum_to_string<bionic_ui_sort_mode>(bionic_ui_sort_mode mode) -> std::string {
     switch (mode) {
         case bionic_ui_sort_mode::nsort:
         case bionic_ui_sort_mode::NONE:
@@ -143,7 +143,7 @@ template <> std::string enum_to_string<bionic_ui_sort_mode>(bionic_ui_sort_mode 
 }
 } // namespace io
 
-static bionic* bionic_by_invlet(bionic_collection& bionics, const int ch) {
+static auto bionic_by_invlet(bionic_collection& bionics, const int ch) -> bionic* {
     // space is a special case for unassigned
     if (ch == ' ') { return nullptr; }
 
@@ -153,7 +153,7 @@ static bionic* bionic_by_invlet(bionic_collection& bionics, const int ch) {
     return nullptr;
 }
 
-char get_free_invlet(bionic_collection& bionics) {
+auto get_free_invlet(bionic_collection& bionics) -> char {
     for (auto& inv_char : bionic_chars) {
         if (bionic_by_invlet(bionics, inv_char) == nullptr) { return inv_char; }
     }
@@ -267,7 +267,7 @@ static void draw_bionics_titlebar(
 }
 
 // builds the power usage string of a given bionic
-static std::string build_bionic_poweronly_string(const bionic& bio) {
+static auto build_bionic_poweronly_string(const bionic& bio) -> std::string {
     const bionic_data& bio_data = bio.id.obj();
     std::vector<std::string> properties;
 
@@ -311,7 +311,7 @@ static std::string build_bionic_poweronly_string(const bionic& bio) {
 }
 
 // generates the string that show how much power a bionic uses
-static std::string build_bionic_powerdesc_string(const bionic& bio) {
+static auto build_bionic_powerdesc_string(const bionic& bio) -> std::string {
     std::string power_desc;
     const std::string power_string = build_bionic_poweronly_string(bio);
     power_desc += bio.id->name.translated();
@@ -470,7 +470,7 @@ static void draw_connectors(
 }
 
 // get a text color depending on the power/powering state of the bionic
-nc_color get_bionic_text_color(const bionic& bio, const bool isHighlightedBionic) {
+auto get_bionic_text_color(const bionic& bio, const bool isHighlightedBionic) -> nc_color {
     nc_color type = c_white;
     bool is_power_source = bio.id->has_flag(STATIC(flag_id("BIONIC_POWER_SOURCE")));
     if (bio.id->activated) {

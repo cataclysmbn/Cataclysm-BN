@@ -4,7 +4,7 @@
 
 template <typename T> struct enum_traits;
 
-template <typename T> constexpr int sgn(const T x) { return x < 0 ? -1 : (x > 0 ? 1 : 0); }
+template <typename T> constexpr auto sgn(const T x) -> int { return x < 0 ? -1 : (x > 0 ? 1 : 0); }
 
 /**
  * Simplified attitude towards any creature:
@@ -235,7 +235,7 @@ template <> struct enum_traits<layer_level> {
     static constexpr layer_level last = layer_level::MAX_CLOTHING_LAYER;
 };
 
-inline layer_level& operator++(layer_level& l) {
+inline auto operator++(layer_level& l) -> layer_level& {
     l = static_cast<layer_level>(l + 1);
     return l;
 }
@@ -317,11 +317,11 @@ enum class monotonically : int {
     unknown,
 };
 
-constexpr bool is_increasing(monotonically m) {
+constexpr auto is_increasing(monotonically m) -> bool {
     return m == monotonically::constant || m == monotonically::increasing;
 }
 
-constexpr bool is_decreasing(monotonically m) {
+constexpr auto is_decreasing(monotonically m) -> bool {
     return m == monotonically::constant || m == monotonically::decreasing;
 }
 

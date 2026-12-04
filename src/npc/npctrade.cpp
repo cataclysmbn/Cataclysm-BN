@@ -47,7 +47,7 @@ void npc_trading::transfer_items(
     });
 }
 
-std::vector<item_pricing> npc_trading::init_selling(npc& np) {
+auto npc_trading::init_selling(npc& np) -> std::vector<item_pricing> {
     auto result = std::vector<item_pricing>{};
     const auto slice = np.inv_const_slice();
     std::ranges::for_each(slice, [&](const auto& i) {
@@ -71,7 +71,7 @@ std::vector<item_pricing> npc_trading::init_selling(npc& np) {
     return result;
 }
 
-double npc_trading::net_price_adjustment(const Character& buyer, const Character& seller) {
+auto npc_trading::net_price_adjustment(const Character& buyer, const Character& seller) -> double {
     // Adjust the prices based on your barter skill.
     // cap adjustment so nothing is ever sold below value
     ///\EFFECT_INT_NPC slightly increases bartering price changes, relative to your INT
@@ -96,8 +96,8 @@ template <typename T, typename Callback> void buy_helper(T& src, Callback cb) {
     });
 }
 
-std::vector<item_pricing> npc_trading::init_buying(
-    Character& buyer, Character& seller, bool is_npc) {
+auto npc_trading::init_buying(Character& buyer, Character& seller, bool is_npc)
+    -> std::vector<item_pricing> {
     std::vector<item_pricing> result;
     npc* np_p = dynamic_cast<npc*>(&buyer);
     if (is_npc) { np_p = dynamic_cast<npc*>(&seller); }

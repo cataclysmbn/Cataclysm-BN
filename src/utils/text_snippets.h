@@ -33,28 +33,28 @@ public:
     void add_snippet_from_json(const std::string& category, const JsonObject& jo);
     void clear_snippets();
 
-    bool has_category(const std::string& category) const;
+    auto has_category(const std::string& category) const -> bool;
     /**
      * Returns the snippet referenced by the id, or std::nullopt if there
      * is no snippet with such id.
      * The tags in the snippet are not automatically expanded - you need to
      * call `expand()` to do that.
      */
-    std::optional<translation> get_snippet_by_id(const snippet_id& id) const;
+    auto get_snippet_by_id(const snippet_id& id) const -> std::optional<translation>;
     /**
      * Returns the name connected with the snippet referenced by the id, or cata::nullopt if there
      * is no snippet with such id.
      */
-    std::optional<translation> get_name_by_id(const snippet_id& id) const;
+    auto get_name_by_id(const snippet_id& id) const -> std::optional<translation>;
     /**
      * Returns a reference to the snippet with the id, or a reference to an
      * empty translation object if no such snippet exist.
      */
-    const translation& get_snippet_ref_by_id(const snippet_id& id) const;
+    auto get_snippet_ref_by_id(const snippet_id& id) const -> const translation&;
     /**
      * Returns true if there exists a snippet with the id
      */
-    bool has_snippet_with_id(const snippet_id& id) const;
+    auto has_snippet_with_id(const snippet_id& id) const -> bool;
     /**
      * Expand the string by recursively replacing tags in angle brackets (<>)
      * with random snippets from the tags' respective category. For example,
@@ -66,14 +66,14 @@ public:
      * because "<yrwp>" is a special tag that does not have a category defined
      * in the JSON files.
      */
-    std::string expand(const std::string& str) const;
+    auto expand(const std::string& str) const -> std::string;
     /**
      * Returns the id of a random snippet out of the given category.
      * Snippets without an id will NOT be returned by this function.
      * If there isn't any snippet in the category, or if none of the snippets
      * in the category has an id, snippet_id::NULL_ID() is returned.
      */
-    snippet_id random_id_from_category(const std::string& cat) const;
+    auto random_id_from_category(const std::string& cat) const -> snippet_id;
     /**
      * Returns a random snippet out of the given category. Both snippets with
      * or without an id may be returned.
@@ -81,7 +81,7 @@ public:
      * The tags in the snippet are not automatically expanded - you need to
      * call `expand()` to do that.
      */
-    std::optional<translation> random_from_category(const std::string& cat) const;
+    auto random_from_category(const std::string& cat) const -> std::optional<translation>;
     /**
      * Use the given seed to select a random snippet from the category.
      * For the same seed, the returned snippet stays the same *in a single
@@ -93,15 +93,15 @@ public:
      *
      * TODO: make the result stay the same through different game sessions
      */
-    std::optional<translation> random_from_category(
-        const std::string& cat, unsigned int seed) const;
+    auto random_from_category(const std::string& cat, unsigned int seed) const
+        -> std::optional<translation>;
     /**
      * Used only for legacy compatibility. `hash_to_id_migration` will be
      * initialized if it hasn't been yet, and the snippet with the given
      * hash is looked up and returned. If there's no longer any snippet with
      * the given hash, snippet_id::NULL_ID() is returned instead.
      */
-    snippet_id migrate_hash_to_id(int hash);
+    auto migrate_hash_to_id(int hash) -> snippet_id;
 
 private:
     std::unordered_map<snippet_id, translation> snippets_by_id;
@@ -119,4 +119,4 @@ private:
 extern snippet_library SNIPPET;
 
 /** Get random pre-translated tip of the day for the main menu. */
-std::string get_random_tip_of_the_day();
+auto get_random_tip_of_the_day() -> std::string;

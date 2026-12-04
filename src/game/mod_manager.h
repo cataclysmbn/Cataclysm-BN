@@ -18,9 +18,9 @@ class JsonObject;
 class dependency_tree;
 class mod_manager;
 
-const std::vector<std::pair<std::string, std::string>>& get_mod_list_categories();
-const std::vector<std::pair<std::string, std::string>>& get_mod_list_tabs();
-const std::map<std::string, std::string>& get_mod_list_cat_tab();
+auto get_mod_list_categories() -> const std::vector<std::pair<std::string, std::string>>&;
+auto get_mod_list_tabs() -> const std::vector<std::pair<std::string, std::string>>&;
+auto get_mod_list_cat_tab() -> const std::map<std::string, std::string>&;
 
 struct translatable_mod_info {
 private:
@@ -116,7 +116,7 @@ using t_mod_list = std::vector<mod_id>;
  * Load all modinfo.json files (recursively) from the given root.
  * @param path The root folder from which the modinfo files are searched.
  */
-std::vector<MOD_INFORMATION> load_mods_from(const std::string& path);
+auto load_mods_from(const std::string& path) -> std::vector<MOD_INFORMATION>;
 
 /**
  * Load all mod information from a json file.
@@ -128,24 +128,24 @@ void load_mod_info(const std::string& info_file_path, std::vector<MOD_INFORMATIO
  * Load mod info from a json object.
  * @throws JsonError on all kind of errors.
  */
-std::optional<MOD_INFORMATION> load_modfile(const JsonObject& jo, const std::string& path);
+auto load_modfile(const JsonObject& jo, const std::string& path) -> std::optional<MOD_INFORMATION>;
 
 /**
  * Save mod list to file.
  * @returns true on success.
  */
-bool save_mod_list(const t_mod_list& list, const std::string& path);
+auto save_mod_list(const t_mod_list& list, const std::string& path) -> bool;
 
 /**
  * Load mod list from file.
  * @returns std::nullopt on error.
  */
-std::optional<t_mod_list> load_mod_list(const std::string& path);
+auto load_mod_list(const std::string& path) -> std::optional<t_mod_list>;
 
 /**
  * Get id of default core content pack.
  */
-mod_id get_default_core_content_pack();
+auto get_default_core_content_pack() -> mod_id;
 
 } // namespace mod_management
 
@@ -161,15 +161,15 @@ public:
      */
     void refresh_mod_list();
 
-    std::vector<mod_id> all_mods() const;
+    auto all_mods() const -> std::vector<mod_id>;
 
-    std::vector<MOD_INFORMATION> all_mod_objects() const;
+    auto all_mod_objects() const -> std::vector<MOD_INFORMATION>;
 
     /**
      * Returns the dependency tree for the loaded mods.
      * @returns @ref dependency_tree
      */
-    dependency_tree& get_tree();
+    auto get_tree() -> dependency_tree&;
     /**
      * Clear @ref mod_map and delete @ref dependency_tree.
      */
@@ -185,9 +185,9 @@ public:
      * world.
      */
     void load_mods_list(WORLDINFO* world) const;
-    const t_mod_list& get_default_mods() const;
-    bool set_default_mods(const t_mod_list& mods);
-    std::vector<mod_id> get_all_sorted() const;
+    auto get_default_mods() const -> const t_mod_list&;
+    auto set_default_mods(const t_mod_list& mods) -> bool;
+    auto get_all_sorted() const -> std::vector<mod_id>;
 
 private:
     // Make this accessible for now
@@ -198,7 +198,7 @@ private:
      * @returns path of a file in the world folder that contains
      * the list of mods that should be loaded for this world.
      */
-    static std::string get_mods_list_file(WORLDINFO* world);
+    static auto get_mods_list_file(WORLDINFO* world) -> std::string;
 
     /**
      * Add mods from given list to the pool.
@@ -225,14 +225,14 @@ class mod_ui {
 public:
     mod_ui(mod_manager& mman);
 
-    std::string get_information(const MOD_INFORMATION* mod);
+    auto get_information(const MOD_INFORMATION* mod) -> std::string;
     mod_manager& active_manager;
     dependency_tree& mm_tree;
 
-    ret_val<bool> try_add(const mod_id& mod_to_add, std::vector<mod_id>& active_list);
+    auto try_add(const mod_id& mod_to_add, std::vector<mod_id>& active_list) -> ret_val<bool>;
     void try_rem(size_t selection, std::vector<mod_id>& active_list);
     void try_shift(char direction, size_t& selection, std::vector<mod_id>& active_list);
 
-    bool can_shift_up(size_t selection, const std::vector<mod_id>& active_list);
-    bool can_shift_down(size_t selection, const std::vector<mod_id>& active_list);
+    auto can_shift_up(size_t selection, const std::vector<mod_id>& active_list) -> bool;
+    auto can_shift_down(size_t selection, const std::vector<mod_id>& active_list) -> bool;
 };

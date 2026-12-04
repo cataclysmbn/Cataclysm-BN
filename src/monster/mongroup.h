@@ -33,7 +33,7 @@ struct MonsterGroupEntry {
     std::vector<std::string> conditions;
     time_duration starts;
     time_duration ends;
-    bool lasts_forever() const { return ends <= 0_turns; }
+    auto lasts_forever() const -> bool { return ends <= 0_turns; }
 
     MonsterGroupEntry() = default;
     MonsterGroupEntry(
@@ -72,7 +72,7 @@ public:
     FreqDef monsters;
     int evolve_chance = 0;
     int evolve_repeat = 0;
-    bool IsMonsterInGroup(const mtype_id& id) const;
+    auto IsMonsterInGroup(const mtype_id& id) const -> bool;
     bool is_animal = false;
     // replaces this group after a period of
     // time when exploring an unexplored portion of the map
@@ -92,7 +92,7 @@ public:
     static void check_consistency();
     static void reset();
 
-    static std::vector<MonsterGroup> get_all();
+    static auto get_all() -> std::vector<MonsterGroup>;
 };
 
 struct mongroup {
@@ -143,8 +143,8 @@ struct mongroup {
           diffuse(pdiff) {}
     mongroup() = default;
     LUA_TYPE_OPS(mongroup, type);
-    bool is_safe() const;
-    bool empty() const;
+    auto is_safe() const -> bool;
+    auto empty() const -> bool;
     void clear();
     auto set_target(const tripoint_abs_sm& p) -> void { target = p; }
     auto set_nemesis_target(const tripoint_abs_sm& p) -> void { nemesis_target = p; }
@@ -162,7 +162,7 @@ struct mongroup {
         if (set > 100) { set = 100; }
         interest = set;
     }
-    float avg_speed() const;
+    auto avg_speed() const -> float;
 
     template <typename Archive> void io(Archive&);
     using archive_type_tag = io::object_archive_tag;
@@ -176,23 +176,23 @@ class MonsterGroupManager {
 public:
     static void LoadMonsterBlacklist(const JsonObject& jo);
     static void LoadMonsterWhitelist(const JsonObject& jo);
-    static std::vector<MonsterGroupResult> GetResultFromGroup(
+    static auto GetResultFromGroup(
         const mongroup_id& group, int* quantity = nullptr, bool use_pack_size = false,
-        bool from_subgroup = false);
-    static bool IsMonsterInGroup(const mongroup_id& group, const mtype_id& monster);
-    static bool isValidMonsterGroup(const mongroup_id& group);
-    static const mongroup_id& Monster2Group(const mtype_id& monster);
-    static std::vector<mtype_id> GetMonstersFromGroup(const mongroup_id& group);
-    static const MonsterGroup& GetMonsterGroup(const mongroup_id& group);
-    static const MonsterGroup& GetUpgradedMonsterGroup(const mongroup_id& group);
-    static std::vector<mongroup_id> get_all_group_ids();
+        bool from_subgroup = false) -> std::vector<MonsterGroupResult>;
+    static auto IsMonsterInGroup(const mongroup_id& group, const mtype_id& monster) -> bool;
+    static auto isValidMonsterGroup(const mongroup_id& group) -> bool;
+    static auto Monster2Group(const mtype_id& monster) -> const mongroup_id&;
+    static auto GetMonstersFromGroup(const mongroup_id& group) -> std::vector<mtype_id>;
+    static auto GetMonsterGroup(const mongroup_id& group) -> const MonsterGroup&;
+    static auto GetUpgradedMonsterGroup(const mongroup_id& group) -> const MonsterGroup&;
+    static auto get_all_group_ids() -> std::vector<mongroup_id>;
     /**
      * Gets a random monster, weighted by frequency.
      * Ignores cost multiplier.
      */
-    static const mtype_id& GetRandomMonsterFromGroup(const mongroup_id& group);
+    static auto GetRandomMonsterFromGroup(const mongroup_id& group) -> const mtype_id&;
 
-    static bool monster_is_blacklisted(const mtype_id& m);
+    static auto monster_is_blacklisted(const mtype_id& m) -> bool;
 
-    static bool is_animal(const mongroup_id& group);
+    static auto is_animal(const mongroup_id& group) -> bool;
 };

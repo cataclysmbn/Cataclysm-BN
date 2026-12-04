@@ -84,7 +84,7 @@ public:
     void death_entry();
 
     /*serialize and deserialize*/
-    bool store();
+    auto store() -> bool;
     void load();
     void serialize(std::ostream& fout);
     void deserialize(std::istream& fin);
@@ -98,7 +98,7 @@ private:
     /*uses editor window class to edit the text.*/
     void edit_page_ui(const std::function<catacurses::window()>& create_window);
     /*set page to be be shown in ui*/
-    int set_opened_page(int page_number);
+    auto set_opened_page(int page_number) -> int;
     /*create a new page and adds current character progression*/
     void new_page();
     /*set page text*/
@@ -107,18 +107,18 @@ private:
     void delete_page();
 
     /*returns a list with all pages by the its date*/
-    std::vector<std::string> get_pages_list();
+    auto get_pages_list() -> std::vector<std::string>;
     /*returns a list with all changes compared to the previous page*/
-    std::vector<std::string> get_change_list();
+    auto get_change_list() -> std::vector<std::string>;
     /*returns a map corresponding to the change_list with descriptions*/
-    std::map<int, std::string> get_desc_map();
+    auto get_desc_map() -> std::map<int, std::string>;
 
     /*returns pointer to current page*/
-    diary_page* get_page_ptr(int offset = 0);
+    auto get_page_ptr(int offset = 0) -> diary_page*;
     /*returns the text of opened page*/
-    std::string get_page_text();
+    auto get_page_text() -> std::string;
     /*returns text for head of page*/
-    std::vector<std::string> get_head_text();
+    auto get_head_text() -> std::vector<std::string>;
     /*the following methods are used to fill the change_list and desc_map in comparison to the
      * previous page*/
     void skill_changes();

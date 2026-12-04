@@ -125,7 +125,7 @@ static constexpr auto tile_absorp_from_index(const uint8_t& index) {
     }
 }
 
-static constexpr uint8_t get_tile_absorp_index(const short& absorp) {
+static constexpr auto get_tile_absorp_index(const short& absorp) -> uint8_t {
     if (absorp >= SOUND_ABSORPTION_WALL) {
         return 3;
     } else if (absorp >= SOUND_ABSORPTION_THICK_BARRIER) {
@@ -158,7 +158,7 @@ static constexpr auto absorption_from_checkvar_bitset(const std::bitset<8>& chec
     return base_absorp_from_index(base_absp_cnd) + tile_absorp_from_index(tile_absp_cnd);
 }
 
-static constexpr uint8_t get_base_absorp_index(const short& absorp) {
+static constexpr auto get_base_absorp_index(const short& absorp) -> uint8_t {
     if (absorp == SOUND_ABSORPTION_OPEN_FIELD) { return 0; }
     // The absorption from walls or other structures comes in multiples of 500.
     // Deal with the potential for snow bonus as well while we are at it.
@@ -197,8 +197,9 @@ static constexpr auto get_s_wall_bool_pair(const bool& wall1, const bool& wall2)
     }
 }
 
-static constexpr bool skip_due_to_wall(
-    const std::pair<bool, bool>& wall, const uint8_t& source_dir, const uint8_t& dir_index) {
+static constexpr auto skip_due_to_wall(
+    const std::pair<bool, bool>& wall, const uint8_t& source_dir, const uint8_t& dir_index)
+    -> bool {
     const auto& walls_to_check = wall_check_by_sdirection[source_dir];
     const auto& wall1_invalid = wall_sdir_invalidation[walls_to_check.first];
     const auto& wall2_invalid = wall_sdir_invalidation[walls_to_check.second];
@@ -251,9 +252,9 @@ auto sounds::direction_index_to_sound_source(
 
 // Returns the volume adjustment due to altitude in mdB spl. While better than assessing a direct
 // penalty per zlevel, this still has has many assumptions worked into it.
-static short vol_z_adjust(
+static auto vol_z_adjust(
     const tripoint_bub_ms& source, const tripoint_bub_ms& listener, const bool& lineofsight = false,
-    const bool& for_horde_signal = false) {
+    const bool& for_horde_signal = false) -> short {
     // Take our easy out if we have it for whatever reason.
     const auto& map = get_map();
     if (source.z() == listener.z()) {
@@ -293,10 +294,10 @@ static short vol_z_adjust(
 
 // Returns a the mdB volume of a given sound cache at some tripoint.
 // If you feed this an invalid tripoint, there is a very good chance it explodes or gives you 0.
-static short svol_at(
+static auto svol_at(
     const sound_instance_cache& sound_inst, const tripoint_bub_ms& tri,
     const short& t_absorp = SOUND_ABSORPTION_OPEN_FIELD, const bool& listener_indoors = false,
-    const bool& lineofsight = false) {
+    const bool& lineofsight = false) -> short {
     const auto& map = get_map();
     // Oddly enough everything should still work if we get asked for a noise outside of the bubble,
     // with a simple check.
@@ -405,8 +406,8 @@ static std::vector<sound_event> sound_batch_floodfill_que;
 // Returns the reduction in dB due to terrain in mdB (100ths of a decibel) for a given terrain
 // If horde signal is true, returns reducion due to terrain at a distance of ~312m
 // Grab this once and store the results.
-static short terrain_sound_attenuation(
-    tripoint_abs_omt omtpos, season_type season, bool horde_signal = false) {
+static auto terrain_sound_attenuation(
+    tripoint_abs_omt omtpos, season_type season, bool horde_signal = false) -> short {
     // This is a bit heinous, but we have to step through several structs to actually get to the int
     // code number for the land use codes. 40 land use cases in total. We either use the integer
     // identifier, or the string id. Int id is significantly easier to expand upon later or mod. We
@@ -1096,26 +1097,30 @@ void map::batch_flood_fill_sounds() {
                             // Redo the encoding here to make more compact. 6 total cases for the
                             // various absorption, which can fit on 3 bits Which gives us space for
                             // floor chache on this level check
-                            env_tile_vars[0] = (base_absorp == 1 || base_absorp == 3); // terrain
-                                                                                       // base sound
-                                                                                       // attenuation
-                                                                                       // cases 1 &
-                                                                                       // 3
-                            env_tile_vars[1] = (base_absorp == 2 || base_absorp == 3); // terrain
-                                                                                       // base sound
-                                                                                       // attenuation
-                                                                                       // cases 2 &
-                                                                                       // 3
-                            env_tile_vars[2] = (struc_absorp == 1 || struc_absorp == 3); // tile
-                                                                                         // sound
-                                                                                         // attenuation
-                                                                                         // cases 1
-                                                                                         // & 3
-                            env_tile_vars[3] = (struc_absorp == 2 || struc_absorp == 3); // tile
-                                                                                         // sound
-                                                                                         // attenuation
-                                                                                         // cases 2
-                                                                                         // & 3
+                            env_tile_vars[0] =
+                                (base_absorp == 1 || base_absorp == 3); // terrain
+                                                                        // base sound
+                                                                        // attenuation
+                                                                        // cases 1 &
+                                                                        // 3
+                            env_tile_vars[1] =
+                                (base_absorp == 2 || base_absorp == 3); // terrain
+                                                                        // base sound
+                                                                        // attenuation
+                                                                        // cases 2 &
+                                                                        // 3
+                            env_tile_vars[2] =
+                                (struc_absorp == 1 || struc_absorp == 3); // tile
+                                                                          // sound
+                                                                          // attenuation
+                                                                          // cases 1
+                                                                          // & 3
+                            env_tile_vars[3] =
+                                (struc_absorp == 2 || struc_absorp == 3); // tile
+                                                                          // sound
+                                                                          // attenuation
+                                                                          // cases 2
+                                                                          // & 3
                             env_tile_vars[4] =
                                 (check_up_valid)
                                     ? up_map_cache.floor_cache[et_midx] > 0
@@ -1920,7 +1925,7 @@ auto submap::rebuild_absorption_cache(const map& m, const tripoint_bub_sm& grid_
 // performance, so we approximate. Terrain absorption is in addition to the logarithmic loss of
 // pressure over distance. Building the absorption cache also builds the sound_wall_cache bitset.
 // Measured in 100ths of a decibel
-bool map::build_absorption_cache(const int zlev) {
+auto map::build_absorption_cache(const int zlev) -> bool {
     ZoneScoped;
 
     auto& map_cache = get_cache(zlev);
@@ -2010,7 +2015,7 @@ bool map::build_absorption_cache(const int zlev) {
 
 namespace io {
 // *INDENT-OFF*
-template <> std::string enum_to_string<sounds::sound_t>(sounds::sound_t data) {
+template <> auto enum_to_string<sounds::sound_t>(sounds::sound_t data) -> std::string {
     switch (data) {
         case sounds::sound_t::background:
             return "background";
@@ -2043,7 +2048,7 @@ template <> std::string enum_to_string<sounds::sound_t>(sounds::sound_t data) {
     abort();
 }
 
-template <> std::string enum_to_string<sfx::channel>(sfx::channel chan) {
+template <> auto enum_to_string<sfx::channel>(sfx::channel chan) -> std::string {
     switch (chan) {
         case sfx::channel::any:
             return "any";
@@ -2226,9 +2231,9 @@ template <typename C> static void vector_quick_remove(std::vector<C>& source, in
     source.pop_back();
 }
 
-static int get_signal_for_hordes(
+static auto get_signal_for_hordes(
     const sound_event centr, const short ambient_vol, const short terrain_absorption,
-    const short alt_adjust) {
+    const short alt_adjust) -> int {
     // Volume in dB. Signal for hordes in submaps
     // Reduce volume by the ambient weather volume. Sounds quieter than this are effectively drowned
     // out/ignored. However hordes themselves are noisy, taken at ~60 dB ( 60 dB for normal
@@ -2637,7 +2642,7 @@ static auto ensure_punctuation = [](const std::string& desc, char preferred) {
 };
 
 // skip some sounds to avoid message spam
-static bool describe_sound(sounds::sound_t category, bool from_player_position) {
+static auto describe_sound(sounds::sound_t category, bool from_player_position) -> bool {
     if (from_player_position) {
         switch (category) {
             case sounds::sound_t::_LAST:
@@ -3281,7 +3286,7 @@ void sounds::clear_floodfill_que(const bool& soundperf) {
 
 void sounds::reset_markers() { sound_markers.clear(); }
 
-std::vector<tripoint_bub_ms> sounds::get_footstep_markers() {
+auto sounds::get_footstep_markers() -> std::vector<tripoint_bub_ms> {
     // Optimization, make this static and clear it in reset_markers?
     std::vector<tripoint_bub_ms> footsteps;
     footsteps.reserve(sound_markers.size());
@@ -3291,7 +3296,8 @@ std::vector<tripoint_bub_ms> sounds::get_footstep_markers() {
     return footsteps;
 }
 
-std::pair<std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>> sounds::get_monster_sounds() {
+auto sounds::get_monster_sounds()
+    -> std::pair<std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>> {
     std::vector<tripoint_bub_ms> allsounds;
     std::vector<tripoint_bub_ms> monster_sounds;
     map& map = get_map();
@@ -3302,7 +3308,7 @@ std::pair<std::vector<tripoint_bub_ms>, std::vector<tripoint_bub_ms>> sounds::ge
     return {allsounds, monster_sounds};
 }
 
-std::string sounds::sound_at(const tripoint_bub_ms& location) {
+auto sounds::sound_at(const tripoint_bub_ms& location) -> std::string {
     auto this_sound = sound_markers.find(location);
     if (this_sound == sound_markers.end()) { return std::string(); }
     if (!this_sound->second.description.empty()) { return this_sound->second.description; }
@@ -4166,8 +4172,8 @@ void sfx::do_obstacle(const std::string&) {}
  * @param in_mdB: Was the origin volume supplied in mdB spl instead of dB spl?
  */
 /*@{*/
-int sfx::get_heard_volume(
-    const tripoint_bub_ms& source, const short& origin_volume, const bool& in_mdB) {
+auto sfx::get_heard_volume(
+    const tripoint_bub_ms& source, const short& origin_volume, const bool& in_mdB) -> int {
     // Dont play any sfx if a sound is out of bounds or if it has no volume.
     if (!get_map().inbounds(source) || origin_volume == 0) { return 0; }
     if (source == get_avatar().bub_pos()) { return (100 * g_sfx_volume_multiplier); }
@@ -4199,7 +4205,7 @@ int sfx::get_heard_volume(
     return (heard_volume);
 }
 
-units::angle sfx::get_heard_angle(const tripoint_bub_ms& source) {
+auto sfx::get_heard_angle(const tripoint_bub_ms& source) -> units::angle {
     units::angle angle = coord_to_angle(get_player_character().bub_pos(), source) + 90_degrees;
     // add_msg(m_warning, "angle: %i", angle);
     return angle;

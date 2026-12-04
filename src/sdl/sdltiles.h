@@ -26,7 +26,7 @@ extern std::array<SDL_Color, color_loader<SDL_Color>::COLOR_NAMES_COUNT> windows
 // and only from there.
 void load_tileset();
 void rescale_tileset(float size);
-bool save_screenshot(const std::string& file_path);
+auto save_screenshot(const std::string& file_path) -> bool;
 void toggle_fullscreen_window();
 extern void repoint_overmap_tilecontext();
 struct window_dimensions {
@@ -36,10 +36,10 @@ struct window_dimensions {
     point window_pos_pixel;
     point window_size_pixel;
 };
-window_dimensions get_window_dimensions(const catacurses::window& win);
+auto get_window_dimensions(const catacurses::window& win) -> window_dimensions;
 // Get dimensional info of an imaginary normal catacurses::window with the given
 // position and size. Unlike real catacurses::window, size can be zero.
-window_dimensions get_window_dimensions(point pos, point size);
+auto get_window_dimensions(point pos, point size) -> window_dimensions;
 auto get_sdl_display_buffer_size() -> point;
 auto get_sdl_window_size() -> point;
 auto get_sdl_font_size() -> point;
@@ -54,8 +54,8 @@ struct sdl_text_outline_options {
 };
 void draw_sdl_text_outlined(const sdl_text_outline_options& opts);
 
-const SDL_Renderer_Ptr& get_sdl_renderer();
-const SDL_Window_Ptr& get_sdl_window();
+auto get_sdl_renderer() -> const SDL_Renderer_Ptr&;
+auto get_sdl_window() -> const SDL_Window_Ptr&;
 
 /// Installs the renderer returned by get_sdl_renderer(); tests must provide one
 /// before loading tilesets (the game sets it up in init_interface()).

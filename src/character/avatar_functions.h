@@ -41,10 +41,11 @@ void mend_item(avatar& you, item& obj, bool interactive = true);
 void gunmod_add(avatar& you, item& gun, item& mod);
 
 /** Removes gunmod after first unloading any contained ammo and returns true on success */
-bool gunmod_remove(avatar& you, item& gun, item& mod);
+auto gunmod_remove(avatar& you, item& gun, item& mod) -> bool;
 
 /** Returns odds for success (pair.first) and gunmod damage (pair.second) */
-std::pair<int, int> gunmod_installation_odds(const avatar& you, const item& gun, const item& mod);
+auto gunmod_installation_odds(const avatar& you, const item& gun, const item& mod)
+    -> std::pair<int, int>;
 
 /** Starts activity to install toolmod */
 void toolmod_add(avatar& you, item& tool, item& mod);
@@ -53,10 +54,10 @@ void toolmod_add(avatar& you, item& tool, item& mod);
 void use_item(avatar& you, item& used);
 
 /** Unload an item at given location */
-bool unload_item(avatar& you, item& loc);
+auto unload_item(avatar& you, item& loc) -> bool;
 
 /** List potential theft witnesses */
-std::vector<npc*> list_potential_theft_witnesses(avatar& you, const faction_id& owners);
+auto list_potential_theft_witnesses(avatar& you, const faction_id& owners) -> std::vector<npc*>;
 
 /**
  * Handle NPCs witnessing theft of their stuff.
@@ -64,6 +65,6 @@ std::vector<npc*> list_potential_theft_witnesses(avatar& you, const faction_id& 
  * @param owners Object owners
  * @return Whether there were any witnesses
  */
-bool handle_theft_witnesses(avatar& you, const faction_id& owners);
+auto handle_theft_witnesses(avatar& you, const faction_id& owners) -> bool;
 
 } // namespace avatar_funcs

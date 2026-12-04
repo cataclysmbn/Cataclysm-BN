@@ -57,10 +57,10 @@ public:
     int min_value;
     int max_value;
 
-    int get_amount(const Character& ch) const;
+    auto get_amount(const Character& ch) const -> int;
 
     translation desc;
-    std::string get_desc() const;
+    auto get_desc() const -> std::string;
 
     // Needed for bindings
     auto operator==(const character_value& rhs) const -> bool { return id == rhs.id; }

@@ -31,7 +31,7 @@ void load_mod_tileset(
 
 void reset_mod_tileset() { all_mod_tilesets.clear(); }
 
-bool mod_tileset::is_compatible(const std::string& tileset_id) const {
+auto mod_tileset::is_compatible(const std::string& tileset_id) const -> bool {
     const auto iter = std::ranges::find(compatibility, tileset_id);
     return iter != compatibility.end();
 }

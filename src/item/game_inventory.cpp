@@ -98,7 +98,7 @@ class inventory_filter_preset: public inventory_selector_preset {
 public:
     inventory_filter_preset(const item_filter& filter);
 
-    bool is_shown(const item* location) const override;
+    auto is_shown(const item* location) const -> bool override;
 
 private:
     item_filter filter;
@@ -128,7 +128,7 @@ private:
     bool unload_all_selected = false;
 };
 
-std::string good_bad_none(int value) {
+auto good_bad_none(int value) -> std::string {
     if (value > 0) {
         return string_format("<good>+%d</good>", value);
     } else if (value < 0) {
@@ -137,7 +137,7 @@ std::string good_bad_none(int value) {
     return std::string();
 }
 
-int anesthetic_requirement(int mult) {
+auto anesthetic_requirement(int mult) -> int {
     const requirement_data req_anesth = *requirement_id("anesthetic") * mult;
     if (!req_anesth.get_tools().empty() && !req_anesth.get_tools().front().empty()) {
         return req_anesth.get_tools().front().front().count;
@@ -150,12 +150,14 @@ int anesthetic_requirement(int mult) {
 
 inventory_filter_preset::inventory_filter_preset(const item_filter& filter): filter(filter) {}
 
-bool inventory_filter_preset::is_shown(const item* location) const { return filter(*location); }
+auto inventory_filter_preset::is_shown(const item* location) const -> bool {
+    return filter(*location);
+}
 
-static item* inv_internal(
+static auto inv_internal(
     player& u, const inventory_selector_preset& preset, const std::string& title, int radius,
     const std::string& none_message, const std::string& hint = std::string(),
-    bool include_fake_items = false) {
+    bool include_fake_items = false) -> item* {
     inventory_pick_selector inv_s(u, preset);
 
     inv_s.set_title(title);
@@ -280,14 +282,14 @@ void game_menus::inv::common(avatar& you) {
     } while (!started_action);
 }
 
-item* game_menus::inv::titled_filter_menu(
+auto game_menus::inv::titled_filter_menu(
     const item_filter& filter, avatar& you, const std::string& title,
-    const std::string& none_message, int radius) {
+    const std::string& none_message, int radius) -> item* {
     return inv_internal(you, inventory_filter_preset(filter), title, radius, none_message);
 }
 
-item* game_menus::inv::titled_menu(
-    avatar& you, const std::string& title, const std::string& none_message) {
+auto game_menus::inv::titled_menu(
+    avatar& you, const std::string& title, const std::string& none_message) -> item* {
     const std::string msg = none_message.empty() ? _("Your inventory is empty.") : none_message;
     return inv_internal(you, inventory_selector_preset(), title, -1, msg);
 }
@@ -339,7 +341,7 @@ protected:
     player& p;
 
 private:
-    std::string get_number_string(int number) const {
+    auto get_number_string(int number) const -> std::string {
         return number ? string_format("<%s>%d</color>", color, number) : std::string();
     }
 
@@ -350,9 +352,11 @@ class wear_inventory_preset: public armor_inventory_preset {
 public:
     wear_inventory_preset(player& p, const std::string& color): armor_inventory_preset(p, color) {}
 
-    bool is_shown(const item* loc) const override { return loc->is_armor() && !p.is_worn(*loc); }
+    auto is_shown(const item* loc) const -> bool override {
+        return loc->is_armor() && !p.is_worn(*loc);
+    }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const auto ret = p.can_wear(*loc);
 
         if (!ret.success()) { return trim_punctuation_marks(ret.str()); }
@@ -361,7 +365,7 @@ public:
     }
 };
 
-item* game_menus::inv::wear(player& p) {
+auto game_menus::inv::wear(player& p) -> item* {
     return inv_internal(
         p, wear_inventory_preset(p, "color_yellow"), _("Wear item"), 1,
         _("You have nothing to wear."));
@@ -372,9 +376,11 @@ public:
     take_off_inventory_preset(player& p, const std::string& color)
         : armor_inventory_preset(p, color) {}
 
-    bool is_shown(const item* loc) const override { return loc->is_armor() && p.is_worn(*loc); }
+    auto is_shown(const item* loc) const -> bool override {
+        return loc->is_armor() && p.is_worn(*loc);
+    }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const ret_val<bool> ret = p.can_takeoff(*loc);
 
         if (!ret.success()) { return trim_punctuation_marks(ret.str()); }
@@ -383,19 +389,19 @@ public:
     }
 };
 
-item* game_menus::inv::take_off(avatar& you) {
+auto game_menus::inv::take_off(avatar& you) -> item* {
     return inv_internal(
         you, take_off_inventory_preset(you, "color_red"), _("Take off item"), 1,
         _("You aren't wearing anything."));
 }
 
-item* game::inv_map_splice(
+auto game::inv_map_splice(
     const item_filter& filter, const std::string& title, int radius,
-    const std::string& none_message) {
+    const std::string& none_message) -> item* {
     return inv_internal(u, inventory_filter_preset(filter), title, radius, none_message);
 }
 
-item* game_menus::inv::container_for(avatar& you, const item& liquid, int radius) {
+auto game_menus::inv::container_for(avatar& you, const item& liquid, int radius) -> item* {
     const auto filter = [&liquid](const item& location) {
         // Reject containers that already contain a different liquid (different set_vars)
         if (location.is_container() && !location.is_container_empty()) {
@@ -456,16 +462,16 @@ public:
             _("TIME"));
     }
 
-    bool is_shown(const item* loc) const override { return get_recipe(loc); }
+    auto is_shown(const item* loc) const -> bool override { return get_recipe(loc); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const ret_val<bool> ret = crafting::can_disassemble(p, *loc, inv);
         if (!ret.success()) { return ret.str(); }
         return pickup_inventory_preset::get_denial(loc);
     }
 
 protected:
-    const recipe& get_recipe(const item* loc) const {
+    auto get_recipe(const item* loc) const -> const recipe& {
         return recipe_dictionary::get_uncraft(loc->typeId());
     }
 
@@ -474,7 +480,7 @@ private:
     const inventory& inv;
 };
 
-item* game_menus::inv::disassemble(player& p) {
+auto game_menus::inv::disassemble(player& p) -> item* {
     return inv_internal(
         p, disassemble_inventory_preset(p, p.crafting_inventory()), _("Disassemble item"), 1,
         _("You don't have any items you could disassemble."));
@@ -592,7 +598,7 @@ public:
             _("ENERGY (kJ)"));
     }
 
-    bool is_shown(const item* loc) const override {
+    auto is_shown(const item* loc) const -> bool override {
         // If an item was inserted into a non-container, we can't eat it.
         // For example, we couldn't eat an item mod made of meat
         return p.can_consume(*loc)
@@ -600,7 +606,7 @@ public:
                 || loc->parent_item()->is_container());
     }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const item& med =
             !(*loc).is_container_empty() && (*loc).get_contained().is_medication()
                     && (*loc).get_contained().type->has_use()
@@ -628,7 +634,8 @@ public:
         return inventory_selector_preset::get_denial(loc);
     }
 
-    bool sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const override {
+    auto sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const
+        -> bool override {
         time_duration time_a = get_time_left(lhs.any_item());
         time_duration time_b = get_time_left(rhs.any_item());
         int order_a = get_order(lhs.any_item(), time_a);
@@ -640,7 +647,7 @@ public:
     }
 
 protected:
-    int get_order(const item* loc, const time_duration& time) const {
+    auto get_order(const item* loc, const time_duration& time) const -> int {
         if (time > 0_turns && !(loc->type->container && loc->type->container->preserves)) {
             return 0;
         } else if (get_consumable_item(loc).rotten()) {
@@ -658,15 +665,15 @@ protected:
 
     // WARNING: this can return consumables which are not necessarily possessing
     // the comestible type. please dereference responsibly.
-    const item& get_consumable_item(const item* loc) const {
+    auto get_consumable_item(const item* loc) const -> const item& {
         return p.get_consumable_from(const_cast<item&>(*loc));
     }
 
-    const islot_comestible& get_edible_comestible(const item* loc) const {
+    auto get_edible_comestible(const item* loc) const -> const islot_comestible& {
         return get_edible_comestible(get_consumable_item(loc));
     }
 
-    const islot_comestible& get_edible_comestible(const item& it) const {
+    auto get_edible_comestible(const item& it) const -> const islot_comestible& {
         if (it.is_comestible() && p.can_eat(it).success()) {
             // Ok since can_eat() returns false if is_craft() is true
             return *it.type->comestible;
@@ -675,7 +682,7 @@ protected:
         return dummy;
     }
 
-    time_duration get_time_left(const item* loc) const {
+    auto get_time_left(const item* loc) const -> time_duration {
         time_duration time_left = 0_turns;
         const time_duration shelf_life = get_edible_comestible(loc).spoils;
         if (shelf_life > 0_turns) {
@@ -691,7 +698,7 @@ protected:
         return time_left;
     }
 
-    std::string get_time_left_rounded(const item* loc) const {
+    auto get_time_left_rounded(const item* loc) const -> std::string {
         const item& it = get_consumable_item(loc);
         if (it.is_going_bad()) { return _("soon!"); }
 
@@ -699,7 +706,7 @@ protected:
         return to_string_approx(time_left);
     }
 
-    std::string get_freshness(const item* loc) {
+    auto get_freshness(const item* loc) -> std::string {
         const item& it = get_consumable_item(loc);
         const double rot_progress = it.get_relative_rot();
         if (it.is_fresh()) {
@@ -723,7 +730,7 @@ private:
     const player& p;
 };
 
-static std::string get_consume_needs_hint(player& p) {
+static auto get_consume_needs_hint(player& p) -> std::string {
     auto hint = std::string();
     auto desc = p.get_hunger_description();
     hint.append(string_format("%s %s", _("Food :"), colorize(desc.first, desc.second)));
@@ -739,7 +746,7 @@ static std::string get_consume_needs_hint(player& p) {
     return hint;
 }
 
-item* game_menus::inv::consume(player& p) {
+auto game_menus::inv::consume(player& p) -> item* {
     if (!g->u.has_activity(ACT_EAT_MENU)) { g->u.assign_activity(ACT_EAT_MENU); }
 
     return inv_internal(
@@ -753,7 +760,7 @@ public:
         : comestible_inventory_preset(p),
           predicate(predicate) {}
 
-    bool is_shown(const item* loc) const override {
+    auto is_shown(const item* loc) const -> bool override {
         return comestible_inventory_preset::is_shown(loc) && predicate(get_consumable_item(loc));
     }
 
@@ -761,7 +768,7 @@ private:
     bool (*predicate)(const item& it);
 };
 
-item* game_menus::inv::consume_food(player& p) {
+auto game_menus::inv::consume_food(player& p) -> item* {
     if (!g->u.has_activity(ACT_CONSUME_FOOD_MENU)) { g->u.assign_activity(ACT_CONSUME_FOOD_MENU); }
 
     return inv_internal(
@@ -775,7 +782,7 @@ item* game_menus::inv::consume_food(player& p) {
         _("Consume food"), 1, _("You have no food to consume."), get_consume_needs_hint(p));
 }
 
-item* game_menus::inv::consume_drink(player& p) {
+auto game_menus::inv::consume_drink(player& p) -> item* {
     if (!g->u.has_activity(ACT_CONSUME_DRINK_MENU)) {
         g->u.assign_activity(ACT_CONSUME_DRINK_MENU);
     }
@@ -791,7 +798,7 @@ item* game_menus::inv::consume_drink(player& p) {
         _("Consume drink"), 1, _("You have no drink to consume."), get_consume_needs_hint(p));
 }
 
-item* game_menus::inv::consume_meds(player& p) {
+auto game_menus::inv::consume_meds(player& p) -> item* {
     if (!g->u.has_activity(ACT_CONSUME_MEDS_MENU)) { g->u.assign_activity(ACT_CONSUME_MEDS_MENU); }
 
     return inv_internal(
@@ -818,7 +825,7 @@ public:
         }
     }
 
-    bool is_shown(const item* loc) const override {
+    auto is_shown(const item* loc) const -> bool override {
         if (!(*loc).is_container_empty() && (*loc).get_contained().is_medication()
             && (*loc).get_contained().type->has_use()) {
             return true;
@@ -826,7 +833,7 @@ public:
         return loc->has_use();
     }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const item& it =
             !(*loc).is_container_empty() && (*loc).get_contained().is_medication()
                     && (*loc).get_contained().type->has_use()
@@ -858,7 +865,7 @@ public:
     }
 
 protected:
-    std::string get_action_name(const item& it) const {
+    auto get_action_name(const item& it) const -> std::string {
         const auto& uses = it.type->use_methods;
 
         if (uses.size() == 1) {
@@ -874,7 +881,7 @@ private:
     const player& p;
 };
 
-item* game_menus::inv::use(avatar& you) {
+auto game_menus::inv::use(avatar& you) -> item* {
     return inv_internal(
         you, activatable_inventory_preset(you), _("Use item"), 1,
         _("You don't have any items you can use."), std::string(), true);
@@ -899,9 +906,11 @@ public:
                     _("DAMAGE RISK"));
     }
 
-    bool is_shown(const item* loc) const override { return loc->is_gun() && !loc->is_gunmod(); }
+    auto is_shown(const item* loc) const -> bool override {
+        return loc->is_gun() && !loc->is_gunmod();
+    }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const auto ret = loc->is_gunmod_compatible(gunmod);
 
         if (!ret.success()) { return ret.str(); }
@@ -916,7 +925,8 @@ public:
         return std::string();
     }
 
-    bool sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const override {
+    auto sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const
+        -> bool override {
         const auto a = get_odds(lhs.any_item());
         const auto b = get_odds(rhs.any_item());
 
@@ -927,7 +937,7 @@ public:
 
 protected:
     /** @return Odds for successful installation (pair.first) and gunmod damage (pair.second) */
-    std::pair<int, int> get_odds(const item* gun) const {
+    auto get_odds(const item* gun) const -> std::pair<int, int> {
         return avatar_funcs::gunmod_installation_odds(*p.as_avatar(), *gun, gunmod);
     }
 
@@ -936,7 +946,7 @@ private:
     const item& gunmod;
 };
 
-item* game_menus::inv::gun_to_modify(player& p, const item& gunmod) {
+auto game_menus::inv::gun_to_modify(player& p, const item& gunmod) -> item* {
     return inv_internal(
         p, gunmod_inventory_preset(p, gunmod), _("Select gun to modify"), -1,
         _("You don't have any guns to modify."));
@@ -956,7 +966,7 @@ public:
                 const SkillLevel& skill = p.get_skill_level_object(book.skill);
                 if (skill.level() < book.req) {
                     //~ %1$s: book skill name, %3$d: book required skill level, %3$d: book skill
-                    //level, %4$d: player skill level
+                    // level, %4$d: player skill level
                     return string_format(
                         pgettext("skill", "%1$s from %2$d to %3$d (%4$d)"), book.skill->name(),
                         book.req, book.level, skill.level());
@@ -1027,9 +1037,9 @@ public:
             _("CHAPTER IN"), unknown);
     }
 
-    bool is_shown(const item* loc) const override { return loc->is_book(); }
+    auto is_shown(const item* loc) const -> bool override { return loc->is_book(); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         // This is terrible and needs to be removed asap when this entire file is refactored
         // to use the new avatar class
         const avatar* u = p.as_avatar();
@@ -1043,7 +1053,7 @@ public:
         return std::string();
     }
 
-    nc_color get_color(const inventory_entry& entry) const override {
+    auto get_color(const inventory_entry& entry) const -> nc_color override {
         if (!entry.is_item()) { return inventory_selector_preset::get_color(entry); }
         return entry.any_item()->color_in_inventory(p);
     }
@@ -1055,7 +1065,8 @@ public:
      * 3. CanNotTrainSkillAnymore grouped by skill.
      * 4. ForFun sorted to make most fun books first.
      */
-    bool sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const override {
+    auto sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const
+        -> bool override {
         const bool base_sort = inventory_selector_preset::sort_compare(lhs, rhs);
 
         // Player doesn't really interested if NPC knows about book.
@@ -1071,8 +1082,8 @@ public:
 
         struct localized_string {
             std::string s;
-            bool operator==(const localized_string& other) const { return s == other.s; }
-            bool operator<(const localized_string& other) const {
+            auto operator==(const localized_string& other) const -> bool { return s == other.s; }
+            auto operator<(const localized_string& other) const -> bool {
                 return localized_compare(s, other.s);
             }
         };
@@ -1102,7 +1113,7 @@ public:
                 }
             }
 
-            localized_string get_localized_skill() const {
+            auto get_localized_skill() const -> localized_string {
                 assert(can_teach);
 
                 if (book.martial_art) { return {_("martial arts")}; }
@@ -1143,9 +1154,9 @@ public:
     }
 
 private:
-    const islot_book& get_book(const item* loc) const { return *loc->type->book; }
+    auto get_book(const item* loc) const -> const islot_book& { return *loc->type->book; }
 
-    bool is_known(const item* loc) const {
+    auto is_known(const item* loc) const -> bool {
         // This is terrible and needs to be removed asap when this entire file is refactored
         // to use the new avatar class
         if (const avatar* u = dynamic_cast<const avatar*>(&p)) {
@@ -1154,7 +1165,7 @@ private:
         return false;
     }
 
-    int get_known_recipes(const islot_book& book) const {
+    auto get_known_recipes(const islot_book& book) const -> int {
         int res = 0;
         for (const auto& elem : book.recipes) {
             if (p.knows_recipe(elem.recipe)) {
@@ -1167,7 +1178,7 @@ private:
     const player& p;
 };
 
-item* game_menus::inv::read(player& pl) {
+auto game_menus::inv::read(player& pl) -> item* {
     const std::string none_msg =
         pl.is_player()
             ? _("You have nothing to read.")
@@ -1181,7 +1192,7 @@ public:
         : pickup_inventory_preset(p),
           victim(victim) {}
 
-    bool is_shown(const item* loc) const override {
+    auto is_shown(const item* loc) const -> bool override {
         return !victim.is_worn(*loc) && &victim.primary_weapon() != &(*loc);
     }
 
@@ -1189,7 +1200,7 @@ private:
     const player& victim;
 };
 
-item* game_menus::inv::steal(avatar& you, player& victim) {
+auto game_menus::inv::steal(avatar& you, player& victim) -> item* {
     return inv_internal(
         victim, steal_inventory_preset(you, victim), string_format(_("Steal from %s"), victim.name),
         -1, string_format(_("%s's inventory is empty."), victim.name));
@@ -1260,7 +1271,7 @@ public:
             _("MOVES"));
     }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const auto ret = p.can_wield(*loc);
 
         if (!ret.success()) { return trim_punctuation_marks(ret.str()); }
@@ -1269,11 +1280,11 @@ public:
     }
 
 private:
-    bool deals_melee_damage(const item& it) const {
+    auto deals_melee_damage(const item& it) const -> bool {
         return it.damage_melee(DT_BASH) || it.damage_melee(DT_CUT) || it.damage_melee(DT_STAB);
     }
 
-    std::string get_damage_string(float damage, bool display_zeroes = false) const {
+    auto get_damage_string(float damage, bool display_zeroes = false) const -> std::string {
         return damage || display_zeroes
                  ? string_format("<color_yellow>%g</color>", damage)
                  : std::string();
@@ -1282,7 +1293,7 @@ private:
     const player& p;
 };
 
-item* game_menus::inv::wield(avatar& you) {
+auto game_menus::inv::wield(avatar& you) -> item* {
     return inv_internal(
         you, weapon_inventory_preset(you), _("Wield item"), 1, _("You have nothing to wield."));
 }
@@ -1293,13 +1304,13 @@ public:
         : weapon_inventory_preset(p),
           actor(actor) {}
 
-    bool is_shown(const item* loc) const override { return actor.can_holster(*loc); }
+    auto is_shown(const item* loc) const -> bool override { return actor.can_holster(*loc); }
 
 private:
     const holster_actor& actor;
 };
 
-item* game_menus::inv::holster(player& p, item& holster) {
+auto game_menus::inv::holster(player& p, item& holster) -> item* {
     const std::string holster_name = holster.tname(1, false);
     const auto actor = dynamic_cast<const holster_actor*>(
         holster.type->get_use("holster")->get_actor_ptr());
@@ -1328,9 +1339,9 @@ public:
           tool(tool),
           actor(actor) {}
 
-    bool is_shown(const item* loc) const override { return loc->is_gun(); }
+    auto is_shown(const item* loc) const -> bool override { return loc->is_gun(); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const auto ret = actor.can_use_on(p, tool, *loc);
 
         if (!ret.success()) { return trim_punctuation_marks(ret.str()); }
@@ -1352,9 +1363,9 @@ public:
           tool(tool),
           actor(actor) {}
 
-    bool is_shown(const item* loc) const override { return loc->is_gun(); }
+    auto is_shown(const item* loc) const -> bool override { return loc->is_gun(); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const auto ret = actor.can_use_on(p, tool, *loc);
 
         if (!ret.success()) { return trim_punctuation_marks(ret.str()); }
@@ -1395,20 +1406,20 @@ public:
             _("TIME"));
     }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         auto q_cache = qualities;
         const ret_val<bool> ret = salvage::try_salvage(*loc, q_cache);
         if (!ret.success()) { return ret.str(); }
         return pickup_inventory_preset::get_denial(loc);
     }
 
-    bool is_shown(const item* loc) const override { return loc->is_salvageable(); }
+    auto is_shown(const item* loc) const -> bool override { return loc->is_salvageable(); }
 
 private:
     salvage::quality_cache qualities;
 };
 
-item* game_menus::inv::salvage(player& p) {
+auto game_menus::inv::salvage(player& p) -> item* {
 
     return inv_internal(
         p, salvage_inventory_preset(p, p.crafting_inventory()), _("Salvage what?"), 1,
@@ -1480,7 +1491,7 @@ public:
             _("DMG"));
     }
 
-    bool is_shown(const item* loc) const override {
+    auto is_shown(const item* loc) const -> bool override {
         return loc->made_of_any(actor->materials)
             && (!loc->count_by_charges() || loc->is_stackable())
             && (loc->damage() > -1 || (loc->has_flag(flag_VARSIZE) && !loc->has_flag(flag_FIT)))
@@ -1532,7 +1543,8 @@ static auto get_repair_hint(
     return hint;
 }
 
-item* game_menus::inv::repair(player& p, const repair_item_actor* actor, const item* main_tool) {
+auto game_menus::inv::repair(player& p, const repair_item_actor* actor, const item* main_tool)
+    -> item* {
     return inv_internal(
         p, repair_inventory_preset(actor, main_tool, p), _("Repair what?"), 1,
         string_format(
@@ -1540,7 +1552,7 @@ item* game_menus::inv::repair(player& p, const repair_item_actor* actor, const i
         get_repair_hint(p, actor, main_tool));
 }
 
-item* game_menus::inv::saw_barrel(player& p, item& tool) {
+auto game_menus::inv::saw_barrel(player& p, item& tool) -> item* {
     const auto actor = dynamic_cast<const saw_barrel_actor*>(
         tool.type->get_use("saw_barrel")->get_actor_ptr());
 
@@ -1555,7 +1567,7 @@ item* game_menus::inv::saw_barrel(player& p, item& tool) {
         string_format(_("Choose a weapon to use your %s on"), tool.tname(1, false)));
 }
 
-item* game_menus::inv::saw_stock(player& p, item& tool) {
+auto game_menus::inv::saw_stock(player& p, item& tool) -> item* {
     const auto actor = dynamic_cast<const saw_stock_actor*>(
         tool.type->get_use("saw_stock")->get_actor_ptr());
 
@@ -1570,7 +1582,7 @@ item* game_menus::inv::saw_stock(player& p, item& tool) {
         string_format(_("Choose a weapon to use your %s on"), tool.tname(1, false)));
 }
 
-drop_locations game_menus::inv::multidrop(player& p) {
+auto game_menus::inv::multidrop(player& p) -> drop_locations {
     p.inv_restack();
 
     const inventory_filter_preset preset([&p](const item& location) {
@@ -1610,8 +1622,8 @@ drop_locations game_menus::inv::multidrop(player& p) {
     }
 }
 
-std::vector<pickup::pick_drop_selection> game_menus::inv::pickup_from_tile(
-    player& p, const tripoint_bub_ms& target) {
+auto game_menus::inv::pickup_from_tile(player& p, const tripoint_bub_ms& target)
+    -> std::vector<pickup::pick_drop_selection> {
     p.inv_restack();
 
     pickup_inventory_preset preset(p);
@@ -1636,7 +1648,7 @@ std::vector<pickup::pick_drop_selection> game_menus::inv::pickup_from_tile(
     }
 }
 
-std::vector<pickup::pick_drop_selection> game_menus::inv::pickup_nearby(player& p) {
+auto game_menus::inv::pickup_nearby(player& p) -> std::vector<pickup::pick_drop_selection> {
     p.inv_restack();
 
     pickup_inventory_preset preset(p);
@@ -1829,9 +1841,9 @@ void game_menus::inv::swap_letters(player& p) {
     }
 }
 
-static item* autodoc_internal(
+static auto autodoc_internal(
     player& u, player& patient, const inventory_selector_preset& preset, int radius,
-    bool uninstall = false, bool surgeon = false) {
+    bool uninstall = false, bool surgeon = false) -> item* {
     inventory_pick_selector inv_s(u, preset);
     std::string hint;
 
@@ -1910,9 +1922,9 @@ public:
                     _("ANESTHETIC REQUIRED"));
     }
 
-    bool is_shown(const item* loc) const override { return loc->is_bionic(); }
+    auto is_shown(const item* loc) const -> bool override { return loc->is_bionic(); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const item* it = loc;
         const itype* itemtype = it->type;
         const bionic_id& bid = itemtype->bionic->id;
@@ -1949,14 +1961,14 @@ protected:
 
 private:
     // Returns a formatted string of how long the operation will take.
-    std::string get_operation_duration(const item* loc) {
+    auto get_operation_duration(const item* loc) -> std::string {
         const int difficulty = loc->type->bionic->difficulty;
         // 20 minutes per bionic difficulty.
         return to_string(time_duration::from_minutes(difficulty * 20));
     }
 
     // Failure chance for bionic install. Combines multiple other functions together.
-    std::string get_failure_chance(const item* loc) {
+    auto get_failure_chance(const item* loc) -> std::string {
 
         const int difficulty = loc->type->bionic->difficulty;
         int chance_of_failure = 100;
@@ -1983,7 +1995,7 @@ private:
             has_install_program ? _("<color_white>*</color> %i%%") : _("%i%%"), chance_of_failure);
     }
 
-    std::string get_anesth_amount(const item* loc) {
+    auto get_anesth_amount(const item* loc) -> std::string {
         if (!cbm_needs_anesthesia(pa)) { return std::string("-"); }
         const int weight = 7;
         const int duration = loc->type->bionic->difficulty * 2;
@@ -2004,9 +2016,9 @@ public:
         append_cell([this](const item* loc) { return get_money_amount(loc); }, _("PRICE"));
     }
 
-    bool is_shown(const item* loc) const override { return loc->is_bionic(); }
+    auto is_shown(const item* loc) const -> bool override { return loc->is_bionic(); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const item* it = loc;
         const itype* itemtype = it->type;
         const bionic_id& bid = itemtype->bionic->id;
@@ -2034,14 +2046,14 @@ protected:
 
 private:
     // Returns a formatted string of how long the operation will take.
-    std::string get_operation_duration(const item* loc) {
+    auto get_operation_duration(const item* loc) -> std::string {
         const int difficulty = loc->type->bionic->difficulty;
         // 20 minutes per bionic difficulty.
         return to_string(time_duration::from_minutes(difficulty * 20));
     }
 
     // Failure chance for bionic install. Combines multiple other functions together.
-    std::string get_failure_chance(const item* loc) {
+    auto get_failure_chance(const item* loc) -> std::string {
 
         const int difficulty = loc->type->bionic->difficulty;
         int chance_of_failure = 100;
@@ -2060,10 +2072,12 @@ private:
         return string_format(_("%i%%"), chance_of_failure);
     }
 
-    std::string get_money_amount(const item* loc) { return format_money(loc->price(true) * 2); }
+    auto get_money_amount(const item* loc) -> std::string {
+        return format_money(loc->price(true) * 2);
+    }
 };
 
-item* game_menus::inv::install_bionic(player& p, player& patient, bool surgeon) {
+auto game_menus::inv::install_bionic(player& p, player& patient, bool surgeon) -> item* {
     if (surgeon) {
         return autodoc_internal(
             p, patient, bionic_install_surgeon_preset(p, patient), 5, false, surgeon);
@@ -2085,9 +2099,9 @@ public:
                     _("ANESTHETIC REQUIRED"));
     }
 
-    bool is_shown(const item* loc) const override { return loc->has_flag(flag_IN_CBM); }
+    auto is_shown(const item* loc) const -> bool override { return loc->has_flag(flag_IN_CBM); }
 
-    std::string get_denial(const item* loc) const override {
+    auto get_denial(const item* loc) const -> std::string override {
         const itype* itemtype = loc->type;
 
         if (!has_enough_anesthesia(itemtype, p, pa)) {
@@ -2105,14 +2119,14 @@ protected:
 
 private:
     // Returns a formatted string of how long the operation will take.
-    std::string get_operation_duration(const item* loc) {
+    auto get_operation_duration(const item* loc) -> std::string {
         const int difficulty = loc->type->bionic->difficulty;
         // 20 minutes per bionic difficulty.
         return to_string(time_duration::from_minutes(difficulty * 20));
     }
 
     // Failure chance for bionic uninstall. Combines multiple other functions together.
-    std::string get_failure_chance(const item* loc) {
+    auto get_failure_chance(const item* loc) -> std::string {
 
         // Uninstall difficulty gets a +2
         const int difficulty = loc->type->bionic->difficulty + 2;
@@ -2131,7 +2145,7 @@ private:
         return string_format(_("%i%%"), chance_of_failure);
     }
 
-    std::string get_anesth_amount(const item* loc) {
+    auto get_anesth_amount(const item* loc) -> std::string {
         if (!cbm_needs_anesthesia(pa)) { return std::string("-"); }
         const int weight = 7;
         const int duration = loc->type->bionic->difficulty * 2;
@@ -2139,7 +2153,7 @@ private:
     }
 };
 
-item* game_menus::inv::uninstall_bionic(player& p, player& patient) {
+auto game_menus::inv::uninstall_bionic(player& p, player& patient) -> item* {
     return autodoc_internal(p, patient, bionic_uninstall_preset(p, patient), 0, true);
 }
 
@@ -2148,7 +2162,7 @@ class bionic_sterilize_preset: public inventory_selector_preset {
 public:
     bionic_sterilize_preset(player& pl): p(pl) {}
 
-    bool is_shown(const item* loc) const override {
+    auto is_shown(const item* loc) const -> bool override {
         return loc->has_fault(fault_bionic_nonsterile);
     }
 
@@ -2157,7 +2171,8 @@ protected:
     player& p;
 };
 
-static item* autoclave_internal(player& u, const inventory_selector_preset& preset, int radius) {
+static auto autoclave_internal(player& u, const inventory_selector_preset& preset, int radius)
+    -> item* {
     inventory_pick_selector inv_s(u, preset);
     inv_s.set_title(_("Sterilization"));
     inv_s.set_hint(_("<color_yellow>Select a device to sterilize:</color>"));
@@ -2186,6 +2201,6 @@ static item* autoclave_internal(player& u, const inventory_selector_preset& pres
 
     } while (true);
 }
-item* game_menus::inv::sterilize_cbm(player& p) {
+auto game_menus::inv::sterilize_cbm(player& p) -> item* {
     return autoclave_internal(p, bionic_sterilize_preset(p), 6);
 }

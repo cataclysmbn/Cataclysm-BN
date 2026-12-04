@@ -65,7 +65,7 @@ auto character_value::get_all() -> std::vector<character_value> {
 
 void character_value::reset() { all_character_values.reset(); }
 
-int character_value::get_amount(const Character& ch) const {
+auto character_value::get_amount(const Character& ch) const -> int {
     int res = 0;
     if (character_var_value != "") { ch.get_value(character_var_value, res); }
     switch (hardcode_value) {
@@ -129,14 +129,14 @@ int character_value::get_amount(const Character& ch) const {
     return std::max(std::min(res, max_value), min_value);
 }
 
-std::string character_value::get_desc() const { return desc.translated(); }
+auto character_value::get_desc() const -> std::string { return desc.translated(); }
 
 template <> struct enum_traits<character_value::hardcode_character_value> {
     static constexpr auto last = character_value::hardcode_character_value::none;
 };
 template <>
-std::string io::enum_to_string<character_value::hardcode_character_value>(
-    character_value::hardcode_character_value res) {
+auto io::enum_to_string<character_value::hardcode_character_value>(
+    character_value::hardcode_character_value res) -> std::string {
     switch (res) {
         case character_value::hardcode_character_value::strength:
             return "STR";

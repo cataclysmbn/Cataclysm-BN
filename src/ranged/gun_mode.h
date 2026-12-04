@@ -28,17 +28,17 @@ public:
           flags(flags) {}
 
     /** if true perform a melee attach as opposed to shooting */
-    bool melee() const { return flags.contains("MELEE"); }
+    auto melee() const -> bool { return flags.contains("MELEE"); }
 
     operator bool() const { return target != nullptr; }
 
-    item& operator*() { return *target; }
-    const item& operator*() const { return *target; }
+    auto operator*() -> item& { return *target; }
+    auto operator*() const -> const item& { return *target; }
 
-    item* operator->() { return target; }
-    const item* operator->() const { return target; }
+    auto operator->() -> item* { return target; }
+    auto operator->() const -> const item* { return target; }
 
-    std::string name() const { return name_; }
+    auto name() const -> std::string { return name_; }
 
-    std::string tname() const { return _(name_); }
+    auto tname() const -> std::string { return _(name_); }
 };

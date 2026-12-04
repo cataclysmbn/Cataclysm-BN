@@ -21,7 +21,7 @@ public:
         uint64_t mask;
         reference(uint64_t& w, uint64_t m): word(w), mask(m) {}
         operator bool() const { return (word & mask) != 0; }
-        reference& operator=(bool b) {
+        auto operator=(bool b) -> reference& {
             if (b) {
                 word |= mask;
             } else {
@@ -35,7 +35,7 @@ public:
 
     explicit cata_dynamic_bitset(size_t n): data_((n + 63) / 64, uint64_t(0)), size_(n) {}
 
-    size_t size() const { return size_; }
+    auto size() const -> size_t { return size_; }
 
     // ----- whole-set operations -----
 
@@ -55,26 +55,26 @@ public:
 
     void reset(size_t pos) { data_[pos / 64] &= ~(uint64_t(1) << (pos % 64)); }
 
-    bool test(size_t pos) const { return (data_[pos / 64] >> (pos % 64)) & 1; }
+    auto test(size_t pos) const -> bool { return (data_[pos / 64] >> (pos % 64)) & 1; }
 
-    bool operator[](size_t pos) const { return test(pos); }
+    auto operator[](size_t pos) const -> bool { return test(pos); }
 
-    reference operator[](size_t pos) {
+    auto operator[](size_t pos) -> reference {
         return reference(data_[pos / 64], uint64_t(1) << (pos % 64));
     }
 
     // ----- query -----
 
-    bool none() const {
+    auto none() const -> bool {
         for (auto w : data_) {
             if (w) { return false; }
         }
         return true;
     }
 
-    bool any() const { return !none(); }
+    auto any() const -> bool { return !none(); }
 
-    bool all() const {
+    auto all() const -> bool {
         if (data_.empty()) { return true; }
         const size_t full_words = size_ / 64;
         for (size_t i = 0; i < full_words; ++i) {
@@ -90,7 +90,7 @@ public:
 
     // ----- shift operators (used by shift_bitset_cache) -----
     // >>= k : bit[i] = old bit[i+k]  (moves content towards lower indices, zeros high end)
-    cata_dynamic_bitset& operator>>=(size_t k) {
+    auto operator>>=(size_t k) -> cata_dynamic_bitset& {
         if (k == 0) { return *this; }
         if (k >= size_) {
             reset();
@@ -116,7 +116,7 @@ public:
     }
 
     // <<= k : bit[i+k] = old bit[i]  (moves content towards higher indices, zeros low end)
-    cata_dynamic_bitset& operator<<=(size_t k) {
+    auto operator<<=(size_t k) -> cata_dynamic_bitset& {
         if (k == 0) { return *this; }
         if (k >= size_) {
             reset();

@@ -22,7 +22,7 @@
 
 static const trait_id trait_DEBUG_HS("DEBUG_HS");
 
-template <typename CompType> std::string comp_selection<CompType>::nname() const {
+template <typename CompType> auto comp_selection<CompType>::nname() const -> std::string {
     switch (use_from) {
         case usage_from::map:
             return item::nname(comp.type, comp.count) + _(" (nearby)");
@@ -41,7 +41,7 @@ template <typename CompType> std::string comp_selection<CompType>::nname() const
 
 namespace io {
 
-template <> std::string enum_to_string<usage_from>(usage_from data) {
+template <> auto enum_to_string<usage_from>(usage_from data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case usage_from::map:
@@ -175,15 +175,15 @@ void craft_command::execute(const tripoint_bub_ms& new_loc) {
 
 /** Does a string join with ', ' of the components in the passed vector and inserts into 'str' */
 template <typename T>
-static std::string component_list_string(const std::vector<comp_selection<T>>& components) {
+static auto component_list_string(const std::vector<comp_selection<T>>& components) -> std::string {
     return enumerate_as_string(
         components.begin(), components.end(),
         [](const comp_selection<T>& comp) { return comp.nname(); });
 }
 
-bool craft_command::query_continue(
+auto craft_command::query_continue(
     const std::vector<comp_selection<item_comp>>& missing_items,
-    const std::vector<comp_selection<tool_comp>>& missing_tools) {
+    const std::vector<comp_selection<tool_comp>>& missing_tools) -> bool {
     std::string ss = _("Some components used previously are missing.  Continue?");
 
     if (!missing_items.empty()) {
@@ -201,7 +201,7 @@ bool craft_command::query_continue(
     return query_yn(ss);
 }
 
-detached_ptr<item> craft_command::create_in_progress_craft() {
+auto craft_command::create_in_progress_craft() -> detached_ptr<item> {
     // Use up the components and tools
     std::vector<detached_ptr<item>> used;
     std::vector<item_comp> comps_used;
@@ -344,10 +344,10 @@ detached_ptr<item> craft_command::create_in_progress_craft() {
     return new_craft;
 }
 
-skill_id craft_command::get_skill_id() { return rec->skill_used; }
+auto craft_command::get_skill_id() -> skill_id { return rec->skill_used; }
 
-std::vector<comp_selection<item_comp>> craft_command::check_item_components_missing(
-    const inventory& map_inv) const {
+auto craft_command::check_item_components_missing(const inventory& map_inv) const
+    -> std::vector<comp_selection<item_comp>> {
     std::vector<comp_selection<item_comp>> missing;
 
     const auto filter = rec->get_component_filter(flags);
@@ -410,8 +410,8 @@ std::vector<comp_selection<item_comp>> craft_command::check_item_components_miss
     return missing;
 }
 
-std::vector<comp_selection<tool_comp>> craft_command::check_tool_components_missing(
-    const inventory& map_inv) const {
+auto craft_command::check_tool_components_missing(const inventory& map_inv) const
+    -> std::vector<comp_selection<tool_comp>> {
     std::vector<comp_selection<tool_comp>> missing;
 
     for (const auto& tool_sel : tool_selections) {

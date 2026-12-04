@@ -33,16 +33,16 @@ public:
     explicit pimpl(const pimpl<T>& rhs): std::unique_ptr<T>(new T(*rhs)) {}
     explicit pimpl(pimpl<T>&& rhs) noexcept: std::unique_ptr<T>(new T(std::move(*rhs))) {}
 
-    pimpl<T>& operator=(const pimpl<T>& rhs) {
+    auto operator=(const pimpl<T>& rhs) -> pimpl<T>& {
         operator*() = *rhs;
         return *this;
     }
-    pimpl<T>& operator=(pimpl<T>&& rhs) noexcept {
+    auto operator=(pimpl<T>&& rhs) noexcept -> pimpl<T>& {
         operator*() = std::move(*rhs);
         return *this;
     }
 
-    bool operator==(const pimpl<T>& rhs) const { return operator*() == *rhs; }
+    auto operator==(const pimpl<T>& rhs) const -> bool { return operator*() == *rhs; }
 
     using std::unique_ptr<T>::operator->;
     using std::unique_ptr<T>::operator*;

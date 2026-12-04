@@ -35,16 +35,16 @@ struct RGBColor {
     void serialize(JsonOut&) const;
     void deserialize(JsonIn&);
 
-    static std::optional<RGBColor> try_parse(const std::string& str);
-    static std::pair<RGBColor, std::string> random_named(std::string fuzzy_match = "");
-    static std::unordered_map<RGBColor, std::string> get_all_named_colors();
+    static auto try_parse(const std::string& str) -> std::optional<RGBColor>;
+    static auto random_named(std::string fuzzy_match = "") -> std::pair<RGBColor, std::string>;
+    static auto get_all_named_colors() -> std::unordered_map<RGBColor, std::string>;
 
     static void load_named_color(const JsonObject& jo, const std::string& src);
     static void unload_names();
 
-    std::string friendly_name() const;
+    auto friendly_name() const -> std::string;
 
-    bool operator==(const RGBColor& other) const {
+    auto operator==(const RGBColor& other) const -> bool {
         return r == other.r && g == other.g && b == other.b && a == other.a;
     }
 };
@@ -73,7 +73,7 @@ auto hsv2rgb(HSVColor color) -> RGBColor;
 auto rgb2hsv(RGBColor color) -> HSVColor;
 
 template <> struct std::hash<RGBColor> {
-    std::size_t operator()(const RGBColor& color) const noexcept {
+    auto operator()(const RGBColor& color) const noexcept -> std::size_t {
         std::size_t hash = 0;
         cata::hash_combine(hash, color.r);
         cata::hash_combine(hash, color.g);
@@ -84,7 +84,7 @@ template <> struct std::hash<RGBColor> {
 };
 
 template <> struct std::hash<HSVColor> {
-    std::size_t operator()(const HSVColor& color) const noexcept {
+    auto operator()(const HSVColor& color) const noexcept -> std::size_t {
         std::size_t hash = 0;
         cata::hash_combine(hash, color.H);
         cata::hash_combine(hash, color.S);
@@ -97,9 +97,9 @@ template <> struct std::hash<HSVColor> {
 namespace detail {
 struct RGBColorConverter {
     using value_type = RGBColor;
-    bool operator()(const std::string& str, RGBColor& col) const;
-    bool operator()(const RGBColor& col, std::string& str) const;
-    static bool should_cache(const std::string& s, const RGBColor& c);
+    auto operator()(const std::string& str, RGBColor& col) const -> bool;
+    auto operator()(const RGBColor& col, std::string& str) const -> bool;
+    static auto should_cache(const std::string& s, const RGBColor& c) -> bool;
 };
 } // namespace detail
 

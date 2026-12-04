@@ -113,10 +113,10 @@ auto is_emp_card_reader(const ter_id& terrain) -> bool {
 
 } // namespace
 
-static float obstacle_blast_percentage(float range, float distance) {
+static auto obstacle_blast_percentage(float range, float distance) -> float {
     return distance > range ? 0.0f : distance > range / 2 ? 0.5f : 1.0f;
 }
-static float critter_blast_percentage(Creature* c, float range, float distance) {
+static auto critter_blast_percentage(Creature* c, float range, float distance) -> float {
     const float radius_reduction = distance > range ? 0.0f : distance > range / 2 ? 0.5f : 1.0f;
 
     switch (c->get_size()) {
@@ -135,12 +135,12 @@ static float critter_blast_percentage(Creature* c, float range, float distance) 
     }
 }
 
-static float item_blast_percentage(float range, float distance) {
+static auto item_blast_percentage(float range, float distance) -> float {
     const float radius_reduction = 1.0f - distance / range;
     return radius_reduction;
 }
 
-explosion_data load_explosion_data(const JsonObject& jo) {
+auto load_explosion_data(const JsonObject& jo) -> explosion_data {
     explosion_data ret;
     // First new explosions
     if (jo.has_int("damage") || jo.has_object("fragment")) {
@@ -300,35 +300,36 @@ public:
     target_types target;
     tripoint_bub_ms position;
 
-    static ExplosionEvent mob_movement(
+    static auto mob_movement(
         const tripoint_bub_ms position, Creature* mob, float angle, float velocity,
-        float cur_relative_time) {
+        float cur_relative_time) -> ExplosionEvent {
         return ExplosionEvent(
             Kind::MOB_MOVEMENT, position,
             PropelledEntity{mob, rl_vec2d(position.x() + 0.5, position.y() + 0.5), angle, velocity,
                             cur_relative_time});
     }
-    static ExplosionEvent item_movement(
+    static auto item_movement(
         const tripoint_bub_ms position, safe_reference<item> item, float angle, float velocity,
-        float cur_relative_time) {
+        float cur_relative_time) -> ExplosionEvent {
         return ExplosionEvent(
             Kind::ITEM_MOVEMENT, position,
             PropelledEntity{item, rl_vec2d(position.x() + 0.5, position.y() + 0.5), angle, velocity,
                             cur_relative_time});
     }
-    static ExplosionEvent tile_blast(const tripoint_bub_ms position, const int distance) {
+    static auto tile_blast(const tripoint_bub_ms position, const int distance) -> ExplosionEvent {
         return ExplosionEvent(Kind::BLAST, position, distance);
     }
-    static ExplosionEvent tile_shrapnel(const tripoint_bub_ms position) {
+    static auto tile_shrapnel(const tripoint_bub_ms position) -> ExplosionEvent {
         return ExplosionEvent(Kind::SHRAPNEL, position);
     }
-    static ExplosionEvent field_addition(
+    static auto field_addition(
         const tripoint_bub_ms position, field_type_id target, const int intensity = INT_MAX,
-        const bool hit_player = false) {
+        const bool hit_player = false) -> ExplosionEvent {
         return ExplosionEvent(
             Kind::FIELD_ADDITION, position, FieldToAdd{target, intensity, hit_player});
     }
-    static ExplosionEvent field_removal(const tripoint_bub_ms position, field_type_id target) {
+    static auto field_removal(const tripoint_bub_ms position, field_type_id target)
+        -> ExplosionEvent {
         return ExplosionEvent(Kind::FIELD_REMOVAL, position, target);
     }
 
@@ -385,8 +386,8 @@ private:
 public:
     void run();
 
-    std::map<const Creature*, int> get_blasted() { return mobs_blasted; };
-    std::map<const Creature*, int> get_shrapneled() { return mobs_shrapneled; };
+    auto get_blasted() -> std::map<const Creature*, int> { return mobs_blasted; };
+    auto get_shrapneled() -> std::map<const Creature*, int> { return mobs_shrapneled; };
 
     ExplosionProcess(
         const tripoint_bub_ms blast_center, const int blast_power, const int blast_radius,
@@ -412,8 +413,10 @@ public:
           request_redraw(false) {}
 
 private:
-    static bool dist_comparator(dist_point_pair a, dist_point_pair b) { return a.first < b.first; };
-    static bool time_comparator(const time_event_pair& a, const time_event_pair& b) {
+    static auto dist_comparator(dist_point_pair a, dist_point_pair b) -> bool {
+        return a.first < b.first;
+    };
+    static auto time_comparator(const time_event_pair& a, const time_event_pair& b) -> bool {
         return a.first < b.first;
     };
 
@@ -440,8 +443,8 @@ private:
 
     void fill_maps();
     void init_event_queue();
-    inline float generate_fling_angle(const tripoint_bub_ms from, const tripoint_bub_ms to);
-    inline bool is_occluded(const tripoint_bub_ms from, const tripoint_bub_ms to);
+    inline auto generate_fling_angle(const tripoint_bub_ms from, const tripoint_bub_ms to) -> float;
+    inline auto is_occluded(const tripoint_bub_ms from, const tripoint_bub_ms to) -> bool;
     void add_event(const float delay, const ExplosionEvent& event) {
         assert(delay >= 0);
         event_queue
@@ -454,7 +457,7 @@ private:
         return skip_after == 0 || get_explosion_queue().get_count() <= skip_after;
     }
 
-    bool process_next();
+    auto process_next() -> bool;
     void blast_tile(const tripoint_bub_ms position, const int rl_distance);
     void project_shrapnel(const tripoint_bub_ms position);
     void add_field(
@@ -465,7 +468,7 @@ private:
         const tripoint_bub_ms position, const ExplosionEvent::PropelledEntity& datum, bool is_mob);
 
     // How long should it take for an entity to travel 1 unit of distance at `velocity`?
-    float one_tile_at_vel(float velocity) {
+    auto one_tile_at_vel(float velocity) -> float {
         assert(velocity > 0);
         return ExplosionConstants::FLING_SLOWDOWN / velocity;
     };
@@ -526,7 +529,8 @@ void ExplosionProcess::init_event_queue() {
         add_event(time_taken, ExplosionEvent::tile_blast(position, static_cast<int>(distance)));
     }
 }
-inline bool ExplosionProcess::is_occluded(const tripoint_bub_ms from, const tripoint_bub_ms to) {
+inline auto ExplosionProcess::is_occluded(const tripoint_bub_ms from, const tripoint_bub_ms to)
+    -> bool {
     if (from == to) { return false; }
 
     map& here = get_map();
@@ -548,8 +552,8 @@ inline bool ExplosionProcess::is_occluded(const tripoint_bub_ms from, const trip
     return false;
 }
 
-inline float ExplosionProcess::generate_fling_angle(
-    const tripoint_bub_ms from, const tripoint_bub_ms to) {
+inline auto ExplosionProcess::generate_fling_angle(
+    const tripoint_bub_ms from, const tripoint_bub_ms to) -> float {
     if (from != to) {
         // -+ 0.95 added to add a half-arc
         // It should be noted that this mathematically has a bias towards diagonal directions
@@ -562,7 +566,7 @@ inline float ExplosionProcess::generate_fling_angle(
     }
 }
 
-bool ExplosionProcess::process_next() {
+auto ExplosionProcess::process_next() -> bool {
     if (event_queue.empty()) { return false; }
 
     // We don't need to wait in testing mode or if there is no animation delay
@@ -1099,7 +1103,7 @@ void ExplosionProcess::move_entity(
                     if (get_avatar().sees(*hit_creature)) {
                         if (dealt_damage > 0) {
                             //~ %1$s: entity dealing damage, %2$s: target creature name, %3$d:
-                            //damage value
+                            // damage value
                             add_msg(_("%1$s flies and hits %2$s for %3$d damage!"), target->tname(),
                                     hit_creature->disp_name(), dealt_damage);
                         } else {
@@ -1213,8 +1217,9 @@ void explosion(const tripoint_bub_ms& p, const explosion_data& ex, Creature* sou
     get_explosion_queue().add(std::move(qe));
 }
 
-static std::map<const Creature*, int> legacy_shrapnel(
-    const tripoint_bub_ms& src, const projectile& fragment, Creature* source) {
+static auto legacy_shrapnel(
+    const tripoint_bub_ms& src, const projectile& fragment, Creature* source)
+    -> std::map<const Creature*, int> {
     std::map<const Creature*, int> damaged;
 
     projectile proj = fragment;
@@ -1375,9 +1380,9 @@ static std::map<const Creature*, int> legacy_shrapnel(
 }
 
 // (C1001) Compiler Internal Error on Visual Studio 2015 with Update 2
-static std::map<const Creature*, int> legacy_blast(
+static auto legacy_blast(
     const tripoint_bub_ms& p, const float power, const float radius, const bool fire,
-    Creature* source) {
+    Creature* source) -> std::map<const Creature*, int> {
     std::map<const Creature*, int> blasted;
 
     if (radius <= 0.0f) {
@@ -1986,7 +1991,7 @@ void explosion_funcs::resonance_cascade(const queued_explosion& qe) {
     }
 }
 
-projectile shrapnel_from_legacy(int power, float blast_radius) {
+auto shrapnel_from_legacy(int power, float blast_radius) -> projectile {
     int range = 2 * blast_radius;
     // Damage approximately equal to blast damage at epicenter
     int damage = power * power_to_dmg_mult;
@@ -1998,12 +2003,12 @@ projectile shrapnel_from_legacy(int power, float blast_radius) {
     return proj;
 }
 
-float blast_radius_from_legacy(int power, float distance_factor) {
+auto blast_radius_from_legacy(int power, float distance_factor) -> float {
     return std::pow(power * power_to_dmg_mult, (1.0 / 4.0))
          * (std::log(0.75f) / std::log(distance_factor));
 }
 
-explosion_queue& get_explosion_queue() {
+auto get_explosion_queue() -> explosion_queue& {
     static explosion_queue singleton;
     return singleton;
 }
@@ -2059,11 +2064,11 @@ void explosion_queue::execute() {
 
 } // namespace explosion_handler
 
-float shrapnel_calc(const float& intensity, const float& last_obstacle, const int&) {
+auto shrapnel_calc(const float& intensity, const float& last_obstacle, const int&) -> float {
     return intensity - last_obstacle;
 }
 
-bool shrapnel_check(const float& obstacle, const float& last_intensity) {
+auto shrapnel_check(const float& obstacle, const float& last_intensity) -> bool {
     return last_intensity - obstacle > 0.0f;
 }
 
@@ -2071,12 +2076,12 @@ void update_fragment_cloud(float& output, const float& new_intensity, quadrant) 
     output = std::max(output, new_intensity);
 }
 
-float accumulate_fragment_cloud(
-    const float& cumulative_obstacle, const float& current_obstacle, const int&) {
+auto accumulate_fragment_cloud(
+    const float& cumulative_obstacle, const float& current_obstacle, const int&) -> float {
     return std::max(cumulative_obstacle, current_obstacle) + 1;
 }
 
-int explosion_data::safe_range() const {
+auto explosion_data::safe_range() const -> int {
     return std::max<int>(radius, fragment ? fragment->range : 0) + 1;
 }
 

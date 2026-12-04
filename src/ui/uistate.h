@@ -165,7 +165,9 @@ public:
                                // weeks.
     bool _really_testing_save = false; // internal: spammy
 
-    std::vector<std::string>& gethistory(const std::string& id) { return input_history[id]; }
+    auto gethistory(const std::string& id) -> std::vector<std::string>& {
+        return input_history[id];
+    }
 
     void serialize(JsonOut& json) const;
     void deserialize(const JsonObject& jo);

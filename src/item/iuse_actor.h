@@ -110,10 +110,10 @@ public:
 
     ~iuse_transform() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void finalize(const itype_id& my_item_type) override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
@@ -131,8 +131,8 @@ public:
 
     ~unpack_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item& it, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>& dump) const override;
 };
 
@@ -151,11 +151,11 @@ public:
 
     ~countdown_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
-    ret_val<bool> can_use(
-        const Character&, const item& it, bool, const tripoint_bub_ms&) const override;
-    std::string get_name() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
+    auto can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto get_name() const -> std::string override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -197,8 +197,8 @@ public:
 
     ~explosion_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 
     /** Produces all the explosions from this actor */
@@ -227,8 +227,8 @@ public:
 
     ~unfold_vehicle_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /** Used in consume_drug_iuse for storing effect data. */
@@ -298,8 +298,8 @@ public:
 
     ~consume_drug_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 
     /** Item produced after using drugs. */
@@ -325,14 +325,14 @@ public:
     std::string not_ready_msg;
 
     /** How much longer (in turns) until the transformation can be done, can be negative. */
-    int time_to_do(const item& it) const;
+    auto time_to_do(const item& it) const -> int;
 
     delayed_transform_iuse(const std::string& type = "delayed_transform"): iuse_transform(type) {}
 
     ~delayed_transform_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -362,8 +362,8 @@ public:
 
     ~set_transform_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -384,16 +384,16 @@ public:
     std::string dependencies;
 
     /** Hack: Bypasses normal checks to transform an item.*/
-    int bypass(player& p, item& it, bool t, const tripoint_bub_ms& pos) const;
+    auto bypass(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int;
 
     set_transformed_iuse(const std::string& type = "set_transformed"): iuse_transform(type) {}
 
     ~set_transformed_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -422,8 +422,8 @@ public:
     place_monster_iuse(): iuse_actor("place_monster") {}
     ~place_monster_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -449,8 +449,8 @@ public:
     change_scent_iuse(): iuse_actor("change_scent") {}
     ~change_scent_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class cloning_syringe_iuse: public iuse_actor {
@@ -463,8 +463,8 @@ public:
     cloning_syringe_iuse(): iuse_actor("cloning_syringe") {}
     ~cloning_syringe_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 
@@ -478,8 +478,8 @@ public:
     dna_editor_iuse(): iuse_actor("dna_editor") {}
     ~dna_editor_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -495,8 +495,8 @@ public:
     place_npc_iuse(): iuse_actor("place_npc") {}
     ~place_npc_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -513,10 +513,10 @@ public:
 
     ~deploy_furn_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
     auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
         -> ret_val<bool> override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -555,8 +555,8 @@ public:
 
     ~reveal_map_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -579,22 +579,22 @@ public:
      */
     bool need_sunlight = false;
 
-    static bool prep_firestarter_use(const player& p, tripoint_bub_ms& pos);
+    static auto prep_firestarter_use(const player& p, tripoint_bub_ms& pos) -> bool;
     /** Player here isn't const because pyromaniacs gain a mood boost from it */
     static void resolve_firestarter_use(player& p, const tripoint_bub_ms& pos);
     /** Modifier on speed - higher is better, 0 means it won't work. */
-    float light_mod(const tripoint_bub_ms& pos) const;
+    auto light_mod(const tripoint_bub_ms& pos) const -> float;
     /** Checks quality of fuel on the tile and interpolates move cost based on that. */
-    int moves_cost_by_fuel(const tripoint_bub_ms& pos) const;
+    auto moves_cost_by_fuel(const tripoint_bub_ms& pos) const -> int;
 
     firestarter_actor(const std::string& type = "firestarter"): iuse_actor(type) {}
 
     ~firestarter_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -618,14 +618,14 @@ public:
     translation verb = to_translation("Carve");
     translation gerund = to_translation("Carved");
 
-    bool item_inscription(item& tool, item& cut) const;
+    auto item_inscription(item& tool, item& cut) const -> bool;
 
     inscribe_actor(const std::string& type = "inscribe"): iuse_actor(type) {}
 
     ~inscribe_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -636,16 +636,16 @@ public:
     // Use flame. If false, uses item charges instead.
     bool flame = true;
 
-    static bool cauterize_effect(player& p, item& it, bool force);
+    static auto cauterize_effect(player& p, item& it, bool force) -> bool;
 
     cauterize_actor(const std::string& type = "cauterize"): iuse_actor(type) {}
 
     ~cauterize_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -657,10 +657,10 @@ public:
 
     ~enzlave_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -682,10 +682,10 @@ public:
 
     ~fireweapon_off_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -708,8 +708,8 @@ public:
 
     ~fireweapon_on_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -727,9 +727,9 @@ public:
 
     ~passivenoise_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
-    bool activatable() const override { return false; }
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
+    auto activatable() const -> bool override { return false; }
 };
 
 /**
@@ -749,10 +749,10 @@ public:
 
     ~manualnoise_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -793,10 +793,10 @@ public:
 
     ~musical_instrument_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -811,8 +811,8 @@ public:
 
     ~learn_spell_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -836,8 +836,8 @@ public:
 
     ~cast_spell_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item& it, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -866,20 +866,20 @@ public:
     std::vector<std::string> flags;
 
     /** Check if obj could be stored in the holster */
-    bool can_holster(const item& obj) const;
+    auto can_holster(const item& obj) const -> bool;
 
     /** Store an object in the holster */
-    detached_ptr<item> store(player& p, item& holster, detached_ptr<item>&& obj) const;
+    auto store(player& p, item& holster, detached_ptr<item>&& obj) const -> detached_ptr<item>;
 
     holster_actor(const std::string& type = "holster"): iuse_actor(type) {}
 
     ~holster_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 
-    units::volume max_stored_volume() const;
+    auto max_stored_volume() const -> units::volume;
 };
 
 /**
@@ -897,24 +897,24 @@ public:
     int draw_cost = INVENTORY_HANDLING_PENALTY;
 
     /** Can this type of ammo ever be stored */
-    bool is_valid_ammo_type(const itype&) const;
+    auto is_valid_ammo_type(const itype&) const -> bool;
 
     /** Check if obj could be stored in the bandolier */
-    bool can_store(const item& bandolier, const item& obj) const;
+    auto can_store(const item& bandolier, const item& obj) const -> bool;
 
     /** Store ammo in the bandolier */
-    bool reload(player& p, item& obj) const;
+    auto reload(player& p, item& obj) const -> bool;
 
     bandolier_actor(const std::string& type = "bandolier"): iuse_actor(type) {}
 
     ~bandolier_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 
-    std::string check() const override;
-    units::volume max_stored_volume() const;
+    auto check() const -> std::string override;
+    auto max_stored_volume() const -> units::volume;
 };
 
 class ammobelt_actor: public iuse_actor {
@@ -925,8 +925,8 @@ public:
 
     ~ammobelt_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -973,44 +973,46 @@ public:
     };
 
     /** Attempts to repair target item with selected tool */
-    attempt_hint repair(player& pl, item& tool, item& fix) const;
+    auto repair(player& pl, item& tool, item& fix) const -> attempt_hint;
     /** Checks if repairs on target item are possible. Excludes checks on tool.
      * Doesn't just estimate - should not return true if repairs are not possible or false if they
      * are. */
-    bool can_repair_target(player& pl, const item& fix, bool print_msg) const;
+    auto can_repair_target(player& pl, const item& fix, bool print_msg) const -> bool;
     /** Checks if we are allowed to use the tool. */
-    bool can_use_tool(const player& p, const item& tool, bool print_msg) const;
+    auto can_use_tool(const player& p, const item& tool, bool print_msg) const -> bool;
 
     /** Returns the number of repair items needed for repair. Will round up if just_check = true,
      * and roll remainder otherwise. */
-    int get_material_amt_needed(const item& fix, bool just_check) const;
+    auto get_material_amt_needed(const item& fix, bool just_check) const -> int;
     /** Returns a list of materials that can be used to repair this item using this tool. */
-    std::set<material_id> get_valid_materials(const item& fix) const;
+    auto get_valid_materials(const item& fix) const -> std::set<material_id>;
     /** Returns if components are available. Consumes them if `just_check` is false. */
-    bool handle_components(player& pl, const item& fix, bool print_msg, bool just_check) const;
+    auto handle_components(player& pl, const item& fix, bool print_msg, bool just_check) const
+        -> bool;
     /** Returns the chance to repair and to damage an item. */
-    std::pair<float, float> repair_chance(
-        const player& pl, const item& fix, repair_type action_type) const;
+    auto repair_chance(const player& pl, const item& fix, repair_type action_type) const
+        -> std::pair<float, float>;
     /** What are we most likely trying to do with this item? */
-    repair_type default_action(const item& fix, int current_skill_level) const;
+    auto default_action(const item& fix, int current_skill_level) const -> repair_type;
     /**
      * Calculates the difficulty to repair an item
      * based on recipes to craft it and player's knowledge of them.
      * If `training` is true, player's lacking knowledge and skills are not used to increase
      * difficulty.
      */
-    int repair_recipe_difficulty(const player& pl, const item& fix, bool training = false) const;
+    auto repair_recipe_difficulty(const player& pl, const item& fix, bool training = false) const
+        -> int;
     /** Describes members of `repair_type` enum */
-    static std::string action_description(repair_type);
+    static auto action_description(repair_type) -> std::string;
 
     repair_item_actor(const std::string& type = "repair_item"): iuse_actor(type) {}
 
     ~repair_item_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
-    std::string get_name() const override;
+    auto get_name() const -> std::string override;
 };
 
 class heal_actor: public iuse_actor {
@@ -1060,23 +1062,24 @@ public:
     std::set<flag_id> used_up_item_flags;
 
     /** How much hp would `healer` heal using this actor on `healed` body part. */
-    int get_heal_value(const Character& healer, const bodypart_str_id& healed) const;
+    auto get_heal_value(const Character& healer, const bodypart_str_id& healed) const -> int;
     /** How many intensity levels will be applied using this actor by `healer`. */
-    int get_bandaged_level(const Character& healer) const;
+    auto get_bandaged_level(const Character& healer) const -> int;
     /** How many intensity levels will be applied using this actor by `healer`. */
-    int get_disinfected_level(const Character& healer) const;
+    auto get_disinfected_level(const Character& healer) const -> int;
     /** Does the actual healing. Used by both long and short actions. Returns charges used. */
-    int finish_using(
-        player& healer, player& patient, item& it, const bodypart_str_id& healed) const;
+    auto finish_using(
+        player& healer, player& patient, item& it, const bodypart_str_id& healed) const -> int;
 
-    bodypart_str_id use_healing_item(player& healer, player& patient, item& it, bool force) const;
+    auto use_healing_item(player& healer, player& patient, item& it, bool force) const
+        -> bodypart_str_id;
 
     heal_actor(const std::string& type = "heal"): iuse_actor(type) {}
 
     ~heal_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -1118,13 +1121,13 @@ public:
      * traps!
      */
     trap_str_id outer_layer_trap;
-    bool is_allowed(player& p, const tripoint_bub_ms& pos, const std::string& name) const;
+    auto is_allowed(player& p, const tripoint_bub_ms& pos, const std::string& name) const -> bool;
 
     place_trap_actor(const std::string& type = "place_trap");
     ~place_trap_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class emit_actor: public iuse_actor {
@@ -1136,8 +1139,8 @@ public:
     emit_actor(const std::string& type = "emit_actor"): iuse_actor(type) {}
     ~emit_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void finalize(const itype_id& my_item_type) override;
 };
 
@@ -1146,10 +1149,10 @@ public:
     saw_barrel_actor(const std::string& type = "saw_barrel"): iuse_actor(type) {}
 
     void load(const JsonObject& jo) override;
-    int use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
-    ret_val<bool> can_use_on(const player& p, const item& it, const item& target) const;
+    auto can_use_on(const player& p, const item& it, const item& target) const -> ret_val<bool>;
 };
 
 class saw_stock_actor: public iuse_actor {
@@ -1157,10 +1160,10 @@ public:
     saw_stock_actor(const std::string& type = "saw_stock"): iuse_actor(type) {}
 
     void load(const JsonObject& jo) override;
-    int use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
-    ret_val<bool> can_use_on(const player& p, const item& it, const item& target) const;
+    auto can_use_on(const player& p, const item& it, const item& target) const -> ret_val<bool>;
 };
 
 class install_bionic_actor: public iuse_actor {
@@ -1168,10 +1171,10 @@ public:
     install_bionic_actor(const std::string& type = "install_bionic"): iuse_actor(type) {}
 
     void load(const JsonObject&) override {}
-    int use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const override;
-    ret_val<bool> can_use(
-        const Character&, const item& it, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const -> int override;
+    auto can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void finalize(const itype_id& my_item_type) override;
 };
 
@@ -1180,10 +1183,10 @@ public:
     detach_gunmods_actor(const std::string& type = "detach_gunmods"): iuse_actor(type) {}
 
     void load(const JsonObject&) override {}
-    int use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const override;
-    ret_val<bool> can_use(
-        const Character&, const item& it, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& it, bool t, const tripoint_bub_ms& pnt) const -> int override;
+    auto can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void finalize(const itype_id& my_item_type) override;
 };
 
@@ -1197,8 +1200,8 @@ public:
 
     ~mutagen_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class mutagen_iv_actor: public iuse_actor {
@@ -1210,8 +1213,8 @@ public:
 
     ~mutagen_iv_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class deploy_tent_actor: public iuse_actor {
@@ -1228,10 +1231,10 @@ public:
 
     ~deploy_tent_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
-    bool check_intact(const tripoint_bub_ms& center) const;
+    auto check_intact(const tripoint_bub_ms& center) const -> bool;
 };
 
 /**
@@ -1246,8 +1249,8 @@ public:
 
     ~weigh_self_actor() override = default;
     void load(const JsonObject& jo) override;
-    int use(player& p, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -1263,8 +1266,8 @@ public:
 
     ~gps_device_actor() override = default;
     void load(const JsonObject& jo) override;
-    int use(player& p, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
     void info(const item&, std::vector<iteminfo>&) const override;
 };
 
@@ -1285,8 +1288,8 @@ public:
 
     ~sew_advanced_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -1300,10 +1303,10 @@ public:
 
     ~heat_food_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class multicooker_iuse: public iuse_actor {
@@ -1320,8 +1323,8 @@ public:
 
     ~multicooker_iuse() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -1362,10 +1365,10 @@ public:
     sex_toy_actor(const std::string& type = "sex_toy"): iuse_actor(type) {};
     ~sex_toy_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item& i, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& i, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -1385,8 +1388,8 @@ public:
     train_skill_actor(const std::string& type = "train_skill"): iuse_actor(type) {};
     ~train_skill_actor() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item& i, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item& i, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 
@@ -1417,10 +1420,10 @@ public:
 
     ~iuse_music_player() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 // TODO: Incomplete class, this should have stuff regarding skill later!
 class iuse_prospect_pick: public iuse_actor {
@@ -1431,10 +1434,10 @@ public:
     iuse_prospect_pick(const std::string& type = "prospect_pick"): iuse_actor(type) {}
     ~iuse_prospect_pick() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class iuse_reveal_contents: public iuse_actor {
@@ -1447,8 +1450,8 @@ public:
     iuse_reveal_contents(const std::string& type = "reveal_contents"): iuse_actor(type) {}
     ~iuse_reveal_contents() override = default;
     void load(const JsonObject& obj) override;
-    int use(player&, item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player&, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 class iuse_flowerpot_collect;
@@ -1466,11 +1469,11 @@ public:
     iuse_flowerpot_plant(const std::string& type = IUSE_ACTOR): iuse_actor(type) {}
     ~iuse_flowerpot_plant() override = default;
     void load(const JsonObject& jo) override;
-    int use(player& who, item& i, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
+    auto use(player& who, item& i, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
     void info(const item&, std::vector<iteminfo>&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
 private:
     enum growth_stage : int { empty, seed, seedling, mature, harvest };
@@ -1485,11 +1488,11 @@ private:
         auto remaining_time() const -> time_duration;
         auto stage() const -> growth_stage;
         auto plant_name() const -> std::string;
-        double progress() const;
+        auto progress() const -> double;
     };
 
-    static bool empty_pot_selector(const item& it);
-    static bool full_pot_selector(const item& it);
+    static auto empty_pot_selector(const item& it) -> bool;
+    static auto full_pot_selector(const item& it) -> bool;
     static void set_growing_plant(
         item& i, itype_id seed, time_point planted_time, int seeds, int fertilizer);
     static void clear_growing_plant(item& i);
@@ -1542,10 +1545,10 @@ public:
     iuse_dimension_travel(const std::string& type = "dimension_travel"): iuse_actor(type) {}
     ~iuse_dimension_travel() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item& it, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
 private:
     void dimension_travel(player& p, item&, const tripoint_bub_ms& pos) const;
@@ -1573,10 +1576,10 @@ public:
     iuse_pocket_dimension(const std::string& type = "pocket_dimension"): iuse_actor(type) {}
     ~iuse_pocket_dimension() override = default;
     void load(const JsonObject& obj) override;
-    int use(player& p, item&, bool, const tripoint_bub_ms&) const override;
-    ret_val<bool> can_use(
-        const Character&, const item& it, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& p, item&, bool, const tripoint_bub_ms&) const -> int override;
+    auto can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 
 private:
     void initialize_pocket(item& it) const;
@@ -1633,7 +1636,7 @@ public:
         -> ret_val<bool> override;
     auto clone() const -> std::unique_ptr<iuse_actor> override;
     void on_placed(item&, const tripoint_abs_ms&) const override;
-    static paint_layer get_paint_layer(item&, bool change = false);
+    static auto get_paint_layer(item&, bool change = false) -> paint_layer;
     static void set_color(item&);
 };
 
@@ -1656,6 +1659,6 @@ public:
     void info(const item&, std::vector<iteminfo>&) const override;
     void on_placed(item&, const tripoint_abs_ms&) const override;
 
-    static std::optional<RGBColor> try_get_paint_color(const item& it);
-    static RGBColor get_paint_color(item& it);
+    static auto try_get_paint_color(const item& it) -> std::optional<RGBColor>;
+    static auto get_paint_color(item& it) -> RGBColor;
 };

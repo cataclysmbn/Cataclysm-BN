@@ -14,9 +14,9 @@
 #include <map>
 #include <utility>
 
-std::pair<std::string, std::string> get_both(const std::string& a);
+auto get_both(const std::string& a) -> std::pair<std::string, std::string>;
 
-std::function<bool(const item&)> basic_item_filter(std::string filter) {
+auto basic_item_filter(std::string filter) -> std::function<bool(const item&)> {
     size_t colon;
     char flag = '\0';
     if ((colon = filter.find(':')) != std::string::npos) {
@@ -89,7 +89,7 @@ std::function<bool(const item&)> basic_item_filter(std::string filter) {
     }
 }
 
-std::function<bool(const itype&)> basic_itype_filter(std::string filter) {
+auto basic_itype_filter(std::string filter) -> std::function<bool(const itype&)> {
     size_t colon;
     char flag = '\0';
     if ((colon = filter.find(':')) != std::string::npos) {
@@ -159,20 +159,20 @@ std::function<bool(const itype&)> basic_itype_filter(std::string filter) {
     }
 }
 
-std::function<bool(const item&)> item_filter_from_string(const std::string& filter) {
+auto item_filter_from_string(const std::string& filter) -> std::function<bool(const item&)> {
     return filter_from_string<item>(filter, basic_item_filter);
 }
 
-std::function<bool(const itype&)> itype_filter_from_string(const std::string& filter) {
+auto itype_filter_from_string(const std::string& filter) -> std::function<bool(const itype&)> {
     return filter_from_string<itype>(filter, basic_itype_filter);
 }
 
-std::pair<std::string, std::string> get_both(const std::string& a) {
+auto get_both(const std::string& a) -> std::pair<std::string, std::string> {
     size_t split_mark = a.find(';');
     return std::make_pair(a.substr(0, split_mark), a.substr(split_mark + 1));
 }
 
-std::function<bool(const item&)> wildcard_item_filter(std::string filter) {
+auto wildcard_item_filter(std::string filter) -> std::function<bool(const item&)> {
     size_t colon;
     char flag = '\0';
     if ((colon = filter.find(':')) != std::string::npos) {
@@ -250,7 +250,7 @@ std::function<bool(const item&)> wildcard_item_filter(std::string filter) {
     }
 }
 
-std::function<bool(const itype&)> wildcard_itype_filter(std::string filter) {
+auto wildcard_itype_filter(std::string filter) -> std::function<bool(const itype&)> {
     size_t colon;
     char flag = '\0';
     if ((colon = filter.find(':')) != std::string::npos) {

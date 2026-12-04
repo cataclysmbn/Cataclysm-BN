@@ -23,7 +23,7 @@ public:
     using const_iterator = storage::const_iterator;
 
     template <typename Value, typename Conv = type_converter_t<Value>>
-    bool try_get(const std::string& key, Value& out_val, const Conv& converter = {}) const
+    auto try_get(const std::string& key, Value& out_val, const Conv& converter = {}) const -> bool
         requires detail::has_converter_from_str<Conv, Value>
     {
         const auto it = _data.find(key);
@@ -32,8 +32,8 @@ public:
     }
 
     template <typename Value, typename Conv = type_converter_t<Value>>
-    Value get(
-        const std::string& key, const Value& default_value = {}, const Conv& converter = {}) const
+    auto get(const std::string& key, const Value& default_value = {}, const Conv& converter = {})
+        const -> Value
         requires detail::has_converter_from_str<Conv, Value>
     {
         Value val;
@@ -52,14 +52,14 @@ public:
         _data[name] = str;
     }
 
-    bool try_get(const std::string& key, mapped_type& out_val) const {
+    auto try_get(const std::string& key, mapped_type& out_val) const -> bool {
         const auto it = _data.find(key);
         if (it == _data.end()) { return false; }
         out_val = it->second;
         return true;
     }
 
-    mapped_type get(const std::string& key, const mapped_type& default_value = {}) const {
+    auto get(const std::string& key, const mapped_type& default_value = {}) const -> mapped_type {
         std::string val;
         if (!try_get(key, val)) { return default_value; }
         return val;
@@ -67,7 +67,7 @@ public:
 
     void set(const key_type& name, const mapped_type& value) { _data[name] = value; }
 
-    std::string get(const std::string& key, const char* default_value) const {
+    auto get(const std::string& key, const char* default_value) const -> std::string {
         std::string val;
         if (!try_get(key, val)) { return default_value; }
         return val;
@@ -82,17 +82,17 @@ public:
         }
     }
 
-    bool operator==(const data_set& other) const { return (_data) == other._data; }
-    mapped_type& operator[](const key_type& name) { return _data[name]; }
+    auto operator==(const data_set& other) const -> bool { return (_data) == other._data; }
+    auto operator[](const key_type& name) -> mapped_type& { return _data[name]; }
 
-    bool empty() const { return _data.empty(); }
-    bool contains(const key_type& key) const { return _data.contains(key); }
-    iterator begin() { return _data.begin(); }
-    const_iterator begin() const { return _data.begin(); }
-    iterator end() { return _data.end(); }
-    const_iterator end() const { return _data.end(); }
-    iterator find(const key_type& key) { return _data.find(key); }
-    const_iterator find(const key_type& key) const { return _data.find(key); }
+    auto empty() const -> bool { return _data.empty(); }
+    auto contains(const key_type& key) const -> bool { return _data.contains(key); }
+    auto begin() -> iterator { return _data.begin(); }
+    auto begin() const -> const_iterator { return _data.begin(); }
+    auto end() -> iterator { return _data.end(); }
+    auto end() const -> const_iterator { return _data.end(); }
+    auto find(const key_type& key) -> iterator { return _data.find(key); }
+    auto find(const key_type& key) const -> const_iterator { return _data.find(key); }
 
     void clear() { _data.clear(); }
     void erase(const key_type& name) { _data.erase(name); }

@@ -30,7 +30,7 @@ auto termy_to_pixel_value() -> int {
 // exclusively for use by character_preview ui
 class char_preview_adapter: public cata_tiles {
 public:
-    static char_preview_adapter* convert(cata_tiles* ct) {
+    static auto convert(cata_tiles* ct) -> char_preview_adapter* {
         return static_cast<char_preview_adapter*>(ct);
     }
 
@@ -157,7 +157,7 @@ private:
         avatar temp_avatar;
     };
 
-    overlay_result get_overlay_ids(const avatar& av, bool with_clothing) {
+    auto get_overlay_ids(const avatar& av, bool with_clothing) -> overlay_result {
         overlay_result result;
         std::multimap<int, overlay_entry> mutation_sorting;
 

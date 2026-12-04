@@ -16,7 +16,7 @@ static constexpr auto RGB_NO_COLOR = RGBColor{0, 0, 0, 0};
 namespace {
 
 struct blend_mode_cvt {
-    bool operator()(const std::string& str, tint_blend_mode& res) const {
+    auto operator()(const std::string& str, tint_blend_mode& res) const -> bool {
         res = string_to_tint_blend_mode(str);
         return true;
     }
@@ -28,46 +28,47 @@ template <> struct tint_helper<item> {
     static auto get_flags(const item& t) {
         return std::ranges::transform_view(t.get_flags(), [](auto& v) { return v.str(); });
     }
-    static auto& get_typestr(const item& t) { return t.typeId().str(); }
+    static auto get_typestr(const item& t) -> auto& { return t.typeId().str(); }
 };
 
 template <> struct tint_helper<ter_t> {
-    static auto& get_flags(const ter_t& t) { return t.get_flags(); }
-    static auto& get_typestr(const ter_t& t) { return t.id.str(); }
+    static auto get_flags(const ter_t& t) -> auto& { return t.get_flags(); }
+    static auto get_typestr(const ter_t& t) -> auto& { return t.id.str(); }
 };
 
 template <> struct tint_helper<furn_t> {
-    static auto& get_flags(const furn_t& t) { return t.get_flags(); }
-    static auto& get_typestr(const furn_t& t) { return t.id.str(); }
+    static auto get_flags(const furn_t& t) -> auto& { return t.get_flags(); }
+    static auto get_typestr(const furn_t& t) -> auto& { return t.id.str(); }
 };
 
 template <> struct tint_helper<vehicle_part> {
-    static auto& get_flags(const vehicle_part& t) { return t.info().get_flags(); }
-    static auto& get_typestr(const vehicle_part& t) { return t.info().get_id().str(); }
+    static auto get_flags(const vehicle_part& t) -> auto& { return t.info().get_flags(); }
+    static auto get_typestr(const vehicle_part& t) -> auto& { return t.info().get_id().str(); }
 };
 
 template <> struct tint_helper<monster> {
-    static auto& get_typestr(const monster& t) { return t.type->id.str(); }
+    static auto get_typestr(const monster& t) -> auto& { return t.type->id.str(); }
 };
 
 template <> struct tint_helper<bionic> {
     static auto get_flags(const bionic& t) {
         return std::ranges::transform_view(t.id->flags, [](auto& v) { return v.str(); });
     }
-    static auto& get_typestr(const bionic& t) { return t.id.str(); }
+    static auto get_typestr(const bionic& t) -> auto& { return t.id.str(); }
 };
 
 template <> struct tint_helper<effect> {
-    static auto& get_typestr(const effect& t) { return t.get_id().str(); }
+    static auto get_typestr(const effect& t) -> auto& { return t.get_id().str(); }
 };
 
 template <> struct tint_helper<oter_t> {
-    static auto& get_typestr(const oter_t& t) { return t.id.str(); }
+    static auto get_typestr(const oter_t& t) -> auto& { return t.id.str(); }
 };
 
 template <typename T>
-color_tint_pair tint_from_tileset(
-    const std::unique_ptr<tileset>& tileset_ptr, const T& v, const color_tint_pair& defVal = {}) {
+auto tint_from_tileset(
+    const std::unique_ptr<tileset>& tileset_ptr, const T& v, const color_tint_pair& defVal = {})
+    -> color_tint_pair {
     ZoneScoped;
     using helper = tint_helper<T>;
 
@@ -86,8 +87,8 @@ color_tint_pair tint_from_tileset(
     return tint;
 }
 
-color_tint_pair tint_from_data_vars(
-    const data_vars::data_set& i, const color_tint_pair& defVal = {}) {
+auto tint_from_data_vars(const data_vars::data_set& i, const color_tint_pair& defVal = {})
+    -> color_tint_pair {
     ZoneScoped;
     if (!std::ranges::any_of(i, [](auto& f) { return f.first.starts_with(TINT_VAR_PREFIX); })) {
         return defVal;

@@ -42,10 +42,10 @@ void handle_all_liquid(detached_ptr<item>&& liquid, int radius);
  * the action (use the charges count to distinguish).
  * @return unconsumed liquid, if any
  */
-bool consume_liquid(item& liquid, int radius = 0);
-bool consume_liquid(detached_ptr<item>&& liquid, int radius = 0);
-bool consume_liquid(const tripoint_bub_ms& pos, int radius = 0);
-bool consume_liquid(vehicle* veh, itype_id liquid, int radius = 0);
+auto consume_liquid(item& liquid, int radius = 0) -> bool;
+auto consume_liquid(detached_ptr<item>&& liquid, int radius = 0) -> bool;
+auto consume_liquid(const tripoint_bub_ms& pos, int radius = 0) -> bool;
+auto consume_liquid(vehicle* veh, itype_id liquid, int radius = 0) -> bool;
 
 /**
  * The function consumes moves of the player as needed.
@@ -58,11 +58,11 @@ bool consume_liquid(vehicle* veh, itype_id liquid, int radius = 0);
  * Basically `false` indicates the user does not *want* to handle the liquid, `true`
  * indicates they want to handle it.
  */
-bool handle_liquid(detached_ptr<item>&& liquid, int radius = 0);
-bool handle_liquid(item& liquid, int radius = 0);
+auto handle_liquid(detached_ptr<item>&& liquid, int radius = 0) -> bool;
+auto handle_liquid(item& liquid, int radius = 0) -> bool;
 /**
  * Each of these variants may start a player activity.
  */
-bool handle_liquid(const tripoint_bub_ms& pos, int radius = 0);
-bool handle_liquid(vehicle* veh, int part_id, int radius = 0);
+auto handle_liquid(const tripoint_bub_ms& pos, int radius = 0) -> bool;
+auto handle_liquid(vehicle* veh, int part_id, int radius = 0) -> bool;
 } // namespace liquid_handler

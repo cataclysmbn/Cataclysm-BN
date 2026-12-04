@@ -114,12 +114,12 @@ void morale_type_data::load(const JsonObject& jo, const std::string&) {
 
 void morale_type_data::check() const {}
 
-std::string morale_type_data::describe() const {
+auto morale_type_data::describe() const -> std::string {
     // if `msg` contains conversion specification (e.g. %s),
     // but nothing to put there, `string_format` will return an error message
     return string_format(text);
 }
 
-std::string morale_type_data::describe(const std::string& s) const {
+auto morale_type_data::describe(const std::string& s) const -> std::string {
     return string_format(text, s);
 }

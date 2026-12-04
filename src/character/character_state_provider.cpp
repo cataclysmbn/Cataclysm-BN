@@ -11,8 +11,8 @@
 static const efftype_id effect_downed("downed");
 static const efftype_id effect_lying_down("lying_down");
 
-std::optional<std::string> get_character_state_for_group(
-    const Character& ch, const std::string& group_id) {
+auto get_character_state_for_group(const Character& ch, const std::string& group_id)
+    -> std::optional<std::string> {
     if (group_id == "movement_mode") {
         switch (ch.get_movement_mode()) {
             case CMM_WALK:
@@ -65,6 +65,6 @@ std::optional<std::string> get_character_state_for_group(
     return std::nullopt;
 }
 
-std::vector<std::string> get_supported_modifier_groups() {
+auto get_supported_modifier_groups() -> std::vector<std::string> {
     return {"movement_mode", "downed", "lying_down", "activity", "body_size"};
 }

@@ -38,16 +38,16 @@ auto spawned_ammo_id(const item& spawned) -> itype_id {
 // Only can get Item_spawn_data
 // Either that or it is not clear how to access it from item_factory
 /** @relates string_id */
-template <> bool string_id<Item_group>::is_valid() const {
+template <> auto string_id<Item_group>::is_valid() const -> bool {
     return item_group::group_is_defined(*this);
 }
 
-std::vector<detached_ptr<item>> Item_spawn_data::create(const time_point& birthday) const {
+auto Item_spawn_data::create(const time_point& birthday) const -> std::vector<detached_ptr<item>> {
     RecursionList rec;
     return create(birthday, rec);
 }
 
-detached_ptr<item> Item_spawn_data::create_single(const time_point& birthday) const {
+auto Item_spawn_data::create_single(const time_point& birthday) const -> detached_ptr<item> {
     RecursionList rec;
     return create_single(birthday, rec);
 }
@@ -57,8 +57,8 @@ Single_item_creator::Single_item_creator(const std::string& _id, Type _type, int
       id(_id),
       type(_type) {}
 
-detached_ptr<item> Single_item_creator::create_single(
-    const time_point& birthday, RecursionList& rec) const {
+auto Single_item_creator::create_single(const time_point& birthday, RecursionList& rec) const
+    -> detached_ptr<item> {
     detached_ptr<item> tmp;
     if (type == S_ITEM) {
         if (id == "corpse") {
@@ -93,8 +93,8 @@ detached_ptr<item> Single_item_creator::create_single(
     return tmp;
 }
 
-std::vector<detached_ptr<item>> Single_item_creator::create(
-    const time_point& birthday, RecursionList& rec) const {
+auto Single_item_creator::create(const time_point& birthday, RecursionList& rec) const
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> result;
     int cnt = 1;
     if (modifier) {
@@ -339,7 +339,7 @@ void Single_item_creator::check_consistency(const std::string& context) const {
     }
 }
 
-bool Single_item_creator::remove_item(const itype_id& itemid) {
+auto Single_item_creator::remove_item(const itype_id& itemid) -> bool {
     if (modifier) {
         if (modifier->remove_item(itemid)) {
             type = S_NONE;
@@ -355,8 +355,8 @@ bool Single_item_creator::remove_item(const itype_id& itemid) {
     return type == S_NONE;
 }
 
-bool Single_item_creator::replace_item(
-    const itype_id& itemid, const itype_id& replacementid, const std::string& context) {
+auto Single_item_creator::replace_item(
+    const itype_id& itemid, const itype_id& replacementid, const std::string& context) -> bool {
     if (modifier) {
         if (modifier->replace_item(itemid, replacementid, context)) { return true; }
     }
@@ -375,11 +375,11 @@ bool Single_item_creator::replace_item(
     return type == S_NONE;
 }
 
-bool Single_item_creator::has_item(const itype_id& itemid) const {
+auto Single_item_creator::has_item(const itype_id& itemid) const -> bool {
     return type == S_ITEM && itemid.str() == id;
 }
 
-std::set<const itype*> Single_item_creator::every_item() const {
+auto Single_item_creator::every_item() const -> std::set<const itype*> {
     switch (type) {
         case S_ITEM: {
             const itype* ptr = &*itype_id(id);
@@ -397,7 +397,8 @@ std::set<const itype*> Single_item_creator::every_item() const {
     return {};
 }
 
-std::vector<detached_ptr<item>> Single_item_creator::every_item_modified(bool modify) const {
+auto Single_item_creator::every_item_modified(bool modify) const
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> items;
     switch (type) {
         case S_ITEM: {
@@ -459,7 +460,7 @@ Item_modifier::Item_modifier()
       with_ammo(0),
       with_magazine(0) {}
 
-detached_ptr<item> Item_modifier::modify(detached_ptr<item>&& new_item) const {
+auto Item_modifier::modify(detached_ptr<item>&& new_item) const -> detached_ptr<item> {
     if (new_item->is_null()) { return std::move(new_item); }
 
     for (const flag_id& flag : custom_flags) { new_item->set_flag(flag); }
@@ -603,7 +604,7 @@ void Item_modifier::check_consistency(const std::string& context) const {
     }
 }
 
-bool Item_modifier::remove_item(const itype_id& itemid) {
+auto Item_modifier::remove_item(const itype_id& itemid) -> bool {
     if (ammo != nullptr) {
         if (ammo->remove_item(itemid)) { ammo.reset(); }
     }
@@ -616,8 +617,8 @@ bool Item_modifier::remove_item(const itype_id& itemid) {
     return false;
 }
 
-bool Item_modifier::replace_item(
-    const itype_id& itemid, const itype_id& replacementid, const std::string& context) {
+auto Item_modifier::replace_item(
+    const itype_id& itemid, const itype_id& replacementid, const std::string& context) -> bool {
     if (ammo != nullptr) { ammo->replace_item(itemid, replacementid, "ammo of " + context); }
     if (container != nullptr) {
         if (container->replace_item(itemid, replacementid, "container of " + context)) {
@@ -668,8 +669,8 @@ void Item_group::add_entry(std::unique_ptr<Item_spawn_data> ptr) {
     items.push_back(std::move(ptr));
 }
 
-std::vector<detached_ptr<item>> Item_group::create(
-    const time_point& birthday, RecursionList& rec) const {
+auto Item_group::create(const time_point& birthday, RecursionList& rec) const
+    -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> result;
     if (type == G_COLLECTION) {
         for (const auto& elem : items) {
@@ -693,7 +694,8 @@ std::vector<detached_ptr<item>> Item_group::create(
     return result;
 }
 
-detached_ptr<item> Item_group::create_single(const time_point& birthday, RecursionList& rec) const {
+auto Item_group::create_single(const time_point& birthday, RecursionList& rec) const
+    -> detached_ptr<item> {
     if (type == G_COLLECTION) {
         for (const auto& elem : items) {
             if (rng(0, 99) >= (elem)->probability) { continue; }
@@ -714,7 +716,7 @@ void Item_group::check_consistency(const std::string& context) const {
     for (const auto& elem : items) { (elem)->check_consistency(context); }
 }
 
-bool Item_group::remove_item(const itype_id& itemid) {
+auto Item_group::remove_item(const itype_id& itemid) -> bool {
     for (prop_list::iterator a = items.begin(); a != items.end();) {
         if ((*a)->remove_item(itemid)) {
             sum_prob -= (*a)->probability;
@@ -726,7 +728,7 @@ bool Item_group::remove_item(const itype_id& itemid) {
     return items.empty();
 }
 
-bool Item_group::remove_specific_item(const std::string& itemid) {
+auto Item_group::remove_specific_item(const std::string& itemid) -> bool {
     for (prop_list::iterator a = items.begin(); a != items.end();) {
         auto b = dynamic_cast<Single_item_creator*>((&*a)->get());
         if (b == nullptr) {
@@ -745,7 +747,7 @@ bool Item_group::remove_specific_item(const std::string& itemid) {
     return items.empty();
 }
 
-bool Item_group::remove_specific_group(const std::string& itemid) {
+auto Item_group::remove_specific_group(const std::string& itemid) -> bool {
     for (prop_list::iterator a = items.begin(); a != items.end();) {
         auto b = dynamic_cast<Single_item_creator*>((&*a)->get());
         if (b == nullptr) {
@@ -764,22 +766,22 @@ bool Item_group::remove_specific_group(const std::string& itemid) {
     return items.empty();
 }
 
-bool Item_group::replace_item(
-    const itype_id& itemid, const itype_id& replacementid, const std::string& context) {
+auto Item_group::replace_item(
+    const itype_id& itemid, const itype_id& replacementid, const std::string& context) -> bool {
     for (const std::unique_ptr<Item_spawn_data>& elem : items) {
         (elem)->replace_item(itemid, replacementid, "item in " + context);
     }
     return items.empty();
 }
 
-bool Item_group::has_item(const itype_id& itemid) const {
+auto Item_group::has_item(const itype_id& itemid) const -> bool {
     for (const std::unique_ptr<Item_spawn_data>& elem : items) {
         if ((elem)->has_item(itemid)) { return true; }
     }
     return false;
 }
 
-std::set<const itype*> Item_group::every_item() const {
+auto Item_group::every_item() const -> std::set<const itype*> {
     std::set<const itype*> result;
     for (const auto& spawn_data : items) {
         std::set<const itype*> these_items = spawn_data->every_item();
@@ -788,7 +790,7 @@ std::set<const itype*> Item_group::every_item() const {
     return result;
 }
 
-std::vector<detached_ptr<item>> Item_group::every_item_modified(bool /*modify*/) const {
+auto Item_group::every_item_modified(bool /*modify*/) const -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> result;
     for (const auto& spawn_data : items) {
         auto these_items = spawn_data->every_item_modified();
@@ -798,39 +800,40 @@ std::vector<detached_ptr<item>> Item_group::every_item_modified(bool /*modify*/)
     return result;
 }
 
-std::vector<detached_ptr<item>> item_group::items_from(
-    const item_group_id& group_id, const time_point& birthday) {
+auto item_group::items_from(const item_group_id& group_id, const time_point& birthday)
+    -> std::vector<detached_ptr<item>> {
     const auto group = item_controller->get_group(group_id);
     if (group == nullptr) { return {}; }
     return group->create(birthday);
 }
 
-std::vector<detached_ptr<item>> item_group::items_from(const item_group_id& group_id) {
+auto item_group::items_from(const item_group_id& group_id) -> std::vector<detached_ptr<item>> {
     return items_from(group_id, calendar::start_of_cataclysm);
 }
 
-detached_ptr<item> item_group::item_from(
-    const item_group_id& group_id, const time_point& birthday) {
+auto item_group::item_from(const item_group_id& group_id, const time_point& birthday)
+    -> detached_ptr<item> {
     const auto group = item_controller->get_group(group_id);
     if (group == nullptr) { return detached_ptr<item>(); }
     return group->create_single(birthday);
 }
 
-detached_ptr<item> item_group::item_from(const item_group_id& group_id) {
+auto item_group::item_from(const item_group_id& group_id) -> detached_ptr<item> {
     return item_from(group_id, calendar::start_of_cataclysm);
 }
 
-bool item_group::group_is_defined(const item_group_id& group_id) {
+auto item_group::group_is_defined(const item_group_id& group_id) -> bool {
     return item_controller->get_group(group_id) != nullptr;
 }
 
-bool item_group::group_contains_item(const item_group_id& group_id, const itype_id& type_id) {
+auto item_group::group_contains_item(const item_group_id& group_id, const itype_id& type_id)
+    -> bool {
     const auto group = item_controller->get_group(group_id);
     if (group == nullptr) { return false; }
     return group->has_item(type_id);
 }
 
-std::set<const itype*> item_group::every_possible_item_from(const item_group_id& group_id) {
+auto item_group::every_possible_item_from(const item_group_id& group_id) -> std::set<const itype*> {
     Item_spawn_data* group = item_controller->get_group(group_id);
     if (group == nullptr) { return {}; }
     return group->every_item();
@@ -841,7 +844,7 @@ void item_group::load_item_group(
     item_controller->load_item_group(jsobj, group_id, subtype);
 }
 
-static item_group_id get_unique_group_id() {
+static auto get_unique_group_id() -> item_group_id {
     // This is just a hint what id to use next. Overflow of it is defined and if the group
     // name is already used, we simply go the next id.
     static unsigned int next_id = 0;
@@ -855,8 +858,8 @@ static item_group_id get_unique_group_id() {
     }
 }
 
-item_group_id item_group::load_item_group(
-    const JsonValue& value, const std::string& default_subtype) {
+auto item_group::load_item_group(const JsonValue& value, const std::string& default_subtype)
+    -> item_group_id {
     if (value.test_string()) {
         return item_group_id(value.get_string());
     } else if (value.test_object()) {

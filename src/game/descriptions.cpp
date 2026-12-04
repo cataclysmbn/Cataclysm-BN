@@ -28,11 +28,11 @@ static const trait_id trait_DEBUG_NIGHTVISION("DEBUG_NIGHTVISION");
 
 enum class description_target : int { creature, furniture, terrain };
 
-static bool debug_vision() {
+static auto debug_vision() -> bool {
     return debug_mode || get_player_character().has_trait(trait_DEBUG_NIGHTVISION);
 }
 
-static const Creature* seen_critter(const game& g, const tripoint_bub_ms& p) {
+static auto seen_critter(const game& g, const tripoint_bub_ms& p) -> const Creature* {
     const Creature* critter = g.critter_at(p, true);
     if (critter != nullptr && g.u.sees(*critter)) { return critter; }
 
@@ -167,7 +167,7 @@ void game::extended_description(const tripoint_bub_ms& p) {
     } while (action != "CONFIRM" && action != "QUIT");
 }
 
-std::string map_data_common_t::extended_description() const {
+auto map_data_common_t::extended_description() const -> std::string {
     std::stringstream ss;
     ss << "--" << '\n';
     ss << "<color_light_gray>" << _("This is a ") << "</color>";

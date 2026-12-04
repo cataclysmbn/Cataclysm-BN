@@ -31,14 +31,14 @@
 #include <string>
 #include <utility>
 
-safemode& get_safemode() {
+auto get_safemode() -> safemode& {
     static safemode single_instance;
     return single_instance;
 }
 
 void safemode::show() { show(_(" SAFE MODE MANAGER "), true); }
 
-std::string safemode::npc_type_name() {
+auto safemode::npc_type_name() -> std::string {
     static std::string name = "human";
     return name;
 }
@@ -594,7 +594,7 @@ void safemode::add_rule(
     }
 }
 
-bool safemode::has_rule(const std::string& rule_in, const Attitude attitude_in) {
+auto safemode::has_rule(const std::string& rule_in, const Attitude attitude_in) -> bool {
     for (auto& elem : character_rules) {
         if (rule_in.length() == elem.rule.length() && ci_find_substr(rule_in, elem.rule) != -1
             && elem.attitude == attitude_in) {
@@ -615,7 +615,7 @@ void safemode::remove_rule(const std::string& rule_in, const Attitude attitude_i
     }
 }
 
-bool safemode::empty() const { return global_rules.empty() && character_rules.empty(); }
+auto safemode::empty() const -> bool { return global_rules.empty() && character_rules.empty(); }
 
 void safemode::create_rules() {
     safemode_rules_hostile.clear();
@@ -677,8 +677,9 @@ void safemode::set_rule(const rules_class& rule_in, const std::string& name_in, 
     }
 }
 
-rule_state safemode::check_monster(
-    const std::string& creature_name_in, const Attitude attitude_in, const int proximity_in) const {
+auto safemode::check_monster(
+    const std::string& creature_name_in, const Attitude attitude_in, const int proximity_in) const
+    -> rule_state {
     const auto iter = safemode_rules_hostile.find(creature_name_in);
     if (iter != safemode_rules_hostile.end()) {
         const auto& tmp = (iter->second)[static_cast<int>(attitude_in)];
@@ -693,7 +694,8 @@ rule_state safemode::check_monster(
     return RULE_NONE;
 }
 
-bool safemode::is_sound_safe(const std::string& sound_name_in, const int proximity_in) const {
+auto safemode::is_sound_safe(const std::string& sound_name_in, const int proximity_in) const
+    -> bool {
     bool sound_safe = false;
     for (const rules_class& rule : safemode_rules_sound) {
         if (wildcard_match(sound_name_in, rule.rule) && proximity_in >= rule.proximity) {
@@ -709,11 +711,11 @@ bool safemode::is_sound_safe(const std::string& sound_name_in, const int proximi
 
 void safemode::clear_character_rules() { character_rules.clear(); }
 
-bool safemode::save_character() { return save(true); }
+auto safemode::save_character() -> bool { return save(true); }
 
-bool safemode::save_global() { return save(false); }
+auto safemode::save_global() -> bool { return save(false); }
 
-bool safemode::save(const bool is_character_in) {
+auto safemode::save(const bool is_character_in) -> bool {
     is_character = is_character_in;
     auto serializer = [&](std::ostream& fout) {
         JsonOut jout(fout, true);

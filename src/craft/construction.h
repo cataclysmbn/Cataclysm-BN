@@ -87,13 +87,13 @@ public:
     bool pre_special_is_valid_for_dirt = true;
 
     // NPC assistance adjusted
-    int adjusted_time() const;
-    std::vector<std::string> get_folded_time_string(int width) const;
+    auto adjusted_time() const -> int;
+    auto get_folded_time_string(int width) const -> std::vector<std::string>;
 
     // Result of construction scaling option
-    float time_scale() const;
+    auto time_scale() const -> float;
 
-    bool is_blacklisted() const;
+    auto is_blacklisted() const -> bool;
 
     // Whether the construction needs diggable terrain
     bool needs_diggable;
@@ -108,7 +108,7 @@ public:
     bool dark_craftable = false;
 
 private:
-    std::string get_time_string() const;
+    auto get_time_string() const -> std::string;
 };
 
 namespace constructions {
@@ -117,13 +117,13 @@ void reset();
 void check_consistency();
 void finalize();
 
-const std::vector<construction_id>& get_all_sorted();
+auto get_all_sorted() -> const std::vector<construction_id>&;
 
 // Set all constructions to take the specified time.
 void override_build_times(time_duration time);
 } // namespace constructions
 
-std::optional<construction_id> construction_menu(bool blueprint);
+auto construction_menu(bool blueprint) -> std::optional<construction_id>;
 void complete_construction(Character& who, tripoint_abs_ms& where);
-bool can_construct(const construction& con, const tripoint_bub_ms& p);
-bool player_can_build(Character& ch, const inventory& inv, const construction& con);
+auto can_construct(const construction& con, const tripoint_bub_ms& p) -> bool;
+auto player_can_build(Character& ch, const inventory& inv, const construction& con) -> bool;

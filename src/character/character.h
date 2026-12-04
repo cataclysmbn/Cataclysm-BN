@@ -244,7 +244,7 @@ struct mountable_status {
     bool size;
     bool carry_weight;
 
-    inline bool can_mount() const { return mountable && skills && size && carry_weight; };
+    inline auto can_mount() const -> bool { return mountable && skills && size && carry_weight; };
 };
 
 /** @relates ret_val */
@@ -263,9 +263,9 @@ public:
     friend location_visitable;
 
     Character(const Character&) = delete;
-    Character& operator=(const Character&) = delete;
+    auto operator=(const Character&) -> Character& = delete;
     Character(Character&&) noexcept;
-    Character& operator=(Character&&) noexcept;
+    auto operator=(Character&&) noexcept -> Character&;
     // Swaps the data of this Character and "other" using "tmp" for temporary storage.
     // Leaves "tmp" in an undefined state.
     void swap_character(Character& other, Character& tmp);
@@ -276,10 +276,10 @@ public:
     // (operator= in ctor is different behavior from copypaste)
     void move_operator_common(Character&&) noexcept;
 
-    Character* as_character() override { return this; }
-    const Character* as_character() const override { return this; }
+    auto as_character() -> Character* override { return this; }
+    auto as_character() const -> const Character* override { return this; }
 
-    character_id getID() const;
+    auto getID() const -> character_id;
     // sets the ID, will *only* succeed when the current id is not valid
     // allows forcing a -1 id which is required for templates to not throw errors
     void setID(character_id i, bool force = false);
@@ -303,16 +303,16 @@ public:
 
     void mod_all_parts_hp_cur(int mod) override;
 
-    field_type_id bloodType() const override;
-    field_type_id gibType() const override;
-    bool is_warm() const override;
-    bool in_species(const species_id& spec) const override;
+    auto bloodType() const -> field_type_id override;
+    auto gibType() const -> field_type_id override;
+    auto is_warm() const -> bool override;
+    auto in_species(const species_id& spec) const -> bool override;
     // Turned to false for simulating NPCs on distant missions so they don't drop all their gear in
     // sight
     bool death_drops = true;
     // Is currently in control of a vehicle
     bool controlling_vehicle = false;
-    const std::string& symbol() const override;
+    auto symbol() const -> const std::string& override;
 
     // Character stats
     // TODO: Make those protected
@@ -332,26 +332,26 @@ public:
     // utility upwards out of the player class, as many of these as possible should
     // be eliminated to allow for proper code separation. (Note: Not "all", many").
     /** Getters for stats exclusive to characters */
-    virtual int get_str() const;
-    virtual int get_dex() const;
-    virtual int get_per() const;
-    virtual int get_int() const;
+    virtual auto get_str() const -> int;
+    virtual auto get_dex() const -> int;
+    virtual auto get_per() const -> int;
+    virtual auto get_int() const -> int;
 
-    virtual int get_str_base() const;
-    virtual int get_dex_base() const;
-    virtual int get_per_base() const;
-    virtual int get_int_base() const;
+    virtual auto get_str_base() const -> int;
+    virtual auto get_dex_base() const -> int;
+    virtual auto get_per_base() const -> int;
+    virtual auto get_int_base() const -> int;
 
-    virtual int get_str_bonus() const;
-    virtual int get_dex_bonus() const;
-    virtual int get_per_bonus() const;
-    virtual int get_int_bonus() const;
+    virtual auto get_str_bonus() const -> int;
+    virtual auto get_dex_bonus() const -> int;
+    virtual auto get_per_bonus() const -> int;
+    virtual auto get_int_bonus() const -> int;
 
-    int get_speed() const override;
+    auto get_speed() const -> int override;
 
     // Penalty modifiers applied for ranged attacks due to low stats
-    virtual int ranged_dex_mod() const;
-    virtual int ranged_per_mod() const;
+    virtual auto ranged_dex_mod() const -> int;
+    virtual auto ranged_per_mod() const -> int;
 
     /** Setters for stats exclusive to characters */
     virtual void set_str_bonus(int nstr);
@@ -371,8 +371,8 @@ public:
     void print_health() const;
 
     /** Getters for health values exclusive to characters */
-    virtual float get_healthy() const;
-    virtual float get_healthy_mod() const;
+    virtual auto get_healthy() const -> float;
+    virtual auto get_healthy_mod() const -> float;
 
     /** Modifiers for health values exclusive to characters */
     virtual void mod_healthy(float nhealthy);
@@ -383,19 +383,19 @@ public:
     virtual void set_healthy_mod(float nhealthy_mod);
 
     /** Getter for need values exclusive to characters */
-    int get_stored_kcal() const;
+    auto get_stored_kcal() const -> int;
     // Maximum stored calories, excluding stomach.
     // If more would be digested, it is instead wasted.
-    int max_stored_kcal() const;
-    float get_kcal_percent() const;
-    int get_thirst() const;
-    std::pair<std::string, nc_color> get_thirst_description() const;
-    std::pair<std::string, nc_color> get_hunger_description() const;
-    std::pair<std::string, nc_color> get_fatigue_description() const;
-    int get_fatigue() const;
-    int get_sleep_deprivation() const;
+    auto max_stored_kcal() const -> int;
+    auto get_kcal_percent() const -> float;
+    auto get_thirst() const -> int;
+    auto get_thirst_description() const -> std::pair<std::string, nc_color>;
+    auto get_hunger_description() const -> std::pair<std::string, nc_color>;
+    auto get_fatigue_description() const -> std::pair<std::string, nc_color>;
+    auto get_fatigue() const -> int;
+    auto get_sleep_deprivation() const -> int;
 
-    std::pair<std::string, nc_color> get_pain_description() const override;
+    auto get_pain_description() const -> std::pair<std::string, nc_color> override;
 
     /** Modifiers for need values exclusive to characters */
     virtual void mod_stored_kcal(int nkcal);
@@ -413,7 +413,7 @@ public:
     void mod_stat(const std::string& stat, float modifier) override;
 
     /** Get size class of character **/
-    creature_size get_size() const override;
+    auto get_size() const -> creature_size override;
     /** Recalculate size class of character **/
     void recalculate_size();
 
@@ -424,46 +424,47 @@ public:
         that the character's name is already upper case and uses it only for
         possessive "your" and "you"
     **/
-    std::string disp_name(bool possessive = false, bool capitalize_first = false) const override;
+    auto disp_name(bool possessive = false, bool capitalize_first = false) const
+        -> std::string override;
     /** Returns the name of the player's outer layer, e.g. "armor plates" */
-    std::string skin_name() const override;
+    auto skin_name() const -> std::string override;
 
     /* returns the character's faction */
-    virtual faction* get_faction() const { return nullptr; }
+    virtual auto get_faction() const -> faction* { return nullptr; }
     void set_fac_id(const std::string& my_fac_id);
 
     /** Combat getters */
-    float get_dodge_base() const override;
-    float get_hit_base() const override;
-    float get_dodge() const override;
-    float dodge_roll() override;
-    float get_melee() const override;
+    auto get_dodge_base() const -> float override;
+    auto get_hit_base() const -> float override;
+    auto get_dodge() const -> float override;
+    auto dodge_roll() -> float override;
+    auto get_melee() const -> float override;
 
-    tripoint_bub_ms bub_pos() const override;
-    tripoint_abs_ms abs_pos() const override;
+    auto bub_pos() const -> tripoint_bub_ms override;
+    auto abs_pos() const -> tripoint_abs_ms override;
     /** Returns the player's sight range */
-    int sight_range(int light_level) const override;
+    auto sight_range(int light_level) const -> int override;
     /** Returns the range at which the player can spot camouflaged creatures */
-    int spotting_range() const override;
+    auto spotting_range() const -> int override;
     /** Returns the player maximum vision range factoring in mutations, diseases, and other effects
      */
-    int unimpaired_range() const;
+    auto unimpaired_range() const -> int;
     /** Returns true if overmap tile is within player line-of-sight */
-    bool overmap_los(const tripoint_abs_omt& omt, int sight_points);
+    auto overmap_los(const tripoint_abs_omt& omt, int sight_points) -> bool;
     /** Returns the distance the player can see on the overmap */
-    int overmap_sight_range(int light_level) const;
+    auto overmap_sight_range(int light_level) const -> int;
     /** Returns the distance the player can see through walls */
-    int clairvoyance() const;
+    auto clairvoyance() const -> int;
     /** Returns true if the player has some form of impaired sight */
-    bool sight_impaired() const;
+    auto sight_impaired() const -> bool;
     /** Returns true if the player or their vehicle has an alarm clock */
-    bool has_alarm_clock() const;
+    auto has_alarm_clock() const -> bool;
     /** Returns true if the player or their vehicle has a watch */
-    bool has_watch() const;
+    auto has_watch() const -> bool;
     /** Returns true if the player is knocked over or has broken legs */
-    bool is_on_ground() const override;
+    auto is_on_ground() const -> bool override;
     /** Returns the player's speed for swimming across water tiles */
-    int swim_speed() const;
+    auto swim_speed() const -> int;
     /**
      * Adds a reason for why the player would miss a melee attack.
      *
@@ -478,16 +479,16 @@ public:
     /**
      * Returns an explanation for why the player would miss a melee attack.
      */
-    std::string get_miss_reason();
+    auto get_miss_reason() -> std::string;
     /** Knocks the character to a specified tile */
     void knock_back_to(const tripoint_bub_ms& to) override;
     /** Returns multiplier on fall damage at low velocity (knockback/pit/1 z-level, not 5 z-levels)
      */
-    float fall_damage_mod() const override;
+    auto fall_damage_mod() const -> float override;
     /** Deals falling/collision damage with terrain/creature at pos */
-    int impact(int force, const tripoint_bub_ms& pos) override;
+    auto impact(int force, const tripoint_bub_ms& pos) -> int override;
     /** Returns overall % of HP remaining */
-    int hp_percentage() const override;
+    auto hp_percentage() const -> int override;
 
     /**
      * Handles passive regeneration of pain and maybe hp.
@@ -497,7 +498,7 @@ public:
     // TODO: Move to Character once heal() is moved
     void enforce_minimum_healing();
     /** get best quality item that this character has */
-    item* best_quality_item(const quality_id& qual);
+    auto best_quality_item(const quality_id& qual) -> item*;
     /** Handles health fluctuations over time */
     virtual void update_health(int external_modifiers = 0);
     /** Updates all "biology" by one turn. Should be called once every turn. */
@@ -510,12 +511,12 @@ public:
     /** Increases hunger, thirst, fatigue and stimulants wearing off. `rate_multiplier` is for
      * retroactive updates. */
     void update_needs(int rate_multiplier);
-    needs_rates calc_needs_rates() const;
+    auto calc_needs_rates() const -> needs_rates;
     /** Kills the player if too hungry, stimmed up etc., forces tired player to sleep and prints
      * warnings. */
     void check_needs_extremes();
     /** Returns if the player has hibernation mutation and is asleep and well fed */
-    bool is_hibernating() const;
+    auto is_hibernating() const -> bool;
     /** Maintains body temperature */
     void update_bodytemp(const map& m, const weather_manager& weather);
 
@@ -527,7 +528,7 @@ public:
     auto set_temp_cur(units::temperature temp) -> void;
 
     /** Define blood loss (in percents) */
-    int blood_loss(const bodypart_id& bp) const;
+    auto blood_loss(const bodypart_id& bp) const -> int;
 
     /** Resets the value of all bonus fields to 0. */
     void reset_bonuses() override;
@@ -541,53 +542,53 @@ public:
     /** Recalculates encumbrance cache. */
     void reset_encumbrance();
     /** Returns ENC provided by armor, etc. */
-    int encumb(const bodypart_str_id& bp) const;
+    auto encumb(const bodypart_str_id& bp) const -> int;
 
     /** Returns body weight plus weight of inventory and worn/wielded items */
-    units::mass get_weight() const override;
+    auto get_weight() const -> units::mass override;
     /** Get encumbrance for all body parts. */
-    char_encumbrance_data get_encumbrance() const;
+    auto get_encumbrance() const -> char_encumbrance_data;
     /** Get encumbrance for all body parts as if `new_item` was also worn. */
-    char_encumbrance_data get_encumbrance(const item& new_item) const;
+    auto get_encumbrance(const item& new_item) const -> char_encumbrance_data;
     /** Get encumbrance penalty per layer & body part */
-    int extra_encumbrance(layer_level level, const bodypart_str_id& bp) const;
+    auto extra_encumbrance(layer_level level, const bodypart_str_id& bp) const -> int;
 
     /** Returns true if the character is wearing power armor */
-    bool is_wearing_power_armor(bool* hasHelmet = nullptr) const;
+    auto is_wearing_power_armor(bool* hasHelmet = nullptr) const -> bool;
     /** Returns true if the character is wearing active power */
-    bool is_wearing_active_power_armor() const;
+    auto is_wearing_active_power_armor() const -> bool;
     /** Returns true if the player is wearing an active optical cloak */
-    bool is_wearing_active_optcloak() const;
+    auto is_wearing_active_optcloak() const -> bool;
 
     /** Returns true if the player is in a climate controlled area or armor */
-    bool in_climate_control();
+    auto in_climate_control() -> bool;
 
     /** Returns true if the player isn't able to see */
-    bool is_blind() const;
+    auto is_blind() const -> bool;
 
-    bool is_invisible() const;
+    auto is_invisible() const -> bool;
     /** Checks is_invisible() as well as other factors */
-    int visibility(bool check_color = false, int stillness = 0) const;
+    auto visibility(bool check_color = false, int stillness = 0) const -> int;
 
     /** Returns character luminosity based on the brightest active item they are carrying */
-    float active_light() const;
+    auto active_light() const -> float;
 
-    enchantment_vision_id sees_with_specials(
-        const Creature& critter, const bool force_path = false) const;
+    auto sees_with_specials(const Creature& critter, const bool force_path = false) const
+        -> enchantment_vision_id;
 
     /** Bitset of all the body parts covered only with items with `flag` (or nothing) */
-    body_part_set exclusive_flag_coverage(const flag_id& flag) const;
+    auto exclusive_flag_coverage(const flag_id& flag) const -> body_part_set;
 
     /** Processes effects which may prevent the Character from moving (bear traps, crushed, etc.).
      *  Returns false if movement is stopped. */
-    bool move_effects(bool attacking) override;
+    auto move_effects(bool attacking) -> bool override;
     auto move_effects(bool attacking, bool skip_pit_escape) -> bool;
 
     void wait_effects();
 
     /** Check against the character's current movement mode */
-    bool movement_mode_is(character_movemode mode) const;
-    character_movemode get_movement_mode() const;
+    auto movement_mode_is(character_movemode mode) const -> bool;
+    auto get_movement_mode() const -> character_movemode;
 
     virtual void set_movement_mode(character_movemode mode) = 0;
     void force_movement_mode(character_movemode mode);
@@ -627,11 +628,11 @@ public:
      * This is adjusted by the light level at the *character's* position
      * to simulate glare, etc, night vision only works if you are in the dark.
      */
-    float get_vision_threshold(float light_level) const;
+    auto get_vision_threshold(float light_level) const -> float;
     /**
      * Returns the vision range of night vision
      */
-    float night_vision_sight_range() const;
+    auto night_vision_sight_range() const -> float;
     /**
      * Flag encumbrance for updating.
      */
@@ -644,7 +645,7 @@ public:
 
     /** Returns true if the character is wearing something on the entered bodypart_id, ignoring
      * items with the ALLOWS_NATURAL_ATTACKS flag */
-    bool natural_attack_restricted_on(const bodypart_id& bp) const;
+    auto natural_attack_restricted_on(const bodypart_id& bp) const -> bool;
 
     int blocks_left = 0;
     int dodges_left = 0;
@@ -655,31 +656,33 @@ public:
     std::string custom_profession;
 
     /** Returns true if the player is able to use a grab breaking technique */
-    bool can_use_grab_break_tec(const item& weap) const;
+    auto can_use_grab_break_tec(const item& weap) const -> bool;
     /** Returns true if the player is able to use a miss recovery technique */
-    bool can_miss_recovery(const item& weap) const;
+    auto can_miss_recovery(const item& weap) const -> bool;
     /** Returns true if the player has quiet melee attacks */
-    bool is_quiet() const;
+    auto is_quiet() const -> bool;
     /** Returns true if the player has stealthy movement */
-    bool is_stealthy() const;
+    auto is_stealthy() const -> bool;
 
-    bool uncanny_dodge() override;
+    auto uncanny_dodge() -> bool override;
 
-    float get_block_amount(const item& shield, const damage_unit& unit);
+    auto get_block_amount(const item& shield, const damage_unit& unit) -> float;
     /** Checks for chance that a ranged attack will hit other armor along the way */
-    bool block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam) override;
+    auto block_ranged_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam)
+        -> bool override;
 
     // melee.cpp
     /** Checks for valid block abilities and reduces damage accordingly. Returns true if the player
      * blocks */
-    bool block_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam) override;
+    auto block_hit(Creature* source, bodypart_id& bp_hit, damage_instance& dam) -> bool override;
     /** Returns the best item for blocking with */
-    item& best_shield();
+    auto best_shield() -> item&;
     /** Calculates melee weapon wear-and-tear through use, returns true if item is destroyed. */
-    bool handle_melee_wear(item& shield, float wear_multiplier = 1.0f);
+    auto handle_melee_wear(item& shield, float wear_multiplier = 1.0f) -> bool;
     /** Returns a random valid technique */
-    matec_id pick_technique(
-        Creature& t, const item& weap, bool crit, bool dodge_counter, bool block_counter);
+    auto pick_technique(
+        Creature& t, const item& weap, bool crit, bool dodge_counter, bool block_counter)
+        -> matec_id;
     struct technique_query_options {
         Creature& target;
         const item& weapon;
@@ -691,13 +694,13 @@ public:
         bool allow_defensive_techniques = false;
     };
     /** Returns all valid techniques for the current combat context */
-    std::vector<matec_id> get_valid_techniques(const technique_query_options& options);
+    auto get_valid_techniques(const technique_query_options& options) -> std::vector<matec_id>;
     void perform_technique(
         const ma_technique& technique, Creature& t, damage_instance& di, int& move_cost);
 
     /** Broken out of below function for the purpose of using it in other places, namely item info
      * displays */
-    int get_melee_stamina_cost(const item& weapon);
+    auto get_melee_stamina_cost(const item& weapon) -> int;
     /**
      * Sets up a melee attack and handles melee attack function calls
      * @param t Creature to attack
@@ -712,7 +715,7 @@ public:
         bool allow_unarmed = true);
 
     /** Handles combat effects, returns a string of any valid combat effect messages */
-    std::string melee_special_effects(Creature& t, damage_instance& d, item& weap);
+    auto melee_special_effects(Creature& t, damage_instance& d, item& weap) -> std::string;
     /** Performs special attacks and their effects (poisonous, stinger, etc.) */
     void perform_special_attacks(Creature& t, dealt_damage_instance& dealt_dam);
 
@@ -722,31 +725,33 @@ public:
     bool reach_attacking = false;
 
     /** Returns value of player's stable footing */
-    float stability_roll() const override;
+    auto stability_roll() const -> float override;
 
     /** Returns a vector of valid mutation attacks */
-    std::vector<special_attack> mutation_attacks(Creature& t) const;
+    auto mutation_attacks(Creature& t) const -> std::vector<special_attack>;
     /** Returns the bonus bashing damage the player deals based on their stats */
-    float bonus_damage(bool random) const;
+    auto bonus_damage(bool random) const -> float;
     /** Everything up to, but excluding, final roll of @ref hit_roll */
-    float get_melee_hit(const item& weapon, const attack_statblock& attack) const;
+    auto get_melee_hit(const item& weapon, const attack_statblock& attack) const -> float;
     /** Returns the player's basic hit roll that is compared to the target's dodge roll */
-    float hit_roll(const item& weapon, const attack_statblock& attack) const;
+    auto hit_roll(const item& weapon, const attack_statblock& attack) const -> float;
     /** Returns the chance to critical given a hit roll and target's dodge roll */
-    double crit_chance(
-        float roll_hit, float target_dodge, const item& weap, const attack_statblock& attack) const;
+    auto crit_chance(
+        float roll_hit, float target_dodge, const item& weap, const attack_statblock& attack) const
+        -> double;
     /** Returns true if the player scores a critical hit */
-    bool scored_crit(float target_dodge, const item& weap, const attack_statblock& attack) const;
+    auto scored_crit(float target_dodge, const item& weap, const attack_statblock& attack) const
+        -> bool;
     /** Returns cost (in moves) of attacking with given item (no modifiers, like stuck) */
-    int attack_cost(const item& weap) const;
+    auto attack_cost(const item& weap) const -> int;
     /** Gets melee accuracy component from weapon+skills */
-    float get_hit_weapon(const item& weap, const attack_statblock& attack) const;
+    auto get_hit_weapon(const item& weap, const attack_statblock& attack) const -> float;
 
 private:
     /** Check if an area-of-effect technique has valid targets */
-    bool valid_aoe_technique(Creature& t, const ma_technique& technique);
-    bool valid_aoe_technique(
-        Creature& t, const ma_technique& technique, std::vector<Creature*>& targets);
+    auto valid_aoe_technique(Creature& t, const ma_technique& technique) -> bool;
+    auto valid_aoe_technique(
+        Creature& t, const ma_technique& technique, std::vector<Creature*>& targets) -> bool;
 
 public:
     void on_dodge(Creature* source, int difficulty) override;
@@ -764,15 +769,17 @@ public:
     void apply_damage(
         Creature* source, bodypart_id hurt, int dam, bool bypass_med = false) override;
     /** Calls Creature::deal_damage and handles damaged effects (waking up, etc.) */
-    dealt_damage_instance deal_damage(
+    auto deal_damage(
         Creature* source, bodypart_id bp, const damage_instance& d, item* source_weapon,
-        item* source_projectile) override;
-    dealt_damage_instance deal_damage(
-        Creature* source, bodypart_id bp, const damage_instance& d, item* source_weapon) override;
-    dealt_damage_instance deal_damage(
-        Creature* source, bodypart_id bp, const damage_instance& d) override;
+        item* source_projectile) -> dealt_damage_instance override;
+    auto deal_damage(
+        Creature* source, bodypart_id bp, const damage_instance& d, item* source_weapon)
+        -> dealt_damage_instance override;
+    auto deal_damage(Creature* source, bodypart_id bp, const damage_instance& d)
+        -> dealt_damage_instance override;
     /** Reduce healing effect intensity, return initial intensity of the effect */
-    int reduce_healing_effect(const efftype_id& eff_id, int remove_med, const bodypart_id& hurt);
+    auto reduce_healing_effect(const efftype_id& eff_id, int remove_med, const bodypart_id& hurt)
+        -> int;
 
     void cough(bool harmful = false, int loudness = 4);
     /**
@@ -789,40 +796,40 @@ public:
      * Reduces and mutates du, prints messages about armor taking damage.
      * @return true if the armor was completely destroyed (and the item must be deleted).
      */
-    bool armor_absorb(damage_unit& du, item& armor, const bodypart_id& bp);
+    auto armor_absorb(damage_unit& du, item& armor, const bodypart_id& bp) -> bool;
     /**
      * Check for passive bionics that provide armor, and returns the armor bonus
      * This is called from player::passive_absorb_hit
      */
-    float bionic_armor_bonus(const bodypart_id& bp, damage_type dt) const;
+    auto bionic_armor_bonus(const bodypart_id& bp, damage_type dt) const -> float;
     /** Returns the armor bonus against given type from martial arts buffs */
-    int mabuff_armor_bonus(damage_type type) const;
+    auto mabuff_armor_bonus(damage_type type) const -> int;
     /** Returns overall fire resistance */
-    std::map<bodypart_id, int> get_armor_fire(
-        const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const;
+    auto get_armor_fire(const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const
+        -> std::map<bodypart_id, int>;
     // --------------- Mutation Stuff ---------------
     /** Returns the id of a random trait matching the given predicate */
-    trait_id get_random_trait(const std::function<bool(const mutation_branch&)>& func);
+    auto get_random_trait(const std::function<bool(const mutation_branch&)>& func) -> trait_id;
     void randomize_cosmetic_trait(std::string mutation_type);
     /** Returns true if character has a conflicting trait to the entered trait. */
     void clear_cosmetic_traits(std::string mutation_type, trait_id trait);
 
     // In mutation.cpp
     /** Returns true if the player has the entered trait */
-    bool has_trait(const trait_id& b) const override;
+    auto has_trait(const trait_id& b) const -> bool override;
 
     /** Returns true if the player has one of the traits from set */
-    bool has_one_of_traits(const TraitSet& trait_set) const;
+    auto has_one_of_traits(const TraitSet& trait_set) const -> bool;
 
     /** Returns true if the player has the entered starting trait */
-    bool has_base_trait(const trait_id& b) const;
+    auto has_base_trait(const trait_id& b) const -> bool;
     /** Returns true if player has a trait with a flag */
-    bool has_trait_flag(const trait_flag_str_id& b) const;
+    auto has_trait_flag(const trait_flag_str_id& b) const -> bool;
 
-    bool has_trait_type(const std::string& mut_type) const;
+    auto has_trait_type(const std::string& mut_type) const -> bool;
 
     /** Returns true if character has a trait which cancels the entered trait. */
-    bool has_opposite_trait(const trait_id& flag) const;
+    auto has_opposite_trait(const trait_id& flag) const -> bool;
 
     /** Toggles a trait on the player and in their mutation list */
     void toggle_trait(const trait_id&);
@@ -843,37 +850,37 @@ public:
     void mutation_spend_resources(const trait_id& mut);
 
     /** Converts a bodypart_str_id to its main part */
-    static bodypart_str_id bp_to_hp(const bodypart_str_id& bp);
+    static auto bp_to_hp(const bodypart_str_id& bp) -> bodypart_str_id;
 
-    bool can_mount(const monster& critter) const;
-    mountable_status get_mountable_status(const monster& critter) const;
+    auto can_mount(const monster& critter) const -> bool;
+    auto get_mountable_status(const monster& critter) const -> mountable_status;
     void mount_creature(monster& z);
-    bool is_mounted() const;
-    bool check_mount_will_move(const tripoint_bub_ms& dest_loc);
-    bool check_mount_is_spooked();
+    auto is_mounted() const -> bool;
+    auto check_mount_will_move(const tripoint_bub_ms& dest_loc) -> bool;
+    auto check_mount_is_spooked() -> bool;
     void dismount();
     void forced_dismount();
 
-    bool is_deaf() const;
+    auto is_deaf() const -> bool;
     /** Returns true if the player has two functioning arms */
-    bool has_two_arms() const;
+    auto has_two_arms() const -> bool;
     /** Returns the number of functioning arms */
-    int get_working_arm_count() const;
+    auto get_working_arm_count() const -> int;
     /** Returns the number of functioning legs */
-    int get_working_leg_count() const;
+    auto get_working_leg_count() const -> int;
     /** Returns true if the limb is disabled (12.5% or less hp, or broken)*/
-    bool is_limb_disabled(const bodypart_id& limb) const;
+    auto is_limb_disabled(const bodypart_id& limb) const -> bool;
     /** Returns true if the limb is broken */
-    bool is_limb_broken(const bodypart_id& limb) const;
+    auto is_limb_broken(const bodypart_id& limb) const -> bool;
     /** source of truth of whether a Character can run */
-    bool can_run();
+    auto can_run() -> bool;
     /** source of truth of whether a Character can run */
     void try_remove_downed(Character& c);
     /** Hurts all body parts for dam, no armor reduction */
     void hurtall(int dam, Creature* source, bool disturb = true);
     /** Harms all body parts for dam, with armor reduction. If vary > 0 damage to parts are random
      * within vary % (1-100) */
-    int hitall(int dam, int vary, Creature* source);
+    auto hitall(int dam, int vary, Creature* source) -> int;
     /** Handles effects that happen when the player is damaged and aware of the fact. */
     void on_hurt(Creature* source, bool disturb = true);
     /** Heals a bodypart_id for dam */
@@ -895,32 +902,33 @@ public:
      * bandage_power - quality of bandage
      * disinfectant_power - quality of disinfectant
      */
-    bodypart_str_id body_window(
+    auto body_window(
         const std::string& menu_header, bool show_all, bool precise, int normal_bonus,
         int head_bonus, int torso_bonus, float bleed, float bite, float infect, float bandage_power,
-        float disinfectant_power) const;
+        float disinfectant_power) const -> bodypart_str_id;
 
     // Returns color which this limb would have in healing menus
-    nc_color limb_color(const bodypart_str_id& bp, bool bleed, bool bite, bool infect) const;
+    auto limb_color(const bodypart_str_id& bp, bool bleed, bool bite, bool infect) const
+        -> nc_color;
 
     static const std::vector<material_id> fleshy;
-    bool made_of(const material_id& m) const override;
-    bool made_of_any(const std::set<material_id>& ms) const override;
+    auto made_of(const material_id& m) const -> bool override;
+    auto made_of_any(const std::set<material_id>& ms) const -> bool override;
 
     void setpos(const tripoint_bub_ms& p) override;
     void setpos(const tripoint_abs_ms& p) override;
     /**
      * Returns the location of the player in global submap coordinates.
      */
-    tripoint_abs_sm abs_sm_pos() const;
+    auto abs_sm_pos() const -> tripoint_abs_sm;
     /**
      * Returns the location of the player in global overmap terrain coordinates.
      */
-    tripoint_abs_omt abs_omt_pos() const;
+    auto abs_omt_pos() const -> tripoint_abs_omt;
 
 private:
     /** Retrieves a stat mod of a mutation. */
-    int get_mod(const trait_id& mut, const std::string& arg) const;
+    auto get_mod(const trait_id& mut, const std::string& arg) const -> int;
     /** Applies skill-based boosts to stats **/
     void apply_skill_boost();
 
@@ -930,16 +938,16 @@ protected:
     void apply_mods(const trait_id& mut, bool add_remove);
 
     /** Recalculate encumbrance for all body parts. */
-    char_encumbrance_data calc_encumbrance() const;
+    auto calc_encumbrance() const -> char_encumbrance_data;
     /** Recalculate encumbrance for all body parts as if `new_item` was also worn. */
-    char_encumbrance_data calc_encumbrance(const item& new_item) const;
+    auto calc_encumbrance(const item& new_item) const -> char_encumbrance_data;
 
     /** Applies encumbrance from mutations and bionics only */
     void mut_cbm_encumb(char_encumbrance_data& vals) const;
 
     /** Return the position in the worn list where new_item would be
      * put by default */
-    location_vector<item>::iterator position_to_wear_new_item(const item& new_item);
+    auto position_to_wear_new_item(const item& new_item) -> location_vector<item>::iterator;
 
     /** Applies encumbrance from items only
      * If new_item is not null, then calculate under the asumption that it
@@ -954,53 +962,53 @@ public:
     /**
      * Checks weather we have an enchantment flag
      */
-    bool has_enchantment_flag(enchantment_flag_id value) const;
+    auto has_enchantment_flag(enchantment_flag_id value) const -> bool;
     /**
      * Calculate bonus from enchantments for given base value.
      */
-    double bonus_from_enchantments(
-        double base, enchantment_value_id value, bool round = false) const;
+    auto bonus_from_enchantments(double base, enchantment_value_id value, bool round = false) const
+        -> double;
 
     /** Returns true if the player has an enchantment with that fake item */
-    bool has_enchantment_with_fake(const itype_id& it) const;
+    auto has_enchantment_with_fake(const itype_id& it) const -> bool;
 
     /** Returns all fake items from currently active enchantments */
-    std::set<itype_id> get_enchantment_fake_items() const;
+    auto get_enchantment_fake_items() const -> std::set<itype_id>;
 
     /** Returns true if the player has any martial arts buffs attached */
-    bool has_mabuff(const mabuff_id& buff_id) const;
+    auto has_mabuff(const mabuff_id& buff_id) const -> bool;
     /** Returns true if the player has a grab breaking technique available */
-    bool has_grab_break_tec() const override;
+    auto has_grab_break_tec() const -> bool override;
 
     /** Returns the to hit bonus from martial arts buffs */
-    float mabuff_tohit_bonus() const;
+    auto mabuff_tohit_bonus() const -> float;
     /** Returns the dodge bonus from martial arts buffs */
-    float mabuff_dodge_bonus() const;
+    auto mabuff_dodge_bonus() const -> float;
     /** Returns the block bonus from martial arts buffs */
-    int mabuff_block_bonus() const;
+    auto mabuff_block_bonus() const -> int;
     /** Returns the speed bonus from martial arts buffs */
-    int mabuff_speed_bonus() const;
+    auto mabuff_speed_bonus() const -> int;
     /** Returns the arpen bonus from martial arts buffs*/
-    int mabuff_arpen_bonus(damage_type type) const;
+    auto mabuff_arpen_bonus(damage_type type) const -> int;
     /** Returns the target armor multiplier from martial arts buffs */
-    float mabuff_tg_armor_mult(damage_type type) const;
+    auto mabuff_tg_armor_mult(damage_type type) const -> float;
     /** Returns the damage multiplier to given type from martial arts buffs */
-    float mabuff_damage_mult(damage_type type) const;
+    auto mabuff_damage_mult(damage_type type) const -> float;
     /** Returns the flat damage bonus to given type from martial arts buffs, applied after the
      * multiplier */
-    int mabuff_damage_bonus(damage_type type) const;
+    auto mabuff_damage_bonus(damage_type type) const -> int;
     /** Returns the flat penalty to move cost of attacks. If negative, that's a bonus. Applied after
      * multiplier. */
-    int mabuff_attack_cost_penalty() const;
+    auto mabuff_attack_cost_penalty() const -> int;
     /** Returns the multiplier on move cost of attacks. */
-    float mabuff_attack_cost_mult() const;
+    auto mabuff_attack_cost_mult() const -> float;
 
     /** Handles things like removal of armor, etc. */
     void mutation_effect(const trait_id& mut);
     /** Handles what happens when you lose a mutation. */
     void mutation_loss_effect(const trait_id& mut);
 
-    bool has_active_mutation(const trait_id& b) const;
+    auto has_active_mutation(const trait_id& b) const -> bool;
 
 private:
     // The old mutation algorithm
@@ -1012,28 +1020,28 @@ public:
     void mutate();
     /** Returns true if the player doesn't have the mutation or a conflicting one and it complies
      * with the force typing */
-    bool mutation_ok(const trait_id& mutation, bool force_good, bool force_bad) const;
+    auto mutation_ok(const trait_id& mutation, bool force_good, bool force_bad) const -> bool;
     /** Picks a random valid mutation in a category and mutate_towards() it */
     void mutate_category(const mutation_category_id& cat);
     /** Picks a random valid mutation in a category, mutate_towards() it and possibly cross thresh
      */
     void mutate_category(const mutation_category_id& cat, bool cross_thresh);
     /** Mutates toward one of the given mutations, upgrading or removing conflicts if necessary */
-    bool mutate_towards(std::vector<trait_id> muts, int num_tries = INT_MAX);
+    auto mutate_towards(std::vector<trait_id> muts, int num_tries = INT_MAX) -> bool;
     /** Mutates toward the entered mutation, upgrading or removing conflicts if necessary */
-    bool mutate_towards(const trait_id& mut);
+    auto mutate_towards(const trait_id& mut) -> bool;
     /** Removes a mutation, downgrading to the previous level if possible */
     void remove_mutation(const trait_id& mut, bool silent = false);
     /** Calculate percentage chances for mutations */
-    std::map<trait_id, float> mutation_chances() const;
+    auto mutation_chances() const -> std::map<trait_id, float>;
     /** Returns true if the player has the entered mutation child flag */
-    bool has_child_flag(const trait_id& flag) const;
+    auto has_child_flag(const trait_id& flag) const -> bool;
     /** Removes the mutation's child flag from the player's list */
     void remove_child_flag(const trait_id& flag);
     /** Recalculates mutation_category_level[] values for the player */
     void set_highest_cat_level();
     /** Returns the highest mutation category */
-    mutation_category_id get_highest_category() const;
+    auto get_highest_category() const -> mutation_category_id;
     /** Recalculates mutation drench protection for all bodyparts (ignored/good/neutral stats) */
     void drench_mut_calc();
     /** Recursively traverses the mutation's prerequisites and replacements, building up a map */
@@ -1043,80 +1051,81 @@ public:
     /**
      * Returns true if this category of mutation is allowed.
      */
-    bool is_category_allowed(const std::vector<mutation_category_id>& category) const;
-    bool is_category_allowed(const mutation_category_id& category) const;
+    auto is_category_allowed(const std::vector<mutation_category_id>& category) const -> bool;
+    auto is_category_allowed(const mutation_category_id& category) const -> bool;
 
-    bool is_weak_to_water() const;
+    auto is_weak_to_water() const -> bool;
 
     /**Check for mutation disallowing the use of an healing item*/
-    bool can_use_heal_item(const item& med) const;
+    auto can_use_heal_item(const item& med) const -> bool;
 
-    bool can_install_cbm_on_bp(const std::vector<bodypart_id>& bps) const;
+    auto can_install_cbm_on_bp(const std::vector<bodypart_id>& bps) const -> bool;
 
     /**
      * Returns resistances on a body part provided by mutations
      */
     // TODO: Cache this, it's kinda expensive to compute
-    resistances mutation_armor(bodypart_id bp) const;
-    float mutation_armor(bodypart_id bp, damage_type dt) const;
-    float mutation_armor(bodypart_id bp, const damage_unit& du) const;
+    auto mutation_armor(bodypart_id bp) const -> resistances;
+    auto mutation_armor(bodypart_id bp, damage_type dt) const -> float;
+    auto mutation_armor(bodypart_id bp, const damage_unit& du) const -> float;
 
     // --------------- Bionic Stuff ---------------
     /** Handles bionic activation effects of the entered bionic, returns if anything activated */
-    bool activate_bionic(bionic& bio, bool eff_only = false, bool* close_bionics_ui = nullptr);
-    std::vector<bionic_id> get_bionics() const;
-    bionic_collection& get_bionic_collection() const;
+    auto activate_bionic(bionic& bio, bool eff_only = false, bool* close_bionics_ui = nullptr)
+        -> bool;
+    auto get_bionics() const -> std::vector<bionic_id>;
+    auto get_bionic_collection() const -> bionic_collection&;
     /** Get state of bionic with given id */
-    bionic& get_bionic_state(const bionic_id& id);
+    auto get_bionic_state(const bionic_id& id) -> bionic&;
     /** Returns amount of Storage CBMs in the corpse **/
-    std::pair<int, int> amount_of_storage_bionics() const;
+    auto amount_of_storage_bionics() const -> std::pair<int, int>;
     /** Returns true if the player has the entered bionic id */
-    bool has_bionic(const bionic_id& b) const;
+    auto has_bionic(const bionic_id& b) const -> bool;
     /** Returns true if the player has the entered bionic id and it is powered on */
-    bool has_active_bionic(const bionic_id& b) const;
+    auto has_active_bionic(const bionic_id& b) const -> bool;
     /** Returns true if the player has any bionic that generates power indefinitely
      *  (perpetual-fueled passive generator or metabolic power source). */
-    bool has_indefinite_power_source() const;
+    auto has_indefinite_power_source() const -> bool;
     /** Returns true if the player has a bionic with that fake item and it is powered on */
-    bool has_active_bionic_with_fake(const itype_id& it) const;
+    auto has_active_bionic_with_fake(const itype_id& it) const -> bool;
     /** Returns the number of bionics of a certain type the player has */
-    int count_bionic_of_type(const bionic_id& bio) const;
+    auto count_bionic_of_type(const bionic_id& bio) const -> int;
     /**Returns true if the player has any bionic*/
-    bool has_any_bionic() const;
+    auto has_any_bionic() const -> bool;
     /**Returns true if the character can fuel a bionic with the item*/
-    bool can_fuel_bionic_with(const item& it) const;
+    auto can_fuel_bionic_with(const item& it) const -> bool;
     /**Return bionic_id of bionics able to use it as fuel*/
-    std::vector<bionic_id> get_bionic_fueled_with(const item& it) const;
+    auto get_bionic_fueled_with(const item& it) const -> std::vector<bionic_id>;
     /**Return bionic_id of fueled bionics*/
-    std::vector<bionic_id> get_fueled_bionics() const;
+    auto get_fueled_bionics() const -> std::vector<bionic_id>;
     /**Returns bionic_id of first remote fueled bionic found*/
-    bionic_id get_remote_fueled_bionic() const;
+    auto get_remote_fueled_bionic() const -> bionic_id;
     /**Return bionic_id of bionic of most fuel efficient bionic*/
-    bionic_id get_most_efficient_bionic(const std::vector<bionic_id>& bids) const;
+    auto get_most_efficient_bionic(const std::vector<bionic_id>& bids) const -> bionic_id;
     /**Return list of available fuel for this bionic*/
-    std::vector<itype_id> get_fuel_available(const bionic_id& bio) const;
+    auto get_fuel_available(const bionic_id& bio) const -> std::vector<itype_id>;
     /**Return available space to store specified fuel*/
-    int get_fuel_type_available(const itype_id& fuel) const;
+    auto get_fuel_type_available(const itype_id& fuel) const -> int;
     /**Return available space to store specified fuel*/
-    int get_fuel_capacity(const itype_id& fuel) const;
+    auto get_fuel_capacity(const itype_id& fuel) const -> int;
     /**Return total space to store specified fuel*/
-    int get_total_fuel_capacity(const itype_id& fuel) const;
+    auto get_total_fuel_capacity(const itype_id& fuel) const -> int;
     /**Updates which bionic contain fuel and which is empty*/
     void update_fuel_storage(const itype_id& fuel);
     /**Get stat bonus from bionic*/
-    int get_mod_stat_from_bionic(const character_stat& Stat) const;
+    auto get_mod_stat_from_bionic(const character_stat& Stat) const -> int;
     /** Handles bionic effects over time of the entered bionic */
     void process_bionic(bionic& bio);
     /** Handles bionic deactivation effects of the entered bionic, returns if anything
      *  deactivated */
-    bool deactivate_bionic(bionic& bio, bool eff_only = false);
+    auto deactivate_bionic(bionic& bio, bool eff_only = false) -> bool;
     /** Whether character has any bionics installed */
-    bool has_bionics() const;
+    auto has_bionics() const -> bool;
     /** Remove all bionics */
     void clear_bionics();
-    int get_used_bionics_slots(const bodypart_id& bp) const;
-    int get_total_bionics_slots(const bodypart_id& bp) const;
-    int get_free_bionics_slots(const bodypart_id& bp) const;
+    auto get_used_bionics_slots(const bodypart_id& bp) const -> int;
+    auto get_total_bionics_slots(const bodypart_id& bp) const -> int;
+    auto get_free_bionics_slots(const bodypart_id& bp) const -> int;
 
     /** Handles process of introducing patient into anesthesia during Autodoc operations. Requires
      * anesthesia kits or NOPAIN mutation */
@@ -1127,22 +1136,24 @@ public:
     /** Adds a bionic to my_bionics[] */
     void add_bionic(const bionic_id& b);
     /**Calculate skill bonus from tiles in radius*/
-    float env_surgery_bonus(int radius);
+    auto env_surgery_bonus(int radius) -> float;
     /** Calculate skill for (un)installing bionics */
-    float bionics_adjusted_skill(
+    auto bionics_adjusted_skill(
         const skill_id& most_important_skill, const skill_id& important_skill,
-        const skill_id& least_important_skill, int skill_level = -1);
+        const skill_id& least_important_skill, int skill_level = -1) -> float;
     /** Calculate non adjusted skill for (un)installing bionics */
-    int bionics_pl_skill(
+    auto bionics_pl_skill(
         const skill_id& most_important_skill, const skill_id& important_skill,
-        const skill_id& least_important_skill, int skill_level = -1);
+        const skill_id& least_important_skill, int skill_level = -1) -> int;
     /**Is the installation possible*/
-    bool can_install_bionics(
-        const itype& type, Character& installer, bool autodoc = false, int skill_level = -1);
-    std::map<bodypart_id, int> bionic_installation_issues(const bionic_id& bioid) const;
+    auto can_install_bionics(
+        const itype& type, Character& installer, bool autodoc = false, int skill_level = -1)
+        -> bool;
+    auto bionic_installation_issues(const bionic_id& bioid) const -> std::map<bodypart_id, int>;
     /** Initialize all the values needed to start the operation player_activity */
-    bool install_bionics(
-        const itype& type, Character& installer, bool autodoc = false, int skill_level = -1);
+    auto install_bionics(
+        const itype& type, Character& installer, bool autodoc = false, int skill_level = -1)
+        -> bool;
     /**Success or failure of installation happens here*/
     void perform_install(
         bionic_id bid, bionic_id upbid, int difficulty, int success, int pl_skill,
@@ -1152,64 +1163,67 @@ public:
         const std::string& installer, int difficulty, int success, float adjusted_skill);
 
     /**Is The uninstallation possible*/
-    bool can_uninstall_bionic(
-        const bionic_id& b_id, Character& installer, bool autodoc = false, int skill_level = -1);
+    auto can_uninstall_bionic(
+        const bionic_id& b_id, Character& installer, bool autodoc = false, int skill_level = -1)
+        -> bool;
     /** Initialize all the values needed to start the operation player_activity */
-    bool uninstall_bionic(
-        const bionic_id& b_id, Character& installer, bool autodoc = false, int skill_level = -1);
+    auto uninstall_bionic(
+        const bionic_id& b_id, Character& installer, bool autodoc = false, int skill_level = -1)
+        -> bool;
     /**Succes or failure of removal happens here*/
     void perform_uninstall(bionic_id bid, int difficulty, int success, int pl_skill);
     /**When a player fails the surgery*/
     void bionics_uninstall_failure(int difficulty, int success, float adjusted_skill);
 
     /**Used by monster to perform surgery*/
-    bool uninstall_bionic(
-        const bionic& target_cbm, monster& installer, Character& patient, float adjusted_skill);
+    auto uninstall_bionic(
+        const bionic& target_cbm, monster& installer, Character& patient, float adjusted_skill)
+        -> bool;
     /**When a monster fails the surgery*/
     void bionics_uninstall_failure(
         monster& installer, Character& patient, int difficulty, int success, float adjusted_skill);
 
     /**Convert fuel to bionic power*/
-    bool burn_fuel(bionic& bio, bool start = false);
+    auto burn_fuel(bionic& bio, bool start = false) -> bool;
     /**Passively produce power from PERPETUAL fuel*/
     void passive_power_gen(bionic& bio);
     /**Find fuel used by remote powered bionic*/
-    itype_id find_remote_fuel(bool look_only = false);
+    auto find_remote_fuel(bool look_only = false) -> itype_id;
     /**Consume fuel used by remote powered bionic, return amount of request unfulfilled (0 if
      * totally successful).*/
-    units::energy consume_remote_fuel(units::energy amount);
+    auto consume_remote_fuel(units::energy amount) -> units::energy;
     void reset_remote_fuel();
     /**Handle heat from exothermic power generation*/
     void heat_emission(bionic& bio, int fuel_energy);
     /**Applies modifier to fuel_efficiency and returns the resulting efficiency*/
-    float get_effective_efficiency(bionic& bio, float fuel_efficiency);
+    auto get_effective_efficiency(bionic& bio, float fuel_efficiency) -> float;
 
-    units::energy get_power_level() const;
-    units::energy get_max_power_level() const;
+    auto get_power_level() const -> units::energy;
+    auto get_max_power_level() const -> units::energy;
     void mod_power_level(const units::energy& npower);
     void mod_max_power_level(const units::energy& npower_max);
     void set_power_level(const units::energy& npower);
     void set_max_power_level(const units::energy& npower_max);
-    bool is_max_power() const;
-    bool has_power() const;
-    bool has_max_power() const;
-    bool enough_power_for(const bionic_id& bid) const;
+    auto is_max_power() const -> bool;
+    auto has_power() const -> bool;
+    auto has_max_power() const -> bool;
+    auto enough_power_for(const bionic_id& bid) const -> bool;
     void conduct_blood_analysis() const;
     // --------------- Generic Item Stuff ---------------
 
     struct has_mission_item_filter {
         int mission_id;
-        VisitResponse operator()(detached_ptr<item>&& it) {
+        auto operator()(detached_ptr<item>&& it) -> VisitResponse {
             if (it->mission_id == mission_id) { detached_ptr<item> destroyed = std::move(it); }
             return VisitResponse::NEXT;
         }
     };
 
     // -2 position is 0 worn index, -3 position is 1 worn index, etc
-    static int worn_position_to_index(int position) { return -2 - position; }
+    static auto worn_position_to_index(int position) -> int { return -2 - position; }
 
     // checks to see if an item is worn
-    bool is_worn(const item& thing) const {
+    auto is_worn(const item& thing) const -> bool {
         for (const auto& elem : worn) {
             if (&thing == elem) { return true; }
         }
@@ -1221,12 +1235,12 @@ public:
      * Returns true if it destroys the item. Consumes charges from the item.
      * Multi-use items are ONLY supported when all use_methods are iuse_actor!
      */
-    virtual bool invoke_item(item*, const tripoint_bub_ms& pt);
+    virtual auto invoke_item(item*, const tripoint_bub_ms& pt) -> bool;
     /** As above, but with a pre-selected method. Debugmsg if this item doesn't have this method. */
-    virtual bool invoke_item(item*, const std::string&, const tripoint_bub_ms& pt);
+    virtual auto invoke_item(item*, const std::string&, const tripoint_bub_ms& pt) -> bool;
     /** As above two, but with position equal to current position */
-    virtual bool invoke_item(item*);
-    virtual bool invoke_item(item*, const std::string&);
+    virtual auto invoke_item(item*) -> bool;
+    virtual auto invoke_item(item*, const std::string&) -> bool;
 
     /**
      * Drop, wear, stash or otherwise try to dispose of an item consuming appropriate moves
@@ -1234,24 +1248,24 @@ public:
      * @param prompt optional message to display in any menu
      * @return whether the item was successfully disposed of
      */
-    virtual bool dispose_item(item& obj, const std::string& prompt = std::string());
+    virtual auto dispose_item(item& obj, const std::string& prompt = std::string()) -> bool;
 
     /** dispose_item for detached items. The item will be treated as if it's in the inventory and
      * returned if not handled. */
-    detached_ptr<item> dispose_item(
-        detached_ptr<item>&& obj, const std::string& prompt = std::string());
+    auto dispose_item(detached_ptr<item>&& obj, const std::string& prompt = std::string())
+        -> detached_ptr<item>;
 
     /**
      * Has the item enough charges to invoke its use function?
      * Also checks if UPS from this player is used instead of item charges.
      */
-    bool has_enough_charges(const item& it, bool show_msg) const;
+    auto has_enough_charges(const item& it, bool show_msg) const -> bool;
 
     /** Consume charges of a tool or comestible item, potentially destroying it in the process
      *  @param used item consuming the charges
      *  @param qty number of charges to consume which must be non-zero
      *  @return true if item was destroyed */
-    bool consume_charges(item& used, int qty);
+    auto consume_charges(item& used, int qty) -> bool;
 
     /**
      * Calculate (but do not deduct) the number of moves required when handling (e.g. storing,
@@ -1262,8 +1276,9 @@ public:
      * @param base_cost Cost due to storage type.
      * @return cost in moves ranging from 0 to MAX_HANDLING_COST
      */
-    int item_handling_cost(
-        const item& it, bool penalties = true, int base_cost = INVENTORY_HANDLING_PENALTY) const;
+    auto item_handling_cost(
+        const item& it, bool penalties = true, int base_cost = INVENTORY_HANDLING_PENALTY) const
+        -> int;
 
     /**
      * Calculate (but do not deduct) the number of moves required when storing an item in a
@@ -1275,18 +1290,19 @@ public:
      * @param base_cost Cost due to storage type.
      * @return cost in moves ranging from 0 to MAX_HANDLING_COST
      */
-    int item_store_cost(
+    auto item_store_cost(
         const item& it, const item& container, bool penalties = true,
-        int base_cost = INVENTORY_HANDLING_PENALTY) const;
+        int base_cost = INVENTORY_HANDLING_PENALTY) const -> int;
 
     /** Calculate (but do not deduct) the number of moves required to wear an item */
-    int item_wear_cost(const item& it) const;
+    auto item_wear_cost(const item& it) const -> int;
 
     /** Returns the amount of item `type' that is currently worn */
-    int amount_worn(const itype_id& id) const;
+    auto amount_worn(const itype_id& id) const -> int;
 
     /** Returns nearby items which match the provided predicate */
-    std::vector<item*> nearby(const std::function<bool(item*, item*)>& func, int radius = 1);
+    auto nearby(const std::function<bool(item*, item*)>& func, int radius = 1)
+        -> std::vector<item*>;
 
     /**
      * Similar to @ref remove_items_with, but considers only worn items and not their
@@ -1299,11 +1315,11 @@ public:
     /** Return the item pointer of the item with given invlet, return nullptr if
      * the player does not have such an item with that invlet. Don't use this on npcs.
      * Only use the invlet in the user interface, otherwise always use the item position. */
-    item* invlet_to_item(int invlet);
+    auto invlet_to_item(int invlet) -> item*;
 
     // Returns the item with a given inventory position.
-    item& i_at(int position);
-    const item& i_at(int position) const;
+    auto i_at(int position) -> item&;
+    auto i_at(int position) const -> const item&;
     /**
      * Returns the item position (suitable for @ref i_at or similar) of a
      * specific item. Returns INT_MIN if the item is not found.
@@ -1311,51 +1327,51 @@ public:
      * same when the given item points to the container and when it points to the item inside
      * the container. All items that are part of the same stack have the same item position.
      */
-    int get_item_position(const item* it) const;
+    auto get_item_position(const item* it) const -> int;
 
-    const std::vector<item*>& inv_const_stack(int position) const;
+    auto inv_const_stack(int position) const -> const std::vector<item*>&;
 
-    const_invslice inv_const_slice() const;
+    auto inv_const_slice() const -> const_invslice;
 
     void inv_assign_empty_invlet(item& it, bool force = false);
 
-    size_t inv_size() const;
+    auto inv_size() const -> size_t;
 
     void inv_restack();
 
-    detached_ptr<item> inv_remove_item(item*);
+    auto inv_remove_item(item*) -> detached_ptr<item>;
 
     void inv_unsort();
 
     void inv_clear();
     void dump_inv(std::vector<item*>& to);
 
-    std::map<char, itype_id>& inv_assigned_invlet();
+    auto inv_assigned_invlet() -> std::map<char, itype_id>&;
 
     void inv_reassign_item(item& it, char invlet, bool remove_old = true);
 
     void inv_update_invlet(item& it);
 
-    int inv_position_by_item(item* it) const;
+    auto inv_position_by_item(item* it) const -> int;
 
     void inv_update_invlet_cache_with_item(item& it);
 
-    int inv_invlet_to_position(char invlet) const;
+    auto inv_invlet_to_position(char invlet) const -> int;
 
     void rust_iron_items();
 
     void inv_set_stack_favorite(int position, bool favorite);
 
-    const item& inv_find_item(int position) const;
-    item& inv_find_item(int position);
+    auto inv_find_item(int position) const -> const item&;
+    auto inv_find_item(int position) -> item&;
 
-    int inv_position_by_type(const itype_id& type) const;
+    auto inv_position_by_type(const itype_id& type) const -> int;
 
     /**
      * Returns all equipped items that require a limb to be held.
      */
     /*@{*/
-    std::vector<item*> wielded_items() const;
+    auto wielded_items() const -> std::vector<item*>;
     /*@}*/
 
     /**
@@ -1364,7 +1380,7 @@ public:
      * Use @ref wielded_items instead.
      */
     /*@{*/
-    item& used_weapon() const;
+    auto used_weapon() const -> item&;
     /*@}*/
 
     /**
@@ -1373,14 +1389,14 @@ public:
      * Use @ref wielded_items instead.
      */
     /*@{*/
-    item& primary_weapon() const;
+    auto primary_weapon() const -> item&;
     /*@}*/
 
     /**
      * Use this when primary weapon might not exist yet.
      * Returns the old primary weapon, if any.
      */
-    detached_ptr<item> set_primary_weapon(detached_ptr<item>&& new_weapon);
+    auto set_primary_weapon(detached_ptr<item>&& new_weapon) -> detached_ptr<item>;
 
     /**
      * Try to find a container/s on character containing ammo of type it.typeId() and
@@ -1388,8 +1404,8 @@ public:
      * @param unloading Do not try to add to a container when the item was intentionally unloaded.
      * @return Remaining charges which could not be stored in a container.
      */
-    detached_ptr<item> i_add_to_container(detached_ptr<item>&& it, bool unloading);
-    item& i_add(detached_ptr<item>&& it, bool should_stack = true);
+    auto i_add_to_container(detached_ptr<item>&& it, bool unloading) -> detached_ptr<item>;
+    auto i_add(detached_ptr<item>&& it, bool should_stack = true) -> item&;
 
     /**
      * Try to pour the given liquid into the given container/vehicle. The transferred charges are
@@ -1398,8 +1414,9 @@ public:
      * @return The remaining liquid, if any.
      */
     /**@{*/
-    detached_ptr<item> pour_into(item& container, detached_ptr<item>&& liquid, int limit = -1);
-    detached_ptr<item> pour_into(vehicle& veh, detached_ptr<item>&& liquid, int limit = -1);
+    auto pour_into(item& container, detached_ptr<item>&& liquid, int limit = -1)
+        -> detached_ptr<item>;
+    auto pour_into(vehicle& veh, detached_ptr<item>&& liquid, int limit = -1) -> detached_ptr<item>;
     /**@}*/
 
     /**
@@ -1409,7 +1426,7 @@ public:
      * exists, use @ref has_item to check this.
      * @return A copy of the removed item.
      */
-    detached_ptr<item> i_rem(int pos);
+    auto i_rem(int pos) -> detached_ptr<item>;
     /**
      * Remove a specific item from player possession. The item is compared
      * by pointer. Contents of the item are removed as well.
@@ -1417,88 +1434,89 @@ public:
      * in the players possession (one can use @ref has_item to check for this).
      * @return A copy of the removed item.
      */
-    detached_ptr<item> i_rem_keep_contents(int idx);
+    auto i_rem_keep_contents(int idx) -> detached_ptr<item>;
     /** Sets invlet and adds to inventory if possible, drops otherwise.*/
-    detached_ptr<item> i_add_or_drop(detached_ptr<item>&& it);
+    auto i_add_or_drop(detached_ptr<item>&& it) -> detached_ptr<item>;
 
     /** Only use for UI things. Returns all invlets that are currently used in
      * the player inventory, the weapon slot and the worn items. */
-    std::bitset<std::numeric_limits<char>::max()> allocated_invlets() const;
+    auto allocated_invlets() const -> std::bitset<std::numeric_limits<char>::max()>;
 
     /**
      * Whether the player carries an active item of the given item type.
      */
-    bool has_active_item(const itype_id& id) const;
-    bool has_active_item_with_action(const std::string& use) const;
-    detached_ptr<item> remove_primary_weapon();
-    bool has_mission_item(int mission_id) const;
+    auto has_active_item(const itype_id& id) const -> bool;
+    auto has_active_item_with_action(const std::string& use) const -> bool;
+    auto remove_primary_weapon() -> detached_ptr<item>;
+    auto has_mission_item(int mission_id) const -> bool;
     void remove_mission_items(int mission_id);
     /** Maximum thrown range with a given item, taking all active effects into account. */
-    int throw_range(const item&) const;
+    auto throw_range(const item&) const -> int;
 
     /** True if unarmed or wielding a weapon with the UNARMED_WEAPON flag */
-    bool unarmed_attack() const;
+    auto unarmed_attack() const -> bool;
     /// Checks for items, tools, and vehicles with the Lifting quality near the character
     /// returning the highest quality in range.
-    int best_nearby_lifting_assist() const;
+    auto best_nearby_lifting_assist() const -> int;
 
     /// Alternate version if you need to specify a different orign point for nearby vehicle sources
     /// of lifting used for operations on distant objects (e.g. vehicle installation/uninstallation)
-    int best_nearby_lifting_assist(const tripoint_bub_ms& world_pos) const;
+    auto best_nearby_lifting_assist(const tripoint_bub_ms& world_pos) const -> int;
 
     // Inventory + weapon + worn (for death, etc)
-    std::vector<item*> inv_dump();
+    auto inv_dump() -> std::vector<item*>;
 
-    std::vector<detached_ptr<item>> inv_dump_remove();
+    auto inv_dump_remove() -> std::vector<detached_ptr<item>>;
 
-    units::mass weight_carried() const;
+    auto weight_carried() const -> units::mass;
     // TODO: See if we can move all weight_carried instances to this
     // Recalculating the cache requires this to be non-constant
-    units::mass cached_weight_carried();
-    units::volume volume_carried() const;
+    auto cached_weight_carried() -> units::mass;
+    auto volume_carried() const -> units::volume;
 
-    units::mass weight_carried_reduced_by(const excluded_stacks& without) const;
-    units::volume volume_carried_reduced_by(const excluded_stacks& without) const;
-    units::mass weight_capacity() const override;
-    units::volume volume_capacity() const;
-    units::volume volume_capacity_reduced_by(
-        const units::volume& mod, const excluded_stacks& without = {}) const;
+    auto weight_carried_reduced_by(const excluded_stacks& without) const -> units::mass;
+    auto volume_carried_reduced_by(const excluded_stacks& without) const -> units::volume;
+    auto weight_capacity() const -> units::mass override;
+    auto volume_capacity() const -> units::volume;
+    auto volume_capacity_reduced_by(
+        const units::volume& mod, const excluded_stacks& without = {}) const -> units::volume;
 
-    bool can_pick_volume(const item& it) const;
-    bool can_pick_volume(units::volume volume) const;
-    bool can_pick_weight(const item& it, bool safe = true) const;
-    bool can_pick_weight(units::mass weight, bool safe = true) const;
+    auto can_pick_volume(const item& it) const -> bool;
+    auto can_pick_volume(units::volume volume) const -> bool;
+    auto can_pick_weight(const item& it, bool safe = true) const -> bool;
+    auto can_pick_weight(units::mass weight, bool safe = true) const -> bool;
     /**
      * Checks if character stats and skills meet minimum requirements for the item.
      * Prints an appropriate message if requirements not met.
      * @param it Item we are checking
      * @param context optionally override effective item when checking contextual skills
      */
-    bool can_use(const item& it, const item* context = nullptr) const;
+    auto can_use(const item& it, const item* context = nullptr) const -> bool;
     /**
      * Check character capable of wearing an item.
      * @param it Thing to be worn
      * @param with_equip_change If true returns if it could be worn if things were taken off
      */
-    ret_val<bool> can_wear(const item& it, bool with_equip_change = false) const;
+    auto can_wear(const item& it, bool with_equip_change = false) const -> ret_val<bool>;
     /**
      * Wear specified item.  Item must be in characters possession (wielded or stored).
      * @param to_wear Item to wear
      * @param interactive If set, won't alert the player or drain moves on completion
      * @return nullopt on fail, pointer to newly worn item on success
      */
-    bool wear_possessed(
+    auto wear_possessed(
         item& to_wear, bool interactive = true,
-        std::optional<location_vector<item>::iterator> position = std::nullopt);
+        std::optional<location_vector<item>::iterator> position = std::nullopt) -> bool;
     /**
      * Wear a copy of specified item.
      * @param to_wear Item to wear. Will be moved from if actually worn.
      * @param interactive If set, won't alert the player or drain moves on completion
      * @return the item if it was not worn
      */
-    detached_ptr<item> wear_item(
+    auto wear_item(
         detached_ptr<item>&& to_wear, bool interactive = true,
-        std::optional<location_vector<item>::iterator> position = std::nullopt);
+        std::optional<location_vector<item>::iterator> position = std::nullopt)
+        -> detached_ptr<item>;
 
     /**
      * Wears an item in its default location with no checks.
@@ -1510,30 +1528,30 @@ public:
      * @param it Item to be taken off
      * @param res If set, will expect to move item into the list.
      */
-    ret_val<bool> can_takeoff(const item& it, bool dropping = true) const;
+    auto can_takeoff(const item& it, bool dropping = true) const -> ret_val<bool>;
     /**
      * Take off an item. May start an activity.
      * @param it Item to take off
      * @param[out] res If set, moves resulting item into the list.
      * @return true on success
      */
-    bool takeoff(item& it, std::vector<detached_ptr<item>>* res = nullptr);
+    auto takeoff(item& it, std::vector<detached_ptr<item>>* res = nullptr) -> bool;
 
     /**
      * Returns true if the character is wielding something.
      * Note: this item may not actually be used to attack.
      */
-    bool is_armed() const;
+    auto is_armed() const -> bool;
 
     /** Check whether character is capable of wielding given item. */
-    ret_val<bool> can_wield(const item& it) const;
+    auto can_wield(const item& it) const -> ret_val<bool>;
     /**
      * Removes currently wielded item (if any) and replaces it with the target item.
      * @param target replacement item to wield or null item to remove existing weapon without
      * replacing it
      * @return if the item was wielded or not
      */
-    virtual bool wield(item& target) = 0;
+    virtual auto wield(item& target) -> bool = 0;
 
     /**
      * Removes currently wielded item (if any) and replaces it with the target item.
@@ -1541,35 +1559,35 @@ public:
      * replacing it If the item was wielded target will be moved from, otherwise it will be left as
      * is.
      */
-    virtual detached_ptr<item> wield(detached_ptr<item>&& target) = 0;
+    virtual auto wield(detached_ptr<item>&& target) -> detached_ptr<item> = 0;
 
     /** Check whether character is capable of unwielding given item. */
-    ret_val<bool> can_unwield(const item& it) const;
+    auto can_unwield(const item& it) const -> ret_val<bool>;
     /** Removes currently wielded item (if any) */
-    bool unwield();
+    auto unwield() -> bool;
 
     /**
      * Check player capable of swapping the side of a worn item.
      * @param it Thing to be swapped
      */
-    ret_val<bool> can_swap(const item& it) const;
+    auto can_swap(const item& it) const -> ret_val<bool>;
 
     void drop_invalid_inventory();
     /** Returns all items that must be taken off before taking off this item */
-    std::list<item*> get_dependent_worn_items(const item& it) const;
+    auto get_dependent_worn_items(const item& it) const -> std::list<item*>;
     /** Drops an item to the specified location */
     void drop(item& loc, const tripoint_bub_ms& where);
     virtual void drop(
         const drop_locations& what, const tripoint_bub_ms& target, bool stash = false);
 
-    virtual bool has_artifact_with(art_effect_passive effect) const;
+    virtual auto has_artifact_with(art_effect_passive effect) const -> bool;
 
-    bool is_wielding(const item& target) const;
+    auto is_wielding(const item& target) const -> bool;
 
-    bool covered_with_flag(const flag_id& flag, const body_part_set& parts) const;
-    bool is_waterproof(const body_part_set& parts) const;
+    auto covered_with_flag(const flag_id& flag, const body_part_set& parts) const -> bool;
+    auto is_waterproof(const body_part_set& parts) const -> bool;
     // Carried items may leak radiation or chemicals
-    int leak_level(const flag_id& flag) const;
+    auto leak_level(const flag_id& flag) const -> int;
 
     /**
      * Whether a tool or gun is potentially reloadable (optionally considering a specific ammo)
@@ -1579,7 +1597,7 @@ public:
      * @note items with integral magazines are reloadable if free capacity permits (+/- ammo
      * matches)
      */
-    bool can_reload(const item& it, const itype_id& ammo = itype_id()) const;
+    auto can_reload(const item& it, const itype_id& ammo = itype_id()) const -> bool;
 
     /**
      * Calculate (but do not deduct) the number of moves required to reload an item with specified
@@ -1589,31 +1607,33 @@ public:
      * @param qty maximum units of ammo to reload. Capped by remaining capacity and ignored if
      * reloading using a magazine.
      */
-    int item_reload_cost(const item& it, item& ammo, int qty) const;
+    auto item_reload_cost(const item& it, item& ammo, int qty) const -> int;
 
     // --------------- Clothing Stuff ---------------
     /** Returns true if the player is wearing the item. */
-    bool is_wearing(const item& itm) const;
+    auto is_wearing(const item& itm) const -> bool;
     /** Returns true if the player is wearing an item of this type. */
-    bool is_wearing(const itype_id& it) const;
+    auto is_wearing(const itype_id& it) const -> bool;
     /** Returns true if the player is wearing the item on the given body part. */
-    bool is_wearing_on_bp(const itype_id& it, const bodypart_id& bp) const;
+    auto is_wearing_on_bp(const itype_id& it, const bodypart_id& bp) const -> bool;
     /** Returns true if the player is wearing an item with the given flag. */
-    bool worn_with_flag(
-        const flag_id& flag, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const;
+    auto worn_with_flag(
+        const flag_id& flag, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const -> bool;
     /** Returns the first worn item with a given flag. */
-    const item* item_worn_with_flag(
-        const flag_id& flag, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const;
+    auto item_worn_with_flag(
+        const flag_id& flag, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const
+        -> const item*;
     /** Returns true if the player is wearing an item with the given flag. */
-    bool worn_with_quality(const quality_id& qual, const bodypart_id& bp) const;
+    auto worn_with_quality(const quality_id& qual, const bodypart_id& bp) const -> bool;
     /** Returns the first worn item with a given quality. */
-    const item* item_worn_with_quality(const quality_id& qual, const bodypart_id& bp) const;
+    auto item_worn_with_quality(const quality_id& qual, const bodypart_id& bp) const -> const item*;
     /** Returns true if the player is wearing an item with the given id. */
-    bool worn_with_id(
-        const itype_id& item_id, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const;
+    auto worn_with_id(
+        const itype_id& item_id, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const -> bool;
     /** Returns the first worn item with a given id. */
-    const item* item_worn_with_id(
-        const itype_id& item_id, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const;
+    auto item_worn_with_id(
+        const itype_id& item_id, const bodypart_id& bp = bodypart_str_id::NULL_ID()) const
+        -> const item*;
 
     struct overlay_entry {
         std::string id;
@@ -1627,48 +1647,50 @@ public:
      *
      * Only required for rendering.
      */
-    std::vector<overlay_entry> get_overlay_ids() const;
+    auto get_overlay_ids() const -> std::vector<overlay_entry>;
 
     // --------------- Skill Stuff ---------------
     // These are calling the following with no_enchant = false -> for catalua bindings
-    int get_skill_level(const skill_id& ident) const;
-    int get_skill_level(const skill_id& ident, const item& context) const;
+    auto get_skill_level(const skill_id& ident) const -> int;
+    auto get_skill_level(const skill_id& ident, const item& context) const -> int;
 
-    int get_skill_level(const skill_id& ident, const bool no_enchant) const;
-    int get_skill_level(const skill_id& ident, const item& context, const bool no_enchant) const;
+    auto get_skill_level(const skill_id& ident, const bool no_enchant) const -> int;
+    auto get_skill_level(const skill_id& ident, const item& context, const bool no_enchant) const
+        -> int;
 
-    const SkillLevelMap& get_all_skills() const;
-    SkillLevel& get_skill_level_object(const skill_id& ident);
-    const SkillLevel& get_skill_level_object(const skill_id& ident) const;
+    auto get_all_skills() const -> const SkillLevelMap&;
+    auto get_skill_level_object(const skill_id& ident) -> SkillLevel&;
+    auto get_skill_level_object(const skill_id& ident) const -> const SkillLevel&;
 
     void set_skill_level(const skill_id& ident, int level);
     void mod_skill_level(const skill_id& ident, int delta);
     /** Checks whether the character's skills meet the required */
-    bool meets_skill_requirements(
-        const std::map<skill_id, int>& req, const item* context = nullptr) const;
+    auto meets_skill_requirements(
+        const std::map<skill_id, int>& req, const item* context = nullptr) const -> bool;
     /** Checks whether the character's skills meet the required */
-    bool meets_skill_requirements(const construction& con) const;
+    auto meets_skill_requirements(const construction& con) const -> bool;
     /** Checks whether the character's stats meets the stats required by the item */
-    bool meets_stat_requirements(const item& it) const;
+    auto meets_stat_requirements(const item& it) const -> bool;
     /** Checks whether the character meets overall requirements to be able to use the item */
-    bool meets_requirements(const item& it, const item* context = nullptr) const;
+    auto meets_requirements(const item& it, const item* context = nullptr) const -> bool;
     /** Returns a string of missed requirements (both stats and skills) */
-    std::string enumerate_unmet_requirements(const item& it, const item* context = nullptr) const;
+    auto enumerate_unmet_requirements(const item& it, const item* context = nullptr) const
+        -> std::string;
 
     /** Returns the player's skill rust rate */
-    int rust_rate() const;
+    auto rust_rate() const -> int;
 
     /** This handles giving xp for a skill */
     void practice(const skill_id& id, int amount, int cap = 99, bool suppress_warning = false);
 
     // Mental skills and stats
     /** Returns the player's reading speed */
-    int read_speed(bool return_stat_effect = true) const;
+    auto read_speed(bool return_stat_effect = true) const -> int;
 
     // --------------- Other Stuff ---------------
 
     /** return the calendar::turn the character expired */
-    time_point get_time_died() const { return time_died; }
+    auto get_time_died() const -> time_point { return time_died; }
     /** set the turn the turn the character died if not already done */
     void set_time_died(const time_point& time) {
         if (time_died != calendar::before_time_starts) { time_died = time; }
@@ -1678,66 +1700,68 @@ public:
 
     void die(Creature* nkiller) override;
 
-    std::string get_name() const override;
+    auto get_name() const -> std::string override;
 
-    std::vector<std::string> get_grammatical_genders() const override;
+    auto get_grammatical_genders() const -> std::vector<std::string> override;
 
     /**
      * It is supposed to hide the query_yn to simplify player vs. npc code.
      */
-    template <typename... Args> bool query_yn(const char* const msg, Args&&... args) const {
+    template <typename... Args> auto query_yn(const char* const msg, Args&&... args) const -> bool {
         return query_yn(string_format(msg, std::forward<Args>(args)...));
     }
-    virtual bool query_yn(const std::string& msg) const = 0;
+    virtual auto query_yn(const std::string& msg) const -> bool = 0;
 
-    bool is_immune_field(const field_type_id& fid) const override;
+    auto is_immune_field(const field_type_id& fid) const -> bool override;
     /** Returns true is the player is protected from electric shocks */
-    bool is_elec_immune() const override;
+    auto is_elec_immune() const -> bool override;
     /** Returns true if the player is immune to this kind of effect */
-    bool is_immune_effect(const efftype_id&) const override;
+    auto is_immune_effect(const efftype_id&) const -> bool override;
     /** Returns true if the player is immune to this kind of damage */
-    bool is_immune_damage(damage_type) const override;
+    auto is_immune_damage(damage_type) const -> bool override;
     /** Returns true if the player is protected from radiation */
-    bool is_rad_immune() const;
+    auto is_rad_immune() const -> bool;
     /** Returns true if the player is immune to throws */
-    bool is_throw_immune() const;
+    auto is_throw_immune() const -> bool;
     /**
      * Returns >0 if character is sitting/lying and relatively inactive.
      * 1 represents sleep on comfortable bed, so anything above that should be rare.
      */
-    float rest_quality() const;
+    auto rest_quality() const -> float;
     /**
      * Average hit points healed per turn.
      */
-    float healing_rate(float at_rest_quality) const;
+    auto healing_rate(float at_rest_quality) const -> float;
     /**
      * Average hit points healed per turn from healing effects.
      */
-    float healing_rate_medicine(float at_rest_quality, const bodypart_id& bp) const;
+    auto healing_rate_medicine(float at_rest_quality, const bodypart_id& bp) const -> float;
 
     /**
      * Goes over all mutations, gets min and max of a value with given name
      * @return min( 0, lowest ) + max( 0, highest )
      */
-    float mutation_value(const std::string& val) const;
+    auto mutation_value(const std::string& val) const -> float;
 
     /**
      * Goes over all mutations, returning the sum of the social modifiers
      */
-    social_modifiers get_mutation_social_mods() const;
+    auto get_mutation_social_mods() const -> social_modifiers;
 
-    nc_color basic_symbol_color() const override;
-    nc_color symbol_color() const override;
+    auto basic_symbol_color() const -> nc_color override;
+    auto symbol_color() const -> nc_color override;
 
-    std::string extended_description() const override;
-    std::vector<std::string> get_apperance_description() const;
+    auto extended_description() const -> std::string override;
+    auto get_apperance_description() const -> std::vector<std::string>;
     /** Returns a random name from NAMES_* */
     void pick_name(bool bUseDefault = false);
     /** Get the idents of all base traits. */
-    std::vector<trait_id> get_base_traits() const;
+    auto get_base_traits() const -> std::vector<trait_id>;
     /** Get the idents of all traits/mutations. */
-    std::vector<trait_id> get_mutations(bool include_hidden = true) const;
-    const std::bitset<NUM_VISION_MODES>& get_vision_modes() const { return vision_mode_cache; }
+    auto get_mutations(bool include_hidden = true) const -> std::vector<trait_id>;
+    auto get_vision_modes() const -> const std::bitset<NUM_VISION_MODES>& {
+        return vision_mode_cache;
+    }
     /** Clear the skills map, setting all levels to 0 */
     void clear_skills();
     /** Empties the trait and mutations lists */
@@ -1745,7 +1769,7 @@ public:
     /** Returns true if the player has crossed a mutation threshold
      *  Player can only cross one mutation threshold.
      */
-    bool crossed_threshold() const;
+    auto crossed_threshold() const -> bool;
 
     // --------------- Values ---------------
     std::string name; // Pre-cataclysm name, invariable
@@ -1802,26 +1826,26 @@ public:
     /** Removes an addition from the player */
     void rem_addiction(add_type type);
     /** Returns true if the player has an addiction of the specified type */
-    bool has_addiction(add_type type) const;
+    auto has_addiction(add_type type) const -> bool;
     /** Returns the intensity of the specified addiction */
-    int addiction_level(add_type type) const;
+    auto addiction_level(add_type type) const -> int;
 
 private:
     std::unordered_set<perk_id> perks;
 
 public:
-    std::vector<perk_id> get_perks() const;
+    auto get_perks() const -> std::vector<perk_id>;
     /** Adds a perk to the player */
     void add_perk(const perk_id& perk);
     /** Removes a perk from the player */
     void remove_perk(const perk_id& perk);
     /** Checks if the player has a perk. */
-    bool has_perk(const perk_id& perk) const;
+    auto has_perk(const perk_id& perk) const -> bool;
 
     /** This character becomes familiar with creatures of the given type **/
     void set_knows_creature_type(const mtype_id& c);
     /** Returns a list of all monster types known by this character **/
-    const std::set<mtype_id>& get_known_monsters() const { return known_monsters; }
+    auto get_known_monsters() const -> const std::set<mtype_id>& { return known_monsters; }
 
     shared_ptr_fast<monster> mounted_creature;
     // for loading NPC mounts
@@ -1832,31 +1856,33 @@ public:
     // Hauling items on the ground
     void start_hauling();
     void stop_hauling();
-    bool is_hauling() const;
+    auto is_hauling() const -> bool;
 
     // Gets item in inventory with id
-    const item* get_item_with_id(const itype_id& item_id, bool need_charges = false) const;
+    auto get_item_with_id(const itype_id& item_id, bool need_charges = false) const -> const item*;
 
     // Adds item(s) to inventory
-    item& add_item_with_id(const itype_id& itype, int count = 1);
+    auto add_item_with_id(const itype_id& itype, int count = 1) -> item&;
 
     // Has a weapon, inventory item or worn item with id
-    bool has_item_with_id(const itype_id& item_id, bool need_charges = false) const;
+    auto has_item_with_id(const itype_id& item_id, bool need_charges = false) const -> bool;
 
     // Has a weapon, inventory item or worn item with flag
-    bool has_item_with_flag(const flag_id& flag, bool need_charges = false) const;
+    auto has_item_with_flag(const flag_id& flag, bool need_charges = false) const -> bool;
     /**
      * All items that have the given flag (@ref item::has_flag).
      */
-    std::vector<item*> all_items_with_flag(const flag_id& flag, bool need_charges = false) const;
+    auto all_items_with_flag(const flag_id& flag, bool need_charges = false) const
+        -> std::vector<item*>;
 
     // All items that have the given id
-    std::vector<item*> all_items_with_id(const itype_id& item_id, bool need_charges = false) const;
+    auto all_items_with_id(const itype_id& item_id, bool need_charges = false) const
+        -> std::vector<item*>;
 
     /**
      * All items in the character's inventory.
      */
-    std::vector<item*> all_items(bool need_charges = false) const;
+    auto all_items(bool need_charges = false) const -> std::vector<item*>;
 
     /**
      * All items in the character's inventory, wielded and worn that match every given filter.
@@ -1872,28 +1898,30 @@ public:
         -> std::vector<detached_ptr<item>>;
 
 
-    bool has_charges(
+    auto has_charges(
         const itype_id& it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>) const;
+        const std::function<bool(const item&)>& filter = return_true<item>) const -> bool;
 
     // has_amount works ONLY for quantity.
     // has_charges works ONLY for charges.
-    std::vector<detached_ptr<item>> use_amount(
+    auto use_amount(
         itype_id it, int quantity,
-        const std::function<bool(const item&)>& filter = return_true<item>);
+        const std::function<bool(const item&)>& filter = return_true<item>)
+        -> std::vector<detached_ptr<item>>;
     // Uses up charges
-    bool use_charges_if_avail(const itype_id& it, int quantity);
+    auto use_charges_if_avail(const itype_id& it, int quantity) -> bool;
 
     // Uses up charges
-    std::vector<detached_ptr<item>> use_charges(
+    auto use_charges(
         const itype_id& what, int qty,
-        const std::function<bool(const item&)>& filter = return_true<item>);
+        const std::function<bool(const item&)>& filter = return_true<item>)
+        -> std::vector<detached_ptr<item>>;
 
-    bool has_fire(int quantity) const;
+    auto has_fire(int quantity) const -> bool;
     void use_fire(int quantity);
     void assign_stashed_activity();
-    bool check_outbounds_activity(player_activity& act);
-    bool restore_outbounds_activity();
+    auto check_outbounds_activity(player_activity& act) -> bool;
+    auto restore_outbounds_activity() -> bool;
     /** Legacy activity assignment, does not work for any activites using
      * the new activity_actor class and may cause issues with resuming.
      * TODO: delete this once migration of activites to the activity_actor system is complete
@@ -1904,100 +1932,101 @@ public:
     /** Assigns activity to player, possibly resuming old activity if it's similar enough. */
     void assign_activity(std::unique_ptr<player_activity> act, bool allow_resume = true);
     /** Check if player currently has a given activity */
-    bool has_activity(const activity_id& type) const;
+    auto has_activity(const activity_id& type) const -> bool;
     /** Check if player currently has any of the given activities */
-    bool has_activity(const std::vector<activity_id>& types) const;
-    std::unique_ptr<player_activity> remove_activity();
+    auto has_activity(const std::vector<activity_id>& types) const -> bool;
+    auto remove_activity() -> std::unique_ptr<player_activity>;
     void resume_backlog_activity();
     void cancel_activity();
     void cancel_stashed_activity();
-    player_activity& get_stashed_activity() const;
-    std::unique_ptr<player_activity> remove_stashed_activity();
+    auto get_stashed_activity() const -> player_activity&;
+    auto remove_stashed_activity() -> std::unique_ptr<player_activity>;
     void set_stashed_activity(std::unique_ptr<player_activity>&& act);
     void set_stashed_activity(
         std::unique_ptr<player_activity>&& act, std::unique_ptr<player_activity>&& act_back);
-    bool has_stashed_activity() const;
+    auto has_stashed_activity() const -> bool;
     void initialize_stomach_contents();
 
     /** Stable base metabolic rate due to traits */
-    float metabolic_rate_base() const;
+    auto metabolic_rate_base() const -> float;
     /** Current metabolic rate due to traits, hunger, speed, etc. */
-    float metabolic_rate() const;
+    auto metabolic_rate() const -> float;
     // Your mass + "kg/lbs"
-    std::string get_weight_string() const;
+    auto get_weight_string() const -> std::string;
     // gets the max value healthy you can be
-    int get_max_healthy() const;
+    auto get_max_healthy() const -> int;
     // calculates the BMI
-    float bmi() const;
+    auto bmi() const -> float;
     // returns amount of calories burned in a day given various metabolic factors
-    int bmr() const;
+    auto bmr() const -> int;
     // Reset age and height to defaults for consistent test results
     void reset_chargen_attributes();
     // age in years, determined at character creation
-    int base_age() const;
+    auto base_age() const -> int;
     void set_base_age(int age);
     void mod_base_age(int mod);
     // age in years
-    int age() const;
-    std::string age_string() const;
+    auto age() const -> int;
+    auto age_string() const -> std::string;
     // returns the height in cm
-    int base_height() const;
+    auto base_height() const -> int;
     void set_base_height(int height);
     void mod_base_height(int mod);
-    std::string height_string() const;
+    auto height_string() const -> std::string;
     // returns the height of the player character in cm
-    int height() const;
+    auto height() const -> int;
     // returns bodyweight of the Character
-    units::mass bodyweight() const;
+    auto bodyweight() const -> units::mass;
     // returns total weight of installed bionics
-    units::mass bionics_weight() const;
+    auto bionics_weight() const -> units::mass;
 
     /** Returns overall bashing resistance for the bodypart_id */
-    int get_armor_bash(bodypart_id bp) const override;
+    auto get_armor_bash(bodypart_id bp) const -> int override;
     /** Returns overall cutting resistance for the bodypart_id */
-    int get_armor_cut(bodypart_id bp) const override;
+    auto get_armor_cut(bodypart_id bp) const -> int override;
     /** Returns overall bullet resistance for the bodypart_id */
-    int get_armor_bullet(bodypart_id bp) const override;
+    auto get_armor_bullet(bodypart_id bp) const -> int override;
     /** Returns bashing resistance from the creature and armor only */
-    int get_armor_bash_base(bodypart_id bp) const override;
+    auto get_armor_bash_base(bodypart_id bp) const -> int override;
     /** Returns cutting resistance from the creature and armor only */
-    int get_armor_cut_base(bodypart_id bp) const override;
+    auto get_armor_cut_base(bodypart_id bp) const -> int override;
     /** Returns cutting resistance from the creature and armor only */
-    int get_armor_bullet_base(bodypart_id bp) const override;
+    auto get_armor_bullet_base(bodypart_id bp) const -> int override;
     /** Returns overall env_resist on a bodypart_id */
-    int get_env_resist(bodypart_id bp) const override;
+    auto get_env_resist(bodypart_id bp) const -> int override;
     /** Returns overall acid resistance for the body part */
-    int get_armor_acid(bodypart_id bp) const;
+    auto get_armor_acid(bodypart_id bp) const -> int;
     /** Returns overall resistance to given type on the bod part */
-    int get_armor_type(damage_type dt, bodypart_id bp) const override;
-    std::map<bodypart_id, int> get_all_armor_type(
-        damage_type dt, const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const;
+    auto get_armor_type(damage_type dt, bodypart_id bp) const -> int override;
+    auto get_all_armor_type(
+        damage_type dt, const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const
+        -> std::map<bodypart_id, int>;
     /**
      * Returns the total normal hearing protection of a characters worn items, in dB spl.
      * If bool advanced is true, gets the advanced hearing protection.
      */
-    int get_char_hearing_protection(bool advanced = false) const;
+    auto get_char_hearing_protection(bool advanced = false) const -> int;
 
-    int get_stim() const;
+    auto get_stim() const -> int;
     void set_stim(int new_stim);
     void mod_stim(int mod);
 
-    int get_rad() const;
+    auto get_rad() const -> int;
     void set_rad(int new_rad);
     void mod_rad(int mod);
 
-    int get_stamina() const;
-    int get_stamina_max() const;
+    auto get_stamina() const -> int;
+    auto get_stamina_max() const -> int;
     void set_stamina(int new_stamina);
     void mod_stamina(int mod);
     void mod_stamina(int mod, bool skill);
     void burn_move_stamina(int moves);
-    float stamina_burn_cost_modifier() const;
-    float running_move_cost_modifier() const;
+    auto stamina_burn_cost_modifier() const -> float;
+    auto running_move_cost_modifier() const -> float;
     /** Regenerates stamina */
     void update_stamina(int turns);
 
-    location_inventory& get_inv() { return inv; };
+    auto get_inv() -> location_inventory& { return inv; };
 
 protected:
     void on_damage_of_type(int adjusted_damage, damage_type type, const bodypart_id& bp) override;
@@ -2027,7 +2056,7 @@ public:
     /** Removes "sleep" and "lying_down" */
     virtual void wake_up();
     // how loud a character can shout. based on mutations and clothing
-    int get_shout_volume() const;
+    auto get_shout_volume() const -> int;
     // shouts a message
     void shout(std::string msg = "", bool order = false);
     // Signals the player's location to the nemesis horde.
@@ -2037,11 +2066,11 @@ public:
 
     std::map<mutation_category_id, int> mutation_category_level;
 
-    int adjust_for_focus(int amount) const;
+    auto adjust_for_focus(int amount) const -> int;
     void update_type_of_scent(bool init = false);
     void update_type_of_scent(const trait_id& mut, bool gain = true);
     void set_type_of_scent(const scenttype_id& id);
-    scenttype_id get_type_of_scent() const;
+    auto get_type_of_scent() const -> scenttype_id;
     /**restore scent after masked_scent effect run out or is removed by water*/
     void restore_scent();
     /** Modifies intensity of painkillers  */
@@ -2049,16 +2078,16 @@ public:
     /** Sets intensity of painkillers  */
     void set_painkiller(int npkill);
     /** Returns intensity of painkillers  */
-    int get_painkiller() const;
+    auto get_painkiller() const -> int;
     void react_to_felt_pain(int intensity);
 
     /** Modifies a pain value by player traits before passing it to Creature::mod_pain() */
     void mod_pain(int npain) override;
     /** Sets new intensity of pain an reacts to it */
     void set_pain(int npain) override;
-    int get_pain() const override;
+    auto get_pain() const -> int override;
     /** Returns perceived pain (reduced with painkillers)*/
-    int get_perceived_pain() const override;
+    auto get_perceived_pain() const -> int override;
 
     void spores();
     void blossoms();
@@ -2072,19 +2101,19 @@ public:
     void fall_asleep(const time_duration& duration);
     /** Checks to see if the player is using floor items to keep warm, and return the name of one
      * such item if so */
-    std::string is_snuggling() const;
+    auto is_snuggling() const -> std::string;
 
-    float power_rating() const override;
-    float speed_rating() const override;
+    auto power_rating() const -> float override;
+    auto speed_rating() const -> float override;
 
     /** Returns the item in the player's inventory with the highest of the specified quality*/
-    item& item_with_best_of_quality(const quality_id& qid);
+    auto item_with_best_of_quality(const quality_id& qid) -> item&;
     /**
      * Check whether the this player can see the other creature with infrared. This implies
      * this player can see infrared and the target is visible with infrared (is warm).
      * And of course a line of sight exists.
      */
-    bool sees_with_infrared(const Creature& critter) const;
+    auto sees_with_infrared(const Creature& critter) const -> bool;
     // Do parts of place_corpse, but without the corpse, for things like ressurection
     void drop_inv(const int count);
     // Put corpse+inventory on map at the place where this is.
@@ -2093,19 +2122,19 @@ public:
     void place_corpse(const tripoint_abs_omt& om_target);
 
     /** Returns the player's modified base movement cost */
-    int run_cost(int base_cost, bool diag = false) const;
+    auto run_cost(int base_cost, bool diag = false) const -> int;
 
-    const pathfinding_settings& get_legacy_pathfinding_settings() const override;
-    std::set<tripoint_bub_ms> get_legacy_path_avoid() const override;
+    auto get_legacy_pathfinding_settings() const -> const pathfinding_settings& override;
+    auto get_legacy_path_avoid() const -> std::set<tripoint_bub_ms> override;
 
-    std::pair<PathfindingSettings, RouteSettings> get_pathfinding_pair() const override;
+    auto get_pathfinding_pair() const -> std::pair<PathfindingSettings, RouteSettings> override;
 
     /** Route for overmap scale traveling */
     std::vector<tripoint_abs_omt> omt_path;
     /**
      * Get all hostile creatures currently visible to this player.
      */
-    std::vector<Creature*> get_hostile_creatures(int range) const;
+    auto get_hostile_creatures(int range) const -> std::vector<Creature*>;
 
     /**
      * Returns all creatures that this player can see and that are in the given
@@ -2114,17 +2143,17 @@ public:
      * @param range The maximal distance (@ref rl_dist), creatures at this distance or less
      * are included.
      */
-    std::vector<Creature*> get_visible_creatures(int range) const;
+    auto get_visible_creatures(int range) const -> std::vector<Creature*>;
     /** Returns an enumeration of visible mutations with colors */
-    std::string visible_mutations(int visibility_cap) const;
-    player_activity& get_destination_activity() const;
+    auto visible_mutations(int visibility_cap) const -> std::string;
+    auto get_destination_activity() const -> player_activity&;
     void set_destination_activity(std::unique_ptr<player_activity>&& new_destination_activity);
-    std::unique_ptr<player_activity> clear_destination_activity();
+    auto clear_destination_activity() -> std::unique_ptr<player_activity>;
     /** Returns warmth provided by armor, etc. */
-    std::map<bodypart_id, int> warmth(
-        const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const;
+    auto warmth(const std::map<bodypart_id, std::vector<const item*>>& clothing_map) const
+        -> std::map<bodypart_id, int>;
     /** Can the player lie down and cover self with blankets etc. **/
-    bool can_use_floor_warmth() const;
+    auto can_use_floor_warmth() const -> bool;
     /**
      * Warmth from terrain, furniture, vehicle furniture and traps.
      * Can be negative.
@@ -2144,7 +2173,7 @@ public:
     auto temp_corrected_by_climate_control(units::temperature temperature, bodypart_id id)
         -> units::temperature;
 
-    bool in_sleep_state() const override;
+    auto in_sleep_state() const -> bool override;
 
     /** Set vitamin deficiency/excess disease states dependent upon current vitamin levels */
     void update_vitamins(const vitamin_id& vit);
@@ -2157,7 +2186,7 @@ public:
      * @param vit ID of vitamin to check level for.
      * @returns current level for specified vitamin
      */
-    int vitamin_get(const vitamin_id& vit) const;
+    auto vitamin_get(const vitamin_id& vit) const -> int;
     /**
      * Sets level of a vitamin or returns false if id given in vit does not exist
      *
@@ -2167,7 +2196,7 @@ public:
      * @param[in] qty Quantity to set level to
      * @returns false if given vitamin_id does not exist, otherwise true
      */
-    bool vitamin_set(const vitamin_id& vit, int qty);
+    auto vitamin_set(const vitamin_id& vit, int qty) -> bool;
     /**
      * Add or subtract vitamins from character storage pools
      * @param vit ID of vitamin to modify
@@ -2175,36 +2204,37 @@ public:
      * @param capped if true prevent vitamins which can accumulate in excess from doing so
      * @return adjusted level for the vitamin or zero if vitamin does not exist
      */
-    int vitamin_mod(const vitamin_id& vit, int qty, bool capped = true);
+    auto vitamin_mod(const vitamin_id& vit, int qty, bool capped = true) -> int;
     void vitamins_mod(const std::map<vitamin_id, int>&, bool capped = true);
     /** Get vitamin usage rate (minutes per unit) accounting for bionics, mutations and effects */
-    time_duration vitamin_rate(const vitamin_id& vit) const;
+    auto vitamin_rate(const vitamin_id& vit) const -> time_duration;
 
     /** Handles the nutrition value for a comestible **/
-    int nutrition_for(const item& comest) const;
+    auto nutrition_for(const item& comest) const -> int;
     /** Can the food be [theoretically] eaten no matter the consequen
     ces? */
-    ret_val<edible_rating> can_eat(const item& food) const;
+    auto can_eat(const item& food) const -> ret_val<edible_rating>;
     /**
      * Same as @ref can_eat, but takes consequences into account.
      * Asks about them if @param interactive is true, refuses otherwise.
      * Consequences are computed with @param overrides applied, if given
      * (see the Lua consume callbacks).
      */
-    ret_val<edible_rating> will_eat(
-        const item& food, bool interactive = false, const consume_overrides& overrides = {}) const;
+    auto will_eat(
+        const item& food, bool interactive = false, const consume_overrides& overrides = {}) const
+        -> ret_val<edible_rating>;
     /** Determine character's capability of recharging their CBMs. */
-    bool can_feed_furnace_with(const item& it) const;
-    rechargeable_cbm get_cbm_rechargeable_with(const item& it) const;
-    int get_acquirable_energy(const item& it, rechargeable_cbm cbm) const;
-    int get_acquirable_energy(const item& it) const;
+    auto can_feed_furnace_with(const item& it) const -> bool;
+    auto get_cbm_rechargeable_with(const item& it) const -> rechargeable_cbm;
+    auto get_acquirable_energy(const item& it, rechargeable_cbm cbm) const -> int;
+    auto get_acquirable_energy(const item& it) const -> int;
 
     /**
      * Recharge CBMs whenever possible.
      * @return true when recharging was successful.
      */
-    bool feed_furnace_with(item& it);
-    bool fuel_bionic_with(item& it);
+    auto feed_furnace_with(item& it) -> bool;
+    auto fuel_bionic_with(item& it) -> bool;
     /** Used to apply stimulation modifications from food and medication **/
     void modify_stimulation(const islot_comestible& comest);
     /** Used to apply fatigue modifications from food and medication **/
@@ -2216,20 +2246,20 @@ public:
     /** Used to apply health modifications from food and medication **/
     void modify_health(const islot_comestible& comest);
     /** Handles the effects of consuming an item */
-    bool consume_effects(item& food, const consume_overrides& overrides = {});
+    auto consume_effects(item& food, const consume_overrides& overrides = {}) -> bool;
     /** Check character's capability of consumption overall */
-    bool can_consume(const item& it) const;
+    auto can_consume(const item& it) const -> bool;
     /** True if the character has enough skill (in cooking or survival) to estimate time to rot */
-    bool can_estimate_rot() const;
+    auto can_estimate_rot() const -> bool;
     /** Check whether character can consume this very item */
-    bool can_consume_as_is(const item& it) const;
-    bool can_consume_for_bionic(const item& it) const;
+    auto can_consume_as_is(const item& it) const -> bool;
+    auto can_consume_for_bionic(const item& it) const -> bool;
     /**
      * Returns a reference to the item itself (if it's consumable),
      * the first of its contents (if it's consumable) or null item otherwise.
      * WARNING: consumable does not necessarily guarantee the comestible type.
      */
-    item& get_consumable_from(item& it) const;
+    auto get_consumable_from(item& it) const -> item&;
 
     /**
      * Consume item (food, fuel, medicine, ...) at given location @p target .
@@ -2240,54 +2270,55 @@ public:
      * Consume given item (food, fuel, medicine, ...).
      * @returns the remaining charges if any
      */
-    detached_ptr<item> consume_item(detached_ptr<item>&& target);
+    auto consume_item(detached_ptr<item>&& target) -> detached_ptr<item>;
 
     /**
      * Consume an item as medication.
      * @param target Item consumed. Must be a medication or a container of medication.
      * @returns remaining charges if any
      */
-    bool consume_med(item& target);
+    auto consume_med(item& target) -> bool;
 
     /** Used for eating entered comestible, returns remaining charges if any */
-    bool eat(item& food, bool force = false);
+    auto eat(item& food, bool force = false) -> bool;
 
     /** Get calorie & vitamin contents for a comestible, taking into
      * account character traits */
     /** Get range of possible nutrient content, for a particular recipe,
      * depending on choice of ingredients */
-    std::pair<nutrients, nutrients> compute_nutrient_range(
-        const item&, const recipe_id&, const cata::flat_set<flag_id>& extra_flags = {}) const;
+    auto compute_nutrient_range(
+        const item&, const recipe_id&, const cata::flat_set<flag_id>& extra_flags = {}) const
+        -> std::pair<nutrients, nutrients>;
     /** Same, but across arbitrary recipes */
-    std::pair<nutrients, nutrients> compute_nutrient_range(
-        const itype_id&, const cata::flat_set<flag_id>& extra_flags = {}) const;
+    auto compute_nutrient_range(const itype_id&, const cata::flat_set<flag_id>& extra_flags = {})
+        const -> std::pair<nutrients, nutrients>;
     /** Returns allergy type or MORALE_NULL if not allergic for this character */
-    morale_type allergy_type(const item& food) const;
-    nutrients compute_effective_nutrients(const item&) const;
+    auto allergy_type(const item& food) const -> morale_type;
+    auto compute_effective_nutrients(const item&) const -> nutrients;
     /** Returns true if the character is wearing something on the entered body part */
-    bool wearing_something_on(const bodypart_id& bp) const;
+    auto wearing_something_on(const bodypart_id& bp) const -> bool;
     /** Returns true if the character is wearing something occupying the helmet slot */
-    bool is_wearing_helmet() const;
+    auto is_wearing_helmet() const -> bool;
     /** Returns the total encumbrance of all SKINTIGHT and HELMET_COMPAT items coveringi
      *  the head */
-    int head_cloth_encumbrance() const;
+    auto head_cloth_encumbrance() const -> int;
     /** Same as footwear factor, but for arms */
-    double armwear_factor() const;
+    auto armwear_factor() const -> double;
     /** Returns 1 if the player is wearing an item of that count on one foot, 2 if on both,
      *  and zero if on neither */
-    int shoe_type_count(const itype_id& it) const;
+    auto shoe_type_count(const itype_id& it) const -> int;
     /** Returns 1 if the player is wearing something on both feet, .5 if on one,
      *  and 0 if on neither */
-    double footwear_factor() const;
+    auto footwear_factor() const -> double;
     /** Returns true if the player is wearing something on their feet that is not SKINTIGHT */
-    bool is_wearing_shoes(const side& which_side = side::BOTH) const;
+    auto is_wearing_shoes(const side& which_side = side::BOTH) const -> bool;
 
     /** Swap side on which item is worn; returns false on fail. If interactive is false, don't alert
      * player or drain moves */
-    bool change_side(item& it, bool interactive = true);
-    bool change_side(item* it, bool interactive = true);
+    auto change_side(item& it, bool interactive = true) -> bool;
+    auto change_side(item* it, bool interactive = true) -> bool;
 
-    bool get_check_encumbrance() const { return check_encumbrance; }
+    auto get_check_encumbrance() const -> bool { return check_encumbrance; }
     void set_check_encumbrance(bool new_check) { check_encumbrance = new_check; }
     /** Ticks down morale counters and removes them */
     void update_morale(const time_duration& duration = 1_minutes);
@@ -2296,43 +2327,43 @@ public:
     /** Used to apply morale modifications from food and medication **/
     void modify_morale(item& food, int nutr = 0, const consume_overrides& overrides = {});
     // Modified by traits, &c
-    int get_morale_level() const;
+    auto get_morale_level() const -> int;
     void add_morale(
         const morale_type& type, int bonus, int max_bonus = 0,
         const time_duration& duration = 1_hours, const time_duration& decay_start = 30_minutes,
         bool capped = false, const itype* item_type = nullptr);
-    bool has_morale(const morale_type& type) const;
-    int get_morale(const morale_type& type) const;
+    auto has_morale(const morale_type& type) const -> bool;
+    auto get_morale(const morale_type& type) const -> int;
     void rem_morale(const morale_type& type);
     void clear_morale();
-    bool has_morale_to_read() const;
-    bool has_morale_to_craft() const;
-    const inventory& crafting_inventory(bool clear_path);
-    const inventory& crafting_inventory(
+    auto has_morale_to_read() const -> bool;
+    auto has_morale_to_craft() const -> bool;
+    auto crafting_inventory(bool clear_path) -> const inventory&;
+    auto crafting_inventory(
         const tripoint_bub_ms& src_pos = tripoint_bub_ms::zero(), int radius = PICKUP_RANGE,
-        bool clear_path = true);
+        bool clear_path = true) -> const inventory&;
     void invalidate_crafting_inventory();
 
     /** Returns all known recipes. */
-    const recipe_subset& get_learned_recipes() const;
+    auto get_learned_recipes() const -> const recipe_subset&;
 
-    bool knows_recipe(const recipe* rec) const;
+    auto knows_recipe(const recipe* rec) const -> bool;
     /** Forgets every learned recipe; autolearned ones are re-evaluated on next query. */
     void forget_all_recipes();
     void learn_recipe(const recipe* rec);
-    bool can_learn_by_disassembly(const recipe& rec) const;
+    auto can_learn_by_disassembly(const recipe& rec) const -> bool;
 
     /** Checks permanent morale for consistency and recovers it when an inconsistency is found. */
-    bool check_and_recover_morale();
+    auto check_and_recover_morale() -> bool;
 
     /** Handles the enjoyability value for a comestible. First value is enjoyability, second is cap.
      * **/
-    std::pair<int, int> fun_for(const item& comest) const;
+    auto fun_for(const item& comest) const -> std::pair<int, int>;
 
     /** Handles a large number of timers decrementing and other randomized effects */
     void suffer();
     /** Handles mitigation and application of radiation */
-    bool irradiate(float rads, bool bypass = false);
+    auto irradiate(float rads, bool bypass = false) -> bool;
 
     /** Creates an auditory hallucination */
     void sound_hallu();
@@ -2342,53 +2373,54 @@ public:
     /** Recalculates morale penalty/bonus from wetness based on mutations, equipment and temperature
      */
     void apply_wetness_morale(const units::temperature& temperature);
-    std::vector<std::string> short_description_parts() const;
-    std::string short_description() const;
-    int print_info(const catacurses::window& w, int vStart, int vLines, int column) const override;
+    auto short_description_parts() const -> std::vector<std::string>;
+    auto short_description() const -> std::string;
+    auto print_info(const catacurses::window& w, int vStart, int vLines, int column) const
+        -> int override;
     // Checks whether a player can hear a sound at a given volume and location.
-    bool can_hear(const tripoint_bub_ms& source, int volume) const;
+    auto can_hear(const tripoint_bub_ms& source, int volume) const -> bool;
     // Returns a multiplier indicating the keenness of a player's hearing.
-    float hearing_ability() const;
+    auto hearing_ability() const -> float;
 
     using trap_map = std::map<tripoint_abs_ms, std::string>;
-    bool knows_trap(const tripoint_bub_ms& pos) const;
+    auto knows_trap(const tripoint_bub_ms& pos) const -> bool;
     void add_known_trap(const tripoint_bub_ms& pos, const trap& t);
 
     /** Called when character triggers a trap, returns true if they don't set it off */
-    bool avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const override;
+    auto avoid_trap(const tripoint_bub_ms& pos, const trap& tr) const -> bool override;
 
     // see Creature::sees
-    bool sees(
+    auto sees(
         const tripoint_bub_ms& t, bool is_player = false, int range_limit = 0,
-        double range_mod = 1) const override;
+        double range_mod = 1) const -> bool override;
     // see Creature::sees
-    bool sees(const Creature& critter) const override;
-    Attitude attitude_to(const Creature& other) const override;
+    auto sees(const Creature& critter) const -> bool override;
+    auto attitude_to(const Creature& other) const -> Attitude override;
 
     // used in debugging all health
-    int get_lowest_hp() const;
-    bool has_weapon() const override;
+    auto get_lowest_hp() const -> int;
+    auto has_weapon() const -> bool override;
     void shift_destination(point_rel_ms shift);
     // Auto move methods
     void set_destination(const std::vector<tripoint_bub_ms>& route);
     void set_destination(
         const std::vector<tripoint_bub_ms>& route,
         std::unique_ptr<player_activity> new_destination_activity);
-    std::unique_ptr<player_activity> clear_destination();
-    bool has_distant_destination() const;
+    auto clear_destination() -> std::unique_ptr<player_activity>;
+    auto has_distant_destination() const -> bool;
 
     // true if the player is auto moving, or if the player is going to finish
     // auto moving but the destination is not yet reset, such as in avatar_action::move
-    bool is_auto_moving() const;
+    auto is_auto_moving() const -> bool;
     // true if there are further moves in the auto move route
-    bool has_destination() const;
+    auto has_destination() const -> bool;
     // true if player has destination activity AND is standing on destination tile
-    bool has_destination_activity() const;
+    auto has_destination_activity() const -> bool;
     // starts destination activity and cleans up to ensure it is called only once
     void start_destination_activity();
-    std::vector<tripoint_bub_ms>& get_auto_move_route();
-    action_id get_next_auto_move_direction();
-    bool defer_move(const tripoint_bub_ms& next);
+    auto get_auto_move_route() -> std::vector<tripoint_bub_ms>&;
+    auto get_next_auto_move_direction() -> action_id;
+    auto defer_move(const tripoint_bub_ms& next) -> bool;
 
 protected:
     Character();
@@ -2485,7 +2517,7 @@ public:
      * Clothing layers are multiplied, ex. two layers of 50% coverage will leave only 25% exposed.
      * Used to determine suffering effects of albinism and solar sensitivity.
      */
-    std::map<bodypart_id, float> bodypart_exposure();
+    auto bodypart_exposure() -> std::map<bodypart_id, float>;
 
 private:
     /** suffer() subcalls */
@@ -2513,7 +2545,7 @@ private:
      * @param range The maximal distance (@ref rl_dist), creatures at this distance or less
      * are included.
      */
-    bool is_visible_in_range(const Creature& critter, int range) const;
+    auto is_visible_in_range(const Creature& critter, int range) const -> bool;
 
     activity_ptr destination_activity;
     // A unique ID number, assigned by the game class. Values should never be reused.
@@ -2570,53 +2602,56 @@ public:
 
     void clear_npc_ai_info_cache(npc_ai_info key) const;
     void set_npc_ai_info_cache(npc_ai_info key, double val) const;
-    std::optional<double> get_npc_ai_info_cache(npc_ai_info key) const;
+    auto get_npc_ai_info_cache(npc_ai_info key) const -> std::optional<double>;
 
     // Crafting funcs
 public:
     // Checks crafting inventory for books providing the requested recipe.
     // Then checks nearby NPCs who could provide it too.
     // Returns -1 to indicate recipe not found, otherwise difficulty to learn.
-    int has_recipe(
-        const recipe* r, const inventory& crafting_inv, const std::vector<npc*>& helpers) const;
-    bool has_recipe_requirements(const recipe& rec) const;
+    auto has_recipe(
+        const recipe* r, const inventory& crafting_inv, const std::vector<npc*>& helpers) const
+        -> int;
+    auto has_recipe_requirements(const recipe& rec) const -> bool;
 
-    bool studied_all_recipes(const itype& book) const;
+    auto studied_all_recipes(const itype& book) const -> bool;
 
     /** Returns all recipes that are known from the books (either in inventory or nearby). */
-    recipe_subset get_recipes_from_books(
-        const inventory& crafting_inv, const recipe_filter& filter = nullptr) const;
+    auto get_recipes_from_books(
+        const inventory& crafting_inv, const recipe_filter& filter = nullptr) const
+        -> recipe_subset;
     /**
      * Returns all available recipes (from books and npc companions)
      * @param crafting_inv Current available items to craft
      * @param helpers List of NPCs that could help with crafting.
      * @param filter If set, will return only recipes that match the filter (should be much faster).
      */
-    recipe_subset get_available_recipes(
+    auto get_available_recipes(
         const inventory& crafting_inv, const std::vector<npc*>* helpers = nullptr,
-        recipe_filter filter = nullptr) const;
+        recipe_filter filter = nullptr) const -> recipe_subset;
 
     /** For use with in progress crafts */
-    int available_assistant_count(const recipe& rec) const;
+    auto available_assistant_count(const recipe& rec) const -> int;
     /**
      * Time to craft not including speed multiplier
      */
-    int base_time_to_craft(const recipe& rec, int batch_size = 1) const;
+    auto base_time_to_craft(const recipe& rec, int batch_size = 1) const -> int;
     /**
      * Expected time to craft a recipe, with assumption that multipliers stay constant.
      */
-    int expected_time_to_craft(
-        const recipe& rec, int batch_size = 1, bool in_progress = false) const;
-    std::vector<const item*> get_eligible_containers_for_crafting() const;
-    bool check_eligible_containers_for_crafting(const recipe& rec, int batch_size = 1) const;
-    bool can_make(const recipe* r, int batch_size = 1); // have components?
+    auto expected_time_to_craft(
+        const recipe& rec, int batch_size = 1, bool in_progress = false) const -> int;
+    auto get_eligible_containers_for_crafting() const -> std::vector<const item*>;
+    auto check_eligible_containers_for_crafting(const recipe& rec, int batch_size = 1) const
+        -> bool;
+    auto can_make(const recipe* r, int batch_size = 1) -> bool; // have components?
     /**
      * Returns true if the player can start crafting the recipe with the given batch size
      * The player is not required to have enough tool charges to finish crafting, only to
      * complete the first step (total / 20 + total % 20 charges)
      */
-    bool can_start_craft(const recipe* rec, recipe_filter_flags, int batch_size = 1);
-    bool making_would_work(const recipe_id& id_to_make, int batch_size);
+    auto can_start_craft(const recipe* rec, recipe_filter_flags, int batch_size = 1) -> bool;
+    auto making_would_work(const recipe_id& id_to_make, int batch_size) -> bool;
 
     /**
      * Start various types of crafts
@@ -2630,14 +2665,14 @@ public:
     void make_all_craft(
         const recipe_id& id, int batch_size, const tripoint_bub_ms& loc = tripoint_bub_ms::zero());
     /** consume components and create an active, in progress craft containing them */
-    item* start_craft(craft_command& command, const tripoint_bub_ms& loc);
+    auto start_craft(craft_command& command, const tripoint_bub_ms& loc) -> item*;
     /**
      * Calculate a value representing the success of the player at crafting the given recipe,
      * taking player skill, recipe difficulty, npc helpers, and player mutations into account.
      * @param making the recipe for which to calculate
      * @return a value >= 0.0 with >= 1.0 representing unequivocal success
      */
-    double crafting_success_roll(const recipe& making) const;
+    auto crafting_success_roll(const recipe& making) const -> double;
     /**
      * Check if the player meets the requirements to continue the in progress craft and if
      * unable to continue print messages explaining the reason.
@@ -2646,7 +2681,7 @@ public:
      * @param craft the currently in progress craft
      * @return if the craft can be continued
      */
-    bool can_continue_craft(item& craft);
+    auto can_continue_craft(item& craft) -> bool;
     /**
      * Handle skill gain for player and followers during crafting
      * @param craft the currently in progress craft
@@ -2655,24 +2690,27 @@ public:
      */
     void craft_skill_gain(const item& craft, const int& multiplier);
 
-    const requirement_data* select_requirements(
+    auto select_requirements(
         const std::vector<const requirement_data*>&, int batch, const inventory&,
-        const std::function<bool(const item&)>& filter) const;
-    comp_selection<item_comp> select_item_component(
+        const std::function<bool(const item&)>& filter) const -> const requirement_data*;
+    auto select_item_component(
         const std::vector<item_comp>& components, int batch, inventory& map_inv,
         bool can_cancel = false, const std::function<bool(const item&)>& filter = return_true<item>,
-        bool player_inv = true);
-    std::vector<detached_ptr<item>> consume_items(
+        bool player_inv = true) -> comp_selection<item_comp>;
+    auto consume_items(
         const comp_selection<item_comp>& is, int batch,
-        const std::function<bool(const item&)>& filter = return_true<item>);
-    std::vector<detached_ptr<item>> consume_items(
+        const std::function<bool(const item&)>& filter = return_true<item>)
+        -> std::vector<detached_ptr<item>>;
+    auto consume_items(
         map& m, const comp_selection<item_comp>& is, int batch, const tripoint_bub_ms& origin,
-        int radius, const std::function<bool(const item&)>& filter = return_true<item>);
-    std::vector<detached_ptr<item>> consume_items(
+        int radius, const std::function<bool(const item&)>& filter = return_true<item>)
+        -> std::vector<detached_ptr<item>>;
+    auto consume_items(
         const std::vector<item_comp>& components, int batch = 1,
-        const std::function<bool(const item&)>& filter = return_true<item>);
+        const std::function<bool(const item&)>& filter = return_true<item>)
+        -> std::vector<detached_ptr<item>>;
     /** Consume tools for the next multiplier * 5% progress of the craft */
-    bool craft_consume_tools(item& craft, int mulitplier, bool start_craft);
+    auto craft_consume_tools(item& craft, int mulitplier, bool start_craft) -> bool;
     void consume_tools(const comp_selection<tool_comp>& tool, int batch);
     void consume_tools(
         map& m, const comp_selection<tool_comp>& tool, int batch,
@@ -2699,7 +2737,7 @@ public:
      * @return An item that contains the removed charges, it's effectively a
      * copy of the item with the proper charges.
      */
-    detached_ptr<item> reduce_charges(int position, int quantity);
+    auto reduce_charges(int position, int quantity) -> detached_ptr<item>;
     /**
      * Remove charges from a specific item (given by a pointer to it).
      * Otherwise identical to @ref reduce_charges(int,int)
@@ -2708,7 +2746,7 @@ public:
      * @return An item that contains the removed charges, it's effectively a
      * copy of the item with the proper charges.
      */
-    detached_ptr<item> reduce_charges(item* it, int quantity);
+    auto reduce_charges(item* it, int quantity) -> detached_ptr<item>;
 
     // sound
     int volume = 0;
@@ -2716,7 +2754,7 @@ public:
     tripoint_rel_ms grab_point = tripoint_rel_ms::zero();
 };
 
-Character& get_player_character();
+auto get_player_character() -> Character&;
 
 // TODO: Move to its own file (it's not Character-specific)
 namespace vision {
@@ -2724,30 +2762,31 @@ namespace vision {
  * Returns the light level that darkness will have at this range from player.
  * Assumes pure air transparency.
  */
-float threshold_for_nv_range(float range);
+auto threshold_for_nv_range(float range) -> float;
 
-float nv_range_from_per(int per);
-float nv_range_from_eye_encumbrance(int enc);
+auto nv_range_from_per(int per) -> float;
+auto nv_range_from_eye_encumbrance(int enc) -> float;
 } // namespace vision
 
 namespace warmth {
 
-std::map<bodypart_id, int> from_clothing(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map);
-std::map<bodypart_id, int> bonus_from_clothing(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map);
-std::map<bodypart_id, int> from_effects(const Character& c);
+auto from_clothing(const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    -> std::map<bodypart_id, int>;
+auto bonus_from_clothing(const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    -> std::map<bodypart_id, int>;
+auto from_effects(const Character& c) -> std::map<bodypart_id, int>;
 
 /** Returns wind resistance provided by armor, etc **/
-std::map<bodypart_id, int> wind_resistance_from_clothing(
-    const std::map<bodypart_id, std::vector<const item*>>& clothing_map);
+auto wind_resistance_from_clothing(
+    const std::map<bodypart_id, std::vector<const item*>>& clothing_map)
+    -> std::map<bodypart_id, int>;
 
 /** Define color for displaying the body temperature */
-nc_color bodytemp_color(const Character& c, const bodypart_str_id& bp);
+auto bodytemp_color(const Character& c, const bodypart_str_id& bp) -> nc_color;
 } // namespace warmth
 
 /** Returns true if the player has a psyshield artifact, or sometimes if wearing tinfoil */
-bool has_psy_protection(const Character& c, int partial_chance);
+auto has_psy_protection(const Character& c, int partial_chance) -> bool;
 
 /// Counter that changes whenever the traits of a character may change: a mutation is gained or
 /// lost, or an enchantment grants or removes one. Lua caches of trait checks compare it.

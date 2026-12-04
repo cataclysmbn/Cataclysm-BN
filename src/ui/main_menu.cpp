@@ -63,7 +63,7 @@ enum class main_menu_opts : int {
 };
 static constexpr int max_menu_opts = 7;
 
-static int getopt(main_menu_opts o) { return static_cast<int>(o); }
+static auto getopt(main_menu_opts o) -> int { return static_cast<int>(o); }
 
 namespace {
 point prev_submenu_top_left;
@@ -93,7 +93,7 @@ public:
 };
 
 // CJK characters have a width of 2, etc
-static int utf8_width_notags(const char* s) {
+static auto utf8_width_notags(const char* s) -> int {
     int len = strlen(s);
     const char* ptr = s;
     int w = 0;
@@ -113,9 +113,9 @@ static int utf8_width_notags(const char* s) {
     return w;
 }
 
-std::vector<int> main_menu::print_menu_items(
+auto main_menu::print_menu_items(
     const catacurses::window& w_in, const std::vector<std::string>& vItems, size_t iSel,
-    point offset, int spacing, bool main) {
+    point offset, int spacing, bool main) -> std::vector<int> {
     const point win_offset(getbegx(w_in), getbegy(w_in));
     std::vector<int> ret;
     std::string text;
@@ -360,8 +360,8 @@ void main_menu::print_menu(
     display_sub_menu(iSel, p_offset + point(offsets[iSel], offset.y - 3), sel_line);
 }
 
-std::vector<std::string> main_menu::load_file(
-    const std::string& path, const std::string& alt_text) const {
+auto main_menu::load_file(const std::string& path, const std::string& alt_text) const
+    -> std::vector<std::string> {
     std::vector<std::string> result;
     read_from_file(
         path,
@@ -377,7 +377,7 @@ std::vector<std::string> main_menu::load_file(
     return result;
 }
 
-holiday main_menu::get_holiday_from_time() { return ::get_holiday_from_time(0, true); }
+auto main_menu::get_holiday_from_time() -> holiday { return ::get_holiday_from_time(0, true); }
 
 void main_menu::init_windows() {
     if (LAST_TERM == point(TERMX, TERMY)) { return; }
@@ -547,7 +547,7 @@ void main_menu::load_char_templates() {
     std::reverse(templates.begin(), templates.end());
 }
 
-bool main_menu::opening_screen() {
+auto main_menu::opening_screen() -> bool {
     // set holiday based on local system time
     current_holiday = get_holiday_from_time();
 
@@ -813,7 +813,7 @@ bool main_menu::opening_screen() {
     return true;
 }
 
-bool main_menu::new_character_tab() {
+auto main_menu::new_character_tab() -> bool {
     std::string selected_template;
 
     avatar& pc = get_avatar();
@@ -934,7 +934,7 @@ bool main_menu::new_character_tab() {
     return true;
 }
 
-bool main_menu::load_character_tab(const std::string& worldname) {
+auto main_menu::load_character_tab(const std::string& worldname) -> bool {
     WORLDINFO* world = world_generator->get_world(worldname);
     savegames = world->world_saves;
     if (MAP_SHARING::isSharing()) {
@@ -1081,7 +1081,7 @@ void main_menu::world_tab(const std::string& worldname) {
     }
 }
 
-std::string main_menu::halloween_spider() {
+auto main_menu::halloween_spider() -> std::string {
     static const std::string spider =
         "\\ \\ \\/ / / / / / / /\n"
         " \\ \\/\\/ / / / / / /\n"
@@ -1111,7 +1111,7 @@ std::string main_menu::halloween_spider() {
     return spider;
 }
 
-std::string main_menu::halloween_graves() {
+auto main_menu::halloween_graves() -> std::string {
     static const std::string graves =
         "                    _\n"
         "        -q       __(\")_\n"

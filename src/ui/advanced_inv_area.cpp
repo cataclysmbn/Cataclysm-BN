@@ -33,7 +33,7 @@
 #include <unordered_map>
 #include <utility>
 
-int advanced_inv_area::get_item_count() const {
+auto advanced_inv_area::get_item_count() const -> int {
     if (id == AIM_INVENTORY) {
         return g->u.inv_size();
     } else if (id == AIM_WORN) {
@@ -187,7 +187,7 @@ void advanced_inv_area::init() {
     if (!flags.empty() && flags[0] == ' ') { flags.erase(0, 1); }
 }
 
-units::volume advanced_inv_area::free_volume(bool in_vehicle) const {
+auto advanced_inv_area::free_volume(bool in_vehicle) const -> units::volume {
     // should be a specific location instead
     assert(id != AIM_ALL);
     if (id == AIM_INVENTORY || id == AIM_WORN) {
@@ -196,7 +196,7 @@ units::volume advanced_inv_area::free_volume(bool in_vehicle) const {
     return in_vehicle ? veh->free_volume(vstor) : get_map().free_volume(pos);
 }
 
-bool advanced_inv_area::is_same(const advanced_inv_area& other) const {
+auto advanced_inv_area::is_same(const advanced_inv_area& other) const -> bool {
     // All locations (sans the below) are compared by the coordinates,
     // e.g. dragged vehicle (to the south) and AIM_SOUTH are the same.
     if (id != AIM_INVENTORY && other.id != AIM_INVENTORY && id != AIM_WORN && other.id != AIM_WORN
@@ -208,7 +208,7 @@ bool advanced_inv_area::is_same(const advanced_inv_area& other) const {
     return id == other.id;
 }
 
-bool advanced_inv_area::canputitems(const advanced_inv_listitem* advitem) {
+auto advanced_inv_area::canputitems(const advanced_inv_listitem* advitem) -> bool {
     bool canputitems = false;
     bool from_vehicle = false;
     item* it = nullptr;
@@ -228,7 +228,7 @@ bool advanced_inv_area::canputitems(const advanced_inv_listitem* advitem) {
     return canputitems;
 }
 
-item* advanced_inv_area::get_container(bool in_vehicle) {
+auto advanced_inv_area::get_container(bool in_vehicle) -> item* {
     item* container = nullptr;
 
     if (uistate.adv_inv_container_location != -1) {
@@ -330,7 +330,7 @@ void advanced_inv_area::set_container(const advanced_inv_listitem* advitem) {
     }
 }
 
-bool advanced_inv_area::is_container_valid(const item* it) const {
+auto advanced_inv_area::is_container_valid(const item* it) const -> bool {
     if (it != nullptr) {
         if (it->typeId() == uistate.adv_inv_container_type) {
             if (it->is_container_empty()) {
@@ -346,7 +346,7 @@ bool advanced_inv_area::is_container_valid(const item* it) const {
     return false;
 }
 
-static tripoint_rel_ms aim_vector(aim_location id) {
+static auto aim_vector(aim_location id) -> tripoint_rel_ms {
     switch (id) {
         case AIM_SOUTHWEST:
             return tripoint_rel_ms::south_west();
@@ -392,7 +392,7 @@ void advanced_inv_area::set_container_position() {
     }
 }
 
-template <typename T> advanced_inv_area::itemstack advanced_inv_area::i_stacked(T items) {
+template <typename T> auto advanced_inv_area::i_stacked(T items) -> advanced_inv_area::itemstack {
     // create a new container for our stacked items
     advanced_inv_area::itemstack stacks;
     //    // make a list of the items first, so we can add non stacked items back on

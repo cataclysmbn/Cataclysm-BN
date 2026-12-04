@@ -34,7 +34,7 @@
 
 #define dbg(x) DebugLog((x), DC::Main)
 
-std::string to_valid_language(const std::string& lang);
+auto to_valid_language(const std::string& lang) -> std::string;
 void update_global_locale();
 
 static std::string sys_c_locale;
@@ -53,14 +53,14 @@ static language_info fallback_language = {"en", R"(English)", "en_US.UTF-8", {"n
 
 std::vector<language_info> lang_options = {fallback_language};
 
-static language_info const* get_lang_info(const std::string& lang) {
+static auto get_lang_info(const std::string& lang) -> language_info const* {
     for (const language_info& li : lang_options) {
         if (li.id == lang) { return &li; }
     }
     return &fallback_language;
 }
 
-const std::vector<language_info>& list_available_languages() { return lang_options; }
+auto list_available_languages() -> const std::vector<language_info>& { return lang_options; }
 
 // Names depend on the language settings. They are loaded from different files
 // based on the currently used language. If that changes, we have to reload the
@@ -101,7 +101,7 @@ static std::string getSystemUILang() {
 }
 #endif // MACOSX
 
-std::string to_valid_language(const std::string& lang) {
+auto to_valid_language(const std::string& lang) -> std::string {
     if (lang.empty()) { return lang; }
     for (const language_info& info : lang_options) {
         if (lang.starts_with(info.id)) { return info.id; }
@@ -129,7 +129,7 @@ static std::string getLangFromLCID(const int& lcid) {
 static std::string getSystemUILang() { return getLangFromLCID(GetUserDefaultUILanguage()); }
 #elif !defined(MACOSX)
 // Linux / Android
-static std::string getSystemUILang() {
+static auto getSystemUILang() -> std::string {
     std::string ret;
 
     const char* language = getenv("LANGUAGE");
@@ -173,7 +173,7 @@ void set_language() {
     reload_names();
 }
 
-static std::vector<language_info> load_languages(const std::string& filepath) {
+static auto load_languages(const std::string& filepath) -> std::vector<language_info> {
     std::vector<language_info> ret;
     try {
         std::ifstream stream(filepath, std::ios_base::binary);
@@ -213,7 +213,7 @@ static std::vector<language_info> load_languages(const std::string& filepath) {
     return ret;
 }
 
-bool init_language_system() {
+auto init_language_system() -> bool {
     // OS X does not populate locale env vars correctly
     // (they usually default to "C") so don't bother
     // trying to set the locale based on them.
@@ -284,7 +284,7 @@ void prompt_select_lang_on_startup() {
     set_language();
 }
 
-const language_info& get_language() {
+auto get_language() -> const language_info& {
     if (current_language) {
         return *current_language;
     } else {
@@ -332,7 +332,7 @@ void update_global_locale() {
     dbg(DL::Info) << "C++ locale set to '" << std::locale().name() << "'";
 }
 
-std::vector<std::string> get_lang_path_substring(const std::string& lang_id) {
+auto get_lang_path_substring(const std::string& lang_id) -> std::vector<std::string> {
     std::vector<std::string> ret;
 
     const size_t p = lang_id.find('_');
@@ -349,7 +349,7 @@ std::vector<std::string> get_lang_path_substring(const std::string& lang_id) {
     return ret;
 }
 
-bool translations_exists_for_lang(const std::string& lang_id) {
+auto translations_exists_for_lang(const std::string& lang_id) -> bool {
 
     std::vector<std::string> opts = get_lang_path_substring(lang_id);
     for (const std::string& s : opts) {
@@ -359,7 +359,7 @@ bool translations_exists_for_lang(const std::string& lang_id) {
     return false;
 }
 
-bool localized_comparator::operator()(const std::string& l, const std::string& r) const {
+auto localized_comparator::operator()(const std::string& l, const std::string& r) const -> bool {
     // We need different implementations on each platform.  MacOS seems to not
     // support localized comparison of strings via the standard library at all,
     // so resort to MacOS-specific solution.  Windows cannot be expected to be
@@ -384,7 +384,7 @@ bool localized_comparator::operator()(const std::string& l, const std::string& r
 #endif
 }
 
-bool localized_comparator::operator()(const std::wstring& l, const std::wstring& r) const {
+auto localized_comparator::operator()(const std::wstring& l, const std::wstring& r) const -> bool {
 #if defined(MACOSX)
     return (*this)(wstr_to_utf8(l), wstr_to_utf8(r));
 #else
@@ -401,7 +401,7 @@ using cata_libintl::trans_library;
 
 namespace l10n_data {
 static trans_library trans_lib_singleton;
-const trans_library& get_library() { return trans_lib_singleton; }
+auto get_library() -> const trans_library& { return trans_lib_singleton; }
 
 static void set_library(trans_library lib) {
     trans_lib_singleton = std::move(lib);
@@ -436,7 +436,8 @@ static void add_base_catalogue(std::vector<trans_catalogue>& list, const std::st
         list, lang_id, PATH_INFO::base_path() + "lang/mo/", "/LC_MESSAGES/cataclysm-bn.mo");
 }
 
-static bool add_mod_catalogues(std::vector<trans_catalogue>& list, const std::string& lang_id) {
+static auto add_mod_catalogues(std::vector<trans_catalogue>& list, const std::string& lang_id)
+    -> bool {
     if (!world_generator || !world_generator->active_world) { return false; }
 
     const std::vector<mod_id>& mods = world_generator->active_world->info->active_mod_order;

@@ -17,7 +17,7 @@ location_vector<T>::location_vector(location<T>* loc, std::vector<detached_ptr<T
 };
 
 template <typename T>
-location_vector<T>& location_vector<T>::operator=(location_vector<T>&& source) noexcept {
+auto location_vector<T>::operator=(location_vector<T>&& source) noexcept -> location_vector<T>& {
     for (item* const& it : source.contents) {
         it->remove_location();
         it->set_location(&*loc);
@@ -52,16 +52,16 @@ location_vector<T>::iterator::iterator(location_vector<T>::iterator&& source) no
 };
 
 template <typename T>
-typename location_vector<T>::iterator& location_vector<T>::iterator::
-operator=(const location_vector<T>::iterator& source) {
+auto location_vector<T>::iterator::operator=(const location_vector<T>::iterator& source) ->
+    typename location_vector<T>::iterator& {
     this->it = source.it;
     this->home = source.home;
     return *this;
 };
 
 template <typename T>
-typename location_vector<T>::iterator& location_vector<T>::iterator::
-operator=(location_vector<T>::iterator&& source) noexcept {
+auto location_vector<T>::iterator::operator=(location_vector<T>::iterator&& source) noexcept ->
+    typename location_vector<T>::iterator& {
     this->it = source.it;
     this->home = source.home;
     source.home = nullptr;
@@ -107,16 +107,17 @@ location_vector<T>::const_iterator::const_iterator(
 };
 
 template <typename T>
-typename location_vector<T>::const_iterator& location_vector<T>::const_iterator::
-operator=(const location_vector<T>::const_iterator& source) {
+auto location_vector<T>::const_iterator::operator=(const location_vector<T>::const_iterator& source)
+    -> typename location_vector<T>::const_iterator& {
     this->it = source.it;
     this->home = source.home;
     return *this;
 };
 
 template <typename T>
-typename location_vector<T>::const_iterator& location_vector<T>::const_iterator::
-operator=(location_vector<T>::const_iterator&& source) noexcept {
+auto location_vector<T>::const_iterator::
+operator=(location_vector<T>::const_iterator&& source) noexcept ->
+    typename location_vector<T>::const_iterator& {
     this->it = source.it;
     this->home = source.home;
     source.home = nullptr;
@@ -141,11 +142,11 @@ template <typename T> void location_vector<T>::push_back(detached_ptr<T>&& obj) 
     raw->set_location(&*loc);
 }
 
-template <typename T> size_t location_vector<T>::size() const { return contents.size(); }
+template <typename T> auto location_vector<T>::size() const -> size_t { return contents.size(); }
 
-template <typename T> bool location_vector<T>::empty() const { return contents.empty(); }
+template <typename T> auto location_vector<T>::empty() const -> bool { return contents.empty(); }
 
-template <typename T> T* location_vector<T>::back() const {
+template <typename T> auto location_vector<T>::back() const -> T* {
     if (contents.empty()) {
         debugmsg("Attempted to call back on an empty location vector");
         return &null_item_reference();
@@ -153,7 +154,7 @@ template <typename T> T* location_vector<T>::back() const {
     return contents.back();
 }
 
-template <typename T> detached_ptr<T> location_vector<T>::remove(T* obj) {
+template <typename T> auto location_vector<T>::remove(T* obj) -> detached_ptr<T> {
     if (destroyed) {
         debugmsg("Attempted to remove something from a destroyed location.");
         return detached_ptr<T>();
@@ -170,13 +171,13 @@ template <typename T> detached_ptr<T> location_vector<T>::remove(T* obj) {
     return detached_ptr<T>();
 }
 
-template <typename T> const std::vector<T*>& location_vector<T>::as_vector() const {
+template <typename T> auto location_vector<T>::as_vector() const -> const std::vector<T*>& {
     return contents;
 }
 
 template <typename T>
-typename location_vector<T>::iterator location_vector<T>::erase(
-    typename location_vector<T>::const_iterator it, detached_ptr<T>* out) {
+auto location_vector<T>::erase(typename location_vector<T>::const_iterator it, detached_ptr<T>* out)
+    -> typename location_vector<T>::iterator {
     if (destroyed && out) {
         debugmsg("Attempted to erase something from a destroyed location.");
         return location_vector<T>::iterator(contents.end(), *this);
@@ -194,8 +195,8 @@ typename location_vector<T>::iterator location_vector<T>::erase(
 }
 
 template <typename T>
-typename location_vector<T>::iterator location_vector<T>::insert(
-    typename location_vector<T>::iterator it, detached_ptr<T>&& obj) {
+auto location_vector<T>::insert(typename location_vector<T>::iterator it, detached_ptr<T>&& obj) ->
+    typename location_vector<T>::iterator {
     if (!obj) { return it; }
     T* raw = obj.release();
     // Insert it if it's not already here, find it otherwise
@@ -213,9 +214,9 @@ typename location_vector<T>::iterator location_vector<T>::insert(
 }
 
 template <typename T>
-typename location_vector<T>::iterator location_vector<T>::insert(
+auto location_vector<T>::insert(
     typename location_vector<T>::iterator it, typename std::vector<detached_ptr<T>>::iterator start,
-    typename std::vector<detached_ptr<T>>::iterator end) {
+    typename std::vector<detached_ptr<T>>::iterator end) -> typename location_vector<T>::iterator {
     for (auto iter = start; iter != end; iter++) {
         if (!*iter) { continue; }
         T* raw = iter->release();
@@ -234,66 +235,70 @@ typename location_vector<T>::iterator location_vector<T>::insert(
 }
 
 template <typename T>
-typename location_vector<T>::const_iterator location_vector<T>::begin() const {
+auto location_vector<T>::begin() const -> typename location_vector<T>::const_iterator {
     return location_vector<T>::const_iterator(contents.cbegin(), *this);
 }
 
-template <typename T> typename location_vector<T>::const_iterator location_vector<T>::end() const {
+template <typename T>
+auto location_vector<T>::end() const -> typename location_vector<T>::const_iterator {
     return location_vector<T>::const_iterator(contents.cend(), *this);
 }
 
-template <typename T> typename location_vector<T>::iterator location_vector<T>::begin() {
+template <typename T> auto location_vector<T>::begin() -> typename location_vector<T>::iterator {
     return location_vector<T>::iterator(contents.begin(), *this);
 }
 
-template <typename T> typename location_vector<T>::iterator location_vector<T>::end() {
+template <typename T> auto location_vector<T>::end() -> typename location_vector<T>::iterator {
     return location_vector<T>::iterator(contents.end(), *this);
 }
 
 template <typename T>
-typename location_vector<T>::const_reverse_iterator location_vector<T>::rbegin() const {
+auto location_vector<T>::rbegin() const -> typename location_vector<T>::const_reverse_iterator {
     return location_vector<T>::const_reverse_iterator(
         location_vector<T>::const_iterator(contents.end(), *this));
 }
 
 template <typename T>
-typename location_vector<T>::const_reverse_iterator location_vector<T>::rend() const {
+auto location_vector<T>::rend() const -> typename location_vector<T>::const_reverse_iterator {
     return location_vector<T>::const_reverse_iterator(
         location_vector<T>::const_iterator(contents.begin(), *this));
 }
 
-template <typename T> typename location_vector<T>::reverse_iterator location_vector<T>::rbegin() {
+template <typename T>
+auto location_vector<T>::rbegin() -> typename location_vector<T>::reverse_iterator {
     return location_vector<T>::reverse_iterator(
         location_vector<T>::iterator(contents.end(), *this));
 }
 
-template <typename T> typename location_vector<T>::reverse_iterator location_vector<T>::rend() {
+template <typename T>
+auto location_vector<T>::rend() -> typename location_vector<T>::reverse_iterator {
     return location_vector<T>::reverse_iterator(
         location_vector<T>::iterator(contents.begin(), *this));
 }
 
 template <typename T>
-typename location_vector<T>::const_iterator location_vector<T>::cbegin() const {
+auto location_vector<T>::cbegin() const -> typename location_vector<T>::const_iterator {
     return location_vector<T>::const_iterator(contents.cbegin(), *this);
 }
 
-template <typename T> typename location_vector<T>::const_iterator location_vector<T>::cend() const {
+template <typename T>
+auto location_vector<T>::cend() const -> typename location_vector<T>::const_iterator {
     return location_vector<T>::const_iterator(contents.cend(), *this);
 }
 
 template <typename T>
-typename location_vector<T>::const_reverse_iterator location_vector<T>::crbegin() const {
+auto location_vector<T>::crbegin() const -> typename location_vector<T>::const_reverse_iterator {
     return location_vector<T>::const_reverse_iterator(
         location_vector<T>::const_iterator(contents.cend(), *this));
 }
 
 template <typename T>
-typename location_vector<T>::const_reverse_iterator location_vector<T>::crend() const {
+auto location_vector<T>::crend() const -> typename location_vector<T>::const_reverse_iterator {
     return location_vector<T>::const_reverse_iterator(
         location_vector<T>::const_iterator(contents.cbegin(), *this));
 }
 
-template <typename T> T* location_vector<T>::front() const {
+template <typename T> auto location_vector<T>::front() const -> T* {
     if (contents.empty()) {
         debugmsg("Attempted to call front on an empty location vector");
         return &null_item_reference();
@@ -301,9 +306,11 @@ template <typename T> T* location_vector<T>::front() const {
     return contents.front();
 }
 
-template <typename T> location<T>* location_vector<T>::get_location() const { return &*loc; }
+template <typename T> auto location_vector<T>::get_location() const -> location<T>* {
+    return &*loc;
+}
 
-template <typename T> typename std::vector<detached_ptr<T>> location_vector<T>::clear() {
+template <typename T> auto location_vector<T>::clear() -> typename std::vector<detached_ptr<T>> {
     if (destroyed) {
         debugmsg("Attempted to clear a destroyed location.");
         return std::vector<detached_ptr<T>>();

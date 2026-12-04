@@ -69,8 +69,8 @@ std::vector<std::string> craft_cat_list;
 std::map<std::string, std::vector<std::string>> craft_subcat_list;
 std::map<std::string, std::string> normalized_names;
 
-static bool query_is_yes(const std::string& query);
-static int draw_hidden_amount(const catacurses::window& w, int amount, int num_recipe);
+static auto query_is_yes(const std::string& query) -> bool;
+static auto draw_hidden_amount(const catacurses::window& w, int amount, int num_recipe) -> int;
 static void draw_can_craft_indicator(
     const catacurses::window& w, const recipe& rec, const Character& crafter);
 static void draw_recipe_tabs(
@@ -80,13 +80,13 @@ static void draw_recipe_subtabs(
     const catacurses::window& w, const std::string& tab, const std::string& subtab,
     const recipe_subset& available_recipes, TAB_MODE mode, std::map<std::string, bool>& unread);
 
-std::string peek_related_recipe(
-    const recipe* current, const recipe_subset& available, const Character& crafter);
-int related_menu_fill(
+auto peek_related_recipe(
+    const recipe* current, const recipe_subset& available, const Character& crafter) -> std::string;
+auto related_menu_fill(
     uilist& rmenu, const std::vector<std::pair<itype_id, std::string>>& related_recipes,
-    const recipe_subset& available);
+    const recipe_subset& available) -> int;
 
-static std::string get_cat_unprefixed(const std::string& prefixed_name) {
+static auto get_cat_unprefixed(const std::string& prefixed_name) -> std::string {
     return prefixed_name.substr(3, prefixed_name.size() - 3);
 }
 
@@ -118,7 +118,8 @@ void load_recipe_category(const JsonObject& jsobj) {
     }
 }
 
-static std::string get_subcat_unprefixed(const std::string& cat, const std::string& prefixed_name) {
+static auto get_subcat_unprefixed(const std::string& cat, const std::string& prefixed_name)
+    -> std::string {
     std::string prefix = "CSC_" + get_cat_unprefixed(cat) + "_";
 
     if (prefixed_name.starts_with(prefix)) {
@@ -144,7 +145,7 @@ void reset_recipe_categories() {
     craft_subcat_list.clear();
 }
 
-template <typename T> list_circularizer<T> make_circular(std::vector<T>& vec) {
+template <typename T> auto make_circular(std::vector<T>& vec) -> list_circularizer<T> {
     return list_circularizer<T>(vec);
 }
 
@@ -389,10 +390,10 @@ auto nested_toggle(const recipe_id& rec, bool& recalc, bool& keepline) -> void {
 }
 } // namespace
 
-static std::vector<std::string> recipe_info(
+static auto recipe_info(
     const recipe& recp, const availability& avail, Character& crafter, bool show_unavailable,
-    const std::string qry_comps, const int batch_size, const int fold_width,
-    const nc_color& color) {
+    const std::string qry_comps, const int batch_size, const int fold_width, const nc_color& color)
+    -> std::vector<std::string> {
     std::ostringstream oss;
 
     oss << string_format(_("Primary skill: %s\n"), recp.primary_skill_string(&crafter, false));
@@ -586,7 +587,7 @@ static std::vector<std::string> recipe_info(
     return result;
 }
 
-static input_context make_crafting_context(bool highlight_unread_recipes) {
+static auto make_crafting_context(bool highlight_unread_recipes) -> input_context {
     input_context ctxt("CRAFTING");
     ctxt.register_cardinal();
     ctxt.register_action("QUIT");
@@ -616,7 +617,7 @@ static input_context make_crafting_context(bool highlight_unread_recipes) {
     return ctxt;
 }
 
-const recipe* select_crafting_recipe(int& batch_size_out, Character& crafter) {
+auto select_crafting_recipe(int& batch_size_out, Character& crafter) -> const recipe* {
     struct {
         const recipe* recp = nullptr;
         std::string qry_comps;
@@ -1802,8 +1803,9 @@ const recipe* select_crafting_recipe(int& batch_size_out, Character& crafter) {
     return chosen;
 }
 
-std::string peek_related_recipe(
-    const recipe* current, const recipe_subset& available, const Character& crafter) {
+auto peek_related_recipe(
+    const recipe* current, const recipe_subset& available, const Character& crafter)
+    -> std::string {
     auto compare_second =
         [](const std::pair<itype_id, std::string>& a, const std::pair<itype_id, std::string>& b) {
             return localized_compare(a.second, b.second);
@@ -1852,9 +1854,9 @@ std::string peek_related_recipe(
     return "";
 }
 
-int related_menu_fill(
+auto related_menu_fill(
     uilist& rmenu, const std::vector<std::pair<itype_id, std::string>>& related_recipes,
-    const recipe_subset& available) {
+    const recipe_subset& available) -> int {
     const std::vector<uilist_entry>& entries = rmenu.entries;
     int np_last = entries.empty() ? -1 : entries.back().retval;
 
@@ -1906,12 +1908,12 @@ int related_menu_fill(
     return np_last;
 }
 
-static bool query_is_yes(const std::string& query) {
+static auto query_is_yes(const std::string& query) -> bool {
     return query == "yes" || query == "y" || query == "1" || query == "true" || query == "t"
         || query == "on" || query == pgettext("memorized recipe search term", "yes");
 }
 
-static int draw_hidden_amount(const catacurses::window& w, int amount, int num_recipe) {
+static auto draw_hidden_amount(const catacurses::window& w, int amount, int num_recipe) -> int {
     std::string str = "";
     if (amount == 1) {
         str = string_format(_("* %s hidden recipe - %s in category *"), amount, num_recipe);
@@ -2039,7 +2041,8 @@ static void draw_recipe_subtabs(
 }
 
 template <typename T>
-bool lcmatch_any(const std::vector<std::vector<T>>& list_of_list, const std::string& filter) {
+auto lcmatch_any(const std::vector<std::vector<T>>& list_of_list, const std::string& filter)
+    -> bool {
     for (auto& list : list_of_list) {
         for (auto& comp : list) {
             if (lcmatch(item::nname(comp.type), filter)) { return true; }

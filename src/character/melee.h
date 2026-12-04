@@ -30,8 +30,8 @@ namespace melee {
 
 constexpr double accuracy_roll_stddev = 5.0;
 
-float melee_hit_range(float accuracy);
-melee_statistic_data get_stats();
+auto melee_hit_range(float accuracy) -> float;
+auto get_stats() -> melee_statistic_data;
 void clear_stats();
 extern melee_statistic_data melee_stats;
 
@@ -40,7 +40,7 @@ extern melee_statistic_data melee_stats;
  * @param acc Final to-hit of the attack minus attacker's dodge
  * See @ref melee_hit_range
  */
-float hit_chance(float acc);
+auto hit_chance(float acc) -> float;
 auto is_technique_prompt_suppressed() -> bool;
 
 struct mutation_attack_prompt_entry {
@@ -60,8 +60,8 @@ public:
     ~technique_prompt_suppression_guard();
 
     technique_prompt_suppression_guard(const technique_prompt_suppression_guard&) = delete;
-    technique_prompt_suppression_guard& operator=(const technique_prompt_suppression_guard&) =
-        delete;
+    auto operator=(const technique_prompt_suppression_guard&)
+        -> technique_prompt_suppression_guard& = delete;
 };
 
 // If average == true, adds expected values of random rolls instead of rolling.
@@ -87,11 +87,13 @@ void roll_non_physical_damage(
 
 // Temporary function that returns any attack from the weapon
 // TODO: Remove
-const attack_statblock& default_attack(const item& it);
+auto default_attack(const item& it) -> const attack_statblock&;
 
-const attack_statblock& pick_attack(const Character& c, const item& weapon, const Creature& target);
-const attack_statblock& pick_attack(const Character& c, const item& weapon, const monster& target);
-const attack_statblock& pick_attack(
-    const Character& c, const item& weapon, const Character& target);
+auto pick_attack(const Character& c, const item& weapon, const Creature& target)
+    -> const attack_statblock&;
+auto pick_attack(const Character& c, const item& weapon, const monster& target)
+    -> const attack_statblock&;
+auto pick_attack(const Character& c, const item& weapon, const Character& target)
+    -> const attack_statblock&;
 
 } // namespace melee

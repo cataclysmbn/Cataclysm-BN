@@ -222,7 +222,7 @@ auto scaled_operation_duration(const int difficulty) -> time_duration {
 
 IMPLEMENT_STRING_AND_INT_IDS(bionic_data, bionic_factory);
 
-std::vector<bodypart_id> get_occupied_bodyparts(const bionic_id& bid) {
+auto get_occupied_bodyparts(const bionic_id& bid) -> std::vector<bodypart_id> {
     std::vector<bodypart_id> parts;
     for (const std::pair<const bodypart_str_id, int>& element : bid->occupied_bodyparts) {
         if (element.second > 0) { parts.push_back(element.first.id()); }
@@ -230,14 +230,14 @@ std::vector<bodypart_id> get_occupied_bodyparts(const bionic_id& bid) {
     return parts;
 }
 
-bool bionic_data::has_flag(const flag_id& flag) const { return flags.contains(flag); }
+auto bionic_data::has_flag(const flag_id& flag) const -> bool { return flags.contains(flag); }
 
-itype_id bionic_data::itype() const {
+auto bionic_data::itype() const -> itype_id {
     // Item id matches bionic id (as strings).
     return itype_id(id.str());
 }
 
-bool bionic_data::is_included(const bionic_id& id) const {
+auto bionic_data::is_included(const bionic_id& id) const -> bool {
     return std::ranges::contains(included_bionics, id);
 }
 
@@ -254,7 +254,7 @@ void bionic_data::finalize_all() {
     }
 }
 
-std::vector<bionic_data> bionic_data::get_all() { return bionic_factory.get_all(); }
+auto bionic_data::get_all() -> std::vector<bionic_data> { return bionic_factory.get_all(); }
 
 void bionic_data::resolve_lua_callbacks(
     const std::map<std::string, std::unique_ptr<lua_bionic_callback_actor>>& actors) {
@@ -464,7 +464,7 @@ void deactivate_weapon_cbm(npc& who) {
     }
 }
 
-std::vector<std::pair<bionic_id, item*>> find_reloadable_cbms(npc& who) {
+auto find_reloadable_cbms(npc& who) -> std::vector<std::pair<bionic_id, item*>> {
     std::vector<std::pair<bionic_id, item*>> cbm_list;
     // Runs down full list of CBMs that qualify as weapons.
     // Need a way to make this less costly.
@@ -479,7 +479,7 @@ std::vector<std::pair<bionic_id, item*>> find_reloadable_cbms(npc& who) {
     return cbm_list;
 }
 
-std::map<item*, bionic_id> npc::check_toggle_cbm() {
+auto npc::check_toggle_cbm() -> std::map<item*, bionic_id> {
     std::map<item*, bionic_id> res;
     const float allowed_ratio = static_cast<int>(rules.cbm_reserve) / 100.0f;
     const units::energy free_power = get_power_level() - get_max_power_level() * allowed_ratio;
@@ -562,7 +562,7 @@ void npc::check_or_use_weapon_cbm() {
 //
 // Well, because like diseases, which are also in a Big Switch, bionics don't
 // share functions....
-bool Character::activate_bionic(bionic& bio, bool eff_only, bool* close_bionics_ui) {
+auto Character::activate_bionic(bionic& bio, bool eff_only, bool* close_bionics_ui) -> bool {
     const bool mounted = is_mounted();
     if (bio.incapacitated_time > 0_turns) {
         add_msg_if_player(
@@ -1140,7 +1140,7 @@ bool Character::activate_bionic(bionic& bio, bool eff_only, bool* close_bionics_
     return true;
 }
 
-bool Character::deactivate_bionic(bionic& bio, bool eff_only) {
+auto Character::deactivate_bionic(bionic& bio, bool eff_only) -> bool {
     if (bio.incapacitated_time > 0_turns) {
         add_msg_if_player(
             m_info, _("Your %s is shorting out and can't be deactivated."), bio.info().name);
@@ -1222,7 +1222,7 @@ bool Character::deactivate_bionic(bionic& bio, bool eff_only) {
     return true;
 }
 
-bool Character::burn_fuel(bionic& bio, bool start) {
+auto Character::burn_fuel(bionic& bio, bool start) -> bool {
     if ((bio.info().fuel_opts.empty() && !bio.info().is_remote_fueled)
         || bio.is_this_fuel_powered(fuel_type_muscle)) {
         return true;
@@ -1393,7 +1393,7 @@ bool Character::burn_fuel(bionic& bio, bool start) {
     return true;
 }
 
-bool Character::has_indefinite_power_source() const {
+auto Character::has_indefinite_power_source() const -> bool {
     return std::ranges::any_of(*my_bionics, [](const bionic& bio) {
         return std::ranges::any_of(bio.info().fuel_opts, [](const itype_id& fuel) {
             return fuel == fuel_type_metabolism
@@ -1450,7 +1450,7 @@ void Character::passive_power_gen(bionic& bio) {
     }
 }
 
-itype_id Character::find_remote_fuel(bool look_only) {
+auto Character::find_remote_fuel(bool look_only) -> itype_id {
     itype_id remote_fuel;
     map& here = get_map();
 
@@ -1533,7 +1533,7 @@ itype_id Character::find_remote_fuel(bool look_only) {
     return remote_fuel;
 }
 
-units::energy Character::consume_remote_fuel(units::energy amount) {
+auto Character::consume_remote_fuel(units::energy amount) -> units::energy {
     int amount_kj = units::to_kilojoule(amount);
     units::energy unconsumed_amount = amount;
     const std::vector<item*> cables = items_with([](const item& it) {
@@ -1621,7 +1621,7 @@ void Character::heat_emission(bionic& bio, int fuel_energy) {
     }
 }
 
-float Character::get_effective_efficiency(bionic& bio, float fuel_efficiency) {
+auto Character::get_effective_efficiency(bionic& bio, float fuel_efficiency) -> float {
     const std::optional<float>& coverage_penalty = bio.info().coverage_power_gen_penalty;
     float effective_efficiency = fuel_efficiency;
     if (coverage_penalty) {
@@ -1651,8 +1651,8 @@ float Character::get_effective_efficiency(bionic& bio, float fuel_efficiency) {
  * @param rate divides the number of turns we may charge (rate of 2 discharges in half the time).
  * @return indicates whether we successfully charged the bionic.
  */
-static bool attempt_recharge(
-    Character& p, bionic& bio, units::energy& amount, int factor = 1, int rate = 1) {
+static auto attempt_recharge(
+    Character& p, bionic& bio, units::energy& amount, int factor = 1, int rate = 1) -> bool {
     const bionic_data& info = bio.info();
     units::energy power_cost = info.power_over_time * factor;
     bool recharged = false;
@@ -2044,9 +2044,9 @@ void Character::bionics_uninstall_failure(
 }
 
 // bionic manipulation adjusted skill
-float Character::bionics_adjusted_skill(
+auto Character::bionics_adjusted_skill(
     const skill_id& most_important_skill, const skill_id& important_skill,
-    const skill_id& least_important_skill, int skill_level) {
+    const skill_id& least_important_skill, int skill_level) -> float {
     int pl_skill =
         bionics_pl_skill(most_important_skill, important_skill, least_important_skill, skill_level);
 
@@ -2060,9 +2060,9 @@ float Character::bionics_adjusted_skill(
     return adjusted_skill;
 }
 
-int Character::bionics_pl_skill(
+auto Character::bionics_pl_skill(
     const skill_id& most_important_skill, const skill_id& important_skill,
-    const skill_id& least_important_skill, int skill_level) {
+    const skill_id& least_important_skill, int skill_level) -> int {
     int pl_skill;
     if (skill_level == -1) {
         pl_skill =
@@ -2082,7 +2082,7 @@ int Character::bionics_pl_skill(
 }
 
 // bionic manipulation chance of success
-int bionic_manip_cos(float adjusted_skill, int bionic_difficulty) {
+auto bionic_manip_cos(float adjusted_skill, int bionic_difficulty) -> int {
     if (g->u.has_trait(trait_DEBUG_BIONICS)) { return 100; }
 
     int chance_of_success = 0;
@@ -2101,8 +2101,8 @@ int bionic_manip_cos(float adjusted_skill, int bionic_difficulty) {
     return chance_of_success;
 }
 
-bool Character::can_uninstall_bionic(
-    const bionic_id& b_id, Character& installer, bool autodoc, int skill_level) {
+auto Character::can_uninstall_bionic(
+    const bionic_id& b_id, Character& installer, bool autodoc, int skill_level) -> bool {
     // If malfunctioning bionics doesn't have associated item it gets predefined difficulty
     int difficulty = BIONIC_NOITEM_DIFFICULTY;
     if (b_id->itype().is_valid()) {
@@ -2185,8 +2185,8 @@ bool Character::can_uninstall_bionic(
     return true;
 }
 
-bool Character::uninstall_bionic(
-    const bionic_id& b_id, Character& installer, bool autodoc, int skill_level) {
+auto Character::uninstall_bionic(
+    const bionic_id& b_id, Character& installer, bool autodoc, int skill_level) -> bool {
     // If malfunctioning bionics doesn't have associated item it gets predefined difficulty
     int difficulty = BIONIC_NOITEM_DIFFICULTY;
     if (b_id->itype().is_valid()) {
@@ -2274,8 +2274,9 @@ void Character::perform_uninstall(bionic_id bid, int difficulty, int success, in
     here.invalidate_map_cache(g->get_levz());
 }
 
-bool Character::uninstall_bionic(
-    const bionic& target_cbm, monster& installer, Character& patient, float adjusted_skill) {
+auto Character::uninstall_bionic(
+    const bionic& target_cbm, monster& installer, Character& patient, float adjusted_skill)
+    -> bool {
     if (installer.ammo[itype_anesthetic] <= 0) {
         if (g->u.sees(installer)) {
             add_msg(_("The %s's anesthesia kit looks empty."), installer.name());
@@ -2344,8 +2345,8 @@ bool Character::uninstall_bionic(
     return false;
 }
 
-bool Character::can_install_bionics(
-    const itype& type, Character& installer, bool autodoc, int skill_level) {
+auto Character::can_install_bionics(
+    const itype& type, Character& installer, bool autodoc, int skill_level) -> bool {
     if (!type.bionic) {
         debugmsg("Tried to install NULL bionic");
         return false;
@@ -2431,7 +2432,7 @@ bool Character::can_install_bionics(
     return true;
 }
 
-float Character::env_surgery_bonus(int radius) {
+auto Character::env_surgery_bonus(int radius) -> float {
     float bonus = 1.0;
     map& here = get_map();
     for (const auto& cell : here.points_in_radius(bub_pos(), radius)) {
@@ -2442,8 +2443,8 @@ float Character::env_surgery_bonus(int radius) {
     return bonus;
 }
 
-bool Character::install_bionics(
-    const itype& type, Character& installer, bool autodoc, int skill_level) {
+auto Character::install_bionics(
+    const itype& type, Character& installer, bool autodoc, int skill_level) -> bool {
     if (!type.bionic) {
         debugmsg("Tried to install NULL bionic");
         return false;
@@ -2657,8 +2658,9 @@ void Character::bionics_install_failure(
     }
 }
 
-std::string list_occupied_bps(
-    const bionic_id& bio_id, const std::string& intro, const bool each_bp_on_new_line) {
+auto list_occupied_bps(
+    const bionic_id& bio_id, const std::string& intro, const bool each_bp_on_new_line)
+    -> std::string {
     if (bio_id->occupied_bodyparts.empty()) { return ""; }
     std::string desc = intro;
     for (const std::pair<const bodypart_str_id, int>& elem : bio_id->occupied_bodyparts) {
@@ -2670,7 +2672,7 @@ std::string list_occupied_bps(
     return desc;
 }
 
-int Character::get_used_bionics_slots(const bodypart_id& bp) const {
+auto Character::get_used_bionics_slots(const bodypart_id& bp) const -> int {
     int used_slots = 0;
     for (const bionic& i : get_bionic_collection()) {
         const bionic_id& bid = i.id;
@@ -2681,7 +2683,8 @@ int Character::get_used_bionics_slots(const bodypart_id& bp) const {
     return used_slots;
 }
 
-std::map<bodypart_id, int> Character::bionic_installation_issues(const bionic_id& bioid) const {
+auto Character::bionic_installation_issues(const bionic_id& bioid) const
+    -> std::map<bodypart_id, int> {
     std::map<bodypart_id, int> issues;
     if (!get_option<bool>("CBM_SLOTS_ENABLED")) { return issues; }
     for (const std::pair<const bodypart_str_id, int>& elem : bioid->occupied_bodyparts) {
@@ -2695,19 +2698,21 @@ std::map<bodypart_id, int> Character::bionic_installation_issues(const bionic_id
     return issues;
 }
 
-int Character::get_total_bionics_slots(const bodypart_id& bp) const { return bp->bionic_slots(); }
+auto Character::get_total_bionics_slots(const bodypart_id& bp) const -> int {
+    return bp->bionic_slots();
+}
 
-int Character::get_free_bionics_slots(const bodypart_id& bp) const {
+auto Character::get_free_bionics_slots(const bodypart_id& bp) const -> int {
     return get_total_bionics_slots(bp) - get_used_bionics_slots(bp);
 }
 
-bool cbm_needs_anesthesia(const Character& who) {
+auto cbm_needs_anesthesia(const Character& who) -> bool {
     return !(
         who.has_bionic(bio_painkiller) || who.has_trait(trait_NOPAIN)
         || who.has_trait(trait_DEBUG_BIONICS));
 }
 
-bool has_enough_anesthesia(const itype* cbm, Character& doc, const Character& patient) {
+auto has_enough_anesthesia(const itype* cbm, Character& doc, const Character& patient) -> bool {
     if (!cbm->bionic) {
         debugmsg("has_enough_anesthesia( const itype *cbm ): %s is not a bionic", cbm->get_id());
         return false;
@@ -2802,7 +2807,7 @@ void Character::remove_bionic(const bionic_id& b) {
     if (!b->enchantments.empty()) { recalculate_enchantment_cache(); }
 }
 
-bool Character::has_bionics() const { return !my_bionics->empty() || has_max_power(); }
+auto Character::has_bionics() const -> bool { return !my_bionics->empty() || has_max_power(); }
 
 void Character::clear_bionics() { my_bionics->clear(); }
 
@@ -2810,11 +2815,11 @@ void bionic::set_flag(const std::string& flag) { bionic_tags.insert(flag); }
 
 void bionic::remove_flag(const std::string& flag) { bionic_tags.erase(flag); }
 
-bool bionic::has_flag(const std::string& flag) const {
+auto bionic::has_flag(const std::string& flag) const -> bool {
     return bionic_tags.find(flag) != bionic_tags.end();
 }
 
-int bionic::get_quality(const quality_id& quality) const {
+auto bionic::get_quality(const quality_id& quality) const -> int {
     const auto& i = info();
     if (i.fake_item.is_empty()) { return INT_MIN; }
 
@@ -2822,7 +2827,7 @@ int bionic::get_quality(const quality_id& quality) const {
     return item::spawn_temporary(i.fake_item)->get_quality(quality);
 }
 
-bool bionic::is_this_fuel_powered(const itype_id& this_fuel) const {
+auto bionic::is_this_fuel_powered(const itype_id& this_fuel) const -> bool {
     const std::vector<itype_id> fuel_op = info().fuel_opts;
     return std::ranges::contains(fuel_op, this_fuel);
 }
@@ -2874,11 +2879,11 @@ void bionic::toggle_auto_start_mod() {
 
 void bionic::set_auto_start_thresh(float val) { auto_start_threshold = val; }
 
-float bionic::get_auto_start_thresh() const { return auto_start_threshold; }
+auto bionic::get_auto_start_thresh() const -> float { return auto_start_threshold; }
 
-bool bionic::is_auto_start_on() const { return get_auto_start_thresh() > -1.0; }
+auto bionic::is_auto_start_on() const -> bool { return get_auto_start_thresh() > -1.0; }
 
-bool bionic::is_auto_start_keep_full() const { return get_auto_start_thresh() > 0.99; }
+auto bionic::is_auto_start_keep_full() const -> bool { return get_auto_start_thresh() > 0.99; }
 
 void bionic::serialize(JsonOut& json) const {
     json.start_object();
@@ -2918,8 +2923,8 @@ void bionic::deserialize(JsonIn& jsin) {
     }
 }
 
-std::vector<bionic_id> bionics_cancelling_trait(
-    const std::vector<bionic_id>& bios, const trait_id& tid) {
+auto bionics_cancelling_trait(const std::vector<bionic_id>& bios, const trait_id& tid)
+    -> std::vector<bionic_id> {
     // Vector of bionics to return
     std::vector<bionic_id> bionics_cancelling;
 

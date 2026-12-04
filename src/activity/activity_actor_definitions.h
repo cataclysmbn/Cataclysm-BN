@@ -60,19 +60,19 @@ public:
     aim_activity_actor();
 
     /** Aiming wielded gun */
-    static std::unique_ptr<aim_activity_actor> use_wielded();
+    static auto use_wielded() -> std::unique_ptr<aim_activity_actor>;
 
     /** Aiming fake gun provided by a bionic */
-    static std::unique_ptr<aim_activity_actor> use_bionic(
-        detached_ptr<item>&& fake_gun, const units::energy& cost_per_shot);
+    static auto use_bionic(detached_ptr<item>&& fake_gun, const units::energy& cost_per_shot)
+        -> std::unique_ptr<aim_activity_actor>;
 
     /** Aiming gun provided by gear */
-    static std::unique_ptr<aim_activity_actor> use_gear(item* gun);
+    static auto use_gear(item* gun) -> std::unique_ptr<aim_activity_actor>;
 
     /** Aiming fake gun provided by a mutation */
-    static std::unique_ptr<aim_activity_actor> use_mutation(detached_ptr<item>&& fake_gun);
+    static auto use_mutation(detached_ptr<item>&& fake_gun) -> std::unique_ptr<aim_activity_actor>;
 
-    activity_id get_type() const override { return activity_id("ACT_AIM"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_AIM"); }
 
     void start(player_activity& act, Character& who) override;
     void do_turn(player_activity& act, Character& who) override;
@@ -80,12 +80,12 @@ public:
     void canceled(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 
-    item* get_weapon();
+    auto get_weapon() -> item*;
     void restore_view();
     // Load/unload a RELOAD_AND_SHOOT weapon
-    bool load_RAS_weapon();
+    auto load_RAS_weapon() -> bool;
     void unload_RAS_weapon();
 };
 
@@ -96,7 +96,7 @@ private:
 public:
     autodrive_activity_actor() = default;
 
-    activity_id get_type() const override { return activity_id("ACT_AUTODRIVE"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_AUTODRIVE"); }
 
     void start(player_activity& act, Character&) override;
     void do_turn(player_activity&, Character&) override;
@@ -104,7 +104,7 @@ public:
     void finish(player_activity& act, Character&) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class craft_activity_actor final: public activity_actor {
@@ -123,12 +123,13 @@ protected:
     int last_turn_nr = -1;          // turn# when last do_turn ran; -1 = never set
     float cached_tools_mult = 0.0f; // 0 = not yet computed; set once in start()
 
-    bool can_resume_with_internal(const activity_actor& other, const Character&) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character&) const
+        -> bool override {
         const auto& c_actor = static_cast<const craft_activity_actor&>(other);
         return equivalent_activity(c_actor);
     }
 
-    bool equivalent_activity(const craft_activity_actor& other) const {
+    auto equivalent_activity(const craft_activity_actor& other) const -> bool {
         return location == other.location && rec == other.rec && batch_size == other.batch_size;
     }
 
@@ -141,7 +142,7 @@ public:
         std::vector<comp_selection<tool_comp>> tool_selections = {}, bool tools_prepaid = false,
         bool is_long = false);
 
-    activity_id get_type() const override { return activity_id("ACT_CRAFT"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_CRAFT"); }
 
     void calc_all_moves(player_activity& act, Character& who) override;
     void start(player_activity& act, Character& who) override;
@@ -149,17 +150,17 @@ public:
     void finish(player_activity& act, Character& who) override;
     void canceled(player_activity& /*act*/, Character& /*who*/) override {}
 
-    const recipe* get_recipe() const { return rec; }
-    int get_batch_size() const { return batch_size; }
-    int get_craft_counter() const { return craft_counter; }
-    const tripoint_abs_ms& get_location() const { return location; }
-    bool are_tools_prepaid() const { return tools_prepaid; }
+    auto get_recipe() const -> const recipe* { return rec; }
+    auto get_batch_size() const -> int { return batch_size; }
+    auto get_craft_counter() const -> int { return craft_counter; }
+    auto get_location() const -> const tripoint_abs_ms& { return location; }
+    auto are_tools_prepaid() const -> bool { return tools_prepaid; }
 
-    act_progress_message get_progress_message(
-        const player_activity& act, const Character& who) const override;
+    auto get_progress_message(const player_activity& act, const Character& who) const
+        -> act_progress_message override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 
 private:
     auto find_in_progress_craft(const player_activity& act, Character& who) const -> item*;
@@ -182,7 +183,7 @@ private:
      * Returns true if @p other and `this` are "equivalent" in the sense that
      *  `this` can be resumed instead of starting @p other.
      */
-    bool equivalent_activity(const dig_activity_actor& other) const {
+    auto equivalent_activity(const dig_activity_actor& other) const -> bool {
         return location == other.location && result_terrain == other.result_terrain
             && byproducts_location == other.byproducts_location
             && byproducts_item_group == other.byproducts_item_group;
@@ -191,7 +192,8 @@ private:
     /**
      * @pre @p other is a `dig_activity_actor`
      */
-    bool can_resume_with_internal(const activity_actor& other, const Character&) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character&) const
+        -> bool override {
         const dig_activity_actor& d_actor = static_cast<const dig_activity_actor&>(other);
         return equivalent_activity(d_actor);
     }
@@ -206,14 +208,14 @@ public:
           byproducts_location(dump_loc),
           byproducts_item_group(dump_item_group) {}
 
-    activity_id get_type() const override { return activity_id("ACT_DIG"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_DIG"); }
 
     void start(player_activity& act, Character&) override;
     void do_turn(player_activity&, Character&) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class dig_channel_activity_actor: public activity_actor {
@@ -229,7 +231,7 @@ private:
      * Returns true if @p other and `this` are "equivalent" in the sense that
      *  `this` can be resumed instead of starting @p other.
      */
-    bool equivalent_activity(const dig_channel_activity_actor& other) const {
+    auto equivalent_activity(const dig_channel_activity_actor& other) const -> bool {
         return location == other.location && result_terrain == other.result_terrain
             && byproducts_location == other.byproducts_location
             && byproducts_item_group == other.byproducts_item_group;
@@ -238,7 +240,8 @@ private:
     /**
      * @pre @p other is a `dig_activity_actor`
      */
-    bool can_resume_with_internal(const activity_actor& other, const Character&) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character&) const
+        -> bool override {
         const dig_channel_activity_actor& dc_actor = static_cast<const dig_channel_activity_actor&>(
             other);
         return equivalent_activity(dc_actor);
@@ -254,14 +257,14 @@ public:
           byproducts_location(dump_loc),
           byproducts_item_group(dump_item_group) {}
 
-    activity_id get_type() const override { return activity_id("ACT_DIG_CHANNEL"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_DIG_CHANNEL"); }
 
     void start(player_activity& act, Character&) override;
     void do_turn(player_activity&, Character&) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class disassemble_activity_actor: public activity_actor {
@@ -279,16 +282,16 @@ public:
           recursive(recursive) {}
     ~disassemble_activity_actor() = default;
 
-    activity_id get_type() const override { return activity_id("ACT_DISASSEMBLE"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_DISASSEMBLE"); }
     void calc_all_moves(player_activity& act, Character& who) override;
     void start(player_activity& act, Character& who) override;
     void do_turn(player_activity&, Character&) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 
-    bool try_start_single(player_activity& act, Character& who);
+    auto try_start_single(player_activity& act, Character& who) -> bool;
     void process_target(player_activity&, iuse_location& target);
 };
 
@@ -304,14 +307,14 @@ public:
         Character& ch, const drop_locations& items, bool force_ground,
         const tripoint_rel_ms& relpos);
 
-    activity_id get_type() const override { return activity_id("ACT_DROP"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_DROP"); }
 
     void start(player_activity&, Character&) override;
     void do_turn(player_activity&, Character& who) override;
     void finish(player_activity&, Character&) override {};
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class hacking_activity_actor: public activity_actor {
@@ -324,14 +327,14 @@ public:
     hacking_activity_actor() = default;
     hacking_activity_actor(use_bionic);
 
-    activity_id get_type() const override { return activity_id("ACT_HACKING"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_HACKING"); }
 
     void start(player_activity& act, Character& who) override;
     void do_turn(player_activity&, Character&) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class hacksaw_activity_actor: public activity_actor {
@@ -340,14 +343,14 @@ public:
         : target(target),
           tool(tool) {};
 
-    activity_id get_type() const override { return activity_id("ACT_HACKSAW"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_HACKSAW"); }
 
     void start(player_activity& act, Character& who) override;
     void do_turn(player_activity& /*act*/, Character& who) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 
     // debugmsg causes a backtrace when fired during cata_test
     bool testing = false; // NOLINT(cata-serialize)
@@ -355,8 +358,8 @@ private:
     tripoint_bub_ms target;
     safe_reference<item> tool;
 
-    bool can_resume_with_internal(
-        const activity_actor& other, const Character& /*who*/) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character& /*who*/) const
+        -> bool override {
         const hacksaw_activity_actor& actor = static_cast<const hacksaw_activity_actor&>(other);
         return actor.target == target;
     }
@@ -369,14 +372,14 @@ public:
         : target(target),
           tool(tool) {};
 
-    activity_id get_type() const override { return activity_id("ACT_BOLTCUTTING"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_BOLTCUTTING"); }
 
     void start(player_activity& act, Character& /*who*/) override;
     void do_turn(player_activity& /*act*/, Character& who) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 
     // debugmsg causes a backtrace when fired during cata_test
     bool testing = false;
@@ -385,8 +388,8 @@ private:
     tripoint_bub_ms target;
     safe_reference<item> tool;
 
-    bool can_resume_with_internal(
-        const activity_actor& other, const Character& /*who*/) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character& /*who*/) const
+        -> bool override {
         const boltcutting_activity_actor& actor = static_cast<const boltcutting_activity_actor&>(
             other);
         return actor.target == target && actor.tool == tool;
@@ -412,38 +415,38 @@ private:
 
 public:
     /** Use regular lockpick. 'target' is in global coords */
-    static std::unique_ptr<lockpick_activity_actor> use_item(
-        int moves_total, item& lockpick, const tripoint_abs_ms& target);
+    static auto use_item(int moves_total, item& lockpick, const tripoint_abs_ms& target)
+        -> std::unique_ptr<lockpick_activity_actor>;
 
     /** Use bionic lockpick. 'target' is in global coords */
-    static std::unique_ptr<lockpick_activity_actor> use_bionic(
-        detached_ptr<item>&& fake_lockpick, const tripoint_abs_ms& target);
+    static auto use_bionic(detached_ptr<item>&& fake_lockpick, const tripoint_abs_ms& target)
+        -> std::unique_ptr<lockpick_activity_actor>;
 
-    activity_id get_type() const override { return activity_id("ACT_LOCKPICK"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_LOCKPICK"); }
 
     void start(player_activity& act, Character&) override;
     void do_turn(player_activity&, Character&) override;
     void finish(player_activity& act, Character& who) override;
 
-    static bool is_pickable(const tripoint_bub_ms& p);
-    static std::optional<tripoint_bub_ms> select_location(avatar& you);
+    static auto is_pickable(const tripoint_bub_ms& p) -> bool;
+    static auto select_location(avatar& you) -> std::optional<tripoint_bub_ms>;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class migration_cancel_activity_actor: public activity_actor {
 public:
     migration_cancel_activity_actor() = default;
 
-    activity_id get_type() const override { return activity_id("ACT_MIGRATION_CANCEL"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_MIGRATION_CANCEL"); }
 
     void start(player_activity&, Character&) override {};
     void do_turn(player_activity& act, Character& who) override;
     void finish(player_activity&, Character&) override {};
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class move_items_activity_actor: public activity_actor {
@@ -464,7 +467,7 @@ public:
         for (item*& it : items) { target_items.emplace_back(it); }
     }
 
-    activity_id get_type() const override { return activity_id("ACT_MOVE_ITEMS"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_MOVE_ITEMS"); }
 
     void start(player_activity&, Character&) override {};
     void do_turn(player_activity& act, Character& who) override;
@@ -472,7 +475,7 @@ public:
 
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class toggle_gate_activity_actor: public activity_actor {
@@ -483,7 +486,8 @@ private:
     /**
      * @pre @p other is a toggle_gate_activity_actor
      */
-    bool can_resume_with_internal(const activity_actor& other, const Character&) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character&) const
+        -> bool override {
         const toggle_gate_activity_actor& og_actor = static_cast<const toggle_gate_activity_actor&>(
             other);
         return placement == og_actor.placement;
@@ -494,7 +498,7 @@ public:
         : moves_total(gate_moves),
           placement(gate_placement) {}
 
-    activity_id get_type() const override { return activity_id("ACT_TOGGLE_GATE"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_TOGGLE_GATE"); }
 
     void start(player_activity& act, Character&) override;
     void do_turn(player_activity&, Character&) override;
@@ -502,7 +506,7 @@ public:
 
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class pickup_activity_actor: public activity_actor {
@@ -525,7 +529,7 @@ public:
         : target_items(target_items),
           starting_pos(starting_pos) {}
 
-    activity_id get_type() const override { return activity_id("ACT_PICKUP"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_PICKUP"); }
 
     void start(player_activity&, Character&) override {};
     void do_turn(player_activity& act, Character& who) override;
@@ -533,7 +537,7 @@ public:
 
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class stash_activity_actor: public activity_actor {
@@ -545,14 +549,14 @@ public:
     stash_activity_actor() = default;
     stash_activity_actor(Character& ch, const drop_locations& items, const tripoint_rel_ms& relpos);
 
-    activity_id get_type() const override { return activity_id("ACT_STASH"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_STASH"); }
 
     void start(player_activity&, Character&) override;
     void do_turn(player_activity&, Character& who) override;
     void finish(player_activity&, Character&) override {};
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class throw_activity_actor: public activity_actor {
@@ -567,14 +571,14 @@ public:
           blind_throw_from_pos(blind_throw_from_pos) {}
     ~throw_activity_actor() = default;
 
-    activity_id get_type() const override { return activity_id("ACT_THROW"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_THROW"); }
 
     void start(player_activity&, Character&) override {};
     void do_turn(player_activity& act, Character& who) override;
     void finish(player_activity&, Character&) override {};
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 
@@ -585,14 +589,14 @@ public:
         : target(target),
           tool(tool) {};
 
-    activity_id get_type() const override { return activity_id("ACT_OXYTORCH"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_OXYTORCH"); }
 
     void start(player_activity& act, Character& who) override;
     void do_turn(player_activity& /*act*/, Character& who) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 
     // debugmsg causes a backtrace when fired during cata_test
     bool testing = false; // NOLINT(cata-serialize)
@@ -600,8 +604,8 @@ private:
     tripoint_bub_ms target;
     safe_reference<item> tool;
 
-    bool can_resume_with_internal(
-        const activity_actor& other, const Character& /*who*/) const override {
+    auto can_resume_with_internal(const activity_actor& other, const Character& /*who*/) const
+        -> bool override {
         const oxytorch_activity_actor& actor = static_cast<const oxytorch_activity_actor&>(other);
         return actor.target == target;
     }
@@ -615,7 +619,7 @@ private:
 public:
     explicit construction_activity_actor(const tripoint_abs_ms& target): target(target) {};
 
-    activity_id get_type() const override { return activity_id("ACT_BUILD"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_BUILD"); }
 
     void calc_all_moves(player_activity& act, Character& who) override;
 
@@ -624,14 +628,14 @@ public:
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class assist_activity_actor: public activity_actor {
 public:
     explicit assist_activity_actor() {};
 
-    activity_id get_type() const override { return activity_id("ACT_ASSIST"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_ASSIST"); }
 
     void calc_all_moves(player_activity& /*act*/, Character& /*who*/) override {};
 
@@ -640,7 +644,7 @@ public:
     void finish(player_activity& /*act*/, Character& /*who*/) override {};
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class salvage_activity_actor: public activity_actor {
@@ -657,7 +661,7 @@ public:
 
     ~salvage_activity_actor() = default;
 
-    activity_id get_type() const override { return activity_id("ACT_LONGSALVAGE"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_LONGSALVAGE"); }
 
     void calc_all_moves(player_activity& /*act*/, Character& /*who*/) override;
 
@@ -666,7 +670,7 @@ public:
     void finish(player_activity& /*act*/, Character& /*who*/) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };
 
 class enchant_activity_actor: public activity_actor {
@@ -685,12 +689,12 @@ public:
           moves_total(moves) {}
     ~enchant_activity_actor() = default;
 
-    activity_id get_type() const override { return activity_id("ACT_ENCHANT"); }
+    auto get_type() const -> activity_id override { return activity_id("ACT_ENCHANT"); }
 
     void start(player_activity&, Character&) override;
     void do_turn(player_activity& act, Character& who) override;
     void finish(player_activity& act, Character& who) override;
 
     void serialize(JsonOut& jsout) const override;
-    static std::unique_ptr<activity_actor> deserialize(JsonIn& jsin);
+    static auto deserialize(JsonIn& jsin) -> std::unique_ptr<activity_actor>;
 };

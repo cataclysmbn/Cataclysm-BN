@@ -56,18 +56,19 @@ worldfactory::worldfactory(): active_world(nullptr), mman_ui(*mman) {
 
 worldfactory::~worldfactory() = default;
 
-WORLDINFO* worldfactory::add_world(std::unique_ptr<WORLDINFO> retworld) {
+auto worldfactory::add_world(std::unique_ptr<WORLDINFO> retworld) -> WORLDINFO* {
     if (!retworld->save()) { return nullptr; }
     return (all_worlds[retworld->world_name] = std::move(retworld)).get();
 }
 
-WORLDINFO* worldfactory::make_new_world(const std::vector<mod_id>& mods) {
+auto worldfactory::make_new_world(const std::vector<mod_id>& mods) -> WORLDINFO* {
     std::unique_ptr<WORLDINFO> retworld = std::make_unique<WORLDINFO>();
     retworld->active_mod_order = mods;
     return add_world(std::move(retworld));
 }
 
-WORLDINFO* worldfactory::make_new_world(bool show_prompt, const std::string& world_to_copy) {
+auto worldfactory::make_new_world(bool show_prompt, const std::string& world_to_copy)
+    -> WORLDINFO* {
     // World to return after generating
     std::unique_ptr<WORLDINFO> retworld = std::make_unique<WORLDINFO>();
 
@@ -107,7 +108,7 @@ WORLDINFO* worldfactory::make_new_world(bool show_prompt, const std::string& wor
     return add_world(std::move(retworld));
 }
 
-WORLDINFO* worldfactory::make_new_world(special_game_type special_type) {
+auto worldfactory::make_new_world(special_game_type special_type) -> WORLDINFO* {
     std::string worldname;
     switch (special_type) {
         case special_game_type::TUTORIAL:
@@ -227,16 +228,18 @@ void worldfactory::init() {
     }
 }
 
-bool worldfactory::has_world(const std::string& name) const { return all_worlds.contains(name); }
+auto worldfactory::has_world(const std::string& name) const -> bool {
+    return all_worlds.contains(name);
+}
 
-std::vector<std::string> worldfactory::all_worldnames() const {
+auto worldfactory::all_worldnames() const -> std::vector<std::string> {
     std::vector<std::string> result;
     result.reserve(all_worlds.size());
     for (auto& elem : all_worlds) { result.push_back(elem.first); }
     return result;
 }
 
-WORLDINFO* worldfactory::pick_world(bool show_prompt, bool empty_only) {
+auto worldfactory::pick_world(bool show_prompt, bool empty_only) -> WORLDINFO* {
     std::vector<std::string> world_names = all_worldnames();
 
     // Filter out special worlds (TUTORIAL | DEFENSE) from world_names.
@@ -476,19 +479,19 @@ void worldfactory::save_last_world_info() {
         _("last world info"));
 }
 
-std::string worldfactory::pick_random_name() {
+auto worldfactory::pick_random_name() -> std::string {
     // TODO: add some random worldname parameters to name generator
     return get_next_valid_worldname();
 }
 
-std::string worldfactory::get_next_valid_worldname() {
+auto worldfactory::get_next_valid_worldname() -> std::string {
     std::string worldname = Name::get(nameIsWorldName);
 
     return worldname;
 }
 
-int worldfactory::show_worldgen_tab_options(
-    const catacurses::window&, WORLDINFO* world, const std::function<bool()>& on_quit) {
+auto worldfactory::show_worldgen_tab_options(
+    const catacurses::window&, WORLDINFO* world, const std::function<bool()>& on_quit) -> int {
     get_options().set_world_options(&world->WORLD_OPTIONS);
     const std::string action = get_options().show(false, true, on_quit);
     get_options().set_world_options(nullptr);
@@ -721,15 +724,15 @@ void worldfactory::edit_active_world_mods(WORLDINFO* world) {
     }
 }
 
-int worldfactory::show_worldgen_tab_modselection(
-    const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit) {
+auto worldfactory::show_worldgen_tab_modselection(
+    const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit) -> int {
     return show_modselection_window(win, world->active_mod_order, on_quit, on_quit, false);
 }
 
-int worldfactory::show_modselection_window(
+auto worldfactory::show_modselection_window(
     const catacurses::window& win, std::vector<mod_id>& active_mod_order,
-    const std::function<bool()>& on_quit, const std::function<bool()>& on_backtab,
-    bool standalone) {
+    const std::function<bool()>& on_quit, const std::function<bool()>& on_backtab, bool standalone)
+    -> int {
     {
         std::vector<mod_id> tmp_mod_order;
         // clear active_mod_order and re-add all the mods, his ensures
@@ -1167,8 +1170,8 @@ int worldfactory::show_modselection_window(
     return tab_output;
 }
 
-int worldfactory::show_worldgen_tab_confirm(
-    const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit) {
+auto worldfactory::show_worldgen_tab_confirm(
+    const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit) -> int {
     catacurses::window w_confirmation;
 
     ui_adaptor ui;
@@ -1401,7 +1404,7 @@ void worldfactory::draw_empty_worldgen_tabs(const catacurses::window& w) {
     draw_border_below_tabs(w);
 }
 
-bool worldfactory::valid_worldname(const std::string& name, bool automated) {
+auto worldfactory::valid_worldname(const std::string& name, bool automated) -> bool {
     std::string msg;
 
     if (name.empty()) {
@@ -1420,9 +1423,9 @@ bool worldfactory::valid_worldname(const std::string& name, bool automated) {
 }
 
 
-mod_manager& worldfactory::get_mod_manager() { return *mman; }
+auto worldfactory::get_mod_manager() -> mod_manager& { return *mman; }
 
-WORLDINFO* worldfactory::get_world(const std::string& name) {
+auto worldfactory::get_world(const std::string& name) -> WORLDINFO* {
     const auto iter = all_worlds.find(name);
     if (iter == all_worlds.end()) {
         debugmsg("Requested non-existing world %s, prepare for crash", name);
@@ -1431,7 +1434,7 @@ WORLDINFO* worldfactory::get_world(const std::string& name) {
     return iter->second.get();
 }
 
-size_t worldfactory::get_world_index(const std::string& name) {
+auto worldfactory::get_world_index(const std::string& name) -> size_t {
     std::vector<std::string> worlds = all_worldnames();
     size_t world_pos = std::ranges::find(worlds, name) - worlds.begin();
     if (world_pos >= worlds.size()) { world_pos = 0; }
@@ -1439,7 +1442,7 @@ size_t worldfactory::get_world_index(const std::string& name) {
 }
 
 // Helper predicate to exclude files from deletion when resetting a world directory.
-static bool isForbidden(const std::string& candidate) {
+static auto isForbidden(const std::string& candidate) -> bool {
     return candidate.find(PATH_INFO::worldoptions()) != std::string::npos
         || candidate.find("mods.json") != std::string::npos;
 }

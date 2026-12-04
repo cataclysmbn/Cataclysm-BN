@@ -41,7 +41,9 @@ static std::vector<dream> all_dreams;
 std::map<mutation_category_id, std::vector<trait_id>> mutations_category;
 std::map<mutation_category_id, mutation_category_trait> mutation_category_traits;
 
-template <> bool string_id<Trait_group>::is_valid() const { return trait_groups.contains(*this); }
+template <> auto string_id<Trait_group>::is_valid() const -> bool {
+    return trait_groups.contains(*this);
+}
 
 static void extract_mod(
     const JsonObject& j,
@@ -115,36 +117,47 @@ void mutation_category_trait::load(const JsonObject& jsobj) {
     mutation_category_traits[new_category.id] = new_category;
 }
 
-std::string mutation_category_trait::name() const { return _(raw_name); }
+auto mutation_category_trait::name() const -> std::string { return _(raw_name); }
 
-std::string mutation_category_trait::mutagen_message() const { return _(raw_mutagen_message); }
+auto mutation_category_trait::mutagen_message() const -> std::string {
+    return _(raw_mutagen_message);
+}
 
-std::string mutation_category_trait::iv_message() const { return _(raw_iv_message); }
+auto mutation_category_trait::iv_message() const -> std::string { return _(raw_iv_message); }
 
-std::string mutation_category_trait::iv_sound_message() const { return _(raw_iv_sound_message); }
+auto mutation_category_trait::iv_sound_message() const -> std::string {
+    return _(raw_iv_sound_message);
+}
 
-std::string mutation_category_trait::iv_sound_id() const { return _(raw_iv_sound_id); }
+auto mutation_category_trait::iv_sound_id() const -> std::string { return _(raw_iv_sound_id); }
 
-std::string mutation_category_trait::iv_sound_variant() const { return _(raw_iv_sound_variant); }
+auto mutation_category_trait::iv_sound_variant() const -> std::string {
+    return _(raw_iv_sound_variant);
+}
 
-std::string mutation_category_trait::iv_sleep_message() const { return _(raw_iv_sleep_message); }
+auto mutation_category_trait::iv_sleep_message() const -> std::string {
+    return _(raw_iv_sleep_message);
+}
 
-std::string mutation_category_trait::junkie_message() const { return _(raw_junkie_message); }
+auto mutation_category_trait::junkie_message() const -> std::string {
+    return _(raw_junkie_message);
+}
 
-std::string mutation_category_trait::memorial_message_male() const {
+auto mutation_category_trait::memorial_message_male() const -> std::string {
     return pgettext("memorial_male", raw_memorial_message.c_str());
 }
 
-std::string mutation_category_trait::memorial_message_female() const {
+auto mutation_category_trait::memorial_message_female() const -> std::string {
     return pgettext("memorial_female", raw_memorial_message.c_str());
 }
 
-const std::map<mutation_category_id, mutation_category_trait>& mutation_category_trait::get_all() {
+auto mutation_category_trait::get_all()
+    -> const std::map<mutation_category_id, mutation_category_trait>& {
     return mutation_category_traits;
 }
 
-const mutation_category_trait& mutation_category_trait::get_category(
-    const mutation_category_id& category_id) {
+auto mutation_category_trait::get_category(const mutation_category_id& category_id)
+    -> const mutation_category_trait& {
     return mutation_category_traits.find(category_id)->second;
 }
 
@@ -164,7 +177,7 @@ void mutation_category_trait::check_consistency() {
     }
 }
 
-static mut_attack load_mutation_attack(const JsonObject& jo) {
+static auto load_mutation_attack(const JsonObject& jo) -> mut_attack {
     mut_attack ret;
     jo.read("attack_text_u", ret.attack_text_u);
     jo.read("attack_text_npc", ret.attack_text_npc);
@@ -205,7 +218,7 @@ static mut_attack load_mutation_attack(const JsonObject& jo) {
     return ret;
 }
 
-static social_modifiers load_mutation_social_mods(const JsonObject& jo) {
+static auto load_mutation_social_mods(const JsonObject& jo) -> social_modifiers {
     social_modifiers ret;
     jo.read("lie", ret.lie);
     jo.read("persuade", ret.persuade);
@@ -219,7 +232,7 @@ void mutation_branch::load_trait(const JsonObject& jo, const std::string& src) {
 
 mut_transform::mut_transform(): active(false), moves(0) {}
 
-bool mut_transform::load(const JsonObject& jsobj, const std::string& member) {
+auto mut_transform::load(const JsonObject& jsobj, const std::string& member) -> bool {
     JsonObject j = jsobj.get_object(member);
 
     assign(j, "target", target);
@@ -507,17 +520,21 @@ void mutation_branch::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-std::string mutation_branch::spawn_item_message() const { return _(raw_spawn_item_message); }
+auto mutation_branch::spawn_item_message() const -> std::string {
+    return _(raw_spawn_item_message);
+}
 
-std::string mutation_branch::ranged_mutation_message() const {
+auto mutation_branch::ranged_mutation_message() const -> std::string {
     return _(raw_ranged_mutation_message);
 }
 
-std::string mutation_branch::name() const { return raw_name.translated(); }
+auto mutation_branch::name() const -> std::string { return raw_name.translated(); }
 
-std::string mutation_branch::desc() const { return raw_desc.translated(); }
+auto mutation_branch::desc() const -> std::string { return raw_desc.translated(); }
 
-std::string mutation_branch::apperance_desc() const { return raw_apperance_desc.translated(); }
+auto mutation_branch::apperance_desc() const -> std::string {
+    return raw_apperance_desc.translated();
+}
 
 static void check_consistency(
     const std::vector<trait_id>& mvec, const trait_id& mid, const std::string& what) {
@@ -581,7 +598,7 @@ void mutation_branch::check_consistency() {
     for (const auto& [id, group_ptr] : trait_groups) { group_ptr->check_consistency(id.str()); }
 }
 
-nc_color mutation_branch::get_display_color() const {
+auto mutation_branch::get_display_color() const -> nc_color {
     if (threshold || profession) {
         return c_white;
     } else if (debug) {
@@ -597,9 +614,13 @@ nc_color mutation_branch::get_display_color() const {
     }
 }
 
-std::string mutation_branch::get_name(const trait_id& mutation_id) { return mutation_id->name(); }
+auto mutation_branch::get_name(const trait_id& mutation_id) -> std::string {
+    return mutation_id->name();
+}
 
-const std::vector<mutation_branch>& mutation_branch::get_all() { return trait_factory.get_all(); }
+auto mutation_branch::get_all() -> const std::vector<mutation_branch>& {
+    return trait_factory.get_all();
+}
 
 void mutation_branch::resolve_lua_callbacks(
     const std::map<std::string, std::unique_ptr<lua_mutation_callback_actor>>& actors) {
@@ -630,7 +651,7 @@ void dreams::load(const JsonObject& jo) {
 
 void dreams::clear() { all_dreams.clear(); }
 
-std::string dreams::get_random_for_category(const mutation_category_id& cat, int strength) {
+auto dreams::get_random_for_category(const mutation_category_id& cat, int strength) -> std::string {
     std::vector<const dream*> valid_dreams;
     for (const dream& d : all_dreams) {
         if ((d.category == cat) && (d.strength == strength)) { valid_dreams.push_back(&d); }
@@ -640,14 +661,14 @@ std::string dreams::get_random_for_category(const mutation_category_id& cat, int
     return random_entry(selected_dream->messages).translated();
 }
 
-bool trait_display_sort(const trait_id& a, const trait_id& b) noexcept {
+auto trait_display_sort(const trait_id& a, const trait_id& b) noexcept -> bool {
     if (a->get_display_color() > b->get_display_color()) { return true; }
     if (a->get_display_color() < b->get_display_color()) { return false; }
 
     return localized_compare(a->name(), b->name());
 }
 
-bool trait_display_nocolor_sort(const trait_id& a, const trait_id& b) noexcept {
+auto trait_display_nocolor_sort(const trait_id& a, const trait_id& b) noexcept -> bool {
     return localized_compare(a->name(), b->name());
 }
 
@@ -657,7 +678,7 @@ void mutation_branch::load_trait_blacklist(const JsonObject& jsobj) {
     }
 }
 
-bool mutation_branch::trait_is_blacklisted(const trait_id& tid) {
+auto mutation_branch::trait_is_blacklisted(const trait_id& tid) -> bool {
     return trait_blacklist.contains(tid);
 }
 
@@ -688,8 +709,8 @@ void mutation_branch::load_trait_group(const JsonObject& jsobj) {
     load_trait_group(jsobj, group_id, subtype);
 }
 
-static Trait_group& make_group_or_throw(
-    const trait_group::Trait_group_tag& gid, bool is_collection) {
+static auto make_group_or_throw(const trait_group::Trait_group_tag& gid, bool is_collection)
+    -> Trait_group& {
     // NOTE: If the gid is already in the map, emplace will just return an iterator to it
     auto found =
         (is_collection
@@ -814,25 +835,26 @@ void mutation_branch::add_entry(Trait_group& tg, const JsonObject& obj) {
     tg.add_entry(std::move(ptr));
 }
 
-shared_ptr_fast<Trait_group> mutation_branch::get_group(const trait_group::Trait_group_tag& gid) {
+auto mutation_branch::get_group(const trait_group::Trait_group_tag& gid)
+    -> shared_ptr_fast<Trait_group> {
     auto found = trait_groups.find(gid);
     return found != trait_groups.end() ? found->second : nullptr;
 }
 
-std::vector<trait_group::Trait_group_tag> mutation_branch::get_all_group_names() {
+auto mutation_branch::get_all_group_names() -> std::vector<trait_group::Trait_group_tag> {
     std::vector<trait_group::Trait_group_tag> rval;
     for (auto& group : trait_groups) { rval.push_back(group.first); }
     return rval;
 }
 
-template <> const mutation_category_trait& string_id<mutation_category_trait>::obj() const {
+template <> auto string_id<mutation_category_trait>::obj() const -> const mutation_category_trait& {
     return mutation_category_traits.find(*this)->second;
 }
 
-bool mutation_category_is_valid(const mutation_category_id& cat) {
+auto mutation_category_is_valid(const mutation_category_id& cat) -> bool {
     return mutation_category_traits.contains(cat);
 }
 
-template <> bool string_id<mutation_category_trait>::is_valid() const {
+template <> auto string_id<mutation_category_trait>::is_valid() const -> bool {
     return mutation_category_traits.contains(*this);
 }

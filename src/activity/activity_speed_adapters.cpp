@@ -30,7 +30,8 @@ workbench_info_wrapper::workbench_info_wrapper(
       allowed_volume(allowed_volume),
       type(type) {}
 
-template <typename T> static float lerped_multiplier(const T& value, const T& low, const T& high) {
+template <typename T>
+static auto lerped_multiplier(const T& value, const T& low, const T& high) -> float {
     // No effect if less than allowed value
     if (value < low) { return 1.0f; }
     // Bottom out at 25% speed

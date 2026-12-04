@@ -53,7 +53,7 @@ static auto view_tiles_count = total_tiles_count;
 // whose tile_size happens to match even though view_tiles_count changed.
 static auto built_view_tiles_count = point{0, 0};
 
-point get_pixel_size(point tile_size, pixel_minimap_mode mode) {
+auto get_pixel_size(point tile_size, pixel_minimap_mode mode) -> point {
     switch (mode) {
         case pixel_minimap_mode::solid:
             return tile_size;
@@ -69,7 +69,7 @@ point get_pixel_size(point tile_size, pixel_minimap_mode mode) {
 }
 
 /// Returns a number in range [0..1]. The range lasts for @param phase_length_ms (milliseconds).
-float get_animation_phase(int phase_length_ms) {
+auto get_animation_phase(int phase_length_ms) -> float {
     if (phase_length_ms == 0) { return 0.0f; }
 
     return std::fmod<float>(SDL_GetTicks(), phase_length_ms) / phase_length_ms;
@@ -78,13 +78,13 @@ float get_animation_phase(int phase_length_ms) {
 // creates the texture that individual minimap updates are drawn to
 // later, the main texture is drawn to the display buffer
 // the surface is needed to determine the color format needed by the texture
-SDL_Texture_Ptr create_cache_texture(
-    const SDL_Renderer_Ptr& renderer, int tile_width, int tile_height) {
+auto create_cache_texture(const SDL_Renderer_Ptr& renderer, int tile_width, int tile_height)
+    -> SDL_Texture_Ptr {
     return CreateTexture(
         renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, tile_width, tile_height);
 }
 
-SDL_Color get_map_color_at(const tripoint_bub_ms& p) {
+auto get_map_color_at(const tripoint_bub_ms& p) -> SDL_Color {
     const auto& here = get_map();
     if (const auto vp = here.veh_at(p)) {
         return curses_color_to_SDL(vp->vehicle().part_color(vp->part_index()));
@@ -95,7 +95,7 @@ SDL_Color get_map_color_at(const tripoint_bub_ms& p) {
     return curses_color_to_SDL(here.ter(p)->color());
 }
 
-bool is_critter_animated(Creature* critter) {
+auto is_critter_animated(Creature* critter) -> bool {
     if (const monster* m = dynamic_cast<monster*>(critter)) {
         // faction status (attacking or tracking) determines if red highlights get applied to
         // creature
@@ -106,7 +106,7 @@ bool is_critter_animated(Creature* critter) {
     return false;
 }
 
-SDL_Color get_critter_color(Creature* critter, int flicker, int mixture) {
+auto get_critter_color(Creature* critter, int flicker, int mixture) -> SDL_Color {
     SDL_Color result = curses_color_to_SDL(critter->symbol_color());
 
     if (is_critter_animated(critter)) {
@@ -139,7 +139,7 @@ public:
     }
 
     // reserves a texture from the inactive group and returns tracking info
-    SDL_Texture_Ptr request_tex(size_t& index) {
+    auto request_tex(size_t& index) -> SDL_Texture_Ptr {
         index = invalid_texture_index;
         if (inactive_index.empty()) {
             debugmsg("Ran out of available textures in the pool.");
@@ -191,7 +191,7 @@ struct pixel_minimap::submap_cache {
 
     submap_cache(submap_cache&&) = default;
 
-    SDL_Color& color_at(point_sm_ms p) { return minimap_colors[p.y() * SEEX + p.x()]; }
+    auto color_at(point_sm_ms p) -> SDL_Color& { return minimap_colors[p.y() * SEEX + p.x()]; }
 };
 
 pixel_minimap::pixel_minimap(const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry)
@@ -326,7 +326,8 @@ void pixel_minimap::update_cache_at(const tripoint_bub_sm& pos) {
     }
 }
 
-pixel_minimap::submap_cache& pixel_minimap::get_cache_at(const tripoint_abs_sm& abs_sm_pos) {
+auto pixel_minimap::get_cache_at(const tripoint_abs_sm& abs_sm_pos)
+    -> pixel_minimap::submap_cache& {
     auto it = cache.find(abs_sm_pos);
 
     if (it == cache.end()) { it = cache.emplace(abs_sm_pos, *tex_pool).first; }
@@ -584,7 +585,7 @@ void pixel_minimap::draw(const SDL_Rect& screen_rect, const tripoint_bub_ms& cen
     render(center);
 }
 
-bool pixel_minimap::has_animated_elements() const {
+auto pixel_minimap::has_animated_elements() const -> bool {
     return settings.beacon_blink_interval && cached_has_animated_beacons;
 }
 
@@ -600,8 +601,8 @@ void pixel_minimap::draw_beacon(const SDL_Rect& rect, const SDL_Color& color) {
     }
 }
 
-std::unique_ptr<pixel_minimap_projector> pixel_minimap::create_projector(
-    const SDL_Rect& max_screen_rect) const {
+auto pixel_minimap::create_projector(const SDL_Rect& max_screen_rect) const
+    -> std::unique_ptr<pixel_minimap_projector> {
     switch (type) {
         case pixel_minimap_type::ortho:
             return std::unique_ptr<pixel_minimap_projector>{new pixel_minimap_ortho_projector(

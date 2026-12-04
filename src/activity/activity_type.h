@@ -17,7 +17,7 @@ class player_activity;
 using activity_id = string_id<activity_type>;
 
 /** @relates string_id */
-template <> const activity_type& string_id<activity_type>::obj() const;
+template <> auto string_id<activity_type>::obj() const -> const activity_type&;
 
 /** Controls which (if any) performance-bubble shrink applies while this activity is running. */
 enum class activity_bubble_effect : int {
@@ -94,48 +94,48 @@ public:
     std::vector<activity_req<skill_id>> skills;
     std::vector<activity_req<quality_id>> qualities;
 
-    const activity_id& id() const { return id_; }
-    bool rooted() const { return rooted_; }
-    bool suspendable() const { return suspendable_; }
-    std::string stop_phrase() const;
-    const translation& verb() const { return verb_; }
-    bool no_resume() const { return no_resume_; }
-    bool multi_activity() const { return multi_activity_; }
+    auto id() const -> const activity_id& { return id_; }
+    auto rooted() const -> bool { return rooted_; }
+    auto suspendable() const -> bool { return suspendable_; }
+    auto stop_phrase() const -> std::string;
+    auto verb() const -> const translation& { return verb_; }
+    auto no_resume() const -> bool { return no_resume_; }
+    auto multi_activity() const -> bool { return multi_activity_; }
 
     /*
      * "Special" activities do not use basic logic
      * instead those rely on their own unique spagett
      */
-    inline bool special() const { return special_; }
+    inline auto special() const -> bool { return special_; }
     /// Whether a skip window may run this activity, see game::can_activity_fixed_window_skip.
     auto time_skip() const -> bool { return time_skip_; }
-    inline bool complex_moves() const { return complex_moves_; }
-    inline bool assistable() const { return max_assistants_ > 0; }
-    inline bool bench_affected() const { return bench_affected_; }
-    inline bool light_affected() const { return light_affected_; }
-    inline bool skill_affected() const { return skill_affected_; }
-    inline bool stats_affected() const { return stats_affected_; }
-    inline bool speed_affected() const { return speed_affected_; }
-    inline bool tools_affected() const { return tools_affected_; }
-    inline bool morale_affected() const { return morale_affected_; }
-    inline bool morale_blocked() const { return morale_blocked_; }
-    inline bool verbose_tooltip() const { return verbose_tooltip_; }
-    inline float rest_amount() const { return rest_amount_; }
-    inline bool suppress_comfort() const { return suppress_comfort_lines_; }
-    inline activity_bubble_effect bubble_effect() const { return bubble_effect_; }
+    inline auto complex_moves() const -> bool { return complex_moves_; }
+    inline auto assistable() const -> bool { return max_assistants_ > 0; }
+    inline auto bench_affected() const -> bool { return bench_affected_; }
+    inline auto light_affected() const -> bool { return light_affected_; }
+    inline auto skill_affected() const -> bool { return skill_affected_; }
+    inline auto stats_affected() const -> bool { return stats_affected_; }
+    inline auto speed_affected() const -> bool { return speed_affected_; }
+    inline auto tools_affected() const -> bool { return tools_affected_; }
+    inline auto morale_affected() const -> bool { return morale_affected_; }
+    inline auto morale_blocked() const -> bool { return morale_blocked_; }
+    inline auto verbose_tooltip() const -> bool { return verbose_tooltip_; }
+    inline auto rest_amount() const -> float { return rest_amount_; }
+    inline auto suppress_comfort() const -> bool { return suppress_comfort_lines_; }
+    inline auto bubble_effect() const -> activity_bubble_effect { return bubble_effect_; }
 
-    inline unsigned short max_assistants() const { return max_assistants_; }
+    inline auto max_assistants() const -> unsigned short { return max_assistants_; }
     /**
      * If true, player will refuel one adjacent fire if there is firewood spot adjacent.
      */
-    bool will_refuel_fires() const { return refuel_fires; }
+    auto will_refuel_fires() const -> bool { return refuel_fires; }
     /**
      * If true, player will automatically consume from relevant auto-eat/drink zones during activity
      */
-    bool valid_auto_needs() const { return auto_needs; }
+    auto valid_auto_needs() const -> bool { return auto_needs; }
     void call_do_turn(player_activity*, player*) const;
     /** Returns whether it had a finish function or not */
-    bool call_finish(player_activity*, player*) const;
+    auto call_finish(player_activity*, player*) const -> bool;
 
     /** JSON stuff */
     static void load(const JsonObject& jo);

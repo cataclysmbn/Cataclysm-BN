@@ -82,7 +82,7 @@ void anatomy::check() const {
     }
 }
 
-std::vector<bodypart_id> anatomy::get_bodyparts() const { return cached_bps; }
+auto anatomy::get_bodyparts() const -> std::vector<bodypart_id> { return cached_bps; }
 
 void anatomy::add_body_part(const bodypart_str_id& new_bp) {
     cached_bps.emplace_back(new_bp.id());
@@ -91,7 +91,7 @@ void anatomy::add_body_part(const bodypart_str_id& new_bp) {
 }
 
 // TODO: get_function_with_better_name
-bodypart_str_id anatomy::get_part_with_cumulative_hit_size(float size) const {
+auto anatomy::get_part_with_cumulative_hit_size(float size) const -> bodypart_str_id {
     for (const bodypart_id& part : cached_bps) {
         size -= part->hit_size;
         if (size <= 0.0f) { return part.id(); }
@@ -100,11 +100,11 @@ bodypart_str_id anatomy::get_part_with_cumulative_hit_size(float size) const {
     return bodypart_str_id::NULL_ID();
 }
 
-bodypart_id anatomy::random_body_part() const {
+auto anatomy::random_body_part() const -> bodypart_id {
     return get_part_with_cumulative_hit_size(rng_float(0.0f, size_sum)).id();
 }
 
-bodypart_id anatomy::select_body_part(int size_diff, int hit_roll) const {
+auto anatomy::select_body_part(int size_diff, int hit_roll) const -> bodypart_id {
     const size_t size_diff_index = static_cast<size_t>(1 + clamp(size_diff, -1, 1));
     weighted_float_list<bodypart_id> hit_weights;
     for (const bodypart_id& bp : cached_bps) {

@@ -31,7 +31,7 @@ template <> struct enum_traits<usage_from> {
     static constexpr usage_from last = usage_from::num_usages_from;
 };
 
-inline bool operator&(usage_from l, usage_from r) {
+inline auto operator&(usage_from l, usage_from r) -> bool {
     using I = std::underlying_type_t<usage_from>;
     return static_cast<I>(l) & static_cast<I>(r);
 }
@@ -45,18 +45,18 @@ template <typename CompType> struct comp_selection {
         : use_from(use_from),
           comp(comp) {}
     comp_selection(const comp_selection&) = default;
-    comp_selection& operator=(const comp_selection&) = default;
+    auto operator=(const comp_selection&) -> comp_selection& = default;
     /** Tells us where the selected component should be used from. */
     usage_from use_from = usage_from::none;
     CompType comp;
 
     /** provides a translated name for 'comp', suffixed with it's location e.g '(nearby)'. */
-    std::string nname() const;
+    auto nname() const -> std::string;
 
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
 
-    bool operator==(const comp_selection& other) const {
+    auto operator==(const comp_selection& other) const -> bool {
         return use_from == other.use_from && comp == other.comp;
     }
 };
@@ -86,24 +86,24 @@ public:
      * Consumes the selected components and returns the resulting in progress craft item.
      * Must be called after execute().
      */
-    detached_ptr<item> create_in_progress_craft();
+    auto create_in_progress_craft() -> detached_ptr<item>;
 
-    bool is_long() const { return longcraft; }
+    auto is_long() const -> bool { return longcraft; }
 
-    bool has_cached_selections() const {
+    auto has_cached_selections() const -> bool {
         return !item_selections.empty() || !tool_selections.empty();
     }
 
-    bool empty() const { return rec == nullptr; }
-    skill_id get_skill_id();
+    auto empty() const -> bool { return rec == nullptr; }
+    auto get_skill_id() -> skill_id;
 
-    int get_batch_size() const { return batch_size; }
+    auto get_batch_size() const -> int { return batch_size; }
     auto get_crafter() const -> Character* { return crafter; }
     auto set_crafter(Character* c) -> void { crafter = c; }
-    const std::vector<comp_selection<item_comp>>& get_item_selections() const {
+    auto get_item_selections() const -> const std::vector<comp_selection<item_comp>>& {
         return item_selections;
     }
-    const std::vector<comp_selection<tool_comp>>& get_tool_selections() const {
+    auto get_tool_selections() const -> const std::vector<comp_selection<tool_comp>>& {
         return tool_selections;
     }
 
@@ -128,14 +128,14 @@ private:
     std::vector<comp_selection<tool_comp>> tool_selections;
 
     /** Checks if tools we selected in a previous call to execute() are still available. */
-    std::vector<comp_selection<item_comp>> check_item_components_missing(
-        const inventory& map_inv) const;
+    auto check_item_components_missing(const inventory& map_inv) const
+        -> std::vector<comp_selection<item_comp>>;
     /** Checks if items we selected in a previous call to execute() are still available. */
-    std::vector<comp_selection<tool_comp>> check_tool_components_missing(
-        const inventory& map_inv) const;
+    auto check_tool_components_missing(const inventory& map_inv) const
+        -> std::vector<comp_selection<tool_comp>>;
 
     /** Creates a continue pop up asking to continue crafting and listing the missing components */
-    bool query_continue(
+    auto query_continue(
         const std::vector<comp_selection<item_comp>>& missing_items,
-        const std::vector<comp_selection<tool_comp>>& missing_tools);
+        const std::vector<comp_selection<tool_comp>>& missing_tools) -> bool;
 };

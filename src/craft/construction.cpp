@@ -105,20 +105,20 @@ class inventory;
 // Construction functions.
 namespace construct {
 // Checks for whether terrain mod can proceed
-bool check_nothing(const tripoint_bub_ms&);
-bool check_empty(const tripoint_bub_ms&);       // tile is empty
-bool check_support(const tripoint_bub_ms&);     // at least two orthogonal supports
-bool check_deconstruct(const tripoint_bub_ms&); // either terrain or furniture must be
-                                                // deconstructible
-bool check_empty_up_OK(const tripoint_bub_ms&); // tile is empty and below OVERMAP_HEIGHT
-bool check_up_OK(const tripoint_bub_ms&);       // tile is below OVERMAP_HEIGHT
-bool check_down_OK(const tripoint_bub_ms&);     // tile is above OVERMAP_DEPTH
-bool check_no_trap(const tripoint_bub_ms&);
-bool check_ramp_low(const tripoint_bub_ms&);
-bool check_ramp_high(const tripoint_bub_ms&);
-bool check_empty_ramp_low(const tripoint_bub_ms&);
-bool check_empty_ramp_high(const tripoint_bub_ms&);
-bool check_ceiling(const tripoint_bub_ms&); // tile has a floor above it
+auto check_nothing(const tripoint_bub_ms&) -> bool;
+auto check_empty(const tripoint_bub_ms&) -> bool;       // tile is empty
+auto check_support(const tripoint_bub_ms&) -> bool;     // at least two orthogonal supports
+auto check_deconstruct(const tripoint_bub_ms&) -> bool; // either terrain or furniture must be
+                                                        // deconstructible
+auto check_empty_up_OK(const tripoint_bub_ms&) -> bool; // tile is empty and below OVERMAP_HEIGHT
+auto check_up_OK(const tripoint_bub_ms&) -> bool;       // tile is below OVERMAP_HEIGHT
+auto check_down_OK(const tripoint_bub_ms&) -> bool;     // tile is above OVERMAP_DEPTH
+auto check_no_trap(const tripoint_bub_ms&) -> bool;
+auto check_ramp_low(const tripoint_bub_ms&) -> bool;
+auto check_ramp_high(const tripoint_bub_ms&) -> bool;
+auto check_empty_ramp_low(const tripoint_bub_ms&) -> bool;
+auto check_empty_ramp_high(const tripoint_bub_ms&) -> bool;
+auto check_ceiling(const tripoint_bub_ms&) -> bool; // tile has a floor above it
 
 // Special actions to be run post-terrain-mod
 static void done_nothing(const tripoint_bub_ms&) {}
@@ -161,18 +161,18 @@ std::vector<construction_id> constructions_sorted;
 IMPLEMENT_STRING_AND_INT_IDS(construction, all_constructions)
 
 // Helper functions, nobody but us needs to call these.
-static bool can_construct(const construction_group_str_id& group);
-static bool can_construct(const construction& con);
-static bool player_can_build(
-    Character& ch, const inventory& inv, const construction_group_str_id& group);
-static bool player_can_see_to_build(Character& ch, const construction_group_str_id& group);
+static auto can_construct(const construction_group_str_id& group) -> bool;
+static auto can_construct(const construction& con) -> bool;
+static auto player_can_build(
+    Character& ch, const inventory& inv, const construction_group_str_id& group) -> bool;
+static auto player_can_see_to_build(Character& ch, const construction_group_str_id& group) -> bool;
 static void place_construction(const construction_group_str_id& group);
 
 // Color standardization for string streams
 static const deferred_color color_title = def_c_light_red; // color for titles
 static const deferred_color color_data = def_c_cyan;       // color for data parts
 
-static bool has_pre_terrain(const construction& con, const tripoint_bub_ms& p) {
+static auto has_pre_terrain(const construction& con, const tripoint_bub_ms& p) -> bool {
     const map& here = get_map();
     if (!con.pre_terrain.is_empty()) {
         if (here.ter(p) != con.pre_terrain) { return false; }
@@ -183,7 +183,7 @@ static bool has_pre_terrain(const construction& con, const tripoint_bub_ms& p) {
     return true;
 }
 
-static bool has_pre_terrain(const construction& con) {
+static auto has_pre_terrain(const construction& con) -> bool {
     for (const tripoint_bub_ms& p : get_map().points_in_radius(g->u.bub_pos(), 1)) {
         if (p != g->u.bub_pos() && has_pre_terrain(con, p)) { return true; }
     }
@@ -247,7 +247,7 @@ void finalize() {
         });
 }
 
-const std::vector<construction_id>& get_all_sorted() {
+auto get_all_sorted() -> const std::vector<construction_id>& {
     if (!all_constructions.is_finalized()) {
         debugmsg("constructions_sorted called before finalization");
     }
@@ -264,8 +264,8 @@ void override_build_times(time_duration time) {
 
 } // namespace constructions
 
-static std::vector<const construction*> constructions_by_group(
-    const construction_group_str_id& group) {
+static auto constructions_by_group(const construction_group_str_id& group)
+    -> std::vector<const construction*> {
     if (!all_constructions.is_finalized()) {
         debugmsg("constructions_by_group called before finalization");
         return {};
@@ -333,7 +333,7 @@ static void draw_grid(const catacurses::window& w, const int list_width) {
     wnoutrefresh(w);
 }
 
-static nc_color construction_color(const construction_group_str_id& group, bool highlight) {
+static auto construction_color(const construction_group_str_id& group, bool highlight) -> nc_color {
     Character& player_character = get_player_character();
     nc_color col = c_dark_gray;
     if (player_character.has_trait(trait_DEBUG_HS)) {
@@ -363,7 +363,7 @@ static nc_color construction_color(const construction_group_str_id& group, bool 
     return highlight ? hilite(col) : col;
 }
 
-static bool is_favorite(const construction_group_str_id& c) {
+static auto is_favorite(const construction_group_str_id& c) -> bool {
     return uistate.favorite_construct_recipes.contains(c);
 }
 
@@ -375,7 +375,7 @@ static void favorite_remove(const construction_group_str_id& c) {
     uistate.favorite_construct_recipes.erase(c);
 }
 
-std::optional<construction_id> construction_menu(const bool blueprint) {
+auto construction_menu(const bool blueprint) -> std::optional<construction_id> {
     if (!all_constructions.is_finalized()) {
         debugmsg("construction_menu called before finalization");
         return construction_id(-1);
@@ -1445,7 +1445,8 @@ std::optional<construction_id> construction_menu(const bool blueprint) {
     return ret;
 }
 
-bool player_can_build(Character& ch, const inventory& inv, const construction_group_str_id& group) {
+auto player_can_build(Character& ch, const inventory& inv, const construction_group_str_id& group)
+    -> bool {
     // check all with the same group to see if player can build any
     std::vector<const construction*> cons = constructions_by_group(group);
     for (const construction* con : cons) {
@@ -1454,7 +1455,7 @@ bool player_can_build(Character& ch, const inventory& inv, const construction_gr
     return false;
 }
 
-bool player_can_build(Character& ch, const inventory& inv, const construction& con) {
+auto player_can_build(Character& ch, const inventory& inv, const construction& con) -> bool {
     if (ch.has_trait(trait_DEBUG_HS)) { return true; }
 
     if (!ch.meets_skill_requirements(con)) { return false; }
@@ -1462,7 +1463,7 @@ bool player_can_build(Character& ch, const inventory& inv, const construction& c
     return con.requirements->can_make_with_inventory(inv, is_crafting_component);
 }
 
-bool player_can_see_to_build(Character& ch, const construction_group_str_id& group) {
+auto player_can_see_to_build(Character& ch, const construction_group_str_id& group) -> bool {
     if (character_funcs::can_see_fine_details(ch) || ch.has_trait(trait_DEBUG_HS)) { return true; }
     std::vector<const construction*> cons = constructions_by_group(group);
     for (const construction* con : cons) {
@@ -1471,7 +1472,7 @@ bool player_can_see_to_build(Character& ch, const construction_group_str_id& gro
     return false;
 }
 
-bool can_construct(const construction_group_str_id& group) {
+auto can_construct(const construction_group_str_id& group) -> bool {
     // check all with the same group to see if player can build any
     std::vector<const construction*> cons = constructions_by_group(group);
     for (const construction* con : cons) {
@@ -1480,7 +1481,7 @@ bool can_construct(const construction_group_str_id& group) {
     return false;
 }
 
-bool can_construct(const construction& con, const tripoint_bub_ms& p) {
+auto can_construct(const construction& con, const tripoint_bub_ms& p) -> bool {
     const map& here = get_map();
     // see if the special pre-function checks out
     bool place_okay = con.pre_special(p);
@@ -1507,7 +1508,7 @@ bool can_construct(const construction& con, const tripoint_bub_ms& p) {
     return place_okay;
 }
 
-bool can_construct(const construction& con) {
+auto can_construct(const construction& con) -> bool {
     for (const tripoint_bub_ms& p : get_map().points_in_radius(g->u.bub_pos(), 1)) {
         if (p != g->u.bub_pos() && can_construct(con, p)) { return true; }
     }
@@ -1683,20 +1684,20 @@ void complete_construction(Character& who, tripoint_abs_ms& where) {
     }
 }
 
-bool construct::check_nothing(const tripoint_bub_ms&) { return true; }
+auto construct::check_nothing(const tripoint_bub_ms&) -> bool { return true; }
 
-bool construct::check_empty(const tripoint_bub_ms& p) {
+auto construct::check_empty(const tripoint_bub_ms& p) -> bool {
     map& here = get_map();
     return (here.has_flag(flag_FLAT, p) && !here.has_furn(p) && g->is_empty(p)
             && here.tr_at(p).is_null() && here.i_at(p).empty() && !here.veh_at(p));
 }
 
-inline std::array<tripoint_bub_ms, 4> get_orthogonal_neighbors(const tripoint_bub_ms& p) {
+inline auto get_orthogonal_neighbors(const tripoint_bub_ms& p) -> std::array<tripoint_bub_ms, 4> {
     return {{p + point_rel_ms::north(), p + point_rel_ms::south(), p + point_rel_ms::west(),
              p + point_rel_ms::east()}};
 }
 
-bool construct::check_support(const tripoint_bub_ms& p) {
+auto construct::check_support(const tripoint_bub_ms& p) -> bool {
     map& here = get_map();
     // need two or more orthogonally adjacent supports
     if (here.impassable(p)) { return false; }
@@ -1707,30 +1708,32 @@ bool construct::check_support(const tripoint_bub_ms& p) {
     return num_supports >= 2;
 }
 
-bool construct::check_deconstruct(const tripoint_bub_ms& p) {
+auto construct::check_deconstruct(const tripoint_bub_ms& p) -> bool {
     map& here = get_map();
     if (here.has_furn(p)) { return here.furn(p).obj().deconstruct.can_do; }
     // terrain can only be deconstructed when there is no furniture in the way
     return here.ter(p).obj().deconstruct.can_do;
 }
 
-bool construct::check_empty_up_OK(const tripoint_bub_ms& p) {
+auto construct::check_empty_up_OK(const tripoint_bub_ms& p) -> bool {
     return check_empty(p) && check_up_OK(p);
 }
 
-bool construct::check_up_OK(const tripoint_bub_ms&) {
+auto construct::check_up_OK(const tripoint_bub_ms&) -> bool {
     // You're not going above +OVERMAP_HEIGHT.
     return (g->get_levz() < OVERMAP_HEIGHT);
 }
 
-bool construct::check_down_OK(const tripoint_bub_ms&) {
+auto construct::check_down_OK(const tripoint_bub_ms&) -> bool {
     // You're not going below -OVERMAP_DEPTH.
     return (g->get_levz() > -OVERMAP_DEPTH);
 }
 
-bool construct::check_no_trap(const tripoint_bub_ms& p) { return get_map().tr_at(p).is_null(); }
+auto construct::check_no_trap(const tripoint_bub_ms& p) -> bool {
+    return get_map().tr_at(p).is_null();
+}
 
-bool construct::check_ramp_high(const tripoint_bub_ms& p) {
+auto construct::check_ramp_high(const tripoint_bub_ms& p) -> bool {
     if (check_up_OK(p) && check_up_OK(p + tripoint_above)) {
         for (point car_d : four_cardinal_directions) {
             // check adjacent points on the z-level above for a completed down ramp
@@ -1740,19 +1743,19 @@ bool construct::check_ramp_high(const tripoint_bub_ms& p) {
     return false;
 }
 
-bool construct::check_ramp_low(const tripoint_bub_ms& p) {
+auto construct::check_ramp_low(const tripoint_bub_ms& p) -> bool {
     return check_up_OK(p) && check_up_OK(p + tripoint_above);
 }
 
-bool construct::check_empty_ramp_high(const tripoint_bub_ms& p) {
+auto construct::check_empty_ramp_high(const tripoint_bub_ms& p) -> bool {
     return check_empty(p) && check_ramp_high(p);
 }
 
-bool construct::check_empty_ramp_low(const tripoint_bub_ms& p) {
+auto construct::check_empty_ramp_low(const tripoint_bub_ms& p) -> bool {
     return check_empty(p) && check_ramp_low(p);
 }
 
-bool construct::check_ceiling(const tripoint_bub_ms& p) {
+auto construct::check_ceiling(const tripoint_bub_ms& p) -> bool {
     map& here = get_map();
     return check_empty(p) && here.has_floor(p + tripoint_above);
 }
@@ -1812,7 +1815,7 @@ void construct::done_grave(const tripoint_bub_ms& p) {
     if (proper_burial) { here.destroy_furn(p, true); }
 }
 
-static vpart_id vpart_from_item(const itype_id& item_id) {
+static auto vpart_from_item(const itype_id& item_id) -> vpart_id {
     for (const auto& vp : vpart_info::get_all()) {
         if (vp.item == item_id && vp.has_flag(flag_INITIAL_PART)) { return vp.get_id(); }
     }
@@ -2254,7 +2257,7 @@ void construction::finalize() {
     reqs_using.clear();
 }
 
-float construction::time_scale() const {
+auto construction::time_scale() const -> float {
     // incorporate construction time scaling
     if (get_option<int>("CONSTRUCTION_SCALING") == 0) {
         return 0.000001;
@@ -2269,9 +2272,9 @@ float construction::time_scale() const {
     }
 }
 
-bool construction::is_blacklisted() const { return requirements->is_blacklisted(); }
+auto construction::is_blacklisted() const -> bool { return requirements->is_blacklisted(); }
 
-int construction::adjusted_time() const {
+auto construction::adjusted_time() const -> int {
     const auto& player = get_player_character();
     const auto assistants_time_mult = construction_assistant_time_multiplier(*this, player);
     const auto tools_mult = crafting_tools_speed_multiplier(player, requirements.obj());
@@ -2281,12 +2284,12 @@ int construction::adjusted_time() const {
     return static_cast<int>(scaled_time);
 }
 
-std::string construction::get_time_string() const {
+auto construction::get_time_string() const -> std::string {
     const time_duration turns = time_duration::from_turns(adjusted_time() / 100);
     return _("Time to complete: ") + colorize(to_string(turns), color_data);
 }
 
-std::vector<std::string> construction::get_folded_time_string(int width) const {
+auto construction::get_folded_time_string(int width) const -> std::vector<std::string> {
     std::string time_text = get_time_string();
     std::vector<std::string> folded_time = foldstring(time_text, width);
     return folded_time;

@@ -8,7 +8,7 @@ auto sound_supported() -> bool;
 /**
  * Attempt to initialize an audio device.  Returns false if initialization fails.
  */
-bool init_sound();
+auto init_sound() -> bool;
 void shutdown_sound();
 void play_music(const std::string& playlist);
 void stop_music();

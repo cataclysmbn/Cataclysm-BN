@@ -18,7 +18,7 @@ template <
     typename Col, typename El = std::decay_t<decltype(*std::declval<const Col&>().begin())>,
     typename K = std::decay_t<typename El::first_type>,
     typename V = std::decay_t<typename El::second_type>>
-std::vector<std::pair<K, V>> sorted_lex(Col col)
+auto sorted_lex(Col col) -> std::vector<std::pair<K, V>>
     requires std::is_same_v<K, string_id<typename K::value_type>>
 {
     std::vector<std::pair<K, V>> ret;
@@ -35,7 +35,7 @@ std::vector<std::pair<K, V>> sorted_lex(Col col)
  * @return sorted (using string_id::LexCmp) `std::vector<string_id<T>>`
  */
 template <typename Col, typename El = std::decay_t<decltype(*std::declval<const Col&>().begin())>>
-std::vector<El> sorted_lex(Col col)
+auto sorted_lex(Col col) -> std::vector<El>
     requires std::is_same_v<El, string_id<typename El::value_type>>
 {
     std::vector<El> ret;

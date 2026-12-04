@@ -43,15 +43,15 @@ generic_factory<start_location> all_start_locations("start locations");
 
 IMPLEMENT_STRING_AND_INT_IDS(start_location, all_start_locations);
 
-std::string start_location::name() const { return _name.translated(); }
+auto start_location::name() const -> std::string { return _name.translated(); }
 
-int start_location::targets_count() const { return _omt_types.size(); }
+auto start_location::targets_count() const -> int { return _omt_types.size(); }
 
-std::pair<std::string, ot_match_type> start_location::random_target() const {
+auto start_location::random_target() const -> std::pair<std::string, ot_match_type> {
     return random_entry(_omt_types);
 }
 
-const std::set<std::string>& start_location::flags() const { return _flags; }
+auto start_location::flags() const -> const std::set<std::string>& { return _flags; }
 
 void start_location::load(const JsonObject& jo, const std::string&) {
     mandatory(jo, was_loaded, "name", _name);
@@ -171,7 +171,7 @@ void start_location::prepare_map(map& m, const int& z) const {
     }
 }
 
-tripoint_abs_omt start_location::find_player_initial_location() const {
+auto start_location::find_player_initial_location() const -> tripoint_abs_omt {
     // Spiral out from the world origin scanning for a compatible starting location,
     // creating overmaps as necessary.
     const int radius = 3;
@@ -243,9 +243,9 @@ void start_location::prepare_map(const tripoint_abs_omt& omtstart) const {
  * Maybe TODO: Allow "picking up" items or parts of bashable furniture
  *             and using them to help with bash attempts.
  */
-static int rate_location(
+static auto rate_location(
     map& m, const tripoint_bub_ms& p, const bool must_be_inside, const int bash_str,
-    const int attempt, std::vector<int>& checked, int checked_sy) {
+    const int attempt, std::vector<int>& checked, int checked_sy) -> int {
     if ((must_be_inside && m.is_outside(p)) || m.impassable(p)
         || checked[p.x() * checked_sy + p.y()] > 0) {
         return 0;
@@ -445,6 +445,6 @@ void start_locations::check_consistency() { all_start_locations.check(); }
 
 void start_locations::reset() { all_start_locations.reset(); }
 
-const std::vector<start_location>& start_locations::get_all() {
+auto start_locations::get_all() -> const std::vector<start_location>& {
     return all_start_locations.get_all();
 }

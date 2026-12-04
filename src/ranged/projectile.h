@@ -44,27 +44,29 @@ struct projectile {
      * Returns an item that should be dropped or an item for which is_null() is true
      *  when item to drop is unset.
      */
-    item* get_drop() const;
+    auto get_drop() const -> item*;
     /** Copies item `it` as a drop for this projectile. */
     void set_drop(detached_ptr<item>&& it);
-    detached_ptr<item> unset_drop();
+    auto unset_drop() -> detached_ptr<item>;
 
-    const explosion_data& get_custom_explosion() const;
+    auto get_custom_explosion() const -> const explosion_data&;
     void set_custom_explosion(const explosion_data& ex);
     void unset_custom_explosion();
 
-    const std::set<ammo_effect_str_id>& get_ammo_effects() const { return proj_effects; }
+    auto get_ammo_effects() const -> const std::set<ammo_effect_str_id>& { return proj_effects; }
 
     projectile();
     projectile(const projectile&);
     projectile(projectile&&) noexcept;
-    projectile& operator=(const projectile&);
+    auto operator=(const projectile&) -> projectile&;
     ~projectile();
 
     void deserialize(JsonIn& jsin);
     void load(JsonObject& jo);
 
-    bool has_effect(const ammo_effect_str_id& id) const { return proj_effects.contains(id); }
+    auto has_effect(const ammo_effect_str_id& id) const -> bool {
+        return proj_effects.contains(id);
+    }
     void add_effect(const ammo_effect_str_id& id) { proj_effects.insert(id); }
     void remove_effect(const ammo_effect_str_id& id) { proj_effects.erase(id); }
 
@@ -94,5 +96,5 @@ void apply_ammo_effects(
 // Legacy. TODO: Remove
 void apply_ammo_effects(
     const tripoint_bub_ms& p, const std::set<std::string>& effects, Creature* source);
-int max_aoe_size(const std::set<ammo_effect_str_id>& tags);
-int max_aoe_size(const std::set<std::string>& tags);
+auto max_aoe_size(const std::set<ammo_effect_str_id>& tags) -> int;
+auto max_aoe_size(const std::set<std::string>& tags) -> int;

@@ -127,10 +127,10 @@ template <class T, class R = void> struct enable_if_type {
  */
 template <class T, class E = void> struct has_archive_tag: std::false_type {
     static void write(JsonOut& stream, const T& value) { stream.write(value); }
-    static bool read(const JsonObject& obj, const std::string& key, T& value) {
+    static auto read(const JsonObject& obj, const std::string& key, T& value) -> bool {
         return obj.read(key, value);
     }
-    static bool read(JsonArray& arr, T& value) { return arr.read_next(value); }
+    static auto read(JsonArray& arr, T& value) -> bool { return arr.read_next(value); }
 };
 
 /**
@@ -146,13 +146,13 @@ struct has_archive_tag<T, typename enable_if_type<typename T::archive_type_tag>:
         typename T::archive_type_tag::OutputArchive archive(stream);
         const_cast<T&>(value).io(archive);
     }
-    static bool read(const JsonObject& obj, const std::string& key, T& value) {
+    static auto read(const JsonObject& obj, const std::string& key, T& value) -> bool {
         if (!obj.has_member(key)) { return false; }
         InArchive archive(obj, key);
         value.io(archive);
         return true;
     }
-    static bool read(JsonArray& arr, T& value) {
+    static auto read(JsonArray& arr, T& value) -> bool {
         if (!arr.has_more()) { return false; }
         InArchive archive(arr);
         value.io(archive);
@@ -190,14 +190,15 @@ public:
     /**
      * If the archive does not have the requested member, the value is not changed at all.
      */
-    template <typename T> bool io(const std::string& name, T& value) {
+    template <typename T> auto io(const std::string& name, T& value) -> bool {
         return io::detail::has_archive_tag<T>::read(*this, name, value);
     }
     /**
      * If the archive does not have the requested member, the given default value is assigned.
      * The function still returns false if the default value had been used.
      */
-    template <typename T> bool io(const std::string& name, T& value, const T& default_value) {
+    template <typename T>
+    auto io(const std::string& name, T& value, const T& default_value) -> bool {
         if (io(name, value)) { return true; }
         value = default_value;
         return false;
@@ -206,7 +207,7 @@ public:
      * Like the other io function, this uses a default constructed default value:
      * Roughly equivalent to \code io<T>( name, value, T() ); \endcode
      */
-    template <typename T> bool io(const std::string& name, T& value, default_tag) {
+    template <typename T> auto io(const std::string& name, T& value, default_tag) -> bool {
         static const T default_value = T();
         return io(name, value, default_value);
     }
@@ -214,7 +215,7 @@ public:
      * If the archive does not have the requested member, the function `clear` is called on the
      * value, this may be used for containers (e.g. std::map).
      */
-    template <typename T> bool io(const std::string& name, T& value, empty_default_tag) {
+    template <typename T> auto io(const std::string& name, T& value, empty_default_tag) -> bool {
         if (io(name, value)) { return true; }
         value.clear();
         return false;
@@ -251,9 +252,9 @@ public:
      * JsonOutputArchive, so it can be used when the archive type is a template parameter.
      */
     template <typename T>
-    bool io(
+    auto io(
         const std::string& name, T*& pointer, const std::function<void(const std::string&)>& load,
-        const std::function<std::string(const T&)>& save, bool required = false) {
+        const std::function<std::string(const T&)>& save, bool required = false) -> bool {
         // Only used by the matching function in the output archive classes.
         (void)save;
         std::string ident;
@@ -268,9 +269,9 @@ public:
         return true;
     }
     template <typename T>
-    bool io(
+    auto io(
         const std::string& name, T*& pointer, const std::function<void(const std::string&)>& load,
-        const std::function<std::string(const T&)>& save, required_tag) {
+        const std::function<std::string(const T&)>& save, required_tag) -> bool {
         return io<T>(name, pointer, load, save, true);
     }
     /*@}*/
@@ -294,7 +295,7 @@ public:
     /** Create archive from named member object in the given Json object. */
     JsonArrayInputArchive(const JsonObject&, const std::string& key);
 
-    template <typename T> bool io(T& value) {
+    template <typename T> auto io(T& value) -> bool {
         return io::detail::has_archive_tag<T>::read(*this, value);
     }
 };
@@ -337,20 +338,22 @@ public:
      * template parameter.
      */
     /*@{*/
-    template <typename T> bool io(const std::string& name, const T& value) {
+    template <typename T> auto io(const std::string& name, const T& value) -> bool {
         stream.member(name);
         io::detail::has_archive_tag<T>::write(stream, value);
         return false;
     }
-    template <typename T> bool io(const std::string& name, const T& value, const T& default_value) {
+    template <typename T>
+    auto io(const std::string& name, const T& value, const T& default_value) -> bool {
         if (value == default_value) { return false; }
         return io(name, value);
     }
-    template <typename T> bool io(const std::string& name, const T& value, default_tag) {
+    template <typename T> auto io(const std::string& name, const T& value, default_tag) -> bool {
         static const T default_value = T();
         return io<T>(name, value, default_value);
     }
-    template <typename T> bool io(const std::string& name, const T& value, empty_default_tag) {
+    template <typename T>
+    auto io(const std::string& name, const T& value, empty_default_tag) -> bool {
         if (!value.empty()) { io<T>(name, value); }
         return false;
     }
@@ -365,9 +368,9 @@ public:
      * @ref JsonObjectInputArchive, so it can be used when the archive type is a template parameter.
      */
     template <typename T>
-    bool io(
+    auto io(
         const std::string& name, const T* pointer, const std::function<void(const std::string&)>&,
-        const std::function<std::string(const T&)>& save, bool required = false) {
+        const std::function<std::string(const T&)>& save, bool required = false) -> bool {
         if (pointer == nullptr) {
             if (required) { throw JsonError("a required member is null: " + name); }
             return false;
@@ -375,10 +378,10 @@ public:
         return io(name, save(*pointer));
     }
     template <typename T>
-    bool io(
+    auto io(
         const std::string& name, const T* pointer,
         const std::function<void(const std::string&)>& load,
-        const std::function<std::string(const T&)>& save, required_tag) {
+        const std::function<std::string(const T&)>& save, required_tag) -> bool {
         return io<T>(name, pointer, load, save, true);
     }
     /*@}*/
@@ -386,7 +389,7 @@ public:
      * For compatibility with the input archive. Output archives obliviously never read anything
      * and always return false.
      */
-    template <typename T> bool read(const std::string&, T&) { return false; }
+    template <typename T> auto read(const std::string&, T&) -> bool { return false; }
 };
 
 /**
@@ -404,7 +407,7 @@ public:
     JsonArrayOutputArchive(JsonOut& stream): stream(stream) { stream.start_array(); }
     ~JsonArrayOutputArchive() { stream.end_array(); }
 
-    template <typename T> bool io(const T& value) {
+    template <typename T> auto io(const T& value) -> bool {
         io::detail::has_archive_tag<T>::write(stream, value);
         return false;
     }

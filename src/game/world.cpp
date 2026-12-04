@@ -107,17 +107,17 @@ auto open_read_db(const std::string& path) -> sqlite3* {
 
 save_t::save_t(const std::string& name): name(name) {}
 
-std::string save_t::decoded_name() const { return name; }
+auto save_t::decoded_name() const -> std::string { return name; }
 
-std::string save_t::base_path() const { return base64_encode(name); }
+auto save_t::base_path() const -> std::string { return base64_encode(name); }
 
-save_t save_t::from_save_id(const std::string& save_id) { return save_t(save_id); }
+auto save_t::from_save_id(const std::string& save_id) -> save_t { return save_t(save_id); }
 
-save_t save_t::from_base_path(const std::string& base_path) {
+auto save_t::from_base_path(const std::string& base_path) -> save_t {
     return save_t(base64_decode(base_path));
 }
 
-std::string WORLDINFO::folder_path() const { return PATH_INFO::savedir() + world_name; }
+auto WORLDINFO::folder_path() const -> std::string { return PATH_INFO::savedir() + world_name; }
 
 WORLDINFO::WORLDINFO() {
     world_name = world_generator->get_next_valid_worldname();
@@ -135,7 +135,7 @@ void WORLDINFO::COPY_WORLD(const WORLDINFO* world_to_copy) {
     active_mod_order = world_to_copy->active_mod_order;
 }
 
-bool WORLDINFO::save_exists(const save_t& name) const {
+auto WORLDINFO::save_exists(const save_t& name) const -> bool {
     return std::ranges::contains(world_saves, name);
 }
 
@@ -182,7 +182,7 @@ void WORLDINFO::load_legacy_options(std::istream& fin) {
     }
 }
 
-bool WORLDINFO::load_options() {
+auto WORLDINFO::load_options() -> bool {
     WORLD_OPTIONS = get_options().get_world_defaults();
 
     using namespace std::placeholders;
@@ -190,7 +190,7 @@ bool WORLDINFO::load_options() {
     return read_from_file_json(path, [&](JsonIn& jsin) { load_options(jsin); }, true);
 }
 
-bool WORLDINFO::save(const bool is_conversion) const {
+auto WORLDINFO::save(const bool is_conversion) const -> bool {
     if (!assure_dir_exist(folder_path())) {
         DebugLog(DL::Error, DC::Main)
             << "Unable to create or open world[" << world_name << "] directory for saving";
@@ -653,7 +653,7 @@ void world::start_save_tx() {
     }
 }
 
-int64_t world::commit_save_tx() {
+auto world::commit_save_tx() -> int64_t {
     if (save_tx_start_ts == 0) {
         throw std::runtime_error(
             "Attempted to commit a save transaction while none was in progress");
@@ -700,7 +700,7 @@ auto world::rollback_save_tx() -> void {
 // Non-primary (dim_id != ""):      dimensions/<dim_id>/maps/<seg>/..., etc.
 // dim_prefix_path() prepends "dimensions/<dim_id>/" when dim_id is non-empty.
 
-static std::string dim_prefix_path(const std::string& dim_id) {
+static auto dim_prefix_path(const std::string& dim_id) -> std::string {
     if (dim_id.empty()) { return {}; }
     return "dimensions/" + dim_id + "/";
 }
@@ -711,31 +711,35 @@ auto is_safe_dimension_data_id(const std::string& dim_id) -> bool {
         && dim_id.find_first_of("/\\") == std::string::npos;
 }
 
-static std::string get_omt_dirname(const std::string& dim_id, const tripoint_abs_omt& omt_addr) {
+static auto get_omt_dirname(const std::string& dim_id, const tripoint_abs_omt& omt_addr)
+    -> std::string {
     const auto segment_addr = project_to<coords::seg>(omt_addr);
     return string_format(
         "%smaps/%d.%d.%d", dim_prefix_path(dim_id), segment_addr.x(), segment_addr.y(),
         segment_addr.z());
 }
 
-static std::string get_omt_filename(const tripoint_abs_omt& omt_addr) {
+static auto get_omt_filename(const tripoint_abs_omt& omt_addr) -> std::string {
     return string_format("%d.%d.%d.map", omt_addr.x(), omt_addr.y(), omt_addr.z());
 }
 
-static std::string get_overmap_terrain_filename(const std::string& dim_id, const point_abs_om& p) {
+static auto get_overmap_terrain_filename(const std::string& dim_id, const point_abs_om& p)
+    -> std::string {
     return string_format("%so.%d.%d", dim_prefix_path(dim_id), p.x(), p.y());
 }
 
-static std::string get_overmap_player_filename(const std::string& dim_id, const point_abs_om& p) {
+static auto get_overmap_player_filename(const std::string& dim_id, const point_abs_om& p)
+    -> std::string {
     return string_format("%s.seen.%d.%d", dim_prefix_path(dim_id), p.x(), p.y());
 }
 
-static std::string get_mm_filename(const std::string& dim_id, const tripoint_abs_mmr& p) {
+static auto get_mm_filename(const std::string& dim_id, const tripoint_abs_mmr& p) -> std::string {
     return string_format("%s%d.%d.%d.mmr", dim_prefix_path(dim_id), p.x(), p.y(), p.z());
 }
 
-bool world::read_map_omt(
-    const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const {
+auto world::read_map_omt(
+    const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const
+    -> bool {
     const std::string dirname = get_omt_dirname(dim_id, omt_addr);
     std::string omt_path = dirname + "/" + get_omt_filename(omt_addr);
 
@@ -754,8 +758,9 @@ bool world::read_map_omt(
     }
 }
 
-bool world::write_map_omt(
-    const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_write_fn writer) const {
+auto world::write_map_omt(
+    const std::string& dim_id, const tripoint_abs_omt& omt_addr, file_write_fn writer) const
+    -> bool {
     const std::string dirname = get_omt_dirname(dim_id, omt_addr);
     const std::string omt_path = dirname + "/" + get_omt_filename(omt_addr);
 
@@ -768,7 +773,7 @@ bool world::write_map_omt(
     }
 }
 
-bool world::overmap_exists(const std::string& dim_id, const point_abs_om& p) const {
+auto world::overmap_exists(const std::string& dim_id, const point_abs_om& p) const -> bool {
     const auto fname = get_overmap_terrain_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         return map_db->exists(fname);
@@ -777,8 +782,8 @@ bool world::overmap_exists(const std::string& dim_id, const point_abs_om& p) con
     }
 }
 
-bool world::read_overmap(
-    const std::string& dim_id, const point_abs_om& p, file_read_fn reader) const {
+auto world::read_overmap(
+    const std::string& dim_id, const point_abs_om& p, file_read_fn reader) const -> bool {
     const auto fname = get_overmap_terrain_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         return map_db->read(fname, reader, true);
@@ -787,8 +792,8 @@ bool world::read_overmap(
     }
 }
 
-bool world::read_overmap_player_visibility(
-    const std::string& dim_id, const point_abs_om& p, file_read_fn reader) {
+auto world::read_overmap_player_visibility(
+    const std::string& dim_id, const point_abs_om& p, file_read_fn reader) -> bool {
     const auto fname = get_overmap_player_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         sqlite3* playerdb = get_player_db();
@@ -798,8 +803,8 @@ bool world::read_overmap_player_visibility(
     }
 }
 
-bool world::write_overmap(
-    const std::string& dim_id, const point_abs_om& p, file_write_fn writer) const {
+auto world::write_overmap(
+    const std::string& dim_id, const point_abs_om& p, file_write_fn writer) const -> bool {
     const auto fname = get_overmap_terrain_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         map_db->write(fname, writer);
@@ -809,8 +814,8 @@ bool world::write_overmap(
     }
 }
 
-bool world::write_overmap_player_visibility(
-    const std::string& dim_id, const point_abs_om& p, file_write_fn writer) {
+auto world::write_overmap_player_visibility(
+    const std::string& dim_id, const point_abs_om& p, file_write_fn writer) -> bool {
     const auto fname = get_overmap_player_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         sqlite3* playerdb = get_player_db();
@@ -821,8 +826,8 @@ bool world::write_overmap_player_visibility(
     }
 }
 
-bool world::read_player_mm_omt(
-    const std::string& dim_id, const tripoint_abs_mmr& p, file_read_json_fn reader) {
+auto world::read_player_mm_omt(
+    const std::string& dim_id, const tripoint_abs_mmr& p, file_read_json_fn reader) -> bool {
     const auto fname = get_mm_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         sqlite3* playerdb = get_player_db();
@@ -834,7 +839,7 @@ bool world::read_player_mm_omt(
 
 // Legacy overloads — do not call from background threads.
 
-static std::string legacy_dim_id() {
+static auto legacy_dim_id() -> std::string {
     // Use the overmapbuffer-registry global rather than g->get_dimension_prefix().
     // Both are kept in sync during normal gameplay, but save_all_overmapbuffers()
     // temporarily overrides g_active_dimension_id so that each dimension's overmaps
@@ -842,11 +847,11 @@ static std::string legacy_dim_id() {
     return g_active_dimension_id.str();
 }
 
-bool world::read_map_omt(const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const {
+auto world::read_map_omt(const tripoint_abs_omt& omt_addr, file_read_json_fn reader) const -> bool {
     return read_map_omt(legacy_dim_id(), omt_addr, reader);
 }
 
-bool world::write_map_omt(const tripoint_abs_omt& omt_addr, file_write_fn writer) const {
+auto world::write_map_omt(const tripoint_abs_omt& omt_addr, file_write_fn writer) const -> bool {
     return write_map_omt(legacy_dim_id(), omt_addr, writer);
 }
 
@@ -854,31 +859,31 @@ bool world::write_map_omt(const tripoint_abs_omt& omt_addr, file_write_fn writer
  * DOMAIN SPECIFIC: OVERMAP
  */
 
-std::string world::overmap_terrain_filename(const point_abs_om& p) const {
+auto world::overmap_terrain_filename(const point_abs_om& p) const -> std::string {
     return get_overmap_terrain_filename(legacy_dim_id(), p);
 }
 
-std::string world::overmap_player_filename(const point_abs_om& p) const {
+auto world::overmap_player_filename(const point_abs_om& p) const -> std::string {
     return get_overmap_player_filename(legacy_dim_id(), p);
 }
 
-bool world::overmap_exists(const point_abs_om& p) const {
+auto world::overmap_exists(const point_abs_om& p) const -> bool {
     return overmap_exists(legacy_dim_id(), p);
 }
 
-bool world::read_overmap(const point_abs_om& p, file_read_fn reader) const {
+auto world::read_overmap(const point_abs_om& p, file_read_fn reader) const -> bool {
     return read_overmap(legacy_dim_id(), p, reader);
 }
 
-bool world::read_overmap_player_visibility(const point_abs_om& p, file_read_fn reader) {
+auto world::read_overmap_player_visibility(const point_abs_om& p, file_read_fn reader) -> bool {
     return read_overmap_player_visibility(legacy_dim_id(), p, reader);
 }
 
-bool world::write_overmap(const point_abs_om& p, file_write_fn writer) const {
+auto world::write_overmap(const point_abs_om& p, file_write_fn writer) const -> bool {
     return write_overmap(legacy_dim_id(), p, writer);
 }
 
-bool world::write_overmap_player_visibility(const point_abs_om& p, file_write_fn writer) {
+auto world::write_overmap_player_visibility(const point_abs_om& p, file_write_fn writer) -> bool {
     return write_overmap_player_visibility(legacy_dim_id(), p, writer);
 }
 
@@ -886,12 +891,12 @@ bool world::write_overmap_player_visibility(const point_abs_om& p, file_write_fn
  * DOMAIN SPECIFIC: MAP MEMORY
  */
 
-bool world::read_player_mm_omt(const tripoint_abs_mmr& p, file_read_json_fn reader) {
+auto world::read_player_mm_omt(const tripoint_abs_mmr& p, file_read_json_fn reader) -> bool {
     return read_player_mm_omt(legacy_dim_id(), p, reader);
 }
 
-bool world::write_player_mm_omt(
-    const std::string& dim_id, const tripoint_abs_mmr& p, file_write_fn writer) {
+auto world::write_player_mm_omt(
+    const std::string& dim_id, const tripoint_abs_mmr& p, file_write_fn writer) -> bool {
     const auto fname = get_mm_filename(dim_id, p);
     if (info->world_save_format == save_format::V2_COMPRESSED_SQLITE3) {
         sqlite3* playerdb = get_player_db();
@@ -906,7 +911,7 @@ bool world::write_player_mm_omt(
     }
 }
 
-bool world::write_player_mm_omt(const tripoint_abs_mmr& p, file_write_fn writer) {
+auto world::write_player_mm_omt(const tripoint_abs_mmr& p, file_write_fn writer) -> bool {
     return write_player_mm_omt(legacy_dim_id(), p, writer);
 }
 
@@ -914,7 +919,7 @@ bool world::write_player_mm_omt(const tripoint_abs_mmr& p, file_write_fn writer)
  * PLAYER OPERATIONS
  */
 
-std::string world::get_player_path() const { return base64_encode(g->u.get_save_id()); }
+auto world::get_player_path() const -> std::string { return base64_encode(g->u.get_save_id()); }
 
 auto world::get_player_paths() const -> std::vector<std::string> {
     namespace ranges = std::ranges;
@@ -925,7 +930,7 @@ auto world::get_player_paths() const -> std::vector<std::string> {
     return paths;
 }
 
-sqlite3* world::get_player_db() {
+auto world::get_player_db() -> sqlite3* {
     // Mutex is required here because parallel save workers call this function concurrently.
     // It serializes the open and migration steps below, which must run as one step on a
     // single connection that matches the current save id:
@@ -965,21 +970,22 @@ sqlite3* world::get_player_db() {
     return save_db;
 }
 
-bool world::player_file_exist(const std::string& path) {
+auto world::player_file_exist(const std::string& path) -> bool {
     return file_exist(get_player_path() + path);
 }
 
-bool world::write_to_player_file(
-    const std::string& path, file_write_fn writer, const char* fail_message) {
+auto world::write_to_player_file(
+    const std::string& path, file_write_fn writer, const char* fail_message) -> bool {
     return write_to_file(get_player_path() + path, writer, fail_message);
 }
 
-bool world::read_from_player_file(const std::string& path, file_read_fn reader, bool optional) {
+auto world::read_from_player_file(const std::string& path, file_read_fn reader, bool optional)
+    -> bool {
     return read_from_file(get_player_path() + path, reader, optional);
 }
 
-bool world::read_from_player_file_json(
-    const std::string& path, file_read_json_fn reader, bool optional) {
+auto world::read_from_player_file_json(
+    const std::string& path, file_read_json_fn reader, bool optional) -> bool {
     return read_from_file_json(get_player_path() + path, reader, optional);
 }
 
@@ -987,25 +993,26 @@ bool world::read_from_player_file_json(
  * GENERIC OPERATIONS
  */
 
-bool world::assure_dir_exist(const std::string& path) const {
+auto world::assure_dir_exist(const std::string& path) const -> bool {
     return ::assure_dir_exist(info->folder_path() + "/" + path);
 }
 
-bool world::file_exist(const std::string& path) const {
+auto world::file_exist(const std::string& path) const -> bool {
     return ::file_exist(info->folder_path() + "/" + path);
 }
 
-bool world::write_to_file(
-    const std::string& path, file_write_fn writer, const char* fail_message) const {
+auto world::write_to_file(
+    const std::string& path, file_write_fn writer, const char* fail_message) const -> bool {
     return ::write_to_file(info->folder_path() + "/" + path, writer, fail_message);
 }
 
-bool world::read_from_file(const std::string& path, file_read_fn reader, bool optional) const {
+auto world::read_from_file(const std::string& path, file_read_fn reader, bool optional) const
+    -> bool {
     return ::read_from_file(info->folder_path() + "/" + path, reader, optional);
 }
 
-bool world::read_from_file_json(
-    const std::string& path, file_read_json_fn reader, bool optional) const {
+auto world::read_from_file_json(
+    const std::string& path, file_read_json_fn reader, bool optional) const -> bool {
     return ::read_from_file_json(info->folder_path() + "/" + path, reader, optional);
 }
 

@@ -1,2 +1,2 @@
 #pragma once
-const char* getVersionString();
+auto getVersionString() -> const char*;

@@ -73,7 +73,7 @@ extern uint32_t g_npcmove_attitude_epoch;
 
 class input_context;
 
-input_context get_default_mode_input_context();
+auto get_default_mode_input_context() -> input_context;
 
 enum class dump_mode { TSV, HTML };
 
@@ -155,7 +155,7 @@ struct w_map {
     catacurses::window win;
 };
 
-bool is_valid_in_w_terrain(point p);
+auto is_valid_in_w_terrain(point p) -> bool;
 
 /// Submaps that a skip window processes every tick.
 using activity_skip_fire_submap_list = std::vector<std::pair<dimension_id, tripoint_abs_sm>>;
@@ -167,15 +167,15 @@ class game: public submap_load_listener {
     friend class editmap;
     friend class advanced_inventory;
     friend class main_menu;
-    friend distribution_grid_tracker& get_distribution_grid_tracker();
+    friend auto get_distribution_grid_tracker() -> distribution_grid_tracker&;
     friend auto get_distribution_grid_tracker_for(const dimension_id&)
         -> distribution_grid_tracker*;
     friend auto ensure_distribution_grid_tracker_for(const dimension_id&)
         -> distribution_grid_tracker&;
-    friend map& get_map();
-    friend Character& get_player_character();
-    friend avatar& get_avatar();
-    friend weather_manager& get_weather();
+    friend auto get_map() -> map&;
+    friend auto get_player_character() -> Character&;
+    friend auto get_avatar() -> avatar&;
+    friend auto get_weather() -> weather_manager&;
 
 public:
     game();
@@ -192,7 +192,7 @@ public:
     /**
      * @return The current world database, or nullptr if no world is loaded.
      */
-    world* get_active_world() const;
+    auto get_active_world() const -> world*;
 
     /**
      * @brief Should be invoked whenever options change.
@@ -208,19 +208,20 @@ public:
     void unserialize_master(std::istream& fin);         // for load
 
     /** write statistics to stdout and @return true if successful */
-    bool dump_stats(const std::string& what, dump_mode mode, const std::vector<std::string>& opts);
+    auto dump_stats(const std::string& what, dump_mode mode, const std::vector<std::string>& opts)
+        -> bool;
 
     /** Returns false if saving failed. */
-    bool save(bool quitting);
+    auto save(bool quitting) -> bool;
 
     /** Returns a list of currently active character saves. */
-    std::vector<std::string> list_active_saves();
+    auto list_active_saves() -> std::vector<std::string>;
     void write_memorial_file(const std::string& filename, std::string sLastWords);
-    bool cleanup_at_end();
+    auto cleanup_at_end() -> bool;
     void start_calendar();
     /** MAIN GAME LOOP. Returns true if game is over (death, saved, quit, etc.). */
-    bool do_turn();
-    shared_ptr_fast<ui_adaptor> create_or_get_main_ui_adaptor();
+    auto do_turn() -> bool;
+    auto create_or_get_main_ui_adaptor() -> shared_ptr_fast<ui_adaptor>;
     void invalidate_main_ui_adaptor() const;
     void mark_main_ui_adaptor_resize() const;
     void draw(ui_adaptor& ui);
@@ -266,7 +267,7 @@ public:
      * @param next If true, bases it on the vehicle the vehicle will turn to next turn,
      * instead of the one it is currently facing.
      */
-    std::optional<tripoint_rel_ms> get_veh_dir_indicator_location(bool next);
+    auto get_veh_dir_indicator_location(bool next) -> std::optional<tripoint_rel_ms>;
     void draw_veh_dir_indicator(bool next);
 
     /**
@@ -292,11 +293,11 @@ public:
      *                    before load_map(). Use this to place overmap specials so that
      *                    submap generation uses the correct overmap terrain types.
      */
-    bool travel_to_dimension(
+    auto travel_to_dimension(
         const dimension_id& dim_id, const world_type_id& world_type,
         const std::optional<pocket_dimension_data>& pd_info = std::nullopt,
         const std::optional<tripoint_abs_sm>& load_pos = std::nullopt,
-        const std::function<void()>& pre_load_callback = nullptr);
+        const std::function<void()>& pre_load_callback = nullptr) -> bool;
     auto delete_dimension(const dimension_id& dim_id) -> bool;
     auto reset_dimension(const dimension_id& dim_id) -> bool;
 
@@ -310,19 +311,19 @@ public:
      * Return the dimension_info for the current dimension, or nullptr if not tracked
      * (e.g. overworld on a fresh game before any travel).
      */
-    const dimension_info* get_current_dimension_info() const;
+    auto get_current_dimension_info() const -> const dimension_info*;
 
     /**
      * Retrieve the save prefix for the current dimension.
      * Equivalent to current_dimension_id_.
      * @deprecated Callers should use current_dimension_id_ or get_current_dimension_id().
      */
-    std::string get_dimension_prefix() const;
+    auto get_dimension_prefix() const -> std::string;
 
     /** Returns the other end of the stairs (if any). May query, affect u etc.  */
-    std::optional<tripoint_bub_ms> find_stairs(map& mp, int z_after, bool peeking);
-    std::optional<tripoint_bub_ms> find_or_make_stairs(
-        map& mp, int z_after, bool& rope_ladder, bool peeking);
+    auto find_stairs(map& mp, int z_after, bool peeking) -> std::optional<tripoint_bub_ms>;
+    auto find_or_make_stairs(map& mp, int z_after, bool& rope_ladder, bool peeking)
+        -> std::optional<tripoint_bub_ms>;
     /** Actual z-level movement part of vertical_move. Doesn't include stair finding, traps etc. */
     auto vertical_shift(const int z_before, const int z_after) -> void;
     /** Add goes up/down auto_notes (if turned on) */
@@ -334,7 +335,7 @@ public:
      * creature with such an id exists. Never returns a dead creature.
      * Currently only the player character and npcs have ids.
      */
-    template <typename T = Creature> T* critter_by_id(const character_id& id);
+    template <typename T = Creature> auto critter_by_id(const character_id& id) -> T*;
     /**
      * Returns the Creature at the given location. Optionally casted to the given
      * type of creature: @ref npc, @ref player, @ref monster - if there is a creature,
@@ -342,9 +343,9 @@ public:
      * @param allow_hallucination Whether to return monsters that are actually hallucinations.
      */
     template <typename T = Creature>
-    T* critter_at(const tripoint_bub_ms& p, bool allow_hallucination = false);
+    auto critter_at(const tripoint_bub_ms& p, bool allow_hallucination = false) -> T*;
     template <typename T = Creature>
-    const T* critter_at(const tripoint_bub_ms& p, bool allow_hallucination = false) const;
+    auto critter_at(const tripoint_bub_ms& p, bool allow_hallucination = false) const -> const T*;
     template <typename T = Creature>
     auto critter_at(const tripoint_abs_ms& p, bool allow_hallucination = false) -> T*;
     template <typename T = Creature>
@@ -355,7 +356,7 @@ public:
      * is not stored anywhere (e.g. it was allocated on the stack, not stored in
      * the @ref critter_tracker nor in @ref active_npc nor is it @ref u).
      */
-    template <typename T = Creature> shared_ptr_fast<T> shared_from(const T& critter);
+    template <typename T = Creature> auto shared_from(const T& critter) -> shared_ptr_fast<T>;
 
     /**
      * Adds critters to the reality bubble, creating them if necessary.
@@ -381,31 +382,35 @@ public:
      * the one contained in @p mon).
      */
     /** @{ */
-    monster* place_critter_at(const mtype_id& id, const tripoint_bub_ms& p);
-    monster* place_critter_at(const shared_ptr_fast<monster>& mon, const tripoint_bub_ms& p);
-    monster* place_critter_around(const mtype_id& id, const tripoint_bub_ms& center, int radius);
-    monster* place_critter_around(
+    auto place_critter_at(const mtype_id& id, const tripoint_bub_ms& p) -> monster*;
+    auto place_critter_at(const shared_ptr_fast<monster>& mon, const tripoint_bub_ms& p)
+        -> monster*;
+    auto place_critter_around(const mtype_id& id, const tripoint_bub_ms& center, int radius)
+        -> monster*;
+    auto place_critter_around(
         const shared_ptr_fast<monster>& mon, const tripoint_bub_ms& center, int radius,
-        bool forced = false);
-    monster* place_critter_within(const mtype_id& id, const tripoint_range<tripoint_bub_ms>& range);
-    monster* place_critter_within(
-        const shared_ptr_fast<monster>& mon, const tripoint_range<tripoint_bub_ms>& range);
+        bool forced = false) -> monster*;
+    auto place_critter_within(const mtype_id& id, const tripoint_range<tripoint_bub_ms>& range)
+        -> monster*;
+    auto place_critter_within(
+        const shared_ptr_fast<monster>& mon, const tripoint_range<tripoint_bub_ms>& range)
+        -> monster*;
     /** @} */
     /**
      * Returns the approximate number of creatures in the reality bubble.
      * Because of performance restrictions it may return a slightly incorrect
      * values (as it includes dead, but not yet cleaned up creatures).
      */
-    size_t num_creatures() const;
+    auto num_creatures() const -> size_t;
     /** Redirects to the creature_tracker update_pos() function. */
     auto update_zombie_pos(const monster& critter, const tripoint_abs_ms& pos) -> bool;
     void remove_zombie(const monster& critter);
     /** Redirects to the creature_tracker clear() function. */
     void clear_zombies();
     /** Spawns a hallucination at a determined position. */
-    bool spawn_hallucination(const tripoint_bub_ms& p);
+    auto spawn_hallucination(const tripoint_bub_ms& p) -> bool;
     /** Swaps positions of two creatures */
-    bool swap_critters(Creature&, Creature&);
+    auto swap_critters(Creature&, Creature&) -> bool;
 
 private:
     friend class monster_range;
@@ -446,7 +451,7 @@ private:
             }
 
             iterator(const iterator&) = default;
-            iterator& operator=(const iterator&) = default;
+            auto operator=(const iterator&) -> iterator& = default;
 
             auto operator==(const iterator& rhs) const -> bool { return iter == rhs.iter; }
 
@@ -503,36 +508,37 @@ public:
      * One can freely remove and add creatures to the game during the iteration. Added
      * creatures will not be iterated over.
      */
-    Creature_range all_creatures();
+    auto all_creatures() -> Creature_range;
     /// Same as @ref all_creatures but iterators only over monsters.
-    monster_range all_monsters();
+    auto all_monsters() -> monster_range;
     /// Same as @ref all_creatures but iterators only over npcs.
-    npc_range all_npcs();
+    auto all_npcs() -> npc_range;
     /// Direct non-allocating view of the active NPC list. Only use when no NPCs will be
     /// added or removed during iteration and dead entries are handled by the caller.
-    const std::list<shared_ptr_fast<npc>>& raw_npcs() const { return active_npc; }
+    auto raw_npcs() const -> const std::list<shared_ptr_fast<npc>>& { return active_npc; }
 
     /**
      * Returns all creatures matching a predicate. Only living ( not dead ) creatures
      * are checked ( and returned ). Returned pointers are never null.
      */
-    std::vector<Creature*> get_creatures_if(const std::function<bool(const Creature&)>& pred);
-    std::vector<npc*> get_npcs_if(const std::function<bool(const npc&)>& pred);
-    std::vector<weak_ptr_fast<npc>> get_npcs_pointers_if(
-        const std::function<bool(const npc&)>& pred);
+    auto get_creatures_if(const std::function<bool(const Creature&)>& pred)
+        -> std::vector<Creature*>;
+    auto get_npcs_if(const std::function<bool(const npc&)>& pred) -> std::vector<npc*>;
+    auto get_npcs_pointers_if(const std::function<bool(const npc&)>& pred)
+        -> std::vector<weak_ptr_fast<npc>>;
     /**
      * Returns a creature matching a predicate. Only living (not dead) creatures
      * are checked. Returns `nullptr` if no creature matches the predicate.
      * There is no guarantee which creature is returned when several creatures match.
      */
-    Creature* get_creature_if(const std::function<bool(const Creature&)>& pred);
+    auto get_creature_if(const std::function<bool(const Creature&)>& pred) -> Creature*;
 
     /** Returns true if there is no player, NPC, or monster on the tile and move_cost > 0. */
-    bool is_empty(const tripoint_bub_ms& p);
+    auto is_empty(const tripoint_bub_ms& p) -> bool;
     /** Returns true if p is outdoors and it is sunny. */
-    bool is_in_sunlight(const tripoint_bub_ms& p);
+    auto is_in_sunlight(const tripoint_bub_ms& p) -> bool;
     /** Returns true if p is indoors, underground, or in a car. */
-    bool is_sheltered(const tripoint_bub_ms& p);
+    auto is_sheltered(const tripoint_bub_ms& p) -> bool;
     /**
      * Revives a corpse at given location. The monster type and some of its properties are
      * deducted from the corpse. If reviving succeeds, the location is guaranteed to have a
@@ -544,27 +550,27 @@ public:
      * If the monster was revived, the caller should remove the corpse item.
      * If reviving failed, the item is unchanged, as is the environment (no new monsters).
      */
-    bool revive_corpse(const tripoint_bub_ms& p, item& it);
+    auto revive_corpse(const tripoint_bub_ms& p, item& it) -> bool;
     /**Turns Broken Cyborg monster into Cyborg NPC via surgery*/
     void save_cyborg(item* cyborg, const tripoint_bub_ms& couch_pos, Character& installer);
     /** Asks if the player wants to cancel their activity, and if so cancels it. */
-    bool cancel_activity_query(const std::string& text);
+    auto cancel_activity_query(const std::string& text) -> bool;
     /** Asks if the player wants to cancel their activity and if so cancels it. Additionally checks
      *  if the player wants to ignore further distractions. */
-    bool cancel_activity_or_ignore_query(distraction_type type, const std::string& text);
+    auto cancel_activity_or_ignore_query(distraction_type type, const std::string& text) -> bool;
     /** Handles players exiting from moving vehicles. */
     void moving_vehicle_dismount(const tripoint_bub_ms& dest_loc);
 
     /** Returns the current remotely controlled vehicle. */
-    vehicle* remoteveh();
+    auto remoteveh() -> vehicle*;
     /** Sets the current remotely controlled vehicle. */
     void setremoteveh(vehicle* veh);
 
     /** Returns the next available mission id. */
-    int assign_mission_id();
+    auto assign_mission_id() -> int;
     /** Find the npc with the given ID. Returns NULL if the npc could not be found. Searches all
      * loaded overmaps. */
-    npc* find_npc(character_id id);
+    auto find_npc(character_id id) -> npc*;
     /** Makes any nearby NPCs on the overmap active. */
     void load_npcs();
     /** Resizes the reality bubble to an explicit target size.
@@ -607,13 +613,13 @@ public:
     /** Immediately removes NPC with the given id from active_npc. */
     void erase_npc(character_id id);
     /** True while npcmove() or sleep_skip_npc_process() is iterating active_npc. */
-    bool is_processing_npcs() const { return processing_npcs_; }
+    auto is_processing_npcs() const -> bool { return processing_npcs_; }
     /** Add follower id to set of followers. */
     void add_npc_follower(const character_id& id);
     /** Remove follower id from follower set. */
     void remove_npc_follower(const character_id& id);
     /** Get set of followers. */
-    std::set<character_id> get_follower_list();
+    auto get_follower_list() -> std::set<character_id>;
     /** validate list of followers to account for overmap buffers */
     void validate_npc_followers();
     void validate_mounted_npcs();
@@ -638,21 +644,21 @@ public:
      * @param fish_pos The location being fished.
      * @return A set of locations representing the valid contiguous fishable locations.
      */
-    std::unordered_set<tripoint_bub_ms> get_fishable_locations(
-        int radius, const tripoint_bub_ms& fish_pos);
+    auto get_fishable_locations(int radius, const tripoint_bub_ms& fish_pos)
+        -> std::unordered_set<tripoint_bub_ms>;
 
     /** Flings the input creature in the given direction. */
     void fling_creature(Creature* c, const units::angle& dir, float flvel, bool controlled = false);
 
-    float natural_light_level(int zlev) const;
+    auto natural_light_level(int zlev) const -> float;
     /** Returns coarse number-of-squares of visibility at the current light level.
      * Used by monster and NPC AI.
      */
-    unsigned char light_level(int zlev) const;
+    auto light_level(int zlev) const -> unsigned char;
     void reset_light_level();
-    character_id assign_npc_id();
-    Creature* is_hostile_nearby();
-    Creature* is_hostile_very_close();
+    auto assign_npc_id() -> character_id;
+    auto is_hostile_nearby() -> Creature*;
+    auto is_hostile_very_close() -> Creature*;
     // Keeps the loaded map window aligned with an absolute center.
     auto update_map(Character& who) -> point_rel_sm;
     auto update_map(const tripoint_abs_ms& center) -> point_rel_sm;
@@ -663,22 +669,22 @@ public:
     void add_artifact_messages(const std::vector<art_effect_passive>& effects);
     void add_artifact_dreams();
 
-    std::optional<tripoint_bub_ms> find_local_stairs_leading_to(map& mp, const int z_after);
+    auto find_local_stairs_leading_to(map& mp, const int z_after) -> std::optional<tripoint_bub_ms>;
     auto suggest_auto_walk_to_stairs(Character& u, map& m, const std::string& direction) -> bool;
 
     void peek();
     void peek(const tripoint_rel_ms& p);
-    std::optional<tripoint_bub_ms> look_debug();
+    auto look_debug() -> std::optional<tripoint_bub_ms>;
 
-    bool check_zone(const zone_type_id& type, const tripoint_bub_ms& where) const;
+    auto check_zone(const zone_type_id& type, const tripoint_bub_ms& where) const -> bool;
     /** Checks whether or not there is a zone of particular type nearby */
-    bool check_near_zone(const zone_type_id& type, const tripoint_bub_ms& where) const;
-    bool is_zones_manager_open() const;
-    bool is_zone_submap_grid_overlay_enabled() const;
+    auto check_near_zone(const zone_type_id& type, const tripoint_bub_ms& where) const -> bool;
+    auto is_zones_manager_open() const -> bool;
+    auto is_zone_submap_grid_overlay_enabled() const -> bool;
     void zones_manager();
 
     // Look at nearby terrain ';', or select zone points
-    std::optional<tripoint_bub_ms> look_around(look_around_mode mode = LA_MODE_DEFAULT);
+    auto look_around(look_around_mode mode = LA_MODE_DEFAULT) -> std::optional<tripoint_bub_ms>;
     /**
      * @brief
      *
@@ -696,11 +702,11 @@ public:
      * default is tripoint_zero
      * @return look_around_result
      */
-    look_around_result look_around(
+    auto look_around(
         bool show_window, tripoint_bub_ms& center, const tripoint_bub_ms& start_point,
         bool has_first_point, bool select_zone, bool peeking, bool is_moving_zone = false,
         const tripoint_bub_ms& end_point = tripoint_bub_ms::zero(),
-        look_around_mode mode = LA_MODE_DEFAULT);
+        look_around_mode mode = LA_MODE_DEFAULT) -> look_around_result;
 
     // Shared method to print "look around" info
     void pre_print_all_tile_info(
@@ -721,12 +727,12 @@ public:
 
     /** Custom-filtered menu for inventory and nearby items and those that within specified radius
      */
-    item* inv_map_splice(
+    auto inv_map_splice(
         const item_filter& filter, const std::string& title, int radius = 0,
-        const std::string& none_message = "");
+        const std::string& none_message = "") -> item*;
 
-    bool has_gametype() const;
-    special_game_type gametype() const;
+    auto has_gametype() const -> bool;
+    auto gametype() const -> special_game_type;
 
     void toggle_fullscreen();
     void toggle_pixel_minimap();
@@ -745,9 +751,9 @@ public:
     void set_zoom(float level);
     /// Applies the stored main-view zoom to the tile context even when the value is unchanged.
     auto reapply_zoom() -> void;
-    float get_zoom() const;
-    int get_moves_since_last_save() const;
-    int get_user_action_counter() const;
+    auto get_zoom() const -> float;
+    auto get_moves_since_last_save() const -> int;
+    auto get_user_action_counter() const -> int;
 
     /** Saves a screenshot of the current viewport, as a PNG file, to the given location.
      * @param file_path: A full path to the file where the screenshot should be saved.
@@ -755,14 +761,14 @@ public:
      * precisely, a viewport) must already exist and the SDL renderer must be valid.
      * @returns `true` if the screenshot generation was successful, `false` otherwise.
      */
-    bool take_screenshot(const std::string& file_path) const;
+    auto take_screenshot(const std::string& file_path) const -> bool;
     /** Saves a screenshot of the current viewport, as a PNG file. Filesystem location is derived
      * from the current world and character.
      * @note: Only works for SDL/TILES (otherwise the function returns `false`). A window (more
      * precisely, a viewport) must already exist and the SDL renderer must be valid.
      * @returns `true` if the screenshot generation was successful, `false` otherwise.
      */
-    bool take_screenshot() const;
+    auto take_screenshot() const -> bool;
 
     /**
      * The top left corner of the reality bubble in absolute submap coordinates,
@@ -783,10 +789,10 @@ public:
     /**
      * The overmap which contains the center submap of the reality bubble.
      */
-    overmap& get_cur_om() const;
+    auto get_cur_om() const -> overmap&;
 
     /** Get all living player allies */
-    std::vector<npc*> allies();
+    auto allies() -> std::vector<npc*>;
     // Setter for driving_view_offset
     void set_driving_view_offset(point p);
     // Calculates the driving_view_offset for the given vehicle
@@ -847,12 +853,12 @@ public:
     void draw_monster_override(
         const tripoint_bub_ms& p, const mtype_id& id, int count, bool more, Attitude att);
 
-    bool is_in_viewport(const tripoint_bub_ms& p, int margin = 0) const;
+    auto is_in_viewport(const tripoint_bub_ms& p, int margin = 0) const -> bool;
     /**
      * Check whether movement is allowed according to safe mode settings.
      * @return true if the movement is allowed, otherwise false.
      */
-    bool check_safe_mode_allowed(bool repeat_safe_mode_warnings = true);
+    auto check_safe_mode_allowed(bool repeat_safe_mode_warnings = true) -> bool;
     void set_safe_mode(safe_mode_type mode);
 
     /** open vehicle interaction screen */
@@ -875,20 +881,21 @@ public:
     // will do so, if bash_dmg is greater than 0, items won't stop the door
     // from closing at all.
     // If the door gets closed the items on the door tile get moved away or destroyed.
-    bool forced_door_closing(const tripoint_bub_ms& p, const ter_id& door_type, int bash_dmg);
+    auto forced_door_closing(const tripoint_bub_ms& p, const ter_id& door_type, int bash_dmg)
+        -> bool;
 
     /** Attempt to load first valid save (if any) in world */
-    bool load(const std::string& world);
-    bool load(const save_t& name); // Load a player-specific save file
+    auto load(const std::string& world) -> bool;
+    auto load(const save_t& name) -> bool; // Load a player-specific save file
     auto clear_failed_load_save_block() -> void { saving_blocked_by_failed_load = false; }
 
     /** Returns true if the menu handled stuff and player shouldn't do anything else */
-    bool npc_menu(npc& who, const bool& force = false);
+    auto npc_menu(npc& who, const bool& force = false) -> bool;
 
     // Handle phasing through walls, returns true if it handled the move
-    bool phasing_move(const tripoint_bub_ms& dest, bool via_ramp = false);
+    auto phasing_move(const tripoint_bub_ms& dest, bool via_ramp = false) -> bool;
     // Regular movement. Returns false if it failed for any reason
-    bool walk_move(const tripoint_bub_ms& dest, bool via_ramp = false);
+    auto walk_move(const tripoint_bub_ms& dest, bool via_ramp = false) -> bool;
     void on_move_effects();
 
 private:
@@ -898,20 +905,20 @@ private:
 #if defined(__ANDROID__)
     void load_shortcuts(std::istream& fin);
 #endif
-    bool start_game(); // Starts a new game in the active world
+    auto start_game() -> bool; // Starts a new game in the active world
 
     // private save functions.
     //  returns false if saving failed for whatever reason
-    bool save_factions_missions_npcs();
-    bool save_dimension_data();
-    bool load_dimension_data();
+    auto save_factions_missions_npcs() -> bool;
+    auto save_dimension_data() -> bool;
+    auto load_dimension_data() -> bool;
     void reset_npc_dispositions();
     void serialize_dimension_data(std::ostream& fout);
     void serialize_master(std::ostream& fout);
     // returns false if saving failed for whatever reason
-    bool save_artifacts();
+    auto save_artifacts() -> bool;
     // returns false if saving failed for whatever reason
-    bool save_maps();
+    auto save_maps() -> bool;
 #if defined(__ANDROID__)
     void save_shortcuts(std::ostream& fout);
 #endif
@@ -919,9 +926,9 @@ private:
     void init_autosave();        // Initializes autosave parameters
     void create_starting_npcs(); // Creates NPCs that start near you
     // create vehicle nearby, for example; for a profession vehicle.
-    vehicle* place_vehicle_nearby(
+    auto place_vehicle_nearby(
         const vproto_id& id, const point_abs_omt& origin, int min_distance, int max_distance,
-        const std::vector<std::string>& omt_search_types = {}, bool notwater = false);
+        const std::vector<std::string>& omt_search_types = {}, bool notwater = false) -> vehicle*;
     // V Menu Functions and helpers:
     void list_items_monsters(); // Called when you invoke the `V`-menu
 
@@ -931,17 +938,17 @@ private:
         FIRE, // Who knew, apparently you can do that in list_monsters
     };
 
-    game::vmenu_ret list_items(const std::vector<map_item_stack>& item_list);
-    std::vector<map_item_stack> find_nearby_items(int iRadius);
+    auto list_items(const std::vector<map_item_stack>& item_list) -> game::vmenu_ret;
+    auto find_nearby_items(int iRadius) -> std::vector<map_item_stack>;
     void reset_item_list_state(const catacurses::window& window, int height, bool bRadiusSort);
 
-    game::vmenu_ret list_monsters(const std::vector<Creature*>& monster_list);
+    auto list_monsters(const std::vector<Creature*>& monster_list) -> game::vmenu_ret;
 
     /** Check for dangerous stuff at dest_loc, return false if the player decides
     not to step there */
     // Handle pushing during move, returns true if it handled the move
     auto grabbed_move(const tripoint_rel_ms& dp, bool allow_furniture_z_move = false) -> bool;
-    bool grabbed_veh_move(const tripoint_rel_ms& dp);
+    auto grabbed_veh_move(const tripoint_rel_ms& dp) -> bool;
     auto grabbed_furn_move(const tripoint_rel_ms& dp) -> bool;
 
     void examine(const tripoint_bub_ms& p); // Examine nearby terrain  'e'
@@ -963,7 +970,7 @@ public:
     auto place_player(const tripoint_bub_ms& dest) -> point_rel_sm;
     void place_player_overmap(const tripoint_abs_omt& om_dest);
 
-    unsigned int get_seed() const;
+    auto get_seed() const -> unsigned int;
 
     /** If invoked, NPCs will be reloaded before next turn. */
     void set_npcs_dirty();
@@ -974,12 +981,12 @@ public:
         int hor_padding = 0);       // Prints a list of nearby monsters
     auto mon_info_update() -> void; // Update seen monsters information
     void cleanup_dead();            // Delete any dead NPCs/monsters
-    bool is_dangerous_tile(const tripoint_bub_ms& dest_loc) const;
-    std::vector<std::string> get_dangerous_tile(const tripoint_bub_ms& dest_loc) const;
-    bool prompt_dangerous_tile(const tripoint_bub_ms& dest_loc) const;
-    bool prompt_dangerous_tile(
+    auto is_dangerous_tile(const tripoint_bub_ms& dest_loc) const -> bool;
+    auto get_dangerous_tile(const tripoint_bub_ms& dest_loc) const -> std::vector<std::string>;
+    auto prompt_dangerous_tile(const tripoint_bub_ms& dest_loc) const -> bool;
+    auto prompt_dangerous_tile(
         const tripoint_bub_ms& dest_loc, std::string_view query_message,
-        bool allow_ledge_examine) const;
+        bool allow_ledge_examine) const -> bool;
 
 private:
     auto player_visibility_cache_current() const -> bool;
@@ -1008,7 +1015,7 @@ private:
         const tripoint_bub_ms& lp, const catacurses::window& w_look, int column, int& line,
         int last_line);
 
-    input_context get_player_input(std::string& action);
+    auto get_player_input(std::string& action) -> input_context;
 
     // Map updating and monster spawning
     void replace_stair_monsters();
@@ -1047,7 +1054,8 @@ private:
         activity_monmove_cache* cache = nullptr) -> void;
     void npcmove();                // NPC movement (split from monmove for per-option sleep-skip)
     void sleep_skip_npc_process(); // Sleep-only NPC processing when SLEEP_SKIP_NPC is active
-    int tier_assign_all(); // LOD tier assignment, O(M), called from monmove(); returns Tier 0 count
+    auto tier_assign_all() -> int; // LOD tier assignment, O(M), called from monmove(); returns Tier
+                                   // 0 count
     // Out-of-bubble world simulation
     void world_tick();       // Tick all loaded submaps outside the player's reality bubble
     void overmap_npc_move(); // NPC overmap movement
@@ -1068,16 +1076,16 @@ private:
     auto run_activity_cadence_boundary() -> void;
     void handle_key_blocking_activity(); // Abort reading etc.
     void open_consume_item_menu();       // Custom menu for consuming specific group of items
-    bool handle_action();
-    bool try_get_right_click_action(action_id& act, const tripoint_bub_ms& mouse_target);
-    bool try_get_left_click_action(action_id& act, const tripoint_bub_ms& mouse_target);
+    auto handle_action() -> bool;
+    auto try_get_right_click_action(action_id& act, const tripoint_bub_ms& mouse_target) -> bool;
+    auto try_get_left_click_action(action_id& act, const tripoint_bub_ms& mouse_target) -> bool;
 
     void item_action_menu(); // Displays item action menu
 
-    bool is_game_over(); // Returns true if the player quit or died
-    void death_screen(); // Display our stats, "GAME OVER BOO HOO"
-    void win_screen();   // Display our stats, "CONGRATULATIONS!"
-    void draw_minimap(); // Draw the 5x5 minimap
+    auto is_game_over() -> bool; // Returns true if the player quit or died
+    void death_screen();         // Display our stats, "GAME OVER BOO HOO"
+    void win_screen();           // Display our stats, "CONGRATULATIONS!"
+    void draw_minimap();         // Draw the 5x5 minimap
 public:
     // Draws the pixel minimap based on the player's current location
     void draw_pixel_minimap(const catacurses::window& w);
@@ -1098,7 +1106,7 @@ private:
 
     // Input related
     // Handles box showing items under mouse
-    bool handle_mouseview(input_context& ctxt, std::string& action);
+    auto handle_mouseview(input_context& ctxt, std::string& action) -> bool;
 
     // On-request draw functions
     void display_faction_epilogues();
@@ -1132,10 +1140,10 @@ private:
         std::optional<IRLTimeMs> start_time = std::nullopt;
     } debug_hour_timer;
 
-    Creature* is_hostile_within(int distance);
+    auto is_hostile_within(int distance) -> Creature*;
 
-    bool save_player_data();
-    bool save_uistate_data() const;
+    auto save_player_data() -> bool;
+    auto save_uistate_data() const -> bool;
     // ########################## DATA ################################
 private:
     // May be a bit hacky, but it's probably better than the header spaghetti
@@ -1163,11 +1171,11 @@ public:
     scent_map& scent;
     timed_event_manager& timed_events;
 
-    event_bus& events();
-    stats_tracker& stats();
-    kill_tracker& get_kill_tracker();
-    memorial_logger& memorial();
-    spell_events& spell_events_subscriber();
+    auto events() -> event_bus&;
+    auto stats() -> stats_tracker&;
+    auto get_kill_tracker() -> kill_tracker&;
+    auto memorial() -> memorial_logger&;
+    auto spell_events_subscriber() -> spell_events&;
 
     Creature_tracker* critter_tracker = nullptr;
     pimpl<faction_manager> faction_manager_ptr;
@@ -1203,7 +1211,7 @@ public:
     // Toggle all other overlays off and flip the given overlay on/off.
     void display_toggle_overlay(action_id);
     // Get the state of an overlay (on/off).
-    bool display_overlay_state(action_id);
+    auto display_overlay_state(action_id) -> bool;
     // toggles the timing of in-game hours
     void toggle_debug_hour_timer();
     /** Creature for which to display the visibility map */
@@ -1300,10 +1308,11 @@ private:
     std::chrono::time_point<std::chrono::steady_clock> last_mouse_edge_scroll;
     tripoint_rel_ms last_mouse_edge_scroll_vector_terrain;
     tripoint_rel_omt last_mouse_edge_scroll_vector_overmap;
-    std::pair<tripoint_rel_ms, tripoint_rel_ms> mouse_edge_scrolling(
-        input_context& ctxt, int speed, const tripoint_rel_ms& last, bool iso);
-    std::pair<tripoint_rel_omt, tripoint_rel_omt> mouse_edge_scrolling(
-        input_context& ctxt, int speed, const tripoint_rel_omt& last, bool iso);
+    auto mouse_edge_scrolling(input_context& ctxt, int speed, const tripoint_rel_ms& last, bool iso)
+        -> std::pair<tripoint_rel_ms, tripoint_rel_ms>;
+    auto mouse_edge_scrolling(
+        input_context& ctxt, int speed, const tripoint_rel_omt& last, bool iso)
+        -> std::pair<tripoint_rel_omt, tripoint_rel_omt>;
 
     weak_ptr_fast<ui_adaptor> main_ui_adaptor;
 
@@ -1318,9 +1327,9 @@ public:
      *  This variant adjust scrolling speed according to zoom
      *  level, making it suitable when viewing the "terrain".
      */
-    tripoint_rel_ms mouse_edge_scrolling_terrain(input_context& ctxt);
+    auto mouse_edge_scrolling_terrain(input_context& ctxt) -> tripoint_rel_ms;
     /** This variant is suitable for the overmap. */
-    tripoint_rel_omt mouse_edge_scrolling_overmap(input_context& ctxt);
+    auto mouse_edge_scrolling_overmap(input_context& ctxt) -> tripoint_rel_omt;
 
     // called on map shifting
     void shift_destination_preview(const point_rel_ms& delta);
@@ -1329,7 +1338,7 @@ public:
     Checks if player is able to successfully climb to/from some terrain and not slip down
     @return whether player has slipped down
     */
-    bool slip_down();
+    auto slip_down() -> bool;
 
     // Set during dimension transitions to prevent temperature/weather code from
     // accessing partially-loaded map data. Reset to false at the start of the next turn.
@@ -1403,7 +1412,7 @@ private:
     location_vector<item> fake_items;
 
 public:
-    item* add_fake_item(detached_ptr<item>&& fake);
+    auto add_fake_item(detached_ptr<item>&& fake) -> item*;
     void remove_fake_item(item* it);
 };
 
@@ -1411,9 +1420,9 @@ public:
 // @param location Location affected by heat sources
 // @param direct forces return of heat intensity (and not temperature modifier) of
 // adjacent hottest heat source
-int get_heat_radiation(const tripoint_bub_ms& location, bool direct);
+auto get_heat_radiation(const tripoint_bub_ms& location, bool direct) -> int;
 // Returns temperature modifier from hot air fields of given location
-int get_convection_temperature(const tripoint_bub_ms& location);
+auto get_convection_temperature(const tripoint_bub_ms& location) -> int;
 
 namespace cata_event_dispatch {
 // Constructs and dispatches an avatar movement event with the necessary parameters

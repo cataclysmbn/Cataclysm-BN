@@ -33,36 +33,37 @@ public:
     ~worldfactory();
 
     // Generate a world
-    WORLDINFO* make_new_world(bool show_prompt = true, const std::string& world_to_copy = "");
-    WORLDINFO* make_new_world(special_game_type special_type);
+    auto make_new_world(bool show_prompt = true, const std::string& world_to_copy = "")
+        -> WORLDINFO*;
+    auto make_new_world(special_game_type special_type) -> WORLDINFO*;
     // Used for unit tests - does NOT verify if the mods can be loaded
-    WORLDINFO* make_new_world(const std::vector<mod_id>& mods);
+    auto make_new_world(const std::vector<mod_id>& mods) -> WORLDINFO*;
     // Returns the *existing* world of given name.
-    WORLDINFO* get_world(const std::string& name);
+    auto get_world(const std::string& name) -> WORLDINFO*;
     // Returns index for world name, 0 if world cannot be found.
-    size_t get_world_index(const std::string& name);
-    bool has_world(const std::string& name) const;
+    auto get_world_index(const std::string& name) -> size_t;
+    auto has_world(const std::string& name) const -> bool;
 
     void set_active_world(WORLDINFO* world);
 
     void init();
 
-    WORLDINFO* pick_world(bool show_prompt = true, bool empty_only = false);
+    auto pick_world(bool show_prompt = true, bool empty_only = false) -> WORLDINFO*;
 
     std::unique_ptr<world> active_world;
 
-    std::vector<std::string> all_worldnames() const;
+    auto all_worldnames() const -> std::vector<std::string>;
 
     std::string last_world_name;
     std::string last_character_name;
 
     void save_last_world_info();
 
-    mod_manager& get_mod_manager();
+    auto get_mod_manager() -> mod_manager&;
 
     void remove_world(const std::string& worldname);
-    bool valid_worldname(const std::string& name, bool automated = false);
-    std::string get_next_valid_worldname();
+    auto valid_worldname(const std::string& name, bool automated = false) -> bool;
+    auto get_next_valid_worldname() -> std::string;
 
     /**
      * @param delete_folder If true: delete all the files and directories  of the given
@@ -82,18 +83,21 @@ private:
 
     void load_last_world_info();
 
-    std::string pick_random_name();
-    int show_worldgen_tab_options(
-        const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit);
-    int show_worldgen_tab_modselection(
-        const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit);
-    int show_worldgen_tab_confirm(
-        const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit);
+    auto pick_random_name() -> std::string;
+    auto show_worldgen_tab_options(
+        const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit)
+        -> int;
+    auto show_worldgen_tab_modselection(
+        const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit)
+        -> int;
+    auto show_worldgen_tab_confirm(
+        const catacurses::window& win, WORLDINFO* world, const std::function<bool()>& on_quit)
+        -> int;
 
-    int show_modselection_window(
+    auto show_modselection_window(
         const catacurses::window& win, std::vector<mod_id>& active_mod_order,
         const std::function<bool()>& on_quit, const std::function<bool()>& on_backtab,
-        bool standalone);
+        bool standalone) -> int;
     void draw_modselection_borders(
         const catacurses::window& win, const input_context& ctxtp, bool standalone);
     static void draw_empty_worldgen_tabs(const catacurses::window& w);
@@ -101,7 +105,7 @@ private:
         const catacurses::window& w, int& start, size_t cursor, const std::vector<mod_id>& mods,
         bool is_active_list, const std::string& text_if_empty, const catacurses::window& w_shift);
 
-    WORLDINFO* add_world(std::unique_ptr<WORLDINFO> retworld);
+    auto add_world(std::unique_ptr<WORLDINFO> retworld) -> WORLDINFO*;
 
     pimpl<mod_manager> mman;
     pimpl<mod_ui> mman_ui;

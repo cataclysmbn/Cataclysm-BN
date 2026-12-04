@@ -15,11 +15,11 @@ struct memorized_terrain_tile {
     int subtile;
     int rotation;
 
-    bool operator==(const memorized_terrain_tile& rhs) const {
+    auto operator==(const memorized_terrain_tile& rhs) const -> bool {
         return (rotation == rhs.rotation) && (subtile == rhs.subtile) && (tile == rhs.tile);
     }
 
-    bool operator!=(const memorized_terrain_tile& rhs) const { return !(*this == rhs); }
+    auto operator!=(const memorized_terrain_tile& rhs) const -> bool { return !(*this == rhs); }
 };
 
 /** Represent a submap-sized chunk of tile memory. */
@@ -32,9 +32,11 @@ public:
     mm_submap();
 
     /** Whether this mm_submap is empty. Empty submaps are skipped during saving. */
-    bool is_empty() const { return tiles.empty() && symbols.empty() && terrain_tiles.empty(); }
+    auto is_empty() const -> bool {
+        return tiles.empty() && symbols.empty() && terrain_tiles.empty();
+    }
 
-    const memorized_terrain_tile& tile(const point_sm_ms& p) const {
+    auto tile(const point_sm_ms& p) const -> const memorized_terrain_tile& {
         if (tiles.empty()) {
             return default_tile;
         } else {
@@ -51,7 +53,7 @@ public:
         tiles[p.y() * SEEX + p.x()] = value;
     }
 
-    const memorized_terrain_tile& terrain_tile(const point_sm_ms& p) const {
+    auto terrain_tile(const point_sm_ms& p) const -> const memorized_terrain_tile& {
         if (terrain_tiles.empty()) {
             return default_tile;
         } else {
@@ -67,7 +69,7 @@ public:
         terrain_tiles[p.y() * SEEX + p.x()] = value;
     }
 
-    int symbol(const point_sm_ms& p) const {
+    auto symbol(const point_sm_ms& p) const -> int {
         if (symbols.empty()) {
             return default_symbol;
         } else {
@@ -105,7 +107,7 @@ struct mm_region {
 
     mm_region();
 
-    bool is_empty() const;
+    auto is_empty() const -> bool;
 
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
@@ -129,7 +131,7 @@ public:
     void load_legacy(JsonIn& jsin);
 
     /** Save memorized submaps to disk, drop ones far from given global map square pos. */
-    bool save(const tripoint_abs_ms& pos);
+    auto save(const tripoint_abs_ms& pos) -> bool;
 
     /** Clear all memorized data. */
     void clear();
@@ -142,7 +144,7 @@ public:
      * Both coords are inclusive and should be on the same Z level.
      * @return whether the region was re-cached
      */
-    bool prepare_region(const tripoint_abs_ms& p1, const tripoint_abs_ms& p2);
+    auto prepare_region(const tripoint_abs_ms& p1, const tripoint_abs_ms& p2) -> bool;
 
     /**
      * Memorizes given overlay tile (furniture, vehicle part, trap), overwriting old value.
@@ -154,7 +156,7 @@ public:
      * Returns memorized overlay tile (furniture, vehicle part, trap).
      * @param pos tile position, in global ms coords.
      */
-    const memorized_terrain_tile& get_tile(const tripoint_abs_ms& pos);
+    auto get_tile(const tripoint_abs_ms& pos) -> const memorized_terrain_tile&;
 
     /**
      * Memorizes base terrain tile, overwriting old value.
@@ -167,14 +169,14 @@ public:
      * Returns memorized base terrain tile.
      * @param pos tile position, in global ms coords.
      */
-    memorized_terrain_tile get_terrain_tile(const tripoint_abs_ms& pos);
+    auto get_terrain_tile(const tripoint_abs_ms& pos) -> memorized_terrain_tile;
 
     /**
      * For autodrive use only.
      * Checks whether tile at given pos was memorized.
      * @param pos tile position, in global ms coords.
      */
-    bool has_memory_for_autodrive(const tripoint_abs_ms& pos);
+    auto has_memory_for_autodrive(const tripoint_abs_ms& pos) -> bool;
 
     /**
      * Memorizes given symbol, overwriting old value.
@@ -186,7 +188,7 @@ public:
      * Returns memorized symbol.
      * @param pos tile position, in global ms coords.
      */
-    int get_symbol(const tripoint_abs_ms& pos);
+    auto get_symbol(const tripoint_abs_ms& pos) -> int;
 
     /**
      * Clears memorized overlay tile (furniture/vpart/trap) and symbol, leaving terrain memory
@@ -210,20 +212,20 @@ private:
     point_rel_sm cache_size;
 
     /** Find, load or allocate a submap. May be slow. @returns the submap. */
-    shared_ptr_fast<mm_submap> fetch_submap(const tripoint_abs_sm& sm_pos);
+    auto fetch_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap>;
     /** Find submap amongst the loaded submaps. @returns nullptr if failed. */
-    shared_ptr_fast<mm_submap> find_submap(const tripoint_abs_sm& sm_pos);
+    auto find_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap>;
     /** Load submap from disk. @returns nullptr if failed. */
-    shared_ptr_fast<mm_submap> load_submap(const tripoint_abs_sm& sm_pos);
+    auto load_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap>;
     /** Allocate empty submap. @returns the submap. */
-    shared_ptr_fast<mm_submap> allocate_submap(const tripoint_abs_sm& sm_pos);
+    auto allocate_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap>;
 
     /**
      * Find, load or allocate a submap.
      * Uses cache made by @ref prepare_region to speed up the lookup.
      * @returns the submap.
      */
-    mm_submap& get_submap(const tripoint_abs_sm& sm_pos);
+    auto get_submap(const tripoint_abs_sm& sm_pos) -> mm_submap&;
 
     void clear_cache();
 };

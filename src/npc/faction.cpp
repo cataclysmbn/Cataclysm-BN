@@ -113,12 +113,12 @@ faction_template::faction_template(const JsonObject& jsobj)
     }
 }
 
-std::string faction::describe() const {
+auto faction::describe() const -> std::string {
     std::string ret = _(desc);
     return ret;
 }
 
-std::vector<std::string> faction::epilogue() const {
+auto faction::epilogue() const -> std::vector<std::string> {
     std::vector<std::string> ret;
     for (const std::tuple<int, int, snippet_id>& epilogue_entry : epilogue_data) {
         if (power >= std::get<0>(epilogue_entry) && power < std::get<1>(epilogue_entry)) {
@@ -152,7 +152,7 @@ void faction::remove_member(const character_id& guy_id) {
 }
 
 // Used in game.cpp
-std::string fac_ranking_text(int val) {
+auto fac_ranking_text(int val) -> std::string {
     if (val <= -100) { return _("Archenemy"); }
     if (val <= -80) { return _("Wanted Dead"); }
     if (val <= -60) { return _("Enemy of the People"); }
@@ -172,7 +172,7 @@ std::string fac_ranking_text(int val) {
 }
 
 // Used in game.cpp
-std::string fac_respect_text(int val) {
+auto fac_respect_text(int val) -> std::string {
     // Respected, feared, etc.
     if (val >= 100) { return pgettext("Faction respect", "Legendary"); }
     if (val >= 80) { return pgettext("Faction respect", "Unchallenged"); }
@@ -192,7 +192,7 @@ std::string fac_respect_text(int val) {
     return pgettext("Faction respect", "Neutral");
 }
 
-std::string fac_wealth_text(int val, int size) {
+auto fac_wealth_text(int val, int size) -> std::string {
     // Wealth per person
     val = val / size;
     if (val >= 1000000) { return pgettext("Faction wealth", "Filthy rich"); }
@@ -206,7 +206,7 @@ std::string fac_wealth_text(int val, int size) {
     return pgettext("Faction wealth", "Destitute");
 }
 
-std::string faction::food_supply_text() {
+auto faction::food_supply_text() -> std::string {
     // Convert to how many days you can support the population
     int val = food_supply / (size * 288);
     if (val >= 30) { return pgettext("Faction food", "Overflowing"); }
@@ -216,7 +216,7 @@ std::string faction::food_supply_text() {
     return pgettext("Faction food", "Starving");
 }
 
-nc_color faction::food_supply_color() {
+auto faction::food_supply_color() -> nc_color {
     int val = food_supply / (size * 288);
     if (val >= 30) {
         return c_green;
@@ -237,12 +237,13 @@ auto faction::relationship_flags_with(const faction_id& guy_id) const
     return rel_data != relations.end() ? &rel_data->second : nullptr;
 }
 
-bool faction::has_relationship(const faction_id& guy_id, npc_factions::relationship flag) const {
+auto faction::has_relationship(const faction_id& guy_id, npc_factions::relationship flag) const
+    -> bool {
     const auto rel_data = relationship_flags_with(guy_id);
     return rel_data != nullptr && rel_data->test(flag);
 }
 
-std::string fac_combat_ability_text(int val) {
+auto fac_combat_ability_text(int val) -> std::string {
     if (val >= 150) { return pgettext("Faction combat lvl", "Legendary"); }
     if (val >= 130) { return pgettext("Faction combat lvl", "Expert"); }
     if (val >= 115) { return pgettext("Faction combat lvl", "Veteran"); }
@@ -274,8 +275,9 @@ void faction_manager::create_if_needed() {
     for (const auto& fac_temp : npc_factions::all_templates) { factions[fac_temp.id] = fac_temp; }
 }
 
-faction* faction_manager::add_new_faction(
-    const std::string& name_new, const faction_id& id_new, const faction_id& template_id) {
+auto faction_manager::add_new_faction(
+    const std::string& name_new, const faction_id& id_new, const faction_id& template_id)
+    -> faction* {
     for (const faction_template& fac_temp : npc_factions::all_templates) {
         if (template_id == fac_temp.id) {
             faction fac(fac_temp);
@@ -288,7 +290,7 @@ faction* faction_manager::add_new_faction(
     return nullptr;
 }
 
-faction* faction_manager::get(const faction_id& id, const bool complain) {
+auto faction_manager::get(const faction_id& id, const bool complain) -> faction* {
     if (id.is_null()) { return get(faction_id("no_faction")); }
     for (auto& elem : factions) {
         if (elem.first == id) {
@@ -327,7 +329,7 @@ faction* faction_manager::get(const faction_id& id, const bool complain) {
     return nullptr;
 }
 
-template <> const faction& string_id<faction>::obj() const {
+template <> auto string_id<faction>::obj() const -> const faction& {
     const faction* ptr = g->faction_manager_ptr->get(*this, true);
     if (ptr) {
         return *ptr;
@@ -337,7 +339,7 @@ template <> const faction& string_id<faction>::obj() const {
     }
 }
 
-template <> bool string_id<faction>::is_valid() const {
+template <> auto string_id<faction>::is_valid() const -> bool {
     return g->faction_manager_ptr->get(*this, false) != nullptr;
 }
 
@@ -349,7 +351,7 @@ void faction::faction_display(const catacurses::window& fac_w, const int width) 
     fold_and_print(fac_w, point(width, ++y), getmaxx(fac_w) - width - 2, c_light_gray, _(desc));
 }
 
-int npc::faction_display(const catacurses::window& fac_w, const int width) const {
+auto npc::faction_display(const catacurses::window& fac_w, const int width) const -> int {
     int retval = 0;
     int y = 2;
     const nc_color col = c_white;

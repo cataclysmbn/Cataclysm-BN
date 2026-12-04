@@ -85,7 +85,7 @@ class weather_manager;
 enum damage_type : int;
 enum clothing_mod_type : int;
 
-std::string rad_badge_color(int rad);
+auto rad_badge_color(int rad) -> std::string;
 
 struct light_emission {
     unsigned short luminance;
@@ -200,21 +200,23 @@ public:
     iteminfo(const std::string& Type, const std::string& Name, double Value);
 };
 
-inline iteminfo::flags operator|(iteminfo::flags l, iteminfo::flags r) {
+inline auto operator|(iteminfo::flags l, iteminfo::flags r) -> iteminfo::flags {
     using I = std::underlying_type_t<iteminfo::flags>;
     return static_cast<iteminfo::flags>(static_cast<I>(l) | r);
 }
 
-inline iteminfo::flags& operator|=(iteminfo::flags& l, iteminfo::flags r) { return l = l | r; }
+inline auto operator|=(iteminfo::flags& l, iteminfo::flags r) -> iteminfo::flags& {
+    return l = l | r;
+}
 
 
-inline bool is_crafting_component(const item& component);
+inline auto is_crafting_component(const item& component) -> bool;
 
 /**
  * Returns a reference to a null item (see @ref item::is_null). The reference is always valid
  * and stays valid until the program ends.
  */
-item& null_item_reference();
+auto null_item_reference() -> item&;
 
 enum class item_location_type : int {
     invalid = 0,
@@ -233,7 +235,7 @@ public:
 
     item(item&&) = delete;
     item(const item&);
-    item& operator=(const item&);
+    auto operator=(const item&) -> item&;
 
     explicit item(const itype_id& id, time_point turn = calendar::turn, int qty = -1);
     explicit item(const itype* type, time_point turn = calendar::turn, int qty = -1);
@@ -262,34 +264,34 @@ public:
 
 public:
     friend cata_arena<item>;
-    friend item& null_item_reference();
+    friend auto null_item_reference() -> item&;
 
     ~item();
     void on_destroy();
 
-    inline static detached_ptr<item> spawn(JsonIn& jsin) {
+    inline static auto spawn(JsonIn& jsin) -> detached_ptr<item> {
         detached_ptr<item> p = spawn();
         p->deserialize(jsin);
         if (p->is_null()) { return detached_ptr<item>(); }
         return p;
     }
 
-    inline static detached_ptr<item> spawn(const item& source) {
+    inline static auto spawn(const item& source) -> detached_ptr<item> {
         if (source.is_null()) { return detached_ptr<item>(); }
         return detached_ptr<item>(new item(source));
     }
 
-    template <typename... T> inline static detached_ptr<item> spawn(T... args) {
+    template <typename... T> inline static auto spawn(T... args) -> detached_ptr<item> {
         return detached_ptr<item>(new item(std::forward<T>(args)...));
     }
 
-    inline static item* spawn_temporary(const item& source) {
+    inline static auto spawn_temporary(const item& source) -> item* {
         if (source.is_null()) { return &null_item_reference(); }
         detached_ptr<item> p = item::spawn(source);
         return &*p;
     }
 
-    template <typename... T> inline static item* spawn_temporary(T... args) {
+    template <typename... T> inline static auto spawn_temporary(T... args) -> item* {
         detached_ptr<item> p = item::spawn(std::forward<T>(args)...);
         return &*p;
     }
@@ -315,7 +317,7 @@ public:
      * @param alert whether to display any messages
      * @return true if item reverted or false if no revert available.
      */
-    bool revert(Character* ch, bool alert = true);
+    auto revert(Character* ch, bool alert = true) -> bool;
 
     /**
      * Add or remove energy from a battery.
@@ -326,7 +328,7 @@ public:
      * @param qty energy quantity to add (can be negative)
      * @return 0 valued energy quantity on success
      */
-    units::energy mod_energy(const units::energy& qty);
+    auto mod_energy(const units::energy& qty) -> units::energy;
 
     /**
      * Sets the ammo for this instance
@@ -358,7 +360,7 @@ public:
      * @param qty number of required charges to split from source. 0 means all.
      * @return new instance containing exactly qty charges or *this after detaching
      */
-    detached_ptr<item> split(int qty);
+    auto split(int qty) -> detached_ptr<item>;
 
     /**
      * Update state before removing the item from its current location.
@@ -366,7 +368,8 @@ public:
      */
     auto prepare_for_location_removal() -> void;
 
-    virtual bool attempt_detach(std::function<detached_ptr<item>(detached_ptr<item>&&)>) override;
+    virtual auto attempt_detach(std::function<detached_ptr<item>(detached_ptr<item>&&)>)
+        -> bool override;
 
     /**
      * Similar to attempt_detach except this splits a count-by-charges item, taking qty charges away
@@ -375,7 +378,8 @@ public:
      * even if all charges were taken originally. Trying to call this on a non-count-by-charges item
      * or returning an item dissimilar to the argument will result in a debugmsg.
      */
-    bool attempt_split(int qty, const std::function<detached_ptr<item>(detached_ptr<item>&&)>& cb);
+    auto attempt_split(int qty, const std::function<detached_ptr<item>(detached_ptr<item>&&)>& cb)
+        -> bool;
 
     /**
      * Make a corpse of the given monster type.
@@ -392,16 +396,16 @@ public:
      * With the default parameters it makes a human corpse, created at the current turn.
      */
     /*@{*/
-    static detached_ptr<item> make_corpse(
+    static auto make_corpse(
         const mtype_id& mt = string_id<mtype>::NULL_ID(), time_point turn = calendar::turn,
-        const std::string& name = "", int upgrade_time = -1);
+        const std::string& name = "", int upgrade_time = -1) -> detached_ptr<item>;
     /*@}*/
     /**
      * @return The monster type associated with this item (@ref corpse). It is usually the
      * type that this item is made of (e.g. corpse, meat or blood of the monster).
      * May return a null-pointer.
      */
-    const mtype* get_mtype() const;
+    auto get_mtype() const -> const mtype*;
     /**
      * Sets the monster type associated with this item (@ref corpse). You must not pass a
      * null pointer.
@@ -413,30 +417,30 @@ public:
      * associated (@ref get_mtype return a non-null pointer) and have been created
      * with @ref make_corpse.
      */
-    bool is_corpse() const;
+    auto is_corpse() const -> bool;
     /**
      * Whether this is a corpse that can be revived.
      */
-    bool can_revive() const;
+    auto can_revive() const -> bool;
     /**
      * Whether this corpse should revive now. Note that this function includes some randomness,
      * the return value can differ on successive calls.
      * @param pos The location of the item (see REVIVE_SPECIAL flag).
      */
-    bool ready_to_revive(const tripoint_bub_ms& pos) const;
+    auto ready_to_revive(const tripoint_bub_ms& pos) const -> bool;
 
-    bool is_money() const;
+    auto is_money() const -> bool;
 
     /**
      * Returns the default color of the item (e.g. @ref itype::color).
      */
-    nc_color color() const;
+    auto color() const -> nc_color;
     /**
      * Returns the color of the item depending on usefulness for the player character,
      * e.g. differently if it its an unread book or a spoiling food item etc.
      * This should only be used for displaying data, it should not affect game play.
      */
-    nc_color color_in_inventory() const;
+    auto color_in_inventory() const -> nc_color;
     /**
      * Returns the color of the item depending on usefulness for the passed player,
      * e.g. differently if it its an unread book or a spoiling food item etc.
@@ -446,7 +450,7 @@ public:
      */
     // TODO: Start using this version in more places for interation with NPCs
     // e.g. giving them unmatching food or allergic thing.
-    nc_color color_in_inventory(const player& p) const;
+    auto color_in_inventory(const player& p) const -> nc_color;
     /**
      * Return the (translated) item name.
      * @param quantity used for translation to the proper plural form of the name, e.g.
@@ -455,19 +459,19 @@ public:
      * the extent of damage and burning (was created to sort by name without prefix
      * in additional inventory)
      */
-    std::string tname(
-        unsigned int quantity = 1, bool with_prefix = true, unsigned int truncate = 0) const;
-    std::string display_money(
+    auto tname(unsigned int quantity = 1, bool with_prefix = true, unsigned int truncate = 0) const
+        -> std::string;
+    auto display_money(
         unsigned int quantity, unsigned int total,
-        const std::optional<unsigned int>& selected = std::nullopt) const;
+        const std::optional<unsigned int>& selected = std::nullopt) const -> std::string;
     /**
      * Returns the item name and the charges or contained charges (if the item can have
      * charges at all). Calls @ref tname with given quantity and with_prefix being true.
      */
-    std::string display_name(unsigned int quantity = 1) const;
+    auto display_name(unsigned int quantity = 1) const -> std::string;
 
     /** Returns the name that will be used when referring to the object in error messages */
-    std::string debug_name() const override;
+    auto debug_name() const -> std::string override;
 
     /**
      * Return all the information about the item and its type as a vector.
@@ -480,20 +484,20 @@ public:
      *   the vector can be used to compare them to properties of another item.
      */
     /*@{*/
-    std::vector<iteminfo> info() const;
-    std::vector<iteminfo> info(int batch) const;
-    std::vector<iteminfo> info(
-        const iteminfo_query& parts, int batch, temperature_flag temperature) const;
-    std::vector<iteminfo> info(temperature_flag temperature) const;
+    auto info() const -> std::vector<iteminfo>;
+    auto info(int batch) const -> std::vector<iteminfo>;
+    auto info(const iteminfo_query& parts, int batch, temperature_flag temperature) const
+        -> std::vector<iteminfo>;
+    auto info(temperature_flag temperature) const -> std::vector<iteminfo>;
     /*@}*/
     /**
      * As @ref info, but as a string rather than a vector of properties.
      */
     /*@{*/
-    std::string info_string() const;
-    std::string info_string(
+    auto info_string() const -> std::string;
+    auto info_string(
         const iteminfo_query& parts, int batch = 1,
-        temperature_flag temperature = temperature_flag::TEMP_NORMAL) const;
+        temperature_flag temperature = temperature_flag::TEMP_NORMAL) const -> std::string;
     /*@}*/
 
     /* type specific helper functions for info() that should probably be in itype() */
@@ -558,15 +562,15 @@ public:
      * DO apply them to @ref fire_data argument, though.
      * @return Amount of "burn" that would be applied to the item.
      */
-    float simulate_burn(fire_data& frd) const;
+    auto simulate_burn(fire_data& frd) const -> float;
     /** Burns the item. Returns true if the item was destroyed. */
-    bool burn(fire_data& frd);
+    auto burn(fire_data& frd) -> bool;
 
     // Returns the category id of this item as a string.
-    const std::string& get_category_id() const;
+    auto get_category_id() const -> const std::string&;
 
     // Returns the category of this item.
-    const item_category& get_category() const;
+    auto get_category() const -> const item_category&;
 
     /**
      * Reload item using ammo from location returning true if successful
@@ -574,7 +578,7 @@ public:
      * @param loc Location of ammo to be reloaded
      * @param qty caps reloading to this (or fewer) units
      */
-    bool reload(Character& who, item& loc, int qty);
+    auto reload(Character& who, item& loc, int qty) -> bool;
 
     template <typename Archive> void io(Archive&);
     using archive_type_tag = io::object_archive_tag;
@@ -582,7 +586,7 @@ public:
     void serialize(JsonOut& json) const;
     void deserialize(JsonIn& jsin);
 
-    const std::string& symbol() const;
+    auto symbol() const -> const std::string&;
     /**
      * Returns the monetary value of an item.
      * If `practical` is false, returns pre-cataclysm market value,
@@ -597,18 +601,18 @@ public:
      * reaches the same temperature. This is necessary to avoid misleading
      * stacks like "3 items-count-by-charge (5)".
      */
-    bool display_stacked_with(const item& rhs, bool check_components = false) const;
-    bool stacks_with(
-        const item& rhs, bool check_components = false, bool skip_type_check = false) const;
+    auto display_stacked_with(const item& rhs, bool check_components = false) const -> bool;
+    auto stacks_with(
+        const item& rhs, bool check_components = false, bool skip_type_check = false) const -> bool;
     /**
      * Merge charges of the other item into this item. Destroying rhs in the process.
      * @return true if the items have been merged, otherwise false.
      * Merging is only done for items counted by charges (@ref count_by_charges) and
      * items that stack together (@ref stacks_with).
      */
-    bool merge_charges(detached_ptr<item>&& rhs, bool force = false);
+    auto merge_charges(detached_ptr<item>&& rhs, bool force = false) -> bool;
 
-    units::mass weight(bool include_contents = true, bool integral = false) const;
+    auto weight(bool include_contents = true, bool integral = false) const -> units::mass;
 
     /**
      * Total volume of an item accounting for all contained/integrated items
@@ -617,7 +621,7 @@ public:
      * many of an item can fit in a given space, @ref charges_per_volume should be used instead.
      * @param integral if true return effective volume if this item was integrated into another
      */
-    units::volume volume(bool integral = false) const;
+    auto volume(bool integral = false) const -> units::volume;
 
     /**
      * Simplified, faster volume check for when processing time is important and exact volume is
@@ -625,13 +629,13 @@ public:
      * count_by_charges) items that have fractional volume per charge. If trying to determine how
      * many of an item can fit in a given space, @ref charges_per_volume should be used instead.
      */
-    units::volume base_volume() const;
+    auto base_volume() const -> units::volume;
 
     /** Volume check for corpses, helper for base_volume(). */
-    units::volume corpse_volume(const mtype* corpse) const;
+    auto corpse_volume(const mtype* corpse) const -> units::volume;
 
     /** Required strength to be able to successfully lift the item unaided by equipment */
-    int lift_strength() const;
+    auto lift_strength() const -> int;
 
     /**
      * @name Melee
@@ -645,31 +649,31 @@ public:
      * Base number of moves (@ref Creature::moves) that a single melee attack with this items
      * takes. The actual time depends heavily on the attacker, see melee.cpp.
      */
-    int attack_cost() const;
+    auto attack_cost() const -> int;
     /**
      * Stamina consumed to use this weapon in melee
      */
-    int stamina_cost() const;
+    auto stamina_cost() const -> int;
 
     /** Damage of given type caused when this item is used as melee weapon */
-    int damage_melee(damage_type dt) const;
-    int damage_melee(const attack_statblock& attack, damage_type dt) const;
+    auto damage_melee(damage_type dt) const -> int;
+    auto damage_melee(const attack_statblock& attack, damage_type dt) const -> int;
     /** Gets @ref itype::attacks, modified by this item modifiers (gunmods, DIAMOND etc.) */
-    std::map<std::string, attack_statblock> get_attacks() const;
+    auto get_attacks() const -> std::map<std::string, attack_statblock>;
 
     /** All damage types this item deals when used in melee (no skill modifiers etc. applied). */
-    damage_instance base_damage_melee() const;
+    auto base_damage_melee() const -> damage_instance;
     /** All damage types this item deals when thrown (no skill modifiers etc. applied). */
-    damage_instance base_damage_thrown() const;
+    auto base_damage_thrown() const -> damage_instance;
 
     /**
      * Calculate the item's effective damage per second past armor when wielded by a
      * character against a monster.
      */
     /*@{*/
-    double effective_dps(const player& guy, const monster& mon) const;
-    double effective_dps(
-        const player& guy, const monster& mon, const attack_statblock& attack) const;
+    auto effective_dps(const player& guy, const monster& mon) const -> double;
+    auto effective_dps(const player& guy, const monster& mon, const attack_statblock& attack) const
+        -> double;
     /*@}*/
     /**
      * calculate effective dps against a stock set of monsters.  by default, assume g->u
@@ -678,36 +682,36 @@ public:
      * for_calc - include monsters intended for evaluation purposes
      * for_display and for_calc are inclusive
      */
-    std::map<std::string, double> dps(
-        bool for_display, bool for_calc, const player& guy, const attack_statblock& attack) const;
-    std::map<std::string, double> dps(
-        bool for_display, bool for_calc, const attack_statblock& attack) const;
+    auto dps(bool for_display, bool for_calc, const player& guy, const attack_statblock& attack)
+        const -> std::map<std::string, double>;
+    auto dps(bool for_display, bool for_calc, const attack_statblock& attack) const
+        -> std::map<std::string, double>;
     /** return the average dps of the weapon against evaluation monsters */
-    double average_dps(const player& guy, const attack_statblock& attack) const;
+    auto average_dps(const player& guy, const attack_statblock& attack) const -> double;
 
-    double ideal_ranged_dps(const Character& who, std::optional<gun_mode>& mode) const;
+    auto ideal_ranged_dps(const Character& who, std::optional<gun_mode>& mode) const -> double;
 
     /**
      * Whether the character needs both hands to wield this item.
      */
-    bool is_two_handed(const Character& guy) const;
+    auto is_two_handed(const Character& guy) const -> bool;
 
     /** Is this item an effective melee weapon for the given damage type? */
-    bool is_melee(damage_type dt) const;
+    auto is_melee(damage_type dt) const -> bool;
 
     /**
      *  Is this item an effective melee weapon for any damage type?
      *  @see item::is_gun()
      *  @note an item can be both a gun and melee weapon concurrently
      */
-    bool is_melee() const;
+    auto is_melee() const -> bool;
 
     /**
      * The most relevant skill used with this melee weapon. Can be "null" if this is not a weapon.
      * Note this function returns null if the item is a gun for which you can use gun_skill()
      * instead.
      */
-    skill_id melee_skill() const;
+    auto melee_skill() const -> skill_id;
     /*@}*/
 
     /**
@@ -715,7 +719,7 @@ public:
      * Accounts for character's abilities and installed gun mods.
      * Guaranteed to be at least 1
      */
-    int reach_range(const Character& guy) const;
+    auto reach_range(const Character& guy) const -> int;
 
     /**
      * Sets item charges.
@@ -727,14 +731,14 @@ public:
      * Also used by countdown activation and crafting progress
      **/
     void set_counter(int value);
-    int get_counter() const;
+    auto get_counter() const -> int;
 
     /**
      * Returns true if this item is currently active and uses an explicit
      * per-turn integer countdown counter (itype::countdown_interval > 0).
      * Used by batch_turns_items() to identify items that need timer advance.
      */
-    bool has_explicit_turn_timer() const;
+    auto has_explicit_turn_timer() const -> bool;
 
     /**
      * Advance the item's countdown counter by @p n turns (batch catchup).
@@ -754,10 +758,10 @@ public:
      * @return true if this item should be deleted (count-by-charges items with no remaining
      * charges)
      */
-    static detached_ptr<item> use_charges(
+    static auto use_charges(
         detached_ptr<item>&& self, const itype_id& what, int& qty,
         std::vector<detached_ptr<item>>& used, const tripoint_bub_ms& pos,
-        const std::function<bool(const item&)>& filter = return_true<item>);
+        const std::function<bool(const item&)>& filter = return_true<item>) -> detached_ptr<item>;
 
     /**
      * Invokes item type's @ref itype::drop_action.
@@ -765,7 +769,7 @@ public:
      * @param pos Where is the item being placed. Note: the item isn't there yet.
      * @return true if the item was destroyed during placement.
      */
-    bool on_drop(const tripoint_bub_ms& pos);
+    auto on_drop(const tripoint_bub_ms& pos) -> bool;
 
     /**
      * Invokes item type's @ref itype::drop_action.
@@ -774,7 +778,7 @@ public:
      * @param map A map object associated with that position.
      * @return true if the item was destroyed during placement.
      */
-    bool on_drop(const tripoint_bub_ms& pos, map& map);
+    auto on_drop(const tripoint_bub_ms& pos, map& map) -> bool;
 
     /**
      * Consume a specific amount of items of a specific type.
@@ -785,13 +789,13 @@ public:
      * @param used On success all consumed items will be stored here.
      * @param filter Must return true for use to occur.
      */
-    static detached_ptr<item> use_amount(
+    static auto use_amount(
         detached_ptr<item>&& self, const itype_id& it, int& quantity,
         std::vector<detached_ptr<item>>& used,
-        const std::function<bool(const item&)>& filter = return_true<item>);
+        const std::function<bool(const item&)>& filter = return_true<item>) -> detached_ptr<item>;
 
     /** should only be used as a helper in creating filters */
-    bool allow_crafting_component() const;
+    auto allow_crafting_component() const -> bool;
 
     /**
      * @name Containers
@@ -803,20 +807,20 @@ public:
     /*@{*/
     /** Whether this is container. Note that container does not necessarily means it's
      * suitable for liquids. */
-    bool is_container() const;
+    auto is_container() const -> bool;
     /** Whether this is a container which can be used to store liquids. */
-    bool is_watertight_container() const;
+    auto is_watertight_container() const -> bool;
     /** Whether this item has no contents at all. */
-    bool is_container_empty() const;
+    auto is_container_empty() const -> bool;
     /** Whether removing this item's contents will permanently alter it. */
-    bool is_non_resealable_container() const;
+    auto is_non_resealable_container() const -> bool;
     /** Weather the item is contained in a container. */
-    bool is_in_container() const;
+    auto is_in_container() const -> bool;
     /**
      * Whether this item has no more free capacity for its current content.
      * @param allow_bucket Allow filling non-sealable containers
      */
-    bool is_container_full(bool allow_bucket = false) const;
+    auto is_container_full(bool allow_bucket = false) const -> bool;
     /**
      * Fill item with liquid up to its capacity. This works for guns and tools that accept
      * liquid ammo.
@@ -824,7 +828,8 @@ public:
      * @param amount Amount to fill item with, capped by remaining capacity
      * @return the remaining liquid
      */
-    detached_ptr<item> fill_with(detached_ptr<item>&& liquid, int amount = INFINITE_CHARGES);
+    auto fill_with(detached_ptr<item>&& liquid, int amount = INFINITE_CHARGES)
+        -> detached_ptr<item>;
     /**
      * How much more of this liquid (in charges) can be put in this container.
      * If this is not a container (or not suitable for the liquid), it returns 0.
@@ -834,23 +839,23 @@ public:
      * @param allow_bucket Allow filling non-sealable containers
      * @param err Message to print if no more material will fit
      */
-    int get_remaining_capacity_for_liquid(
-        const item& liquid, bool allow_bucket = false, std::string* err = nullptr) const;
-    int get_remaining_capacity_for_liquid(
-        const item& liquid, const Character& who, std::string* err = nullptr) const;
+    auto get_remaining_capacity_for_liquid(
+        const item& liquid, bool allow_bucket = false, std::string* err = nullptr) const -> int;
+    auto get_remaining_capacity_for_liquid(
+        const item& liquid, const Character& who, std::string* err = nullptr) const -> int;
     /**
      * How many charges of a given item id this container can hold.
      */
-    int get_remaining_capacity_for_id(const itype_id& liquid, bool allow_bucket) const;
+    auto get_remaining_capacity_for_id(const itype_id& liquid, bool allow_bucket) const -> int;
     /**
      * It returns the total capacity (volume) of the container for liquids.
      */
-    units::volume get_container_capacity() const;
+    auto get_container_capacity() const -> units::volume;
     /**
      * It returns the maximum volume of any contents, including liquids,
      * ammo, magazines, weapons, etc.
      */
-    units::volume get_total_capacity() const;
+    auto get_total_capacity() const -> units::volume;
     /**
      * Puts the given item into this one, no checks are performed.
      */
@@ -862,31 +867,31 @@ public:
      * newitem.in_its_container();\endcode You must pass the detached_ptr representing the current
      * object, so that it can be placed inside its container.
      */
-    static detached_ptr<item> in_its_container(detached_ptr<item>&& self);
-    static detached_ptr<item> in_container(
-        const itype_id& container_type, detached_ptr<item>&& self);
+    static auto in_its_container(detached_ptr<item>&& self) -> detached_ptr<item>;
+    static auto in_container(const itype_id& container_type, detached_ptr<item>&& self)
+        -> detached_ptr<item>;
     /*@}*/
 
-    bool item_has_uses_recursive() const;
+    auto item_has_uses_recursive() const -> bool;
 
     /*@{*/
     /**
      * Funnel related functions. See weather.cpp for their usage.
      */
-    bool is_funnel_container(units::volume& bigger_than) const;
+    auto is_funnel_container(units::volume& bigger_than) const -> bool;
     void add_rain_to_container(bool acid, int charges = 1);
     /*@}*/
 
-    int get_quality(const quality_id& id) const;
-    std::map<quality_id, int> get_qualities() const;
-    bool count_by_charges() const;
-    bool is_stackable() const;
+    auto get_quality(const quality_id& id) const -> int;
+    auto get_qualities() const -> std::map<quality_id, int>;
+    auto count_by_charges() const -> bool;
+    auto is_stackable() const -> bool;
 
     /**
      * If count_by_charges(), returns charges, otherwise 1
      */
-    int count() const;
-    bool craft_has_charges();
+    auto count() const -> int;
+    auto craft_has_charges() -> bool;
 
     /**
      * Modify the charges of this item, only use for items counted by charges!
@@ -930,7 +935,7 @@ public:
      * @param temperature Temperature flag used to cap the duration.
      * @returns Remaining guaranteed freshness duration, assuming current storage conditions.
      */
-    time_duration minimum_freshness_duration(temperature_flag temperature) const;
+    auto minimum_freshness_duration(temperature_flag temperature) const -> time_duration;
 
     /**
      * This is part of a workaround so that items don't rot away to nothing if the smoking rack
@@ -958,17 +963,17 @@ public:
         temperature_flag flag, const weather_manager& weather_generator) -> detached_ptr<item>;
     /*@}*/
 
-    int get_comestible_fun() const;
+    auto get_comestible_fun() const -> int;
 
     /** whether an item is perishable (can rot) */
-    bool goes_bad() const;
+    auto goes_bad() const -> bool;
 
     /** whether an item is perishable (can rot), even if it is currently in a preserving container
      */
-    bool goes_bad_after_opening(bool strict = false) const;
+    auto goes_bad_after_opening(bool strict = false) const -> bool;
 
     /** Get the shelf life of the item*/
-    time_duration get_shelf_life() const;
+    auto get_shelf_life() const -> time_duration;
 
     /** Update @ref rot from current location without removing rotten-away items. */
     void update_rot_from_location(temperature_flag temperature);
@@ -982,7 +987,7 @@ public:
     auto rot_temperature(temperature_flag fallback) const -> units::temperature;
 
     /** Get @ref rot value relative to shelf life (or 0 if item does not spoil) */
-    double get_relative_rot() const;
+    auto get_relative_rot() const -> double;
 
     /** Set current item @ref rot relative to shelf life (no-op if item does not spoil) */
     void set_relative_rot(double val);
@@ -998,16 +1003,16 @@ public:
      * 1 for other comestibles,
      * 0 otherwise.
      */
-    int spoilage_sort_order() const;
+    auto spoilage_sort_order() const -> int;
 
     /** an item is fresh if it is capable of rotting but still has a long shelf life remaining */
-    bool is_fresh() const { return goes_bad() && get_relative_rot() < 0.1; }
+    auto is_fresh() const -> bool { return goes_bad() && get_relative_rot() < 0.1; }
 
     /** an item is about to become rotten when shelf life has nearly elapsed */
-    bool is_going_bad() const { return get_relative_rot() > 0.9; }
+    auto is_going_bad() const -> bool { return get_relative_rot() > 0.9; }
 
     /** returns true if item is now rotten after all shelf life has elapsed */
-    bool rotten() const { return get_relative_rot() > 1.0; }
+    auto rotten() const -> bool { return get_relative_rot() > 1.0; }
 
     /** true if a parent container keeps this item from rotting */
     auto is_in_preserving_container() const -> bool;
@@ -1020,18 +1025,18 @@ public:
      * days
      * @return true if the item has enough rot to be removed, false otherwise.
      */
-    bool has_rotten_away() const;
+    auto has_rotten_away() const -> bool;
 
-    time_duration get_rot() const {
+    auto get_rot() const -> time_duration {
         const_cast<item*>(this)->update_rot_from_location(temperature_flag::TEMP_NORMAL);
         return rot;
     }
     void mod_rot(const time_duration& val) { rot += val; }
 
     /** Time for this item to be fully fermented. */
-    time_duration brewing_time() const;
+    auto brewing_time() const -> time_duration;
     /** The results of fermenting this item. */
-    const std::vector<itype_id>& brewing_results() const;
+    auto brewing_results() const -> const std::vector<itype_id>&;
 
     /**
      * Detonates the item and adds remains (if any) to drops.
@@ -1039,11 +1044,11 @@ public:
      * potentially destroying other items and invalidating iterators.
      * Should NOT be called on an item on the map, but on a local copy.
      */
-    static detached_ptr<item> detonate(
-        detached_ptr<item>&& self, const tripoint_bub_ms& p,
-        std::vector<detached_ptr<item>>& drops);
+    static auto detonate(
+        detached_ptr<item>&& self, const tripoint_bub_ms& p, std::vector<detached_ptr<item>>& drops)
+        -> detached_ptr<item>;
 
-    bool will_explode_in_fire() const;
+    auto will_explode_in_fire() const -> bool;
 
     /**
      * @name Material(s) of the item
@@ -1061,73 +1066,73 @@ public:
      * Note that this may also return a different material each time it's invoked (if the
      * item is made from several materials).
      */
-    const material_type& get_random_material() const;
+    auto get_random_material() const -> const material_type&;
     /**
      * Get the basic (main) material of this item. May return the null-material.
      */
-    const material_type& get_base_material() const;
+    auto get_base_material() const -> const material_type&;
     /**
      * The ids of all the materials this is made of.
      * This may return an empty vector.
      * The returned vector does not contain the null id.
      */
-    const std::vector<material_id>& made_of() const;
+    auto made_of() const -> const std::vector<material_id>&;
     /**
      * The ids of all the qualities this contains.
      */
-    const std::map<quality_id, int>& quality_of() const;
+    auto quality_of() const -> const std::map<quality_id, int>&;
     /**
      * Same as @ref made_of(), but returns the @ref material_type directly.
      */
-    std::vector<const material_type*> made_of_types() const;
+    auto made_of_types() const -> std::vector<const material_type*>;
     /**
      * Check we are made of at least one of a set (e.g. true if at least
      * one item of the passed in set matches any material).
      * @param mat_idents Set of material ids.
      */
-    bool made_of_any(const std::set<material_id>& mat_idents) const;
+    auto made_of_any(const std::set<material_id>& mat_idents) const -> bool;
     /**
      * Check we are made of only the materials (e.g. false if we have
      * one material not in the set or no materials at all).
      * @param mat_idents Set of material ids.
      */
-    bool only_made_of(const std::set<material_id>& mat_idents) const;
+    auto only_made_of(const std::set<material_id>& mat_idents) const -> bool;
     /**
      * Check we are made of this material (e.g. matches at least one
      * in our set.)
      */
-    bool made_of(const material_id& mat_ident) const;
+    auto made_of(const material_id& mat_ident) const -> bool;
     /**
      * If contents nonempty, return true if item phase is same, else false
      */
-    bool contents_made_of(phase_id phase) const;
+    auto contents_made_of(phase_id phase) const -> bool;
     /**
      * If contents nonempty, return true if itype phase is same, else false
      */
-    bool contents_normally_made_of(phase_id phase) const;
+    auto contents_normally_made_of(phase_id phase) const -> bool;
     /**
      * Are we solid, liquid, gas, plasma?
      */
-    bool made_of(phase_id phase) const;
+    auto made_of(phase_id phase) const -> bool;
     /**
      * Returns a list of components used to craft this item or the default
      * components if it wasn't player-crafted.
      */
-    std::vector<item_comp> get_uncraft_components() const;
+    auto get_uncraft_components() const -> std::vector<item_comp>;
     /**
      * Whether the items is conductive.
      */
-    bool conductive() const;
+    auto conductive() const -> bool;
     /**
      * Whether the items is flammable. (Make sure to keep this in sync with
      * fire code in fields.cpp)
      * @param threshold Item is flammable if it provides more fuel than threshold.
      */
-    bool flammable(int threshold = 0) const;
+    auto flammable(int threshold = 0) const -> bool;
     /**
      * Whether the item can be repaired beyond normal health.
      */
-    bool reinforceable() const;
+    auto reinforceable() const -> bool;
     /*@}*/
 
     /**
@@ -1140,19 +1145,19 @@ public:
      * resistance (to allow hypothetical calculations for gas masks).
      */
     /*@{*/
-    int acid_resist(bool to_self = false, int base_env_resist = 0) const;
-    int fire_resist(bool to_self = false, int base_env_resist = 0) const;
-    int bash_resist(bool to_self = false) const;
-    int cut_resist(bool to_self = false) const;
-    int stab_resist(bool to_self = false) const;
-    int bullet_resist(bool to_self = false) const;
+    auto acid_resist(bool to_self = false, int base_env_resist = 0) const -> int;
+    auto fire_resist(bool to_self = false, int base_env_resist = 0) const -> int;
+    auto bash_resist(bool to_self = false) const -> int;
+    auto cut_resist(bool to_self = false) const -> int;
+    auto stab_resist(bool to_self = false) const -> int;
+    auto bullet_resist(bool to_self = false) const -> int;
     /*@}*/
 
     /**
      * Returns the normal hearing protection of the item, in dB spl
      * If advanced is true, returns the advanced (active) hearing protection of the item, in dB spl.
      */
-    int get_hearing_protection(bool advanced = false) const;
+    auto get_hearing_protection(bool advanced = false) const -> int;
 
     /**
      * Assuming that specified du hit the armor, reduce du based on the item's resistance to the
@@ -1162,22 +1167,22 @@ public:
     /**
      * Resistance provided by this item against damage type given by an enum.
      */
-    int damage_resist(damage_type dt, bool to_self = false) const;
+    auto damage_resist(damage_type dt, bool to_self = false) const -> int;
 
     /**
      * @returns damage resistance override, if set.
      */
-    std::optional<resistances> damage_resistance_override() const;
+    auto damage_resistance_override() const -> std::optional<resistances>;
 
     /**
      * Returns resistance to being damaged by attack against the item itself.
      * Calculated from item's materials.
      * @param worst If this is true, the worst resistance is used. Otherwise the best one.
      */
-    int chip_resistance(bool worst = false) const;
+    auto chip_resistance(bool worst = false) const -> int;
 
     /** How much damage has the item sustained? */
-    int damage() const;
+    auto damage() const -> int;
 
     /**
      * Scale item damage to the given number of levels. This function is
@@ -1195,20 +1200,20 @@ public:
      *
      * @param max Maximum number of levels
      */
-    int damage_level(int max) const;
+    auto damage_level(int max) const -> int;
 
     /** Minimum amount of damage to an item (state of maximum repair) */
-    int min_damage() const;
+    auto min_damage() const -> int;
 
     /** Maximum amount of damage to an item (state before destroyed) */
-    int max_damage() const;
+    auto max_damage() const -> int;
 
     /**
      * Relative item health.
      * Returns 1 for undamaged ||items, values in the range (0, 1) for damaged items
      * and values above 1 for reinforced ++items.
      */
-    float get_relative_health() const;
+    auto get_relative_health() const -> float;
 
     /**
      * Apply damage to const itemrained by @ref min_damage and @ref max_damage
@@ -1216,24 +1221,24 @@ public:
      * @param dt type of damage which may be passed to @ref on_damage callback
      * @return whether item should be destroyed
      */
-    bool mod_damage(int qty, damage_type dt);
+    auto mod_damage(int qty, damage_type dt) -> bool;
     /// same as other mod_damage, but uses @ref DT_NULL as damage type.
-    bool mod_damage(int qty);
+    auto mod_damage(int qty) -> bool;
 
     /**
      * Increment item damage by @ref itype::damage_scale constrained by @ref max_damage
      * @param dt type of damage which may be passed to @ref on_damage callback
      * @return whether item should be destroyed
      */
-    bool inc_damage(damage_type dt);
+    auto inc_damage(damage_type dt) -> bool;
     /// same as other inc_damage, but uses @ref DT_NULL as damage type.
-    bool inc_damage();
+    auto inc_damage() -> bool;
 
     /** Provide color for UI display dependent upon current item damage level */
-    nc_color damage_color() const;
+    auto damage_color() const -> nc_color;
 
     /** Provide prefix symbol for UI display dependent upon current item damage level */
-    std::string damage_symbol() const;
+    auto damage_symbol() const -> std::string;
 
     /**
      * Provides a prefix for the durability state of the item. with ITEM_HEALTH_BAR enabled,
@@ -1241,16 +1246,16 @@ public:
      * if include_intact is true, this provides a string for the corner case of a player
      * with ITEM_HEALTH_BAR disabled, but we need still a string for some reason.
      */
-    std::string durability_indicator(bool include_intact = false) const;
+    auto durability_indicator(bool include_intact = false) const -> std::string;
 
     /** If possible to repair this item what tools could potentially be used for this purpose? */
-    const std::set<itype_id>& repaired_with() const;
+    auto repaired_with() const -> const std::set<itype_id>&;
 
     /**
      * Check whether the item has been marked (by calling mark_as_used_by_player)
      * as used by this specific player.
      */
-    bool already_used_by_player(const player& p) const;
+    auto already_used_by_player(const player& p) const -> bool;
     /**
      * Marks the item as being used by this specific player, it remains unmarked
      * for other players. The player is identified by its id.
@@ -1272,12 +1277,14 @@ public:
      * Returns false if the item is not destroyed.
      */
     /*@{*/
-    static detached_ptr<item> process(
+    static auto process(
         detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, bool activate,
-        const int ticks, temperature_flag flag = temperature_flag::TEMP_NORMAL);
-    static detached_ptr<item> process(
+        const int ticks, temperature_flag flag = temperature_flag::TEMP_NORMAL)
+        -> detached_ptr<item>;
+    static auto process(
         detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, bool activate,
-        temperature_flag flag, const weather_manager& weather_generator, const int ticks);
+        temperature_flag flag, const weather_manager& weather_generator, const int ticks)
+        -> detached_ptr<item>;
     /*@}*/
     /**
      * Helper to bring a cable back to its initial state.
@@ -1287,12 +1294,12 @@ public:
     /**
      * Whether the item should be processed (by calling @ref process).
      */
-    bool needs_processing() const;
+    auto needs_processing() const -> bool;
     auto invalidate_processing_cache_upwards() -> void;
     /**
      * The rate at which an item should be processed, in number of turns between updates.
      */
-    int processing_speed() const;
+    auto processing_speed() const -> int;
     /**
      * Process and apply artifact effects. This should be called exactly once each turn, it may
      * modify character stats (like speed, strength, ...), so call it after those have been reset.
@@ -1301,72 +1308,72 @@ public:
     void process_artifact(player* carrier);
     void process_relic(Character* carrier);
 
-    bool destroyed_at_zero_charges() const;
+    auto destroyed_at_zero_charges() const -> bool;
     // Most of the is_whatever() functions call the same function in our itype
-    bool is_null() const; // True if type is NULL, or points to the null item (id == 0)
-    bool is_comestible() const;
-    bool is_food() const;           // Ignoring the ability to eat batteries, etc.
-    bool is_food_container() const; // Ignoring the ability to eat batteries, etc.
-    bool is_med_container() const;
-    bool is_ammo_container() const; // does this item contain ammo? (excludes magazines)
-    bool is_medication() const;     // Is it a medication that only pretends to be food?
-    bool is_bionic() const;
-    bool is_magazine() const;
-    bool is_battery() const;
-    bool is_ammo_belt() const;
-    bool is_bandolier() const;
-    bool is_holster() const;
-    bool is_ammo() const;
+    auto is_null() const -> bool; // True if type is NULL, or points to the null item (id == 0)
+    auto is_comestible() const -> bool;
+    auto is_food() const -> bool;           // Ignoring the ability to eat batteries, etc.
+    auto is_food_container() const -> bool; // Ignoring the ability to eat batteries, etc.
+    auto is_med_container() const -> bool;
+    auto is_ammo_container() const -> bool; // does this item contain ammo? (excludes magazines)
+    auto is_medication() const -> bool;     // Is it a medication that only pretends to be food?
+    auto is_bionic() const -> bool;
+    auto is_magazine() const -> bool;
+    auto is_battery() const -> bool;
+    auto is_ammo_belt() const -> bool;
+    auto is_bandolier() const -> bool;
+    auto is_holster() const -> bool;
+    auto is_ammo() const -> bool;
     // is this armor for a pet creature?  if on_pet is true, returns false if a pet isn't
     // wearing it
-    bool is_pet_armor(bool on_pet = false) const;
-    bool is_armor() const;
-    bool is_book() const;
-    bool is_map() const;
-    bool is_salvageable(bool strict = false) const;
-    bool is_craft() const;
+    auto is_pet_armor(bool on_pet = false) const -> bool;
+    auto is_armor() const -> bool;
+    auto is_book() const -> bool;
+    auto is_map() const -> bool;
+    auto is_salvageable(bool strict = false) const -> bool;
+    auto is_craft() const -> bool;
 
-    bool is_deployable() const;
-    bool is_tool() const;
-    bool is_transformable() const;
-    bool is_artifact() const;
-    bool is_relic(bool not_itype = false) const;
-    bool is_pocket_dimension_key() const;
-    bool is_bucket() const;
-    bool is_bucket_nonempty() const;
+    auto is_deployable() const -> bool;
+    auto is_tool() const -> bool;
+    auto is_transformable() const -> bool;
+    auto is_artifact() const -> bool;
+    auto is_relic(bool not_itype = false) const -> bool;
+    auto is_pocket_dimension_key() const -> bool;
+    auto is_bucket() const -> bool;
+    auto is_bucket_nonempty() const -> bool;
 
-    bool is_brewable() const;
-    bool is_engine() const;
-    bool is_wheel() const;
-    bool is_fuel() const;
-    bool is_toolmod() const;
+    auto is_brewable() const -> bool;
+    auto is_engine() const -> bool;
+    auto is_wheel() const -> bool;
+    auto is_fuel() const -> bool;
+    auto is_toolmod() const -> bool;
 
-    bool is_faulty() const;
-    bool is_irremovable() const;
+    auto is_faulty() const -> bool;
+    auto is_irremovable() const -> bool;
 
-    bool is_unarmed_weapon() const; // Returns true if the item should be considered unarmed
+    auto is_unarmed_weapon() const -> bool; // Returns true if the item should be considered unarmed
 
     // If this is food, returns itself.  If it contains food, return that
     // contents.  Otherwise, returns nullptr.
-    item* get_food();
-    const item* get_food() const;
+    auto get_food() -> item*;
+    auto get_food() const -> const item*;
 
     /** How resistant clothes made of this material are to wind (0-100) */
-    int wind_resist() const;
+    auto wind_resist() const -> int;
 
     /** What faults can potentially occur with this item? */
-    std::set<fault_id> faults_potential() const;
+    auto faults_potential() const -> std::set<fault_id>;
 
     /** Returns the total area of this wheel or 0 if it isn't one. */
-    int wheel_area() const;
+    auto wheel_area() const -> int;
 
     /** Returns energy of one charge of this item as fuel for an engine. */
-    float fuel_energy() const;
+    auto fuel_energy() const -> float;
     /** Returns the id of the terrain that pumps this fuel, if any. */
-    ter_id fuel_pump_terrain() const;
-    bool has_explosion_data() const;
-    struct fuel_explosion get_explosion_data();
-    float get_kcal_mult() const;
+    auto fuel_pump_terrain() const -> ter_id;
+    auto has_explosion_data() const -> bool;
+    auto get_explosion_data() -> struct fuel_explosion;
+    auto get_kcal_mult() const -> float;
     void set_kcal_mult(float val);
 
     /**
@@ -1375,8 +1382,8 @@ public:
      * For example, airtight for gas, acidproof for acid etc.
      */
     /*@{*/
-    bool can_contain(const item& it) const;
-    bool can_contain(const itype& tp) const;
+    auto can_contain(const item& it) const -> bool;
+    auto can_contain(const itype& tp) const -> bool;
     /*@}*/
 
     /**
@@ -1384,45 +1391,46 @@ public:
      * Only the base item is considered with any mods ignored
      * @see player::can_reload()
      */
-    bool is_reloadable() const;
+    auto is_reloadable() const -> bool;
     /**
      * Returns true if this item can be reloaded with specified ammo type,
      * ignoring currently loaded ammo.
      */
-    bool can_reload_with(const ammotype& ammo) const;
+    auto can_reload_with(const ammotype& ammo) const -> bool;
     /**
      * Returns true if this item can be reloaded with specified ammo item,
      * ignoring currently loaded ammo.
      */
-    bool can_reload_with(const itype_id& ammo) const;
+    auto can_reload_with(const itype_id& ammo) const -> bool;
     /** Returns true if this item can be reloaded with specified ammo type at this moment. */
-    bool is_reloadable_with(const itype_id& ammo) const;
+    auto is_reloadable_with(const itype_id& ammo) const -> bool;
     /** Returns true if not empty if it's liquid, it's not currently frozen in resealable container
      */
-    bool can_unload_liquid() const;
+    auto can_unload_liquid() const -> bool;
 
-    bool is_dangerous() const; // Is it an active grenade or something similar that will hurt us?
+    auto is_dangerous() const -> bool; // Is it an active grenade or something similar that will
+                                       // hurt us?
 
     /** Is item derived from a zombie? */
-    bool is_tainted() const;
+    auto is_tainted() const -> bool;
 
     /**
      * Is this item flexible enough to be worn on body parts like antlers?
      */
-    bool is_soft() const;
+    auto is_soft() const -> bool;
 
     /**
      * Does the item provide the artifact effect when it is wielded?
      */
-    bool has_effect_when_wielded(art_effect_passive effect) const;
+    auto has_effect_when_wielded(art_effect_passive effect) const -> bool;
     /**
      * Does the item provide the artifact effect when it is worn?
      */
-    bool has_effect_when_worn(art_effect_passive effect) const;
+    auto has_effect_when_worn(art_effect_passive effect) const -> bool;
     /**
      * Does the item provide the artifact effect when it is carried?
      */
-    bool has_effect_when_carried(art_effect_passive effect) const;
+    auto has_effect_when_carried(art_effect_passive effect) const -> bool;
 
     /**
      * Set the snippet text (description) of this specific item, using the snippet library.
@@ -1430,54 +1438,54 @@ public:
      */
     void set_snippet(const snippet_id& id);
 
-    bool operator<(const item& other) const;
+    auto operator<(const item& other) const -> bool;
 
     /** LUA: We need this operator defined for Lua bindings to compile. */
-    inline bool operator==(const item& rhs) const { return this == &rhs; };
+    inline auto operator==(const item& rhs) const -> bool { return this == &rhs; };
     /** LUA: We need this operator defined for Lua bindings to compile. */
-    inline bool operator<=(const item& other) const {
+    inline auto operator<=(const item& other) const -> bool {
         return operator<(other) || operator==(other);
     }
 
     /** List of all @ref components in printable form, empty if this item has
      * no components */
-    std::string components_to_string() const;
+    auto components_to_string() const -> std::string;
 
     /** Creates a hash from the itype_ids of this item's @ref components. */
-    uint64_t make_component_hash() const;
+    auto make_component_hash() const -> uint64_t;
 
     /** return the unique identifier of the items underlying type */
-    const itype_id& typeId() const;
+    auto typeId() const -> const itype_id&;
 
     /**
      * Return a contained item (if any and only one).
      */
-    const item& get_contained() const;
+    auto get_contained() const -> const item&;
     /**
      * Unloads the item's contents.
      * @param c Character who receives the contents.
      *          If c is the player, liquids will be handled, otherwise they will be spilled.
      * @return If the item is now empty.
      */
-    bool spill_contents(Character& c);
+    auto spill_contents(Character& c) -> bool;
     /**
      * Unloads the item's contents.
      * @param pos Position to dump the contents on.
      * @return If the item is now empty.
      */
-    bool spill_contents(const tripoint_bub_ms& pos);
+    auto spill_contents(const tripoint_bub_ms& pos) -> bool;
 
     /** Checks if item is a holster and currently capable of storing obj
      *  @param obj object that we want to holster
      *  @param ignore only check item is compatible and ignore any existing contents
      */
-    bool can_holster(const item& obj, bool ignore = false) const;
+    auto can_holster(const item& obj, bool ignore = false) const -> bool;
 
     /** Checks if item is a bandolier and currently capable of storing obj
      *  @param obj object that we want to holster
      *  @param ignore only check item is compatible and ignore any existing contents
      */
-    bool can_put_in_bandolier(const item& obj, bool ignore = false) const;
+    auto can_put_in_bandolier(const item& obj, bool ignore = false) const -> bool;
 
     /**
      * Callback when a character starts wearing the item. The item is already in the worn
@@ -1525,7 +1533,7 @@ public:
      */
     void on_map_placement(const tripoint_abs_ms& abs_pos);
 
-    std::vector<trait_id> mutations_from_wearing(const Character& guy) const;
+    auto mutations_from_wearing(const Character& guy) const -> std::vector<trait_id>;
 
     /**
      * Name of the item type (not the item), with proper plural.
@@ -1536,7 +1544,7 @@ public:
      * Or "The jacket is too small", when it applies to all jackets, not just the one the
      * character tried to wear).
      */
-    std::string type_name(unsigned int quantity = 1) const;
+    auto type_name(unsigned int quantity = 1) const -> std::string;
 
     /**
      * Number of (charges of) this item that fit into the given volume.
@@ -1545,7 +1553,7 @@ public:
      *
      * For items not counted by charges, this returns vol / this->volume().
      */
-    int charges_per_volume(const units::volume& vol) const;
+    auto charges_per_volume(const units::volume& vol) const -> int;
 
     /**
      * @name Item variables
@@ -1571,7 +1579,8 @@ public:
     /*@{*/
 
     template <typename T, typename Conv = data_vars::type_converter_t<T>>
-    T get_var(const std::string& name, const T& default_value, const Conv& conv = {}) const {
+    auto get_var(const std::string& name, const T& default_value, const Conv& conv = {}) const
+        -> T {
         return item_vars_.get<T, Conv>(name, default_value, conv);
     }
 
@@ -1580,15 +1589,15 @@ public:
         item_vars_.set<T>(name, value, conv);
     }
 
-    std::string get_var(const std::string& name, const char* default_value) const {
+    auto get_var(const std::string& name, const char* default_value) const -> std::string {
         return item_vars_.get(name, default_value);
     }
 
-    std::string get_var(const std::string& name, const std::string& default_value) const {
+    auto get_var(const std::string& name, const std::string& default_value) const -> std::string {
         return item_vars_.get(name, default_value);
     }
 
-    std::string get_var(const std::string& name) const { return item_vars_.get(name, ""); }
+    auto get_var(const std::string& name) const -> std::string { return item_vars_.get(name, ""); }
 
     void set_var(const std::string& name, const char* value) { item_vars_.set(name, value); };
 
@@ -1631,7 +1640,7 @@ public:
     /** Adds child items to the contents of this one. */
     void add_item_with_id(const itype_id& itype, int count = 1);
     /** Checks if this item contains an item with itype. */
-    bool has_item_with_id(const itype_id& itype) const;
+    auto has_item_with_id(const itype_id& itype) const -> bool;
     /*@}*/
 
     /**
@@ -1648,14 +1657,14 @@ public:
      */
     /*@{*/
 
-    bool has_flag(const flag_id& flag) const;
+    auto has_flag(const flag_id& flag) const -> bool;
 
     /**Does this item have the specified vitamin*/
-    bool has_vitamin(const vitamin_id& vitamin) const;
+    auto has_vitamin(const vitamin_id& vitamin) const -> bool;
 
     template <typename Container,
               typename T = std::decay_t<decltype(*std::declval<const Container&>().begin())>>
-    bool has_any_flag(const Container& flags) const {
+    auto has_any_flag(const Container& flags) const -> bool {
         return std::any_of(flags.begin(), flags.end(), [&](const T& flag) {
             return has_flag(flag);
         });
@@ -1663,7 +1672,7 @@ public:
 
     template <typename Container,
               typename T = std::decay_t<decltype(*std::declval<const Container&>().begin())>>
-    bool has_any_vitamin(const Container& vitamins) const {
+    auto has_any_vitamin(const Container& vitamins) const -> bool {
         return std::any_of(vitamins.begin(), vitamins.end(), [&](const T& vitamin) {
             return has_vitamin(vitamin);
         });
@@ -1674,11 +1683,11 @@ public:
      * Essentially get_flags().count(f).
      * Works faster than `has_flag`
      */
-    bool has_own_flag(const flag_id& f) const;
+    auto has_own_flag(const flag_id& f) const -> bool;
 
     /** returs read-only set of flags of this item (not including flags from item type or gunmods)
      */
-    const FlagsSetType& get_flags() const;
+    auto get_flags() const -> const FlagsSetType&;
 
     /** Sets an item specific flag. */
     void set_flag(const flag_id& flag);
@@ -1694,13 +1703,13 @@ public:
     /*@}*/
 
     /**Does this item have the specified fault*/
-    bool has_fault(const fault_id& fault) const;
+    auto has_fault(const fault_id& fault) const -> bool;
 
     /**If item made out of glass, or has the SHATTERS flag?*/
-    bool can_shatter() const;
+    auto can_shatter() const -> bool;
 
     /** If the item is non-rigid: either has rigid = false or max_encumber higher than encumber */
-    bool is_non_rigid() const;
+    auto is_non_rigid() const -> bool;
 
     /**
      * @name Item properties
@@ -1711,13 +1720,14 @@ public:
      *
      */
     /*@{*/
-    bool has_property(const std::string& prop) const;
+    auto has_property(const std::string& prop) const -> bool;
     /**
      * Get typed property for item.
      * Return same type as the passed default value, or string where no default provided
      */
-    std::string get_property_string(const std::string& prop, const std::string& def = "") const;
-    int64_t get_property_int64_t(const std::string& prop, int64_t def = 0) const;
+    auto get_property_string(const std::string& prop, const std::string& def = "") const
+        -> std::string;
+    auto get_property_int64_t(const std::string& prop, int64_t def = 0) const -> int64_t;
     /*@}*/
 
     /**
@@ -1733,15 +1743,15 @@ public:
      * @param width If greater 0, the light is emitted in an arc, this is the angle of it.
      * @param direction The direction of the light arc. In degrees.
      */
-    bool getlight(float& luminance, units::angle& width, units::angle& direction) const;
+    auto getlight(float& luminance, units::angle& width, units::angle& direction) const -> bool;
     /**
      * How much light (see lightmap.cpp) the item emits (it's assumed to be circular).
      */
-    int getlight_emit() const;
+    auto getlight_emit() const -> int;
     /**
      * Whether the item emits any light at all.
      */
-    bool is_emissive() const;
+    auto is_emissive() const -> bool;
     /*@}*/
 
     /**
@@ -1751,17 +1761,17 @@ public:
     /**
      * Whether this is actually a seed, the seed functions won't be of much use for non-seeds.
      */
-    bool is_seed() const;
+    auto is_seed() const -> bool;
     /**
      * Time it takes to grow from one stage to another. There are 4 plant stages:
      * seed, seedling, mature and harvest. Non-seed items return 0.
      */
-    time_duration get_plant_epoch() const;
+    auto get_plant_epoch() const -> time_duration;
     /**
      * The name of the plant as it appears in the various informational menus. This should be
      * translated. Returns an empty string for non-seed items.
      */
-    std::string get_plant_name() const;
+    auto get_plant_name() const -> std::string;
     /*@}*/
 
     /**
@@ -1775,7 +1785,7 @@ public:
     /**
      * Whether this item (when worn) covers the given body part.
      */
-    bool covers(const bodypart_id& bp) const;
+    auto covers(const bodypart_id& bp) const -> bool;
     /**
      * Bitset of all covered body parts.
      *
@@ -1785,7 +1795,7 @@ public:
      * For testing only a single body part, use @ref covers instead. This function allows you
      * to get the whole covering data in one call.
      */
-    body_part_set get_covered_body_parts() const;
+    auto get_covered_body_parts() const -> body_part_set;
     /**
      * Bitset of all covered body parts, from a specific side.
      *
@@ -1797,87 +1807,89 @@ public:
      *
      * @param s Specifies the side. Will be ignored for non-sided items.
      */
-    body_part_set get_covered_body_parts(side s) const;
+    auto get_covered_body_parts(side s) const -> body_part_set;
     /**
      * Returns true if item is armor and can be worn on different sides of the body
      */
-    bool is_sided() const;
+    auto is_sided() const -> bool;
     /**
      *  Returns side item currently worn on. Returns BOTH if item is not sided or no side currently
      * set
      */
-    side get_side() const;
+    auto get_side() const -> side;
     /**
      * Change the side on which the item is worn. Returns false if the item is not sided
      */
-    bool set_side(side s);
+    auto set_side(side s) -> bool;
 
     /**
      * Swap the side on which the item is worn. Returns false if the item is not sided
      */
-    bool swap_side();
+    auto swap_side() -> bool;
     /**
      * Returns the warmth value that this item has when worn. See player class for temperature
      * related code, or @ref player::warmth. Returned values should be positive. A value
      * of 0 indicates no warmth from this item at all (this is also the default for non-armor).
      */
-    int get_warmth() const;
+    auto get_warmth() const -> int;
     /**
      * Returns the @ref islot_armor::thickness value, or 0 for non-armor. Thickness is are
      * relative value that affects the items resistance against bash / cutting / bullet damage.
      */
-    int get_thickness() const;
+    auto get_thickness() const -> int;
     /**
      * Returns clothing layer for item.
      */
-    layer_level get_layer() const;
+    auto get_layer() const -> layer_level;
     /*
      * Returns the average coverage of each piece of data this item
      */
-    int get_avg_coverage() const;
+    auto get_avg_coverage() const -> int;
     /**
      * Returns the highest coverage that any piece of data that this item has that covers the
      * bodypart. Values range from 0 (not covering anything) to 100 (covering the whole body part).
      * Items that cover more are more likely to absorb damage from attacks.
      */
-    int get_coverage(const bodypart_id& bodypart) const;
+    auto get_coverage(const bodypart_id& bodypart) const -> int;
     /**
      * Returns the encumbrance value that this item has when worn by given
      * player, when containing a particular volume of contents.
      * Returns 0 if this can not be worn at all.
      */
-    int get_encumber_when_containing(
-        const Character&, const units::volume& contents_volume, const bodypart_id& bodypart) const;
+    auto get_encumber_when_containing(
+        const Character&, const units::volume& contents_volume, const bodypart_id& bodypart) const
+        -> int;
     /**
      * Returns the encumbrance value that this item has when worn by given
      * player.
      * Returns 0 if this is can not be worn at all.
      */
-    std::optional<armor_portion_data> portion_for_bodypart(const bodypart_id& bodypart) const;
+    auto portion_for_bodypart(const bodypart_id& bodypart) const
+        -> std::optional<armor_portion_data>;
     /**
      * Returns the average encumbrance value that this item across all portions
      * Returns 0 if this is can not be worn at all.
      */
-    int get_avg_encumber(const Character&) const;
-    int get_encumber(const Character&, const bodypart_id& bodypart) const;
+    auto get_avg_encumber(const Character&) const -> int;
+    auto get_encumber(const Character&, const bodypart_id& bodypart) const -> int;
     /**
      * Returns the storage amount (@ref islot_armor::storage) that this item provides when worn.
      * For non-armor it returns 0. The storage amount increases the volume capacity of the
      * character that wears the item.
      */
-    units::volume get_storage() const;
+    auto get_storage() const -> units::volume;
     /**
      * Returns the weight capacity modifier (@ref islot_armor::weight_capacity_modifier) that this
      * item provides when worn. For non-armor it returns 1. The modifier is multiplied with the
      * weight capacity of the character that wears the item.
      */
-    float get_weight_capacity_modifier() const;
+    auto get_weight_capacity_modifier() const -> float;
     /**
      * Returns the weight capacity bonus (@ref islot_armor::weight_capacity_modifier) that this item
      * provides when worn. For non-armor it returns 0. The bonus is added to the total weight
      * capacity of the character that wears the item.
      */
-    units::mass get_weight_capacity_bonus() const;
+    auto get_weight_capacity_bonus() const -> units::mass;
     /**
      * Returns the resistance to environmental effects (@ref islot_armor::env_resist) that this
      * item provides when worn. See @ref player::get_env_resist. Higher values are better.
@@ -1888,33 +1900,33 @@ public:
      * modifications to resistance for you. Note that this parameter will
      * never decrease base resistnace.
      */
-    int get_env_resist(int override_base_resist = 0) const;
+    auto get_env_resist(int override_base_resist = 0) const -> int;
     /**
      * Returns the base resistance to environmental effects if an item (for example a gas mask)
      * requires a gas filter to operate and this filter is installed. Used in iuse::gasmask to
      * change protection of a gas mask if it has (or don't has) filters. For other applications
      * use get_env_resist() above.
      */
-    int get_base_env_resist_w_filter() const;
+    auto get_base_env_resist_w_filter() const -> int;
     /**
      * Whether this is a power armor item. Not necessarily the main armor, it could be a helmet
      * or similar.
      */
-    bool is_power_armor() const;
+    auto is_power_armor() const -> bool;
 
-    bool requires_slots() const;
-    std::map<flag_id, int> get_provided_slots() const;
-    std::map<flag_id, int> get_required_slots() const;
+    auto requires_slots() const -> bool;
+    auto get_provided_slots() const -> std::map<flag_id, int>;
+    auto get_required_slots() const -> std::map<flag_id, int>;
 
     /**
      * If this is an armor item, return its armor data. You should probably not use this function,
      * use the various functions above (like @ref get_storage) to access armor data directly.
      */
-    const islot_armor* find_armor_data() const;
+    auto find_armor_data() const -> const islot_armor*;
     /**
      * Returns true whether this item can be worn only when @param it is worn.
      */
-    bool is_worn_only_with(const item& it) const;
+    auto is_worn_only_with(const item& it) const -> bool;
 
     /**
      * @name Pet armor related functions.
@@ -1923,9 +1935,9 @@ public:
      * armor items, those items can be worn by pets. The functions are safe to call for any
      * item, for non-pet armor they return a default value.
      */
-    units::volume get_pet_armor_max_vol() const;
-    units::volume get_pet_armor_min_vol() const;
-    bodytype_id get_pet_armor_bodytype() const;
+    auto get_pet_armor_max_vol() const -> units::volume;
+    auto get_pet_armor_min_vol() const -> units::volume;
+    auto get_pet_armor_bodytype() const -> bodytype_id;
     /*@}*/
 
     /**
@@ -1939,13 +1951,13 @@ public:
      * has no chapters at all.
      * Each reading will "consume" a chapter, if the book has no unread chapters, it's less fun.
      */
-    int get_chapters() const;
+    auto get_chapters() const -> int;
     /**
      * Get the number of unread chapters. If the item is no book or has no chapters, it returns 0.
      * This is a per-character setting, different characters may have different number of
      * unread chapters.
      */
-    int get_remaining_chapters(const Character& ch) const;
+    auto get_remaining_chapters(const Character& ch) const -> int;
     /**
      * Mark one chapter of the book as read by the given player. May do nothing if the book has
      * no unread chapters. This is a per-character setting, see @ref get_remaining_chapters.
@@ -1954,7 +1966,8 @@ public:
     /**
      * Enumerates recipes available from this book and the skill level required to use them.
      */
-    std::vector<std::pair<const recipe*, int>> get_available_recipes(const Character& u) const;
+    auto get_available_recipes(const Character& u) const
+        -> std::vector<std::pair<const recipe*, int>>;
     /*@}*/
 
     /**
@@ -1967,11 +1980,11 @@ public:
      * Whether the item supports a specific martial art technique (either through its type, or
      * through its individual @ref techniques).
      */
-    bool has_technique(const matec_id& tech) const;
+    auto has_technique(const matec_id& tech) const -> bool;
     /**
      * Returns all the martial art techniques that this items supports.
      */
-    std::set<matec_id> get_techniques() const;
+    auto get_techniques() const -> std::set<matec_id>;
     /**
      * Add the given technique to the item specific @ref techniques. Note that other items of
      * the same type are not affected by this.
@@ -1985,8 +1998,8 @@ public:
     /*@}*/
 
     /** Returns all toolmods currently attached to this item (always empty if item not a tool) */
-    std::vector<item*> toolmods();
-    std::vector<const item*> toolmods() const;
+    auto toolmods() -> std::vector<item*>;
+    auto toolmods() const -> std::vector<const item*>;
 
     /**
      * @name Gun and gunmod functions
@@ -1996,26 +2009,26 @@ public:
      * auxiliary gunmod.
      */
     /*@{*/
-    bool is_gunmod() const;
+    auto is_gunmod() const -> bool;
 
     /**
      *  Can this item be used to perform a ranged attack?
      *  @see item::is_melee()
      *  @note an item can be both a gun and melee weapon concurrently
      */
-    bool is_gun() const;
+    auto is_gun() const -> bool;
 
     /** Quantity of energy currently loaded in tool or battery */
-    units::energy energy_remaining() const;
+    auto energy_remaining() const -> units::energy;
 
     /** Quantity of ammunition currently loaded in tool, gun or auxiliary gunmod */
-    int ammo_remaining() const;
+    auto ammo_remaining() const -> int;
     /** Maximum quantity of ammunition loadable for tool, gun or auxiliary gunmod */
-    int ammo_capacity() const;
+    auto ammo_capacity() const -> int;
     /** @param potential_capacity whether to try a default magazine if necessary */
-    int ammo_capacity(bool potential_capacity) const;
+    auto ammo_capacity(bool potential_capacity) const -> int;
     /** Quantity of ammunition consumed per usage of tool or with each shot of gun */
-    int ammo_required() const;
+    auto ammo_required() const -> int;
 
     /**
      * Check if sufficient ammo is loaded for given number of uses.
@@ -2029,7 +2042,7 @@ public:
      * @param[in] qty Number of uses
      * @returns true if ammo sufficient for number of uses is loaded, false otherwise
      */
-    bool ammo_sufficient(int qty = 1) const;
+    auto ammo_sufficient(int qty = 1) const -> bool;
 
     /**
      * Consume ammo (if available) and return the amount of ammo that was consumed
@@ -2037,7 +2050,7 @@ public:
      * @param pos current location of item, used for ejecting magazines and similar effects
      * @return amount of ammo consumed which will be between 0 and qty
      */
-    int ammo_consume(int qty, const tripoint_bub_ms& pos);
+    auto ammo_consume(int qty, const tripoint_bub_ms& pos) -> int;
 
     /**
      * Use UPS charges from this IS_UPS item, scaled by its ups_eff_mult.
@@ -2046,54 +2059,54 @@ public:
     auto use_ups_charges(int qty, const tripoint_bub_ms& pos) -> int;
 
     /** Specific ammo data, returns nullptr if item is neither ammo nor loaded with any */
-    const itype* ammo_data() const;
+    auto ammo_data() const -> const itype*;
     /** Specific ammo type, returns "null" if item is neither ammo nor loaded with any */
-    itype_id ammo_current() const;
+    auto ammo_current() const -> itype_id;
     /** Set of ammo types (@ref ammunition_type) used by item
      *  @param conversion whether to include the effect of any flags or mods which convert the type
      *  @return empty set if item does not use a specific ammo type (and is consequently not
      * reloadable) */
-    const std::set<ammotype>& ammo_types(bool conversion = true) const;
+    auto ammo_types(bool conversion = true) const -> const std::set<ammotype>&;
 
     /** Ammo type of an ammo item
      *  @return ammotype of ammo item or a null id if the item is not ammo */
-    ammotype ammo_type() const;
+    auto ammo_type() const -> ammotype;
 
     /** Get default ammo used by item or a null id if item does not have a default ammo type
      *  @param conversion whether to include the effect of any flags or mods which convert the type
      *  @return itype_id::NULL_ID() if item does not use a specific ammo type
      *  (and is consequently not reloadable) */
-    itype_id ammo_default(bool conversion = true) const;
+    auto ammo_default(bool conversion = true) const -> itype_id;
 
     /** Get default ammo for the first ammotype common to an item and its current magazine or "NULL"
      * if none exists
      * @param conversion whether to include the effect of any flags or mods which convert the type
      * @return itype_id of default ammo for the first ammotype common to an item and its current
      * magazine or "NULL" if none exists */
-    itype_id common_ammo_default(bool conversion = true) const;
+    auto common_ammo_default(bool conversion = true) const -> itype_id;
 
     /** Get ammo effects for item optionally inclusive of any resulting from the loaded ammo */
-    std::set<ammo_effect_str_id> ammo_effects(bool with_ammo = true) const;
+    auto ammo_effects(bool with_ammo = true) const -> std::set<ammo_effect_str_id>;
 
     /* Get the name to be used when sorting this item by ammo type */
-    std::string ammo_sort_name() const;
+    auto ammo_sort_name() const -> std::string;
 
     /** How many spent casings are contained within this item? */
-    int casings_count() const;
+    auto casings_count() const -> int;
 
     /** Apply function to each contained spent casing. If the detached_ptr is not moved from the
      * casing will be replaced. */
     void casings_handle(const std::function<detached_ptr<item>(detached_ptr<item>&&)>& func);
 
     /** Does item have an integral magazine (as opposed to allowing detachable magazines) */
-    bool magazine_integral() const;
+    auto magazine_integral() const -> bool;
 
     /** Get the default magazine type (if any) for the current effective ammo type
      *  @param conversion whether to include the effect of any flags or mods which convert item's
      * ammo type
      *  @return magazine type or "null" if item has integral magazine or no magazines for current
      * ammo type */
-    itype_id magazine_default(bool conversion = true) const;
+    auto magazine_default(bool conversion = true) const -> itype_id;
 
     /** Get compatible magazines (if any) for this item
      *  @param conversion whether to include the effect of any flags or mods which convert item's
@@ -2101,50 +2114,50 @@ public:
      *  @return magazine compatibility which is always empty if item has integral magazine
      *  @see item::magazine_integral
      */
-    std::set<itype_id> magazine_compatible(bool conversion = true) const;
+    auto magazine_compatible(bool conversion = true) const -> std::set<itype_id>;
 
     /** Currently loaded magazine (if any)
      *  @return current magazine or nullptr if either no magazine loaded or item has integral
      * magazine
      *  @see item::magazine_integral
      */
-    item* magazine_current();
-    const item* magazine_current() const;
+    auto magazine_current() -> item*;
+    auto magazine_current() const -> const item*;
 
     /** Returns all gunmods currently attached to this item (always empty if item not a gun) */
-    std::vector<item*> gunmods();
-    std::vector<const item*> gunmods() const;
+    auto gunmods() -> std::vector<item*>;
+    auto gunmods() const -> std::vector<const item*>;
 
     /** Get first attached gunmod matching type or nullptr if no such mod or item is not a gun */
-    item* gunmod_find(const itype_id& mod);
-    const item* gunmod_find(const itype_id& mod) const;
+    auto gunmod_find(const itype_id& mod) -> item*;
+    auto gunmod_find(const itype_id& mod) const -> const item*;
 
     /*
      * Checks if mod can be applied to this item considering any current state (jammed, loaded etc.)
      * @param msg message describing reason for any incompatibility
      */
-    ret_val<bool> is_gunmod_compatible(const item& mod) const;
+    auto is_gunmod_compatible(const item& mod) const -> ret_val<bool>;
 
     /** Get all possible modes for this gun inclusive of any attached gunmods */
-    std::map<gun_mode_id, gun_mode> gun_all_modes() const;
+    auto gun_all_modes() const -> std::map<gun_mode_id, gun_mode>;
 
     /** Check if gun supports a specific mode returning an invalid/empty mode if not */
-    gun_mode gun_get_mode(const gun_mode_id& mode) const;
+    auto gun_get_mode(const gun_mode_id& mode) const -> gun_mode;
 
     /** Get the current mode for this gun (or an invalid mode if item is not a gun) */
-    gun_mode gun_current_mode() const;
+    auto gun_current_mode() const -> gun_mode;
 
     /** Get id of mode a gun is currently set to, e.g. DEFAULT, AUTO, BURST */
-    gun_mode_id gun_get_mode_id() const;
+    auto gun_get_mode_id() const -> gun_mode_id;
 
     /** Try to set the mode for a gun, returning false if no such mode is possible */
-    bool gun_set_mode(const gun_mode_id& mode);
+    auto gun_set_mode(const gun_mode_id& mode) -> bool;
 
     /** Switch to the next available firing mode */
     void gun_cycle_mode();
 
     /** Get lowest dispersion of either integral or any attached sights */
-    int sight_dispersion() const;
+    auto sight_dispersion() const -> int;
 
     struct sound_data {
         /** Volume of the sound. Can be 0 if the gun is silent (or not a gun at all). */
@@ -2156,10 +2169,10 @@ public:
      * Returns the sound of the gun being fired.
      * @param burst Whether the gun was fired in burst mode (the sound string is usually different).
      */
-    sound_data gun_noise(bool burst = false) const;
+    auto gun_noise(bool burst = false) const -> sound_data;
     /** Whether this is a (nearly) silent gun (a tiny bit of sound is allowed). Non-guns are always
      * silent. */
-    bool is_silent() const;
+    auto is_silent() const -> bool;
 
     /**
      * The weapons range in map squares. If the item has an active gunmod, it returns the range
@@ -2169,69 +2182,69 @@ public:
      * @param p The player that uses the weapon, their strength might affect this.
      * It's optional and can be null.
      */
-    int gun_range(const player* p) const;
+    auto gun_range(const player* p) const -> int;
     /**
      * Summed range value of a gun, including values from mods. Returns 0 on non-gun items.
      */
-    int gun_range(bool with_ammo = true) const;
+    auto gun_range(bool with_ammo = true) const -> int;
     /**
      * Summed projectile speed value (m/s) of a gun, including values from mods. Returns 10 on
      * non-gun items.
      */
-    int gun_speed(bool with_ammo = true) const;
+    auto gun_speed(bool with_ammo = true) const -> int;
     /**
      * Summed bonus to the aimed critical base multiplier, including values from mods. Returns 0 on
      * non-gun items.
      */
-    double gun_aimed_crit_bonus(bool with_ammo = true) const;
+    auto gun_aimed_crit_bonus(bool with_ammo = true) const -> double;
     /**
      * Summed bonus to the aimed critical max potential multiplier value of a gun, including values
      * from mods. Returns 0 on non-gun items.
      */
-    double gun_aimed_crit_max_bonus(bool with_ammo = true) const;
+    auto gun_aimed_crit_max_bonus(bool with_ammo = true) const -> double;
     /**
      * Get multiplier on recoil considering handling and attached gunmods.
      * @param bipod whether any bipods should be considered
      * @return multiplier on recoil applied to shots fired from this gun
      */
-    double gun_recoil_multiplier(bool bipod = false) const;
+    auto gun_recoil_multiplier(bool bipod = false) const -> double;
 
     /**
      *  Get effective recoil considering handling, loaded ammo and effects of attached gunmods
      *  @param bipod whether any bipods should be considered
      *  @return effective recoil (per shot) or zero if gun uses ammo and none is loaded
      */
-    int gun_recoil(bool bipod = false) const;
+    auto gun_recoil(bool bipod = false) const -> int;
 
     /**
      * Summed ranged damage, armor piercing, and multipliers for both, of a gun, including values
      * from mods. Returns empty instance on non-gun items.
      */
-    damage_instance gun_damage(bool with_ammo = true) const;
+    auto gun_damage(bool with_ammo = true) const -> damage_instance;
     /**
      * Summed dispersion of a gun, including values from mods. Returns 0 on non-gun items.
      */
-    int gun_dispersion(bool with_ammo = true, bool with_scaling = true) const;
+    auto gun_dispersion(bool with_ammo = true, bool with_scaling = true) const -> int;
     /**
      * The skill used to operate the gun. Can be "null" if this is not a gun.
      */
-    skill_id gun_skill() const;
+    auto gun_skill() const -> skill_id;
 
     /** Get mod locations, including those added by other mods */
-    std::map<gunmod_location, int> get_mod_locations() const;
+    auto get_mod_locations() const -> std::map<gunmod_location, int>;
     /**
      * Number of mods that can still be installed into the given mod location,
      * for non-guns it always returns 0.
      */
-    int get_free_mod_locations(const gunmod_location& location) const;
+    auto get_free_mod_locations(const gunmod_location& location) const -> int;
     /**
      * Does it require gunsmithing tools to repair.
      */
-    bool is_firearm() const;
+    auto is_firearm() const -> bool;
     /**
      * Returns the reload time of the gun. Returns 0 if not a gun.
      */
-    int get_reload_time() const;
+    auto get_reload_time() const -> int;
     /*@}*/
 
     /**
@@ -2240,7 +2253,7 @@ public:
      *@{*/
 
     /** for combustion engines the displacement (cc) */
-    int engine_displacement() const;
+    auto engine_displacement() const -> int;
     /*@}*/
 
     /**
@@ -2251,13 +2264,13 @@ public:
     /**
      * Whether the CBM is an upgrade to another bionic module
      */
-    bool is_upgrade() const;
+    auto is_upgrade() const -> bool;
     /*@}*/
 
     /**
      * Returns true if the item has any use function.
      */
-    bool has_use() const;
+    auto has_use() const -> bool;
     /**
      * Returns use methods injected by flags present on this item (or its mods)
      * but not on the item type itself, as declared via the flag's "use_method" field.
@@ -2268,14 +2281,14 @@ public:
      * this item or any of its contents. Checks contents recursively.
      * Returns nullptr if not found.
      */
-    const use_function* get_use(const std::string& use_name) const;
+    auto get_use(const std::string& use_name) const -> const use_function*;
     /**
      * Checks this item and its contents (recursively) for types that have
      * use_function with type use_name. Returns the first item that does have
      * such type or nullptr if none found.
      */
-    item* get_usable_item(const std::string& use_name);
-    const item* get_usable_item(const std::string& use_name) const;
+    auto get_usable_item(const std::string& use_name) -> item*;
+    auto get_usable_item(const std::string& use_name) const -> const item*;
 
     /**
      * How many units (ammo or charges) are remaining?
@@ -2283,82 +2296,82 @@ public:
      * @param limit stop searching after this many units found
      * @note also checks availability of UPS charges if applicable
      */
-    int units_remaining(const Character& ch, int limit = INT_MAX) const;
+    auto units_remaining(const Character& ch, int limit = INT_MAX) const -> int;
 
     /**
      * Check if item has sufficient units (ammo or charges) remaining
      * @param ch Character to check (used if ammo is UPS charges)
      * @param qty units required, if unspecified use item default
      */
-    bool units_sufficient(const Character& ch, int qty = -1) const;
+    auto units_sufficient(const Character& ch, int qty = -1) const -> bool;
     /**
      * Returns name of deceased being if it had any or empty string if not
      **/
-    std::string get_corpse_name();
+    auto get_corpse_name() -> std::string;
     /**
      * Returns the translated item name for the item with given id.
      * The name is in the proper plural form as specified by the
      * quantity parameter. This is roughly equivalent to creating an item instance and calling
      * @ref tname, however this function does not include strings like "(fresh)".
      */
-    static std::string nname(const itype_id& id, unsigned int quantity = 1);
+    static auto nname(const itype_id& id, unsigned int quantity = 1) -> std::string;
     /**
      * Whether the item is counted by charges, this is a static wrapper
      * around @ref count_by_charges, that does not need an items instance.
      */
-    static bool count_by_charges(const itype_id& id);
+    static auto count_by_charges(const itype_id& id) -> bool;
 
     /**
      * Returns true if item has "item_label" itemvar
      */
-    bool has_label() const;
+    auto has_label() const -> bool;
     /**
      * Returns label from "item_label" itemvar and quantity
      */
-    std::string label(unsigned int quantity = 0) const;
+    auto label(unsigned int quantity = 0) const -> std::string;
 
-    bool has_infinite_charges() const;
+    auto has_infinite_charges() const -> bool;
 
     /** Puts the skill in context of the item */
-    skill_id contextualize_skill(const skill_id& id) const;
+    auto contextualize_skill(const skill_id& id) const -> skill_id;
 
     /* Remove a monster from this item and spawn it.
      * See @game::place_critter for meaning of @p target and @p pos.
      * @return Whether the monster has been spawned (may fail if no space available).
      */
-    bool release_monster(const tripoint_bub_ms& target, int radius = 0);
+    auto release_monster(const tripoint_bub_ms& target, int radius = 0) -> bool;
     /* add the monster at target to this item, despawning it */
-    int contain_monster(const tripoint_bub_ms& target);
+    auto contain_monster(const tripoint_bub_ms& target) -> int;
 
-    time_duration age() const;
+    auto age() const -> time_duration;
     void set_age(const time_duration& age);
     void legacy_fast_forward_time();
-    bool is_active() const;
-    time_point birthday() const;
+    auto is_active() const -> bool;
+    auto birthday() const -> time_point;
     void set_birthday(const time_point& bday);
     void handle_pickup_ownership(Character& c);
-    int get_gun_ups_drain() const;
+    auto get_gun_ups_drain() const -> int;
     void validate_ownership() const;
     inline void set_old_owner(const faction_id& temp_owner) { old_owner = temp_owner; }
     inline void remove_old_owner() const { old_owner = faction_id::NULL_ID(); }
     inline void set_owner(const faction_id& new_owner) { owner = new_owner; }
     void set_owner(const Character& c);
     inline void remove_owner() const { owner = faction_id::NULL_ID(); }
-    faction_id get_owner() const;
-    faction_id get_old_owner() const;
-    bool is_owned_by(const Character& c, bool available_to_take = false) const;
-    bool is_old_owner(const Character& c, bool available_to_take = false) const;
-    std::string get_owner_name() const;
-    int get_min_str() const;
+    auto get_owner() const -> faction_id;
+    auto get_old_owner() const -> faction_id;
+    auto is_owned_by(const Character& c, bool available_to_take = false) const -> bool;
+    auto is_old_owner(const Character& c, bool available_to_take = false) const -> bool;
+    auto get_owner_name() const -> std::string;
+    auto get_min_str() const -> int;
 
-    const cata::value_ptr<islot_comestible>& get_comestible() const;
+    auto get_comestible() const -> const cata::value_ptr<islot_comestible>&;
 
     /**
      * Get the stored recipe for in progress crafts.
      * Causes a debugmsg if called on a non-craft and returns the null recipe.
      * @return the recipe in progress
      */
-    const recipe& get_making() const;
+    auto get_making() const -> const recipe&;
 
     /**
      * Get the failure point stored in this item.
@@ -2367,7 +2380,7 @@ public:
      * @return an integer >= 0 representing a percent to 5 decimal places.
      *         67.32 percent would be represented as 6732000
      */
-    int get_next_failure_point() const;
+    auto get_next_failure_point() const -> int;
 
     /**
      * Calculates and sets the next failure point for an in progress craft.
@@ -2382,14 +2395,14 @@ public:
      * @param crafter the crafting player.
      * @return whether the craft being worked on should be entirely destroyed
      */
-    bool handle_craft_failure(Character& crafter);
+    auto handle_craft_failure(Character& crafter) -> bool;
 
     /**
      * Returns requirement data representing what is needed to resume work on an in progress craft.
      * Causes a debugmsg and returns empty requirement data if called on a non-craft
      * @return what is needed to continue craft, may be empty requirement data
      */
-    requirement_data get_continue_reqs() const;
+    auto get_continue_reqs() const -> requirement_data;
 
     /**
      * @brief Inherit applicable flags from the given parent item.
@@ -2406,49 +2419,50 @@ public:
     void inherit_flags(const std::vector<item*>& parents, const recipe& making);
 
     void set_tools_to_continue(bool value);
-    bool has_tools_to_continue() const;
+    auto has_tools_to_continue() const -> bool;
     void set_cached_tool_selections(const std::vector<comp_selection<tool_comp>>& selections);
-    const std::vector<comp_selection<tool_comp>>& get_cached_tool_selections() const;
+    auto get_cached_tool_selections() const -> const std::vector<comp_selection<tool_comp>>&;
 
     std::optional<dimension_info> pocket_dim;
 
-    bool add_enchantment(const enchantment_id& ench);
-    bool add_enchantment(const enchantment& ench);
+    auto add_enchantment(const enchantment_id& ench) -> bool;
+    auto add_enchantment(const enchantment& ench) -> bool;
 
-    const std::vector<enchantment>& get_enchantments(bool dynamic) const;
+    auto get_enchantments(bool dynamic) const -> const std::vector<enchantment>&;
 
     /**
      * Calculate bonus from enchantments that affect this item only.
      */
-    double bonus_from_enchantments(
-        const Character& owner, double base, enchantment_value_id value, bool round = false) const;
+    auto bonus_from_enchantments(
+        const Character& owner, double base, enchantment_value_id value, bool round = false) const
+        -> double;
 
     /**
      * Calculate bonus from enchantments that affect this item only,
      * Only supports item only conditions.
      */
-    double bonus_from_enchantments(
-        double base, enchantment_value_id value, bool round = false) const;
+    auto bonus_from_enchantments(double base, enchantment_value_id value, bool round = false) const
+        -> double;
 
     /** Returns the type of location where the item is found */
-    item_location_type where() const;
+    auto where() const -> item_location_type;
 
     /** Describes the item location
      *  @param ch if set description is relative to character location */
-    std::string describe_location(const Character* ch = nullptr) const;
+    auto describe_location(const Character* ch = nullptr) const -> std::string;
 
     /** Move an item from the location to the character inventory
      *  @param ch Character who's inventory gets the item
      *  @param qty if specified limits maximum obtained charges
      *  @return the item in the inventory, may be different to this if the item merged */
-    item& obtain(Character& ch, int qty = -1, bool costs_moves = true);
+    auto obtain(Character& ch, int qty = -1, bool costs_moves = true) -> item&;
 
     /** Calculate (but do not deduct) number of moves required to obtain an item
      *  @see item::obtain */
-    int obtain_cost(const Character& ch, int qty = -1) const;
+    auto obtain_cost(const Character& ch, int qty = -1) const -> int;
 
     /** returns the parent item, or a null pointer if it has no parent */
-    item* parent_item() const;
+    auto parent_item() const -> item*;
     auto get_relic_recharge_scheme() const -> std::vector<relic_recharge>;
 
 private:
@@ -2458,11 +2472,11 @@ private:
         const rot_context& context;
     };
 
-    const use_function* get_use_internal(const std::string& use_name) const;
-    static detached_ptr<item> process_internal(
+    auto get_use_internal(const std::string& use_name) const -> const use_function*;
+    static auto process_internal(
         detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, bool activate,
         bool seals, temperature_flag flag, const weather_manager& weather_generator,
-        const int ticks);
+        const int ticks) -> detached_ptr<item>;
     static auto actualize_rot(
         detached_ptr<item>&& self, const tripoint_bub_ms& pnt, temperature_flag temperature,
         const weather_manager& weather, bool seals) -> detached_ptr<item>;
@@ -2474,7 +2488,7 @@ private:
     auto mark_rot_checked_now() -> void;
 
     /** Helper for checking reloadability. **/
-    bool is_reloadable_helper(const itype_id& ammo, bool now) const;
+    auto is_reloadable_helper(const itype_id& ammo, bool now) const -> bool;
 
     /**
      * Splits an item similar to split, however it must be called on a count-by-charges item and if
@@ -2482,7 +2496,7 @@ private:
      * unsafe_rejoin to ensure that 0 charge items are cleaned up and safe references transfer
      * correctly. detached_ptr<item> new=old.unsafe_split(); new->unsafe_rejoin(old);
      */
-    detached_ptr<item> unsafe_split(int qty = 0);
+    auto unsafe_split(int qty = 0) -> detached_ptr<item>;
 
     /**
      * Used with unsafe_split to handle the 0 charge items that can be created by it. It does
@@ -2507,36 +2521,44 @@ public:
         ignore
     };
 
-    sizing get_sizing(const Character&) const;
+    auto get_sizing(const Character&) const -> sizing;
 
 protected:
     // Sub-functions of @ref process, they handle the processing for different
     // processing types, just to make the process function cleaner.
     // The interface is the same as for @ref process.
-    static detached_ptr<item> process_corpse(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_litcig(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_extinguish(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& posi, const int ticks);
+    static auto process_corpse(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_litcig(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_extinguish(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& posi, const int ticks)
+        -> detached_ptr<item>;
     // Place conditions that should remove fake smoke item in this sub-function
-    static detached_ptr<item> process_fake_smoke(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_fake_cloning_vat(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_fake_mill(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_cable(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_UPS(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos);
-    static detached_ptr<item> process_blackpowder_fouling(
-        detached_ptr<item>&& self, player* carrier, const int ticks);
-    static detached_ptr<item> process_tool(
-        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, const int ticks);
+    static auto process_fake_smoke(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_fake_cloning_vat(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_fake_mill(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_cable(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_UPS(detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos)
+        -> detached_ptr<item>;
+    static auto process_blackpowder_fouling(
+        detached_ptr<item>&& self, player* carrier, const int ticks) -> detached_ptr<item>;
+    static auto process_tool(
+        detached_ptr<item>&& self, player* carrier, const tripoint_bub_ms& pos, const int ticks)
+        -> detached_ptr<item>;
 
     // Process wet is built different because sigh
-    bool process_wet(player* carrier, const tripoint_bub_ms& pos);
+    auto process_wet(player* carrier, const tripoint_bub_ms& pos) -> bool;
 
 public:
     static const int INFINITE_CHARGES;
@@ -2549,12 +2571,12 @@ public:
     // TODO: Move to private ASAP
     FlagsSetType item_tags; // generic item specific flags
 
-    std::vector<detached_ptr<item>> remove_components();
-    detached_ptr<item> remove_component(item& it);
+    auto remove_components() -> std::vector<detached_ptr<item>>;
+    auto remove_component(item& it) -> detached_ptr<item>;
     void add_component(detached_ptr<item>&& comp);
-    const location_vector<item>& get_components() const;
-    location_vector<item>& get_components();
-    const mtype* get_corpse_mon() const;
+    auto get_components() const -> const location_vector<item>&;
+    auto get_components() -> location_vector<item>&;
+    auto get_corpse_mon() const -> const mtype*;
     auto get_melee_damage_bonus() const -> const damage_instance&;
     auto set_melee_damage_bonus(const damage_instance& bonus) -> void;
     auto get_melee_hit_bonus() const -> int;
@@ -2653,8 +2675,8 @@ public:
     bool is_favorite = false;
 
     void set_favorite(bool favorite);
-    bool has_clothing_mod() const;
-    float get_clothing_mod_val(clothing_mod_type type) const;
+    auto has_clothing_mod() const -> bool;
+    auto get_clothing_mod_val(clothing_mod_type type) const -> float;
     void update_clothing_mod_val();
 
     /**
@@ -2672,28 +2694,28 @@ private:
      * @returns true if a kill_tracker exists, or if one was created
      *          false if there is no kill_tracker, and one wasn't created
      */
-    bool init_kill_tracker();
+    auto init_kill_tracker() -> bool;
 
 public:
     void add_monster_kill(mtype_id);
     void add_npc_kill(std::string);
     void show_kill_list();
-    int kill_count();
+    auto kill_count() -> int;
 };
 
-bool item_compare_by_charges(const item& left, const item& right);
-bool item_ptr_compare_by_charges(const item* left, const item* right);
+auto item_compare_by_charges(const item& left, const item& right) -> bool;
+auto item_ptr_compare_by_charges(const item* left, const item* right) -> bool;
 
 /**
  * Default filter for crafting component searches
  */
-inline bool is_crafting_component(const item& component) {
+inline auto is_crafting_component(const item& component) -> bool {
     return (component.allow_crafting_component() || component.count_by_charges());
 }
 
 
 namespace charge_removal_blacklist {
-const std::set<itype_id>& get();
+auto get() -> const std::set<itype_id>&;
 void load(const JsonObject& jo);
 void defer(item*, int);
 void split_deferred();
@@ -2710,34 +2732,34 @@ struct cable_connection_data {
         cable_state state = state_none;
         tripoint_abs_ms point = tripoint_abs_ms_min;
 
-        bool is_character() const { return state == state_self; }
+        auto is_character() const -> bool { return state == state_self; }
 
-        bool empty() const { return state == state_none; }
+        auto empty() const -> bool { return state == state_none; }
 
-        bool map_point() const { return state == state_grid || state == state_vehicle; }
+        auto map_point() const -> bool { return state == state_grid || state == state_vehicle; }
 
-        bool point_valid() { return point != tripoint_abs_ms_min; }
+        auto point_valid() -> bool { return point != tripoint_abs_ms_min; }
 
-        bool operator==(const connection& other) const {
+        auto operator==(const connection& other) const -> bool {
             return state == other.state && point == other.point;
         }
     };
     connection con1{};
     connection con2{};
 
-    bool empty() const { return con1.empty() && con2.empty(); }
+    auto empty() const -> bool { return con1.empty() && con2.empty(); }
 
-    bool complete() const { return !con1.empty() && !con2.empty(); }
+    auto complete() const -> bool { return !con1.empty() && !con2.empty(); }
 
-    bool character_only() const { return !complete() && character_connected(); }
+    auto character_only() const -> bool { return !complete() && character_connected(); }
 
-    bool character_connected() const { return con1.is_character() || con2.is_character(); }
+    auto character_connected() const -> bool { return con1.is_character() || con2.is_character(); }
 
-    bool has_map_connection() const { return con1.map_point() || con2.map_point(); }
+    auto has_map_connection() const -> bool { return con1.map_point() || con2.map_point(); }
 
-    bool intermap_connection() const { return con1.map_point() && con2.map_point(); }
+    auto intermap_connection() const -> bool { return con1.map_point() && con2.map_point(); }
 
-    connection* get_map_connection() {
+    auto get_map_connection() -> connection* {
         if (intermap_connection()) {
             return nullptr;
         } else if (con1.map_point()) {
@@ -2748,7 +2770,7 @@ struct cable_connection_data {
         return nullptr;
     }
 
-    connection* get_nonchar_connection() {
+    auto get_nonchar_connection() -> connection* {
         if (!con1.is_character() && !con1.empty()) {
             return &con1;
         } else if (!con2.is_character() && !con2.empty()) {
@@ -2772,7 +2794,7 @@ struct cable_connection_data {
             }
         }
     }
-    static bool ups_connected(const item* const cable);
+    static auto ups_connected(const item* const cable) -> bool;
 
     static void unset_vars(item* const cable) {
         unset_con1(cable);
@@ -2803,7 +2825,7 @@ struct cable_connection_data {
         cable->erase_var(source_p2_name);
     }
 
-    static std::optional<cable_connection_data> make_data(const item* const cable) {
+    static auto make_data(const item* const cable) -> std::optional<cable_connection_data> {
         if (cable) {
             return make_data(*cable);
         } else {
@@ -2811,7 +2833,7 @@ struct cable_connection_data {
         }
     }
 
-    static std::optional<cable_connection_data> make_data(const item& cable);
+    static auto make_data(const item& cable) -> std::optional<cable_connection_data>;
 
     cable_connection_data(const item& cable) {
 

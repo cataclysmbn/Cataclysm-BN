@@ -10,7 +10,7 @@
 
 thread_local bool tl_is_worker_thread = false;
 
-bool is_pool_worker_thread() { return tl_is_worker_thread; }
+auto is_pool_worker_thread() -> bool { return tl_is_worker_thread; }
 
 cata_thread_pool::cata_thread_pool(unsigned int num_workers) {
     workers_.reserve(num_workers);
@@ -66,7 +66,7 @@ void cata_thread_pool::submit(std::function<void()> task) {
     cv_.notify_one();
 }
 
-cata_thread_pool& get_thread_pool() {
+auto get_thread_pool() -> cata_thread_pool& {
     // Worker count is read once at first call (the static pool is constructed
     // only once).  Changes to THREAD_POOL_WORKERS or MULTITHREADING_ENABLED
     // require a restart.

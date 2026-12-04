@@ -79,7 +79,7 @@ static const trait_id trait_WEB_WEAVER("WEB_WEAVER");
 
 namespace io {
 
-template <> std::string enum_to_string<mutagen_technique>(mutagen_technique data) {
+template <> auto enum_to_string<mutagen_technique>(mutagen_technique data) -> std::string {
     switch (data) {
         // *INDENT-OFF*
         case mutagen_technique::consumed_mutagen:
@@ -116,11 +116,11 @@ auto get_threshold_mutation_for_tier(const mutation_category_id& category_id, co
 
 } // namespace
 
-bool Character::has_trait(const trait_id& b) const {
+auto Character::has_trait(const trait_id& b) const -> bool {
     return my_mutations.contains(b) || enchantment_cache->get_mutations().contains(b);
 }
 
-bool Character::has_one_of_traits(const TraitSet& trait_set) const {
+auto Character::has_one_of_traits(const TraitSet& trait_set) const -> bool {
     for (const trait_id& trait : trait_set) {
         if (my_mutations.contains(trait) || enchantment_cache->get_mutations().contains(trait)) {
             return true;
@@ -129,19 +129,19 @@ bool Character::has_one_of_traits(const TraitSet& trait_set) const {
     return false;
 }
 
-bool Character::has_trait_flag(const trait_flag_str_id& b) const {
+auto Character::has_trait_flag(const trait_flag_str_id& b) const -> bool {
     return std::ranges::any_of(cached_mutations, [&b](const mutation_branch* mut) -> bool {
         return mut->flags.contains(b);
     });
 }
 
-bool Character::has_trait_type(const std::string& mut_type) const {
+auto Character::has_trait_type(const std::string& mut_type) const -> bool {
     return std::ranges::any_of(cached_mutations, [&mut_type](const mutation_branch* mut) -> bool {
         return mut->types.contains(mut_type);
     });
 }
 
-bool Character::has_base_trait(const trait_id& b) const {
+auto Character::has_base_trait(const trait_id& b) const -> bool {
     // Look only at base traits
     return my_traits.contains(b);
 }
@@ -206,7 +206,7 @@ void Character::switch_mutations(
     mutation_effect(target);
 }
 
-int Character::get_mod(const trait_id& mut, const std::string& arg) const {
+auto Character::get_mod(const trait_id& mut, const std::string& arg) const -> int {
     auto& mod_data = mut->mods;
     int ret = 0;
     auto found = mod_data.find(std::make_pair(false, arg));
@@ -225,7 +225,7 @@ void Character::apply_mods(const trait_id& mut, bool add_remove) {
     if (str_change != 0) { recalc_hp(); }
 }
 
-bool mutation_branch::conflicts_with_item(const item& it) const {
+auto mutation_branch::conflicts_with_item(const item& it) const -> bool {
     // Check if the mutation explicitly permits this item first.
     for (const flag_id& allowed : allowed_items) {
         if (it.has_flag(allowed)) { return false; }
@@ -253,7 +253,7 @@ bool mutation_branch::conflicts_with_item(const item& it) const {
     return false;
 }
 
-const resistances& mutation_branch::damage_resistance(body_part bp) const {
+auto mutation_branch::damage_resistance(body_part bp) const -> const resistances& {
     const auto iter = armor.find(bp);
     if (iter == armor.end()) {
         static const resistances nulres;
@@ -343,12 +343,13 @@ void Character::mutation_loss_effect(const trait_id& mut) {
     if (const auto* lcb = mut.obj().lua_callbacks) { lcb->call_on_loss(*this, mut); }
 }
 
-bool Character::has_active_mutation(const trait_id& b) const {
+auto Character::has_active_mutation(const trait_id& b) const -> bool {
     const auto iter = my_mutations.find(b);
     return iter != my_mutations.end() && iter->second.powered;
 }
 
-bool Character::is_category_allowed(const std::vector<mutation_category_id>& category) const {
+auto Character::is_category_allowed(const std::vector<mutation_category_id>& category) const
+    -> bool {
     bool allowed = false;
     bool restricted = false;
     for (const trait_id& mut : get_mutations()) {
@@ -364,7 +365,7 @@ bool Character::is_category_allowed(const std::vector<mutation_category_id>& cat
     return allowed;
 }
 
-bool Character::is_category_allowed(const mutation_category_id& category) const {
+auto Character::is_category_allowed(const mutation_category_id& category) const -> bool {
     bool allowed = false;
     bool restricted = false;
     for (const trait_id& mut : get_mutations()) {
@@ -377,14 +378,14 @@ bool Character::is_category_allowed(const mutation_category_id& category) const 
     return allowed;
 }
 
-bool Character::is_weak_to_water() const {
+auto Character::is_weak_to_water() const -> bool {
     for (const trait_id& mut : get_mutations()) {
         if (mut.obj().weakness_to_water > 0) { return true; }
     }
     return false;
 }
 
-bool Character::can_use_heal_item(const item& med) const {
+auto Character::can_use_heal_item(const item& med) const -> bool {
     const itype_id heal_id = med.typeId();
 
     bool can_use = false;
@@ -411,7 +412,7 @@ bool Character::can_use_heal_item(const item& med) const {
     return can_use;
 }
 
-bool Character::can_install_cbm_on_bp(const std::vector<bodypart_id>& bps) const {
+auto Character::can_install_cbm_on_bp(const std::vector<bodypart_id>& bps) const -> bool {
     bool can_install = true;
     for (const trait_id& mut : get_mutations()) {
         for (const bodypart_id& bp : bps) {
@@ -571,7 +572,8 @@ void Character::deactivate_mutation(const trait_id& mut) {
     if (const auto* lcb = mut.obj().lua_callbacks) { lcb->call_on_deactivate(*this, mut); }
 }
 
-bool Character::mutation_ok(const trait_id& mutation, bool force_good, bool force_bad) const {
+auto Character::mutation_ok(const trait_id& mutation, bool force_good, bool force_bad) const
+    -> bool {
     if (!is_category_allowed(mutation->category)) { return false; }
     if (mutation_branch::trait_is_blacklisted(mutation)) { return false; }
     if (male) {
@@ -615,7 +617,7 @@ bool Character::mutation_ok(const trait_id& mutation, bool force_good, bool forc
     return true;
 }
 
-static int sum_of_mutation_costs(const Character& c) {
+static auto sum_of_mutation_costs(const Character& c) -> int {
     const auto mutations = c.get_mutations();
     return std::accumulate(mutations.begin(), mutations.end(), 0, [](int i, const trait_id& tr) {
         return i + tr->cost;
@@ -623,20 +625,20 @@ static int sum_of_mutation_costs(const Character& c) {
 }
 
 // Stat sum + good trait sum - bad trait sum
-static int genetic_score(const Character& c) {
+static auto genetic_score(const Character& c) -> int {
     // Assumes 4*8+6 stats
     // TODO: Get actual starting stats
     return 38 + sum_of_mutation_costs(c);
 }
 
-static float score_difference_to_chance(float diff) {
+static auto score_difference_to_chance(float diff) -> float {
     const float M_SQRT_PI_2 = std::sqrt(2 * M_PI);
     constexpr float mean = 0.0f;
     constexpr float sigma = 5.0f;
     return (1 / (sigma * M_SQRT_PI_2)) * exp(-0.5 * pow((diff - mean) / sigma, 2.0));
 }
 
-template <class T, class V = typename T::value_type> static T normalized_map(const T& ctn) {
+template <class T, class V = typename T::value_type> static auto normalized_map(const T& ctn) -> T {
     T ret;
     float sum = std::accumulate(std::begin(ctn), std::end(ctn), 0.0f, [](float acc, const V& v) {
         return acc + v.second;
@@ -653,8 +655,8 @@ template <class T, class V = typename T::value_type> static T normalized_map(con
 // For removals it's:
 // 5-4*cat_lvl/max(hi_lvl, 20)
 // /2 if highest lvl
-static std::map<mutation_category_id, float> calc_category_weights(
-    const std::map<mutation_category_id, int>& mcl, bool addition) {
+static auto calc_category_weights(const std::map<mutation_category_id, int>& mcl, bool addition)
+    -> std::map<mutation_category_id, float> {
     std::map<mutation_category_id, float> category_weights;
     auto max_lvl_iter = std::ranges::max_element(mcl, [](const auto& best, const auto& current) {
         return current.second > best.second;
@@ -680,7 +682,7 @@ struct potential_mutation {
     int weight;
 };
 
-std::map<trait_id, float> Character::mutation_chances() const {
+auto Character::mutation_chances() const -> std::map<trait_id, float> {
     bool force_bad = false;
     const bool force_good = false;
     if (has_trait(trait_CHAOTIC_BAD)) { force_bad = true; }
@@ -1004,7 +1006,7 @@ void Character::mutate_category(const mutation_category_id& cat) {
     mutate_towards(valid, 2);
 }
 
-static std::vector<trait_id> get_all_mutation_prereqs(const trait_id& id) {
+static auto get_all_mutation_prereqs(const trait_id& id) -> std::vector<trait_id> {
     std::vector<trait_id> ret;
     for (const trait_id& it : id->prereqs) {
         ret.push_back(it);
@@ -1019,7 +1021,7 @@ static std::vector<trait_id> get_all_mutation_prereqs(const trait_id& id) {
     return ret;
 }
 
-bool Character::mutate_towards(std::vector<trait_id> muts, int num_tries) {
+auto Character::mutate_towards(std::vector<trait_id> muts, int num_tries) -> bool {
     while (!muts.empty() && num_tries > 0) {
         int i = rng(0, muts.size() - 1);
 
@@ -1032,7 +1034,7 @@ bool Character::mutate_towards(std::vector<trait_id> muts, int num_tries) {
     return false;
 }
 
-bool Character::mutate_towards(const trait_id& mut) {
+auto Character::mutate_towards(const trait_id& mut) -> bool {
     if (has_child_flag(mut)) {
         remove_child_flag(mut);
         return true;
@@ -1390,7 +1392,7 @@ void Character::remove_mutation(const trait_id& mut, bool silent) {
     drench_mut_calc();
 }
 
-bool Character::has_child_flag(const trait_id& flag) const {
+auto Character::has_child_flag(const trait_id& flag) const -> bool {
     for (const trait_id& elem : flag->replacements) {
         const trait_id& tmp = elem;
         if (has_trait(tmp) || has_child_flag(tmp)) { return true; }
@@ -1411,7 +1413,7 @@ void Character::remove_child_flag(const trait_id& flag) {
     }
 }
 
-static mutagen_rejection try_reject_mutagen(Character& guy, const item& it, bool strong) {
+static auto try_reject_mutagen(Character& guy, const item& it, bool strong) -> mutagen_rejection {
     if (guy.has_trait(trait_MUTAGEN_AVOID)) {
         guy.add_msg_if_player(
             m_warning,
@@ -1489,8 +1491,9 @@ static mutagen_rejection try_reject_mutagen(Character& guy, const item& it, bool
     return mutagen_rejection::accepted;
 }
 
-mutagen_attempt mutagen_common_checks(
-    Character& guy, const item& it, bool strong, const mutagen_technique technique) {
+auto mutagen_common_checks(
+    Character& guy, const item& it, bool strong, const mutagen_technique technique)
+    -> mutagen_attempt {
     g->events().send<event_type::administers_mutagen>(guy.getID(), technique);
     mutagen_rejection status = try_reject_mutagen(guy, it, strong);
     if (status == mutagen_rejection::rejected) { return mutagen_attempt(false, 0); }
@@ -1597,32 +1600,32 @@ void test_crossing_threshold(
     }
 }
 
-bool are_conflicting_traits(const trait_id& trait_a, const trait_id& trait_b) {
+auto are_conflicting_traits(const trait_id& trait_a, const trait_id& trait_b) -> bool {
     return (are_opposite_traits(trait_a, trait_b) || b_is_lower_trait_of_a(trait_a, trait_b)
             || b_is_higher_trait_of_a(trait_a, trait_b) || are_same_type_traits(trait_a, trait_b));
 }
 
-bool are_opposite_traits(const trait_id& trait_a, const trait_id& trait_b) {
+auto are_opposite_traits(const trait_id& trait_a, const trait_id& trait_b) -> bool {
     return contains_trait(trait_a->cancels, trait_b);
 }
 
-bool b_is_lower_trait_of_a(const trait_id& trait_a, const trait_id& trait_b) {
+auto b_is_lower_trait_of_a(const trait_id& trait_a, const trait_id& trait_b) -> bool {
     return contains_trait(trait_a->prereqs, trait_b);
 }
 
-bool b_is_higher_trait_of_a(const trait_id& trait_a, const trait_id& trait_b) {
+auto b_is_higher_trait_of_a(const trait_id& trait_a, const trait_id& trait_b) -> bool {
     return contains_trait(trait_a->replacements, trait_b);
 }
 
-bool are_same_type_traits(const trait_id& trait_a, const trait_id& trait_b) {
+auto are_same_type_traits(const trait_id& trait_a, const trait_id& trait_b) -> bool {
     return contains_trait(get_mutations_in_types(trait_a->types), trait_b);
 }
 
-bool contains_trait(std::vector<string_id<mutation_branch>> traits, const trait_id& trait) {
+auto contains_trait(std::vector<string_id<mutation_branch>> traits, const trait_id& trait) -> bool {
     return std::ranges::contains(traits, trait);
 }
 
-bool can_use_mutation(const trait_id& mut, const Character& character) {
+auto can_use_mutation(const trait_id& mut, const Character& character) -> bool {
     const mutation_branch& mdata = mut.obj();
     // You can take yourself halfway to Near Death levels of hunger/thirst.
     // Fatigue can go to Exhausted.
@@ -1641,7 +1644,7 @@ bool can_use_mutation(const trait_id& mut, const Character& character) {
         (mdata.fatigue && character.get_fatigue() >= fatigue_levels::exhausted));
 }
 
-bool can_use_mutation_warn(const trait_id& mut, const Character& character) {
+auto can_use_mutation_warn(const trait_id& mut, const Character& character) -> bool {
     const bool result = can_use_mutation(mut, character);
     if (!result) {
         character.add_msg_if_player(
@@ -1689,7 +1692,7 @@ void Character::mutation_spend_resources(const trait_id& mut) {
     }
 }
 
-std::string Character::visible_mutations(const int visibility_cap) const {
+auto Character::visible_mutations(const int visibility_cap) const -> std::string {
     const std::vector<trait_id>& my_muts = get_mutations();
     const std::string trait_str = enumerate_as_string(
         my_muts.begin(), my_muts.end(), [visibility_cap](const trait_id& pr) -> std::string {
@@ -1704,7 +1707,7 @@ std::string Character::visible_mutations(const int visibility_cap) const {
     return trait_str;
 }
 
-std::vector<trait_id> mutation_category_trait::get_mutations() const {
+auto mutation_category_trait::get_mutations() const -> std::vector<trait_id> {
     auto it = mutations_category.find(id);
     if (it != mutations_category.end()) { return it->second; }
     return std::vector<trait_id>();

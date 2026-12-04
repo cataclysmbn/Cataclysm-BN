@@ -26,7 +26,7 @@ class scent_type {
 public:
     static void load_scent_type(const JsonObject& jo, const std::string& src);
     void load(const JsonObject& jo, const std::string&);
-    static const std::vector<scent_type>& get_all();
+    static auto get_all() -> const std::vector<scent_type>&;
     static void check_scent_consistency();
     bool was_loaded = false;
 
@@ -54,7 +54,7 @@ public:
     scent_map(const game& g, map& m): gm(g), m_(m) {}
 
     void deserialize(const std::string& data, bool is_type = false);
-    std::string serialize(bool is_type = false) const;
+    auto serialize(bool is_type = false) const -> std::string;
 
     void draw(const catacurses::window& win, int div, const tripoint_bub_ms& center) const;
 
@@ -69,15 +69,15 @@ public:
      */
     /**@{*/
     void set(const tripoint_bub_ms& p, int value, const scenttype_id& type = scenttype_id());
-    int get(const tripoint_bub_ms& p) const;
+    auto get(const tripoint_bub_ms& p) const -> int;
     /**@}*/
     void set_unsafe(const tripoint_bub_ms& p, int value, const scenttype_id& type = scenttype_id());
-    int get_unsafe(const tripoint_bub_ms& p) const;
+    auto get_unsafe(const tripoint_bub_ms& p) const -> int;
 
-    scenttype_id get_type(const tripoint_bub_ms& p) const;
+    auto get_type(const tripoint_bub_ms& p) const -> scenttype_id;
 
-    bool inbounds(const tripoint_bub_ms& p) const;
-    bool inbounds(point_bub_ms p) const { return inbounds(tripoint_bub_ms(p, 0)); }
+    auto inbounds(const tripoint_bub_ms& p) const -> bool;
+    auto inbounds(point_bub_ms p) const -> bool { return inbounds(tripoint_bub_ms(p, 0)); }
 
 private:
     /// Read the raw scent integer stored at map-local tile (x, y, z).

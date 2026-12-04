@@ -403,7 +403,7 @@ IMPLEMENT_STRING_AND_INT_IDS(json_flag, json_flags_all);
 
 json_flag::operator bool() const { return id.is_valid(); }
 
-const json_flag& json_flag::get(const std::string& id) {
+auto json_flag::get(const std::string& id) -> const json_flag& {
     static const json_flag null_value = json_flag();
     const flag_id f_id(id);
     return f_id.is_valid() ? *f_id : null_value;
@@ -446,6 +446,6 @@ void json_flag::check() const {
 
 void json_flag::finalize_all() { json_flags_all.finalize(); }
 
-bool json_flag::is_ready() { return !json_flags_all.empty(); }
+auto json_flag::is_ready() -> bool { return !json_flags_all.empty(); }
 
-const std::vector<json_flag>& json_flag::get_all() { return json_flags_all.get_all(); }
+auto json_flag::get_all() -> const std::vector<json_flag>& { return json_flags_all.get_all(); }

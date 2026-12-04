@@ -32,8 +32,8 @@
 #include <set>
 #include <utility>
 
-bool game::dump_stats(
-    const std::string& what, dump_mode mode, const std::vector<std::string>& opts) {
+auto game::dump_stats(const std::string& what, dump_mode mode, const std::vector<std::string>& opts)
+    -> bool {
     try {
         init::load_core_bn_modfiles();
     } catch (const std::exception& err) {

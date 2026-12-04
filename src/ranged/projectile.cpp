@@ -24,7 +24,7 @@ projectile::projectile(projectile&&) noexcept = default;
 
 projectile::projectile(const projectile& other) { *this = other; }
 
-projectile& projectile::operator=(const projectile& other) {
+auto projectile::operator=(const projectile& other) -> projectile& {
     impact = other.impact;
     speed = other.speed;
     range = other.range;
@@ -37,7 +37,7 @@ projectile& projectile::operator=(const projectile& other) {
     return *this;
 }
 
-detached_ptr<item> projectile::unset_drop() {
+auto projectile::unset_drop() -> detached_ptr<item> {
     detached_ptr<item> ret;
     ret = std::move(drop);
     return ret;
@@ -45,12 +45,12 @@ detached_ptr<item> projectile::unset_drop() {
 
 void projectile::set_drop(detached_ptr<item>&& it) { drop = std::move(it); }
 
-item* projectile::get_drop() const {
+auto projectile::get_drop() const -> item* {
     if (!drop) { return &null_item_reference(); }
     return &*drop;
 }
 
-const explosion_data& projectile::get_custom_explosion() const {
+auto projectile::get_custom_explosion() const -> const explosion_data& {
     if (custom_explosion != nullptr) { return *custom_explosion; }
 
     static const explosion_data null_explosion{};
@@ -127,11 +127,11 @@ void apply_ammo_effects(
     apply_ammo_effects(p, effect_ids, source);
 }
 
-static int aoe_of(const ammo_effect_str_id& ae_id) {
+static auto aoe_of(const ammo_effect_str_id& ae_id) -> int {
     return std::max(ae_id->aoe_size, ae_id->aoe_explosion_data.safe_range() - 1);
 }
 
-static int aoe_of(const std::string& s) {
+static auto aoe_of(const std::string& s) -> int {
     ammo_effect_str_id ae_id(s);
     if (ae_id.is_valid()) {
         return std::max(ae_id->aoe_size, ae_id->aoe_explosion_data.safe_range() - 1);
@@ -140,13 +140,13 @@ static int aoe_of(const std::string& s) {
     }
 }
 
-int max_aoe_size(const std::set<ammo_effect_str_id>& tags) {
+auto max_aoe_size(const std::set<ammo_effect_str_id>& tags) -> int {
     int ret = 0;
     for (const ammo_effect_str_id& ae_id : tags) { ret = std::max(ret, aoe_of(ae_id)); }
     return ret;
 }
 
-int max_aoe_size(const std::set<std::string>& tags) {
+auto max_aoe_size(const std::set<std::string>& tags) -> int {
     int aoe_size = 0;
     for (const std::string& s : tags) { aoe_size = std::max(aoe_size, aoe_of(s)); }
     return aoe_size;

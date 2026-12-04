@@ -13,10 +13,10 @@ class Character;
  * Supported: "movement_mode" (walk/run/crouch), "downed", "lying_down",
  *            "activity", "body_size" (tiny/small/normal/large/huge).
  */
-std::optional<std::string> get_character_state_for_group(
-    const Character& ch, const std::string& group_id);
+auto get_character_state_for_group(const Character& ch, const std::string& group_id)
+    -> std::optional<std::string>;
 
 /** Returns list of supported modifier group IDs. */
-std::vector<std::string> get_supported_modifier_groups();
+auto get_supported_modifier_groups() -> std::vector<std::string>;
 
 #endif // CATA_SRC_CHARACTER_STATE_PROVIDER_H

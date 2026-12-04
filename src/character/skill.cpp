@@ -28,7 +28,7 @@ static const Skill invalid_skill;
 static const SkillDisplayType invalid_skill_type;
 
 /** @relates string_id */
-template <> const Skill& string_id<Skill>::obj() const {
+template <> auto string_id<Skill>::obj() const -> const Skill& {
     for (const Skill& skill : Skill::skills) {
         if (skill.ident() == *this) { return skill; }
     }
@@ -40,7 +40,7 @@ template <> const Skill& string_id<Skill>::obj() const {
 }
 
 /** @relates string_id */
-template <> bool string_id<Skill>::is_valid() const { return &obj() != &invalid_skill; }
+template <> auto string_id<Skill>::is_valid() const -> bool { return &obj() != &invalid_skill; }
 
 Skill::Skill()
     : Skill(skill_id::NULL_ID(), to_translation("nothing"),
@@ -56,8 +56,8 @@ Skill::Skill(
       _tags(tags),
       _display_type(display_type) {}
 
-std::vector<const Skill*> Skill::get_skills_sorted_by(
-    std::function<bool(const Skill&, const Skill&)> pred) {
+auto Skill::get_skills_sorted_by(std::function<bool(const Skill&, const Skill&)> pred)
+    -> std::vector<const Skill*> {
     std::vector<const Skill*> result;
     result.reserve(skills.size());
 
@@ -126,7 +126,7 @@ SkillDisplayType::SkillDisplayType(
       _display_string(display_string) {}
 
 /** @relates string_id */
-template <> const SkillDisplayType& skill_displayType_id::obj() const {
+template <> auto skill_displayType_id::obj() const -> const SkillDisplayType& {
     for (const SkillDisplayType& skill : SkillDisplayType::skillTypes) {
         if (skill.ident() == *this) { return skill; }
     }
@@ -151,14 +151,14 @@ void SkillDisplayType::load(const JsonObject& jsobj) {
 
 void SkillDisplayType::reset() { skillTypes.clear(); }
 
-const SkillDisplayType& SkillDisplayType::get_skill_type(const skill_displayType_id& id) {
+auto SkillDisplayType::get_skill_type(const skill_displayType_id& id) -> const SkillDisplayType& {
     for (auto& i : skillTypes) {
         if (i._ident == id) { return i; }
     }
     return invalid_skill_type;
 }
 
-skill_id Skill::from_legacy_int(const int legacy_id) {
+auto Skill::from_legacy_int(const int legacy_id) -> skill_id {
     static const std::array<skill_id, 28> legacy_skills = {{
         skill_id::NULL_ID(),     skill_id("dodge"),   skill_id("melee"),    skill_id("unarmed"),
         skill_id("bashing"),     skill_id("cutting"), skill_id("stabbing"), skill_id("throw"),
@@ -174,26 +174,26 @@ skill_id Skill::from_legacy_int(const int legacy_id) {
                                    // null-id
 }
 
-skill_id Skill::random_skill() { return random_entry_ref(skills).ident(); }
+auto Skill::random_skill() -> skill_id { return random_entry_ref(skills).ident(); }
 
 // used for the pacifist trait
-bool Skill::is_combat_skill() const {
+auto Skill::is_combat_skill() const -> bool {
     static const std::string combat_skill("combat_skill");
     return _tags.contains(combat_skill);
 }
 
-bool Skill::is_contextual_skill() const {
+auto Skill::is_contextual_skill() const -> bool {
     static const std::string contextual_skill("contextual_skill");
     return _tags.contains(contextual_skill);
 }
 
 // used to check NPC weapon skills for determining starting weapon
-bool Skill::is_weapon_skill() const {
+auto Skill::is_weapon_skill() const -> bool {
     static const std::string weapon_skill("weapon_skill");
     return _tags.contains(weapon_skill);
 }
 
-bool Skill::unaffected_by_focus() const {
+auto Skill::unaffected_by_focus() const -> bool {
     static const std::string unaffected_by_focus("unaffected_by_focus");
     return _tags.contains(unaffected_by_focus);
 }
@@ -217,7 +217,7 @@ void SkillLevel::train(int amount, bool skip_scaling) {
 }
 
 namespace {
-time_duration rustRate(int level) {
+auto rustRate(int level) -> time_duration {
     // for n = [0, 7]
     //
     // 2^18
@@ -229,12 +229,12 @@ time_duration rustRate(int level) {
 }
 } // namespace
 
-bool SkillLevel::isRusting() const {
+auto SkillLevel::isRusting() const -> bool {
     return get_option<std::string>("SKILL_RUST") != "off" && (_level > 0)
         && calendar::turn - _lastPracticed > rustRate(_level);
 }
 
-bool SkillLevel::rust(bool charged_bio_mem, int character_rate) {
+auto SkillLevel::rust(bool charged_bio_mem, int character_rate) -> bool {
     const time_duration delta = calendar::turn - _lastPracticed;
     const float char_rate = character_rate / 100.0;
     const time_duration skill_rate = rustRate(_level);
@@ -259,11 +259,11 @@ bool SkillLevel::rust(bool charged_bio_mem, int character_rate) {
     return false;
 }
 
-time_duration SkillLevel::rust_interval(int char_rate) const {
+auto SkillLevel::rust_interval(int char_rate) const -> time_duration {
     return rustRate(_level) * (char_rate / 100.0f);
 }
 
-int SkillLevel::rust_by(const time_duration& duration, int max_bio_saves, int char_rate) {
+auto SkillLevel::rust_by(const time_duration& duration, int max_bio_saves, int char_rate) -> int {
     const std::string& rust_type = get_option<std::string>("SKILL_RUST");
     int bio_saves = 0;
     time_duration remaining = duration;
@@ -311,11 +311,11 @@ void SkillLevel::readBook(int minimumGain, int maximumGain, int maximumLevel) {
     practice();
 }
 
-bool SkillLevel::can_train() const {
+auto SkillLevel::can_train() const -> bool {
     return (get_option<float>("SKILL_TRAINING_SPEED") > 0.0 && _level < MAX_SKILL);
 }
 
-const SkillLevel& SkillLevelMap::get_skill_level_object(const skill_id& ident) const {
+auto SkillLevelMap::get_skill_level_object(const skill_id& ident) const -> const SkillLevel& {
     static const SkillLevel null_skill{};
 
     if (ident && ident->is_contextual_skill()) {
@@ -330,7 +330,7 @@ const SkillLevel& SkillLevelMap::get_skill_level_object(const skill_id& ident) c
     return null_skill;
 }
 
-SkillLevel& SkillLevelMap::get_skill_level_object(const skill_id& ident) {
+auto SkillLevelMap::get_skill_level_object(const skill_id& ident) -> SkillLevel& {
     static SkillLevel null_skill;
 
     if (ident && ident->is_contextual_skill()) {
@@ -346,33 +346,33 @@ void SkillLevelMap::mod_skill_level(const skill_id& ident, int delta) {
     obj.level(obj.level() + delta);
 }
 
-int SkillLevelMap::get_skill_level(const skill_id& ident) const {
+auto SkillLevelMap::get_skill_level(const skill_id& ident) const -> int {
     return get_skill_level_object(ident).level();
 }
 
-int SkillLevelMap::get_skill_level(const skill_id& ident, const item& context) const {
+auto SkillLevelMap::get_skill_level(const skill_id& ident, const item& context) const -> int {
     const auto id = context.is_null() ? ident : context.contextualize_skill(ident);
     return get_skill_level(id);
 }
 
-bool SkillLevelMap::meets_skill_requirements(const std::map<skill_id, int>& req) const {
+auto SkillLevelMap::meets_skill_requirements(const std::map<skill_id, int>& req) const -> bool {
     return meets_skill_requirements(req, null_item_reference());
 }
 
-bool SkillLevelMap::meets_skill_requirements(
-    const std::map<skill_id, int>& req, const item& context) const {
+auto SkillLevelMap::meets_skill_requirements(
+    const std::map<skill_id, int>& req, const item& context) const -> bool {
     return std::all_of(req.begin(), req.end(), [this, &context](const std::pair<skill_id, int>& pr) {
         return get_skill_level(pr.first, context) >= pr.second;
     });
 }
 
-std::map<skill_id, int> SkillLevelMap::compare_skill_requirements(
-    const std::map<skill_id, int>& req) const {
+auto SkillLevelMap::compare_skill_requirements(const std::map<skill_id, int>& req) const
+    -> std::map<skill_id, int> {
     return compare_skill_requirements(req, null_item_reference());
 }
 
-std::map<skill_id, int> SkillLevelMap::compare_skill_requirements(
-    const std::map<skill_id, int>& req, const item& context) const {
+auto SkillLevelMap::compare_skill_requirements(
+    const std::map<skill_id, int>& req, const item& context) const -> std::map<skill_id, int> {
     std::map<skill_id, int> res;
 
     for (const auto& elem : req) {
@@ -383,7 +383,7 @@ std::map<skill_id, int> SkillLevelMap::compare_skill_requirements(
     return res;
 }
 
-int SkillLevelMap::exceeds_recipe_requirements(const recipe& rec) const {
+auto SkillLevelMap::exceeds_recipe_requirements(const recipe& rec) const -> int {
     int over = rec.skill_used ? get_skill_level(rec.skill_used) - rec.difficulty : 0;
     for (const auto& elem : compare_skill_requirements(rec.required_skills)) {
         over = std::min(over, elem.second);
@@ -391,13 +391,13 @@ int SkillLevelMap::exceeds_recipe_requirements(const recipe& rec) const {
     return over;
 }
 
-bool SkillLevelMap::has_recipe_requirements(const recipe& rec) const {
+auto SkillLevelMap::has_recipe_requirements(const recipe& rec) const -> bool {
     return exceeds_recipe_requirements(rec) >= 0;
 }
 
 // Actually take the difference in barter skill between the two parties involved
 // Caps at 200% when you are 5 levels ahead, int comparison is handled in npctalk.cpp
-double price_adjustment(int barter_skill) {
+auto price_adjustment(int barter_skill) -> double {
     if (barter_skill <= 0) { return 1.0; }
     if (barter_skill >= 5) { return 2.0; }
     switch (barter_skill) {

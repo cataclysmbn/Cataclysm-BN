@@ -173,10 +173,11 @@ static const std::string flag_SHOOT_ME("SHOOT_ME");
 // Maximum duration of aim-and-fire loop, in turns
 static constexpr int AIF_DURATION_LIMIT = 10;
 
-static projectile make_gun_projectile(const item& gun);
+static auto make_gun_projectile(const item& gun) -> projectile;
 static void cycle_action(item& weap, const tripoint_bub_ms& pos);
-static dispersion_sources calculate_dispersion(
-    const map& m, const Character& who, const item& gun, int at_recoil, bool burst);
+static auto calculate_dispersion(
+    const map& m, const Character& who, const item& gun, int at_recoil, bool burst)
+    -> dispersion_sources;
 
 namespace {
 
@@ -423,7 +424,7 @@ public:
     std::optional<tripoint_bub_ms> initial_target;
 
     // Initialize UI and run the event loop
-    target_handler::trajectory run();
+    auto run() -> target_handler::trajectory;
 
 private:
     enum class ExitCode : int { Abort, Fire, Timeout, Reload };
@@ -512,12 +513,12 @@ private:
     // Handle input related to cursor movement.
     // Returns 'true' if action was recognized and processed.
     // 'skip_redraw' is set to 'true' if there is no need to redraw the UI.
-    bool handle_cursor_movement(const std::string& action, bool& skip_redraw);
+    auto handle_cursor_movement(const std::string& action, bool& skip_redraw) -> bool;
 
     // Set cursor position. If new position is out of range,
     // selects closest position in range.
     // Returns 'false' if cursor position did not change
-    bool set_cursor_pos(const tripoint_bub_ms& new_pos);
+    auto set_cursor_pos(const tripoint_bub_ms& new_pos) -> bool;
 
     // Called when range/ammo changes (or may have changed)
     void on_range_ammo_changed();
@@ -526,7 +527,7 @@ private:
     void update_target_list();
 
     // Choose where to position the cursor when opening the ui
-    tripoint_bub_ms choose_initial_target();
+    auto choose_initial_target() -> tripoint_bub_ms;
 
     /**
      * Try to re-acquire target for aim-and-fire.
@@ -534,28 +535,28 @@ private:
      * @param new_dst where to move aim cursor (if e.g. critter moved)
      * @returns true on success
      */
-    bool try_reacquire_target(bool critter, tripoint_bub_ms& new_dst);
+    auto try_reacquire_target(bool critter, tripoint_bub_ms& new_dst) -> bool;
 
     // Update 'status' variable
     void update_status();
 
     // Calculates distance from 'src'. For consistency, prefer using this over rl_dist.
-    int dist_fn(const tripoint_bub_ms& p);
+    auto dist_fn(const tripoint_bub_ms& p) -> int;
 
     // Set creature (or tile) under cursor as player's last target
     void set_last_target();
 
     // Prompts player to confirm attack on neutral NPC
     // Returns 'true' if attack should proceed
-    bool confirm_non_enemy_target();
+    auto confirm_non_enemy_target() -> bool;
 
     // Prompts player to re-confirm an ongoing attack if
     // a non-hostile NPC / friendly creatures enters line of fire.
     // Returns 'true' if attack should proceed
-    bool prompt_friendlies_in_lof();
+    auto prompt_friendlies_in_lof() -> bool;
 
     // List friendly creatures currently occupying line of fire.
-    std::vector<weak_ptr_fast<Creature>> list_friendlies_in_lof();
+    auto list_friendlies_in_lof() -> std::vector<weak_ptr_fast<Creature>>;
 
     // Toggle snap-to-target
     void toggle_snap_to_target();
@@ -589,13 +590,13 @@ private:
     void update_ammo_range_from_gun_mode();
 
     // Switch ammo. Returns 'false' if requires a reloading UI.
-    bool action_switch_ammo();
+    auto action_switch_ammo() -> bool;
 
     // Aim for 10 turns. Returns 'false' if ran out of moves
-    bool action_aim();
+    auto action_aim() -> bool;
 
     // Aim and shoot. Returns 'false' if ran out of moves
-    bool action_aim_and_shoot(const std::string& action);
+    auto action_aim_and_shoot(const std::string& action) -> bool;
 
     // Draw UI-specific terrain overlays
     void draw_terrain_overlay();
@@ -604,10 +605,10 @@ private:
     void draw_ui_window();
 
     // Generate ui window title
-    std::string uitext_title();
+    auto uitext_title() -> std::string;
 
     // Generate flavor text for 'Fire!' key
-    std::string uitext_fire();
+    auto uitext_fire() -> std::string;
 
     void draw_window_title();
     void draw_help_notice();
@@ -629,7 +630,8 @@ private:
     void on_target_accepted(bool harmful);
 };
 
-target_handler::trajectory target_handler::mode_fire(avatar& you, aim_activity_actor& activity) {
+auto target_handler::mode_fire(avatar& you, aim_activity_actor& activity)
+    -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Fire;
@@ -640,8 +642,8 @@ target_handler::trajectory target_handler::mode_fire(avatar& you, aim_activity_a
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_throw(
-    avatar& you, item& relevant, bool blind_throwing) {
+auto target_handler::mode_throw(avatar& you, item& relevant, bool blind_throwing)
+    -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = blind_throwing ? target_ui::TargetMode::ThrowBlind : target_ui::TargetMode::Throw;
@@ -652,8 +654,8 @@ target_handler::trajectory target_handler::mode_throw(
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_throw_creature(
-    avatar& you, const Creature& thrown_creature, int range) {
+auto target_handler::mode_throw_creature(avatar& you, const Creature& thrown_creature, int range)
+    -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::ThrowCreature;
@@ -665,8 +667,8 @@ target_handler::trajectory target_handler::mode_throw_creature(
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_throw_vehicle(
-    avatar& you, const tripoint_bub_ms& grabbed_part_pos, int range) {
+auto target_handler::mode_throw_vehicle(
+    avatar& you, const tripoint_bub_ms& grabbed_part_pos, int range) -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::ThrowVehicle;
@@ -678,7 +680,7 @@ target_handler::trajectory target_handler::mode_throw_vehicle(
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_reach(avatar& you, item& weapon) {
+auto target_handler::mode_reach(avatar& you, item& weapon) -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Reach;
@@ -689,7 +691,7 @@ target_handler::trajectory target_handler::mode_reach(avatar& you, item& weapon)
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_unarmed_reach(avatar& you) {
+auto target_handler::mode_unarmed_reach(avatar& you) -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Reach;
@@ -700,7 +702,8 @@ target_handler::trajectory target_handler::mode_unarmed_reach(avatar& you) {
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_turret_manual(avatar& you, turret_data& turret) {
+auto target_handler::mode_turret_manual(avatar& you, turret_data& turret)
+    -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::TurretManual;
@@ -711,8 +714,9 @@ target_handler::trajectory target_handler::mode_turret_manual(avatar& you, turre
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_turrets(
-    avatar& you, vehicle& veh, const std::vector<vehicle_part*>& turrets) {
+auto target_handler::mode_turrets(
+    avatar& you, vehicle& veh, const std::vector<vehicle_part*>& turrets)
+    -> target_handler::trajectory {
     // Find radius of a circle centered at u encompassing all points turrets can aim at
     // FIXME: this calculation is fine for square distances, but results in an underestimation
     //        when used with real circles
@@ -740,8 +744,8 @@ target_handler::trajectory target_handler::mode_turrets(
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_spell(
-    avatar& you, spell& casting, bool no_fail, bool no_mana) {
+auto target_handler::mode_spell(avatar& you, spell& casting, bool no_fail, bool no_mana)
+    -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Spell;
@@ -754,8 +758,9 @@ target_handler::trajectory target_handler::mode_spell(
     return ui.run();
 }
 
-target_handler::trajectory target_handler::mode_shaped(
-    avatar& you, const shape_factory& shape_fac, aim_activity_actor& activity) {
+auto target_handler::mode_shaped(
+    avatar& you, const shape_factory& shape_fac, aim_activity_actor& activity)
+    -> target_handler::trajectory {
     target_ui ui = target_ui();
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Shape;
@@ -767,7 +772,7 @@ target_handler::trajectory target_handler::mode_shaped(
     return ui.run();
 }
 
-static double occupied_tile_fraction(creature_size target_size) {
+static auto occupied_tile_fraction(creature_size target_size) -> double {
     switch (target_size) {
         case creature_size::tiny:
             return 0.1;
@@ -786,7 +791,7 @@ static double occupied_tile_fraction(creature_size target_size) {
     return 0.5;
 }
 
-double Creature::ranged_target_size(bool shot) const {
+auto Creature::ranged_target_size(bool shot) const -> double {
     bool is_crouched = false;
     bool is_prone = false;
     if (Character* ch = const_cast<Creature&>(*this).as_character()) {
@@ -816,9 +821,9 @@ double Creature::ranged_target_size(bool shot) const {
     return occupied_tile_fraction(get_size());
 }
 
-double Creature::ranged_target_size() const { return ranged_target_size(false); }
+auto Creature::ranged_target_size() const -> double { return ranged_target_size(false); }
 
-int range_with_even_chance_of_good_hit(int dispersion) {
+auto range_with_even_chance_of_good_hit(int dispersion) -> int {
     int even_chance_range = 0;
     while (
         static_cast<unsigned>(even_chance_range)
@@ -829,7 +834,8 @@ int range_with_even_chance_of_good_hit(int dispersion) {
     return even_chance_range;
 }
 
-int ranged::gun_engagement_moves(const Character& who, const item& gun, int target, int start) {
+auto ranged::gun_engagement_moves(const Character& who, const item& gun, int target, int start)
+    -> int {
     int mv = 0;
     double penalty = start;
 
@@ -843,7 +849,7 @@ int ranged::gun_engagement_moves(const Character& who, const item& gun, int targ
     return mv;
 }
 
-bool ranged::handle_gun_damage(Character& shooter, item& it) {
+auto ranged::handle_gun_damage(Character& shooter, item& it) -> bool {
     // Below item (maximum dirt possible) should be greater than or equal to dirt range in
     // item_group.cpp. Also keep in mind that monster drops can have specific ranges and these
     // should be below the max!
@@ -1158,8 +1164,9 @@ auto apply_gun_recoil_to_vehicle(
 } // namespace
 
 
-dispersion_sources calculate_dispersion(
-    const map& m, const Character& who, const item& gun, int at_recoil, bool burst) {
+auto calculate_dispersion(
+    const map& m, const Character& who, const item& gun, int at_recoil, bool burst)
+    -> dispersion_sources {
     const bool bipod = ranged::can_use_heavy_weapon(who, m, who.bub_pos());
 
     const int gun_recoil = gun.gun_recoil(bipod);
@@ -1169,7 +1176,7 @@ dispersion_sources calculate_dispersion(
     return dispersion;
 }
 
-static int calc_gun_volume(const item& gun) {
+static auto calc_gun_volume(const item& gun) -> int {
     // Inherit suppressor modifiers if relevant (e.g. KSG second mag) but still use current ammo
     const item& parent =
         (gun.parent_item() != nullptr && gun.has_flag(flag_USE_PARENT_GUN))
@@ -1215,13 +1222,13 @@ static int calc_gun_volume(const item& gun) {
     return noise;
 }
 
-int ranged::fire_gun(Character& who, const tripoint_bub_ms& target, int shots) {
+auto ranged::fire_gun(Character& who, const tripoint_bub_ms& target, int shots) -> int {
     return fire_gun(who, target, shots, who.primary_weapon(), nullptr, std::nullopt);
 }
 
-int ranged::fire_gun(
+auto ranged::fire_gun(
     Character& who, const tripoint_bub_ms& target, int max_shots, item& gun, item* ammo,
-    const std::optional<tripoint_bub_ms>& shot_origin) {
+    const std::optional<tripoint_bub_ms>& shot_origin) -> int {
     int attack_moves = time_to_attack(who, gun, ammo);
 
     if (!gun.is_gun()) {
@@ -1496,7 +1503,7 @@ int ranged::fire_gun(
 
 namespace ranged {
 
-int throw_cost(const Character& c, const item& to_throw) {
+auto throw_cost(const Character& c, const item& to_throw) -> int {
     // Very similar to player::attack_cost
     // TODO: Extract into a function?
     // Differences:
@@ -1531,7 +1538,7 @@ int throw_cost(const Character& c, const item& to_throw) {
     return std::max(25, move_cost);
 }
 
-float get_str_draw_penalty(const item& it, const Character& p) {
+auto get_str_draw_penalty(const item& it, const Character& p) -> float {
     // Grab the archer's skill for purposes of strength requirment reduction, if we are using a
     // "gun" Improvement intervals at 4/8/10, max reduction of 3 strength
     const int charskill = p.get_skill_level(it.gun_skill());
@@ -1557,7 +1564,7 @@ float get_str_draw_penalty(const item& it, const Character& p) {
     return (archer_str / it.get_min_str());
 }
 
-float str_draw_damage_modifier(const item& it, const Character& p) {
+auto str_draw_damage_modifier(const item& it, const Character& p) -> float {
     // Grab the archer's skill for purposes of strength requirment reduction, if we are using a
     // "gun" Improvement intervals at 4/8/10, max reduction of 3 strength
     const int charskill = p.get_skill_level(it.gun_skill());
@@ -1584,7 +1591,7 @@ float str_draw_damage_modifier(const item& it, const Character& p) {
     }
 }
 
-float str_draw_dispersion_modifier(const item& it, const Character& p) {
+auto str_draw_dispersion_modifier(const item& it, const Character& p) -> float {
     // Grab the archer's skill for purposes of strength requirment reduction, if we are using a
     // "gun" Improvement intervals at 4/8/10, max reduction of 3 strength
     const int charskill = p.get_skill_level(it.gun_skill());
@@ -1609,7 +1616,7 @@ float str_draw_dispersion_modifier(const item& it, const Character& p) {
     }
 }
 
-float str_draw_range_modifier(const item& it, const Character& p) {
+auto str_draw_range_modifier(const item& it, const Character& p) -> float {
     // Grab the archer's skill for purposes of strength requirment reduction, if we are using a
     // "gun" Improvement intervals at 4/8/10, max reduction of 3 strength
     const int charskill = p.get_skill_level(it.gun_skill());
@@ -1636,7 +1643,7 @@ float str_draw_range_modifier(const item& it, const Character& p) {
     }
 }
 
-int throw_dispersion_per_dodge(const Character& c, bool add_encumbrance) {
+auto throw_dispersion_per_dodge(const Character& c, bool add_encumbrance) -> int {
     // +200 per dodge point at 0 dexterity
     // +100 at 8, +80 at 12, +66.6 at 16, +57 at 20, +50 at 24
     // Each 10 encumbrance on either hand is like -1 dex (can bring penalty to +400 per dodge)
@@ -1650,8 +1657,8 @@ int throw_dispersion_per_dodge(const Character& c, bool add_encumbrance) {
 
 // Perfect situation gives us 1000 dispersion at lvl 0
 // This goes down linearly to 200  dispersion at lvl 10
-int throwing_dispersion(
-    const Character& c, const item& to_throw, Creature* critter, bool is_blind_throw) {
+auto throwing_dispersion(
+    const Character& c, const item& to_throw, Creature* critter, bool is_blind_throw) -> int {
     units::mass weight = to_throw.weight();
     units::volume volume = to_throw.volume();
     if (to_throw.count_by_charges() && to_throw.charges > 1) {
@@ -1727,9 +1734,9 @@ auto throw_stamina_cost(const Character& thrower, const item& item) -> int {
     return weight_cost + encumbrance_cost - thrower.get_skill_level(skill_throw) + 50;
 }
 
-dealt_projectile_attack throw_item(
+auto throw_item(
     Character& who, const tripoint_bub_ms& target, detached_ptr<item>&& to_throw,
-    std::optional<tripoint_bub_ms> blind_throw_from_pos) {
+    std::optional<tripoint_bub_ms> blind_throw_from_pos) -> dealt_projectile_attack {
     item& thrown = *to_throw;
 
     const int move_cost = ranged::throw_cost(who, thrown);
@@ -1904,7 +1911,8 @@ struct confidence_rating {
     std::string label;
 };
 
-static int print_steadiness(const catacurses::window& w, int line_number, double steadiness) {
+static auto print_steadiness(const catacurses::window& w, int line_number, double steadiness)
+    -> int {
     const int window_width = getmaxx(w) - 2; // Window width minus borders.
 
     if (get_option<std::string>("ACCURACY_DISPLAY") == "numbers") {
@@ -1920,8 +1928,8 @@ static int print_steadiness(const catacurses::window& w, int line_number, double
     return line_number;
 }
 
-static double confidence_estimate(
-    int range, double target_size, const dispersion_sources& dispersion) {
+static auto confidence_estimate(int range, double target_size, const dispersion_sources& dispersion)
+    -> double {
     // This is a rough estimate of accuracy based on a linear distribution across min and max
     // dispersion.  It is highly inaccurate probability-wise.  The result gives the player
     // correct relative measures of chance to hit, and corresponds with the actual distribution at
@@ -1931,16 +1939,16 @@ static double confidence_estimate(
     return 1 / (max_lateral_offset / target_size);
 }
 
-static std::vector<ranged::aim_type> get_default_aim_type() {
+static auto get_default_aim_type() -> std::vector<ranged::aim_type> {
     std::vector<ranged::aim_type> aim_types;
     aim_types.push_back(ranged::aim_type{"", "", "", false, 0}); // dummy aim type for unaimed shots
     return aim_types;
 }
 
 using RatingVector = std::vector<std::tuple<double, char, std::string>>;
-static std::string get_colored_bar(
+static auto get_colored_bar(
     const double val, const int width, const std::string& label, RatingVector::iterator begin,
-    RatingVector::iterator end) {
+    RatingVector::iterator end) -> std::string {
     std::string result;
 
     result.reserve(width);
@@ -1970,12 +1978,13 @@ static std::string get_colored_bar(
     return result;
 }
 
-static int print_ranged_chance(
+static auto print_ranged_chance(
     const catacurses::window& w, int line_number, input_context& ctxt, const item&,
     const std::vector<ranged::aim_type>& aim_types,
     const std::function<dispersion_sources(const ranged::aim_type&)>& dispersion_fun,
     const std::function<int(const ranged::aim_type&)>& cost_fun,
-    const std::vector<confidence_rating>& confidence_config, double range, double target_size) {
+    const std::vector<confidence_rating>& confidence_config, double range, double target_size)
+    -> int {
     int window_width = getmaxx(w) - 2; // Window width minus borders.
     std::string display_type = get_option<std::string>("ACCURACY_DISPLAY");
     std::string panel_type = panel_manager::get_manager().get_current_layout_id();
@@ -2115,7 +2124,7 @@ static int print_ranged_chance(
     return line_number;
 }
 
-static bool pl_sees(const Creature& cr) {
+static auto pl_sees(const Creature& cr) -> bool {
     Character& u = get_player_character();
     return u.sees(cr) || u.sees_with_infrared(cr)
         || u.sees_with_specials(cr) != enchantment_vision_id::NULL_ID();
@@ -2123,7 +2132,7 @@ static bool pl_sees(const Creature& cr) {
 
 // Handle capping aim level when the player cannot see the target tile or there is nothing to aim
 // at.
-double ranged::calculate_aim_cap(const Character& p, const tripoint_bub_ms& target) {
+auto ranged::calculate_aim_cap(const Character& p, const tripoint_bub_ms& target) -> double {
     double min_recoil = 0.0;
     const Creature* victim = g->critter_at(target, true);
     // No p.sees_with_specials() here because special senses are not precise enough
@@ -2138,10 +2147,10 @@ double ranged::calculate_aim_cap(const Character& p, const tripoint_bub_ms& targ
     return min_recoil;
 }
 
-static int print_aim(
+static auto print_aim(
     const Character& p, const catacurses::window& w, int line_number, input_context& ctxt,
     item& weapon, const double target_size, const tripoint_bub_ms& pos, double predicted_recoil,
-    item* load_loc) {
+    item* load_loc) -> int {
     // This is absolute accuracy for the player.
     // TODO: push the calculations duplicated from Creature::deal_projectile_attack() and
     // Creature::projectile_attack() into shared methods.
@@ -2185,9 +2194,9 @@ static int print_aim(
         confidence_config, range, target_size);
 }
 
-static int draw_throw_aim(
+static auto draw_throw_aim(
     const player& p, const catacurses::window& w, int line_number, input_context& ctxt,
-    const item& weapon, const tripoint_bub_ms& target_pos, bool is_blind_throw) {
+    const item& weapon, const tripoint_bub_ms& target_pos, bool is_blind_throw) -> int {
     Creature* target = g->critter_at(target_pos, true);
     if (target != nullptr && !p.sees(*target)) { target = nullptr; }
 
@@ -2214,7 +2223,7 @@ static int draw_throw_aim(
         confidence_config, range, target_size);
 }
 
-std::vector<ranged::aim_type> ranged::get_aim_types(const Character& who, const item& gun) {
+auto ranged::get_aim_types(const Character& who, const item& gun) -> std::vector<ranged::aim_type> {
     std::vector<aim_type> aim_types = get_default_aim_type();
     if (!gun.is_gun()) { return aim_types; }
     int sight_dispersion = effective_dispersion(who, gun.sight_dispersion());
@@ -2249,7 +2258,7 @@ std::vector<ranged::aim_type> ranged::get_aim_types(const Character& who, const 
     return aim_types;
 }
 
-static projectile make_gun_projectile(const item& gun) {
+static auto make_gun_projectile(const item& gun) -> projectile {
     projectile proj;
     proj.speed = gun.gun_speed();
     proj.impact = gun.gun_damage();
@@ -2297,7 +2306,7 @@ static projectile make_gun_projectile(const item& gun) {
     return proj;
 }
 
-int ranged::time_to_attack(const Character& p, const item& firing, const item* loc) {
+auto ranged::time_to_attack(const Character& p, const item& firing, const item* loc) -> int {
     const skill_id& skill_used = firing.type->gun->skill_used;
     const time_info_t& info = skill_used->time_to_attack();
     int RAS_time = 0;
@@ -2444,7 +2453,7 @@ void ranged::make_gun_sound_effect(const Character& who, bool burst, const item&
     sfx::generate_gun_sound(who.bub_pos(), gun, 60);
 }
 
-item::sound_data item::gun_noise(const bool burst) const {
+auto item::gun_noise(const bool burst) const -> item::sound_data {
     if (!is_gun()) { return {0, ""}; }
 
     int noise = calc_gun_volume(*this);
@@ -2516,7 +2525,7 @@ item::sound_data item::gun_noise(const bool burst) const {
     return {0, ""}; // silent weapons
 }
 
-static double dispersion_from_skill(double skill, double weapon_dispersion) {
+static auto dispersion_from_skill(double skill, double weapon_dispersion) -> double {
     if (skill >= MAX_SKILL) { return 0.0; }
     double skill_shortfall = double(MAX_SKILL) - skill;
     double dispersion_penalty = 3 * skill_shortfall;
@@ -2537,7 +2546,7 @@ static double dispersion_from_skill(double skill, double weapon_dispersion) {
 }
 
 // utility functions for projectile_attack
-dispersion_sources ranged::get_weapon_dispersion(const Character& who, const item& obj) {
+auto ranged::get_weapon_dispersion(const Character& who, const item& obj) -> dispersion_sources {
     int weapon_dispersion = obj.gun_dispersion();
     dispersion_sources dispersion(weapon_dispersion);
     dispersion.add_range(who.ranged_dex_mod());
@@ -2643,7 +2652,7 @@ auto npc_ai::best_mode_for_range(const Character& who, const item& firing, int d
     return *g_mode;
 }
 
-double npc_ai::gun_value(const Character& who, const item& weap, int ammo) {
+auto npc_ai::gun_value(const Character& who, const item& weap, int ammo) -> double {
     // TODO: Mods
     // TODO: Allow using a specified type of ammo rather than default or current
     if (!weap.type->gun) {
@@ -2704,7 +2713,7 @@ double npc_ai::gun_value(const Character& who, const item& weap, int ammo) {
     return std::max(0.0, gun_value);
 }
 
-double ranged::recoil_vehicle(const Character& who) {
+auto ranged::recoil_vehicle(const Character& who) -> double {
     // TODO: vary penalty dependent upon vehicle part on which player is boarded
 
     if (who.in_vehicle) {
@@ -2716,7 +2725,7 @@ double ranged::recoil_vehicle(const Character& who) {
     return 0;
 }
 
-double ranged::recoil_total(const Character& who) {
+auto ranged::recoil_total(const Character& who) -> double {
     double base_recoil = who.recoil + recoil_vehicle(who);
     double ench_recoil_bonus =
         who.bonus_from_enchantments(base_recoil, enchantment_value_id("RANGED_RECOIL"));
@@ -2726,12 +2735,12 @@ double ranged::recoil_total(const Character& who) {
 
 namespace ranged {
 
-std::vector<Creature*> targetable_creatures(const Character& c, const int range) {
+auto targetable_creatures(const Character& c, const int range) -> std::vector<Creature*> {
     return targetable_creatures(c, range, turret_data());
 }
 
-std::vector<Creature*> targetable_creatures(
-    const Character& c, const int range, const turret_data& turret) {
+auto targetable_creatures(const Character& c, const int range, const turret_data& turret)
+    -> std::vector<Creature*> {
     const vehicle* veh_from_turret = turret ? turret.get_veh() : nullptr;
     return g->get_creatures_if([&c, range, veh_from_turret](const Creature& critter) -> bool {
         const auto shooter_pos = c.bub_pos();
@@ -2794,7 +2803,7 @@ std::vector<Creature*> targetable_creatures(
     });
 }
 
-int burst_penalty(const Character& p, const item& gun, int gun_recoil) {
+auto burst_penalty(const Character& p, const item& gun, int gun_recoil) -> int {
     ///\EFFECT_DEX reduces burst penalty by flat amount
     int dex_effect = p.get_dex() * 10;
     ///\EFFECT_STR reduces burst fire penalty
@@ -2811,7 +2820,7 @@ int burst_penalty(const Character& p, const item& gun, int gun_recoil) {
 
 } // namespace ranged
 
-target_handler::trajectory target_ui::run() {
+auto target_ui::run() -> target_handler::trajectory {
     if (mode == TargetMode::Spell && !no_mana && !casting->can_cast(*you)) {
         you->add_msg_if_player(
             m_bad, _("You don't have enough %s to cast this spell"), casting->energy_string());
@@ -3124,7 +3133,7 @@ void target_ui::init_window_and_input() {
     if (mode == TargetMode::Turrets) { ctxt.register_action("TOGGLE_TURRET_LINES"); }
 }
 
-bool target_ui::handle_cursor_movement(const std::string& action, bool& skip_redraw) {
+auto target_ui::handle_cursor_movement(const std::string& action, bool& skip_redraw) -> bool {
     std::optional<tripoint_bub_ms> mouse_pos;
     const auto shift_view_or_cursor = [this](const tripoint_rel_ms& delta) {
         if (this->shifting_view) {
@@ -3175,7 +3184,7 @@ bool target_ui::handle_cursor_movement(const std::string& action, bool& skip_red
     return true;
 }
 
-bool target_ui::set_cursor_pos(const tripoint_bub_ms& new_pos) {
+auto target_ui::set_cursor_pos(const tripoint_bub_ms& new_pos) -> bool {
     const auto refresh_dst_critter = [this]() {
         if (src != dst) {
             Creature* const cr = g->critter_at(dst, true);
@@ -3335,7 +3344,7 @@ void target_ui::update_target_list() {
     });
 }
 
-tripoint_bub_ms target_ui::choose_initial_target() {
+auto target_ui::choose_initial_target() -> tripoint_bub_ms {
     // If we're casting a spell, don't lock onto enemies if the spell is meant for using on
     // friendlies.
     if (mode == TargetMode::Spell && !casting->is_valid_target(valid_target::target_hostile)) {
@@ -3364,7 +3373,7 @@ tripoint_bub_ms target_ui::choose_initial_target() {
     return src;
 }
 
-bool target_ui::try_reacquire_target(bool critter, tripoint_bub_ms& new_dst) {
+auto target_ui::try_reacquire_target(bool critter, tripoint_bub_ms& new_dst) -> bool {
     // Prefer creature identity over the saved tile.  If aiming_at_critter was
     // lost for one UI pass, last_target still tells us what the aim was tracking.
     const auto cr = you->last_target.lock();
@@ -3426,7 +3435,7 @@ void target_ui::update_status() {
     }
 }
 
-int target_ui::dist_fn(const tripoint_bub_ms& p) {
+auto target_ui::dist_fn(const tripoint_bub_ms& p) -> int {
     return static_cast<int>(std::round(rl_dist_exact(src, p)));
 }
 
@@ -3439,7 +3448,7 @@ void target_ui::set_last_target() {
     }
 }
 
-bool target_ui::confirm_non_enemy_target() {
+auto target_ui::confirm_non_enemy_target() -> bool {
     npc* const who = dynamic_cast<npc*>(dst_critter);
     if (who && !who->guaranteed_hostile()) {
         return query_yn(_("Really attack %s?"), who->name.c_str());
@@ -3447,7 +3456,7 @@ bool target_ui::confirm_non_enemy_target() {
     return true;
 }
 
-bool target_ui::prompt_friendlies_in_lof() {
+auto target_ui::prompt_friendlies_in_lof() -> bool {
     if (mode != TargetMode::Fire) {
         debugmsg("Not implemented");
         return true;
@@ -3478,7 +3487,7 @@ bool target_ui::prompt_friendlies_in_lof() {
     return query_yn(msg);
 }
 
-std::vector<weak_ptr_fast<Creature>> target_ui::list_friendlies_in_lof() {
+auto target_ui::list_friendlies_in_lof() -> std::vector<weak_ptr_fast<Creature>> {
     std::vector<weak_ptr_fast<Creature>> ret;
     if (mode == TargetMode::Turrets || mode == TargetMode::Spell) {
         debugmsg("Not implemented");
@@ -3696,7 +3705,7 @@ void target_ui::update_ammo_range_from_gun_mode() {
     }
 }
 
-bool target_ui::action_switch_ammo() {
+auto target_ui::action_switch_ammo() -> bool {
     if (mode == TargetMode::TurretManual) {
         // For turrets that use vehicle tanks & can fire multiple liquids
         if (turret->ammo_options().size() > 1) {
@@ -3715,7 +3724,7 @@ bool target_ui::action_switch_ammo() {
     return true;
 }
 
-bool target_ui::action_aim() {
+auto target_ui::action_aim() -> bool {
     set_last_target();
     apply_aim_turning_penalty();
     const double min_recoil = ranged::calculate_aim_cap(*you, dst);
@@ -3727,7 +3736,7 @@ bool target_ui::action_aim() {
     return you->moves > 0;
 }
 
-bool target_ui::action_aim_and_shoot(const std::string& action) {
+auto target_ui::action_aim_and_shoot(const std::string& action) -> bool {
     std::vector<ranged::aim_type>::iterator it;
     for (it = aim_types.begin(); it != aim_types.end(); it++) {
         if (action == it->action) { break; }
@@ -3888,7 +3897,7 @@ void target_ui::draw_ui_window() {
     wnoutrefresh(w_target);
 }
 
-std::string target_ui::uitext_title() {
+auto target_ui::uitext_title() -> std::string {
     switch (mode) {
         case TargetMode::Fire:
         case TargetMode::TurretManual:
@@ -3906,7 +3915,7 @@ std::string target_ui::uitext_title() {
     }
 }
 
-std::string target_ui::uitext_fire() {
+auto target_ui::uitext_fire() -> std::string {
     if (mode == TargetMode::Throw || mode == TargetMode::ThrowBlind
         || mode == TargetMode::ThrowCreature) {
         return to_translation("[Hotkey] to throw", "to throw").translated();
@@ -4273,8 +4282,8 @@ void target_ui::on_target_accepted(bool harmful) {
     }
 }
 
-bool ranged::gunmode_checks_common(
-    avatar& you, const map& m, std::vector<std::string>& messages, const gun_mode& gmode) {
+auto ranged::gunmode_checks_common(
+    avatar& you, const map& m, std::vector<std::string>& messages, const gun_mode& gmode) -> bool {
     bool result = true;
 
     // Check that passed gun mode is valid and we are able to use it
@@ -4410,7 +4419,7 @@ void ranged::prompt_select_default_ammo_for(avatar& u, item& w) {
     }
 }
 
-int ranged::effective_dispersion(const Character& who, int dispersion) {
+auto ranged::effective_dispersion(const Character& who, int dispersion) -> int {
     /** @EFFECT_PER penalizes sight dispersion when low. */
     dispersion += who.ranged_per_mod();
 
@@ -4419,8 +4428,8 @@ int ranged::effective_dispersion(const Character& who, int dispersion) {
     return std::max(dispersion, 0);
 }
 
-std::pair<int, int> ranged::get_fastest_sight(
-    const Character& who, const item& gun, double recoil) {
+auto ranged::get_fastest_sight(const Character& who, const item& gun, double recoil)
+    -> std::pair<int, int> {
     // Get fastest sight that can be used to improve aim further below @ref recoil.
     int sight_speed_modifier = INT_MIN;
     int limit = 0;
@@ -4443,7 +4452,7 @@ std::pair<int, int> ranged::get_fastest_sight(
     return std::make_pair(sight_speed_modifier, limit);
 }
 
-int ranged::get_most_accurate_sight(const Character& who, const item& gun) {
+auto ranged::get_most_accurate_sight(const Character& who, const item& gun) -> int {
     if (!gun.is_gun()) { return 0; }
 
     int limit = effective_dispersion(who, gun.type->gun->sight_dispersion);
@@ -4457,7 +4466,7 @@ int ranged::get_most_accurate_sight(const Character& who, const item& gun) {
     return limit;
 }
 
-double ranged::aim_speed_skill_modifier(const Character& who, const skill_id& gun_skill) {
+auto ranged::aim_speed_skill_modifier(const Character& who, const skill_id& gun_skill) -> double {
     double skill_mult = 1.0;
     if (gun_skill == skill_pistol) {
         skill_mult = 2.0;
@@ -4472,13 +4481,13 @@ double ranged::aim_speed_skill_modifier(const Character& who, const skill_id& gu
     return skill_mult * std::min(MAX_SKILL, who.get_skill_level(gun_skill));
 }
 
-double ranged::aim_speed_dex_modifier(const Character& who) { return who.get_dex() - 8; }
+auto ranged::aim_speed_dex_modifier(const Character& who) -> double { return who.get_dex() - 8; }
 
-double ranged::aim_speed_encumbrance_modifier(const Character& who) {
+auto ranged::aim_speed_encumbrance_modifier(const Character& who) -> double {
     return (who.encumb(body_part_hand_l) + who.encumb(body_part_hand_r)) / 10.0;
 }
 
-double ranged::aim_multiplier_from_volume(const item& gun) {
+auto ranged::aim_multiplier_from_volume(const item& gun) -> double {
     // Penalty scales linearly as volume increases
     // 1 liters = multiplier of 0.9
     // 5 liters = multiplier of 0.5
@@ -4489,7 +4498,7 @@ double ranged::aim_multiplier_from_volume(const item& gun) {
     return aim_mult;
 }
 
-double ranged::aim_per_move(const Character& who, const item& gun, double recoil) {
+auto ranged::aim_per_move(const Character& who, const item& gun, double recoil) -> double {
     if (!gun.is_gun()) { return 0.0; }
 
     std::pair<int, int> best_sight = get_fastest_sight(who, gun, recoil);
@@ -4553,7 +4562,7 @@ double ranged::aim_per_move(const Character& who, const item& gun, double recoil
     return std::min(aim_speed, recoil - limit);
 }
 
-bool ranged::is_amateur(const Character& who, const item& gun) {
+auto ranged::is_amateur(const Character& who, const item& gun) -> bool {
     if (!gun.is_gun()) { return false; }
 
     skill_id gun_skill = gun.gun_skill();
@@ -4565,7 +4574,7 @@ bool ranged::is_amateur(const Character& who, const item& gun) {
     return amateur;
 }
 
-double ranged::get_point_shoot_modifier(const Character& who, const item& gun) {
+auto ranged::get_point_shoot_modifier(const Character& who, const item& gun) -> double {
     if (!gun.is_gun()) { return 0; }
 
     skill_id gun_skill = gun.gun_skill();
@@ -4581,13 +4590,13 @@ double ranged::get_point_shoot_modifier(const Character& who, const item& gun) {
     return point_shoot_modifier;
 }
 
-std::optional<shape_factory> ranged::get_shape_factory(const item& gun) {
+auto ranged::get_shape_factory(const item& gun) -> std::optional<shape_factory> {
     if (gun.ammo_current() && gun.ammo_current()->ammo) { return gun.ammo_current()->ammo->shape; }
 
     return {};
 }
 
-std::optional<shape_factory> ranged::get_target_shape_factory(const item& gun) {
+auto ranged::get_target_shape_factory(const item& gun) -> std::optional<shape_factory> {
     const auto shape = get_shape_factory(gun);
     if (shape) { return shape; }
 

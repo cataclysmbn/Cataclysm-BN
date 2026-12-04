@@ -698,7 +698,7 @@ void talk_function::lead_to_safety(npc& p) {
     p.set_attitude(NPCATT_LEAD);
 }
 
-bool npc_trading::pay_npc(npc& np, int cost) {
+auto npc_trading::pay_npc(npc& np, int cost) -> bool {
     // Free items should never trigger trading
     if (cost <= 0) { return true; }
 
@@ -767,7 +767,7 @@ void talk_function::start_training(npc& p) {
     p.add_effect(effect_asked_to_train, 6_hours);
 }
 
-npc* pick_follower() {
+auto pick_follower() -> npc* {
     std::vector<npc*> followers;
     std::vector<tripoint_bub_ms> locations;
 

@@ -210,7 +210,7 @@ static const flag_id flag_NO_PAINT("NO_PAINT");
 
 class npc;
 
-std::unique_ptr<iuse_actor> iuse_transform::clone() const {
+auto iuse_transform::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_transform>(*this);
 }
 
@@ -268,7 +268,7 @@ void iuse_transform::load(const JsonObject& obj) {
     obj.read("qualities_needed", qualities_needed);
 }
 
-int iuse_transform::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto iuse_transform::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) {
         return 0; // invoked from active item processing, do nothing.
     }
@@ -416,8 +416,8 @@ int iuse_transform::use(player& p, item& it, bool t, const tripoint_bub_ms& pos)
     return 0;
 }
 
-ret_val<bool> iuse_transform::can_use(
-    const Character& p, const item&, bool, const tripoint_bub_ms&) const {
+auto iuse_transform::can_use(const Character& p, const item&, bool, const tripoint_bub_ms&) const
+    -> ret_val<bool> {
     if (need_dry && p.is_underwater()) {
         return ret_val<bool>::make_failure(_("This item cannot be used while underwater."));
     }
@@ -469,7 +469,7 @@ void iuse_transform::info(const item& it, std::vector<iteminfo>& dump) const {
     if (explosion_use != nullptr) { explosion_use->get_actor_ptr()->info(it, dump); }
 }
 
-std::unique_ptr<iuse_actor> unpack_actor::clone() const {
+auto unpack_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<unpack_actor>(*this);
 }
 
@@ -478,7 +478,7 @@ void unpack_actor::load(const JsonObject& obj) {
     obj.read("items_fit", items_fit);
 }
 
-int unpack_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto unpack_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     detached_ptr<item> unpacked = it.detach();
     if (!unpacked) {
         debugmsg("Could not detach item for unpacking");
@@ -515,7 +515,7 @@ void unpack_actor::info(const item&, std::vector<iteminfo>& dump) const {
     dump.emplace_back("DESCRIPTION", _("This item could be unpacked to receive something."));
 }
 
-std::unique_ptr<iuse_actor> countdown_actor::clone() const {
+auto countdown_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<countdown_actor>(*this);
 }
 
@@ -525,7 +525,7 @@ void countdown_actor::load(const JsonObject& obj) {
     obj.read("message", message);
 }
 
-int countdown_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto countdown_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) { return 0; }
 
     if (it.is_active()) { return 0; }
@@ -537,14 +537,14 @@ int countdown_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos
     return 0;
 }
 
-ret_val<bool> countdown_actor::can_use(
-    const Character&, const item& it, bool, const tripoint_bub_ms&) const {
+auto countdown_actor::can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+    -> ret_val<bool> {
     if (it.is_active()) { return ret_val<bool>::make_failure(_("It's already been triggered.")); }
 
     return ret_val<bool>::make_success();
 }
 
-std::string countdown_actor::get_name() const {
+auto countdown_actor::get_name() const -> std::string {
     if (!name.empty()) { return name; }
     return iuse_actor::get_name();
 }
@@ -556,7 +556,7 @@ void countdown_actor::info(const item& it, std::vector<iteminfo>& dump) const {
     if (countdown_actor != nullptr) { countdown_actor->info(it, dump); }
 }
 
-std::unique_ptr<iuse_actor> explosion_iuse::clone() const {
+auto explosion_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<explosion_iuse>(*this);
 }
 
@@ -566,8 +566,8 @@ std::unique_ptr<iuse_actor> explosion_iuse::clone() const {
 // Those points must have a clear line of sight and a clear path to
 // the center of the explosion.
 // They must also be passable.
-static std::vector<tripoint_bub_ms> points_for_gas_cloud(
-    const tripoint_bub_ms& center, int radius) {
+static auto points_for_gas_cloud(const tripoint_bub_ms& center, int radius)
+    -> std::vector<tripoint_bub_ms> {
     map& here = get_map();
     std::vector<tripoint_bub_ms> result;
     for (const auto& p : closest_points_first(center, radius)) {
@@ -609,7 +609,7 @@ void explosion_iuse::load(const JsonObject& obj) {
     obj.read("no_deactivate_msg", no_deactivate_msg);
 }
 
-int explosion_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto explosion_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) {
         if (sound_volume >= 0_dB) {
             sound_event se;
@@ -690,7 +690,7 @@ void explosion_iuse::info(const item&, std::vector<iteminfo>& dump) const {
     // TODO: List other effects, like EMP and clouds
 }
 
-std::unique_ptr<iuse_actor> unfold_vehicle_iuse::clone() const {
+auto unfold_vehicle_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<unfold_vehicle_iuse>(*this);
 }
 
@@ -702,7 +702,7 @@ void unfold_vehicle_iuse::load(const JsonObject& obj) {
     obj.read("full_battery", full_battery);
 }
 
-int unfold_vehicle_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto unfold_vehicle_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (p.is_underwater()) {
         p.add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -777,11 +777,11 @@ int unfold_vehicle_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) 
     return 1;
 }
 
-std::unique_ptr<iuse_actor> consume_drug_iuse::clone() const {
+auto consume_drug_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<consume_drug_iuse>(*this);
 }
 
-static effect_data load_effect_data(const JsonObject& e) {
+static auto load_effect_data(const JsonObject& e) -> effect_data {
     time_duration time;
     if (e.has_string("duration")) {
         time = read_from_json_string<time_duration>(*e.get_raw("duration"), time_duration::units);
@@ -870,7 +870,7 @@ void consume_drug_iuse::info(const item&, std::vector<iteminfo>& dump) const {
     }
 }
 
-int consume_drug_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto consume_drug_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     auto need_these = tools_needed;
     if (need_these.contains(itype_syringe) && p.has_bionic(bio_syringe)) {
         need_these.erase(itype_syringe); // no need for a syringe with bionics like these!
@@ -1014,7 +1014,7 @@ int consume_drug_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) co
     return it.type->charges_to_use();
 }
 
-std::unique_ptr<iuse_actor> delayed_transform_iuse::clone() const {
+auto delayed_transform_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<delayed_transform_iuse>(*this);
 }
 
@@ -1024,12 +1024,13 @@ void delayed_transform_iuse::load(const JsonObject& obj) {
     transform_age = obj.get_int("transform_age");
 }
 
-int delayed_transform_iuse::time_to_do(const item& it) const {
+auto delayed_transform_iuse::time_to_do(const item& it) const -> int {
     // TODO: change return type to time_duration
     return transform_age - to_turns<int>(it.age());
 }
 
-int delayed_transform_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto delayed_transform_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const
+    -> int {
     if (time_to_do(it) > 0) {
         p.add_msg_if_player(m_info, _(not_ready_msg));
         return 0;
@@ -1037,7 +1038,7 @@ int delayed_transform_iuse::use(player& p, item& it, bool t, const tripoint_bub_
     return iuse_transform::use(p, it, t, pos);
 }
 
-std::unique_ptr<iuse_actor> set_transform_iuse::clone() const {
+auto set_transform_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<set_transform_iuse>(*this);
 }
 
@@ -1053,7 +1054,7 @@ void set_transform_iuse::load(const JsonObject& obj) {
     set_charges = std::max(set_charges, 0);
 }
 
-int set_transform_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto set_transform_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) {
         return 0; // invoked from active item processing, do nothing.
     }
@@ -1095,7 +1096,7 @@ int set_transform_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& 
     return 0;
 }
 
-std::unique_ptr<iuse_actor> set_transformed_iuse::clone() const {
+auto set_transformed_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<set_transformed_iuse>(*this);
 }
 
@@ -1105,7 +1106,8 @@ void set_transformed_iuse::load(const JsonObject& obj) {
     obj.read("dependencies", dependencies);
 }
 
-int set_transformed_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto set_transformed_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const
+    -> int {
     if (t) {
         return 0; // invoked from active item processing, do nothing.
     }
@@ -1115,17 +1117,18 @@ int set_transformed_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms
     return 0;
 }
 
-int set_transformed_iuse::bypass(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto set_transformed_iuse::bypass(player& p, item& it, bool t, const tripoint_bub_ms& pos) const
+    -> int {
     return iuse_transform::use(p, it, t, pos);
 }
 
-ret_val<bool> set_transformed_iuse::can_use(
-    const Character&, const item&, bool, const tripoint_bub_ms&) const {
+auto set_transformed_iuse::can_use(
+    const Character&, const item&, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (restricted) { return ret_val<bool>::make_failure(_("Activate via main piece.")); }
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> place_monster_iuse::clone() const {
+auto place_monster_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<place_monster_iuse>(*this);
 }
 
@@ -1143,7 +1146,7 @@ void place_monster_iuse::load(const JsonObject& obj) {
     }
 }
 
-int place_monster_iuse::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const {
+auto place_monster_iuse::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const -> int {
     mtype_id spawn_id = mtypeid;
 
     int diff_mod = 1;
@@ -1214,7 +1217,7 @@ int place_monster_iuse::use(player& p, item& it, bool, const tripoint_bub_ms& po
                 ammo_item.charges = std::min(available, remaining_capacity);
                 p.use_charges(compatible_ammo_id, ammo_item.charges);
                 //~ First %s is the ammo item (with plural form and count included), second is the
-                //monster name
+                // monster name
                 p.add_msg_if_player(
                     vgettext("You load %1$d x %2$s round into the %3$s.",
                              "You load %1$d x %2$s rounds into the %3$s.", ammo_item.charges),
@@ -1272,7 +1275,7 @@ int place_monster_iuse::use(player& p, item& it, bool, const tripoint_bub_ms& po
     return 1;
 }
 
-std::unique_ptr<iuse_actor> place_npc_iuse::clone() const {
+auto place_npc_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<place_npc_iuse>(*this);
 }
 
@@ -1283,7 +1286,7 @@ void place_npc_iuse::load(const JsonObject& obj) {
     obj.read("place_randomly", place_randomly);
 }
 
-int place_npc_iuse::use(player& p, item&, bool, const tripoint_bub_ms&) const {
+auto place_npc_iuse::use(player& p, item&, bool, const tripoint_bub_ms&) const -> int {
     map& here = get_map();
     std::optional<tripoint_bub_ms> target_pos;
     if (place_randomly) {
@@ -1307,7 +1310,7 @@ int place_npc_iuse::use(player& p, item&, bool, const tripoint_bub_ms&) const {
     return 1;
 }
 
-std::unique_ptr<iuse_actor> deploy_furn_actor::clone() const {
+auto deploy_furn_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<deploy_furn_actor>(*this);
 }
 
@@ -1368,7 +1371,7 @@ auto deploy_furn_actor::can_use(
     return ret_val<bool>::make_success();
 }
 
-int deploy_furn_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto deploy_furn_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) { return 0; }
 
     if (p.is_mounted()) {
@@ -1425,7 +1428,7 @@ int deploy_furn_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& p
     return 1;
 }
 
-std::unique_ptr<iuse_actor> reveal_map_actor::clone() const {
+auto reveal_map_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<reveal_map_actor>(*this);
 }
 
@@ -1628,7 +1631,7 @@ void reveal_map_actor::show_revealed(player& p, item& item, const tripoint_abs_o
     }
 }
 
-int reveal_map_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto reveal_map_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (!it.already_used_by_player(p) && g->get_levz() < 0) {
         p.add_msg_if_player(_("You should read your %s when you get to the surface."), it.tname());
         return 0;
@@ -1658,11 +1661,11 @@ void firestarter_actor::load(const JsonObject& obj) {
     need_sunlight = obj.get_bool("need_sunlight", false);
 }
 
-std::unique_ptr<iuse_actor> firestarter_actor::clone() const {
+auto firestarter_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<firestarter_actor>(*this);
 }
 
-bool firestarter_actor::prep_firestarter_use(const player& p, tripoint_bub_ms& pos) {
+auto firestarter_actor::prep_firestarter_use(const player& p, tripoint_bub_ms& pos) -> bool {
     // checks for fuel are handled by use and the activity, not here
     if (pos == p.bub_pos()) {
         if (const std::optional<tripoint_bub_ms> pnt_ = choose_adjacent(_("Light where?"))) {
@@ -1714,8 +1717,8 @@ void firestarter_actor::resolve_firestarter_use(player& p, const tripoint_bub_ms
     }
 }
 
-ret_val<bool> firestarter_actor::can_use(
-    const Character& p, const item& it, bool, const tripoint_bub_ms&) const {
+auto firestarter_actor::can_use(
+    const Character& p, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (p.is_underwater()) {
         return ret_val<bool>::make_failure(_("You can't do that while underwater."));
     }
@@ -1733,7 +1736,7 @@ ret_val<bool> firestarter_actor::can_use(
     return ret_val<bool>::make_success();
 }
 
-float firestarter_actor::light_mod(const tripoint_bub_ms& pos) const {
+auto firestarter_actor::light_mod(const tripoint_bub_ms& pos) const -> float {
     if (!need_sunlight) { return 1.0f; }
 
     const float light_level = g->natural_light_level(pos.z());
@@ -1745,7 +1748,7 @@ float firestarter_actor::light_mod(const tripoint_bub_ms& pos) const {
     return 0.0f;
 }
 
-int firestarter_actor::moves_cost_by_fuel(const tripoint_bub_ms& pos) const {
+auto firestarter_actor::moves_cost_by_fuel(const tripoint_bub_ms& pos) const -> int {
     map& here = get_map();
     if (here.flammable_items_at(pos, 100)) { return moves_cost_fast; }
 
@@ -1754,7 +1757,7 @@ int firestarter_actor::moves_cost_by_fuel(const tripoint_bub_ms& pos) const {
     return moves_cost_slow;
 }
 
-int firestarter_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& spos) const {
+auto firestarter_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& spos) const -> int {
     if (t) { return 0; }
 
     auto pos = spos;
@@ -1814,11 +1817,11 @@ void inscribe_actor::load(const JsonObject& obj) {
     }
 }
 
-std::unique_ptr<iuse_actor> inscribe_actor::clone() const {
+auto inscribe_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<inscribe_actor>(*this);
 }
 
-bool inscribe_actor::item_inscription(item& tool, item& cut) const {
+auto inscribe_actor::item_inscription(item& tool, item& cut) const -> bool {
     if (!cut.made_of(SOLID)) {
         add_msg(m_info, _("You can't inscribe an item that isn't solid!"));
         return false;
@@ -1885,7 +1888,7 @@ bool inscribe_actor::item_inscription(item& tool, item& cut) const {
     return true;
 }
 
-int inscribe_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto inscribe_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const -> int {
     if (t) { return 0; }
 
     int choice = INT_MAX;
@@ -1933,11 +1936,11 @@ void cauterize_actor::load(const JsonObject& obj) {
     assign(obj, "flame", flame);
 }
 
-std::unique_ptr<iuse_actor> cauterize_actor::clone() const {
+auto cauterize_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<cauterize_actor>(*this);
 }
 
-static heal_actor prepare_dummy() {
+static auto prepare_dummy() -> heal_actor {
     heal_actor dummy;
     dummy.limb_power = -2;
     dummy.head_power = -2;
@@ -1948,7 +1951,7 @@ static heal_actor prepare_dummy() {
     return dummy;
 }
 
-bool cauterize_actor::cauterize_effect(player& p, item& it, bool force) {
+auto cauterize_actor::cauterize_effect(player& p, item& it, bool force) -> bool {
     // TODO: Make this less hacky
     static const heal_actor dummy = prepare_dummy();
     bodypart_str_id hpart = dummy.use_healing_item(p, p, it, force);
@@ -1969,7 +1972,7 @@ bool cauterize_actor::cauterize_effect(player& p, item& it, bool force) {
     return false;
 }
 
-int cauterize_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto cauterize_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const -> int {
     if (t) { return 0; }
     if (p.is_mounted()) {
         p.add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -2001,8 +2004,8 @@ int cauterize_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) co
     }
 }
 
-ret_val<bool> cauterize_actor::can_use(
-    const Character& p, const item& it, bool, const tripoint_bub_ms&) const {
+auto cauterize_actor::can_use(
+    const Character& p, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (!p.has_effect(effect_bite) && !p.has_effect(effect_bleed) && !p.has_trait(trait_MASOCHIST)
         && !p.has_trait(trait_MASOCHIST_MED) && !p.has_trait(trait_CENOBITE)) {
 
@@ -2034,11 +2037,11 @@ ret_val<bool> cauterize_actor::can_use(
 
 void enzlave_actor::load(const JsonObject& obj) { assign(obj, "cost", cost); }
 
-std::unique_ptr<iuse_actor> enzlave_actor::clone() const {
+auto enzlave_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<enzlave_actor>(*this);
 }
 
-int enzlave_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto enzlave_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const -> int {
     if (t) { return 0; }
     if (p.is_mounted()) {
         p.add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -2153,8 +2156,8 @@ int enzlave_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) cons
     return cost >= 0 ? cost : it.ammo_required();
 }
 
-ret_val<bool> enzlave_actor::can_use(
-    const Character& p, const item&, bool, const tripoint_bub_ms&) const {
+auto enzlave_actor::can_use(const Character& p, const item&, bool, const tripoint_bub_ms&) const
+    -> ret_val<bool> {
     /** @EFFECT_SURVIVAL >=1 allows enzlavement */
 
     /** @EFFECT_FIRSTAID >=1 allows enzlavement */
@@ -2185,11 +2188,12 @@ void fireweapon_off_actor::load(const JsonObject& obj) {
     success_chance = obj.get_int("success_chance", INT_MIN);
 }
 
-std::unique_ptr<iuse_actor> fireweapon_off_actor::clone() const {
+auto fireweapon_off_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<fireweapon_off_actor>(*this);
 }
 
-int fireweapon_off_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto fireweapon_off_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const
+    -> int {
     if (t) { return 0; }
 
     if (it.charges <= 0) {
@@ -2224,8 +2228,8 @@ int fireweapon_off_actor::use(player& p, item& it, bool t, const tripoint_bub_ms
     return it.type->charges_to_use();
 }
 
-ret_val<bool> fireweapon_off_actor::can_use(
-    const Character& p, const item& it, bool, const tripoint_bub_ms&) const {
+auto fireweapon_off_actor::can_use(
+    const Character& p, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (it.charges < it.type->charges_to_use()) {
         return ret_val<bool>::make_failure(_("This tool doesn't have enough charges."));
     }
@@ -2252,11 +2256,12 @@ void fireweapon_on_actor::load(const JsonObject& obj) {
     }
 }
 
-std::unique_ptr<iuse_actor> fireweapon_on_actor::clone() const {
+auto fireweapon_on_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<fireweapon_on_actor>(*this);
 }
 
-int fireweapon_on_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto fireweapon_on_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const
+    -> int {
     bool extinguish = true;
     if (it.charges == 0) {
         p.add_msg_if_player(m_bad, _(charges_extinguish_message));
@@ -2310,11 +2315,11 @@ void manualnoise_actor::load(const JsonObject& obj) {
     moves = obj.get_int("moves", 0);
 }
 
-std::unique_ptr<iuse_actor> manualnoise_actor::clone() const {
+auto manualnoise_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<manualnoise_actor>(*this);
 }
 
-int manualnoise_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto manualnoise_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) { return 0; }
     const auto charges_required =
         is_digital_file(it) && !it.is_tool() ? 0 : it.type->charges_to_use();
@@ -2343,8 +2348,8 @@ int manualnoise_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& p
     return charges_required;
 }
 
-ret_val<bool> manualnoise_actor::can_use(
-    const Character&, const item& it, bool, const tripoint_bub_ms&) const {
+auto manualnoise_actor::can_use(
+    const Character&, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     const auto charges_required =
         is_digital_file(it) && !it.is_tool() ? 0 : it.type->charges_to_use();
     if (charges_required != 0 && it.charges < charges_required) {
@@ -2362,11 +2367,11 @@ void passivenoise_actor::load(const JsonObject& obj) {
     noise_chance = obj.get_int("noise_chance", 1);
 }
 
-std::unique_ptr<iuse_actor> passivenoise_actor::clone() const {
+auto passivenoise_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<passivenoise_actor>(*this);
 }
 
-int passivenoise_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto passivenoise_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     // Make noise over time or force when used
     if ((t && one_in(noise_chance)) || !t) {
         if (noise > 0) {
@@ -2388,7 +2393,7 @@ int passivenoise_actor::use(player& p, item& it, bool t, const tripoint_bub_ms& 
     return 0;
 }
 
-std::unique_ptr<iuse_actor> musical_instrument_actor::clone() const {
+auto musical_instrument_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<musical_instrument_actor>(*this);
 }
 
@@ -2404,7 +2409,8 @@ void musical_instrument_actor::load(const JsonObject& obj) {
     npc_descriptions = obj.get_string_array("npc_descriptions");
 }
 
-int musical_instrument_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto musical_instrument_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const
+    -> int {
     if (p.is_mounted()) {
         p.add_msg_player_or_npc(
             m_bad, _("You can't play music while mounted."),
@@ -2517,8 +2523,8 @@ int musical_instrument_actor::use(player& p, item& it, bool t, const tripoint_bu
     return 0;
 }
 
-ret_val<bool> musical_instrument_actor::can_use(
-    const Character& p, const item&, bool, const tripoint_bub_ms&) const {
+auto musical_instrument_actor::can_use(
+    const Character& p, const item&, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     // TODO: (maybe): Mouth encumbrance? Smoke? Lack of arms? Hand encumbrance?
     if (p.is_underwater()) {
         return ret_val<bool>::make_failure(_("You can't do that while underwater."));
@@ -2530,7 +2536,7 @@ ret_val<bool> musical_instrument_actor::can_use(
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> learn_spell_actor::clone() const {
+auto learn_spell_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<learn_spell_actor>(*this);
 }
 
@@ -2550,7 +2556,7 @@ void learn_spell_actor::info(const item&, std::vector<iteminfo>& dump) const {
     }
 }
 
-int learn_spell_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const {
+auto learn_spell_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const -> int {
     if (!character_funcs::can_see_fine_details(p)) {
         p.add_msg_if_player(_("It's too dark to read."));
         return 0;
@@ -2602,7 +2608,7 @@ int learn_spell_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const
     std::unique_ptr<player_activity> study_spell = std::make_unique<
         player_activity>(ACT_STUDY_SPELL, p.magic->time_to_learn_spell(p, spells[action]));
     study_spell->str_values =
-        {"", // reserved for "until you gain a spell level" option [0]
+        {"",       // reserved for "until you gain a spell level" option [0]
          "learn"}; // [1]
     study_spell->values = {0, 0, 0};
     if (knows_spell) {
@@ -2629,7 +2635,7 @@ int learn_spell_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const
     return 0;
 }
 
-std::unique_ptr<iuse_actor> cast_spell_actor::clone() const {
+auto cast_spell_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<cast_spell_actor>(*this);
 }
 
@@ -2649,7 +2655,7 @@ void cast_spell_actor::info(const item&, std::vector<iteminfo>& dump) const {
     if (no_fail) { dump.emplace_back("DESCRIPTION", _("This item never fails.")); }
 }
 
-int cast_spell_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto cast_spell_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (need_worn && !p.is_worn(it)) {
         p.add_msg_if_player(
             m_info, _("You need to wear the %1$s before activating it."), it.tname());
@@ -2693,7 +2699,7 @@ int cast_spell_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) con
     return 0;
 }
 
-std::unique_ptr<iuse_actor> holster_actor::clone() const {
+auto holster_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<holster_actor>(*this);
 }
 
@@ -2715,7 +2721,7 @@ void holster_actor::load(const JsonObject& obj) {
     flags = obj.get_string_array("flags");
 }
 
-bool holster_actor::can_holster(const item& obj) const {
+auto holster_actor::can_holster(const item& obj) const -> bool {
     if (obj.volume() > max_volume || obj.volume() < min_volume) { return false; }
     if (max_weight > 0_gram && obj.weight() > max_weight) { return false; }
     if (obj.is_active()) { return false; }
@@ -2724,7 +2730,8 @@ bool holster_actor::can_holster(const item& obj) const {
         || std::find(skills.begin(), skills.end(), obj.gun_skill()) != skills.end();
 }
 
-detached_ptr<item> holster_actor::store(player& p, item& holster, detached_ptr<item>&& obj) const {
+auto holster_actor::store(player& p, item& holster, detached_ptr<item>&& obj) const
+    -> detached_ptr<item> {
     if (obj->is_null() || holster.is_null()) {
         debugmsg("Null item was passed to holster_actor");
         return std::move(obj);
@@ -2773,7 +2780,7 @@ detached_ptr<item> holster_actor::store(player& p, item& holster, detached_ptr<i
     return detached_ptr<item>();
 }
 
-int holster_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto holster_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (p.is_wielding(it)) {
         p.add_msg_if_player(_("You need to unwield your %s before using it."), it.tname());
         return 0;
@@ -2860,9 +2867,9 @@ void holster_actor::info(const item&, std::vector<iteminfo>& dump) const {
     }
 }
 
-units::volume holster_actor::max_stored_volume() const { return max_volume * multi; }
+auto holster_actor::max_stored_volume() const -> units::volume { return max_volume * multi; }
 
-std::unique_ptr<iuse_actor> bandolier_actor::clone() const {
+auto bandolier_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<bandolier_actor>(*this);
 }
 
@@ -2874,7 +2881,7 @@ void bandolier_actor::load(const JsonObject& obj) {
     draw_cost = obj.get_int("draw_cost", draw_cost);
 }
 
-std::string bandolier_actor::check() const {
+auto bandolier_actor::check() const -> std::string {
     std::string res = "";
     for (const auto& ammotype : ammo) {
         if (!ammotype.is_valid()) { res += string_format("invalid ammotype %s\n", ammotype.str()); }
@@ -2899,12 +2906,12 @@ void bandolier_actor::info(const item&, std::vector<iteminfo>& dump) const {
     }
 }
 
-bool bandolier_actor::is_valid_ammo_type(const itype& t) const {
+auto bandolier_actor::is_valid_ammo_type(const itype& t) const -> bool {
     if (!t.ammo) { return false; }
     return ammo.contains(t.ammo->type);
 }
 
-bool bandolier_actor::can_store(const item& bandolier, const item& obj) const {
+auto bandolier_actor::can_store(const item& bandolier, const item& obj) const -> bool {
     if (!bandolier.contents.empty()
         && (bandolier.contents.front().typeId() != obj.typeId()
             || bandolier.contents.front().charges >= capacity)) {
@@ -2914,7 +2921,7 @@ bool bandolier_actor::can_store(const item& bandolier, const item& obj) const {
     return is_valid_ammo_type(*obj.type);
 }
 
-bool bandolier_actor::reload(player& p, item& obj) const {
+auto bandolier_actor::reload(player& p, item& obj) const -> bool {
     if (!obj.is_bandolier()) {
         debugmsg("Invalid item passed to bandolier_actor");
         return false;
@@ -2961,7 +2968,7 @@ bool bandolier_actor::reload(player& p, item& obj) const {
     return true;
 }
 
-int bandolier_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto bandolier_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (p.is_wielding(it)) {
         p.add_msg_if_player(_("You need to unwield your %s before using it."), it.type_name());
         return 0;
@@ -2993,7 +3000,7 @@ int bandolier_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) cons
     return 0;
 }
 
-units::volume bandolier_actor::max_stored_volume() const {
+auto bandolier_actor::max_stored_volume() const -> units::volume {
     // This is relevant only for bandoliers with the non-rigid flag
 
     // Find all valid ammo
@@ -3006,7 +3013,7 @@ units::volume bandolier_actor::max_stored_volume() const {
     return max_ammo_volume * capacity;
 }
 
-std::unique_ptr<iuse_actor> ammobelt_actor::clone() const {
+auto ammobelt_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<ammobelt_actor>(*this);
 }
 
@@ -3016,7 +3023,7 @@ void ammobelt_actor::info(const item&, std::vector<iteminfo>& dump) const {
     dump.emplace_back("AMMO", string_format(_("Can be used to assemble: %s"), item::nname(belt)));
 }
 
-int ammobelt_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const {
+auto ammobelt_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const -> int {
     detached_ptr<item> mag = item::spawn(belt);
     mag->ammo_unset();
 
@@ -3053,7 +3060,8 @@ void repair_item_actor::load(const JsonObject& obj) {
     trains_skill_to = obj.get_int("trains_skill_to", 5) - 1;
 }
 
-bool repair_item_actor::can_use_tool(const player& p, const item& tool, bool print_msg) const {
+auto repair_item_actor::can_use_tool(const player& p, const item& tool, bool print_msg) const
+    -> bool {
     if (p.is_underwater()) {
         if (print_msg) { p.add_msg_if_player(m_info, _("You can't do that while underwater.")); }
         return false;
@@ -3080,7 +3088,7 @@ bool repair_item_actor::can_use_tool(const player& p, const item& tool, bool pri
     return true;
 }
 
-int repair_item_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto repair_item_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (!can_use_tool(p, it, true)) { return 0; }
 
     p.assign_activity(ACT_REPAIR_ITEM, 0, p.get_item_position(&it), INT_MIN);
@@ -3092,11 +3100,11 @@ int repair_item_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) co
     return 0;
 }
 
-std::unique_ptr<iuse_actor> repair_item_actor::clone() const {
+auto repair_item_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<repair_item_actor>(*this);
 }
 
-int repair_item_actor::get_material_amt_needed(const item& fix, bool just_check) const {
+auto repair_item_actor::get_material_amt_needed(const item& fix, bool just_check) const -> int {
     // Repairing or modifying items requires at least 1 repair item,
     // otherwise number is related to size of item
     // Round up if checking, but roll if actually consuming
@@ -3106,7 +3114,7 @@ int repair_item_actor::get_material_amt_needed(const item& fix, bool just_check)
                            : roll_remainder(fix.volume() / 250_ml * cost_scaling));
 }
 
-std::set<material_id> repair_item_actor::get_valid_materials(const item& fix) const {
+auto repair_item_actor::get_valid_materials(const item& fix) const -> std::set<material_id> {
     // Entries valid for repaired items
     std::set<material_id> valid_entries;
     for (const auto& mat : materials) {
@@ -3115,8 +3123,8 @@ std::set<material_id> repair_item_actor::get_valid_materials(const item& fix) co
     return valid_entries;
 }
 
-bool repair_item_actor::handle_components(
-    player& pl, const item& fix, bool print_msg, bool just_check) const {
+auto repair_item_actor::handle_components(
+    player& pl, const item& fix, bool print_msg, bool just_check) const -> bool {
     std::set<material_id> valid_entries = get_valid_materials(fix);
 
     if (valid_entries.empty()) {
@@ -3192,7 +3200,7 @@ bool repair_item_actor::handle_components(
 // If the recipe is not known by the player, +1 to difficulty
 // If player doesn't meet the requirements of the recipe, +1 to difficulty
 // Returns -1 if no recipe is found
-static int find_repair_difficulty(const player& pl, const itype_id& id, bool training) {
+static auto find_repair_difficulty(const player& pl, const itype_id& id, bool training) -> int {
     // If the recipe is not found, this will remain unchanged
     int min = id->repair_difficulty;
     if (min != -1) { return min; }
@@ -3216,8 +3224,8 @@ static int find_repair_difficulty(const player& pl, const itype_id& id, bool tra
 // Returns the level of the lowest level recipe that results in item of `fix`'s type
 // Or if it has a repairs_like, the lowest level recipe that results in that.
 // If the recipe doesn't exist, difficulty is 10
-int repair_item_actor::repair_recipe_difficulty(
-    const player& pl, const item& fix, bool training) const {
+auto repair_item_actor::repair_recipe_difficulty(
+    const player& pl, const item& fix, bool training) const -> int {
     int diff = find_repair_difficulty(pl, fix.typeId(), training);
 
     // If we don't find a recipe, see if there's a repairs_like that has a recipe
@@ -3231,7 +3239,8 @@ int repair_item_actor::repair_recipe_difficulty(
     return diff;
 }
 
-bool repair_item_actor::can_repair_target(player& pl, const item& fix, bool print_msg) const {
+auto repair_item_actor::can_repair_target(player& pl, const item& fix, bool print_msg) const
+    -> bool {
     // In some rare cases (indices getting scrambled after inventory overflow)
     //  our `fix` can be a different item.
     if (fix.is_null()) {
@@ -3287,8 +3296,9 @@ bool repair_item_actor::can_repair_target(player& pl, const item& fix, bool prin
     return true;
 }
 
-std::pair<float, float> repair_item_actor::repair_chance(
-    const player& pl, const item& fix, repair_item_actor::repair_type action_type) const {
+auto repair_item_actor::repair_chance(
+    const player& pl, const item& fix, repair_item_actor::repair_type action_type) const
+    -> std::pair<float, float> {
     /** @EFFECT_TAILOR randomly improves clothing repair efforts */
     /** @EFFECT_MECHANICS randomly improves metal repair efforts */
     const int skill = pl.get_skill_level(used_skill);
@@ -3325,8 +3335,8 @@ std::pair<float, float> repair_item_actor::repair_chance(
     return std::make_pair(success_chance, damage_chance);
 }
 
-repair_item_actor::repair_type repair_item_actor::default_action(
-    const item& fix, int current_skill_level) const {
+auto repair_item_actor::default_action(const item& fix, int current_skill_level) const
+    -> repair_item_actor::repair_type {
     if (fix.damage() > 0) { return RT_REPAIR; }
 
     const bool can_be_refitted = fix.has_flag(flag_VARSIZE);
@@ -3353,7 +3363,7 @@ repair_item_actor::repair_type repair_item_actor::default_action(
     return RT_NOTHING;
 }
 
-static bool damage_item(player& pl, item* fix) {
+static auto damage_item(player& pl, item* fix) -> bool {
     const std::string startdurability = fix->durability_indicator(true);
     const auto destroyed = fix->inc_damage();
     const std::string resultdurability = fix->durability_indicator(true);
@@ -3388,7 +3398,8 @@ static bool damage_item(player& pl, item* fix) {
     return false;
 }
 
-repair_item_actor::attempt_hint repair_item_actor::repair(player& pl, item& tool, item& fix) const {
+auto repair_item_actor::repair(player& pl, item& tool, item& fix) const
+    -> repair_item_actor::attempt_hint {
     if (!can_use_tool(pl, tool, true)) { return AS_CANT_USE_TOOL; }
     if (!can_repair_target(pl, fix, true)) { return AS_CANT; }
 
@@ -3524,7 +3535,7 @@ repair_item_actor::attempt_hint repair_item_actor::repair(player& pl, item& tool
     return AS_CANT;
 }
 
-std::string repair_item_actor::action_description(repair_item_actor::repair_type rt) {
+auto repair_item_actor::action_description(repair_item_actor::repair_type rt) -> std::string {
     static const std::array<std::string, NUM_REPAIR_TYPES> arr = {
         {translate_marker("Nothing"), translate_marker("Repairing"), translate_marker("Refitting"),
          translate_marker("Downsizing"), translate_marker("Upsizing"),
@@ -3533,7 +3544,7 @@ std::string repair_item_actor::action_description(repair_item_actor::repair_type
     return _(arr[rt]);
 }
 
-std::string repair_item_actor::get_name() const {
+auto repair_item_actor::get_name() const -> std::string {
     const std::string mats =
         enumerate_as_string(materials.begin(), materials.end(), [](const material_id& mid) {
             return _(mid->name());
@@ -3584,7 +3595,7 @@ void heal_actor::load(const JsonObject& obj) {
     }
 }
 
-static player& get_patient(player& healer, const tripoint_bub_ms& pos) {
+static auto get_patient(player& healer, const tripoint_bub_ms& pos) -> player& {
     if (healer.bub_pos() == pos) { return healer; }
 
     player* const person = g->critter_at<player>(pos);
@@ -3597,7 +3608,7 @@ static player& get_patient(player& healer, const tripoint_bub_ms& pos) {
     return *person;
 }
 
-int heal_actor::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const {
+auto heal_actor::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const -> int {
     if (p.is_underwater()) {
         p.add_msg_if_player(m_info, _("You can't do that while underwater."));
         return 0;
@@ -3634,11 +3645,12 @@ int heal_actor::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const
     return it.type->charges_to_use();
 }
 
-std::unique_ptr<iuse_actor> heal_actor::clone() const {
+auto heal_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<heal_actor>(*this);
 }
 
-int heal_actor::get_heal_value(const Character& healer, const bodypart_str_id& healed) const {
+auto heal_actor::get_heal_value(const Character& healer, const bodypart_str_id& healed) const
+    -> int {
     int heal_base;
     float bonus_mult;
     if (healed == body_part_head) {
@@ -3660,7 +3672,7 @@ int heal_actor::get_heal_value(const Character& healer, const bodypart_str_id& h
     return heal_base;
 }
 
-int heal_actor::get_bandaged_level(const Character& healer) const {
+auto heal_actor::get_bandaged_level(const Character& healer) const -> int {
     if (bandages_power > 0) {
         /** @EFFECT_FIRSTAID increases healing item effects */
         return bandages_power + bandages_scaling * healer.get_skill_level(skill_firstaid);
@@ -3669,7 +3681,7 @@ int heal_actor::get_bandaged_level(const Character& healer) const {
     return bandages_power;
 }
 
-int heal_actor::get_disinfected_level(const Character& healer) const {
+auto heal_actor::get_disinfected_level(const Character& healer) const -> int {
     if (disinfectant_power > 0) {
         /** @EFFECT_FIRSTAID increases healing item effects */
         return disinfectant_power + disinfectant_scaling * healer.get_skill_level(skill_firstaid);
@@ -3678,8 +3690,8 @@ int heal_actor::get_disinfected_level(const Character& healer) const {
     return disinfectant_power;
 }
 
-int heal_actor::finish_using(
-    player& healer, player& patient, item& it, const bodypart_str_id& healed) const {
+auto heal_actor::finish_using(
+    player& healer, player& patient, item& it, const bodypart_str_id& healed) const -> int {
     float practice_amount = limb_power * 3.0f;
     const int dam = get_heal_value(healer, healed);
 
@@ -3790,10 +3802,10 @@ int heal_actor::finish_using(
     return it.type->charges_to_use();
 }
 
-static bodypart_str_id pick_part_to_heal(
+static auto pick_part_to_heal(
     const player& healer, const player& patient, const std::string& menu_header, int limb_power,
     int head_bonus, int torso_bonus, float bleed_chance, float bite_chance, float infect_chance,
-    bool force, float bandage_power, float disinfectant_power) {
+    bool force, float bandage_power, float disinfectant_power) -> bodypart_str_id {
     const bool bleed = bleed_chance > 0.0f;
     const bool bite = bite_chance > 0.0f;
     const bool infect = infect_chance > 0.0f;
@@ -3819,8 +3831,8 @@ static bodypart_str_id pick_part_to_heal(
     }
 }
 
-bodypart_str_id heal_actor::use_healing_item(
-    player& healer, player& patient, item& it, bool force) const {
+auto heal_actor::use_healing_item(player& healer, player& patient, item& it, bool force) const
+    -> bodypart_str_id {
     bodypart_str_id healed = bodypart_str_id::NULL_ID();
     const int head_bonus = get_heal_value(healer, body_part_head);
     const int limb_power = get_heal_value(healer, body_part_arm_l);
@@ -3974,18 +3986,18 @@ void place_trap_actor::load(const JsonObject& obj) {
     assign(obj, "outer_layer_trap", outer_layer_trap);
 }
 
-std::unique_ptr<iuse_actor> place_trap_actor::clone() const {
+auto place_trap_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<place_trap_actor>(*this);
 }
 
-static bool is_solid_neighbor(const tripoint_bub_ms& pos, point offset) {
+static auto is_solid_neighbor(const tripoint_bub_ms& pos, point offset) -> bool {
     map& here = get_map();
     const auto a = pos + offset;
     const auto b = pos - offset;
     return here.move_cost(a) != 2 && here.move_cost(b) != 2;
 }
 
-static bool has_neighbor(const tripoint_bub_ms& pos, const ter_id& terrain_id) {
+static auto has_neighbor(const tripoint_bub_ms& pos, const ter_id& terrain_id) -> bool {
     map& here = get_map();
     for (const tripoint_bub_ms& t : here.points_in_radius(pos, 1, 0)) {
         if (here.ter(t) == terrain_id) { return true; }
@@ -3993,8 +4005,8 @@ static bool has_neighbor(const tripoint_bub_ms& pos, const ter_id& terrain_id) {
     return false;
 }
 
-bool place_trap_actor::is_allowed(
-    player& p, const tripoint_bub_ms& pos, const std::string& name) const {
+auto place_trap_actor::is_allowed(
+    player& p, const tripoint_bub_ms& pos, const std::string& name) const -> bool {
     if (!allow_under_player && pos == p.bub_pos()) {
         p.add_msg_if_player(
             m_info, _("Yeah.  Place the %s at your feet.  Real damn smart move."), name);
@@ -4040,7 +4052,7 @@ static void place_and_add_as_known(player& p, const tripoint_bub_ms& pos, const 
     if (!tr.can_see(pos, p)) { p.add_known_trap(pos, tr); }
 }
 
-int place_trap_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto place_trap_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     const bool could_bury = !bury_question.empty();
     if (!allow_underwater && p.is_underwater()) {
         p.add_msg_if_player(m_info, _("You can't do that while underwater."));
@@ -4099,7 +4111,7 @@ void emit_actor::load(const JsonObject& obj) {
     assign(obj, "scale_qty", scale_qty);
 }
 
-int emit_actor::use(player&, item& it, bool, const tripoint_bub_ms& pos) const {
+auto emit_actor::use(player&, item& it, bool, const tripoint_bub_ms& pos) const -> int {
     map& here = get_map();
     const float scaling = scale_qty ? it.charges : 1;
     for (const auto& e : emits) { here.emit_field(pos, e, scaling); }
@@ -4107,7 +4119,7 @@ int emit_actor::use(player&, item& it, bool, const tripoint_bub_ms& pos) const {
     return 1;
 }
 
-std::unique_ptr<iuse_actor> emit_actor::clone() const {
+auto emit_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<emit_actor>(*this);
 }
 
@@ -4130,7 +4142,7 @@ void emit_actor::finalize(const itype_id& my_item_type) {
 
 void saw_barrel_actor::load(const JsonObject& jo) { assign(jo, "cost", cost); }
 
-int saw_barrel_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto saw_barrel_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const -> int {
     if (t) { return 0; }
 
     auto loc = game_menus::inv::saw_barrel(p, it);
@@ -4147,7 +4159,8 @@ int saw_barrel_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) c
     return 0;
 }
 
-ret_val<bool> saw_barrel_actor::can_use_on(const player&, const item&, const item& target) const {
+auto saw_barrel_actor::can_use_on(const player&, const item&, const item& target) const
+    -> ret_val<bool> {
     if (!target.is_gun()) { return ret_val<bool>::make_failure(_("It's not a gun.")); }
 
     if (target.type->gun->barrel_volume <= 0_ml) {
@@ -4170,13 +4183,13 @@ ret_val<bool> saw_barrel_actor::can_use_on(const player&, const item&, const ite
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> saw_barrel_actor::clone() const {
+auto saw_barrel_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<saw_barrel_actor>(*this);
 }
 
 void saw_stock_actor::load(const JsonObject& jo) { assign(jo, "cost", cost); }
 
-int saw_stock_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto saw_stock_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) const -> int {
     if (t) { return 0; }
 
     auto loc = game_menus::inv::saw_stock(p, it);
@@ -4193,7 +4206,8 @@ int saw_stock_actor::use(player& p, item& it, bool t, const tripoint_bub_ms&) co
     return 0;
 }
 
-ret_val<bool> saw_stock_actor::can_use_on(const player&, const item&, const item& target) const {
+auto saw_stock_actor::can_use_on(const player&, const item&, const item& target) const
+    -> ret_val<bool> {
     if (!target.is_gun()) { return ret_val<bool>::make_failure(_("It's not a gun.")); }
 
     if (target.gunmod_find(itype_stock_small)) {
@@ -4231,11 +4245,11 @@ ret_val<bool> saw_stock_actor::can_use_on(const player&, const item&, const item
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> saw_stock_actor::clone() const {
+auto saw_stock_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<saw_stock_actor>(*this);
 }
 
-int install_bionic_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto install_bionic_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (p.can_install_bionics(*it.type, p, false)) {
         return p.install_bionics(*it.type, p, false) ? it.type->charges_to_use() : 0;
     } else {
@@ -4243,8 +4257,8 @@ int install_bionic_actor::use(player& p, item& it, bool, const tripoint_bub_ms&)
     }
 }
 
-ret_val<bool> install_bionic_actor::can_use(
-    const Character& p, const item& it, bool, const tripoint_bub_ms&) const {
+auto install_bionic_actor::can_use(
+    const Character& p, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (!it.is_bionic()) { return ret_val<bool>::make_failure(); }
     const bionic_id& bid = it.type->bionic->id;
     if (p.is_mounted()) {
@@ -4271,7 +4285,7 @@ ret_val<bool> install_bionic_actor::can_use(
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> install_bionic_actor::clone() const {
+auto install_bionic_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<install_bionic_actor>(*this);
 }
 
@@ -4281,7 +4295,7 @@ void install_bionic_actor::finalize(const itype_id& my_item_type) {
     }
 }
 
-int detach_gunmods_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto detach_gunmods_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     auto mods = it.gunmods();
 
     mods.erase(
@@ -4306,8 +4320,8 @@ int detach_gunmods_actor::use(player& p, item& it, bool, const tripoint_bub_ms&)
     return 0;
 }
 
-ret_val<bool> detach_gunmods_actor::can_use(
-    const Character& p, const item& it, bool, const tripoint_bub_ms&) const {
+auto detach_gunmods_actor::can_use(
+    const Character& p, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     const auto mods = it.gunmods();
 
     if (mods.empty()) { return ret_val<bool>::make_failure(_("Doesn't appear to be modded.")); }
@@ -4327,7 +4341,7 @@ ret_val<bool> detach_gunmods_actor::can_use(
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> detach_gunmods_actor::detach_gunmods_actor::clone() const {
+auto detach_gunmods_actor::detach_gunmods_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<detach_gunmods_actor>(*this);
 }
 
@@ -4337,7 +4351,7 @@ void detach_gunmods_actor::finalize(const itype_id& my_item_type) {
     }
 }
 
-std::unique_ptr<iuse_actor> mutagen_actor::clone() const {
+auto mutagen_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<mutagen_actor>(*this);
 }
 
@@ -4347,7 +4361,7 @@ void mutagen_actor::load(const JsonObject& obj) {
     is_strong = obj.get_bool("is_strong", false);
 }
 
-int mutagen_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto mutagen_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     mutagen_attempt checks =
         mutagen_common_checks(p, it, false, mutagen_technique::consumed_mutagen);
 
@@ -4402,7 +4416,7 @@ int mutagen_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const 
     return it.type->charges_to_use();
 }
 
-std::unique_ptr<iuse_actor> mutagen_iv_actor::clone() const {
+auto mutagen_iv_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<mutagen_iv_actor>(*this);
 }
 
@@ -4412,7 +4426,7 @@ void mutagen_iv_actor::load(const JsonObject& obj) {
                                    // thresholds
 }
 
-int mutagen_iv_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto mutagen_iv_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     mutagen_attempt checks =
         mutagen_common_checks(p, it, false, mutagen_technique::injected_mutagen);
 
@@ -4478,7 +4492,7 @@ int mutagen_iv_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) con
     return it.type->charges_to_use();
 }
 
-std::unique_ptr<iuse_actor> deploy_tent_actor::clone() const {
+auto deploy_tent_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<deploy_tent_actor>(*this);
 }
 
@@ -4492,7 +4506,7 @@ void deploy_tent_actor::load(const JsonObject& obj) {
     assign(obj, "broken_type", broken_type);
 }
 
-int deploy_tent_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto deploy_tent_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     int diam = 2 * radius + 1;
     if (p.is_mounted()) {
         p.add_msg_if_player(_("You cannot do that while mounted."));
@@ -4544,7 +4558,7 @@ int deploy_tent_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) co
     return 1;
 }
 
-bool deploy_tent_actor::check_intact(const tripoint_bub_ms& center) const {
+auto deploy_tent_actor::check_intact(const tripoint_bub_ms& center) const -> bool {
     map& here = get_map();
     for (const tripoint_bub_ms& dest : here.points_in_radius(center, radius)) {
         const furn_id fid = here.furn(dest);
@@ -4566,7 +4580,7 @@ void weigh_self_actor::info(const item&, std::vector<iteminfo>& dump) const {
         "DESCRIPTION", _("Use this item to weigh yourself.  Includes everything you are wearing."));
 }
 
-int weigh_self_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const {
+auto weigh_self_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const -> int {
     if (p.is_mounted()) {
         p.add_msg_if_player(m_info, _("You cannot weigh yourself while mounted."));
         return 0;
@@ -4584,7 +4598,7 @@ int weigh_self_actor::use(player& p, item&, bool, const tripoint_bub_ms&) const 
 
 void weigh_self_actor::load(const JsonObject& jo) { assign(jo, "max_weight", max_weight); }
 
-std::unique_ptr<iuse_actor> weigh_self_actor::clone() const {
+auto weigh_self_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<weigh_self_actor>(*this);
 }
 
@@ -4595,7 +4609,7 @@ void gps_device_actor::info(const item&, std::vector<iteminfo>& dump) const {
                       additional_charges_per_tile));
 }
 
-int gps_device_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto gps_device_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     float charges_built_up = 1.0;
     const tripoint_abs_omt center = p.abs_omt_pos();
 
@@ -4731,7 +4745,7 @@ void gps_device_actor::load(const JsonObject& jo) {
     assign(jo, "additional_charges_per_tile", additional_charges_per_tile);
 }
 
-std::unique_ptr<iuse_actor> gps_device_actor::clone() const {
+auto gps_device_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<gps_device_actor>(*this);
 }
 
@@ -4748,7 +4762,7 @@ void sew_advanced_actor::load(const JsonObject& obj) {
     if (!used_skill.is_valid()) { obj.throw_error("Invalid skill", "skill"); }
 }
 
-int sew_advanced_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto sew_advanced_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (p.is_npc()) { return 0; }
     if (p.is_mounted()) {
         p.add_msg_if_player(m_info, _("You cannot do that while mounted."));
@@ -5031,7 +5045,7 @@ int sew_advanced_actor::use(player& p, item& it, bool, const tripoint_bub_ms&) c
     return thread_needed / 2;
 }
 
-std::unique_ptr<iuse_actor> sew_advanced_actor::clone() const {
+auto sew_advanced_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<sew_advanced_actor>(*this);
 }
 
@@ -5048,7 +5062,7 @@ void change_scent_iuse::load(const JsonObject& obj) {
     assign(obj, "waterproof", waterproof);
 }
 
-int change_scent_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto change_scent_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     p.set_value("prev_scent", p.get_type_of_scent().c_str());
     if (waterproof) { p.set_value("waterproof_scent", "true"); }
     p.add_effect(efftype_id("masked_scent"), duration, bodypart_str_id::NULL_ID(), scent_mod);
@@ -5064,7 +5078,7 @@ int change_scent_iuse::use(player& p, item& it, bool, const tripoint_bub_ms&) co
     return charges_to_use;
 }
 
-std::unique_ptr<iuse_actor> change_scent_iuse::clone() const {
+auto change_scent_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<change_scent_iuse>(*this);
 }
 
@@ -5226,7 +5240,7 @@ auto cloning_syringe_iuse::use(player& p, item& it, bool /*t*/, const tripoint_b
     return charges_to_use;
 }
 
-std::unique_ptr<iuse_actor> cloning_syringe_iuse::clone() const {
+auto cloning_syringe_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<cloning_syringe_iuse>(*this);
 }
 
@@ -5381,7 +5395,7 @@ auto dna_editor_iuse::use(player& p, item& it, bool /*t*/, const tripoint_bub_ms
     return charges_to_use;
 }
 
-std::unique_ptr<iuse_actor> dna_editor_iuse::clone() const {
+auto dna_editor_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<dna_editor_iuse>(*this);
 }
 
@@ -5397,7 +5411,7 @@ void multicooker_iuse::load(const JsonObject& obj) {
     }
 }
 
-static bool multicooker_hallu(player& p) {
+static auto multicooker_hallu(player& p) -> bool {
     p.moves -= to_moves<int>(2_seconds);
     const int random_hallu = rng(1, 7);
     switch (random_hallu) {
@@ -5451,7 +5465,7 @@ static bool multicooker_hallu(player& p) {
     }
 }
 
-int multicooker_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto multicooker_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) {
         if (!it.units_sufficient(p, charges_per_minute)) {
             for (detached_ptr<item>& item : it.remove_components()) {
@@ -5724,7 +5738,7 @@ int multicooker_iuse::use(player& p, item& it, bool t, const tripoint_bub_ms& po
     return 0;
 }
 
-std::unique_ptr<iuse_actor> multicooker_iuse::clone() const {
+auto multicooker_iuse::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<multicooker_iuse>(*this);
 }
 
@@ -5815,8 +5829,8 @@ void sex_toy_actor::load(JsonObject const& obj) {
     moves = obj.get_int("moves", 60000); // default is 10 minutes
 }
 
-ret_val<bool> sex_toy_actor::can_use(
-    const Character& c, const item& i, bool, const tripoint_bub_ms&) const {
+auto sex_toy_actor::can_use(const Character& c, const item& i, bool, const tripoint_bub_ms&) const
+    -> ret_val<bool> {
     if (c.is_npc()) {
         return ret_val<bool>::make_failure(); // Creepy, status quo
     }
@@ -5839,7 +5853,7 @@ ret_val<bool> sex_toy_actor::can_use(
     return ret_val<bool>::make_success();
 }
 
-std::unique_ptr<iuse_actor> sex_toy_actor::clone() const {
+auto sex_toy_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<sex_toy_actor>(*this);
 }
 
@@ -5854,7 +5868,7 @@ void train_skill_actor::load(JsonObject const& obj) {
     training_msg = obj.get_string("training_msg");
 }
 
-int train_skill_actor::use(player& p, item& i, bool, const tripoint_bub_ms&) const {
+auto train_skill_actor::use(player& p, item& i, bool, const tripoint_bub_ms&) const -> int {
     if (i.ammo_remaining() < i.ammo_required()) {
         p.add_msg_if_player(_("This tool doesn't have enough charges."));
         return 0;
@@ -5899,11 +5913,11 @@ int train_skill_actor::use(player& p, item& i, bool, const tripoint_bub_ms&) con
     return 0;
 }
 
-std::unique_ptr<iuse_actor> train_skill_actor::clone() const {
+auto train_skill_actor::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<train_skill_actor>(*this);
 }
 
-int sex_toy_actor::use(player& p, item& i, bool, const tripoint_bub_ms&) const {
+auto sex_toy_actor::use(player& p, item& i, bool, const tripoint_bub_ms&) const -> int {
     if (i.ammo_remaining() > 0) {
         p.add_msg_if_player(_("You fire up your %s and start getting the tension out."), i.tname());
     } else {
@@ -5915,7 +5929,7 @@ int sex_toy_actor::use(player& p, item& i, bool, const tripoint_bub_ms&) const {
     return i.type->charges_to_use();
 }
 
-std::unique_ptr<iuse_actor> iuse_music_player::clone() const {
+auto iuse_music_player::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_music_player>(*this);
 }
 
@@ -5935,7 +5949,7 @@ void iuse_music_player::load(const JsonObject& obj) {
     obj.read("need_wielding", need_wielding);
 }
 
-int iuse_music_player::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const {
+auto iuse_music_player::use(player& p, item& it, bool t, const tripoint_bub_ms& pos) const -> int {
     if (t) {
         return 0; // invoked from active item processing, do nothing.
     }
@@ -6017,8 +6031,8 @@ int iuse_music_player::use(player& p, item& it, bool t, const tripoint_bub_ms& p
     return 0;
 }
 
-ret_val<bool> iuse_music_player::can_use(
-    const Character& p, const item&, bool, const tripoint_bub_ms&) const {
+auto iuse_music_player::can_use(const Character& p, const item&, bool, const tripoint_bub_ms&) const
+    -> ret_val<bool> {
     if (p.has_effect(efftype_id("music"))) {
         return ret_val<bool>::make_failure(
             _("You can't listen to multiple music players at once!"));
@@ -6028,8 +6042,8 @@ ret_val<bool> iuse_music_player::can_use(
 }
 
 
-ret_val<bool> iuse_prospect_pick::can_use(
-    const Character& p, const item&, bool, const tripoint_bub_ms&) const {
+auto iuse_prospect_pick::can_use(
+    const Character& p, const item&, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (p.is_npc()) {
         // Long action
         return ret_val<bool>::make_failure(
@@ -6047,7 +6061,7 @@ ret_val<bool> iuse_prospect_pick::can_use(
 void iuse_prospect_pick::load(const JsonObject& obj) { range = obj.get_int("radius", 3); }
 // TODO: this should probably take some time to do when skill is implimented, for now though, it
 // just does.
-int iuse_prospect_pick::use(player& p, item& it, bool t, const tripoint_bub_ms&) const {
+auto iuse_prospect_pick::use(player& p, item& it, bool t, const tripoint_bub_ms&) const -> int {
     if (t) {
         // we're doing it still hold on.
         return 0;
@@ -6097,7 +6111,7 @@ int iuse_prospect_pick::use(player& p, item& it, bool t, const tripoint_bub_ms&)
         it.tname());
     return 0;
 }
-std::unique_ptr<iuse_actor> iuse_prospect_pick::clone() const {
+auto iuse_prospect_pick::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_prospect_pick>(*this);
 }
 
@@ -6105,7 +6119,7 @@ void iuse_reveal_contents::load(const JsonObject& obj) {
     obj.read("group", contents_group);
     if (obj.has_member("open_message")) { obj.read("open_message", open_message); }
 }
-int iuse_reveal_contents::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto iuse_reveal_contents::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     std::vector<detached_ptr<item>> items = item_group::items_from(contents_group, calendar::turn);
     map& here = get_map();
     for (detached_ptr<item>& content : items) {
@@ -6119,7 +6133,7 @@ int iuse_reveal_contents::use(player& p, item& it, bool, const tripoint_bub_ms&)
 
     return 0;
 }
-std::unique_ptr<iuse_actor> iuse_reveal_contents::clone() const {
+auto iuse_reveal_contents::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_reveal_contents>(*this);
 }
 
@@ -6675,7 +6689,7 @@ auto iuse_flowerpot_collect::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_flowerpot_collect>(*this);
 }
 
-std::unique_ptr<iuse_actor> iuse_dimension_travel::clone() const {
+auto iuse_dimension_travel::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_dimension_travel>(*this);
 }
 
@@ -6693,7 +6707,8 @@ void iuse_dimension_travel::load(const JsonObject& obj) {
     }
 }
 
-int iuse_dimension_travel::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const {
+auto iuse_dimension_travel::use(player& p, item& it, bool, const tripoint_bub_ms& pos) const
+    -> int {
     if (g->get_active_world()->info->world_save_format == save_format::V1) {
         popup(
             "Dimensions are currently disfunctional in v1 saves. Please migrate this save to v2 or dont use the feature.");
@@ -6703,8 +6718,8 @@ int iuse_dimension_travel::use(player& p, item& it, bool, const tripoint_bub_ms&
     return need_charges;
 }
 
-ret_val<bool> iuse_dimension_travel::can_use(
-    const Character&, const item& it, bool, const tripoint_bub_ms&) const {
+auto iuse_dimension_travel::can_use(
+    const Character&, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (it.ammo_remaining() < need_charges) {
         return ret_val<bool>::make_failure(_("The %s doesn't have enough charges."), it.tname());
     }
@@ -6802,7 +6817,7 @@ void iuse_dimension_travel::dimension_travel(player& p, item&, const tripoint_bu
     if (abs_pos.has_value()) { p.setpos(abs_pos.value()); }
 }
 
-std::unique_ptr<iuse_actor> iuse_pocket_dimension::clone() const {
+auto iuse_pocket_dimension::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_pocket_dimension>(*this);
 }
 
@@ -6822,7 +6837,7 @@ void iuse_pocket_dimension::load(const JsonObject& obj) {
     }
 }
 
-int iuse_pocket_dimension::use(player& p, item& it, bool, const tripoint_bub_ms&) const {
+auto iuse_pocket_dimension::use(player& p, item& it, bool, const tripoint_bub_ms&) const -> int {
     if (g->get_active_world()->info->world_save_format == save_format::V1) {
         popup(
             "Dimensions are currently disfunctional in v1 saves. Please migrate this save to v2 or dont use the feature.");
@@ -6860,8 +6875,8 @@ int iuse_pocket_dimension::use(player& p, item& it, bool, const tripoint_bub_ms&
     return need_charges;
 }
 
-ret_val<bool> iuse_pocket_dimension::can_use(
-    const Character&, const item& it, bool, const tripoint_bub_ms&) const {
+auto iuse_pocket_dimension::can_use(
+    const Character&, const item& it, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     if (it.ammo_remaining() < need_charges) {
         return ret_val<bool>::make_failure(_("The %s doesn't have enough charges."), it.tname());
     }
@@ -6958,7 +6973,7 @@ void iuse_pocket_dimension::initialize_pocket(item& it) const {
 }
 
 // Helper function to find a safe, passable position near the target
-static tripoint_bub_ms find_safe_spawn(const tripoint_bub_ms& target) {
+static auto find_safe_spawn(const tripoint_bub_ms& target) -> tripoint_bub_ms {
     map& here = get_map();
 
     // First check if the target itself is passable
@@ -7037,7 +7052,7 @@ void iuse_pocket_dimension::enter_pocket(player& p, item& it) const {
 
 // ---- iuse_portal_link -------------------------------------------------------
 
-std::unique_ptr<iuse_actor> iuse_portal_link::clone() const {
+auto iuse_portal_link::clone() const -> std::unique_ptr<iuse_actor> {
     return std::make_unique<iuse_portal_link>(*this);
 }
 
@@ -7264,7 +7279,7 @@ auto iuse_paint_stuff_do_paint(
     return std::max(0, final_cost);
 }
 
-RGBColorPair color_from_vars(const data_vars::data_set& vars) {
+auto color_from_vars(const data_vars::data_set& vars) -> RGBColorPair {
     const auto p_c = vars.get<RGBColor>(TINT_COLOR_VAR_NAME, {});
     const auto p_fg = vars.get<RGBColor>(TINT_COLOR_FG_VAR_NAME, p_c);
     const auto p_bg = vars.get<RGBColor>(TINT_COLOR_BG_VAR_NAME, p_c);
@@ -7311,7 +7326,7 @@ struct item_painter {
         return items;
     }
 
-    static std::string describe(const value_type& p) { return p->type_name(); }
+    static auto describe(const value_type& p) -> std::string { return p->type_name(); }
 
     static auto get_cost(const value_type it) -> float { return it->count(); }
 
@@ -7340,7 +7355,7 @@ template <bool Roof> struct veh_part_painter {
 
     const vehicle& target_veh;
 
-    static std::string describe(const value_type& vp) {
+    static auto describe(const value_type& vp) -> std::string {
         return string_format(_("%s's %s"), vp->vehicle().name, vp->part().name(false));
     }
 
@@ -7363,21 +7378,22 @@ template <bool Roof> struct veh_part_painter {
         }
     }
 
-    static constexpr float get_cost(const value_type&) { return 1; }
+    static constexpr auto get_cost(const value_type&) -> float { return 1; }
 
-    bool can_paint(const value_type& vp) const {
+    auto can_paint(const value_type& vp) const -> bool {
         if (!vp.has_value()) { return false; }
         if (&vp->vehicle() != &target_veh) { return false; }
         if (!item_painter::can_paint(&vp->part().get_base())) { return false; }
         return true;
     }
 
-    static RGBColorPair get_color(const value_type& vp) {
+    static auto get_color(const value_type& vp) -> RGBColorPair {
         const auto& disp_part = vp->part();
         return disp_part.get_color();
     }
 
-    static bool set_color(const value_type& vp, const RGBColorPair& col, const paint_layer) {
+    static auto set_color(const value_type& vp, const RGBColorPair& col, const paint_layer)
+        -> bool {
         auto& disp_part = vp->part();
         disp_part.set_color(col);
         return true;
@@ -7388,7 +7404,7 @@ template <bool Furn> struct ter_furn_painter {
     using value_type = tripoint_bub_ms;
     using paint_layer = iuse_paint_stuff_config::paint_layer;
 
-    static data_vars::data_set* get_vars(const tripoint_bub_ms& p) {
+    static auto get_vars(const tripoint_bub_ms& p) -> data_vars::data_set* {
         if constexpr (Furn) {
             return get_map().furn_vars(p);
         } else {
@@ -7396,7 +7412,7 @@ template <bool Furn> struct ter_furn_painter {
         }
     }
 
-    static std::string describe(const value_type& p) {
+    static auto describe(const value_type& p) -> std::string {
         if constexpr (Furn) {
             return get_map().furn(p)->name();
         } else {
@@ -7408,13 +7424,13 @@ template <bool Furn> struct ter_furn_painter {
         return {p};
     }
 
-    static float get_cost(const tripoint_bub_ms& p) {
+    static auto get_cost(const tripoint_bub_ms& p) -> float {
         if (get_map().has_flag_ter_or_furn("TINY", p)) { return 0.25f; }
         if (get_map().has_flag_ter_or_furn("SHORT", p)) { return 0.5f; }
         return 1;
     }
 
-    static bool can_paint(const tripoint_bub_ms& p) {
+    static auto can_paint(const tripoint_bub_ms& p) -> bool {
         const auto _vars = get_vars(p);
         if (_vars == nullptr) { return false; }
 
@@ -7435,12 +7451,12 @@ template <bool Furn> struct ter_furn_painter {
         return true;
     }
 
-    static RGBColorPair get_color(const tripoint_bub_ms& p) {
+    static auto get_color(const tripoint_bub_ms& p) -> RGBColorPair {
         return color_from_vars(*get_vars(p));
     }
 
-    static bool set_color(
-        const tripoint_bub_ms& p, const RGBColorPair& col, const paint_layer layer) {
+    static auto set_color(
+        const tripoint_bub_ms& p, const RGBColorPair& col, const paint_layer layer) -> bool {
         colors_to_vars(*get_vars(p), col, layer);
         return true;
     }
@@ -7617,8 +7633,8 @@ template <> struct enum_traits<iuse_paint_stuff_config::paint_layer> {
 
 namespace io {
 template <>
-std::string enum_to_string<iuse_paint_stuff_config::paint_layer>(
-    iuse_paint_stuff_config::paint_layer data) {
+auto enum_to_string<iuse_paint_stuff_config::paint_layer>(iuse_paint_stuff_config::paint_layer data)
+    -> std::string {
     switch (data) {
         case iuse_paint_stuff_config::paint_layer::both:
             return "both";
@@ -7767,12 +7783,12 @@ void iuse_paint_stuff_config::on_placed(item& it, const tripoint_abs_ms&) const 
     get_paint_layer(it, false);
 }
 
-std::optional<RGBColor> iuse_paint_stuff::try_get_paint_color(const item& it) {
+auto iuse_paint_stuff::try_get_paint_color(const item& it) -> std::optional<RGBColor> {
     if (!it.has_var(PAINT_VAR)) { return std::nullopt; }
     return it.get_var<RGBColor>(PAINT_VAR, {});
 }
 
-RGBColor iuse_paint_stuff::get_paint_color(item& it) {
+auto iuse_paint_stuff::get_paint_color(item& it) -> RGBColor {
     if (!it.has_var(PAINT_VAR)) {
         const auto rng_col = RGBColor::random_named().first;
         it.set_var<RGBColor>(PAINT_VAR, rng_col);
@@ -7781,8 +7797,8 @@ RGBColor iuse_paint_stuff::get_paint_color(item& it) {
     return it.get_var<RGBColor>(PAINT_VAR, {});
 }
 
-iuse_paint_stuff_config::paint_layer iuse_paint_stuff_config::get_paint_layer(
-    item& it, bool change) {
+auto iuse_paint_stuff_config::get_paint_layer(item& it, bool change)
+    -> iuse_paint_stuff_config::paint_layer {
     if (!it.has_var(LAYER_VAR)) { it.set_var<paint_layer>(LAYER_VAR, both); }
 
     const auto prev = it.get_var<paint_layer>(LAYER_VAR, both);
@@ -7828,8 +7844,8 @@ void iuse_paint_stuff_config::set_color(item& it) {
     }
 }
 
-ret_val<bool> iuse_paint_stuff::can_use(
-    const Character&, const item& it, bool, const tripoint_bub_ms&) const {
+auto iuse_paint_stuff::can_use(const Character&, const item& it, bool, const tripoint_bub_ms&) const
+    -> ret_val<bool> {
     if (it.ammo_remaining() < charge_cost) {
         return ret_val<bool>::make_failure(_("The %s doesn't have enough charges."), it.tname());
     }
@@ -7837,8 +7853,8 @@ ret_val<bool> iuse_paint_stuff::can_use(
     return ret_val<bool>::make_success();
 }
 
-ret_val<bool> iuse_paint_stuff_config::can_use(
-    const Character&, const item&, bool, const tripoint_bub_ms&) const {
+auto iuse_paint_stuff_config::can_use(
+    const Character&, const item&, bool, const tripoint_bub_ms&) const -> ret_val<bool> {
     return ret_val<bool>::make_success();
 }
 

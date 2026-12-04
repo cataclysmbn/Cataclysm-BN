@@ -101,27 +101,27 @@ public:
     wave_animation(): basic_animation(1) {}
 };
 
-bool is_point_visible(const tripoint_bub_ms& p, int margin = 0) {
+auto is_point_visible(const tripoint_bub_ms& p, int margin = 0) -> bool {
     return g->is_in_viewport(p, margin) && g->u.sees(p);
 }
 
-bool is_radius_visible(const tripoint_bub_ms& center, int radius) {
+auto is_radius_visible(const tripoint_bub_ms& center, int radius) -> bool {
     return is_point_visible(center, -radius);
 }
 
-bool is_layer_visible(const std::map<tripoint_bub_ms, explosion_tile>& layer) {
+auto is_layer_visible(const std::map<tripoint_bub_ms, explosion_tile>& layer) -> bool {
     return std::ranges::any_of(layer, [](const std::pair<tripoint_bub_ms, explosion_tile>& element) {
         return is_point_visible(element.first);
     });
 }
 
 // Convert p to screen position relative to u's current position and view
-tripoint_rel_ms relative_view_pos(const avatar& u, const tripoint_bub_ms& p) noexcept {
+auto relative_view_pos(const avatar& u, const tripoint_bub_ms& p) noexcept -> tripoint_rel_ms {
     return p - (u.bub_pos() + u.view_offset) + point_rel_ms(POSX, POSY);
 }
 
 // Convert p to screen position relative to the current terrain view
-tripoint_rel_ms relative_view_pos(const game& g, const tripoint_bub_ms& p) noexcept {
+auto relative_view_pos(const game& g, const tripoint_bub_ms& p) noexcept -> tripoint_rel_ms {
     return p - g.ter_view_p + point(POSX, POSY);
 }
 
@@ -164,11 +164,11 @@ void draw_explosion_curses(
     for (frame = 1; frame <= r; ++frame) { anim.progress(); }
 }
 
-constexpr explosion_neighbors operator|(explosion_neighbors lhs, explosion_neighbors rhs) {
+constexpr auto operator|(explosion_neighbors lhs, explosion_neighbors rhs) -> explosion_neighbors {
     return static_cast<explosion_neighbors>(static_cast<int>(lhs) | static_cast<int>(rhs));
 }
 
-constexpr explosion_neighbors operator^(explosion_neighbors lhs, explosion_neighbors rhs) {
+constexpr auto operator^(explosion_neighbors lhs, explosion_neighbors rhs) -> explosion_neighbors {
     return static_cast<explosion_neighbors>(static_cast<int>(lhs) ^ static_cast<int>(rhs));
 }
 
@@ -1129,8 +1129,9 @@ void game::draw_monster_override(
     const tripoint_bub_ms&, const mtype_id&, const int, const bool, const Attitude) {}
 #endif
 
-bucketed_points bucket_by_distance(
-    const tripoint_bub_ms& origin, const std::map<tripoint_bub_ms, double>& to_bucket) {
+auto bucket_by_distance(
+    const tripoint_bub_ms& origin, const std::map<tripoint_bub_ms, double>& to_bucket)
+    -> bucketed_points {
     std::map<int, one_bucket> by_distance;
     for (const auto& [pt, val] : to_bucket) {
         int dist = trig_dist_squared(origin, pt);
@@ -1141,7 +1142,7 @@ bucketed_points bucket_by_distance(
     return buckets;
 }
 
-bucketed_points optimal_bucketing(const bucketed_points& buckets, size_t max_buckets) {
+auto optimal_bucketing(const bucketed_points& buckets, size_t max_buckets) -> bucketed_points {
     if (buckets.size() <= max_buckets) { return buckets; }
     assert(max_buckets > 1);
 
@@ -1262,7 +1263,7 @@ void draw_cone_aoe(const tripoint_bub_ms& origin, const std::map<tripoint_bub_ms
 }
 } // namespace ranged
 
-bool minimap_requires_animation() {
+auto minimap_requires_animation() -> bool {
 #if defined(TILES)
     return tilecontext->minimap_requires_animation();
 #else
@@ -1270,7 +1271,7 @@ bool minimap_requires_animation() {
 #endif // TILES
 }
 
-bool terrain_requires_animation() {
+auto terrain_requires_animation() -> bool {
 #if defined(TILES)
     return tilecontext->terrain_requires_animation();
 #else

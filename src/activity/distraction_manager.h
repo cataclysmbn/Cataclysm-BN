@@ -10,17 +10,17 @@
 namespace distraction_manager {
 class distraction_manager_gui {
 public:
-    bool save();
+    auto save() -> bool;
     void load();
     void show();
 
     void serialize(JsonOut& json) const;
     void deserialize(JsonIn& jsin);
 
-    bool is_ignored(distraction_type& distract);
+    auto is_ignored(distraction_type& distract) -> bool;
 
     std::map<distraction_type, bool> distractions;
 };
 } // namespace distraction_manager
 
-distraction_manager::distraction_manager_gui& get_distraction_manager();
+auto get_distraction_manager() -> distraction_manager::distraction_manager_gui&;

@@ -17,7 +17,7 @@ class main_menu {
 public:
     main_menu(): ctxt("MAIN_MENU") {}
     // Shows the main menu and returns whether a game was started or not
-    bool opening_screen();
+    auto opening_screen() -> bool;
 
 private:
     // ASCII art that says "Cataclysm Dark Days Ahead"
@@ -43,7 +43,8 @@ private:
      */
     void init_strings();
     /** Helper function for @ref init_strings */
-    std::vector<std::string> load_file(const std::string& path, const std::string& alt_text) const;
+    auto load_file(const std::string& path, const std::string& alt_text) const
+        -> std::vector<std::string>;
 
     // Play a sound whenever the user moves left or right in the main menu or its tabs
     void on_move() const;
@@ -53,8 +54,8 @@ private:
 
     // Tab functions. They return whether a game was started or not. The ones that can never
     // start a game have a void return type.
-    bool new_character_tab();
-    bool load_character_tab(const std::string& worldname);
+    auto new_character_tab() -> bool;
+    auto load_character_tab(const std::string& worldname) -> bool;
     void world_tab(const std::string& worldname);
 
     /*
@@ -88,9 +89,9 @@ private:
      * @param spacing: How many spaces to print between each menu item
      * @returns A list of horizontal offsets, one for each menu item
      */
-    std::vector<int> print_menu_items(
+    auto print_menu_items(
         const catacurses::window& w_in, const std::vector<std::string>& vItems, size_t iSel,
-        point offset, int spacing = 1, bool main = false);
+        point offset, int spacing = 1, bool main = false) -> std::vector<int>;
 
     /**
      * Called by @ref opening_screen, this prints all the text that you see on the main menu
@@ -107,10 +108,10 @@ private:
 
     void init_windows();
 
-    holiday get_holiday_from_time();
+    auto get_holiday_from_time() -> holiday;
 
     holiday current_holiday = holiday::none;
 
-    static std::string halloween_spider();
-    std::string halloween_graves();
+    static auto halloween_spider() -> std::string;
+    auto halloween_graves() -> std::string;
 };

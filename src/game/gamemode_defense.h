@@ -52,8 +52,8 @@ enum caravan_category {
 struct defense_game: public special_game {
     defense_game();
 
-    special_game_type id() override { return special_game_type::DEFENSE; }
-    bool init() override;
+    auto id() -> special_game_type override { return special_game_type::DEFENSE; }
+    auto init() -> bool override;
     void per_turn() override;
     void pre_action(action_id& act) override;
     void post_action(action_id act) override;
@@ -70,10 +70,10 @@ private:
 
     void spawn_wave();
     void caravan();
-    std::vector<mtype_id> pick_monster_wave();
+    auto pick_monster_wave() -> std::vector<mtype_id>;
     void spawn_wave_monster(const mtype_id& type);
 
-    std::string special_wave_message(std::string name);
+    auto special_wave_message(std::string name) -> std::string;
 
     int current_wave = 0;
 

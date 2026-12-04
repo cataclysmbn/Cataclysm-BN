@@ -21,13 +21,13 @@ public:
           full_path_(new_full_path),
           num_in_file_(new_num_in_file) {}
 
-    const std::string& get_base_path() const { return base_path_; }
+    auto get_base_path() const -> const std::string& { return base_path_; }
 
-    const std::string& get_full_path() const { return full_path_; }
+    auto get_full_path() const -> const std::string& { return full_path_; }
 
-    int num_in_file() const { return num_in_file_; }
+    auto num_in_file() const -> int { return num_in_file_; }
 
-    bool is_compatible(const std::string& tileset_id) const;
+    auto is_compatible(const std::string& tileset_id) const -> bool;
     void add_compatible_tileset(const std::string& tileset_id);
 
 private:

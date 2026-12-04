@@ -94,8 +94,8 @@ public:
     ui_adaptor(ui_adaptor&& rhs) = delete;
     ~ui_adaptor();
 
-    ui_adaptor& operator=(const ui_adaptor& rhs) = delete;
-    ui_adaptor& operator=(ui_adaptor&& rhs) = delete;
+    auto operator=(const ui_adaptor& rhs) -> ui_adaptor& = delete;
+    auto operator=(ui_adaptor&& rhs) -> ui_adaptor& = delete;
 
     /**
      * Set the position and size of the UI to that of `win`. This information

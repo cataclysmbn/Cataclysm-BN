@@ -234,7 +234,7 @@ void serialize_lua_table(const sol::table& t, JsonOut& jsout) {
     serialize_lua_table_internal(t, jsout, stack);
 }
 
-static sol::object deserialize_lua_object(sol::state_view lua, const JsonObject& jo) {
+static auto deserialize_lua_object(sol::state_view lua, const JsonObject& jo) -> sol::object {
     std::string entry_type = jo.get_member("type");
     if (entry_type == "string") {
         std::string data = jo.get_string("data");

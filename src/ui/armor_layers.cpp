@@ -35,23 +35,23 @@ const activity_id ACT_ARMOR_LAYERS("ACT_ARMOR_LAYERS");
 const bodypart_str_id body_part_appendix("num_bp");
 const flag_id json_flag_HIDDEN("HIDDEN");
 
-std::string clothing_layer(const item& worn_item);
-std::vector<std::string> clothing_properties(
-    const item& worn_item, int width, const Character&, const bodypart_id& bp);
-std::vector<std::string> clothing_protection(const item& worn_item, int width);
-std::vector<std::string> clothing_flags_description(const item& worn_item);
+auto clothing_layer(const item& worn_item) -> std::string;
+auto clothing_properties(const item& worn_item, int width, const Character&, const bodypart_id& bp)
+    -> std::vector<std::string>;
+auto clothing_protection(const item& worn_item, int width) -> std::vector<std::string>;
+auto clothing_flags_description(const item& worn_item) -> std::vector<std::string>;
 
 struct item_penalties {
     std::vector<bodypart_id> body_parts_with_stacking_penalty;
     std::vector<bodypart_id> body_parts_with_out_of_order_penalty;
     std::set<std::string> bad_items_within;
 
-    int badness() const {
+    auto badness() const -> int {
         return !body_parts_with_stacking_penalty.empty()
              + !body_parts_with_out_of_order_penalty.empty();
     }
 
-    nc_color color_for_stacking_badness() const {
+    auto color_for_stacking_badness() const -> nc_color {
         switch (badness()) {
             case 0:
                 return c_light_gray;
@@ -66,9 +66,9 @@ struct item_penalties {
 };
 
 // Figure out encumbrance penalties this clothing is involved in
-item_penalties get_item_penalties(
+auto get_item_penalties(
     const location_vector<item>::const_iterator& worn_item_it, const Character& c,
-    const bodypart_id&) {
+    const bodypart_id&) -> item_penalties {
     item* const& worn_item = *worn_item_it;
     layer_level layer = worn_item->get_layer();
 
@@ -117,7 +117,7 @@ item_penalties get_item_penalties(
             std::move(lists_of_bad_items_within[0])};
 }
 
-std::string body_part_names(const std::vector<bodypart_id>& parts) {
+auto body_part_names(const std::vector<bodypart_id>& parts) -> std::string {
     if (parts.empty()) {
         debugmsg("Asked for names of empty list");
         return {};
@@ -245,7 +245,7 @@ void draw_mid_pane(
     }
 }
 
-std::string clothing_layer(const item& worn_item) {
+auto clothing_layer(const item& worn_item) -> std::string {
     std::string layer;
 
     if (worn_item.has_flag(flag_PERSONAL)) {
@@ -265,8 +265,9 @@ std::string clothing_layer(const item& worn_item) {
     return layer;
 }
 
-std::vector<std::string> clothing_properties(
-    const item& worn_item, const int width, const Character& c, const bodypart_id& bp) {
+auto clothing_properties(
+    const item& worn_item, const int width, const Character& c, const bodypart_id& bp)
+    -> std::vector<std::string> {
     std::vector<std::string> props;
     props.reserve(5);
 
@@ -287,7 +288,7 @@ std::vector<std::string> clothing_properties(
     return props;
 }
 
-std::vector<std::string> clothing_protection(const item& worn_item, const int width) {
+auto clothing_protection(const item& worn_item, const int width) -> std::vector<std::string> {
     std::vector<std::string> prot;
     prot.reserve(6);
 
@@ -308,7 +309,7 @@ std::vector<std::string> clothing_protection(const item& worn_item, const int wi
     return prot;
 }
 
-std::vector<std::string> clothing_flags_description(const item& worn_item) {
+auto clothing_flags_description(const item& worn_item) -> std::vector<std::string> {
     std::vector<std::string> description_stack;
 
     if (worn_item.has_flag(flag_FIT)) {
@@ -356,7 +357,7 @@ struct layering_item_info {
     std::string name;
 
     // Operator overload required to leverage vector equality operator.
-    bool operator==(const layering_item_info& o) const {
+    auto operator==(const layering_item_info& o) const -> bool {
         // This is used to merge e.g. both arms into one entry when their items
         // are equivalent.  For that purpose we don't care about the exact
         // penalities because they will list different body parts; we just
@@ -367,7 +368,8 @@ struct layering_item_info {
     }
 };
 
-static std::vector<layering_item_info> items_cover_bp(const Character& c, const bodypart_id& bp) {
+static auto items_cover_bp(const Character& c, const bodypart_id& bp)
+    -> std::vector<layering_item_info> {
     std::vector<layering_item_info> s;
     for (auto elem_it = c.worn.begin(); elem_it != c.worn.end(); ++elem_it) {
         item* const& elem = *elem_it;

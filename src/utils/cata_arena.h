@@ -11,7 +11,7 @@ private:
     std::set<T*> pending_deletion;
     std::mutex pending_deletion_mutex;
 
-    static cata_arena<T>& get_instance() {
+    static auto get_instance() -> cata_arena<T>& {
         // Heap-allocated and never deleted — intentional. This avoids the static
         // destruction order fiasco where MAPBUFFER_REGISTRY (a global) calls
         // mark_for_destruction() during its own destruction, after a function-local
@@ -28,7 +28,7 @@ private:
         pending_deletion.insert(alloc);
     }
 
-    bool cleanup_internal() {
+    auto cleanup_internal() -> bool {
         auto dcopy = std::set<T*>{};
         {
             auto lk = std::lock_guard(pending_deletion_mutex);
@@ -52,7 +52,7 @@ public:
         get_instance().mark_for_destruction_internal(alloc);
     }
 
-    static bool cleanup() { return get_instance().cleanup_internal(); }
+    static auto cleanup() -> bool { return get_instance().cleanup_internal(); }
 
     ~cata_arena() {
         while (cleanup_internal()) {}

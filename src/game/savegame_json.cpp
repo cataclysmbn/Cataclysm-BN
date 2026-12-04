@@ -2233,7 +2233,7 @@ void pocket_dimension_data::deserialize(JsonIn& jsin) {
 }
 
 // Full equivalence. Consider only checking identifying data.
-bool pocket_dimension_data::operator==(const pocket_dimension_data& rhs) const {
+auto pocket_dimension_data::operator==(const pocket_dimension_data& rhs) const -> bool {
     return entry_point == rhs.entry_point && bounds == rhs.bounds
         && is_initialized == rhs.is_initialized && terrain_generated == rhs.terrain_generated
         && return_dimension_id == rhs.return_dimension_id
@@ -2259,7 +2259,7 @@ void dimension_bounds::deserialize(JsonIn& jsin) {
     obj.read("boundary_overmap_terrain", boundary_overmap_terrain);
 }
 
-bool dimension_bounds::operator==(const dimension_bounds& rhs) const {
+auto dimension_bounds::operator==(const dimension_bounds& rhs) const -> bool {
     return min_bound == rhs.min_bound && max_bound == rhs.max_bound
         && boundary_terrain == rhs.boundary_terrain
         && boundary_overmap_terrain == rhs.boundary_overmap_terrain;
@@ -2281,7 +2281,7 @@ template <typename T> static void load_legacy_craft_data(io::JsonObjectOutputArc
 namespace charge_removal_blacklist {
 static std::set<itype_id> removal_list;
 
-const std::set<itype_id>& get() { return removal_list; }
+auto get() -> const std::set<itype_id>& { return removal_list; }
 void load(const JsonObject& jo) {
     std::set<std::string> d = jo.get_tags("list");
     for (const std::string& s : d) { removal_list.insert(itype_id(s)); }
@@ -2347,7 +2347,7 @@ void load(const JsonObject& jo) {
 
 void reset() { the_list.clear(); }
 
-static bool migration_required(const item& i) {
+static auto migration_required(const item& i) -> bool {
     if (!i.count_by_charges()) { return false; }
     return the_list.contains(i.typeId());
 }
@@ -3560,7 +3560,7 @@ struct mm_elem {
     memorized_terrain_tile terrain;
     int symbol;
 
-    bool operator==(const mm_elem& rhs) const {
+    auto operator==(const mm_elem& rhs) const -> bool {
         return symbol == rhs.symbol && tile == rhs.tile && terrain == rhs.terrain;
     }
 };

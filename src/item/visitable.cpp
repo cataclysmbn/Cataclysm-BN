@@ -53,7 +53,7 @@ static const flag_id flag_ENCHANTMENT_TOOLS("ENCHANTMENT_TOOLS");
 static const flag_id flag_USES_BIONIC_POWER("USES_BIONIC_POWER");
 
 /** @relates visitable */
-template <typename T> item* visitable<T>::find_parent(const item& it) {
+template <typename T> auto visitable<T>::find_parent(const item& it) -> item* {
     item* res = nullptr;
     if (visit_items([&](item* node, item* parent) {
             if (node == &it) {
@@ -69,26 +69,26 @@ template <typename T> item* visitable<T>::find_parent(const item& it) {
 }
 
 /** @relates visitable */
-template <typename T> const item* visitable<T>::find_parent(const item& it) const {
+template <typename T> auto visitable<T>::find_parent(const item& it) const -> const item* {
     return const_cast<visitable<T>*>(this)->find_parent(it);
 }
 
 /** @relates visitable */
-template <typename T> std::vector<item*> visitable<T>::parents(const item& it) {
+template <typename T> auto visitable<T>::parents(const item& it) -> std::vector<item*> {
     std::vector<item*> res;
     for (item* obj = find_parent(it); obj; obj = find_parent(*obj)) { res.push_back(obj); }
     return res;
 }
 
 /** @relates visitable */
-template <typename T> std::vector<const item*> visitable<T>::parents(const item& it) const {
+template <typename T> auto visitable<T>::parents(const item& it) const -> std::vector<const item*> {
     std::vector<const item*> res;
     for (const item* obj = find_parent(it); obj; obj = find_parent(*obj)) { res.push_back(obj); }
     return res;
 }
 
 /** @relates visitable */
-template <typename T> bool visitable<T>::has_item(const item& it) const {
+template <typename T> auto visitable<T>::has_item(const item& it) const -> bool {
     return visit_items([&it](const item* node) {
                return node == &it ? VisitResponse::ABORT : VisitResponse::NEXT;
            })
@@ -97,7 +97,7 @@ template <typename T> bool visitable<T>::has_item(const item& it) const {
 
 /** @relates visitable */
 template <typename T>
-bool visitable<T>::has_item_with(const std::function<bool(const item&)>& filter) const {
+auto visitable<T>::has_item_with(const std::function<bool(const item&)>& filter) const -> bool {
     return visit_items([&filter](const item* node) {
                return filter(*node) ? VisitResponse::ABORT : VisitResponse::NEXT;
            })
@@ -105,7 +105,7 @@ bool visitable<T>::has_item_with(const std::function<bool(const item&)>& filter)
 }
 
 /** @relates visitable */
-template <typename T> bool visitable<T>::has_item_directly(const item& it) const {
+template <typename T> auto visitable<T>::has_item_directly(const item& it) const -> bool {
     return visit_items([&it](const item* node) {
                return node == &it ? VisitResponse::ABORT : VisitResponse::SKIP;
            })
@@ -114,7 +114,8 @@ template <typename T> bool visitable<T>::has_item_directly(const item& it) const
 
 /** @relates visitable */
 template <typename T>
-bool visitable<T>::has_item_with_directly(const std::function<bool(const item&)>& filter) const {
+auto visitable<T>::has_item_with_directly(const std::function<bool(const item&)>& filter) const
+    -> bool {
     return visit_items([&filter](const item* node) {
                return filter(*node) ? VisitResponse::ABORT : VisitResponse::SKIP;
            })
@@ -128,7 +129,7 @@ bool visitable<T>::has_item_with_directly(const std::function<bool(const item&)>
  * @param b The second addend.
  * @return the sum of the addends, but truncated to std::numeric_limits<int>::max().
  */
-template <typename T> static T sum_no_wrap(T a, T b) {
+template <typename T> static auto sum_no_wrap(T a, T b) -> T {
     if (a > std::numeric_limits<T>::max() - b || b > std::numeric_limits<T>::max() - a) {
         return std::numeric_limits<T>::max();
     }
@@ -136,7 +137,8 @@ template <typename T> static T sum_no_wrap(T a, T b) {
 }
 
 template <typename T>
-static int has_quality_internal(const T& self, const quality_id& qual, int level, int limit) {
+static auto has_quality_internal(const T& self, const quality_id& qual, int level, int limit)
+    -> int {
     int qty = 0;
 
     self.visit_items([&qual, level, &limit, &qty](const item* e) {
@@ -152,8 +154,8 @@ static int has_quality_internal(const T& self, const quality_id& qual, int level
     return std::min(qty, limit);
 }
 
-static int has_quality_from_vpart(
-    const vehicle& veh, int part, const quality_id& qual, int level, int limit) {
+static auto has_quality_from_vpart(
+    const vehicle& veh, int part, const quality_id& qual, int level, int limit) -> int {
     int qty = 0;
 
     auto pos = veh.cpart(part).mount;
@@ -172,13 +174,13 @@ static int has_quality_from_vpart(
 }
 
 template <typename T>
-bool visitable<T>::has_quality(const quality_id& qual, int level, int qty) const {
+auto visitable<T>::has_quality(const quality_id& qual, int level, int qty) const -> bool {
     return has_quality_internal(*this, qual, level, qty) == qty;
 }
 
 /** @relates visitable */
 template <>
-bool visitable<inventory>::has_quality(const quality_id& qual, int level, int qty) const {
+auto visitable<inventory>::has_quality(const quality_id& qual, int level, int qty) const -> bool {
     const inventory* inv = static_cast<const inventory*>(this);
     const std::map<quality_id, std::map<int, int>>& inv_qual_cache = inv->get_quality_cache();
     int res = 0;
@@ -199,7 +201,8 @@ bool visitable<inventory>::has_quality(const quality_id& qual, int level, int qt
 }
 
 template <>
-bool visitable<location_inventory>::has_quality(const quality_id& qual, int level, int qty) const {
+auto visitable<location_inventory>::has_quality(const quality_id& qual, int level, int qty) const
+    -> bool {
 
     auto inv = static_cast<const location_inventory*>(this);
     return inv->inv.has_quality(qual, level, qty);
@@ -207,7 +210,8 @@ bool visitable<location_inventory>::has_quality(const quality_id& qual, int leve
 
 /** @relates visitable */
 template <>
-bool visitable<vehicle_selector>::has_quality(const quality_id& qual, int level, int qty) const {
+auto visitable<vehicle_selector>::has_quality(const quality_id& qual, int level, int qty) const
+    -> bool {
     for (const auto& cursor : static_cast<const vehicle_selector&>(*this)) {
         if (cursor.ignore_vpart) { continue; }
 
@@ -219,7 +223,8 @@ bool visitable<vehicle_selector>::has_quality(const quality_id& qual, int level,
 
 /** @relates visitable */
 template <>
-bool visitable<vehicle_cursor>::has_quality(const quality_id& qual, int level, int qty) const {
+auto visitable<vehicle_cursor>::has_quality(const quality_id& qual, int level, int qty) const
+    -> bool {
     auto self = static_cast<const vehicle_cursor*>(this);
 
     if (!self->ignore_vpart) {
@@ -230,7 +235,7 @@ bool visitable<vehicle_cursor>::has_quality(const quality_id& qual, int level, i
 
 /** @relates visitable */
 template <>
-bool visitable<Character>::has_quality(const quality_id& qual, int level, int qty) const {
+auto visitable<Character>::has_quality(const quality_id& qual, int level, int qty) const -> bool {
     auto self = static_cast<const Character*>(this);
 
     for (const auto& bio : *self->my_bionics) {
@@ -259,7 +264,8 @@ bool visitable<Character>::has_quality(const quality_id& qual, int level, int qt
     return qty <= 0 ? true : has_quality_internal(*this, qual, level, qty) == qty;
 }
 
-template <typename T> static int max_quality_internal(const T& self, const quality_id& qual) {
+template <typename T>
+static auto max_quality_internal(const T& self, const quality_id& qual) -> int {
     int res = INT_MIN;
     self.visit_items([&res, &qual](const item* e) {
         res = std::max(res, e->get_quality(qual));
@@ -268,7 +274,7 @@ template <typename T> static int max_quality_internal(const T& self, const quali
     return res;
 }
 
-static int max_quality_from_vpart(const vehicle& veh, int part, const quality_id& qual) {
+static auto max_quality_from_vpart(const vehicle& veh, int part, const quality_id& qual) -> int {
     int res = INT_MIN;
 
     auto pos = veh.cpart(part).mount;
@@ -286,12 +292,12 @@ static int max_quality_from_vpart(const vehicle& veh, int part, const quality_id
     return res;
 }
 
-template <typename T> int visitable<T>::max_quality(const quality_id& qual) const {
+template <typename T> auto visitable<T>::max_quality(const quality_id& qual) const -> int {
     return max_quality_internal(*this, qual);
 }
 
 /** @relates visitable */
-template <> int visitable<Character>::max_quality(const quality_id& qual) const {
+template <> auto visitable<Character>::max_quality(const quality_id& qual) const -> int {
     int res = INT_MIN;
 
     auto self = static_cast<const Character*>(this);
@@ -311,14 +317,14 @@ template <> int visitable<Character>::max_quality(const quality_id& qual) const 
 }
 
 /** @relates visitable */
-template <> int visitable<vehicle_cursor>::max_quality(const quality_id& qual) const {
+template <> auto visitable<vehicle_cursor>::max_quality(const quality_id& qual) const -> int {
     auto self = static_cast<const vehicle_cursor*>(this);
     int vpart = self->ignore_vpart ? 0 : max_quality_from_vpart(self->veh, self->part, qual);
     return std::max(vpart, max_quality_internal(*this, qual));
 }
 
 /** @relates visitable */
-template <> int visitable<vehicle_selector>::max_quality(const quality_id& qual) const {
+template <> auto visitable<vehicle_selector>::max_quality(const quality_id& qual) const -> int {
     int res = INT_MIN;
     for (const auto& e : static_cast<const vehicle_selector&>(*this)) {
         res = std::max(res, e.max_quality(qual));
@@ -328,7 +334,8 @@ template <> int visitable<vehicle_selector>::max_quality(const quality_id& qual)
 
 /** @relates visitable */
 template <typename T>
-std::vector<item*> visitable<T>::items_with(const std::function<bool(const item&)>& filter) const {
+auto visitable<T>::items_with(const std::function<bool(const item&)>& filter) const
+    -> std::vector<item*> {
     std::vector<item*> res;
     visit_items([&res, &filter](const item* node, const item*) {
         if (filter(*node)) { res.push_back(const_cast<item*>(node)); }
@@ -339,22 +346,22 @@ std::vector<item*> visitable<T>::items_with(const std::function<bool(const item&
 
 /** @relates visitable */
 template <typename T>
-VisitResponse visitable<T>::visit_items(
-    const std::function<VisitResponse(const item*, const item*)>& func) const {
+auto visitable<T>::visit_items(
+    const std::function<VisitResponse(const item*, const item*)>& func) const -> VisitResponse {
     return const_cast<visitable<T>*>(this)->visit_items(
         static_cast<const std::function<VisitResponse(item*, item*)>&>(func));
 }
 
 /** @relates visitable */
 template <typename T>
-VisitResponse visitable<T>::visit_items(
-    const std::function<VisitResponse(const item*)>& func) const {
+auto visitable<T>::visit_items(const std::function<VisitResponse(const item*)>& func) const
+    -> VisitResponse {
     return visit_items([&func](const item* it, const item*) { return func(it); });
 }
 
 /** @relates visitable */
 template <typename T>
-VisitResponse visitable<T>::visit_items(const std::function<VisitResponse(item*)>& func) {
+auto visitable<T>::visit_items(const std::function<VisitResponse(item*)>& func) -> VisitResponse {
     return visit_items([&func](item* it, item*) { return func(it); });
 }
 
@@ -391,8 +398,9 @@ auto visit_internal(
 
 // Specialize visitable<T>::visit_items() for each class that will implement the visitable interface
 
-static VisitResponse visit_internal(
-    const std::function<VisitResponse(item*, item*)>& func, item* node, item* parent = nullptr) {
+static auto visit_internal(
+    const std::function<VisitResponse(item*, item*)>& func, item* node, item* parent = nullptr)
+    -> VisitResponse {
     switch (func(node, parent)) {
         case VisitResponse::ABORT:
             return VisitResponse::ABORT;
@@ -416,8 +424,8 @@ static VisitResponse visit_internal(
     return VisitResponse::ABORT;
 }
 
-VisitResponse item_contents::visit_contents(
-    const std::function<VisitResponse(item*, item*)>& func, item* parent) {
+auto item_contents::visit_contents(
+    const std::function<VisitResponse(item*, item*)>& func, item* parent) -> VisitResponse {
     for (item*& e : items) {
         switch (visit_internal(func, e, parent)) {
             case VisitResponse::ABORT:
@@ -431,15 +439,16 @@ VisitResponse item_contents::visit_contents(
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<item>::visit_items(const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<item>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     auto it = static_cast<item*>(this);
     return visit_internal(func, it);
 }
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<inventory>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<inventory>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     auto inv = static_cast<const inventory*>(this);
     for (auto& stack : inv->items) {
         for (auto& it : stack) {
@@ -450,16 +459,16 @@ VisitResponse visitable<inventory>::visit_items(
 }
 
 template <>
-VisitResponse visitable<location_inventory>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<location_inventory>::visit_items(
+    const std::function<VisitResponse(item*, item*)>& func) -> VisitResponse {
     auto inv = static_cast<location_inventory*>(this);
     return inv->inv.visit_items(func);
 }
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<Character>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<Character>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     auto ch = static_cast<Character*>(this);
 
     if (!ch->primary_weapon().is_null()
@@ -476,8 +485,8 @@ VisitResponse visitable<Character>::visit_items(
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<map_cursor>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<map_cursor>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     auto cur = static_cast<map_cursor*>(this);
     map& here = get_map();
     // skip inaccessible items
@@ -493,8 +502,8 @@ VisitResponse visitable<map_cursor>::visit_items(
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<map_selector>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<map_selector>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     for (auto& cursor : static_cast<map_selector&>(*this)) {
         if (cursor.visit_items(func) == VisitResponse::ABORT) { return VisitResponse::ABORT; }
     }
@@ -503,8 +512,8 @@ VisitResponse visitable<map_selector>::visit_items(
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<vehicle_cursor>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<vehicle_cursor>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     auto self = static_cast<vehicle_cursor*>(this);
 
     int idx = self->veh.part_with_feature(self->part, "CARGO", true);
@@ -518,8 +527,8 @@ VisitResponse visitable<vehicle_cursor>::visit_items(
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<vehicle_selector>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<vehicle_selector>::visit_items(
+    const std::function<VisitResponse(item*, item*)>& func) -> VisitResponse {
     for (auto& cursor : static_cast<vehicle_selector&>(*this)) {
         if (cursor.visit_items(func) == VisitResponse::ABORT) { return VisitResponse::ABORT; }
     }
@@ -528,8 +537,8 @@ VisitResponse visitable<vehicle_selector>::visit_items(
 
 /** @relates visitable */
 template <>
-VisitResponse visitable<monster>::visit_items(
-    const std::function<VisitResponse(item*, item*)>& func) {
+auto visitable<monster>::visit_items(const std::function<VisitResponse(item*, item*)>& func)
+    -> VisitResponse {
     monster* mon = static_cast<monster*>(this);
 
     for (item* const& it : mon->get_items()) {
@@ -569,7 +578,7 @@ template <typename T> void temp_visitable<T>::remove_item(item& it) {
     if (obj.empty()) { debugmsg("Tried removing item from object which did not contain it"); }
 }
 
-template <typename T> detached_ptr<item> location_visitable<T>::remove_item(item& it) {
+template <typename T> auto location_visitable<T>::remove_item(item& it) -> detached_ptr<item> {
     detached_ptr<item> ret;
     remove_items_with([&it, &ret](detached_ptr<item>&& e) {
         if (&*e == &it) {
@@ -596,8 +605,8 @@ void item_contents::remove_items_with(
 
 /** @relates visitable */
 template <>
-std::vector<item*> temp_visitable<inventory>::remove_items_with(
-    const std::function<bool(const item& e)>& filter, int count) {
+auto temp_visitable<inventory>::remove_items_with(
+    const std::function<bool(const item& e)>& filter, int count) -> std::vector<item*> {
     auto inv = static_cast<inventory*>(this);
     std::vector<item*> res;
     if (inv->locked) {
@@ -859,8 +868,9 @@ void location_visitable<monster>::remove_items_with(
 /** @relates visitable */
 
 template <typename T>
-static int charges_of_ups(
-    const T& self, int limit, const std::function<bool(const item&)>&, std::function<void(int)>) {
+static auto charges_of_ups(
+    const T& self, int limit, const std::function<bool(const item&)>&, std::function<void(int)>)
+    -> int {
     int qty = 0;
     self->visit_items([&](const item* e) {
         if (e->has_flag(flag_IS_UPS)) {
@@ -872,9 +882,9 @@ static int charges_of_ups(
 }
 
 template <typename T, typename M>
-static int charges_of_internal(
+static auto charges_of_internal(
     const T& self, const M& main, const itype_id& id, int limit,
-    const std::function<bool(const item&)>& filter, std::function<void(int)> visitor) {
+    const std::function<bool(const item&)>& filter, std::function<void(int)> visitor) -> int {
     int qty = 0;
 
     bool found_tool_with_UPS = false;
@@ -908,17 +918,17 @@ static int charges_of_internal(
 
 /** @relates visitable */
 template <typename T>
-int visitable<T>::charges_of(
+auto visitable<T>::charges_of(
     const itype_id& what, int limit, const std::function<bool(const item&)>& filter,
-    std::function<void(int)> visitor) const {
+    std::function<void(int)> visitor) const -> int {
     return charges_of_internal(*this, *this, what, limit, filter, visitor);
 }
 
 /** @relates visitable */
 template <>
-int visitable<inventory>::charges_of(
+auto visitable<inventory>::charges_of(
     const itype_id& what, int limit, const std::function<bool(const item&)>& filter,
-    std::function<void(int)> visitor) const {
+    std::function<void(int)> visitor) const -> int {
     if (what == itype_UPS) {
         int qty = 0;
         qty = charges_of_ups(this, limit, filter, visitor);
@@ -937,9 +947,9 @@ int visitable<inventory>::charges_of(
 }
 
 template <>
-int visitable<location_inventory>::charges_of(
+auto visitable<location_inventory>::charges_of(
     const itype_id& what, int limit, const std::function<bool(const item&)>& filter,
-    std::function<void(int)> visitor) const {
+    std::function<void(int)> visitor) const -> int {
 
     auto inv = static_cast<const location_inventory*>(this);
     return inv->inv.charges_of(what, limit, filter, std::move(visitor));
@@ -947,9 +957,9 @@ int visitable<location_inventory>::charges_of(
 
 /** @relates visitable */
 template <>
-int visitable<Character>::charges_of(
+auto visitable<Character>::charges_of(
     const itype_id& what, int limit, const std::function<bool(const item&)>& filter,
-    std::function<void(int)> visitor) const {
+    std::function<void(int)> visitor) const -> int {
     auto self = static_cast<const Character*>(this);
     auto p = dynamic_cast<const player*>(self);
 
@@ -1006,9 +1016,9 @@ int visitable<Character>::charges_of(
 }
 
 template <typename T>
-static int amount_of_internal(
+static auto amount_of_internal(
     const T& self, const itype_id& id, bool pseudo, int limit,
-    const std::function<bool(const item&)>& filter) {
+    const std::function<bool(const item&)>& filter) -> int {
     int qty = 0;
     self.visit_items([&qty, &id, &pseudo, &limit, &filter](const item* e) {
         if ((id.str() == "any" || e->typeId() == id) && filter(*e)
@@ -1022,17 +1032,17 @@ static int amount_of_internal(
 
 /** @relates visitable */
 template <typename T>
-int visitable<T>::amount_of(
+auto visitable<T>::amount_of(
     const itype_id& what, bool pseudo, int limit,
-    const std::function<bool(const item&)>& filter) const {
+    const std::function<bool(const item&)>& filter) const -> int {
     return amount_of_internal(*this, what, pseudo, limit, filter);
 }
 
 /** @relates visitable */
 template <>
-int visitable<inventory>::amount_of(
+auto visitable<inventory>::amount_of(
     const itype_id& what, bool pseudo, int limit,
-    const std::function<bool(const item&)>& filter) const {
+    const std::function<bool(const item&)>& filter) const -> int {
     const auto& binned = static_cast<const inventory*>(this)->get_binned_items();
     const auto iter = binned.find(what);
     if (iter == binned.end() && what != itype_id("any")) { return 0; }
@@ -1056,9 +1066,9 @@ int visitable<inventory>::amount_of(
 }
 
 template <>
-int visitable<location_inventory>::amount_of(
+auto visitable<location_inventory>::amount_of(
     const itype_id& what, bool pseudo, int limit,
-    const std::function<bool(const item&)>& filter) const {
+    const std::function<bool(const item&)>& filter) const -> int {
 
     auto inv = static_cast<const location_inventory*>(this);
     return inv->inv.amount_of(what, pseudo, limit, filter);
@@ -1067,9 +1077,9 @@ int visitable<location_inventory>::amount_of(
 
 /** @relates visitable */
 template <>
-int visitable<Character>::amount_of(
+auto visitable<Character>::amount_of(
     const itype_id& what, bool pseudo, int limit,
-    const std::function<bool(const item&)>& filter) const {
+    const std::function<bool(const item&)>& filter) const -> int {
     auto self = static_cast<const Character*>(this);
 
     if (what->has_flag(flag_BIONIC_TOOLS) && pseudo && self->has_active_bionic_with_fake(what)) {
@@ -1096,9 +1106,9 @@ int visitable<Character>::amount_of(
 
 /** @relates visitable */
 template <typename T>
-bool visitable<T>::has_amount(
+auto visitable<T>::has_amount(
     const itype_id& what, int qty, bool pseudo,
-    const std::function<bool(const item&)>& filter) const {
+    const std::function<bool(const item&)>& filter) const -> bool {
     return amount_of(what, pseudo, qty, filter) == qty;
 }
 

@@ -59,11 +59,11 @@ void advanced_inventory_pane::load_settings(
     filter = save_state->filter;
 }
 
-bool advanced_inventory_pane::is_filtered(const advanced_inv_listitem& it) const {
+auto advanced_inventory_pane::is_filtered(const advanced_inv_listitem& it) const -> bool {
     return is_filtered(*it.items.front());
 }
 
-bool advanced_inventory_pane::is_filtered(const item& it) const {
+auto advanced_inventory_pane::is_filtered(const item& it) const -> bool {
     if (it.has_flag(STATIC(flag_id("HIDDEN_ITEM")))) { return true; }
     if (filter.empty()) { return false; }
 
@@ -236,7 +236,7 @@ void advanced_inventory_pane::scroll_category(int offset) {
     skip_category_headers(offset > 0 ? +1 : -1);
 }
 
-advanced_inv_listitem* advanced_inventory_pane::get_cur_item_ptr() {
+auto advanced_inventory_pane::get_cur_item_ptr() -> advanced_inv_listitem* {
     if (static_cast<size_t>(index) >= items.size()) { return nullptr; }
     return &items[index];
 }

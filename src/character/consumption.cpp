@@ -174,7 +174,7 @@ struct prepared_item_consumption {
     item_consumption_t type;
     const item& it;
 
-    bool consume(Character& c) {
+    auto consume(Character& c) -> bool {
         // Ugly
         player& p = dynamic_cast<player&>(c);
         switch (type) {
@@ -200,8 +200,8 @@ struct prepared_item_consumption {
 };
 
 // Should return item_location instead, but it's really hard to get it from inventory
-static std::optional<prepared_item_consumption> find_food_heater(
-    Character& c, const inventory& inv, bool has_fire) {
+static auto find_food_heater(Character& c, const inventory& inv, bool has_fire)
+    -> std::optional<prepared_item_consumption> {
     if (has_fire) {
         std::vector<item*> fire_heaters = inv.items_with([](const item& it) {
             return it.has_flag(flag_HEATS_FOOD_USING_FIRE);
@@ -227,8 +227,9 @@ static std::optional<prepared_item_consumption> find_food_heater(
     return std::nullopt;
 }
 
-static int compute_default_effective_kcal(
-    const item& comest, const Character& you, const cata::flat_set<flag_id>& extra_flags = {}) {
+static auto compute_default_effective_kcal(
+    const item& comest, const Character& you, const cata::flat_set<flag_id>& extra_flags = {})
+    -> int {
     if (!comest.get_comestible()) { return 0; }
 
     // As float to avoid rounding too many times
@@ -264,8 +265,8 @@ static int compute_default_effective_kcal(
 
 // Compute default effective vitamins for an item, taking into account player
 // traits, but not components of the item.
-static std::map<vitamin_id, int> compute_default_effective_vitamins(
-    const item& it, const Character& you) {
+static auto compute_default_effective_vitamins(const item& it, const Character& you)
+    -> std::map<vitamin_id, int> {
     if (!it.get_comestible()) { return {}; }
 
     std::map<vitamin_id, int> res = it.get_comestible()->default_nutrition.vitamins;
@@ -291,8 +292,9 @@ static std::map<vitamin_id, int> compute_default_effective_vitamins(
 
 // Calculate the effective nutrients for a given item, taking
 // into account character traits but not item components.
-static nutrients compute_default_effective_nutrients(
-    const item& comest, const Character& you, const cata::flat_set<flag_id>& extra_flags = {}) {
+static auto compute_default_effective_nutrients(
+    const item& comest, const Character& you, const cata::flat_set<flag_id>& extra_flags = {})
+    -> nutrients {
     return {compute_default_effective_kcal(comest, you, extra_flags),
             compute_default_effective_vitamins(comest, you)};
 }
@@ -301,7 +303,7 @@ static nutrients compute_default_effective_nutrients(
 // the given item, taking into account the item components and the character's
 // traits.
 // This is used by item display, making actual nutrition available to character.
-nutrients Character::compute_effective_nutrients(const item& comest) const {
+auto Character::compute_effective_nutrients(const item& comest) const -> nutrients {
     if (!comest.is_comestible()) { return {}; }
 
     // if item has components, will derive calories from that instead.
@@ -326,9 +328,9 @@ nutrients Character::compute_effective_nutrients(const item& comest) const {
 
 // Calculate range of nutrients obtainable for a given item when crafted via
 // the given recipe
-std::pair<nutrients, nutrients> Character::compute_nutrient_range(
-    const item& comest, const recipe_id& recipe_i,
-    const cata::flat_set<flag_id>& extra_flags) const {
+auto Character::compute_nutrient_range(
+    const item& comest, const recipe_id& recipe_i, const cata::flat_set<flag_id>& extra_flags) const
+    -> std::pair<nutrients, nutrients> {
     if (!comest.is_comestible()) { return {}; }
 
     const recipe& rec = *recipe_i;
@@ -392,8 +394,9 @@ std::pair<nutrients, nutrients> Character::compute_nutrient_range(
 
 // Calculate the range of nturients possible for a given item across all
 // possible recipes
-std::pair<nutrients, nutrients> Character::compute_nutrient_range(
-    const itype_id& comest_id, const cata::flat_set<flag_id>& extra_flags) const {
+auto Character::compute_nutrient_range(
+    const itype_id& comest_id, const cata::flat_set<flag_id>& extra_flags) const
+    -> std::pair<nutrients, nutrients> {
     const itype* comest = &*comest_id;
     if (!comest->comestible) { return {}; }
     // TODO!: wtf is all this shit
@@ -430,11 +433,11 @@ std::pair<nutrients, nutrients> Character::compute_nutrient_range(
     return {min_nutr, max_nutr};
 }
 
-int Character::nutrition_for(const item& comest) const {
+auto Character::nutrition_for(const item& comest) const -> int {
     return compute_effective_nutrients(comest).kcal / islot_comestible::kcal_per_nutr;
 }
 
-std::pair<int, int> Character::fun_for(const item& comest) const {
+auto Character::fun_for(const item& comest) const -> std::pair<int, int> {
     if (!comest.is_comestible()) { return std::pair<int, int>(0, 0); }
 
     // As float to avoid rounding too many times
@@ -490,7 +493,7 @@ std::pair<int, int> Character::fun_for(const item& comest) const {
     return {static_cast<int>(fun), static_cast<int>(fun_max)};
 }
 
-time_duration Character::vitamin_rate(const vitamin_id& vit) const {
+auto Character::vitamin_rate(const vitamin_id& vit) const -> time_duration {
     time_duration res = vit.obj().rate();
 
     for (const auto& m : get_mutations()) {
@@ -502,7 +505,7 @@ time_duration Character::vitamin_rate(const vitamin_id& vit) const {
     return res;
 }
 
-int Character::vitamin_mod(const vitamin_id& vit, int qty, bool capped) {
+auto Character::vitamin_mod(const vitamin_id& vit, int qty, bool capped) -> int {
     if (!vit.is_valid()) {
         debugmsg("Vitamin with id %s does not exist, and cannot be modified", vit.str());
         return 0;
@@ -530,14 +533,14 @@ void Character::vitamins_mod(const std::map<vitamin_id, int>& vitamins, bool cap
     for (auto vit : vitamins) { vitamin_mod(vit.first, vit.second, capped); }
 }
 
-int Character::vitamin_get(const vitamin_id& vit) const {
+auto Character::vitamin_get(const vitamin_id& vit) const -> int {
     if (get_option<bool>("NO_VITAMINS") && vit->type() == vitamin_type::VITAMIN) { return 0; }
 
     const auto& v = vitamin_levels.find(vit);
     return v != vitamin_levels.end() ? v->second : 0;
 }
 
-bool Character::vitamin_set(const vitamin_id& vit, int qty) {
+auto Character::vitamin_set(const vitamin_id& vit, int qty) -> bool {
     auto v = vitamin_levels.find(vit);
     if (v == vitamin_levels.end()) { return false; }
     vitamin_mod(vit, qty - v->second, false);
@@ -545,7 +548,7 @@ bool Character::vitamin_set(const vitamin_id& vit, int qty) {
     return true;
 }
 
-float Character::metabolic_rate_base() const {
+auto Character::metabolic_rate_base() const -> float {
     static const std::string hunger_rate_string("PLAYER_HUNGER_RATE");
     static const std::string metabolism_modifier("metabolism_modifier");
 
@@ -557,9 +560,9 @@ float Character::metabolic_rate_base() const {
     return std::max(0.0f, with_mut + ench_bonus);
 }
 
-float Character::metabolic_rate() const { return metabolic_rate_base(); }
+auto Character::metabolic_rate() const -> float { return metabolic_rate_base(); }
 
-morale_type Character::allergy_type(const item& food) const {
+auto Character::allergy_type(const item& food) const -> morale_type {
     using allergy_tuple = std::tuple<trait_id, vitamin_id, morale_type>;
     static const std::array<allergy_tuple, 8> allergy_tuples = {
         {std::make_tuple(trait_VEGETARIAN, vitamin_meat_allergen, MORALE_VEGETARIAN),
@@ -579,7 +582,7 @@ morale_type Character::allergy_type(const item& food) const {
     return MORALE_NULL;
 }
 
-ret_val<edible_rating> Character::can_eat(const item& food) const {
+auto Character::can_eat(const item& food) const -> ret_val<edible_rating> {
 
     const auto& comest = food.get_comestible();
     if (!comest) { return ret_val<edible_rating>::make_failure(_("That doesn't look edible.")); }
@@ -669,8 +672,8 @@ ret_val<edible_rating> Character::can_eat(const item& food) const {
     return ret_val<edible_rating>::make_success();
 }
 
-ret_val<edible_rating> Character::will_eat(
-    const item& food, bool interactive, const consume_overrides& overrides) const {
+auto Character::will_eat(const item& food, bool interactive, const consume_overrides& overrides)
+    const -> ret_val<edible_rating> {
     const auto ret = can_eat(food);
     if (!ret.success()) {
         if (interactive) { add_msg_if_player(m_info, "%s", ret.c_str()); }
@@ -775,7 +778,7 @@ auto apply_med_effects(Character& who, item& med, const consume_overrides& overr
 
 } // namespace
 
-bool Character::eat(item& food, bool force) {
+auto Character::eat(item& food, bool force) -> bool {
     if (!food.is_food()) { return false; }
 
     // Lua consume callbacks run before the edibility checks and the
@@ -1132,7 +1135,7 @@ void Character::modify_morale(item& food, int nutr, const consume_overrides& ove
     }
 }
 
-bool Character::consume_effects(item& food, const consume_overrides& overrides) {
+auto Character::consume_effects(item& food, const consume_overrides& overrides) -> bool {
     if (!food.is_comestible()) {
         debugmsg("called Character::consume_effects with non-comestible");
         return false;
@@ -1225,7 +1228,7 @@ bool Character::consume_effects(item& food, const consume_overrides& overrides) 
     return true;
 }
 
-bool Character::can_feed_furnace_with(const item& it) const {
+auto Character::can_feed_furnace_with(const item& it) const -> bool {
     if (!it.flammable() || it.has_flag(flag_RADIOACTIVE) || can_eat(it).success()) { return false; }
 
     if (!has_active_bionic(bio_furnace)) { return false; }
@@ -1236,7 +1239,7 @@ bool Character::can_feed_furnace_with(const item& it) const {
     return !it.has_flag(flag_CORPSE);
 }
 
-bool Character::feed_furnace_with(item& it) {
+auto Character::feed_furnace_with(item& it) -> bool {
     if (!can_feed_furnace_with(it)) { return false; }
     if (it.is_favorite
         && !g->u.query_yn(_("Are you sure you want to eat your favorited %s?"), it.tname())) {
@@ -1287,7 +1290,7 @@ bool Character::feed_furnace_with(item& it) {
     return true;
 }
 
-bool Character::fuel_bionic_with(item& it) {
+auto Character::fuel_bionic_with(item& it) -> bool {
     if (!can_fuel_bionic_with(it)) { return false; }
 
     const bionic_id bio = get_most_efficient_bionic(get_bionic_fueled_with(it));
@@ -1320,7 +1323,7 @@ bool Character::fuel_bionic_with(item& it) {
     return true;
 }
 
-rechargeable_cbm Character::get_cbm_rechargeable_with(const item& it) const {
+auto Character::get_cbm_rechargeable_with(const item& it) const -> rechargeable_cbm {
     if (can_feed_furnace_with(it)) { return rechargeable_cbm::furnace; }
 
     if (can_fuel_bionic_with(it)) { return rechargeable_cbm::other; }
@@ -1328,7 +1331,7 @@ rechargeable_cbm Character::get_cbm_rechargeable_with(const item& it) const {
     return rechargeable_cbm::none;
 }
 
-int Character::get_acquirable_energy(const item& it, rechargeable_cbm cbm) const {
+auto Character::get_acquirable_energy(const item& it, rechargeable_cbm cbm) const -> int {
     switch (cbm) {
         case rechargeable_cbm::none:
             break;
@@ -1371,23 +1374,23 @@ int Character::get_acquirable_energy(const item& it, rechargeable_cbm cbm) const
     return 0;
 }
 
-int Character::get_acquirable_energy(const item& it) const {
+auto Character::get_acquirable_energy(const item& it) const -> int {
     return get_acquirable_energy(it, get_cbm_rechargeable_with(it));
 }
 
-bool Character::can_estimate_rot() const {
+auto Character::can_estimate_rot() const -> bool {
     return get_skill_level(skill_cooking) >= 3 || get_skill_level(skill_survival) >= 4;
 }
 
-bool Character::can_consume_as_is(const item& it) const {
+auto Character::can_consume_as_is(const item& it) const -> bool {
     return it.is_comestible() || can_consume_for_bionic(it);
 }
 
-bool Character::can_consume_for_bionic(const item& it) const {
+auto Character::can_consume_for_bionic(const item& it) const -> bool {
     return get_cbm_rechargeable_with(it) != rechargeable_cbm::none;
 }
 
-bool Character::can_consume(const item& it) const {
+auto Character::can_consume(const item& it) const -> bool {
     if (can_consume_as_is(it)) { return true; }
     // Checking NO_RELOAD to prevent consumption of `battery` when contained in `battery_car`
     // (#20012)
@@ -1395,7 +1398,7 @@ bool Character::can_consume(const item& it) const {
         && can_consume_as_is(it.contents.front());
 }
 
-item& Character::get_consumable_from(item& it) const {
+auto Character::get_consumable_from(item& it) const -> item& {
     if (!it.is_container_empty() && can_consume_as_is(it.contents.front())) {
         return it.contents.front();
     } else if (can_consume_as_is(it)) {
@@ -1405,7 +1408,7 @@ item& Character::get_consumable_from(item& it) const {
     return null_item_reference();
 }
 
-bool query_consume_ownership(item& target, avatar& you) {
+auto query_consume_ownership(item& target, avatar& you) -> bool {
     // Add in a reset here to make sure user keeps getting asked if not set to keep thief setting
     if (you.get_value("THIEF_MODE_KEEP") != "YES") { you.set_value("THIEF_MODE", "THIEF_ASK"); }
     // We don't care about the opinions of NPCs that will already shoot us on sight, steal away!
@@ -1418,7 +1421,7 @@ bool query_consume_ownership(item& target, avatar& you) {
     return true;
 }
 
-detached_ptr<item> Character::consume_item(detached_ptr<item>&& target) {
+auto Character::consume_item(detached_ptr<item>&& target) -> detached_ptr<item> {
 
     if (!target) { return detached_ptr<item>(); }
     if (is_underwater() && !has_trait(trait_WATERSLEEP)) {
@@ -1543,7 +1546,7 @@ void Character::consume(item& target) {
 }
 
 // TODO: Properly split medications and food instead of hacking around
-bool Character::consume_med(item& target) {
+auto Character::consume_med(item& target) -> bool {
     if (!target.is_medication()) { return false; }
 
     const auto try_result = run_try_consume_callbacks(*this, target);

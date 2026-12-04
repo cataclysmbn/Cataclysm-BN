@@ -69,8 +69,8 @@ struct PathfindingSettings {
     // preclosed tiles, etc.
     std::unordered_map<point_abs_ms, float> extra_g_costs;
 
-    bool operator==(const PathfindingSettings& rhs) const = default;
-    int z_move_type() const;
+    auto operator==(const PathfindingSettings& rhs) const -> bool = default;
+    auto z_move_type() const -> int;
 };
 
 // A struct defining various coefficient used when creating/calculating a path from a dijikstra map
@@ -96,7 +96,7 @@ struct RouteSettings {
     // single steps away from the shortest path
     float alpha = 1.0;
 
-    unsigned int rank_weighted_rng(const unsigned int n) const;
+    auto rank_weighted_rng(const unsigned int n) const -> unsigned int;
 
     /*
     ```plain
@@ -131,8 +131,8 @@ struct RouteSettings {
     float search_radius_coeff = INFINITY;
     // Test if `pos` is in the circle of radius distance from `start` to `end` by
     // `search_radius_coeff` centered at `end`
-    constexpr bool is_in_search_radius(
-        const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const;
+    constexpr auto is_in_search_radius(
+        const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const -> bool;
 
     /*
     ```plain
@@ -158,8 +158,8 @@ struct RouteSettings {
     */
     float search_cone_angle = 180.0;
     // Test if `pos` is in the cone of `search_cone_angle` projected from `start` to `end`
-    constexpr bool is_in_search_cone(
-        const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const;
+    constexpr auto is_in_search_cone(
+        const point_abs_ms start, const point_abs_ms pos, const point_abs_ms end) const -> bool;
 
     /* Limit our search area such that a path will contain steps only up to this coefficient
     multiplied by chebyshev distance between start and end. In other words, it limits the amount of
@@ -185,7 +185,7 @@ struct RouteSettings {
     bool f_limit_based_on_max_dist = true;
 
     // Does the search domain depend on start position?
-    constexpr bool is_relative_search_domain() const;
+    constexpr auto is_relative_search_domain() const -> bool;
 };
 
 class Pathfinding {
@@ -294,26 +294,26 @@ private:
     static void update_z_caches(bool update_open_air);
 
     // Get a reference to ZCache for this level
-    static std::vector<ZLevelChange>& get_z_cache(const int z);
-    static std::unordered_map<point_abs_ms, ZLevelChangeOpenAirPair>& get_z_cache_open_air(
-        const int z);
+    static auto get_z_cache(const int z) -> std::vector<ZLevelChange>&;
+    static auto get_z_cache_open_air(const int z)
+        -> std::unordered_map<point_abs_ms, ZLevelChangeOpenAirPair>&;
 
     static void produce_d_map(point_abs_ms dest, int z, PathfindingSettings settings);
 
     // Get `p`-value at `p`
-    float& p_at(const point_abs_ms& p);
+    auto p_at(const point_abs_ms& p) -> float&;
     // Get `g`-value at `p`
-    float& g_at(const point_abs_ms& p);
+    auto g_at(const point_abs_ms& p) -> float&;
     // f0 = p + g
-    float get_f_unbiased(const point_abs_ms& p);
+    auto get_f_unbiased(const point_abs_ms& p) -> float;
     // f1 = p + g + `h_coeff` * [distance between `start` and `p`]
-    float get_f_biased(const point_abs_ms& p, const point_abs_ms& start, float h_coeff);
+    auto get_f_biased(const point_abs_ms& p, const point_abs_ms& start, float h_coeff) -> float;
 
     void reset_maps();
     void reset_tile_state();
-    point_rel_ms map_pos_offset(const point_abs_ms& p) const;
-    State& tile_state_at(const point_abs_ms& p);
-    bool in_bounds(const point_abs_ms& p);
+    auto map_pos_offset(const point_abs_ms& p) const -> point_rel_ms;
+    auto tile_state_at(const point_abs_ms& p) -> State&;
+    auto in_bounds(const point_abs_ms& p) -> bool;
 
     // Determine if `start` is surrounded by already visited tiles in `d_map` or tiles allowed by
     // `route_settings`
@@ -323,22 +323,25 @@ private:
         std::unordered_set<point_abs_ms>& out);
 
     // Test if `p` is in our limited domain defined by `route_settings` relative to `start`
-    bool is_in_limited_domain(
-        const point_abs_ms& start, const point_abs_ms& p, const RouteSettings& route_settings);
+    auto is_in_limited_domain(
+        const point_abs_ms& start, const point_abs_ms& p, const RouteSettings& route_settings)
+        -> bool;
 
     // See `Pathfinding::route`
-    static std::vector<tripoint_abs_ms> get_route_2d(
+    static auto get_route_2d(
         const point_abs_ms from, const point_abs_ms to, const int z,
-        const PathfindingSettings path_settings, const RouteSettings route_settings);
+        const PathfindingSettings path_settings, const RouteSettings route_settings)
+        -> std::vector<tripoint_abs_ms>;
     // See `Pathfinding::route`
-    static std::vector<tripoint_abs_ms> get_route_3d(
+    static auto get_route_3d(
         const tripoint_abs_ms from, const tripoint_abs_ms to,
-        const PathfindingSettings path_settings, const RouteSettings route_settings);
+        const PathfindingSettings path_settings, const RouteSettings route_settings)
+        -> std::vector<tripoint_abs_ms>;
 
     // Continue expanding the dijikstra map until we reach `origin` or nothing remains of the
     // frontier. Returns whether a route is present.
-    ExpansionOutcome expand_2d_up_to(
-        const point_abs_ms& start, const RouteSettings& route_settings);
+    auto expand_2d_up_to(const point_abs_ms& start, const RouteSettings& route_settings)
+        -> ExpansionOutcome;
 
 public:
     // Allocates flat arrays for a map of size mx × my.
@@ -347,14 +350,16 @@ public:
     // get `route` from `from` to `to` if available in accordance to `route_settings` while
     // `path_settings` defines our capabilities, otherwise empty vector. Found route will include
     // `from` and `to`.
-    static std::vector<tripoint_abs_ms> route(
+    static auto route(
         tripoint_abs_ms from, tripoint_abs_ms to,
         const std::optional<PathfindingSettings> path_settings = std::nullopt,
-        const std::optional<RouteSettings> route_settings = std::nullopt);
-    static std::vector<tripoint_bub_ms> route(
+        const std::optional<RouteSettings> route_settings = std::nullopt)
+        -> std::vector<tripoint_abs_ms>;
+    static auto route(
         tripoint_bub_ms from, tripoint_bub_ms to,
         const std::optional<PathfindingSettings> path_settings = std::nullopt,
-        const std::optional<RouteSettings> route_settings = std::nullopt);
+        const std::optional<RouteSettings> route_settings = std::nullopt)
+        -> std::vector<tripoint_bub_ms>;
 
     // Reset whole pathfinding pretty much
     static void clear_d_maps();

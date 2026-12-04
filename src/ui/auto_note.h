@@ -19,7 +19,7 @@ public:
 
     void show();
 
-    bool was_changed() const;
+    auto was_changed() const -> bool;
 
 private:
     /// The map extra type cache. This is initialized with all known map extra types
@@ -46,18 +46,18 @@ class auto_note_settings {
     friend class auto_note_manager_gui;
 
 public:
-    bool has_auto_note_enabled(const string_id<map_extra>& mapExtId) const;
+    auto has_auto_note_enabled(const string_id<map_extra>& mapExtId) const -> bool;
 
     void set_auto_note_status(const string_id<map_extra>& mapExtId, bool enabled);
 
     void set_discovered(const string_id<map_extra>& mapExtId);
 
-    bool was_discovered(const string_id<map_extra>& mapExtId) const;
+    auto was_discovered(const string_id<map_extra>& mapExtId) const -> bool;
 
 public:
     void load();
 
-    bool save();
+    auto save() -> bool;
 
     void clear();
 
@@ -77,4 +77,4 @@ private:
 };
 } // namespace auto_notes
 
-auto_notes::auto_note_settings& get_auto_notes_settings();
+auto get_auto_notes_settings() -> auto_notes::auto_note_settings&;

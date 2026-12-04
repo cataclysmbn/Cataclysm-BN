@@ -57,7 +57,7 @@ private:
     vproto_id _starting_vehicle = vproto_id::NULL_ID();
 
     void load(const JsonObject& jo, const std::string& src);
-    bool scenario_traits_conflict_with_profession_traits(const profession& p) const;
+    auto scenario_traits_conflict_with_profession_traits(const profession& p) const -> bool;
 
     std::vector<std::pair<mongroup_id, float>> _surround_groups;
 
@@ -67,10 +67,10 @@ public:
     static void load_scenario(const JsonObject& jo, const std::string& src);
 
     // these should be the only ways used to get at scenario
-    static const scenario* generic(); // points to the generic, default profession
+    static auto generic() -> const scenario*; // points to the generic, default profession
     // return a random scenario, weighted for use w/ random character creation
-    static const scenario* weighted_random();
-    static const std::vector<scenario>& get_all();
+    static auto weighted_random() -> const scenario*;
+    static auto get_all() -> const std::vector<scenario>&;
 
     // clear scenario map, every scenario pointer becomes invalid!
     static void reset();
@@ -79,24 +79,24 @@ public:
     /** Check that item definitions are valid */
     void check_definition() const;
 
-    const string_id<scenario>& ident() const;
-    std::string gender_appropriate_name(bool male) const;
-    std::string description(bool male) const;
-    start_location_id start_location() const;
-    start_location_id random_start_location() const;
-    std::string start_name() const;
-    int start_location_count() const;
-    int start_location_targets_count() const;
+    auto ident() const -> const string_id<scenario>&;
+    auto gender_appropriate_name(bool male) const -> std::string;
+    auto description(bool male) const -> std::string;
+    auto start_location() const -> start_location_id;
+    auto random_start_location() const -> start_location_id;
+    auto start_name() const -> std::string;
+    auto start_location_count() const -> int;
+    auto start_location_targets_count() const -> int;
 
-    vproto_id vehicle() const;
+    auto vehicle() const -> vproto_id;
 
-    const profession_id& weighted_random_profession() const;
-    std::vector<profession_id> permitted_professions() const;
+    auto weighted_random_profession() const -> const profession_id&;
+    auto permitted_professions() const -> std::vector<profession_id>;
 
-    bool traitquery(const trait_id& trait) const;
-    std::set<trait_id> get_locked_traits() const;
-    bool is_locked_trait(const trait_id& trait) const;
-    bool is_forbidden_trait(const trait_id& trait) const;
+    auto traitquery(const trait_id& trait) const -> bool;
+    auto get_locked_traits() const -> std::set<trait_id>;
+    auto is_locked_trait(const trait_id& trait) const -> bool;
+    auto is_forbidden_trait(const trait_id& trait) const -> bool;
 
     /** Read access to the JSON-defined trait/bionic/spell lists, for UI and Lua. */
     auto allowed_traits() const -> const std::set<trait_id>&;
@@ -109,44 +109,44 @@ public:
     auto get_flags() const -> const std::set<std::string>&;
     auto allowed_start_locations() const -> const std::vector<start_location_id>&;
 
-    bool bionicquery(const bionic_id& bionic) const;
+    auto bionicquery(const bionic_id& bionic) const -> bool;
     auto get_locked_bionics() const -> std::set<bionic_id>;
-    bool is_locked_bionic(const bionic_id& bionic) const;
-    bool is_forbidden_bionic(const bionic_id& bionic) const;
-    bool forbids_bionics() const;
+    auto is_locked_bionic(const bionic_id& bionic) const -> bool;
+    auto is_forbidden_bionic(const bionic_id& bionic) const -> bool;
+    auto forbids_bionics() const -> bool;
 
-    bool spellquery(const spell_id& spell) const;
-    std::set<spell_id> get_locked_spells() const;
-    bool is_forbidden_spell(const spell_id& spell) const;
-    bool forbids_spells() const;
+    auto spellquery(const spell_id& spell) const -> bool;
+    auto get_locked_spells() const -> std::set<spell_id>;
+    auto is_forbidden_spell(const spell_id& spell) const -> bool;
+    auto forbids_spells() const -> bool;
 
-    std::set<perk_id> get_perks() const;
+    auto get_perks() const -> std::set<perk_id>;
 
-    bool allowed_start(const start_location_id& loc) const;
-    signed int point_cost() const;
-    bool has_map_extra() const;
-    const string_id<map_extra>& get_map_extra() const;
+    auto allowed_start(const start_location_id& loc) const -> bool;
+    auto point_cost() const -> signed int;
+    auto has_map_extra() const -> bool;
+    auto get_map_extra() const -> const string_id<map_extra>&;
 
     /**
      * Returns "All", "Limited", or "Almost all" (translated)
      * This is used by newcharacter.cpp
      */
-    std::string prof_count_str() const;
+    auto prof_count_str() const -> std::string;
 
     // Is this scenario blacklisted?
-    bool scen_is_blacklisted() const;
+    auto scen_is_blacklisted() const -> bool;
 
     /** Such as a seasonal start, fiery start, surrounded start, etc. */
-    bool has_flag(const std::string& flag) const;
+    auto has_flag(const std::string& flag) const -> bool;
 
     /**
      *
      */
-    bool can_pick(const scenario& current_scenario, int points) const;
+    auto can_pick(const scenario& current_scenario, int points) const -> bool;
 
-    const std::vector<mission_type_id>& missions() const;
+    auto missions() const -> const std::vector<mission_type_id>&;
 
-    const std::vector<std::pair<mongroup_id, float>>& surround_groups() const;
+    auto surround_groups() const -> const std::vector<std::pair<mongroup_id, float>>&;
 
     LUA_TYPE_OPS(scenario, id);
 };
@@ -163,5 +163,5 @@ struct scen_blacklist {
 
 void reset_scenarios_blacklist();
 
-const scenario* get_scenario();
+auto get_scenario() -> const scenario*;
 void set_scenario(const scenario* new_scenario);

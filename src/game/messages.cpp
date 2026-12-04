@@ -55,9 +55,9 @@ struct game_message: public JsonDeserializer, public JsonSerializer {
           timestamp_in_user_actions(g->get_user_action_counter()),
           type(t) {}
 
-    const time_point& turn() const { return timestamp_in_turns; }
+    auto turn() const -> const time_point& { return timestamp_in_turns; }
 
-    std::string get_with_count() const {
+    auto get_with_count() const -> std::string {
         if (count <= 1) { return message; }
         //~ Message %s on the message log was repeated %d times, e.g. "You hear a whack! x 12"
         return string_format(_("%s x %d"), message, count);
@@ -67,13 +67,13 @@ struct game_message: public JsonDeserializer, public JsonSerializer {
      * in a cooldown period.
      * @returns `true` if the message should **not** be displayed, `false` otherwise.
      */
-    bool is_in_cooldown() const { return cooldown_hidden; }
+    auto is_in_cooldown() const -> bool { return cooldown_hidden; }
 
-    bool is_new(const time_point& current) const { return turn() >= current; }
+    auto is_new(const time_point& current) const -> bool { return turn() >= current; }
 
-    bool is_recent(const time_point& current) const { return turn() + 5_turns >= current; }
+    auto is_recent(const time_point& current) const -> bool { return turn() + 5_turns >= current; }
 
-    nc_color get_color(const time_point& current) const {
+    auto get_color(const time_point& current) const -> nc_color {
         if (is_new(current)) {
             // color for new messages
             return msgtype_to_color(type, false);
@@ -112,14 +112,16 @@ public:
     time_point curmes = calendar::turn_zero;      // The last-seen message.
     bool active = true;
 
-    bool has_undisplayed_messages() const {
+    auto has_undisplayed_messages() const -> bool {
         return !messages.empty() && messages.back().turn() > curmes;
     }
 
-    const game_message& history(const int i) const { return messages[messages.size() - i - 1]; }
+    auto history(const int i) const -> const game_message& {
+        return messages[messages.size() - i - 1];
+    }
 
     // coalesce recent like messages
-    bool coalesce_messages(const game_message& m) {
+    auto coalesce_messages(const game_message& m) -> bool {
         if (messages.empty()) { return false; }
 
         auto& last_msg = messages.back();
@@ -210,7 +212,7 @@ public:
         if (cm_turn <= max_cooldown_range) { message.cooldown_hidden = true; }
     }
 
-    std::vector<std::pair<std::string, std::string>> recent_messages(size_t count) const {
+    auto recent_messages(size_t count) const -> std::vector<std::pair<std::string, std::string>> {
         count = std::min(count, messages.size());
 
         std::vector<std::pair<std::string, std::string>> result;
@@ -274,14 +276,15 @@ public:
 // Messages object.
 messages_impl player_messages;
 
-bool message_exceeds_ttl(const game_message& message) {
+auto message_exceeds_ttl(const game_message& message) -> bool {
     return message_ttl > 0
         && message.timestamp_in_user_actions + message_ttl <= g->get_user_action_counter();
 }
 
 } // namespace
 
-std::vector<std::pair<std::string, std::string>> Messages::recent_messages(const size_t count) {
+auto Messages::recent_messages(const size_t count)
+    -> std::vector<std::pair<std::string, std::string>> {
     return player_messages.recent_messages(count);
 }
 
@@ -314,9 +317,11 @@ void Messages::clear_messages() {
 
 void Messages::deactivate() { player_messages.active = false; }
 
-size_t Messages::size() { return player_messages.messages.size(); }
+auto Messages::size() -> size_t { return player_messages.messages.size(); }
 
-bool Messages::has_undisplayed_messages() { return player_messages.has_undisplayed_messages(); }
+auto Messages::has_undisplayed_messages() -> bool {
+    return player_messages.has_undisplayed_messages();
+}
 namespace Messages {
 
 // NOLINTNEXTLINE(cata-xy)
@@ -332,7 +337,7 @@ private:
     void input(const ui_adaptor& ui);
     void do_filter(const std::string& filter_str);
     void set_size();
-    static std::vector<std::string> filter_help_text(int width);
+    static auto filter_help_text(int width) -> std::vector<std::string>;
 
     const nc_color border_color;
     const nc_color filter_color;
@@ -734,7 +739,7 @@ void Messages::dialog::run() {
     }
 }
 
-std::vector<std::string> Messages::dialog::filter_help_text(int width) {
+auto Messages::dialog::filter_help_text(int width) -> std::vector<std::string> {
     const auto& help_fmt = _(
         "<color_light_gray>The default is to search the entire message log.  "
         "Use message-types as prefixes followed by (:) to filter more specific.\n"
@@ -763,7 +768,7 @@ std::vector<std::string> Messages::dialog::filter_help_text(int width) {
                     pgettext("message type", it->second));
             } else {
                 //~ the 2nd %s is a type name, this is used to format the last type name in a list
-                //of type names
+                // of type names
                 type_text += string_format(
                     pgettext("message log", "<color_%s>%s</color>."), col_name,
                     pgettext("message type", it->second));

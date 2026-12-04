@@ -335,7 +335,7 @@ auto throw_grabbed_creature(avatar& you) -> bool {
 
 #define dbg(x) DebugLog((x), DC::SDL)
 
-bool avatar_action::move(avatar& you, map& m, const tripoint_rel_ms& d) {
+auto avatar_action::move(avatar& you, map& m, const tripoint_rel_ms& d) -> bool {
     ZoneScopedN("avatar_action_move");
     if ((!g->check_safe_mode_allowed()) || you.has_active_mutation(trait_SHELL2)) {
         if (you.has_active_mutation(trait_SHELL2)) {
@@ -746,7 +746,7 @@ bool avatar_action::move(avatar& you, map& m, const tripoint_rel_ms& d) {
     return false;
 }
 
-bool avatar_action::ramp_move(avatar& you, map& m, const tripoint_bub_ms& dest_loc) {
+auto avatar_action::ramp_move(avatar& you, map& m, const tripoint_bub_ms& dest_loc) -> bool {
     if (dest_loc.z() != you.bub_pos().z()) {
         // No recursive ramp_moves
         return false;
@@ -871,7 +871,7 @@ void avatar_action::swim(map& m, avatar& you, const tripoint_bub_ms& p) {
     you.drench(100, drenchFlags, true);
 }
 
-static float rate_critter(const Creature& c) {
+static auto rate_critter(const Creature& c) -> float {
     const npc* np = dynamic_cast<const npc*>(&c);
     if (np != nullptr) { return npc_ai::wielded_value(*np); }
 
@@ -947,7 +947,7 @@ auto avatar_action::toggle_manual_combat_mode() -> void {
 
 auto avatar_action::is_manual_combat_mode() -> bool { return g->manual_combat_mode; }
 
-bool avatar_action::can_fire_weapon(avatar& you, const map& m, const item& weapon) {
+auto avatar_action::can_fire_weapon(avatar& you, const map& m, const item& weapon) -> bool {
     if (!weapon.is_gun()) {
         debugmsg("Expected item to be a gun");
         return false;
@@ -987,7 +987,7 @@ bool avatar_action::can_fire_weapon(avatar& you, const map& m, const item& weapo
     return false;
 }
 
-bool avatar_action::will_fire_turret(avatar& you, const turret_data& turret) {
+auto avatar_action::will_fire_turret(avatar& you, const turret_data& turret) -> bool {
     if (you.has_trait(trait_BRAWLER)) {
         add_msg(m_bad, _("You refuse to use this ranged weapon."));
         return false;
@@ -1011,7 +1011,7 @@ bool avatar_action::will_fire_turret(avatar& you, const turret_data& turret) {
     return true;
 }
 
-bool avatar_action::can_fire_turret(avatar& you, const map& m, const turret_data& turret) {
+auto avatar_action::can_fire_turret(avatar& you, const map& m, const turret_data& turret) -> bool {
     const item& weapon = turret.base();
     if (!weapon.is_gun()) {
         debugmsg("Expected turret base to be a gun.");
@@ -1108,7 +1108,7 @@ void avatar_action::mend(avatar& you, item* loc) {
     if (you.has_item(*loc)) { avatar_funcs::mend_item(you, *loc); }
 }
 
-bool avatar_action::eat_here(avatar& you) {
+auto avatar_action::eat_here(avatar& you) -> bool {
     map& here = get_map();
     if ((you.has_active_mutation(trait_RUMINANT) || you.has_active_mutation(trait_GRAZER))
         && (here.ter(you.bub_pos()) == t_underbrush || here.ter(you.bub_pos()) == t_shrub)) {
@@ -1398,8 +1398,8 @@ void avatar_action::wield(item& loc) {
     }
 }
 
-static item_reload_option favorite_ammo_or_select(
-    const player& u, item& it, bool empty, bool prompt) {
+static auto favorite_ammo_or_select(const player& u, item& it, bool empty, bool prompt)
+    -> item_reload_option {
     if (u.ammo_location) {
         const auto discovery =
             reload::discover_ammo(u, it, {.include_empty_mags = empty, .include_potential = false});
@@ -1416,7 +1416,7 @@ static item_reload_option favorite_ammo_or_select(
         {.prompt = prompt, .discovery = {.include_empty_mags = empty, .include_potential = false}});
 }
 
-static bool can_reload_item_or_mods(const avatar& you, const item& itm) {
+static auto can_reload_item_or_mods(const avatar& you, const item& itm) -> bool {
     for (const item* mod : itm.gunmods()) {
         if (can_reload_item_or_mods(you, *mod)) { return true; }
     }

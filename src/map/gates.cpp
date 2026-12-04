@@ -68,10 +68,12 @@ struct gate_data {
     void load(const JsonObject& jo, const std::string& src);
     void check() const;
 
-    bool is_suitable_wall(const tripoint_bub_ms& pos) const;
+    auto is_suitable_wall(const tripoint_bub_ms& pos) const -> bool;
 };
 
-gate_id get_gate_id(const tripoint_bub_ms& pos) { return gate_id(get_map().ter(pos).id().str()); }
+auto get_gate_id(const tripoint_bub_ms& pos) -> gate_id {
+    return gate_id(get_map().ter(pos).id().str());
+}
 
 generic_factory<gate_data> gates_data("gate type");
 
@@ -122,7 +124,7 @@ void gate_data::check() const {
     if (moves < 0) { debugmsg("Gates \"%s\" grant moves.", id.c_str()); }
 }
 
-bool gate_data::is_suitable_wall(const tripoint_bub_ms& pos) const {
+auto gate_data::is_suitable_wall(const tripoint_bub_ms& pos) const -> bool {
     const auto wid = get_map().ter(pos);
     const auto iter = std::ranges::find_if(walls, [wid](const ter_str_id& wall) {
         return wall.id() == wid;

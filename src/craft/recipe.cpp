@@ -37,11 +37,11 @@ static const itype_id itype_char_smoker("char_smoker");
 
 recipe::recipe(): skill_used(skill_id::NULL_ID()) {}
 
-time_duration recipe::batch_duration(int batch, float multiplier, size_t assistants) const {
+auto recipe::batch_duration(int batch, float multiplier, size_t assistants) const -> time_duration {
     return time_duration::from_turns(batch_time(batch, multiplier, assistants) / 100);
 }
 
-int recipe::batch_time(int batch, float multiplier, size_t assistants) const {
+auto recipe::batch_time(int batch, float multiplier, size_t assistants) const -> int {
     // 1.0f is full speed
     // 0.33f is 1/3 speed
     if (multiplier == 0.0f) {
@@ -83,7 +83,9 @@ int recipe::batch_time(int batch, float multiplier, size_t assistants) const {
     return static_cast<int>(total_time);
 }
 
-bool recipe::has_flag(const std::string& flag_name) const { return flags.contains(flag_name); }
+auto recipe::has_flag(const std::string& flag_name) const -> bool {
+    return flags.contains(flag_name);
+}
 
 void recipe::load(const JsonObject& jo, const std::string& src) {
     const bool strict = is_strict_enabled(src);
@@ -301,7 +303,7 @@ void recipe::add_requirements(const std::vector<std::pair<requirement_id, int>>&
         });
 }
 
-std::string recipe::get_consistency_error() const {
+auto recipe::get_consistency_error() const -> std::string {
     if (category == "CC_BUILDING") {
         if (oter_str_id(result_.c_str()).is_valid()) { return std::string(); }
         return "defines invalid result";
@@ -345,7 +347,7 @@ std::string recipe::get_consistency_error() const {
     return std::string();
 }
 
-detached_ptr<item> recipe::create_result() const {
+auto recipe::create_result() const -> detached_ptr<item> {
     detached_ptr<item> newit = item::spawn(result_, calendar::turn, item::default_charges_tag{});
     if (charges) { newit->charges = *charges; }
 
@@ -365,7 +367,7 @@ detached_ptr<item> recipe::create_result() const {
     return newit;
 }
 
-std::vector<detached_ptr<item>> recipe::create_results(int batch) const {
+auto recipe::create_results(int batch) const -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> items;
 
     const bool by_charges = item::count_by_charges(result_);
@@ -382,7 +384,7 @@ std::vector<detached_ptr<item>> recipe::create_results(int batch) const {
     return items;
 }
 
-std::vector<detached_ptr<item>> recipe::create_byproducts(int batch) const {
+auto recipe::create_byproducts(int batch) const -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> bps;
     for (const auto& e : byproducts) {
         detached_ptr<item> obj = item::spawn(e.first, calendar::turn, item::default_charges_tag{});
@@ -400,14 +402,14 @@ std::vector<detached_ptr<item>> recipe::create_byproducts(int batch) const {
     return bps;
 }
 
-bool recipe::has_byproducts() const { return !byproducts.empty(); }
+auto recipe::has_byproducts() const -> bool { return !byproducts.empty(); }
 
 // Format a std::pair<skill_id, int> for the crafting menu.
 // skill colored green (or yellow if beyond characters skill)
 // optionally with the skill level (player / difficulty)
 template <typename Iter>
-std::string required_skills_as_string(
-    Iter first, Iter last, const Character* c, const bool print_skill_level) {
+auto required_skills_as_string(
+    Iter first, Iter last, const Character* c, const bool print_skill_level) -> std::string {
     if (first == last) { return _("<color_cyan>none</color>"); }
 
     return enumerate_as_string(first, last, [&](const std::pair<skill_id, int>& skill) {
@@ -424,7 +426,7 @@ std::string required_skills_as_string(
 
 // Format a std::pair<skill_id, int> for the basecamp bulletin board.
 // skill colored white with difficulty in parenthesis.
-template <typename Iter> std::string required_skills_as_string(Iter first, Iter last) {
+template <typename Iter> auto required_skills_as_string(Iter first, Iter last) -> std::string {
     if (first == last) { return _("<color_cyan>none</color>"); }
 
     return enumerate_as_string(first, last, [&](const std::pair<skill_id, int>& skill) {
@@ -432,7 +434,7 @@ template <typename Iter> std::string required_skills_as_string(Iter first, Iter 
     });
 }
 
-std::string recipe::primary_skill_string(const Character* c, bool print_skill_level) const {
+auto recipe::primary_skill_string(const Character* c, bool print_skill_level) const -> std::string {
     std::vector<std::pair<skill_id, int>> skillList;
 
     if (!skill_used.is_null()) { skillList.emplace_back(skill_used, difficulty); }
@@ -440,8 +442,8 @@ std::string recipe::primary_skill_string(const Character* c, bool print_skill_le
     return required_skills_as_string(skillList.begin(), skillList.end(), c, print_skill_level);
 }
 
-std::string recipe::required_skills_string(
-    const Character* c, bool include_primary_skill, bool print_skill_level) const {
+auto recipe::required_skills_string(
+    const Character* c, bool include_primary_skill, bool print_skill_level) const -> std::string {
     std::vector<std::pair<skill_id, int>> skillList = sorted_lex(required_skills);
 
     // There is primary skill used and it should be included: add it to the beginning
@@ -451,7 +453,7 @@ std::string recipe::required_skills_string(
     return required_skills_as_string(skillList.begin(), skillList.end(), c, print_skill_level);
 }
 
-std::string recipe::required_all_skills_string() const {
+auto recipe::required_all_skills_string() const -> std::string {
     std::vector<std::pair<skill_id, int>> skillList = sorted_lex(required_skills);
     // There is primary skill used, add it to the front
     if (!skill_used.is_null()) {
@@ -460,7 +462,7 @@ std::string recipe::required_all_skills_string() const {
     return required_skills_as_string(skillList.begin(), skillList.end());
 }
 
-std::string recipe::batch_savings_string() const {
+auto recipe::batch_savings_string() const -> std::string {
     return (batch_rsize != 0)
              ? string_format(
                    _("%s%% at >%s units"), static_cast<int>(batch_rscale * 100), batch_rsize)
@@ -474,7 +476,7 @@ auto recipe::result_name(const bool decorated) const -> std::string {
     return name;
 }
 
-bool recipe::will_be_blacklisted() const {
+auto recipe::will_be_blacklisted() const -> bool {
     if (requirements_.is_blacklisted()) { return true; }
 
     auto any_is_blacklisted = [](const std::vector<std::pair<requirement_id, int>>& reqs) {
@@ -488,8 +490,8 @@ bool recipe::will_be_blacklisted() const {
     return any_is_blacklisted(reqs_internal) || any_is_blacklisted(reqs_external);
 }
 
-std::function<bool(const item&)> recipe::get_component_filter(
-    const recipe_filter_flags flags) const {
+auto recipe::get_component_filter(const recipe_filter_flags flags) const
+    -> std::function<bool(const item&)> {
     detached_ptr<item> res = create_result();
     item& result = *res;
 
@@ -522,8 +524,9 @@ std::function<bool(const item&)> recipe::get_component_filter(
     };
 }
 
-[[maybe_unused]] static std::string dump_requirements(
-    const requirement_data& reqs, int move_cost, const std::map<skill_id, int>& skills) {
+[[maybe_unused]] static auto dump_requirements(
+    const requirement_data& reqs, int move_cost, const std::map<skill_id, int>& skills)
+    -> std::string {
     std::ostringstream os;
     JsonOut jsout(os, /*pretty_print=*/true);
 
@@ -555,7 +558,7 @@ std::function<bool(const item&)> recipe::get_component_filter(
     return os.str();
 }
 
-bool recipe::hot_result() const {
+auto recipe::hot_result() const -> bool {
     // Check if the recipe tools make this food item hot upon making it.
     // We don't actually know which specific tool the player used/will use here, but
     // we're checking for a class of tools; because of the way requirements
@@ -580,7 +583,7 @@ bool recipe::hot_result() const {
     return false;
 }
 
-bool recipe::dehydrate_result() const {
+auto recipe::dehydrate_result() const -> bool {
     if (create_result()->is_food()) {
         const requirement_data::alter_tool_comp_vector& tool_lists =
             simple_requirements().get_tools();
@@ -593,7 +596,7 @@ bool recipe::dehydrate_result() const {
     return false;
 }
 
-int recipe::makes_amount() const {
+auto recipe::makes_amount() const -> int {
     int makes;
     if (charges.has_value()) {
         makes = charges.value();
@@ -604,7 +607,7 @@ int recipe::makes_amount() const {
     return makes ? makes * result_mult : 1;
 }
 
-int recipe::disassembly_batch_size() const {
+auto recipe::disassembly_batch_size() const -> int {
     if (!result_->count_by_charges()) {
         return 1;
     } else if (charges.has_value()) {
@@ -615,4 +618,4 @@ int recipe::disassembly_batch_size() const {
 }
 
 
-bool recipe::is_nested() const { return !nested_category_data.empty(); }
+auto recipe::is_nested() const -> bool { return !nested_category_data.empty(); }

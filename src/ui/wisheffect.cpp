@@ -58,7 +58,7 @@ void foreach_effect(
     }
 }
 
-std::optional<bodypart_str_id> query_body_part(Creature& c) {
+auto query_body_part(Creature& c) -> std::optional<bodypart_str_id> {
     wisheffect_state& last_val = uistate.debug_menu.effect;
     const std::vector<bodypart_id>& all_bps = c.get_all_body_parts();
     uilist menu;
@@ -72,7 +72,7 @@ std::optional<bodypart_str_id> query_body_part(Creature& c) {
     }
     return last_val.bodypart;
 }
-std::optional<int> query_intensity() {
+auto query_intensity() -> std::optional<int> {
     wisheffect_state& last_val = uistate.debug_menu.effect;
     try {
         last_val.intensity =
@@ -80,7 +80,7 @@ std::optional<int> query_intensity() {
     } catch (std::exception&) { return std::nullopt; }
     return last_val.intensity;
 }
-std::optional<time_duration> try_read_time_string(const std::string& ts) {
+auto try_read_time_string(const std::string& ts) -> std::optional<time_duration> {
     // Ugly hack, but does the job (it's debug anyway)
     // Have to wrap it in quotes because we're reading a raw string
     const std::string quoted_ts = '"' + ts + '"';
@@ -97,7 +97,7 @@ std::optional<time_duration> try_read_time_string(const std::string& ts) {
         return std::nullopt;
     }
 }
-std::optional<time_duration> query_duration() {
+auto query_duration() -> std::optional<time_duration> {
     wisheffect_state& last_val = uistate.debug_menu.effect;
     string_input_popup popup;
     popup.title(_("Input new duration followed by unit (s, m, h, d)"));
@@ -111,7 +111,7 @@ std::optional<time_duration> query_duration() {
         return std::nullopt;
     }
 }
-bool toggle_effect_force() {
+auto toggle_effect_force() -> bool {
     uistate.debug_menu.effect.force = !uistate.debug_menu.effect.force;
     return uistate.debug_menu.effect.force;
 }
@@ -132,12 +132,12 @@ private:
 public:
     effect_select_callback(Creature& c): c(c) {}
 
-    static const std::map<std::string, effect_select_fun>& get_handled_actions() {
+    static auto get_handled_actions() -> const std::map<std::string, effect_select_fun>& {
         return handled_actions;
     }
 
-    bool key(const input_context& ctx, const input_event& key, int entnum, uilist* parent_menu)
-        override {
+    auto key(const input_context& ctx, const input_event& key, int entnum, uilist* parent_menu)
+        -> bool override {
         const std::string& action = ctx.input_to_action(key);
         auto iter = handled_actions.find(action);
         if (iter != handled_actions.end()) {
@@ -228,11 +228,13 @@ public:
           meta(meta),
           on_creature_changed(on_creature_changed) {}
 
-    static std::map<std::string, effect_edit_fun> get_handled_actions() { return handled_actions; }
+    static auto get_handled_actions() -> std::map<std::string, effect_edit_fun> {
+        return handled_actions;
+    }
 
 
-    bool key(const input_context& ctx, const input_event& key, int entnum, uilist* parent_menu)
-        override {
+    auto key(const input_context& ctx, const input_event& key, int entnum, uilist* parent_menu)
+        -> bool override {
         const std::string& action = ctx.input_to_action(key);
         auto iter = handled_actions.find(action);
         if (iter != handled_actions.end()) {

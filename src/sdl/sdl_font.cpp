@@ -10,7 +10,7 @@
 #    define dbg(x) DebugLogFL((x), DC::SDL)
 
 // SDL3_ttf 3.x: TTF_OpenFontIndex removed; use TTF_OpenFontWithProperties with face index property
-static TTF_Font* open_font_index(const std::string& f, int size, int faceIndex) {
+static auto open_font_index(const std::string& f, int size, int faceIndex) -> TTF_Font* {
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetStringProperty(props, TTF_PROP_FONT_CREATE_FILENAME_STRING, f.c_str());
     SDL_SetFloatProperty(props, TTF_PROP_FONT_CREATE_SIZE_FLOAT, static_cast<float>(size));
@@ -22,7 +22,7 @@ static TTF_Font* open_font_index(const std::string& f, int size, int faceIndex) 
 
 // bitmap font size test
 // return face index that has this size or below
-static int test_face_size(const std::string& f, int size, int faceIndex) {
+static auto test_face_size(const std::string& f, int size, int faceIndex) -> int {
     const TTF_Font_Ptr font(open_font_index(f, size, faceIndex));
     if (font) {
         const char* font_style = TTF_GetFontStyleName(font.get());
@@ -43,9 +43,10 @@ static int test_face_size(const std::string& f, int size, int faceIndex) {
     return faceIndex;
 }
 
-std::unique_ptr<Font> Font::load_font(
+auto Font::load_font(
     SDL_Renderer_Ptr& renderer, SDL_PixelFormat format, const std::string& typeface, int fontsize,
-    int width, int height, const palette_array& palette, const bool fontblending) {
+    int width, int height, const palette_array& palette, const bool fontblending)
+    -> std::unique_ptr<Font> {
     if (typeface.ends_with(".bmp") || typeface.ends_with(".png")) {
         // Seems to be an image file, not a font.
         // Try to load as bitmap font from user font dir, then from font dir.
@@ -288,8 +289,8 @@ CachedTTFFont::CachedTTFFont(
     TTF_SetFontStyle(font.get(), TTF_STYLE_NORMAL);
 }
 
-SDL_Texture_Ptr CachedTTFFont::create_glyph(
-    const SDL_Renderer_Ptr& renderer, const std::string& ch, const int color) {
+auto CachedTTFFont::create_glyph(
+    const SDL_Renderer_Ptr& renderer, const std::string& ch, const int color) -> SDL_Texture_Ptr {
     SDL_Surface_Ptr sglyph(
         fontblending
             ? TTF_RenderText_Blended(font.get(), ch.c_str(), 0, windowsPalette[color])
@@ -325,7 +326,7 @@ SDL_Texture_Ptr CachedTTFFont::create_glyph(
     return CreateTextureFromSurface(renderer, sglyph);
 }
 
-bool CachedTTFFont::isGlyphProvided(const std::string& ch) const {
+auto CachedTTFFont::isGlyphProvided(const std::string& ch) const -> bool {
     return TTF_FontHasGlyph(font.get(), UTF8_getch(ch));
 }
 
@@ -486,7 +487,7 @@ void BitmapFont::draw_ascii_lines(
     }
 }
 
-bool BitmapFont::isGlyphProvided(const std::string& ch) const {
+auto BitmapFont::isGlyphProvided(const std::string& ch) const -> bool {
     const uint32_t t = UTF8_getch(ch);
     switch (t) {
         case LINE_XOXO_UNICODE:
@@ -589,7 +590,7 @@ FontFallbackList::FontFallbackList(
     if (fonts.empty()) { throw std::runtime_error("Typeface list is empty"); }
 }
 
-bool FontFallbackList::isGlyphProvided(const std::string&) const { return true; }
+auto FontFallbackList::isGlyphProvided(const std::string&) const -> bool { return true; }
 
 void FontFallbackList::OutputChar(
     const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry, const std::string& ch,

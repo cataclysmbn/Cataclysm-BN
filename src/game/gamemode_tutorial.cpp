@@ -48,7 +48,7 @@ static const mtype_id mon_zombie("mon_zombie");
 
 namespace io {
 
-template <> std::string enum_to_string<tut_lesson>(tut_lesson data) {
+template <> auto enum_to_string<tut_lesson>(tut_lesson data) -> std::string {
     switch (data) {
             // *INDENT-OFF*
         case tut_lesson::LESSON_INTRO:
@@ -140,7 +140,7 @@ template <> std::string enum_to_string<tut_lesson>(tut_lesson data) {
 }
 } // namespace io
 
-bool tutorial_game::init() {
+auto tutorial_game::init() -> bool {
     // TODO: clean up old tutorial
     avatar& you = get_avatar();
 

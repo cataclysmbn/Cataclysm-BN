@@ -293,7 +293,7 @@ void mend_item(avatar& you, item& obj, bool interactive) {
                                     pgettext(
                                         "skill requirement",
                                         //~ %1$s: skill name, %2$s: current skill level, %3$s:
-                                        //required skill level
+                                        // required skill level
                                         "<color_cyan>%1$s</color> <color_green>(%2$d/%3$d)</color>"),
                                     sk.first->name(), you.get_skill_level(sk.first), sk.second);
                             } else {
@@ -301,7 +301,7 @@ void mend_item(avatar& you, item& obj, bool interactive) {
                                     pgettext(
                                         "skill requirement",
                                         //~ %1$s: skill name, %2$s: current skill level, %3$s:
-                                        //required skill level
+                                        // required skill level
                                         "<color_cyan>%1$s</color> <color_yellow>(%2$d/%3$d)</color>"),
                                     sk.first->name(), you.get_skill_level(sk.first), sk.second);
                             }
@@ -341,7 +341,7 @@ void mend_item(avatar& you, item& obj, bool interactive) {
 }
 
 
-static bool has_mod(const item& gun, const item& mod) {
+static auto has_mod(const item& gun, const item& mod) -> bool {
     for (const item* toolmod : gun.gunmods()) {
         if (&mod == toolmod) { return true; }
     }
@@ -467,7 +467,7 @@ void gunmod_add(avatar& you, item& gun, item& mod) {
     you.activity->values.push_back(qty);  // tool charges
 }
 
-bool gunmod_remove(avatar& you, item& gun, item& mod) {
+auto gunmod_remove(avatar& you, item& gun, item& mod) -> bool {
     if (!has_mod(gun, mod)) {
         debugmsg("Cannot remove non-existent gunmod");
         return false;
@@ -515,7 +515,8 @@ bool gunmod_remove(avatar& you, item& gun, item& mod) {
     return true;
 }
 
-std::pair<int, int> gunmod_installation_odds(const avatar& you, const item& gun, const item& mod) {
+auto gunmod_installation_odds(const avatar& you, const item& gun, const item& mod)
+    -> std::pair<int, int> {
     // Mods with INSTALL_DIFFICULT have a chance to fail, potentially damaging the gun
     if (!mod.has_flag(flag_INSTALL_DIFFICULT) || you.has_trait(trait_DEBUG_HS)) {
         return std::make_pair(100, 0);
@@ -563,7 +564,7 @@ void toolmod_add(avatar& you, item& tool, item& mod) {
     you.activity->targets.emplace_back(&mod);
 }
 
-static bool is_pet_food(const item& itm) { return itm.type->can_use("PETFOOD"); }
+static auto is_pet_food(const item& itm) -> bool { return itm.type->can_use("PETFOOD"); }
 
 void use_item(avatar& you, item& used) {
     if (used.is_null()) {
@@ -605,8 +606,8 @@ void use_item(avatar& you, item& used) {
     you.recalculate_enchantment_cache();
 }
 
-static detached_ptr<item> add_or_drop_with_msg(
-    avatar& you, detached_ptr<item>&& it, bool unloading) {
+static auto add_or_drop_with_msg(avatar& you, detached_ptr<item>&& it, bool unloading)
+    -> detached_ptr<item> {
     if (it->made_of(LIQUID)) {
         liquid_handler::consume_liquid(std::move(it), 1);
         // NOLINTNEXTLINE(bugprone-use-after-move)
@@ -627,7 +628,7 @@ static detached_ptr<item> add_or_drop_with_msg(
     return detached_ptr<item>();
 }
 
-bool unload_item(avatar& you, item& loc) {
+auto unload_item(avatar& you, item& loc) -> bool {
     item& it = loc;
     // Give the player the same options as when attempting to eat food that doesn't belong to them,
     // bomb out if they say no.
@@ -812,7 +813,7 @@ bool unload_item(avatar& you, item& loc) {
     return true;
 }
 
-std::vector<npc*> list_potential_theft_witnesses(avatar& you, const faction_id& owners) {
+auto list_potential_theft_witnesses(avatar& you, const faction_id& owners) -> std::vector<npc*> {
     std::vector<npc*> witnesses;
     for (npc& guy : g->all_npcs()) {
         // Only owners care about theft of their property
@@ -825,7 +826,7 @@ std::vector<npc*> list_potential_theft_witnesses(avatar& you, const faction_id& 
     return witnesses;
 }
 
-bool handle_theft_witnesses(avatar& you, const faction_id& owners) {
+auto handle_theft_witnesses(avatar& you, const faction_id& owners) -> bool {
     std::vector<npc*> witnesses = list_potential_theft_witnesses(you, owners);
     for (npc* guy : witnesses) { guy->say("<witnessed_thievery>", 7); }
     if (!witnesses.empty()) {

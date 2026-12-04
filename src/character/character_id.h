@@ -12,11 +12,11 @@ public:
 
     explicit character_id(int i): value(i) {}
 
-    bool is_valid() const { return value > 0; }
+    auto is_valid() const -> bool { return value > 0; }
 
-    int get_value() const { return value; }
+    auto get_value() const -> int { return value; }
 
-    character_id& operator++() {
+    auto operator++() -> character_id& {
         ++value;
         return *this;
     }
@@ -24,17 +24,19 @@ public:
     void serialize(JsonOut&) const;
     void deserialize(JsonIn&);
 
-    friend bool operator==(character_id l, character_id r) {
+    friend auto operator==(character_id l, character_id r) -> bool {
         return l.get_value() == r.get_value();
     }
 
-    friend bool operator!=(character_id l, character_id r) {
+    friend auto operator!=(character_id l, character_id r) -> bool {
         return l.get_value() != r.get_value();
     }
 
-    friend bool operator<(character_id l, character_id r) { return l.get_value() < r.get_value(); }
+    friend auto operator<(character_id l, character_id r) -> bool {
+        return l.get_value() < r.get_value();
+    }
 
-    friend std::ostream& operator<<(std::ostream& o, character_id id) {
+    friend auto operator<<(std::ostream& o, character_id id) -> std::ostream& {
         return o << id.get_value();
     }
 

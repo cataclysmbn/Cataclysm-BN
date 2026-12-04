@@ -41,16 +41,18 @@ generic_factory<trap> trap_factory("trap");
 } // namespace
 
 /** @relates string_id */
-template <> bool int_id<trap>::is_valid() const { return trap_factory.is_valid(*this); }
+template <> auto int_id<trap>::is_valid() const -> bool { return trap_factory.is_valid(*this); }
 
 /** @relates int_id */
-template <> const trap& int_id<trap>::obj() const { return trap_factory.obj(*this); }
+template <> auto int_id<trap>::obj() const -> const trap& { return trap_factory.obj(*this); }
 
 /** @relates int_id */
-template <> const string_id<trap>& int_id<trap>::id() const { return trap_factory.convert(*this); }
+template <> auto int_id<trap>::id() const -> const string_id<trap>& {
+    return trap_factory.convert(*this);
+}
 
 /** @relates string_id */
-template <> int_id<trap> string_id<trap>::id() const {
+template <> auto string_id<trap>::id() const -> int_id<trap> {
     return trap_factory.convert(*this, tr_null);
 }
 
@@ -58,14 +60,14 @@ template <> int_id<trap> string_id<trap>::id() const {
 template <> int_id<trap>::int_id(const string_id<trap>& id): _id(id.id()) {}
 
 /** @relates string_id */
-template <> const trap& string_id<trap>::obj() const { return trap_factory.obj(*this); }
+template <> auto string_id<trap>::obj() const -> const trap& { return trap_factory.obj(*this); }
 
 /** @relates int_id */
-template <> bool string_id<trap>::is_valid() const { return trap_factory.is_valid(*this); }
+template <> auto string_id<trap>::is_valid() const -> bool { return trap_factory.is_valid(*this); }
 
 static std::vector<const trap*> funnel_traps;
 
-const std::vector<const trap*>& trap::get_funnels() { return funnel_traps; }
+auto trap::get_funnels() -> const std::vector<const trap*>& { return funnel_traps; }
 
 void trap::resolve_lua_callbacks(
     const std::map<std::string, std::unique_ptr<lua_itrap_actor>>& actors) {
@@ -75,7 +77,7 @@ void trap::resolve_lua_callbacks(
     }
 }
 
-size_t trap::count() { return trap_factory.size(); }
+auto trap::count() -> size_t { return trap_factory.size(); }
 
 void trap::load_trap(const JsonObject& jo, const std::string& src) { trap_factory.load(jo, src); }
 
@@ -172,16 +174,16 @@ void trap::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-std::string trap::name() const { return _(name_); }
+auto trap::name() const -> std::string { return _(name_); }
 
-std::string trap::map_regen_target() const { return map_regen; }
+auto trap::map_regen_target() const -> std::string { return map_regen; }
 
 void trap::reset() {
     funnel_traps.clear();
     trap_factory.reset();
 }
 
-bool trap::detect_trap(const tripoint_bub_ms& pos, const Character& p) const {
+auto trap::detect_trap(const tripoint_bub_ms& pos, const Character& p) const -> bool {
     // Some decisions are based around:
     // * Starting, and thus average perception, is 8.
     // * Buried landmines, the silent killer, has a visibility of 10.
@@ -210,7 +212,7 @@ bool trap::detect_trap(const tripoint_bub_ms& pos, const Character& p) const {
 }
 
 // Whether or not, in the current state, the player can see the trap.
-bool trap::can_see(const tripoint_bub_ms& pos, const Character& p) const {
+auto trap::can_see(const tripoint_bub_ms& pos, const Character& p) const -> bool {
     if (is_null()) {
         // There is no trap at all, so logically one can not see it.
         return false;
@@ -231,13 +233,13 @@ void trap::trigger(const tripoint_bub_ms& pos, Creature* creature, item* item) c
     }
 }
 
-bool trap::is_null() const { return loadid == tr_null; }
+auto trap::is_null() const -> bool { return loadid == tr_null; }
 
-bool trap::triggered_by_item(const item& itm) const {
+auto trap::triggered_by_item(const item& itm) const -> bool {
     return !is_null() && itm.weight() >= trigger_weight;
 }
 
-bool trap::is_funnel() const { return !is_null() && funnel_radius_mm > 0; }
+auto trap::is_funnel() const -> bool { return !is_null() && funnel_radius_mm > 0; }
 
 
 void trap::trigger_aftermath(map& m, const tripoint_bub_ms& p) const {

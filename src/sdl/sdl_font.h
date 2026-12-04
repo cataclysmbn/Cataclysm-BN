@@ -28,7 +28,7 @@ public:
     virtual ~Font() = default;
 
     /// @return `true` if font is able to render utf-8 encoded symbol @p ch.
-    virtual bool isGlyphProvided(const std::string& ch) const = 0;
+    virtual auto isGlyphProvided(const std::string& ch) const -> bool = 0;
 
     /// Draw a single character using font's palette.
     /// @param ch Character to draw
@@ -48,10 +48,10 @@ public:
         unsigned char line_id, point p, unsigned char color) const;
 
     /// Try to load a font by typeface (Bitmap or Truetype).
-    static std::unique_ptr<Font> load_font(
+    static auto load_font(
         SDL_Renderer_Ptr& renderer, SDL_PixelFormat format, const std::string& typeface,
         int fontsize, int fontwidth, int fontheight, const palette_array& palette,
-        bool fontblending);
+        bool fontblending) -> std::unique_ptr<Font>;
 
 public:
     // the width of the font, background is always this size.
@@ -71,14 +71,14 @@ public:
         bool fontblending);
     ~CachedTTFFont() override = default;
 
-    bool isGlyphProvided(const std::string& ch) const override;
+    auto isGlyphProvided(const std::string& ch) const -> bool override;
     void OutputChar(
         const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry,
         const std::string& ch, point p, unsigned char color, float opacity = 1.0f) override;
 
 protected:
-    SDL_Texture_Ptr create_glyph(
-        const SDL_Renderer_Ptr& renderer, const std::string& ch, int color);
+    auto create_glyph(const SDL_Renderer_Ptr& renderer, const std::string& ch, int color)
+        -> SDL_Texture_Ptr;
 
     TTF_Font_Ptr font;
     // Maps (character code, color) to SDL_Texture*
@@ -87,17 +87,17 @@ protected:
         std::string codepoints;
         unsigned char color;
 
-        std::pair<std::string, unsigned char> as_pair() const {
+        auto as_pair() const -> std::pair<std::string, unsigned char> {
             return std::make_pair(codepoints, color);
         }
 
-        friend bool operator==(const key_t& lhs, const key_t& rhs) noexcept {
+        friend auto operator==(const key_t& lhs, const key_t& rhs) noexcept -> bool {
             return lhs.as_pair() == rhs.as_pair();
         }
     };
 
     struct key_t_hash {
-        size_t operator()(const key_t& k) const {
+        auto operator()(const key_t& k) const -> size_t {
             return cata::auto_hash<std::pair<std::string, unsigned char>>()(k.as_pair());
         }
     };
@@ -121,7 +121,7 @@ public:
         const palette_array& palette, const std::string& typeface_path);
     ~BitmapFont() override = default;
 
-    bool isGlyphProvided(const std::string& ch) const override;
+    auto isGlyphProvided(const std::string& ch) const -> bool override;
     void OutputChar(
         const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry,
         const std::string& ch, point p, unsigned char color, float opacity = 1.0f) override;
@@ -147,7 +147,7 @@ public:
         bool fontblending);
     ~FontFallbackList() override = default;
 
-    bool isGlyphProvided(const std::string& ch) const override;
+    auto isGlyphProvided(const std::string& ch) const -> bool override;
     void OutputChar(
         const SDL_Renderer_Ptr& renderer, const GeometryRenderer_Ptr& geometry,
         const std::string& ch, point p, unsigned char color, float opacity = 1.0f) override;

@@ -70,14 +70,14 @@ template <> struct enum_traits<tut_lesson> {
 namespace std {
 
 template <> struct hash<tut_lesson> {
-    size_t operator()(const tut_lesson v) const noexcept { return static_cast<size_t>(v); }
+    auto operator()(const tut_lesson v) const noexcept -> size_t { return static_cast<size_t>(v); }
 };
 
 } // namespace std
 
 struct tutorial_game: public special_game {
-    special_game_type id() override { return special_game_type::TUTORIAL; }
-    bool init() override;
+    auto id() -> special_game_type override { return special_game_type::TUTORIAL; }
+    auto init() -> bool override;
     void per_turn() override;
     void pre_action(action_id& act) override;
     void post_action(action_id act) override;

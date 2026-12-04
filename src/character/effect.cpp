@@ -52,7 +52,7 @@ generic_factory<effect_type> all_effect_types("Effect Types");
 
 IMPLEMENT_STRING_AND_INT_IDS(effect_type, all_effect_types);
 
-std::vector<efftype_id> find_all_effect_types() {
+auto find_all_effect_types() -> std::vector<efftype_id> {
     std::vector<efftype_id> all;
     all.reserve(all_effect_types.size());
     std::ranges::
@@ -233,7 +233,7 @@ static void extract_effect(
     }
 }
 
-bool effect_type::load_mod_data(const JsonObject& jo, const std::string& member) {
+auto effect_type::load_mod_data(const JsonObject& jo, const std::string& member) -> bool {
     if (jo.has_object(member)) {
         JsonObject j = jo.get_object(member);
 
@@ -415,13 +415,13 @@ bool effect_type::load_mod_data(const JsonObject& jo, const std::string& member)
     }
 }
 
-bool effect_type::has_flag(const flag_id& flag) const { return flags.contains(flag); }
+auto effect_type::has_flag(const flag_id& flag) const -> bool { return flags.contains(flag); }
 
-effect_rating effect_type::get_rating() const { return rating; }
+auto effect_type::get_rating() const -> effect_rating { return rating; }
 
-bool effect_type::use_name_ints() const { return name.size() > 1; }
+auto effect_type::use_name_ints() const -> bool { return name.size() > 1; }
 
-bool effect_type::use_desc_ints(bool reduced) const {
+auto effect_type::use_desc_ints(bool reduced) const -> bool {
     if (reduced) {
         return static_cast<size_t>(max_intensity) <= reduced_desc.size();
     } else {
@@ -429,7 +429,7 @@ bool effect_type::use_desc_ints(bool reduced) const {
     }
 }
 
-game_message_type effect_type::gain_game_message_type() const {
+auto effect_type::gain_game_message_type() const -> game_message_type {
     switch (rating) {
         case e_good:
             return m_good;
@@ -444,7 +444,7 @@ game_message_type effect_type::gain_game_message_type() const {
             return m_neutral;
     }
 }
-game_message_type effect_type::lose_game_message_type() const {
+auto effect_type::lose_game_message_type() const -> game_message_type {
     switch (rating) {
         case e_good:
             return m_bad;
@@ -459,22 +459,22 @@ game_message_type effect_type::lose_game_message_type() const {
             return m_neutral;
     }
 }
-std::string effect_type::get_looks_like() const { return looks_like; }
-std::string effect_type::get_apply_message() const { return apply_message; }
-std::string effect_type::get_apply_memorial_log() const { return apply_memorial_log; }
-std::string effect_type::get_remove_message() const { return remove_message; }
-std::string effect_type::get_remove_memorial_log() const { return remove_memorial_log; }
+auto effect_type::get_looks_like() const -> std::string { return looks_like; }
+auto effect_type::get_apply_message() const -> std::string { return apply_message; }
+auto effect_type::get_apply_memorial_log() const -> std::string { return apply_memorial_log; }
+auto effect_type::get_remove_message() const -> std::string { return remove_message; }
+auto effect_type::get_remove_memorial_log() const -> std::string { return remove_memorial_log; }
 
-std::string effect_type::get_blood_analysis_description() const {
+auto effect_type::get_blood_analysis_description() const -> std::string {
     return blood_analysis_description;
 }
 
-bool effect_type::get_main_parts() const { return main_parts_only; }
-time_duration effect_type::get_max_duration() const { return max_duration; }
-bool effect_type::is_permanent() const { return permanent; }
-bool effect_type::is_show_in_info() const { return show_in_info; }
-time_duration effect_type::get_int_dur_factor() const { return int_dur_factor; }
-morale_type effect_type::get_morale_type() const { return morale; }
+auto effect_type::get_main_parts() const -> bool { return main_parts_only; }
+auto effect_type::get_max_duration() const -> time_duration { return max_duration; }
+auto effect_type::is_permanent() const -> bool { return permanent; }
+auto effect_type::is_show_in_info() const -> bool { return show_in_info; }
+auto effect_type::get_int_dur_factor() const -> time_duration { return int_dur_factor; }
+auto effect_type::get_morale_type() const -> morale_type { return morale; }
 
 void effect_type::finalize_all() { all_effect_types.finalize(); }
 
@@ -492,9 +492,9 @@ void effect_type::check() const {
 
 effect effect::null_effect;
 
-bool effect::is_null() const { return !eff_type; }
+auto effect::is_null() const -> bool { return !eff_type; }
 
-std::string effect::disp_name() const {
+auto effect::disp_name() const -> std::string {
     if (eff_type->name.empty()) {
         debugmsg("No names for effect type, ID: %s", eff_type->id.c_str());
         return "";
@@ -537,7 +537,7 @@ struct desc_freq {
           neg_string(neg) {}
 };
 
-std::string effect::disp_desc(bool reduced) const {
+auto effect::disp_desc(bool reduced) const -> std::string {
     std::string ret;
     // First print stat changes, adding + if value is positive
     int tmp = get_avg_mod("STR", reduced);
@@ -667,7 +667,7 @@ std::string effect::disp_desc(bool reduced) const {
     return ret;
 }
 
-std::string effect::disp_short_desc(bool reduced) const {
+auto effect::disp_short_desc(bool reduced) const -> std::string {
     if (eff_type->use_desc_ints(reduced)) {
         if (reduced) {
             return eff_type->reduced_desc[intensity - 1];
@@ -683,7 +683,7 @@ std::string effect::disp_short_desc(bool reduced) const {
     }
 }
 
-bool effect::decay(const time_point& time, const bool player) {
+auto effect::decay(const time_point& time, const bool player) -> bool {
     // Decay intensity if supposed to do so
     // TODO: Remove effects that would decay to 0 intensity?
     if (intensity > 1 && eff_type->int_decay_tick != 0
@@ -703,10 +703,10 @@ bool effect::decay(const time_point& time, const bool player) {
     return false;
 }
 
-bool effect::use_part_descs() const { return eff_type->part_descs; }
+auto effect::use_part_descs() const -> bool { return eff_type->part_descs; }
 
-time_duration effect::get_duration() const { return duration; }
-time_duration effect::get_max_duration() const { return eff_type->get_max_duration(); }
+auto effect::get_duration() const -> time_duration { return duration; }
+auto effect::get_max_duration() const -> time_duration { return eff_type->get_max_duration(); }
 void effect::set_duration(const time_duration& dur, bool alert) {
     duration = dur;
     // Cap to max_duration if it exists
@@ -727,17 +727,17 @@ void effect::mod_duration(const time_duration& dur, bool alert) {
 }
 void effect::mult_duration(double dur, bool alert) { set_duration(duration * dur, alert); }
 
-time_point effect::get_start_time() const { return start_time; }
+auto effect::get_start_time() const -> time_point { return start_time; }
 
-const bodypart_str_id& effect::get_bp() const { return bp; }
+auto effect::get_bp() const -> const bodypart_str_id& { return bp; }
 
-bool effect::is_permanent() const { return permanent || eff_type->is_permanent(); }
+auto effect::is_permanent() const -> bool { return permanent || eff_type->is_permanent(); }
 void effect::set_permanent() { permanent = true; }
 
-int effect::get_intensity() const { return intensity; }
-int effect::get_max_intensity() const { return eff_type->max_intensity; }
+auto effect::get_intensity() const -> int { return intensity; }
+auto effect::get_max_intensity() const -> int { return eff_type->max_intensity; }
 
-int effect::set_intensity(int val, bool alert) {
+auto effect::set_intensity(int val, bool alert) -> int {
     if (intensity < 1) {
         // Fix bad intensity
         add_msg(m_debug, "Bad intensity, ID: %s", get_id().c_str());
@@ -763,22 +763,26 @@ int effect::set_intensity(int val, bool alert) {
     return intensity;
 }
 
-int effect::mod_intensity(int mod, bool alert) { return set_intensity(intensity + mod, alert); }
+auto effect::mod_intensity(int mod, bool alert) -> int {
+    return set_intensity(intensity + mod, alert);
+}
 
-const std::vector<trait_id>& effect::get_resist_traits() const { return eff_type->resist_traits; }
-const std::vector<efftype_id>& effect::get_resist_effects() const {
+auto effect::get_resist_traits() const -> const std::vector<trait_id>& {
+    return eff_type->resist_traits;
+}
+auto effect::get_resist_effects() const -> const std::vector<efftype_id>& {
     return eff_type->resist_effects;
 }
-const std::vector<efftype_id>& effect::get_removes_effects() const {
+auto effect::get_removes_effects() const -> const std::vector<efftype_id>& {
     return eff_type->removes_effects;
 }
-std::vector<efftype_id> effect::get_blocks_effects() const {
+auto effect::get_blocks_effects() const -> std::vector<efftype_id> {
     std::vector<efftype_id> ret = eff_type->removes_effects;
     ret.insert(ret.end(), eff_type->blocks_effects.begin(), eff_type->blocks_effects.end());
     return ret;
 }
 
-std::vector<enchantment> effect::get_enchantments() const {
+auto effect::get_enchantments() const -> std::vector<enchantment> {
     std::vector<enchantment> result;
     for (const enchantment& ench : eff_type->base_enchantments) { result.push_back(ench); }
     if (intensity > 1) {
@@ -791,7 +795,7 @@ std::vector<enchantment> effect::get_enchantments() const {
     return result;
 }
 
-int effect::get_mod(const std::string& arg, bool reduced) const {
+auto effect::get_mod(const std::string& arg, bool reduced) const -> int {
     ZoneScoped;
     if (!eff_type->mod_data_types.contains(arg)) { return 0; }
     auto& mod_data = eff_type->mod_data;
@@ -828,7 +832,7 @@ int effect::get_mod(const std::string& arg, bool reduced) const {
     }
 }
 
-int effect::get_avg_mod(const std::string& arg, bool reduced) const {
+auto effect::get_avg_mod(const std::string& arg, bool reduced) const -> int {
     if (!eff_type->mod_data_types.contains(arg)) { return 0; }
     auto& mod_data = eff_type->mod_data;
     double min = 0;
@@ -852,7 +856,7 @@ int effect::get_avg_mod(const std::string& arg, bool reduced) const {
     }
 }
 
-int effect::get_amount(const std::string& arg, bool reduced) const {
+auto effect::get_amount(const std::string& arg, bool reduced) const -> int {
     ZoneScoped;
     if (!eff_type->mod_data_types.contains(arg)) { return 0; }
     int intensity_capped =
@@ -868,7 +872,7 @@ int effect::get_amount(const std::string& arg, bool reduced) const {
     return static_cast<int>(ret);
 }
 
-int effect::get_min_val(const std::string& arg, bool reduced) const {
+auto effect::get_min_val(const std::string& arg, bool reduced) const -> int {
     if (!eff_type->mod_data_types.contains(arg)) { return 0; }
     auto& mod_data = eff_type->mod_data;
     double ret = 0;
@@ -879,7 +883,7 @@ int effect::get_min_val(const std::string& arg, bool reduced) const {
     return static_cast<int>(ret);
 }
 
-int effect::get_max_val(const std::string& arg, bool reduced) const {
+auto effect::get_max_val(const std::string& arg, bool reduced) const -> int {
     if (!eff_type->mod_data_types.contains(arg)) { return 0; }
     auto& mod_data = eff_type->mod_data;
     double ret = 0;
@@ -890,7 +894,7 @@ int effect::get_max_val(const std::string& arg, bool reduced) const {
     return static_cast<int>(ret);
 }
 
-bool effect::get_sizing(const std::string& arg) const {
+auto effect::get_sizing(const std::string& arg) const -> bool {
     if (arg == "PAIN") {
         return eff_type->pain_sizing;
     } else if (arg == "HURT") {
@@ -899,7 +903,7 @@ bool effect::get_sizing(const std::string& arg) const {
     return false;
 }
 
-double effect::get_percentage(const std::string& arg, int val, bool reduced) const {
+auto effect::get_percentage(const std::string& arg, int val, bool reduced) const -> double {
     if (!eff_type->mod_data_types.contains(arg)) { return 0; }
     auto& mod_data = eff_type->mod_data;
     auto found_top_base = mod_data.find(std::make_tuple("base_mods", reduced, arg, "chance_top"));
@@ -960,8 +964,9 @@ double effect::get_percentage(const std::string& arg, int val, bool reduced) con
     return ret;
 }
 
-bool effect::activated(
-    const time_point& when, const std::string& arg, int val, bool reduced, double mod) const {
+auto effect::activated(
+    const time_point& when, const std::string& arg, int val, bool reduced, double mod) const
+    -> bool {
     if (val == 0 && !eff_type->mod_data_types.contains(arg)) { return false; }
     auto& mod_data = eff_type->mod_data;
     auto found_top_base = mod_data.find(std::make_tuple("base_mods", reduced, arg, "chance_top"));
@@ -1022,7 +1027,7 @@ bool effect::activated(
     return false;
 }
 
-double effect::get_addict_mod(const std::string& arg, int addict_level) const {
+auto effect::get_addict_mod(const std::string& arg, int addict_level) const -> double {
     // TODO: convert this to JSON id's and values once we have JSON'ed addictions
     if (arg == "PKILL") {
         if (eff_type->pkill_addict_reduces) {
@@ -1035,15 +1040,15 @@ double effect::get_addict_mod(const std::string& arg, int addict_level) const {
     }
 }
 
-bool effect::get_harmful_cough() const { return eff_type->harmful_cough; }
-int effect::get_dur_add_perc() const { return eff_type->dur_add_perc; }
-time_duration effect::get_int_dur_factor() const { return eff_type->get_int_dur_factor(); }
-int effect::get_int_add_val() const { return eff_type->int_add_val; }
+auto effect::get_harmful_cough() const -> bool { return eff_type->harmful_cough; }
+auto effect::get_dur_add_perc() const -> int { return eff_type->dur_add_perc; }
+auto effect::get_int_dur_factor() const -> time_duration { return eff_type->get_int_dur_factor(); }
+auto effect::get_int_add_val() const -> int { return eff_type->int_add_val; }
 
-std::vector<std::pair<std::string, int>> effect::get_miss_msgs() const {
+auto effect::get_miss_msgs() const -> std::vector<std::pair<std::string, int>> {
     return eff_type->miss_msgs;
 }
-std::string effect::get_speed_name() const {
+auto effect::get_speed_name() const -> std::string {
     // USes the speed_mod_name if one exists, else defaults to the first entry in "name".
     // But make sure the name for this intensity actually exists!
     if (!eff_type->speed_mod_name.empty()) {
@@ -1057,9 +1062,9 @@ std::string effect::get_speed_name() const {
     }
 }
 
-bool effect::impairs_movement() const { return eff_type->impairs_movement; }
+auto effect::impairs_movement() const -> bool { return eff_type->impairs_movement; }
 
-const effect_type* effect::get_effect_type() const { return eff_type; }
+auto effect::get_effect_type() const -> const effect_type* { return eff_type; }
 
 // This contains all the effects checked in move_effects
 // It's here and not in json because it is hardcoded anyway
@@ -1079,7 +1084,7 @@ namespace {
 
 class effect_rating_reader: public generic_typed_reader<effect_rating_reader> {
 public:
-    effect_rating get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> effect_rating {
         std::string r = jin.get_string();
         if (r == "good") {
             return e_good;
@@ -1097,14 +1102,14 @@ public:
 
 class miss_message_reader: public generic_typed_reader<miss_message_reader> {
 public:
-    std::pair<std::string, int> get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> std::pair<std::string, int> {
         JsonArray inner = jin.get_array();
         return std::pair<std::string, int>(inner.get_string(0), inner.get_int(1));
     }
 };
 class decay_message_reader: public generic_typed_reader<decay_message_reader> {
 public:
-    std::pair<std::string, game_message_type> get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> std::pair<std::string, game_message_type> {
         JsonArray inner = jin.get_array();
         std::string msg = inner.get_string(0);
         game_message_type rate = io::string_to_enum_fallback(inner.get_string(1), m_neutral);
@@ -1114,7 +1119,7 @@ public:
 
 class decayed_effect_reader: public generic_typed_reader<decayed_effect_reader> {
 public:
-    caused_effect get_next(JsonIn& jin) const {
+    auto get_next(JsonIn& jin) const -> caused_effect {
         JsonObject jo = jin.get_object();
         caused_effect eff{};
         assign(jo, "allow_on_decay", eff.allow_on_decay);
@@ -1223,9 +1228,11 @@ void effect_type::load_effect_types(const JsonObject& jo, const std::string& src
 
 void effect_type::reset() { all_effect_types.reset(); }
 
-const std::vector<effect_type>& effect_type::get_all() { return all_effect_types.get_all(); }
+auto effect_type::get_all() -> const std::vector<effect_type>& {
+    return all_effect_types.get_all();
+}
 
-bool effect::has_flag(const flag_id& flag) const { return eff_type->has_flag(flag); }
+auto effect::has_flag(const flag_id& flag) const -> bool { return eff_type->has_flag(flag); }
 
 void effect_type::register_ma_buff_effect(const effect_type& eff) {
     if (eff.id.is_valid()) {
@@ -1266,7 +1273,7 @@ void effect::deserialize(JsonIn& jsin) {
     removed = false;
 }
 
-std::string texitify_base_healing_power(const int power) {
+auto texitify_base_healing_power(const int power) -> std::string {
     if (power == 1) {
         return colorize(_("very poor"), c_red);
     } else if (power == 2) {
@@ -1282,7 +1289,7 @@ std::string texitify_base_healing_power(const int power) {
     return "";
 }
 
-std::string texitify_healing_power(const int power) {
+auto texitify_healing_power(const int power) -> std::string {
     if (power >= 1 && power <= 2) {
         return colorize(_("very poor"), c_red);
     } else if (power >= 3 && power <= 4) {
@@ -1332,11 +1339,15 @@ void caused_effect::load(const JsonObject& jo) {
     }
 }
 
-std::vector<effect> effect::create_decay_effects() const { return create_child_effects(true); }
+auto effect::create_decay_effects() const -> std::vector<effect> {
+    return create_child_effects(true);
+}
 
-std::vector<effect> effect::create_removal_effects() const { return create_child_effects(false); }
+auto effect::create_removal_effects() const -> std::vector<effect> {
+    return create_child_effects(false);
+}
 
-std::vector<effect> effect::create_child_effects(bool decay) const {
+auto effect::create_child_effects(bool decay) const -> std::vector<effect> {
     std::vector<effect> ret;
     for (const auto& new_effect : eff_type->effects_on_remove) {
         if (this->intensity < new_effect.intensity_requirement

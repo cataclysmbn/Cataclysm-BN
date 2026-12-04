@@ -81,41 +81,41 @@ public:
           custom_category(custom_category),
           enabled(enabled) {}
 
-    bool operator==(const inventory_entry& other) const;
-    bool operator!=(const inventory_entry& other) const { return !(*this == other); }
+    auto operator==(const inventory_entry& other) const -> bool;
+    auto operator!=(const inventory_entry& other) const -> bool { return !(*this == other); }
 
     operator bool() const { return !is_null(); }
     /** Whether the entry is null (dummy) */
-    bool is_null() const { return get_category_ptr() == nullptr; }
+    auto is_null() const -> bool { return get_category_ptr() == nullptr; }
     /**
      * Whether the entry is an item.
      */
-    bool is_item() const { return !locations.empty(); }
+    auto is_item() const -> bool { return !locations.empty(); }
     /** Whether the entry is a category */
-    bool is_category() const { return !is_null() && !is_item(); }
+    auto is_category() const -> bool { return !is_null() && !is_item(); }
     /** Whether the entry can be selected */
-    bool is_selectable() const { return is_item() && enabled; }
+    auto is_selectable() const -> bool { return is_item() && enabled; }
 
-    item* any_item() const {
+    auto any_item() const -> item* {
         assert(!locations.empty());
         return locations.front();
     }
 
     /** Pointer to first item in relevant stack on character. */
-    item* item_stack_on_character() const {
+    auto item_stack_on_character() const -> item* {
         assert(!locations.empty());
         return locations.front();
     }
 
-    size_t get_stack_size() const { return locations.size(); }
+    auto get_stack_size() const -> size_t { return locations.size(); }
 
-    int get_total_charges() const;
-    int get_selected_charges() const;
+    auto get_total_charges() const -> int;
+    auto get_selected_charges() const -> int;
 
-    size_t get_available_count() const;
-    const item_category* get_category_ptr() const;
-    int get_invlet() const;
-    nc_color get_invlet_color() const;
+    auto get_available_count() const -> size_t;
+    auto get_category_ptr() const -> const item_category*;
+    auto get_invlet() const -> int;
+    auto get_invlet_color() const -> nc_color;
     void update_cache();
 
 private:
@@ -129,33 +129,34 @@ public:
     virtual ~inventory_selector_preset() = default;
 
     /** Does this entry satisfy the basic preset conditions? */
-    virtual bool is_shown(const item*) const { return true; }
+    virtual auto is_shown(const item*) const -> bool { return true; }
 
     /**
      * The reason why this entry cannot be selected.
      * @return Either the reason of denial or empty string if it's accepted.
      */
-    virtual std::string get_denial(const item*) const { return std::string(); }
+    virtual auto get_denial(const item*) const -> std::string { return std::string(); }
     /** Whether the first item is considered to go before the second. */
-    virtual bool sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const;
+    virtual auto sort_compare(const inventory_entry& lhs, const inventory_entry& rhs) const -> bool;
     /** Color that will be used to display the entry string. */
-    virtual nc_color get_color(const inventory_entry& entry) const;
+    virtual auto get_color(const inventory_entry& entry) const -> nc_color;
 
-    std::string get_denial(const inventory_entry& entry) const;
+    auto get_denial(const inventory_entry& entry) const -> std::string;
     /** Text in the cell */
-    std::string get_cell_text(const inventory_entry& entry, size_t cell_index) const;
+    auto get_cell_text(const inventory_entry& entry, size_t cell_index) const -> std::string;
     /** @return Whether the cell is a stub */
-    bool is_stub_cell(const inventory_entry& entry, size_t cell_index) const;
+    auto is_stub_cell(const inventory_entry& entry, size_t cell_index) const -> bool;
     /** Number of cells in the preset. */
-    size_t get_cells_count() const { return cells.size(); }
+    auto get_cells_count() const -> size_t { return cells.size(); }
     /** Whether items should make new stacks if components differ */
-    bool get_checking_components() const { return check_components; }
+    auto get_checking_components() const -> bool { return check_components; }
 
-    virtual std::function<bool(const inventory_entry&)> get_filter(const std::string& filter) const;
+    virtual auto get_filter(const std::string& filter) const
+        -> std::function<bool(const inventory_entry&)>;
 
 protected:
     /** Text of the first column (default: item name) */
-    virtual std::string get_caption(const inventory_entry& entry) const;
+    virtual auto get_caption(const inventory_entry& entry) const -> std::string;
     /**
      * Append a new cell to the preset.
      * @param func The function that returns text for the cell.
@@ -179,7 +180,7 @@ private:
               stub(stub),
               func(func) {}
 
-        std::string get_text(const inventory_entry& entry) const;
+        auto get_text(const inventory_entry& entry) const -> std::string;
 
         std::string title;
         std::string stub;
@@ -196,7 +197,7 @@ const inventory_selector_preset default_preset;
 class pickup_inventory_preset: public inventory_selector_preset {
 public:
     pickup_inventory_preset(const player& p): p(p) {}
-    std::string get_denial(const item* loc) const override;
+    auto get_denial(const item* loc) const -> std::string override;
 
 private:
     const player& p;
@@ -210,43 +211,43 @@ public:
 
     virtual ~inventory_column() = default;
 
-    bool empty() const { return entries.empty(); }
+    auto empty() const -> bool { return entries.empty(); }
     /**
      * Can this column be activated?
      * @return Whether the column contains selectable entries.
      * Note: independent from 'allows_selecting'
      */
-    virtual bool activatable() const;
+    virtual auto activatable() const -> bool;
     /** Is this column visible? */
-    bool visible() const { return !empty() && visibility && preset.get_cells_count() > 0; }
+    auto visible() const -> bool { return !empty() && visibility && preset.get_cells_count() > 0; }
     /**
      * Does this column allow selecting?
      * "Cosmetic" columns (list of selected items) can explicitly prohibit selecting.
      * Note: independent from 'activatable'
      */
-    virtual bool allows_selecting() const { return true; }
+    virtual auto allows_selecting() const -> bool { return true; }
 
-    size_t page_index() const { return page_of(page_offset); }
+    auto page_index() const -> size_t { return page_of(page_offset); }
 
-    size_t pages_count() const { return page_of(entries.size() + entries_per_page - 1); }
+    auto pages_count() const -> size_t { return page_of(entries.size() + entries_per_page - 1); }
 
-    bool has_available_choices() const;
-    bool is_selected(const inventory_entry& entry) const;
+    auto has_available_choices() const -> bool;
+    auto is_selected(const inventory_entry& entry) const -> bool;
 
     /**
      * Does this entry belong to the selected category?
      * When @ref navigation_mode::ITEM is used it's equivalent to @ref is_selected().
      */
-    bool is_selected_by_category(const inventory_entry& entry) const;
+    auto is_selected_by_category(const inventory_entry& entry) const -> bool;
 
-    const inventory_entry& get_selected() const;
-    std::vector<inventory_entry*> get_all_selected() const;
-    std::vector<inventory_entry*> get_entries(
-        const std::function<bool(const inventory_entry& entry)>& filter_func) const;
-    std::vector<inventory_entry*> get_all_entries(
-        const std::function<bool(const inventory_entry& entry)>& filter_func) const;
-    std::vector<inventory_entry*> get_all_entries() const;
-    inventory_entry* find_by_invlet(int invlet) const;
+    auto get_selected() const -> const inventory_entry&;
+    auto get_all_selected() const -> std::vector<inventory_entry*>;
+    auto get_entries(const std::function<bool(const inventory_entry& entry)>& filter_func) const
+        -> std::vector<inventory_entry*>;
+    auto get_all_entries(const std::function<bool(const inventory_entry& entry)>& filter_func) const
+        -> std::vector<inventory_entry*>;
+    auto get_all_entries() const -> std::vector<inventory_entry*>;
+    auto find_by_invlet(int invlet) const -> inventory_entry*;
 
     void draw(const catacurses::window& win, point pos) const;
 
@@ -256,7 +257,7 @@ public:
     void set_stack_favorite(const item* location, bool favorite);
 
     /** Selects the specified location. */
-    bool select(const item* loc);
+    auto select(const item* loc) -> bool;
     auto select_position_if_item_type(size_t new_index, const itype_id& type) -> bool;
 
     /**
@@ -266,7 +267,7 @@ public:
      */
     void select(size_t new_index, scroll_direction dir);
 
-    size_t get_selected_index() { return selected_index; }
+    auto get_selected_index() -> size_t { return selected_index; }
 
     void set_multiselect(bool multiselect) { this->multiselect = multiselect; }
 
@@ -274,14 +275,14 @@ public:
 
     void set_width(size_t new_width, const std::vector<inventory_column*>& all_columns);
     void set_height(size_t new_height);
-    size_t get_width() const;
-    size_t get_height() const;
+    auto get_width() const -> size_t;
+    auto get_height() const -> size_t;
     /** Expands the column to fit the new entry. */
     void expand_to_fit(const inventory_entry& entry);
     /** Resets width to original (unchanged). */
     virtual void reset_width(const std::vector<inventory_column*>& all_columns);
     /** Returns next custom inventory letter. */
-    int reassign_custom_invlets(const player& p, int min_invlet, int max_invlet);
+    auto reassign_custom_invlets(const player& p, int min_invlet, int max_invlet) -> int;
     /** Reorder entries, repopulate titles, adjust to the new height. */
     virtual void prepare_paging(const std::string& filter = "");
     /**
@@ -317,28 +318,28 @@ protected:
     void move_selection(scroll_direction dir);
     void move_selection_page(scroll_direction dir);
 
-    size_t next_selectable_index(size_t index, scroll_direction dir) const;
+    auto next_selectable_index(size_t index, scroll_direction dir) const -> size_t;
 
-    size_t page_of(size_t index) const;
-    size_t page_of(const inventory_entry& entry) const;
+    auto page_of(size_t index) const -> size_t;
+    auto page_of(const inventory_entry& entry) const -> size_t;
     /**
      * Indentation of the entry.
      * @param entry The entry to check
      * @returns Either left indent when it's zero, or a gap between cells.
      */
-    size_t get_entry_indent(const inventory_entry& entry) const;
+    auto get_entry_indent(const inventory_entry& entry) const -> size_t;
     /**
      *  Overall cell width.
      *  If corresponding cell is not empty (its width is greater than zero),
      *  then a value returned by  inventory_column::get_entry_indent() is added to the result.
      */
-    size_t get_entry_cell_width(size_t index, size_t cell_index) const;
-    size_t get_entry_cell_width(const inventory_entry& entry, size_t cell_index) const;
+    auto get_entry_cell_width(size_t index, size_t cell_index) const -> size_t;
+    auto get_entry_cell_width(const inventory_entry& entry, size_t cell_index) const -> size_t;
     /** Sum of the cell widths */
-    size_t get_cells_width() const;
+    auto get_cells_width() const -> size_t;
 
-    entry_cell_cache_t make_entry_cell_cache(const inventory_entry& entry) const;
-    const entry_cell_cache_t& get_entry_cell_cache(size_t index) const;
+    auto make_entry_cell_cache(const inventory_entry& entry) const -> entry_cell_cache_t;
+    auto get_entry_cell_cache(size_t index) const -> const entry_cell_cache_t&;
 
     void refresh_entry_cell_caches();
     const inventory_selector_preset& preset;
@@ -358,16 +359,16 @@ private:
         size_t current_width = 0; /// Current cell widths (can be affected by set_width())
         size_t real_width = 0;    /// Minimal cell widths (to embrace all the entries nicely)
 
-        bool visible() const { return current_width > 0; }
+        auto visible() const -> bool { return current_width > 0; }
         /** @return Gap before the cell. Negative value means the cell is shrunk */
-        int gap() const { return current_width - real_width; }
+        auto gap() const -> int { return current_width - real_width; }
     };
 
     std::vector<cell_t> cells;
     mutable std::vector<entry_cell_cache_t> entries_cell_cache;
 
     /** @return Number of visible cells */
-    size_t visible_cells() const;
+    auto visible_cells() const -> size_t;
 };
 
 class selection_column: public inventory_column {
@@ -375,11 +376,11 @@ public:
     selection_column(const std::string& id, const std::string& name);
     ~selection_column() override;
 
-    bool activatable() const override {
+    auto activatable() const -> bool override {
         return inventory_column::activatable() && pages_count() > 1;
     }
 
-    bool allows_selecting() const override { return false; }
+    auto allows_selecting() const -> bool override { return false; }
 
     void reset_width(const std::vector<inventory_column*>& all_columns) override;
 
@@ -414,18 +415,18 @@ public:
     /** Specify whether the header should show stats (weight and volume). */
     void set_display_stats(bool display_stats) { this->display_stats = display_stats; }
     /** @return true when the selector is empty. */
-    bool empty() const;
+    auto empty() const -> bool;
     /** @return true when there are enabled entries to select. */
-    bool has_available_choices() const;
+    auto has_available_choices() const -> bool;
 
     /** Apply filter string to all columns */
     void set_filter(const std::string& str);
     /** Get last filter string set by set_filter or entered by player */
-    std::string get_filter() const;
+    auto get_filter() const -> std::string;
 
     /** Actions you can take from inventory menus */
-    bool wield(inventory_entry& entry);
-    bool wear(inventory_entry& entry);
+    auto wield(inventory_entry& entry) -> bool;
+    auto wear(inventory_entry& entry) -> bool;
 
     // An array of cells for the stat lines. Example: ["Weight (kg)", "10", "/", "20"].
     using stat = std::array<std::string, 4>;
@@ -448,8 +449,8 @@ protected:
      */
     input_context ctxt;
 
-    const item_category* naturalize_category(
-        const item_category& category, const tripoint_bub_ms& pos);
+    auto naturalize_category(const item_category& category, const tripoint_bub_ms& pos)
+        -> const item_category*;
 
     void add_entry(
         inventory_column& target_column, std::vector<item*>&& locations,
@@ -461,17 +462,17 @@ protected:
         const std::vector<std::list<item*>>& stacks,
         const item_category* custom_category = nullptr);
 
-    inventory_input get_input();
+    auto get_input() -> inventory_input;
 
     /** Given an action from the input_context, try to act according to it. */
     void on_input(const inventory_input& input);
     /** Entry has been changed */
     void on_change(const inventory_entry& entry);
 
-    shared_ptr_fast<ui_adaptor> create_or_get_ui_adaptor();
+    auto create_or_get_ui_adaptor() -> shared_ptr_fast<ui_adaptor>;
 
-    size_t get_layout_width() const;
-    size_t get_layout_height() const;
+    auto get_layout_width() const -> size_t;
+    auto get_layout_height() const -> size_t;
 
     void set_filter();
 
@@ -481,27 +482,27 @@ protected:
     /// Refreshes display-only key hints after layout or wield/wear actions.
     virtual auto assign_invlet_hints() -> void {}
 
-    static stats get_weight_and_volume_stats(
+    static auto get_weight_and_volume_stats(
         units::mass weight_carried, units::mass weight_capacity,
-        const units::volume& volume_carried, const units::volume& volume_capacity);
+        const units::volume& volume_carried, const units::volume& volume_capacity) -> stats;
 
     /** Get stats to display in top right.
      *
      * By default, computes volume/weight numbers for @c u */
-    virtual stats get_raw_stats() const;
+    virtual auto get_raw_stats() const -> stats;
 
-    std::vector<std::string> get_stats() const;
-    std::pair<std::string, nc_color> get_footer(navigation_mode m) const;
+    auto get_stats() const -> std::vector<std::string>;
+    auto get_footer(navigation_mode m) const -> std::pair<std::string, nc_color>;
 
-    size_t get_header_height() const;
-    size_t get_header_min_width() const;
-    size_t get_footer_min_width() const;
+    auto get_header_height() const -> size_t;
+    auto get_header_min_width() const -> size_t;
+    auto get_footer_min_width() const -> size_t;
 
     /** @return an entry from all entries by its invlet */
-    inventory_entry* find_entry_by_invlet(int invlet) const;
+    auto find_entry_by_invlet(int invlet) const -> inventory_entry*;
 
-    const std::vector<inventory_column*>& get_all_columns() const { return columns; }
-    std::vector<inventory_column*> get_visible_columns() const;
+    auto get_all_columns() const -> const std::vector<inventory_column*>& { return columns; }
+    auto get_visible_columns() const -> std::vector<inventory_column*>;
 
 private:
     // These functions are called from resizing/redraw callbacks of ui_adaptor
@@ -523,14 +524,14 @@ public:
      * @param loc Location to select
      * @return true on success.
      */
-    bool select(const item* loc);
+    auto select(const item* loc) -> bool;
     auto select_item_type(const itype_id& type) -> bool;
     auto select_item_type(const itype_id& type, size_t preferred_column) -> bool;
     auto select_position_if_item_type(std::pair<size_t, size_t> position, const itype_id& type)
         -> bool;
     auto restore_selection(std::pair<size_t, size_t> position, const itype_id& type) -> bool;
 
-    const inventory_entry& get_selected() { return get_active_column().get_selected(); }
+    auto get_selected() -> const inventory_entry& { return get_active_column().get_selected(); }
 
     void select_position(std::pair<size_t, size_t> position) {
         prepare_layout();
@@ -538,15 +539,15 @@ public:
         get_active_column().select(position.second, scroll_direction::BACKWARD);
     }
 
-    std::pair<size_t, size_t> get_selection_position() {
+    auto get_selection_position() -> std::pair<size_t, size_t> {
         std::pair<size_t, size_t> position;
         position.first = active_column_index;
         position.second = get_active_column().get_selected_index();
         return position;
     }
 
-    inventory_column& get_column(size_t index) const;
-    inventory_column& get_active_column() const { return get_column(active_column_index); }
+    auto get_column(size_t index) const -> inventory_column&;
+    auto get_active_column() const -> inventory_column& { return get_column(active_column_index); }
 
     void set_active_column(size_t index);
 
@@ -554,15 +555,15 @@ public:
     inventory_column own_inv_column;  // Column for own inventory items
     inventory_column map_column;      // Column for map and vehicle items
 protected:
-    size_t get_columns_width(const std::vector<inventory_column*>& columns) const;
+    auto get_columns_width(const std::vector<inventory_column*>& columns) const -> size_t;
     /** @return Percentage of the window occupied by columns */
-    double get_columns_occupancy_ratio(size_t client_width) const;
+    auto get_columns_occupancy_ratio(size_t client_width) const -> double;
     /** @return Do the visible columns need to be center-aligned */
-    bool are_columns_centered(size_t client_width) const;
+    auto are_columns_centered(size_t client_width) const -> bool;
     /** @return Are visible columns wider than available width */
-    bool is_overflown(size_t client_width) const;
+    auto is_overflown(size_t client_width) const -> bool;
 
-    bool is_active_column(const inventory_column& column) const {
+    auto is_active_column(const inventory_column& column) const -> bool {
         return &column == &get_active_column();
     }
 
@@ -579,7 +580,7 @@ protected:
     }
     void toggle_navigation_mode();
 
-    const navigation_mode_data& get_navigation_data(navigation_mode m) const;
+    auto get_navigation_data(navigation_mode m) const -> const navigation_mode_data&;
     std::unique_ptr<string_input_popup> spopup;
     weak_ptr_fast<ui_adaptor> ui;
 
@@ -602,22 +603,22 @@ private:
     bool display_stats = true;
 
 public:
-    std::string action_bound_to_key(char key) const;
+    auto action_bound_to_key(char key) const -> std::string;
     /** Returns all keys in the current context which are bound to an action. Warning: may contain
      * duplicates. */
-    std::vector<char> all_bound_keys() const;
+    auto all_bound_keys() const -> std::vector<char>;
 };
 
-inventory_selector::stat display_stat(
+auto display_stat(
     const std::string& caption, int cur_value, int max_value,
-    const std::function<std::string(int)>& disp_func);
+    const std::function<std::string(int)>& disp_func) -> inventory_selector::stat;
 
 class inventory_pick_selector: public inventory_selector {
 public:
     inventory_pick_selector(player& p, const inventory_selector_preset& preset = default_preset)
         : inventory_selector(p, preset) {}
 
-    item* execute();
+    auto execute() -> item*;
 
 protected:
     virtual auto handle_action(const std::string& /*action*/) -> bool { return false; }
@@ -635,16 +636,16 @@ public:
 
 protected:
     void rearrange_columns(size_t client_width) override;
-    size_t query_count(size_t count);
+    auto query_count(size_t count) -> size_t;
     void set_chosen_count(inventory_entry& entry, size_t count);
-    std::vector<inventory_entry*> get_selection_column_items() const;
+    auto get_selection_column_items() const -> std::vector<inventory_entry*>;
     std::unique_ptr<inventory_column> selection_col;
 };
 
 class inventory_compare_selector: public inventory_multiselector {
 public:
     inventory_compare_selector(player& p);
-    std::pair<const item*, const item*> execute();
+    auto execute() -> std::pair<const item*, const item*>;
 
 protected:
     std::vector<const item*> compared;
@@ -661,10 +662,10 @@ public:
     inventory_iuse_selector(
         player& p, const std::string& selector_title,
         const inventory_selector_preset& preset = default_preset, const GetStats& = {});
-    std::vector<iuse_location> execute();
+    auto execute() -> std::vector<iuse_location>;
 
 protected:
-    stats get_raw_stats() const override;
+    auto get_raw_stats() const -> stats override;
     void set_chosen_count(inventory_entry& entry, size_t count);
 
 private:
@@ -675,7 +676,7 @@ private:
 class inventory_drop_selector: public inventory_multiselector {
 public:
     inventory_drop_selector(player& p, const inventory_selector_preset& preset = default_preset);
-    drop_locations execute();
+    auto execute() -> drop_locations;
 
 protected:
     /**
@@ -684,7 +685,7 @@ protected:
      * @param count Number that the prompt starts out with
      * @return size_t Number the prompt returns
      */
-    stats get_raw_stats() const override;
+    auto get_raw_stats() const -> stats override;
     /** Toggle item dropping */
     void set_chosen_count(inventory_entry& entry, size_t count);
     void process_selected(int& count, const std::vector<inventory_entry*>& selected);
@@ -702,8 +703,8 @@ private:
 class inventory_pickup_selector: public inventory_multiselector {
 public:
     inventory_pickup_selector(player& p, const inventory_selector_preset& preset = default_preset);
-    std::vector<pickup::pick_drop_selection> execute();
+    auto execute() -> std::vector<pickup::pick_drop_selection>;
 
 protected:
-    stats get_raw_stats() const override;
+    auto get_raw_stats() const -> stats override;
 };

@@ -26,7 +26,7 @@ static const itype_id itype_battery("battery");
 
 namespace active_tiles {
 
-template <typename T> T* furn_at(const tripoint_abs_ms& p) {
+template <typename T> auto furn_at(const tripoint_abs_ms& p) -> T* {
     tripoint_abs_sm p_abs_sm;
     point_sm_ms p_within_sm;
     std::tie(p_abs_sm, p_within_sm) = project_remain<coords::sm>(p);
@@ -51,7 +51,7 @@ template wind_tile* furn_at<wind_tile>(const tripoint_abs_ms&);
 template grid_link_tile* furn_at<grid_link_tile>(const tripoint_abs_ms&);
 template portal_tile* furn_at<portal_tile>(const tripoint_abs_ms&);
 
-template <typename T> T* furn_at(const tripoint_abs_ms& p, mapbuffer& buffer) {
+template <typename T> auto furn_at(const tripoint_abs_ms& p, mapbuffer& buffer) -> T* {
     tripoint_abs_sm p_abs_sm;
     point_sm_ms p_within_sm;
     std::tie(p_abs_sm, p_within_sm) = project_remain<coords::sm>(p);
@@ -108,9 +108,9 @@ void active_tile_data::deserialize(JsonIn& jsin) {
 
 class null_tile_data: public active_tile_data {
     void update_internal(time_point, const tripoint_abs_ms&, distribution_grid&) override {}
-    active_tile_data* clone() const override { return new null_tile_data(*this); }
+    auto clone() const -> active_tile_data* override { return new null_tile_data(*this); }
 
-    const std::string& get_type() const override {
+    auto get_type() const -> const std::string& override {
         static const std::string type("null");
         return type;
     }
@@ -154,9 +154,9 @@ auto solar_tile::get_power_w() const -> int {
 }
 
 
-active_tile_data* solar_tile::clone() const { return new solar_tile(*this); }
+auto solar_tile::clone() const -> active_tile_data* { return new solar_tile(*this); }
 
-const std::string& solar_tile::get_type() const {
+auto solar_tile::get_type() const -> const std::string& {
     static const std::string type("solar");
     return type;
 }
@@ -176,9 +176,9 @@ void battery_tile::update_internal(time_point, const tripoint_abs_ms&, distribut
     // TODO: Shouldn't have this function!
 }
 
-active_tile_data* battery_tile::clone() const { return new battery_tile(*this); }
+auto battery_tile::clone() const -> active_tile_data* { return new battery_tile(*this); }
 
-const std::string& battery_tile::get_type() const {
+auto battery_tile::get_type() const -> const std::string& {
     static const std::string type("battery");
     return type;
 }
@@ -192,9 +192,9 @@ void battery_tile::load(JsonObject& jo) {
     jo.read("max_stored", max_stored);
 }
 
-int battery_tile::get_resource() const { return stored; }
+auto battery_tile::get_resource() const -> int { return stored; }
 
-int battery_tile::mod_resource(int amt) {
+auto battery_tile::mod_resource(int amt) -> int {
     // TODO: Avoid int64 math if possible
     std::int64_t sum = static_cast<std::int64_t>(stored) + amt;
     if (sum >= max_stored) {
@@ -218,9 +218,11 @@ void charge_watcher_tile::update_internal(
     }
 }
 
-active_tile_data* charge_watcher_tile::clone() const { return new charge_watcher_tile(*this); }
+auto charge_watcher_tile::clone() const -> active_tile_data* {
+    return new charge_watcher_tile(*this);
+}
 
-const std::string& charge_watcher_tile::get_type() const {
+auto charge_watcher_tile::get_type() const -> const std::string& {
     static const std::string type("charge_watcher");
     return type;
 }
@@ -294,9 +296,9 @@ void charger_tile::update_internal(
     }
 }
 
-active_tile_data* charger_tile::clone() const { return new charger_tile(*this); }
+auto charger_tile::clone() const -> active_tile_data* { return new charger_tile(*this); }
 
-const std::string& charger_tile::get_type() const {
+auto charger_tile::get_type() const -> const std::string& {
     static const std::string type("charger");
     return type;
 }
@@ -320,9 +322,11 @@ void steady_consumer_tile::update_internal(
     get_distribution_grid_tracker().get_transform_queue().add(p, transform.id, transform.msg);
 }
 
-active_tile_data* steady_consumer_tile::clone() const { return new steady_consumer_tile(*this); }
+auto steady_consumer_tile::clone() const -> active_tile_data* {
+    return new steady_consumer_tile(*this);
+}
 
-const std::string& steady_consumer_tile::get_type() const {
+auto steady_consumer_tile::get_type() const -> const std::string& {
     static const std::string type("steady_consumer");
     return type;
 }
@@ -342,11 +346,11 @@ void steady_consumer_tile::load(JsonObject& jo) {
 void vehicle_connector_tile::update_internal(
     time_point, const tripoint_abs_ms&, distribution_grid&) {}
 
-active_tile_data* vehicle_connector_tile::clone() const {
+auto vehicle_connector_tile::clone() const -> active_tile_data* {
     return new vehicle_connector_tile(*this);
 }
 
-const std::string& vehicle_connector_tile::get_type() const {
+auto vehicle_connector_tile::get_type() const -> const std::string& {
     static const std::string type("vehicle_connector");
     return type;
 }
@@ -369,9 +373,9 @@ void countdown_tile::update_internal(time_point to, const tripoint_abs_ms& p, di
     get_distribution_grid_tracker().get_transform_queue().add(p, transform.id, transform.msg);
 }
 
-active_tile_data* countdown_tile::clone() const { return new countdown_tile(*this); }
+auto countdown_tile::clone() const -> active_tile_data* { return new countdown_tile(*this); }
 
-const std::string& countdown_tile::get_type() const {
+auto countdown_tile::get_type() const -> const std::string& {
     static const std::string type("countdown");
     return type;
 }
@@ -393,9 +397,9 @@ void grid_link_tile::update_internal(time_point, const tripoint_abs_ms&, distrib
     // outside the normal per-grid update path.  Nothing to do here.
 }
 
-active_tile_data* grid_link_tile::clone() const { return new grid_link_tile(*this); }
+auto grid_link_tile::clone() const -> active_tile_data* { return new grid_link_tile(*this); }
 
-const std::string& grid_link_tile::get_type() const {
+auto grid_link_tile::get_type() const -> const std::string& {
     static const std::string type("grid_link");
     return type;
 }
@@ -439,14 +443,14 @@ void portal_tile::update_internal(time_point, const tripoint_abs_ms& p, distribu
     (void)p;
 }
 
-active_tile_data* portal_tile::clone() const {
+auto portal_tile::clone() const -> active_tile_data* {
     auto* copy = new portal_tile(*this);
     // Don't copy the handle — the clone gets its own.
     copy->preload_handle_ = 0;
     return copy;
 }
 
-const std::string& portal_tile::get_type() const {
+auto portal_tile::get_type() const -> const std::string& {
     static const std::string type("portal");
     return type;
 }
@@ -483,7 +487,7 @@ void portal_tile::load(JsonObject& jo) {
 
 // ----------------------------------------------------------------------------
 
-static std::map<std::string, std::unique_ptr<active_tile_data>> build_type_map() {
+static auto build_type_map() -> std::map<std::string, std::unique_ptr<active_tile_data>> {
     std::map<std::string, std::unique_ptr<active_tile_data>> type_map;
     const auto add_type = [&type_map](active_tile_data* arg) {
         type_map[arg->get_type()].reset(arg);
@@ -501,7 +505,7 @@ static std::map<std::string, std::unique_ptr<active_tile_data>> build_type_map()
     return type_map;
 }
 
-active_tile_data* active_tile_data::create(const std::string& id) {
+auto active_tile_data::create(const std::string& id) -> active_tile_data* {
     static const auto type_map = build_type_map();
     const auto iter = type_map.find(id);
     if (iter == type_map.end()) {

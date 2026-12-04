@@ -31,7 +31,7 @@ public:
     ~fire_spread_loader() = default;
 
     fire_spread_loader(const fire_spread_loader&) = delete;
-    fire_spread_loader& operator=(const fire_spread_loader&) = delete;
+    auto operator=(const fire_spread_loader&) -> fire_spread_loader& = delete;
 
     /**
      * Called from game::world_tick() when fire is present on a loaded

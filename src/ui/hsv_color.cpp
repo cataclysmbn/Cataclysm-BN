@@ -36,7 +36,7 @@ static auto char_cmp_ignore_case(const char a, const char b) {
         == std::tolower(static_cast<unsigned char>(b));
 }
 
-std::pair<RGBColor, std::string> RGBColor::random_named(std::string fuzzy_match) {
+auto RGBColor::random_named(std::string fuzzy_match) -> std::pair<RGBColor, std::string> {
     if (fuzzy_match.empty()) { return random_entry(named_colors); }
 
     std::vector<decltype(named_colors)::value_type> candidates;
@@ -49,9 +49,11 @@ std::pair<RGBColor, std::string> RGBColor::random_named(std::string fuzzy_match)
     return random_entry(candidates);
 }
 
-std::unordered_map<RGBColor, std::string> RGBColor::get_all_named_colors() { return named_colors; };
+auto RGBColor::get_all_named_colors() -> std::unordered_map<RGBColor, std::string> {
+    return named_colors;
+};
 
-std::string RGBColor::friendly_name() const {
+auto RGBColor::friendly_name() const -> std::string {
     const auto it = named_colors.find(*this);
     if (it != named_colors.end()) { return it->second; }
 
@@ -251,7 +253,7 @@ void RGBColorPair::deserialize(JsonIn& jsin) {
     }
 }
 
-static RGBColor rgb_from_hex_string(std::string str) {
+static auto rgb_from_hex_string(std::string str) -> RGBColor {
     if (str.starts_with("#")) { str = str.substr(1); }
 
     if (str.empty() || std::ranges::any_of(str, [](const char& c) { return !std::isxdigit(c); })) {
@@ -300,7 +302,7 @@ static RGBColor rgb_from_hex_string(std::string str) {
     }
 }
 
-std::optional<RGBColor> RGBColor::try_parse(const std::string& str) {
+auto RGBColor::try_parse(const std::string& str) -> std::optional<RGBColor> {
     if (str.starts_with("#")) { return rgb_from_hex_string(str); }
 
     if (str.starts_with("!")) { return random_named(str.substr(1)).first; }
@@ -316,18 +318,18 @@ std::optional<RGBColor> RGBColor::try_parse(const std::string& str) {
     return std::nullopt;
 }
 
-bool detail::RGBColorConverter::operator()(const std::string& str, RGBColor& col) const {
+auto detail::RGBColorConverter::operator()(const std::string& str, RGBColor& col) const -> bool {
     const auto c = RGBColor::try_parse(str);
     if (!c.has_value()) { return false; }
     col = c.value();
     return true;
 }
 
-bool detail::RGBColorConverter::operator()(const RGBColor& col, std::string& str) const {
+auto detail::RGBColorConverter::operator()(const RGBColor& col, std::string& str) const -> bool {
     str = string_format("#%02x%02x%02x%02x", col.r, col.g, col.b, col.a);
     return true;
 }
 
-bool detail::RGBColorConverter::should_cache(const std::string& s, const RGBColor&) {
+auto detail::RGBColorConverter::should_cache(const std::string& s, const RGBColor&) -> bool {
     return !s.starts_with("!");
 }

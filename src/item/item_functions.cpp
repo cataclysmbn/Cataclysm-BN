@@ -11,7 +11,7 @@ static const itype_id itype_UPS("UPS");
 
 namespace item_funcs {
 
-bool can_be_unloaded(const item& itm) {
+auto can_be_unloaded(const item& itm) -> bool {
     if ((itm.is_container() || itm.is_bandolier() || itm.type->can_use("holster"))
         && !itm.contents.empty() && itm.can_unload_liquid()) {
         return true;
@@ -31,7 +31,7 @@ bool can_be_unloaded(const item& itm) {
 }
 
 // TODO: Add consideration for BIONIC_GUNS when their fake_items get USES_BIONIC_POWER
-int shots_remaining(const Character& who, const item& it) {
+auto shots_remaining(const Character& who, const item& it) -> int {
     if (!it.is_gun()) { return 0; }
 
     int ammo_drain = it.ammo_required();

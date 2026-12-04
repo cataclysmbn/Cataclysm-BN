@@ -21,7 +21,7 @@ mm_submap::mm_submap() = default;
 
 mm_region::mm_region(): submaps{{nullptr}} {}
 
-bool mm_region::is_empty() const {
+auto mm_region::is_empty() const -> bool {
     for (const auto& itt : submaps) {
         for (const shared_ptr_fast<mm_submap>& it : itt) {
             if (!it->is_empty()) { return false; }
@@ -32,13 +32,13 @@ bool mm_region::is_empty() const {
 
 map_memory::map_memory() { clear_cache(); }
 
-const memorized_terrain_tile& map_memory::get_tile(const tripoint_abs_ms& pos) {
+auto map_memory::get_tile(const tripoint_abs_ms& pos) -> const memorized_terrain_tile& {
     const auto p = project_remain<coords::sm>(pos);
     const mm_submap& sm = get_submap(p.quotient_tripoint);
     return sm.tile(p.remainder);
 }
 
-bool map_memory::has_memory_for_autodrive(const tripoint_abs_ms& pos) {
+auto map_memory::has_memory_for_autodrive(const tripoint_abs_ms& pos) -> bool {
     // HACK: Map memory is not supposed to be used by ingame mechanics.
     //       It's just a graphical overlay, it memorizes tileset tiles and text symbols.
     //       Problem is, many cars' headlights won't cover every ground tile in front of them at
@@ -60,7 +60,7 @@ void map_memory::memorize_tile(
     sm.set_tile(p.remainder, memorized_terrain_tile{ter, subtile, rotation});
 }
 
-int map_memory::get_symbol(const tripoint_abs_ms& pos) {
+auto map_memory::get_symbol(const tripoint_abs_ms& pos) -> int {
     const auto p = project_remain<coords::sm>(pos);
     mm_submap& sm = get_submap(p.quotient_tripoint);
     return sm.symbol(p.remainder);
@@ -79,7 +79,7 @@ void map_memory::memorize_terrain_tile(
     sm.set_terrain_tile(p.remainder, memorized_terrain_tile{ter, subtile, rotation});
 }
 
-memorized_terrain_tile map_memory::get_terrain_tile(const tripoint_abs_ms& pos) {
+auto map_memory::get_terrain_tile(const tripoint_abs_ms& pos) -> memorized_terrain_tile {
     const auto p = project_remain<coords::sm>(pos);
     mm_submap& sm = get_submap(p.quotient_tripoint);
     return sm.terrain_tile(p.remainder);
@@ -100,7 +100,7 @@ void map_memory::clear_memorized_tile(const tripoint_abs_ms& pos) {
     sm.set_terrain_tile(p.remainder, mm_submap::default_tile);
 }
 
-bool map_memory::prepare_region(const tripoint_abs_ms& p1, const tripoint_abs_ms& p2) {
+auto map_memory::prepare_region(const tripoint_abs_ms& p1, const tripoint_abs_ms& p2) -> bool {
     assert(p1.z() == p2.z());
     assert(p1.x() <= p2.x() && p1.y() <= p2.y());
 
@@ -130,7 +130,7 @@ bool map_memory::prepare_region(const tripoint_abs_ms& p1, const tripoint_abs_ms
     return true;
 }
 
-shared_ptr_fast<mm_submap> map_memory::fetch_submap(const tripoint_abs_sm& sm_pos) {
+auto map_memory::fetch_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap> {
     shared_ptr_fast<mm_submap> sm = find_submap(sm_pos);
     if (sm) { return sm; }
     sm = load_submap(sm_pos);
@@ -138,7 +138,7 @@ shared_ptr_fast<mm_submap> map_memory::fetch_submap(const tripoint_abs_sm& sm_po
     return allocate_submap(sm_pos);
 }
 
-shared_ptr_fast<mm_submap> map_memory::allocate_submap(const tripoint_abs_sm& sm_pos) {
+auto map_memory::allocate_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap> {
     // Since all save/load operations are done on regions of submaps,
     // we need to allocate the whole region at once.
     shared_ptr_fast<mm_submap> ret;
@@ -158,7 +158,7 @@ shared_ptr_fast<mm_submap> map_memory::allocate_submap(const tripoint_abs_sm& sm
     return ret;
 }
 
-shared_ptr_fast<mm_submap> map_memory::find_submap(const tripoint_abs_sm& sm_pos) {
+auto map_memory::find_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap> {
     auto sm = submaps.find(sm_pos);
     if (sm == submaps.end()) {
         return nullptr;
@@ -181,7 +181,7 @@ static void temp_remove_open_air(const shared_ptr_fast<mm_submap>& sm) {
     }
 }
 
-shared_ptr_fast<mm_submap> map_memory::load_submap(const tripoint_abs_sm& sm_pos) {
+auto map_memory::load_submap(const tripoint_abs_sm& sm_pos) -> shared_ptr_fast<mm_submap> {
     if (test_mode) { return nullptr; }
 
     const auto reg = project_to<coords::mmr>(sm_pos);
@@ -219,7 +219,7 @@ shared_ptr_fast<mm_submap> map_memory::load_submap(const tripoint_abs_sm& sm_pos
     return ret;
 }
 
-mm_submap& map_memory::get_submap(const tripoint_abs_sm& sm_pos) {
+auto map_memory::get_submap(const tripoint_abs_sm& sm_pos) -> mm_submap& {
     // First, try fetching from cache.
     // If it's not in cache (or cache is absent), go the long way.
     if (cache_pos != tripoint_abs_sm::zero()) {
@@ -246,7 +246,7 @@ void map_memory::load(const tripoint_abs_ms& pos) {
     dbg(DL::Info) << "[LOAD] Done.";
 }
 
-bool map_memory::save(const tripoint_abs_ms& pos) {
+auto map_memory::save(const tripoint_abs_ms& pos) -> bool {
     const auto sm_center = project_to<coords::sm>(pos);
 
     clear_cache();

@@ -36,16 +36,16 @@ public:
     /**
      * Access the raw dimensionless value. Use it in a properly named wrapper function only.
      */
-    constexpr const value_type& value() const { return value_; }
+    constexpr auto value() const -> const value_type& { return value_; }
 
     /**
      * The spaceship comparators, they compare the base value only.
      */
     /**@{*/
     template <Arithmetic other_value_type>
-    constexpr friend bool operator==(
+    constexpr friend auto operator==(
         const quantity<value_type, unit_type>& lhs,
-        const quantity<other_value_type, unit_type>& rhs) {
+        const quantity<other_value_type, unit_type>& rhs) -> bool {
         return (lhs <=> rhs) == 0;
     }
 

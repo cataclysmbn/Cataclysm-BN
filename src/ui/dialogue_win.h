@@ -25,7 +25,7 @@ public:
     void print_header(const std::string& name);
 
     void clear_window_texts();
-    std::optional<size_t> handle_scrolling(int ch);
+    auto handle_scrolling(int ch) -> std::optional<size_t>;
     void display_responses(const std::vector<talk_data>& responses, size_t selected_response);
     void refresh_response_display();
     /** Adds message to history. It must be already translated. */

@@ -30,7 +30,7 @@ auto resident_tile_lookup() -> mapbuffer_lookup_options {
     };
 }
 
-const item* cost_split_helper(const item* it, int qty) {
+auto cost_split_helper(const item* it, int qty) -> const item* {
     if (!it->count_by_charges() || qty <= 0 || qty >= it->charges) { return it; }
     item* split = item::spawn_temporary(*it);
     split->charges = qty;
@@ -40,7 +40,7 @@ const item* cost_split_helper(const item* it, int qty) {
 } // namespace
 
 
-detached_ptr<item> fake_item_location::detach(item*) {
+auto fake_item_location::detach(item*) -> detached_ptr<item> {
     debugmsg("Attempted to detach a fake item");
     return detached_ptr<item>();
 }
@@ -49,84 +49,101 @@ void fake_item_location::attach(detached_ptr<item>&&) {
     debugmsg("Attempted to attach to a fake location");
 }
 
-bool fake_item_location::is_loaded(const item*) const {
+auto fake_item_location::is_loaded(const item*) const -> bool {
     return false; // Loaded means in the reality bubble so no
 }
 
-tripoint_bub_ms fake_item_location::bub_pos(const item*) const {
+auto fake_item_location::bub_pos(const item*) const -> tripoint_bub_ms {
     debugmsg("Attempted to find the position of a fake item");
     return tripoint_bub_ms::zero();
 }
 
-tripoint_abs_ms fake_item_location::abs_pos(const item*) const {
+auto fake_item_location::abs_pos(const item*) const -> tripoint_abs_ms {
     debugmsg("Attempted to find the position of a fake item");
     return tripoint_abs_ms::zero();
 }
 
-dimension_id fake_item_location::get_dimension(const item*) const {
+auto fake_item_location::get_dimension(const item*) const -> dimension_id {
     debugmsg("Attempted to find the dimension of a fake item");
     return dimension_id{};
 }
 
-item_location_type fake_item_location::where() const {
+auto fake_item_location::where() const -> item_location_type {
     debugmsg("Attempted to get the where of a fake item");
     return item_location_type::invalid;
 }
 
-int fake_item_location::obtain_cost(const Character&, int, const item*) const {
+auto fake_item_location::obtain_cost(const Character&, int, const item*) const -> int {
     debugmsg("Attempted to get the obtain cost of a fake item");
     return 0;
 }
 
-std::string fake_item_location::describe(const Character*, const item*) const {
+auto fake_item_location::describe(const Character*, const item*) const -> std::string {
     return "Error: Nowhere";
 }
 
-std::string temp_item_location::describe(const Character*, const item*) const {
+auto temp_item_location::describe(const Character*, const item*) const -> std::string {
     return "You shouldn't see this";
 }
-detached_ptr<item> temp_item_location::detach(item* it) {
+auto temp_item_location::detach(item* it) -> detached_ptr<item> {
     debugmsg("Attempted to detach a fake item\nPlease report this as a bug");
     return item::spawn(*it);
 }
 
 void temp_item_location::attach(detached_ptr<item>&& it) { g->add_fake_item(std::move(it)); }
 
-bool temp_item_location::is_loaded(const item*) const { return false; }
+auto temp_item_location::is_loaded(const item*) const -> bool { return false; }
 
-tripoint_bub_ms temp_item_location::bub_pos(const item*) const { return tripoint_bub_ms::zero(); }
+auto temp_item_location::bub_pos(const item*) const -> tripoint_bub_ms {
+    return tripoint_bub_ms::zero();
+}
 
-tripoint_abs_ms temp_item_location::abs_pos(const item*) const { return tripoint_abs_ms::zero(); }
+auto temp_item_location::abs_pos(const item*) const -> tripoint_abs_ms {
+    return tripoint_abs_ms::zero();
+}
 
-dimension_id temp_item_location::get_dimension(const item*) const { return dimension_id{}; }
+auto temp_item_location::get_dimension(const item*) const -> dimension_id { return dimension_id{}; }
 
-item_location_type temp_item_location::where() const { return item_location_type::character; }
+auto temp_item_location::where() const -> item_location_type {
+    return item_location_type::character;
+}
 
-int temp_item_location::obtain_cost(const Character&, int, const item*) const { return 100; }
+auto temp_item_location::obtain_cost(const Character&, int, const item*) const -> int {
+    return 100;
+}
 
-detached_ptr<item> character_item_location::detach(item* it) { return holder->inv_remove_item(it); }
+auto character_item_location::detach(item* it) -> detached_ptr<item> {
+    return holder->inv_remove_item(it);
+}
 
 void character_item_location::attach(detached_ptr<item>&& obj) { holder->i_add(std::move(obj)); }
 
-bool character_item_location::is_loaded(const item*) const { return holder->is_loaded(); }
+auto character_item_location::is_loaded(const item*) const -> bool { return holder->is_loaded(); }
 
-tripoint_bub_ms character_item_location::bub_pos(const item*) const { return holder->bub_pos(); }
+auto character_item_location::bub_pos(const item*) const -> tripoint_bub_ms {
+    return holder->bub_pos();
+}
 
-tripoint_abs_ms character_item_location::abs_pos(const item*) const { return holder->abs_pos(); }
+auto character_item_location::abs_pos(const item*) const -> tripoint_abs_ms {
+    return holder->abs_pos();
+}
 
-dimension_id character_item_location::get_dimension(const item*) const {
+auto character_item_location::get_dimension(const item*) const -> dimension_id {
     return holder->get_dimension();
 }
 
-item_location_type character_item_location::where() const { return item_location_type::character; }
+auto character_item_location::where() const -> item_location_type {
+    return item_location_type::character;
+}
 
-int character_item_location::obtain_cost(const Character& ch, int qty, const item* it) const {
+auto character_item_location::obtain_cost(const Character& ch, int qty, const item* it) const
+    -> int {
     const item* split_stack = cost_split_helper(it, qty);
     return dynamic_cast<const player*>(&ch)
         ->item_handling_cost(*split_stack, true, INVENTORY_HANDLING_PENALTY);
 }
 
-std::string character_item_location::describe(const Character* ch, const item* it) const {
+auto character_item_location::describe(const Character* ch, const item* it) const -> std::string {
     if (ch == holder) {
         auto parents = holder->parents(*it);
         if (!parents.empty() && holder->is_worn(*parents.back())) {
@@ -145,7 +162,7 @@ std::string character_item_location::describe(const Character* ch, const item* i
 
 npc_mission_item_location::npc_mission_item_location(npc* h): character_item_location(h) {};
 
-detached_ptr<item> npc_mission_item_location::detach(item* it) {
+auto npc_mission_item_location::detach(item* it) -> detached_ptr<item> {
     npc* as_npc = static_cast<npc*>(holder);
     return as_npc->companion_mission_inv.remove_item(it);
 }
@@ -155,7 +172,7 @@ void npc_mission_item_location::attach(detached_ptr<item>&& obj) {
     as_npc->companion_mission_inv.add_item(std::move(obj), false);
 }
 
-detached_ptr<item> wield_item_location::detach(item* it) {
+auto wield_item_location::detach(item* it) -> detached_ptr<item> {
     for (std::pair<const bodypart_str_id, bodypart>& part : holder->get_body()) {
         if (&*part.second.wielding.wielded == it) {
             detached_ptr<item> d = part.second.wielding.wielded.release();
@@ -175,29 +192,35 @@ void wield_item_location::attach(detached_ptr<item>&& obj) {
     }
 }
 
-int wield_item_location::obtain_cost(const Character& ch, int qty, const item* it) const {
+auto wield_item_location::obtain_cost(const Character& ch, int qty, const item* it) const -> int {
     const item* split_stack = cost_split_helper(it, qty);
     return dynamic_cast<const player*>(&ch)->item_handling_cost(*split_stack, false, 0);
 }
 
-std::string wield_item_location::describe(const Character* ch, const item*) const {
+auto wield_item_location::describe(const Character* ch, const item*) const -> std::string {
     if (ch == holder) { return _("wield"); }
     return holder->get_name();
 }
 
-bool wield_item_location::is_loaded(const item*) const { return holder->is_loaded(); }
+auto wield_item_location::is_loaded(const item*) const -> bool { return holder->is_loaded(); }
 
-tripoint_bub_ms wield_item_location::bub_pos(const item*) const { return holder->bub_pos(); }
+auto wield_item_location::bub_pos(const item*) const -> tripoint_bub_ms {
+    return holder->bub_pos();
+}
 
-tripoint_abs_ms wield_item_location::abs_pos(const item*) const { return holder->abs_pos(); }
+auto wield_item_location::abs_pos(const item*) const -> tripoint_abs_ms {
+    return holder->abs_pos();
+}
 
-dimension_id wield_item_location::get_dimension(const item*) const {
+auto wield_item_location::get_dimension(const item*) const -> dimension_id {
     return holder->get_dimension();
 }
 
-item_location_type wield_item_location::where() const { return item_location_type::character; }
+auto wield_item_location::where() const -> item_location_type {
+    return item_location_type::character;
+}
 
-detached_ptr<item> worn_item_location::detach(item* it) {
+auto worn_item_location::detach(item* it) -> detached_ptr<item> {
     detached_ptr<item> res;
     res = holder->worn.remove(it);
     if (!res) { debugmsg("Failed to find worn item in detach"); }
@@ -207,13 +230,13 @@ detached_ptr<item> worn_item_location::detach(item* it) {
 
 void worn_item_location::attach(detached_ptr<item>&& obj) { holder->add_worn(std::move(obj)); }
 
-int worn_item_location::obtain_cost(const Character& ch, int qty, const item* it) const {
+auto worn_item_location::obtain_cost(const Character& ch, int qty, const item* it) const -> int {
     const item* split_stack = cost_split_helper(it, qty);
     return dynamic_cast<const player*>(&ch)
         ->item_handling_cost(*split_stack, false, INVENTORY_HANDLING_PENALTY / 2);
 }
 
-std::string worn_item_location::describe(const Character* ch, const item*) const {
+auto worn_item_location::describe(const Character* ch, const item*) const -> std::string {
     if (ch == holder) { return _("worn"); }
     return holder->name;
 }
@@ -224,7 +247,7 @@ tile_item_location::tile_item_location(
     dim_ = dim_id;
 }
 
-detached_ptr<item> tile_item_location::detach(item* it) {
+auto tile_item_location::detach(item* it) -> detached_ptr<item> {
     detached_ptr<item> res =
         MAPBUFFER_REGISTRY.get(dim_).remove_item(pos_, it, resident_tile_lookup());
     if (res) { return res; }
@@ -240,21 +263,21 @@ void tile_item_location::attach(detached_ptr<item>&& obj) {
         });
 }
 
-bool tile_item_location::is_loaded(const item*) const {
+auto tile_item_location::is_loaded(const item*) const -> bool {
     return MAPBUFFER_REGISTRY.get(dim_).lookup_submap_in_memory(project_to<coords::sm>(pos_));
 }
 
-tripoint_bub_ms tile_item_location::bub_pos(const item*) const { return abs_to_bub(pos_); }
+auto tile_item_location::bub_pos(const item*) const -> tripoint_bub_ms { return abs_to_bub(pos_); }
 
-tripoint_abs_ms tile_item_location::abs_pos(const item*) const { return pos_; }
+auto tile_item_location::abs_pos(const item*) const -> tripoint_abs_ms { return pos_; }
 
-dimension_id tile_item_location::get_dimension(const item*) const { return dim_; }
+auto tile_item_location::get_dimension(const item*) const -> dimension_id { return dim_; }
 
 void tile_item_location::set_dimension(const dimension_id& dim) { dim_ = dim; }
 
-item_location_type tile_item_location::where() const { return item_location_type::map; }
+auto tile_item_location::where() const -> item_location_type { return item_location_type::map; }
 
-int tile_item_location::obtain_cost(const Character& ch, int qty, const item* it) const {
+auto tile_item_location::obtain_cost(const Character& ch, int qty, const item* it) const -> int {
     const item* split_stack = cost_split_helper(it, qty);
     int mv = dynamic_cast<const player*>(&ch)->item_handling_cost(
         *split_stack, true, MAP_HANDLING_PENALTY);
@@ -262,7 +285,7 @@ int tile_item_location::obtain_cost(const Character& ch, int qty, const item* it
     return mv;
 }
 
-std::string tile_item_location::describe(const Character* ch, const item*) const {
+auto tile_item_location::describe(const Character* ch, const item*) const -> std::string {
     map& here = get_map();
     const auto local = abs_to_map_local(here, pos_);
     std::string res = here.name(local);
@@ -274,30 +297,34 @@ std::string tile_item_location::describe(const Character* ch, const item*) const
 
 void tile_item_location::move_by(tripoint_rel_ms offset) { pos_ += offset; }
 
-bool monster_item_location::is_loaded(const item*) const { return on->is_loaded(); }
+auto monster_item_location::is_loaded(const item*) const -> bool { return on->is_loaded(); }
 
-tripoint_bub_ms monster_item_location::bub_pos(const item*) const { return on->bub_pos(); }
+auto monster_item_location::bub_pos(const item*) const -> tripoint_bub_ms { return on->bub_pos(); }
 
-tripoint_abs_ms monster_item_location::abs_pos(const item*) const { return on->abs_pos(); }
+auto monster_item_location::abs_pos(const item*) const -> tripoint_abs_ms { return on->abs_pos(); }
 
-dimension_id monster_item_location::get_dimension(const item*) const { return on->get_dimension(); }
+auto monster_item_location::get_dimension(const item*) const -> dimension_id {
+    return on->get_dimension();
+}
 
-item_location_type monster_item_location::where() const { return item_location_type::monster; }
+auto monster_item_location::where() const -> item_location_type {
+    return item_location_type::monster;
+}
 
-int monster_item_location::obtain_cost(const Character&, int, const item*) const {
+auto monster_item_location::obtain_cost(const Character&, int, const item*) const -> int {
     debugmsg("Tried to find the obtain cost of an item on a monster");
     return 0;
 }
 
-std::string monster_item_location::describe(const Character*, const item*) const {
+auto monster_item_location::describe(const Character*, const item*) const -> std::string {
     return "on monster";
 }
 
-detached_ptr<item> monster_item_location::detach(item* it) { return on->remove_item(it); }
+auto monster_item_location::detach(item* it) -> detached_ptr<item> { return on->remove_item(it); }
 
 void monster_item_location::attach(detached_ptr<item>&& obj) { on->add_item(std::move(obj)); }
 
-detached_ptr<item> monster_component_item_location::detach(item* it) {
+auto monster_component_item_location::detach(item* it) -> detached_ptr<item> {
     return on->remove_corpse_component(*it);
 }
 
@@ -305,25 +332,31 @@ void monster_component_item_location::attach(detached_ptr<item>&& obj) {
     on->add_corpse_component(std::move(obj));
 }
 
-detached_ptr<item> monster_tied_item_location::detach(item*) { return on->remove_tied_item(); }
+auto monster_tied_item_location::detach(item*) -> detached_ptr<item> {
+    return on->remove_tied_item();
+}
 
 void monster_tied_item_location::attach(detached_ptr<item>&& obj) {
     on->set_tied_item(std::move(obj));
 }
 
-detached_ptr<item> monster_tack_item_location::detach(item*) { return on->remove_tack_item(); }
+auto monster_tack_item_location::detach(item*) -> detached_ptr<item> {
+    return on->remove_tack_item();
+}
 
 void monster_tack_item_location::attach(detached_ptr<item>&& obj) {
     on->set_tack_item(std::move(obj));
 }
 
-detached_ptr<item> monster_armor_item_location::detach(item*) { return on->remove_armor_item(); }
+auto monster_armor_item_location::detach(item*) -> detached_ptr<item> {
+    return on->remove_armor_item();
+}
 
 void monster_armor_item_location::attach(detached_ptr<item>&& obj) {
     on->set_armor_item(std::move(obj));
 }
 
-detached_ptr<item> monster_storage_item_location::detach(item*) {
+auto monster_storage_item_location::detach(item*) -> detached_ptr<item> {
     return on->remove_storage_item();
 }
 
@@ -331,7 +364,7 @@ void monster_storage_item_location::attach(detached_ptr<item>&& obj) {
     on->set_storage_item(std::move(obj));
 }
 
-detached_ptr<item> monster_battery_item_location::detach(item*) {
+auto monster_battery_item_location::detach(item*) -> detached_ptr<item> {
     return on->remove_battery_item();
 }
 
@@ -339,7 +372,7 @@ void monster_battery_item_location::attach(detached_ptr<item>&& obj) {
     on->set_battery_item(std::move(obj));
 }
 
-bool vehicle_item_location::is_loaded(const item*) const {
+auto vehicle_item_location::is_loaded(const item*) const -> bool {
     if (!veh || !veh->is_loaded()) { return false; }
     const vehicle_part* const part = veh->find_part_hack(hack_id);
     if (!part) { return false; }
@@ -348,27 +381,29 @@ bool vehicle_item_location::is_loaded(const item*) const {
     return get_map().inbounds(veh->mount_to_bubble(part->mount));
 }
 
-tripoint_bub_ms vehicle_item_location::bub_pos(const item*) const {
+auto vehicle_item_location::bub_pos(const item*) const -> tripoint_bub_ms {
     if (const vehicle_part* const part = veh->find_part_hack(hack_id)) {
         return veh->mount_to_bubble(part->mount);
     }
     return veh->bub_ms_location();
 }
 
-tripoint_abs_ms vehicle_item_location::abs_pos(const item*) const {
+auto vehicle_item_location::abs_pos(const item*) const -> tripoint_abs_ms {
     if (const vehicle_part* const part = veh->find_part_hack(hack_id)) {
         return veh->mount_to_abs(part->mount);
     }
     return veh->abs_ms_location();
 }
 
-dimension_id vehicle_item_location::get_dimension(const item*) const {
+auto vehicle_item_location::get_dimension(const item*) const -> dimension_id {
     return veh->get_dimension();
 }
 
-item_location_type vehicle_item_location::where() const { return item_location_type::vehicle; }
+auto vehicle_item_location::where() const -> item_location_type {
+    return item_location_type::vehicle;
+}
 
-detached_ptr<item> vehicle_item_location::detach(item* it) {
+auto vehicle_item_location::detach(item* it) -> detached_ptr<item> {
     const int part_index = veh->get_part_id_hack(hack_id);
     if (part_index < 0) {
         debugmsg("vehicle_item_location::detach: no part for hack_id %d", hack_id);
@@ -396,7 +431,7 @@ auto vehicle_item_location::storage_temperature() const -> temperature_flag {
     return part_index >= 0 ? rot::temp::for_part(*veh, part_index) : temperature_flag::TEMP_NORMAL;
 }
 
-int vehicle_item_location::obtain_cost(const Character& ch, int qty, const item* it) const {
+auto vehicle_item_location::obtain_cost(const Character& ch, int qty, const item* it) const -> int {
     const item* obj = cost_split_helper(it, qty);
     int mv =
         dynamic_cast<const player*>(&ch)->item_handling_cost(*obj, true, VEHICLE_HANDLING_PENALTY);
@@ -407,7 +442,7 @@ int vehicle_item_location::obtain_cost(const Character& ch, int qty, const item*
     return mv;
 }
 
-std::string vehicle_item_location::describe(const Character* ch, const item*) const {
+auto vehicle_item_location::describe(const Character* ch, const item*) const -> std::string {
     const int part_index = veh->get_part_id_hack(hack_id);
     if (part_index < 0) { return "Error: missing vehicle part"; }
     vpart_position part_pos(*veh, part_index);
@@ -422,7 +457,7 @@ std::string vehicle_item_location::describe(const Character* ch, const item*) co
     return res;
 }
 
-detached_ptr<item> vehicle_base_item_location::detach(item*) {
+auto vehicle_base_item_location::detach(item*) -> detached_ptr<item> {
     debugmsg("Attempted to detach a vehicle base part");
     return detached_ptr<item>();
 }
@@ -431,16 +466,16 @@ void vehicle_base_item_location::attach(detached_ptr<item>&&) {
     debugmsg("Tried to attach to a vehicle base location");
 }
 
-int vehicle_base_item_location::obtain_cost(const Character&, int, const item*) const {
+auto vehicle_base_item_location::obtain_cost(const Character&, int, const item*) const -> int {
     debugmsg("Attempted to find the obtain cost of a vehicle part's base item");
     return 0;
 }
 
-std::string vehicle_base_item_location::describe(const Character*, const item*) const {
+auto vehicle_base_item_location::describe(const Character*, const item*) const -> std::string {
     return "Error: Vehicle base part";
 }
 
-detached_ptr<item> contents_item_location::detach(item* it) {
+auto contents_item_location::detach(item* it) -> detached_ptr<item> {
 
     detached_ptr<item> ret = container->contents.remove_top(it);
     container->on_contents_changed();
@@ -452,16 +487,19 @@ void contents_item_location::attach(detached_ptr<item>&& obj) {
     container->on_contents_changed();
 }
 
-bool contents_item_location::is_loaded(const item*) const { return container->is_loaded(); }
+auto contents_item_location::is_loaded(const item*) const -> bool { return container->is_loaded(); }
 
 void contents_item_location::on_changed(const item*) const {
     return container->on_contents_changed();
 }
 
 
-item_location_type contents_item_location::where() const { return item_location_type::container; }
+auto contents_item_location::where() const -> item_location_type {
+    return item_location_type::container;
+}
 
-int contents_item_location::obtain_cost(const Character& ch, int qty, const item* it) const {
+auto contents_item_location::obtain_cost(const Character& ch, int qty, const item* it) const
+    -> int {
     if (container->get_use("holster")) {
         auto ptr = dynamic_cast<const holster_actor*>(
             container->type->get_use("holster")->get_actor_ptr());
@@ -475,21 +513,25 @@ int contents_item_location::obtain_cost(const Character& ch, int qty, const item
     return INVENTORY_HANDLING_PENALTY + container->obtain_cost(ch, qty);
 }
 
-tripoint_bub_ms contents_item_location::bub_pos(const item*) const { return container->bub_pos(); }
+auto contents_item_location::bub_pos(const item*) const -> tripoint_bub_ms {
+    return container->bub_pos();
+}
 
-tripoint_abs_ms contents_item_location::abs_pos(const item*) const { return container->abs_pos(); }
+auto contents_item_location::abs_pos(const item*) const -> tripoint_abs_ms {
+    return container->abs_pos();
+}
 
-dimension_id contents_item_location::get_dimension(const item*) const {
+auto contents_item_location::get_dimension(const item*) const -> dimension_id {
     return dimension_id{}; // TODO
 }
 
-std::string contents_item_location::describe(const Character*, const item*) const {
+auto contents_item_location::describe(const Character*, const item*) const -> std::string {
     return string_format(_("inside %s"), container->tname());
 }
 
-item* contents_item_location::parent() const { return container; }
+auto contents_item_location::parent() const -> item* { return container; }
 
-detached_ptr<item> component_item_location::detach(item* it) {
+auto component_item_location::detach(item* it) -> detached_ptr<item> {
     return container->remove_component(*it);
 }
 
@@ -505,7 +547,7 @@ partial_con_item_location::partial_con_item_location(
     const tripoint_abs_ms& position, const dimension_id& dim_id)
     : tile_item_location(position, dim_id) {}
 
-detached_ptr<item> partial_con_item_location::detach(item*) {
+auto partial_con_item_location::detach(item*) -> detached_ptr<item> {
     debugmsg("Tried to detach an item from a partial construction");
     return detached_ptr<item>();
 }

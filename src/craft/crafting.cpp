@@ -109,7 +109,7 @@ static const std::string flag_FULL_MAGAZINE("FULL_MAGAZINE");
 static const std::string flag_NO_RESIZE("NO_RESIZE");
 static const std::string flag_UNCRAFT_LIQUIDS_CONTAINED("UNCRAFT_LIQUIDS_CONTAINED");
 
-static bool crafting_allowed(const Character& who, const recipe& rec) {
+static auto crafting_allowed(const Character& who, const recipe& rec) -> bool {
     if (morale_crafting_speed_multiplier(who, rec) <= 0.0f) {
         add_msg(m_info, _("Your morale is too low to craft such a difficult thing…"));
         return false;
@@ -127,7 +127,7 @@ static bool crafting_allowed(const Character& who, const recipe& rec) {
     return true;
 }
 
-float lighting_crafting_speed_multiplier(const Character& who, const recipe& rec) {
+auto lighting_crafting_speed_multiplier(const Character& who, const recipe& rec) -> float {
     if (rec.has_flag(flag_BLIND_NO_EFFECT) || character_funcs::can_see_fine_details(who)) {
         return 1.0f;
     }
@@ -182,7 +182,7 @@ float lighting_crafting_speed_multiplier(const Character& who, const recipe& rec
     }
 }
 
-float morale_crafting_speed_multiplier(const Character& who, const recipe& rec) {
+auto morale_crafting_speed_multiplier(const Character& who, const recipe& rec) -> float {
     int morale = who.get_morale_level();
     if (morale >= 0) {
         // No bonus for being happy yet
@@ -204,7 +204,8 @@ float morale_crafting_speed_multiplier(const Character& who, const recipe& rec) 
     return 1.0f / morale_effect;
 }
 
-template <typename T> static float lerped_multiplier(const T& value, const T& low, const T& high) {
+template <typename T>
+static auto lerped_multiplier(const T& value, const T& low, const T& high) -> float {
     // No effect if less than allowed value
     if (value < low) { return 1.0f; }
     // Bottom out at 25% speed
@@ -214,7 +215,7 @@ template <typename T> static float lerped_multiplier(const T& value, const T& lo
     return 1.0f + (value - low) * (0.25f - 1.0f) / (high - low);
 }
 
-float workbench_crafting_speed_multiplier(const item& craft, const bench_location& bench) {
+auto workbench_crafting_speed_multiplier(const item& craft, const bench_location& bench) -> float {
     float multiplier = 0.0f;
     units::mass allowed_mass;
     units::volume allowed_volume;
@@ -273,7 +274,7 @@ float workbench_crafting_speed_multiplier(const item& craft, const bench_locatio
     return multiplier;
 }
 
-float crafting_speed_multiplier(const Character& who, const recipe& rec, bool) {
+auto crafting_speed_multiplier(const Character& who, const recipe& rec, bool) -> float {
     const auto tools_multi = crafting_tools_speed_multiplier(who, rec);
     auto result =
         morale_crafting_speed_multiplier(who, rec) * lighting_crafting_speed_multiplier(who, rec)
@@ -287,9 +288,9 @@ float crafting_speed_multiplier(const Character& who, const recipe& rec, bool) {
     return result;
 }
 
-float crafting_speed_multiplier(
+auto crafting_speed_multiplier(
     const Character& who, const item& craft, const bench_location& bench,
-    const std::optional<float> tools_multi_override) {
+    const std::optional<float> tools_multi_override) -> float {
     if (!craft.is_craft()) {
         debugmsg("Can't calculate crafting speed multiplier of non-craft '%s'", craft.tname());
         return 1.0f;
@@ -360,7 +361,7 @@ float crafting_speed_multiplier(
     return total_multi;
 }
 
-bool Character::has_morale_to_craft() const { return get_morale_level() >= -50; }
+auto Character::has_morale_to_craft() const -> bool { return get_morale_level() >= -50; }
 
 void Character::craft(const tripoint_bub_ms& loc) {
     int batch_size = 0;
@@ -386,7 +387,7 @@ void Character::long_craft(const tripoint_bub_ms& loc) {
     }
 }
 
-bool Character::making_would_work(const recipe_id& id_to_make, int batch_size) {
+auto Character::making_would_work(const recipe_id& id_to_make, int batch_size) -> bool {
     const auto& making = *id_to_make;
     if (!(making && crafting_allowed(*this, making))) { return false; }
 
@@ -405,7 +406,7 @@ bool Character::making_would_work(const recipe_id& id_to_make, int batch_size) {
     return check_eligible_containers_for_crafting(making, batch_size);
 }
 
-int Character::available_assistant_count(const recipe& rec) const {
+auto Character::available_assistant_count(const recipe& rec) const -> int {
     // NPCs around you should assist in batch production if they have the skills
     // TODO: Cache them in activity, include them in modifier calculations
     const auto helpers = character_funcs::get_crafting_helpers(*this);
@@ -414,18 +415,20 @@ int Character::available_assistant_count(const recipe& rec) const {
     });
 }
 
-int Character::base_time_to_craft(const recipe& rec, int batch_size) const {
+auto Character::base_time_to_craft(const recipe& rec, int batch_size) const -> int {
     const size_t assistants = available_assistant_count(rec);
     return rec.batch_time(batch_size, 1.0f, assistants);
 }
 
-int Character::expected_time_to_craft(const recipe& rec, int batch_size, bool in_progress) const {
+auto Character::expected_time_to_craft(const recipe& rec, int batch_size, bool in_progress) const
+    -> int {
     const size_t assistants = available_assistant_count(rec);
     float modifier = crafting_speed_multiplier(*this, rec, in_progress);
     return rec.batch_time(batch_size, modifier, assistants);
 }
 
-bool Character::check_eligible_containers_for_crafting(const recipe& rec, int batch_size) const {
+auto Character::check_eligible_containers_for_crafting(const recipe& rec, int batch_size) const
+    -> bool {
     std::vector<const item*> conts = get_eligible_containers_for_crafting();
     std::vector<detached_ptr<item>> all = rec.create_results(batch_size);
     std::vector<detached_ptr<item>> bps = rec.create_byproducts(batch_size);
@@ -478,7 +481,7 @@ bool Character::check_eligible_containers_for_crafting(const recipe& rec, int ba
     return true;
 }
 
-static bool is_container_eligible_for_crafting(const item& cont, bool allow_bucket) {
+static auto is_container_eligible_for_crafting(const item& cont, bool allow_bucket) -> bool {
     if (cont.is_watertight_container() || (allow_bucket && cont.is_bucket())) {
         return !cont.is_container_full(allow_bucket);
     }
@@ -486,7 +489,7 @@ static bool is_container_eligible_for_crafting(const item& cont, bool allow_buck
     return false;
 }
 
-std::vector<const item*> Character::get_eligible_containers_for_crafting() const {
+auto Character::get_eligible_containers_for_crafting() const -> std::vector<const item*> {
     std::vector<const item*> conts;
 
     for (const item* it : wielded_items()) {
@@ -525,7 +528,7 @@ std::vector<const item*> Character::get_eligible_containers_for_crafting() const
     return conts;
 }
 
-bool Character::can_make(const recipe* r, int batch_size) {
+auto Character::can_make(const recipe* r, int batch_size) -> bool {
     const inventory& crafting_inv = crafting_inventory();
 
     if (has_recipe(r, crafting_inv, character_funcs::get_crafting_helpers(*this)) < 0) {
@@ -536,7 +539,8 @@ bool Character::can_make(const recipe* r, int batch_size) {
         .can_make_with_inventory(crafting_inv, r->get_component_filter(), batch_size);
 }
 
-bool Character::can_start_craft(const recipe* rec, recipe_filter_flags flags, int batch_size) {
+auto Character::can_start_craft(const recipe* rec, recipe_filter_flags flags, int batch_size)
+    -> bool {
     if (!rec) { return false; }
 
     const inventory& inv = crafting_inventory();
@@ -544,12 +548,12 @@ bool Character::can_start_craft(const recipe* rec, recipe_filter_flags flags, in
         inv, rec->get_component_filter(flags), batch_size, cost_adjustment::start_only);
 }
 
-const inventory& Character::crafting_inventory(bool clear_path) {
+auto Character::crafting_inventory(bool clear_path) -> const inventory& {
     return crafting_inventory(tripoint_bub_ms::zero(), PICKUP_RANGE, clear_path);
 }
 
-const inventory& Character::crafting_inventory(
-    const tripoint_bub_ms& src_pos, int radius, bool clear_path) {
+auto Character::crafting_inventory(const tripoint_bub_ms& src_pos, int radius, bool clear_path)
+    -> const inventory& {
     auto inv_pos = src_pos;
     if (src_pos == tripoint_bub_ms::zero()) { inv_pos = bub_pos(); }
     const auto cache_hit = cached_time == calendar::turn && cached_position == inv_pos;
@@ -717,7 +721,7 @@ static void set_item_inventory(Character& who, detached_ptr<item>&& newit) {
     return set_item_map_or_vehicle(who, who.bub_pos(), std::move(newit));
 }
 
-item* Character::start_craft(craft_command& command, const tripoint_bub_ms&) {
+auto Character::start_craft(craft_command& command, const tripoint_bub_ms&) -> item* {
     if (command.empty()) {
         debugmsg("Attempted to start craft with empty command");
         return nullptr;
@@ -820,7 +824,7 @@ void Character::craft_skill_gain(const item& craft, const int& multiplier) {
     }
 }
 
-double Character::crafting_success_roll(const recipe& making) const {
+auto Character::crafting_success_roll(const recipe& making) const -> double {
     int secondary_dice = 0;
     int secondary_difficulty = 0;
     for (const auto& pr : making.required_skills) {
@@ -891,7 +895,7 @@ double Character::crafting_success_roll(const recipe& making) const {
     return skill_roll / diff_roll;
 }
 
-int item::get_next_failure_point() const {
+auto item::get_next_failure_point() const -> int {
     if (!is_craft()) {
         debugmsg("get_next_failure_point() called on non-craft '%s.'  Aborting.", tname());
         return INT_MAX;
@@ -924,7 +928,7 @@ static void destroy_random_component(item& craft, const Character& crafter) {
         destroyed->tname());
 }
 
-bool item::handle_craft_failure(Character& crafter) {
+auto item::handle_craft_failure(Character& crafter) -> bool {
     if (!is_craft()) {
         debugmsg("handle_craft_failure() called on non-craft '%s.'  Aborting.", tname());
         return false;
@@ -963,7 +967,7 @@ bool item::handle_craft_failure(Character& crafter) {
     return false;
 }
 
-requirement_data item::get_continue_reqs() const {
+auto item::get_continue_reqs() const -> requirement_data {
     if (!is_craft()) {
         debugmsg("get_continue_reqs() called on non-craft '%s.'  Aborting.", tname());
         return requirement_data();
@@ -1180,7 +1184,7 @@ void complete_craft(Character& who, item& craft) {
     who.inv_restack();
 }
 
-bool Character::can_continue_craft(item& craft) {
+auto Character::can_continue_craft(item& craft) -> bool {
     if (!craft.is_craft()) {
         debugmsg("complete_craft() called on non-craft '%s.'  Aborting.", craft.tname());
         return false;
@@ -1304,9 +1308,9 @@ bool Character::can_continue_craft(item& craft) {
 
     return true;
 }
-const requirement_data* Character::select_requirements(
+auto Character::select_requirements(
     const std::vector<const requirement_data*>& alternatives, int batch, const inventory& inv,
-    const std::function<bool(const item&)>& filter) const {
+    const std::function<bool(const item&)>& filter) const -> const requirement_data* {
     assert(!alternatives.empty());
     if (alternatives.size() == 1 || !is_avatar()) { return alternatives.front(); }
 
@@ -1333,9 +1337,9 @@ const requirement_data* Character::select_requirements(
 
 /* selection of component if a recipe requirement has multiple options (e.g. 'duct tap' or 'welder')
  */
-comp_selection<item_comp> Character::select_item_component(
+auto Character::select_item_component(
     const std::vector<item_comp>& components, int batch, inventory& map_inv, bool can_cancel,
-    const std::function<bool(const item&)>& filter, bool player_inv) {
+    const std::function<bool(const item&)>& filter, bool player_inv) -> comp_selection<item_comp> {
     std::vector<item_comp> player_has;
     std::vector<item_comp> map_has;
     std::vector<item_comp> mixed;
@@ -1525,15 +1529,15 @@ static void empty_buckets(Character& p) {
     }
 }
 
-std::vector<detached_ptr<item>> Character::consume_items(
-    const comp_selection<item_comp>& is, int batch,
-    const std::function<bool(const item&)>& filter) {
+auto Character::consume_items(
+    const comp_selection<item_comp>& is, int batch, const std::function<bool(const item&)>& filter)
+    -> std::vector<detached_ptr<item>> {
     return consume_items(get_map(), is, batch, bub_pos(), PICKUP_RANGE, filter);
 }
 
-std::vector<detached_ptr<item>> Character::consume_items(
+auto Character::consume_items(
     map& m, const comp_selection<item_comp>& is, int batch, const tripoint_bub_ms& origin,
-    int radius, const std::function<bool(const item&)>& filter) {
+    int radius, const std::function<bool(const item&)>& filter) -> std::vector<detached_ptr<item>> {
     std::vector<detached_ptr<item>> ret;
 
     item_comp selected_comp = is.comp;
@@ -1608,9 +1612,9 @@ std::vector<detached_ptr<item>> Character::consume_items(
 /* This call is in-efficient when doing it for multiple items with the same map inventory.
 In that case, consider using select_item_component with 1 pre-created map inventory, and then
 passing the results to consume_items */
-std::vector<detached_ptr<item>> Character::consume_items(
+auto Character::consume_items(
     const std::vector<item_comp>& components, int batch,
-    const std::function<bool(const item&)>& filter) {
+    const std::function<bool(const item&)>& filter) -> std::vector<detached_ptr<item>> {
     inventory map_inv;
     map_inv.form_from_map(bub_pos(), PICKUP_RANGE, this);
     return consume_items(
@@ -1623,7 +1627,7 @@ struct avail_tool_comp {
           charges(charges),
           ideal(ideal) {}
     avail_tool_comp(const avail_tool_comp&) = default;
-    avail_tool_comp& operator=(const avail_tool_comp&) = default;
+    auto operator=(const avail_tool_comp&) -> avail_tool_comp& = default;
 
     comp_selection<tool_comp> comp;
     int charges;
@@ -1632,9 +1636,9 @@ struct avail_tool_comp {
 
 namespace crafting {
 
-static std::vector<avail_tool_comp> find_tool_component(
+static auto find_tool_component(
     Character* player_with_inv, const std::vector<tool_comp>& tools, int batch,
-    const inventory& map_inv, cost_adjustment charge_mod) {
+    const inventory& map_inv, cost_adjustment charge_mod) -> std::vector<avail_tool_comp> {
     std::vector<avail_tool_comp> available_tools;
 
     auto calc_charges = [&](const tool_comp& t) {
@@ -1709,9 +1713,9 @@ static std::vector<avail_tool_comp> find_tool_component(
     return available_tools;
 }
 
-static comp_selection<tool_comp> query_tool_selection(
+static auto query_tool_selection(
     const std::vector<avail_tool_comp>& available_tools, const std::string& hotkeys,
-    bool can_cancel, bool is_npc) {
+    bool can_cancel, bool is_npc) -> comp_selection<tool_comp> {
     if (available_tools.empty()) {
         // This SHOULD only happen if cooking with a fire,
         // and the fire goes out.
@@ -1765,26 +1769,26 @@ static comp_selection<tool_comp> query_tool_selection(
     return available_tools.at(static_cast<size_t>(tmenu.ret)).comp;
 }
 
-comp_selection<tool_comp> select_tool_component(
+auto select_tool_component(
     const std::vector<tool_comp>& tools, int batch, const inventory& map_inv,
     Character* player_with_inv, bool can_cancel, const std::string& hotkeys,
-    cost_adjustment adjustment) {
+    cost_adjustment adjustment) -> comp_selection<tool_comp> {
     std::vector<avail_tool_comp> options =
         find_tool_component(player_with_inv, tools, batch, map_inv, adjustment);
     bool is_npc = player_with_inv ? player_with_inv->is_npc() : false;
     return query_tool_selection(options, hotkeys, can_cancel, is_npc);
 }
 
-comp_selection<tool_comp> select_tool_component(
+auto select_tool_component(
     const std::vector<tool_comp>& tools, int batch, const inventory& map_inv,
-    Character* player_with_inv, bool can_cancel) {
+    Character* player_with_inv, bool can_cancel) -> comp_selection<tool_comp> {
     return select_tool_component(
         tools, batch, map_inv, player_with_inv, can_cancel, DEFAULT_HOTKEYS, cost_adjustment::none);
 }
 
 } // namespace crafting
 
-bool Character::craft_consume_tools(item& craft, int mulitplier, bool start_craft) {
+auto Character::craft_consume_tools(item& craft, int mulitplier, bool start_craft) -> bool {
     if (!craft.is_craft()) {
         debugmsg("craft_consume_tools() called on non-craft '%s.' Aborting.", craft.tname());
         return false;
@@ -1912,8 +1916,8 @@ void Character::consume_tools(
         batch);
 }
 
-ret_val<bool> crafting::can_disassemble(
-    const Character& who, const item& obj, const inventory& inv) {
+auto crafting::can_disassemble(const Character& who, const item& obj, const inventory& inv)
+    -> ret_val<bool> {
     const auto& r = recipe_dictionary::get_uncraft(obj.typeId());
 
     if (!r || obj.has_flag(flag_ETHEREAL_ITEM)) {
@@ -1988,8 +1992,8 @@ struct disass_prompt_result {
     const recipe* r = nullptr;
 };
 
-static disass_prompt_result prompt_disassemble_in_seq(
-    avatar& you, const item& obj, bool interactive, bool autoselect_max) {
+static auto prompt_disassemble_in_seq(
+    avatar& you, const item& obj, bool interactive, bool autoselect_max) -> disass_prompt_result {
     disass_prompt_result res;
 
     const ret_val<bool> can_do = crafting::can_disassemble(you, obj, you.crafting_inventory());
@@ -2066,7 +2070,7 @@ static disass_prompt_result prompt_disassemble_in_seq(
     return res;
 }
 
-static bool prompt_disassemble_single(avatar& you, item* target, bool interactive) {
+static auto prompt_disassemble_single(avatar& you, item* target, bool interactive) -> bool {
     if (!target) {
         add_msg(_("Never mind."));
         return false;
@@ -2089,16 +2093,16 @@ static bool prompt_disassemble_single(avatar& you, item* target, bool interactiv
     return true;
 }
 
-bool crafting::disassemble(avatar& you) {
+auto crafting::disassemble(avatar& you) -> bool {
     item* target = game_menus::inv::disassemble(you);
     return prompt_disassemble_single(you, target, false);
 }
 
-bool crafting::disassemble(avatar& you, item& target) {
+auto crafting::disassemble(avatar& you, item& target) -> bool {
     return prompt_disassemble_single(you, &target, true);
 }
 
-bool crafting::disassemble_all(avatar& you, bool recursively) {
+auto crafting::disassemble_all(avatar& you, bool recursively) -> bool {
     std::vector<iuse_location> targets;
 
     auto pos = you.bub_pos();
@@ -2294,7 +2298,7 @@ void remove_ammo(item& dis_item, Character& who) {
     }
 }
 
-bench_location find_best_bench(const Character& who, const item& craft) {
+auto find_best_bench(const Character& who, const item& craft) -> bench_location {
     bool can_lift = who.can_wield(craft).success() && who.weight_capacity() >= craft.weight();
     std::pair<bench_type, float> bench_here =
         crafting::best_bench_here(craft, who.bub_pos(), can_lift);
@@ -2332,8 +2336,8 @@ bench_location find_best_bench(const Character& who, const item& craft) {
 
 namespace crafting {
 
-std::pair<bench_type, float> best_bench_here(
-    const item& craft, const tripoint_bub_ms& loc, bool can_lift) {
+auto best_bench_here(const item& craft, const tripoint_bub_ms& loc, bool can_lift)
+    -> std::pair<bench_type, float> {
     bench_type best_type = bench_type::ground;
     const auto abs_loc = bub_to_abs(loc);
     float best_mult =
@@ -2368,8 +2372,8 @@ std::pair<bench_type, float> best_bench_here(
     return std::make_pair(best_type, best_mult);
 }
 
-std::set<itype_id> get_books_for_recipe(
-    const Character& c, const inventory& crafting_inv, const recipe* r) {
+auto get_books_for_recipe(const Character& c, const inventory& crafting_inv, const recipe* r)
+    -> std::set<itype_id> {
     std::set<itype_id> book_ids;
     const int skill_level = c.get_skill_level(r->skill_used);
     for (auto& book_lvl : r->booksets) {
@@ -2382,7 +2386,7 @@ std::set<itype_id> get_books_for_recipe(
     return book_ids;
 }
 
-std::set<itype_id> get_books_for_recipe(const recipe* r) {
+auto get_books_for_recipe(const recipe* r) -> std::set<itype_id> {
     std::set<itype_id> book_ids;
     std::ranges::transform(
         r->booksets, std::inserter(book_ids, book_ids.end()),
@@ -2390,9 +2394,9 @@ std::set<itype_id> get_books_for_recipe(const recipe* r) {
     return book_ids;
 }
 
-int charges_for_complete(int full_charges) { return full_charges; }
-int charges_for_starting(int full_charges) { return full_charges / 20 + full_charges % 20; }
-int charges_for_continuing(int full_charges) { return full_charges / 20; }
+auto charges_for_complete(int full_charges) -> int { return full_charges; }
+auto charges_for_starting(int full_charges) -> int { return full_charges / 20 + full_charges % 20; }
+auto charges_for_continuing(int full_charges) -> int { return full_charges / 20; }
 
 
 } // namespace crafting
