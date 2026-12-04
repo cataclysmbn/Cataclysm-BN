@@ -90,7 +90,7 @@ template <cata_variant_type Type> struct convert;
 
 template <typename T, size_t... I>
 constexpr auto type_for_impl(std::index_sequence<I...>) -> cata_variant_type {
-    constexpr size_t num_types = static_cast<size_t>(cata_variant_type::num_types);
+    constexpr auto num_types = static_cast<size_t>(cata_variant_type::num_types);
     constexpr std::array<bool, num_types> matches = {
         {std::is_same_v<T, typename convert<static_cast<cata_variant_type>(I)>::type>...}};
     for (size_t i = 0; i < num_types; ++i) {
@@ -274,7 +274,7 @@ template <> struct convert<cata_variant_type::zone_type_id>: convert_string_id<z
 } // namespace cata_variant_detail
 
 template <typename T> constexpr auto cata_variant_type_for() -> cata_variant_type {
-    constexpr size_t num_types = static_cast<size_t>(cata_variant_type::num_types);
+    constexpr auto num_types = static_cast<size_t>(cata_variant_type::num_types);
     using SimpleT = std::remove_cv_t<std::remove_reference_t<T>>;
     return cata_variant_detail::type_for_impl<SimpleT>(std::make_index_sequence<num_types>{});
 }
