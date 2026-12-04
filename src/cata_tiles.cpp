@@ -58,6 +58,7 @@
 #    include "profile.h"
 #    include "rect_range.h"
 #    include "scent_map.h"
+#    include "sdl/temperature_heatmap.h"
 #    include "sdl_utils.h"
 #    include "sdl/sdl_wrappers.h"
 #    include "sdltiles.h"
@@ -3497,30 +3498,20 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
 
                 // Add temperature value to the overlay_strings list for every visible tile when displaying temperature
                 if( g->display_overlay_state( ACTION_DISPLAY_TEMPERATURE ) && !invis ) {
-                    const auto temp = get_weather().get_temperature( tripoint_abs_omt{temp_x, temp_y, center.z()} );
-                    short color;
-                    const short bold = 8;
-                    if( temp > 40_c ) {
-                        color = catacurses::red;
-                    } else if( temp > 25_c ) {
-                        color = catacurses::yellow + bold;
-                    } else if( temp > 10_c ) {
-                        color = catacurses::green + bold;
-                    } else if( temp > 0_c ) {
-                        color = catacurses::white + bold;
-                    } else if( temp > -10_c ) {
-                        color = catacurses::cyan + bold;
-                    } else {
-                        color = catacurses::blue + bold;
-                    }
+                    const auto tile_pos = point_bub_ms( temp_x, temp_y );
+                    const auto temp = get_weather().get_temperature( map_local_to_abs( here,
+                                      tripoint_bub_ms( tile_pos, center.z() ) ) );
+                    auto block_color = temperature_heatmap_color( temp );
+                    block_color.a = 100;
+                    color_blocks.first = SDL_BLENDMODE_BLEND;
+                    color_blocks.second.emplace( player_to_screen( tile_pos ), block_color );
                     const auto display_option = get_option<std::string>( "USE_CELSIUS" );
                     const int temp_value = display_option == "kelvin" ? units::to_kelvins( temp )
                                            : display_option == "fahrenheit" ? units::to_fahrenheit( temp )
                                            : units::to_celsius( temp );
 
-                    overlay_strings.emplace( player_to_screen( point_bub_ms( temp_x, temp_y ) ) + point( tile_width / 2,
-                                             0 ),
-                                             formatted_text( std::to_string( temp_value ), color,
+                    overlay_strings.emplace( player_to_screen( tile_pos ) + point( tile_width / 2, 0 ),
+                                             formatted_text( std::to_string( temp_value ), catacurses::white + 8,
                                                      direction::NORTH ) );
                 }
 
