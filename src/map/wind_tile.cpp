@@ -1,9 +1,9 @@
 #include "wind_tile.h"
 
-#include "../distribution_grid.h"
-#include "../json.h"
 #include "../weather/weather.h"
 #include "../weather/wind_power.h"
+#include "map/distribution_grid.h"
+#include "utils/json.h"
 
 #include <algorithm>
 #include <climits>

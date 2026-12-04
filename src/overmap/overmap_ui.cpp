@@ -8,7 +8,6 @@
 #ifdef TILES
 #    include "sdl/cata_tiles.h"
 #endif // TILES
-#include "../ime.h"
 #include "activity/player_activity.h"
 #include "game/game.h"
 #include "game/game_constants.h"
@@ -36,6 +35,7 @@
 #include "overmapbuffer.h"
 #include "platform/cursesdef.h"
 #include "platform/cursesport.h"
+#include "platform/ime.h"
 #include "sdl/sdltiles.h"
 #include "sdl/sounds.h"
 #include "ui/color.h"
