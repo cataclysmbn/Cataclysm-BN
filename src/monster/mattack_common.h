@@ -1,6 +1,7 @@
 #pragma once
 
 #include "utils/clone_ptr.h"
+#include "utils/type_id.h"
 
 #include <memory>
 #include <string>
