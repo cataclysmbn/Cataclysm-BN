@@ -2023,10 +2023,10 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
-                               "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                               "", iteminfo::no_newline, min_nutr.kcal );
             if( max_nutr.kcal != min_nutr.kcal ) {
                 info.emplace_back( "FOOD", _( "-" ),
-                                   "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                                   "", iteminfo::no_newline, max_nutr.kcal );
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
@@ -5357,8 +5357,10 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
                   contents_item.charges > 1 )
                 ? contents_item.charges
                 : quantity;
-            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), labeltext,
+            // Put the burnt adjective of the container next to the container label.
+            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), burntext + labeltext,
                                       contents_item.tname( contents_count, with_prefix ) );
+            burntext.clear();
         } else if( !contents.empty() ) {
             maintext = string_format( vpgettext( "item name",
                                                  //~ %1$s: item name, %2$zd: content size
