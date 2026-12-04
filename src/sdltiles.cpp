@@ -363,7 +363,7 @@ static void WinCreate()
         action_bar_icons = CreateTextureFromSurface( renderer, load_image( "android/actionbar_icons.png" ) );
         SetTextureBlendMode( action_bar_icons, SDL_BLENDMODE_BLEND );
     } catch( const std::exception &err ) {
-        dbg( D_WARNING ) << "Could not load action bar icons: " << err.what();
+        std::cerr << "Could not load action bar icons: " << err.what() << std::endl;
         action_bar_icons.reset();
     }
 #endif
