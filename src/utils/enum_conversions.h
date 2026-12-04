@@ -39,10 +39,10 @@ template <typename E> auto build_enum_lookup_map() -> std::unordered_map<std::st
     std::unordered_map<std::string, E> result;
 
     using Int = std::underlying_type_t<E>;
-    constexpr Int max = static_cast<Int>(enum_traits<E>::last);
+    constexpr auto max = static_cast<Int>(enum_traits<E>::last);
 
     for (Int i = 0; i < max; ++i) {
-        E e = static_cast<E>(i);
+        auto e = static_cast<E>(i);
         auto inserted = result.emplace(enum_to_string(e), e);
         if (!inserted.second) {
             debugmsg("repeated enum string %s (%d and %d)", inserted.first->first,
