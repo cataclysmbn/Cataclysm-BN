@@ -1,9 +1,21 @@
 name: Android APK (manual)
 
-# Manual-only. Builds just the Android ARM64 APK by reusing the repo's own
-# build.yml, with the same inputs that matrix.yml uses for its Android job.
+# Manual-only. Builds the Android ARM64 APK by reusing the repo's own build.yml
+# (same inputs as matrix.yml), then signs it so it can be installed on a phone.
+#
+# build.yml only signs on pull_request or when release secrets exist, so a manual
+# run produces an UNSIGNED apk ("App not installed"). The `sign` job fixes that.
+#
+# To sign an APK from an earlier run without rebuilding, run this workflow with
+# "run_id" set to that earlier run's number (the number at the end of its URL).
 on:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Optional: sign the APK from this earlier run instead of rebuilding"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   actions: write
@@ -18,6 +30,7 @@ env:
 
 jobs:
   shader-artifacts:
+    if: ${{ inputs.run_id == '' }}
     name: Generate shader artifacts
     runs-on: ubuntu-latest
     container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
@@ -35,6 +48,7 @@ jobs:
           if-no-files-found: error
 
   android:
+    if: ${{ inputs.run_id == '' }}
     needs: shader-artifacts
     uses: ./.github/workflows/build.yml
     with:
@@ -54,3 +68,59 @@ jobs:
       android-localize: false
       upload-artifacts: true
     secrets: inherit
+
+  sign:
+    name: Sign APK
+    needs: android
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download unsigned APK
+        uses: actions/download-artifact@v7
+        with:
+          name: android-x64-touch-${{ inputs.run_id || github.run_id }}
+          path: unsigned
+          run-id: ${{ inputs.run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pick signing key
+        run: |
+          set -euo pipefail
+          KS="$(find android -name 'pr-debug.keystore' | head -n 1 || true)"
+          if [ -n "$KS" ]; then
+            echo "Using the repo's committed debug key: $KS"
+            echo "KS=$KS" >> "$GITHUB_ENV"
+            echo "KS_ALIAS=cbn-pr-debug" >> "$GITHUB_ENV"
+          else
+            echo "::warning::pr-debug.keystore not found; generating a new key. Each build will have a different signature, so you must uninstall the old app before installing a new build."
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+              -alias cbn-debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CBN Debug"
+            echo "KS=debug.keystore" >> "$GITHUB_ENV"
+            echo "KS_ALIAS=cbn-debug" >> "$GITHUB_ENV"
+          fi
+
+      - name: Align and sign
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -n 1)"
+          echo "Using build-tools: $BT"
+          APK="$(ls unsigned/*.apk | head -n 1)"
+          echo "Input: $APK"
+          mkdir -p out
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android \
+            --ks-key-alias "$KS_ALIAS" --key-pass pass:android \
+            --out out/cbn-android-arm64-signed.apk aligned.apk
+          "$BT/apksigner" verify --verbose out/cbn-android-arm64-signed.apk
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbn-android-arm64-signed
+          path: out/cbn-android-arm64-signed.apk
+          if-no-files-found: error
