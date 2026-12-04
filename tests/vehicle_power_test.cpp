@@ -308,7 +308,7 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
             battery.ammo_unset();
             REQUIRE(battery.ammo_remaining() == 0);
             REQUIRE(battery.has_flag(flag_RECHARGE));
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
             WHEN("An hour passes") {
                 // Should use vehicle::update_time, but that doesn't do charging...
                 for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
@@ -327,13 +327,13 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
             battery.ammo_unset();
             REQUIRE(battery.ammo_remaining() == 0);
             REQUIRE(battery.has_flag(flag_RECHARGE));
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
 
             det = item::spawn("soldering_iron");
             item& tool = *det;
             REQUIRE(tool.magazine_current() == nullptr);
             tool.reload(g->u, battery, 1);
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
             WHEN("An hour passes") {
                 for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
                     (void)_;
@@ -353,7 +353,7 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
             tool.put_in(item::spawn("light_battery_cell"));
             tool.set_flag(flag_USE_UPS);
             REQUIRE(tool.ammo_remaining() == 0);
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
             WHEN("An hour passes") {
                 for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
                     (void)_;

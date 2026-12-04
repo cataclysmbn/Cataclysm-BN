@@ -201,19 +201,12 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
         if( !it ) {
             continue;
         }
+        const auto count_before = it->count();
         it = veh.add_item( part, std::move( it ) );
-        if( !it ) {
-            into_vehicle = true;
-        } else {
-            if( obj.count_by_charges() ) {
-                // Maybe we can add a few charges in the trunk and the rest on the ground.
-                it = veh.add_charges( part, std::move( it ) );
-                into_vehicle = true;
-            }
-            if( it ) {
-                fallen_count += it->count();
-                here.add_item_or_charges( where, std::move( it ) );
-            }
+        into_vehicle = into_vehicle || !it || it->count() < count_before;
+        if( it ) {
+            fallen_count += it->count();
+            here.add_item_or_charges( where, std::move( it ) );
         }
         obj.handle_pickup_ownership( c );
     }
