@@ -19,7 +19,7 @@ protected:
     explicit texture_packer(const SDL_Rect& bounds): bounds(bounds) {}
 
 public:
-    virtual std::optional<SDL_Rect> pack(uint32_t w, uint32_t h) = 0;
+    virtual auto pack(uint32_t w, uint32_t h) -> std::optional<SDL_Rect> = 0;
     /// True once pack() fails for every size.
     virtual auto full() const -> bool = 0;
     virtual ~texture_packer() = 0;

@@ -236,7 +236,7 @@ public:
     iteminfo_query(const std::string& bits);
     iteminfo_query(const std::vector<iteminfo_parts>& set_bits);
 
-    bool test(const iteminfo_parts& value) const;
+    auto test(const iteminfo_parts& value) const -> bool;
 
     static const iteminfo_query all;
     static const iteminfo_query no_text;

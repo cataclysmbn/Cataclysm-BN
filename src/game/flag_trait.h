@@ -20,7 +20,7 @@ public:
     json_trait_flag() = default;
 
     /** Fetches flag definition (or null flag if not found) */
-    static const json_trait_flag& get(const std::string& id);
+    static auto get(const std::string& id) -> const json_trait_flag&;
 
     /** Is this a valid (non-null) flag */
     operator bool() const;
@@ -28,9 +28,9 @@ public:
     void check() const;
 
     /** true, if flags were loaded */
-    static bool is_ready();
+    static auto is_ready() -> bool;
 
-    static const std::vector<json_trait_flag>& get_all();
+    static auto get_all() -> const std::vector<json_trait_flag>&;
 
     LUA_TYPE_OPS(json_trait_flag, id);
 

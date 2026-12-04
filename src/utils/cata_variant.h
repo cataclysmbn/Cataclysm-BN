@@ -89,7 +89,7 @@ template <cata_variant_type Type> struct convert;
 // given value type.  e.g. type_for<mtype_id>() == cata_variant_type::mtype_id.
 
 template <typename T, size_t... I>
-constexpr cata_variant_type type_for_impl(std::index_sequence<I...>) {
+constexpr auto type_for_impl(std::index_sequence<I...>) -> cata_variant_type {
     constexpr size_t num_types = static_cast<size_t>(cata_variant_type::num_types);
     constexpr std::array<bool, num_types> matches = {
         {std::is_same_v<T, typename convert<static_cast<cata_variant_type>(I)>::type>...}};
@@ -105,36 +105,36 @@ constexpr cata_variant_type type_for_impl(std::index_sequence<I...>) {
 template <typename T> struct convert_string {
     using type = T;
     static_assert(std::is_same_v<T, std::string>, "Intended for use only with string typedefs");
-    static std::string to_string(const T& v) { return v; }
-    static T from_string(const std::string& v) { return v; }
-    static bool is_valid(const std::string&) { return true; }
+    static auto to_string(const T& v) -> std::string { return v; }
+    static auto from_string(const std::string& v) -> T { return v; }
+    static auto is_valid(const std::string&) -> bool { return true; }
 };
 
 // Inherit from this struct to easily implement convert specializations for any
 // string_id type
 template <typename T> struct convert_string_id {
     using type = T;
-    static std::string to_string(const T& v) { return v.str(); }
-    static T from_string(const std::string& v) { return T(v); }
-    static bool is_valid(const std::string& v) { return from_string(v).is_valid(); }
+    static auto to_string(const T& v) -> std::string { return v.str(); }
+    static auto from_string(const std::string& v) -> T { return T(v); }
+    static auto is_valid(const std::string& v) -> bool { return from_string(v).is_valid(); }
 };
 
 // Inherit from this struct to easily implement convert specializations for any
 // int_id type
 template <typename T> struct convert_int_id {
     using type = T;
-    static std::string to_string(const T& v) { return v.id().str(); }
-    static T from_string(const std::string& v) { return T(v); }
-    static bool is_valid(const std::string& v) { return to_string_id_t<T>(v).is_valid(); }
+    static auto to_string(const T& v) -> std::string { return v.id().str(); }
+    static auto from_string(const std::string& v) -> T { return T(v); }
+    static auto is_valid(const std::string& v) -> bool { return to_string_id_t<T>(v).is_valid(); }
 };
 
 // Inherit from this struct to easily implement convert specializations for any
 // enum type
 template <typename T> struct convert_enum {
     using type = T;
-    static std::string to_string(const T& v) { return io::enum_to_string(v); }
-    static T from_string(const std::string& v) { return io::string_to_enum<T>(v); }
-    static bool is_valid(const std::string& v) { return io::enum_is_valid<T>(v); }
+    static auto to_string(const T& v) -> std::string { return io::enum_to_string(v); }
+    static auto from_string(const std::string& v) -> T { return io::string_to_enum<T>(v); }
+    static auto is_valid(const std::string& v) -> bool { return io::enum_is_valid<T>(v); }
 };
 
 // These are the specializations of convert for each value type.
@@ -145,7 +145,7 @@ static_assert(
 
 template <> struct convert<cata_variant_type::void_> {
     using type = void;
-    static bool is_valid(const std::string& s) { return s.empty(); }
+    static auto is_valid(const std::string& s) -> bool { return s.empty(); }
 };
 
 template <> struct convert<cata_variant_type::add_type>: convert_enum<add_type> {};
@@ -158,9 +158,11 @@ template <> struct convert<cata_variant_type::body_part>: convert_enum<body_part
 
 template <> struct convert<cata_variant_type::bool_> {
     using type = bool;
-    static std::string to_string(const bool v) { return std::to_string(static_cast<int>(v)); }
-    static bool from_string(const std::string& v) { return std::stoi(v); }
-    static bool is_valid(const std::string& v) {
+    static auto to_string(const bool v) -> std::string {
+        return std::to_string(static_cast<int>(v));
+    }
+    static auto from_string(const std::string& v) -> bool { return std::stoi(v); }
+    static auto is_valid(const std::string& v) -> bool {
         // TODO: check for int-ness
         int i = std::stoi(v);
         return i >= 0 && i <= 1;
@@ -169,9 +171,13 @@ template <> struct convert<cata_variant_type::bool_> {
 
 template <> struct convert<cata_variant_type::character_id> {
     using type = character_id;
-    static std::string to_string(const character_id& v) { return std::to_string(v.get_value()); }
-    static character_id from_string(const std::string& v) { return character_id(std::stoi(v)); }
-    static bool is_valid(const std::string&) {
+    static auto to_string(const character_id& v) -> std::string {
+        return std::to_string(v.get_value());
+    }
+    static auto from_string(const std::string& v) -> character_id {
+        return character_id(std::stoi(v));
+    }
+    static auto is_valid(const std::string&) -> bool {
         // TODO: check for int-ness
         return true;
     }
@@ -203,9 +209,9 @@ template <> struct convert<cata_variant_type::furn_str_id>: convert_string_id<fu
 
 template <> struct convert<cata_variant_type::int_> {
     using type = int;
-    static std::string to_string(const int v) { return std::to_string(v); }
-    static int from_string(const std::string& v) { return std::stoi(v); }
-    static bool is_valid(const std::string&) {
+    static auto to_string(const int v) -> std::string { return std::to_string(v); }
+    static auto from_string(const std::string& v) -> int { return std::stoi(v); }
+    static auto is_valid(const std::string&) -> bool {
         // TODO: check for int-ness
         return true;
     }
@@ -266,7 +272,7 @@ template <> struct convert<cata_variant_type::zone_type_id>: convert_string_id<z
 
 } // namespace cata_variant_detail
 
-template <typename T> constexpr cata_variant_type cata_variant_type_for() {
+template <typename T> constexpr auto cata_variant_type_for() -> cata_variant_type {
     constexpr size_t num_types = static_cast<size_t>(cata_variant_type::num_types);
     using SimpleT = std::remove_cv_t<std::remove_reference_t<T>>;
     return cata_variant_detail::type_for_impl<SimpleT>(std::make_index_sequence<num_types>{});
@@ -293,7 +299,8 @@ public:
     // pass the type as a template parameter.
     // In cases where the value type alone is unambiguous, the above
     // simpler constructor call can be used.
-    template <cata_variant_type Type, typename Value> static cata_variant make(Value&& value) {
+    template <cata_variant_type Type, typename Value>
+    static auto make(Value&& value) -> cata_variant {
         return cata_variant(
             Type, cata_variant_detail::convert<Type>::to_string(std::forward<Value>(value)));
     }
@@ -301,11 +308,11 @@ public:
     // Call this to construct from a type + string.  This should rarely be
     // necessary, so think twice before using it (that's why the equivalent
     // constructor is private).
-    static cata_variant from_string(cata_variant_type t, std::string&& v) {
+    static auto from_string(cata_variant_type t, std::string&& v) -> cata_variant {
         return cata_variant(t, std::move(v));
     }
 
-    cata_variant_type type() const { return type_; }
+    auto type() const -> cata_variant_type { return type_; }
 
     template <cata_variant_type Type>
     auto get() const -> typename cata_variant_detail::convert<Type>::type {
@@ -317,13 +324,13 @@ public:
         return cata_variant_detail::convert<Type>::from_string(value_);
     }
 
-    template <typename T> T get() const { return get<cata_variant_type_for<T>()>(); }
+    template <typename T> auto get() const -> T { return get<cata_variant_type_for<T>()>(); }
 
-    const std::string& get_string() const { return value_; }
+    auto get_string() const -> const std::string& { return value_; }
 
-    bool is_valid() const;
+    auto is_valid() const -> bool;
 
-    std::pair<cata_variant_type, std::string> as_pair() const {
+    auto as_pair() const -> std::pair<cata_variant_type, std::string> {
         return std::make_pair(type_, value_);
     }
 
@@ -351,11 +358,13 @@ private:
 namespace std {
 
 template <> struct hash<cata_variant_type> {
-    size_t operator()(const cata_variant_type v) const noexcept { return static_cast<size_t>(v); }
+    auto operator()(const cata_variant_type v) const noexcept -> size_t {
+        return static_cast<size_t>(v);
+    }
 };
 
 template <> struct hash<cata_variant> {
-    size_t operator()(const cata_variant& v) const noexcept {
+    auto operator()(const cata_variant& v) const noexcept -> size_t {
         return cata::tuple_hash()(v.as_pair());
     }
 };

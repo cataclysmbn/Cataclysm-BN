@@ -13,14 +13,14 @@ public:
     /**
      * Predicates used by AI to determine goals.
      */
-    status_t needs_warmth_badly() const;
-    status_t needs_water_badly() const;
-    status_t needs_food_badly() const;
-    status_t can_wear_warmer_clothes() const;
-    status_t can_make_fire() const;
-    status_t can_take_shelter() const;
-    status_t has_water() const;
-    status_t has_food() const;
+    auto needs_warmth_badly() const -> status_t;
+    auto needs_water_badly() const -> status_t;
+    auto needs_food_badly() const -> status_t;
+    auto can_wear_warmer_clothes() const -> status_t;
+    auto can_make_fire() const -> status_t;
+    auto can_take_shelter() const -> status_t;
+    auto has_water() const -> status_t;
+    auto has_food() const -> status_t;
 
 private:
     const Character* subject;

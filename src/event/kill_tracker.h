@@ -29,15 +29,15 @@ public:
     kill_tracker(bool xp_allowed = true);
     void reset(const std::map<mtype_id, int>& kills, const std::vector<std::string>& npc_kills);
     /** returns the number of kills of the given mon_id by the player. */
-    int kill_count(const mtype_id&) const;
+    auto kill_count(const mtype_id&) const -> int;
     /** returns the number of kills of the given monster species by the player. */
-    int kill_count(const species_id&) const;
-    int monster_kill_count() const;
-    int npc_kill_count() const;
+    auto kill_count(const species_id&) const -> int;
+    auto monster_kill_count() const -> int;
+    auto npc_kill_count() const -> int;
     // returns player's "kill xp" for monsters via STK
-    int kill_xp() const;
+    auto kill_xp() const -> int;
 
-    std::string get_kills_text() const;
+    auto get_kills_text() const -> std::string;
 
     void clear();
 
@@ -52,7 +52,7 @@ public:
 
 private:
     bool xp_allowed;
-    bool option_xp() const;
+    auto option_xp() const -> bool;
     std::map<mtype_id, int> kills;      // player's kill count
     std::vector<std::string> npc_kills; // names of NPCs the player killed
 };

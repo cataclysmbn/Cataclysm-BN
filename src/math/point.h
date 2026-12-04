@@ -41,30 +41,30 @@ struct point {
     constexpr point() = default;
     constexpr point(int X, int Y): x(X), y(Y) {}
 
-    constexpr point operator+(point rhs) const { return point(x + rhs.x, y + rhs.y); }
-    point& operator+=(point rhs) {
+    constexpr auto operator+(point rhs) const -> point { return point(x + rhs.x, y + rhs.y); }
+    auto operator+=(point rhs) -> point& {
         x += rhs.x;
         y += rhs.y;
         return *this;
     }
-    constexpr point operator-() const { return point(-x, -y); }
-    constexpr point operator-(point rhs) const { return point(x - rhs.x, y - rhs.y); }
-    point& operator-=(point rhs) {
+    constexpr auto operator-() const -> point { return point(-x, -y); }
+    constexpr auto operator-(point rhs) const -> point { return point(x - rhs.x, y - rhs.y); }
+    auto operator-=(point rhs) -> point& {
         x -= rhs.x;
         y -= rhs.y;
         return *this;
     }
-    constexpr point operator*(const int rhs) const { return point(x * rhs, y * rhs); }
-    friend constexpr point operator*(int lhs, point rhs) { return rhs * lhs; }
-    point& operator*=(const int rhs) {
+    constexpr auto operator*(const int rhs) const -> point { return point(x * rhs, y * rhs); }
+    friend constexpr auto operator*(int lhs, point rhs) -> point { return rhs * lhs; }
+    auto operator*=(const int rhs) -> point& {
         x *= rhs;
         y *= rhs;
         return *this;
     }
-    constexpr point operator/(const int rhs) const { return point(x / rhs, y / rhs); }
+    constexpr auto operator/(const int rhs) const -> point { return point(x / rhs, y / rhs); }
 
 #ifndef CATA_NO_STL
-    point abs() const { return point(std::abs(x), std::abs(y)); }
+    auto abs() const -> point { return point(std::abs(x), std::abs(y)); }
 #endif
 
     /**
@@ -73,19 +73,19 @@ struct point {
      * by @param dim
      * By default rotates around the origin (0, 0).
      * NOLINTNEXTLINE(cata-use-named-point-constants) */
-    point rotate(int turns, point dim = {1, 1}) const;
+    auto rotate(int turns, point dim = {1, 1}) const -> point;
 
-    std::string to_string() const;
+    auto to_string() const -> std::string;
 
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
 
     auto operator<=>(const point&) const = default;
 
-    friend std::ostream& operator<<(std::ostream&, point);
+    friend auto operator<<(std::ostream&, point) -> std::ostream&;
 };
 
-inline int divide_round_to_minus_infinity(int n, int d) {
+inline auto divide_round_to_minus_infinity(int n, int d) -> int {
     // The NOLINT comments here are to suppress a clang-tidy warning that seems
     // to be a clang-tidy bug.  I'd like to get rid of them if the bug is ever
     // fixed.  The warning comes via a project_remain call in
@@ -96,9 +96,9 @@ inline int divide_round_to_minus_infinity(int n, int d) {
     return (n - d + 1) / d; // NOLINT(clang-analyzer-core.DivideZero)
 }
 
-inline point multiply_xy(point p, int f) { return point(p.x * f, p.y * f); }
+inline auto multiply_xy(point p, int f) -> point { return point(p.x * f, p.y * f); }
 
-inline point divide_xy_round_to_minus_infinity(point p, int d) {
+inline auto divide_xy_round_to_minus_infinity(point p, int d) -> point {
     return point(divide_round_to_minus_infinity(p.x, d), divide_round_to_minus_infinity(p.y, d));
 }
 
@@ -113,47 +113,53 @@ struct tripoint {
     constexpr tripoint(int X, int Y, int Z): x(X), y(Y), z(Z) {}
     constexpr tripoint(point p, int Z): x(p.x), y(p.y), z(Z) {}
 
-    constexpr tripoint operator+(const tripoint& rhs) const {
+    constexpr auto operator+(const tripoint& rhs) const -> tripoint {
         return tripoint(x + rhs.x, y + rhs.y, z + rhs.z);
     }
-    constexpr tripoint operator-(const tripoint& rhs) const {
+    constexpr auto operator-(const tripoint& rhs) const -> tripoint {
         return tripoint(x - rhs.x, y - rhs.y, z - rhs.z);
     }
-    tripoint& operator+=(const tripoint& rhs) {
+    auto operator+=(const tripoint& rhs) -> tripoint& {
         x += rhs.x;
         y += rhs.y;
         z += rhs.z;
         return *this;
     }
-    constexpr tripoint operator-() const { return tripoint(-x, -y, -z); }
-    constexpr tripoint operator*(const int rhs) const {
+    constexpr auto operator-() const -> tripoint { return tripoint(-x, -y, -z); }
+    constexpr auto operator*(const int rhs) const -> tripoint {
         return tripoint(x * rhs, y * rhs, z * rhs);
     }
-    friend constexpr tripoint operator*(int lhs, const tripoint& rhs) { return rhs * lhs; }
-    tripoint& operator*=(const int rhs) {
+    friend constexpr auto operator*(int lhs, const tripoint& rhs) -> tripoint { return rhs * lhs; }
+    auto operator*=(const int rhs) -> tripoint& {
         x *= rhs;
         y *= rhs;
         z *= rhs;
         return *this;
     }
-    constexpr tripoint operator/(const int rhs) const {
+    constexpr auto operator/(const int rhs) const -> tripoint {
         return tripoint(x / rhs, y / rhs, z / rhs);
     }
     /*** some point operators and functions ***/
-    constexpr tripoint operator+(point rhs) const { return tripoint(x + rhs.x, y + rhs.y, z); }
-    friend constexpr tripoint operator+(point lhs, const tripoint& rhs) { return rhs + lhs; }
-    constexpr tripoint operator-(point rhs) const { return tripoint(x - rhs.x, y - rhs.y, z); }
-    tripoint& operator+=(point rhs) {
+    constexpr auto operator+(point rhs) const -> tripoint {
+        return tripoint(x + rhs.x, y + rhs.y, z);
+    }
+    friend constexpr auto operator+(point lhs, const tripoint& rhs) -> tripoint {
+        return rhs + lhs;
+    }
+    constexpr auto operator-(point rhs) const -> tripoint {
+        return tripoint(x - rhs.x, y - rhs.y, z);
+    }
+    auto operator+=(point rhs) -> tripoint& {
         x += rhs.x;
         y += rhs.y;
         return *this;
     }
-    tripoint& operator-=(point rhs) {
+    auto operator-=(point rhs) -> tripoint& {
         x -= rhs.x;
         y -= rhs.y;
         return *this;
     }
-    tripoint& operator-=(const tripoint& rhs) {
+    auto operator-=(const tripoint& rhs) -> tripoint& {
         x -= rhs.x;
         y -= rhs.y;
         z -= rhs.z;
@@ -161,19 +167,19 @@ struct tripoint {
     }
 
 #ifndef CATA_NO_STL
-    tripoint abs() const { return tripoint(std::abs(x), std::abs(y), std::abs(z)); }
+    auto abs() const -> tripoint { return tripoint(std::abs(x), std::abs(y), std::abs(z)); }
 #endif
 
-    constexpr point xy() const { return point(x, y); }
+    constexpr auto xy() const -> point { return point(x, y); }
 
     /**
      * Rotates just the x,y component of the tripoint. See point::rotate()
      * NOLINTNEXTLINE(cata-use-named-point-constants) */
-    tripoint rotate(int turns, const point& dim = {1, 1}) const {
+    auto rotate(int turns, const point& dim = {1, 1}) const -> tripoint {
         return tripoint(xy().rotate(turns, dim), z);
     }
 
-    std::string to_string() const;
+    auto to_string() const -> std::string;
 
     /**
      * Rotate x and y components clockwise @param turns times,
@@ -181,21 +187,23 @@ struct tripoint {
      * the dimensions specified by @param dim.
      * By default rotates around the origin (0, 0).
      * NOLINTNEXTLINE(cata-use-named-point-constants) */
-    tripoint rotate_2d(int turns, point dim = {1, 1}) const {
+    auto rotate_2d(int turns, point dim = {1, 1}) const -> tripoint {
         return tripoint(xy().rotate(turns, dim), z);
     }
 
     void serialize(JsonOut& jsout) const;
     void deserialize(JsonIn& jsin);
 
-    friend std::ostream& operator<<(std::ostream&, const tripoint&);
+    friend auto operator<<(std::ostream&, const tripoint&) -> std::ostream&;
 
     auto operator<=>(const tripoint&) const = default;
 };
 
-inline tripoint multiply_xy(const tripoint& p, int f) { return tripoint(p.x * f, p.y * f, p.z); }
+inline auto multiply_xy(const tripoint& p, int f) -> tripoint {
+    return tripoint(p.x * f, p.y * f, p.z);
+}
 
-inline tripoint divide_xy_round_to_minus_infinity(const tripoint& p, int d) {
+inline auto divide_xy_round_to_minus_infinity(const tripoint& p, int d) -> tripoint {
     return tripoint(
         divide_round_to_minus_infinity(p.x, d), divide_round_to_minus_infinity(p.y, d), p.z);
 }
@@ -258,16 +266,17 @@ private:
 
 public:
     spiral_generator_impl(point center, int min_dist, int max_dist);
-    static spiral_generator_impl exhausted(point center, int min_dist, int max_dist);
+    static auto exhausted(point center, int min_dist, int max_dist) -> spiral_generator_impl;
 
     explicit operator bool() const noexcept;
-    bool next();
-    const point& current() const;
+    auto next() -> bool;
+    auto current() const -> const point&;
 
-    bool operator==(const spiral_generator_impl& other) const;
+    auto operator==(const spiral_generator_impl& other) const -> bool;
 };
 
-template <typename _Point, int _Dim = _Point::dimension> _Point convert_point(point p, _Point ref) {
+template <typename _Point, int _Dim = _Point::dimension>
+auto convert_point(point p, _Point ref) -> _Point {
     if constexpr (_Dim == 3) {
         return _Point{p.x, p.y, point_traits<_Point>::z(ref)};
     } else {
@@ -302,37 +311,37 @@ public:
         iterator(const spiral_generator& g, bool);
         iterator(const spiral_generator& g);
         explicit operator bool() const noexcept;
-        iterator& operator++();
+        auto operator++() -> iterator&;
 
-        const _Point& operator*() const;
+        auto operator*() const -> const _Point&;
 
-        bool operator==(const iterator& other) const;
+        auto operator==(const iterator& other) const -> bool;
     };
 
     spiral_generator(_Point center, int min_dist, int max_dist);
-    iterator begin() const;
-    iterator end() const;
+    auto begin() const -> iterator;
+    auto end() const -> iterator;
 };
 
 template <typename _Point>
-inline spiral_generator<_Point> closest_points_generator(
-    _Point center, int min_dist, int max_dist) {
+inline auto closest_points_generator(_Point center, int min_dist, int max_dist)
+    -> spiral_generator<_Point> {
     return spiral_generator<_Point>(center, min_dist, max_dist);
 }
 
 template <typename _Point>
-inline std::vector<_Point> closest_points_first(_Point center, int min_dist, int max_dist) {
+inline auto closest_points_first(_Point center, int min_dist, int max_dist) -> std::vector<_Point> {
     auto gen = closest_points_generator(center, min_dist, max_dist);
     return std::vector(gen.begin(), gen.end());
 }
 
 template <typename _Point>
-inline spiral_generator<_Point> closest_points_generator(_Point center, int max_dist) {
+inline auto closest_points_generator(_Point center, int max_dist) -> spiral_generator<_Point> {
     return closest_points_generator(center, 0, max_dist);
 }
 
 template <typename _Point>
-inline std::vector<_Point> closest_points_first(_Point center, int max_dist) {
+inline auto closest_points_first(_Point center, int max_dist) -> std::vector<_Point> {
     return closest_points_first(center, 0, max_dist);
 }
 
@@ -357,13 +366,14 @@ inline spiral_generator<_Point>::iterator::operator bool() const noexcept {
 }
 
 template <typename _Point>
-inline spiral_generator<_Point>::iterator& spiral_generator<_Point>::iterator::operator++() {
+inline auto spiral_generator<_Point>::iterator::operator++()
+    -> spiral_generator<_Point>::iterator& {
     if (generator.next()) { current = detail::convert_point(generator.current(), origin); }
     return *this;
 }
 
 template <typename _Point>
-inline bool spiral_generator<_Point>::iterator::operator==(const iterator& other) const {
+inline auto spiral_generator<_Point>::iterator::operator==(const iterator& other) const -> bool {
     return generator == other.generator;
 }
 
@@ -374,17 +384,17 @@ inline spiral_generator<_Point>::spiral_generator(_Point center, int min_dist, i
       max_dist(max_dist) {}
 
 template <typename _Point>
-inline spiral_generator<_Point>::iterator spiral_generator<_Point>::begin() const {
+inline auto spiral_generator<_Point>::begin() const -> spiral_generator<_Point>::iterator {
     return iterator(*this);
 }
 
 template <typename _Point>
-inline spiral_generator<_Point>::iterator spiral_generator<_Point>::end() const {
+inline auto spiral_generator<_Point>::end() const -> spiral_generator<_Point>::iterator {
     return iterator(*this, false);
 }
 
 template <typename _Point>
-inline const _Point& spiral_generator<_Point>::iterator::operator*() const {
+inline auto spiral_generator<_Point>::iterator::operator*() const -> const _Point& {
     return current;
 }
 
@@ -399,7 +409,7 @@ static constexpr point point_max{tripoint_max.xy()};
 // or a component of one.
 namespace std {
 template <> struct hash<point> {
-    std::size_t operator()(point k) const noexcept {
+    auto operator()(point k) const noexcept -> std::size_t {
         constexpr uint64_t a = 2862933555777941757;
         size_t result = k.y;
         result *= a;
@@ -413,7 +423,7 @@ template <> struct hash<point> {
 // or a component of one.
 namespace std {
 template <> struct hash<tripoint> {
-    std::size_t operator()(const tripoint& k) const noexcept {
+    auto operator()(const tripoint& k) const noexcept -> std::size_t {
         constexpr uint64_t a = 2862933555777941757;
         size_t result = k.z;
         result *= a;

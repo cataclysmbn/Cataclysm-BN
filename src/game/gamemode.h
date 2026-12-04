@@ -8,14 +8,14 @@
 enum action_id : int;
 struct special_game;
 
-std::string special_game_name(special_game_type id);
-std::unique_ptr<special_game> get_special_game(special_game_type id);
+auto special_game_name(special_game_type id) -> std::string;
+auto get_special_game(special_game_type id) -> std::unique_ptr<special_game>;
 
 struct special_game {
     virtual ~special_game() = default;
-    virtual special_game_type id() { return special_game_type::NONE; }
+    virtual auto id() -> special_game_type { return special_game_type::NONE; }
     // Run when the game begins
-    virtual bool init() { return true; }
+    virtual auto init() -> bool { return true; }
     // Run every turn--before any player actions
     virtual void per_turn() {}
     // Run after a keypress, but before the game handles the action
