@@ -103,7 +103,7 @@
   {
     "type": "vehicle_group",
     "id": "lake_boats",
-    "//": "Various boats that might have been abandoned out on the open water.  ~25% small craft, 25% larger commercial boats, 25% police/military, and 25% novelty/replica craft.",
+    "//": "Various boats that might have been abandoned out on the open water.  ~25% small craft, 25% larger commercial boats, 25% police/military, and 25% novelty/replica craft, plus navigation buoys.",
     "vehicles": [
       [ "canoe", 75 ],
       [ "kayak", 25 ],

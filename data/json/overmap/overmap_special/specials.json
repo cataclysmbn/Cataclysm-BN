@@ -6411,10 +6411,10 @@
       }
     ],
     "place_nested": [
-      { "point": [ 0, 1, -6 ], "special": "lab_basement" },
-      { "point": [ 0, -1, -6 ], "special": "lab_basement" },
-      { "point": [ 1, 0, -6 ], "special": "lab_basement" },
-      { "point": [ -1, 0, -6 ], "special": "lab_basement" }
+      { "point": [ 0, 2, -6 ], "special": "lab_basement" },
+      { "point": [ 0, 0, -6 ], "special": "lab_basement" },
+      { "point": [ 1, 1, -6 ], "special": "lab_basement" },
+      { "point": [ -1, 1, -6 ], "special": "lab_basement" }
     ],
     "locations": [ "lake_surface" ],
     "occurrences": [ 25, 100 ],
@@ -6900,7 +6900,7 @@
     "overmaps": [
       { "point": [ 0, 0, 0 ], "overmap": "cargo_ship_surface" },
       { "point": [ 0, 1, 0 ], "overmap": "cargo_ship_surface" },
-      { "point": [ 1, 2, 0 ], "overmap": "cargo_ship_surface" },
+      { "point": [ 0, 2, 0 ], "overmap": "cargo_ship_surface" },
       { "point": [ 0, 0, -5 ], "overmap": "cargo_ship_a_east", "locations": [ "lake_bed" ] },
       { "point": [ 0, 1, -5 ], "overmap": "cargo_ship_b_east", "locations": [ "lake_bed" ] },
       { "point": [ 0, 2, -5 ], "overmap": "cargo_ship_c_east", "locations": [ "lake_bed" ] },
