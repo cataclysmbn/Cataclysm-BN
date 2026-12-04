@@ -2,6 +2,8 @@
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "map/legacy_pathfinding.h"
+#include "map/map.h"
 #include "map_helpers.h"
 #include "monster.h"
 #include "mtype.h"
@@ -10,6 +12,7 @@
 #include "trap.h"
 #include "type_id.h"
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 #include <vector>
@@ -178,39 +181,161 @@ TEST_CASE(
 }
 
 
-/// Checks the full follow loop through monster::move(): a tamed dog separated
-/// from the player by a 6-tile rose bush wall must actually walk around it to
-/// the player. This covers the route-request bookkeeping (a pending
-/// repath_requested must survive greedy steps until the monster is blocked),
-/// not just the route planning itself.
-TEST_CASE("tamed pet walks around a shrub wall to follow the player", "[monster][pathfinding]") {
+namespace {
+
+struct follow_options {
+    /// Terrain or furniture of the wall between pet and player, null id to skip.
+    ter_id wall_ter = t_null;
+    furn_id wall_furn = f_null;
+    /// Whether the pet starts inside a rose shrub of its own, touching the wall.
+    bool start_in_shrub = false;
+};
+
+struct follow_result {
+    bool stepped_into_wall = false;
+    bool reached_player = false;
+};
+
+/// Runs a tamed dog through monster::move() with a 6-tile wall between it and
+/// the player. Positions are relative to where the player really ends up,
+/// because avatar::setpos can shift the map window.
+auto follow_player_past_wall(const follow_options& opts) -> follow_result {
     clear_all_state();
     set_time(calendar::turn_zero + 12_hours);
     build_test_map(ter_id("t_grass"));
     map& here = get_map();
-    // Place the player first so the map window does not shift afterwards.
     get_avatar().setpos(tripoint_bub_ms(53, 51, 0));
-    for (int y = 49; y <= 54; ++y) {
-        here.ter_set(tripoint_bub_ms(50, y, 0), ter_id("t_shrub_rose"));
+    const auto player_pos = get_avatar().bub_pos();
+    // The shift can load new submaps with wild monsters, which would distract the pet.
+    clear_creatures();
+    const auto start = player_pos + point(-5, 0);
+    const auto wall_x = player_pos.x() - (opts.start_in_shrub ? 4 : 3);
+
+    monster& mon = spawn_test_monster(mon_dog.str(), start);
+    mon.make_pet();
+    for (int y = player_pos.y() - 2; y <= player_pos.y() + 3; ++y) {
+        const auto p = tripoint_bub_ms(wall_x, y, 0);
+        if (opts.wall_ter != t_null) { here.ter_set(p, opts.wall_ter); }
+        if (opts.wall_furn != f_null) { here.furn_set(p, opts.wall_furn); }
+    }
+    if (opts.start_in_shrub) { here.ter_set(start, ter_id("t_shrub_rose")); }
+    here.invalidate_map_cache(0);
+    here.build_map_cache(0, true);
+    Pathfinding::clear_d_maps();
+    Pathfinding::mark_dirty_z_cache();
+    g->clear_turn_los_blocker_cache();
+
+    auto result = follow_result{};
+    for (int i = 0; i < 60 && !result.reached_player; ++i) {
+        mon.set_moves(200);
+        mon.move();
+        const auto pos = mon.bub_pos();
+        if (pos.x() == wall_x && pos.y() >= player_pos.y() - 2 && pos.y() <= player_pos.y() + 3) {
+            result.stepped_into_wall = true;
+        }
+        result.reached_player = pos.x() > wall_x && rl_dist(pos, player_pos) <= 2;
+        // The game clears the pathfinding and line of sight caches every turn.
+        Pathfinding::clear_d_maps();
+        g->clear_turn_los_blocker_cache();
+        calendar::turn += 1_turns;
+    }
+    return result;
+}
+
+} // namespace
+
+/// Checks the full follow loop: a tamed dog separated from the player by a rose
+/// bush wall must actually walk around it. This covers the route-request
+/// bookkeeping (a pending repath_requested must survive greedy steps until the
+/// monster is blocked), not just the route planning itself.
+TEST_CASE("tamed pet walks around a shrub wall to follow the player", "[monster][pathfinding]") {
+    const auto result = follow_player_past_wall({.wall_ter = ter_id("t_shrub_rose")});
+    CHECK_FALSE(result.stepped_into_wall);
+    CHECK(result.reached_player);
+}
+
+/// Sharp furniture is refused by will_move_to() just like sharp terrain, so the
+/// same follow loop must also get the dog around a wall of metal wreckage.
+TEST_CASE("tamed pet walks around sharp furniture to follow the player", "[monster][pathfinding]") {
+    const auto result = follow_player_past_wall({.wall_furn = furn_id("f_wreckage")});
+    CHECK_FALSE(result.stepped_into_wall);
+    CHECK(result.reached_player);
+}
+
+/// A dog standing in a shrub that also touches the wall has no greedy step
+/// toward the player. It can only leave through a route starting on its own
+/// sharp tile, so this checks that such a route exists and is followed.
+TEST_CASE("tamed pet inside a shrub finds its way out to the player", "[monster][pathfinding]") {
+    const auto result = follow_player_past_wall(
+        {.wall_ter = ter_id("t_shrub_rose"), .start_in_shrub = true});
+    CHECK_FALSE(result.stepped_into_wall);
+    CHECK(result.reached_player);
+}
+
+/// Route-level check for the two cases above that does not depend on random
+/// stumbling: a dog standing in a shrub still gets a route on both pathfinders,
+/// and that route goes through the gap in a metal wreckage wall.
+TEST_CASE("pet routes start on a sharp tile and avoid sharp furniture", "[monster][pathfinding]") {
+    clear_all_state();
+    build_test_map(ter_id("t_grass"));
+    map& here = get_map();
+    const tripoint_bub_ms start(54, 52, 0);
+    const tripoint_bub_ms dest(46, 52, 0);
+    monster& mon = spawn_test_monster(mon_dog.str(), start);
+    mon.make_pet();
+    here.ter_set(start, ter_id("t_shrub_rose"));
+    for (int y = 46; y < 59; ++y) {
+        if (y != 56) { here.furn_set(tripoint_bub_ms(50, y, 0), furn_id("f_wreckage")); }
     }
     here.invalidate_map_cache(0);
     here.build_map_cache(0, true);
+    Pathfinding::clear_d_maps();
+    Pathfinding::mark_dirty_z_cache();
 
-    monster& mon = spawn_test_monster(mon_dog.str(), tripoint_bub_ms(48, 51, 0));
-    mon.make_pet();
+    const auto crosses_wreckage = [&](const std::vector<tripoint_bub_ms>& route) {
+        return std::ranges::any_of(route, [&](const auto& p) {
+            return here.furn(p) == furn_id("f_wreckage");
+        });
+    };
 
-    bool stepped_on_sharp = false;
-    bool reached_player = false;
-    for (int i = 0; i < 60; ++i) {
-        mon.set_moves(200);
-        mon.move();
-        if (here.has_flag("SHARP", mon.bub_pos())) { stepped_on_sharp = true; }
-        if (rl_dist(mon.bub_pos(), get_avatar().bub_pos()) <= 2) { reached_player = true; }
-        // The game clears the pathfinding cache every turn.
-        Pathfinding::clear_d_maps();
-        calendar::turn += 1_turns;
+    const auto pair = mon.get_pathfinding_pair();
+    const auto route = Pathfinding::route(start, dest, pair.first, pair.second);
+    REQUIRE_FALSE(route.empty());
+    CHECK_FALSE(crosses_wreckage(route));
+
+    const auto legacy_route =
+        here.route(start, dest, mon.get_legacy_pathfinding_settings_avoiding_hazards());
+    REQUIRE_FALSE(legacy_route.empty());
+    CHECK_FALSE(crosses_wreckage(legacy_route));
+}
+
+/// Open air carries the tr_ledge trap. A flier that avoids traps (mon_mothman)
+/// must still get routes across it from both pathfinders, as will_move_to()
+/// ignores traps on tiles without a floor.
+TEST_CASE("trap-avoiding flier routes across open air", "[monster][pathfinding]") {
+    clear_all_state();
+    build_test_map(ter_id("t_grass"));
+    map& here = get_map();
+    const tripoint_bub_ms start(54, 52, 1);
+    const tripoint_bub_ms dest(50, 52, 1);
+    for (int x = 46; x <= 58; ++x) {
+        for (int y = 48; y <= 56; ++y) { here.ter_set(tripoint_bub_ms(x, y, 1), t_open_air); }
     }
+    here.invalidate_map_cache(1);
+    here.build_map_cache(1, true);
+    Pathfinding::clear_d_maps();
+    Pathfinding::mark_dirty_z_cache();
+    monster& mon = spawn_test_monster("mon_mothman", start);
 
-    CHECK_FALSE(stepped_on_sharp);
-    CHECK(reached_player);
+    auto pair = mon.get_pathfinding_pair();
+    REQUIRE(std::isinf(pair.first.trap_cost));
+    // The mothman's own search range is not what is under test.
+    pair.second.max_dist = INFINITY;
+    CHECK_FALSE(Pathfinding::route(start, dest, pair.first, pair.second).empty());
+
+    auto legacy = mon.get_legacy_pathfinding_settings_avoiding_hazards();
+    REQUIRE(legacy.avoid_traps);
+    legacy.max_dist = 100;
+    legacy.max_length = 500;
+    CHECK_FALSE(here.route(start, dest, legacy).empty());
 }
