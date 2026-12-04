@@ -26,6 +26,7 @@
 #include "itype.h"
 #include "iuse.h"
 #include "line.h"
+#include "map/cargo_or_ground.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -182,11 +183,11 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
         return;
     }
 
-    const tripoint_bub_ms where = veh.bub_part_location( part );
-    map &here = get_map();
-    const std::string ter_name = here.name( where );
-    int fallen_count = 0;
-    bool into_vehicle = false;
+    const auto where = veh.bub_part_location( part );
+    auto &here = get_map();
+    const auto ter_name = here.name( where );
+    auto fallen_count = 0;
+    auto into_vehicle = false;
 
     std::vector<item *> items_copy;
     items_copy.reserve( items.size() );
@@ -201,20 +202,9 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
         if( !it ) {
             continue;
         }
-        it = veh.add_item( part, std::move( it ) );
-        if( !it ) {
-            into_vehicle = true;
-        } else {
-            if( obj.count_by_charges() ) {
-                // Maybe we can add a few charges in the trunk and the rest on the ground.
-                it = veh.add_charges( part, std::move( it ) );
-                into_vehicle = true;
-            }
-            if( it ) {
-                fallen_count += it->count();
-                here.add_item_or_charges( where, std::move( it ) );
-            }
-        }
+        const auto put = put_in_cargo_or_ground( where, std::move( it ) );
+        into_vehicle = into_vehicle || put.in_cargo > 0;
+        fallen_count += put.on_ground;
         obj.handle_pickup_ownership( c );
     }
 

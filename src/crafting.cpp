@@ -33,6 +33,7 @@
 #include "itype.h"
 #include "iuse.h"
 #include "line.h"
+#include "map/cargo_or_ground.h"
 #include "map/map.h"
 #include "map/map_selector.h"
 #include "map/mapdata.h"
@@ -736,28 +737,20 @@ static void set_item_map_or_vehicle( const Character &who, const tripoint_bub_ms
     if( !newit ) {
         return;
     }
-    map &here = get_map();
-    if( const std::optional<vpart_reference> vp = here.veh_at( loc ).part_with_feature( "CARGO",
-            false ) ) {
-
-        item &obj = *newit;
-        newit = vp->vehicle().add_item( vp->part_index(), std::move( newit ) );
-        if( !newit ) {
+    auto &here = get_map();
+    if( const auto vp = here.veh_at( loc ).part_with_feature( "CARGO", false ) ) {
+        const auto name = newit->tname();
+        if( put_in_cargo_or_ground( loc, std::move( newit ) ).on_ground == 0 ) {
             who.add_msg_player_or_npc(
                 pgettext( "item, furniture", "You put the %1$s on the %2$s." ),
                 pgettext( "item, furniture", "<npcname> puts the %1$s on the %2$s." ),
-                obj.tname(), vp->part().name() );
-            return;
+                name, vp->part().name() );
+        } else {
+            who.add_msg_player_or_npc(
+                pgettext( "furniture, item", "Not enough space on the %s. You drop the %s on the ground." ),
+                pgettext( "furniture, item", "Not enough space on the %s. <npcname> drops the %s on the ground." ),
+                vp->part().name(), name );
         }
-
-        // Couldn't add the in progress craft to the target part, so drop it to the map.
-        who.add_msg_player_or_npc(
-            pgettext( "furniture, item", "Not enough space on the %s. You drop the %s on the ground." ),
-            pgettext( "furniture, item", "Not enough space on the %s. <npcname> drops the %s on the ground." ),
-            vp->part().name(), newit->tname() );
-
-        return set_item_map( loc, std::move( newit ) );
-
     } else {
         if( here.has_furn( loc ) ) {
             const furn_t &workbench = *here.furn( loc );
