@@ -254,7 +254,7 @@ bool game::dump_stats( const std::string &what, dump_mode mode,
     } else if( what == "VEHICLE" ) {
         header = {
             "Name", "Weight (empty)", "Weight (fueled)",
-            "Max velocity (mph)", "Safe velocity (mph)", "Acceleration (mph/turn)",
+            "Max velocity (m/s)", "Safe velocity (m/s)", "Acceleration (m/s/turn)",
             "Aerodynamics coeff", "Rolling coeff", "Static Drag", "Offroad %"
         };
         auto dump = [&rows]( const vproto_id & obj ) {

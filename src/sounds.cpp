@@ -46,6 +46,7 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
+#include "weather/wind_noise.h"
 
 #include <algorithm>
 #include <array>
@@ -2088,14 +2089,14 @@ void sounds::process_sounds()
     // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
     const short weather_vol = ( weather.weather_id->sound_attn );
 
-    // Wind can also heavily attenuate sound. Windspeed *should* be in mph.
+    // Wind can also heavily attenuate sound.
     // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
-    // Which places volume due to 10mph winds at ~85 dB, and volume at 60mph at ~120 dB, and
-    // OHSA reccommends motorcyclists riding at speeds above 37mph to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
-    // As a bad but conservative measurment for gameplay purposes, sound due to windspeed is 40 + windspeed dB. Capped at 180, if for whatever reason the game gives out 130mph winds.
+    // Which places volume due to 16 km/h winds at ~85 dB, and volume at 97 km/h at ~120 dB, and
+    // OHSA reccommends motorcyclists riding at speeds above 60 km/h to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
+    // As a bad but conservative measurment for gameplay purposes, see wind_noise_db.
     // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
     // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const short wind_volume = ( std::min( 150, weather.windspeed ) );
+    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
 
     // For use with horde signal terrain attenuation.
     const season_type season = season_of_year( calendar::turn );
@@ -2444,14 +2445,14 @@ void sounds::process_sounds_npc()
     // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
     const short weather_vol = ( weather.weather_id->sound_attn );
 
-    // Wind can also heavily attenuate sound. Windspeed *should* be in mph.
+    // Wind can also heavily attenuate sound.
     // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
-    // Which places volume due to 10mph winds at ~85 dB, and volume at 60mph at ~120 dB, and
-    // OHSA reccommends motorcyclists riding at speeds above 37mph to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
-    // As a bad but conservative measurment for gameplay purposes, sound due to windspeed is 40 + windspeed dB. Capped at 180, if for whatever reason the game gives out 130mph winds.
+    // Which places volume due to 16 km/h winds at ~85 dB, and volume at 97 km/h at ~120 dB, and
+    // OHSA reccommends motorcyclists riding at speeds above 60 km/h to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
+    // As a bad but conservative measurment for gameplay purposes, see wind_noise_db.
     // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
     // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const short wind_volume = ( std::min( 150, weather.windspeed ) );
+    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
 
     // Its assumed when indoors that you can atleast somewhat hear the outside weather, even if its quiet.
     // Walls and rooves can effectively amplify the noise of rain and other similar weather.
@@ -2618,9 +2619,9 @@ void sounds::process_sound_markers( Character *who )
                               !pcoutdoors ) ? 0 : ( !pcunderground &&
                                       !pcoutdoors ) ? 2 * ( weather.weather_id->sound_attn ) : weather.weather_id->sound_attn );
 
-    // Wind volume should be somewhere VAUGELY around 40dB+mph in reality, however Cata frequently simulates absolutely batshit insane steady windspeeds.
+    // Wind volume should be somewhere VAUGELY around 40dB + 2.24dB per m/s in reality, however Cata frequently simulates absolutely batshit insane steady windspeeds.
     const short wind_volume = dBspl_to_mdBspl( ( pcunderground ||
-                              !pcoutdoors ) ? 0 : weather.windspeed );
+                              !pcoutdoors ) ? 0 : wind_noise_db( weather.windspeed ) );
 
     const short ambient_vol = wind_volume + weather_vol + ( (
                                   pcunderground ) ? AMBIENT_VOLUME_UNDERGROUND : AMBIENT_VOLUME_ABOVEGROUND );

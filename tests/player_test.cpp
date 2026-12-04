@@ -219,7 +219,7 @@ static auto converge_temperature(
     -> std::vector<int> {
     constexpr size_t n_history = 10;
     REQUIRE(get_weather().weather_id == WEATHER_CLOUDY);
-    REQUIRE(get_weather().windspeed == 0);
+    REQUIRE(get_weather().windspeed == units::from_kmh(0));
 
     for (auto& pr : p.get_body()) {
         pr.second.set_temp_cur(units::from_legacy_bodypart_temp(start_temperature));
@@ -331,7 +331,7 @@ const std::vector<std::string> arctic_clothing = {{
 static void guarantee_neutral_weather(const player& p, weather_manager& weather) {
     weather.weather_id = WEATHER_CLOUDY;
     weather.weather_override = WEATHER_CLOUDY;
-    weather.windspeed = 0;
+    weather.windspeed = units::from_kmh(0);
     weather.override_humidity(0);
     REQUIRE(!get_map().has_flag(TFLAG_SWIMMABLE, p.bub_pos()));
     REQUIRE(!get_map().has_flag(TFLAG_DEEP_WATER, p.bub_pos()));
@@ -341,12 +341,17 @@ static void guarantee_neutral_weather(const player& p, weather_manager& weather)
     const w_point& wp = weather.get_precise();
     const oter_id& cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter(p.abs_omt_pos());
     bool sheltered = g->is_sheltered(p.bub_pos());
-    double total_windpower = get_local_windpower(
-        weather.windspeed, cur_om_ter, p.abs_pos(), weather.winddirection, sheltered);
+    const auto total_windpower = get_local_windpower({
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = p.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = sheltered,
+    });
     int air_humidity = get_local_humidity(wp.humidity, weather.weather_id, sheltered);
 
     REQUIRE(air_humidity == 0);
-    REQUIRE(total_windpower == 0.0);
+    REQUIRE(total_windpower == units::from_kmh(0));
     REQUIRE(!const_cast<player&>(p).in_climate_control());
     REQUIRE(!p.can_use_floor_warmth());
     REQUIRE(get_heat_radiation(p.bub_pos(), true) == 0);

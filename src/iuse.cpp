@@ -8855,23 +8855,30 @@ int iuse::weather_tool( player *p, item *it, bool, const tripoint_bub_ms & )
         }
     }
     if( it->has_flag( flag_WINDMETER ) ) {
-        int vehwindspeed = 0;
+        auto vehwindspeed = units::speed{};
         if( optional_vpart_position vp = g->m.veh_at( p->bub_pos() ) ) {
-            vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
+            vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
         }
         const oter_id &cur_om_ter = get_overmapbuffer( p->get_dimension() ).ter( p->abs_omt_pos() );
-        /* windpower defined in internal velocity units (=.01 mph) */
-        const double windpower = 100 * get_local_windpower( weather.windspeed + vehwindspeed, cur_om_ter,
-                                 p->abs_pos(), weather.winddirection, g->is_sheltered( p->bub_pos() ) );
-        const int windpower_vehicle_units = std::lround( windpower * 0.44704 );
+        const auto windpower = get_local_windpower( {
+            .windpower = weather.windspeed + vehwindspeed,
+            .omter = cur_om_ter,
+            .location = p->abs_pos(),
+            .winddirection = weather.winddirection,
+            .sheltered = g->is_sheltered( p->bub_pos() ),
+        } );
+        const auto windpower_vehicle_units = static_cast<int>( std::lround( 100 *
+                                             units::to_meters_per_second( windpower ) ) );
         std::string dirstring = get_dirstring( weather.winddirection );
+        const auto windchill = get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( weatherPoint.temperature ) ),
+            .humidity = weatherPoint.humidity,
+            .wind = windpower,
+        } );
         p->add_msg_if_player( m_neutral, _( "Wind: %.1f %2$s from the %3$s.\nFeels like: %4$s." ),
                               convert_velocity( windpower_vehicle_units, VU_VEHICLE ),
-                              velocity_units( VU_VEHICLE ), dirstring, print_temperature(
-                                  get_local_windchill( units::to_fahrenheit( weatherPoint.temperature ),
-                                          weatherPoint.humidity,
-                                          windpower / 100 ) +
-                                  units::to_fahrenheit( player_local_temp ) ) );
+                              velocity_units( VU_VEHICLE ), dirstring,
+                              print_temperature( windchill + units::to_fahrenheit( player_local_temp ) ) );
     }
 
     return 0;

@@ -9,6 +9,7 @@
 #include "reader_detail.h"
 #include "translations.h"
 #include "units.h"
+#include "units/speed.h"
 
 /*
  * Template vodoo:
@@ -352,6 +353,16 @@ class volume_reader : public unit_reader<units::volume>
     public:
         volume_reader()
             : unit_reader( units::volume_units, units::legacy_volume_factor )
+        {}
+};
+
+/// Read a speed from a string such as "16 km/h" or "10 m/s".
+/// Read a plain number as a legacy value in mph and show a warning, e.g. 10 gives 16.09 km/h.
+class speed_reader : public unit_reader<units::speed>
+{
+    public:
+        speed_reader()
+            : unit_reader( units::speed_units, units::legacy_speed_factor )
         {}
 };
 

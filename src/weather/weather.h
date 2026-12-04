@@ -6,6 +6,7 @@
 #include "pimpl.h"
 #include "point.h"
 #include "type_id.h"
+#include "units/speed.h"
 #include "units_temperature.h"
 #include "weather_gen.h"
 
@@ -90,6 +91,7 @@ struct weather_sum {
     int rain_amount = 0;
     int acid_amount = 0;
     float sunlight = 0.0f;
+    /// Sum of wind speed in km/h for each turn.
     int wind_amount = 0;
 };
 
@@ -127,14 +129,41 @@ auto print_temperature(units::temperature temperature, int decimals = 0) -> std:
 auto print_humidity(double humidity, int decimals = 0) -> std::string;
 auto print_pressure(double pressure, int decimals = 0) -> std::string;
 
-// Return windchill offset in degrees F, starting from given temperature, humidity and wind
-auto get_local_windchill(double temperature_f, double humidity, double wind_mph) -> int;
+struct windchill_options {
+    /// Air temperature in degrees F.
+    double temperature_f = 0;
+    /// Relative humidity in percent, from 0 to 100.
+    double humidity = 0;
+    /// Wind at the body, e.g. from `get_local_windpower`.
+    units::speed wind;
+};
+
+/// Returns how many degrees F to add to the air temperature to get the felt temperature.
+/// Use the Australian apparent temperature from 70 F. Below 70 F, follow the line from that value
+/// at 70 F to the lower of that value and the North American wind chill index at 30 F.
+/// E.g. 14 F, 0% humidity and 16 km/h give -12.
+auto get_local_windchill(const windchill_options& opts) -> int;
 
 auto get_local_humidity(double humidity, const weather_type_id& weather, bool sheltered = false)
     -> int;
-auto get_local_windpower(
-    double windpower, const oter_id& omter, const tripoint_abs_ms& location,
-    const int& winddirection, bool sheltered = false) -> double;
+struct local_wind_options {
+    /// Wind in the open, usually `weather_manager::windspeed` plus the speed of the vehicle at
+    /// `location`.
+    units::speed windpower;
+    /// Overmap terrain at `location`. Halve the wind in a forest.
+    oter_id omter;
+    /// Add the wind again for each z-level above 0, up to 8 km/h for each level. Divide the wind
+    /// by 10 when a `BLOCK_WIND` tile is next to `location` on the side the wind comes from.
+    tripoint_abs_ms location;
+    /// The direction the wind comes from in degrees, 0 is north.
+    int winddirection = 0;
+    /// Return 0 when true, e.g. indoors or underground.
+    bool sheltered = false;
+};
+
+/// Returns the wind at `location`, e.g. for wind chill, wind turbines and the wind meter.
+/// E.g. 20 km/h in a forest on z-level 1 gives 10 + 8 = 18 km/h.
+auto get_local_windpower(const local_wind_options& opts) -> units::speed;
 auto sum_conditions(const time_point& start, const time_point& end, const tripoint_abs_ms& location)
     -> weather_sum;
 
@@ -154,9 +183,15 @@ auto convert_wind_to_coord(int angle) -> rl_vec2d;
 
 auto get_wind_arrow(int) -> std::string;
 
-auto get_wind_desc(double) -> std::string;
+/// Returns the translated Beaufort scale name of a wind, rounded to whole km/h.
+/// E.g. 0 km/h gives "Calm Air", 20 km/h gives "Moderate Breeze", 118 km/h and more give
+/// "Hurricane".
+auto get_wind_desc(units::speed) -> std::string;
 
-auto get_wind_color(double) -> nc_color;
+/// Returns the sidebar color of a wind with the same km/h limits as `get_wind_desc`.
+/// Each color except white covers two Beaufort forces, e.g. dark gray for 0-5 km/h and white
+/// from 118 km/h.
+auto get_wind_color(units::speed) -> nc_color;
 /**
  * Calculates rot per hour at given temperature. Reference in weather_data.cpp
  */
@@ -204,10 +239,12 @@ public:
     // Weather pattern
     weather_type_id weather_id = weather_type_id::NULL_ID();
     int winddirection = 0;
-    int windspeed = 0;
+    /// Wind in the open at ground level, in whole km/h from the weather generator.
+    units::speed windspeed;
 
     std::optional<int> wind_direction_override;
-    std::optional<int> windspeed_override;
+    /// Use this instead of `windspeed` when set, e.g. from the debug menu.
+    std::optional<units::speed> windspeed_override;
     weather_type_id weather_override;
     bool eternal_seasons = false;
 

@@ -515,7 +515,7 @@ For compatibility, the loader also accepts these legacy forms:
 | `base_humidity`               | Base humidity for the region in relative humidity %.                                                                                                                                           |
 | `base_pressure`               | Base pressure for the region in millibars.                                                                                                                                                     |
 | `base_acid`                   | Base acid value for the region. Value >= 1 is considered acidic.                                                                                                                               |
-| `base_wind`                   | Base wind for the region in mph. Roughly the yearly average.                                                                                                                                   |
+| `base_wind`                   | Base wind for the region in `km/h` or `m/s`, e.g. `"16 km/h"`. Roughly the yearly average. Legacy numbers are read as mph.                                                                     |
 | `base_wind_distrib_peaks`     | How high the wind peaks can go. Higher values produce windier days.                                                                                                                            |
 | `base_wind_season_variation`  | How wind varies with season. Lower values produce more variation.                                                                                                                              |
 | `temperature_daily_amplitude` | Half the difference between the coldest and warmest parts of the day.                                                                                                                          |
@@ -539,7 +539,7 @@ For compatibility, the loader also accepts these legacy forms:
     "winter_humidity_manual_mod": 12,
     "base_pressure": 1015.0,
     "base_acid": 0.0,
-    "base_wind": 5.7,
+    "base_wind": "9 km/h",
     "base_wind_distrib_peaks": 30,
     "base_wind_season_variation": 64,
     "weather_types": [
@@ -605,7 +605,7 @@ being applied as a constant modifier.
 | `offset`           | Constant value added after scaling the noise. Use this to shift the whole pattern upward or downward.                    |
 | `humidity_mod`     | Humidity change applied as `humidity_mod * pattern_value`.                                                               |
 | `pressure_mod`     | Pressure change applied as `pressure_mod * pattern_value`.                                                               |
-| `windpower_mod`    | Windpower change applied as `windpower_mod * pattern_value`.                                                             |
+| `windpower_mod`    | Wind speed change applied as `windpower_mod * pattern_value`. Uses the same units as `base_wind`.                        |
 | `temperature_mod`  | Temperature change applied as `temperature_mod * pattern_value`.                                                         |
 | `active_threshold` | Threshold commonly used by weather types that check this pattern's value.                                                |
 | `acidic`           | Legacy compatibility field. When true, weather generated while `pattern_value >= active_threshold` is treated as acidic. |

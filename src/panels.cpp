@@ -53,6 +53,7 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
+#include "weather/wind_noise.h"
 
 #include <algorithm>
 #include <array>
@@ -1163,7 +1164,7 @@ static std::string get_sound( const avatar &u )
         const weather_manager &weather = get_weather();
         // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
         const short weather_vol = ( weather.weather_id->sound_attn );
-        const short wind_volume = ( std::min( 150, weather.windspeed ) );
+        const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
         const short INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
                                            2 * weather_vol ) ) / 100;
         // We also use this as the base ambient to measure horde signals against.
@@ -1176,7 +1177,7 @@ static std::string get_sound( const avatar &u )
         const weather_manager &weather = get_weather();
         // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
         const int weather_vol = ( weather.weather_id->sound_attn );
-        const int wind_volume = ( std::min( 150, weather.windspeed ) );
+        const auto wind_volume = wind_noise_db( weather.windspeed );
         const int INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
                                          2 * weather_vol ) ) / 100;
         // We also use this as the base ambient to measure horde signals against.
@@ -1804,8 +1805,13 @@ static void draw_env_compact( avatar &u, const catacurses::window &w )
     mvwprintz( w, point( 8, 4 ), ll.second, ll.first );
     // wind
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
-    double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                                            u.abs_pos(), weather.winddirection, g->is_sheltered( u.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 5 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
 
@@ -1826,8 +1832,13 @@ static void render_wind( avatar &u, const catacurses::window &w, const std::stri
                string_format( formatstr, left_justify( _( "Wind" ), 5 ) ) );
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
     const weather_manager &weather = get_weather();
-    double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                                            u.abs_pos(), weather.winddirection, g->is_sheltered( u.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 0 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
     wnoutrefresh( w );

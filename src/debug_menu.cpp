@@ -1812,17 +1812,16 @@ void debug()
             wind_speed_menu.addentry( 0, true, MENU_AUTOASSIGN, weather.wind_direction_override ?
                                       _( "Disable speed forcing" ) : _( "Keep normal wind speed" ) );
             int count = 1;
-            for( int speed = 0; speed <= 100; speed += 10 ) {
-                std::string speedstring = std::to_string( speed ) + " " + velocity_units( VU_WIND );
-                wind_speed_menu.addentry( count, true, MENU_AUTOASSIGN, speedstring );
+            for( auto speed = 0; speed <= 150; speed += 15 ) {
+                wind_speed_menu.addentry( count, true, MENU_AUTOASSIGN, string_format( "%.1f %s",
+                                          convert_velocity( 100 * speed, VU_WIND ), velocity_units( VU_WIND ) ) );
                 count += 1;
             }
             wind_speed_menu.query();
             if( wind_speed_menu.ret == 0 ) {
                 weather.windspeed_override = std::nullopt;
             } else if( wind_speed_menu.ret >= 0 && wind_speed_menu.ret < 12 ) {
-                int selected_wind_speed = ( wind_speed_menu.ret - 1 ) * 10;
-                weather.windspeed_override = selected_wind_speed;
+                weather.windspeed_override = units::from_kmh( ( wind_speed_menu.ret - 1 ) * 15 );
                 weather.set_nextweather( calendar::turn );
             }
         }

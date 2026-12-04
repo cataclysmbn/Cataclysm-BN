@@ -85,11 +85,13 @@ const char *volume_units_long();
 /**
  * Convert internal velocity units to units defined by user.
  *
- * @param velocity A velocity value in internal units.
+ * @param velocity A velocity value in internal units: cm/s for @ref VU_VEHICLE and 0.01 km/h
+ *                 for @ref VU_WIND.
  * @param vel_units General type of item this velocity is for (e.g. vehicles or wind)
  *
  * @returns Velocity in the user selected measurement system and in appropriate
- *          units for the object being measured.
+ *          units for the object being measured. Wind shows m/s for the "km/h" option,
+ *          e.g. 3600 (36 km/h) gives 10.
  */
 double convert_velocity( int velocity, units_type vel_units );
 
