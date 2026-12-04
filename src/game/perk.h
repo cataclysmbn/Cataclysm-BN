@@ -48,7 +48,7 @@ public:
 
     void check() const;
 
-    static std::vector<perk> get_all();
+    static auto get_all() -> std::vector<perk>;
 
     static void reset();
 
@@ -56,11 +56,11 @@ public:
     bool was_loaded = false;
     int points;
 
-    bool is_hidden() const;
-    std::string get_name() const;
-    std::string get_description() const;
-    std::string get_category() const;
-    std::vector<enchantment> get_enchantments() const;
+    auto is_hidden() const -> bool;
+    auto get_name() const -> std::string;
+    auto get_description() const -> std::string;
+    auto get_category() const -> std::string;
+    auto get_enchantments() const -> std::vector<enchantment>;
 
     // Needed for bindings
     auto operator==(const perk& rhs) const -> bool { return id == rhs.id; }

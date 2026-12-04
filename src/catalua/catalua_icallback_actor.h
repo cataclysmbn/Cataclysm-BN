@@ -31,10 +31,10 @@ public:
         sol::protected_function&& can_use_func);
     ~lua_iuse_actor() override;
     void load(const JsonObject& obj) override;
-    int use(player& who, item& itm, bool tick, const tripoint_bub_ms& pos) const override;
-    ret_val<bool> can_use(
-        const Character&, const item&, bool, const tripoint_bub_ms&) const override;
-    std::unique_ptr<iuse_actor> clone() const override;
+    auto use(player& who, item& itm, bool tick, const tripoint_bub_ms& pos) const -> int override;
+    auto can_use(const Character&, const item&, bool, const tripoint_bub_ms&) const
+        -> ret_val<bool> override;
+    auto clone() const -> std::unique_ptr<iuse_actor> override;
 };
 
 /**
@@ -67,9 +67,9 @@ public:
     void call_on_wield(Character& who, item& it, int mv) const;
     void call_on_unwield(Character& who, item& it) const;
     /** Returns false to block wielding. */
-    bool call_can_wield(const Character& who, const item& it) const;
+    auto call_can_wield(const Character& who, const item& it) const -> bool;
     /** Returns false to block unwielding. */
-    bool call_can_unwield(const Character& who, const item& it) const;
+    auto call_can_unwield(const Character& who, const item& it) const -> bool;
 };
 
 /** Lua callbacks for wear/takeoff events. */
@@ -89,9 +89,9 @@ public:
     void call_on_wear(Character& who, item& it) const;
     void call_on_takeoff(Character& who, item& it) const;
     /** Returns false to block wearing. */
-    bool call_can_wear(const Character& who, const item& it) const;
+    auto call_can_wear(const Character& who, const item& it) const -> bool;
     /** Returns false to block takeoff. */
-    bool call_can_takeoff(const Character& who, const item& it) const;
+    auto call_can_takeoff(const Character& who, const item& it) const -> bool;
 };
 
 /** Lua callbacks for durability change, repair, and break events. */
@@ -125,11 +125,11 @@ public:
         sol::protected_function&& on_pickup, sol::protected_function&& on_drop,
         sol::protected_function&& on_puff);
 
-    bool has_on_tick() const;
+    auto has_on_tick() const -> bool;
     auto call_on_tick(Character& who, item& it, const tripoint_bub_ms& pos) const -> void;
     void call_on_pickup(Character& who, item& it) const;
     void call_on_puff(Character& who, item& it) const;
-    bool call_on_drop(Character& who, item& it, const tripoint_bub_ms& pos) const;
+    auto call_on_drop(Character& who, item& it, const tripoint_bub_ms& pos) const -> bool;
 };
 
 /** Lua callbacks for consuming a specific item type. */
@@ -175,7 +175,7 @@ public:
         sol::protected_function&& on_miss);
 
     /** Called before hit resolution. Returns false to force a miss. */
-    bool call_on_melee_attack(Character& who, Creature& target, item& it) const;
+    auto call_on_melee_attack(Character& who, Creature& target, item& it) const -> bool;
     void call_on_hit(
         Character& who, Creature& target, item& it, const dealt_damage_instance& dealt) const;
     void call_on_block(Character& who, Creature& source, item& it, int damage_blocked) const;
@@ -197,12 +197,13 @@ public:
         sol::protected_function&& can_reload);
 
     /** Called after firing. Returns false to force all shots to miss. */
-    bool call_on_fire(Character& who, item& gun, const tripoint_bub_ms& target, int shots) const;
+    auto call_on_fire(Character& who, item& gun, const tripoint_bub_ms& target, int shots) const
+        -> bool;
     void call_on_reload(Character& who, item& it) const;
     /** Returns false to block firing entirely (before any ammo is consumed). */
-    bool call_can_fire(const Character& who, const item& gun) const;
+    auto call_can_fire(const Character& who, const item& gun) const -> bool;
     /** Returns false to block reloading. */
-    bool call_can_reload(const Character& who, const item& it) const;
+    auto call_can_reload(const Character& who, const item& it) const -> bool;
 };
 
 /** Lua callbacks for per-bionic events. */
@@ -262,7 +263,8 @@ public:
         sol::protected_function&& on_trigger_aftermath_func);
 
     /** Returns false to prevent triggering the trap. */
-    bool call_can_trigger(const Creature& who, const trap& trap, const tripoint_bub_ms& loc) const;
+    auto call_can_trigger(const Creature& who, const trap& trap, const tripoint_bub_ms& loc) const
+        -> bool;
     /** Called after triggering. */
     void call_on_trigger(Creature& who, trap& trap, const tripoint_bub_ms& loc) const;
     /** Called after trap aftermath. */
@@ -274,7 +276,7 @@ struct lua_menu_entry {
     std::string menu_id;
     std::string menu_label;
 
-    bool valid() const { return !menu_id.empty() && !menu_label.empty(); }
+    auto valid() const -> bool { return !menu_id.empty() && !menu_label.empty(); }
 };
 
 class lua_monster_callback_actor {
@@ -291,11 +293,11 @@ public:
         sol::protected_function&& on_examine_menu_entry_func);
 
     void call_on_tame(Character& who, monster& pet) const;
-    std::vector<lua_menu_entry> call_get_examine_menu_entries(
-        Character& who, monster& monster) const;
+    auto call_get_examine_menu_entries(Character& who, monster& monster) const
+        -> std::vector<lua_menu_entry>;
     void call_on_examine_menu_entry(Character& who, monster& monster, std::string entry) const;
 
-    std::string get_mon_str_id() const;
+    auto get_mon_str_id() const -> std::string;
 };
 
 
@@ -312,7 +314,7 @@ public:
         sol::protected_function&& on_cast);
 
     /** Returns false to block casting. */
-    bool call_on_try_cast(Character& who, spell& sp) const;
+    auto call_on_try_cast(Character& who, spell& sp) const -> bool;
     void call_on_cast(Character& who, spell& sp, tripoint_bub_ms& target_pos) const;
 };
 

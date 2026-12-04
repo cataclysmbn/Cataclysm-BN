@@ -4,10 +4,10 @@
 
 #include <string>
 
-std::string trunc_ellipse(const std::string& input, unsigned int trunc);
+auto trunc_ellipse(const std::string& input, unsigned int trunc) -> std::string;
 
-nc_color color_compare_base(int base, int value);
+auto color_compare_base(int base, int value) -> nc_color;
 
-std::string value_trimmed(int value, int maximum = 100);
+auto value_trimmed(int value, int maximum = 100) -> std::string;
 
-nc_color focus_color(int focus);
+auto focus_color(int focus) -> nc_color;

@@ -20,26 +20,26 @@ private:
 public:
     detached_ptr();
     detached_ptr(detached_ptr&& source) noexcept;
-    detached_ptr<T>& operator=(detached_ptr&& source) noexcept;
+    auto operator=(detached_ptr&& source) noexcept -> detached_ptr<T>&;
 
     detached_ptr(const detached_ptr&) = delete;
-    detached_ptr<T>& operator=(const detached_ptr&) = delete;
+    auto operator=(const detached_ptr&) -> detached_ptr<T>& = delete;
 
     explicit detached_ptr(location_ptr<T, true>&& loc);
     explicit detached_ptr(location_ptr<T, false>&& loc);
     ~detached_ptr();
 
-    T* get() const;
+    auto get() const -> T*;
 
     explicit operator bool() const;
-    bool operator!() const;
-    T& operator*() const;
-    T* operator->() const;
-    bool operator==(const T& against) const;
-    bool operator==(const T* against) const;
-    template <typename U> bool operator!=(const U against) const;
+    auto operator!() const -> bool;
+    auto operator*() const -> T&;
+    auto operator->() const -> T*;
+    auto operator==(const T& against) const -> bool;
+    auto operator==(const T* against) const -> bool;
+    template <typename U> auto operator!=(const U against) const -> bool;
 
 private:
     explicit detached_ptr(T* obj);
-    T* release();
+    auto release() -> T*;
 };

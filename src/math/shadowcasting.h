@@ -32,13 +32,13 @@ struct four_quadrants {
 
     std::array<float, 4> values;
 
-    float& operator[](quadrant q) { return values[static_cast<int>(q)]; }
-    float operator[](quadrant q) const { return values[static_cast<int>(q)]; }
+    auto operator[](quadrant q) -> float& { return values[static_cast<int>(q)]; }
+    auto operator[](quadrant q) const -> float { return values[static_cast<int>(q)]; }
     void fill(float v) { values.fill(v); }
-    float max() const { return *std::ranges::max_element(values); }
-    std::string to_string() const;
+    auto max() const -> float { return *std::ranges::max_element(values); }
+    auto to_string() const -> std::string;
 
-    friend four_quadrants operator*(const four_quadrants& l, const four_quadrants& r) {
+    friend auto operator*(const four_quadrants& l, const four_quadrants& r) -> four_quadrants {
         four_quadrants result;
         std::ranges::transform(l.values, r.values, result.values.begin(), [](float a, float b) {
             return a * b;
@@ -46,7 +46,8 @@ struct four_quadrants {
         return result;
     }
 
-    friend four_quadrants elementwise_max(const four_quadrants& l, const four_quadrants& r) {
+    friend auto elementwise_max(const four_quadrants& l, const four_quadrants& r)
+        -> four_quadrants {
         four_quadrants result;
         std::ranges::transform(l.values, r.values, result.values.begin(), [](float a, float b) {
             return std::max(a, b);
@@ -54,7 +55,7 @@ struct four_quadrants {
         return result;
     }
 
-    friend four_quadrants elementwise_max(const four_quadrants& l, const float r) {
+    friend auto elementwise_max(const four_quadrants& l, const float r) -> four_quadrants {
         four_quadrants result(l);
         for (float& v : result.values) {
             // This looks like it should be v = std::max( v, r ), but mingw-w64
@@ -140,11 +141,12 @@ inline constexpr float Z_LEVEL_SCALE = 1.8f;
 // Inlined here so both shadowcasting.cpp and lightmap.cpp can use them without
 // a separate translation-unit dependency.
 
-inline float sight_calc(const float& numerator, const float& transparency, const int& distance) {
+inline auto sight_calc(const float& numerator, const float& transparency, const int& distance)
+    -> float {
     return numerator / std::exp(transparency * distance);
 }
 
-inline bool sight_check(const float& transparency, const float& /*intensity*/) {
+inline auto sight_check(const float& transparency, const float& /*intensity*/) -> bool {
     return transparency > LIGHT_TRANSPARENCY_SOLID;
 }
 
@@ -156,13 +158,14 @@ inline void update_light_quadrants(four_quadrants& update, const float& new_valu
     update[q] = std::max(update[q], new_value);
 }
 
-inline float accumulate_transparency(
-    const float& cumulative_transparency, const float& current_transparency, const int& distance) {
+inline auto accumulate_transparency(
+    const float& cumulative_transparency, const float& current_transparency, const int& distance)
+    -> float {
     return ((distance - 1) * cumulative_transparency + current_transparency) / distance;
 }
 
-inline float sight_from_lookup(
-    const float& numerator, const float& transparency, const int& /*distance*/) {
+inline auto sight_from_lookup(
+    const float& numerator, const float& transparency, const int& /*distance*/) -> float {
     return numerator * transparency;
 }
 

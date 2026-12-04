@@ -14,7 +14,7 @@ public:
 
     void init();
     void show(const tripoint_bub_ms& p);
-    bool is_enabled();
+    auto is_enabled() -> bool;
     void hide();
 
 private:

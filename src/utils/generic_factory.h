@@ -142,7 +142,7 @@ protected:
     std::string alias_member_name;
     std::string legacy_id_member_name;
 
-    bool find_id(const string_id<T>& id, int_id<T>& result) const {
+    auto find_id(const string_id<T>& id, int_id<T>& result) const -> bool {
         if (id._version == version) {
             result = int_id<T>(id._cid);
             return is_valid(result);
@@ -200,7 +200,7 @@ public:
     /**
      * Returns whether the factory has been finalized.
      */
-    bool is_finalized() const { return _is_finalized; }
+    auto is_finalized() const -> bool { return _is_finalized; }
 
     /**
      * Perform JSON inheritance handling for `T def` and returns true if JsonObject is real.
@@ -212,7 +212,7 @@ public:
      * @return true if `jo` is loaded and false if loading is deferred.
      * @throws JsonError If `jo` is both abstract and real. (contains "abstract" and "id" members)
      */
-    bool handle_inheritance(T& def, const JsonObject& jo, const std::string& src) {
+    auto handle_inheritance(T& def, const JsonObject& jo, const std::string& src) -> bool {
         static const std::string copy_from_member_name("copy-from");
         static const std::string abstract_member_name("abstract");
         if (jo.has_string(copy_from_member_name)) {
@@ -334,7 +334,7 @@ public:
      * The new object replaces any existing object of the same id.
      * The function returns the actual object reference.
      */
-    T& insert(const T& obj) {
+    auto insert(const T& obj) -> T& {
         // this invalidates `_cid` cache for all previously added string_ids,
         // but! it's necessary to invalidate cache for all possibly cached "missed" lookups
         // (lookups for not-yet-inserted elements)
@@ -383,11 +383,11 @@ public:
     /**
      * Returns the number of loaded objects.
      */
-    size_t size() const { return list.size(); }
+    auto size() const -> size_t { return list.size(); }
     /**
      * Returns whether factory is empty.
      */
-    bool empty() const { return list.empty(); }
+    auto empty() const -> bool { return list.empty(); }
     /**
      * Removes all loaded objects.
      * Postcondition: `size() == 0`
@@ -403,7 +403,7 @@ public:
     /**
      * Returns all the loaded objects. It can be used to iterate over them.
      */
-    const std::vector<T>& get_all() const { return list; }
+    auto get_all() const -> const std::vector<T>& { return list; }
     /**
      * @name `string_id/int_id` interface functions
      *
@@ -419,7 +419,7 @@ public:
      * Note: If the id was valid, the returned object can be modified (after
      * casting the const away).
      */
-    const T& obj(const int_id<T>& id) const {
+    auto obj(const int_id<T>& id) const -> const T& {
         if (!is_valid(id)) {
             debugmsg("invalid %s id \"%d\" (max: %d)", type_name, id.to_i(),
                      static_cast<int>(list.size()) - 1);
@@ -434,7 +434,7 @@ public:
      * Note: If the id was valid, the returned object can be modified (after
      * casting the const away).
      */
-    const T& obj(const string_id<T>& id) const {
+    auto obj(const string_id<T>& id) const -> const T& {
         int_id<T> i_id;
         if (!find_id(id, i_id)) {
             debugmsg("invalid %s id \"%s\"", type_name, id.c_str());
@@ -446,21 +446,21 @@ public:
      * Checks whether the factory contains an object with the given id.
      * This function can be used to implement @ref int_id::is_valid().
      */
-    bool is_valid(const int_id<T>& id) const {
+    auto is_valid(const int_id<T>& id) const -> bool {
         return static_cast<size_t>(id.to_i()) < list.size();
     }
     /**
      * Checks whether the factory contains an object with the given id.
      * This function can be used to implement @ref string_id::is_valid().
      */
-    bool is_valid(const string_id<T>& id) const {
+    auto is_valid(const string_id<T>& id) const -> bool {
         int_id<T> dummy;
         return find_id(id, dummy);
     }
     /**
      * Converts string_id<T> to int_id<T>. Returns null_id on failure.
      */
-    int_id<T> convert(const string_id<T>& id, const int_id<T>& null_id) const {
+    auto convert(const string_id<T>& id, const int_id<T>& null_id) const -> int_id<T> {
         int_id<T> result;
         if (find_id(id, result)) { return result; }
         debugmsg("invalid %s id \"%s\"", type_name, id.c_str());
@@ -469,7 +469,7 @@ public:
     /**
      * Converts int_id<T> to string_id<T>. Returns null_id on failure.
      */
-    const string_id<T>& convert(const int_id<T>& id) const { return obj(id).id; }
+    auto convert(const int_id<T>& id) const -> const string_id<T>& { return obj(id).id; }
     /**@}*/
 
     /**
@@ -488,15 +488,15 @@ public:
         int64_t version = -1;
 
     public:
-        bool operator==(const Version& rhs) const { return version == rhs.version; }
-        bool operator!=(const Version& rhs) const { return !(rhs == *this); }
+        auto operator==(const Version& rhs) const -> bool { return version == rhs.version; }
+        auto operator!=(const Version& rhs) const -> bool { return !(rhs == *this); }
     };
 
     // current version of this generic_factory
-    Version get_version() { return Version(version); }
+    auto get_version() -> Version { return Version(version); }
 
     // checks whether given version is the same as current version of this generic_factory
-    bool is_valid(const Version& v) { return v.version == version; }
+    auto is_valid(const Version& v) -> bool { return v.version == version; }
 };
 
 /**
@@ -667,7 +667,8 @@ static_assert(!SupportsProportional<DL>, "enums should not support relative");
 // return.
 template <typename MemberType>
     requires(!SupportsProportional<MemberType>)
-inline bool handle_proportional(const JsonObject& jo, const std::string& name, MemberType&) {
+inline auto handle_proportional(const JsonObject& jo, const std::string& name, MemberType&)
+    -> bool {
     if (jo.has_object("proportional")) {
         JsonObject proportional = jo.get_object("proportional");
         proportional.allow_omitted_members();
@@ -685,7 +686,8 @@ inline bool handle_proportional(const JsonObject& jo, const std::string& name, M
 // So, check if there is a proportional entry, check if it's got a valid value
 // and if it does, multiply the member by it.
 template <SupportsProportional MemberType>
-inline bool handle_proportional(const JsonObject& jo, const std::string& name, MemberType& member) {
+inline auto handle_proportional(const JsonObject& jo, const std::string& name, MemberType& member)
+    -> bool {
     if (jo.has_object("proportional")) {
         JsonObject proportional = jo.get_object("proportional");
         proportional.allow_omitted_members();
@@ -711,7 +713,7 @@ inline bool handle_proportional(const JsonObject& jo, const std::string& name, M
 // return
 template <typename MemberType>
     requires(!SupportsRelative<MemberType>)
-inline bool handle_relative(const JsonObject& jo, const std::string& name, MemberType&) {
+inline auto handle_relative(const JsonObject& jo, const std::string& name, MemberType&) -> bool {
     if (jo.has_object("relative")) {
         JsonObject relative = jo.get_object("relative");
         relative.allow_omitted_members();
@@ -727,7 +729,8 @@ inline bool handle_relative(const JsonObject& jo, const std::string& name, Membe
 // this, so member will contain the value of the thing we inherit from
 // So, check if there is a relative entry, then add it to our member
 template <SupportsRelative MemberType>
-inline bool handle_relative(const JsonObject& jo, const std::string& name, MemberType& member) {
+inline auto handle_relative(const JsonObject& jo, const std::string& name, MemberType& member)
+    -> bool {
     if (jo.has_object("relative")) {
         JsonObject relative = jo.get_object("relative");
         relative.allow_omitted_members();
@@ -798,11 +801,12 @@ inline void optional(
  * Reads a string and stores the first byte of it in `sym`. Throws if the input contains more
  * or less than one byte.
  */
-bool one_char_symbol_reader(const JsonObject& jo, const std::string& member_name, int& sym, bool);
+auto one_char_symbol_reader(const JsonObject& jo, const std::string& member_name, int& sym, bool)
+    -> bool;
 
 /**
  * Reads a UTF-8 string (or int as legacy fallback) and stores Unicode codepoint of it in `symbol`.
  * Throws if the inputs width is more than one console cell wide.
  */
-bool unicode_codepoint_from_symbol_reader(
-    const JsonObject& jo, const std::string& member_name, uint32_t& member, bool);
+auto unicode_codepoint_from_symbol_reader(
+    const JsonObject& jo, const std::string& member_name, uint32_t& member, bool) -> bool;

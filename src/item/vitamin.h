@@ -24,34 +24,34 @@ class vitamin {
 public:
     vitamin(): rate_(1_hours) {}
 
-    const vitamin_type& type() const { return type_; }
+    auto type() const -> const vitamin_type& { return type_; }
 
-    bool is_null() const { return id == vitamin_id::NULL_ID(); }
+    auto is_null() const -> bool { return id == vitamin_id::NULL_ID(); }
 
-    std::string name() const { return name_.translated(); }
+    auto name() const -> std::string { return name_.translated(); }
 
-    bool has_flag(const std::string& flag) const { return flags_.contains(flag); }
+    auto has_flag(const std::string& flag) const -> bool { return flags_.contains(flag); }
 
     /** Disease effect with increasing intensity proportional to vitamin deficiency */
-    const efftype_id& deficiency() const { return deficiency_; }
+    auto deficiency() const -> const efftype_id& { return deficiency_; }
 
     /** Disease effect with increasing intensity proportional to vitamin excess */
-    const efftype_id& excess() const { return excess_; }
+    auto excess() const -> const efftype_id& { return excess_; }
 
     /** Lower bound for deficiency of this vitamin */
-    int min() const { return min_; }
+    auto min() const -> int { return min_; }
 
     /** Upper bound for any accumulation of this vitamin */
-    int max() const { return max_; }
+    auto max() const -> int { return max_; }
 
     /**
      * Usage rate of vitamin (time to consume unit)
      * Lower bound is zero whereby vitamin is not required (but may still accumulate)
      */
-    time_duration rate() const { return rate_; }
+    auto rate() const -> time_duration { return rate_; }
 
     /** Get intensity of deficiency or zero if not deficient for specified qty */
-    int severity(int qty) const;
+    auto severity(int qty) const -> int;
 
     /** Load vitamin from JSON definition */
     static void load_vitamin(const JsonObject& jo, const std::string& src);
@@ -59,7 +59,7 @@ public:
     void load(const JsonObject& jo, const std::string& src);
 
     /** Get all currently loaded vitamins */
-    static const std::vector<vitamin>& all();
+    static auto all() -> const std::vector<vitamin>&;
 
     /** Check consistency of all loaded vitamins */
     static void check_consistency();

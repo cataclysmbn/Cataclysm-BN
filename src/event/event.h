@@ -93,14 +93,14 @@ template <> struct enum_traits<event_type> {
 
 namespace io {
 
-template <> std::string enum_to_string<event_type>(event_type data);
+template <> auto enum_to_string<event_type>(event_type data) -> std::string;
 
 } // namespace io
 
 namespace std {
 
 template <> struct hash<event_type> {
-    size_t operator()(const event_type v) const noexcept { return static_cast<size_t>(v); }
+    auto operator()(const event_type v) const noexcept -> size_t { return static_cast<size_t>(v); }
 };
 
 } // namespace std
@@ -445,7 +445,7 @@ public:
     // Call this to construct an event in a type-safe manner.  It will
     // verify that the types you pass match the expected types for the
     // event_type you pass as a template parameter.
-    template <event_type Type, typename... Args> static event make(Args&&... args) {
+    template <event_type Type, typename... Args> static auto make(Args&&... args) -> event {
         using Spec = event_detail::event_spec<Type>;
         // Using is_empty mostly just to verify that the type is defined at
         // all, but it so happens that it ought to be empty too.
@@ -458,14 +458,14 @@ public:
     }
 
     using fields_type = std::unordered_map<std::string, cata_variant_type>;
-    static fields_type get_fields(event_type);
+    static auto get_fields(event_type) -> fields_type;
 
-    event_type type() const { return type_; }
-    time_point time() const { return time_; }
+    auto type() const -> event_type { return type_; }
+    auto time() const -> time_point { return time_; }
 
-    cata_variant get_variant(const std::string& key) const;
+    auto get_variant(const std::string& key) const -> cata_variant;
 
-    cata_variant get_variant_or_void(const std::string& key) const;
+    auto get_variant_or_void(const std::string& key) const -> cata_variant;
 
     template <cata_variant_type Type> auto get(const std::string& key) const {
         return get_variant(key).get<Type>();
@@ -475,7 +475,7 @@ public:
         return get_variant(key).get<T>();
     }
 
-    const data_type& data() const { return data_; }
+    auto data() const -> const data_type& { return data_; }
 
 private:
     event_type type_;
@@ -488,7 +488,7 @@ namespace event_detail {
 template <event_type Type, size_t... I> struct make_event_helper<Type, std::index_sequence<I...>> {
     using Spec = event_spec<Type>;
 
-    template <typename... Args> event operator()(time_point time, Args&&... args) {
+    template <typename... Args> auto operator()(time_point time, Args&&... args) -> event {
         return event(
             Type, time,
             std::map<std::string, cata_variant>{

@@ -46,7 +46,7 @@ using TTF_Font_Ptr = std::unique_ptr<TTF_Font, TTF_Font_deleter>;
  * and the output of @ref SDL_GetError) is logged to the debug log.
  * @returns \p condition, in other words: return whether an error was logged.
  */
-bool printErrorIf(bool condition, const char* message);
+auto printErrorIf(bool condition, const char* message) -> bool;
 /**
  * If the @p condition is `true`, an SDL_image error (including the given @p message
  * and the output of @ref SDL_GetError) is logged to the debug log.
@@ -71,23 +71,23 @@ void throwErrorIf(bool condition, const char* message);
 void RenderCopy(
     const SDL_Renderer_Ptr& renderer, const SDL_Texture_Ptr& texture, const SDL_FRect* srcrect,
     const SDL_FRect* dstrect);
-SDL_Texture_Ptr CreateTexture(
+auto CreateTexture(
     const SDL_Renderer_Ptr& renderer, SDL_PixelFormat format, SDL_TextureAccess access, int w,
-    int h);
-SDL_Texture_Ptr CreateTextureFromSurface(
-    const SDL_Renderer_Ptr& renderer, const SDL_Surface_Ptr& surface);
+    int h) -> SDL_Texture_Ptr;
+auto CreateTextureFromSurface(const SDL_Renderer_Ptr& renderer, const SDL_Surface_Ptr& surface)
+    -> SDL_Texture_Ptr;
 void SetRenderDrawColor(const SDL_Renderer_Ptr& renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a);
 void RenderDrawPoint(const SDL_Renderer_Ptr& renderer, point p);
 void RenderFillRect(const SDL_Renderer_Ptr& renderer, const SDL_FRect* rect);
 void FillSurfaceRect(const SDL_Surface_Ptr& surface, const SDL_Rect* rect, Uint32 color);
 void SetTextureBlendMode(const SDL_Texture_Ptr& texture, SDL_BlendMode blendMode);
-bool SetTextureColorMod(const SDL_Texture_Ptr& texture, Uint32 r, Uint32 g, Uint32 b);
+auto SetTextureColorMod(const SDL_Texture_Ptr& texture, Uint32 r, Uint32 g, Uint32 b) -> bool;
 void SetRenderDrawBlendMode(const SDL_Renderer_Ptr& renderer, SDL_BlendMode blendMode);
 void GetRenderDrawBlendMode(const SDL_Renderer_Ptr& renderer, SDL_BlendMode& blend_mode);
-SDL_Surface_Ptr load_image(const char* path);
+auto load_image(const char* path) -> SDL_Surface_Ptr;
 void SetRenderTarget(const SDL_Renderer_Ptr& renderer, const SDL_Texture_Ptr& texture);
 void RenderClear(const SDL_Renderer_Ptr& renderer);
-SDL_Surface_Ptr CreateSurface(SDL_PixelFormat format, int width, int height);
+auto CreateSurface(SDL_PixelFormat format, int width, int height) -> SDL_Surface_Ptr;
 /**@}*/
 
 /**
@@ -95,17 +95,21 @@ SDL_Surface_Ptr CreateSurface(SDL_PixelFormat format, int width, int height);
  */
 /**@{*/
 
-inline bool operator==(const SDL_Color& lhs, const SDL_Color& rhs) {
+inline auto operator==(const SDL_Color& lhs, const SDL_Color& rhs) -> bool {
     return lhs.r == rhs.r && lhs.g == rhs.g && lhs.b == rhs.b && lhs.a == rhs.a;
 }
 
-inline bool operator!=(const SDL_Color& lhs, const SDL_Color& rhs) { return !operator==(lhs, rhs); }
+inline auto operator!=(const SDL_Color& lhs, const SDL_Color& rhs) -> bool {
+    return !operator==(lhs, rhs);
+}
 
-inline bool operator==(const SDL_Rect& lhs, const SDL_Rect& rhs) {
+inline auto operator==(const SDL_Rect& lhs, const SDL_Rect& rhs) -> bool {
     return lhs.x == rhs.x && lhs.y == rhs.y && lhs.w == rhs.w && lhs.h == rhs.h;
 }
 
-inline bool operator!=(const SDL_Rect& lhs, const SDL_Rect& rhs) { return !operator==(lhs, rhs); }
+inline auto operator!=(const SDL_Rect& lhs, const SDL_Rect& rhs) -> bool {
+    return !operator==(lhs, rhs);
+}
 
 /**@}*/
 

@@ -6,8 +6,8 @@
 
 namespace cata {
 
-sol::table make_readonly_table(sol::state_view& lua, sol::table read_from);
-sol::table make_readonly_table(
-    sol::state_view& lua, sol::table read_from, const std::string& error_msg);
+auto make_readonly_table(sol::state_view& lua, sol::table read_from) -> sol::table;
+auto make_readonly_table(sol::state_view& lua, sol::table read_from, const std::string& error_msg)
+    -> sol::table;
 
 } // namespace cata

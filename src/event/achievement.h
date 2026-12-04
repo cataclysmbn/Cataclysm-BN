@@ -57,20 +57,21 @@ public:
     static void load_achievement(const JsonObject&, const std::string&);
     static void finalize();
     static void check_consistency();
-    static const std::vector<achievement>& get_all();
+    static auto get_all() -> const std::vector<achievement>&;
     static void reset();
-    std::string ui_text(achievement_completion completion, const kill_tracker& kt) const;
-    std::string skill_ui_text() const;
-    std::string kill_ui_text(achievement_completion completion, const kill_tracker& kt) const;
+    auto ui_text(achievement_completion completion, const kill_tracker& kt) const -> std::string;
+    auto skill_ui_text() const -> std::string;
+    auto kill_ui_text(achievement_completion completion, const kill_tracker& kt) const
+        -> std::string;
 
     string_id<achievement> id;
     bool was_loaded = false;
 
-    const translation& name() const { return name_; }
+    auto name() const -> const translation& { return name_; }
 
-    const translation& description() const { return description_; }
+    auto description() const -> const translation& { return description_; }
 
-    const std::vector<string_id<achievement>>& hidden_by() const { return hidden_by_; }
+    auto hidden_by() const -> const std::vector<string_id<achievement>>& { return hidden_by_; }
 
     class time_bound {
     public:
@@ -79,10 +80,10 @@ public:
 
         void deserialize(JsonIn&);
         void check(const string_id<achievement>&) const;
-        std::string time_ui_text(const achievement_completion) const;
+        auto time_ui_text(const achievement_completion) const -> std::string;
 
-        time_point target() const;
-        achievement_comparison comparison() const;
+        auto target() const -> time_point;
+        auto comparison() const -> achievement_comparison;
 
     private:
         achievement_comparison comparison_;
@@ -90,18 +91,22 @@ public:
         time_duration period_;
     };
 
-    const std::optional<time_bound>& time_constraint() const { return time_constraint_; }
-    const std::map<mtype_id, std::pair<achievement_comparison, int>>& kill_requirements() const {
+    auto time_constraint() const -> const std::optional<time_bound>& { return time_constraint_; }
+    auto kill_requirements() const
+        -> const std::map<mtype_id, std::pair<achievement_comparison, int>>& {
         return kill_requirements_;
     }
-    const std::map<species_id, std::pair<achievement_comparison, int>>& species_kill_requirements()
-        const {
+    auto species_kill_requirements() const
+        -> const std::map<species_id, std::pair<achievement_comparison, int>>& {
         return species_kill_requirements_;
     }
-    const std::map<skill_id, std::pair<achievement_comparison, int>>& skill_requirements() const {
+    auto skill_requirements() const
+        -> const std::map<skill_id, std::pair<achievement_comparison, int>>& {
         return skill_requirements_;
     }
-    const std::vector<achievement_requirement>& requirements() const { return requirements_; }
+    auto requirements() const -> const std::vector<achievement_requirement>& {
+        return requirements_;
+    }
 
 private:
     translation name_;
@@ -133,7 +138,7 @@ struct achievement_requirement {
     void deserialize(JsonIn& jin);
     void finalize();
     void check(const string_id<achievement>& id) const;
-    bool satisifed_by(const cata_variant& v) const;
+    auto satisifed_by(const cata_variant& v) const -> bool;
 };
 
 
@@ -153,7 +158,7 @@ struct achievement_state {
     // The values for each requirement at the time of completion or failure
     std::vector<cata_variant> final_values;
 
-    std::string ui_text(const achievement*, const kill_tracker& kt) const;
+    auto ui_text(const achievement*, const kill_tracker& kt) const -> std::string;
 
     void serialize(JsonOut&) const;
     void deserialize(JsonIn&);
@@ -163,15 +168,15 @@ class achievement_tracker {
 public:
     // Non-movable because requirement_watcher stores a pointer to us
     achievement_tracker(const achievement_tracker&) = delete;
-    achievement_tracker& operator=(const achievement_tracker&) = delete;
+    auto operator=(const achievement_tracker&) -> achievement_tracker& = delete;
 
     achievement_tracker(const achievement& a, achievements_tracker& tracker, stats_tracker& stats);
 
     void set_requirement(requirement_watcher* watcher, bool is_satisfied);
 
-    bool has_failed() const;
-    std::vector<cata_variant> current_values() const;
-    std::string ui_text() const;
+    auto has_failed() const -> bool;
+    auto current_values() const -> std::vector<cata_variant>;
+    auto ui_text() const -> std::string;
 
 private:
     const achievement* achievement_;
@@ -189,7 +194,7 @@ class achievements_tracker: public event_subscriber {
 public:
     // Non-movable because achievement_tracker stores a pointer to us
     achievements_tracker(const achievements_tracker&) = delete;
-    achievements_tracker& operator=(const achievements_tracker&) = delete;
+    auto operator=(const achievements_tracker&) -> achievements_tracker& = delete;
 
     achievements_tracker(
         stats_tracker&, kill_tracker&,
@@ -197,16 +202,16 @@ public:
     ~achievements_tracker() override;
 
     // Return kill tracker pointer (only matters for testing)
-    const kill_tracker* kills() const;
+    auto kills() const -> const kill_tracker*;
 
     // Return all scores which are valid now and existed at game start
-    std::vector<const achievement*> valid_achievements() const;
+    auto valid_achievements() const -> std::vector<const achievement*>;
 
     void report_achievement(const achievement*, achievement_completion);
 
-    achievement_completion is_completed(const string_id<achievement>&) const;
-    bool is_hidden(const achievement*) const;
-    std::string ui_text_for(const achievement*) const;
+    auto is_completed(const string_id<achievement>&) const -> achievement_completion;
+    auto is_hidden(const achievement*) const -> bool;
+    auto ui_text_for(const achievement*) const -> std::string;
 
     void clear();
     void notify(const cata::event&) override;
@@ -228,11 +233,12 @@ private:
 };
 
 /** Checks if time requirements for achievements are satisfied, have failed, or are pending.*/
-achievement_completion time_req_completed(const achievement& ach);
+auto time_req_completed(const achievement& ach) -> achievement_completion;
 /** Checks if kill requirements for achievements are satisfied, have failed, or are pending.*/
-achievement_completion kill_req_completed(const achievement& ach, const kill_tracker& kt);
+auto kill_req_completed(const achievement& ach, const kill_tracker& kt) -> achievement_completion;
 /** Checks if skill requirements for achievements are satisfied, or are pending.*/
-achievement_completion skill_req_completed(const achievement& ach);
+auto skill_req_completed(const achievement& ach) -> achievement_completion;
 
 /** Uses comparator supplied to compare target and supplied value. Only works on integers.*/
-bool ach_compare(const achievement_comparison symbol, const int target, const int to_compare);
+auto ach_compare(const achievement_comparison symbol, const int target, const int to_compare)
+    -> bool;
