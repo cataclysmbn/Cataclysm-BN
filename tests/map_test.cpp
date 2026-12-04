@@ -971,6 +971,42 @@ TEST_CASE(
     CHECK(fire_after->get_field_age() != fire_age_before);
 }
 
+/// Gas on a tile with a floor must spread to the tiles beside it but not fall to the z-level below.
+/// Vehicle coolers and heaters rely on this spread to reach the seats (issue 11158).
+/// Puts the cold or hot air that they emit on a floor tile, runs field processing for its submap
+/// once, then counts the neighbours and the tile below that got the gas.
+TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    const auto gas = GENERATE(values({fd_cold_air2, fd_hot_air2}));
+    CAPTURE(gas.id().str());
+
+    auto& here = get_map();
+    const auto pos = tripoint_bub_ms{65, 65, 0};
+    const auto below = pos + tripoint_rel_ms::below();
+    for (const auto& p : here.points_in_radius(pos, 1)) {
+        here.ter_set(p, ter_id("t_floor"));
+        here.furn_set(p, furn_id("f_null"));
+        here.ter_set(p + tripoint_rel_ms::below(), ter_id("t_floor"));
+    }
+    here.build_map_cache(pos.z(), true);
+    REQUIRE(here.add_field(pos, gas, 3));
+    here.set_field_age(pos, gas, 1_turns);
+
+    auto* sm = here.get_submap_at(pos);
+    REQUIRE(sm != nullptr);
+    const auto abs_sm = project_to<coords::sm>(map_local_to_abs(here, pos));
+    process_fields_in_submap(get_avatar().get_dimension(), *sm, abs_sm, MAPBUFFER);
+
+    const auto neighbours_with_gas =
+        std::ranges::count_if(here.points_in_radius(pos, 1), [&](const auto& p) {
+            return p != pos && here.get_field_intensity(p, gas) > 0;
+        });
+    CHECK(neighbours_with_gas > 0);
+    CHECK(here.get_field_intensity(below, gas) == 0);
+}
+
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
