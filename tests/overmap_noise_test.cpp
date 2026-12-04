@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "game_constants.h"
+#include "game/game_constants.h"
+#include "math/coordinates.h"
 #include "overmap/overmap_noise.h"
 
 #include <fstream>

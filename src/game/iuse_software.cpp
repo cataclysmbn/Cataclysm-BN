@@ -1,15 +1,15 @@
 #include "game/iuse_software.h"
 
-#include "cursesdef.h"
-#include "iuse_software_kitten.h"
-#include "iuse_software_lightson.h"
-#include "iuse_software_minesweeper.h"
-#include "iuse_software_snake.h"
-#include "iuse_software_sokoban.h"
+#include "game/iuse_software_kitten.h"
+#include "game/iuse_software_lightson.h"
+#include "game/iuse_software_minesweeper.h"
+#include "game/iuse_software_snake.h"
+#include "game/iuse_software_sokoban.h"
 #include "math/point.h"
-#include "output.h"
-#include "translations.h"
+#include "platform/cursesdef.h"
+#include "ui/output.h"
 #include "utils/string_formatter.h"
+#include "utils/translations.h"
 
 #include <algorithm>
 #include <map>

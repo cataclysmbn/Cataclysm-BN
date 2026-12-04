@@ -3,8 +3,8 @@
 ///
 #include "utils/enum_conversions.h"
 
-#include "calendar.h"
-#include "enums.h"
+#include "game/calendar.h"
+#include "utils/enums.h"
 
 template <> auto io::enum_to_string<Attitude>(Attitude att) -> std::string {
     switch (att) {

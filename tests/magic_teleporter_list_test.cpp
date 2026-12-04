@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "json.h"
 #include "magic/magic_teleporter_list.h"
+#include "utils/json.h"
 
 #include <sstream>
 

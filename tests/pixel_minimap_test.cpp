@@ -1,13 +1,13 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
+#include "character/avatar.h"
 #include "state_helpers.h"
 
 #if defined(TILES)
 
-#    include "pixel_minimap.h"
+#    include "sdl/pixel_minimap.h"
 #    include "sdl/sdl_geometry.h"
 #    include "sdl/sdl_wrappers.h"
-#    include "sdltiles.h"
+#    include "sdl/sdltiles.h"
 #    include "tile_helpers.h"
 
 #    include <SDL3/SDL.h>

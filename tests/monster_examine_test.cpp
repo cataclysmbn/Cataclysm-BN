@@ -1,11 +1,11 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
+#include "character/avatar.h"
 #include "map_helpers.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "monster.h"
+#include "monster/monster.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <string>
 

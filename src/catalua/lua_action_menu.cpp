@@ -1,8 +1,8 @@
 #include "catalua/lua_action_menu.h"
 
 #include "catalua/catalua_impl.h"
-#include "debug.h"
-#include "input.h"
+#include "ui/input.h"
+#include "utils/debug.h"
 
 #include <algorithm>
 #include <ranges>

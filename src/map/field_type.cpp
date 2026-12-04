@@ -1,15 +1,15 @@
 #include "field_type.h"
 
-#include "debug.h"
-#include "enums.h"
 #include "game/bodypart.h"
-#include "int_id.h"
-#include "json.h"
-#include "type_id_implement.h"
 #include "utils/assign.h"
+#include "utils/debug.h"
 #include "utils/enum_conversions.h"
+#include "utils/enums.h"
 #include "utils/generic_factory.h"
+#include "utils/int_id.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/type_id_implement.h"
 
 #include <cstdlib>
 

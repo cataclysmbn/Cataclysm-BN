@@ -2,14 +2,14 @@
 
 #if defined(TILES)
 
-#    include "cached_options.h"
-#    include "cata_tiles.h"
-#    include "game.h"
+#    include "game/game.h"
+#    include "sdl/cata_tiles.h"
 #    include "sdl/sdl_geometry.h"
+#    include "sdl/sdl_utils.h"
 #    include "sdl/sdl_wrappers.h"
-#    include "sdl_utils.h"
-#    include "sdltiles.h"
-#    include "type_id.h"
+#    include "sdl/sdltiles.h"
+#    include "utils/cached_options.h"
+#    include "utils/type_id.h"
 
 #    include <SDL3/SDL.h>
 #    include <algorithm>

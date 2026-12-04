@@ -1,10 +1,10 @@
 #include "math/shape.h"
 
-#include "debug.h"
-#include "json.h"
-#include "make_static.h"
-#include "point_float.h"
-#include "shape_impl.h"
+#include "math/point_float.h"
+#include "math/shape_impl.h"
+#include "utils/debug.h"
+#include "utils/json.h"
+#include "utils/make_static.h"
 
 #include <set>
 

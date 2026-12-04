@@ -1,8 +1,8 @@
 #pragma once
 
-#include "item.h"
-#include "type_id.h"
-#include "visitable.h"
+#include "item/item.h"
+#include "item/visitable.h"
+#include "utils/type_id.h"
 
 #include <vector>
 

@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "rng.h"
+#include "math/rng.h"
 #include "test_statistics.h"
 
 #include <functional>

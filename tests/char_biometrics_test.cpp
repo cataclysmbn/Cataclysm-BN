@@ -1,11 +1,11 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "creature.h"
-#include "options.h"
-#include "player.h"
+#include "character/avatar.h"
+#include "character/creature.h"
+#include "character/player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/options.h"
+#include "utils/type_id.h"
 
 #include <string>
 

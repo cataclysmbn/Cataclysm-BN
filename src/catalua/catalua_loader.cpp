@@ -1,7 +1,7 @@
 #include "catalua/catalua_loader.h"
 
-#include "catalua_sol.h"
-#include "filesystem.h"
+#include "catalua/catalua_sol.h"
+#include "utils/filesystem.h"
 #include "utils/path_info.h"
 
 #include <algorithm>

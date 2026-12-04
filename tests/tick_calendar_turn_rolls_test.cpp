@@ -1,9 +1,9 @@
-#include "action_time_scale.h"
-#include "avatar.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
+#include "character/action_time_scale.h"
+#include "character/avatar.h"
+#include "game/calendar.h"
+#include "math/rng.h"
 #include "player_helpers.h"
-#include "rng.h"
 #include "state_helpers.h"
 
 #include <cmath>

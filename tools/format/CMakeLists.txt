@@ -1,6 +1,6 @@
 include(ExternalProject)
 
-add_executable(json_formatter format.cpp ${CMAKE_SOURCE_DIR}/src/json.cpp)
+add_executable(json_formatter format.cpp ${CMAKE_SOURCE_DIR}/src/utils/json.cpp)
 
 add_definitions(-DCATA_IN_TOOL)
 

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
-#include "data_vars.h"
+#include "game/calendar.h"
 #include "map/map.h"
 #include "mapgen_functions.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "type_id.h"
-#include "units_angle.h"
+#include "units/units_angle.h"
+#include "utils/data_vars.h"
+#include "utils/type_id.h"
 
 #include <climits>
 #include <functional>

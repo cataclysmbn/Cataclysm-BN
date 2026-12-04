@@ -1,7 +1,7 @@
 #pragma once
 
-#include "item.h" // IWYU pragma: keep
-#include "units.h"
+#include "item/item.h" // IWYU pragma: keep
+#include "units/units.h"
 
 #include <cstddef>
 

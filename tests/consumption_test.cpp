@@ -1,10 +1,10 @@
-#include "avatar.h"
-#include "bionics.h"
 #include "catch/catch.hpp"
-#include "consumption.h"
-#include "effect.h"
-#include "item.h"
-#include "mutation.h"
+#include "character/avatar.h"
+#include "character/bionics.h"
+#include "character/consumption.h"
+#include "character/effect.h"
+#include "character/mutation.h"
+#include "item/item.h"
 
 namespace consumption_test {
 

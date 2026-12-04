@@ -1,9 +1,9 @@
 
 #include "../src/map/map.h"
 #include "catch/catch.hpp"
-#include "game.h"
+#include "game/game.h"
+#include "map/scent_map.h"
 #include "map_helpers.h"
-#include "scent_map.h"
 #include "state_helpers.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"

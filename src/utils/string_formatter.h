@@ -1,7 +1,7 @@
 #pragma once
 
-#include "reader_detail.h"
 #include "utils/demangle.h"
+#include "utils/reader_detail.h"
 
 #include <complex>
 #include <cstddef>

@@ -4,7 +4,7 @@
 // in this translation unit only.
 #include "overmap.h"
 #include "overmapbuffer.h"
-#include "thread_pool.h"
+#include "utils/thread_pool.h"
 
 #include <functional>
 #include <future>

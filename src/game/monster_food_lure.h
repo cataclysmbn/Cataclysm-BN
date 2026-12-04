@@ -1,7 +1,7 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
+#include "game/calendar.h"
+#include "math/coordinates.h"
 
 #include <optional>
 #include <span>

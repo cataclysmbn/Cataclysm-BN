@@ -1,9 +1,9 @@
 #pragma once
 
 #include "enchantment_condition.h"
-#include "json.h"
-#include "type_id.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 #include <memory>
 #include <optional>

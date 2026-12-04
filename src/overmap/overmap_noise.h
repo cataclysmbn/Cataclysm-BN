@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
-#include "game_constants.h"
+#include "game/game_constants.h"
+#include "math/coordinates.h"
 #include "math/point.h"
 
 namespace om_noise {

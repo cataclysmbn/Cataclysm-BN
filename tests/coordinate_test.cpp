@@ -1,6 +1,6 @@
 #include "cata_generators.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
+#include "math/coordinates.h"
 #include "stringmaker.h"
 
 constexpr int num_trials = 5;

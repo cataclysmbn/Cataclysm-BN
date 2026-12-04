@@ -1,12 +1,12 @@
 #include "catalua/catalua_impl.h"
-#include "catalua_sol.h"
+#include "catalua/catalua_sol.h"
 #include "catch/catch.hpp"
-#include "explosion.h"
 #include "map_helpers.h"
-#include "monster.h"
+#include "monster/monster.h"
 #include "player_helpers.h"
+#include "ranged/explosion.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <string>
 

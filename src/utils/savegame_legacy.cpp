@@ -1,7 +1,7 @@
-#include "debug.h"
-#include "npc.h"
-#include "player_activity.h"
-#include "type_id.h"
+#include "activity/player_activity.h"
+#include "npc/npc.h"
+#include "utils/debug.h"
+#include "utils/type_id.h"
 
 #include <cstddef>
 #include <string>

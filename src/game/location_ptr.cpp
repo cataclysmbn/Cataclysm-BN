@@ -1,7 +1,7 @@
 #include "game/location_ptr.h"
 
-#include "item.h"
-#include "locations.h"
+#include "item/item.h"
+#include "item/locations.h"
 
 template <typename T, bool error_if_null>
 location_ptr<T, error_if_null>::location_ptr(location_ptr<T, error_if_null>&& source) noexcept {

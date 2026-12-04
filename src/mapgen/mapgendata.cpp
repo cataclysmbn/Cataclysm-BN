@@ -1,17 +1,17 @@
 #include "mapgendata.h"
 
 #include "../overmap/overmapbuffer.h"
-#include "all_enum_values.h"
-#include "debug.h"
-#include "int_id.h"
 #include "map/mapdata.h"
 #include "mapgen_constructor.h"
 #include "math/point.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "regional_settings.h"
-#include "type_id.h"
+#include "overmap/regional_settings.h"
+#include "utils/all_enum_values.h"
+#include "utils/debug.h"
+#include "utils/int_id.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 

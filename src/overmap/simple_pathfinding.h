@@ -1,9 +1,9 @@
 #pragma once
 
-#include "coordinates.h"
-#include "enums.h"
+#include "math/coordinates.h"
 #include "math/point.h"
 #include "om_direction.h"
+#include "utils/enums.h"
 
 #include <functional>
 #include <optional>

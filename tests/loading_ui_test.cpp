@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "loading_ui.h"
-#include "options.h"
+#include "ui/loading_ui.h"
+#include "utils/options.h"
 
 TEST_CASE("loading_screen_images_option_exists", "[loading_ui]") {
     REQUIRE(get_options().has_option("LOADING_SCREEN_IMAGES"));

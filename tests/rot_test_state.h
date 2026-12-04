@@ -1,8 +1,8 @@
 #pragma once
 
-#include "calendar.h"
-#include "cata_utility.h"
+#include "game/calendar.h"
 #include "state_helpers.h"
+#include "utils/cata_utility.h"
 #include "weather/weather.h"
 
 /// Clean world @p since the start of the cataclysm at 18 C; restores time and weather on exit.

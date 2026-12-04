@@ -1,0 +1,117 @@
+#pragma once
+
+#include "catalua/catalua.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "catalua/catalua_type_operators.h"
+#include "monster/mattack_common.h"
+#include "monster/mtype.h"
+#include "utils/enum_bitset.h"
+#include "utils/enums.h"
+#include "utils/pimpl.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
+
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+class Creature;
+class JsonObject;
+class monster;
+struct dealt_projectile_attack;
+template <typename T> class string_id;
+template <typename T> class generic_factory;
+
+using mon_action_death = void (*)(monster&);
+using mon_action_attack = bool (*)(monster*);
+using mon_action_defend = void (*)(monster&, Creature*, dealt_projectile_attack const*);
+
+struct species_type {
+    species_id id;
+    translation name;
+    bool was_loaded = false;
+    translation description;
+    std::vector<translation> footsteps;
+    enum_bitset<m_flag> flags;
+    enum_bitset<mon_trigger> anger;
+    enum_bitset<mon_trigger> fear;
+    enum_bitset<mon_trigger> placate;
+
+    species_type(): id(species_id::NULL_ID()) {}
+
+    void load(const JsonObject& jo, const std::string& src);
+
+    LUA_TYPE_OPS(species_type, id);
+};
+
+class MonsterGenerator {
+public:
+    static MonsterGenerator& generator() {
+        static MonsterGenerator generator;
+
+        return generator;
+    }
+    ~MonsterGenerator();
+
+    // clear monster & species definitions
+    void reset();
+
+    // JSON loading functions
+    void load_monster(const JsonObject& jo, const std::string& src);
+    void load_species(const JsonObject& jo, const std::string& src);
+    void load_monster_attack(const JsonObject& jo, const std::string& src);
+
+    // combines mtype and species information, sets bitflags
+    void finalize_mtypes();
+
+    void check_monster_definitions() const;
+
+    void resolve_lua_monster_callbacks(
+        const std::map<std::string, std::unique_ptr<lua_monster_callback_actor>>& actors);
+
+    const std::vector<mtype>& get_all_mtypes() const;
+    mtype_id get_valid_hallucination() const;
+    friend struct mtype;
+    friend struct species_type;
+    friend class mattack_actor;
+    std::array<int, m_flag::MF_MAX> m_flag_usage_stats;
+
+private:
+    MonsterGenerator();
+
+    // Init functions
+    void init_phases();
+    void init_death();
+    void init_attack();
+    void init_defense();
+
+    void add_hardcoded_attack(const std::string& type, mon_action_attack f);
+    void add_attack(std::unique_ptr<mattack_actor>);
+    void add_attack(const mtype_special_attack& wrapper);
+
+    /** Gets an actor object without saving it anywhere */
+    mtype_special_attack create_actor(const JsonObject& obj, const std::string& src) const;
+
+    // finalization
+    void apply_species_attributes(mtype& mon);
+    void set_species_ids(mtype& mon);
+    void finalize_pathfinding_settings(mtype& mon);
+
+    friend class string_id<mtype>;
+    friend class string_id<species_type>;
+    friend class string_id<mattack_actor>;
+
+    pimpl<generic_factory<mtype>> mon_templates;
+    pimpl<generic_factory<species_type>> mon_species;
+    std::vector<mtype_id> hallucination_monsters;
+
+    std::map<std::string, phase_id> phase_map;
+    std::map<std::string, mon_action_death> death_map;
+    std::map<std::string, mon_action_defend> defense_map;
+    std::map<std::string, mtype_special_attack> attack_map;
+    std::map<mtype_id, std::unique_ptr<lua_monster_callback_actor>> lua_monster_actors;
+};
+
+void load_monster_adjustment(const JsonObject& jsobj);
+void reset_monster_adjustment();

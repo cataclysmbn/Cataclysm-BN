@@ -1,19 +1,19 @@
 #pragma once
 
-#include "active_tile_data.h"
-#include "calendar.h"
-#include "computer.h"
-#include "construction_partial.h"
+#include "craft/construction_partial.h"
 #include "field.h"
-#include "game_constants.h"
-#include "item.h"
+#include "game/calendar.h"
+#include "game/computer.h"
+#include "game/game_constants.h"
 #include "item/active_item_cache.h"
+#include "item/item.h"
 #include "legacy_pathfinding.h"
+#include "map/active_tile_data.h"
 #include "math/point.h"
-#include "monster.h"
-#include "sounds.h"
-#include "type_id.h"
+#include "monster/monster.h"
+#include "sdl/sounds.h"
 #include "utils/poly_serialized.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 #include <cstddef>

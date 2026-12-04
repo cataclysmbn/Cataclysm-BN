@@ -1,9 +1,9 @@
 #pragma once
 
-#include "json.h"
-#include "translations.h"
-#include "type_id.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 /**
  *  Flags used specifically for enchantments

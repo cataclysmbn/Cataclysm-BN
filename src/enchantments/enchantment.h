@@ -1,9 +1,9 @@
 #pragma once
 
-#include "calendar.h"
 #include "enchantment_condition.h"
+#include "game/calendar.h"
 #include "magic/magic.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <iomanip>
 #include <map>

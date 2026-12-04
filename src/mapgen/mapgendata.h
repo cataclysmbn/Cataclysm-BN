@@ -1,12 +1,12 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
-#include "json.h"
+#include "game/calendar.h"
+#include "math/coordinates.h"
+#include "math/weighted_list.h"
 #include "overmap/cube_direction.h"
-#include "type_id.h"
 #include "utils/cata_variant.h"
-#include "weighted_list.h"
+#include "utils/json.h"
+#include "utils/type_id.h"
 
 #include <unordered_map>
 

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "coordinates.h"
-#include "type_id.h"
-#include "weighted_list.h"
+#include "math/coordinates.h"
+#include "math/weighted_list.h"
+#include "utils/type_id.h"
 
 #include <map>
 #include <optional>

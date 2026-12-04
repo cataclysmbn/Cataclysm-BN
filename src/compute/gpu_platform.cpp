@@ -1,11 +1,11 @@
 #if defined(CATA_SDL)
 #    include "gpu_platform.h"
 
-#    include "debug.h"
-#    include "filesystem.h"
+#    include "game/preload_config.h"
 #    include "gpu_lm.h"
 #    include "gpu_transparency.h"
-#    include "preload_config.h"
+#    include "utils/debug.h"
+#    include "utils/filesystem.h"
 #    include "utils/path_info.h"
 #    include "utils/string_utils.h"
 

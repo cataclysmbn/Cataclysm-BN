@@ -1,15 +1,15 @@
 #pragma once
 
-#include "calendar.h"
-#include "color.h"
-#include "concepts_utility.h"
-#include "data_vars.h"
-#include "debug.h"
-#include "flat_set.h"
+#include "game/calendar.h"
 #include "game/damage.h"
-#include "json.h"
-#include "units.h"
-#include "units_serde.h"
+#include "ui/color.h"
+#include "units/units.h"
+#include "units/units_serde.h"
+#include "utils/concepts_utility.h"
+#include "utils/data_vars.h"
+#include "utils/debug.h"
+#include "utils/flat_set.h"
+#include "utils/json.h"
 
 #include <algorithm>
 #include <map>

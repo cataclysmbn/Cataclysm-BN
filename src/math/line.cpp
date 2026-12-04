@@ -1,12 +1,12 @@
 #include "math/line.h"
 
-#include "enums.h"
-#include "math_defines.h"
-#include "point_float.h"
-#include "translations.h"
+#include "math/math_defines.h"
+#include "math/point_float.h"
 #include "utils/enum_conversions.h"
+#include "utils/enums.h"
 #include "utils/string_formatter.h"
 #include "utils/string_utils.h"
+#include "utils/translations.h"
 
 #include <algorithm>
 #include <array>

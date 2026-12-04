@@ -1,10 +1,10 @@
-#include "avatar.h"
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "game.h"
+#include "character/avatar.h"
+#include "game/game.h"
+#include "math/coordinates.h"
 #include "state_helpers.h"
 #include "travel/travel_destination.h"
+#include "utils/cata_utility.h"
 
 TEST_CASE("travel_destination_accepts_memorized_tiles", "[travel][map_memory]") {
     clear_all_state();

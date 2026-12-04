@@ -1,9 +1,9 @@
 #include "game/monfaction.h"
 
-#include "debug.h"
-#include "int_id.h"
-#include "json.h"
+#include "utils/debug.h"
 #include "utils/enum_conversions.h"
+#include "utils/int_id.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
 
 #include <cstddef>

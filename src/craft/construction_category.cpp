@@ -1,10 +1,10 @@
 #include "craft/construction_category.h"
 
-#include "int_id.h"
-#include "json.h"
-#include "type_id_implement.h"
 #include "utils/generic_factory.h"
+#include "utils/int_id.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/type_id_implement.h"
 
 #include <set>
 #include <string>

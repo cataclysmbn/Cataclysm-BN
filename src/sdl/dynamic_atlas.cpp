@@ -1,10 +1,10 @@
 #include "sdl/dynamic_atlas.h"
 #if defined(TILES)
 
-#    include "cata_tiles.h"
-#    include "preload_config.h"
-#    include "sdl_utils.h"
-#    include "sdltiles.h"
+#    include "game/preload_config.h"
+#    include "sdl/cata_tiles.h"
+#    include "sdl/sdl_utils.h"
+#    include "sdl/sdltiles.h"
 
 #    include <cassert>
 #    include <format>

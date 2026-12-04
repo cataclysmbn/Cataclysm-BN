@@ -1,18 +1,18 @@
 #pragma once
 
-#include "catacharset.h"
-#include "color.h"
-#include "coordinates.h"
-#include "cuboid_rectangle.h"
-#include "enum_bitset.h"
-#include "int_id.h"
 #include "mapgen/mapgen_parameter.h"
+#include "math/coordinates.h"
+#include "math/cuboid_rectangle.h"
+#include "math/numeric_interval.h"
 #include "math/point.h"
-#include "numeric_interval.h"
 #include "om_direction.h"
-#include "translations.h"
-#include "type_id.h"
+#include "ui/color.h"
+#include "utils/catacharset.h"
+#include "utils/enum_bitset.h"
+#include "utils/int_id.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <climits>

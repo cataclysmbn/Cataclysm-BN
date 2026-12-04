@@ -1,7 +1,7 @@
 #pragma once
 #if defined(CATA_SDL)
 
-#    include "game_constants.h"
+#    include "game/game_constants.h"
 
 #    include <cstdint>
 #    include <span>

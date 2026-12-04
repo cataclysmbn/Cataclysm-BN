@@ -1,10 +1,10 @@
 #pragma once
 
-#include "catacharset.h"
-#include "color.h"
-#include "coordinates.h"
-#include "translations.h"
+#include "math/coordinates.h"
+#include "ui/color.h"
+#include "utils/catacharset.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
 
 #include <cstdint>
 #include <optional>

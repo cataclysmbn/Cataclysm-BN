@@ -1,14 +1,14 @@
 #include "item/harvest.h"
 
-#include "debug.h"
-#include "item.h"
-#include "item_group.h"
-#include "json.h"
-#include "output.h"
-#include "text_snippets.h"
+#include "item/item.h"
+#include "item/item_group.h"
+#include "ui/output.h"
 #include "utils/assign.h"
+#include "utils/debug.h"
+#include "utils/json.h"
 #include "utils/string_formatter.h"
 #include "utils/string_id.h"
+#include "utils/text_snippets.h"
 
 #include <algorithm>
 #include <cmath>

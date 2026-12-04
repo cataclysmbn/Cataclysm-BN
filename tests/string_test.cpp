@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "output.h"
+#include "ui/output.h"
 
 #include <string>
 

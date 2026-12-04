@@ -1,13 +1,13 @@
 #pragma once
 
-#include "coordinates.h"
-#include "dimension_info.h"
-#include "enums.h"
-#include "json.h"
-#include "memory_fast.h"
+#include "math/coordinates.h"
+#include "overmap/dimension_info.h"
 #include "overmap_types.h"
-#include "type_id.h"
+#include "utils/enums.h"
+#include "utils/json.h"
+#include "utils/memory_fast.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <functional>

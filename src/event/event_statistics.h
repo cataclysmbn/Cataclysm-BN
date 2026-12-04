@@ -1,8 +1,8 @@
 #pragma once
 
-#include "clone_ptr.h"
-#include "translations.h"
+#include "utils/clone_ptr.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
 
 #include <memory>
 #include <string>

@@ -1,11 +1,11 @@
 #pragma once
 
-#include "catalua_sol.h"
-#include "catalua_sol_fwd.h"
+#include "catalua/catalua_sol.h"
+#include "catalua/catalua_sol_fwd.h"
 #include "map/map.h"
 #include "mapgen/mapgen.h"
-#include "ret_val.h"
 #include "sol/sol.hpp"
+#include "utils/ret_val.h"
 
 #include <lua.h>
 

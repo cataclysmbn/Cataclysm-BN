@@ -1,13 +1,13 @@
 #pragma once
 
-#include "hsv_color.h"
-#include "json.h"
 #include "mapgen/mapgen.h"
-#include "type_id.h"
-#include "units_angle.h"
+#include "math/weighted_list.h"
+#include "ui/hsv_color.h"
+#include "units/units_angle.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 #include "vehicle_group.h"
-#include "weighted_list.h"
 
 #include <memory>
 #include <optional>

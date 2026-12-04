@@ -1,6 +1,6 @@
-#include "item.h"
+#include "craft/requirements.h"
+#include "item/item.h"
 #include "map/mapdata.h"
-#include "requirements.h"
 
 #include <vector>
 

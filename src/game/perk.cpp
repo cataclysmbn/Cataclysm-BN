@@ -1,15 +1,15 @@
 #include "game/perk.h"
 
-#include "debug.h"
 #include "enchantments/enchantment.h"
-#include "enums.h"
-#include "json.h"
-#include "monster.h"
-#include "mtype.h"
-#include "type_id.h"
-#include "type_id_implement.h"
+#include "monster/monster.h"
+#include "monster/mtype.h"
 #include "utils/assign.h"
+#include "utils/debug.h"
+#include "utils/enums.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
+#include "utils/type_id.h"
+#include "utils/type_id_implement.h"
 
 #include <algorithm>
 #include <optional>

@@ -1,8 +1,8 @@
 #include "item/active_item_cache.h"
 
-#include "calendar.h"
-#include "item.h"
-#include "safe_reference.h"
+#include "game/calendar.h"
+#include "item/item.h"
+#include "utils/safe_reference.h"
 
 #include <algorithm>
 #include <utility>

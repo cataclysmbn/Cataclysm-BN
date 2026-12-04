@@ -1,10 +1,10 @@
 #if defined(TILES)
 #    include "sdl/window_texture_cache.h"
 
-#    include "catacharset.h"
-#    include "output.h"
-#    include "sdl_font.h"
-#    include "sdl_utils.h"
+#    include "sdl/sdl_font.h"
+#    include "sdl/sdl_utils.h"
+#    include "ui/output.h"
+#    include "utils/catacharset.h"
 
 #    include <algorithm>
 #    include <cstdint>

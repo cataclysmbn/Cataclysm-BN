@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
-#include "cursesdef.h"
+#include "math/coordinates.h"
+#include "platform/cursesdef.h"
 
 #include <memory>
 

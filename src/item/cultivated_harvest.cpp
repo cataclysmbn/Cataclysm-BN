@@ -1,8 +1,8 @@
 #include "item/cultivated_harvest.h"
 
-#include "iexamine.h"
-#include "item.h"
-#include "itype.h"
+#include "item/item.h"
+#include "item/itype.h"
+#include "map/iexamine.h"
 
 auto get_cultivated_harvest(const item& seed, const cultivated_harvest_options& options)
     -> std::vector<detached_ptr<item>> {

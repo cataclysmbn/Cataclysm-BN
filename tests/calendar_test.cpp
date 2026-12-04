@@ -1,5 +1,5 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
+#include "game/calendar.h"
 
 TEST_CASE("time_duration_to_string", "[calendar]") {
     CHECK(to_string(10_seconds) == "10 seconds");

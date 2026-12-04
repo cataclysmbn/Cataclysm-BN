@@ -1,9 +1,9 @@
 #pragma once
 
-#include "cuboid_rectangle.h"
+#include "math/cuboid_rectangle.h"
 #include "math/point.h"
-#include "point_float.h"
-#include "translations.h"
+#include "math/point_float.h"
+#include "utils/translations.h"
 
 #include <map>
 #include <memory>

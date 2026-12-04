@@ -1,14 +1,14 @@
 #include "game/bodypart.h"
 
-#include "anatomy.h"
-#include "debug.h"
-#include "json.h"
-#include "locations.h"
-#include "pldata.h"
-#include "type_id.h"
-#include "type_id_implement.h"
+#include "character/anatomy.h"
+#include "character/pldata.h"
+#include "item/locations.h"
+#include "utils/debug.h"
 #include "utils/enum_conversions.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
+#include "utils/type_id.h"
+#include "utils/type_id_implement.h"
 
 #include <algorithm>
 #include <cstdlib>

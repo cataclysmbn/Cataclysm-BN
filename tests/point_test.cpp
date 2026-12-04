@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "cuboid_rectangle.h"
+#include "math/coordinates.h"
+#include "math/cuboid_rectangle.h"
 #include "math/point.h"
 
 #include <string>

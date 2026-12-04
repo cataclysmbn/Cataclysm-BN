@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "make_static.h"
+#include "utils/make_static.h"
 #include "utils/string_id.h"
 
 TEST_CASE("make_static_macro_test", "[make_static_macro]") {

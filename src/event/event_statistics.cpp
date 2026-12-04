@@ -1,16 +1,16 @@
 #include "event/event_statistics.h"
 
-#include "debug.h"
-#include "enums.h"
 #include "event/event.h"
+#include "event/event_field_transformations.h"
 #include "event/stats_tracker.h"
-#include "event_field_transformations.h"
-#include "json.h"
-#include "type_id_implement.h"
 #include "utils/cata_variant.h"
+#include "utils/debug.h"
 #include "utils/enum_conversions.h"
+#include "utils/enums.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
 #include "utils/string_formatter.h"
+#include "utils/type_id_implement.h"
 
 #include <algorithm>
 #include <map>

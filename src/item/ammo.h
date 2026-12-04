@@ -1,7 +1,7 @@
 #pragma once
 
-#include "catalua_type_operators.h"
-#include "type_id.h"
+#include "catalua/catalua_type_operators.h"
+#include "utils/type_id.h"
 
 #include <string>
 #include <utility>

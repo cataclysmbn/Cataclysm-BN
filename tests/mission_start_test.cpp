@@ -1,13 +1,13 @@
 #include "../src/map/map.h"
 #include "../src/overmap/omdata.h"
 #include "../src/overmap/overmapbuffer.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "computer.h"
-#include "coordinates.h"
+#include "character/avatar.h"
+#include "game/computer.h"
 #include "game/mission.h"
+#include "math/coordinates.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 namespace {
 

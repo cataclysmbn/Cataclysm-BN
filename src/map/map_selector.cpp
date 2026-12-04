@@ -1,10 +1,10 @@
 #include "map_selector.h"
 
-#include "game.h"
-#include "game_constants.h"
+#include "game/game.h"
+#include "game/game_constants.h"
 #include "map.h"
-#include "map_iterator.h"
-#include "rng.h"
+#include "map/map_iterator.h"
+#include "math/rng.h"
 
 #include <algorithm>
 #include <functional>

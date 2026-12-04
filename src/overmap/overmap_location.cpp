@@ -1,12 +1,12 @@
 #include "overmap_location.h"
 
-#include "debug.h"
-#include "json.h"
+#include "math/rng.h"
 #include "omdata.h"
 #include "overmap.h"
-#include "rng.h"
-#include "type_id_implement.h"
+#include "utils/debug.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
+#include "utils/type_id_implement.h"
 
 #include <algorithm>
 #include <map>

@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "mod_manager.h"
+#include "game/mod_manager.h"
 #include "stringmaker.h"
 #include "utils/dependency_tree.h"
 

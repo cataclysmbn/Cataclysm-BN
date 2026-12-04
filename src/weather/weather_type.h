@@ -1,11 +1,11 @@
 #pragma once
 
-#include "catacharset.h"
-#include "color.h"
-#include "hsv_color.h"
-#include "translations.h"
-#include "type_id.h"
+#include "ui/color.h"
+#include "ui/hsv_color.h"
 #include "units/speed.h"
+#include "utils/catacharset.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <climits>
 #include <limits>

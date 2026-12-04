@@ -1,8 +1,8 @@
 #include "catch/catch.hpp"
-#include "json.h"
-#include "mod_manager.h"
-#include "options.h"
-#include "worldfactory.h"
+#include "game/mod_manager.h"
+#include "game/worldfactory.h"
+#include "utils/json.h"
+#include "utils/options.h"
 
 #include <algorithm>
 #include <sstream>

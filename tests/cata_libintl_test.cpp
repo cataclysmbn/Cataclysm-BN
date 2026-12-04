@@ -1,8 +1,8 @@
 #include "catch/catch.hpp"
-#include "filesystem.h"
-#include "fstream_utils.h"
-#include "rng.h"
+#include "math/rng.h"
 #include "utils/cata_libintl.h"
+#include "utils/filesystem.h"
+#include "utils/fstream_utils.h"
 #include "utils/string_formatter.h"
 
 #include <algorithm>

@@ -1,9 +1,9 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
+#include "character/avatar.h"
 #include "game/damage.h"
 #include "options_helpers.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 #include "vehicle/veh_type.h"
 
 #include <array>

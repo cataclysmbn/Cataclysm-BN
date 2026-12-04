@@ -1,13 +1,13 @@
 #include "../src/map/submap.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "game_constants.h"
-#include "int_id.h"
-#include "json.h"
+#include "game/game_constants.h"
 #include "map/field.h"
 #include "map/mapdata.h"
-#include "trap.h"
-#include "type_id.h"
+#include "map/trap.h"
+#include "math/coordinates.h"
+#include "utils/int_id.h"
+#include "utils/json.h"
+#include "utils/type_id.h"
 
 #include <sstream>
 

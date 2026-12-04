@@ -1,13 +1,13 @@
-#include "avatar.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "game.h"
-#include "inventory.h"
-#include "item.h"
-#include "player.h"
+#include "character/avatar.h"
+#include "character/player.h"
+#include "game/calendar.h"
+#include "game/game.h"
+#include "item/inventory.h"
+#include "item/item.h"
+#include "item/visitable.h"
 #include "state_helpers.h"
-#include "type_id.h"
-#include "visitable.h"
+#include "utils/type_id.h"
 
 #include <list>
 #include <memory>

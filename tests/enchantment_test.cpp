@@ -1,14 +1,14 @@
 #include "../src/map/map.h"
 #include "catch/catch.hpp"
+#include "character/player.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_value.h"
-#include "item.h"
+#include "item/item.h"
 #include "magic/magic.h"
 #include "map_helpers.h"
-#include "options.h"
-#include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
+#include "utils/options.h"
 #include "weather/weather.h"
 
 static trait_id trait_CARNIVORE("CARNIVORE");

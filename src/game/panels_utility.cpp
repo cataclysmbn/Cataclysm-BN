@@ -1,7 +1,7 @@
 #include "game/panels_utility.h"
 
-#include "catacharset.h"
-#include "color.h"
+#include "ui/color.h"
+#include "utils/catacharset.h"
 
 #include <unordered_map>
 

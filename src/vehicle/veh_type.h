@@ -1,17 +1,17 @@
 #pragma once
 
-#include "calendar.h"
-#include "color.h"
-#include "coordinates.h"
+#include "craft/requirements.h"
+#include "game/calendar.h"
 #include "game/damage.h"
-#include "hsv_color.h"
-#include "requirements.h"
-#include "translations.h"
-#include "type_id.h"
-#include "units.h"
-#include "units_angle.h"
+#include "math/coordinates.h"
+#include "math/weighted_list.h"
+#include "ui/color.h"
+#include "ui/hsv_color.h"
+#include "units/units.h"
+#include "units/units_angle.h"
 #include "utils/string_id.h"
-#include "weighted_list.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <bitset>

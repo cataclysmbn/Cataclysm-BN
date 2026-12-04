@@ -1,13 +1,13 @@
-#include "avatar.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "item.h"
-#include "itype.h"
-#include "morale_types.h"
+#include "character/avatar.h"
+#include "character/morale_types.h"
+#include "game/calendar.h"
+#include "item/item.h"
+#include "item/itype.h"
 #include "player_helpers.h"
-#include "type_id.h"
-#include "units.h"
+#include "units/units.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
 
 #include <cstdlib>
 #include <utility>

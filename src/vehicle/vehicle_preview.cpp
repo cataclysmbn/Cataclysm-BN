@@ -2,12 +2,12 @@
 
 #    include "vehicle_preview.h"
 
-#    include "cata_tiles.h"
-#    include "cursesport.h"
-#    include "game.h"
+#    include "game/game.h"
 #    include "map/map.h"
-#    include "output.h"
-#    include "sdltiles.h"
+#    include "platform/cursesport.h"
+#    include "sdl/cata_tiles.h"
+#    include "sdl/sdltiles.h"
+#    include "ui/output.h"
 #    include "units/units_utility.h"
 #    include "veh_type.h"
 #    include "vehicle.h"

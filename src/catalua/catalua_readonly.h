@@ -1,6 +1,6 @@
 #pragma once
 
-#include "catalua_sol_fwd.h"
+#include "catalua/catalua_sol_fwd.h"
 
 #include <string>
 

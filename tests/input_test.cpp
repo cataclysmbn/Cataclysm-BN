@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "filesystem.h"
-#include "input.h"
+#include "ui/input.h"
+#include "utils/filesystem.h"
 #include "utils/path_info.h"
 
 #include <algorithm>

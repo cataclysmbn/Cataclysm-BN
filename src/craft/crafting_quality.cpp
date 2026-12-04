@@ -1,11 +1,11 @@
 #include "craft/crafting_quality.h"
 
-#include "character.h"
-#include "filter_utils.h"
-#include "item.h"
-#include "itype.h"
-#include "recipe.h"
-#include "requirements.h"
+#include "character/character.h"
+#include "craft/recipe.h"
+#include "craft/requirements.h"
+#include "item/item.h"
+#include "item/itype.h"
+#include "utils/filter_utils.h"
 
 #include <algorithm>
 #include <cmath>

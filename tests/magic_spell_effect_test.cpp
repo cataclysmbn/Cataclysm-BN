@@ -1,10 +1,10 @@
 #include "catch/catch.hpp"
-#include "json.h"
 #include "magic/magic.h"
 #include "magic/magic_spell_effect_helpers.h"
-#include "npc.h"
+#include "npc/npc.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
+#include "utils/json.h"
 
 #include <sstream>
 

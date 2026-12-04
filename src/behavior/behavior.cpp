@@ -2,10 +2,10 @@
 
 #include "behavior/behavior_oracle.h"
 #include "behavior/behavior_strategy.h"
-#include "debug.h"
-#include "json.h"
-#include "type_id_implement.h"
+#include "utils/debug.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
+#include "utils/type_id_implement.h"
 
 #include <cassert>
 #include <list>

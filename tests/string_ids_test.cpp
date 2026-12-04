@@ -1,9 +1,9 @@
 #include "catch/catch.hpp"
-#include "flag.h"
 #include "map/field_type.h"
-#include "string_id_utils.h"
-#include "type_id.h"
+#include "utils/flag.h"
 #include "utils/generic_factory.h"
+#include "utils/string_id_utils.h"
+#include "utils/type_id.h"
 
 #include <unordered_set>
 

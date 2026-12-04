@@ -1,9 +1,9 @@
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "item.h"
-#include "npc.h"
-#include "ranged.h"
+#include "item/item.h"
+#include "npc/npc.h"
+#include "ranged/ranged.h"
 #include "state_helpers.h"
+#include "utils/flag.h"
 
 #include <vector>
 

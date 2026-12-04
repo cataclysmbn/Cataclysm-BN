@@ -1,10 +1,10 @@
 #include "game/flag_trait.h"
 
-#include "debug.h"
-#include "json.h"
-#include "type_id.h"
-#include "type_id_implement.h"
+#include "utils/debug.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
+#include "utils/type_id.h"
+#include "utils/type_id_implement.h"
 
 #include <unordered_map>
 

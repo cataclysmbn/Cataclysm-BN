@@ -1,19 +1,19 @@
 #pragma once
 
-#include "coordinates.h"
 #include "cube_direction.h"
-#include "enums.h"
-#include "game_constants.h"
+#include "game/game_constants.h"
 #include "mapgen/mapgendata.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "memory_fast.h"
-#include "mongroup.h"
+#include "monster/mongroup.h"
 #include "omdata.h"
 #include "overmap_types.h"
-#include "pimpl.h"
-#include "type_id.h"
 #include "utils/enum_conversions.h"
+#include "utils/enums.h"
+#include "utils/memory_fast.h"
+#include "utils/pimpl.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 #include <array>
@@ -24,6 +24,7 @@
 #include <iosfwd>
 #include <iterator>
 #include <map>
+#include <math/weighted_list.h>
 #include <memory>
 #include <optional>
 #include <set>
@@ -31,7 +32,6 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include <weighted_list.h>
 
 class JsonIn;
 class JsonObject;

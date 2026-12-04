@@ -1,7 +1,7 @@
 #pragma once
 
-#include "catalua_luna.h"
-#include "coordinates.h"
+#include "catalua/catalua_luna.h"
+#include "math/coordinates.h"
 #include "math/point.h"
 
 #include <algorithm>

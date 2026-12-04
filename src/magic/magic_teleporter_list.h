@@ -1,8 +1,8 @@
 #pragma once
 
-#include "coordinates.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <compare>
 #include <map>

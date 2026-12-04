@@ -1,13 +1,13 @@
 #include "craft/recipe_groups.h"
 
-#include "debug.h"
-#include "json.h"
 #include "overmap/overmap.h"
-#include "translations.h"
-#include "type_id.h"
-#include "type_id_implement.h"
+#include "utils/debug.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
+#include "utils/type_id_implement.h"
 
 #include <set>
 #include <string>

@@ -1,12 +1,12 @@
-#include "activity_handlers.h"
-#include "avatar.h"
+#include "activity/activity_handlers.h"
+#include "activity/player_activity.h"
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "item.h"
+#include "character/avatar.h"
 #include "item/fault.h"
-#include "player_activity.h"
+#include "item/item.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
 
 /// Checks that cleaning a fouled gun adds the unlubricated fault only to a gun that needs lube.
 /// The avatar holds a Glock 19 with the "fault_gun_dirt" fault, a screwdriver, a pipe cleaner,

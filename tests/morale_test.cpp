@@ -1,10 +1,10 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
+#include "character/morale.h"
+#include "character/morale_types.h"
 #include "game/bodypart.h"
-#include "item.h"
-#include "morale.h"
-#include "morale_types.h"
-#include "type_id.h"
+#include "game/calendar.h"
+#include "item/item.h"
+#include "utils/type_id.h"
 
 const efftype_id drunk("test_drunk");
 const efftype_id hangover("test_hangover");

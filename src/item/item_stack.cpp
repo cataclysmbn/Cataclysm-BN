@@ -1,9 +1,9 @@
 #include "item/item_stack.h"
 
-#include "debug.h"
-#include "item.h"
-#include "output.h"
-#include "units.h"
+#include "item/item.h"
+#include "ui/output.h"
+#include "units/units.h"
+#include "utils/debug.h"
 
 #include <algorithm>
 #include <utility>

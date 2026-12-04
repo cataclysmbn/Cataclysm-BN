@@ -1,8 +1,8 @@
 #include "catch/catch.hpp"
+#include "craft/recipe.h"
 #include "craft/recipe_dictionary.h"
-#include "item.h"
-#include "recipe.h"
-#include "type_id.h"
+#include "item/item.h"
+#include "utils/type_id.h"
 
 #include <map>
 #include <set>

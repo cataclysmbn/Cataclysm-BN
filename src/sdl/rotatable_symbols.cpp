@@ -1,8 +1,8 @@
 #include "sdl/rotatable_symbols.h"
 
-#include "catacharset.h"
-#include "json.h"
+#include "utils/catacharset.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
 #include "utils/string_formatter.h"
 
 #include <algorithm>

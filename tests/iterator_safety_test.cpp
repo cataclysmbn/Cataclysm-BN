@@ -1,8 +1,8 @@
 #include "../src/vehicle/vpart_position.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "map_iterator.h"
-#include "rect_range.h"
+#include "map/map_iterator.h"
+#include "math/coordinates.h"
+#include "math/rect_range.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vpart_range.h"
 

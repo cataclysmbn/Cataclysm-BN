@@ -1,10 +1,10 @@
 #pragma once
 
-#include "cached_options.h"
-#include "coordinates.h"
+#include "math/coordinates.h"
+#include "math/math_defines.h"
 #include "math/point.h"
-#include "math_defines.h"
-#include "units_angle.h"
+#include "units/units_angle.h"
+#include "utils/cached_options.h"
 
 #include <algorithm>
 #include <cmath>

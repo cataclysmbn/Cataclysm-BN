@@ -1,6 +1,6 @@
 #include "sdl/overlay_ordering.h"
 
-#include "json.h"
+#include "utils/json.h"
 
 #include <set>
 #include <utility>

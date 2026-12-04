@@ -1,15 +1,15 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "character.h"
-#include "character_encumbrance.h"
-#include "game.h"
+#include "character/avatar.h"
+#include "character/character.h"
+#include "character/character_encumbrance.h"
+#include "character/player.h"
 #include "game/bodypart.h"
-#include "item.h"
+#include "game/game.h"
+#include "item/item.h"
 #include "item/material.h"
-#include "npc.h"
-#include "player.h"
+#include "npc/npc.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <functional>

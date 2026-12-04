@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "item.h"
-#include "map_item_stack.h"
+#include "item/item.h"
+#include "map/map_item_stack.h"
 #include "state_helpers.h"
 
 TEST_CASE("keeps_example_item_for_each_position", "[map_item_stack]") {

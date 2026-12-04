@@ -1,6 +1,6 @@
 #pragma once
 
-#include "trap.h"
+#include "map/trap.h"
 
 namespace pit_trap_helpers {
 

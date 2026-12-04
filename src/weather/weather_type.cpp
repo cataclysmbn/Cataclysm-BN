@@ -1,11 +1,11 @@
 #include "weather_type.h"
 
 #include "game/bodypart.h"
-#include "game_constants.h"
-#include "generic_readers.h"
-#include "type_id_implement.h"
-#include "units_serde.h"
+#include "game/game_constants.h"
+#include "units/units_serde.h"
 #include "utils/generic_factory.h"
+#include "utils/generic_readers.h"
+#include "utils/type_id_implement.h"
 #include "weather.h"
 
 #include <algorithm>

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
-#include "visitable.h"
+#include "item/visitable.h"
+#include "math/coordinates.h"
 
 #include <vector>
 

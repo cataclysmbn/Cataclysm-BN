@@ -1,8 +1,8 @@
 #include "item/drop_token.h"
 
-#include "calendar.h"
-#include "game.h"
-#include "json.h"
+#include "game/calendar.h"
+#include "game/game.h"
+#include "utils/json.h"
 
 void item_drop_token::serialize(JsonOut& jsout) const {
     jsout.start_object();

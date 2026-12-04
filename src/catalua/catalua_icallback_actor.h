@@ -1,10 +1,10 @@
 #pragma once
 
-#include "catalua_sol.h"
-#include "coordinates.h"
-#include "iuse.h"
-#include "ret_val.h"
-#include "type_id.h"
+#include "catalua/catalua_sol.h"
+#include "item/iuse.h"
+#include "math/coordinates.h"
+#include "utils/ret_val.h"
+#include "utils/type_id.h"
 
 #include <string>
 

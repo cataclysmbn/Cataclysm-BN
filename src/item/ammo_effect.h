@@ -1,9 +1,9 @@
 #pragma once
 
-#include "explosion.h"
 #include "map/field_type.h"
-#include "type_id.h"
+#include "ranged/explosion.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 #include <cstddef>
 #include <string>

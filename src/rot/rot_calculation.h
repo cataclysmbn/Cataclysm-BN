@@ -1,7 +1,7 @@
 #pragma once
 
-#include "calendar.h"
-#include "units_temperature.h"
+#include "game/calendar.h"
+#include "units/units_temperature.h"
 
 namespace rot {
 

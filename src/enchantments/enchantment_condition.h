@@ -1,11 +1,11 @@
 #pragma once
 
-#include "calendar.h"
-#include "character.h"
-#include "item.h"
-#include "json.h"
-#include "type_id.h"
+#include "character/character.h"
+#include "game/calendar.h"
+#include "item/item.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 
 class enchantment_condition_function {

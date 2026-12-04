@@ -1,7 +1,7 @@
-#include "catacharset.h"
 #include "catch/catch.hpp"
 #include "options_helpers.h"
-#include "translations.h"
+#include "utils/catacharset.h"
+#include "utils/translations.h"
 
 #include <clocale>
 #include <stdexcept>

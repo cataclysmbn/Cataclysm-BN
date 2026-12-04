@@ -3,7 +3,7 @@
 #    define CATA_TESTS_MAP_SETUP_HELPERS_H
 
 #    include "catch/catch.hpp"
-#    include "coordinates.h"
+#    include "math/coordinates.h"
 
 #    include <functional>
 #    include <optional>

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "calendar.h"
-#include "color.h"
-#include "enums.h"
 #include "field_type.h"
-#include "type_id.h"
+#include "game/calendar.h"
+#include "ui/color.h"
+#include "utils/enums.h"
+#include "utils/type_id.h"
 
 #include <map>
 #include <string>

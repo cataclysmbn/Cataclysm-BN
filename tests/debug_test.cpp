@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "debug.h"
-#include "debug_log_capture.h"
+#include "utils/debug.h"
+#include "utils/debug_log_capture.h"
 
 #include <stdexcept>
 

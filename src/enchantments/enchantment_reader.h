@@ -1,8 +1,8 @@
 #pragma once
 
 #include "enchantments/enchantment.h"
-#include "generic_readers.h"
-#include "type_id.h"
+#include "utils/generic_readers.h"
+#include "utils/type_id.h"
 
 #include <map>
 #include <string>

@@ -1,13 +1,13 @@
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "filesystem.h"
-#include "fstream_utils.h"
-#include "game.h"
-#include "mod_manager.h"
+#include "game/game.h"
+#include "game/mod_manager.h"
+#include "game/world.h"
+#include "utils/cata_utility.h"
+#include "utils/filesystem.h"
+#include "utils/fstream_utils.h"
 #include "utils/json_files.h"
 #include "utils/path_info.h"
 #include "utils/string_formatter.h"
-#include "world.h"
 
 #include <sstream>
 

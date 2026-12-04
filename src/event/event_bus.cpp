@@ -1,7 +1,7 @@
 #include "event/event_bus.h"
 
-#include "debug.h"
-#include "options.h"
+#include "utils/debug.h"
+#include "utils/options.h"
 
 #include <algorithm>
 

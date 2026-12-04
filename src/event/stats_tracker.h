@@ -2,8 +2,8 @@
 
 #include "event/event.h"
 #include "event/event_bus.h"
-#include "hash_utils.h"
 #include "utils/cata_variant.h"
+#include "utils/hash_utils.h"
 #include "utils/string_id.h"
 
 #include <memory>

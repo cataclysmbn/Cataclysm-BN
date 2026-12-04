@@ -1,8 +1,8 @@
 #pragma once
 
 #include "catalua/catalua_icallback_actor.h"
-#include "recipe.h"
-#include "type_id.h"
+#include "craft/recipe.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 #include <cstddef>

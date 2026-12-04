@@ -1,13 +1,13 @@
 #include "../src/map/map.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "game.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "character/morale_types.h"
+#include "game/game.h"
+#include "item/item.h"
 #include "map_helpers.h"
 #include "math/point.h"
-#include "morale_types.h"
-#include "type_id.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
 
 #include <map>
 #include <memory>

@@ -1,10 +1,10 @@
 #include "utils/path_info.h"
 
-#include "enums.h"
-#include "filesystem.h"
-#include "language.h"
-#include "options.h"
-#include "title_screen.h"
+#include "ui/title_screen.h"
+#include "utils/enums.h"
+#include "utils/filesystem.h"
+#include "utils/language.h"
+#include "utils/options.h"
 
 #include <clocale>
 #include <cstdlib>

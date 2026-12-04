@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
-#include "units_angle.h"
+#include "math/coordinates.h"
+#include "units/units_angle.h"
 
 // Class for calculating tile coordinates
 // of a point that moves along the ray with given

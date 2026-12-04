@@ -3,12 +3,12 @@
 #    define CATA_TESTS_STRINGMAKER_H
 
 #    include "catch/catch.hpp"
-#    include "coordinates.h"
-#    include "cuboid_rectangle.h"
-#    include "dialogue.h"
-#    include "distribution_grid.h"
-#    include "item.h"
-#    include "units_angle.h"
+#    include "item/item.h"
+#    include "map/distribution_grid.h"
+#    include "math/coordinates.h"
+#    include "math/cuboid_rectangle.h"
+#    include "npc/dialogue.h"
+#    include "units/units_angle.h"
 #    include "utils/cata_variant.h"
 
 #    include <optional>

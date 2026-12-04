@@ -1,16 +1,16 @@
 #include "../src/map/map.h"
-#include "avatar.h"
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "fstream_utils.h"
-#include "game.h"
+#include "character/avatar.h"
+#include "game/game.h"
 #include "magic/magic.h"
 #include "magic/spell_targeting.h"
 #include "map_helpers.h"
-#include "monster.h"
+#include "monster/monster.h"
 #include "player_helpers.h"
-#include "ranged.h"
+#include "ranged/ranged.h"
 #include "state_helpers.h"
+#include "utils/cata_utility.h"
+#include "utils/fstream_utils.h"
 
 #include <algorithm>
 

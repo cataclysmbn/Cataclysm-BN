@@ -1,16 +1,16 @@
 #if defined(CATA_SDL)
 #    include "gpu_transparency.h"
 
-#    include "coordinates.h"
-#    include "debug.h"
 #    include "gpu_platform.h"
 #    include "map/field.h"
 #    include "map/map.h"
 #    include "map/mapbuffer.h"
 #    include "map/mapdata.h"
 #    include "map/submap.h"
-#    include "profile.h"
+#    include "math/coordinates.h"
+#    include "utils/debug.h"
 #    include "utils/path_info.h"
+#    include "utils/profile.h"
 
 #    include <SDL3/SDL_gpu.h>
 #    include <algorithm>

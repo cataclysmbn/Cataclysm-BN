@@ -1,9 +1,9 @@
 #include "../src/map/map.h"
 #include "activity_skip_wait_helpers.h"
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "game.h"
-#include "options.h"
+#include "game/game.h"
+#include "utils/cata_utility.h"
+#include "utils/options.h"
 
 #include <chrono>
 #include <cstdio>

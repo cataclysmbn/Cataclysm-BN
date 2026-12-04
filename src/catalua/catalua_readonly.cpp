@@ -1,6 +1,6 @@
 #include "catalua/catalua_readonly.h"
 
-#include "catalua_sol.h"
+#include "catalua/catalua_sol.h"
 
 static auto deny_table_readonly(sol::this_state L) -> int {
     return luaL_error(L.lua_state(), "This table is read-only.");

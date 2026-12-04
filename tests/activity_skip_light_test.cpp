@@ -1,13 +1,13 @@
 #include "../src/map/map.h"
+#include "activity/player_activity.h"
 #include "activity_skip_wait_helpers.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "game.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "event/timed_event.h"
+#include "game/game.h"
+#include "item/item.h"
 #include "map/mapbuffer.h"
 #include "map/submap.h"
-#include "player_activity.h"
-#include "timed_event.h"
 
 namespace {
 

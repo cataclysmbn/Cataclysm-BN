@@ -1,10 +1,10 @@
 #include "../src/overmap/overmapbuffer.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "cursesdef.h"
-#include "cursesport.h"
-#include "panels.h"
+#include "character/avatar.h"
+#include "platform/cursesdef.h"
+#include "platform/cursesport.h"
 #include "state_helpers.h"
+#include "ui/panels.h"
 
 #if defined(TILES) || defined(_WIN32)
 

@@ -1,5 +1,5 @@
-set(MAIN_CPP ${CMAKE_SOURCE_DIR}/src/main.cpp)
-set(MESSAGES_CPP ${CMAKE_SOURCE_DIR}/src/messages.cpp)
+set(MAIN_CPP ${CMAKE_SOURCE_DIR}/src/game/main.cpp)
+set(MESSAGES_CPP ${CMAKE_SOURCE_DIR}/src/game/messages.cpp)
 set(RESOURCE_RC ${CMAKE_SOURCE_DIR}/src/resource.rc)
 
 if (WIN32)
@@ -18,7 +18,7 @@ list(REMOVE_ITEM CATACLYSM_BN_SOURCES ${MAIN_CPP} ${MESSAGES_CPP})
 
 # Lua binding translation units are template-heavy and primarily run at startup;
 # compile them with no optimization to reduce build times.
-file(GLOB CATALUA_BINDINGS_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/catalua_bindings*.cpp)
+file(GLOB CATALUA_BINDINGS_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/catalua/catalua_bindings*.cpp)
 if (MSVC)
     set(CATALUA_BINDINGS_COMPILE_OPTIONS /Od /Ob0)
 else ()

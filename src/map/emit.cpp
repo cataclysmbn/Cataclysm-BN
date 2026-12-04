@@ -1,7 +1,7 @@
 #include "emit.h"
 
-#include "debug.h"
-#include "json.h"
+#include "utils/debug.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
 
 #include <algorithm>

@@ -1,12 +1,12 @@
-#include "avatar.h"
-#include "catacharset.h"
 #include "catch/catch.hpp"
-#include "filesystem.h"
-#include "fstream_utils.h"
-#include "game.h"
+#include "character/avatar.h"
+#include "game/game.h"
+#include "game/world.h"
 #include "math/point.h"
+#include "utils/catacharset.h"
+#include "utils/filesystem.h"
+#include "utils/fstream_utils.h"
 #include "utils/path_info.h"
-#include "world.h"
 
 #include <string>
 #include <vector>

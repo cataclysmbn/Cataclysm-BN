@@ -1,18 +1,18 @@
 #pragma once
 
-#include "active_tile_data.h"
-#include "calendar.h"
-#include "catalua_type_operators.h"
-#include "color.h"
-#include "coordinates.h"
-#include "data_vars.h"
-#include "hsv_color.h"
-#include "numeric_interval.h"
-#include "translations.h"
-#include "type_id.h"
-#include "units.h"
+#include "catalua/catalua_type_operators.h"
+#include "game/calendar.h"
+#include "map/active_tile_data.h"
+#include "math/coordinates.h"
+#include "math/numeric_interval.h"
+#include "ui/color.h"
+#include "ui/hsv_color.h"
+#include "units/units.h"
+#include "utils/data_vars.h"
 #include "utils/poly_serialized.h"
-#include "value_ptr.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
+#include "utils/value_ptr.h"
 
 #include <array>
 #include <bitset>

@@ -1,18 +1,18 @@
 ﻿#include "../src/map/map.h"
 #include "../src/overmap/overmap.h"
 #include "../src/overmap/overmapbuffer.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "enums.h"
+#include "game/calendar.h"
 #include "map/mapbuffer_registry.h"
 #include "mapgen/map_extras.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/coordinates.h"
 #include "math/point.h"
 #include "overmap/omdata.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/enums.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 #include <array>

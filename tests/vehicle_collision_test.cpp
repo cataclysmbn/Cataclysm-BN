@@ -1,12 +1,12 @@
 #include "../src/map/map.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "game.h"
+#include "game/game.h"
 #include "map_helpers.h"
-#include "monster.h"
-#include "mtype.h"
+#include "math/coordinates.h"
+#include "monster/monster.h"
+#include "monster/mtype.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 #include "vehicle/vehicle.h"
 
 TEST_CASE("mps_cmps_round_trip_converges_to_zero", "[vehicle]") {

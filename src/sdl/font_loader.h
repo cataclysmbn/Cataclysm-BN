@@ -1,10 +1,10 @@
 #pragma once
 
-#include "cata_utility.h"
-#include "debug.h"
-#include "filesystem.h"
-#include "fstream_utils.h"
-#include "json.h"
+#include "utils/cata_utility.h"
+#include "utils/debug.h"
+#include "utils/filesystem.h"
+#include "utils/fstream_utils.h"
+#include "utils/json.h"
 #include "utils/path_info.h"
 
 #include <algorithm>

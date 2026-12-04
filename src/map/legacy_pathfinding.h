@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game_constants.h"
+#include "game/game_constants.h"
 
 enum pf_special : int {
     PF_NORMAL = 0x00,    // Plain boring tile (grass, dirt, floor etc.)

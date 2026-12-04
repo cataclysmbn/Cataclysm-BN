@@ -1,9 +1,9 @@
 #include "game/gamemode.h"
 
-#include "debug.h"
-#include "gamemode_defense.h"
-#include "gamemode_tutorial.h"
-#include "translations.h"
+#include "game/gamemode_defense.h"
+#include "game/gamemode_tutorial.h"
+#include "utils/debug.h"
+#include "utils/translations.h"
 
 auto special_game_name(special_game_type id) -> std::string {
     switch (id) {

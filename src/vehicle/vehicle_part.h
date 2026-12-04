@@ -2,15 +2,15 @@
 
 #pragma once
 
-#include "character_id.h"
-#include "coordinates.h"
+#include "character/character_id.h"
 #include "game/location_ptr.h"
-#include "hsv_color.h"
-#include "item.h"
-#include "item_group.h"
+#include "item/item.h"
+#include "item/item_group.h"
+#include "item/visitable.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "type_id.h"
-#include "visitable.h"
+#include "ui/hsv_color.h"
+#include "utils/type_id.h"
 
 #include <set>
 #include <stack>

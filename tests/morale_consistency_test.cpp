@@ -1,8 +1,8 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "morale.h"
-#include "morale_types.h"
-#include "npc.h"
+#include "character/morale.h"
+#include "character/morale_types.h"
+#include "game/calendar.h"
+#include "npc/npc.h"
 #include "options_helpers.h"
 
 TEST_CASE("player_morale_from_effects_consistent", "[morale][effect][slow]") {

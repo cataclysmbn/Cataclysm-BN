@@ -1,13 +1,13 @@
 #include "catalua/consume_callbacks.h"
 
+#include "catalua/catalua_hooks.h"
 #include "catalua/catalua_icallback_actor.h"
-#include "catalua_hooks.h"
-#include "catalua_sol.h"
-#include "character.h"
-#include "flag.h"
-#include "item.h"
-#include "itype.h"
-#include "type_id.h"
+#include "catalua/catalua_sol.h"
+#include "character/character.h"
+#include "item/item.h"
+#include "item/itype.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
 
 namespace {
 

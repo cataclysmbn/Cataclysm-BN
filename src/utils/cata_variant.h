@@ -1,12 +1,12 @@
 #pragma once
 
-#include "character_id.h"
-#include "debug.h"
-#include "hash_utils.h"
-#include "pldata.h"
-#include "to_string_id.h"
-#include "type_id.h"
+#include "character/character_id.h"
+#include "character/pldata.h"
+#include "utils/debug.h"
 #include "utils/enum_conversions.h"
+#include "utils/hash_utils.h"
+#include "utils/to_string_id.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <cstddef>

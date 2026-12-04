@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "distribution.h"
-#include "json.h"
+#include "math/distribution.h"
+#include "utils/json.h"
 
 #include <sstream>
 

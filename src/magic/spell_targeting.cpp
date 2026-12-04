@@ -1,8 +1,8 @@
 #include "magic/spell_targeting.h"
 
-#include "character.h"
-#include "creature.h"
-#include "game.h"
+#include "character/character.h"
+#include "character/creature.h"
+#include "game/game.h"
 #include "magic/magic.h"
 
 namespace {

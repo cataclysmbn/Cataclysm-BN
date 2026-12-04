@@ -2,8 +2,8 @@
 
 #if defined(TILES)
 
-#    include "cursesport.h"
 #    include "math/point.h"
+#    include "platform/cursesport.h"
 #    include "sdl/sdl_geometry.h"
 #    include "sdl/sdl_wrappers.h"
 

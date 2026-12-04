@@ -1,9 +1,9 @@
 #pragma once
 #if defined(CATA_SDL)
 
-#    include "coordinates.h"
-#    include "game_constants.h"
+#    include "game/game_constants.h"
 #    include "map/map.h"
+#    include "math/coordinates.h"
 
 #    include <SDL3/SDL_gpu.h>
 #    include <cstdint>

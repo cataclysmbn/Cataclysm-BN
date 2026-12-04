@@ -1,15 +1,15 @@
 #pragma once
 
-#include "calendar.h"
-#include "catalua_type_operators.h"
-#include "color.h"
+#include "catalua/catalua_type_operators.h"
 #include "enchantments/enchantment.h"
-#include "enums.h"
-#include "flat_set.h"
 #include "game/bodypart.h"
-#include "translations.h"
-#include "type_id.h"
-#include "units.h"
+#include "game/calendar.h"
+#include "ui/color.h"
+#include "units/units.h"
+#include "utils/enums.h"
+#include "utils/flat_set.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <cstddef>
 #include <map>

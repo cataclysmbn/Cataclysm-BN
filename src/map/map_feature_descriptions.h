@@ -1,6 +1,6 @@
 #pragma once
 
-#include "translations.h"
+#include "utils/translations.h"
 
 #include <string>
 #include <vector>

@@ -1,13 +1,13 @@
-#include "bionics.h"
 #include "catch/catch.hpp"
-#include "creature.h"
-#include "item.h"
-#include "mondefense.h"
-#include "monster.h"
-#include "npc.h"
-#include "projectile.h"
-#include "type_id.h"
-#include "units.h"
+#include "character/bionics.h"
+#include "character/creature.h"
+#include "item/item.h"
+#include "monster/mondefense.h"
+#include "monster/monster.h"
+#include "npc/npc.h"
+#include "ranged/projectile.h"
+#include "units/units.h"
+#include "utils/type_id.h"
 
 static void test_zapback(
     Creature& attacker, const bool expect_damage, const dealt_projectile_attack* proj = nullptr) {

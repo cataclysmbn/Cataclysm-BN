@@ -1,7 +1,7 @@
 #pragma once
 
-#include "debug.h"
-#include "enum_traits.h"
+#include "utils/debug.h"
+#include "utils/enum_traits.h"
 
 #include <unordered_map>
 

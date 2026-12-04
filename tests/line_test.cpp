@@ -1,9 +1,9 @@
 #include "cata_generators.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
+#include "math/coordinates.h"
 #include "math/line.h"
 #include "math/point.h"
-#include "rng.h"
+#include "math/rng.h"
 #include "utils/string_formatter.h"
 
 #include <algorithm>

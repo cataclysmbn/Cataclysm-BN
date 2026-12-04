@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
 #include "mapgen/mapgen.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 TEST_CASE("connects_to", "[mapgen][connects]") {
     // connects_to returns true if a given oter connects to a given cardinal

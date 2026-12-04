@@ -1,6 +1,6 @@
 #include "game/monster_hallucination.h"
 
-#include "monster.h"
+#include "monster/monster.h"
 
 namespace monster_hallucination {
 

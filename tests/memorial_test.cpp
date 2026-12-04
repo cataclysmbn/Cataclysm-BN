@@ -1,16 +1,16 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "character_id.h"
+#include "character/avatar.h"
+#include "character/character_id.h"
+#include "character/mutation.h"
+#include "character/pldata.h"
 #include "event/event.h"
 #include "event/memorial_logger.h"
-#include "game.h"
 #include "game/bodypart.h"
-#include "mutation.h"
+#include "game/game.h"
 #include "player_helpers.h"
-#include "pldata.h"
 #include "state_helpers.h"
-#include "type_id.h"
 #include "utils/string_utils.h"
+#include "utils/type_id.h"
 
 #include <cstddef>
 #include <memory>

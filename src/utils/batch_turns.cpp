@@ -1,13 +1,13 @@
 #include "utils/batch_turns.h"
 
-#include "calendar.h"
-#include "game_constants.h"
-#include "item.h"
+#include "game/calendar.h"
+#include "game/game_constants.h"
+#include "item/item.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/submap.h"
 #include "map/submap_fields.h"
-#include "profile.h"
+#include "utils/profile.h"
 #include "vehicle/vehicle.h"
 
 #include <algorithm>

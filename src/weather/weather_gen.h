@@ -1,9 +1,9 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
+#include "game/calendar.h"
+#include "math/coordinates.h"
 #include "units/speed.h"
-#include "units_temperature.h"
+#include "units/units_temperature.h"
 #include "weather_type.h"
 
 #include <map>

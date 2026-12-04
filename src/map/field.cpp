@@ -1,7 +1,7 @@
 #include "field.h"
 
-#include "calendar.h"
-#include "int_id.h"
+#include "game/calendar.h"
+#include "utils/int_id.h"
 
 #include <algorithm>
 #include <utility>

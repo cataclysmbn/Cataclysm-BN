@@ -1,6 +1,6 @@
 #include "assertion_helpers.h"
 #include "catch/catch.hpp"
-#include "flat_set.h"
+#include "utils/flat_set.h"
 
 #include <algorithm>
 #include <functional>

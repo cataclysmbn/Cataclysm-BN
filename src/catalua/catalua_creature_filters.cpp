@@ -1,9 +1,9 @@
 #include "catalua/catalua_creature_filters.h"
 
-#include "game.h"
-#include "monster.h"
-#include "profile.h"
-#include "type_id.h"
+#include "game/game.h"
+#include "monster/monster.h"
+#include "utils/profile.h"
+#include "utils/type_id.h"
 
 #include <functional>
 #include <string>

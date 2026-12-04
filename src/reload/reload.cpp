@@ -1,14 +1,14 @@
 #include "reload.h"
 
-#include "character.h"
-#include "character_functions.h"
-#include "debug.h"
-#include "enums.h"
-#include "flag.h"
-#include "game_constants.h"
-#include "item.h"
-#include "itype.h"
-#include "player.h"
+#include "character/character.h"
+#include "character/character_functions.h"
+#include "character/player.h"
+#include "game/game_constants.h"
+#include "item/item.h"
+#include "item/itype.h"
+#include "utils/debug.h"
+#include "utils/enums.h"
+#include "utils/flag.h"
 
 #include <algorithm>
 

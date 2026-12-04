@@ -1,8 +1,8 @@
 #include "assertion_helpers.h"
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "units.h"
+#include "units/units.h"
 #include "units/units_utility.h"
+#include "utils/cata_utility.h"
 #include "utils/string_utils.h"
 
 TEST_CASE("divide_round_up", "[utility]") {

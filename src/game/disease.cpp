@@ -1,10 +1,10 @@
 #include "game/disease.h"
 
-#include "debug.h"
-#include "type_id_implement.h"
 #include "utils/assign.h"
+#include "utils/debug.h"
 #include "utils/generic_factory.h"
 #include "utils/string_id.h"
+#include "utils/type_id_implement.h"
 
 namespace {
 generic_factory<disease_type> disease_factory("disease_type");

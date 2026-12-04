@@ -1,9 +1,9 @@
 #include "catch/catch.hpp"
-#include "language.h"
-#include "options.h"
 #include "options_helpers.h"
-#include "translations.h"
+#include "utils/language.h"
+#include "utils/options.h"
 #include "utils/string_formatter.h"
+#include "utils/translations.h"
 
 // wrapping in another macro to prevent collection of the test string for translation
 #ifndef TRANSLATE_MACRO

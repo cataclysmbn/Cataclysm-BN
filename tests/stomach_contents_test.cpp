@@ -1,15 +1,15 @@
-#include "avatar.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "game.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "character/player.h"
+#include "game/calendar.h"
+#include "game/game.h"
+#include "item/item.h"
 #include "item/stomach.h"
-#include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "type_id.h"
-#include "units.h"
+#include "units/units.h"
 #include "utils/string_formatter.h"
+#include "utils/type_id.h"
 
 #include <cstdio>
 #include <memory>

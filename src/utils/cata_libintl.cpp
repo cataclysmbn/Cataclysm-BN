@@ -1,6 +1,6 @@
 #include "utils/cata_libintl.h"
 
-#include "fstream_utils.h"
+#include "utils/fstream_utils.h"
 #include "utils/string_formatter.h"
 #include "utils/string_utils.h"
 

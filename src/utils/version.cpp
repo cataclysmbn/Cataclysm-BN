@@ -1,4 +1,4 @@
-#include "get_version.h" // IWYU pragma: associated
+#include "game/get_version.h" // IWYU pragma: associated
 
 #include <string>
 #include <string_view>

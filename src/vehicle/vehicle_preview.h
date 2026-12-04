@@ -1,11 +1,11 @@
 #pragma once
 
-#include "cata_tiles.h"
-#include "cursesdef.h"
 #include "math/point.h"
+#include "platform/cursesdef.h"
+#include "sdl/cata_tiles.h"
 #include "sdl/sdl_wrappers.h"
-#include "type_id.h"
-#include "units_angle.h"
+#include "units/units_angle.h"
+#include "utils/type_id.h"
 
 #include <optional>
 

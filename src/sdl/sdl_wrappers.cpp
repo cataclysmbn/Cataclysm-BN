@@ -2,9 +2,9 @@
 
 #    include "sdl/sdl_wrappers.h"
 
-#    include "debug.h"
 #    include "math/point.h"
-#    include "sdl_utils.h"
+#    include "sdl/sdl_utils.h"
+#    include "utils/debug.h"
 
 #    include <cassert>
 #    include <ostream>

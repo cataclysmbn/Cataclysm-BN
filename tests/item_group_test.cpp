@@ -1,11 +1,11 @@
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "item.h"
-#include "item_group.h"
-#include "itype.h"
-#include "profession.h"
-#include "requirements.h"
+#include "character/profession.h"
+#include "craft/requirements.h"
+#include "item/item.h"
+#include "item/item_group.h"
+#include "item/itype.h"
 #include "stringmaker.h"
+#include "utils/flag.h"
 
 #include <algorithm>
 #include <memory>

@@ -1,11 +1,11 @@
 #include "../src/map/map.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "game_constants.h"
+#include "game/game_constants.h"
 #include "map/lightmap.h"
+#include "math/coordinates.h"
 #include "math/line.h" // For rl_dist.
+#include "math/rng.h"
 #include "math/shadowcasting.h"
-#include "rng.h"
 #include "state_helpers.h"
 #include "utils/string_formatter.h"
 

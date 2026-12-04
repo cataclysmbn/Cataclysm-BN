@@ -1,13 +1,13 @@
-#include "avatar.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
+#include "character/avatar.h"
+#include "craft/recipe.h"
 #include "craft/recipe_dictionary.h"
-#include "inventory.h"
-#include "item.h"
+#include "game/calendar.h"
+#include "item/inventory.h"
+#include "item/item.h"
 #include "player_helpers.h"
-#include "recipe.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 // Test that nested recipes correctly check if child recipes are known
 TEST_CASE("nested_recipe_known_check", "[crafting][nested][recipe]") {

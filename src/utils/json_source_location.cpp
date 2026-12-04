@@ -1,7 +1,7 @@
 #include "utils/json_source_location.h"
 
-#include "debug.h"
-#include "init.h"
+#include "game/init.h"
+#include "utils/debug.h"
 
 void throw_error_at_json_loc(const json_source_location& loc, const std::string& message) {
     if (!loc.path) { throw JsonError(string_format("Json error: (unknown pos): %s", message)); }

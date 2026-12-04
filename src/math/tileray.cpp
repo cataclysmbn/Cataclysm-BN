@@ -1,8 +1,8 @@
 #include "math/tileray.h"
 
 #include "math/line.h"
-#include "math_defines.h"
-#include "point_float.h"
+#include "math/math_defines.h"
+#include "math/point_float.h"
 #include "units/units_utility.h"
 
 #include <cstdlib>

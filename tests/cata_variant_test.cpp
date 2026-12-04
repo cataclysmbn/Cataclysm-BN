@@ -1,12 +1,12 @@
 #include "catch/catch.hpp"
-#include "character_id.h"
-#include "item.h"
-#include "json.h"
-#include "mutation.h"
-#include "type_id.h"
+#include "character/character_id.h"
+#include "character/mutation.h"
+#include "item/item.h"
 #include "utils/cata_variant.h"
 #include "utils/enum_conversions.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/type_id.h"
 
 #include <sstream>
 #include <string>

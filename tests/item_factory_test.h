@@ -1,8 +1,8 @@
 #pragma once
 
-#include "item_factory.h"
-#include "iuse.h"
-#include "json.h"
+#include "item/item_factory.h"
+#include "item/iuse.h"
+#include "utils/json.h"
 
 namespace item_factory_test {
 const std::string TEST_ITEM_JSON_FILENAME = "tests/data/item_factory.json";

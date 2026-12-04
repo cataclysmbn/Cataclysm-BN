@@ -1,8 +1,8 @@
 #include "magic/spell_selector.h"
 
-#include "mutation.h"
-#include "translations.h"
+#include "character/mutation.h"
 #include "utils/string_formatter.h"
+#include "utils/translations.h"
 
 #include <algorithm>
 #include <cstddef>

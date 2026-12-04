@@ -1,13 +1,13 @@
 #include "math/shadowcasting.h" // IWYU pragma: associated
 
-#include "cached_options.h"
-#include "game_constants.h"
+#include "game/game_constants.h"
 #include "map/lightmap.h"
 #include "math/line.h"
 #include "math/point.h"
-#include "profile.h"
-#include "thread_pool.h"
+#include "utils/cached_options.h"
+#include "utils/profile.h"
 #include "utils/string_formatter.h"
+#include "utils/thread_pool.h"
 
 #include <algorithm>
 #include <array>

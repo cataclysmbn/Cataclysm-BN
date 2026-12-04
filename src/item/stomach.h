@@ -1,7 +1,7 @@
 #pragma once
 
-#include "calendar.h"
-#include "type_id.h"
+#include "game/calendar.h"
+#include "utils/type_id.h"
 
 #include <map>
 

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "catalua_type_operators.h"
-#include "fire.h"
-#include "translations.h"
-#include "type_id.h"
+#include "catalua/catalua_type_operators.h"
+#include "map/fire.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <cstddef>
 #include <map>

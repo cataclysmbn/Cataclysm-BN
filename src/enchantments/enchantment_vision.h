@@ -1,11 +1,11 @@
 #pragma once
 
-#include "enums.h"
-#include "json.h"
-#include "monster.h"
-#include "translations.h"
-#include "type_id.h"
+#include "monster/monster.h"
+#include "utils/enums.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <memory>
 #include <optional>

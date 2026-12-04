@@ -1,10 +1,10 @@
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "filesystem.h"
+#include "game/world.h"
+#include "game/worldfactory.h"
+#include "math/coordinates.h"
+#include "utils/cata_utility.h"
+#include "utils/filesystem.h"
 #include "utils/path_info.h"
-#include "world.h"
-#include "worldfactory.h"
 
 #include <ostream>
 #include <string>

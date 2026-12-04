@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "map_iterator.h"
+#include "map/map_iterator.h"
+#include "math/coordinates.h"
 #include "math/point.h"
 
 #include <algorithm>

@@ -1,6 +1,6 @@
 #include "map_feature_descriptions.h"
 
-#include "json.h"
+#include "utils/json.h"
 
 #include <utility>
 

@@ -1,6 +1,6 @@
-#include "cached_options.h"
-#include "catacharset.h"
 #include "catch/catch.hpp"
+#include "utils/cached_options.h"
+#include "utils/catacharset.h"
 #include "utils/pinyin.h"
 #include "utils/string_utils.h"
 

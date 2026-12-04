@@ -1,13 +1,13 @@
-#include "avatar.h"
-#include "calendar.h"
-#include "cata_utility.h"
 #include "catalua/catalua_impl.h"
 #include "catch/catch.hpp"
-#include "character_id.h"
+#include "character/avatar.h"
+#include "character/character_id.h"
 #include "event/event.h"
 #include "event/event_bus.h"
+#include "game/calendar.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/cata_utility.h"
+#include "utils/type_id.h"
 
 #include <vector>
 

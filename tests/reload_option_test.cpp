@@ -1,6 +1,6 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "item.h"
+#include "character/avatar.h"
+#include "item/item.h"
 #include "reload/reload.h"
 
 #include <climits>

@@ -1,7 +1,7 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "inventory.h"
-#include "item.h"
+#include "game/calendar.h"
+#include "item/inventory.h"
+#include "item/item.h"
 
 TEST_CASE("visitable_summation") {
     inventory test_inv;

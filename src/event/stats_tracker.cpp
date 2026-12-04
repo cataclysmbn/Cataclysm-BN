@@ -1,7 +1,7 @@
 #include "event/stats_tracker.h"
 
-#include "debug.h"
 #include "event/event_statistics.h"
+#include "utils/debug.h"
 
 #include <algorithm>
 #include <cassert>

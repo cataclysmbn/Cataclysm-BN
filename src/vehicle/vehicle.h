@@ -1,16 +1,16 @@
 #pragma once
 
-#include "calendar.h"
-#include "clzones.h"
-#include "coordinates.h"
+#include "game/calendar.h"
 #include "game/damage.h"
-#include "game_constants.h"
-#include "item.h"
+#include "game/game_constants.h"
 #include "item/active_item_cache.h"
+#include "item/item.h"
 #include "item/item_stack.h"
+#include "map/clzones.h"
+#include "math/coordinates.h"
 #include "math/point.h"
 #include "math/tileray.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <functional>

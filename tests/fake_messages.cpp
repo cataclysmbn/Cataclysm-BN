@@ -1,5 +1,5 @@
-#include "enums.h"
-#include "messages.h"
+#include "game/messages.h"
+#include "utils/enums.h"
 
 #include <cstddef>
 #include <string>

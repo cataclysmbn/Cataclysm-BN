@@ -1,8 +1,8 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "effect.h"
+#include "character/avatar.h"
+#include "character/effect.h"
 #include "enchantments/enchantment.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <cstdlib>
 #include <map>

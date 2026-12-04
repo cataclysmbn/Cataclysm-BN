@@ -1,14 +1,14 @@
 #include "game/live_view.h"
 
-#include "color.h"
-#include "cursesdef.h"
-#include "game.h"
+#include "game/game.h"
 #include "map/map.h"
-#include "options.h"
-#include "output.h"
-#include "panels.h"
-#include "translations.h"
-#include "ui_manager.h"
+#include "platform/cursesdef.h"
+#include "ui/color.h"
+#include "ui/output.h"
+#include "ui/panels.h"
+#include "ui/ui_manager.h"
+#include "utils/options.h"
+#include "utils/translations.h"
 
 #include <algorithm> // min & max
 #include <memory>

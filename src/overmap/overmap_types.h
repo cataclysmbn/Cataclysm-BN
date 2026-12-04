@@ -1,6 +1,6 @@
 #pragma once
 
-#include "calendar.h"
+#include "game/calendar.h"
 
 class scent_trace {
 public:

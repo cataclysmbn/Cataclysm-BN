@@ -1,12 +1,12 @@
 #pragma once
 
-#include "catalua_type_operators.h"
-#include "flat_set.h"
+#include "catalua/catalua_type_operators.h"
 #include "game/location_ptr.h"
-#include "int_id.h"
-#include "translations.h"
 #include "units/body_temperature.h"
+#include "utils/flat_set.h"
+#include "utils/int_id.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
 
 #include <array>
 #include <bitset>

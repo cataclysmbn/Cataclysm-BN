@@ -1,7 +1,7 @@
 #pragma once
 
-#include "calendar.h"
-#include "catalua_sol.h"
+#include "catalua/catalua_sol.h"
+#include "game/calendar.h"
 
 namespace cata {
 struct on_every_x_hooks {

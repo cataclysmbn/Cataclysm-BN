@@ -1,16 +1,16 @@
 #pragma once
 
-#include "catalua_type_operators.h"
-#include "coordinates.h"
-#include "enum_bitset.h"
+#include "catalua/catalua_type_operators.h"
 #include "event/event_bus.h"
 #include "game/bodypart.h"
 #include "game/damage.h"
 #include "magic/spell_selector.h"
-#include "sounds.h"
-#include "translations.h"
-#include "type_id.h"
-#include "ui.h"
+#include "math/coordinates.h"
+#include "sdl/sounds.h"
+#include "ui/ui.h"
+#include "utils/enum_bitset.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <functional>
 #include <map>

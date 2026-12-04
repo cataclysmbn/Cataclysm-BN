@@ -1,10 +1,10 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "drop_preview.h"
-#include "inventory_ui.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "item/item.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
+#include "ui/drop_preview.h"
+#include "ui/inventory_ui.h"
 
 #include <algorithm>
 

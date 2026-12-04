@@ -1,14 +1,14 @@
 #include "item_factory_test.h"
 
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "item_factory.h"
-#include "item_group.h"
-#include "itype.h"
-#include "iuse_actor.h"
-#include "json.h"
+#include "item/item_factory.h"
+#include "item/item_group.h"
+#include "item/itype.h"
+#include "item/iuse_actor.h"
 #include "map/mapdata.h"
-#include "type_id.h"
+#include "utils/flag.h"
+#include "utils/json.h"
+#include "utils/type_id.h"
 
 #include <fstream>
 #include <memory>

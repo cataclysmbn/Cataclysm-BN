@@ -1,13 +1,13 @@
 #include "../src/map/map.h"
 #include "../src/map/mapdata.h"
-#include "avatar.h"
-#include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "game.h"
+#include "character/avatar.h"
+#include "game/game.h"
 #include "options_helpers.h"
-#include "sounds.h"
+#include "sdl/sounds.h"
 #include "state_helpers.h"
 #include "tile_helpers.h"
+#include "utils/cata_utility.h"
 
 #include <algorithm>
 #include <array>

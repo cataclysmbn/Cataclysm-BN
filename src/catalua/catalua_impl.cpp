@@ -1,10 +1,10 @@
 #include "catalua/catalua_impl.h"
 
+#include "catalua/catalua_bindings.h"
 #include "catalua/catalua_loader.h"
 #include "catalua/catalua_log.h"
-#include "catalua_bindings.h"
-#include "catalua_sol.h"
-#include "debug.h"
+#include "catalua/catalua_sol.h"
+#include "utils/debug.h"
 #include "utils/string_formatter.h"
 
 #include <cmath>

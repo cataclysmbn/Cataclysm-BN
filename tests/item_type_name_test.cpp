@@ -1,7 +1,7 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "item.h"
-#include "type_id.h"
+#include "game/calendar.h"
+#include "item/item.h"
+#include "utils/type_id.h"
 
 #include <string>
 

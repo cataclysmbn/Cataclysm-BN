@@ -1,9 +1,9 @@
 #include "../src/map/map.h"
 #include "activity_skip_wait_helpers.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "game.h"
-#include "sounds.h"
+#include "character/avatar.h"
+#include "game/game.h"
+#include "sdl/sounds.h"
 
 /// Checks that a skip window drops the sounds of each tick, as a normal turn does. If the window
 /// keeps old sounds, monsters hear them again in each tick and the wait gets slower.

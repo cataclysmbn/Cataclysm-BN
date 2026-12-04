@@ -1,7 +1,7 @@
-#include "data_vars.h"
+#include "utils/data_vars.h"
 
 #include "catch/catch.hpp"
-#include "coordinates.h"
+#include "math/coordinates.h"
 
 #include <complex>
 

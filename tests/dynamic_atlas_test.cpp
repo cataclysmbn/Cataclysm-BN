@@ -1,11 +1,11 @@
 #if defined(TILES) && defined(DYNAMIC_ATLAS)
 
-#    include "cata_tiles.h"
 #    include "catch/catch.hpp"
+#    include "sdl/cata_tiles.h"
 #    include "sdl/dynamic_atlas.h"
+#    include "sdl/sdl_utils.h"
 #    include "sdl/sdl_wrappers.h"
-#    include "sdl_utils.h"
-#    include "sdltiles.h"
+#    include "sdl/sdltiles.h"
 #    include "tile_helpers.h"
 
 #    include <SDL3/SDL.h>

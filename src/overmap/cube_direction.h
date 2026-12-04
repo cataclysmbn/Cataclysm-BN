@@ -1,6 +1,6 @@
 #pragma once
 
-#include "enum_traits.h"
+#include "utils/enum_traits.h"
 
 #include <functional>
 

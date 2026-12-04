@@ -1,10 +1,10 @@
 #pragma once
 
-#include "coordinates.h"
-#include "game_constants.h"
-#include "item.h"
-#include "type_id.h"
-#include "units.h"
+#include "game/game_constants.h"
+#include "item/item.h"
+#include "math/coordinates.h"
+#include "units/units.h"
+#include "utils/type_id.h"
 
 #include <bitset>
 #include <cstddef>

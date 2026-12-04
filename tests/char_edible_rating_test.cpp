@@ -1,12 +1,12 @@
-#include "avatar.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "character.h"
-#include "flag.h"
-#include "item.h"
-#include "itype.h"
+#include "character/avatar.h"
+#include "character/character.h"
+#include "game/calendar.h"
+#include "item/item.h"
+#include "item/itype.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
 
 #include <item/vitamin.h>
 #include <memory>

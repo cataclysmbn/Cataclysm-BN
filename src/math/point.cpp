@@ -1,6 +1,6 @@
 #include "math/point.h"
 
-#include "cata_utility.h"
+#include "utils/cata_utility.h"
 
 #include <algorithm>
 #include <sstream>

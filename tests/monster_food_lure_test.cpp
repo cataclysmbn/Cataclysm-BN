@@ -1,16 +1,16 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "game.h"
 #include "game/bodypart.h"
+#include "game/calendar.h"
+#include "game/game.h"
 #include "game/monster_food_lure.h"
-#include "item.h"
+#include "item/item.h"
 #include "map/map.h"
 #include "map_helpers.h"
-#include "monster.h"
-#include "monster_plan.h"
-#include "mtype.h"
+#include "monster/monster.h"
+#include "monster/monster_plan.h"
+#include "monster/mtype.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 #include <vector>

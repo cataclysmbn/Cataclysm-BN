@@ -1,7 +1,7 @@
 #include "reload_selection.h"
 
-#include "item.h"
-#include "player.h"
+#include "character/player.h"
+#include "item/item.h"
 
 #include <algorithm>
 #include <utility>

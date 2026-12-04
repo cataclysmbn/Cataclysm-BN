@@ -1,17 +1,17 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
-#include "creature_tracker.h"
-#include "dimension_info.h"
-#include "game_constants.h"
+#include "character/creature_tracker.h"
+#include "game/calendar.h"
+#include "game/game_constants.h"
 #include "item/item_stack.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "memory_fast.h"
-#include "profile.h"
+#include "overmap/dimension_info.h"
 #include "submap_load_manager.h"
-#include "type_id.h"
+#include "utils/memory_fast.h"
+#include "utils/profile.h"
+#include "utils/type_id.h"
 #include "vehicle/vpart_position.h"
 
 #include <array>

@@ -1,10 +1,10 @@
 #include "game/world_type.h"
 
-#include "calendar.h"
-#include "json.h"
+#include "game/calendar.h"
 #include "map/mapdata.h"
-#include "type_id_implement.h"
 #include "utils/generic_factory.h"
+#include "utils/json.h"
+#include "utils/type_id_implement.h"
 
 namespace {
 generic_factory<world_type> world_type_factory("world_type");

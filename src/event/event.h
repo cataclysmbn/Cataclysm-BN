@@ -1,9 +1,9 @@
 #pragma once
 
-#include "calendar.h"
-#include "debug.h"
-#include "type_id.h"
+#include "game/calendar.h"
 #include "utils/cata_variant.h"
+#include "utils/debug.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <cstddef>

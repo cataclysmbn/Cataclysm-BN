@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "filesystem.h"
-#include "preload_config.h"
+#include "game/preload_config.h"
+#include "utils/filesystem.h"
 #include "utils/path_info.h"
 
 #include <fstream>

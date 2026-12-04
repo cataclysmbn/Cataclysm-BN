@@ -1,8 +1,8 @@
 #include "game/advanced_inv_listitem.h"
 
-#include "auto_pickup.h"
-#include "item.h"
-#include "item_category.h"
+#include "item/item.h"
+#include "item/item_category.h"
+#include "ui/auto_pickup.h"
 
 #include <cassert>
 

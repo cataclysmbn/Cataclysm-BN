@@ -1,5 +1,5 @@
-#include "coordinates.h"
 #include "game/mission.h" // IWYU pragma: associated
+#include "math/coordinates.h"
 #include "overmap/overmap.h"
 #include "overmap/overmapbuffer.h"
 

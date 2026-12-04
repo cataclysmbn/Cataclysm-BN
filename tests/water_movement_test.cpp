@@ -1,12 +1,12 @@
 #include "../src/map/map.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "creature.h"
-#include "game.h"
+#include "character/avatar.h"
+#include "character/creature.h"
+#include "game/game.h"
 #include "map_helpers.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 #include <memory>
 

@@ -1,9 +1,9 @@
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "enums.h"
-#include "npc.h"
+#include "game/calendar.h"
+#include "math/coordinates.h"
+#include "npc/npc.h"
 #include "state_helpers.h"
+#include "utils/enums.h"
 
 #include <algorithm>
 #include <array>

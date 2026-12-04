@@ -1,7 +1,7 @@
 #pragma once
 
 #include "math/point.h"
-#include "safe_reference.h"
+#include "utils/safe_reference.h"
 
 #include <cstdint>
 #include <iosfwd>

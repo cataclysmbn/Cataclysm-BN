@@ -1,6 +1,6 @@
 #pragma once
 
-#include "coordinates.h"
+#include "math/coordinates.h"
 #include "units/speed.h"
 
 class mapbuffer;

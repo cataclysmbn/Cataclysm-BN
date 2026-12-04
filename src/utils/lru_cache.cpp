@@ -1,8 +1,8 @@
 #include "utils/lru_cache.h"
 
-#include "coordinates.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "memory_fast.h"
+#include "utils/memory_fast.h"
 #include "utils/memory_stream.h"
 
 #include <cstddef>

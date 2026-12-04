@@ -1,8 +1,8 @@
 #pragma once
 
-#include "coordinates.h"
-#include "game_constants.h"
+#include "game/game_constants.h"
 #include "map/lightmap.h"
+#include "math/coordinates.h"
 
 #include <array>
 #include <cmath>

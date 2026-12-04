@@ -1,8 +1,8 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
-#include "type_id.h"
+#include "game/calendar.h"
+#include "math/coordinates.h"
+#include "utils/type_id.h"
 
 #include <string>
 

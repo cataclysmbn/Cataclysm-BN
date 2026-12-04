@@ -1,15 +1,15 @@
 #pragma once
 
-#include "calendar.h"
-#include "character_id.h"
-#include "coordinates.h"
-#include "enums.h"
-#include "game_constants.h"
+#include "character/character_id.h"
+#include "game/calendar.h"
+#include "game/game_constants.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "npc_favor.h"
+#include "npc/npc_favor.h"
 #include "overmap/overmap.h"
-#include "translations.h"
-#include "type_id.h"
+#include "utils/enums.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <functional>
 #include <map>

@@ -1,17 +1,17 @@
 #include "map_mutation_hooks.h"
 
-#include "avatar.h"
-#include "creature.h"
+#include "character/avatar.h"
+#include "character/creature.h"
 #include "field_type.h"
-#include "flag.h"
-#include "game.h"
-#include "item.h"
-#include "itype.h"
-#include "iuse_actor.h"
+#include "game/game.h"
+#include "game/messages.h"
+#include "item/item.h"
+#include "item/itype.h"
+#include "item/iuse_actor.h"
 #include "map.h"
 #include "mapdata.h"
-#include "messages.h"
-#include "translations.h"
+#include "utils/flag.h"
+#include "utils/translations.h"
 
 #include <utility>
 

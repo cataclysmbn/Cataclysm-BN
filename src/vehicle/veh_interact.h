@@ -1,13 +1,13 @@
 #pragma once
 
-#include "color.h"
-#include "coordinates.h"
-#include "cursesdef.h"
-#include "input.h"
-#include "inventory.h"
-#include "memory_fast.h"
-#include "player_activity_ptr.h"
-#include "type_id.h"
+#include "activity/player_activity_ptr.h"
+#include "item/inventory.h"
+#include "math/coordinates.h"
+#include "platform/cursesdef.h"
+#include "ui/color.h"
+#include "ui/input.h"
+#include "utils/memory_fast.h"
+#include "utils/type_id.h"
 
 #include <functional>
 #include <map>

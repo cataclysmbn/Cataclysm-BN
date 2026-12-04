@@ -1,15 +1,15 @@
-#include "avatar.h"
-#include "catacharset.h"
-#include "flag.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "item/item.h"
 #include "item/iteminfo_format_utils.h"
 #include "item/iteminfo_query.h"
-#include "itype.h"
-#include "output.h"
-#include "string_id_utils.h"
+#include "item/itype.h"
+#include "ui/output.h"
 #include "units/units_utility.h"
 #include "utils/algo.h"
+#include "utils/catacharset.h"
+#include "utils/flag.h"
 #include "utils/string_id.h"
+#include "utils/string_id_utils.h"
 
 #include <algorithm>
 #include <numeric>

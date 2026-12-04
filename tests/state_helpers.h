@@ -2,7 +2,7 @@
 #ifndef CATA_TESTS_STATE_HELPERS_H
 #    define CATA_TESTS_STATE_HELPERS_H
 
-#    include "enum_bitset.h"
+#    include "utils/enum_bitset.h"
 
 enum class test_state : int {
     avatar,

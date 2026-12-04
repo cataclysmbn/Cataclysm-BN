@@ -1,13 +1,13 @@
 #include "behavior/character_oracle.h"
 
 #include "behavior/behavior.h"
-#include "character.h"
+#include "character/character.h"
+#include "character/player.h"
 #include "game/bodypart.h"
-#include "inventory.h"
-#include "item.h"
-#include "itype.h"
-#include "make_static.h"
-#include "player.h"
+#include "item/inventory.h"
+#include "item/item.h"
+#include "item/itype.h"
+#include "utils/make_static.h"
 #include "weather/weather.h"
 
 #include <array>

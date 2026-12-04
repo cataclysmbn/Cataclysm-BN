@@ -1,16 +1,16 @@
 #pragma once
 
-#include "calendar.h"
-#include "catacharset.h"
-#include "catalua_type_operators.h"
-#include "color.h"
-#include "effect.h"
-#include "enums.h"
+#include "catalua/catalua_type_operators.h"
+#include "character/effect.h"
 #include "game/bodypart.h"
-#include "hsv_color.h"
+#include "game/calendar.h"
 #include "mapdata.h"
-#include "translations.h"
-#include "type_id.h"
+#include "ui/color.h"
+#include "ui/hsv_color.h"
+#include "utils/catacharset.h"
+#include "utils/enums.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <algorithm>
 #include <cstddef>

@@ -5,7 +5,7 @@
 // Some Catch2 Generators for generating our data types
 
 #    include "catch/catch.hpp"
-#    include "game_constants.h"
+#    include "game/game_constants.h"
 
 struct point;
 struct tripoint;

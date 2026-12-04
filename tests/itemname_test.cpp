@@ -1,11 +1,11 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "flat_set.h"
-#include "game.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "game/game.h"
+#include "item/item.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/flag.h"
+#include "utils/flat_set.h"
+#include "utils/type_id.h"
 
 #include <memory>
 #include <string>

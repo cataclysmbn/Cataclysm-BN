@@ -1,13 +1,13 @@
 #if defined(TILES)
 
-#    include "cached_options.h"
-#    include "cata_tiles.h"
-#    include "cata_utility.h"
 #    include "catch/catch.hpp"
+#    include "sdl/cata_tiles.h"
 #    include "sdl/sdl_geometry.h"
 #    include "sdl/sdl_wrappers.h"
-#    include "sdltiles.h"
+#    include "sdl/sdltiles.h"
 #    include "tile_helpers.h"
+#    include "utils/cached_options.h"
+#    include "utils/cata_utility.h"
 
 #    include <memory>
 #    include <vector>

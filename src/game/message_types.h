@@ -1,6 +1,6 @@
 #pragma once
 
-#include "creature.h"
+#include "character/creature.h"
 
 #include <string>
 #include <utility>

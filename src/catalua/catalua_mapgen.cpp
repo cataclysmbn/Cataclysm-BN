@@ -1,15 +1,15 @@
 #include "catalua/catalua_mapgen.h"
 
-#include "catalua.h"
+#include "catalua/catalua.h"
 #include "catalua/catalua_impl.h"
-#include "game.h"
-#include "init.h"
+#include "character/player.h"
+#include "game/game.h"
+#include "game/init.h"
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgendata.h"
-#include "player.h"
-#include "profile.h"
 #include "sol/sol.hpp"
-#include "thread_pool.h"
+#include "utils/profile.h"
+#include "utils/thread_pool.h"
 
 #include <cassert>
 

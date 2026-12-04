@@ -1,6 +1,6 @@
 #include "utils/dependency_tree.h"
 
-#include "output.h"
+#include "ui/output.h"
 #include "utils/string_id.h"
 
 #include <algorithm>

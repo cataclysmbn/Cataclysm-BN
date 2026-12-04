@@ -1,9 +1,9 @@
 #include "wheel_dimensions.h"
 
-#include "json.h"
-#include "options.h"
-#include "translations.h"
+#include "utils/json.h"
+#include "utils/options.h"
 #include "utils/string_formatter.h"
+#include "utils/translations.h"
 
 #include <cmath>
 #include <locale>

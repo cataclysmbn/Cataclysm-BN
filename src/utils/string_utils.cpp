@@ -1,11 +1,11 @@
 #include "utils/string_utils.h"
 
-#include "cached_options.h"
-#include "catacharset.h"
-#include "color.h"
-#include "name.h"
-#include "translations.h"
+#include "ui/color.h"
+#include "utils/cached_options.h"
+#include "utils/catacharset.h"
+#include "utils/name.h"
 #include "utils/pinyin.h"
+#include "utils/translations.h"
 
 #include <algorithm>
 #include <locale>

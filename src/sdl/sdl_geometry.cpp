@@ -1,8 +1,8 @@
 #if defined(TILES)
 #    include "sdl/sdl_geometry.h"
 
-#    include "debug.h"
-#    include "sdl_utils.h"
+#    include "sdl/sdl_utils.h"
+#    include "utils/debug.h"
 
 #    define dbg(x) DebugLogFL((x), DC::SDL)
 

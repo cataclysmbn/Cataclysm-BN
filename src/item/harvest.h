@@ -1,7 +1,7 @@
 #pragma once
 
-#include "translations.h"
-#include "type_id.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <list>
 #include <map>

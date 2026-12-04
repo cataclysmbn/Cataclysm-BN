@@ -1,8 +1,8 @@
 #include "utils/cata_variant.h"
 
-#include "character.h"
-#include "debug_menu.h"
-#include "mutation.h"
+#include "character/character.h"
+#include "character/mutation.h"
+#include "ui/debug_menu.h"
 
 template <size_t I> static auto is_valid_impl_2(const std::string& s) -> bool {
     constexpr auto T = static_cast<cata_variant_type>(I);

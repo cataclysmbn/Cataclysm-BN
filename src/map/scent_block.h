@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
-#include "scent_map.h"
+#include "map/scent_map.h"
+#include "math/coordinates.h"
 
 #include <algorithm>
 #include <array>

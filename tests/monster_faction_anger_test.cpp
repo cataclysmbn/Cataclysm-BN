@@ -1,16 +1,16 @@
 #include "../src/map/map.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "game.h"
+#include "character/avatar.h"
 #include "game/bodypart.h"
+#include "game/game.h"
 #include "game/monfaction.h"
-#include "item.h"
+#include "item/item.h"
 #include "map_helpers.h"
-#include "monster.h"
-#include "mtype.h"
-#include "npc.h"
-#include "options.h"
+#include "monster/monster.h"
+#include "monster/mtype.h"
+#include "npc/npc.h"
 #include "state_helpers.h"
+#include "utils/options.h"
 
 TEST_CASE("monster_faction_attitude_to_npc_faction", "[monster][faction][npc]") {
     clear_all_state();

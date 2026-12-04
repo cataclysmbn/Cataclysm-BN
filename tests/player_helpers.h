@@ -2,8 +2,8 @@
 #ifndef CATA_TESTS_PLAYER_HELPERS_H
 #    define CATA_TESTS_PLAYER_HELPERS_H
 
-#    include "coordinates.h"
-#    include "type_id.h"
+#    include "math/coordinates.h"
+#    include "utils/type_id.h"
 
 #    include <string>
 #    include <vector>

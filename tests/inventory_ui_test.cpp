@@ -1,8 +1,8 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "inventory_ui.h"
-#include "item.h"
+#include "character/avatar.h"
+#include "item/item.h"
 #include "player_helpers.h"
+#include "ui/inventory_ui.h"
 
 TEST_CASE(
     "inventory selector restores consume selection by item type", "[inventory][ui][consume]") {

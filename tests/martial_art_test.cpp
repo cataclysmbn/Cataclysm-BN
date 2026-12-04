@@ -1,6 +1,6 @@
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "martialarts.h"
+#include "character/avatar.h"
+#include "character/martialarts.h"
 #include "player_helpers.h"
 
 static const itype_id itype_test_weapon1("test_weapon1");

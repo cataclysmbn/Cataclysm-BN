@@ -1,6 +1,6 @@
 #include "options_helpers.h"
 
-#include "options.h"
+#include "utils/options.h"
 
 override_option::override_option(const std::string& option, const std::string& value)
     : option_(option) {

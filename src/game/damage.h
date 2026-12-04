@@ -1,7 +1,7 @@
 #pragma once
 
-#include "enum_traits.h"
-#include "type_id.h"
+#include "utils/enum_traits.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <map>

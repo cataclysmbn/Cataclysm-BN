@@ -1,13 +1,13 @@
 #pragma once
 
-#include "calendar.h"
-#include "color.h"
-#include "coordinates.h"
+#include "game/calendar.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "pimpl.h"
-#include "type_id.h"
+#include "ui/color.h"
 #include "units/speed.h"
-#include "units_temperature.h"
+#include "units/units_temperature.h"
+#include "utils/pimpl.h"
+#include "utils/type_id.h"
 #include "weather_gen.h"
 
 #include <optional>

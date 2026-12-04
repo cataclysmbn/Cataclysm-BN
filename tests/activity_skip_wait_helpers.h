@@ -1,12 +1,12 @@
 #pragma once
 
-#include "calendar.h"
-#include "coordinates.h"
 #include "game/bodypart.h"
-#include "game_constants.h"
+#include "game/calendar.h"
+#include "game/game_constants.h"
+#include "math/coordinates.h"
 #include "options_helpers.h"
-#include "type_id.h"
-#include "units_temperature.h"
+#include "units/units_temperature.h"
+#include "utils/type_id.h"
 
 #include <expected>
 #include <map>

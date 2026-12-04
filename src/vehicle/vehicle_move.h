@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
-#include "units_angle.h"
+#include "math/coordinates.h"
+#include "units/units_angle.h"
 
 class map;
 class vehicle;

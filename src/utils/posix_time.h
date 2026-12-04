@@ -33,7 +33,7 @@ struct timespec {
 }
 #    endif
 
-#    include "platform_win.h"
+#    include "platform/platform_win.h"
 
 /* The Win32 function Sleep() has a resolution of about 15 ms and takes
    at least 5 ms to execute.  We use this function for longer time periods.

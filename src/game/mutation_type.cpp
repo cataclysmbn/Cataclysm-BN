@@ -1,7 +1,7 @@
-#include "debug.h"
-#include "json.h"
-#include "mutation.h" // IWYU pragma: associated
-#include "translations.h"
+#include "character/mutation.h" // IWYU pragma: associated
+#include "utils/debug.h"
+#include "utils/json.h"
+#include "utils/translations.h"
 
 #include <map>
 #include <ranges>

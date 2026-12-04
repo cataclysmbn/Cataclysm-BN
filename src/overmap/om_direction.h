@@ -1,7 +1,7 @@
 #pragma once
 
-#include "coordinates.h"
 #include "cube_direction.h"
+#include "math/coordinates.h"
 
 #include <array>
 #include <climits>

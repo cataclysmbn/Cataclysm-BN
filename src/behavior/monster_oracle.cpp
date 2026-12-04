@@ -3,7 +3,7 @@
 #include "behavior/behavior.h"
 #include "map/map.h"
 #include "map/mapdata.h"
-#include "monster.h"
+#include "monster/monster.h"
 
 #include <memory>
 

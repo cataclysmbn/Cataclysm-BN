@@ -1,14 +1,14 @@
 #include "../src/map/map.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "game.h"
+#include "character/avatar.h"
+#include "game/game.h"
 #include "map/field_type.h"
 #include "map_helpers.h"
+#include "math/coordinates.h"
 #include "math/point.h"
-#include "start_location.h"
+#include "overmap/start_location.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/type_id.h"
 
 // Regression test for #9169 ("Challenge - Really Bad Day" starts with no fire).
 //

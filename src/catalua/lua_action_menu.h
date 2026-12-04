@@ -1,6 +1,6 @@
 #pragma once
 
-#include "catalua_sol.h"
+#include "catalua/catalua_sol.h"
 
 #include <optional>
 #include <string>

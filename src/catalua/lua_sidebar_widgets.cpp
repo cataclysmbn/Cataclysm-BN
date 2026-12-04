@@ -1,6 +1,6 @@
 #include "catalua/lua_sidebar_widgets.h"
 
-#include "debug.h"
+#include "utils/debug.h"
 
 #include <ranges>
 #include <utility>

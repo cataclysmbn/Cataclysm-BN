@@ -1,10 +1,10 @@
 #include "enchantment_flag.h"
 
-#include "debug.h"
-#include "generic_readers.h"
-#include "type_id_implement.h"
 #include "utils/assign.h"
+#include "utils/debug.h"
 #include "utils/generic_factory.h"
+#include "utils/generic_readers.h"
+#include "utils/type_id_implement.h"
 
 #include <optional>
 #include <vector>

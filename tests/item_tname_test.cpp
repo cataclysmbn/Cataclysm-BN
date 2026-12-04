@@ -1,15 +1,15 @@
 #include "../src/map/map.h"
-#include "avatar.h"
 #include "catch/catch.hpp"
-#include "flag.h"
-#include "game.h"
-#include "hsv_color.h"
-#include "item.h"
-#include "itype.h"
+#include "character/avatar.h"
+#include "game/game.h"
+#include "item/item.h"
+#include "item/itype.h"
 #include "options_helpers.h"
 #include "state_helpers.h"
-#include "type_id.h"
-#include "value_ptr.h"
+#include "ui/hsv_color.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
+#include "utils/value_ptr.h"
 
 #include <memory>
 #include <set>

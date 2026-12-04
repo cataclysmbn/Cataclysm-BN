@@ -1,11 +1,11 @@
 #include "simple_pathfinding.h"
 
-#include "coordinates.h"
-#include "enums.h"
-#include "hash_utils.h"
+#include "math/coordinates.h"
 #include "math/line.h"
 #include "math/point.h"
 #include "omdata.h"
+#include "utils/enums.h"
+#include "utils/hash_utils.h"
 
 #include <functional>
 #include <limits>

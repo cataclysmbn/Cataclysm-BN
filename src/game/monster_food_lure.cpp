@@ -1,17 +1,17 @@
 #include "game/monster_food_lure.h"
 
-#include "avatar.h"
-#include "game.h"
-#include "item.h"
-#include "itype.h"
+#include "character/avatar.h"
+#include "game/game.h"
+#include "game/messages.h"
+#include "item/item.h"
+#include "item/itype.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/submap.h"
 #include "math/line.h"
-#include "messages.h"
-#include "monster.h"
-#include "mtype.h"
-#include "translations.h"
+#include "monster/monster.h"
+#include "monster/mtype.h"
+#include "utils/translations.h"
 
 #include <algorithm>
 #include <array>

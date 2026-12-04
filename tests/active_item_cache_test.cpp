@@ -1,14 +1,14 @@
 #include "../src/map/map.h"
-#include "calendar.h"
 #include "catch/catch.hpp"
-#include "coordinates.h"
-#include "flag.h"
-#include "game.h"
-#include "game_constants.h"
-#include "item.h"
+#include "game/calendar.h"
+#include "game/game.h"
+#include "game/game_constants.h"
 #include "item/active_item_cache.h"
+#include "item/item.h"
+#include "math/coordinates.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/flag.h"
+#include "utils/type_id.h"
 
 #include <utility>
 

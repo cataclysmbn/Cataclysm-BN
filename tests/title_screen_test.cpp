@@ -1,6 +1,6 @@
 #include "catch/catch.hpp"
-#include "options.h"
-#include "title_screen.h"
+#include "ui/title_screen.h"
+#include "utils/options.h"
 
 TEST_CASE("title_screen_option_exists", "[title_screen]") {
     REQUIRE(get_options().has_option(title_screen::option_id));

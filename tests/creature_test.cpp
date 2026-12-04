@@ -1,9 +1,9 @@
 #include "catch/catch.hpp"
-#include "creature.h"
+#include "character/creature.h"
 #include "game/bodypart.h"
-#include "monster.h"
-#include "mtype.h"
-#include "rng.h"
+#include "math/rng.h"
+#include "monster/monster.h"
+#include "monster/mtype.h"
 #include "test_statistics.h"
 
 #include <cstdlib>

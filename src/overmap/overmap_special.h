@@ -1,11 +1,11 @@
 #pragma once
 
-#include "coordinates.h"
 #include "cube_direction.h"
-#include "flat_set.h"
-#include "memory_fast.h"
+#include "math/coordinates.h"
 #include "omdata.h"
-#include "type_id.h"
+#include "utils/flat_set.h"
+#include "utils/memory_fast.h"
+#include "utils/type_id.h"
 
 #include <array>
 #include <bitset>

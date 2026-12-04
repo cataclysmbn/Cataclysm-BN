@@ -1,6 +1,6 @@
-#include "cata_arena.h"
 #include "catch/catch.hpp"
-#include "item.h"
+#include "item/item.h"
+#include "utils/cata_arena.h"
 
 #include <atomic>
 #include <ranges>

@@ -1,10 +1,10 @@
 #include "game/photo_morale.h"
 
-#include "calendar.h"
-#include "character.h"
-#include "morale_types.h"
-#include "rng.h"
-#include "type_id.h"
+#include "character/character.h"
+#include "character/morale_types.h"
+#include "game/calendar.h"
+#include "math/rng.h"
+#include "utils/type_id.h"
 
 #include <string>
 

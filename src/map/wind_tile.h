@@ -1,7 +1,7 @@
 #pragma once
 
-#include "active_tile_data.h"
-#include "type_id.h"
+#include "map/active_tile_data.h"
+#include "utils/type_id.h"
 
 #include <string>
 

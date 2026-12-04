@@ -1,7 +1,7 @@
 #pragma once
 
 #include "math/point.h"
-#include "rng.h"
+#include "math/rng.h"
 
 #include <vector>
 

@@ -1,11 +1,11 @@
 #include "../src/map/map.h"
 #include "catch/catch.hpp"
-#include "debug.h"
-#include "game.h"
+#include "game/game.h"
 #include "item/item_stack.h"
 #include "map/utils/map_utils.h"
 #include "state_helpers.h"
-#include "type_id.h"
+#include "utils/debug.h"
+#include "utils/type_id.h"
 
 TEST_CASE("take_down_deployed_furniture_keeps_furniture_vars", "[iexamine][deployed_furniture]") {
     clear_all_state();

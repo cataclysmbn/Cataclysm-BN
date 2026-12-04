@@ -1,12 +1,12 @@
 #if defined(TILES)
 
 #    include "catch/catch.hpp"
-#    include "cursesdef.h"
-#    include "cursesport.h"
+#    include "platform/cursesdef.h"
+#    include "platform/cursesport.h"
+#    include "sdl/sdl_font.h"
 #    include "sdl/sdl_geometry.h"
 #    include "sdl/sdl_wrappers.h"
 #    include "sdl/window_texture_cache.h"
-#    include "sdl_font.h"
 #    include "tile_helpers.h"
 
 #    include <SDL3/SDL.h>

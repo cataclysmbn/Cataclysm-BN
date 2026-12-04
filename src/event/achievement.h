@@ -1,13 +1,13 @@
 #pragma once
 
-#include "calendar.h"
-#include "enums.h"
 #include "event/event_bus.h"
 #include "event/event_statistics.h"
-#include "json.h"
-#include "translations.h"
+#include "game/calendar.h"
 #include "utils/cata_variant.h"
+#include "utils/enums.h"
+#include "utils/json.h"
 #include "utils/string_id.h"
+#include "utils/translations.h"
 
 #include <array>
 #include <functional>

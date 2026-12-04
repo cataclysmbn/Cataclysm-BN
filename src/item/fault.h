@@ -1,9 +1,9 @@
 #pragma once
 
-#include "calendar.h"
-#include "catalua_type_operators.h"
-#include "translations.h"
-#include "type_id.h"
+#include "catalua/catalua_type_operators.h"
+#include "game/calendar.h"
+#include "utils/translations.h"
+#include "utils/type_id.h"
 
 #include <map>
 #include <optional>
