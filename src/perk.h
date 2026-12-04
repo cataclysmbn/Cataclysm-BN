@@ -38,7 +38,7 @@ class perk
         perk() = default;
         ~perk() = default;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(perk, load_perks)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( perk, load_perks )
 
         perk_id id;
         bool was_loaded = false;

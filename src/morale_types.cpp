@@ -97,7 +97,7 @@ generic_factory<morale_type_data> morale_data( "morale type" );
 
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(morale_type_data, morale_data, load_type, TRUE, FALSE, FALSE);
+IMPLEMENT_GENERIC_FACTORY( morale_type_data, morale_data, load_type, TRUE, FALSE, FALSE );
 
 void morale_type_data::load( const JsonObject &jo, const std::string & )
 {

@@ -42,7 +42,7 @@ class character_value
         };
         character_value() = default;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(character_value, load_character_values)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( character_value, load_character_values )
 
         character_value_id id;
         bool was_loaded = false;

@@ -25,7 +25,7 @@ struct itype;
 class weapon_category
 {
     public:
-        IMPLEMENT_GENERIC_FACTORY_HEADER(weapon_category, load_weapon_categories)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( weapon_category, load_weapon_categories )
 
         const weapon_category_id &getId() const {
             return id;

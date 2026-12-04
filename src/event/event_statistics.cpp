@@ -53,8 +53,10 @@ generic_factory<event_statistic> event_statistic_factory("event_statistic");
 generic_factory<score> score_factory("score");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(event_transformation, event_transformation_factory, load_transformation, TRUE, FALSE, FALSE);
-IMPLEMENT_GENERIC_FACTORY(event_statistic, event_statistic_factory, load_statistic, TRUE, FALSE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(
+    event_transformation, event_transformation_factory, load_transformation, TRUE, FALSE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(
+    event_statistic, event_statistic_factory, load_statistic, TRUE, FALSE, FALSE);
 IMPLEMENT_GENERIC_FACTORY(score, score_factory, load_score, TRUE, FALSE, FALSE);
 
 class event_transformation::impl {

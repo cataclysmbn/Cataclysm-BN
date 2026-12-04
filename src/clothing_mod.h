@@ -40,7 +40,7 @@ struct mod_value {
 };
 
 struct clothing_mod {
-    IMPLEMENT_GENERIC_FACTORY_HEADER(clothing_mod, load_all)
+    IMPLEMENT_GENERIC_FACTORY_HEADER( clothing_mod, load_all )
     float get_mod_val( const clothing_mod_type &type, const item &it ) const;
     bool has_mod_type( const clothing_mod_type &type ) const;
 

@@ -80,7 +80,7 @@ class vitamin
         /** Get intensity of deficiency or zero if not deficient for specified qty */
         int severity( int qty ) const;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(vitamin, load_vitamin)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( vitamin, load_vitamin )
 
         vitamin_id id = vitamin_id::NULL_ID();
 

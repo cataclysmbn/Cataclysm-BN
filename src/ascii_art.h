@@ -12,7 +12,7 @@ class JsonObject;
 class ascii_art
 {
     public:
-        IMPLEMENT_GENERIC_FACTORY_HEADER(ascii_art, load_ascii_art)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( ascii_art, load_ascii_art )
         bool was_loaded = false;
 
         ascii_art_id id;

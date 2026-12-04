@@ -44,7 +44,7 @@ class event_transformation
         event_multiset value( stats_tracker & ) const;
         std::unique_ptr<stats_tracker_state> watch( stats_tracker & ) const;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(event_transformation, load_transformation)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( event_transformation, load_transformation )
 
         string_id<event_transformation> id;
         bool was_loaded = false;
@@ -66,7 +66,7 @@ class event_statistic
         cata_variant value( stats_tracker & ) const;
         std::unique_ptr<stats_tracker_state> watch( stats_tracker & ) const;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(event_statistic, load_statistic)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( event_statistic, load_statistic )
 
         string_id<event_statistic> id;
         bool was_loaded = false;
@@ -92,7 +92,7 @@ class score
         std::string description( stats_tracker & ) const;
         cata_variant value( stats_tracker & ) const;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(score, load_score)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( score, load_score )
 
         string_id<score> id;
         bool was_loaded = false;

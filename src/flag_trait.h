@@ -31,7 +31,7 @@ class json_trait_flag
         static bool is_ready();
 
         LUA_TYPE_OPS( json_trait_flag, id );
-        IMPLEMENT_GENERIC_FACTORY_HEADER(json_trait_flag, load_all)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( json_trait_flag, load_all )
 
     private:
         std::set<trait_flag_str_id> conflicts_;

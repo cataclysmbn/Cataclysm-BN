@@ -27,7 +27,8 @@ namespace
 generic_factory<character_value> all_character_values( "Character Value" );
 }
 
-IMPLEMENT_GENERIC_FACTORY(character_value, all_character_values, load_character_values, TRUE, FALSE, FALSE)
+IMPLEMENT_GENERIC_FACTORY( character_value, all_character_values, load_character_values, TRUE,
+                           FALSE, FALSE )
 
 void character_value::load( const JsonObject &jo, const std::string &/*src*/ )
 {

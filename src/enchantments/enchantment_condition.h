@@ -2,11 +2,11 @@
 
 #include "calendar.h"
 #include "character.h"
+#include "generic_factory_implement.h"
 #include "item.h"
 #include "json.h"
 #include "string_id.h"
 #include "type_id.h"
-#include "generic_factory_implement.h"
 
 class enchantment_condition_function {
 public:

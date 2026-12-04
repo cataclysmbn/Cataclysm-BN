@@ -8,7 +8,8 @@ namespace {
 generic_factory<construction_group> all_construction_groups("construction groups");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(construction_group, all_construction_groups, load_construction_groups, FALSE, FALSE, FALSE)
+IMPLEMENT_GENERIC_FACTORY(
+    construction_group, all_construction_groups, load_construction_groups, FALSE, FALSE, FALSE)
 
 void construction_group::load(const JsonObject& jo, const std::string&) {
     mandatory(jo, was_loaded, "name", _name);

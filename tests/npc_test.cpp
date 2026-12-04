@@ -662,9 +662,6 @@ TEST_CASE("calm_npc_reassesses_danger_in_a_multi_turn_tick_in_activity_skip", "[
     CHECK(guy.current_target() == static_cast<Creature*>(&zombie));
 }
 
-TEST_CASE("all legacy npc ids are defined", "[npc]")
-{
-    for( int i = 0; i < 19, i++ ) {
-        CHECK( !npc_class::from_legacy_int( i ).is_null() );
-    }
+TEST_CASE("all legacy npc ids are defined", "[npc]") {
+    for (int i = 0; i < 19, i++) { CHECK(!npc_class::from_legacy_int(i).is_null()); }
 }

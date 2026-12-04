@@ -96,7 +96,7 @@ class npc_class
 
         static const npc_class_id &random_common();
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(npc_class, load_npc_class)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( npc_class, load_npc_class )
 };
 
 // TODO: Get rid of that

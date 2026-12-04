@@ -66,7 +66,7 @@ struct world_type {
         bool permanent_daylight = false;
         bool permanent_night    = false;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(world_type, load_all)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( world_type, load_all )
 };
 
 namespace world_types

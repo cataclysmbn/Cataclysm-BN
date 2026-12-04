@@ -1,10 +1,10 @@
 #pragma once
 
+#include "generic_factory_implement.h"
 #include "hsv_color.h"
 #include "json.h"
 #include "mapgen.h"
 #include "string_id.h"
-#include "generic_factory_implement.h"
 #include "type_id.h"
 #include "units_angle.h"
 #include "vehicle/vehicle_group.h"

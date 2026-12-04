@@ -75,4 +75,3 @@ void perk::finalize() {
 void perk::check() const {
     for (const enchantment& ench : enchantments) { ench.check(); }
 }
-

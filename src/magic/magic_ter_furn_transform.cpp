@@ -1,9 +1,10 @@
+#include "magic/magic_ter_furn_transform.h"
+
 #include "creature.h"
 #include "enums.h"
 #include "generic_factory.h"
 #include "generic_factory_implement.h"
 #include "json.h"
-#include "magic/magic_ter_furn_transform.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "mapgen/mapgen_constructor.h"
@@ -26,7 +27,8 @@ namespace {
 generic_factory<ter_furn_transform> ter_furn_transform_factory("ter_furn_transform");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(ter_furn_transform, ter_furn_transform_factory, load_transform, FALSE, FALSE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(
+    ter_furn_transform, ter_furn_transform_factory, load_transform, FALSE, FALSE, FALSE);
 
 auto ter_furn_transform::is_valid() const -> bool {
     return ter_furn_transform_factory.is_valid(this->id);

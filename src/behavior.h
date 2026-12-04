@@ -66,7 +66,7 @@ class node_t
         void add_child( const node_t *new_child );
 
         // Loading interface.
-        IMPLEMENT_GENERIC_FACTORY_HEADER(node_t, load_behavior)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( node_t, load_behavior )
         string_id<node_t> id;
         bool was_loaded = false;
     private:

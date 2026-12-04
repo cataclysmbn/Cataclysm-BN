@@ -436,8 +436,7 @@ static auto spell_infinite_loop_check(std::set<spell_id> spell_effects, const sp
 }
 
 void spell_type::check() const {
-    if ((min_aoe > max_aoe && aoe_increment > 0)
-        || (min_aoe < max_aoe && aoe_increment < 0)) {
+    if ((min_aoe > max_aoe && aoe_increment > 0) || (min_aoe < max_aoe && aoe_increment < 0)) {
         debugmsg("ERROR: %s has higher min_aoe than max_aoe", id.c_str());
     }
     if ((min_damage > max_damage && damage_increment > 0)
@@ -448,8 +447,7 @@ void spell_type::check() const {
         || (min_range < max_range && range_increment < 0)) {
         debugmsg("ERROR: %s has higher min_range than max_range", id.c_str());
     }
-    if ((min_dot > max_dot && dot_increment > 0)
-        || (min_dot < max_dot && dot_increment < 0)) {
+    if ((min_dot > max_dot && dot_increment > 0) || (min_dot < max_dot && dot_increment < 0)) {
         debugmsg("ERROR: %s has higher min_dot than max_dot", id.c_str());
     }
     if ((min_duration > max_duration && duration_increment > 0)
@@ -460,13 +458,11 @@ void spell_type::check() const {
         || (min_pierce < max_pierce && pierce_increment < 0)) {
         debugmsg("ERROR: %s has higher min_pierce than max_pierce", id.c_str());
     }
-    if (casting_time_increment < 0.0f
-        && base_casting_time < final_casting_time) {
+    if (casting_time_increment < 0.0f && base_casting_time < final_casting_time) {
         debugmsg("ERROR: %s has negative increment and base_casting_time < final_casting_time",
                  id.c_str());
     }
-    if (casting_time_increment > 0.0f
-        && base_casting_time > final_casting_time) {
+    if (casting_time_increment > 0.0f && base_casting_time > final_casting_time) {
         debugmsg("ERROR: %s has positive increment and base_casting_time > final_casting_time",
                  id.c_str());
     }
@@ -478,8 +474,8 @@ void spell_type::check() const {
     }
     if (effect_name == "target_attack") {
         if (!effect_str.empty() && !efftype_id(effect_str).is_valid()) {
-            debugmsg("ERROR %s specifies an effect, but effect %s is not valid",
-                     id.c_str(), effect_str);
+            debugmsg("ERROR %s specifies an effect, but effect %s is not valid", id.c_str(),
+                     effect_str);
         }
     }
     std::set<spell_id> spell_effect_list;
@@ -490,13 +486,11 @@ void spell_type::check() const {
         if (field_chance <= 0) {
             debugmsg("ERROR: %s must have a positive field chance.", id.c_str());
         }
-        if (field_intensity_increment > 0
-            && max_field_intensity < min_field_intensity) {
+        if (field_intensity_increment > 0 && max_field_intensity < min_field_intensity) {
             debugmsg("ERROR: max_field_intensity must be greater than min_field_intensity with "
                      "positive increment: %s",
                      id.c_str());
-        } else if (field_intensity_increment < 0
-                   && max_field_intensity > min_field_intensity) {
+        } else if (field_intensity_increment < 0 && max_field_intensity > min_field_intensity) {
             debugmsg("ERROR: min_field_intensity must be greater than max_field_intensity with "
                      "negative increment: %s",
                      id.c_str());

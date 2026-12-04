@@ -14,7 +14,8 @@ namespace {
 generic_factory<construction_category> all_construction_categories("construction categories");
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(construction_category, all_construction_categories, load_all, FALSE, FALSE, FALSE);
+IMPLEMENT_GENERIC_FACTORY(
+    construction_category, all_construction_categories, load_all, FALSE, FALSE, FALSE);
 
 void construction_category::load(const JsonObject& jo, const std::string&) {
     mandatory(jo, was_loaded, "name", _name);

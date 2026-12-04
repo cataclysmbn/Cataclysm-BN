@@ -11,7 +11,7 @@
 class JsonObject;
 
 struct construction_category {
-        IMPLEMENT_GENERIC_FACTORY_HEADER(construction_category, load_all)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( construction_category, load_all )
 
         construction_category_id id;
         bool was_loaded = false;

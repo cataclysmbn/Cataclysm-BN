@@ -53,7 +53,7 @@ class zone_type
         std::string desc() const;
         auto color() const -> nc_color;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(zone_type, load_zones)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( zone_type, load_zones )
         bool is_valid() const;
 };
 

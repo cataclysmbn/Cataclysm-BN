@@ -15,7 +15,7 @@ class JsonObject;
 class disease_type
 {
     public:
-        IMPLEMENT_GENERIC_FACTORY_HEADER(disease_type, load_disease_type)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( disease_type, load_disease_type )
 
         diseasetype_id id;
         bool was_loaded = false;

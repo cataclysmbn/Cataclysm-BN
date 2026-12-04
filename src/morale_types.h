@@ -28,7 +28,7 @@ class morale_type_data
             return permanent;
         }
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(morale_type, load_type)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( morale_type, load_type )
 
         LUA_TYPE_OPS( morale_type_data, id );
 };

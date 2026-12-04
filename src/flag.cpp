@@ -401,7 +401,7 @@ namespace
 generic_factory<json_flag> json_flags_all( "json_flags" );
 } // namespace
 
-IMPLEMENT_GENERIC_FACTORY(json_flag, json_flags_all, load_all, TRUE, FALSE, FALSE);
+IMPLEMENT_GENERIC_FACTORY( json_flag, json_flags_all, load_all, TRUE, FALSE, FALSE );
 
 json_flag::operator bool() const
 {

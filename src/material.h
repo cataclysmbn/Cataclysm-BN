@@ -71,7 +71,7 @@ class material_type
     public:
         material_type();
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(material_type, load_all)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( material_type, load_all )
 
         material_id ident() const;
         std::string name() const;

@@ -30,7 +30,7 @@ void disease_type::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void disease_type::check() const{
+void disease_type::check() const {
     if (!symptoms.is_valid()) {
         debugmsg("disease_type %s has invalid efftype_id %s in symptoms", id.c_str(),
                  symptoms.c_str());

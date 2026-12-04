@@ -20,7 +20,7 @@ class skill_boost
         const std::vector<std::string> &skills() const;
         float calc_bonus( int skill_total ) const;
 
-        IMPLEMENT_GENERIC_FACTORY_HEADER(skill_boost, load_boost)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( skill_boost, load_boost )
 
         static std::optional<skill_boost> get( const std::string &stat_str );
 

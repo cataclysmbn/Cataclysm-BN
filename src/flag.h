@@ -484,5 +484,5 @@ class json_flag
         std::string use_method_;
 
     public:
-        IMPLEMENT_GENERIC_FACTORY_HEADER(json_flag, load_all)
+        IMPLEMENT_GENERIC_FACTORY_HEADER( json_flag, load_all )
 };
