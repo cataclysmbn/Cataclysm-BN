@@ -1011,11 +1011,7 @@ void hacking_activity_actor::finish( player_activity &act, Character &who )
                 who.add_msg_if_player( _( "You activate the panel!" ) );
                 who.add_msg_if_player( m_good, _( "The nearby doors unlock." ) );
                 here.ter_set( examp, t_card_reader_broken );
-                for( const tripoint_bub_ms &tmp : here.points_in_radius( ( examp ), 3 ) ) {
-                    if( here.ter( tmp ) == t_door_metal_locked ) {
-                        here.ter_set( tmp, t_door_metal_c );
-                    }
-                }
+                iexamine::unlock_connected_metal_doors( here, examp );
             }
             break;
     }
