@@ -112,6 +112,7 @@
       - [Starting locations](mod/json/reference/starting_locations.md)
       - [Unicode chars palette](mod/json/reference/unicode_chars_palette.md)
       - [creatures]()
+        - [Addiction types](mod/json/reference/creatures/addictions.md)
         - [Bionics](mod/json/reference/creatures/bionics.md)
         - [Character Values](mod/json/reference/creatures/character_values.md)
         - [Effects](mod/json/reference/creatures/effects_json.md)

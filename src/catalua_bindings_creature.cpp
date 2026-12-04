@@ -1132,10 +1132,34 @@ void cata::detail::reg_character( sol::state &lua )
 
         SET_FX_T( crossed_threshold, bool() const );
 
-        SET_FX_T( add_addiction, void( add_type, int ) );
-        SET_FX_T( rem_addiction, void( add_type ) );
-        SET_FX_T( has_addiction, bool( add_type ) const );
-        SET_FX_T( addiction_level, int( add_type ) const );
+        DOC( "Adds an addiction to the character. Accepts an AddictionType enum value"
+             " or an addiction type id string, e.g. \"alcohol\"." );
+        luna::set_fx( ut, "add_addiction",
+                      []( UT_CLASS & c, const sol::object & type, int strength )
+        {
+            c.add_addiction( addiction_type_from_lua( type ), strength );
+        } );
+        DOC( "Removes an addiction from the character. Accepts an AddictionType enum value"
+             " or an addiction type id string, e.g. \"alcohol\"." );
+        luna::set_fx( ut, "rem_addiction",
+                      []( UT_CLASS & c, const sol::object & type )
+        {
+            c.rem_addiction( addiction_type_from_lua( type ) );
+        } );
+        DOC( "Returns true if the character has an addiction of the given type."
+             " Accepts an AddictionType enum value or an addiction type id string." );
+        luna::set_fx( ut, "has_addiction",
+                      []( const UT_CLASS & c, const sol::object & type )
+        {
+            return c.has_addiction( addiction_type_from_lua( type ) );
+        } );
+        DOC( "Returns the intensity of the addiction of the given type."
+             " Accepts an AddictionType enum value or an addiction type id string." );
+        luna::set_fx( ut, "addiction_level",
+                      []( const UT_CLASS & c, const sol::object & type )
+        {
+            return c.addiction_level( addiction_type_from_lua( type ) );
+        } );
 
         SET_FX_T( is_hauling, bool() const );
 

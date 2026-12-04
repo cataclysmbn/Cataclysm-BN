@@ -49,27 +49,17 @@ auto lua_value_to_set( const LuaValue &val ) -> std::unordered_set<T>
     return { lua_value_to_id<T>( obj ) };
 }
 
-// Accepts an AddictionType enum value or a JSON-style string name (e.g. "alcohol")
-auto lua_value_to_add_type( const LuaValue &val ) -> add_type
-{
-    const sol::object obj = val;
-    if( obj.get_type() == sol::type::string ) {
-        return addiction_type( obj.as<std::string>() );
-    }
-    return obj.as<add_type>();
-}
-
-auto lua_value_to_addiction_set( const LuaValue &val ) -> std::unordered_set<add_type>
+auto lua_value_to_addiction_set( const LuaValue &val ) -> std::unordered_set<addiction_type_id>
 {
     const sol::object obj = val;
     if( obj.get_type() == sol::type::table ) {
-        std::unordered_set<add_type> out;
+        std::unordered_set<addiction_type_id> out;
         for( auto &&[key, value] : obj.as<sol::table>() ) {
-            out.insert( lua_value_to_add_type( value ) );
+            out.insert( addiction_type_from_lua( value ) );
         }
         return out;
     }
-    return { lua_value_to_add_type( obj ) };
+    return { addiction_type_from_lua( obj ) };
 }
 
 const std::unordered_map<std::string, std::function<item_predicate( LuaValue &val )>>
@@ -143,6 +133,18 @@ handlers = {
 };
 
 } // namespace
+
+auto addiction_type_from_lua( const sol::object &type ) -> addiction_type_id
+{
+    if( type.get_type() != sol::type::string ) {
+        return addiction_id_from_legacy( type.as<add_type>() );
+    }
+    const auto id = addiction_type_id( type.as<std::string>() );
+    if( !id.is_valid() ) {
+        debugmsg( "unknown addiction type \"%s\"", id.str() );
+    }
+    return id;
+}
 
 auto item_filters_from_lua( const sol::table &filters,
                             const std::vector<std::string> &ignored_keys ) -> lua_item_filters

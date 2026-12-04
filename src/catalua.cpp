@@ -346,6 +346,7 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["imelee_functions"] = lua.create_table();
     gt["iranged_functions"] = lua.create_table();
     gt["itrap_functions"] = lua.create_table();
+    gt["addiction_functions"] = lua.create_table();
     gt["examine_functions"] = lua.create_table();
     gt["harvest_functions"] = lua.create_table();
     gt["activity_functions"] = lua.create_table();
@@ -1294,6 +1295,17 @@ auto run_lua_harvest( const lua_harvest_options &opts ) -> void
         params["pos"] = opts.pos;
         params["seed"] = &opts.seed;
         params["from_activity"] = opts.from_activity;
+    } );
+}
+
+auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &who,
+                                   const addiction &add ) -> void
+{
+    run_lua_callback( "addiction_functions", callback_id, [&]( sol::table & params ) {
+        params["char"] = &who;
+        params["addiction"] = add.type.str();
+        params["intensity"] = add.intensity;
+        params["sated"] = to_turns<int>( add.sated );
     } );
 }
 

@@ -363,12 +363,10 @@ void Character::suffer_from_addictions()
     timer += bonus_from_enchantments( timer / 1_seconds,
                                       ench_val_ADDICTION_TIME_PER_INTENSITY ) * 1_seconds;
 
+    const time_duration tick = action_time_scale::calendar_duration_this_tick();
     for( addiction &cur_addiction : addictions ) {
-        if( cur_addiction.sated <= 0_turns &&
-            cur_addiction.intensity >= MIN_ADDICTION_LEVEL ) {
-            addict_effect( *this, cur_addiction );
-        }
-        cur_addiction.sated -= action_time_scale::calendar_duration_this_tick();
+        process_withdrawal_tick( *this, cur_addiction );
+        cur_addiction.sated -= tick;
         // Higher intensity addictions heal faster
         if( cur_addiction.sated - 10_minutes * cur_addiction.intensity < timer ) {
             if( cur_addiction.intensity <= 2 ) {
@@ -2040,12 +2038,13 @@ void Character::apply_wetness_morale( const units::temperature &temperature )
     add_morale( MORALE_WET, morale_effect, total_morale, 61_seconds, 61_seconds, true );
 }
 
-void Character::add_addiction( add_type type, int strength )
+void Character::add_addiction( const addiction_type_id &type, int strength )
 {
-    if( type == add_type::NONE ) {
+    if( type.is_empty() || !type.is_valid() ) {
         return;
     }
-    time_duration timer = 2_hours;
+    // How long one dose keeps the addiction sated is data-defined per type.
+    time_duration timer = type.obj().sated_time;
     strength += bonus_from_enchantments( strength, ench_val_ADDICTION_STRENGTH );
     timer += bonus_from_enchantments( timer / 1_seconds,
                                       ench_val_ADDICTION_TIME_PER_ADDITION ) * 1_seconds;
@@ -2084,18 +2083,18 @@ void Character::add_addiction( add_type type, int strength )
     }
 }
 
-bool Character::has_addiction( add_type type ) const
+bool Character::has_addiction( const addiction_type_id &type ) const
 {
     return std::ranges::any_of( addictions,
-    [type]( const addiction & ad ) {
+    [&type]( const addiction & ad ) {
         return ad.type == type && ad.intensity >= MIN_ADDICTION_LEVEL;
     } );
 }
 
-void Character::rem_addiction( add_type type )
+void Character::rem_addiction( const addiction_type_id &type )
 {
     auto iter = std::ranges::find_if( addictions,
-    [type]( const addiction & ad ) {
+    [&type]( const addiction & ad ) {
         return ad.type == type;
     } );
 
@@ -2105,10 +2104,10 @@ void Character::rem_addiction( add_type type )
     }
 }
 
-int Character::addiction_level( add_type type ) const
+int Character::addiction_level( const addiction_type_id &type ) const
 {
     auto iter = std::ranges::find_if( addictions,
-    [type]( const addiction & ad ) {
+    [&type]( const addiction & ad ) {
         return ad.type == type;
     } );
     return iter != addictions.end() ? iter->intensity : 0;

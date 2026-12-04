@@ -62,6 +62,8 @@ struct lua_harvest_options {
 /// The callback replaces the hardcoded harvest and must replace the grown
 /// plant furniture.
 auto run_lua_harvest( const lua_harvest_options &opts ) -> void;
+auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &who,
+                                   const addiction &add ) -> void;
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string;
 auto get_lua_activity_on_turn( const player_activity &act ) -> std::string;
 auto run_lua_activity_callback( const std::string &callback_id, player &who,
