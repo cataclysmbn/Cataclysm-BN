@@ -1,0 +1,56 @@
+name: Android APK (manual)
+
+# Manual-only. Builds just the Android ARM64 APK by reusing the repo's own
+# build.yml, with the same inputs that matrix.yml uses for its Android job.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: write
+
+env:
+  LLVM_VERSION: "22"
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: "*"
+
+jobs:
+  shader-artifacts:
+    name: Generate shader artifacts
+    runs-on: ubuntu-latest
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate shaders
+        run: bash build-scripts/generate-shaders.sh
+
+      - name: Upload generated shaders
+        uses: actions/upload-artifact@v6
+        with:
+          name: generated-shaders-ci
+          path: data/shaders/
+          if-no-files-found: error
+
+  android:
+    needs: shader-artifacts
+    uses: ./.github/workflows/build.yml
+    with:
+      version-label: experimental
+      mode: ci
+      shader-artifact: generated-shaders-ci
+      artifact-label: touch-${{ github.run_id }}
+      matrix-json: |
+        [
+          { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk", "upload-artifact": true }
+        ]
+      download-translations: false
+      bundle-tilesets: false
+      bundle-registry-mods: false
+      package-artifacts: true
+      run-tests: false
+      android-localize: false
+      upload-artifacts: true
+    secrets: inherit
