@@ -311,7 +311,7 @@ auto hunting_habitat::check() const -> void
             debugmsg( "hunting_habitat %s has unknown land use code %s", id.str(), code.str() );
         }
     } );
-    if( !MonsterGroupManager::isValidMonsterGroup( prey_group ) ) {
+    if( !prey_group.is_valid() ) {
         debugmsg( "hunting_habitat %s has unknown prey group %s", id.str(), prey_group.str() );
     }
     if( catch_rate < 0.0 ) {
