@@ -6310,7 +6310,7 @@
     "description": "Your stubby tail has become fuzzy and more round.  It looks adorable, but doesn't seem to serve another purpose beyond that.",
     "types": [ "TAIL" ],
     "cancels": [ "TAIL_STUB" ],
-    "category": [ "RABBIT"  ],
+    "category": [ "RABBIT" ],
     "flags": [ "FURRY" ]
   },
   {
