@@ -1,10 +1,10 @@
 #include "cata_generators.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
-#include "line.h"
-#include "point.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <chrono>

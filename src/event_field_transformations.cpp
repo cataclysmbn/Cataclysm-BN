@@ -3,7 +3,7 @@
 #include "int_id.h"
 #include "map/mapdata.h"
 #include "mtype.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 
 #include <set>

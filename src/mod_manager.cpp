@@ -7,17 +7,17 @@
 #include <queue>
 #include <utility>
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "cata_utility.h"
 #include "debug.h"
-#include "dependency_tree.h"
+#include "utils/dependency_tree.h"
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "json.h"
 #include "options.h"
-#include "path_info.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "worldfactory.h"
 

@@ -5,10 +5,10 @@
 #include "creature_tracker.h"
 #include "dimension_info.h"
 #include "game_constants.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/point.h"
 #include "memory_fast.h"
-#include "point.h"
 #include "profile.h"
 #include "submap_load_manager.h"
 #include "type_id.h"
@@ -281,6 +281,8 @@ public:
         -> std::optional<mapbuffer_abs_submap_view>;
     auto get_submap_view(const point_rel_sm& offset, int zlev) const
         -> std::optional<mapbuffer_abs_submap_view>;
+    /// Returns the submap at @p pos for writing, or nullptr when no submap is loaded there.
+    auto get_submap(const tripoint_abs_sm& pos) -> submap*;
     auto is_complete() const -> bool;
     auto update(const point_abs_sm& begin, const point_abs_sm& end, mapbuffer* buffer = nullptr)
         -> void;
@@ -297,7 +299,7 @@ private:
     point_abs_sm end_;
     std::vector<mapbuffer_abs_submap_view> submaps_;
     std::array<std::vector<mapbuffer_abs_submap_view>, OVERMAP_LAYERS> submaps_by_zlev_;
-    std::vector<const submap*> indexed_submaps_;
+    std::vector<submap*> indexed_submaps_;
 };
 
 class mapbuffer_load_region {

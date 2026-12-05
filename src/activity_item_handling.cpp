@@ -7,12 +7,12 @@
 #include "character_functions.h"
 #include "clzones.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
 #include "construction_partial.h"
 #include "coordinates.h"
 #include "creature.h"
 #include "debug.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "enums.h"
 #include "fire.h"
 #include "flag.h"
@@ -25,12 +25,13 @@
 #include "item.h"
 #include "itype.h"
 #include "iuse.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/map_selector.h"
 #include "map/mapdata.h"
+#include "map/submap.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
 #include "messages.h"
@@ -44,15 +45,15 @@
 #include "pickup_token.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "takeoff_cost.h"
 #include "translations.h"
 #include "trap.h"
@@ -334,6 +335,14 @@ static void stash_on_pet( std::vector<detached_ptr<item>> &items, monster &pet,
     }
 }
 
+namespace
+{
+
+/// Returns true when both "Auto notes" and "Auto notes (dropped favorites)" are on.
+auto auto_note_dropped_favorites() -> bool { return get_option<bool>( "AUTO_NOTES" ) && get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ); }
+
+} // namespace
+
 // Helper function to collect names of all favorited items (including contents)
 static auto collect_favorited_item_names( const item &it ) -> std::vector<std::string>
 {
@@ -420,7 +429,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
         }
 
 
-        if( get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ) && it->is_favorite ) {
+        if( auto_note_dropped_favorites() && it->is_favorite ) {
             const tripoint_abs_omt your_pos = c.abs_omt_pos();
             const std::string sprite_prefix = "SPRITE:" + it->typeId().str() + ";";
             if( !get_overmapbuffer( c.get_dimension() ).has_note( your_pos ) ) {
@@ -455,7 +464,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
                 break;
         }
     }
-    if( get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ) ) {
+    if( auto_note_dropped_favorites() ) {
         const tripoint_abs_omt your_pos = c.abs_omt_pos();
 
         auto all_favorited_names = items
@@ -3805,9 +3814,19 @@ bool find_auto_consume( player &p, const consume_type type )
 void try_fuel_fire( player_activity &act, player &p, const bool starting_fire )
 {
     const auto pos = p.bub_pos();
+    auto &here = get_map();
+    const auto lists_fire = []( const submap & sm ) {
+        return std::ranges::any_of( sm.field_cache, [&sm]( const point_sm_ms & tile ) {
+            return sm.get_field( tile ).find_field( fd_fire ) != nullptr;
+        } );
+    };
+    // Skip the search of every tile in range while no submap there lists a fire.
+    if( !starting_fire &&
+        !here.any_submap_in( here.points_in_radius( pos, PICKUP_RANGE ), lists_fire ) ) {
+        return;
+    }
     auto adjacent = closest_points_first( pos, PICKUP_RANGE );
     adjacent.erase( adjacent.begin() );
-    map &here = get_map();
 
     auto best_fire = starting_fire ? abs_to_bub( act.placement ) : find_best_fire( adjacent,
                      pos );

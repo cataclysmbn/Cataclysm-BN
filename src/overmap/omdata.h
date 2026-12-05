@@ -7,12 +7,12 @@
 #include "enum_bitset.h"
 #include "int_id.h"
 #include "mapgen/mapgen_parameter.h"
+#include "math/point.h"
 #include "numeric_interval.h"
 #include "om_direction.h"
-#include "point.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <array>
 #include <climits>

@@ -5,12 +5,12 @@
 #include "craft_command.h"
 #include "crafting.h"
 #include "item_handling_util.h"
-#include "location_ptr.h"
+#include "game/location_ptr.h"
 #include "locations.h"
 #include "map/mapdata.h"
 #include "memory_fast.h"
 #include "pickup_token.h"
-#include "point.h"
+#include "math/point.h"
 #include "safe_reference.h"
 #include "type_id.h"
 #include "units_energy.h"
@@ -678,7 +678,7 @@ class construction_activity_actor : public activity_actor
 {
     private:
         tripoint_abs_ms target;
-        partial_con *pc;
+        partial_con *pc = nullptr;
     public:
         explicit construction_activity_actor( const tripoint_abs_ms &target ) : target( target ) {
         };

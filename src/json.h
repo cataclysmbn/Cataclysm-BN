@@ -17,11 +17,11 @@
 #include <optional>
 #include <iomanip>
 
-#include "enum_conversions.h"
-#include "json_source_location.h"
+#include "utils/enum_conversions.h"
+#include "utils/json_source_location.h"
 #include "memory_fast.h"
-#include "string_id.h"
-#include "detached_ptr.h"
+#include "utils/string_id.h"
+#include "utils/detached_ptr.h"
 #include "safe_reference.h"
 #include "cata_arena.h"
 #include "cata_utility.h"
@@ -595,6 +595,7 @@ class JsonIn
 
         // error messages
         std::string line_number( int offset_modifier = 0 ); // for occasional use only
+        void warn( const std::string &message, int offset = 0, bool debug = false ); // ditto
         [[noreturn]] void error( const std::string &message, int offset = 0 ); // ditto
         // if the next element is a string, throw error after the `offset`th unicode
         // character in the parsed string. if `offset` is 0, throw error right after

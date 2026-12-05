@@ -1,8 +1,11 @@
 #include "../src/map/map.h"
+#include "../src/map/mapdata.h"
 #include "avatar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "map_helpers.h"
+#include "monster.h"
 #include "options_helpers.h"
 #include "sounds.h"
 #include "state_helpers.h"
@@ -237,4 +240,108 @@ auto sleeper_wakes_from(const short volume) -> bool {
 TEST_CASE("sleeper_wakes_from_sounds_louder_than_ambient", "[sound][sleep]") {
     CHECK(sleeper_wakes_from(70));
     CHECK_FALSE(sleeper_wakes_from(30));
+}
+
+// Builds two walls 13 tiles long: one on row y=62 from x=54 to x=66, and one on column x=50 from
+// y=54 to y=66. A roof covers each wall and the row or column next to it. Submaps are 12 tiles
+// wide, so each wall crosses a submap edge between 59 and 60. Checks that each wall tile from 56 to
+// 64 absorbs 4000, the full wall value. Tiles 59 and 60 get this value only if the wall tile on the
+// other submap counts as a neighbor.
+TEST_CASE("wall_absorbs_sound_the_same_on_both_sides_of_a_submap_edge", "[sound]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto build_roofed_wall = [&](const tripoint_bub_ms& p, const point& side) {
+        here.ter_set(p, t_wall);
+        here.ter_set(p + tripoint_above, t_floor);
+        here.ter_set(p + side + tripoint_above, t_floor);
+    };
+    for (auto i = 54; i <= 66; ++i) {
+        build_roofed_wall(tripoint_bub_ms(i, 62, 0), point_south);
+        build_roofed_wall(tripoint_bub_ms(50, i, 0), point_east);
+    }
+    here.build_map_cache(0);
+    const auto& cache = here.get_cache_ref(0);
+    for (auto i = 56; i <= 64; ++i) {
+        CAPTURE(i);
+        CHECK(cache.absorption_cache[cache.idx(i, 62)] == SOUND_ABSORPTION_WALL);
+        CHECK(cache.absorption_cache[cache.idx(50, i)] == SOUND_ABSORPTION_WALL);
+    }
+}
+
+// Builds two walls 3 tiles long without a roof, each on the last row of a submap: from (46,47) to
+// (48,47) and from (71,71) to (73,71). Each has one more wall on the next row, diagonal to the
+// middle wall and across a submap corner: (48,48) and (71,72). A roof covers the two other tiles on
+// that row next to the middle wall. Checks that the middle wall absorbs 4000, the full wall value.
+// It gets this value only if the diagonal wall in the other submap counts as a neighbor.
+TEST_CASE("wall_absorbs_sound_with_a_diagonal_neighbor_across_a_submap_corner", "[sound]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto build_wall = [&](const tripoint_bub_ms& middle, const int dx) {
+        for (auto x = -1; x <= 1; ++x) { here.ter_set(middle + point(x, 0), t_wall); }
+        here.ter_set(middle + point(dx, 1), t_wall);
+        here.ter_set(middle + tripoint(-dx, 1, 1), t_floor);
+        here.ter_set(middle + tripoint(0, 1, 1), t_floor);
+    };
+    build_wall(tripoint_bub_ms(47, 47, 0), 1);
+    build_wall(tripoint_bub_ms(72, 71, 0), -1);
+    here.build_map_cache(0);
+    const auto& cache = here.get_cache_ref(0);
+    CHECK(cache.absorption_cache[cache.idx(47, 47)] == SOUND_ABSORPTION_WALL);
+    CHECK(cache.absorption_cache[cache.idx(72, 71)] == SOUND_ABSORPTION_WALL);
+}
+
+namespace {
+auto hear_from(monster& listener, const tripoint_bub_ms& origin, const short heard_vol) -> void {
+    listener.hear_sound(
+        {.volume = 120,
+         .origin = origin,
+         .category = sounds::sound_t::alarm,
+         .description = "alarm"},
+        heard_vol, AMBIENT_VOLUME_ABOVEGROUND, false, false);
+}
+} // namespace
+
+/// Checks follow turns of a zombie 40 tiles from a 110 dB car horn: wandf must exceed the distance
+/// to wander_pos (#11163). Sends the horn through the same flood fill and process_sounds() pass as
+/// a game turn.
+TEST_CASE("gives_a_zombie_enough_follow_turns_to_reach_a_distant_horn", "[sound][monster]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() {
+        sounds::reset_sounds();
+        sounds::clear_floodfill_que(true);
+    });
+    auto& here = get_map();
+    get_avatar().setpos(tripoint_bub_ms(60, 100, 0));
+    auto& zombie = spawn_test_monster("mon_zombie", tripoint_bub_ms(100, 60, 0));
+    const auto horn = tripoint_bub_ms(60, 60, 0);
+    here.build_map_cache(0);
+    sounds::reset_sounds();
+    sounds::sound(
+        {.volume = 110, .origin = horn, .category = sounds::sound_t::alarm, .description = "HONK"});
+    here.batch_flood_fill_sounds();
+    sounds::process_sounds();
+
+    CHECK(square_dist(zombie.wander_pos, horn) <= 12);
+    CHECK(zombie.wandf > rl_dist(zombie.bub_pos(), zombie.wander_pos));
+}
+
+/// Checks wander_pos of a zombie after a 90 dB sound 5 tiles away, then a second sound 40 tiles
+/// away. Expects wander_pos at the near sound after a 60 dB second sound, and at the far sound
+/// after a 120 dB second sound. Guards the turn comparison in hear_sound() against the distance
+/// term in follow turns. Calls hear_sound() directly with fixed heard volumes.
+TEST_CASE("keeps_the_louder_sound_regardless_of_distance", "[sound][monster]") {
+    clear_all_state();
+    auto& zombie = spawn_test_monster("mon_zombie", tripoint_bub_ms(60, 70, 0));
+    const auto near = tripoint_bub_ms(65, 70, 0);
+    const auto far = tripoint_bub_ms(100, 70, 0);
+    hear_from(zombie, near, 9000);
+
+    SECTION("keep the near sound after a quieter far sound") {
+        hear_from(zombie, far, 6000);
+        CHECK(square_dist(zombie.wander_pos, near) <= 4);
+    }
+    SECTION("switch to a louder far sound") {
+        hear_from(zombie, far, 12000);
+        CHECK(square_dist(zombie.wander_pos, far) <= 2);
+    }
 }

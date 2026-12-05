@@ -14,21 +14,21 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character_id.h"
 #include "color.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "effect.h"
 #include "enums.h"
 #include "item.h"
-#include "location_ptr.h"
+#include "game/location_ptr.h"
 #include "location_vector.h"
 #include "pldata.h"
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -49,6 +49,10 @@ class player;
 struct dealt_projectile_attack;
 struct pathfinding_settings;
 struct trap;
+namespace food_lure
+{
+struct lure_tile;
+} // namespace food_lure
 
 template<typename T>
 class detached_ptr;
@@ -270,14 +274,18 @@ class monster : public Creature, public location_visitable<monster>
             const std::vector<npc *> *npcs;
             const faction_snap_t *faction_snap;
             const hostile_fac_map_t *hostile_fac_map;
+            /// Lure food tiles; when null, compute_plan() scans the map itself (main thread only).
+            const std::vector<food_lure::lure_tile> *lure_tiles;
             constexpr compute_plan_context() noexcept
                 : monsters( nullptr ), npcs( nullptr ), faction_snap( nullptr ),
-                  hostile_fac_map( nullptr ) {}
+                  hostile_fac_map( nullptr ), lure_tiles( nullptr ) {}
             constexpr compute_plan_context( const std::vector<monster *> *m,
                                             const std::vector<npc *> *n,
                                             const faction_snap_t *fs,
-                                            const hostile_fac_map_t *hfm )
-            noexcept : monsters( m ), npcs( n ), faction_snap( fs ), hostile_fac_map( hfm ) {}
+                                            const hostile_fac_map_t *hfm,
+                                            const std::vector<food_lure::lure_tile> *lt = nullptr )
+            noexcept : monsters( m ), npcs( n ), faction_snap( fs ), hostile_fac_map( hfm ),
+                lure_tiles( lt ) {}
         };
 
         /**
@@ -632,6 +640,9 @@ class monster : public Creature, public location_visitable<monster>
         // TEMP VALUES
         tripoint_bub_ms wander_pos; // Wander destination - Just try to move in that direction
         int wandf;           // Urge to wander - Increased by sound, decrements each move
+        // Whether the last plan aimed the monster at food.  Not persisted; a loaded monster finds
+        // its food again on its next search turn.
+        bool heading_to_food = false;
 
         // LOD-1 scheduling: game turn on which this monster next enters the
         // move loop.  Default 0 → eligible immediately on first turn after

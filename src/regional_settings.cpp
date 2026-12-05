@@ -3,15 +3,15 @@
 #include "all_enum_values.h"
 #include "consistency_report.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "int_id.h"
 #include "json.h"
 #include "mapgen/map_extras.h"
 #include "options.h"
 #include "overmap/overmap_special.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 
 #include <algorithm>
@@ -943,8 +943,8 @@ void apply_region_overlay( const JsonObject &jo, regional_settings &region )
     cityjo.read( "city_spacing", region.city_spec.city_spacing );
     cityjo.read( "shop_radius", region.city_spec.shop_radius );
     cityjo.read( "shop_sigma", region.city_spec.shop_sigma );
-    cityjo.read( "apartment_radius", region.city_spec.shop_radius );
-    cityjo.read( "apartment_sigma", region.city_spec.shop_sigma );
+    cityjo.read( "apartment_radius", region.city_spec.apartment_radius );
+    cityjo.read( "apartment_sigma", region.city_spec.apartment_sigma );
     cityjo.read( "park_radius", region.city_spec.park_radius );
     cityjo.read( "park_sigma", region.city_spec.park_sigma );
 

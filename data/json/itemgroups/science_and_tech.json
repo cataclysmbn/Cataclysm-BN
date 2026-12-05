@@ -431,6 +431,7 @@
     "type": "item_group",
     "id": "dissection",
     "items": [
+      { "group": "lab_dissection_leftovers", "prob": 20 },
       { "group": "supplies_reagents_lab", "prob": 20 },
       [ "iodine", 5 ],
       [ "prussian_blue", 5 ],

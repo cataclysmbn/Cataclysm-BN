@@ -1,14 +1,14 @@
-#include "material.h"
+#include "item/material.h"
 
-#include "assign.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "item.h"
 #include "json.h"
 #include "map/mapdata.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <iterator>

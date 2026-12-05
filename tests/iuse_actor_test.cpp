@@ -4,13 +4,16 @@
 #include "flag.h"
 #include "game.h"
 #include "item.h"
+#include "itype.h"
+#include "iuse.h"
 #include "monster.h"
 #include "mtype.h"
 #include "player.h"
+#include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/string_id.h"
 
 #include <climits>
 #include <memory>
@@ -91,4 +94,17 @@ TEST_CASE("handy_hauler_activates_as_pacifist_pet", "[iuse_actor][place_monster]
     CHECK(units::to_gram(hauler->weight_capacity()) == Approx(18000).margin(1));
     CHECK(hauler->type->revert_to_itype == itype_id("bot_handy_hauler"));
     g->clear_zombies();
+}
+
+/// Checks that a tool with contents is not deployed as furniture. Deploying uses up the tool, so a
+/// metal charcoal kiln holding 10 units of water would lose the water. The filled kiln fails
+/// can_use, the empty kiln passes.
+TEST_CASE("deploying_a_filled_kiln_is_refused", "[iuse_actor]") {
+    clear_avatar();
+    auto& you = get_avatar();
+    auto& held = you.i_add(item::spawn("metal_charcoal_kiln"));
+    const auto* deploy = held.type->get_use("deploy_furn")->get_actor_ptr();
+    CHECK(deploy->can_use(you, held, false, you.bub_pos()).success());
+    held.put_in(item::spawn("water", calendar::turn, 10));
+    CHECK_FALSE(deploy->can_use(you, held, false, you.bub_pos()).success());
 }

@@ -96,7 +96,7 @@
         "effects": [ { "id": "poison", "duration": 90, "bp": "torso" }, { "id": "badpoison", "duration": 30, "bp": "torso" } ]
       }
     ],
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_UPGRADES_MEDICAL" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_conjoiner",
@@ -116,7 +116,7 @@
     "harvest": "CBM_SCI",
     "path_settings": { "max_dist": 10 },
     "melee_cut": 15,
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_UPGRADES_MEDICAL" } },
+    "upgrades": false,
     "special_attacks": [
       {
         "id": "scratch",

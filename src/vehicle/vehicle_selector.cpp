@@ -1,7 +1,7 @@
 #include "vehicle_selector.h"
 
 #include "map/map.h"
-#include "point.h"
+#include "math/point.h"
 #include "vpart_position.h"
 
 #include <algorithm>

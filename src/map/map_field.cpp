@@ -1,11 +1,9 @@
 #include "../overmap/overmapbuffer.h"
 #include "action_time_scale.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "creature.h"
-#include "damage.h"
 #include "debug.h"
 #include "effect.h"
 #include "emit.h"
@@ -16,18 +14,22 @@
 #include "fire.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/material.h"
 #include "item_contents.h"
 #include "itype.h"
-#include "line.h"
 #include "make_static.h"
 #include "map.h"
+#include "map/scent_block.h"
 #include "map_iterator.h"
 #include "mapbuffer.h"
 #include "mapdata.h"
-#include "material.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -35,17 +37,15 @@
 #include "npc.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
 #include "profile.h"
 #include "rng.h"
-#include "scent_block.h"
-#include "string_id.h"
 #include "submap.h"
 #include "submap_fields.h"
 #include "teleport.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/string_id.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -111,7 +111,12 @@ void create_burnproducts(
             const auto id = bp.first;
             if (fuel.typeId() == id) { return; }
             const auto n = static_cast<int>(std::floor(bp.second * (by_weight / id->weight)));
-            if (n > 0) { out.push_back(item::spawn(id)); }
+            if (n <= 0) { return; }
+            if (id->count_by_charges()) {
+                out.push_back(item::spawn(id, calendar::turn, n));
+                return;
+            }
+            for (auto i = 0; i < n; i++) { out.push_back(item::spawn(id)); }
         });
     });
 }
@@ -1294,12 +1299,7 @@ auto process_fields_in_submap(
     // Newly-added entries are newborn (age 0) and skip all effects anyway, so processing
     // them next tick is correct behaviour.
     const auto field_positions = sm.field_cache;
-    auto processed_positions = std::bitset<SEEX * SEEY>{};
-    std::ranges::for_each(field_positions, [&](const point_sm_ms& local) {
-        // A tile can be cached once per field type. Process all its fields only once per tick.
-        const auto idx = static_cast<std::size_t>(local.x() + local.y() * SEEX);
-        if (processed_positions.test(idx)) { return; }
-        processed_positions.set(idx);
+    for_each_field_tile(field_positions, [&](const point_sm_ms& local) {
         auto& curfield = sm.get_field(local);
 
         bool dirty_transparency_cache = false;

@@ -2,16 +2,14 @@
 
 #include "../overmap/overmap.h"
 #include "../overmap/overmapbuffer.h"
-#include "advanced_inv_listitem.h"
 #include "all_enum_values.h"
 #include "artifact_enum_traits.h"
-#include "assign.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "catalua.h"
+#include "catalua/catalua_mapgen.h"
 #include "catalua_hooks.h"
-#include "catalua_mapgen.h"
 #include "catalua_sol.h"
 #include "character_id.h"
 #include "clzones.h"
@@ -23,8 +21,9 @@
 #include "enums.h"
 #include "fluid_grid.h"
 #include "game.h"
+#include "game/advanced_inv_listitem.h"
+#include "game/mission.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "hsv_color.h"
 #include "input.h"
 #include "int_id.h"
@@ -33,7 +32,6 @@
 #include "item_group.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
 #include "magic/magic_ter_furn_transform.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -49,8 +47,10 @@
 #include "mapgen_functions.h"
 #include "mapgendata.h"
 #include "mapgenformat.h"
+#include "math/line.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "memory_fast.h"
-#include "mission.h"
 #include "mod_manager.h"
 #include "mongroup.h"
 #include "npc.h"
@@ -60,22 +60,22 @@
 #include "overmap/overmap_connection.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "player.h"
-#include "point.h"
 #include "point_float.h"
 #include "profile.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
-#include "tileray.h"
 #include "to_string_id.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_group.h"
@@ -196,7 +196,11 @@ auto mapgen_constructor::generate(
         const auto extra_it = region_extras.find(terrain_type->get_extras());
         if (extra_it != region_extras.end()) {
             const map_extras& ex = extra_it->second;
-            if (ex.chance > 0 && one_in(ex.chance)) {
+            int chance = std::max(ex.chance / get_option<float>("EXTRAS_DENSITY"), 1.0f);
+            // This check ensures that map extras that have a base chance of 1 will always spawn
+            // regardless of scaling factor, to fix stuff like subways.
+            if (ex.chance == 1) { chance = 1; }
+            if (chance > 0 && one_in(chance)) {
                 const std::string* extra = ex.values.pick();
                 if (extra == nullptr) {
                     debugmsg("failed to pick extra for type %s", terrain_type->get_extras());

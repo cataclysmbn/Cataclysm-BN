@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "catalua_type_operators.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 
