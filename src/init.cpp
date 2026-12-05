@@ -40,6 +40,7 @@
 #include "flag_trait.h"
 #include "fstream_utils.h"
 #include "gates.h"
+#include "generic_factory.h"
 #include "harvest.h"
 #include "item_action.h"
 #include "item_category.h"
@@ -843,6 +844,8 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
         e.second();
         ui.proceed();
     }
+    // Make sure every generic factory is finalized
+    generic_factory_base::assert_all_finalized();
 }
 
 void DynamicDataLoader::check_consistency( loading_ui &ui )
