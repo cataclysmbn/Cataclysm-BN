@@ -4,13 +4,13 @@
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
 #include "activity_actor_definitions.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "avatar.h"
 #include "avatar_action.h"
 #include "ballistics.h"
 #include "calendar.h"
 #include "cata_utility.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "character_martial_arts.h"
 #include "character_stat.h"
@@ -18,21 +18,21 @@
 #include "consistency_report.h"
 #include "coordinates.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "dispersion.h"
 #include "distribution_grid.h"
 #include "effect.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_condition.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "flag.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "handle_liquid.h"
 #include "input.h"
 #include "int_id.h"
@@ -40,14 +40,14 @@
 #include "item_functions.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "make_static.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "messages.h"
 #include "monster.h"
 #include "morale_types.h"
@@ -60,21 +60,21 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "regen.h"
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "teleport.h"
 #include "translations.h"
 #include "type_id_implement.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -1047,16 +1047,20 @@ bool Character::activate_bionic( bionic &bio, bool eff_only, bool *close_bionics
         const weather_manager &weather = get_weather();
         add_msg_activate();
         // Calculate local wind power
-        int vehwindspeed = 0;
+        auto vehwindspeed = units::speed{};
         if( optional_vpart_position vp = here.veh_at( bub_pos() ) ) {
-            vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
+            vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
         }
         const oter_id &cur_om_ter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() );
         /* cache g->get_temperature( player location ) since it is used twice. No reason to recalc */
         const auto player_local_temp = weather.get_temperature( g->u.abs_pos() );
-        /* windpower defined in internal velocity units (=.01 mph) */
-        double windpower = 100.0f * get_local_windpower( weather.windspeed + vehwindspeed,
-                           cur_om_ter, abs_pos(), weather.winddirection, g->is_sheltered( bub_pos() ) );
+        const auto windpower = get_local_windpower( {
+            .windpower = weather.windspeed + vehwindspeed,
+            .omter = cur_om_ter,
+            .location = abs_pos(),
+            .winddirection = weather.winddirection,
+            .sheltered = g->is_sheltered( bub_pos() ),
+        } );
         add_msg_if_player( m_info, _( "Temperature: %s." ), print_temperature( player_local_temp ) );
         add_msg_if_player( m_info, _( "Relative Humidity: %s." ),
                            print_humidity(
@@ -1065,13 +1069,15 @@ bool Character::activate_bionic( bionic &bio, bool eff_only, bool *close_bionics
         add_msg_if_player( m_info, _( "Pressure: %s." ),
                            print_pressure( static_cast<int>( weatherPoint.pressure ) ) );
         add_msg_if_player( m_info, _( "Wind Speed: %.1f %s." ),
-                           convert_velocity( static_cast<int>( windpower ), VU_WIND ),
+                           convert_velocity( static_cast<int>( std::lround( 100 * units::to_kmh( windpower ) ) ), VU_WIND ),
                            velocity_units( VU_WIND ) );
+        const auto windchill = get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( weatherPoint.temperature ) ),
+            .humidity = weatherPoint.humidity,
+            .wind = windpower,
+        } );
         add_msg_if_player( m_info, _( "Feels Like: %s." ),
-                           print_temperature(
-                               get_local_windchill( units::to_fahrenheit( weatherPoint.temperature ),
-                                       weatherPoint.humidity,
-                                       windpower / 100 ) + units::to_fahrenheit( player_local_temp ) ) );
+                           print_temperature( windchill + units::to_fahrenheit( player_local_temp ) ) );
         std::string dirstring = get_dirstring( weather.winddirection );
         add_msg_if_player( m_info, _( "Wind Direction: From the %s." ), dirstring );
     } else if( bio.id == bio_remote ) {
@@ -1433,15 +1439,19 @@ bool Character::burn_fuel( bionic &bio, bool start )
                                 mod_power_level( units::from_kilojoule( fuel_energy ) * intensity * effective_efficiency );
                             }
                         } else if( fuel == fuel_type_wind ) {
-                            int vehwindspeed = 0;
+                            auto vehwindspeed = units::speed{};
                             const optional_vpart_position vp = here.veh_at( abs_pos() );
                             if( vp ) {
-                                vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
+                                vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
                             }
                             const weather_manager &wm = get_weather();
-                            const double windpower = get_local_windpower( wm.windspeed + vehwindspeed,
-                                                     get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), wm.winddirection,
-                                                     g->is_sheltered( bub_pos() ) );
+                            const auto windpower = units::to_meters_per_second( get_local_windpower( {
+                                .windpower = wm.windspeed + vehwindspeed,
+                                .omter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ),
+                                .location = abs_pos(),
+                                .winddirection = wm.winddirection,
+                                .sheltered = g->is_sheltered( bub_pos() ),
+                            } ) );
                             mod_power_level( units::from_kilojoule( fuel_energy ) * windpower * effective_efficiency );
                         } else {
                             mod_power_level( units::from_kilojoule( fuel_energy ) * effective_efficiency );
@@ -1521,15 +1531,19 @@ void Character::passive_power_gen( bionic &bio )
             const double modifier = g->natural_light_level( bub_pos().z() ) / default_daylight_level();
             mod_power_level( units::from_kilojoule( fuel_energy ) * modifier * effective_passive_efficiency );
         } else if( fuel == fuel_type_wind ) {
-            int vehwindspeed = 0;
+            auto vehwindspeed = units::speed{};
             const optional_vpart_position vp = here.veh_at( bub_pos() );
             if( vp ) {
-                vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
+                vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
             }
             const weather_manager &weather = get_weather();
-            const double windpower = get_local_windpower( weather.windspeed + vehwindspeed,
-                                     get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ), abs_pos(), weather.winddirection,
-                                     g->is_sheltered( bub_pos() ) );
+            const auto windpower = units::to_meters_per_second( get_local_windpower( {
+                .windpower = weather.windspeed + vehwindspeed,
+                .omter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ),
+                .location = abs_pos(),
+                .winddirection = weather.winddirection,
+                .sheltered = g->is_sheltered( bub_pos() ),
+            } ) );
             mod_power_level( units::from_kilojoule( fuel_energy ) * windpower * effective_passive_efficiency );
         } else {
             mod_power_level( units::from_kilojoule( fuel_energy ) * effective_passive_efficiency );
@@ -2352,7 +2366,7 @@ bool Character::uninstall_bionic( const bionic_id &b_id, Character &installer, b
 
     int success = chance_of_success - rng( 1, 100 );
     if( installer.has_trait( trait_DEBUG_BIONICS ) ) {
-        perform_uninstall( b_id, difficulty, success, b_id->capacity, pl_skill );
+        perform_uninstall( b_id, difficulty, success, pl_skill );
         return true;
     }
     assign_activity( ACT_OPERATION, to_moves<int>( difficulty * 20_minutes ) );
@@ -2378,8 +2392,7 @@ bool Character::uninstall_bionic( const bionic_id &b_id, Character &installer, b
     return true;
 }
 
-void Character::perform_uninstall( bionic_id bid, int difficulty, int success,
-                                   const units::energy &power_lvl, int pl_skill )
+void Character::perform_uninstall( bionic_id bid, int difficulty, int success, int pl_skill )
 {
     map &here = get_map();
     if( success > 0 ) {
@@ -2394,9 +2407,6 @@ void Character::perform_uninstall( bionic_id bid, int difficulty, int success,
         if( const auto *lcb = bid.obj().lua_callbacks ) {
             lcb->call_on_removed( *this, bid );
         }
-
-        // remove power bank provided by bionic
-        mod_max_power_level( -power_lvl );
 
         detached_ptr<item> cbm;
         if( bid->itype().is_valid() && !bid.obj().has_flag( flag_BIONIC_FAULTY ) ) {
@@ -2471,8 +2481,6 @@ bool Character::uninstall_bionic( const bionic &target_cbm, monster &installer, 
             add_msg( m_mixed, _( "Successfully removed %s." ), target_cbm.info().name );
         }
 
-        // remove power bank provided by bionic
-        patient.mod_max_power_level( -target_cbm.info().capacity );
         patient.remove_bionic( target_cbm.id );
         const itype_id iid = itemtype.is_valid() &&
                              !target_cbm.info().has_flag( flag_BIONIC_FAULTY ) ? itemtype : itype_burnt_out_bionic;

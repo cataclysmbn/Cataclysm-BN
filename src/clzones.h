@@ -16,8 +16,8 @@
 #include "color.h"
 #include "coordinates.h"
 #include "memory_fast.h"
-#include "point.h"
-#include "string_id.h"
+#include "math/point.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 #include "translations.h"
 

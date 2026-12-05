@@ -5,15 +5,15 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "creature_throw.h"
-#include "damage.h"
 #include "dispersion.h"
 #include "game.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "inventory.h"
 #include "item.h"
-#include "line.h"
+#include "item/material.h"
 #include "map_helpers.h"
-#include "material.h"
+#include "math/line.h"
 #include "monster.h"
 #include "npc.h"
 #include "player.h"
@@ -253,8 +253,7 @@ struct throw_test_pstats {
     int per;
 };
 
-static auto operator<<(std::ostream& stream, const throw_test_pstats& pstats)
-    -> std::ostream& { // *NOPAD*
+static auto operator<<(std::ostream& stream, const throw_test_pstats& pstats) -> std::ostream& {
     return (stream << "STR: " << pstats.str << " DEX: " << pstats.dex << " PER: " << pstats.per
                    << " SKL: " << pstats.skill_lvl);
 }

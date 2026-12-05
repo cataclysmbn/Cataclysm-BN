@@ -1,11 +1,11 @@
 #pragma once
 
-#include "bodypart.h"
 #include "catalua_type_operators.h"
 #include "coordinates.h"
-#include "damage.h"
 #include "enum_bitset.h"
-#include "event_bus.h"
+#include "event/event_bus.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
 #include "magic/spell_selector.h"
 #include "sounds.h"
 #include "translations.h"

@@ -87,6 +87,14 @@
     "armor_stab": 1000
   },
   {
+    "id": "mon_test_glowing",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "glowing test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "luminance": 25
+  },
+  {
     "id": "mon_test_lua_upgrade_zombie",
     "copy-from": "debug_mon",
     "type": "MONSTER",

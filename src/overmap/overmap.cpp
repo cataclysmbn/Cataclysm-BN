@@ -1,25 +1,22 @@
 #include "overmap.h" // IWYU pragma: associated
 
 #include "all_enum_values.h"
-#include "assign.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "character_id.h"
 #include "cube_direction.h" // IWYU pragma: associated
 #include "debug.h"
 #include "distribution.h"
-#include "enum_conversions.h"
 #include "flood_fill.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/world_type.h"
 #include "init.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
@@ -27,6 +24,7 @@
 #include "mapgen/mapgen.h"
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/line.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -48,18 +46,20 @@
 #include "overmapbuffer_registry.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "sets_intersect.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "weighted_list.h"
 #include "world.h"
-#include "world_type.h"
 
 #include <algorithm>
 #include <cassert>
@@ -69,11 +69,11 @@
 #include <cstring>
 #include <exception>
 #include <map/submap.h>
+#include <math/point.h>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <ostream>
-#include <point.h>
 #include <ranges>
 #include <set>
 #include <tuple>
@@ -2747,6 +2747,7 @@ auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enable
     try {
         open(dim_id, enabled_specials);
     } catch (const std::exception& err) {
+        load_failed = true;
         debugmsg("overmap %s failed to load: %s", loc.to_string(), err.what());
     }
 }
@@ -5925,6 +5926,7 @@ auto overmap::place_special(
     auto* fluid_connections = fluid_grid_enabled ? &fluid_grid::connections_for(*this) : nullptr;
 
     special_placement_result result = special.place(*this, p, dir);
+    joins_used.insert(result.joins_used.begin(), result.joins_used.end());
 
     // Combine fixed connections with mutable
     for (const overmap_special_connection& elem : special.connections) {
@@ -6573,6 +6575,7 @@ auto overmap::open(const dimension_id& dim_id, overmap_special_batch& enabled_sp
 
 // Note: this may throw io errors from std::ofstream
 auto overmap::save(const dimension_id& dim_id) const -> void {
+    if (load_failed) { return; }
     g->get_active_world()
         ->write_overmap_player_visibility(dim_id.str(), loc, [&](std::ostream& stream) {
             serialize_view(stream);

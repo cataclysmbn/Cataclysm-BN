@@ -1,14 +1,14 @@
-#include "harvest.h"
+#include "item/harvest.h"
 
-#include "assign.h"
 #include "debug.h"
 #include "item.h"
 #include "item_group.h"
 #include "json.h"
 #include "output.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "text_snippets.h"
+#include "utils/assign.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <cmath>
@@ -131,7 +131,7 @@ void harvest_list::check_consistency() {
                              || entry.type == "blood" || entry.type == "offal"
                              || entry.type == "bionic" || entry.type == "bionic_group")) {
                     if (!item_valid) { errorlist += ", "; }
-                    errorlist += entry.type;
+                    errorlist += string_format("entry type %s is invalid", entry.type);
                 }
             }
             return errorlist;

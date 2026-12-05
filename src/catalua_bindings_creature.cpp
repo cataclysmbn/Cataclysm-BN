@@ -1,15 +1,15 @@
 #include "activity_type.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua.h"
 #include "catalua_bindings.h"
 #include "catalua_bindings_utils.h"
-#include "catalua_coord.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_coord.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_item_filters.h"
-#include "catalua_log.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "catalua_serde.h"
@@ -18,11 +18,11 @@
 #include "craft_command.h"
 #include "crafting.h"
 #include "creature.h"
-#include "damage.h"
-#include "disease.h"
+#include "game/damage.h"
+#include "game/disease.h"
 #include "enums.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "game.h"
 #include "inventory.h"
 #include "json.h"
@@ -31,7 +31,7 @@
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/map.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "monster.h"
 #include "morale_types.h"
 #include "mtype.h"
@@ -311,7 +311,7 @@ void cata::detail::reg_creature( sol::state &lua )
         DOC( "Removes an arbitrary entry using the same key format as set_value." );
         SET_FX_T( remove_value, void( const std::string & ) );
         DOC( "Retrieves an arbitrary entry using the same key format as set_value." );
-        SET_FX_T( get_value, std::string( const std::string & ) const );
+        luna::set_fx( ut, "get_value", []( const Creature & cr, const std::string & key ) { return cr.get_value( key ); } );
         DOC( "Returns all stored creature vars as a table mapping each key (string) to its value (string), as written by set_value." );
         luna::set_fx( ut, "values_table", []( const Creature & cr, sol::this_state state )
         {
@@ -1132,10 +1132,34 @@ void cata::detail::reg_character( sol::state &lua )
 
         SET_FX_T( crossed_threshold, bool() const );
 
-        SET_FX_T( add_addiction, void( add_type, int ) );
-        SET_FX_T( rem_addiction, void( add_type ) );
-        SET_FX_T( has_addiction, bool( add_type ) const );
-        SET_FX_T( addiction_level, int( add_type ) const );
+        DOC( "Adds an addiction to the character. Accepts an AddictionType enum value"
+             " or an addiction type id string, e.g. \"alcohol\"." );
+        luna::set_fx( ut, "add_addiction",
+                      []( UT_CLASS & c, const sol::object & type, int strength )
+        {
+            c.add_addiction( addiction_type_from_lua( type ), strength );
+        } );
+        DOC( "Removes an addiction from the character. Accepts an AddictionType enum value"
+             " or an addiction type id string, e.g. \"alcohol\"." );
+        luna::set_fx( ut, "rem_addiction",
+                      []( UT_CLASS & c, const sol::object & type )
+        {
+            c.rem_addiction( addiction_type_from_lua( type ) );
+        } );
+        DOC( "Returns true if the character has an addiction of the given type."
+             " Accepts an AddictionType enum value or an addiction type id string." );
+        luna::set_fx( ut, "has_addiction",
+                      []( const UT_CLASS & c, const sol::object & type )
+        {
+            return c.has_addiction( addiction_type_from_lua( type ) );
+        } );
+        DOC( "Returns the intensity of the addiction of the given type."
+             " Accepts an AddictionType enum value or an addiction type id string." );
+        luna::set_fx( ut, "addiction_level",
+                      []( const UT_CLASS & c, const sol::object & type )
+        {
+            return c.addiction_level( addiction_type_from_lua( type ) );
+        } );
 
         SET_FX_T( is_hauling, bool() const );
 
@@ -1183,6 +1207,8 @@ void cata::detail::reg_character( sol::state &lua )
         DOC( "* `flags` (FlagId or FlagId[]): Item has at least one of these flags.  " );
         DOC( "* `need_charges` (boolean): Tool items must have charges left.  " );
         DOC( "* `has_charges` (table): { id = ItemTypeId, amount = integer }: item type is `id` and has at least `amount` charges.  " );
+        DOC( "* `addiction_type` (AddictionType, string, or array of those): Comestible's addiction type is one of these, e.g. `AddictionType.ALCOHOL` or `\"alcohol\"`.  " );
+        DOC( "* `material` (MaterialTypeId, string, or array of those): Item is made of at least one of these materials, e.g. `\"stone\"`.  " );
         DOC( "* `worn` (boolean): Whether the item is worn.  " );
         DOC( "* `wielded` (boolean): Whether the item is wielded." );
         luna::set_fx( ut, "get_items_if", []( const UT_CLASS & c, sol::table filters ) -> std::vector<item *> {

@@ -35,12 +35,12 @@
 #include "language.h"
 #include "loading_ui.h"
 #include "runtime_handlers.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "main_menu.h"
-#include "mapsharing.h"
+#include "utils/mapsharing.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "rng.h"
 #include "type_id.h"
 #include "ui_manager.h"
@@ -55,16 +55,16 @@
 class ui_adaptor;
 
 #if defined(CATA_SDL)
-#   if !defined(SDL_MAIN_HANDLED)
-#       define SDL_MAIN_HANDLED
-#   endif
 #   include <SDL3/SDL.h>
 #   include "compute/gpu_platform.h"
 #   include "platform/sdl_video.h"
 #endif
 #if defined(TILES)
+#   if !defined(SDL_MAIN_HANDLED)
+#       define SDL_MAIN_HANDLED
+#   endif
 #   include <SDL3/SDL_main.h>
-#   include "sdl_wrappers.h"
+#   include "sdl/sdl_wrappers.h"
 #endif
 #include "preload_config.h"
 #include "sdlsound.h"

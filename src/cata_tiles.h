@@ -5,15 +5,15 @@
 #include "enums.h"
 #include "hash_utils.h"
 #include "hsv_color.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/lightmap.h"
 #include "map_memory.h"
 #include "options.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "sdl_geometry.h"
+#include "sdl/sdl_geometry.h"
 #include "sdl_utils.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #include "type_id.h"
 #include "weather/weather.h"
 #include "weighted_list.h"
@@ -372,6 +372,7 @@ class tileset
         int tile_width;
         int tile_height;
         int zlevel_height = 0;
+        bool iso = false;
         float prevent_occlusion_min_dist = 0.0f;
         float prevent_occlusion_max_dist = 0.0f;
 
@@ -440,6 +441,7 @@ class tileset
         auto get_zlevel_height() const -> int {
             return zlevel_height;
         }
+        auto is_iso() const -> bool { return iso; }
         auto get_prevent_occlusion_min_dist() const -> float {
             return prevent_occlusion_min_dist;
         }
@@ -488,11 +490,10 @@ class tileset
         }
 
 #if defined(DYNAMIC_ATLAS)
-        /** Get sprite surface data for UV remapping. Call ensure_readback_loaded() first. */
+        /// Finds the pixels of sprite @p sprite_index for UV remapping, without a GPU readback.
+        /// Returns true, the CPU copy of its atlas sheet and the sprite's rectangle in it, or
+        /// false, nullptr and an empty rectangle when the tileset has no such sprite.
         std::tuple<bool, SDL_Surface *, SDL_Rect> get_sprite_surface( int sprite_index ) const;
-
-        /** Ensures atlas readback surfaces are loaded. Call before get_sprite_surface(). */
-        void ensure_readback_loaded() const;
 
         /**
          * Register a warp (UV modifier) surface and return its content hash.
@@ -864,6 +865,7 @@ class cata_tiles
         bool draw_color_at(
             const SDL_Color &color, point_bub_ms p, SDL_BlendMode blend_mode = SDL_BLENDMODE_NONE );
 
+    public:
         /** Tile Picking */
         void get_tile_values( int t, const int *tn, int &subtile, int &rotation );
 
@@ -884,11 +886,14 @@ class cata_tiles
 
         void get_rotation_and_subtile( char val, int &rota, int &subtile );
 
+    protected:
         /** Map memory */
         static bool has_memory_at( const tripoint_bub_ms &p );
         static auto get_ter_memory_at( const tripoint_bub_ms &p ) -> std::optional<memorized_terrain_tile>;
         static auto get_furn_memory_at( const tripoint_bub_ms &p ) -> std::optional<memorized_terrain_tile>;
         static auto get_trap_memory_at( const tripoint_bub_ms &p ) -> std::optional<memorized_terrain_tile>;
+        static auto get_field_memory_at( const tripoint_bub_ms &p ) ->
+        std::optional<memorized_terrain_tile>;
         static auto get_vpart_memory_at( const tripoint_bub_ms &p ) ->
         std::optional<memorized_terrain_tile>;
 
@@ -1086,6 +1091,8 @@ class cata_tiles
         float get_tile_ratioy() const {
             return tile_ratioy;
         }
+        /// Whether this context's tileset is isometric. Shadows the global ::tile_iso, which follows tilecontext.
+        bool tile_iso = false;
         void do_tile_loading_report( const std::function<void( std::string )> &out );
         point player_to_screen( point_bub_ms ) const;
         static std::vector<options_manager::id_and_option> build_renderer_list();

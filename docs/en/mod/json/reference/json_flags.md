@@ -10,7 +10,9 @@
   "craft_inherit": true, // Items made with it will keep this flag
   "requires_flag": true, // Used by vehicle part flags, requires another part with this ID on the tile
   "inherit": true, // Item mods will pass this flag down to the item
-  "tag": "string" // Translatable string appended to the item's UI display name, if the item has this flag
+  "use_method": "USE_METHOD_ID", // This flag gives the connected item this use method if it doesn't already have it
+  "tag": "string", // Translatable string appended to the item's UI display name, if the item has this flag
+  "dynamic_color": "c_brown" // Curses color string to use in inventory when this flag is dynamically applied to an item
 }
 ```
 
@@ -23,6 +25,7 @@
 - Many of the flags intended for one category or item type, can be used in other categories or item
   types. Experiment to see where else flags can be used.
 - Offensive and defensive flags can be used on any item type that can be wielded.
+- `use_method` needs to be on the item, so if it's on a mod flag, that flag also needs to set inherit to true.
 
 ## Inheritance
 
@@ -1102,6 +1105,7 @@ Multiple death functions can be used. Not all combinations make sense.
 - `NO_BREED` Creature doesn't reproduce even though it has reproduction data - useful when using
   copy-from to make child versions of adult creatures
 - `NO_FUNG_DMG` Creature is immune to fungal spores and can't be fungalized.
+- `NO_VEHICLE_COLLISION` Vehicles pass through the monster without hitting or damaging it.
 - `PAY_BOT` Creature can be turned into a pet for a limited time in exchange of e-money.
 - `PET_MOUNTABLE` Creature can be ridden or attached to an harness.
 - `PET_HARNESSABLE`Creature can be attached to an harness.

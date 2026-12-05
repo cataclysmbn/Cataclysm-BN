@@ -10,34 +10,35 @@
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "addiction.h"
-#include "catalua_icallback_actor.h"
-#include "ammo.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "item/ammo.h"
 #include "artifact.h"
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "color.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "debug_menu.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "explosion.h"
 #include "flag.h"
 #include "flat_set.h"
 #include "game_constants.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "init.h"
 #include "input.h"
 #include "item.h"
 #include "item_contents.h"
-#include "digital_recipes.h"
+#include "item/digital_recipes.h"
 #include "item_group.h"
 #include "iuse_actor.h"
 #include "json.h"
@@ -45,16 +46,16 @@
 #include "type_id.h"
 
 class player;
-#include "material.h"
+#include "item/material.h"
 #include "options.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "ui.h"
@@ -62,12 +63,60 @@ class player;
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/wheel_dimensions.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 class player;
 struct tripoint;
 
 static std::set<itype_id> item_blacklist;
+
+namespace
+{
+
+auto collect_spawn_item_ids( const Item_spawn_data &data,
+                             std::unordered_set<itype_id> &ids ) -> void;
+
+auto collect_modifier_item_ids( const Item_modifier &modifier,
+                                std::unordered_set<itype_id> &ids ) -> void
+{
+    if( modifier.ammo ) {
+        collect_spawn_item_ids( *modifier.ammo, ids );
+    }
+    if( modifier.container ) {
+        collect_spawn_item_ids( *modifier.container, ids );
+    }
+}
+
+/// Collects item ids referenced by a spawn tree without following named item group references.
+auto collect_spawn_item_ids( const Item_spawn_data &data,
+                             std::unordered_set<itype_id> &ids ) -> void
+{
+    if( const auto *const single = dynamic_cast<const Single_item_creator *>( &data ) ) {
+        if( single->type == Single_item_creator::S_ITEM ) {
+            ids.emplace( single->id );
+        }
+        if( single->modifier ) {
+            collect_modifier_item_ids( *single->modifier, ids );
+        }
+    } else if( const auto *const group = dynamic_cast<const Item_group *>( &data ) ) {
+        for( const auto &entry : group->get_items() ) {
+            collect_spawn_item_ids( *entry, ids );
+        }
+    }
+}
+
+template<typename T>
+auto collect_requirement_item_ids( const std::vector<std::vector<T>> &alternatives,
+                                   std::unordered_set<itype_id> &ids ) -> void
+{
+    for( const auto &options : alternatives ) {
+        for( const auto &option : options ) {
+            ids.emplace( option.type );
+        }
+    }
+}
+
+} // namespace
 
 static DynamicDataLoader::deferred_json deferred;
 
@@ -801,27 +850,59 @@ void Item_factory::finalize_item_blacklist()
         }
     }
 
+    // Migrations only touch item groups and requirements that mention the migrated item, so index
+    // them by item id instead of scanning everything once per migration.
+    // Indexes may keep stale entries; visiting an extra group or requirement is a no-op.
+    auto groups_by_item = std::unordered_map<itype_id, std::vector<GroupMap::value_type *>> {};
+    for( auto &g : m_template_groups ) {
+        auto ids = std::unordered_set<itype_id> {};
+        collect_spawn_item_ids( *g.second, ids );
+        for( const auto &id : ids ) {
+            groups_by_item[id].push_back( &g );
+        }
+    }
+    auto requirements_by_item = std::unordered_map<itype_id, std::vector<requirement_data *>> {};
+    for( const auto &r : requirement_data::all() ) {
+        auto ids = std::unordered_set<itype_id> {};
+        collect_requirement_item_ids( r.second.get_tools(), ids );
+        collect_requirement_item_ids( r.second.get_components(), ids );
+        for( const auto &id : ids ) {
+            requirements_by_item[id].push_back( const_cast<requirement_data *>( &r.second ) );
+        }
+    }
+    auto migrated_recipe_results = std::unordered_set<itype_id> {};
+
     for( const std::pair<const itype_id, migration> &migrate : migrations ) {
         if( !m_templates.contains( migrate.second.replace ) ) {
             debugmsg( "Replacement item for migration %s does not exist", migrate.first.c_str() );
             continue;
         }
 
-        for( std::pair<const item_group_id, std::unique_ptr<Item_spawn_data>> &g : m_template_groups ) {
-            g.second->replace_item( migrate.first, migrate.second.replace, g.first.str() );
+        if( const auto found = groups_by_item.find( migrate.first ); found != groups_by_item.end() ) {
+            // Copy: indexing the replacement below may rehash the map.
+            const auto groups = found->second;
+            for( auto *const g : groups ) {
+                g->second->replace_item( migrate.first, migrate.second.replace, g->first.str() );
+            }
+            auto &replacement_groups = groups_by_item[migrate.second.replace];
+            replacement_groups.insert( replacement_groups.end(), groups.begin(), groups.end() );
         }
 
         // replace migrated items in requirements
-        for( const std::pair<const requirement_id, requirement_data> &r : requirement_data::all() ) {
-            const_cast<requirement_data &>( r.second ).replace_item( migrate.first,
-                    migrate.second.replace );
+        if( const auto found = requirements_by_item.find( migrate.first );
+            found != requirements_by_item.end() ) {
+            const auto requirements = found->second;
+            for( auto *const r : requirements ) {
+                r->replace_item( migrate.first, migrate.second.replace );
+            }
+            auto &replacement_requirements = requirements_by_item[migrate.second.replace];
+            replacement_requirements.insert( replacement_requirements.end(), requirements.begin(),
+                                             requirements.end() );
         }
 
         // remove any recipes used to craft the migrated item
         // if there's a valid recipe, it will be for the replacement
-        recipe_dictionary::delete_if( [&migrate]( const recipe & r ) {
-            return !r.obsolete && r.result() == migrate.first;
-        } );
+        migrated_recipe_results.emplace( migrate.first );
 
         // If the default ammo of an ammo_type gets migrated, we migrate all guns using that ammo
         // type to the ammo type of whatever that default ammo was migrated to.
@@ -849,6 +930,11 @@ void Item_factory::finalize_item_blacklist()
                           migrate.second.replace.str(), migrate.first.str() );
             }
         }
+    }
+    if( !migrated_recipe_results.empty() ) {
+        recipe_dictionary::delete_if( [&migrated_recipe_results]( const recipe & r ) {
+            return !r.obsolete && migrated_recipe_results.contains( r.result() );
+        } );
     }
     for( vproto_id &vid : vehicle_prototype::get_all() ) {
         vehicle_prototype &prototype = const_cast<vehicle_prototype &>( vid.obj() );
@@ -1333,6 +1419,10 @@ void Item_factory::check_definitions() const
         }
 
         if( type->comestible ) {
+            const auto &addiction = type->comestible->add;
+            if( !addiction.is_empty() && !addiction.is_valid() ) {
+                msg += string_format( "invalid addiction_type %s\n", addiction.str() );
+            }
             if( !type->comestible->tool.is_null() ) {
                 auto req_tool = find_template( type->comestible->tool );
                 if( !req_tool->tool ) {
@@ -1366,6 +1456,10 @@ void Item_factory::check_definitions() const
                 if( !has_template( b ) ) {
                     msg += string_format( "invalid byproduct id %s\n", b.c_str() );
                 }
+            }
+            const auto &harvest_action = type->seed->harvest_action;
+            if( !harvest_action.empty() && harvest_action.rfind( "lua:", 0 ) != 0 ) {
+                msg += string_format( "harvest_action \"%s\" must start with \"lua:\"\n", harvest_action );
             }
             for( const auto &flag : type->seed->harvest_inherit_flags ) {
                 if( !flag.is_valid() ) {
@@ -2403,7 +2497,7 @@ void Item_factory::load( islot_comestible &slot, const JsonObject &jo, const std
     assign( jo, "monotony_penalty", slot.monotony_penalty, strict );
 
     if( jo.has_string( "addiction_type" ) ) {
-        slot.add = addiction_type( jo.get_string( "addiction_type" ) );
+        slot.add = addiction_type_id( jo.get_string( "addiction_type" ) );
     }
 
     assign( jo, "addiction_potential", slot.addict, strict );
@@ -2492,6 +2586,7 @@ void Item_factory::load( islot_seed &slot, const JsonObject &jo, const std::stri
     assign( jo, "seeds", slot.spawn_seeds );
     assign( jo, "byproducts", slot.byproducts );
     assign( jo, "required_terrain_flag", slot.required_terrain_flag );
+    assign( jo, "harvest_action", slot.harvest_action );
     assign( jo, "harvest_inherit_flags", slot.harvest_inherit_flags );
     assign( jo, "harvest_inherit_poison", slot.harvest_inherit_poison );
 }
@@ -3659,8 +3754,10 @@ std::pair<std::string, use_function> Item_factory::usage_from_object( const Json
     }
 
     method.get_actor_ptr()->load( obj );
-    if( obj.has_string( "menu_text" ) ) {
-        method.get_actor_ptr()->set_name( obj.get_string( "menu_text" ) );
+    if( obj.has_member( "menu_text" ) ) {
+        auto menu_text = translation{};
+        obj.read( "menu_text", menu_text );
+        method.get_actor_ptr()->set_name( menu_text );
     }
     return std::make_pair( internal_name, method );
 }

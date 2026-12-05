@@ -1,10 +1,10 @@
 #include "enchantment_flag.h"
 
-#include "assign.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <optional>
 #include <vector>
@@ -19,7 +19,7 @@ void enchantment_flag::load_enchantment_flags(const JsonObject& jo, const std::s
     all_enchantment_flags.load(jo, src);
 }
 
-void enchantment_flag::load(const JsonObject& jo, const std::string& src) {
+void enchantment_flag::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "info", info);
     optional(jo, was_loaded, "conflicts", conflicts, auto_flags_reader<enchantment_flag_id>{});
     optional(jo, was_loaded, "parents", parents, auto_flags_reader<enchantment_flag_id>{});

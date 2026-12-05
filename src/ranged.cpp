@@ -1,17 +1,18 @@
 #include "ranged.h"
+#include "ranged/aim_until_ready.h"
 
 #include "activity_actor_definitions.h"
 #include "animation.h"
 #include "avatar.h"
 #include "ballistics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
@@ -19,14 +20,14 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "dispersion.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_vision.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "game_constants.h"
@@ -35,11 +36,11 @@
 #include "item.h"
 #include "item_functions.h"
 #include "itype.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "map/map.h"
 #include "map/utils/map_functions.h"
-#include "material.h"
+#include "item/material.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "monster.h"
@@ -53,21 +54,21 @@
 #include "player_activity.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "rng.h"
 #include "shape_impl.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
 #include "units_angle.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -1386,7 +1387,6 @@ int ranged::fire_gun( Character &who, const tripoint_bub_ms &target, int max_sho
         // Iterate over every damage type
         for( auto &projectile_damage : projectile.impact ) {
             int base_damage = projectile_damage.amount;
-            int base_penetrate = projectile_damage.res_pen;
             int ench_damage_bonus = who.bonus_from_enchantments( base_damage,
                                     enchantment_value_id( "RANGED_DAMAGE_" + projectile_damage.get_internal_name() ) );
             int ench_penetrate_bonus = who.bonus_from_enchantments( base_damage,
@@ -1843,7 +1843,6 @@ dealt_projectile_attack throw_item( Character &who, const tripoint_bub_ms &targe
     const int move_cost = ranged::throw_cost( who, thrown );
     who.mod_moves( -move_cost );
 
-    const int throwing_skill = who.get_skill_level( skill_throw );
     const units::volume volume = thrown.volume();
     const units::mass weight = thrown.weight();
 
@@ -2011,6 +2010,14 @@ static void do_aim( avatar &you, const item &relevant, const double min_recoil )
     } else {
         // If aim is already maxed, we're just waiting, so pass the turn.
         you.set_moves( 0 );
+    }
+}
+
+auto ranged::aim_until_ready( avatar &you, const aim_until_ready_options &opts ) -> void
+{
+    while( you.moves > 0 && you.recoil > opts.threshold &&
+           you.recoil - opts.sight_dispersion > opts.min_recoil ) {
+        do_aim( you, opts.relevant, opts.min_recoil );
     }
 }
 
@@ -3992,10 +3999,12 @@ bool target_ui::action_aim_and_shoot( const std::string &action )
     set_last_target();
     apply_aim_turning_penalty();
     const double min_recoil = ranged::calculate_aim_cap( *you, dst );
-    do {
-        do_aim( *you, relevant ? *relevant : null_item_reference(), min_recoil );
-    } while( you->moves > 0 && you->recoil > aim_threshold &&
-             you->recoil - sight_dispersion > min_recoil );
+    ranged::aim_until_ready( *you, {
+        .relevant = relevant ? *relevant : null_item_reference(),
+        .threshold = aim_threshold,
+        .sight_dispersion = sight_dispersion,
+        .min_recoil = min_recoil,
+    } );
 
     // If we made it under the aim threshold, go ahead and fire.
     // Also fire if we're at our best aim level already.

@@ -1,18 +1,19 @@
 // Associated headers here are the ones for which their only non-inline
 // functions are serialization functions.  This allows IWYU to check the
 // includes in such headers.
-#include "active_item_cache.h"
+#include "item/active_item_cache.h"
+#include "addiction.h"
 #include "activity_actor.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "auto_pickup.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
 #include "cata_io.h"
 #include "cata_utility.h"
-#include "cata_variant.h"
+#include "utils/cata_variant.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_id.h"
@@ -27,13 +28,13 @@
 #include "creature.h"
 #include "creature_tracker.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
-#include "drop_token.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
+#include "item/drop_token.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h" // IWYU pragma: associated
-#include "event.h"
+#include "event/event.h"
 #include "faction.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -46,8 +47,8 @@
 #include "item_factory.h"
 #include "itype.h"
 #include "json.h"
-#include "kill_tracker.h"
-#include "lru_cache.h"
+#include "event/kill_tracker.h"
+#include "utils/lru_cache.h"
 #include "magic/magic.h"
 #include "magic/magic_teleporter_list.h"
 #include "map/field.h"
@@ -57,7 +58,7 @@
 #include "map/submap.h"
 #include "map_memory.h"
 #include "mattack_common.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale.h"
 #include "morale_types.h"
@@ -74,20 +75,20 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h" // IWYU pragma: associated
-#include "point.h"
+#include "math/point.h"
 #include "profession.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "rng.h"
 #include "scenario.h"
 #include "skill.h"
-#include "stats_tracker.h"
-#include "stomach.h"
-#include "string_id.h"
+#include "event/stats_tracker.h"
+#include "item/stomach.h"
+#include "utils/string_id.h"
 #include "text_snippets.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "trait_group.h"
 #include "uistate.h"
 #include "units.h"
@@ -97,8 +98,8 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/vpart_range.h"
-#include "vitamin.h"
-#include "world_type.h"
+#include "item/vitamin.h"
+#include "game/world_type.h"
 
 #include <algorithm>
 #include <array>
@@ -794,13 +795,12 @@ void Character::load( const JsonObject &data )
     recalc_sight_limits();
     reset_encumbrance();
 
-    assign( data, "power_level", power_level, false, 0_kJ );
-    assign( data, "max_power_level", max_power_level, false, 0_kJ );
+    assign( data, "power_level", power_level, false );
+    assign( data, "max_power_level", max_power_level, false );
 
     // Bionic power should not be negative!
-    if( power_level < 0_J ) {
-        power_level = 0_J;
-    }
+    max_power_level = std::max( max_power_level, 0_J );
+    power_level = std::clamp( power_level, 0_J, max_power_level );
 
     JsonArray overmap_time_array = data.get_array( "overmap_time" );
     overmap_time.clear();
@@ -1044,6 +1044,11 @@ void player::load( const JsonObject &data )
     }
 
     data.read( "addictions", addictions );
+    // Addictions from removed mods have no type anymore; drop them instead of
+    // reporting the missing type every turn.
+    std::erase_if( addictions, []( const addiction & add ) {
+        return add.type.is_empty() || !add.type.is_valid();
+    } );
     data.read( "followers", follower_ids );
 
     // Add the earplugs.
@@ -4156,9 +4161,10 @@ void tripoint::serialize( JsonOut &jsout ) const
 void addiction::serialize( JsonOut &json ) const
 {
     json.start_object();
-    json.member( "type_enum", type );
+    json.member( "type", type );
     json.member( "intensity", intensity );
     json.member( "sated", sated );
+    json.member( "withdrawal_timer", withdrawal_timer );
     json.end_object();
 }
 
@@ -4166,9 +4172,15 @@ void addiction::deserialize( JsonIn &jsin )
 {
     JsonObject jo = jsin.get_object();
     jo.allow_omitted_members();
-    type = static_cast<add_type>( jo.get_int( "type_enum" ) );
+    if( jo.has_string( "type" ) ) {
+        type = addiction_type_id( jo.get_string( "type" ) );
+    } else {
+        // Old saves store the addiction type as the legacy enum int
+        type = addiction_id_from_legacy( static_cast<add_type>( jo.get_int( "type_enum" ) ) );
+    }
     intensity = jo.get_int( "intensity" );
     jo.read( "sated", sated );
+    jo.read( "withdrawal_timer", withdrawal_timer );
 }
 
 void serialize( const recipe_subset &value, JsonOut &jsout )
@@ -4901,7 +4913,16 @@ void submap::load( JsonIn &jsin, const std::string &member_name, int version,
         while( !jsin.end_array() ) {
             point_sm_ms p;
             jsin.read( p );
-            active_furniture[p].deserialize( jsin );
+            auto &atd = active_furniture[p];
+            atd.deserialize( jsin );
+            // Saves before version 30 store wind turbines as `steady_consumer`.
+            // Replace such data with the furniture's current `active` type.
+            const auto &def = get_furn( p ).obj().active;
+            if( version < 30 && def && atd && atd->get_type() != def->get_type() ) {
+                const auto last_updated = atd->get_last_updated();
+                atd.reset( def->clone() );
+                atd->set_last_updated( last_updated );
+            }
         }
     } else if( member_name == "furniture_vars" ) {
         jsin.start_array();

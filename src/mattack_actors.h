@@ -7,8 +7,8 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
-#include "damage.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
 #include "magic/magic.h"
 #include "mattack_common.h"
 #include "translations.h"
@@ -48,7 +48,8 @@ class mon_spellcasting_actor : public mattack_actor
     public:
         // is the spell beneficial to target itself?
         bool self;
-        spell spell_data;
+        translation monster_message;
+        fake_spell spell_data;
         int move_cost;
 
         mon_spellcasting_actor() = default;
@@ -208,6 +209,7 @@ class gun_actor : public mattack_actor
 
         void load_internal( const JsonObject &obj, const std::string &src ) override;
         bool call( monster & ) const override;
+        void check( const mtype_id &src ) const override;
         std::unique_ptr<mattack_actor> clone() const override;
 };
 

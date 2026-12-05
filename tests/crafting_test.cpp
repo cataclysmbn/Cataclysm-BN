@@ -11,6 +11,7 @@
 #include "catch/catch.hpp"
 #include "character_functions.h"
 #include "coordinates.h"
+#include "craft/recipe_dictionary.h"
 #include "craft_command.h"
 #include "crafting.h"
 #include "distribution_grid.h"
@@ -24,11 +25,10 @@
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "requirements.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "weather/weather.h"
@@ -850,12 +850,8 @@ TEST_CASE("debug hammerspace", "[crafting]") {
     }
 }
 
-TEST_CASE("craft catch-up uses activity progress scale", "[crafting][speed]") {
-    clear_all_state();
-    const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
-    const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
-    static const auto test_recipe = recipe_id("nodachi");
-
+/// Starts crafting `to_make` with a fast avatar that sees fine details at midday.
+static auto start_craft_in_light(const recipe& to_make) -> item* {
     auto& dummy = get_avatar();
     clear_avatar();
     set_time(midday);
@@ -865,23 +861,58 @@ TEST_CASE("craft catch-up uses activity progress scale", "[crafting][speed]") {
     dummy.i_add(item::spawn(itype_id("atomic_lamp")));
     REQUIRE(character_funcs::can_see_fine_details(dummy));
 
-    const auto& recipe = *test_recipe;
-    auto command = craft_command(&recipe, 1, false, &dummy);
+    auto command = craft_command(&to_make, 1, false, &dummy);
     auto* craft_item = dummy.start_craft(command, dummy.bub_pos());
-
     REQUIRE(craft_item);
     REQUIRE(dummy.activity);
     REQUIRE(dummy.activity->id() == activity_id("ACT_CRAFT"));
     REQUIRE(craft_item->get_counter() == 0);
+    return craft_item;
+}
+
+TEST_CASE("craft catch-up uses activity progress scale", "[crafting][speed]") {
+    clear_all_state();
+    const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
+    const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
+    static const auto test_recipe = recipe_id("nodachi");
+
+    auto& dummy = get_avatar();
+    const auto& recipe = *test_recipe;
+    auto* craft_item = start_craft_in_light(recipe);
 
     const auto elapsed_turns = 10;
-    calendar::turn += time_duration::from_turns(elapsed_turns);
+    // The last turn is the current tick, which gets its progress from moves.
+    calendar::turn += time_duration::from_turns(elapsed_turns + 1);
     dummy.activity->init_all_moves(dummy);
 
     const auto base_total_moves = std::max(1, recipe.batch_time(1, 1.0f, 0));
     const auto expected_progress = elapsed_turns * 25.0 / base_total_moves * 10'000'000.0;
     const auto expected_counter = std::min(static_cast<int>(expected_progress), 10'000'000);
     CHECK(craft_item->get_counter() == expected_counter);
+}
+
+TEST_CASE(
+    "craft gets no catch-up progress for the turns of the current tick", "[crafting][speed]") {
+    clear_all_state();
+    auto& dummy = get_avatar();
+    auto* craft_item = start_craft_in_light(*recipe_id("nodachi"));
+
+    // One 1-turn tick of crafting, as in game::do_turn: the turn advances, then the activity acts.
+    // game::reload_npcs recalculates all moves early in a tick, before the activity acts.
+    const auto craft_one_turn = [&](const bool reload) {
+        calendar::turn += 1_turns;
+        const auto before = craft_item->get_counter();
+        if (reload) { dummy.activity->init_all_moves(dummy); }
+        dummy.set_moves(100);
+        dummy.activity->do_turn(dummy);
+        return craft_item->get_counter() - before;
+    };
+    craft_one_turn(false);
+    const auto plain_turn = craft_one_turn(false);
+    const auto reload_turn = craft_one_turn(true);
+    REQUIRE(plain_turn > 0);
+    // Expected: the same progress. Catch-up for the current turn would add one more turn of it.
+    CHECK(std::abs(reload_turn - plain_turn) <= 1);
 }
 
 TEST_CASE("craft progress uses activity scale", "[crafting][speed]") {
@@ -892,22 +923,8 @@ TEST_CASE("craft progress uses activity scale", "[crafting][speed]") {
     static const auto test_recipe = recipe_id("nodachi");
 
     auto& dummy = get_avatar();
-    clear_avatar();
-    set_time(midday);
-    dummy.set_mutation(trait_DEBUG_HS);
-    dummy.set_body();
-    dummy.set_mutation(trait_DEBUG_STORAGE);
-    dummy.i_add(item::spawn(itype_id("atomic_lamp")));
-    REQUIRE(character_funcs::can_see_fine_details(dummy));
-
     const auto& recipe = *test_recipe;
-    auto command = craft_command(&recipe, 1, false, &dummy);
-    auto* craft_item = dummy.start_craft(command, dummy.bub_pos());
-
-    REQUIRE(craft_item);
-    REQUIRE(dummy.activity);
-    REQUIRE(dummy.activity->id() == activity_id("ACT_CRAFT"));
-    REQUIRE(craft_item->get_counter() == 0);
+    auto* craft_item = start_craft_in_light(recipe);
 
     dummy.set_moves(25);
     dummy.activity->do_turn(dummy);
@@ -1280,4 +1297,72 @@ TEST_CASE("vehicle kitchen craft preserves frozen component rot", "[crafting][ro
     auto& result = *craft_cooked_meat_at_vehicle(fixture);
 
     check_cooked_meat_is_fresh(result);
+}
+
+static auto prepare_stanag_without_forge(avatar& you) -> recipe_id {
+    clear_all_state();
+    auto& here = get_map();
+    const auto stanag = recipe_id("stanag20");
+    you.set_skill_level(stanag->skill_used, 10);
+    you.learn_recipe(&stanag.obj());
+    for (const auto* id : {"anvil", "tongs", "hammer"}) { you.i_add(item::spawn(id)); }
+    you.i_add(item::spawn("small_repairkit", calendar::turn, 500));
+    here.add_item(you.bub_pos(), item::spawn("scrap"));
+    here.add_item(you.bub_pos(), item::spawn("scrap"));
+    set_time(midday);
+    return stanag;
+}
+
+TEST_CASE("crafting uses a tool granted by an enchantment", "[crafting][enchantment]") {
+    auto& you = get_avatar();
+    const auto stanag = prepare_stanag_without_forge(you);
+    you.set_mutation(trait_id("TEST_ENCHANTED_FORGE"));
+    you.recalculate_enchantment_cache();
+
+    you.make_craft(stanag, 1);
+
+    const auto crafts = in_progress_crafts(you);
+    REQUIRE(crafts.size() == 1);
+    const auto& selections = crafts.front()->get_cached_tool_selections();
+    CHECK(std::ranges::any_of(selections, [](const comp_selection<tool_comp>& sel) {
+        return sel.comp.type == itype_id("test_enchanted_forge");
+    }));
+    CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
+}
+
+TEST_CASE("crafting drains a UPS for a UPS-modded tool", "[crafting][ups]") {
+    auto& you = get_avatar();
+    auto& here = get_map();
+    const auto stanag = prepare_stanag_without_forge(you);
+    auto forge = item::spawn("forge", calendar::start_of_cataclysm, 0);
+    forge->put_in(item::spawn("battery_ups"));
+    auto ups = item::spawn("adv_UPS_off", calendar::start_of_cataclysm, 5000);
+    const item* ups_ptr = ups.get();
+
+    SECTION("forge on the ground, UPS carried") {
+        here.add_item(you.bub_pos(), std::move(forge));
+        you.i_add(std::move(ups));
+    }
+    SECTION("forge carried, UPS on the ground") {
+        you.i_add(std::move(forge));
+        here.add_item(you.bub_pos(), std::move(ups));
+    }
+    SECTION("forge carried, UPS in a backpack on the ground") {
+        you.i_add(std::move(forge));
+        auto backpack = item::spawn("backpack");
+        backpack->put_in(std::move(ups));
+        here.add_item(you.bub_pos(), std::move(backpack));
+    }
+    SECTION("forge and UPS on the ground") {
+        here.add_item(you.bub_pos(), std::move(forge));
+        here.add_item(you.bub_pos(), std::move(ups));
+    }
+
+    you.make_craft(stanag, 1);
+
+    const auto crafts = in_progress_crafts(you);
+    REQUIRE(crafts.size() == 1);
+    const int before = ups_ptr->ammo_remaining();
+    CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
+    CHECK(ups_ptr->ammo_remaining() < before);
 }

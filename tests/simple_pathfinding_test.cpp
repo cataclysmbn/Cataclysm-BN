@@ -2,8 +2,8 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "cuboid_rectangle.h"
-#include "line.h"
-#include "point.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "state_helpers.h"
 
 template <typename Point> static void test_greedy_line_path() {

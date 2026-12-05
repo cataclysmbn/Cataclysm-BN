@@ -2,14 +2,15 @@
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vehicle_selector.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "flag.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "map_helpers.h"
+#include "overmap/overmapbuffer.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "ui.h"
@@ -344,6 +345,40 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
                 }
             }
         }
+        /// Checks that the station fills the light battery in a USE_UPS tool type without ammo.
+        /// The tool type accepts no ammo, so the charges must go into the battery.
+        AND_GIVEN("UPS tool without ammo type with an empty battery in the station") {
+            auto det = item::spawn("test_tool_without_ammo");
+            auto& tool = *det;
+            tool.put_in(item::spawn("light_battery_cell"));
+            tool.set_flag(flag_USE_UPS);
+            REQUIRE(tool.ammo_remaining() == 0);
+            veh_ptr->add_item(cargo_part, std::move(det));
+            WHEN("An hour passes") {
+                for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
+                    (void)_;
+                    g->m.process_items();
+                }
+
+                THEN("The battery is fully charged") {
+                    REQUIRE(tool.ammo_remaining() == tool.ammo_capacity());
+                }
+            }
+            /// Checks that the tool keeps only the charges that the vehicle battery paid for.
+            /// The station first adds all charges, then takes back the charges the vehicle
+            /// cannot pay. The station gives 600 J per turn, so 10 turns give 6 charges. The
+            /// vehicle has 3 charges, so the tool must end with 3 charges and the vehicle with 0.
+            WHEN("The vehicle has 3 charges and 10 turns pass at once") {
+                veh_ptr->discharge_battery(veh_ptr->fuel_left(fuel_type_battery) - 3, false);
+                REQUIRE(veh_ptr->fuel_left(fuel_type_battery) == 3);
+                g->m.process_items(10);
+
+                THEN("The tool gets only the 3 charges that the vehicle had") {
+                    CHECK(tool.ammo_remaining() == 3);
+                    CHECK(veh_ptr->fuel_left(fuel_type_battery) == 0);
+                }
+            }
+        }
         AND_GIVEN("Rechargeable tool with a rechargeable battery in the station") {
             detached_ptr<item> battery_det = item::spawn("light_battery_cell");
             item& battery = *battery_det;
@@ -392,4 +427,24 @@ TEST_CASE("vehicle battery buckets tolerate overfull batteries", "[vehicle][powe
 
     CHECK(veh_ptr->discharge_battery(1, false) == 0);
     CHECK(battery.ammo_remaining() == capacity + 49);
+}
+
+/// Checks that the `epower` of a wind turbine is in W per m/s of wind.
+/// The test sets 36 km/h, which is 10 m/s, and expects 10 * epower W.
+TEST_CASE("gives wind turbine epower in W per m/s", "[vehicle][power]") {
+    clear_all_state();
+    build_test_map(ter_id("t_pavement"));
+    vehicle* const veh_ptr =
+        get_map().add_vehicle(vproto_id("none"), tripoint_bub_ms(10, 10, 0), 0_degrees, 0, 0);
+    REQUIRE(veh_ptr != nullptr);
+
+    const auto turbine =
+        veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("test_wind_turbine"), true);
+    REQUIRE(turbine >= 0);
+    // A forest on the overmap halves the wind.
+    ACTIVE_OVERMAP_BUFFER
+        .ter_set(project_to<coords::omt>(veh_ptr->abs_ms_location()), oter_id("field"));
+    get_weather().windspeed = units::from_kmh(36);
+
+    CHECK(veh_ptr->total_wind_epower_w() == 10 * veh_ptr->part_info(turbine).epower);
 }

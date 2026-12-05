@@ -9,10 +9,10 @@
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "messages.h"
 #include "options.h"
-#include "point.h"
-#include "tileray.h"
 #include "translations.h"
 #include "type_id.h"
 #include "veh_type.h"
@@ -647,7 +647,6 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> 
 }
 
 void vehicle::autodrive_controller::compute_obstacles() {
-    const map& here = get_map();
     for (int dx = 0; dx < NAV_VIEW_SIZE_X; dx++) {
         for (int dy = 0; dy < NAV_VIEW_SIZE_Y; dy++) {
             // TODO: store z-values in the nav map and retrieve here (needed for ramp navigation)
@@ -958,9 +957,13 @@ auto vehicle::autodrive_controller::check_collision_zone(orientation turn_dir)
         offset += point(tdir.dx(), tdir.dy());
         for (point p : profile.collision_points) { collision_zone.insert(p + offset); }
     }
+    const map& here = get_map();
     for (point p : collision_zone) {
-        if (!driver.sees(veh_pos + p)) { return collision_check_result::slow_down; }
-        if (!check_drivable(veh_pos + p)) { return collision_check_result::slow_down; }
+        const auto pt = veh_pos + p;
+        const auto ovp = here.veh_at(pt);
+        if (ovp && &ovp->vehicle() == &driven_veh) { continue; }
+        if (!driver.sees(pt)) { return collision_check_result::slow_down; }
+        if (!check_drivable(pt)) { return collision_check_result::slow_down; }
     }
     return collision_check_result::ok;
 }

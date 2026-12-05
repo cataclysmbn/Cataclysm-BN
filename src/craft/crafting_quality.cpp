@@ -1,4 +1,4 @@
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 
 #include "character.h"
 #include "filter_utils.h"

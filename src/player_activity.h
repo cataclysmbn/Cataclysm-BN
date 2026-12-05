@@ -12,7 +12,7 @@
 #include "activity_speed.h"
 #include "enums.h"
 #include "memory_fast.h"
-#include "point.h"
+#include "math/point.h"
 #include "safe_reference.h"
 #include "type_id.h"
 
@@ -146,12 +146,8 @@ class player_activity
         bool rooted() const {
             return type != activity_id::NULL_ID() && type->rooted();
         }
-        auto has_idle_bubble_effect() const -> bool {
-            return type != activity_id::NULL_ID() &&
-                   type->bubble_effect() == activity_bubble_effect::idle;
-        }
-        auto has_special_turns() const -> bool {
-            return type != activity_id::NULL_ID() && type->special();
+        auto time_skip() const -> bool {
+            return type != activity_id::NULL_ID() && type->time_skip();
         }
         auto light_affected() const -> bool {
             return type != activity_id::NULL_ID() && type->light_affected();
@@ -167,11 +163,11 @@ class player_activity
             return type->verb();
         }
 
-        const float get_rest_amount() const {
+        float get_rest_amount() const {
             return type->rest_amount();
         }
 
-        const bool get_suppress_comfort() const {
+        bool get_suppress_comfort() const {
             return type->suppress_comfort();
         }
 

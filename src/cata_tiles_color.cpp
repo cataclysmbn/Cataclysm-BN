@@ -11,7 +11,7 @@
 #    include "vehicle/vehicle_part.h"
 #    include "vehicle/vpart_position.h"
 #    include "profile.h"
-static constexpr RGBColor RGB_NO_COLOR = TILESET_NO_COLOR;
+static constexpr auto RGB_NO_COLOR = RGBColor { 0, 0, 0, 0 };
 
 namespace
 {

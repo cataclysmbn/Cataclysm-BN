@@ -1,8 +1,8 @@
-#include "construction_group.h"
+#include "craft/construction_group.h"
 
-#include "generic_factory.h"
 #include "json.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 
 namespace {
 

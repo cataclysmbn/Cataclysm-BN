@@ -1,30 +1,30 @@
-#include "condition.h"
+#include "game/condition.h"
 
 #include "auto_pickup.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "character.h"
+#include "craft/recipe_groups.h"
 #include "debug.h"
 #include "dialogue.h"
-#include "enum_conversions.h"
 #include "game.h"
+#include "game/mission.h"
 #include "item.h"
 #include "item_category.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
-#include "mission.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "npc.h"
 #include "overmap/overmap.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
-#include "recipe_groups.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/enum_conversions.h"
+#include "utils/string_id.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
@@ -84,9 +84,7 @@ template <class T>
 void conditional_t<T>::set_has_any_trait(
     const JsonObject& jo, const std::string& member, bool is_npc) {
     std::vector<trait_id> traits_to_check;
-    for (auto&& f : jo.get_string_array(member)) { // *NOPAD*
-        traits_to_check.emplace_back(f);
-    }
+    for (auto&& f : jo.get_string_array(member)) { traits_to_check.emplace_back(f); }
     condition = [traits_to_check, is_npc](const T& d) {
         player* actor = d.alpha;
         if (is_npc) { actor = dynamic_cast<player*>(d.beta); }

@@ -3,7 +3,7 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "item.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "options_helpers.h"
 #include "player_helpers.h"
@@ -809,6 +809,26 @@ TEST_CASE("nutrients in food", "[item][iteminfo][food]") {
             "<color_c_white>Calories (kcal)</color>: <color_c_yellow>325</color>  "
             "Quench: <color_c_yellow>0</color>\n"
             "Vitamins (RDA): Calcium (9%), Vitamin A (9%), and Vitamin B12 (11%)\n");
+    }
+}
+
+TEST_CASE("healthy modifier in food", "[item][iteminfo][food]") {
+    clear_all_state();
+    iteminfo_query q = q_vec({iteminfo_parts::FOOD_HEALTHY});
+
+    SECTION("shows nonzero healthy value") {
+        test_info_equals("icecream", q, "--\nHealthy: <color_c_yellow>-1</color>\n");
+    }
+
+    SECTION("hides zero healthy value") { test_info_equals("water_clean", q, ""); }
+
+    SECTION("hides negative healthy value for PROJUNK2") {
+        // Call info_string directly. test_info_equals clears mutations.
+        get_avatar().toggle_trait(trait_id("PROJUNK2"));
+        const auto info =
+            item::spawn_temporary("icecream")->info_string(q, 1, temperature_flag::TEMP_NORMAL);
+        get_avatar().toggle_trait(trait_id("PROJUNK2"));
+        CHECK(info.empty());
     }
 }
 

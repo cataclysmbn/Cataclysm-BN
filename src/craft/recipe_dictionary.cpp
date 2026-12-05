@@ -1,4 +1,4 @@
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 
 #include "cata_utility.h"
 #include "debug.h"
@@ -6,8 +6,8 @@
 #include "init.h"
 #include "input.h"
 #include "item.h"
+#include "item/iteminfo_query.h"
 #include "item_factory.h"
-#include "iteminfo_query.h"
 #include "itype.h"
 #include "json.h"
 #include "make_static.h"
@@ -15,11 +15,11 @@
 #include "player.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_id.h"
-#include "string_utils.h"
 #include "uistate.h"
 #include "units.h"
 #include "utils/algo.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "value_ptr.h"
 
 #include <algorithm>
@@ -208,7 +208,7 @@ auto recipe_subset::search(
                             [&](const auto pair) {
                                 return lcmatch(pair.first->name(), txt) && (*cond)(pair.second);
                             })
-                        || lcmatch(r->skill_used->name(), txt) && (*cond)(r->difficulty);
+                        || (lcmatch(r->skill_used->name(), txt) && (*cond)(r->difficulty));
                 } else {
                     match = lcmatch(r->required_skills_string(nullptr, true, false), txt);
                 }

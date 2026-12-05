@@ -1,11 +1,11 @@
 #include "catalua_bindings.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 
 #include "catalua.h"
 // Thx Almantuxas
 #include "catalua_bindings_utils.h"
-#include "catalua_impl.h"
-#include "catalua_log.h"
+#include "catalua/catalua_impl.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 

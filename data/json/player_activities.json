@@ -523,6 +523,7 @@
   {
     "id": "ACT_MOVE_LOOT",
     "type": "activity_type",
+    "time_skip": true,
     "verb": "sorting out the loot",
     "special": true,
     "verbose_tooltip": false
@@ -663,6 +664,7 @@
   {
     "id": "ACT_CRACKING",
     "type": "activity_type",
+    "time_skip": true,
     "verb": "cracking",
     "rooted": true,
     "complex_moves": { "speed": true }
@@ -833,6 +835,7 @@
   {
     "id": "ACT_FILL_PIT",
     "type": "activity_type",
+    "time_skip": true,
     "verb": "filling",
     "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] }
   },

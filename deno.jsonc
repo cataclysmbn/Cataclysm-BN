@@ -1,9 +1,5 @@
 {
   "tasks": {
-    "docs": {
-      "description": "documentation site generation",
-      "command": "deno task --cwd docs",
-    },
     "docs:gen": {
       "description": "automated documentation generation for CLI and Lua API",
       "command": "deno fmt",
@@ -21,7 +17,6 @@
       "description": "update available semantic commit types",
       "command": "deno run -R=data/mods -W=.github/semantic.yml scripts/semantic.ts",
     },
-    "docs:translation-warning": "deno run --allow-read --allow-run=git,gh --allow-env=GH_TOKEN,GITHUB_TOKEN,PATH scripts/docs_translation_warning.ts",
     "affected-files": "deno run --allow-read --allow-write --allow-run=git --allow-env=PATH scripts/affected_files.ts",
   },
   "test": { "include": ["scripts", ".agents"] },
@@ -31,7 +26,7 @@
   },
   "unstable": ["raw-imports", "fmt-component", "temporal"],
   "fmt": {
-    "exclude": ["doc", "**/*.svg", "build-scripts/problem-matchers"],
+    "exclude": [".claude", "doc", "**/*.svg", "build-scripts/problem-matchers"],
     "include": ["scripts", "build-scripts", ".agents", "doc", "docs", "*.md", ".github", ".claude"],
     "semiColons": false,
     "json.trailingCommas": "jsonc",
@@ -58,6 +53,5 @@
     "@std/yaml": "jsr:@std/yaml@^1.0.10",
     "@valibot/valibot": "jsr:@valibot/valibot@^1.1.0",
     "@zip-js/zip-js": "jsr:@zip-js/zip-js@^2.8.26",
-    "markdown-table": "npm:markdown-table@3.0.4",
   },
 }
