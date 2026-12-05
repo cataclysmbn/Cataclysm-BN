@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <bitset>
+#include <cassert>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -112,8 +113,41 @@ const my_class &string_id<my_class>::obj() const
 template<typename T>
 class string_id_reader;
 
+// This is needed as a static template that
+// Will apply throughout all generic factory templates
+// So we can assert finalization checks in one spot
+class generic_factory_base
+{
+    private:
+        inline static std::vector<generic_factory_base *> factories = {};
+    protected:
+        std::string type_name;
+        bool _is_finalized = false;
+        void set_finalized( bool val ) {
+            _is_finalized = val;
+        }
+    public:
+        /**
+         * Returns whether the factory has been finalized.
+         */
+        bool is_finalized() const {
+            return _is_finalized;
+        }
+        static void assert_all_finalized() {
+            for( generic_factory_base *base : factories ) {
+                if( !base->is_finalized() ) {
+                    throw std::runtime_error( string_format( "Generic factory for %s is unfinalized",
+                                              base->type_name ) );
+                }
+            }
+        }
+        generic_factory_base( std::string type_name ) : type_name( type_name ) {
+            factories.push_back( this );
+        }
+};
+
 template<typename T>
-class generic_factory
+class generic_factory : public generic_factory_base
 {
 
     public:
@@ -133,18 +167,11 @@ class generic_factory
             } while( version == INVALID_VERSION );
         }
 
-        bool _is_finalized = false;
-
     protected:
-        void set_finalized( bool val ) {
-            _is_finalized = val;
-        }
-
         std::vector<T> list;
         std::unordered_map<string_id<T>, int_id<T>> map;
         std::unordered_map<std::string, T> abstracts;
 
-        std::string type_name;
         std::string id_member_name;
         std::string alias_member_name;
         std::string legacy_id_member_name;
@@ -198,18 +225,11 @@ class generic_factory
         generic_factory( const std::string &type_name, const std::string &id_member_name = "id",
                          const std::string &alias_member_name = "alias",
                          const std::string &legacy_member_name = "ident" )
-            : type_name( type_name ),
+            : generic_factory_base( type_name ),
               id_member_name( id_member_name ),
               alias_member_name( alias_member_name ),
               legacy_id_member_name( legacy_member_name ),
               dummy_obj() {
-        }
-
-        /**
-         * Returns whether the factory has been finalized.
-         */
-        bool is_finalized() const {
-            return _is_finalized;
         }
 
         /**
