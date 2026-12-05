@@ -30,6 +30,9 @@ Find a way to stop the Cataclysm ... or become one of its strongest monsters.
 > Cataclysm: Bright Nights is a fork of Cataclysm: Dark Days Ahead.
 > [see the differences from its ancestor.](https://docs.cataclysmbn.org/game/changelog/).
 
+The project goal is to make Cataclysm a game rather than a simulator: more goal-oriented,
+faster, balanced, and fun, with less manual grinding and waiting around.
+
 ## Downloads
 
 ### Executables
