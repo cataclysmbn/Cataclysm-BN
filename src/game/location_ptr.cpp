@@ -1,4 +1,4 @@
-#include "location_ptr.h"
+#include "game/location_ptr.h"
 
 #include "item.h"
 #include "locations.h"

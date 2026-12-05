@@ -1,5 +1,4 @@
 #include "../src/map/map.h"
-#include "active_item_cache.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
@@ -7,6 +6,7 @@
 #include "game.h"
 #include "game_constants.h"
 #include "item.h"
+#include "item/active_item_cache.h"
 #include "state_helpers.h"
 #include "type_id.h"
 

@@ -1,12 +1,12 @@
-#include "ascii_art.h"
+#include "game/ascii_art.h"
 
-#include "assign.h"
 #include "catacharset.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "output.h"
-#include "string_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <set>
 

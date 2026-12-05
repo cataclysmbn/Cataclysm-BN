@@ -8,7 +8,7 @@
     "winter_temp": 12,
     "base_humidity": 20,
     "base_pressure": 1025,
-    "base_wind": 5.7,
+    "base_wind": "9 km/h",
     "base_wind_distrib_peaks": 20,
     "base_wind_season_variation": 40,
     "spring_humidity_manual_mod": 10,

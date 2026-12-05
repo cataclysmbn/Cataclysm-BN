@@ -1,6 +1,6 @@
 #include "avatar.h"
 #include "catch/catch.hpp"
-#include "damage.h"
+#include "game/damage.h"
 #include "options_helpers.h"
 #include "state_helpers.h"
 #include "type_id.h"

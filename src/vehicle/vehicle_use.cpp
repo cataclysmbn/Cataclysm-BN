@@ -3,21 +3,21 @@
 #include "activity_handlers.h"
 #include "avatar.h"
 #include "avatar_functions.h"
-#include "bodypart.h"
 #include "catalua.h"
 #include "character.h"
 #include "character_functions.h"
 #include "clzones.h"
 #include "color.h"
-#include "cultivated_harvest.h"
 #include "debug.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "iexamine.h"
 #include "input.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/cultivated_harvest.h"
 #include "itype.h"
 #include "iuse.h"
 #include "json.h"
@@ -37,14 +37,14 @@
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
 #include "translations.h"
 #include "ui.h"
 #include "units_mass.h"
 #include "units_temperature.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "utils/success_chance.h"
 #include "value_ptr.h"
 #include "veh_interact.h"
@@ -158,8 +158,11 @@ void handbrake() {
     add_msg(_("You pull a handbrake."));
     veh->cruise_velocity = 0;
     bool is_on_rails = vehicle_movement::is_on_rails(here, *veh);
+    // Skid the vehicle above a random speed from 7 to 27 m/s. Velocity is in cm/s.
+    constexpr auto min_skid_velocity_cmps = 700;
+    constexpr auto max_skid_velocity_cmps = 2700;
     if (!is_on_rails && veh->last_turn != 0_degrees
-        && std::lround(static_cast<double>(rng(15, 60) * 100) * 0.44704) < std::abs(veh->velocity)) {
+        && rng(min_skid_velocity_cmps, max_skid_velocity_cmps) < std::abs(veh->velocity)) {
         veh->skidding = true;
         add_msg(m_warning, _("You lose control of %s."), veh->name);
         veh->turn(veh->last_turn > 0_degrees ? 60_degrees : -60_degrees);

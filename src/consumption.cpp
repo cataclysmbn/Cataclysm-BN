@@ -9,7 +9,7 @@
 #include "cata_utility.h"
 #include "catalua_hooks.h"
 #include "catalua/consume_callbacks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "craft_command.h"
@@ -22,7 +22,7 @@
 #include "item_contents.h"
 #include "itype.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "monster.h"
 #include "morale_types.h"
@@ -34,16 +34,16 @@
 #include "player.h" // IWYU pragma: associated
 #include "pldata.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "rng.h"
 #include "rot.h"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 
 #include <algorithm>
@@ -1067,9 +1067,12 @@ void Character::modify_stimulation( const islot_comestible &comest )
             set_stim( std::min( comest.stim * 3, current_stim + comest.stim ) );
         }
     }
+    const add_type comest_add_legacy = legacy_add_type( comest.add );
     if( has_trait( trait_STIMBOOST ) && ( current_stim > 30 ) &&
-        ( ( comest.add == add_type::CAFFEINE ) || ( comest.add == add_type::SPEED ) ||
-          ( comest.add == add_type::COKE ) || ( comest.add == add_type::CRACK ) ) ) {
+        ( ( comest_add_legacy == add_type::CAFFEINE ) ||
+          ( comest_add_legacy == add_type::SPEED ) ||
+          ( comest_add_legacy == add_type::COKE ) ||
+          ( comest_add_legacy == add_type::CRACK ) ) ) {
         int hallu_duration = ( current_stim - comest.stim < 30 ) ? current_stim - 30 : comest.stim;
         add_effect( effect_visuals, hallu_duration * 30_minutes );
         std::vector<std::string> stimboost_msg{ _( "The shadows are getting ever closer." ),

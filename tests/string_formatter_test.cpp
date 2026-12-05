@@ -1,7 +1,7 @@
 #include "catch/catch.hpp"
-#include "string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
 
 #include <cstddef>
 #include <limits>

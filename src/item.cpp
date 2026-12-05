@@ -2,17 +2,17 @@
 
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
-#include "ammo.h"
-#include "ascii_art.h"
+#include "item/ammo.h"
+#include "game/ascii_art.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
-#include "cached_item_options.h"
+#include "game/bodypart.h"
+#include "utils/cached_item_options.h"
 #include "calendar.h"
 #include "catalua_hooks.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
@@ -20,22 +20,22 @@
 #include "character_martial_arts.h"
 #include "character_stat.h"
 #include "cloning_utils.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "color.h"
 #include "craft_command.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
 #include "dispersion.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "effect.h" // for weed_msg
 #include "enchantments/enchantment.h"
 #include "enums.h"
 #include "explosion.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "fire.h"
 #include "flag.h"
 #include "game.h"
@@ -48,19 +48,19 @@
 #include "item_category.h"
 #include "item_factory.h"
 #include "item_group.h"
-#include "iteminfo_format_utils.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_format_utils.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "magic/magic.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "melee.h"
 #include "messages.h"
 #include "mod_manager.h"
@@ -75,12 +75,12 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "ret_val.h"
@@ -90,24 +90,24 @@
 #include "scores_ui.h"
 #include "skill.h"
 #include "sol/sol.hpp"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "string_id_utils.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
 #include "units_energy.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/string_to_int.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/wheel_dimensions.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 
@@ -2023,10 +2023,10 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
-                               "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                               "", iteminfo::no_newline, min_nutr.kcal );
             if( max_nutr.kcal != min_nutr.kcal ) {
                 info.emplace_back( "FOOD", _( "-" ),
-                                   "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                                   "", iteminfo::no_newline, max_nutr.kcal );
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
@@ -5357,8 +5357,10 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
                   contents_item.charges > 1 )
                 ? contents_item.charges
                 : quantity;
-            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), labeltext,
+            // Put the burnt adjective of the container next to the container label.
+            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), burntext + labeltext,
                                       contents_item.tname( contents_count, with_prefix ) );
+            burntext.clear();
         } else if( !contents.empty() ) {
             maintext = string_format( vpgettext( "item name",
                                                  //~ %1$s: item name, %2$zd: content size
@@ -10454,7 +10456,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
     bool precipitation = false;
     bool windtoostrong = false;
     bool in_veh = carrier != nullptr && carrier->in_vehicle;
-    int windpower = get_weather().windspeed;
+    const auto windpower = get_weather().windspeed;
     switch( get_weather().weather_id->precip ) {
         case precip_class::very_light:
             precipitation = one_in( 100 / ticks );
@@ -10481,7 +10483,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
         ( precipitation && !g->is_sheltered( pos ) ) ) {
         extinguish = true;
     }
-    if( in_inv && windpower > 5 && !g->is_sheltered( pos ) &&
+    if( in_inv && windpower > units::from_kmh( 8 ) && !g->is_sheltered( pos ) &&
         self->has_flag( flag_WIND_EXTINGUISH ) ) {
         windtoostrong = true;
         extinguish = true;

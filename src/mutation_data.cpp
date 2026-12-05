@@ -9,17 +9,17 @@
 #include <stdexcept>
 #include <vector>
 
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "color.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "json.h"
 #include "memory_fast.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "trait_group.h"
 #include "translations.h"
 #include "type_id_implement.h"

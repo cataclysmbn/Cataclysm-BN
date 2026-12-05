@@ -1,13 +1,13 @@
 #include "enchantment_condition.h"
 
-#include "assign.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "character.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <optional>
 #include <vector>

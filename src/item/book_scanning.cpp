@@ -1,18 +1,18 @@
-#include "book_scanning.h"
+#include "item/book_scanning.h"
 
 #include "action_time_scale.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_functions.h"
-#include "digital_media.h"
 #include "flag.h"
 #include "item.h"
+#include "item/digital_media.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "player.h"
 #include "player_activity.h"
-#include "string_formatter.h"
 #include "translations.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <cstdint>

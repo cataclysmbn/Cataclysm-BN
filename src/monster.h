@@ -14,21 +14,21 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character_id.h"
 #include "color.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "effect.h"
 #include "enums.h"
 #include "item.h"
-#include "location_ptr.h"
+#include "game/location_ptr.h"
 #include "location_vector.h"
 #include "pldata.h"
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -766,6 +766,11 @@ class monster : public Creature, public location_visitable<monster>
         std::set<tripoint_bub_ms> get_legacy_path_avoid() const override;
 
         std::pair<PathfindingSettings, RouteSettings> get_pathfinding_pair() const override;
+
+        /// Legacy pathfinding settings with `avoid_sharp`/`avoid_traps` derived from
+        /// MF_AVOID_DANGER_1/2 using the same gating `will_move_to()` applies to single
+        /// steps, so a planned route goes around tiles the monster would refuse to enter.
+        auto get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfinding_settings;
 
         // Discard the cached movement path so the monster replans on its next turn.
         void clear_path() {

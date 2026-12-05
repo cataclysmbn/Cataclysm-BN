@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "bonuses.h"
+#include "game/bonuses.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "input.h"

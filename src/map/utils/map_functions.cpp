@@ -2,11 +2,11 @@
 
 #include "character.h"
 #include "game.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map_iterator.h"
+#include "math/line.h"
 #include "messages.h"
 #include "monster.h"
 #include "sounds.h"

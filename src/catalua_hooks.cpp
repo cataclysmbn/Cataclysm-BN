@@ -1,5 +1,5 @@
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 
 namespace cata
 {

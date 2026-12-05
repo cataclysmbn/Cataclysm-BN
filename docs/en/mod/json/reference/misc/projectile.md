@@ -8,13 +8,13 @@ Kept here for global reference.
 
 ### Fields
 
-| Identifier        | Description                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| impact            | (_mandatory_) A [damage instance](/mod/json/reference/misc/damage/#damage-instance) for each projectile |
-| range             | (_mandatory_) The range of the projectile                                                               |
-| speed             | (_optional_) Speed of the projectile in meters per second                                               |
-| aimedcritbonus    | (_optional_) The minimum bonus from a crit                                                              |
-| aimedcritmaxbonus | (_optional_) The maximum bonus from a crit                                                              |
+| Identifier        | Description                                                                      |
+| ----------------- | -------------------------------------------------------------------------------- |
+| impact            | (_mandatory_) A [damage instance](damage.md#damage-instance) for each projectile |
+| range             | (_mandatory_) The range of the projectile                                        |
+| speed             | (_optional_) Speed of the projectile in meters per second                        |
+| aimedcritbonus    | (_optional_) The minimum bonus from a crit                                       |
+| aimedcritmaxbonus | (_optional_) The maximum bonus from a crit                                       |
 
 ### Example
 

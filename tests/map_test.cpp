@@ -5,7 +5,6 @@
 #include "action.h"
 #include "avatar.h"
 #include "avatar_action.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
@@ -17,6 +16,7 @@
 #include "debug.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
 #include "item.h"
@@ -28,6 +28,7 @@
 #include "map/submap_fields.h"
 #include "map_helpers.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/point.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
@@ -35,7 +36,6 @@
 #include "options_helpers.h"
 #include "player_activity.h"
 #include "player_helpers.h"
-#include "point.h"
 #include "projectile.h"
 #include "state_helpers.h"
 #include "type_id.h"
@@ -969,6 +969,42 @@ TEST_CASE(
     const auto* fire_after = here.get_field(pos, fd_fire);
     REQUIRE(fire_after != nullptr);
     CHECK(fire_after->get_field_age() != fire_age_before);
+}
+
+/// Gas on a tile with a floor must spread to the tiles beside it but not fall to the z-level below.
+/// Vehicle coolers and heaters rely on this spread to reach the seats (issue 11158).
+/// Puts the cold or hot air that they emit on a floor tile, runs field processing for its submap
+/// once, then counts the neighbours and the tile below that got the gas.
+TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    const auto gas = GENERATE(values({fd_cold_air2, fd_hot_air2}));
+    CAPTURE(gas.id().str());
+
+    auto& here = get_map();
+    const auto pos = tripoint_bub_ms{65, 65, 0};
+    const auto below = pos + tripoint_rel_ms::below();
+    for (const auto& p : here.points_in_radius(pos, 1)) {
+        here.ter_set(p, ter_id("t_floor"));
+        here.furn_set(p, furn_id("f_null"));
+        here.ter_set(p + tripoint_rel_ms::below(), ter_id("t_floor"));
+    }
+    here.build_map_cache(pos.z(), true);
+    REQUIRE(here.add_field(pos, gas, 3));
+    here.set_field_age(pos, gas, 1_turns);
+
+    auto* sm = here.get_submap_at(pos);
+    REQUIRE(sm != nullptr);
+    const auto abs_sm = project_to<coords::sm>(map_local_to_abs(here, pos));
+    process_fields_in_submap(get_avatar().get_dimension(), *sm, abs_sm, MAPBUFFER);
+
+    const auto neighbours_with_gas =
+        std::ranges::count_if(here.points_in_radius(pos, 1), [&](const auto& p) {
+            return p != pos && here.get_field_intensity(p, gas) > 0;
+        });
+    CHECK(neighbours_with_gas > 0);
+    CHECK(here.get_field_intensity(below, gas) == 0);
 }
 
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
@@ -1911,4 +1947,19 @@ TEST_CASE("scales_burn_products_with_burned_mass", "[map][fire]") {
     CHECK(std::ranges::all_of(sheets, [](const auto& it) {
         return it->typeId() == itype_id("alloy_sheet");
     }));
+}
+
+/// Checks which field the player sees on a tile with several fields.
+/// Add fd_toxic_gas and fd_smoke to one tile. Expect fd_toxic_gas as the displayed field.
+/// Add fd_fire. Expect fd_fire. Remove fd_fire. Expect fd_toxic_gas again.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/1240
+TEST_CASE("displays_fire_then_toxic_gas_over_smoke", "[map][field]") {
+    auto fields = field{};
+    REQUIRE(fields.add_field(fd_toxic_gas));
+    REQUIRE(fields.add_field(fd_smoke));
+    CHECK(fields.displayed_field_type() == fd_toxic_gas);
+    REQUIRE(fields.add_field(fd_fire));
+    CHECK(fields.displayed_field_type() == fd_fire);
+    REQUIRE(fields.remove_field(fd_fire));
+    CHECK(fields.displayed_field_type() == fd_toxic_gas);
 }

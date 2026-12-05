@@ -3,9 +3,9 @@
 #if defined(TILES)
 
 #    include "cursesport.h"
-#    include "point.h"
-#    include "sdl_geometry.h"
-#    include "sdl_wrappers.h"
+#    include "math/point.h"
+#    include "sdl/sdl_geometry.h"
+#    include "sdl/sdl_wrappers.h"
 
 #    include <array>
 #    include <map>

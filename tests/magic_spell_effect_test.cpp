@@ -2,6 +2,7 @@
 #include "json.h"
 #include "magic/magic.h"
 #include "magic/magic_spell_effect_helpers.h"
+#include "magic/spell_targeting.h"
 #include "npc.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
@@ -51,4 +52,39 @@ TEST_CASE("line_attack", "[magic]") {
 
         CHECK(reference == targets);
     }
+}
+
+/// Checks when spell targeting shows "WARNING!  IN RANGE" for the caster.
+/// The caster stands at 0,0,0 and aims at 2,0,0. Each spell has an area of radius 4.
+/// "test_hostile_bolt_spell" is a projectile_attack that hits only hostile creatures.
+/// It cannot affect the caster, so it must not warn.
+/// "test_self_blast_spell" is a target_attack that can hit self, so it must warn.
+/// "test_spell_lava" is a ter_transform that targets only hostile creatures.
+/// A cast turns the floor under the caster into lava, so it must warn.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2666
+TEST_CASE("warns_caster_only_about_spells_that_can_affect_the_caster", "[magic][aoe]") {
+    clear_all_state();
+    for (const auto* const json : {
+             R"({ "id": "test_hostile_bolt_spell", "name": { "str": "Test Hostile Bolt" },
+                  "description": "Hits hostile creatures around the target.",
+                  "valid_targets": [ "hostile" ], "effect": "projectile_attack",
+                  "min_range": 5, "max_range": 5, "min_aoe": 4, "max_aoe": 4 })",
+             R"({ "id": "test_self_blast_spell", "name": { "str": "Test Self Blast" },
+                  "description": "Hits everything around the target.",
+                  "valid_targets": [ "self", "hostile" ], "effect": "target_attack",
+                  "min_range": 5, "max_range": 5, "min_aoe": 4, "max_aoe": 4 })"}) {
+        auto str = std::istringstream(json);
+        auto in = JsonIn(str);
+        auto obj = JsonObject(in);
+        spell_type::load_spell(obj, "");
+    }
+
+    const auto warns = [](const char* id) {
+        const auto sp = spell(spell_id(id));
+        return sp.in_aoe(tripoint_bub_ms::zero(), tripoint_bub_ms(2, 0, 0))
+            && spell_can_affect_caster(sp);
+    };
+    CHECK_FALSE(warns("test_hostile_bolt_spell"));
+    CHECK(warns("test_self_blast_spell"));
+    CHECK(warns("test_spell_lava"));
 }

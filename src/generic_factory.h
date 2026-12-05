@@ -118,6 +118,8 @@ class string_id_reader;
 // So we can assert finalization checks in one spot
 class generic_factory_base
 {
+    public:
+        virtual ~generic_factory_base() = default;
     private:
         inline static std::vector<generic_factory_base *> factories = {};
     protected:
@@ -141,9 +143,50 @@ class generic_factory_base
                 }
             }
         }
+        // TODO: make loaders use this method too, for now finalization is enough
+        // using named_load_pair = std::pair<std::string,
+        //     std::function<void( const JsonObject &, const std::string & )>>;
+        using named_finalize_check_pair = std::pair<std::string, std::function<void()>>;
+        
+        // static std::vector<named_load_pair> get_all_loaders() {
+        //     return factories |
+        //             std::views::transform([]( auto base) {
+        //                 const auto loader = [base]( const JsonObject &jo, const std::string &src ) {
+        //                     base->load( jo, src );
+        //                 };
+        //                 return std::make_pair(base->type_name, loader);
+        //             }) | std::ranges::to<std::vector<named_load_pair>>();
+        // }
+
+        static std::vector<named_finalize_check_pair> get_all_finalizers() {
+            return factories |
+                    std::views::transform([]( auto base) {
+                        const auto finalizer = [base]() {
+                            base->finalize();
+                        };
+                        return std::make_pair(base->type_name, finalizer);
+                    }) | std::ranges::to<std::vector<named_finalize_check_pair>>();
+        }
+
+        static std::vector<named_finalize_check_pair> get_all_checkers() {
+            return factories |
+                    std::views::transform([]( auto base) {
+                        const auto checker = [base]() {
+                            base->check();
+                        };
+                        return std::make_pair(base->type_name, checker);
+                    }) | std::ranges::to<std::vector<named_finalize_check_pair>>();
+        }
+
         generic_factory_base( std::string type_name ) : type_name( type_name ) {
             factories.push_back( this );
         }
+
+        virtual void load( const JsonObject &jo, const std::string &src );
+
+        virtual void finalize();
+
+        virtual void check() const;
 };
 
 template<typename T>
@@ -287,7 +330,7 @@ class generic_factory : public generic_factory_base
          *
          * @throws JsonError If loading fails for any reason (thrown by `T::load`).
          */
-        void load( const JsonObject &jo, const std::string &src ) {
+        void load( const JsonObject &jo, const std::string &src ) override {
             const bool strict = is_strict_enabled( src );
 
             static const std::string abstract_member_name( "abstract" );
@@ -396,7 +439,7 @@ class generic_factory : public generic_factory_base
         }
 
         /** Finalize all entries (derived classes should chain to this method) */
-        virtual void finalize() {
+        virtual void finalize() override {
             if( _is_finalized ) {
                 debugmsg( "Attempted to finalize %s factory multiple times.", type_name );
             }
@@ -414,7 +457,7 @@ class generic_factory : public generic_factory_base
         /**
          * Checks loaded/inserted objects for consistency
          */
-        void check() const {
+        void check() const override {
             for( const T &obj : list ) {
                 obj.check();
             }

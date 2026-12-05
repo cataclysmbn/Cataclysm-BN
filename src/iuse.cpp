@@ -1,7 +1,8 @@
 #include "iuse.h"
-#include "book_scanning.h"
+#include "item/book_scanning.h"
 
 #include "action.h"
+#include "addiction.h"
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
 #include "activity_actor.h"
@@ -12,7 +13,7 @@
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "character.h"
@@ -22,16 +23,16 @@
 #include "coordinates.h"
 #include "crafting.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
-#include "photo_morale.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
+#include "game/photo_morale.h"
 #include "distribution_grid.h"
 #include "effect.h" // for weed_msg
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -43,17 +44,17 @@
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "iuse_actor.h" // For firestarter
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -62,7 +63,7 @@
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "martialarts.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "memory_fast.h"
 #include "messages.h"
 #include "monattack.h"
@@ -81,19 +82,19 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
 #include "speech.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "teleport.h"
 #include "text_snippets.h"
 #include "timed_event.h"
@@ -101,7 +102,7 @@
 #include "trap.h"
 #include "type_id.h"
 #include "ui.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -370,7 +371,7 @@ static const std::string flag_PLOWABLE( "PLOWABLE" );
 // how many characters per turn of radio
 static constexpr int RADIO_PER_TURN = 25;
 
-#include "iuse_software.h"
+#include "game/iuse_software.h"
 #include "utils/success_chance.h"
 
 
@@ -1180,8 +1181,8 @@ static void spawn_spores( const player &p )
 
 static void marloss_common( player &p, item &it, const trait_id &current_color )
 {
-    static const std::map<trait_id, add_type> mycus_colors = {{
-            { trait_MARLOSS_BLUE, add_type::MARLOSS_B }, { trait_MARLOSS_YELLOW, add_type::MARLOSS_Y }, { trait_MARLOSS, add_type::MARLOSS_R }
+    static const std::map<trait_id, addiction_type_id> mycus_colors = {{
+            { trait_MARLOSS_BLUE, addiction_id_from_legacy( add_type::MARLOSS_B ) }, { trait_MARLOSS_YELLOW, addiction_id_from_legacy( add_type::MARLOSS_Y ) }, { trait_MARLOSS, addiction_id_from_legacy( add_type::MARLOSS_R ) }
         }
     };
 
@@ -1190,7 +1191,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
                              _( "As you eat the %s, you have a near-religious experience, feeling at one with your surroundings…" ),
                              it.tname() );
         p.add_morale( MORALE_MARLOSS, 100, 1000 );
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             if( pr.first != current_color ) {
                 p.add_addiction( pr.second, 50 );
             }
@@ -1202,7 +1203,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
     }
 
     int marloss_count = std::count_if( mycus_colors.begin(), mycus_colors.end(),
-    [&p]( const std::pair<trait_id, add_type> &pr ) {
+    [&p]( const std::pair<trait_id, addiction_type_id> &pr ) {
         return p.has_trait( pr.first );
     } );
 
@@ -1254,7 +1255,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
         /** @EFFECT_INT slightly reduces sleep duration when eating mycus+goo */
         p.fall_asleep( 10_hours - p.int_cur *
                        1_minutes ); // Hope you were eating someplace safe.  Mycus v. Goo in your guts is no joke.
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             p.unset_mutation( pr.first );
             p.rem_addiction( pr.second );
         }
@@ -1265,7 +1266,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
                              _( "You feel a familiar warmth, but suddenly it surges into painful burning as you convulse and collapse to the ground…" ) );
         /** @EFFECT_INT reduces sleep duration when eating wrong color marloss */
         p.fall_asleep( 40_minutes - 1_minutes * p.int_cur / 2 );
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             p.unset_mutation( pr.first );
             p.rem_addiction( pr.second );
         }
@@ -1282,7 +1283,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
         p.add_msg_if_player( _( "You feel a strange warmth spreading throughout your body…" ) );
         p.set_mutation( current_color );
         // Give us addictions to the other two colors, but cure one for current color
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             if( pr.first == current_color ) {
                 p.rem_addiction( pr.second );
             } else {
@@ -1418,9 +1419,9 @@ int iuse::mycus( player *p, item *it, bool t, const tripoint_bub_ms &pos )
         for( const tripoint_bub_ms &nearby_pos : g->m.points_in_radius( p->bub_pos(), 3 ) ) {
             fe.marlossify( nearby_pos );
         }
-        p->rem_addiction( add_type::MARLOSS_R );
-        p->rem_addiction( add_type::MARLOSS_B );
-        p->rem_addiction( add_type::MARLOSS_Y );
+        p->rem_addiction( addiction_id_from_legacy( add_type::MARLOSS_R ) );
+        p->rem_addiction( addiction_id_from_legacy( add_type::MARLOSS_B ) );
+        p->rem_addiction( addiction_id_from_legacy( add_type::MARLOSS_Y ) );
     } else if( p->has_trait( trait_THRESH_MYCUS ) &&
                !p->has_trait( trait_M_DEPENDENT ) ) { // OK, now set the hook.
         if( !one_in( 3 ) ) {
@@ -2967,7 +2968,7 @@ int iuse::pick_lock( player *p, item *it, bool, const tripoint_bub_ms &pos )
     } else {
         target = pos;
     }
-    if( !target.has_value() ) {
+    if( !target.has_value() || !lockpick_activity_actor::is_pickable( target.value() ) ) {
         return 0;
     }
 
@@ -8855,23 +8856,30 @@ int iuse::weather_tool( player *p, item *it, bool, const tripoint_bub_ms & )
         }
     }
     if( it->has_flag( flag_WINDMETER ) ) {
-        int vehwindspeed = 0;
+        auto vehwindspeed = units::speed{};
         if( optional_vpart_position vp = g->m.veh_at( p->bub_pos() ) ) {
-            vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
+            vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
         }
         const oter_id &cur_om_ter = get_overmapbuffer( p->get_dimension() ).ter( p->abs_omt_pos() );
-        /* windpower defined in internal velocity units (=.01 mph) */
-        const double windpower = 100 * get_local_windpower( weather.windspeed + vehwindspeed, cur_om_ter,
-                                 p->abs_pos(), weather.winddirection, g->is_sheltered( p->bub_pos() ) );
-        const int windpower_vehicle_units = std::lround( windpower * 0.44704 );
+        const auto windpower = get_local_windpower( {
+            .windpower = weather.windspeed + vehwindspeed,
+            .omter = cur_om_ter,
+            .location = p->abs_pos(),
+            .winddirection = weather.winddirection,
+            .sheltered = g->is_sheltered( p->bub_pos() ),
+        } );
+        const auto windpower_vehicle_units = static_cast<int>( std::lround( 100 *
+                                             units::to_meters_per_second( windpower ) ) );
         std::string dirstring = get_dirstring( weather.winddirection );
+        const auto windchill = get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( weatherPoint.temperature ) ),
+            .humidity = weatherPoint.humidity,
+            .wind = windpower,
+        } );
         p->add_msg_if_player( m_neutral, _( "Wind: %.1f %2$s from the %3$s.\nFeels like: %4$s." ),
                               convert_velocity( windpower_vehicle_units, VU_VEHICLE ),
-                              velocity_units( VU_VEHICLE ), dirstring, print_temperature(
-                                  get_local_windchill( units::to_fahrenheit( weatherPoint.temperature ),
-                                          weatherPoint.humidity,
-                                          windpower / 100 ) +
-                                  units::to_fahrenheit( player_local_temp ) ) );
+                              velocity_units( VU_VEHICLE ), dirstring,
+                              print_temperature( windchill + units::to_fahrenheit( player_local_temp ) ) );
     }
 
     return 0;
@@ -8956,7 +8964,7 @@ int item::contain_monster( const tripoint_bub_ms &target )
     set_var( "name", string_format( _( "%s holding %s" ), type->nname( 1 ),
                                     f.type->nname() ) );
     // Need to add the weight of the empty container because item::weight uses the "weight" variable directly.
-    set_var( "weight", to_milligram( type->weight + f.get_weight() ) );
+    set_var( "weight", to_milligram( type->weight + f.get_weight() + f.get_carried_weight() ) );
     g->remove_zombie( f );
     return 0;
 }

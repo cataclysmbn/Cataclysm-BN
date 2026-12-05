@@ -1,11 +1,11 @@
 #pragma once
 
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "enum_bitset.h"
 #include "enums.h"
 #include "map/legacy_pathfinding.h"

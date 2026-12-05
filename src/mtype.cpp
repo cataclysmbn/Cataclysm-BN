@@ -1,6 +1,6 @@
 #include "mtype.h"
 
-#include "behavior_strategy.h"
+#include "behavior/behavior_strategy.h"
 #include "creature.h"
 #include "item.h"
 #include "itype.h"
@@ -9,7 +9,7 @@
 #include "mondeath.h"
 #include "monstergenerator.h"
 #include "output.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 
 #include <algorithm>

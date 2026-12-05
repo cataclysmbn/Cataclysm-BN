@@ -9,9 +9,9 @@
 #include <set>
 #include <utility>
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item_group.h"
 #include "mutation.h"
 #include "rng.h"

@@ -1,11 +1,12 @@
-#include "digital_media.h"
+#include "item/digital_media.h"
 
 #include "calendar.h"
 #include "character.h"
+#include "craft/recipe_dictionary.h"
 #include "debug.h"
-#include "digital_recipes.h"
 #include "flag.h"
 #include "item.h"
+#include "item/digital_recipes.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
@@ -15,13 +16,12 @@
 #include "morale_types.h"
 #include "player.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "ret_val.h"
 #include "rng.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_utils.h"
 
 #include <algorithm>
 #include <array>

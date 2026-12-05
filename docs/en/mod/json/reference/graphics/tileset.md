@@ -46,7 +46,7 @@ tests.
 The original sprite files and `tile_entry` JSON files are preserved when composing.
 
 For small examples or quick browser-only checks, see the
-[tileset web tool](/dev/reference/tileset_web_tool/).
+[tileset web tool](../../../../dev/reference/tileset_web_tool.md).
 
 ### directory structure
 

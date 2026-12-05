@@ -1,14 +1,14 @@
 // Monster movement code; essentially, the AI
 
 #include "avatar.h"
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "creature_tracker.h"
 #include "debug.h"
@@ -18,7 +18,7 @@
 #include "game_constants.h"
 #include "init.h"
 #include "int_id.h"
-#include "line.h"
+#include "math/line.h"
 #include "make_static.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -29,24 +29,24 @@
 #include "map_iterator.h"
 #include "mattack_common.h"
 #include "messages.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "monster.h" // IWYU pragma: associated
-#include "monster_hallucination.h"
-#include "monster_oracle.h"
+#include "game/monster_hallucination.h"
+#include "behavior/monster_oracle.h"
 #include "mtype.h"
 #include "npc.h"
 #include "options.h"
 #include "pathfinding.h"
 #include "pimpl.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "rng.h"
 #include "scent_map.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "tileray.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
@@ -1687,12 +1687,15 @@ void monster::execute_action( const monster_action_t &action )
             return false;
         }
         route_attempted = true;
+        // Consume the pending route request here, where it is actually handled;
+        // an empty route below re-arms it via !route_attempted.
+        this->repath_requested = false;
         ZoneScopedN( "mon_execute_repath" );
         std::vector<tripoint_bub_ms> maybe_new_path;
         if( get_option<bool>( "USE_LEGACY_PATHFINDING" ) )
         {
             ZoneScopedN( "mon_execute_route_legacy" );
-            auto pf_settings = get_legacy_pathfinding_settings();
+            auto pf_settings = get_legacy_pathfinding_settings_avoiding_hazards();
             maybe_new_path = g->m.route( bub_pos(), goal, pf_settings,
                                          get_legacy_path_avoid() );
         } else
@@ -1809,8 +1812,12 @@ void monster::execute_action( const monster_action_t &action )
         this->path.clear();
     }
 
-    // Clear the repath flag now that we have handled it.
-    this->repath_requested = false;
+    // repath_requested is intentionally NOT cleared here: move/attack/bash
+    // actions never consult it, so an unconditional clear would drop a pending
+    // route request on a turn where greedy movement merely succeeded. The
+    // request must survive until the monster is blocked, so that the
+    // no-viable-step idle can convert it into a real route. try_repath()
+    // consumes it when it actually re-routes.
 
     // Shove vehicle at the chosen destination (was inline in the candidate
     //      loop in old move(); now runs once for the chosen step).
@@ -2972,7 +2979,7 @@ bool monster::will_reach( const point_bub_ms &p )
     }
 
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return false;
     }
@@ -2998,7 +3005,7 @@ int monster::turns_to_reach( const point_bub_ms &p )
 {
     // HACK: This function is a(n old) temporary hack that should soon be removed
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return 999;
     }

@@ -1,7 +1,7 @@
 // RUN: %check_clang_tidy %s cata-use-point-apis %t -- --load=%cata_plugin -- -isystem %cata_include
 
 #define CATA_NO_STL
-#include "point.h"
+#include "math/point.h"
 
 int f0( int x, int y );
 int f0( const point &p );

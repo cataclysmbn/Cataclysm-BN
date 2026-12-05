@@ -1,7 +1,6 @@
 #include "magic/magic_teleporter_list.h"
 
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "character.h"
@@ -10,18 +9,19 @@
 #include "cursesdef.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map_iterator.h"
+#include "math/line.h"
 #include "messages.h"
 #include "output.h"
 #include "panels.h"
-#include "string_formatter.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <cstddef>

@@ -1,7 +1,6 @@
 #include "../src/map/map.h"
 #include "activity_handlers.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
@@ -9,9 +8,11 @@
 #include "character_id.h"
 #include "flag.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "itype.h"
 #include "map_helpers.h"
+#include "monster.h"
 #include "morale_types.h"
 #include "player_helpers.h"
 #include "relic.h"
@@ -1303,4 +1304,23 @@ TEST_CASE("carried_scuba_tank_turns_off", "[iuse]") {
     REQUIRE(tanks.size() == 1);
     CHECK_FALSE(tanks.front()->is_active());
     CHECK(tanks.front()->get_var("overwrite_env_resist", -1.0) == 0.0);
+}
+
+/// Checks the weight of a container that holds a captured monster with a bag.
+/// The monster wears a backpack and carries a rock. After contain_monster, the container must
+/// weigh the empty container plus the monster, the backpack and the rock.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5874
+TEST_CASE("adds_captured_monster_bag_to_carrier_weight", "[iuse][monster]") {
+    clear_map();
+    auto& mon = spawn_test_monster("mon_test_bash", tripoint_bub_ms(30, 30, 0));
+    mon.set_storage_item(item::spawn("test_backpack"));
+    mon.add_item(item::spawn("test_rock"));
+    REQUIRE(mon.get_carried_weight() > 0_gram);
+    const auto mon_weight = mon.get_weight() + mon.get_carried_weight();
+    auto& carrier = *item::spawn_temporary("test_large_container");
+    const auto empty_weight = carrier.weight();
+
+    carrier.contain_monster(mon.bub_pos());
+
+    CHECK(carrier.weight() == empty_weight + mon_weight);
 }
