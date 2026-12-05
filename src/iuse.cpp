@@ -2968,7 +2968,7 @@ int iuse::pick_lock( player *p, item *it, bool, const tripoint_bub_ms &pos )
     } else {
         target = pos;
     }
-    if( !target.has_value() ) {
+    if( !target.has_value() || !lockpick_activity_actor::is_pickable( target.value() ) ) {
         return 0;
     }
 
