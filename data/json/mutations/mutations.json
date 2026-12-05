@@ -6310,7 +6310,7 @@
     "description": "Your stubby tail has become fuzzy and more round.  It looks adorable, but doesn't seem to serve another purpose beyond that.",
     "types": [ "TAIL" ],
     "cancels": [ "TAIL_STUB" ],
-    "category": [ "RABBIT", "BEAST" ],
+    "category": [ "RABBIT" ],
     "flags": [ "FURRY" ]
   },
   {
@@ -6325,7 +6325,7 @@
     "description": "Your fur keeps you covered in winter, providing 1 point of bash armor across most of your body and maintaining heat and allowing you to better tolerate cold temperatures.",
     "types": [ "SKIN" ],
     "prereqs": [ "LIGHTFUR" ],
-    "category": [ "RABBIT", "BEAST" ],
+    "category": [ "RABBIT" ],
     "armor": [
       {
         "parts": [ "torso", "head", "arm_l", "arm_r", "hand_l", "hand_r", "leg_l", "leg_r", "foot_l", "foot_r", "mouth" ],
