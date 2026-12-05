@@ -175,7 +175,7 @@
     "id": "boats_medium",
     "//": "Medium-size boats suitable for docks and marinas.",
     "vehicles": [
-      [ "boat_motor_single", 750 ],
+      [ "boat_motor_single", 500 ],
       [ "fishing_boat", 150 ],
       [ "scuba_boat", 100 ],
       [ "boat_motor_police", 75 ],
@@ -183,6 +183,20 @@
       [ "boat_motor_smuggler", 25 ],
       [ "DUKW", 75 ],
       [ "hovercraft_motor_single", 50 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "boats_bandit",
+    "//": "Used at bandit island docks, excludes police boats and has higher odds of spawning smuggling boats.",
+    "vehicles": [
+      [ "boat_motor_single", 500 ],
+      [ "fishing_boat", 150 ],
+      [ "scuba_boat", 100 ],
+      [ "boat_motor_smuggler", 100 ],
+      [ "DUKW", 75 ],
+      [ "hovercraft_motor_single", 50 ],
+      [ "CG_patrol_boat", 25 ],
     ]
   },
   {
@@ -1351,5 +1365,19 @@
     "id": "airport_hangar_aircraft_group",
     "//": "WARNING: These are massive and designed for the commercial airports special 6 OMT spawn hanger",
     "vehicles": [ [ "commercial_airliner", 5 ], [ "minijet", 30 ], [ "commercial_airliner_cargo", 20 ] ]
+  },
+  {
+    "id": "bandit_helis",
+    "type": "vehicle_group",
+    "//": "small helis excluding medevac, chance of stolen military helis",
+    "vehicles": [
+      [ "SmallFlier1", 200 ],
+      [ "SmallFlier2", 200 ],
+      [ "SmallFlier3", 200 ],
+      [ "2seater2", 200 ],
+      [ "helicopter_gyro", 100 ],
+      [ "helicopter_apache_1a", 50 ],
+      [ "helicopter_blackhawk_3a", 50 ]
+    ]
   }
 ]
