@@ -1,4 +1,5 @@
 #include "activity_handlers.h"
+#include "item/book_scanning.h"
 
 #include <algorithm>
 #include <climits>
@@ -21,7 +22,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_functions.h"
@@ -33,35 +34,38 @@
 #include "coordinates.h"
 #include "craft_command.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
+#include "item/digital_media.h"
 #include "debug.h"
+#include "catalua/catalua_coord.h"
 // TODO (https://github.com/cataclysmbn/Cataclysm-BN/issues/1612):
 // Remove that include after implementing repair_activity_actor.
 #include "catalua_hooks.h"
 #include "distribution_grid.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
-#include "fault.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/item_charge.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "magic/spell_targeting.h"
 #include "map/field_type.h"
@@ -69,7 +73,7 @@
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -81,7 +85,7 @@
 #include "overmap/overmapbuffer.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "ranged.h"
 #include "recipe.h"
 #include "requirements.h"
@@ -89,14 +93,15 @@
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/success_chance.h"
 #include "vehicle/veh_interact.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -264,6 +269,7 @@ using namespace activity_handlers;
 
 const std::map< activity_id, std::function<void( player_activity *, player * )> >
 activity_handlers::do_turn_functions = {
+    { activity_id( "ACT_SCAN_BOOK" ), scan_book_do_turn },
     { ACT_BURROW, burrow_do_turn },
     { ACT_CRAFT, craft_do_turn },
     { ACT_FILL_LIQUID, fill_liquid_do_turn },
@@ -328,6 +334,7 @@ activity_handlers::do_turn_functions = {
 
 const std::map< activity_id, std::function<void( player_activity *, player * )> >
 activity_handlers::finish_functions = {
+    { activity_id( "ACT_SCAN_BOOK" ), scan_book_finish },
     { ACT_BURROW, burrow_finish },
     { ACT_BUTCHER, butcher_finish },
     { ACT_BUTCHER_FULL, butcher_finish },
@@ -625,11 +632,9 @@ butchery_setup consider_butchery( const item &corpse_item, player &u, butcher_ty
     }
     // workshop butchery (full) prequisites
     if( action == BUTCHER_FULL ) {
-        const bool has_rope = inv.has_amount( itype_rope_30, 1 ) ||
-                              inv.has_amount( itype_rope_makeshift_30, 1 ) ||
-                              inv.has_amount( itype_hd_tow_cable, 1 ) ||
-                              inv.has_amount( itype_vine_30, 1 ) ||
-                              inv.has_amount( itype_grapnel, 1 );
+        const bool has_rope = inv.has_item_with( []( const item & it ) {
+            return it.has_flag( flag_BUTCHERY_ROPE );
+        } );
         const bool big_corpse = corpse.size >= creature_size::medium;
 
         if( big_corpse ) {
@@ -1840,7 +1845,7 @@ void activity_handlers::hotwire_finish( player_activity *act, player *p )
                                            act->values[1],
                                            p->bub_pos().z() ) ) ) {
         vehicle *const veh = &vp->vehicle();
-        const int mech_skill = act->values[2];
+        const auto mech_skill = act->values[2];
         if( mech_skill > rng( 1, 6 ) ) {
             //success
             veh->is_locked = false;
@@ -2188,7 +2193,6 @@ void activity_handlers::start_fire_finish( player_activity *act, player *p )
     }
     p->practice( skill_survival, act->index, 5 );
 
-    map &here = get_map();
     firestarter_actor::resolve_firestarter_use( *p, abs_to_bub( act->placement ) );
     act->set_to_null();
 }
@@ -2394,11 +2398,8 @@ void activity_handlers::hand_crank_do_turn( player_activity *act, player *p )
         p->mod_fatigue( fatigue_amount );
         p->mod_stamina( -fatigue_amount * 36 );
         if( hand_crank_item.ammo_capacity() > hand_crank_item.ammo_remaining() ) {
-            const auto current = hand_crank_item.ammo_remaining();
-            const auto capacity = hand_crank_item.ammo_capacity();
-            const auto next_charges = std::min( capacity, current + charge_amount );
-            hand_crank_item.ammo_set( ammo_type, next_charges );
-            if( next_charges >= capacity ) {
+            add_charges( hand_crank_item, { .qty = charge_amount, .fallback = ammo_type } );
+            if( hand_crank_item.ammo_remaining() >= hand_crank_item.ammo_capacity() ) {
                 act->moves_left = 0;
                 add_msg( m_info, _( fully_charged_message ) );
             }
@@ -3096,9 +3097,9 @@ void activity_handlers::mend_item_finish( player_activity *act, player *p )
 
     const auto mend = [&]( item * target ) -> void {
         target->faults.erase( *f );
-        if( method->turns_into )
+        if( const auto left = method->fault_left_on( *target ) )
         {
-            target->faults.emplace( *method->turns_into );
+            target->faults.emplace( *left );
         }
         // also_mends removes not just the fault picked to be mended, but this as well.
         if( method->also_mends )
@@ -3428,6 +3429,23 @@ void activity_handlers::butcher_do_turn( player_activity *act, player *p )
 
 void activity_handlers::read_do_turn( player_activity *act, player *p )
 {
+    if( !act->targets.empty() && act->targets.front() &&
+        is_digital_file( *act->targets.front() ) ) {
+        const auto reader = digital_reader_for( *p, *act->targets.front() );
+        if( !reader ) {
+            p->add_msg_if_player( m_bad, _( "Your reader is no longer available.  You stop studying." ) );
+            act->set_to_null();
+            return;
+        }
+        const auto drain_interval_minutes = std::max<int64_t>( 1,
+                                            reader->get().get_var( "digital_read_charge_interval_minutes",
+                                                    int64_t{ 1 } ) );
+        const auto drain_interval = time_duration::from_minutes( drain_interval_minutes );
+        if( action_time_scale::once_every_this_tick( drain_interval ) ) {
+            auto &device = reader->get();
+            p->consume_charges( device, device.type->charges_to_use() );
+        }
+    }
     if( p->is_player() ) {
         if( !act->str_values.empty() && act->str_values[0] == "martial_art" && one_in( 3 ) ) {
             if( act->values.empty() ) {
@@ -3721,7 +3739,7 @@ void activity_handlers::operation_do_turn( player_activity *act, player *p )
 
             if( p->has_bionic( bid ) ) {
                 p->perform_uninstall( bid, act->values[difficulty_value], act->values[success_value],
-                                      units::from_joule( act->values[max_power_value] ), act->values[pl_skill_value] );
+                                      act->values[pl_skill_value] );
             } else {
                 debugmsg( _( "Tried to uninstall %s, but you don't have this bionic installed." ), bid.c_str() );
                 p->remove_effect( effect_under_op );
@@ -4443,7 +4461,7 @@ void activity_handlers::train_pet_finish( player_activity *act, player *p )
 {
     auto mon = act->monsters[0].lock();
     if( mon && mon->type->pet_training &&
-        p->get_skill_level( skill_survival ) < mon->type->pet_training->min_skill ) {
+        p->get_skill_level( mon->type->pet_training->skill ) < mon->type->pet_training->min_skill ) {
         p->add_msg_if_player( m_bad,
                               _( "You lack the skill to train %s effectively." ),
                               act->str_values[0] );
@@ -4457,7 +4475,9 @@ void activity_handlers::train_pet_finish( player_activity *act, player *p )
     mon->remove_effect( effect_well_fed );
     mon->remove_effect( effect_ai_waiting );
     auto const bonded = p->getID() == mon->bonded_character_id;
-    auto skill_rating = 10 * p->get_skill_level( skill_survival );
+    const skill_id pet_skill = mon->type->pet_training ? mon->type->pet_training->skill :
+                               skill_survival;
+    auto skill_rating = 10 * p->get_skill_level( pet_skill );
     if( bonded ) { skill_rating *= 2; }
     if( skill_rating >= 100 || skill_rating >= rng( 0, 100 ) ) {
         if( mon && mon->type->pet_training ) {
@@ -4476,7 +4496,7 @@ void activity_handlers::train_pet_finish( player_activity *act, player *p )
         }
     } else {
         p->add_msg_if_player( m_neutral,
-                              _( "Training your %s takes time, it seems they are making a bit of progress at least." ),
+                              _( "Training your %s takes time, but they haven't learned anything new yet." ),
                               act->str_values[0] );
     }
     act->set_to_null();
@@ -4672,15 +4692,8 @@ void activity_handlers::robot_control_finish( player_activity *act, player *p )
 
     p->add_msg_if_player( _( "You unleash your override attack on the %s." ), z->name() );
 
-    /** @EFFECT_INT increases chance of successful robot reprogramming, vs difficulty */
-    /** @EFFECT_COMPUTER increases chance of successful robot reprogramming, vs difficulty */
-    const int computer_skill = p->get_skill_level( skill_id( "computer" ) );
-    const float randomized_skill = rng( 2, p->int_cur ) + computer_skill;
-    float success = computer_skill - 3 * z->type->difficulty / randomized_skill;
-    if( z->has_flag( MF_RIDEABLE_MECH ) ) {
-        success = randomized_skill - rng( 1, 11 );
-    }
-    // rideable mechs are not hostile, they have no AI, they do not resist control as much.
+    const auto success = success_chance::robot_override( { .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur },
+    { .difficulty = z->type->difficulty, .mech = z->has_flag( MF_RIDEABLE_MECH ) } );
     if( success >= 0 ) {
         p->add_msg_if_player( _( "You successfully override the %s's IFF protocols!" ),
                               z->name() );
@@ -4939,7 +4952,7 @@ void activity_handlers::spellcasting_finish( player_activity *act, player *p )
     [ & ]( sol::table & params ) {
         params["char"] = p;
         params["spell"] = spell_being_cast;
-        params["target_pos"] = &target;
+        params["target_pos"] = cata::detail::lua_coords::to_lua( target );
     } );
     if( spell_being_cast.type->lua_callbacks ) {
         spell_being_cast.type->lua_callbacks->call_on_cast( *p->as_character(), spell_being_cast, target );

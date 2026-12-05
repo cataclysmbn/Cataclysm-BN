@@ -9,7 +9,7 @@
 #include "avatar_functions.h"
 #include "bionics.h"
 #include "bionics_ui.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "catalua.h"
@@ -23,7 +23,7 @@
 #include "construction.h"
 #include "crafting.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "debug_menu.h"
 #include "diary.h"
@@ -34,7 +34,7 @@
 #include "game.h" // IWYU pragma: associated
 #include "game_constants.h"
 #include "game_inventory.h"
-#include "gamemode.h"
+#include "game/gamemode.h"
 #include "gates.h"
 #include "gun_mode.h"
 #include "help.h"
@@ -44,10 +44,10 @@
 #include "item.h"
 #include "item_contents.h"
 #include "item_group.h"
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 #include "itype.h"
 #include "iuse.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "make_static.h"
 #include "map/field.h"
@@ -56,7 +56,8 @@
 #include "map/map.h"
 #include "map/map_selector.h"
 #include "map/mapdata.h"
-#include "mapsharing.h"
+#include "map_memory.h"
+#include "utils/mapsharing.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
@@ -67,7 +68,7 @@
 #include "output.h"
 #include "overmap/overmap_ui.h"
 #include "panels.h"
-#include "perk.h"
+#include "game/perk.h"
 #include "player.h"
 #include "player_activity.h"
 #include "popup.h"
@@ -78,10 +79,10 @@
 #include "salvage.h"
 #include "scores_ui.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "travel/travel_destination.h"
 #include "type_id.h"
@@ -145,6 +146,22 @@ static const enchantment_value_id ench_val_REACH_RANGE_UNARMED( "REACH_RANGE_UNA
 
 namespace
 {
+
+auto is_terrain_memory( const memorized_terrain_tile &memory ) -> bool
+{
+    return !memory.tile.empty() && ter_str_id( memory.tile ).is_valid();
+}
+
+auto has_memorized_terrain_at( avatar &you, map &/*here*/, const tripoint_bub_ms &target ) -> bool
+{
+    if( !you.should_show_map_memory() ) {
+        return false;
+    }
+
+    const auto abs_target = bub_to_abs( target );
+    return is_terrain_memory( you.get_terrain_tile( abs_target ) ) ||
+           is_terrain_memory( you.get_memorized_tile( abs_target ) );
+}
 
 const flag_id flag_NO_GRAB( "NO_GRAB" );
 
@@ -2032,7 +2049,8 @@ bool game::handle_action()
             mouse_target = mouse_pos;
 
             if( act == ACTION_SELECT ) {
-                if( !avatar_knows_travel_destination( u, *mouse_target ) ) {
+                if( !avatar_knows_travel_destination( u, *mouse_target ) &&
+                    !has_memorized_terrain_at( u, m, *mouse_target ) ) {
                     return false;
                 }
                 // Note: The following has the potential side effect of
@@ -2109,7 +2127,7 @@ bool game::handle_action()
             case ACTION_CENTER:
                 u.view_offset.x() = driving_view_offset.x;
                 u.view_offset.y() = driving_view_offset.y;
-                u.view_offset.z() = u.bub_pos().z();
+                u.view_offset.z() = 0;
                 break;
 
             case ACTION_SHIFT_N:

@@ -4,19 +4,19 @@
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
 #include "creature.h"
 #include "creature_throw.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
@@ -29,7 +29,7 @@
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map/utils/map_functions.h"
@@ -45,15 +45,15 @@
 #include "output.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -3124,10 +3124,10 @@ void Character::perform_special_attacks( Creature &t, dealt_damage_instance &dea
                 practiced = true;
                 as_player()->practice( skill_unarmed, rng( 0, 10 ) );
             }
-        }
-        int dam = dealt_dam.total_damage();
-        if( dam > 0 ) {
-            player_hit_message( this, att.text, t, dam );
+            int dam = dealt_dam.total_damage();
+            if( dam > 0 ) {
+                player_hit_message( this, att.text, t, dam );
+            }
         }
     }
 }
@@ -3142,7 +3142,7 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
     if( has_active_bionic( bio_shock ) && get_power_level() >= bio_shock->power_trigger &&
         ( !is_armed() || primary_weapon().conductive() ) ) {
         mod_power_level( -bio_shock->power_trigger );
-        d.add_damage( DT_ELECTRIC, rng( 2, 10 ) );
+        d.add_damage( DT_ELECTRIC, rng( 5, 10 ) );
 
         if( is_player() ) {
             dump += string_format( _( "You shock %s." ), target ) + "\n";

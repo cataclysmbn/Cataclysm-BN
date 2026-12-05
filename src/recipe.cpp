@@ -1,6 +1,6 @@
 #include "recipe.h"
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "character.h"
@@ -14,8 +14,8 @@
 #include "mapgen/mapgen_functions.h"
 #include "output.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_id_utils.h"
 #include "translations.h"
 #include "type_id.h"

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 class Creature;
@@ -12,6 +12,8 @@ class Creature;
 enum class monster_plan_goal_kind : uint8_t {
     none,
     target_last_known,
+    /// Food that draws the monster, see food_lure::pick_lure_goal.
+    food,
 };
 
 /**

@@ -3,8 +3,9 @@
 #include "activity_type.h"
 #include "auto_pickup.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
+#include "catalua/consume_callbacks.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
 #include "catalua_sol.h"
@@ -14,7 +15,7 @@
 #include "character_id.h"
 #include "clzones.h"
 #include "color.h"
-#include "condition.h"
+#include "game/condition.h"
 #include "creature.h"
 #include "debug.h"
 #include "dialogue.h" // IWYU pragma: associated
@@ -31,15 +32,15 @@
 #include "item_contents.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "make_static.h"
 #include "map/map.h"
 #include "mapgen/mapgen_functions.h"
 #include "martialarts.h"
-#include "message_types.h"
+#include "game/message_types.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
@@ -50,23 +51,23 @@
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -871,7 +872,6 @@ void npc::handle_sound( const short heard_vol, sound_event sound )
 
     // Remember that our heard volume is in milli-decibels spl
     // Only sounds that are marked as being from a monster/npc/the player are passed to handle_sound, so we have a source creature.
-    map &here = get_map();
     const auto &spos = sound.origin;
 
     // What entity is the source of the sound? We effectively have two logic cases, source is a monster or source is a "player" i.e., the player character or an npc.
@@ -1240,6 +1240,16 @@ void npc::talk_to_u( bool radio_contact, bool enforce_first_topic )
             }
         }
         talk_topic next = d.opt( d_win, name, d.topic_stack.back() );
+
+        // Per-topic callbacks run before the general hook so the hook observes any redirect.
+        const auto callback_result = cata::run_dialogue_callback( next.id, [ &, this ]( auto & params ) {
+            params["npc"] = this;
+            params["next_topic"] = next.id;
+        } );
+        if( callback_result && !callback_result->empty() &&
+            *callback_result != d.topic_stack.back().id ) {
+            next = talk_topic( *callback_result );
+        }
 
         const auto hook_results = cata::run_hooks( "on_dialogue_option", [ &, this]( auto & params ) {
             params["npc"] = this;
@@ -2004,6 +2014,10 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
         // Special, dynamic tags go here
         else if( tag == "<yrwp>" ) {
             phrase.replace( fa, l, remove_color_tags( u.primary_weapon().tname() ) );
+        } else if( tag == "<u_name>" ) {
+            phrase.replace( fa, l, u.get_name() );
+        } else if( tag == "<npc_name>" ) {
+            phrase.replace( fa, l, me.get_name() );
         } else if( tag == "<mywp>" ) {
             if( !me.is_armed() ) {
                 phrase.replace( fa, l, _( "fists" ) );
@@ -3761,6 +3775,11 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, that hit the spot." );
         }
     } else if( to_eat.is_medication() || to_eat.get_contained().is_medication() ) {
+        const auto try_result = run_try_consume_callbacks( p, to_eat );
+        if( !try_result ) {
+            reason = _( "It doesn't look like a good idea to consume this…" );
+            return REFUSED;
+        }
         if( comest->tool ) {
             bool has = p.has_amount( comest->tool, 1 );
             if( item::count_by_charges( comest->tool ) ) {
@@ -3783,9 +3802,11 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, I used it." );
         }
 
+        const auto applied = consumed_med_values( p, to_eat, *try_result );
         to_eat.charges -= amount_used;
-        p.consume_effects( to_eat );
+        p.consume_effects( to_eat, *try_result );
         p.moves -= 250;
+        run_consume_callbacks( p, to_eat, applied );
     } else {
         debugmsg( "Unknown comestible type of item: %s\n", to_eat.tname() );
     }

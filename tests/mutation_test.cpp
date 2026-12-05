@@ -1,14 +1,14 @@
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
+#include "game/bodypart.h"
 #include "item.h"
 #include "mutation.h"
 #include "npc.h"
 #include "options.h"
 #include "player.h"
 #include "player_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <map>

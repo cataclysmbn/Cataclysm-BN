@@ -6,7 +6,7 @@
 
 #include "options.h"
 #include "output.h"
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 
 #if defined(_WIN32)
 #include "platform_win.h"

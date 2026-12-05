@@ -1,12 +1,13 @@
 #include "monexamine.h"
 
+#include "action_time_scale.h"
 #include "avatar.h"
 #include "avatar_action.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "debug.h"
 #include "enums.h"
@@ -16,16 +17,17 @@
 #include "itype.h"
 #include "iuse.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
 #include "output.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "skill.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "type_id.h"
@@ -515,10 +517,10 @@ bool monexamine::pet_menu( monster &z )
     } else if( z.training_level >= z.type->pet_training->max_level ) {
         amenu.addentry( train_combat_pet, false, '[', _( "Train %s (level %d/%d - fully trained)" ),
                         pet_name, z.training_level, z.type->pet_training->max_level );
-    } else if( get_player_character().get_skill_level( skill_survival ) <
+    } else if( get_player_character().get_skill_level( z.type->pet_training->skill ) <
                z.type->pet_training->min_skill ) {
-        amenu.addentry( train_combat_pet, false, '[', _( "Train %s (requires survival %d)" ), pet_name,
-                        z.type->pet_training->min_skill );
+        amenu.addentry( train_combat_pet, false, '[', _( "Train %s (requires %s %d)" ), pet_name,
+                        z.type->pet_training->skill->name(), z.type->pet_training->min_skill );
     } else if( !z.has_effect( effect_well_fed ) ) {
         amenu.addentry( train_combat_pet, false, '[', _( "Train %s (requires well-fed)" ), pet_name );
     } else {
@@ -659,7 +661,7 @@ bool monexamine::pet_menu( monster &z )
     const auto cb_actor = z.get_lua_callbacks();
     if( cb_actor ) {
         const auto entries = cb_actor->call_get_examine_menu_entries( you, z );
-        for( const auto entry : entries ) {
+        for( const auto &entry : entries ) {
             if( entry.valid() ) {
                 lua_entries.push_back( entry );
             }
@@ -668,7 +670,7 @@ bool monexamine::pet_menu( monster &z )
 
     const auto hook_results = cata::run_hooks( "on_monster_get_examine_menu_entries",
     [&]( auto & params ) { params["avatar"] = &you; params["monster"] = &z; } );
-    for( const auto results = cata::get_hook_results( hook_results ); const auto result : results ) {
+    for( const auto results = cata::get_hook_results( hook_results ); const auto &result : results ) {
         if( !result.is<sol::table>() ) { continue; }
 
         const sol::table &entries_table = result.as<sol::table>();
@@ -692,7 +694,7 @@ bool monexamine::pet_menu( monster &z )
     } );
 
     int last_int = COUNT - 1;
-    for( const auto entry : lua_entries ) {
+    for( const auto &entry : lua_entries ) {
         last_int++;
         lua_entries_map.emplace( last_int, entry );
         amenu.addentry( last_int, true, ' ', entry.menu_label );
@@ -878,7 +880,7 @@ static item *pet_armor_loc( monster &z )
     auto filter = [z]( const item & it ) {
         return z.type->bodytype == it.get_pet_armor_bodytype() &&
                z.get_volume() >= it.get_pet_armor_min_vol() &&
-               z.get_volume() <= it.get_pet_armor_max_vol();
+               z.get_volume() < it.get_pet_armor_max_vol();
     };
 
     return game_menus::inv::titled_filter_menu( filter, get_avatar(), _( "Pet armor" ), "",
@@ -1025,12 +1027,14 @@ bool monexamine::mfriend_menu( monster &z )
         unload_weapons,
         change_orders,
         disable_pet,
-        attack
+        attack,
+        COUNT
     };
 
     uilist amenu;
     const std::string pet_name = z.get_name();
     const auto mon_item_id = z.type->revert_to_itype;
+    avatar &you = get_avatar();
 
     amenu.text = string_format( _( "What to do with your %s?" ), pet_name );
 
@@ -1054,8 +1058,53 @@ bool monexamine::mfriend_menu( monster &z )
     }
     amenu.addentry( attack, true, 'a', _( "Attack" ) );
 
+    std::vector<lua_menu_entry> lua_entries {};
+    std::map<int, lua_menu_entry> lua_entries_map;
+    const auto cb_actor = z.get_lua_callbacks();
+    if( cb_actor ) {
+        const auto entries = cb_actor->call_get_examine_menu_entries( you, z );
+        for( const auto &entry : entries ) {
+            if( entry.valid() ) {
+                lua_entries.push_back( entry );
+            }
+        }
+    }
+
+    const auto hook_results = cata::run_hooks( "on_monster_get_examine_menu_entries",
+    [&]( auto & params ) { params["avatar"] = &you; params["monster"] = &z; } );
+    for( const auto results = cata::get_hook_results( hook_results ); const auto &result : results ) {
+        if( !result.is<sol::table>() ) { continue; }
+
+        const sol::table &entries_table = result.as<sol::table>();
+        const int size = entries_table.size();
+        for( int j = 1; j <= size; ++j ) {
+            sol::optional<sol::table> entry_opt = entries_table[j];
+            if( !entry_opt.has_value() ) {
+                debugmsg( "Empty entry at index %d", j );
+                continue;
+            }
+
+            const sol::table &entry = *entry_opt;
+            std::string id = entry.get<std::string>( "menu_id" );
+            std::string label = entry.get<std::string>( "menu_label" );
+            lua_entries.emplace_back( id, label );
+        }
+    }
+
+    std::ranges::sort( lua_entries, []( const lua_menu_entry & a, const lua_menu_entry & b ) {
+        return a.menu_label > b.menu_label;
+    } );
+
+    int last_int = COUNT - 1;
+    for( const auto &entry : lua_entries ) {
+        last_int++;
+        lua_entries_map.emplace( last_int, entry );
+        amenu.addentry( last_int, true, ' ', entry.menu_label );
+    }
+
     amenu.query();
     const int choice = amenu.ret;
+    std::string entry_str_id;
 
     switch( choice ) {
         case push_monster:
@@ -1084,7 +1133,17 @@ bool monexamine::mfriend_menu( monster &z )
             }
             break;
         default:
+            if( choice >= COUNT ) {
+                entry_str_id = lua_entries_map[choice].menu_id;
+            }
             break;
+    }
+    if( !entry_str_id.empty() ) {
+        if( cb_actor ) {
+            cb_actor->call_on_examine_menu_entry( you, z, entry_str_id );
+        }
+        cata::run_hooks( "on_monster_examine_menu_entry", [&](
+        auto & params ) { params["avatar"] = &you; params["monster"] = &z; params["entry"] = entry_str_id; } );
     }
 
     return true;
@@ -1343,11 +1402,13 @@ void monexamine::play_with( monster &z )
 {
     std::string pet_name = z.get_name();
     avatar &you = get_avatar();
-    const int turns = rng( 50, 125 ) * 100;
+    const auto turns = rng( 50, 125 ) * 100;
     you.assign_activity( ACT_PLAY_WITH_PET, turns );
     you.activity->monsters.push_back( g->shared_from( z ) );
     you.activity->str_values.push_back( pet_name );
-    z.add_effect( effect_ai_waiting, time_duration::from_turns( turns ) );
+    // A slow avatar plays for more turns than the moves say. play_with_pet_finish ends the wait.
+    z.add_effect( effect_ai_waiting, time_duration::from_turns( action_time_scale::turns_for_progress(
+                      you.activity->moves_left, you.activity->speed.calendar_moves_per_turn() ) ) );
     z.on_pet_bonding( you.as_character() );
 }
 

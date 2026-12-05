@@ -3,36 +3,48 @@
 #include "catalua_bindings.h"
 #include "catalua_bindings_game_internal.h"
 #include "catalua_bindings_utils.h"
-#include "catalua_coord.h"
-#include "catalua_impl.h"
-#include "catalua_log.h"
+#include "catalua/catalua_coord.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_item_filters.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
+#include "character.h"
+#include "character_id.h"
 #include "creature_tracker.h"
 #include "distribution_grid.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "game.h"
 #include "iexamine.h"
 #include "init.h"
 #include "inventory.h"
-#include "line.h"
-#include "lua_action_menu.h"
+#include "math/line.h"
+#include "catalua/lua_action_menu.h"
 #include "map/lightmap.h"
 #include "map/map.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
+#include "options.h"
 #include "overmap/overmapbuffer.h"
+#include "scenario.h"
+#include "utils/string_utils.h"
 #include "sol/forward.hpp"
 #include "sol/sol.hpp"
 #include "units_temperature.h"
 #include "weather/weather.h"
 
 #include <algorithm>
+#include <charconv>
+#include <cmath>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "dimension_info.h"
@@ -41,7 +53,7 @@
 #include "overmap/overmap.h"
 #include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "point.h"
+#include "math/point.h"
 namespace
 {
 
@@ -486,6 +498,194 @@ auto place_player_dimension_at( const dimension_travel_options &opts ) -> bool
     return true;
 }
 
+auto event_type_from_string( const std::string &name ) -> event_type
+{
+    if( !io::enum_is_valid<event_type>( name ) ) {
+        throw std::runtime_error( string_format( "unknown event_type '%s'", name ) );
+    }
+    return io::string_to_enum<event_type>( name );
+}
+
+/// Events that only the game itself may send: a second `game_start` breaks the
+/// statistics tracker (it asserts that the game starts once), and `game_over`
+/// ends the memorial log.
+auto is_reserved_event( const event_type type ) -> bool
+{
+    return type == event_type::game_start || type == event_type::game_over;
+}
+
+auto lua_integer( const sol::object &value ) -> std::optional<int>
+{
+    if( value.get_type() != sol::type::number ) {
+        return std::nullopt;
+    }
+    const auto number = value.as<double>();
+    if( std::trunc( number ) != number ) {
+        return std::nullopt;
+    }
+    // Casting an out-of-range value (which includes infinities) to int is
+    // undefined behavior, so reject it instead of wrapping it around.
+    if( number < static_cast<double>( std::numeric_limits<int>::min() ) ||
+        number > static_cast<double>( std::numeric_limits<int>::max() ) ) {
+        return std::nullopt;
+    }
+    return static_cast<int>( number );
+}
+
+auto character_id_from_lua( const sol::object &value ) -> std::optional<int>
+{
+    if( value.is<avatar *>() ) {
+        return value.as<avatar *>()->getID().get_value();
+    }
+    if( value.is<npc *>() ) {
+        return value.as<npc *>()->getID().get_value();
+    }
+    if( value.is<Character *>() ) {
+        return value.as<Character *>()->getID().get_value();
+    }
+    if( value.is<character_id>() ) {
+        return value.as<character_id>().get_value();
+    }
+    if( value.get_type() == sol::type::string ) {
+        const auto text = value.as<std::string>();
+        auto id = 0;
+        const auto *const last = text.data() + text.size();
+        const auto [ptr, ec] = std::from_chars( text.data(), last, id );
+        if( ec != std::errc() || ptr != last ) {
+            return std::nullopt;
+        }
+        return id;
+    }
+    return lua_integer( value );
+}
+
+auto event_field_to_string( cata_variant_type type, const std::string &field_name,
+                            const sol::object &value ) -> std::string
+{
+    const auto wrong_type = [&]() -> std::runtime_error {
+        return std::runtime_error( string_format(
+                                       "event field '%s' (type %s): unsupported Lua value type '%s'", field_name,
+                                       io::enum_to_string( type ),
+                                       sol::type_name( value.lua_state(), value.get_type() ) ) );
+    };
+    switch( type ) {
+        case cata_variant_type::character_id: {
+            if( const auto id = character_id_from_lua( value ) ) {
+                return std::to_string( *id );
+            }
+            break;
+        }
+        case cata_variant_type::bool_:
+            if( value.get_type() == sol::type::boolean ) {
+                return std::to_string( static_cast<int>( value.as<bool>() ) );
+            }
+            break;
+        case cata_variant_type::int_:
+            if( const auto number = lua_integer( value ) ) {
+                return std::to_string( *number );
+            }
+            break;
+        default: {
+            auto text = std::optional<std::string>();
+            if( value.get_type() == sol::type::string ) {
+                text = value.as<std::string>();
+            } else if( const auto number = lua_integer( value ) ) {
+                text = std::to_string( *number );
+            }
+            if( !text ) {
+                break;
+            }
+            if( !cata_variant::from_string( type, std::string( *text ) ).is_valid() ) {
+                throw std::runtime_error( string_format(
+                                              "event field '%s' (type %s): invalid value '%s'", field_name,
+                                              io::enum_to_string( type ), *text ) );
+            }
+            return *text;
+        }
+    }
+    throw wrong_type();
+}
+
+// Every value is converted and checked before the event is sent, so an error
+// leaves no partial statistics behind.
+auto send_event_impl( const std::string &name, const sol::object &payload ) -> void
+{
+    if( !g ) {
+        throw std::runtime_error( "gapi.send_event: no active game" );
+    }
+    const auto type = event_type_from_string( name );
+    if( is_reserved_event( type ) ) {
+        throw std::runtime_error( string_format(
+                                      "event '%s' is sent by the game and cannot be sent from Lua", name ) );
+    }
+    const auto fields = cata::event::get_fields( type );
+    cata::event::data_type data;
+
+    // Dispatch on the raw Lua type: sol's `is<sol::table>()` also matches
+    // usertypes, which must stay in the bare-object branch below.
+    switch( payload.get_type() ) {
+        case sol::type::table: {
+            const auto tbl = payload.as<sol::table>();
+            auto missing = std::vector<std::string>();
+            for( const auto &[field_name, field_type] : fields ) {
+                const sol::object value = tbl.get<sol::object>( field_name );
+                if( value.get_type() == sol::type::lua_nil ) {
+                    missing.push_back( field_name );
+                    continue;
+                }
+                data.emplace( field_name, cata_variant::from_string(
+                                  field_type, event_field_to_string( field_type, field_name, value ) ) );
+            }
+            if( !missing.empty() ) {
+                // `fields` is an unordered map, so name every missing field
+                // in a fixed order instead of whichever the iteration found.
+                std::ranges::sort( missing );
+                throw std::runtime_error( string_format(
+                                              "event '%s': missing required field%s %s", name,
+                                              missing.size() > 1 ? "s" : "", join( missing, ", " ) ) );
+            }
+            for( const auto &pair : tbl ) {
+                if( !pair.first.is<std::string>() ) {
+                    throw std::runtime_error( string_format(
+                                                  "event '%s': field names must be strings", name ) );
+                }
+                const auto key = pair.first.as<std::string>();
+                if( !fields.contains( key ) ) {
+                    throw std::runtime_error( string_format(
+                                                  "event '%s': unknown field '%s'", name, key ) );
+                }
+            }
+            break;
+        }
+        case sol::type::lua_nil:
+        case sol::type::none: {
+            if( !fields.empty() ) {
+                auto names = fields
+                             | std::views::keys
+                             | std::ranges::to<std::vector<std::string>>();
+                std::ranges::sort( names );
+                throw std::runtime_error( string_format(
+                                              "event '%s': requires the fields %s; pass them as a table", name,
+                                              join( names, ", " ) ) );
+            }
+            break;
+        }
+        default: {
+            // A bare value is shorthand for the single `character` field.
+            if( fields.size() != 1 || !fields.contains( "character" ) ) {
+                throw std::runtime_error( string_format(
+                                              "event '%s': pass the event fields as a table", name ) );
+            }
+            data.emplace( "character",
+                          cata_variant::from_string( cata_variant_type::character_id,
+                                  event_field_to_string( cata_variant_type::character_id, "character", payload ) ) );
+            break;
+        }
+    }
+
+    g->events().send( cata::event( type, calendar::turn, std::move( data ) ) );
+}
+
 } // namespace
 
 void cata::detail::reg_game_api( sol::state &lua )
@@ -495,6 +695,19 @@ void cata::detail::reg_game_api( sol::state &lua )
 
     luna::set_fx( lib, "get_avatar", &get_avatar );
     luna::set_fx( lib, "get_map", &get_map );
+    DOC( "Returns the scenario the current game started with, or nil if no game is active." );
+    luna::set_fx( lib, "get_scenario", []() -> const scenario * { return get_scenario(); } );
+    DOC( "Sends a game event by name so statistics, achievements and the memorial keep working when the triggering logic is implemented in Lua.  " );
+    DOC( "Event names and their fields are the `event_type` values and `event_spec` fields listed in `src/event.h`.  " );
+    DOC( "The payload is a table keyed by the event's field names (e.g. `{ character = who, itype = \"marloss_berry\" }` for `consumes_marloss_item`), a bare Character-like object for events whose only field is `character`, or nil for events without fields.  " );
+    DOC( "`character` fields accept a Character-like object, a character_id, or an integer id; `bool` fields take a Lua boolean; `int` fields take an integer; every other field takes a string (an integer is converted to its string form) that must be a valid value for the field, e.g. an existing item id.  " );
+    DOC( "Unknown event names, unknown, missing or invalid fields raise Lua errors and send nothing.  `game_start` and `game_over` are sent only by the game." );
+    DOC( "Events can do more than feed statistics, achievements and the memorial: some subscribers have gameplay effects (for example, `player_levels_spell` teaches the follow-up spells that leveling a spell grants), so send an event only when the action it describes actually happened." );
+    luna::set_fx( lib, "send_event",
+                  sol::overload(
+                      []( const std::string & name, sol::this_state lua ) -> void { send_event_impl( name, sol::make_object( lua, sol::lua_nil ) ); },
+                      &send_event_impl
+                  ) );
     luna::set_fx( lib, "bub_to_abs",
                   sol::overload(
                       []( const tripoint_bub_ms & p ) -> tripoint_abs_ms { return bub_to_abs( p ); },
@@ -548,6 +761,8 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "reset_dimension", []( const std::string & dim_id ) -> bool {
         return g->reset_dimension( dimension_id( dim_id ) );
     } );
+    DOC( "Returns a counter that changes whenever the traits of a character may change: a mutation is gained or lost, or an enchantment grants or removes one." );
+    luna::set_fx( lib, "trait_generation", &character_trait_generation );
     luna::set_fx( lib, "current_turn", []() -> time_point { return calendar::turn; } );
     luna::set_fx( lib, "turn_zero", []() -> time_point { return calendar::turn_zero; } );
     luna::set_fx( lib, "before_time_starts", []() -> time_point { return calendar::before_time_starts; } );
@@ -840,6 +1055,78 @@ void cata::detail::reg_game_api( sol::state &lua )
         }, title, radius, failure );
     } );
 
+    DOC( "Returns items on the map within a radius of a point, matching every given filter, as an array of Item.  " );
+    DOC( "Items inside containers on the ground are included.  " );
+    DOC( "Takes a table where each key is a filter; unknown keys show a debug message and are ignored. Available filters:  " );
+    DOC( "* `pos` (Tripoint): Center point to search around.  " );
+    DOC( "* `radius` (integer, optional): Search radius in tiles. Defaults to the pickup range.  " );
+    DOC( "* `category` (string or string[]): Item category id is one of these, e.g. \"food\".  " );
+    DOC( "* `type` (ItemTypeId or ItemTypeId[]): Item type is one of these.  " );
+    DOC( "* `is_food` (boolean): Whether the item is food.  " );
+    DOC( "* `flags` (FlagId or FlagId[]): Item has at least one of these flags.  " );
+    DOC( "* `need_charges` (boolean): Tool items must have charges left.  " );
+    DOC( "* `has_charges` (table): { id = ItemTypeId, amount = integer }: item type is `id` and has at least `amount` charges.  " );
+    DOC( "* `addiction_type` (AddictionType, string, or array of those): Comestible's addiction type is one of these, e.g. `AddictionType.ALCOHOL` or `\"alcohol\"`.  " );
+    DOC( "* `material` (MaterialTypeId, string, or array of those): Item is made of at least one of these materials, e.g. `\"stone\"`.  " );
+    DOC( "The `worn` and `wielded` filters only apply to `Character:get_items_if` and are ignored here." );
+    luna::set_fx( lib, "get_items_if", []( sol::this_state s, sol::table filters ) -> sol::table {
+        sol::state_view lua( s );
+        const auto pos = filters["pos"].get<tripoint_bub_ms>();
+        const auto radius = filters.get_or<int>( "radius", PICKUP_RANGE );
+        const auto parsed = item_filters_from_lua( filters, { "pos", "radius" } );
+        if( parsed.worn || parsed.wielded )
+        {
+            debugmsg( "`worn`/`wielded` filters are not applicable to map items and were ignored" );
+        }
+        auto out = lua.create_table();
+        auto idx = 1;
+        auto collect = [&]( item * node ) -> void {
+            if( matches_item_filters( parsed, *node ) )
+            {
+                out[idx++] = node;
+            }
+        };
+        for( const auto pt : g->m.points_in_radius( pos, radius ) )
+        {
+            for( const auto *it : g->m.i_at( pt ) ) {
+                // visit_items covers the item itself and everything inside its containers
+                const_cast<item *>( it )->visit_items( [&collect]( item * node, item * ) -> VisitResponse {
+                    collect( node );
+                    return VisitResponse::NEXT;
+                } );
+            }
+        }
+        return out;
+    } );
+
+    DOC( "Opens an item selection menu listing the player's inventory and nearby items that match the given filters, and returns the chosen item or nil.  " );
+    DOC( "Takes a table with keys:  " );
+    DOC( "* `title` (string): Menu title.  " );
+    DOC( "* `failure` (string): Message shown when no item passes the filter.  " );
+    DOC( "* `radius` (integer, optional): Search radius for nearby items. Defaults to the pickup range.  " );
+    DOC( "* plus any filter key accepted by `gapi.get_items_if` (e.g. `category`, `type`, `is_food`, `flags`, `need_charges`, `has_charges`, `addiction_type`, `material`).  " );
+    DOC( "Containers whose contents match a filter are listed as well; the returned item is then the container itself." );
+    luna::set_fx( lib, "inv_map_splice_if", []( sol::table opts ) -> item* {
+        auto title = opts.get<std::string>( "title" );
+        auto failure = opts.get<std::string>( "failure" );
+        auto radius = opts.get_or<int>( "radius", PICKUP_RANGE );
+        const auto parsed = item_filters_from_lua( opts, { "title", "failure", "radius" } );
+        const auto matches = [&parsed]( const item & e ) -> bool {
+            auto found = false;
+            // visit_items covers the item itself and everything inside its containers
+            const_cast<item &>( e ).visit_items( [&]( item * node, item * ) -> VisitResponse {
+                if( matches_item_filters( parsed, *node ) )
+                {
+                    found = true;
+                    return VisitResponse::ABORT;
+                }
+                return VisitResponse::NEXT;
+            } );
+            return found;
+        };
+        return g->inv_map_splice( matches, title, radius, failure );
+    } );
+
     DOC( "Runs a function editing the player's inventory and nearby items.  " );
     DOC( "Takes a table with keys:  " );
     DOC( "* `func` (function): Editing function called with a table { item = Item }. Must return a boolean.  " );
@@ -861,6 +1148,22 @@ void cata::detail::reg_game_api( sol::state &lua )
 
             check_func_result( res );
         } );
+    } );
+
+    luna::set_fx( lib, "get_option", []( std::string name ) -> std::string {
+        return get_option<std::string>( name );
+    } );
+
+    luna::set_fx( lib, "get_option_bool", []( std::string name ) -> bool {
+        return get_option<bool>( name );
+    } );
+
+    luna::set_fx( lib, "get_option_int", []( std::string name ) -> int {
+        return get_option<int>( name );
+    } );
+
+    luna::set_fx( lib, "get_option_float", []( std::string name ) -> float {
+        return get_option<float>( name );
     } );
 
     reg_game_api_creature_queries( lib );

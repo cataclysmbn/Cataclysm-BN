@@ -4,11 +4,11 @@
 #include "character.h"
 #include "character_effects.h"
 #include "character_functions.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "game.h"
 #include "int_id.h"
 #include "map/field_type.h"
@@ -26,15 +26,14 @@
 #include "player_activity.h"
 #include "pldata.h"
 #include "rng.h"
-#include "sdl_wrappers.h"
 #include "sounds.h"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "teleport.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 
 #include <algorithm>
@@ -754,9 +753,11 @@ void Character::hardcoded_effects( effect &it )
                     if( g->m.impassable( dest ) ) {
                         g->m.make_rubble( dest, f_rubble_rock );
                     }
-                    MonsterGroupResult spawn_details = MonsterGroupManager::GetResultFromGroup(
-                                                           GROUP_NETHER );
-                    g->place_critter_at( spawn_details.name, dest );
+                    auto spawn_details_vec = MonsterGroupManager::GetResultFromGroup(
+                                                 GROUP_NETHER );
+                    for( auto spawn_details : spawn_details_vec ) {
+                        g->place_critter_at( spawn_details.name, dest );
+                    }
                     if( g->u.sees( dest ) ) {
                         g->cancel_activity_or_ignore_query( distraction_type::hostile_spotted_far,
                                                             _( "A monster appears nearby!" ) );

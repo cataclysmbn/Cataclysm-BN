@@ -13,7 +13,7 @@
 #include "json.h"
 #include "output.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "units_serde.h"
 #include "ui.h"
 #include "uistate.h"

@@ -14,7 +14,7 @@ Enchantments make it possible to specify custom effects provided by item, bionic
 
 All conditions must pass for it to be valid, if there are no conditions it is automatically true
 
-For all basegame values see [here](#Basegame-Enchantment-Condition-ID-List)
+For all basegame values see [here](#basegame-enchantment-condition-id-list)
 
 #### emitter
 
@@ -133,9 +133,13 @@ Syntax for single entry:
   "value": "VALUE_ID_STRING",
 
   // Additive bonus. Optional integer number, default is 0.
-  // Ignored for:
-  // METABOLISM, MANA_REGEN, STAMINA_CAP, STAMINA_REGEN, THIRST, FATIGUE
   "add": 13,
+
+  // Alternatively, all of these can be based off character resources
+  "add": {
+    "val": "hungry", // Scale based off hunger
+    "per": 0.1 // Every 10 hunger, add 1 to the value
+  },
 
   // Multiplicative bonus. Optional, default is 0.
   "multiply": -0.3
@@ -158,19 +162,19 @@ being applied to the base value.
 Since there's no limit on number of enchantments the character can have at a time, the final
 calculated values have hardcoded bounds to prevent unintended behavior.
 
-For all basegame values see [here](#Basegame-Enchantment-Value-ID-List)
+For all basegame values see [here](#basegame-enchantment-value-id-list)
 
 #### Flags
 
 (array) of enchantment_flag_id values
 
-For all basegame values see [here](#Basegame-Enchantment-Flag-ID-List)
+For all basegame values see [here](#basegame-enchantment-flag-id-list)
 
 #### Flags
 
 (array) of enchantment_vision_id values
 
-For reference on how to make one see [here](#Enchantment-Vision)
+For reference on how to make one see [here](#enchantment-vision)
 
 #### Immune Effects
 
@@ -692,7 +696,7 @@ There is no limit.
 
 ##### UNCANNY_DODGE
 
-0-1 chance to dodge bullets. `base_value` is 0.
+0-100 chance to dodge bullets. `base_value` is 0.
 Each uncanny dodge takes 100 stamina.
 Any values below 0 or above 1 will have the same effect as at 0 and at 1 respectively
 
@@ -704,7 +708,7 @@ to dodge roll.
 
 ##### FORCEFIELD
 
-0-1 chance to block damage of a damage type. `base_value` is 0.
+0-100 chance to block damage of a damage type. `base_value` is 0.
 
 | Set         | Values                                                 | Use                            |
 | ----------- | ------------------------------------------------------ | ------------------------------ |

@@ -24,13 +24,13 @@
 #include "npc.h"
 #include "output.h"
 #include "player.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 
 namespace
 {

@@ -1,32 +1,32 @@
 #include "mattack_actors.h"
 
-#include "ammo_effect.h"
-#include "assign.h"
+#include "item/ammo_effect.h"
+#include "utils/assign.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "creature.h"
-#include "creature_functions.h"
+#include "game/creature_functions.h"
 #include "enums.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "gun_mode.h"
 #include "int_id.h"
 #include "item.h"
 #include "itype.h"
 #include "iuse_actor.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/utils/map_functions.h"
 #include "map_iterator.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "ranged.h"
 #include "rng.h"
 #include "sounds.h"
@@ -181,21 +181,17 @@ std::unique_ptr<mattack_actor> mon_spellcasting_actor::clone() const
 void mon_spellcasting_actor::load_internal( const JsonObject &obj, const std::string & )
 {
     std::string sp_id;
-    fake_spell intermediate;
-    mandatory( obj, was_loaded, "spell_data", intermediate );
-    self = intermediate.self;
-    translation monster_message;
+    mandatory( obj, was_loaded, "spell_data", spell_data );
+    self = spell_data.self;
     optional( obj, was_loaded, "monster_message", monster_message,
               //~ "<Monster Display name> cast <Spell Name> on <Target name>!"
               to_translation( "%1$s casts %2$s at %3$s!" ) );
-    spell_data = intermediate.get_spell();
-    spell_data.set_message( monster_message );
 }
 
 void mon_spellcasting_actor::finalize()
 {
     avatar fake_player;
-    move_cost = spell_data.casting_time( fake_player );
+    move_cost = spell_data.get_spell().casting_time( fake_player );
 }
 
 bool mon_spellcasting_actor::call( monster &mon ) const
@@ -211,13 +207,15 @@ bool mon_spellcasting_actor::call( monster &mon ) const
 
     const auto target = self ? mon.bub_pos() : mon.attack_target()->bub_pos();
 
-    std::string fx = spell_data.effect();
+    spell real_spell_data = spell_data.get_spell();
+    real_spell_data.set_message( monster_message );
+    std::string fx = real_spell_data.effect();
     // is the spell an attack that needs to hit the target?
     // examples of spells that don't: summons, teleport self
     const bool targeted_attack = fx == "target_attack" || fx == "projectile_attack" ||
                                  fx == "cone_attack" || fx == "line_attack";
 
-    if( targeted_attack && rl_dist( mon.bub_pos(), target ) > spell_data.range() ) {
+    if( targeted_attack && rl_dist( mon.bub_pos(), target ) > real_spell_data.range() ) {
         return false;
     }
 
@@ -227,10 +225,10 @@ bool mon_spellcasting_actor::call( monster &mon ) const
     }
 
     if( g->u.sees( target ) ) {
-        add_msg( spell_data.message(), mon.disp_name(), spell_data.name(), target_name );
+        add_msg( real_spell_data.message(), mon.disp_name(), real_spell_data.name(), target_name );
     }
 
-    spell_data.cast_all_effects( mon, target );
+    real_spell_data.cast_all_effects( mon, target );
 
     return true;
 }
@@ -452,7 +450,7 @@ bool melee_actor::call( monster &z ) const
     const int acc = accuracy >= 0 ? accuracy : static_cast<int>( z.get_melee() );
     int hitspread = target->deal_melee_attack( &z, dice( acc, 10 ) );
 
-    if( hitspread < 0 ) {
+    if( hitspread < 0 || target->uncanny_dodge() ) {
         auto msg_type = target->is_avatar() ? m_warning : m_info;
         sfx::play_variant_sound( "mon_bite", "bite_miss", sfx::get_heard_volume( z.bub_pos(), 50 ),
                                  sfx::get_heard_angle( z.bub_pos() ) );
@@ -483,6 +481,13 @@ bool melee_actor::call( monster &z ) const
                                  sfx::get_heard_angle( z.bub_pos() ) );
         target->add_msg_player_or_npc( m_neutral, no_dmg_msg_u, no_dmg_msg_npc, z.name(),
                                        body_part_name_accusative( bp_hit ) );
+    }
+    // Deal radiation damage unless resisted/immune, bypass protection depending on if we broke through armor
+    if( z.has_flag( MF_IRRADIATED ) ) {
+        Character *ch = target->as_character();
+        if( ch != nullptr ) {
+            ch->irradiate( damage.total_damage(), damage_total > 0 );
+        }
     }
     if( throw_strength > 0 && !target->has_flag( MF_IMMOBILE ) ) {
         auto msg_type = target->attitude_to( g->u ) == Attitude::A_FRIENDLY ? m_bad : m_neutral;
@@ -641,6 +646,14 @@ void gun_actor::load_internal( const JsonObject &obj, const std::string & )
     obj.read( "require_sunlight", require_sunlight );
 
     obj.read( "no_crits", no_crits );
+}
+
+void gun_actor::check( const mtype_id &src ) const
+{
+    if( !gun_type.is_valid() ) {
+        throw JsonError( string_format( "item_id %s in gun actor for %s is invalid.", gun_type.str(),
+                                        src.str() ) );
+    }
 }
 
 std::unique_ptr<mattack_actor> gun_actor::clone() const

@@ -13,7 +13,7 @@
 #include "input.h"
 #include "int_id.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -30,11 +30,11 @@
 #include "overmap/omdata.h"
 #include "overmap/overmapbuffer.h"
 #include "scent_map.h"
-#include "shadowcasting.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "math/shadowcasting.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "trap.h"
 #include "ui.h"
@@ -2055,7 +2055,6 @@ void editmap::edit_mapgen()
     } );
     restore_on_out_of_scope<std::string> info_txt_prev( info_txt_curr );
     restore_on_out_of_scope<std::string> info_title_prev( info_title_curr );
-    map &here = get_map();
 
     do {
         auto abs_pos = bub_to_abs( target.xy() );

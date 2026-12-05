@@ -9,17 +9,18 @@
 #include "itype.h"
 #include "json.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "options.h"
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
 #include "popup.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "type_id.h"
 #include "ui_manager.h"
 
+#include <algorithm>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -99,7 +100,10 @@ ret_val<bool> try_salvage( const item &target, quality_cache &q_cache )
         }
         return ret_val<bool>::make_failure( ret );
     }
-    if( !target.contents.empty() ) {
+    // Allow tool and gun mods. As in disassembly, the player gets removable mods back and loses
+    // installed tool mods.
+    const auto is_mod = []( const auto * it ) { return it->is_toolmod() || it->is_gunmod(); };
+    if( !std::ranges::all_of( target.contents.all_items_top(), is_mod ) ) {
         return ret_val<bool>::make_failure(
                    string_format( _( "Please empty the %s before salvaged it up." ), target.tname() ) );
     }

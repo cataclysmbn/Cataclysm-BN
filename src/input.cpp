@@ -25,16 +25,17 @@
 #include "json.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "popup.h"
 #include "profile.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "color.h"
-#include "point.h"
+#include "math/point.h"
+#include "utils/json_files.h"
 
 using std::min; // from <algorithm>
 using std::max;
@@ -118,7 +119,7 @@ void input_manager::init()
     reset_timeout();
 
     // recursively load all keybindings from the data/raw directory
-    for( const auto &file : get_files_from_path( ".json", PATH_INFO::keybindingsdir(), true, true ) ) {
+    for( const auto &file : get_json_files( PATH_INFO::keybindingsdir() ) ) {
         try {
             load( file, false );
         } catch( const JsonError &err ) {

@@ -1,11 +1,12 @@
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 
 namespace cata
 {
 
 constexpr auto hook_names = std::array
 {
+    "on_character_consume",
     "on_character_death",
     "on_character_display_skill_action",
     "on_character_display_skill_info",
@@ -13,6 +14,7 @@ constexpr auto hook_names = std::array
     "on_character_effect_added",
     "on_character_effect_removed",
     "on_character_reset_stats",
+    "on_character_try_consume",
     "on_character_try_move",
     "on_character_try_wear",
     "on_character_try_takeoff",

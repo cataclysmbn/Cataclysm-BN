@@ -6,7 +6,7 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "translations.h"
 #include "world.h"
@@ -57,6 +57,7 @@ bool map_memory::has_memory_for_autodrive( const tripoint_abs_ms &pos )
     const auto p = project_remain<coords::sm>( pos );
     shared_ptr_fast<mm_submap> sm = fetch_submap( p.quotient_tripoint );
     return sm->tile( p.remainder ) != mm_submap::default_tile ||
+           sm->terrain_tile( p.remainder ) != mm_submap::default_tile ||
            sm->symbol( p.remainder ) != mm_submap::default_symbol;
 }
 

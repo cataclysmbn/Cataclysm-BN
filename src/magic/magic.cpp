@@ -10,23 +10,22 @@
 #include "crafting.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
-#include "enum_conversions.h"
 #include "enums.h"
-#include "event.h"
+#include "event/event.h"
 #include "faction.h"
 #include "flag.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/damage.h"
 #include "input.h"
 #include "inventory.h"
 #include "item.h"
 #include "json.h"
-#include "line.h"
 #include "map/field.h"
 #include "map/map.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
@@ -34,17 +33,18 @@
 #include "options.h"
 #include "output.h"
 #include "pldata.h"
-#include "point.h"
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <array>
@@ -477,6 +477,12 @@ void spell_type::check_consistency() {
         if (sp_t.effect_name == "summon_vehicle") {
             if (!sp_t.effect_str.empty() && !vproto_id(sp_t.effect_str).is_valid()) {
                 debugmsg("ERROR %s specifies a vehicle to summon, but vehicle %s is not valid",
+                         sp_t.id.c_str(), sp_t.effect_str);
+            }
+        }
+        if (sp_t.effect_name == "target_attack") {
+            if (!sp_t.effect_str.empty() && !efftype_id(sp_t.effect_str).is_valid()) {
+                debugmsg("ERROR %s specifies an effect, but effect %s is not valid",
                          sp_t.id.c_str(), sp_t.effect_str);
             }
         }
@@ -2053,14 +2059,11 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
     const int info_width = menu->pad_right - 4;
     const int win_height = menu->w_height;
     const int h_col1 = h_offset + 1;
-    const int h_col2 = h_offset + (info_width / 2);
     const catacurses::window w_menu = menu->window;
     // various pieces of spell data mean different things depending on the effect of the spell
     const std::string fx = sp.effect();
-    int line = 2;
     nc_color gray = c_light_gray;
     nc_color light_green = c_light_green;
-    nc_color yellow = c_yellow;
 
     const auto spell_class = sp.spell_class();
     const auto spell_class_name =
@@ -2219,27 +2222,24 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
     std::vector<std::string> to_print_list = foldstring(oss.str(), info_width - 1);
 
     const int total_lines = to_print_list.size();
-    if (info_scroll > total_lines) {
+    if (info_scroll > total_lines - win_height + 3) {
         info_scroll = 0;
     } else if (info_scroll < 0) {
-        info_scroll = total_lines;
+        info_scroll = total_lines - win_height + 3;
     }
-    int start;
-    int end;
-    calcStartPos(start, info_scroll, win_height, total_lines);
-    end = std::min(total_lines, start + win_height - 3);
-    for (int i = start; i < end; ++i) {
-        auto dummy = c_white;
+    int info_scroll_max;
+    info_scroll_max = std::min(total_lines, info_scroll + win_height - 3);
+    for (int i = info_scroll; i < info_scroll_max; ++i) {
         trim_and_print(
-            w_menu, point(h_col1, i - start + 2), info_width - 1, c_white, to_print_list[i]);
+            w_menu, point(h_col1, i - info_scroll + 2), info_width - 1, c_white, to_print_list[i]);
     }
 
     if (total_lines > win_height) {
         scrollbar()
             .offset_x(h_col1 + info_width)
             .content_size(total_lines)
-            .viewport_pos(start)
-            .viewport_size(win_height)
+            .viewport_pos(info_scroll)
+            .viewport_size(win_height - 3)
             .apply(w_menu);
     }
 }

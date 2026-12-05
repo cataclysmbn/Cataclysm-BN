@@ -1,16 +1,21 @@
 #include "../src/overmap/overmap.h"
 #include "../src/overmap/overmapbuffer.h"
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "debug.h"
 #include "enums.h"
+#include "filesystem.h"
 #include "fluid_grid.h"
 #include "game.h"
 #include "game_constants.h"
 #include "item.h"
+#include "json.h"
 #include "map/map.h"
+#include "map/mapbuffer_registry.h"
 #include "map_helpers.h"
+#include "mapgen/mapgen_constructor.h"
 #include "numeric_interval.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap_special.h"
@@ -19,6 +24,7 @@
 #include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
+#include "world.h"
 
 #include <algorithm>
 #include <array>
@@ -54,6 +60,19 @@ TEST_CASE("city building selection preserves empty bins", "[overmap][city]") {
         CHECK(settings.pick_finale() == expected);
     });
     CHECK(messages.empty());
+}
+
+TEST_CASE("apply_region_overlay reads apartment radius and sigma", "[overmap][city]") {
+    auto region = regional_settings();
+    region.city_spec.shop_radius = 30;
+    region.city_spec.shop_sigma = 50;
+    auto input = std::istringstream(R"({"city":{"apartment_radius":70,"apartment_sigma":10}})");
+    auto reader = JsonIn(input);
+    apply_region_overlay(reader.get_object(), region);
+    CHECK(region.city_spec.apartment_radius == 70);
+    CHECK(region.city_spec.apartment_sigma == 10);
+    CHECK(region.city_spec.shop_radius == 30);
+    CHECK(region.city_spec.shop_sigma == 50);
 }
 
 TEST_CASE("set_and_get_overmap_scents", "[overmap]") {
@@ -93,7 +112,12 @@ TEST_CASE("fluid grids preserve multiple liquid types", "[overmap][fluid_grid]")
     REQUIRE(project_to<coords::omt>(water_tank_abs_ms) == tank_abs_omt);
     REQUIRE(project_to<coords::omt>(autofill_tank_abs_ms) == tank_abs_omt);
     REQUIRE(project_to<coords::omt>(sink_abs_ms) == tank_abs_omt);
-    const auto grid_node_abs_omt = tank_abs_omt + tripoint_rel_omt{1, 0, 0};
+    // Earlier tests can leave the bubble origin on the last omt column of an overmap. The east
+    // neighbor is then on the next overmap, and grids cannot connect across overmaps. Use the west
+    // one.
+    const auto east_in_overmap =
+        project_remain<coords::om>(tank_abs_omt).remainder_tripoint.x() < OMAPX - 1;
+    const auto grid_node_abs_omt = tank_abs_omt + tripoint_rel_omt{east_in_overmap ? 1 : -1, 0, 0};
     const auto gasoline = itype_id("gasoline");
     const auto water = itype_id("water");
     const auto diesel = itype_id("diesel");
@@ -455,6 +479,44 @@ TEST_CASE("mutable_overmap_placement", "[overmap][slow]") {
     }
 }
 
+TEST_CASE("mutable_placement_rule_connections", "[overmap][mutable_connections]") {
+    const auto special_id = overmap_special_id(
+        GENERATE("test_mutable_disconnected_connection", "test_mutable_directed_connection"));
+    const auto rotation =
+        GENERATE(om_direction::type::north, om_direction::type::east, om_direction::type::south,
+                 om_direction::type::west);
+    REQUIRE(special_id.is_valid());
+    const auto directed = special_id.str() == "test_mutable_directed_connection";
+    auto om = std::make_unique<overmap>(point_abs_om());
+    const auto origin = tripoint_om_omt(90, 90, 0);
+    const auto endpoint = origin + om_direction::rotate(tripoint_rel_omt(3, 0, 0), rotation);
+    const auto road = origin + om_direction::rotate(tripoint_rel_omt(7, 0, 0), rotation);
+    for (auto x = 80; x <= 100; ++x) {
+        for (auto y = 80; y <= 100; ++y) {
+            om->ter_set(tripoint_om_omt(x, y, 0), oter_id("field"));
+        }
+    }
+    auto existing_road = false;
+    SECTION("connect to an existing road") {
+        existing_road = true;
+        om->ter_set(road, oter_id("road_nesw"));
+    }
+    SECTION("without an existing road only directed connections make a stub") {}
+
+    const auto placed = om->place_special(*special_id, origin, rotation, city{}, false, true);
+    REQUIRE(placed.size() == 3);
+    CHECK(om->ter(origin) == oter_id("field"));
+    CHECK(
+        is_ot_match("road", om->ter(endpoint), ot_match_type::type) == (existing_road || directed));
+    if (existing_road) {
+        for (auto offset = 3; offset <= 7; ++offset) {
+            const auto pos =
+                origin + om_direction::rotate(tripoint_rel_omt(offset, 0, 0), rotation);
+            CHECK(is_ot_match("road", om->ter(pos), ot_match_type::type));
+        }
+    }
+}
+
 namespace {
 
 const auto road_start = tripoint_abs_omt(50, 50, 0);
@@ -644,3 +706,87 @@ TEST_CASE("separate_overmap_tile_context_keeps_independent_scale", "[overmap][zo
 }
 
 #endif // TILES
+
+TEST_CASE("overmap_that_failed_to_load_is_not_saved", "[overmap]") {
+    clear_all_state();
+    const auto pos = point_abs_om(40, 40);
+    const auto dim = dimension_id("overmap_failed_load_" + get_pid_string());
+    auto& w = *g->get_active_world();
+    REQUIRE(w.write_overmap(dim.str(), pos, [](std::ostream& out) { out << "not an overmap"; }));
+
+    const auto om = std::make_unique<overmap>(pos, dim);
+    const auto message = capture_debugmsg_during([&]() { om->populate(dim); });
+    REQUIRE(message.contains("failed to load"));
+    om->save(dim);
+
+    auto saved = std::string();
+    w.read_overmap(dim.str(), pos, [&](std::istream& in) { std::getline(in, saved); });
+    CHECK(saved == "not an overmap");
+}
+
+namespace {
+
+auto generates_slope_up(const overmap& om, const tripoint_om_omt& omt) -> bool {
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    disable_mapgen = false;
+    auto tm = mapgen_constructor(
+        MAPBUFFER_REGISTRY.get(mapbuffer_registry::primary_dimension_id()));
+    tm.generate(project_combine(om.pos(), omt), calendar::turn);
+    return std::ranges::any_of(tm.points_on_zlevel(), [&](const auto& p) {
+        return tm.ter(p) == t_slope_up;
+    });
+}
+
+} // namespace
+
+TEST_CASE("generates_slope_up_below_anthill_entrance", "[overmap][mapgen]") {
+    clear_all_state();
+    const auto [special, y0] = GENERATE(
+        table<std::string, int>({{"Anthill", 30}, {"Acid Anthill", 60}}));
+    auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om());
+    const auto origin = tripoint_om_omt(30, y0, 0);
+    const auto entrance = origin + tripoint_below;
+    for (const auto x : std::views::iota(10, 51)) {
+        for (const auto y : std::views::iota(y0 - 20, y0 + 21)) {
+            om.ter_set(tripoint_om_omt(x, y, 0), oter_id("field"));
+            om.ter_set(tripoint_om_omt(x, y, -1), oter_id("empty_rock"));
+        }
+    }
+    REQUIRE_FALSE(
+        om.place_special(
+              *overmap_special_id(special), origin, om_direction::type::north, city{}, false, true)
+            .empty());
+    CHECK(om.join_used_at({entrance, cube_direction::above}) != nullptr);
+    CHECK(generates_slope_up(om, entrance));
+}
+
+// Overmaps from older saves have no joins.
+// Check that the ramp appears when only the overmap terrain marks the entrance.
+TEST_CASE("generates_slope_up_below_anthill_without_saved_joins", "[overmap][mapgen]") {
+    clear_all_state();
+    const auto [surface, tunnel, y] = GENERATE(table<std::string, std::string, int>(
+        {{"anthill_north", "ants_nesw", 30}, {"acid_anthill_north", "acid_ants_nesw", 60}}));
+    auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om());
+    const auto entrance = tripoint_om_omt(70, y, -1);
+    om.ter_set(entrance + tripoint_above, oter_id(surface));
+    om.ter_set(entrance, oter_id(tunnel));
+    CHECK(generates_slope_up(om, entrance));
+}
+
+/// Checks that silo levels above the ground get no map extras.
+/// The upper silo levels are mostly open air, so the player saw map extras (such as corpses) in
+/// midair. The ground level must keep the rural extras. Every level above it must have an empty
+/// "extras" group.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2268
+TEST_CASE("spawns_no_map_extras_on_silo_upper_levels", "[overmap]") {
+    for (const auto* id : {"2silos", "farm_1_silo", "2farm_6"}) {
+        CAPTURE(id);
+        CHECK_FALSE(oter_str_id(std::string(id) + "_north")->get_extras().empty());
+    }
+    for (const auto* id :
+         {"2silos_1", "2silos_2", "2silos_roof", "farm_1_silo_1", "farm_1_silo_2",
+          "farm_1_silo_roof", "2farm_6_1", "2farm_6_2", "2farm_6_3"}) {
+        CAPTURE(id);
+        CHECK(oter_str_id(std::string(id) + "_north")->get_extras().empty());
+    }
+}

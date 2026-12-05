@@ -3,17 +3,17 @@
 #include "animation.h"
 #include "avatar.h"
 #include "ballistics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "color.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enums.h"
 #include "explosion_queue.h"
@@ -27,12 +27,12 @@
 #include "item_factory.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
-#include "material.h"
+#include "item/material.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -42,13 +42,13 @@
 #include "options.h"
 #include "output.h"
 #include "player.h"
-#include "point.h"
-#include "posix_time.h"
+#include "math/point.h"
+#include "utils/posix_time.h"
 #include "projectile.h"
 #include "rng.h"
-#include "shadowcasting.h"
+#include "math/shadowcasting.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
@@ -1700,7 +1700,7 @@ void explosion_funcs::regular( const queued_explosion &qe )
                                             _( "the shrapnel" );
             std::string damage_description = ( pr.second > 0 ) ?
                                              string_format( _( "taking %d damage" ), pr.second ) :
-                                             _( "but takes no damage" );
+                                             critter->is_player() ? _( "but take no damage" ) : _( "but takes no damage" );
             if( critter->is_player() ) {
                 add_msg( _( "You are hit by %s, %s." ),
                          cause_description, damage_description );
@@ -2079,8 +2079,10 @@ void explosion_funcs::resonance_cascade( const queued_explosion &qe )
                 case 13:
                 case 14:
                 case 15: {
-                    MonsterGroupResult spawn_details = MonsterGroupManager::GetResultFromGroup( GROUP_NETHER );
-                    g->place_critter_at( spawn_details.name, dest );
+                    auto spawn_details_vec = MonsterGroupManager::GetResultFromGroup( GROUP_NETHER );
+                    for( auto spawn_details : spawn_details_vec ) {
+                        g->place_critter_at( spawn_details.name, dest );
+                    }
                     break;
                 }
                 case 16:

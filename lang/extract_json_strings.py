@@ -6,6 +6,7 @@
 import time
 import json
 import os
+import re
 import itertools
 import subprocess
 from optparse import OptionParser
@@ -53,6 +54,7 @@ class ExtractorState:
     current_source_file = '' # Source file being processed
     po_entries = []          # Collected entries
     project_name = ''        # Project name for POT
+    jsonc_comments = {}      # `//~` comments in the current JSON file, by JsoncString.pos
 
 
 # Exceptions
@@ -94,7 +96,6 @@ ignorable = {
     "emit",
     "enchantment",
     "event_transformation",
-    "event_statistic",
     "EXTERNAL_OPTION",
     "hit_range",
     "ITEM_BLACKLIST",
@@ -161,7 +162,6 @@ automatically_convertible = {
     "CONTAINER",
     "dream",
     "ENGINE",
-    "event_statistic",
     "faction",
     "furniture",
     "GENERIC",
@@ -175,6 +175,7 @@ automatically_convertible = {
     "MOD_INFO",
     "MONSTER",
     "morale_type",
+    "addiction_type",
     "npc",
     "npc_class",
     "overmap_land_use_code",
@@ -197,7 +198,7 @@ automatically_convertible = {
     "WHEEL",
     "help",
     "weather_type",
-    "world_type"
+    "world_type",
     "enchantment_flag",
     "named_color",
     "nested_category",
@@ -301,11 +302,13 @@ def extract_martial_art(state, item):
     if "initiate" in item:
         writestr(state, item["initiate"], format_strings=True,
                  comment=f"Initiate message for martial art '{name}'")
-    onhit_buffs = item.get("onhit_buffs", list())
-    static_buffs = item.get("static_buffs", list())
-    onmove_buffs = item.get("onmove_buffs", list())
-    ondodge_buffs = item.get("ondodge_buffs", list())
-    buffs = onhit_buffs + static_buffs + onmove_buffs + ondodge_buffs
+    # Keep in sync with the buff event arrays in martialart::load.
+    buff_fields = (
+        "static_buffs", "onmove_buffs", "onpause_buffs", "onhit_buffs",
+        "onattack_buffs", "ondodge_buffs", "onblock_buffs", "ongethit_buffs",
+        "onmiss_buffs", "oncrit_buffs", "onkill_buffs",
+    )
+    buffs = [buff for field in buff_fields for buff in item.get(field, [])]
     for buff in buffs:
         writestr(state, buff["name"])
         if buff["name"] == item["name"]:
@@ -398,6 +401,8 @@ def extract_effect_type(state, item):
 
 
 def extract_gun(state, item):
+    if "use_action" in item:
+        extract_use_action_msgs(state, item["use_action"], item.get("name"))
     if "name" in item:
         item_name = item.get("name")
         if item["type"] in needs_plural:
@@ -424,6 +429,8 @@ def extract_gun(state, item):
 
 
 def extract_gunmod(state, item):
+    if "use_action" in item:
+        extract_use_action_msgs(state, item["use_action"], item.get("name"))
     if "name" in item:
         item_name = item.get("name")
         if item["type"] in needs_plural:
@@ -540,14 +547,10 @@ def extract_map_feature_description(state, item):
 
 
 def extract_monster_attack(state, item):
-    if "hit_dmg_u" in item:
-        writestr(state, item.get("hit_dmg_u"))
-    if "hit_dmg_npc" in item:
-        writestr(state, item.get("hit_dmg_npc"))
-    if "no_dmg_msg_u" in item:
-        writestr(state, item.get("no_dmg_msg_u"))
-    if "no_dmg_msg_npc" in item:
-        writestr(state, item.get("no_dmg_msg_npc"))
+    for field in ("hit_dmg_u", "hit_dmg_npc", "no_dmg_msg_u", "no_dmg_msg_npc",
+                  "miss_msg_u", "miss_msg_npc", "bounce_msg_u", "bounce_msg_npc"):
+        if field in item:
+            writestr(state, item[field])
 
 
 def extract_recipe(state, item):
@@ -607,7 +610,7 @@ def extract_dynamic_line(state, line):
         extract_gendered_dynamic_line_optional(state, line)
         for key in dynamic_line_string_keys:
             extract_dynamic_line_optional(state, line, key)
-    elif type(line) == str:
+    elif isinstance(line, str):
         writestr(state, line)
 
 
@@ -848,7 +851,7 @@ def extract_snippet(state, item):
     if type(text) is not list:
         text = [text]
     for snip in text:
-        if type(snip) is str:
+        if isinstance(snip, str):
             writestr(state, snip)
         elif "text" in snip:
             writestr(state, snip["text"])
@@ -902,7 +905,15 @@ def extract_nested_category(state, item):
     if "description" in item:
         writestr(state, item["description"],
                  comment=f"Name for nested category '{nested_name}'")
-
+                 
+def extract_event_statistic(state, item):
+    stat_id = item.get("id")
+    writestr(state, item.get("name"),
+             comment=f"Name of event statistic '{stat_id}'")
+    desc = item.get("description")
+    has_plural = isinstance(desc, dict) and ("str_pl" in desc or "str_sp" in desc)
+    writestr(state, desc, pl_fmt=has_plural,
+             comment=f"Description of character stats near achievments for '{stat_id}'")
 
 # these objects need to have their strings specially extracted
 extract_specials = {
@@ -942,7 +953,9 @@ extract_specials = {
     "map_feature_description": extract_map_feature_description,
     "enchantment_condition": extract_enchantment_condition,
     "enchantment_value": extract_enchantment_value,
-    "enchantment_vision": extract_enchantment_vision,    
+    "enchantment_vision": extract_enchantment_vision,
+    "nested_category": extract_nested_category,
+    "event_statistic": extract_event_statistic,    
 }
 
 
@@ -970,6 +983,10 @@ def writestr_basic(state, msgid, msgid_plural, msgctxt, comment, check_c_format)
 
     # Using None here because we neither know nor care about exact line numbers
     occurrences = [(state.current_source_file, None)]
+
+    jsonc_comment = state.jsonc_comments.pop(getattr(msgid, "pos", None), None)
+    if jsonc_comment:
+        comment = f"{comment}\n{jsonc_comment}" if comment else jsonc_comment
 
     if comment:
         # Append `~ ` to help translators distinguish between comments
@@ -1016,7 +1033,7 @@ def writestr(state, string, context=None, format_strings=False, comment=None, pl
             str_singular = string["str_sp"]
         else:
             raise WrongJSONItem("ERROR: 'str' or 'str_sp' not found", string)
-    elif type(string) is str:
+    elif isinstance(string, str):
         if len(string) == 0:
             # empty string has special meaning for gettext, skip it
             return
@@ -1068,7 +1085,16 @@ use_action_msgs = {
     "holster_msg",
     "holster_prompt",
     "verb",
-    "gerund"
+    "gerund",
+    "training_msg",
+    "no_charges_message",
+    "set_charges_msg",
+    "start_message",
+    "already_charged_message",
+    "need_battery_message",
+    "underwater_message",
+    "exhausted_message",
+    "fully_charged_message"
 }
 
 
@@ -1076,9 +1102,8 @@ def extract_use_action_msgs(state, use_action, it_name):
     """Extract messages for iuse_actor objects. """
     for f in sorted(use_action_msgs):
         if type(use_action) is dict and f in use_action:
-            if it_name:
-                writestr(state, use_action[f],
-                  comment=f"Use action {f} for {it_name}.")
+            comment = f"Use action {f} for {it_name}." if it_name else f"Use action {f}."
+            writestr(state, use_action[f], comment=comment)
     # Recursively check sub objects as they may contain more messages.
     if type(use_action) is list:
         for i in use_action:
@@ -1139,11 +1164,26 @@ def extract_json(state, item):
     if "use_action" in item:
         extract_use_action_msgs(state, item["use_action"], item.get("name"))
         wrote = True
+    if object_type in ("TOOL", "TOOL_ARMOR") and "revert_msg" in item:
+        writestr(state, item["revert_msg"], format_strings=True,
+                 comment=f"Reversion message for {name}.")
+        wrote = True
+    if object_type == "furniture" and len(item.get("active", [])) == 2:
+        active_type, active_data = item["active"]
+        if active_type in ("charge_watcher", "steady_consumer", "countdown"):
+            transform = active_data.get("transform", {})
+            if "msg" in transform:
+                writestr(state, transform["msg"],
+                         comment=f"Transformation message for {name}.")
+                wrote = True
     if "conditional_names" in item:
         for cname in item["conditional_names"]:
             c = f"Conditional name for {name} when {cname['type']} matches {cname['condition']}"
             writestr(state, cname["name"], comment=c, format_strings=True, pl_fmt=True)
             wrote = True
+    if "withdrawal_name" in item:
+        writestr(state, item["withdrawal_name"], comment=f"Withdrawal name for addiction '{name}'")
+
     if "description" in item:
         if name:
             c = f"Description for {name}"
@@ -1267,9 +1307,14 @@ def extract_json(state, item):
     if "verb" in item:
        writestr(state, item["verb"])
        wrote = True
-    if "special_attacks" in item:
-        special_attacks = item["special_attacks"]
+    for special_attacks in (item.get("special_attacks", []),
+                            item.get("extend", {}).get("special_attacks", [])):
         for special_attack in special_attacks:
+            if not isinstance(special_attack, dict):
+                continue
+            attack_type = special_attack.get("attack_type", special_attack.get("type", "monster_attack"))
+            if attack_type in ("monster_attack", "melee", "bite"):
+                extract_monster_attack(state, special_attack)
             if "description" in special_attack:
                 writestr(state, special_attack["description"])
                 wrote = True
@@ -1505,7 +1550,7 @@ def extract_all_from_dir(state, dir):
             log_verbose(f"Skipping file (skiplist): '{f}'")
         elif full_name in ignore_files:
             log_verbose(f"Skipping file (ignored): '{f}'")
-        elif f.endswith(".json"):
+        elif f.endswith((".json", ".jsonc")):
             if not options.tracked_only or full_name in git_files_list:
                 extract_all_from_json_file(state, full_name)
             else:
@@ -1521,13 +1566,67 @@ def extract_all_from_dir(state, dir):
         extract_all_from_dir(state, os.path.join(dir, d))
 
 
+class JsoncString(str):
+    "A string value after a `//~` comment. `pos` is the offset of its opening quote."
+
+
+def strip_jsonc(text):
+    """Blank out comments and trailing commas outside strings, so that all offsets stay the same.
+    Also return each run of `//~` comments, keyed by the offset of the next string value that is not a "ctxt" value."""
+    comments = {}
+    pending = []
+    key = None
+
+    def strip(m):
+        nonlocal key
+        literal, colon, comment = m.groups()
+        if comment:
+            if comment.startswith("//~"):
+                pending.append(comment[3:].strip())
+            return re.sub(r"[^\n]", " ", comment)
+        if colon:
+            key = json.loads(literal)
+            return m.group(0)
+        if pending and key != "ctxt":
+            comments[m.start()] = "\n".join(pending)
+            pending.clear()
+        key = None
+        return literal
+
+    text = re.sub(r'("(?:\\.|[^"\\])*")(\s*:)?|(//[^\n]*|/\*.*?\*/)', strip, text, flags=re.S)
+    if pending:
+        comments[len(text)] = "\n".join(pending)
+    return re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[]}])',
+                  lambda m: m.group(1) or " ", text), comments
+
+
+def load_jsonc(text):
+    "Parse JSONC text. Return the data, with each string after `//~` comments as a JsoncString, and the comments."
+    text, comments = strip_jsonc(text)
+    if not comments:
+        return json.loads(text), comments
+    decoder = json.JSONDecoder()
+
+    def parse_string(s, end, strict):
+        value, after = json.decoder.scanstring(s, end, strict)
+        if end - 1 in comments:
+            value = JsoncString(value)
+            value.pos = end - 1
+        return value, after
+
+    decoder.parse_string = parse_string
+    decoder.scan_once = json.scanner.py_make_scanner(decoder)
+    return decoder.decode(text), comments
+
+
 def extract_all_from_json_file(state, json_file):
     "Extract translatable strings from every object in the specified JSON file."
     state.current_source_file = json_file
     log_verbose(f"Loading {json_file}")
 
     with open(json_file, encoding="utf-8") as fp:
-        jsondata = json.load(fp)
+        text = fp.read()
+    jsondata, state.jsonc_comments = load_jsonc(text)
     # it's either an array of objects, or a single object
     try:
         if hasattr(jsondata, "keys"):
@@ -1539,6 +1638,10 @@ def extract_all_from_json_file(state, json_file):
         print(f"---\nFile: '{json_file}'")
         print(E)
         exit(1)
+    for pos, comment in state.jsonc_comments.items():
+        line = text.count("\n", 0, pos) + 1
+        print(f"WARNING: unused translator comment before {json_file}:{line}: {comment}")
+    state.jsonc_comments = {}
 
 
 def extract_all_from_lua_file(state, lua_file):
