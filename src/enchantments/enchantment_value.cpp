@@ -1,12 +1,12 @@
 #include "enchantment_value.h"
 
-#include "assign.h"
 #include "debug.h"
 #include "enchantment_condition.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <optional>
@@ -49,7 +49,7 @@ auto enchantment_value::define_child_enchantments(
     }
     return res;
 }
-void enchantment_value::load(const JsonObject& jo, const std::string& src) {
+void enchantment_value::load(const JsonObject& jo, const std::string& /*src*/) {
     optional(jo, was_loaded, "can_add", can_add, true);
     optional(jo, was_loaded, "can_mult", can_mult, true);
     optional(jo, was_loaded, "can_max", can_max, false);
@@ -58,7 +58,7 @@ void enchantment_value::load(const JsonObject& jo, const std::string& src) {
              enum_flags_reader<enchantment_condition_type>("enchantment_condition_type"));
 
     mandatory(jo, was_loaded, "desc", desc);
-    optional(jo, false, "desc_insert", desc_insert);
+    optional(jo, was_loaded, "desc_insert", desc_insert);
     if (jo.has_array("suffixes")) {
         bool first = true;
         std::vector<enchantment_value_id> last_enchantment_id_set;

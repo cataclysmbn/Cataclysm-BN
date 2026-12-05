@@ -1,11 +1,11 @@
 #include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
+#include "craft/recipe_dictionary.h"
 #include "inventory.h"
 #include "item.h"
 #include "player_helpers.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "state_helpers.h"
 #include "type_id.h"
 
@@ -32,9 +32,9 @@ TEST_CASE("nested_recipe_known_check", "[crafting][nested][recipe]") {
         }
     }
 
-    GIVEN("character with tailor skill 4") {
-        // Set tailor skill to 4 (meets difficulty requirement for autolearn)
-        dummy.set_skill_level(skill_id("tailor"), 4);
+    GIVEN("character with tailor skill 5") {
+        // Set tailor skill to 5 (meets difficulty requirement for autolearn)
+        dummy.set_skill_level(skill_id("tailor"), 5);
 
         inventory crafting_inv = dummy.crafting_inventory();
         const recipe_subset& available = dummy.get_available_recipes(crafting_inv);

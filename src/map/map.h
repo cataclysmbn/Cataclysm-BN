@@ -1,29 +1,31 @@
 #pragma once
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_dynamic_bitset.h"
 #include "coordinates.h"
 #include "dimension_info.h"
 #include "enums.h"
 #include "filter_utils.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "hash_utils.h"
 #include "item.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "legacy_pathfinding.h"
 #include "lightmap.h"
-#include "line.h"
-#include "lru_cache.h"
 #include "mapbuffer.h"
+#include "mapbuffer_registry.h"
 #include "mapdata.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/line.h"
+#include "math/shadowcasting.h"
 #include "memory_fast.h"
-#include "shadowcasting.h"
+#include "profile.h"
 #include "sounds.h"
 #include "submap_load_manager.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/lru_cache.h"
 #include "vehicle/vpart_position.h"
 
 #include <array>
@@ -108,6 +110,10 @@ extern bool disable_mapgen;
 namespace cata {
 template <class T> class poly_serialized;
 } // namespace cata
+
+namespace cata_gpu {
+struct run_gpu_visibility_params;
+} // namespace cata_gpu
 
 struct map_stack_options {
     location_vector<item>* stack = nullptr;
@@ -2277,6 +2283,19 @@ public:
      * Compatibility map-local lookup with submap-local offset.
      */
     auto get_submap_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const -> submap*;
+    /// Returns true when @p pred is true for a loaded submap that holds a tile of @p area.
+    auto any_submap_in(
+        const tripoint_range<tripoint_bub_ms>& area,
+        const std::function<auto(const submap&)->bool>& pred) const -> bool;
+    /**
+     * Modern map-local lookup with submap-local offset.
+     */
+    auto get_submap_view_at(const tripoint_bub_ms& p, point_sm_ms& offset_p) const
+        -> std::optional<mapbuffer_abs_submap_view>;
+    /**
+     * Modern map-local immutable tile lookup.
+     */
+    auto get_tile_view_at(const tripoint_bub_ms& p) const -> std::optional<mapbuffer_abs_tile_view>;
 
 private:
     /** Caclulate the greatest populated zlevel in the loaded submaps and save in the level cache.
@@ -2367,6 +2386,8 @@ public:
     auto get_roof(const tripoint_bub_ms& p, bool allow_air) const -> ter_id;
 
     void process_items(int turns = 1);
+    /// Processes the active items of each submap for the turns that @p turns_for returns.
+    auto process_items(const std::function<auto(const submap&)->int>& turns_for) -> void;
 
 private:
     // Iterates over every item on the map, passing each item to the provided function.
@@ -2421,10 +2442,13 @@ private:
         // 64-bit key: two tripoints packed as 29 bits each (12x + 12y + 5z).
         // Handles coordinates up to 4095 per axis — safe for g_mapsize up to ~340.
         int64_t key = 0;
-        char value = -1; // -1 = empty/miss
+        uint32_t generation = 0; // Valid only while equal to skew_vision_generation.
+        char value = -1;         // -1 = empty/miss
     };
     static constexpr std::size_t vision_cache_slots = 1 << 17; // 131072 entries (~1.5 MB)
     mutable std::vector<vision_cache_slot> skew_vision_cache;
+    /// Incremented to clear skew_vision_cache without rewriting it.
+    uint32_t skew_vision_generation = 1;
     // shared_mutex allows concurrent cache reads (common case)
     // while still serialising inserts.  Use shared_lock for reads and
     // unique_lock for writes in map::sees().
@@ -2448,10 +2472,20 @@ private:
 
     // The dimension ID this map is bound to (empty = primary dimension)
     dimension_id bound_dimension_;
+    mapbuffer* bound_buffer_ = nullptr;
 
 public:
-    auto get_mapbuffer() -> mapbuffer& { return MAPBUFFER_REGISTRY.get(bound_dimension_); }
-    auto get_mapbuffer() const -> mapbuffer& { return MAPBUFFER_REGISTRY.get(bound_dimension_); }
+    auto get_mapbuffer() -> mapbuffer& {
+        ZoneScoped;
+        if (bound_buffer_ == nullptr) { bound_buffer_ = &MAPBUFFER_REGISTRY.get(bound_dimension_); }
+        return *bound_buffer_;
+    }
+    auto get_mapbuffer() const -> mapbuffer& {
+        ZoneScopedN("const_get_mapbuffer");
+        // This sadly will be slower due to the cache renew being unavailable
+        if (bound_buffer_ == nullptr) { return MAPBUFFER_REGISTRY.get(bound_dimension_); }
+        return *bound_buffer_;
+    }
     auto has_rope_at(tripoint_bub_ms pt) const -> bool;
     auto get_rope_at(const tripoint_bub_ms& pt) const -> std::pair<vehicle*, int>;
 
@@ -2477,7 +2511,23 @@ public:
 
     auto update_visibility_cache(int zlev, const std::function<void()>& while_gpu_pending = {})
         -> void;
+    /// Starts the player's GPU visibility pass for @p zlev, so it runs while the CPU does other
+    /// work. Call it right after build_map_cache( @p zlev ). The next update_visibility_cache(
+    /// @p zlev ) uses this pass when its inputs are unchanged. After a change to the player's
+    /// position or sight, or after build_map_cache rebuilt lighting or transparency on the GPU,
+    /// update_visibility_cache starts a new pass instead.
+    /// Does nothing on the CPU path, or when the GPU does not hold the lighting inputs yet.
+    /// Example: game::do_turn calls it before monsters and NPCs move.
+    auto begin_visibility_prefetch(int zlev) -> void;
+    /// Inputs of the player's GPU visibility pass for @p zlev. @p vars comes from
+    /// make_visibility_variables( @p zlev ). rebuild_seen_cache is true when the player moved or
+    /// a terrain change invalidated the seen cache since its last rebuild. Defined only in SDL
+    /// builds.
+    auto gpu_visibility_params(int zlev, const visibility_variables& vars) const
+        -> cata_gpu::run_gpu_visibility_params;
     auto make_visibility_variables(int zlev) const -> visibility_variables;
+    /// Marks the overmap tile of each submap with more than 36 seen tiles as seen.
+    auto mark_overmap_seen(const std::vector<int>& sm_squares_seen) -> void;
     auto get_visibility_variables_cache() const -> const visibility_variables&;
 
     void update_submap_active_item_status(const tripoint_bub_ms& p);

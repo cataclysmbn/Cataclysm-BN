@@ -19,7 +19,7 @@
 #include "hsv_color.h"
 #include "iuse.h"
 #include "ret_val.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
@@ -57,6 +57,9 @@ class iuse_transform : public iuse_actor
 
         /** if set transform item to container and place new item (of type @ref target) inside */
         itype_id container;
+
+        /** if true, ask player how many charges to set ammo of active item to */
+        bool set_timer = false;
 
         /** if zero or positive set remaining ammo of @ref target to this (after transformation) */
         int ammo_qty = -1;
@@ -270,7 +273,7 @@ class consume_drug_iuse : public iuse_actor
         float tolerance_mod = 1.2;
         /** The modification applied when the user uis a lightweight. **/
         float lightweight_mod = .8;
-        /** Number of minutes to use for the too much calculation. p.get_effect_dur(id) > time_duration::to_minutes(too_much_threshold) * ( p.addiction_level( addiction_type(attm_addiction_type) ) + 1 ) **/
+        /** Number of minutes to use for the too much calculation. p.get_effect_dur(id) > time_duration::to_minutes(too_much_threshold) * ( p.addiction_level( addiction_type_id( attm_addiction_type ) ) + 1 ) **/
         float too_much_threshold = 10;
         /** A [string, string] that defines what effect type is linked to an addiction. Example: ["cig", "nicotine"]**/
         std::vector<std::pair<std::string, std::string>> addiction_type_too_much;
@@ -296,6 +299,8 @@ class consume_drug_iuse : public iuse_actor
         ~consume_drug_iuse() override = default;
         void load( const JsonObject &obj ) override;
         int use( player &, item &, bool, const tripoint_bub_ms & ) const override;
+        /// Reports unknown addiction types in `addiction_type_too_much`.
+        void finalize( const itype_id &my_item_type ) override;
         std::unique_ptr<iuse_actor> clone() const override;
         void info( const item &, std::vector<iteminfo> & ) const override;
 
@@ -520,6 +525,8 @@ class deploy_furn_actor : public iuse_actor
         ~deploy_furn_actor() override = default;
         void load( const JsonObject &obj ) override;
         int use( player &, item &, bool, const tripoint_bub_ms & ) const override;
+        auto can_use( const Character &, const item &, bool,
+                      const tripoint_bub_ms & ) const -> ret_val<bool> override;
         std::unique_ptr<iuse_actor> clone() const override;
         void info( const item &, std::vector<iteminfo> & ) const override;
 };
@@ -711,7 +718,9 @@ class fireweapon_off_actor : public iuse_actor
 class fireweapon_on_actor : public iuse_actor
 {
     public:
-        std::string noise_message; // If noise is 0, message content instead
+        std::string held_message; // If noise is 0, message content instead
+        std::string noise_message;
+        std::string noise_variant;
         std::string voluntary_extinguish_message;
         std::string charges_extinguish_message;
         std::string water_extinguish_message;
@@ -726,6 +735,27 @@ class fireweapon_on_actor : public iuse_actor
         void load( const JsonObject &obj ) override;
         int use( player &, item &, bool, const tripoint_bub_ms & ) const override;
         std::unique_ptr<iuse_actor> clone() const override;
+};
+
+/**
+ * Makes noise of a given volume randomly over time
+ */
+class passivenoise_actor : public iuse_actor
+{
+    public:
+        std::string held_message; // If noise is 0, message content instead
+        std::string noise_message;
+        std::string noise_variant;
+        int noise = 0; // If 0, it produces a message instead of noise
+        int noise_chance = 1; // one_in(this variable)
+
+        passivenoise_actor( const std::string &type = "passivenoise" ) : iuse_actor( type ) {}
+
+        ~passivenoise_actor() override = default;
+        void load( const JsonObject &obj ) override;
+        int use( player &, item &, bool, const tripoint_bub_ms & ) const override;
+        std::unique_ptr<iuse_actor> clone() const override;
+        bool activatable() const override { return false; }
 };
 
 /**

@@ -13,6 +13,7 @@
     "deconstruct": {
       "ter_set": "t_floor",
       "items": [
+        { "item": "hard_drive" },
         { "item": "processor", "count": [ 1, 2 ] },
         { "item": "RAM", "count": [ 4, 8 ] },
         { "item": "cable", "charges": [ 4, 6 ] },
@@ -62,6 +63,7 @@
     "deconstruct": {
       "ter_set": "t_floor",
       "items": [
+        { "item": "hard_drive" },
         { "item": "processor", "count": [ 1, 2 ] },
         { "item": "RAM", "count": [ 4, 8 ] },
         { "item": "cable", "charges": [ 4, 6 ] },
@@ -123,6 +125,7 @@
     "symbol": "6",
     "color": "cyan_red",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -161,6 +164,7 @@
     "symbol": "6",
     "color": "cyan_red",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -199,6 +203,7 @@
     "symbol": "6",
     "color": "cyan_red",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -237,6 +242,7 @@
     "symbol": "6",
     "color": "white",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "COLLAPSES", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -252,7 +258,7 @@
     "type": "terrain",
     "id": "t_barndoor",
     "name": "rope and pulley",
-    "description": "A system of ropes and pulleys that allows to pull up heavy doors.",
+    "description": "A system of ropes and pulleys that allows you to pull up heavy doors.",
     "symbol": "|",
     "color": "brown",
     "move_cost": 0,
@@ -276,7 +282,7 @@
     "type": "terrain",
     "id": "t_palisade_pulley",
     "name": "rope and pulley",
-    "description": "A system of ropes and pulleys that allows to pull up heavy doors or gates.",
+    "description": "A system of ropes and pulleys that allows you to pull up heavy doors or gates.",
     "symbol": "|",
     "color": "brown",
     "move_cost": 0,

@@ -4,7 +4,7 @@
     "type": "PET_ARMOR",
     "name": { "str": "medium quadruped armor" },
     "symbol": "[",
-    "min_pet_vol": "300 L",
+    "min_pet_vol": "55 L",
     "max_pet_vol": "1000 L",
     "pet_bodytype": "quadruped",
     "flags": [ "IS_PET_ARMOR" ]
@@ -89,8 +89,8 @@
     "copy-from": "medium_quadruped_armor",
     "color": "green",
     "name": {
-      "str": "boiled leather medium quadruped barding with caprison",
-      "str_pl": "boiled leather medium quadruped bardings with caprison"
+      "str": "boiled leather medium quadruped barding with caparison",
+      "str_pl": "boiled leather medium quadruped bardings with caparison"
     },
     "description": "A full barding for medium quadrupeds consisting of boiled leather and cloth undercovering.  This caparison is depicting a battle between a monstrous dragon and regal griffin.  You could put this on a friendly medium quadruped.",
     "price": "300 USD",
@@ -185,9 +185,9 @@
     "id": "saddlebag",
     "type": "ARMOR",
     "name": { "str": "pair of saddle bags", "str_pl": "pairs of saddle bags" },
-    "description": "A pair of covered pouches laid across the back of a medium quadruped behind the saddle.",
-    "weight": "1 kg",
-    "volume": "7500 ml",
+    "description": "A pair of covered pouches laid across the back of a medium quadruped behind the saddle.  Carries a lot of equipment, but quite unwieldy to try and lug around yourself.",
+    "weight": "2250 g",
+    "volume": "12 L",
     "price": "150 USD",
     "price_postapoc": "15 USD",
     "material": [ "leather" ],
@@ -196,8 +196,8 @@
     "color": "green",
     "covers": [ "hands" ],
     "coverage": 50,
-    "encumbrance": 30,
-    "storage": "30 L",
+    "encumbrance": 50,
+    "storage": "50 L",
     "warmth": 10,
     "material_thickness": 2,
     "flags": [ "BELTED", "WATER_FRIENDLY" ]

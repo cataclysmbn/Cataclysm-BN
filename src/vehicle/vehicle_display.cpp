@@ -7,10 +7,10 @@
 #include "itype.h"
 #include "options.h"
 #include "output.h"
-#include "string_formatter.h"
 #include "translations.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
+#include "utils/string_formatter.h"
 #include "veh_type.h"
 #include "vehicle.h"
 #include "vehicle_part.h" // IWYU pragma: associated
@@ -302,7 +302,8 @@ void vehicle::print_vparts_descs(
             new_lines += 1;
         }
         if (vp.has_flag(vehicle_part::carried_flag)) {
-            possible_msg += string_format("  Part of a %s carried on a rack.\n", vp.carried_name());
+            possible_msg +=
+                string_format(_("  Part of a %s carried on a rack.\n"), vp.carried_name());
             new_lines += 1;
         }
 

@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "action.h"
+#include "addiction.h"
 #include "activity_actor.h"
 #include "activity_actor_definitions.h"
 #include "action_time_scale.h"
@@ -21,15 +22,14 @@
 // Remove that include after repair_activity_actor.
 #include "active_tile_data_def.h"
 #include "activity_handlers.h"
-#include "ammo.h"
+#include "item/ammo.h"
 #include "avatar.h"
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
-#include "cata_unreachable.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
@@ -38,20 +38,21 @@
 #include "cloning_utils.h"
 #include "color.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
 #include "construction_partial.h"
 #include "craft_command.h"
+#include "item/cultivated_harvest.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "dimension_info.h"
 #include "distribution_grid.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "flat_set.h"
 #include "flood_fill.h"
@@ -61,16 +62,16 @@
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "input.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic_teleporter_list.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -82,7 +83,7 @@
 #include "map/utils/map_functions.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -98,15 +99,15 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
 #include "timed_event.h"
 #include "translations.h"
@@ -116,14 +117,14 @@
 #include "ui_manager.h"
 #include "uistate.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
-#include "world_type.h"
+#include "game/world_type.h"
 
 static const activity_id ACT_ATM( "ACT_ATM" );
 static const activity_id ACT_CLEAR_RUBBLE( "ACT_CLEAR_RUBBLE" );
@@ -549,11 +550,14 @@ void iexamine::gaspump( player &p, const tripoint_bub_ms &examp )
 void iexamine::translocator( player &, const tripoint_bub_ms &examp )
 {
     // TODO: fix point types
-    const tripoint_abs_omt omt_loc( project_to<coords::omt>( bub_to_abs( examp ) ) );
     avatar &player_character = get_avatar();
-    const bool activated = player_character.translocators->knows_translocator( omt_loc );
+    const auto loc = translocator_location{
+        .dim = player_character.get_dimension(),
+        .pos = project_to<coords::omt>( bub_to_abs( examp ) ),
+    };
+    const bool activated = player_character.translocators->knows_translocator( loc );
     if( !activated ) {
-        g->u.translocators->activate_teleporter( omt_loc, examp );
+        g->u.translocators->activate_teleporter( loc );
         add_msg( m_info, _( "Translocator gate active." ) );
     } else {
         const int choice = uilist( _( "Do what with Translocator?" ), {
@@ -565,7 +569,7 @@ void iexamine::translocator( player &, const tripoint_bub_ms &examp )
             player_character.invoke_item( vtm );
         } else if( choice == 1 ) {
             if( query_yn( _( "Deactivate this Translocator?" ) ) ) {
-                g->u.translocators->deactivate_teleporter( omt_loc, examp );
+                g->u.translocators->deactivate_teleporter( loc );
             }
         } else {
             add_msg( _( "Never mind." ) );
@@ -795,7 +799,7 @@ class atm_menu
                 return false;
             }
 
-            add_msg( m_info, "amount: %d", amount );
+            add_msg( m_info, _( "amount: %d" ), amount );
             u.use_charges( itype_cash_card, amount );
             u.cash += amount;
             u.moves -= to_turns<int>( 10_seconds );
@@ -1804,7 +1808,6 @@ static void apply_lock_picking_tool( player &p, item *it, const tripoint_bub_ms 
 
 static bool pick_lock( player &p, const tripoint_bub_ms &examp )
 {
-    map &here = get_map();
 
     if( p.has_bionic( bio_lockpick ) ) {
         if( p.get_power_level() >= bio_lockpick->power_activate ) {
@@ -2284,7 +2287,7 @@ void iexamine::flower_poppy( player &p, const tripoint_bub_ms &examp )
         p.add_effect( effect_pkill2, 7_minutes );
         // Please drink poppy nectar responsibly.
         if( one_in( 20 ) ) {
-            p.add_addiction( add_type::PKILLER, 1 );
+            p.add_addiction( addiction_id_from_legacy( add_type::PKILLER ), 1 );
         }
     }
     if( !query_yn( _( "Pick %s?" ), here.furnname( examp ) ) ) {
@@ -2786,6 +2789,32 @@ void iexamine::harvest_plant( player &p, const tripoint_bub_ms &examp, bool from
     item *&seed = *seed_it;
     seed_it = map_stack::iterator();
     const itype_id &seedType = seed->typeId();
+    const std::string &harvest_action = seed->type->seed->harvest_action;
+    if( harvest_action.rfind( "lua:", 0 ) == 0 ) {
+        // A seed with a Lua harvest action fully replaces the hardcoded harvest
+        // behavior, including the fungal seed special cases below.
+        cata::run_lua_harvest( {
+            .callback_id = harvest_action.substr( 4 ),
+            .who = p,
+            .pos = examp,
+            .seed = *seed,
+            .from_activity = from_activity,
+        } );
+        // The callback must replace the grown plant. If it is still there,
+        // apply its default transform: otherwise farm zones would harvest the
+        // same tile forever.
+        if( here.has_flag_furn( flag_GROWTH_HARVEST, examp ) ) {
+            debugmsg( "Lua harvest action \"%s\" left a harvestable plant at %s; applying its default transform",
+                      harvest_action, examp.to_string() );
+            const auto &plant = here.furn( examp )->plant;
+            // Clear the tile like the hardcoded harvest would, so a callback
+            // that transformed the furniture but forgot the seed does not
+            // leave it lying on the transformed tile.
+            here.i_clear( examp );
+            here.furn_set( examp, plant ? furn_str_id( plant->transform ) : f_null );
+        }
+        return;
+    }
     if( seedType == itype_fungal_seeds ) {
         fungus( p, examp );
         here.i_clear( examp );
@@ -2810,9 +2839,6 @@ void iexamine::harvest_plant( player &p, const tripoint_bub_ms &examp, bool from
             add_msg( m_info, _( "The seed blossoms into a flower-looking fungus." ) );
         }
     } else { // Generic seed, use the seed item data
-        const itype &type = *seed->type;
-        here.i_clear( examp );
-
         int skillLevel = p.get_skill_level( skill_survival );
         ///\EFFECT_SURVIVAL increases number of plants harvested from a seed
         int plant_count = rng( skillLevel / 2, skillLevel );
@@ -2824,13 +2850,19 @@ void iexamine::harvest_plant( player &p, const tripoint_bub_ms &examp, bool from
             plant_count = 1;
         }
         const int seedCount = std::max( 1, rng( plant_count / 4, plant_count / 2 ) );
-        for( auto &i : get_harvest_items( type, plant_count, seedCount, true ) ) {
+        auto harvest = get_cultivated_harvest( *seed, {
+            .plant_count = plant_count,
+            .seed_count = seedCount,
+            .byproducts = true
+        } );
+        here.i_clear( examp );
+        here.furn_set( examp, furn_str_id( here.furn( examp )->plant->transform ) );
+        for( auto &i : harvest ) {
             if( from_activity ) {
                 i->set_var( "activity_var", p.name );
             }
             here.add_item_or_charges( examp, std::move( i ) );
         }
-        here.furn_set( examp, furn_str_id( here.furn( examp )->plant->transform ) );
         p.moves -= to_moves<int>( 10_seconds );
     }
 }
@@ -3952,8 +3984,8 @@ void iexamine::keg( player &p, const tripoint_bub_ms &examp )
             }
 
             case FILL: {
-                auto drinks_inv = p.items_with( []( const item & it ) {
-                    return it.made_of( LIQUID );
+                auto drinks_inv = p.items_with( [&pos_abs_ms]( const item & it ) {
+                    return it.made_of( LIQUID ) && fluid_grid::tank_allows_liquid( pos_abs_ms, it.typeId() );
                 } );
                 if( drinks_inv.empty() ) {
                     add_msg( m_info, _( "You don't have any liquids to fill the %s with." ), keg_name );
@@ -6205,7 +6237,7 @@ auto can_jump_over_tile_impl( const player &p, const tripoint_bub_ms &examp_bub 
         return false;
     }
 
-    if( const auto blocking_creature = buffer.creature_at( jump_state.dest ) ) {
+    if( buffer.creature_at( jump_state.dest ) ) {
         return false;
     }
 
@@ -6438,7 +6470,7 @@ void iexamine::ledge( player &p, const tripoint_bub_ms &examp_bub )
                         case climb_result::one_way_unclimbable:
                             return _( "You probably won't be able to get back up.  Climb down?" );
                     }
-                    cata::unreachable();
+                    std::unreachable();
                 };
                 add_msg( m_debug, "climb_cost: %d", climb_cost.value_or( -1 ) );
                 const auto result = get_climb_result();
@@ -7452,7 +7484,9 @@ void iexamine::cloning_vat_finalize( const tripoint_bub_ms &examp, const time_po
     detached_ptr<item> spawned_embryo = item::spawn( itype_embryo, calendar::turn );
     spawned_embryo->set_var( "place_monster_override", developing_embryo.get_var( "specimen_sample" ) );
     spawned_embryo->set_var( "place_monster_override_name",
-                             developing_embryo.get_var( "specimen_name" ) );
+                             cloning_utils::specimen_name(
+                                 mtype_id( developing_embryo.get_var( "specimen_sample" ) ),
+                                 developing_embryo.get_var( "specimen_name" ) ) );
     here.add_item( examp, std::move( spawned_embryo ) );
 
     return;
@@ -8339,10 +8373,17 @@ void iexamine::check_power( player &, const tripoint_bub_ms &examp )
     tripoint_abs_ms abspos( bub_to_abs( examp ) );
     battery_tile *battery = active_tiles::furn_at<battery_tile>( abspos );
     if( battery != nullptr ) {
-        add_msg( m_info, _( "This battery stores %d kJ of electric power." ), battery->get_resource() );
+        add_msg( m_info,
+                 _( "This battery stores %d out of %d kJ of electric power." ),
+                 battery->get_resource(), battery->max_stored );
     }
-    int amt = get_distribution_grid_tracker().grid_at( abspos ).get_resource();
-    add_msg( m_info, _( "This electric grid stores %d kJ of electric power." ), amt );
+    const auto grid = get_distribution_grid_tracker().grid_at( abspos );
+    int tot_amt = grid.get_resource();
+    int loc_amt = grid.get_resource( false );
+    int max_amt = grid.get_resource_capacity();
+    add_msg( m_info,
+             _( "This electric grid locally stores %d out of %d kJ, and has connections to %d kJ of electric power." ),
+             loc_amt, max_amt, tot_amt - loc_amt );
 }
 
 void iexamine::power_portal( player &p, const tripoint_bub_ms &examp )

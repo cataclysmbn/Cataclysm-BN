@@ -1,11 +1,9 @@
 #include "../overmap/overmapbuffer.h"
 #include "action_time_scale.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "creature.h"
-#include "damage.h"
 #include "debug.h"
 #include "effect.h"
 #include "emit.h"
@@ -16,18 +14,22 @@
 #include "fire.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/material.h"
 #include "item_contents.h"
 #include "itype.h"
-#include "line.h"
 #include "make_static.h"
 #include "map.h"
+#include "map/scent_block.h"
 #include "map_iterator.h"
 #include "mapbuffer.h"
 #include "mapdata.h"
-#include "material.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -35,17 +37,15 @@
 #include "npc.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
 #include "profile.h"
 #include "rng.h"
-#include "scent_block.h"
-#include "string_id.h"
 #include "submap.h"
 #include "submap_fields.h"
 #include "teleport.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/string_id.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -111,7 +111,12 @@ void create_burnproducts(
             const auto id = bp.first;
             if (fuel.typeId() == id) { return; }
             const auto n = static_cast<int>(std::floor(bp.second * (by_weight / id->weight)));
-            if (n > 0) { out.push_back(item::spawn(id)); }
+            if (n <= 0) { return; }
+            if (id->count_by_charges()) {
+                out.push_back(item::spawn(id, calendar::turn, n));
+                return;
+            }
+            for (auto i = 0; i < n; i++) { out.push_back(item::spawn(id)); }
         });
     });
 }
@@ -540,10 +545,6 @@ void map::player_in_field(player& u) {
 
 auto map::creature_in_field(Creature& critter, const bool movement_only) -> void {
     static const auto effect_downed = efftype_id("downed");
-    static const auto flag_NOSLIP = flag_id("NOSLIP");
-    static const auto ench_flag_NOSLIP = enchantment_flag_id("NOSLIP");
-    static const auto body_part_foot_l = bodypart_id("foot_l");
-    static const auto body_part_foot_r = bodypart_id("foot_r");
 
     bool in_vehicle = false;
     bool inside_vehicle = false;
@@ -874,8 +875,6 @@ static constexpr auto max_visual_spill_tiles = 90;
 struct spilled_liquid_field_candidate {
     int distance = 0;
     tripoint_bub_ms pos = tripoint_bub_ms::zero();
-
-    auto operator<=>(const spilled_liquid_field_candidate&) const = default; // *NOPAD*
 };
 
 static constexpr std::array<std::pair<int, int>, 8> spilled_liquid_adjacent_offsets = {{
@@ -1300,12 +1299,7 @@ auto process_fields_in_submap(
     // Newly-added entries are newborn (age 0) and skip all effects anyway, so processing
     // them next tick is correct behaviour.
     const auto field_positions = sm.field_cache;
-    auto processed_positions = std::bitset<SEEX * SEEY>{};
-    std::ranges::for_each(field_positions, [&](const point_sm_ms& local) {
-        // A tile can be cached once per field type. Process all its fields only once per tick.
-        const auto idx = static_cast<std::size_t>(local.x() + local.y() * SEEX);
-        if (processed_positions.test(idx)) { return; }
-        processed_positions.set(idx);
+    for_each_field_tile(field_positions, [&](const point_sm_ms& local) {
         auto& curfield = sm.get_field(local);
 
         bool dirty_transparency_cache = false;
@@ -1621,11 +1615,10 @@ auto process_fields_in_submap(
             // ---- Gas spreading (simplified — no wind) --------------------
             if (!is_newborn && cur.gas_can_spread()) {
                 const auto gas_pct = cur_fd_type.percent_spread;
-                if (gas_pct > 0 && cur.get_field_intensity() > 1
-                    && !sm.floor_cache[local.x()][local.y()] && rng(1, 100) <= gas_pct) {
+                if (gas_pct > 0 && cur.get_field_intensity() > 1 && rng(1, 100) <= gas_pct) {
                     // Try to fall first.
                     auto spread_done = false;
-                    if (pos.z() > -OVERMAP_DEPTH) {
+                    if (pos.z() > -OVERMAP_DEPTH && !sm.floor_cache[local.x()][local.y()]) {
                         const tripoint_abs_sm below_pos(pos.raw() + tripoint{0, 0, -1});
                         auto* below_sm = mb.lookup_submap_in_memory(below_pos);
                         if (below_sm) {

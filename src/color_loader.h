@@ -8,7 +8,7 @@
 #include "debug.h"
 #include "filesystem.h"
 #include "json.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 template<typename ColorType>
 class color_loader

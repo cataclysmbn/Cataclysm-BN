@@ -1,15 +1,15 @@
 #include "field_type.h"
 
-#include "assign.h"
-#include "bodypart.h"
 #include "debug.h"
-#include "enum_conversions.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "game/bodypart.h"
 #include "int_id.h"
 #include "json.h"
-#include "string_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <cstdlib>
 
@@ -136,6 +136,8 @@ void field_type::load(const JsonObject& jo, const std::string&) {
                 : fallback_intensity_level.color;
         optional(jao, was_loaded, "transparent", intensity_level.transparent,
                  fallback_intensity_level.transparent);
+        optional(jao, was_loaded, "impassable", intensity_level.impassable,
+                 fallback_intensity_level.impassable);
         optional(jao, was_loaded, "dangerous", intensity_level.dangerous,
                  fallback_intensity_level.dangerous);
         optional(jao, was_loaded, "move_cost", intensity_level.move_cost,

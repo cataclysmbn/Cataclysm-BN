@@ -3,7 +3,7 @@
 #include "avatar.h"
 #include "calendar.h"
 #include "character.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "diary.h"
 #include "distribution_grid.h"
@@ -18,12 +18,12 @@
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h" //for rust message
 #include "npc.h"
 #include "options.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "translations.h"
 #include "type_id.h"
@@ -927,6 +927,15 @@ item *inventory::most_appropriate_painkiller( int pain )
         }
     }
     return ret;
+}
+
+void inventory::edit_all_items( const std::function<void( item & )> &func )
+{
+    for( auto &elem : items ) {
+        for( auto &elem_stack : elem ) {
+            func( *elem_stack );
+        }
+    }
 }
 
 void inventory::rust_iron_items()

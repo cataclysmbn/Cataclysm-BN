@@ -5,8 +5,10 @@
 #include "hsv_color.h"
 #include "translations.h"
 #include "type_id.h"
+#include "units/speed.h"
 
 #include <climits>
+#include <limits>
 #include <map>
 #include <optional>
 #include <string>
@@ -69,8 +71,10 @@ struct weather_screen_color_overlay {
 };
 
 struct weather_requirements {
-    int windpower_min = INT_MIN;
-    int windpower_max = INT_MAX;
+    /// Allow this weather only when the wind is above `windpower_min` and below `windpower_max`.
+    units::speed windpower_min = units::from_meters_per_second(
+        std::numeric_limits<double>::lowest());
+    units::speed windpower_max = units::from_meters_per_second(std::numeric_limits<double>::max());
     int temperature_min = INT_MIN;
     int temperature_max = INT_MAX;
     int pressure_min = INT_MIN;

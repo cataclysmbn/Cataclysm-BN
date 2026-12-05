@@ -10,7 +10,7 @@
 #include "cata_utility.h"
 #include "character.h"
 #include "color.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "flat_set.h"
 #include "game.h"
 #include "input.h"
@@ -18,8 +18,8 @@
 #include "make_static.h"
 #include "options.h"
 #include "output.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
@@ -395,7 +395,9 @@ static void draw_description( const catacurses::window &win, const bionic &bio,
         int count = who.count_bionic_of_type( bio.id );
         if( count != 1 ) {
             fold_and_print( win, point( 0, ypos ), width, c_magenta,
-                            "You have %s instances of this bionic installed.", count );
+                            vgettext( "You have %d instance of this bionic installed.",
+                                      "You have %d instances of this bionic installed.", count ),
+                            count );
         }
     }
     // TODO: Unhide when enforcing limits

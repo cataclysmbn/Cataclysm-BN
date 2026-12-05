@@ -4,8 +4,8 @@
 #include <string>
 #include <utility>
 
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 
 class nc_color;
 

@@ -46,9 +46,17 @@
     "id": "bunker_basement_suicide",
     "subtype": "collection",
     "items": [
-      { "item": "m1911", "charges": 6, "ammo-item": "45_acp" },
+      {
+        "distribution": [
+          { "item": "m1911", "charges": 6, "ammo-item": "45_acp", "prob": 25 },
+          { "item": "m1911_MEU", "charges": 6, "ammo-item": "45_acp", "prob": 50 },
+          { "item": "usp_45", "charges": 11, "ammo-item": "45_acp", "prob": 15 },
+          { "item": "mk23", "charges": 11, "ammo-item": "45_acp", "prob": 10 }
+        ],
+        "prob": 75
+      },
       { "item": "45_casing", "charges-min": 1, "charges-max": 1 },
-      { "group": "underwear" },
+      { "group": "clothing_military" },
       { "item": "corpse" }
     ]
   },
@@ -485,6 +493,7 @@
       { "item": "shoulder_strap", "prob": 10 },
       { "item": "bot_manhack", "prob": 1 },
       { "item": "bot_grenade_hack", "prob": 1 },
+      { "item": "combat_drone_item", "prob": 2 },
       { "item": "l-stick", "prob": 1 },
       { "item": "mil_gps_device", "prob": 5, "charges-min": 10, "charges-max": 95 },
       { "item": "chem_hexamine", "prob": 5 },
@@ -745,8 +754,7 @@
       { "item": "gloves_tactical", "prob": 10 },
       { "item": "jumpsuit", "prob": 20 },
       { "item": "kevlar", "prob": 10 },
-      { "item": "modularvest", "prob": 27 },
-      { "item": "modularvestceramic", "prob": 34 },
+      { "group": "military_ballistic_vests_and_plates", "prob": 61 },
       { "item": "kevlar_plate", "prob": 10 },
       { "item": "mask_gas", "prob": 10 },
       { "item": "helmet_army", "prob": 40 },
@@ -818,7 +826,8 @@
       [ "bot_turret_antimateriel", 1 ],
       [ "bot_turret_mark19", 1 ],
       [ "bot_turret_medium", 10 ],
-      [ "bot_turret_searchlight", 10 ]
+      [ "bot_turret_searchlight", 10 ],
+      { "collection": [ { "item": "combat_drone_item" }, { "item": "remotevehcontrol", "prob": 50 } ], "prob": 10 }
     ]
   },
   {

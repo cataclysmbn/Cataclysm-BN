@@ -1,8 +1,4 @@
----
-title: Monsters
-tableOfContents:
-  maxHeadingLevel: 4
----
+# Monsters
 
 ## Monster types
 
@@ -114,7 +110,7 @@ List of scenttype_id ignored by this monster. scent_types are defined in scent_t
 (string)
 
 Symbol and color representing monster in-game. The symbol must be a UTF-8 string, that is exactly
-one console cell width (may be several Unicode characters). See [COLOR.md](../graphics/COLOR) for
+one console cell width (may be several Unicode characters). See [COLOR.md](../graphics/color.md) for
 details.
 
 ## "size"
@@ -130,6 +126,15 @@ Size flag, see json_flags.md.
 The materials the monster is primarily composed of. Must contain valid material ids. An empty array
 (which is the default) is also allowed, the monster is made of no specific material. One can add or
 remove entries in mods via "add:material" and "remove:material".
+
+## "diet"
+
+(array of strings, optional)
+
+Material ids of the comestibles this monster eats. A comestible matches when any of its materials is
+in this list, e.g. `[ "flesh", "bone" ]` lets a canine be lured by meat or bones. Monsters walk to
+matching food they can see, eat it while standing on its tile, and become well fed afterwards. Eating
+from the ground never tames a monster. Mods can add or remove entries via `"extend"` and `"delete"`.
 
 ## "phase"
 
@@ -326,13 +331,13 @@ Monster dodge skill. 0 to 10 in base game. See GAME_BALANCE.txt for an explanati
 
 (array of objects, optional)
 
-| Property            | Description                                                                       |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `damage_type`       | Type of damage. See [damage types](/mod/json/reference/misc/damage/#damage-types) |
-| `amount`            | Amount of damage dealt.                                                           |
-| `armor_penetration` | Amount of armor ignored by this damage instance.                                  |
-| `armor_multiplier`  | Multiplier applied to `armor_penetration`.                                        |
-| `damage_multiplier` | Multiplier applied to `amount`.                                                   |
+| Property            | Description                                                        |
+| ------------------- | ------------------------------------------------------------------ |
+| `damage_type`       | Type of damage. See [damage types](../misc/damage.md#damage-types) |
+| `amount`            | Amount of damage dealt.                                            |
+| `armor_penetration` | Amount of armor ignored by this damage instance.                   |
+| `armor_multiplier`  | Multiplier applied to `armor_penetration`.                         |
+| `damage_multiplier` | Multiplier applied to `amount`.                                    |
 
 ```json
 "melee_damage": [ { "damage_type": "electric", "amount": 4.0, "armor_penetration": 1, "armor_multiplier": 1.2, "damage_multiplier": 1.4 } ],
@@ -352,6 +357,12 @@ bash damage.
 Intensity of the grab effect applied by this monster. Defaults to 1, is only useful for monster with
 a GRAB special attack and the GRABS flag. A monster with grab_strength = n applies a grab as if it
 was n zombies. A player with max(Str,Dex)<=n has no chance of breaking that grab.
+
+## "uncanny_dodge_cost"
+
+(integer, optional)
+
+How many moves it costs this monster to uncanny dodge. Defaults to 100, is only useful for monster with the UNCANNY_DODGE flag.
 
 ## "melee_cut"
 
@@ -768,6 +779,34 @@ Some properties allow adding and removing entries, as documented above, usually 
 
 The listed attack types can be as monster special attacks (see "special_attacks").
 
+### "melee"
+
+Makes a general melee special attack
+
+#### "damage_max_instance"
+
+Max damage it can deal on one attack.
+
+#### "move_cost"
+
+Turns needed to complete special attack. 100 move_cost with 100 speed is equal to 1 second/turn.
+
+#### "accuracy"
+
+(Integer) How accurate it is. Not many monsters use it though.
+
+#### "requires_grab"
+
+Whether the attack requires the target to be grabbed first. Useful for multi-stage attacks or "finisher" attacks.
+
+#### "max_range"
+
+The maximum range of the attack. Monsters will not use this special attack against enemies outside of max range.
+
+#### "min_range"
+
+The minimum range of the attack. Monsters will not use this special attack against enemies inside of minimum range.
+
 ### "leap"
 
 Makes the monster leap a few tiles. It supports the following additional properties:
@@ -791,6 +830,10 @@ Turns needed to complete special attack. 100 move_cost with 100 speed is equal t
 #### "min_consider_range", "max_consider_range"
 
 Minimal range and maximal range to consider for using specific attack.
+
+#### "throw_strength"
+
+Whether and how much the attack throws its target.
 
 ### "bite"
 

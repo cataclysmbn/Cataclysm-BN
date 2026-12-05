@@ -1,7 +1,7 @@
 #pragma once
 
 #include "int_id.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 
 class activity_type;
 using activity_id = string_id<activity_type>;
@@ -66,6 +66,9 @@ using enchantment_condition_id = string_id<enchantment_condition>;
 class enchantment_vision;
 using enchantment_vision_id = string_id<enchantment_vision>;
 
+class character_value;
+using character_value_id = string_id<character_value>;
+
 class fault;
 using fault_id = string_id<fault>;
 
@@ -110,9 +113,6 @@ using matype_id = string_id<martialart>;
 class ma_technique;
 using matec_id = string_id<ma_technique>;
 
-class mapgen_palette;
-using palette_id = string_id<mapgen_palette>;
-
 class MapgenColorPalette;
 using mpalette_id = string_id<MapgenColorPalette>;
 
@@ -130,8 +130,11 @@ class monfaction;
 using mfaction_id = int_id<monfaction>;
 using mfaction_str_id = string_id<monfaction>;
 
-struct MonsterGroup;
+class MonsterGroup;
 using mongroup_id = string_id<MonsterGroup>;
+
+class addiction_type_data;
+using addiction_type_id = string_id<addiction_type_data>;
 
 class morale_type_data;
 using morale_type = string_id<morale_type_data>;
@@ -164,6 +167,12 @@ using overmap_location_id = string_id<overmap_location>;
 
 class overmap_special;
 using overmap_special_id = string_id<overmap_special>;
+
+class mapgen_palette;
+using palette_id = string_id<mapgen_palette>;
+
+class perk;
+using perk_id = string_id<perk>;
 
 class profession;
 using profession_id = string_id<profession>;

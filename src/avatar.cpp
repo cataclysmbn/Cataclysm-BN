@@ -1,13 +1,13 @@
 #include "avatar.h"
 
 #include "action.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_effects.h"
@@ -17,11 +17,12 @@
 #include "character_stat.h"
 #include "color.h"
 #include "debug.h"
+#include "item/digital_media.h"
 #include "diary.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "faction.h"
 #include "flag.h"
 #include "game.h"
@@ -34,7 +35,7 @@
 #include "item_factory.h"
 #include "itype.h"
 #include "iuse.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "locations.h"
 #include "magic/magic_teleporter_list.h"
 #include "make_static.h"
@@ -43,7 +44,7 @@
 #include "map_memory.h"
 #include "martialarts.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale.h"
 #include "morale_types.h"
@@ -58,9 +59,9 @@
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -98,11 +99,12 @@ static const itype_id itype_guidebook( "guidebook" );
 static const trait_id trait_CENOBITE( "CENOBITE" );
 static const trait_id trait_HYPEROPIC( "HYPEROPIC" );
 static const trait_id trait_ILLITERATE( "ILLITERATE" );
-static const trait_id trait_PROF_DICEMASTER( "PROF_DICEMASTER" );
 
 static const morale_type MORALE_FOOD_COLD( "morale_food_cold" );
 static const morale_type MORALE_FOOD_VERY_COLD( "morale_food_very_cold" );
 
+static const enchantment_flag_id
+ench_flag_NO_READING_COMPLEXITY_PENALTY( "NO_READING_COMPLEXITY_PENALTY" );
 class JsonIn;
 class JsonOut;
 
@@ -404,6 +406,11 @@ const Character *avatar::get_book_reader( const item &book,
         return nullptr;
     }
 
+    if( is_digital_file( book ) && !digital_reader_for( *this, book ) ) {
+        reasons.emplace_back( _( "You need to install this file on a powered reader first." ) );
+        return nullptr;
+    }
+
     // Check for conditions that immediately disqualify the player from reading:
     const optional_vpart_position vp = get_map().veh_at( bub_pos() );
     if( vp && vp->vehicle().player_in_control( *this ) ) {
@@ -431,7 +438,8 @@ const Character *avatar::get_book_reader( const item &book,
                !worn_with_flag( flag_FIX_FARSIGHT ) &&
                !has_effect( effect_contacts ) && !has_bionic( bio_eye_optic ) ) {
         reasons.emplace_back( _( "Your eyes won't focus without reading glasses." ) );
-    } else if( !character_funcs::can_see_fine_details( *this ) ) {
+    } else if( ( !is_digital_file( book ) || is_blind() ) &&
+               !character_funcs::can_see_fine_details( *this ) ) {
         // Too dark to read only applies if the player can read to himself
         reasons.emplace_back( _( "It's too dark to read!" ) );
         return nullptr;
@@ -502,11 +510,14 @@ int avatar::time_to_read( const item &book, const Character &reader,
     }
 
     int retval = type->time * reading_speed;
-    retval *= std::min( character_funcs::fine_detail_vision_mod( *this ),
-                        character_funcs::fine_detail_vision_mod( reader ) );
+    if( !is_digital_file( book ) ) {
+        retval *= std::min( character_funcs::fine_detail_vision_mod( *this ),
+                            character_funcs::fine_detail_vision_mod( reader ) );
+    }
 
     const int effective_int = std::min( { get_int(), reader.get_int(), learner ? learner->get_int() : INT_MAX } );
-    if( type->intel > effective_int && !reader.has_trait( trait_PROF_DICEMASTER ) ) {
+    if( type->intel > effective_int &&
+        !reader.has_enchantment_flag( ench_flag_NO_READING_COMPLEXITY_PENALTY ) ) {
         retval += type->time * ( type->intel - effective_int ) * 100;
     }
     return retval;
@@ -759,7 +770,7 @@ bool avatar::read( item *loc, const bool continuous )
                                  character_funcs::fine_detail_vision_mod( *this ),
                                  character_funcs::fine_detail_vision_mod( *reader )
                              );
-    if( vision_mod > character_funcs::FINE_VISION_PERFECT ) {
+    if( !is_digital_file( it ) && vision_mod > character_funcs::FINE_VISION_PERFECT ) {
         add_msg( m_warning,
                  _( "It's difficult for %s to see fine details right now.  Reading will take longer than usual." ),
                  reader->disp_name() );
@@ -767,7 +778,7 @@ bool avatar::read( item *loc, const bool continuous )
 
     const int intelligence = get_int();
     const bool complex_penalty = type->intel > std::min( intelligence, reader->get_int() ) &&
-                                 !reader->has_trait( trait_PROF_DICEMASTER );
+                                 !reader->has_enchantment_flag( ench_flag_NO_READING_COMPLEXITY_PENALTY );
     const auto *complex_player = reader->get_int() < intelligence ? reader : this;
     if( complex_penalty && !continuous ) {
         add_msg( m_warning,
@@ -1573,10 +1584,8 @@ bool avatar::invoke_item( item *used, const tripoint_bub_ms &pt )
 {
     std::map<std::string, use_function> use_methods;
     use_methods.insert( used->type->use_methods.begin(), used->type->use_methods.end() );
-    // Make sure the flag is that of the mod, not of the item being used :P
-    if( used->has_flag( flag_ADD_UPS_TOGGLE ) && !used->type->has_flag( flag_ADD_UPS_TOGGLE ) ) {
-        use_methods["TOGGLE_UPS_CHARGING"] = item_controller->usage_from_string( "TOGGLE_UPS_CHARGING" );
-    }
+    const auto flag_injected = used->get_flag_injected_use_methods();
+    use_methods.insert( flag_injected.begin(), flag_injected.end() );
     if( use_methods.empty() ) {
         return false;
     } else if( use_methods.size() == 1 ) {
@@ -1588,9 +1597,11 @@ bool avatar::invoke_item( item *used, const tripoint_bub_ms &pt )
     umenu.text = string_format( _( "What to do with your %s?" ), used->tname() );
     umenu.hilight_disabled = true;
 
-    for( const auto &e : use_methods ) {
+    for( int i = 0; i < static_cast<int>( use_methods.size() ); i++ ) {
+        const auto &e = *std::next( use_methods.begin(), i );
+        if( !e.second.activatable() ) { continue; }
         const auto res = e.second.can_call( *this, *used, false, pt );
-        umenu.addentry_desc( MENU_AUTOASSIGN, res.success(), MENU_AUTOASSIGN, e.second.get_name(),
+        umenu.addentry_desc( i, res.success(), MENU_AUTOASSIGN, e.second.get_name(),
                              res.str() );
     }
 

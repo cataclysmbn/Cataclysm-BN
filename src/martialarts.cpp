@@ -5,11 +5,11 @@
 #include "character_martial_arts.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "effect.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "input.h"
 #include "item.h"
@@ -24,11 +24,11 @@
 #include "player.h"
 #include "pldata.h"
 #include "profile.h"
-#include "point.h"
+#include "math/point.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id_implement.h"
 #include "ui_manager.h"
@@ -1562,17 +1562,17 @@ bool ma_style_callback::key( const input_context &ctxt, const input_event &event
             }
         };
 
-        buff_desc( _( "Passive" ), ma.static_buffs, true );
-        buff_desc( _( "Move" ), ma.onmove_buffs );
-        buff_desc( _( "Pause" ), ma.onpause_buffs );
-        buff_desc( _( "Hit" ), ma.onhit_buffs );
-        buff_desc( _( "Miss" ), ma.onmiss_buffs );
-        buff_desc( _( "Attack" ), ma.onattack_buffs );
-        buff_desc( _( "Crit" ), ma.oncrit_buffs );
-        buff_desc( _( "Kill" ), ma.onkill_buffs );
-        buff_desc( _( "Dodge" ), ma.ondodge_buffs );
-        buff_desc( _( "Block" ), ma.onblock_buffs );
-        buff_desc( _( "Get hit" ), ma.ongethit_buffs );
+        buff_desc( pgettext( "martial art buff", "Passive" ), ma.static_buffs, true );
+        buff_desc( pgettext( "martial art buff", "Move" ), ma.onmove_buffs );
+        buff_desc( pgettext( "martial art buff", "Pause" ), ma.onpause_buffs );
+        buff_desc( pgettext( "martial art buff", "Hit" ), ma.onhit_buffs );
+        buff_desc( pgettext( "martial art buff", "Miss" ), ma.onmiss_buffs );
+        buff_desc( pgettext( "martial art buff", "Attack" ), ma.onattack_buffs );
+        buff_desc( pgettext( "martial art buff", "Crit" ), ma.oncrit_buffs );
+        buff_desc( pgettext( "martial art buff", "Kill" ), ma.onkill_buffs );
+        buff_desc( pgettext( "martial art buff", "Dodge" ), ma.ondodge_buffs );
+        buff_desc( pgettext( "martial art buff", "Block" ), ma.onblock_buffs );
+        buff_desc( pgettext( "martial art buff", "Get hit" ), ma.ongethit_buffs );
 
         for( const auto &tech : ma.techniques ) {
             buffer += string_format( _( "<header>Technique:</header> <bold>%s</bold>   " ),

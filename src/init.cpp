@@ -1,53 +1,55 @@
 #include "init.h"
 
-#include "achievement.h"
+#include "event/achievement.h"
 #include "activity_type.h"
-#include "ammo.h"
-#include "ammo_effect.h"
+#include "addiction.h"
+#include "item/ammo.h"
+#include "item/ammo_effect.h"
 #include "anatomy.h"
 #include "artifact.h"
-#include "ascii_art.h"
-#include "behavior.h"
+#include "game/ascii_art.h"
+#include "behavior/behavior.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cata_utility.h"
 #include "catalua.h"
-#include "catalua_impl.h"
-#include "clothing_mod.h"
+#include "catalua/catalua_impl.h"
+#include "character_value.h"
+#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "construction.h"
-#include "construction_category.h"
-#include "construction_group.h"
+#include "craft/construction_category.h"
+#include "craft/construction_group.h"
 #include "crafting_gui.h"
 #include "creature.h"
 #include "cursesdef.h"
 #include "debug.h"
-#include "dependency_tree.h"
+#include "utils/dependency_tree.h"
 #include "dialogue.h"
-#include "disease.h"
+#include "game/disease.h"
 #include "effect.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_condition.h"
 #include "enchantments/enchantment_flag.h"
 #include "enchantments/enchantment_value.h"
 #include "enchantments/enchantment_vision.h"
-#include "event_statistics.h"
+#include "event/event_statistics.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "filesystem.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "fstream_utils.h"
 #include "gates.h"
-#include "harvest.h"
-#include "item_action.h"
+#include "item/harvest.h"
+#include "item/item_action.h"
 #include "item_category.h"
 #include "item_factory.h"
 #include "json.h"
 #include "language.h"
 #include "loading_ui.h"
-#include "lru_cache.h"
-#include "lua_sidebar_widgets.h"
+#include "utils/lru_cache.h"
+#include "catalua/lua_sidebar_widgets.h"
 #include "magic/magic.h"
 #include "magic/magic_ter_furn_transform.h"
 #include "map/emit.h"
@@ -60,10 +62,12 @@
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
-#include "material.h"
-#include "mission.h"
+#include "item/material.h"
+#include "utils/json_files.h"
+#include "utils/memory_stream.h"
+#include "game/mission.h"
 #include "mod_manager.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "mongroup.h"
 #include "monstergenerator.h"
 #include "morale_types.h"
@@ -71,7 +75,8 @@
 #include "mutation_data.h"
 #include "npc.h"
 #include "npc_class.h"
-#include "overlay_ordering.h"
+#include "options.h"
+#include "sdl/overlay_ordering.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap.h"
 #include "overmap/overmap_connection.h"
@@ -79,21 +84,22 @@
 #include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer.h"
 #include "panels.h"
+#include "game/perk.h"
 #include "profession.h"
-#include "recipe_dictionary.h"
-#include "recipe_groups.h"
+#include "craft/recipe_dictionary.h"
+#include "craft/recipe_groups.h"
 #include "regional_settings.h"
 #include "requirements.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "scenario.h"
 #include "scent_map.h"
 #include "sdltiles.h"
 #include "skill.h"
-#include "skill_boost.h"
+#include "game/skill_boost.h"
 #include "sounds.h"
 #include "speech.h"
 #include "start_location.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "trap.h"
@@ -102,11 +108,11 @@
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle_group.h"
 #include "vehicle/vehicle_palette.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 #include "weather/weather_type.h"
-#include "world_type.h"
+#include "game/world_type.h"
 #include "worldfactory.h"
 
 #include <algorithm>
@@ -116,19 +122,38 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <mutex>
 #include <ranges>
 #include <set>
 #include <sstream> // for throwing errors
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #if defined(TILES)
 #  include "mod_tileset.h"
+#  include "tileset_loading.h"
 #endif
 
+namespace
+{
+
+/// Data files read since the last finalization. Finalization re-parses parts of them
+/// (deferred objects, mapgen), so keeping the streams lets it reuse both their contents
+/// and the JSON structure already scanned while loading.
+using loaded_files = std::unordered_map<std::string, shared_ptr_fast<memory_istream>>;
+
+auto loaded_data_files() -> loaded_files & // *NOPAD*
+{
+    static auto files = loaded_files{};
+    return files;
+}
+
+} // namespace
+
 struct DynamicDataLoader::cached_streams {
-    lru_cache<std::string, shared_ptr_fast<std::istringstream>> cache;
+    lru_cache<std::string, shared_ptr_fast<memory_istream>> cache;
 };
 
 DynamicDataLoader::DynamicDataLoader()
@@ -160,14 +185,25 @@ shared_ptr_fast<std::istream> DynamicDataLoader::get_cached_stream( const std::s
 {
     assert( !finalized && "Cannot open data file after finalization." );
     assert( stream_cache && "Stream cache is only available during finalization" );
-    shared_ptr_fast<std::istringstream> cached = stream_cache->cache.get( path, nullptr );
+    // Threads finalizing data in parallel each stick to their own files, so only
+    // files outside the registry need the lock.
+    if( const auto loaded = loaded_data_files().find( path ); loaded != loaded_data_files().end() ) {
+        // Only the registry holds it, so nobody else is reading from it.
+        if( loaded->second.use_count() == 1 ) {
+            return loaded->second;
+        }
+        return make_shared_fast<memory_istream>( loaded->second->contents() );
+    }
+    static auto cache_mutex = std::mutex{};
+    const auto lock = std::lock_guard( cache_mutex );
+    shared_ptr_fast<memory_istream> cached = stream_cache->cache.get( path, nullptr );
     // Create a new stream if the file is not opened yet, or if some code is still
     // using the previous stream (in such case, `cached` and `stream_cache` have
     // two references to the stream, hence the test for > 2).
     if( !cached ) {
-        cached = make_shared_fast<std::istringstream>( read_entire_file( path ) );
+        cached = make_shared_fast<memory_istream>( read_entire_file( path ) );
     } else if( cached.use_count() > 2 ) {
-        cached = make_shared_fast<std::istringstream>( cached->str() );
+        cached = make_shared_fast<memory_istream>( cached->contents() );
     }
     stream_cache->cache.insert( 8, path, cached );
     return cached;
@@ -294,7 +330,7 @@ void DynamicDataLoader::initialize()
     add( "mutation", &mutation_branch::load_trait );
     add( "furniture", &load_furniture );
     add( "terrain", &load_terrain );
-    add( "monstergroup", &MonsterGroupManager::LoadMonsterGroup );
+    add( "monstergroup", &MonsterGroup::load_monster_groups );
     add( "MONSTER_BLACKLIST", &MonsterGroupManager::LoadMonsterBlacklist );
     add( "MONSTER_WHITELIST", &MonsterGroupManager::LoadMonsterWhitelist );
     add( "speech", &load_speech );
@@ -308,6 +344,7 @@ void DynamicDataLoader::initialize()
     add( "enchantment_flag", &enchantment_flag::load_enchantment_flags );
     add( "enchantment_condition", &enchantment_condition::load_enchantment_conditions );
     add( "enchantment_vision", &enchantment_vision::load_enchantment_vision );
+    add( "character_value", &character_value::load_character_values );
     add( "hit_range", &Creature::load_hit_range );
     add( "scent_type", &scent_type::load_scent_type );
     add( "disease_type", &disease_type::load_disease_type );
@@ -425,7 +462,7 @@ void DynamicDataLoader::initialize()
     add( "technique", &load_technique );
     add( "weapon_category", &weapon_category::load_weapon_categories );
     add( "martial_art", &load_martial_art );
-    add( "effect_type", &load_effect_type );
+    add( "effect_type", &effect_type::load_effect_types );
     add( "oter_id_migration", &overmap::load_oter_id_migration );
     add( "overmap_terrain", &overmap_terrains::load );
     add( "construction_category", &construction_categories::load );
@@ -483,6 +520,7 @@ void DynamicDataLoader::initialize()
     add( "rotatable_symbol", &rotatable_symbols::load );
     add( "body_part", &body_part_type::load_bp );
     add( "anatomy", &anatomy::load_anatomy );
+    add( "addiction_type", &addiction_type_data::load_type );
     add( "morale_type", &morale_type_data::load_type );
     add( "SPELL", &spell_type::load_spell );
     add( "clothing_mod", &clothing_mods::load );
@@ -492,6 +530,7 @@ void DynamicDataLoader::initialize()
     add( "score", &score::load_score );
     add( "achievement", &achievement::load_achievement );
     add( "named_color", &RGBColor::load_named_color );
+    add( "perk", &perk::load_perks );
     add( "vehicle_blacklist", &vehicle_prototype::load_vehicle_blacklist );
 #if defined(TILES)
     add( "mod_tileset", &load_mod_tileset );
@@ -520,8 +559,7 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
             for( mod_id mod_info_id : mods ) {
                 std::string mod_interact_path = general_mod_interact_path + "/" + mod_info_id.str();
                 if( dir_exist( mod_interact_path ) ) {
-                    str_vec mod_compat_files = get_files_from_path( ".json", mod_interact_path, true, true );
-                    files.insert( files.end(), mod_compat_files.begin(), mod_compat_files.end() );
+                    std::ranges::copy( get_json_files( mod_interact_path ), std::back_inserter( files ) );
                 }
             }
         }
@@ -529,7 +567,8 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
             return;
         }
     } else {
-        files = get_files_from_path_exclude( ".json", "mod_interactions", path, true, true );
+        files = get_files_from_path_exclude( ".json", "mod_interactions", path, true )
+                | std::views::filter( is_json_file ) | std::ranges::to<std::vector>();
     }
 
     if( files.empty() ) {
@@ -543,18 +582,12 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
     // iterate over each file
     for( auto &files_i : files ) {
         const std::string &file = files_i;
-        // open the file as a stream
-        cata_ifstream infile = std::move( cata_ifstream().mode( cata_ios_mode::binary ).open( file ) );
-        // and stuff it into ram
-        std::istringstream iss(
-            std::string(
-                ( std::istreambuf_iterator<char>( *infile ) ),
-                std::istreambuf_iterator<char>()
-            )
-        );
+        // read the whole file into ram
+        auto stream = make_shared_fast<memory_istream>( read_entire_file( file ) );
+        loaded_data_files().insert_or_assign( file, stream );
         try {
             // parse it
-            JsonIn jsin( iss, file );
+            JsonIn jsin( *stream, file );
             load_all_from_json( jsin, src, ui, path, file );
         } catch( const JsonError &err ) {
             throw std::runtime_error( err.what() );
@@ -594,6 +627,8 @@ void DynamicDataLoader::load_all_from_json( JsonIn &jsin, const std::string &src
 void DynamicDataLoader::unload_data()
 {
     finalized = false;
+    loaded_data_files().clear();
+    get_options().external_overrides.clear();
 
     //Moved to the top as a temp hack until vehicles are made into game objects
     vehicle_prototype::reset();
@@ -609,6 +644,7 @@ void DynamicDataLoader::unload_data()
     bionic_data::reset();
     body_part_type::reset();
     charge_removal_blacklist::reset();
+    character_value::reset();
     clear_techniques_and_martial_arts();
     clothing_mods::reset();
     construction_categories::reset();
@@ -642,7 +678,8 @@ void DynamicDataLoader::unload_data()
     mission_type::reset();
     monfactions::reset();
     MonsterGenerator::generator().reset();
-    MonsterGroupManager::ClearMonsterGroups();
+    MonsterGroup::reset();
+    addiction_type_data::reset();
     morale_type_data::reset();
     mutation_branch::reset_all();
     mutation_category_trait::reset();
@@ -660,7 +697,7 @@ void DynamicDataLoader::unload_data()
     recipe_dictionary::reset();
     recipe_group::reset();
     requirement_data::reset();
-    reset_effect_types();
+    effect_type::reset();
     reset_furn_ter();
     reset_mapgens();
     reset_monster_adjustment();
@@ -700,6 +737,7 @@ void DynamicDataLoader::unload_data()
     zone_type::reset_zones();
     l10n_data::unload_mod_catalogues();
     RGBColor::unload_names();
+    perk::reset();
 #if defined(TILES)
     reset_mod_tileset();
 #endif
@@ -717,6 +755,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 
     on_out_of_scope reset_stream_cache( [this]() {
         stream_cache.reset();
+        loaded_data_files().clear();
     } );
     stream_cache = std::make_unique<cached_streams>();
 
@@ -762,7 +801,18 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Start locations" ), &start_locations::finalize_all },
             { _( "Zone manager" ), &zone_manager::reset_manager },
             { _( "Vehicle prototypes" ), &vehicle_prototype::finalize },
-            { _( "Mapgen weights" ), &calculate_mapgen_weights },
+            {
+                _( "Mapgen weights" ), []()
+                {
+#if defined(TILES)
+                    // Loading the tileset needs this thread, but none of the game data that
+                    // the worker threads are busy with, so it fills the wait for them.
+                    calculate_mapgen_weights( &tileset_loading::load_for_active_world );
+#else
+                    calculate_mapgen_weights();
+#endif
+                }
+            },
             { _( "Mapgen parameters" ), &overmap_specials::finalize_mapgen_parameters },
             {
                 _( "Monster types" ), []()
@@ -770,7 +820,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
                     MonsterGenerator::generator().finalize_mtypes();
                 }
             },
-            { _( "Monster groups" ), &MonsterGroupManager::FinalizeMonsterGroups },
+            { _( "Monster groups" ), &MonsterGroup::finalize_all },
             { _( "Monster factions" ), &monfactions::finalize },
             { _( "Factions" ), &npc_factions::finalize },
             { _( "Constructions" ), &constructions::finalize },
@@ -786,6 +836,8 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Achievements" ), &achievement::finalize },
             { _( "Localization" ), &l10n_data::load_mod_catalogues },
             { _( "Enchantments" ), &enchantment::finalize_all },
+            { _( "Perks" ), &perk::finalize_all },
+            { _( "Effects" ), &effect_type::finalize_all },
 #if defined(TILES)
             { _( "Tileset" ), &load_tileset },
 #endif
@@ -817,6 +869,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
                     requirement_data::check_consistency();
                 }
             },
+            { _( "Addiction types" ), &addiction_type_data::check_all },
             { _( "Vitamins" ), &vitamin::check_consistency },
             { _( "Weather types" ), &weather_types::check_consistency },
             { _( "Weather patterns" ), &weather_patterns::check_consistency },
@@ -846,7 +899,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
                     MonsterGenerator::generator().check_monster_definitions();
                 }
             },
-            { _( "Monster groups" ), &MonsterGroupManager::check_group_definitions },
+            { _( "Monster groups" ), &MonsterGroup::check_consistency },
             { _( "Furniture and terrain" ), &check_furniture_and_terrain },
             { _( "Constructions" ), &constructions::check_consistency },
             { _( "Construction sequences" ), &constructions::check_consistency },
@@ -888,6 +941,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "Enchantment Flags" ), &enchantment_flag::check_consistency },
             { _( "Enchantment Conditions" ), &enchantment_condition::check_consistency },
             { _( "Enchantment Vision" ), &enchantment_vision::check_consistency },
+            { _( "Character Value" ), &character_value::check_consistency },
             { _( "Transformations" ), &event_transformation::check_consistency },
             { _( "Statistics" ), &event_statistic::check_consistency },
             { _( "Scent types" ), &scent_type::check_scent_consistency },
@@ -896,6 +950,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "Disease types" ), &disease_type::check_disease_consistency },
             { _( "Factions" ), &faction_template::check_consistency },
             { _( "Effects" ), &effect_type::check_consistency },
+            { _( "Perks" ), &perk::check_consistency },
         }
     };
 
@@ -939,6 +994,13 @@ static void load_and_finalize_packs( loading_ui &ui, const std::string &msg,
     }
 
     DynamicDataLoader &loader = DynamicDataLoader::get_instance();
+
+#if defined(TILES)
+    // The tileset loads last, but decoding its images can start now on idle threads.
+    tileset_loading::decode_images_ahead();
+    const auto discard_tileset_images = on_out_of_scope(
+                                            &tileset_loading::discard_images_decoded_ahead );
+#endif
 
     cata::lua_sidebar_widgets::clear_widgets();
     loader.lua = cata::make_wrapped_state();
@@ -1151,8 +1213,6 @@ auto init::check_mods_for_errors( loading_ui &ui, const std::vector<mod_id> &opt
             load_and_finalize_packs( ui, _( "Checking mods" ), mods_list );
         } catch( const std::exception &err ) {
             std::cerr << "Error loading data: " << err.what() << '\n';
-        } catch( const JsonError &err ) {
-            debugmsg( "(json-error)\n%s", err.what() );
         }
 
         std::string world_name = world_generator->active_world->info->world_name;

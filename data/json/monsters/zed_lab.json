@@ -56,13 +56,13 @@
     "copy-from": "mon_zombie_scientist",
     "type": "MONSTER",
     "name": { "str": "elite zombie scientist" },
-    "description": "What used to be the shambling corpse of some former scientist now glowers with an eerie intelligence in its eyes.  Though more steady on its feet, its hands fumble awkwardly for hidden devices within various pockets, and the faint hum of manhack motors follow in its wake.",
+    "description": "What used to be the shambling corpse of some former scientist now glowers with an eerie intelligence in its eyes.  Though more steady on its feet, its hands fumble awkwardly for hidden devices within various pockets, and the faint hum of manhack motors follows in its wake.",
     "relative": { "hp": 20, "speed": 10, "melee_skill": 1, "dodge": 1 },
     "starting_ammo": { "bot_manhack": 3 },
     "path_settings": { "max_dist": 10 },
     "special_attacks": [ [ "scratch", 20 ], [ "SCIENCE", 18 ] ],
-    "extend": { "flags": [ "DROPS_AMMO", "ACIDPROOF", "ELECTRIC" ] },
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "extend": { "flags": [ "DROPS_AMMO", "ACIDPROOF", "ELECTRIC", "IRRADIATED" ] },
+    "upgrades": false
   },
   {
     "id": "mon_zombie_scientist_evolved_emp",
@@ -70,7 +70,7 @@
     "looks_like": "mon_zombie_nullfield",
     "type": "MONSTER",
     "name": { "str": "zombie cybernetics researcher" },
-    "description": "Decaying flesh and torn laboratory safety gear reveal hints of embedded alloy plating and various bionics components.  Cutting-edge cybernetics seem to be the only thing keeping its rotting corpse intact, and one arm crackle with electromagnetic discharges as it reaches for its prey.",
+    "description": "Decaying flesh and torn laboratory safety gear reveal hints of embedded alloy plating and various bionics components.  Cutting-edge cybernetics seem to be the only thing keeping its rotting corpse intact, and one arm crackles with electromagnetic discharges as it reaches for its prey.",
     "relative": { "hp": 50, "speed": -10, "melee_dice": 1, "armor_bash": 14, "armor_cut": 10, "armor_bullet": 8 },
     "luminance": 5,
     "special_attacks": [
@@ -94,7 +94,7 @@
     "special_when_hit": [ "ZAPBACK", 100 ],
     "harvest": "CBM_SUBS",
     "extend": { "flags": [ "ELECTRIC" ] },
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_scientist_evolved_possessed",
@@ -119,7 +119,7 @@
     "regeneration_modifiers": [ { "effect": "onfire", "base_mod": -1 } ],
     "regenerates_in_dark": true,
     "extend": { "flags": [ "HARDTOSHOOT", "NIGHT_INVISIBILITY" ] },
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_scientist_admin",
@@ -132,7 +132,7 @@
     "special_attacks": [ [ "scratch", 20 ] ],
     "death_drops": "mon_zombie_scientist_admin_death_drops",
     "harvest": "CBM_SCI",
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_labsecurity",

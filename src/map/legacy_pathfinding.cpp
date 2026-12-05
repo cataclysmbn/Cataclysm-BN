@@ -5,13 +5,13 @@
 #include "coordinates.h"
 #include "debug.h"
 #include "game_constants.h"
-#include "line.h"
 #include "map.h"
 #include "mapbuffer.h"
 #include "mapbuffer_registry.h"
 #include "mapdata.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "options.h"
-#include "point.h"
 #include "submap.h"
 #include "trap.h"
 #include "type_id.h"
@@ -245,7 +245,9 @@ auto get_pf_special_from_tile(const legacy_pathfinding_tile& tile) -> pf_special
         cur_value |= PF_UPDOWN;
     }
 
-    if (terrain.has_flag(TFLAG_SHARP)) { cur_value |= PF_SHARP; }
+    if (terrain.has_flag(TFLAG_SHARP) || tile.furniture.obj().has_flag(TFLAG_SHARP)) {
+        cur_value |= PF_SHARP;
+    }
 
     return cur_value;
 }
@@ -486,7 +488,8 @@ auto map::route(
                     }
                 }
 
-                if (trapavoid && p_special & PF_TRAP) {
+                const auto flies_over = settings.can_fly && terrain.has_flag(TFLAG_NO_FLOOR);
+                if (trapavoid && !flies_over && p_special & PF_TRAP) {
                     const auto& ter_trp = terrain.trap.obj();
                     const auto& trp = ter_trp.is_benign() ? p_tile->trap.obj() : ter_trp;
                     if (!trp.is_benign()) {

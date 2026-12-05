@@ -1,5 +1,5 @@
-#include "ammo.h"
-#include "ammo_effect.h"
+#include "item/ammo.h"
+#include "item/ammo_effect.h"
 #include "artifact.h"
 #include "avatar.h"
 #include "catalua_bindings.h"
@@ -7,18 +7,18 @@
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "character.h"
-#include "disease.h"
-#include "enum_conversions.h"
+#include "game/disease.h"
+#include "utils/enum_conversions.h"
 #include "explosion.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "gun_mode.h"
 #include "hsv_color.h"
 #include "itype.h"
 #include "map/emit.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "mod_manager.h"
 #include "mongroup.h"
 #include "mtype.h"
@@ -26,9 +26,11 @@
 #include "relic.h"
 #include "skill.h"
 #include "translations.h"
-#include "vitamin.h"
+#include "type_id.h"
+#include "item/vitamin.h"
 
 #include <ranges>
+#include <vector>
 
 namespace
 {
@@ -333,7 +335,7 @@ void reg_item( sol::state &lua )
         SET_FX( erase_var );
         DOC( "Erase all variables" );
         SET_FX( clear_vars );
-        DOC( "Returns all stored item vars as a table" );
+        DOC( "Returns all stored item vars as a table mapping each var name (string) to its raw value (string)." );
         luna::set_fx( ut, "vars_table", []( const item & it, sol::this_state state )
         {
             sol::state_view lua( state );
@@ -422,6 +424,11 @@ void reg_item( sol::state &lua )
         DOC( "Is this item an effective melee weapon for the given damage type?" );
         luna::set_fx( ut, "is_melee", sol::resolve<bool( damage_type ) const>
                       ( &item::is_melee ) );
+
+        DOC( "Gets the weapon category of the item." );
+        luna::set_fx( ut, "weapon_categories", []( const item & it ) -> std::vector<weapon_category_id> {
+            return it.typeId()->weapon_category | std::ranges::to<std::vector>();
+        } );
 
         DOC( "Is this a magazine? (batteries are magazines)" );
         SET_FX( is_magazine );
@@ -696,6 +703,7 @@ void reg_itype( sol::state &lua )
             std::back_inserter( rv ) );
             return rv;
         } );
+        DOC( "Attacks this weapon can perform, keyed by attack id." );
         SET_MEMB_RO( attacks );
         SET_MEMB_RO( countdown_destroy );
         SET_MEMB_RO( countdown_interval );
@@ -713,12 +721,15 @@ void reg_itype( sol::state &lua )
         SET_MEMB_RO( min_dex );
         SET_MEMB_RO( min_int );
         SET_MEMB_RO( min_per );
+        DOC( "Minimum skill levels required to use this item, keyed by skill." );
         SET_MEMB_RO( min_skills );
         SET_MEMB_RO( min_str );
         SET_MEMB_RO( phase );
         luna::set_fx( ut, "price", []( const UT_CLASS & c ) { return c.price.value(); } );
         luna::set_fx( ut, "price_post", []( const UT_CLASS & c ) { return c.price.value(); } );
+        DOC( "Free-form string properties from the item's JSON `properties` field, keyed by property name." );
         SET_MEMB_RO( properties );
+        DOC( "Tool qualities this item provides, mapped to their level." );
         SET_MEMB_RO( qualities );
         SET_MEMB_RO( recipes );
         SET_MEMB_RO( repair );
@@ -1200,7 +1211,7 @@ void reg_islot( sol::state &lua )
         DOC( "Modifies base strength required" );
         SET_MEMB_RO( min_str_required_mod );
 
-        DOC( "Additional gunmod slots to add to the gun" );
+        DOC( "Additional gunmod slots to add to the gun. Key is the location (untranslated!), value is the number of extra mods that location can hold." );
         luna::set_fx( ut, "get_added_slots", []( const UT_CLASS & c )
         {
             std::map<std::string, int> ret;

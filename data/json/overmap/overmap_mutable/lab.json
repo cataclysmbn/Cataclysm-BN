@@ -212,6 +212,7 @@
     "type": "overmap_special",
     "id": "sunken_lab",
     "overmaps": [
+      { "point": [ 0, 0, 0 ], "overmap": "lake_lab_surface" },
       { "point": [ 0, 0, -4 ], "overmap": "lake_bed_lab_entrance_roof_north", "locations": [ "lake_water_cube" ] },
       { "point": [ 0, 0, -5 ], "overmap": "lake_bed_lab_entrance_north", "locations": [ "lake_bed" ] },
       {
@@ -227,7 +228,7 @@
       { "point": [ -1, 0, -6 ], "special": "lab_basement" }
     ],
     "locations": [ "lake_surface" ],
-    "city_distance": [ 20, -1 ],
+    "city_distance": [ 10, -1 ],
     "occurrences": [ 0, 5 ],
     "flags": [ "LAB", "LAKE" ]
   }

@@ -6,16 +6,17 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game.h"
+#include "game/monster_hallucination.h"
 #include "game_constants.h"
 #include "item.h"
-#include "line.h"
 #include "map/field_type.h"
 #include "map/utils/map_functions.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "monattack.h"
 #include "monster.h"
 #include "monster_action.h"
-#include "monster_hallucination.h"
+#include "mtype.h"
 #include "options.h"
 #include "options_helpers.h"
 #include "player.h"
@@ -266,14 +267,13 @@ struct track {
     tripoint_bub_ms location;
 };
 
-static auto operator<<(std::ostream& os, track const& value) -> std::ostream& { // *NOPAD*
+static auto operator<<(std::ostream& os, track const& value) -> std::ostream& {
     os << value.participant << " l:" << value.location << " d:" << value.distance
        << " m:" << value.moves;
     return os;
 }
 
-static auto operator<<(std::ostream& os, const std::vector<track>& vec)
-    -> std::ostream& { // *NOPAD*
+static auto operator<<(std::ostream& os, const std::vector<track>& vec) -> std::ostream& {
     for (auto& track_instance : vec) { os << track_instance << " "; }
     return os;
 }
@@ -751,4 +751,15 @@ TEST_CASE("zombie_technician_pull_uses_physical_clear_path", "[monster][z-level]
         CHECK_FALSE(mattack::pull_metal_weapon(&technician));
         CHECK(you.primary_weapon().typeId() == flaregun_id);
     }
+}
+
+/// Checks that monsters at the end of an evolution line do not upgrade.
+/// They copy an upgrade from the monster they evolve from, and `"upgrades": false` removes it.
+/// Without it, the hunter-killer zombie evolves into itself again and again.
+TEST_CASE("final_evolution_monsters_do_not_upgrade", "[monster]") {
+    const auto id =
+        GENERATE(as<std::string>{}, "mon_zombie_soldier_blackops_2", "mon_zombie_scientist_admin",
+                 "mon_zombie_vivisector", "mon_feral_soldier_rifle");
+    CAPTURE(id);
+    CHECK_FALSE(mtype_id(id).obj().upgrades);
 }

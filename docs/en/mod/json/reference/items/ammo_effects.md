@@ -41,19 +41,19 @@ There are two types of ammo_effects. Hardcoded ammo effects and jsonized ammo ef
 | BLACKPOWDER            | Will cause build up of damaging gunk                                         |
 | RECYCLED               | Causes a 1 in 256 chance to fail to fire                                     |
 | RECOVER_X              | Has a (X-1/X) chance to recover one charge of used ammo at the impact        |
-| WIDE                   | Currently has no effect, suppost to make `HARDTOSHOOT` have no effect        |
-| SHOT                   | Force applies the `WIDE` effect                                              |
+| WIDE                   | Negates the effect of the `HARDTOSHOOT` monster flag.                        |
+| SHOT                   | Multiplies point-blank damage to terrain, also gives the `WIDE` effect       |
 
 ### Fields
 
-| Identifier   | Description                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| id           | (_mandatory_) Unique ID.                                                                      |
-| aoe          | (_optional_) Object, see [aoe](#aoe) for fields                                               |
-| trail        | (_optional_) Object, see [trail](#trail) for fields                                           |
-| explosion    | (_optional_) Object, see [explosions](/mod/json/reference/misc/explosions/#fields) for fields |
-| do_flashbang | (_optional_) Do flashbang effect                                                              |
-| do_emp_blast | (_optional_) Do Emp effect                                                                    |
+| Identifier   | Description                                                                    |
+| ------------ | ------------------------------------------------------------------------------ |
+| id           | (_mandatory_) Unique ID.                                                       |
+| aoe          | (_optional_) Object, see [aoe](#aoe) for fields                                |
+| trail        | (_optional_) Object, see [trail](#trail) for fields                            |
+| explosion    | (_optional_) Object, see [explosions](../misc/explosions.md#fields) for fields |
+| do_flashbang | (_optional_) Do flashbang effect                                               |
+| do_emp_blast | (_optional_) Do Emp effect                                                     |
 
 #### Aoe
 

@@ -1,10 +1,4 @@
----
-title: In-Repo Mods
-sidebar:
-  badge:
-    text: Outdated
-    variant: caution
----
+# In-Repo Mods (Outdated)
 
 > [!CAUTION]
 >

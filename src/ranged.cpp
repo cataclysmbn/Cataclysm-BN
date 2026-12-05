@@ -1,17 +1,18 @@
 #include "ranged.h"
+#include "ranged/aim_until_ready.h"
 
 #include "activity_actor_definitions.h"
 #include "animation.h"
 #include "avatar.h"
 #include "ballistics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
@@ -19,14 +20,14 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "dispersion.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_vision.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "game_constants.h"
@@ -35,10 +36,11 @@
 #include "item.h"
 #include "item_functions.h"
 #include "itype.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "map/map.h"
-#include "material.h"
+#include "map/utils/map_functions.h"
+#include "item/material.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "monster.h"
@@ -52,21 +54,21 @@
 #include "player_activity.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "rng.h"
 #include "shape_impl.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
 #include "units_angle.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -244,7 +246,8 @@ auto get_shot_target( const shot_target_options &options ) -> tripoint_bub_ms
 {
     const auto range = rl_dist( options.source, options.target );
     Creature *target_critter = g->critter_at( options.target );
-    const auto target_size = target_critter != nullptr ? target_critter->ranged_target_size() : 0.0;
+    const auto target_size = target_critter != nullptr ? target_critter->ranged_target_size(
+                                 true ) : 0.0;
     const auto aim = projectile_attack_roll( options.dispersion, range, target_size );
     if( aim.missed_by_tiles < 1.0 ) {
         return options.target;
@@ -832,11 +835,8 @@ static double occupied_tile_fraction( creature_size target_size )
     return 0.5;
 }
 
-double Creature::ranged_target_size() const
+double Creature::ranged_target_size( bool shot ) const
 {
-    if( const_cast<Creature &>( *this ).uncanny_dodge() ) {
-        return 0.0;
-    }
     bool is_crouched = false;
     bool is_prone = false;
     if( Character *ch = const_cast<Creature &>( *this ).as_character() ) {
@@ -847,7 +847,7 @@ double Creature::ranged_target_size() const
             is_prone = true;
         }
     }
-    if( has_flag( MF_HARDTOSHOOT ) || is_crouched || is_prone ) {
+    if( ( has_flag( MF_HARDTOSHOOT ) || is_crouched || is_prone ) && !shot ) {
         switch( get_size() ) {
             case creature_size::tiny:
                 // We can't be smaller than tiny, but we can make the hit rate lower.
@@ -868,6 +868,11 @@ double Creature::ranged_target_size() const
         }
     }
     return occupied_tile_fraction( get_size() );
+}
+
+double Creature::ranged_target_size() const
+{
+    return ranged_target_size( false );
 }
 
 int range_with_even_chance_of_good_hit( int dispersion )
@@ -1382,7 +1387,6 @@ int ranged::fire_gun( Character &who, const tripoint_bub_ms &target, int max_sho
         // Iterate over every damage type
         for( auto &projectile_damage : projectile.impact ) {
             int base_damage = projectile_damage.amount;
-            int base_penetrate = projectile_damage.res_pen;
             int ench_damage_bonus = who.bonus_from_enchantments( base_damage,
                                     enchantment_value_id( "RANGED_DAMAGE_" + projectile_damage.get_internal_name() ) );
             int ench_penetrate_bonus = who.bonus_from_enchantments( base_damage,
@@ -1839,7 +1843,6 @@ dealt_projectile_attack throw_item( Character &who, const tripoint_bub_ms &targe
     const int move_cost = ranged::throw_cost( who, thrown );
     who.mod_moves( -move_cost );
 
-    const int throwing_skill = who.get_skill_level( skill_throw );
     const units::volume volume = thrown.volume();
     const units::mass weight = thrown.weight();
 
@@ -2007,6 +2010,14 @@ static void do_aim( avatar &you, const item &relevant, const double min_recoil )
     } else {
         // If aim is already maxed, we're just waiting, so pass the turn.
         you.set_moves( 0 );
+    }
+}
+
+auto ranged::aim_until_ready( avatar &you, const aim_until_ready_options &opts ) -> void
+{
+    while( you.moves > 0 && you.recoil > opts.threshold &&
+           you.recoil - opts.sight_dispersion > opts.min_recoil ) {
+        do_aim( you, opts.relevant, opts.min_recoil );
     }
 }
 
@@ -2480,12 +2491,19 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
     auto eject = tiles.empty() ? pos : random_entry( tiles );
 
     // for turrets try and drop casings or linkages directly to any CARGO part on the same tile
-    const optional_vpart_position vp = here.veh_at( pos );
-    std::vector<vehicle_part *> cargo;
+    const auto vp = here.veh_at( pos );
+    auto cargo = std::vector<vehicle_part *>();
     if( vp && weap.has_flag( flag_VEHICLE ) ) {
         cargo = vp->vehicle().get_parts_at( tripoint_bub_ms( pos ), "CARGO", part_status_flag::any );
     }
 
+    // Put the item into the vehicle cargo at the gun tile, and the rest on the ground at `eject`.
+    const auto eject_item = [&]( detached_ptr<item> &&it ) {
+        if( !cargo.empty() ) {
+            it = vp->vehicle().add_item( *cargo.front(), std::move( it ) );
+        }
+        here.add_item_or_charges( eject, std::move( it ) );
+    };
     item &parent = ( weap.parent_item() != nullptr &&
                      weap.has_flag( flag_USE_PARENT_GUN ) ) ? *weap.parent_item() : weap;
     if( weap.ammo_data() && weap.ammo_data()->ammo->casing ) {
@@ -2496,11 +2514,7 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
             det->set_flag( flag_CASING );
             parent.put_in( std::move( det ) );
         } else {
-            if( cargo.empty() ) {
-                here.add_item_or_charges( eject, item::spawn( casing ) );
-            } else {
-                vp->vehicle().add_item( *cargo.front(), item::spawn( casing ) );
-            }
+            eject_item( item::spawn( casing ) );
             // Take the dB volume of ejecting to be 60.
             sfx::play_variant_sound( "fire_gun", "brass_eject", sfx::get_heard_volume( eject, 60 ),
                                      sfx::get_heard_angle( eject ) );
@@ -2514,10 +2528,8 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
         if( gunmod_find_with( parent, []( auto * e ) -> bool { return e->has_flag( flag_BRASS_CATCHER ); } ) ) {
             linkage->set_flag( flag_CASING );
             parent.put_in( std::move( linkage ) );
-        } else if( cargo.empty() ) {
-            here.add_item_or_charges( eject, std::move( linkage ) );
         } else {
-            vp->vehicle().add_item( *cargo.front(), std::move( linkage ) );
+            eject_item( std::move( linkage ) );
         }
     }
 }
@@ -2954,6 +2966,12 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
                 // TODO: Handle armored glass
                 return false;
             }
+        }
+
+        // Check if there's a floor in the way
+        if( map_funcs::physical_floor_between( here, shooter_pos, critter_pos ) )
+        {
+            return false;
         }
 
         return true;
@@ -3811,7 +3829,9 @@ void target_ui::recalc_aim_turning_penalty()
     } else {
         // Raise it proportionally to how much
         // the player has to turn from previous aiming point
-        const double recoil_per_degree = MAX_RECOIL / 180.0;
+        // Player has worse recoil control until 4 skill in marksmanship
+        const double skill_penalty = std::max( 0.0, 4.0 - you->get_skill_level( skill_gun ) );
+        const double recoil_per_degree = skill_penalty * MAX_RECOIL / 180.0;
         const units::angle angle_curr = coord_to_angle( src, curr_recoil_pos );
         const units::angle angle_desired = coord_to_angle( src, dst );
         const units::angle phi = normalize( angle_curr - angle_desired );
@@ -3980,10 +4000,12 @@ bool target_ui::action_aim_and_shoot( const std::string &action )
     set_last_target();
     apply_aim_turning_penalty();
     const double min_recoil = ranged::calculate_aim_cap( *you, dst );
-    do {
-        do_aim( *you, relevant ? *relevant : null_item_reference(), min_recoil );
-    } while( you->moves > 0 && you->recoil > aim_threshold &&
-             you->recoil - sight_dispersion > min_recoil );
+    ranged::aim_until_ready( *you, {
+        .relevant = relevant ? *relevant : null_item_reference(),
+        .threshold = aim_threshold,
+        .sight_dispersion = sight_dispersion,
+        .min_recoil = min_recoil,
+    } );
 
     // If we made it under the aim threshold, go ahead and fire.
     // Also fire if we're at our best aim level already.
@@ -4812,8 +4834,8 @@ double ranged::aim_per_move( const Character &who, const item &gun, double recoi
     // If the player can point shoot give them an extremely high multiplier while recoil is above half of max.
     if( get_point_shoot_modifier( who, gun ) > 0 && recoil > ( MAX_RECOIL / 2 ) ) {
         aim_speed *= get_point_shoot_modifier( who, gun );
-        // Make sure the aim speed can't exceed 75% of max recoil.
-        aim_speed = std::min( aim_speed, MAX_RECOIL * 0.75 );
+        // Make sure the aim speed can't exceed 50% of max recoil.
+        aim_speed = std::min( aim_speed, MAX_RECOIL * 0.5 );
     } else {
         // Scale rate logistically as recoil goes from MAX_RECOIL to 0.
         aim_speed *= 1.0 - logarithmic_range( 0, MAX_RECOIL, recoil );
@@ -4829,8 +4851,8 @@ double ranged::aim_per_move( const Character &who, const item &gun, double recoi
     // To prevent a bug where aiming does not proceed at all because the aiming speed drops below the game's minimum limit (5.0) due to debuffs (such as Cursed Artifacts),
     // so applying the max value once more.
     aim_speed = std::max( 5.0, aim_speed + ench_aim_bonus );
-    // Bypass the sight limit if the player can point shoot.
-    if( get_point_shoot_modifier( who, gun ) > 0 ) {
+    // Bypass the sight limit while the player is point shoot.
+    if( get_point_shoot_modifier( who, gun ) > 0 && recoil > ( MAX_RECOIL / 2 ) ) {
         return aim_speed;
     }
     // Never improve by more than the currently used sights permit.
@@ -4845,8 +4867,8 @@ bool ranged::is_amateur( const Character &who, const item &gun )
 
     skill_id gun_skill = gun.gun_skill();
     bool amateur = true;
-    // If you have 1 or above for the specific gun skill you don't get the penalty
-    if( who.get_skill_level( gun_skill ) >= 1 ) {
+    // If you have 2 or above for the specific gun skill you don't get the penalty
+    if( who.get_skill_level( gun_skill ) >= 2 ) {
         amateur = false;
     }
     // If you have 4 or above for marksmanship skill in general you don't get the penalty

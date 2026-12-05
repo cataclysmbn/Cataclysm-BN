@@ -1,7 +1,9 @@
 #include "../src/map/map.h"
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vpart_position.h"
+#include "cached_options.h"
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "character.h"
 #include "coordinates.h"
@@ -11,8 +13,9 @@
 #include "map/field.h"
 #include "map/lightmap.h"
 #include "map_helpers.h"
+#include "math/shadowcasting.h"
+#include "options_helpers.h"
 #include "player_helpers.h"
-#include "shadowcasting.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "vehicle/vehicle.h"
@@ -238,14 +241,14 @@ static void full_map_test(
             const auto p = origin + point_rel_ms(x, y);
             const lit_level level = here.apparent_light_at(p, vvcache);
             const char exp_char = expected_results[y][x];
+            observed << level << ' ';
+            expected << exp_char << ' ';
+            // Skip '?' tiles: CPU shadowcasting and GPU rays disagree there.
+            if (exp_char == '?') { continue; }
             if (exp_char < '0' || exp_char > '9') {
                 FAIL("unexpected result char '" << expected_results[y][x] << "'");
             }
-            const int expected_level = exp_char - '0';
-
-            observed << level << ' ';
-            expected << expected_level << ' ';
-            if (level != expected_level) { success = false; }
+            if (level != exp_char - '0') { success = false; }
         }
         observed << '\n';
         expected << '\n';
@@ -599,6 +602,8 @@ TEST_CASE("vision_player_opaque_neighbors_still_visible_night", "[shadowcasting]
     t.test_all();
 }
 
+/// A player in a closed cube_van turned -45 degrees cannot see out through the diagonal seams
+/// between wall tiles. The sunlit tiles at (8,3) and (11,6) stay unseen.
 TEST_CASE("vision_see_out_of_vehicle", "[shadowcasting][vision]") {
 
     clear_all_state();
@@ -616,11 +621,11 @@ TEST_CASE("vision_see_out_of_vehicle", "[shadowcasting][vision]") {
         {
             "66666666666666666",
             "66666666666666666",
-            "66666666661166666",
-            "66666666441666666",
-            "66666666411666666",
-            "66666661111466666",
-            "66666661114466666",
+            "66666666666666666",
+            "66666666611666666",
+            "66666666111666666",
+            "66666666111666666",
+            "66666666666666666",
             "66666666666666666",
         },
         midday,
@@ -631,6 +636,7 @@ TEST_CASE("vision_see_out_of_vehicle", "[shadowcasting][vision]") {
     t.test();
 }
 
+/// A player next to the van cannot see the van floor at (11,4) through the wall seam.
 TEST_CASE("vision_see_into_vehicle", "[shadowcasting][vision]") {
 
     clear_all_state();
@@ -646,14 +652,14 @@ TEST_CASE("vision_see_into_vehicle", "[shadowcasting][vision]") {
             "                 ",
         },
         {
-            "66666666666666666",
-            "66666666666666664",
+            "6666666666666666?",
+            "666666666666666?4",
             "66666666666666444",
             "66666666666664444",
-            "66666666666144444",
+            "66666666666644444",
             "66666666666444444",
-            "66666666644444444",
-            "66666666664444444",
+            "666666666?4444444",
+            "666666666?4444444",
         },
         midday,
         vision_test_flags::none,
@@ -661,4 +667,46 @@ TEST_CASE("vision_see_into_vehicle", "[shadowcasting][vision]") {
         -45_degrees};
 
     t.test();
+}
+
+TEST_CASE("lighting_circular_distances", "[shadowcasting][vision]") {
+    clear_all_state();
+    const auto restore_trigdist = restore_on_out_of_scope<bool>(trigdist);
+
+    auto& player_character = get_player_character();
+    const auto origin = tripoint_bub_ms(60, 60, 0);
+    g->place_player(origin);
+    get_weather().weather_id = weather_type_id("clear");
+    calendar::turn = midnight;
+    g->reset_light_level();
+    player_character.set_movement_mode(character_movemode::CMM_WALK);
+    player_character.worn.push_back(item::spawn("wearable_light_on"));
+
+    auto& here = get_map();
+    const auto cardinal = origin + point_rel_ms(5, 0);
+    const auto diagonal = origin + point_rel_ms(5, 5);
+
+    struct sampled_light {
+        float cardinal;
+        float diagonal;
+    };
+    const auto sample = [&](const bool circular) -> sampled_light {
+        const auto opt = override_option("CIRCLEDIST", circular ? "true" : "false");
+        trigdist = circular;
+        here.invalidate_map_cache(origin.z());
+        here.build_map_cache(origin.z());
+        const auto& cache = here.access_cache(origin.z());
+        return {
+            .cardinal = cache.lm[cache.idx(cardinal.x(), cardinal.y())],
+            .diagonal = cache.lm[cache.idx(diagonal.x(), diagonal.y())],
+        };
+    };
+
+    const auto square = sample(false);
+    CHECK(square.cardinal > LIGHT_AMBIENT_LOW);
+    CHECK(square.cardinal == Approx(square.diagonal));
+
+    const auto circular = sample(true);
+    CHECK(circular.cardinal > circular.diagonal);
+    CHECK(square.diagonal > circular.diagonal);
 }

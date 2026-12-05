@@ -1,25 +1,22 @@
 #include "overmap.h" // IWYU pragma: associated
 
 #include "all_enum_values.h"
-#include "assign.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "character_id.h"
 #include "cube_direction.h" // IWYU pragma: associated
 #include "debug.h"
 #include "distribution.h"
-#include "enum_conversions.h"
 #include "flood_fill.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/world_type.h"
 #include "init.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
@@ -27,6 +24,7 @@
 #include "mapgen/mapgen.h"
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/line.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -48,18 +46,20 @@
 #include "overmapbuffer_registry.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "sets_intersect.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "weighted_list.h"
 #include "world.h"
-#include "world_type.h"
 
 #include <algorithm>
 #include <cassert>
@@ -69,11 +69,11 @@
 #include <cstring>
 #include <exception>
 #include <map/submap.h>
+#include <math/point.h>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <ostream>
-#include <point.h>
 #include <ranges>
 #include <set>
 #include <tuple>
@@ -1463,6 +1463,7 @@ struct mutable_overmap_placement_rule {
     std::optional<bool> rotate;
     std::optional<point_abs_om> om_pos;
     std::vector<mutable_overmap_placement_rule_piece> pieces;
+    std::vector<overmap_special_connection> connections;
     // NOLINTNEXTLINE(cata-serialize)
     std::vector<std::pair<rel_pos_dir, const mutable_overmap_terrain_join*>> outward_joins;
     int_distribution max = int_distribution(INT_MAX);
@@ -1498,6 +1499,7 @@ struct mutable_overmap_placement_rule {
                 piece.overmap = &it->second;
             }
         }
+        std::ranges::for_each(connections, &overmap_special_connection::finalize);
         outward_joins.clear();
         for (const mutable_overmap_placement_rule_piece& piece : pieces) {
             const mutable_overmap_terrain& ter = *piece.overmap;
@@ -1548,6 +1550,16 @@ struct mutable_overmap_placement_rule {
             throw std::runtime_error(
                 string_format("phase of %s has chunk with zero pieces", context));
         }
+        for (const auto& connection : connections) {
+            if (!connection.connection.is_valid()) {
+                debugmsg("invalid connection id %s in phase of %s", connection.connection.str(),
+                         context);
+            }
+            if (connection.from && connection.initial_dir == cube_direction::last) {
+                debugmsg("invalid connection direction at %s in phase of %s",
+                         connection.p.to_string(), context);
+            }
+        }
         int min_max = max.minimum();
         if (min_max < 0) {
             debugmsg("phase of %s specifies max which might be as low as %d; this should "
@@ -1580,6 +1592,7 @@ struct mutable_overmap_placement_rule {
         } else {
             jo.throw_error(R"(placement rule must specify at least one of "overmap" or "chunk")");
         }
+        jo.read("connections", connections);
         jo.read("join", required_join);
         jo.read("scale", scale);
         jo.read("z", z);
@@ -2345,6 +2358,18 @@ struct mutable_overmap_special_data: overmap_special_data {
                     const mutable_overmap_terrain& ter = *piece.overmap;
                     add_ter(ter, piece.pos, piece.rot, satisfy_result.suppressed_joins);
                 }
+                for (const auto& connection : rule->parent->connections) {
+                    const auto connection_pos = origin + om_direction::rotate(connection.p, rot);
+                    const auto connection_dir =
+                        connection.initial_dir == cube_direction::last
+                            ? cube_direction::last
+                            : connection.initial_dir + rot;
+                    if (overmap::inbounds(connection_pos)) {
+                        connections_placed.push_back(
+                            {.connection = connection.connection,
+                             .where = {.p = connection_pos, .dir = connection_dir}});
+                    }
+                }
             } else {
                 unresolved.postpone(next_pos);
             }
@@ -2722,6 +2747,7 @@ auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enable
     try {
         open(dim_id, enabled_specials);
     } catch (const std::exception& err) {
+        load_failed = true;
         debugmsg("overmap %s failed to load: %s", loc.to_string(), err.what());
     }
 }
@@ -5900,6 +5926,7 @@ auto overmap::place_special(
     auto* fluid_connections = fluid_grid_enabled ? &fluid_grid::connections_for(*this) : nullptr;
 
     special_placement_result result = special.place(*this, p, dir);
+    joins_used.insert(result.joins_used.begin(), result.joins_used.end());
 
     // Combine fixed connections with mutable
     for (const overmap_special_connection& elem : special.connections) {
@@ -6548,6 +6575,7 @@ auto overmap::open(const dimension_id& dim_id, overmap_special_batch& enabled_sp
 
 // Note: this may throw io errors from std::ofstream
 auto overmap::save(const dimension_id& dim_id) const -> void {
+    if (load_failed) { return; }
     g->get_active_world()
         ->write_overmap_player_visibility(dim_id.str(), loc, [&](std::ostream& stream) {
             serialize_view(stream);

@@ -6,7 +6,7 @@
 #include <ranges>
 
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "itype.h"

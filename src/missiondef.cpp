@@ -1,15 +1,15 @@
-#include "mission.h" // IWYU pragma: associated
+#include "game/mission.h" // IWYU pragma: associated
 
 #include <algorithm>
 #include <cstdlib>
 #include <set>
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "calendar.h"
-#include "condition.h"
+#include "game/condition.h"
 #include "debug.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
 #include "init.h"
 #include "item.h"
 #include "json.h"
@@ -110,9 +110,6 @@ static const std::map<std::string, std::function<void( mission * )>> mission_fun
         { "place_priest_diary", mission_start::place_priest_diary },
         { "place_deposit_box", mission_start::place_deposit_box },
         { "find_safety", mission_start::find_safety },
-        { "ranch_scavenger_1", mission_start::ranch_scavenger_1 },
-        { "ranch_scavenger_2", mission_start::ranch_scavenger_2 },
-        { "ranch_scavenger_3", mission_start::ranch_scavenger_3 },
         { "place_book", mission_start::place_book },
         { "reveal_refugee_center", mission_start::reveal_refugee_center },
         { "create_lab_console", mission_start::create_lab_console },

@@ -2,18 +2,18 @@
 
 #include "action.h"
 #include "avatar.h"
-#include "behavior.h"
-#include "bodypart.h"
+#include "behavior/behavior.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "character.h"
 #include "character_effects.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
-#include "character_oracle.h"
+#include "behavior/character_oracle.h"
 #include "color.h"
 #include "cursesdef.h"
 #include "debug.h"
@@ -25,7 +25,7 @@
 #include "input.h"
 #include "item.h"
 #include "json.h"
-#include "lua_sidebar_widgets.h"
+#include "catalua/lua_sidebar_widgets.h"
 #include "magic/magic.h"
 #include "map/map.h"
 #include "messages.h"
@@ -35,24 +35,25 @@
 #include "overmap/overmap.h"
 #include "overmap/overmap_ui.h"
 #include "overmap/overmapbuffer.h"
-#include "panels_utility.h"
-#include "path_info.h"
+#include "game/panels_utility.h"
+#include "utils/path_info.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "tileray.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "weather/weather.h"
+#include "weather/wind_noise.h"
 
 #include <algorithm>
 #include <array>
@@ -418,6 +419,9 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
     auto drew_mission = targ == overmap::invalid_tripoint;
     const int start_y = start_input.y + ( height / 2 ) - 2;
     const int start_x = start_input.x + ( width / 2 ) - 2;
+    using namespace std::views;
+    // Search from the player end, like the overmap, when a ramp puts two z-levels on one tile.
+    const auto route = you.omt_path | reverse;
 
     for( int i = -( width / 2 ); i <= width - ( width / 2 ) - 1; i++ ) {
         for( int j = -( height / 2 ); j <= height - ( height / 2 ) - 1; j++ ) {
@@ -426,6 +430,7 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
             std::string ter_sym;
             const bool seen = ACTIVE_OVERMAP_BUFFER.seen( omp );
             const bool vehicle_here = ACTIVE_OVERMAP_BUFFER.has_vehicle( omp );
+            const auto path_here = std::ranges::find( route, omp.xy(), &tripoint_abs_omt::xy );
             if( ACTIVE_OVERMAP_BUFFER.has_note( omp ) ) {
 
                 const std::string &note_text = ACTIVE_OVERMAP_BUFFER.note( omp );
@@ -436,6 +441,9 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
             } else if( !seen ) {
                 ter_sym = " ";
                 ter_color = c_black;
+            } else if( path_here != route.end() && ( i != 0 || j != 0 ) ) {
+                ter_color = c_blue;
+                ter_sym = path_here->z() == omp.z() ? "!" : path_here->z() > omp.z() ? "^" : "v";
             } else if( vehicle_here ) {
                 ter_color = c_cyan;
                 ter_sym = "c";
@@ -1156,7 +1164,7 @@ static std::string get_sound( const avatar &u )
         const weather_manager &weather = get_weather();
         // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
         const short weather_vol = ( weather.weather_id->sound_attn );
-        const short wind_volume = ( std::min( 150, weather.windspeed ) );
+        const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
         const short INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
                                            2 * weather_vol ) ) / 100;
         // We also use this as the base ambient to measure horde signals against.
@@ -1169,7 +1177,7 @@ static std::string get_sound( const avatar &u )
         const weather_manager &weather = get_weather();
         // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
         const int weather_vol = ( weather.weather_id->sound_attn );
-        const int wind_volume = ( std::min( 150, weather.windspeed ) );
+        const auto wind_volume = wind_noise_db( weather.windspeed );
         const int INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
                                          2 * weather_vol ) ) / 100;
         // We also use this as the base ambient to measure horde signals against.
@@ -1797,8 +1805,13 @@ static void draw_env_compact( avatar &u, const catacurses::window &w )
     mvwprintz( w, point( 8, 4 ), ll.second, ll.first );
     // wind
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
-    double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                                            u.abs_pos(), weather.winddirection, g->is_sheltered( u.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 5 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
 
@@ -1819,8 +1832,13 @@ static void render_wind( avatar &u, const catacurses::window &w, const std::stri
                string_format( formatstr, left_justify( _( "Wind" ), 5 ) ) );
     const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
     const weather_manager &weather = get_weather();
-    double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                                            u.abs_pos(), weather.winddirection, g->is_sheltered( u.bub_pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 0 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
     wnoutrefresh( w );
@@ -2094,8 +2112,9 @@ static void draw_veh_compact( const avatar &u, const catacurses::window &w )
         veh = veh_pointer_or_null( get_map().veh_at( u.bub_pos() ) );
     }
     if( veh ) {
-        mvwprintz( w, point( 0, 1 ), c_light_gray, "fuel: " );
-        veh->print_fuel_indicators( w, point( 6, 1 ) );
+        const std::string fuel_label = _( "fuel: " );
+        mvwprintz( w, point( 0, 1 ), c_light_gray, fuel_label );
+        veh->print_fuel_indicators( w, point( utf8_width( fuel_label ), 1 ) );
         mvwprintz( w, point( 0, 0 ), c_light_gray, veh->face.to_string_azimuth_from_north() );
         // target speed > current speed
         const float strain = veh->strain();
@@ -2105,7 +2124,7 @@ static void draw_veh_compact( const avatar &u, const catacurses::window &w )
         int t_speed = static_cast<int>( convert_velocity( veh->cruise_velocity, VU_VEHICLE ) );
         int c_speed = static_cast<int>( convert_velocity( veh->velocity, VU_VEHICLE ) );
         int offset = get_int_digits( c_speed );
-        const std::string type = get_option<std::string>( "USE_METRIC_SPEEDS" );
+        const std::string type = velocity_units( VU_VEHICLE );
         mvwprintz( w, point( 6, 0 ), c_light_gray, "%s :", type );
         mvwprintz( w, point( 13, 0 ), col_vel, "%d", c_speed );
         if( veh->cruise_on ) {
@@ -2137,8 +2156,9 @@ static void draw_veh_padding( const avatar &u, const catacurses::window &w )
         veh = veh_pointer_or_null( get_map().veh_at( u.bub_pos() ) );
     }
     if( veh ) {
-        mvwprintz( w, point( 1, 1 ), c_light_gray, "fuel: " );
-        veh->print_fuel_indicators( w, point( 7, 1 ) );
+        const std::string fuel_label = _( "fuel: " );
+        mvwprintz( w, point( 1, 1 ), c_light_gray, fuel_label );
+        veh->print_fuel_indicators( w, point( 1 + utf8_width( fuel_label ), 1 ) );
         mvwprintz( w, point( 1, 0 ), c_light_gray, veh->face.to_string_azimuth_from_north() );
         // target speed > current speed
         const float strain = veh->strain();
@@ -2148,7 +2168,7 @@ static void draw_veh_padding( const avatar &u, const catacurses::window &w )
         int t_speed = static_cast<int>( convert_velocity( veh->cruise_velocity, VU_VEHICLE ) );
         int c_speed = static_cast<int>( convert_velocity( veh->velocity, VU_VEHICLE ) );
         int offset = get_int_digits( c_speed );
-        const std::string type = get_option<std::string>( "USE_METRIC_SPEEDS" );
+        const std::string type = velocity_units( VU_VEHICLE );
         mvwprintz( w, point( 7, 0 ), c_light_gray, "%s :", type );
         mvwprintz( w, point( 14, 0 ), col_vel, "%d", c_speed );
         if( veh->cruise_on ) {
@@ -2180,8 +2200,9 @@ static void draw_veh_classic( const avatar &u, const catacurses::window &w )
         veh = veh_pointer_or_null( get_map().veh_at( u.bub_pos() ) );
     }
     if( veh ) {
-        mvwprintz( w, point( 0, 1 ), c_light_gray, "fuel: " );
-        veh->print_fuel_indicators( w, point( 7, 1 ) );
+        const std::string fuel_label = _( "fuel: " );
+        mvwprintz( w, point( 0, 1 ), c_light_gray, fuel_label );
+        veh->print_fuel_indicators( w, point( utf8_width( fuel_label ) + 1, 1 ) );
         mvwprintz( w, point( 0, 0 ), c_light_gray, veh->face.to_string_azimuth_from_north() );
         // target speed > current speed
         const float strain = veh->strain();
@@ -2191,7 +2212,7 @@ static void draw_veh_classic( const avatar &u, const catacurses::window &w )
         int t_speed = static_cast<int>( convert_velocity( veh->cruise_velocity, VU_VEHICLE ) );
         int c_speed = static_cast<int>( convert_velocity( veh->velocity, VU_VEHICLE ) );
         int offset = get_int_digits( c_speed );
-        const std::string type = get_option<std::string>( "USE_METRIC_SPEEDS" );
+        const std::string type = velocity_units( VU_VEHICLE );
         mvwprintz( w, point( 6, 0 ), c_light_gray, "%s :", type );
         mvwprintz( w, point( 13, 0 ), col_vel, "%d", c_speed );
         if( veh->cruise_on ) {

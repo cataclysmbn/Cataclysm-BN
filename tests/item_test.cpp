@@ -1,16 +1,18 @@
-#include "ammo_effect.h"
-#include "cached_item_options.h"
+#include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "enums.h"
 #include "flag.h"
 #include "item.h"
+#include "item/ammo_effect.h"
 #include "itype.h"
 #include "map/field_type.h"
 #include "math_defines.h"
+#include "player_helpers.h"
 #include "ret_val.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/cached_item_options.h"
 #include "value_ptr.h"
 
 #include <algorithm>
@@ -471,5 +473,80 @@ TEST_CASE("gunmod_weight_volume_test", "[item][gunmod]") {
 
         CHECK(gun->weight() == std::max(w0 - 999_gram, w0 / 100));
         CHECK(gun->volume() == std::max(v0 - 999_ml, v0 / 100));
+    }
+}
+
+/// Checks that a new disposable battery stacks with one that got its charge through ammo_set.
+/// Light disposable cells have NO_UNLOAD, so ammo_set marks their charge IRREMOVABLE.
+/// Before the fix, a new cell got its default charge without this flag, and the two cells did not
+/// stack. A welding tank is also NO_UNLOAD. Its gas must keep its weight in a new and a refilled
+/// tank.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2483
+TEST_CASE("stacks_new_disposable_batteries_with_refilled_ones", "[item][stacking]") {
+    auto& fresh = *item::spawn_temporary("light_disposable_cell");
+    auto& refilled = *item::spawn_temporary("light_disposable_cell");
+    refilled.ammo_set(itype_id("battery"), 300);
+
+    REQUIRE(fresh.ammo_remaining() == 300);
+    REQUIRE(refilled.ammo_remaining() == 300);
+    CHECK(fresh.weight() == refilled.weight());
+    CHECK(fresh.stacks_with(refilled));
+
+    auto& tank = *item::spawn_temporary("weldtank");
+    auto& refilled_tank = *item::spawn_temporary("weldtank");
+    refilled_tank.ammo_set(itype_id("oxyacetylene"), tank.ammo_remaining());
+    auto& empty_tank = *item::spawn_temporary("weldtank");
+    empty_tank.ammo_unset();
+    CHECK(tank.weight() > empty_tank.weight());
+    CHECK(refilled_tank.weight() == tank.weight());
+}
+
+/// Checks that a sealed jar opens when a recipe uses charges of its contents.
+/// Before the fix, the player kept a "sealed" jar after crafting took food from it, also when the
+/// jar became empty. item::use_amount called on_contents_changed, and the use_charges functions
+/// did not.
+/// The test uses 1 and then 2 of 2 clean water charges from a sealed glass jar on the ground and
+/// in a backpack on the ground (item::use_charges), and in the inventory (Character::use_charges).
+/// A second sealed jar with dirty water in the inventory must stay sealed.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3588
+TEST_CASE("unseals_a_container_when_crafting_uses_its_charges", "[item][container]") {
+    const auto [take, left] = GENERATE(table<int, int>({{1, 1}, {2, 0}}));
+    CAPTURE(take);
+    auto jar = item::spawn("jar_glass_sealed");
+    jar->put_in(item::spawn("water_clean", calendar::turn, 2));
+
+    SECTION("jar on the ground") {
+        auto used = std::vector<detached_ptr<item>>{};
+        auto qty = take;
+        jar = item::use_charges(
+            std::move(jar), itype_id("water_clean"), qty, used, tripoint_bub_ms::zero());
+        REQUIRE(jar);
+        CHECK(qty == 0);
+        CHECK(jar->typeId() == itype_id("jar_glass"));
+        CHECK(jar->contents.empty() == (left == 0));
+    }
+    SECTION("jar in a backpack on the ground") {
+        auto& inner = *jar;
+        auto bag = item::spawn("backpack");
+        bag->put_in(std::move(jar));
+        auto used = std::vector<detached_ptr<item>>{};
+        auto qty = take;
+        bag = item::use_charges(
+            std::move(bag), itype_id("water_clean"), qty, used, tripoint_bub_ms::zero());
+        REQUIRE(bag);
+        CHECK(qty == 0);
+        CHECK(inner.typeId() == itype_id("jar_glass"));
+    }
+    SECTION("jar in the inventory") {
+        clear_avatar();
+        auto& you = get_avatar();
+        auto& carried = you.i_add(std::move(jar));
+        auto other = item::spawn("jar_glass_sealed");
+        other->put_in(item::spawn("water", calendar::turn, 2));
+        auto& untouched = you.i_add(std::move(other));
+        CHECK(you.use_charges(itype_id("water_clean"), take).size() == 1);
+        CHECK(carried.typeId() == itype_id("jar_glass"));
+        CHECK(carried.contents.empty() == (left == 0));
+        CHECK(untouched.typeId() == itype_id("jar_glass_sealed"));
     }
 }

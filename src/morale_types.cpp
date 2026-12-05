@@ -4,10 +4,10 @@
 #include <set>
 #include <vector>
 
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "itype.h"
 #include "json.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "debug.h"
 #include "type_id.h"
 #include "type_id_implement.h"

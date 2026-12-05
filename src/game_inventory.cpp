@@ -12,7 +12,7 @@
 #include "color.h"
 #include "crafting.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enums.h"
 #include "examine_item_menu.h"
@@ -27,28 +27,28 @@
 #include "iuse.h"
 #include "iuse_actor.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "salvage.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 
 #include <algorithm>
@@ -814,7 +814,7 @@ item *game_menus::inv::consume_food( player &p )
     }
 
     return inv_internal( p, comestible_filtered_inventory_preset( p, []( const item & it ) {
-        return ( it.is_comestible() && it.get_comestible()->comesttype == "FOOD" ) ||
+        return !it.is_comestible() || it.get_comestible()->comesttype == "FOOD" ||
                it.has_flag( flag_USE_EAT_VERB );
     } ),
     _( "Consume food" ), 1,
@@ -869,7 +869,7 @@ class activatable_inventory_preset : public pickup_inventory_preset
                 ( *loc ).get_contained().type->has_use() ) {
                 return true;
             }
-            return loc->type->has_use();
+            return loc->has_use();
         }
 
         std::string get_denial( const item *loc ) const override {
@@ -1538,7 +1538,7 @@ class repair_inventory_preset: public inventory_selector_preset
                 return ret;
             }, _( "MATERIALS AVAILABLE" ) );
 
-            append_cell( [ this, actor ]( const item * loc ) {
+            append_cell( [ actor ]( const item * loc ) {
                 const auto amt = actor->get_material_amt_needed( *loc, true );
                 return string_format( _( "%d" ), amt );
             }, _( "NEED" ) );
