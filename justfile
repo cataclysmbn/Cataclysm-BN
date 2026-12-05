@@ -33,6 +33,21 @@ build *args:
     cmake --build "$dir" --target $targets
     echo "binaries: $dir/src, tests: $dir/tests"
 
+# Run this checkout's game, building it first if missing: just run [tiles|curses] [game args...].
+[positional-arguments]
+run frontend="tiles" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case $1 in
+        tiles) bin=cataclysm-bn-tiles ;;
+        curses) bin=cataclysm-bn ;;
+        *) echo "usage: just run [tiles|curses] [game args...]" >&2; exit 2 ;;
+    esac
+    bin=out/build/linux-full/src/$bin
+    [[ -x $bin ]] || {{ quote(just_executable()) }} build "$1"
+    shift
+    exec "$bin" "$@"
+
 fmt *ARGS:
     build-scripts/fmt.sh {{ARGS}}
 
