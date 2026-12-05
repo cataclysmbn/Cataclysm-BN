@@ -22,7 +22,14 @@ build *args:
         curses) targets=$curses ;;
         all) targets="$tiles $curses" ;;
     esac
-    cmake --preset linux-full -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null
+    # Drop ccache masquerade dirs so clang resolves to one path in every shell. The preset's ccache launcher still
+    # wraps the compiler.
+    PATH=$(tr : '\n' <<<"$PATH" | sed '\#/ccache$#d' | paste -sd: -)
+    configure() { cmake --preset linux-full -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
+    configure
+    # When the compiler path changes, CMake deletes the cache and configures without the preset values.
+    cache=$dir/CMakeCache.txt
+    [[ -f $cache && $(< "$cache") == *TILES:BOOL=ON* ]] || configure
     cmake --build "$dir" --target $targets
     echo "binaries: $dir/src, tests: $dir/tests"
 
