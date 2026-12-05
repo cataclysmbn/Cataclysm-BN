@@ -19,14 +19,14 @@
 #include <vector>
 
 #include "action.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character_id.h"
 #include "color.h"
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "enum_int_operators.h"
 #include "enums.h"
 #include "flat_set.h"
@@ -41,11 +41,11 @@
 #include "pimpl.h"
 #include "player_activity_ptr.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "ret_val.h"
 #include "safe_reference.h"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "type_id.h"
 #include "units.h"
 #include "visitable.h"
@@ -1806,13 +1806,13 @@ class Character : public Creature, public location_visitable<Character>
 
         std::vector <addiction> addictions;
         /** Adds an addiction to the player */
-        void add_addiction( add_type type, int strength );
+        void add_addiction( const addiction_type_id &type, int strength );
         /** Removes an addition from the player */
-        void rem_addiction( add_type type );
+        void rem_addiction( const addiction_type_id &type );
         /** Returns true if the player has an addiction of the specified type */
-        bool has_addiction( add_type type ) const;
+        bool has_addiction( const addiction_type_id &type ) const;
         /** Returns the intensity of the specified addiction */
-        int  addiction_level( add_type type ) const;
+        int  addiction_level( const addiction_type_id &type ) const;
 
     private:
         std::unordered_set<perk_id> perks;

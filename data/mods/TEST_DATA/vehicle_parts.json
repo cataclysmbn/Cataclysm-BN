@@ -11,5 +11,12 @@
     "copy-from": "cargo_space",
     "name": { "str": "TEST large cargo space" },
     "size": "3000000 L"
+  },
+  {
+    "id": "test_wind_turbine",
+    "type": "vehicle_part",
+    "copy-from": "wind_turbine",
+    "name": { "str": "TEST wind turbine" },
+    "epower": 30
   }
 ]

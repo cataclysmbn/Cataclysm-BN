@@ -24,8 +24,8 @@
 #include "cata_utility.h"
 #include "debug.h"
 #include "utils/memory_stream.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 
 // JSON parsing and serialization tools for Cataclysm-DDA.
 // For documentation, see the included header, json.h.
@@ -2272,6 +2272,21 @@ std::string JsonIn::line_number( int offset_modifier )
             break;
     }
     return ret.str();
+}
+
+void JsonIn::warn( const std::string &message, int offset, bool debug )
+{
+#ifndef CATA_IN_TOOL
+    try {
+        error( message, offset );
+    } catch( const JsonError &e ) {
+        debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
+    }
+#else
+    ( void )message;
+    ( void )offset;
+    ( void )debug;
+#endif // CATA_IN_TOOL
 }
 
 void JsonIn::error( const std::string &message, int offset )

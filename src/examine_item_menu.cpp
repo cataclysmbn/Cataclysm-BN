@@ -14,7 +14,7 @@
 #include "map/map.h"
 #include "messages.h"
 #include "output.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "rot.h"
 #include "salvage.h"
 #include "ui_manager.h"

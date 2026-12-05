@@ -1,6 +1,5 @@
 #pragma once
 
-#include "active_item_cache.h"
 #include "active_tile_data.h"
 #include "calendar.h"
 #include "computer.h"
@@ -8,9 +7,10 @@
 #include "field.h"
 #include "game_constants.h"
 #include "item.h"
+#include "item/active_item_cache.h"
 #include "legacy_pathfinding.h"
+#include "math/point.h"
 #include "monster.h"
-#include "point.h"
 #include "sounds.h"
 #include "type_id.h"
 #include "utils/poly_serialized.h"

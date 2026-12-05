@@ -1,24 +1,24 @@
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 
 #include "addiction.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
 #include "calendar.h"
-#include "cata_variant.h"
 #include "character_id.h"
 #include "debug.h"
 #include "effect.h"
-#include "event.h"
-#include "event_statistics.h"
+#include "event/event.h"
+#include "event/event_statistics.h"
+#include "event/kill_tracker.h"
+#include "event/stats_tracker.h"
 #include "filesystem.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "get_version.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
 #include "itype.h"
-#include "kill_tracker.h"
 #include "magic/magic.h"
 #include "martialarts.h"
 #include "messages.h"
@@ -31,11 +31,11 @@
 #include "pldata.h"
 #include "profession.h"
 #include "skill.h"
-#include "stats_tracker.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/cata_variant.h"
+#include "utils/string_id.h"
 
 #include <istream>
 #include <list>
@@ -790,8 +790,7 @@ void memorial_logger::notify(const cata::event& e) {
         case event_type::gains_addiction: {
             character_id ch = e.get<character_id>("character");
             if (ch == g->u.getID()) {
-                add_type type = e.get<add_type>("add_type");
-                const std::string& type_name = addiction_type_name(type);
+                const auto type_name = addiction_type_name(e.get<addiction_type_id>("addiction"));
                 //~ %s is addiction name
                 add(pgettext("memorial_male", "Became addicted to %s."),
                     pgettext("memorial_female", "Became addicted to %s."), type_name);
@@ -878,8 +877,7 @@ void memorial_logger::notify(const cata::event& e) {
         case event_type::loses_addiction: {
             character_id ch = e.get<character_id>("character");
             if (ch == g->u.getID()) {
-                add_type type = e.get<add_type>("add_type");
-                const std::string& type_name = addiction_type_name(type);
+                const auto type_name = addiction_type_name(e.get<addiction_type_id>("addiction"));
                 //~ %s is addiction name
                 add(pgettext("memorial_male", "Overcame addiction to %s."),
                     pgettext("memorial_female", "Overcame addiction to %s."), type_name);

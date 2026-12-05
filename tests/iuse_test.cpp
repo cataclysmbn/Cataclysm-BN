@@ -1,7 +1,6 @@
 #include "../src/map/map.h"
 #include "activity_handlers.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
@@ -9,6 +8,7 @@
 #include "character_id.h"
 #include "flag.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "itype.h"
 #include "map_helpers.h"
@@ -1257,4 +1257,50 @@ TEST_CASE("xanax", "[iuse][xanax]") {
         dummy.invoke_item(&xanax);
         CHECK(dummy.has_effect(efftype_id("took_xanax")));
     }
+}
+
+/// Checks that a worn scuba tank turns off when its air runs out.
+/// The tank starts on with 1 charge, and the avatar processes items for 200 turns, one turn or
+/// 100 turns per call (100 is like waiting). The tank must stay worn as its inactive version with
+/// no air and no extra environmental protection.
+TEST_CASE("empty_worn_scuba_tank_turns_off", "[iuse]") {
+    const auto id = GENERATE(as<std::string>{}, "small_scuba_tank", "scuba_tank");
+    const auto turns_per_call = GENERATE(1, 100);
+    CAPTURE(id, turns_per_call);
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tank = item::spawn(id + "_on");
+    tank->charges = 1;
+    tank->activate();
+    you.wear_item(std::move(tank), false);
+    for (auto i = 0; i < 200 / turns_per_call; i++) { you.process_items(turns_per_call); }
+    REQUIRE(you.worn.size() == 1);
+    const auto& worn = *you.worn.front();
+    CHECK(worn.typeId() == itype_id(id));
+    CHECK_FALSE(worn.is_active());
+    CHECK(worn.ammo_remaining() == 0);
+    CHECK(worn.get_var("overwrite_env_resist", -1.0) == 0.0);
+}
+
+/// Checks that an active scuba tank turns off once when the avatar carries it without wearing it.
+/// Waiting processes items 100 turns per call, and each turn converted the tank again, from
+/// "scuba_tank_on" to "scuba_tank" to "scuba_t" (#5295). A tank that ran empty in the same call
+/// was deleted. The tank starts on with 10 or 0 charges and an environmental protection override
+/// of 1 in the inventory. It must end as one inactive tank of its off version with the override 0.
+TEST_CASE("carried_scuba_tank_turns_off", "[iuse]") {
+    const auto id = GENERATE(as<std::string>{}, "small_scuba_tank", "scuba_tank");
+    const auto charges = GENERATE(10, 0);
+    CAPTURE(id, charges);
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tank = item::spawn(id + "_on");
+    tank->charges = charges;
+    tank->activate();
+    tank->set_var("overwrite_env_resist", 1);
+    you.i_add(std::move(tank));
+    you.process_items(100);
+    const auto tanks = you.items_with([&](const item& it) { return it.typeId() == itype_id(id); });
+    REQUIRE(tanks.size() == 1);
+    CHECK_FALSE(tanks.front()->is_active());
+    CHECK(tanks.front()->get_var("overwrite_env_resist", -1.0) == 0.0);
 }

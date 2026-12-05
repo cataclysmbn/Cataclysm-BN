@@ -1,10 +1,10 @@
-#include "bonuses.h"
+#include "game/bonuses.h"
 
 #include "character.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "json.h"
-#include "string_formatter.h"
 #include "translations.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <string>

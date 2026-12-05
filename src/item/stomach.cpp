@@ -1,10 +1,10 @@
-#include "stomach.h"
+#include "item/stomach.h"
 
 #include "cata_utility.h"
 #include "character.h"
+#include "item/vitamin.h"
 #include "json.h"
 #include "player.h"
-#include "vitamin.h"
 
 #include <algorithm>
 #include <cmath>

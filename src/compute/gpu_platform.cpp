@@ -5,9 +5,9 @@
 #    include "filesystem.h"
 #    include "gpu_lm.h"
 #    include "gpu_transparency.h"
-#    include "path_info.h"
 #    include "preload_config.h"
-#    include "string_utils.h"
+#    include "utils/path_info.h"
+#    include "utils/string_utils.h"
 
 #    include <SDL3/SDL_gpu.h>
 #    include <SDL3/SDL_properties.h>

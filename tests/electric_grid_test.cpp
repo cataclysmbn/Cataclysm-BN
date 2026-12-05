@@ -1,5 +1,6 @@
 #include "../src/map/map.h"
 #include "../src/map/submap.h"
+#include "../src/map/wind_tile.h"
 #include "../src/overmap/overmap.h"
 #include "../src/overmap/overmapbuffer.h"
 #include "../src/vehicle/vehicle_part.h"
@@ -11,12 +12,16 @@
 #include "distribution_grid.h"
 #include "flag.h"
 #include "game.h"
+#include "json.h"
 #include "map/mapbuffer.h"
 #include "map_helpers.h"
 #include "state_helpers.h"
 #include "stringmaker.h"
 #include "vehicle/vehicle.h"
+#include "weather/weather.h"
+#include "weather/wind_power.h"
 
+#include <sstream>
 #include <vector>
 
 static furn_str_id f_battery("f_battery");
@@ -25,6 +30,9 @@ static furn_str_id f_floor_lamp("f_floor_lamp");
 static furn_str_id f_recharge_station("f_recharge_station");
 static furn_str_id f_floor_lamp_on("f_floor_lamp_on");
 static furn_str_id f_solar_unit("f_solar_unit");
+static furn_str_id f_turbine_unit("f_turbine_unit");
+static furn_str_id f_wind_turbine_rotor("f_wind_turbine_rotor");
+static furn_str_id f_xl_turbine_unit("f_xl_turbine_unit");
 
 static itype_id itype_battery("battery");
 
@@ -157,6 +165,10 @@ TEST_CASE("grid_and_vehicle_outside_bubble", "[grids][vehicle]") {
     move_player_out_of_the_way();
     map& m = get_map();
     const auto old_abs_sub = m.get_abs_sub();
+    // Load the bubble back at old_abs_sub at the end, so that clear_all_state() in the next test
+    // deletes the car and the grid of this test. Else the car stays outside the bubble, and a later
+    // test that moves the bubble over it fails with "lost grid" for the car's cable.
+    const auto restore_bubble = on_out_of_scope([&]() { m.load(old_abs_sub, true); });
     // Ugly: we move the real map instead of the detached test map to reuse clear_map() results
     m.load(m.get_abs_sub() + point(m.getmapsize(), 0), true);
     GIVEN("vehicle and battery are on one grid") {
@@ -479,6 +491,137 @@ TEST_CASE("counts_recharge_station_power_only_while_it_charges", "[grids]") {
     cell->ammo_unset();
     get_map().add_item(station_local + point_east, std::move(cell));
     CHECK(grid.get_power_stat().use_w == charger->power);
+}
+
+/// Checks that a mounted wind turbine makes power from the wind like a vehicle wind turbine.
+/// Before, the furniture made a fixed 30 W in any weather, while the vehicle part scaled with wind.
+/// The test sets the global wind speed directly: calm wind must give 0 W, double wind double W,
+/// and one 5-minute grid update must put that power into the grid battery.
+TEST_CASE("wind_turbine_furniture_follows_wind_speed", "[grids][weather]") {
+    clear_all_state();
+    // Ground level: height above it adds wind, and then double wind is not double power.
+    constexpr auto z = 0;
+    move_player_out_of_the_way();
+    clear_grid_connections(get_map());
+
+    const auto turbine_local = tripoint_bub_ms(15, 10, z);
+    const auto turbine_abs = tripoint_abs_ms(map_local_to_abs(get_map(), turbine_local));
+    get_map().furn_set(turbine_local + point_west, f_battery);
+    get_map().furn_set(turbine_local, f_turbine_unit);
+
+    auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
+    REQUIRE(turbine);
+    auto& grid = get_distribution_grid_tracker().grid_at(turbine_abs);
+    auto& weather = get_weather();
+    const restore_on_out_of_scope<units::speed> restore_wind(weather.windspeed);
+
+    weather.windspeed = units::speed{};
+    CHECK(turbine->get_power_w(turbine_abs, grid.get_mapbuffer()) == 0);
+
+    weather.windspeed = units::from_kmh(36);
+    const auto power_at_10 = turbine->get_power_w(turbine_abs, grid.get_mapbuffer());
+    CHECK(power_at_10 > 0);
+    CHECK(grid.get_power_stat().gen_w == power_at_10);
+
+    weather.windspeed = units::from_kmh(72);
+    CHECK(turbine->get_power_w(turbine_abs, grid.get_mapbuffer()) == 2 * power_at_10);
+
+    weather.windspeed = units::from_kmh(36);
+    const auto stored_before = grid.get_resource();
+    turbine->set_last_updated(calendar::turn);
+    grid.update(calendar::turn + 5_minutes);
+    // W * 300 s / 1000 = kJ, the unit of grid batteries.
+    CHECK(grid.get_resource() == stored_before + power_at_10 * 300 / 1000);
+}
+
+/// Checks that turbine_wind_at() finds a wall in a dimension the player is not in.
+/// A grid in such a dimension still makes power, so its walls must come from its own map buffer.
+/// The test makes a blank submap in a test dimension and reads the open wind.
+/// Then it puts `t_wall` on the upwind tile and expects a tenth of the open wind.
+TEST_CASE("reads_wind_blocker_from_turbine_dimension", "[grids][weather]") {
+    clear_all_state();
+    auto& weather = get_weather();
+    const auto restore_wind = restore_on_out_of_scope<units::speed>(weather.windspeed);
+    weather.windspeed = units::from_kmh(32);
+
+    const auto dim = dimension_id("wind_test_dim");
+    const auto cleanup = on_out_of_scope([&] {
+        MAPBUFFER_REGISTRY.unload_dimension(dim);
+        unload_overmapbuffer_dimension(dim);
+    });
+    auto& mb = MAPBUFFER_REGISTRY.get(dim);
+    const auto sm_pos = tripoint_abs_sm{200, 200, 0};
+    auto blank = std::make_unique<submap>(sm_pos, dim);
+    REQUIRE(mb.add_submap(sm_pos, blank));
+    const auto turbine = project_to<coords::ms>(sm_pos) + point(5, 5);
+    const auto open_wind = turbine_wind_at(mb, turbine);
+    REQUIRE(open_wind >= units::from_kmh(16));
+
+    const auto wall = project_remain<coords::sm>(wind_blocker_pos(turbine, weather.winddirection));
+    mb.lookup_submap_in_memory(sm_pos)->set_ter(wall.remainder, ter_str_id("t_wall").id());
+    CHECK(turbine_wind_at(mb, turbine) == open_wind / 10);
+}
+
+/// Checks that a wind turbine saved with the old fixed-output data becomes a `wind` tile on load.
+/// A save keeps each active furniture's data, so changing the furniture JSON does not reach it.
+/// The test writes `steady_consumer` data for a placed turbine and loads it as a version 29 submap.
+TEST_CASE("migrates_saved_wind_turbine_to_wind_tile", "[grids]") {
+    clear_all_state();
+    const auto z = g->u.abs_pos().z();
+    move_player_out_of_the_way();
+
+    const auto turbine_local = tripoint_bub_ms(15, 10, z);
+    const auto turbine_abs = tripoint_abs_ms(map_local_to_abs(get_map(), turbine_local));
+    get_map().furn_set(turbine_local, f_turbine_unit);
+
+    const auto split = project_remain<coords::sm>(turbine_abs);
+    const auto& pos_in_sm = split.remainder;
+    submap* sm = MAPBUFFER.lookup_submap(split.quotient_tripoint);
+    REQUIRE(sm);
+
+    const auto saved_time = calendar::turn - 1_hours;
+    auto old_data = cata::poly_serialized<active_tile_data>(
+        active_tile_data::create("steady_consumer"));
+    old_data->set_last_updated(saved_time);
+    auto saved = std::ostringstream{};
+    auto jsout = JsonOut(saved);
+    jsout.start_array();
+    jsout.write(pos_in_sm);
+    old_data.serialize(jsout);
+    jsout.end_array();
+    auto stream = std::istringstream(saved.str());
+    auto jsin = JsonIn(stream);
+    sm->load(jsin, "active_furniture", 29, project_to<coords::ms>(split.quotient_tripoint),
+             get_map().get_bound_dimension());
+
+    auto* turbine = active_tiles::furn_at<wind_tile>(turbine_abs);
+    REQUIRE(turbine);
+    CHECK(turbine->power == 67);
+    CHECK(turbine->get_last_updated() == saved_time);
+}
+
+/// Checks that every wind turbine furniture uses the wind-driven `wind` tile and a rating
+/// that grows with turbine size: small < XL < wind farm rotor.
+/// The wind farm rotor once made a fixed power too, so this guards against such a regression.
+TEST_CASE("wind_turbine_furniture_ratings_grow_with_size", "[grids]") {
+    clear_all_state();
+    constexpr auto z = 0;
+    move_player_out_of_the_way();
+
+    const auto rating_of = [&](const furn_str_id& furn, int x) {
+        const auto local = tripoint_bub_ms(x, 10, z);
+        get_map().furn_set(local, furn);
+        const auto* tile = active_tiles::furn_at<wind_tile>(
+            tripoint_abs_ms(map_local_to_abs(get_map(), local)));
+        REQUIRE(tile);
+        return tile->power;
+    };
+
+    const auto small = rating_of(f_turbine_unit, 10);
+    const auto xl = rating_of(f_xl_turbine_unit, 13);
+    const auto rotor = rating_of(f_wind_turbine_rotor, 16);
+    CHECK(small < xl);
+    CHECK(xl < rotor);
 }
 
 /// Checks that a recharge station fills the light battery in a USE_UPS tool type without ammo.

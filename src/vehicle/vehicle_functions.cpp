@@ -1,11 +1,11 @@
 #include "vehicle_functions.h"
 
-#include "ammo.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "debug.h"
 #include "game.h"
 #include "item.h"
+#include "item/ammo.h"
 #include "messages.h"
 #include "profile.h"
 #include "sounds.h"

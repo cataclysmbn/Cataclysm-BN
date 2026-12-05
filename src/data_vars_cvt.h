@@ -6,7 +6,7 @@
 #include <list>
 #include <unordered_map>
 
-#include "point.h"
+#include "math/point.h"
 #include "json.h"
 #include "cata_utility.h"
 

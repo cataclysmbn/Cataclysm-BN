@@ -739,7 +739,7 @@
         "no_crits": true
       }
     ],
-    "delete": { "upgrades": { "half_life": 40, "into_group": "GROUP_FERAL_SOLDIER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_feral_soldier_lmg",
@@ -772,7 +772,7 @@
         "no_crits": true
       }
     ],
-    "delete": { "upgrades": { "half_life": 40, "into_group": "GROUP_FERAL_SOLDIER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_feral_soldier_shotgun",
@@ -804,7 +804,7 @@
         "no_crits": true
       }
     ],
-    "delete": { "upgrades": { "half_life": 40, "into_group": "GROUP_FERAL_SOLDIER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_feral_soldier_sniper",
@@ -836,7 +836,7 @@
         "no_crits": true
       }
     ],
-    "delete": { "upgrades": { "half_life": 40, "into_group": "GROUP_FERAL_SOLDIER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_feral_pa_boss",

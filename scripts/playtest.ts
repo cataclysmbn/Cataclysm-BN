@@ -59,7 +59,7 @@ export const artifactName = (pr: number, platform: Platform): string => {
   const builds = {
     linux: "linux-tiles-x64",
     windows: "windows-tiles-x64-msvc",
-    macos: "osx-tiles-universal",
+    macos: "osx-tiles-arm",
     android: "android-x64",
   }
   return `${builds[platform]}-pr-${pr}`

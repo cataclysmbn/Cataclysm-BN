@@ -1,5 +1,5 @@
 #include "activity_handlers.h"
-#include "book_scanning.h"
+#include "item/book_scanning.h"
 
 #include <algorithm>
 #include <climits>
@@ -22,7 +22,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_functions.h"
@@ -34,27 +34,27 @@
 #include "coordinates.h"
 #include "craft_command.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "creature.h"
-#include "damage.h"
-#include "digital_media.h"
+#include "game/damage.h"
+#include "item/digital_media.h"
 #include "debug.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 // TODO (https://github.com/cataclysmbn/Cataclysm-BN/issues/1612):
 // Remove that include after implementing repair_activity_actor.
 #include "catalua_hooks.h"
 #include "distribution_grid.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
-#include "fault.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
@@ -65,7 +65,7 @@
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "magic/spell_targeting.h"
 #include "map/field_type.h"
@@ -73,7 +73,7 @@
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -85,7 +85,7 @@
 #include "overmap/overmapbuffer.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "ranged.h"
 #include "recipe.h"
 #include "requirements.h"
@@ -93,14 +93,15 @@
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/success_chance.h"
 #include "vehicle/veh_interact.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -1844,7 +1845,7 @@ void activity_handlers::hotwire_finish( player_activity *act, player *p )
                                            act->values[1],
                                            p->bub_pos().z() ) ) ) {
         vehicle *const veh = &vp->vehicle();
-        const int mech_skill = act->values[2];
+        const auto mech_skill = act->values[2];
         if( mech_skill > rng( 1, 6 ) ) {
             //success
             veh->is_locked = false;
@@ -3096,9 +3097,9 @@ void activity_handlers::mend_item_finish( player_activity *act, player *p )
 
     const auto mend = [&]( item * target ) -> void {
         target->faults.erase( *f );
-        if( method->turns_into )
+        if( const auto left = method->fault_left_on( *target ) )
         {
-            target->faults.emplace( *method->turns_into );
+            target->faults.emplace( *left );
         }
         // also_mends removes not just the fault picked to be mended, but this as well.
         if( method->also_mends )
@@ -4691,15 +4692,8 @@ void activity_handlers::robot_control_finish( player_activity *act, player *p )
 
     p->add_msg_if_player( _( "You unleash your override attack on the %s." ), z->name() );
 
-    /** @EFFECT_INT increases chance of successful robot reprogramming, vs difficulty */
-    /** @EFFECT_COMPUTER increases chance of successful robot reprogramming, vs difficulty */
-    const int computer_skill = p->get_skill_level( skill_id( "computer" ) );
-    const float randomized_skill = rng( 2, p->int_cur ) + computer_skill;
-    float success = computer_skill - 3 * z->type->difficulty / randomized_skill;
-    if( z->has_flag( MF_RIDEABLE_MECH ) ) {
-        success = randomized_skill - rng( 1, 11 );
-    }
-    // rideable mechs are not hostile, they have no AI, they do not resist control as much.
+    const auto success = success_chance::robot_override( { .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur },
+    { .difficulty = z->type->difficulty, .mech = z->has_flag( MF_RIDEABLE_MECH ) } );
     if( success >= 0 ) {
         p->add_msg_if_player( _( "You successfully override the %s's IFF protocols!" ),
                               z->name() );

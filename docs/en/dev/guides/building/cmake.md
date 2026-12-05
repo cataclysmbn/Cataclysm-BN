@@ -1,6 +1,4 @@
----
-title: CMake
----
+# CMake
 
 ## Prerequisites
 
@@ -181,10 +179,11 @@ cmake --preset osx-arm-slim
 cmake --build --preset osx-arm-slim
 ```
 
-This will place the executable into `out/build/linux-slim/` or `out/build/osx-arm-slim/` respectively.
+This will place the executable into `out/build/linux-slim/src/` or `out/build/osx-arm-slim/src/` respectively.
 
 > [!TIP]
 > To build with [clang-tidy plugin](../../reference/tooling.md#clang-tidy) and tracy profiler support, try `linux-full`.
+> On Linux, `just build [tiles|curses|all] [--no-sound]` builds with `linux-full`, and `just run [tiles|curses] [game args...]` runs the game (building if missing).
 
 > [!NOTE]
 > You can build multiple targets at once with:
@@ -279,7 +278,7 @@ tar -czvf cataclysmbn-linux-tiles.tar.gz cataclysmbn-linux-tiles
 >
 > This guide is quite old and requires manual dependency management.
 >
-> For modern alternative, see [CMake Visual Studio build with vcpkg](./vs_cmake.md)
+> For modern alternative, see [CMake Visual Studio build with vcpkg](vs_cmake.md)
 
 CMake can generate `.sln` and `.vcxproj` files used either by Visual Studio itself or by MSBuild
 command line compiler (if you don't want a full fledged IDE) and have more "native" binaries than

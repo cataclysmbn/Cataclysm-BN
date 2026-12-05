@@ -7,7 +7,7 @@
 #include <vector>
 #include <utility>
 
-#include "point.h"
+#include "math/point.h"
 
 namespace catacurses
 {

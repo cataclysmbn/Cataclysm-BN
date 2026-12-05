@@ -14,7 +14,7 @@ Enchantments make it possible to specify custom effects provided by item, bionic
 
 All conditions must pass for it to be valid, if there are no conditions it is automatically true
 
-For all basegame values see [here](#Basegame-Enchantment-Condition-ID-List)
+For all basegame values see [here](#basegame-enchantment-condition-id-list)
 
 #### emitter
 
@@ -162,19 +162,19 @@ being applied to the base value.
 Since there's no limit on number of enchantments the character can have at a time, the final
 calculated values have hardcoded bounds to prevent unintended behavior.
 
-For all basegame values see [here](#Basegame-Enchantment-Value-ID-List)
+For all basegame values see [here](#basegame-enchantment-value-id-list)
 
 #### Flags
 
 (array) of enchantment_flag_id values
 
-For all basegame values see [here](#Basegame-Enchantment-Flag-ID-List)
+For all basegame values see [here](#basegame-enchantment-flag-id-list)
 
 #### Flags
 
 (array) of enchantment_vision_id values
 
-For reference on how to make one see [here](#Enchantment-Vision)
+For reference on how to make one see [here](#enchantment-vision)
 
 #### Immune Effects
 
