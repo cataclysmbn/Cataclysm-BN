@@ -1,8 +1,9 @@
+#include "magic/magic_ter_furn_transform.h"
+
 #include "creature.h"
 #include "enums.h"
 #include "generic_factory.h"
 #include "json.h"
-#include "magic/magic_ter_furn_transform.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "mapgen/mapgen_constructor.h"
