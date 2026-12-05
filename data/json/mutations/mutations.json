@@ -598,7 +598,6 @@
     "valid": false,
     "social_modifiers": { "intimidate": 10 },
     "prereqs": [ "PSYCHOPATH" ],
-    "//": "why in God's name did Lupine have this instead of Chimera"
     "category": [ "CHIMERA" ],
     "cancels": [ "PACIFIST" ],
     "flags": [ "PSYCHOPATH" ]
