@@ -5,9 +5,9 @@
 #    include "cached_options.h"
 #    include "cata_tiles.h"
 #    include "game.h"
-#    include "sdl_geometry.h"
+#    include "sdl/sdl_geometry.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdl_utils.h"
-#    include "sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "type_id.h"
 

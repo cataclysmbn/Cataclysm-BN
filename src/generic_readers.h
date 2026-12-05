@@ -2,7 +2,7 @@
 
 #include <map>
 #include <vector>
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "debug.h"
 #include "json.h"

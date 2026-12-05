@@ -2,7 +2,7 @@
 
 #include "addiction/addiction_type.h"
 #include "calendar.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enum_traits.h"
 
 class JsonIn;

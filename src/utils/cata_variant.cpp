@@ -1,4 +1,4 @@
-#include "cata_variant.h"
+#include "utils/cata_variant.h"
 
 #include "character.h"
 #include "debug_menu.h"

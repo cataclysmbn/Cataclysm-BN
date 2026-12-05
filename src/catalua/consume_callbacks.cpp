@@ -1,7 +1,7 @@
 #include "catalua/consume_callbacks.h"
 
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "flag.h"

@@ -8,7 +8,7 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap.h"
 #include "map_iterator.h"
-#include "point.h"
+#include "math/point.h"
 #include "trap.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"

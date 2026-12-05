@@ -4,7 +4,7 @@
 #include "coordinates.h"
 #include "map/submap_load_manager.h"
 #include "memory_fast.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 #include <array>

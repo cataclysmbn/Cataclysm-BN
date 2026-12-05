@@ -1,11 +1,11 @@
 #include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
+#include "craft/recipe_dictionary.h"
 #include "inventory.h"
 #include "item.h"
 #include "player_helpers.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "state_helpers.h"
 #include "type_id.h"
 

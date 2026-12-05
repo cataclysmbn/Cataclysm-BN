@@ -1,8 +1,8 @@
-#include "point_rotate.h"
+#include "math/point_rotate.h"
 
+#include "math/point.h"
 #include "overmap/omdata.h"
 #include "overmap/overmapbuffer.h"
-#include "point.h"
 
 auto rotate(point p, point dim, int turns) -> point {
     switch (turns) {

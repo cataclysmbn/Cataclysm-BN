@@ -7,8 +7,8 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
-#include "damage.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
 #include "magic/magic.h"
 #include "mattack_common.h"
 #include "translations.h"

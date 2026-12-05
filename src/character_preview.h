@@ -2,7 +2,7 @@
 
 #include "coordinates.h"
 #include "cursesdef.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "type_id.h"
 
 class item;

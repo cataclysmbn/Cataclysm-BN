@@ -10,8 +10,8 @@
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <climits>
 #include <memory>

@@ -1,4 +1,4 @@
-#include "point.h"
+#include "math/point.h"
 
 #include "cata_utility.h"
 
