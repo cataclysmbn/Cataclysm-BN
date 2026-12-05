@@ -6,10 +6,10 @@
 #include "int_id.h"
 #include "map/mapdata.h"
 #include "mapgen_constructor.h"
+#include "math/point.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "point.h"
 #include "regional_settings.h"
 #include "type_id.h"
 

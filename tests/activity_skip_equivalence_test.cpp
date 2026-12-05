@@ -14,8 +14,8 @@
 #include "morale_types.h"
 #include "player_activity.h"
 #include "rng.h"
-#include "string_formatter.h"
 #include "timed_event.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <array>
@@ -361,13 +361,16 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
     const auto generate = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::load_or_generate};
     constexpr auto counter = 10'000;
     for (const auto& sm_pos : webs) {
-        REQUIRE(buffer.add_field(
-            project_to<coords::ms>(sm_pos), {.type = fd_web, .intensity = 1, .lookup = generate}));
+        // Add and remove blood on the web tile, as clear_map does with the fields of an earlier
+        // test. field_cache then lists the web tile 2 times, and the web must still age once.
+        const auto tile = project_to<coords::ms>(sm_pos);
+        REQUIRE(buffer.add_field(tile, {.type = fd_blood, .intensity = 1, .lookup = generate}));
+        REQUIRE(buffer.remove_field(tile, fd_blood, generate));
+        REQUIRE(buffer.add_field(tile, {.type = fd_web, .intensity = 1, .lookup = generate}));
         auto rock = item::spawn(itype_id("rock"));
         rock->activate();
         rock->set_counter(counter);
-        REQUIRE(
-            buffer.add_item(project_to<coords::ms>(sm_pos), std::move(rock), generate) == nullptr);
+        REQUIRE(buffer.add_item(tile, std::move(rock), generate) == nullptr);
         buffer.lookup_submap_in_memory(sm_pos)->last_touched = calendar::turn;
     }
     g->u.set_moves(100);

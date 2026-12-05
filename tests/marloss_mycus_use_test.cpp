@@ -1,9 +1,11 @@
+#include "addiction.h"
 #include "avatar.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catch/catch.hpp"
 #include "color.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "event/memorial_logger.h"
 #include "game.h"
 #include "iexamine.h"
 #include "item.h"
@@ -11,7 +13,6 @@
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_helpers.h"
-#include "memorial_logger.h"
 #include "monster.h"
 #include "morale_types.h"
 #include "mtype.h"
@@ -90,7 +91,7 @@ auto use(avatar& you, const std::string& item_id) -> int {
 /// intensity 1 addiction always raises it to 2, so the tests can see which ones were added.
 auto add_marloss_addictions(avatar& you) -> void {
     for (const auto type : {add_type::MARLOSS_R, add_type::MARLOSS_B, add_type::MARLOSS_Y}) {
-        you.addictions.emplace_back(type, 1);
+        you.addictions.emplace_back(addiction_id_from_legacy(type), 1);
     }
 }
 
@@ -163,9 +164,9 @@ TEST_CASE("marloss_matching_color_is_a_religious_experience", "[marloss]") {
         CHECK(use(you, "marloss_berry") == 1);
         CHECK(you.get_morale(morale_marloss) == 100);
         CHECK(you.get_stored_kcal() == you.max_stored_kcal());
-        CHECK(you.addiction_level(add_type::MARLOSS_R) == 1);
-        CHECK(you.addiction_level(add_type::MARLOSS_B) == 2);
-        CHECK(you.addiction_level(add_type::MARLOSS_Y) == 2);
+        CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_R)) == 1);
+        CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_B)) == 2);
+        CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_Y)) == 2);
         REQUIRE(recorder.count(event_type::consumes_marloss_item) == 1);
         CHECK(recorder.events[0].get<itype_id>("itype") == itype_id("marloss_berry"));
     }
@@ -175,9 +176,9 @@ TEST_CASE("marloss_matching_color_is_a_religious_experience", "[marloss]") {
         add_marloss_addictions(you);
         CHECK(use(you, "marloss_gel") == 1);
         CHECK(you.get_morale(morale_marloss) == 100);
-        CHECK(you.addiction_level(add_type::MARLOSS_R) == 2);
-        CHECK(you.addiction_level(add_type::MARLOSS_B) == 2);
-        CHECK(you.addiction_level(add_type::MARLOSS_Y) == 1);
+        CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_R)) == 2);
+        CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_B)) == 2);
+        CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_Y)) == 1);
         CHECK(recorder.count(event_type::consumes_marloss_item) == 1);
     }
 }
@@ -234,9 +235,9 @@ TEST_CASE("marloss_carrier_gateway_and_rejection", "[marloss]") {
             "marloss_berry", add_marloss_addictions,
             [](const avatar& you) { return you.has_trait(trait_MARLOSS); },
             [](avatar& you) {
-                CHECK_FALSE(you.has_addiction(add_type::MARLOSS_R));
-                CHECK(you.addiction_level(add_type::MARLOSS_B) == 2);
-                CHECK(you.addiction_level(add_type::MARLOSS_Y) == 2);
+                CHECK_FALSE(you.has_addiction(addiction_id_from_legacy(add_type::MARLOSS_R)));
+                CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_B)) == 2);
+                CHECK(you.addiction_level(addiction_id_from_legacy(add_type::MARLOSS_Y)) == 2);
             });
     }
     SECTION("two other colors open the gateway") {

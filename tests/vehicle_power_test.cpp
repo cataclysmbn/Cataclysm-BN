@@ -2,14 +2,15 @@
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vehicle_selector.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "flag.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "map_helpers.h"
+#include "overmap/overmapbuffer.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "ui.h"
@@ -307,7 +308,7 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
             battery.ammo_unset();
             REQUIRE(battery.ammo_remaining() == 0);
             REQUIRE(battery.has_flag(flag_RECHARGE));
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
             WHEN("An hour passes") {
                 // Should use vehicle::update_time, but that doesn't do charging...
                 for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
@@ -326,13 +327,13 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
             battery.ammo_unset();
             REQUIRE(battery.ammo_remaining() == 0);
             REQUIRE(battery.has_flag(flag_RECHARGE));
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
 
             det = item::spawn("soldering_iron");
             item& tool = *det;
             REQUIRE(tool.magazine_current() == nullptr);
             tool.reload(g->u, battery, 1);
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
             WHEN("An hour passes") {
                 for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
                     (void)_;
@@ -352,7 +353,7 @@ TEST_CASE("Vehicle charging station", "[vehicle][power]") {
             tool.put_in(item::spawn("light_battery_cell"));
             tool.set_flag(flag_USE_UPS);
             REQUIRE(tool.ammo_remaining() == 0);
-            veh_ptr->add_item(cargo_part, std::move(det));
+            REQUIRE(!veh_ptr->add_item(cargo_part, std::move(det)));
             WHEN("An hour passes") {
                 for (const auto _ : std::views::iota(0, to_turns<int>(1_hours))) {
                     (void)_;
@@ -426,4 +427,24 @@ TEST_CASE("vehicle battery buckets tolerate overfull batteries", "[vehicle][powe
 
     CHECK(veh_ptr->discharge_battery(1, false) == 0);
     CHECK(battery.ammo_remaining() == capacity + 49);
+}
+
+/// Checks that the `epower` of a wind turbine is in W per m/s of wind.
+/// The test sets 36 km/h, which is 10 m/s, and expects 10 * epower W.
+TEST_CASE("gives wind turbine epower in W per m/s", "[vehicle][power]") {
+    clear_all_state();
+    build_test_map(ter_id("t_pavement"));
+    vehicle* const veh_ptr =
+        get_map().add_vehicle(vproto_id("none"), tripoint_bub_ms(10, 10, 0), 0_degrees, 0, 0);
+    REQUIRE(veh_ptr != nullptr);
+
+    const auto turbine =
+        veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("test_wind_turbine"), true);
+    REQUIRE(turbine >= 0);
+    // A forest on the overmap halves the wind.
+    ACTIVE_OVERMAP_BUFFER
+        .ter_set(project_to<coords::omt>(veh_ptr->abs_ms_location()), oter_id("field"));
+    get_weather().windspeed = units::from_kmh(36);
+
+    CHECK(veh_ptr->total_wind_epower_w() == 10 * veh_ptr->part_info(turbine).epower);
 }

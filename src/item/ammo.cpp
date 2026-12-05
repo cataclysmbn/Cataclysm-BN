@@ -1,11 +1,11 @@
-#include "ammo.h"
+#include "item/ammo.h"
 
 #include "debug.h"
 #include "item.h"
 #include "json.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <unordered_map>
 

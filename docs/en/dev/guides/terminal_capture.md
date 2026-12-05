@@ -8,7 +8,7 @@ capture.
 ## Requirements
 
 - the curses build: `cmake --preset linux-curses` and
-  `cmake --build --preset linux-curses --target cataclysm-bn` (see [CMake](./building/cmake.md))
+  `cmake --build --preset linux-curses --target cataclysm-bn` (see [CMake](building/cmake.md))
 - [asciinema](https://docs.asciinema.org/) to record
 - [agg](https://github.com/asciinema/agg) to render the recording
 - [uv](https://docs.astral.sh/uv/) to run `just term-capture`

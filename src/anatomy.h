@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
-#include "bodypart.h"
-#include "string_id.h"
+#include "game/bodypart.h"
+#include "utils/string_id.h"
 
 class JsonObject;
 class anatomy;

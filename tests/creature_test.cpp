@@ -1,6 +1,6 @@
-#include "bodypart.h"
 #include "catch/catch.hpp"
 #include "creature.h"
+#include "game/bodypart.h"
 #include "monster.h"
 #include "mtype.h"
 #include "rng.h"

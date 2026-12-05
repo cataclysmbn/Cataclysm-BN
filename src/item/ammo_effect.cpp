@@ -1,10 +1,10 @@
-#include "ammo_effect.h"
+#include "item/ammo_effect.h"
 
 #include "debug.h"
-#include "generic_factory.h"
 #include "int_id.h"
 #include "json.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 
 #include <set>
 

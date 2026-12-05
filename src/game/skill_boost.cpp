@@ -1,8 +1,8 @@
-#include "skill_boost.h"
+#include "game/skill_boost.h"
 
-#include "generic_factory.h"
 #include "json.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <cmath>

@@ -9,7 +9,7 @@
 #include "calendar.h"
 #include "coordinates.h"
 #include "enums.h" // IWYU pragma: keep
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 static constexpr int SCENT_MAP_Z_REACH = 1;

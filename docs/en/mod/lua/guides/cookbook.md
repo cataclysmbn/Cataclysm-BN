@@ -306,7 +306,7 @@ end
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d, Humidity: %d%%",
+        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %d%%",
         params.weather_id,
         params.temperature,
         params.windspeed,
@@ -969,3 +969,42 @@ same tile forever. That fallback is triggered by the `GROWTH_HARVEST` flag
 itself, so multi-stage crops cannot skip the transform: a callback that turns
 the plant into a _different_ harvestable stage has that stage immediately
 replaced by the new furniture's own default transform.
+
+## Custom Addiction Types
+
+1. Define the type in JSON (fields in
+   [Addiction types](../../json/reference/creatures/addictions.md)).
+2. Set `"on_withdrawal": "lua:NAME"` on the type.
+3. Put the callback in `game.addiction_functions["NAME"]`.
+
+The callback replaces the built-in withdrawal effects while the character is in
+withdrawal. Set `withdrawal_interval` to call it less often than every turn.
+
+| params field | Description                                                  |
+| ------------ | ------------------------------------------------------------ |
+| `char`       | The addicted character                                       |
+| `addiction`  | The addiction type id                                        |
+| `intensity`  | The addiction level                                          |
+| `sated`      | Turns until withdrawal starts (negative while in withdrawal) |
+
+```json
+{
+  "type": "addiction_type",
+  "id": "daily_medicine",
+  "name": "daily medicine",
+  "description": "You must take your medicine every day.",
+  "sated_time": "1 day",
+  "withdrawal_interval": "6 hours",
+  "on_withdrawal": "lua:missed_dose"
+}
+```
+
+```lua
+---@param params { char: Character, addiction: string, intensity: integer, sated: integer }
+game.addiction_functions["missed_dose"] = function( params )
+    gapi.add_msg( MsgType.bad, params.char:get_name() .. " missed a dose of medicine." )
+end
+```
+
+Pass the id string or an `AddictionType` value to `add_addiction`,
+`rem_addiction`, `has_addiction`, `addiction_level` and item filters.

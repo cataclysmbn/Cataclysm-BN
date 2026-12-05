@@ -3,6 +3,7 @@
 #include "morale.h"
 #include "morale_types.h"
 #include "npc.h"
+#include "options_helpers.h"
 
 TEST_CASE("player_morale_from_effects_consistent", "[morale][effect][slow]") {
     npc dummy;
@@ -18,5 +19,23 @@ TEST_CASE("player_morale_from_effects_consistent", "[morale][effect][slow]") {
         if (to_turns<int>(t - start) % to_turns<int>(9_turns) == 0) {
             REQUIRE(dummy.check_and_recover_morale());
         }
+    }
+}
+
+/// Checks that morale stays consistent when HP loss raises pain under the "Chronic pain" option.
+/// With chronic pain, a hurt body part gives pain.
+/// Before the fix, the player got "player_morale::perceived_pain is inconsistent" after a 1 HP cut
+/// from rubble, because morale got the pain value from before the HP loss.
+/// The test deals 1 cut damage to the left foot and 1 damage to all body parts (hurtall) 20 times
+/// each and checks morale after each hit.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6692
+TEST_CASE("keeps_morale_consistent_when_damage_raises_chronic_pain", "[morale]") {
+    const auto chronic_pain = override_option("CHRONIC_PAIN", "true");
+    npc dummy;
+    for (auto i = 0; i < 20; i++) {
+        dummy.apply_damage(nullptr, bodypart_id("foot_l"), 1);
+        REQUIRE(dummy.check_and_recover_morale());
+        dummy.hurtall(1, nullptr);
+        REQUIRE(dummy.check_and_recover_morale());
     }
 }

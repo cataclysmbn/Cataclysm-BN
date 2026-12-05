@@ -1037,8 +1037,8 @@
     "color": "yellow",
     "move_cost_mod": -1,
     "required_str": -1,
-    "//": "30 W per unit of local wind speed, the same as the vehicle part wind_turbine.",
-    "active": [ "wind", { "power": 30 } ],
+    "//": "67 W per m/s of local wind speed, the same as the vehicle part wind_turbine.",
+    "active": [ "wind", { "power": 67 } ],
     "flags": [ "TRANSPARENT" ],
     "deconstruct": {
       "items": [
@@ -1073,8 +1073,8 @@
     "move_cost_mod": -1,
     "coverage": 30,
     "required_str": -1,
-    "//": "90 W per unit of local wind speed, the same as the vehicle part xl_wind_turbine.",
-    "active": [ "wind", { "power": 90 } ],
+    "//": "201 W per m/s of local wind speed, the same as the vehicle part xl_wind_turbine.",
+    "active": [ "wind", { "power": 201 } ],
     "flags": [ "TRANSPARENT" ],
     "deconstruct": {
       "items": [

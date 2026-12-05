@@ -1,12 +1,12 @@
 #pragma once
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "catalua_type_operators.h"
 #include "color.h"
 #include "effect.h"
 #include "enums.h"
+#include "game/bodypart.h"
 #include "hsv_color.h"
 #include "mapdata.h"
 #include "translations.h"

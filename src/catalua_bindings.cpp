@@ -2,29 +2,29 @@
 
 #include "action.h"
 #include "artifact.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua.h"
 #include "catalua_bindings_utils.h"
-#include "catalua_log.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "character.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "distribution_grid.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "game.h"
 #include "hsv_color.h"
 #include "itype.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "martialarts.h"
-#include "material.h"
-#include "mission.h"
-#include "monfaction.h"
+#include "item/material.h"
+#include "game/mission.h"
+#include "game/monfaction.h"
 #include "monster.h"
 #include "mtype.h"
 #include "name.h"
@@ -42,7 +42,7 @@
 #include "units_mass.h"
 #include "units_temperature.h"
 #include "units_volume.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 #include <chrono>
 #include <cstdint>
@@ -624,7 +624,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "* `old_weather_id` (string): Previous weather ID  " );
     DOC( "* `temperature` (float): Current temperature in Celsius  " );
     DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
-    DOC( "* `windspeed` (float): Wind speed  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
     DOC( "* `pressure` (float): Atmospheric pressure  " );
@@ -637,7 +637,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "* `weather_id` (string): Current weather ID  " );
     DOC( "* `temperature` (float): Current temperature in Celsius  " );
     DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
-    DOC( "* `windspeed` (float): Wind speed  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
     DOC( "* `pressure` (float): Atmospheric pressure  " );

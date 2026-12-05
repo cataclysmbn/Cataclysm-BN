@@ -5,15 +5,15 @@
 #include "enums.h"
 #include "hash_utils.h"
 #include "hsv_color.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/lightmap.h"
 #include "map_memory.h"
 #include "options.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "sdl_geometry.h"
+#include "sdl/sdl_geometry.h"
 #include "sdl_utils.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #include "type_id.h"
 #include "weather/weather.h"
 #include "weighted_list.h"
@@ -490,11 +490,10 @@ class tileset
         }
 
 #if defined(DYNAMIC_ATLAS)
-        /** Get sprite surface data for UV remapping. Call ensure_readback_loaded() first. */
+        /// Finds the pixels of sprite @p sprite_index for UV remapping, without a GPU readback.
+        /// Returns true, the CPU copy of its atlas sheet and the sprite's rectangle in it, or
+        /// false, nullptr and an empty rectangle when the tileset has no such sprite.
         std::tuple<bool, SDL_Surface *, SDL_Rect> get_sprite_surface( int sprite_index ) const;
-
-        /** Ensures atlas readback surfaces are loaded. Call before get_sprite_surface(). */
-        void ensure_readback_loaded() const;
 
         /**
          * Register a warp (UV modifier) surface and return its content hash.

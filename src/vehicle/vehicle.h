@@ -1,15 +1,15 @@
 #pragma once
 
-#include "active_item_cache.h"
 #include "calendar.h"
 #include "clzones.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "item.h"
-#include "item_stack.h"
-#include "point.h"
-#include "tileray.h"
+#include "item/active_item_cache.h"
+#include "item/item_stack.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "type_id.h"
 
 #include <array>
@@ -1336,19 +1336,13 @@ public:
     /// Rebuild-on-demand cache for cargo recharge candidates.
     auto get_cargo_recharge_targets() -> std::vector<cargo_recharge_target>;
     auto invalidate_cargo_recharge_cache() -> void;
-    /**
-     * Try to add an item to part's cargo.
-     */
-    auto add_item(int part, detached_ptr<item>&& itm) -> detached_ptr<item>;
-    /** Like the above */
-    auto add_item(vehicle_part& pt, detached_ptr<item>&& obj) -> detached_ptr<item>;
-
-    /**
-     * Add an item counted by charges to the part's cargo.
-     *
-     * @returns Any remaining charges that couldn't be added.
-     */
-    auto add_charges(int part, detached_ptr<item>&& itm) -> detached_ptr<item>;
+    /// Adds an item to the cargo of `part`.
+    /// For an item counted by charges, adds the charges that fit.
+    /// Returns what did not fit, or null when all of it fit.
+    /// Example: for 400 rocks (100 L) and 75 L of free space, stores 300 rocks and returns 100.
+    [[nodiscard]] auto add_item(int part, detached_ptr<item>&& itm) -> detached_ptr<item>;
+    /// Same as add_item(int, detached_ptr<item>&&) for the part `pt`.
+    [[nodiscard]] auto add_item(vehicle_part& pt, detached_ptr<item>&& obj) -> detached_ptr<item>;
 
     // remove item from part's cargo
     auto remove_item(int part, item* it) -> detached_ptr<item>;

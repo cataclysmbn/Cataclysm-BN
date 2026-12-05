@@ -16,7 +16,8 @@ To learn more, please read the [file format explanation](../explanation/file_for
 Check the following files for specific guidelines:
 
 - [General notes for all translators (mostly english)](../explanation/style_all.md)
-- [Notes specific to a language](../explanation/style.md)
+- [German](../explanation/style_de.md)
+- [Russian](../explanation/style_ru.md)
 
 Cataclysm: BN has more than 46,000 translatable strings (last updated at 2023-09-22 [^1]), but don't
 be discouraged. The more translators there are, the easier it becomes!
