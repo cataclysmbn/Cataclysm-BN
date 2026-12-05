@@ -1,14 +1,14 @@
 #pragma once
 
-#include "cata_variant.h"
 #include "coordinates.h"
 #include "json.h"
 #include "mapgen_parameter.h"
+#include "math/point.h"
 #include "memory_fast.h"
 #include "pimpl.h"
-#include "point.h"
 #include "regional_settings.h"
 #include "type_id.h"
+#include "utils/cata_variant.h"
 
 #include <cstddef>
 #include <functional>

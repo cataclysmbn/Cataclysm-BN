@@ -2,7 +2,7 @@
 
 #include "map/mapdata.h"
 #include "mapgen_constructor.h"
-#include "point.h"
+#include "math/point.h"
 
 #include <algorithm>
 #include <cctype>

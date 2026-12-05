@@ -9,7 +9,7 @@ deno run -A scripts/tileset.ts --pack gfx/Retrodays
 deno run -A scripts/tileset.ts --unpack gfx/ChestHole16Tileset
 ```
 
-See [Tilesets](/mod/json/reference/graphics/tileset/#typescript-tileset-tool) for the full workflow.
+See [Tilesets](../../mod/json/reference/graphics/tileset.md#typescript-tileset-tool) for the full workflow.
 The TypeScript tool was added in [PR #8151](https://github.com/cataclysmbn/Cataclysm-BN/pull/8151).
 
 ## Input directory

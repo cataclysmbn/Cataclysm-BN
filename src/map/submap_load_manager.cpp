@@ -10,8 +10,8 @@
 #include "mapbuffer_registry.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/point.h"
 #include "overmap/omdata.h"
-#include "point.h"
 #include "profile.h"
 #include "thread_pool.h"
 

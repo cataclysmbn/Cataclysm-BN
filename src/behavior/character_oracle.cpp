@@ -1,8 +1,8 @@
-#include "character_oracle.h"
+#include "behavior/character_oracle.h"
 
-#include "behavior.h"
-#include "bodypart.h"
+#include "behavior/behavior.h"
 #include "character.h"
+#include "game/bodypart.h"
 #include "inventory.h"
 #include "item.h"
 #include "itype.h"

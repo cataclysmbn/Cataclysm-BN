@@ -3,7 +3,7 @@
 #include <utility>
 
 #include "coordinates.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "safe_reference.h"
 
 class location_inventory;

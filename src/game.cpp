@@ -1,6 +1,6 @@
 #include "game.h"
 
-#include "achievement.h"
+#include "event/achievement.h"
 #include "action.h"
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
@@ -16,9 +16,9 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "avatar_functions.h"
-#include "batch_turns.h"
+#include "utils/batch_turns.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
@@ -36,39 +36,39 @@
 #include "color.h"
 #include "computer_session.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
 #include "coordinates.h"
 #include "crafting.h"
 #include "creature_throw.h"
 #include "creature_tracker.h"
 #include "cursesport.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "dependency_tree.h"
+#include "utils/dependency_tree.h"
 #include "diary.h"
 #include "distraction_manager.h"
 #include "distribution_grid.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "editmap.h"
 #include "enchantments/enchantment_vision.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion_queue.h"
 #include "faction.h"
 #include "filesystem.h"
 #include "fire_spread_loader.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
 #include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "game_ui.h"
-#include "gamemode.h"
+#include "game/gamemode.h"
 #include "gates.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "help.h"
 #include "iexamine.h"
 #include "init.h"
@@ -79,14 +79,14 @@
 #include "item_category.h"
 #include "item_contents.h"
 #include "item_functions.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
 #include "json.h"
-#include "kill_tracker.h"
-#include "line.h"
-#include "live_view.h"
+#include "event/kill_tracker.h"
+#include "math/line.h"
+#include "game/live_view.h"
 #include "loading_ui.h"
 #include "location_vector.h"
 #include "locations.h"
@@ -107,18 +107,18 @@
 #include "map_item_stack.h"
 #include "map_iterator.h"
 #include "map_memory.h"
-#include "mapsharing.h"
-#include "memorial_logger.h"
+#include "utils/mapsharing.h"
+#include "event/memorial_logger.h"
 #include "memory_fast.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "mod_manager.h"
 #include "monattack.h"
 #include "monexamine.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "monster.h"
 #include "monster_action.h"
-#include "monster_hallucination.h"
+#include "game/monster_hallucination.h"
 #include "monster_plan.h"
 #include "monstergenerator.h"
 #include "morale_types.h"
@@ -134,7 +134,7 @@
 #include "overmap/overmapbuffer.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "panels.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "pathfinding.h"
 #include "pickup.h"
 #include "player.h"
@@ -145,7 +145,7 @@
 #include "profile.h"
 #include "ranged.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "rot.h"
@@ -157,13 +157,13 @@
 #include "sdltiles.h"
 #include "sounds.h"
 #include "start_location.h"
-#include "stats_tracker.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "event/stats_tracker.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "thread_pool.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "timed_event.h"
 #include "translations.h"
 #include "trap.h"
@@ -173,7 +173,7 @@
 #include "ui_manager.h"
 #include "uistate.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/pit_trap_helpers.h"
 #include "value_ptr.h"
 #include "vehicle/veh_interact.h"
@@ -183,10 +183,10 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/vpart_range.h"
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 #include "weather/weather.h"
 #include "world.h"
-#include "world_type.h"
+#include "game/world_type.h"
 #include "worldfactory.h"
 
 #include <algorithm>
@@ -320,6 +320,14 @@ auto simulates_dimension( const dimension_id &dim ) -> bool
 {
     return pocket_simulation_level != pocket_sim_level::off || dim.is_empty() ||
            dim == get_map().get_bound_dimension();
+}
+
+/// Whether the turn refreshes @p u's visibility. False while an activity or sleep skips
+/// visibility updates (ACTIVITY_SKIP_VISIBILITY option).
+auto player_visibility_refresh_allowed( const avatar &u ) -> bool
+{
+    return ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
+           !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" );
 }
 
 auto fling_bash_damage( const Creature &c, const float flvel ) -> int
@@ -2268,7 +2276,7 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_pre_action_updates" );
         perhaps_add_random_npc();
-        if( player_visibility_refresh_allowed() ) {
+        if( player_visibility_refresh_allowed( u ) ) {
             // If map cache needs to be updated visibility cache will handle it.
             refresh_player_visibility_cache_if_needed( true, true );
         }
@@ -2429,7 +2437,7 @@ bool game::do_turn()
         ZoneScopedN( "do_turn_monster_visibility_cache" );
         m.build_map_cache( get_levz(), false );
         // Overlap the player's visibility pass with the rest of the turn.
-        if( player_visibility_refresh_allowed() ) {
+        if( player_visibility_refresh_allowed( u ) ) {
             m.begin_visibility_prefetch( u.bub_pos().z() );
         }
     }
@@ -5069,8 +5077,10 @@ void game::draw_panels( bool force_draw )
             h += spacer;
             if( panel.toggle && panel.render() && h > 0 ) {
                 if( panel.always_draw || draw_this_turn ) {
-                    panel.draw( u, catacurses::newwin( h, panel.get_width(),
-                                                       point( sidebar_right ? TERMX - panel.get_width() : 0, y ) ) );
+                    const auto w = catacurses::newwin( h, panel.get_width(),
+                                                       point( sidebar_right ? TERMX - panel.get_width() : 0, y ) );
+                    cache_window_pixels( w );
+                    panel.draw( u, w );
                 }
                 if( show_panel_adm ) {
                     const std::string panel_name = _( panel.get_name() );
@@ -5167,12 +5177,6 @@ void game::draw_ter( const bool draw_sounds )
 auto game::visibility_cache_z() -> int
 {
     return is_looking ? u.bub_pos().z() : ter_view_p.z();
-}
-
-auto game::player_visibility_refresh_allowed() -> bool
-{
-    return ( ( !u.activity || !*u.activity || u.activity->complete() ) && !u.in_sleep_state() ) ||
-           !get_option<bool>( "ACTIVITY_SKIP_VISIBILITY" );
 }
 
 auto game::refresh_player_visibility_cache_if_needed( const bool player_map_cache_current,
@@ -13386,7 +13390,7 @@ auto game::place_player( const tripoint_bub_ms &dest_loc ) -> point_rel_sm
             add_msg( m_bad, _( "You hurt your right foot on the %s!" ),
                      m.has_flag_ter( "ROUGH", dest_loc ) ? m.tername( dest_loc ) : m.furnname(
                          dest_loc ) );
-            u.deal_damage( nullptr, bodypart_id( "foot_l" ), damage_instance( DT_CUT, 1 ) );
+            u.deal_damage( nullptr, bodypart_id( "foot_r" ), damage_instance( DT_CUT, 1 ) );
         }
     }
     ///\EFFECT_DEX increases chance of avoiding cuts on sharp terrain

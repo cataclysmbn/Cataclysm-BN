@@ -1,25 +1,22 @@
 #include "overmap.h" // IWYU pragma: associated
 
 #include "all_enum_values.h"
-#include "assign.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "character_id.h"
 #include "cube_direction.h" // IWYU pragma: associated
 #include "debug.h"
 #include "distribution.h"
-#include "enum_conversions.h"
 #include "flood_fill.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/world_type.h"
 #include "init.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
@@ -28,6 +25,7 @@
 #include "mapgen/mapgen.h"
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/line.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -49,18 +47,20 @@
 #include "overmapbuffer_registry.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "sets_intersect.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "weighted_list.h"
 #include "world.h"
-#include "world_type.h"
 
 #include <algorithm>
 #include <cassert>
@@ -70,11 +70,11 @@
 #include <cstring>
 #include <exception>
 #include <map/submap.h>
+#include <math/point.h>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <ostream>
-#include <point.h>
 #include <ranges>
 #include <set>
 #include <tuple>

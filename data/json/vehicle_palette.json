@@ -47,7 +47,7 @@
     "id": "visibility_standard",
     "palette": [
       {
-        "fuzzy_ids": [ "board", "windshield", "door", "roof", "inflate", "trunk_flat", "hatch" ],
+        "fuzzy_ids": [ "board", "boat", "windshield", "door", "roof", "inflate", "trunk_flat", "hatch" ],
         "colors": [
           { "color": "Capri Blue", "weight": 12 },
           { "color": "Cataclysm Red", "weight": 20 },

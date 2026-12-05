@@ -3,7 +3,7 @@
 #include "coordinates.h"
 #include "game_constants.h"
 #include "map/mapdata.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 #include <map>

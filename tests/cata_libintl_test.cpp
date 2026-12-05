@@ -1,9 +1,9 @@
-#include "cata_libintl.h"
 #include "catch/catch.hpp"
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/cata_libintl.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <array>

@@ -109,7 +109,8 @@ float visible_surface_light( int x, int y, int z )
             nx = x - 1;
             ny = y - 1;
         }
-        if( nx < 0 || ny < 0 || nx >= cache_x || ny >= cache_y ) {
+        if( nx < 0 || ny < 0 || nx >= cache_x || ny >= cache_y ||
+            ( nx - x ) * ( player_x - x ) + ( ny - y ) * ( player_y - y ) < 0 ) {
             continue;
         }
         if( is_opaque( nx, ny, z ) ) {

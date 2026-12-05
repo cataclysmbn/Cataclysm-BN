@@ -1,8 +1,8 @@
 #include "behavior/behavior_oracle.h"
 
-#include "behavior.h"
-#include "character_oracle.h"
-#include "monster_oracle.h"
+#include "behavior/behavior.h"
+#include "behavior/character_oracle.h"
+#include "behavior/monster_oracle.h"
 
 #include <functional>
 #include <string>

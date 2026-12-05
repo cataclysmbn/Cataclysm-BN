@@ -1,13 +1,9 @@
 #include "map.h"
 
 #include "../overmap/overmapbuffer.h"
-#include "active_item_cache.h"
 #include "active_tile_data.h"
-#include "ammo.h"
-#include "ammo_effect.h"
 #include "artifact.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
@@ -22,14 +18,12 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
 #include "debug.h"
-#include "detached_ptr.h"
 #include "distribution_grid.h"
 #include "drawing_primitives.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "explosion_queue.h"
 #include "faction.h"
@@ -42,14 +36,20 @@
 #include "fragment_cloud.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
+#include "game/mission.h"
 #include "game_constants.h"
 #include "hanging_rope.h"
-#include "harvest.h"
 #include "horde_spawning.h"
 #include "iexamine.h"
 #include "input.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/active_item_cache.h"
+#include "item/ammo.h"
+#include "item/ammo_effect.h"
+#include "item/harvest.h"
 #include "item/item_charge.h"
 #include "item_category.h"
 #include "item_contents.h"
@@ -60,7 +60,6 @@
 #include "iuse_actor.h"
 #include "legacy_pathfinding.h"
 #include "lightmap.h"
-#include "line.h"
 #include "map_feature_descriptions.h"
 #include "map_iterator.h"
 #include "map_memory.h"
@@ -68,10 +67,12 @@
 #include "mapbuffer.h"
 #include "mapdata.h"
 #include "mapgen/mapgen_async.h"
+#include "math/line.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "math_defines.h"
 #include "memory_fast.h"
 #include "messages.h"
-#include "mission.h"
 #include "mongroup.h"
 #include "monster.h"
 #include "morale_types.h"
@@ -80,7 +81,6 @@
 #include "options.h"
 #include "output.h"
 #include "player.h"
-#include "point.h"
 #include "point_float.h"
 #include "profile.h"
 #include "projectile.h"
@@ -89,19 +89,20 @@
 #include "safe_reference.h"
 #include "scent_map.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "submap.h"
+#include "submap_fields.h"
 #include "submap_load_manager.h"
 #include "submap_walkability.h"
 #include "thread_pool.h"
-#include "tileray.h"
 #include "timed_event.h"
 #include "translations.h"
 #include "trap.h"
 #include "ui_manager.h"
 #include "units_energy.h"
+#include "utils/detached_ptr.h"
 #include "utils/map_functions.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -180,6 +181,20 @@ static const std::string str_DOOR_LOCKING("DOOR_LOCKING");
 static const std::string str_OPENCLOSE_INSIDE("OPENCLOSE_INSIDE");
 
 namespace {
+
+#if defined(CATA_SDL)
+/// Whether @p device holds valid transparency, floor, vehicle and lightmap buffers for a
+/// visibility pass over @p cache. False until build_map_cache uploads them, and again after the
+/// cache size changes or an input is invalidated.
+auto resident_lighting_ready(SDL_GPUDevice* const device, const level_cache& cache) -> bool {
+    return cata_gpu::resident_lighting_ready_for_visibility({
+        .device = device,
+        .cache_x = cache.cache_x,
+        .cache_y = cache.cache_y,
+        .z_count = OVERMAP_LAYERS,
+    });
+}
+#endif
 
 auto horde_should_avoid_vehicle_tile(
     const map& here, const tripoint_bub_ms& p, const mongroup& group) -> bool {
@@ -1162,7 +1177,7 @@ void map::vehmove() {
     // incrementally by the existing update_vehicle_list() / vehicle removal
     // paths; a full per-move scan is redundant and O(M²) in the worst case.
 
-    // 15 equals 3 >50mph vehicles, or up to 15 slow (1 square move) ones
+    // 15 equals 3 >80 km/h vehicles, or up to 15 slow (1 square move) ones
     // But 15 is too low for V12 death-bikes, let's put 100 here
     auto moved_count = int64_t{0};
     for (int count = 0; count < 100; ++count) {
@@ -1582,10 +1597,8 @@ auto map::vehicle_vehicle_collision(
     float dmg_veh2 = 0;
     // Vertical collisions will be simpler for a while (1D)
     if (!vertical) {
-        // For reference, a cargo truck weighs ~25300, a bicycle 690,
-        //  and 38mph is 3800 'velocity'
-        // Converting away from 100*mph, because mixing unit systems is bad.
-        // 1 mph = 0.44704m/s = 100 "velocity". For velocity to m/s, *0.0044704
+        // For reference, a cargo truck weighs ~25300, a bicycle 690.
+        // Velocity is in cm/s.
         rl_vec2d velo_veh1 = veh.velo_vec();
         rl_vec2d velo_veh2 = veh2.velo_vec();
         const float m1 = to_kilogram(veh.total_mass());
@@ -3309,7 +3322,7 @@ void map::decay_fields_and_scent(const time_duration& amount) {
         }
 
         if (to_proc > 0) {
-            for (const auto sm_ms : cur_submap->field_cache) {
+            for_each_field_tile(cur_submap->field_cache, [&](const point_sm_ms& sm_ms) {
                 const auto ms_pos = project_combine(p, sm_ms);
 
                 field& fields = cur_submap->get_field(sm_ms);
@@ -3327,7 +3340,7 @@ void map::decay_fields_and_scent(const time_duration& amount) {
                         }
                     }
                 }
-            }
+            });
         }
 
         if (to_proc > 0) {
@@ -6307,7 +6320,7 @@ void map::update_submap_active_item_status(const tripoint_bub_ms& p) {
 auto map::gpu_visibility_params(const int zlev, const visibility_variables& vars) const
     -> cata_gpu::run_gpu_visibility_params {
     const auto player_pos = g->u.bub_pos();
-    return cata_gpu::run_gpu_visibility_params{
+    return {
         .m = this,
         .zlev = zlev,
         .player_x = player_pos.x(),
@@ -6331,15 +6344,7 @@ auto map::begin_visibility_prefetch(const int zlev) -> void {
     if (!cata_compute::uses_sdl_gpu_compute()) { return; }
     SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
     if (gpu_device == nullptr) { return; }
-    const auto& cache = get_cache_ref(zlev);
-    if (!cata_gpu::resident_lighting_ready_for_visibility({
-            .device = gpu_device,
-            .cache_x = cache.cache_x,
-            .cache_y = cache.cache_y,
-            .z_count = OVERMAP_LAYERS,
-        })) {
-        return;
-    }
+    if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) { return; }
     cata_gpu::begin_gpu_visibility(
         gpu_device, gpu_visibility_params(zlev, make_visibility_variables(zlev)));
 #else
@@ -6358,22 +6363,9 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             debugmsg("SDL_GPU visibility is required, but no GPU device is available");
             return;
         }
-        const auto& visibility_cache_for_residency = get_cache_ref(zlev);
-        const auto visibility_cache_x = visibility_cache_for_residency.cache_x;
-        const auto visibility_cache_y = visibility_cache_for_residency.cache_y;
-        if (!cata_gpu::resident_lighting_ready_for_visibility({
-                .device = gpu_device,
-                .cache_x = visibility_cache_x,
-                .cache_y = visibility_cache_y,
-                .z_count = OVERMAP_LAYERS,
-            })) {
+        if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
             build_map_cache(zlev);
-            if (!cata_gpu::resident_lighting_ready_for_visibility({
-                    .device = gpu_device,
-                    .cache_x = visibility_cache_x,
-                    .cache_y = visibility_cache_y,
-                    .z_count = OVERMAP_LAYERS,
-                })) {
+            if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
                 debugmsg(
                     "SDL_GPU visibility residency bootstrap failed; see debug.log for details");
                 return;
@@ -8857,13 +8849,7 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
 #if defined(CATA_SDL)
     SDL_GPUDevice* const gpu_device = use_sdl_gpu_compute ? cata_gpu::get_device() : nullptr;
     if (!skip_lightmap && use_sdl_gpu_compute && gpu_device != nullptr) {
-        const auto& visibility_cache = get_cache_ref(zlev);
-        if (!cata_gpu::resident_lighting_ready_for_visibility({
-                .device = gpu_device,
-                .cache_x = visibility_cache.cache_x,
-                .cache_y = visibility_cache.cache_y,
-                .z_count = OVERMAP_LAYERS,
-            })) {
+        if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
             force_seen_rebuild_for_gpu_residency = true;
             invalidate_lightmap_caches();
             mark_visibility_cache_dirty(zlev);

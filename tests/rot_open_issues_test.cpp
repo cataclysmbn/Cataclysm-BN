@@ -2,6 +2,7 @@
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "craft/recipe_dictionary.h"
 #include "crafting.h"
 #include "flag.h"
 #include "item.h"
@@ -10,7 +11,6 @@
 #include "map/map.h"
 #include "output.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "rot_test_state.h"
 #include "type_id.h"
 

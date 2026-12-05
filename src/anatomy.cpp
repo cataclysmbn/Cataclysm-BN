@@ -10,7 +10,7 @@
 #include "cata_utility.h"
 #include "debug.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "int_id.h"
 #include "json.h"
 #include "messages.h"

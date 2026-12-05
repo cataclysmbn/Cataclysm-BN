@@ -8,9 +8,9 @@
 #include "state_helpers.h"
 #include "type_id.h"
 
+#include <item/vitamin.h>
 #include <memory>
 #include <string>
-#include <vitamin.h>
 
 static const vitamin_id vitamin_egg_allergen("egg_allergen");
 static const vitamin_id vitamin_fruit_allergen("fruit_allergen");

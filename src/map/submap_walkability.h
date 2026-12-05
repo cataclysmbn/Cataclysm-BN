@@ -3,7 +3,7 @@
 #    define CATA_SRC_MAP_SUBMAP_WALKABILITY_H
 
 #    include "coordinates.h"
-#    include "point.h"
+#    include "math/point.h"
 #    include "submap.h"
 
 #    include <bitset>

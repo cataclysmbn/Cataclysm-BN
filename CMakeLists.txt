@@ -918,7 +918,12 @@ if (APPLE AND RELEASE AND (TILES OR CURSES))
                 COMMAND cp -R "${CATA_OSX_FRAMEWORKS_DIR}/${CATA_OSX_FRAMEWORK_NAME}.framework" "${CATA_OSX_RESOURCES_DIR}/")
         endforeach()
         # Load the frameworks through @rpath from the game directory. osx-app copies them there.
-        set_property(TARGET ${CATA_OSX_GAME_TARGET} APPEND PROPERTY BUILD_RPATH "@executable_path")
+        # A tiles build with CURSES=ON also packages cataclysm-bn into a curses app.
+        foreach (CATA_OSX_RPATH_TARGET cataclysm-bn-tiles cataclysm-bn)
+            if (TARGET ${CATA_OSX_RPATH_TARGET})
+                set_property(TARGET ${CATA_OSX_RPATH_TARGET} APPEND PROPERTY BUILD_RPATH "@executable_path")
+            endif ()
+        endforeach ()
     endif()
 
     # Run dylibbundler only for Homebrew SDL libraries. Copy SDL frameworks whole (see above).

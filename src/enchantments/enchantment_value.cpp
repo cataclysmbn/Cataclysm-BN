@@ -1,12 +1,12 @@
 #include "enchantment_value.h"
 
-#include "assign.h"
 #include "debug.h"
 #include "enchantment_condition.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <optional>
