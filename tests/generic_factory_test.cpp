@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "xor_rand.h"
 
 #include <unordered_set>

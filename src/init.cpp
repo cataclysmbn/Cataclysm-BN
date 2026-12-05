@@ -1,55 +1,56 @@
 #include "init.h"
 
-#include "achievement.h"
+#include "event/achievement.h"
 #include "activity_type.h"
-#include "ammo.h"
-#include "ammo_effect.h"
+#include "addiction.h"
+#include "item/ammo.h"
+#include "item/ammo_effect.h"
 #include "anatomy.h"
 #include "artifact.h"
-#include "ascii_art.h"
-#include "behavior.h"
+#include "game/ascii_art.h"
+#include "behavior/behavior.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cata_utility.h"
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "character_resource.h"
 #include "character_value.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "construction.h"
-#include "construction_category.h"
-#include "construction_group.h"
+#include "craft/construction_category.h"
+#include "craft/construction_group.h"
 #include "crafting_gui.h"
 #include "creature.h"
 #include "cursesdef.h"
 #include "debug.h"
-#include "dependency_tree.h"
+#include "utils/dependency_tree.h"
 #include "dialogue.h"
-#include "disease.h"
+#include "game/disease.h"
 #include "effect.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_condition.h"
 #include "enchantments/enchantment_flag.h"
 #include "enchantments/enchantment_value.h"
 #include "enchantments/enchantment_vision.h"
-#include "event_statistics.h"
+#include "event/event_statistics.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "filesystem.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "fstream_utils.h"
 #include "gates.h"
-#include "harvest.h"
-#include "item_action.h"
+#include "item/harvest.h"
+#include "item/item_action.h"
 #include "item_category.h"
 #include "item_factory.h"
 #include "json.h"
 #include "language.h"
 #include "loading_ui.h"
-#include "lru_cache.h"
-#include "lua_sidebar_widgets.h"
+#include "utils/lru_cache.h"
+#include "catalua/lua_sidebar_widgets.h"
 #include "magic/magic.h"
 #include "magic/magic_ter_furn_transform.h"
 #include "map/emit.h"
@@ -62,12 +63,12 @@
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "utils/json_files.h"
 #include "utils/memory_stream.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "mod_manager.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "mongroup.h"
 #include "monstergenerator.h"
 #include "morale_types.h"
@@ -76,7 +77,7 @@
 #include "npc.h"
 #include "npc_class.h"
 #include "options.h"
-#include "overlay_ordering.h"
+#include "sdl/overlay_ordering.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap.h"
 #include "overmap/overmap_connection.h"
@@ -84,22 +85,22 @@
 #include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer.h"
 #include "panels.h"
-#include "perk.h"
+#include "game/perk.h"
 #include "profession.h"
-#include "recipe_dictionary.h"
-#include "recipe_groups.h"
+#include "craft/recipe_dictionary.h"
+#include "craft/recipe_groups.h"
 #include "regional_settings.h"
 #include "requirements.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "scenario.h"
 #include "scent_map.h"
 #include "sdltiles.h"
 #include "skill.h"
-#include "skill_boost.h"
+#include "game/skill_boost.h"
 #include "sounds.h"
 #include "speech.h"
 #include "start_location.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "trap.h"
@@ -107,11 +108,11 @@
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle_group.h"
 #include "vehicle/vehicle_palette.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 #include "weather/weather_type.h"
-#include "world_type.h"
+#include "game/world_type.h"
 #include "worldfactory.h"
 
 #include <algorithm>
@@ -460,7 +461,7 @@ void DynamicDataLoader::initialize()
     add( "technique", &load_technique );
     add( "weapon_category", &weapon_category::load_weapon_categories );
     add( "martial_art", &load_martial_art );
-    add( "effect_type", &load_effect_type );
+    add( "effect_type", &effect_type::load_effect_types );
     add( "oter_id_migration", &overmap::load_oter_id_migration );
     add( "overmap_terrain", &overmap_terrains::load );
     add( "construction_category", &construction_categories::load );
@@ -518,6 +519,7 @@ void DynamicDataLoader::initialize()
     add( "rotatable_symbol", &rotatable_symbols::load );
     add( "body_part", &body_part_type::load_bp );
     add( "anatomy", &anatomy::load_anatomy );
+    add( "addiction_type", &addiction_type_data::load_type );
     add( "morale_type", &morale_type_data::load_type );
     add( "SPELL", &spell_type::load_spell );
     add( "clothing_mod", &clothing_mods::load );
@@ -677,6 +679,7 @@ void DynamicDataLoader::unload_data()
     monfactions::reset();
     MonsterGenerator::generator().reset();
     MonsterGroup::reset();
+    addiction_type_data::reset();
     morale_type_data::reset();
     mutation_branch::reset_all();
     mutation_category_trait::reset();
@@ -694,7 +697,7 @@ void DynamicDataLoader::unload_data()
     recipe_dictionary::reset();
     recipe_group::reset();
     requirement_data::reset();
-    reset_effect_types();
+    effect_type::reset();
     reset_furn_ter();
     reset_mapgens();
     reset_monster_adjustment();
@@ -830,6 +833,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Localization" ), &l10n_data::load_mod_catalogues },
             { _( "Enchantments" ), &enchantment::finalize_all },
             { _( "Perks" ), &perk::finalize_all },
+            { _( "Effects" ), &effect_type::finalize_all },
 #if defined(TILES)
             { _( "Tileset" ), &load_tileset },
 #endif
@@ -861,6 +865,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
                     requirement_data::check_consistency();
                 }
             },
+            { _( "Addiction types" ), &addiction_type_data::check_all },
             { _( "Vitamins" ), &vitamin::check_consistency },
             { _( "Weather types" ), &weather_types::check_consistency },
             { _( "Weather patterns" ), &weather_patterns::check_consistency },

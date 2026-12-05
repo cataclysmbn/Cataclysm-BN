@@ -12,7 +12,7 @@
 #include "activity_speed.h"
 #include "enums.h"
 #include "memory_fast.h"
-#include "point.h"
+#include "math/point.h"
 #include "safe_reference.h"
 #include "type_id.h"
 

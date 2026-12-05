@@ -1,0 +1,7 @@
+/* Show the small previous/next links under each page instead of the full-height side arrows. */
+.nav-wide-wrapper {
+  display: none;
+}
+.nav-wrapper {
+  display: block;
+}

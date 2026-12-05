@@ -2,7 +2,7 @@
 
 #include "enum_traits.h"
 #include "json.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 

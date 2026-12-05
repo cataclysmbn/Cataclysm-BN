@@ -15,7 +15,7 @@
 #    include "cursesdef.h"
 #    include "cursesport.h"
 #    include "debug.h"
-#    include "dynamic_atlas.h"
+#    include "sdl/dynamic_atlas.h"
 #    include "enchantments/enchantment_vision.h"
 #    include "filesystem.h"
 #    include "flag.h"
@@ -29,7 +29,7 @@
 #    include "item_factory.h"
 #    include "itype.h"
 #    include "json.h"
-#    include "line.h"
+#    include "math/line.h"
 #    include "make_static.h"
 #    include "map/field.h"
 #    include "map/field_type.h"
@@ -47,26 +47,27 @@
 #    include "npc.h"
 #    include "options.h"
 #    include "output.h"
-#    include "overlay_ordering.h"
+#    include "sdl/overlay_ordering.h"
 #    include "overmap/omdata.h"
 #    include "overmap/overmap.h"
 #    include "overmap/overmap_location.h"
 #    include "overmap/overmapbuffer.h"
-#    include "path_info.h"
+#    include "utils/path_info.h"
 #    include "pixel_minimap.h"
 #    include "player.h"
 #    include "profile.h"
 #    include "rect_range.h"
 #    include "scent_map.h"
+#    include "sdl/temperature_heatmap.h"
 #    include "sdl_utils.h"
-#    include "sdl_wrappers.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "sounds.h"
-#    include "string_formatter.h"
-#    include "string_id.h"
-#    include "string_utils.h"
+#    include "utils/string_formatter.h"
+#    include "utils/string_id.h"
+#    include "utils/string_utils.h"
 #    include "thread_pool.h"
-#    include "tileray.h"
+#    include "math/tileray.h"
 #    include "tileset_loading.h"
 #    include "translations.h"
 #    include "trap.h"
@@ -1499,9 +1500,6 @@ texture_result tileset::get_or_default( const int sprite_index,
     {
         ZoneScoped;
 
-        const auto &r = get_sdl_renderer();
-        const auto rp = r.get();
-
         const texture &base_tex = base_tex_it->second.tex;
         const texture *mask_tex = ( mask_tex_it != tile_lookup.end() ) ? &mask_tex_it->second.tex : nullptr;
 
@@ -1598,29 +1596,21 @@ texture_result tileset::get_or_default( const int sprite_index,
         const auto st_sub_rect_warped = SDL_Rect{ st_sub_rect.x + 0, st_sub_rect.y + spr_h * 2, out_w, out_h };
         const auto st_sub_rect_final = SDL_Rect{ st_sub_rect.x + 0, st_sub_rect.y + spr_h * 2 + out_h, out_w, out_h };
 
-        const auto state = sdl_save_render_state( rp );
-
-        SDL_SetRenderTarget( rp, st_tex );
-        SetRenderDrawColor( r, 255, 0, 255, 255 );
-        SDL_RenderClear( rp );
-
-        base_tex.set_blend_mode( SDL_BLENDMODE_NONE );
-        base_tex.render_copy( r, &st_sub_rect_source );
-        base_tex.set_blend_mode( SDL_BLENDMODE_BLEND );
-
-        if( mask_tex ) {
-            mask_tex->set_blend_mode( SDL_BLENDMODE_NONE );
-            mask_tex->render_copy( r, &st_sub_rect_mask );
-            mask_tex->set_blend_mode( SDL_BLENDMODE_BLEND );
-        }
-
-        {
-            SDL_Surface *readback = SDL_RenderReadPixels( rp, nullptr );
-            if( readback ) {
-                SDL_SetSurfaceBlendMode( readback, SDL_BLENDMODE_NONE );
-                SDL_BlitSurface( readback, nullptr, st_surf, nullptr );
-                SDL_DestroySurface( readback );
+        // Copy the sprites from the atlas's CPU copy. A GPU readback waits for every queued draw.
+        // Pixels a sprite does not cover stay magenta, and a mask stretches to the sprite size.
+        SDL_FillSurfaceRect( st_surf, &st_sub_rect,
+                             SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
+                                          nullptr, 255, 0, 255, 255 ) );
+        const auto copy_sprite = [&]( const texture & tex, SDL_Rect dst ) {
+            const auto [found, sheet_surf, src] = tileset_atlas->readback_find( tex );
+            if( found && sheet_surf != nullptr ) {
+                SDL_SetSurfaceBlendMode( sheet_surf, SDL_BLENDMODE_NONE );
+                SDL_BlitSurfaceScaled( sheet_surf, &src, st_surf, &dst, SDL_SCALEMODE_NEAREST );
             }
+        };
+        copy_sprite( base_tex, st_sub_rect_source );
+        if( mask_tex ) {
+            copy_sprite( *mask_tex, st_sub_rect_mask );
         }
 
         if( !tint.has_value() ) {
@@ -1719,7 +1709,6 @@ texture_result tileset::get_or_default( const int sprite_index,
             SDL_BlitSurface( st_surf, &srcRect, dstSurf, dstRect );
         } );
 
-        sdl_restore_render_state( rp, state );
         auto &[at_tex, at_rect] = atl_tex;
         auto [entry, ok] = tile_lookup.emplace( mod_tex_key,
                                                 tile_lookup_entry{ texture( std::move( at_tex ), at_rect ), warp_output_offset } );
@@ -1767,17 +1756,7 @@ std::tuple<bool, SDL_Surface *, SDL_Rect> tileset::get_sprite_surface( int sprit
         return std::make_tuple( false, nullptr, SDL_Rect{} );
     }
 
-    // Note: Caller must ensure readback_load() has been called on the atlas
-    // before calling this function. This is done once per character in
-    // draw_entity_with_overlays to avoid repeated GPU->CPU transfers.
     return tileset_atlas->readback_find( tex_it->second.tex );
-}
-
-void tileset::ensure_readback_loaded() const
-{
-    if( tileset_atlas ) {
-        tileset_atlas->readback_load();
-    }
 }
 
 size_t tileset::register_warp_surface( SDL_Surface_Ptr surface, const point offset,
@@ -2395,7 +2374,6 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     ts.tileset_id = tileset_id;
 #if defined(DYNAMIC_ATLAS)
     ts.tileset_atlas->end_batch();
-    ts.tileset_atlas->readback_load();
 #endif
 }
 
@@ -3520,30 +3498,20 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
 
                 // Add temperature value to the overlay_strings list for every visible tile when displaying temperature
                 if( g->display_overlay_state( ACTION_DISPLAY_TEMPERATURE ) && !invis ) {
-                    const auto temp = get_weather().get_temperature( tripoint_abs_omt{temp_x, temp_y, center.z()} );
-                    short color;
-                    const short bold = 8;
-                    if( temp > 40_c ) {
-                        color = catacurses::red;
-                    } else if( temp > 25_c ) {
-                        color = catacurses::yellow + bold;
-                    } else if( temp > 10_c ) {
-                        color = catacurses::green + bold;
-                    } else if( temp > 0_c ) {
-                        color = catacurses::white + bold;
-                    } else if( temp > -10_c ) {
-                        color = catacurses::cyan + bold;
-                    } else {
-                        color = catacurses::blue + bold;
-                    }
+                    const auto tile_pos = point_bub_ms( temp_x, temp_y );
+                    const auto temp = get_weather().get_temperature( map_local_to_abs( here,
+                                      tripoint_bub_ms( tile_pos, center.z() ) ) );
+                    auto block_color = temperature_heatmap_color( temp );
+                    block_color.a = 100;
+                    color_blocks.first = SDL_BLENDMODE_BLEND;
+                    color_blocks.second.emplace( player_to_screen( tile_pos ), block_color );
                     const auto display_option = get_option<std::string>( "USE_CELSIUS" );
                     const int temp_value = display_option == "kelvin" ? units::to_kelvins( temp )
                                            : display_option == "fahrenheit" ? units::to_fahrenheit( temp )
                                            : units::to_celsius( temp );
 
-                    overlay_strings.emplace( player_to_screen( point_bub_ms( temp_x, temp_y ) ) + point( tile_width / 2,
-                                             0 ),
-                                             formatted_text( std::to_string( temp_value ), color,
+                    overlay_strings.emplace( player_to_screen( tile_pos ) + point( tile_width / 2, 0 ),
+                                             formatted_text( std::to_string( temp_value ), catacurses::white + 8,
                                                      direction::NORTH ) );
                 }
 
@@ -6544,8 +6512,6 @@ void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_
 
     if( use_state_modifiers ) {
 #if defined(DYNAMIC_ATLAS)
-        tileset_ptr->ensure_readback_loaded();
-
         // Check if any groups apply to the base sprite
         bool any_base_groups = false;
         for( bool applies : base_signature ) {

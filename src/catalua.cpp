@@ -16,7 +16,7 @@
 #include "iexamine.h"
 #include "monster.h"
 #include "monstergenerator.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "sol/sol.hpp"
 #include "trap.h"
 #include "type_id.h"
@@ -27,11 +27,11 @@ constexpr int LUA_API_VERSION = 2;
 #include "avatar.h"
 #include "bionics.h"
 #include "catalua_console.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
-#include "catalua_impl.h"
-#include "catalua_readonly.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "catalua/catalua_impl.h"
+#include "catalua/catalua_readonly.h"
 #include "catalua_serde.h"
 #include "catalua_sol.h"
 #include "filesystem.h"
@@ -39,17 +39,17 @@ constexpr int LUA_API_VERSION = 2;
 #include "init.h"
 #include "item_factory.h"
 #include "json.h"
-#include "lua_action_menu.h"
-#include "lua_sidebar_widgets.h"
+#include "catalua/lua_action_menu.h"
+#include "catalua/lua_sidebar_widgets.h"
 #include "map/map.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
 #include "messages.h"
 #include "mod_manager.h"
 #include "mutation.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "worldfactory.h"
 
 namespace cata
@@ -346,6 +346,7 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["imelee_functions"] = lua.create_table();
     gt["iranged_functions"] = lua.create_table();
     gt["itrap_functions"] = lua.create_table();
+    gt["addiction_functions"] = lua.create_table();
     gt["examine_functions"] = lua.create_table();
     gt["harvest_functions"] = lua.create_table();
     gt["activity_functions"] = lua.create_table();
@@ -1294,6 +1295,17 @@ auto run_lua_harvest( const lua_harvest_options &opts ) -> void
         params["pos"] = opts.pos;
         params["seed"] = &opts.seed;
         params["from_activity"] = opts.from_activity;
+    } );
+}
+
+auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &who,
+                                   const addiction &add ) -> void
+{
+    run_lua_callback( "addiction_functions", callback_id, [&]( sol::table & params ) {
+        params["char"] = &who;
+        params["addiction"] = add.type.str();
+        params["intensity"] = add.intensity;
+        params["sated"] = to_turns<int>( add.sated );
     } );
 }
 

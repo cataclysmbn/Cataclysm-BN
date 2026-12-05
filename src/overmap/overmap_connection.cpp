@@ -1,11 +1,11 @@
 #include "overmap_connection.h"
 
 #include "debug.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "overmap_location.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 #include "weighted_list.h"
 
 #include <algorithm>

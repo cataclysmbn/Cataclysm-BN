@@ -2,16 +2,16 @@
 #include "character_resource.h"
 #include "enchantments/enchantment_flag.h"
 #include "enchantments/enchantment_value.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "map/emit.h"
 #include "martialarts.h"
 #include "mod_manager.h"
 #include "mongroup.h"
-#include "perk.h"
+#include "game/perk.h"
 #include "requirements.h"
 #include "scenario.h"
 #include "type_id.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 auto cata::detail::reg_game_ids_misc( sol::state &lua ) -> void
 {

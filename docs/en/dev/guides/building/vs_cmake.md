@@ -28,7 +28,7 @@ cmake configure step is required before opening VS.
 > [!TIP]
 >
 > If you prefer a prompt-driven workflow launched from Visual Studio, see
-> [Visual Studio External Tool Automation (Windows + WSL)](./vs_external_tool_wsl.md).
+> [Visual Studio External Tool Automation (Windows + WSL)](vs_external_tool_wsl.md).
 
 ## Prerequisites
 

@@ -2,8 +2,7 @@
   {
     "type": "palette",
     "id": "dock_small",
-    "terrain": { " ": "t_null", "d": "t_dock" },
-    "nested": { "d": { "chunks": [ [ "clear_furniture", 1 ] ] } }
+    "terrain": { " ": "t_water_dp", "~": "t_water_sh", ".": "t_region_groundcover", "d": "t_dock" }
   },
   {
     "type": "mapgen",
@@ -74,7 +73,8 @@
         "      dddddddddddd      ",
         "      dddddddddddd      "
       ],
-      "palettes": [ "dock_small" ]
+      "palettes": [ "dock_small" ],
+      "place_vehicles": [ { "chance": 25, "fuel": 15, "vehicle": "boats_medium", "x": 11, "y": 19, "rotation": 180 } ]
     }
   },
   {
@@ -82,7 +82,7 @@
     "method": "json",
     "om_terrain": [ "lake_shore_dock_small" ],
     "object": {
-      "predecessor_mapgen": "lake_shore",
+      "//": "JSON-defined shoreline used instead of predecessor_mapgen because it doesn't support rotations properly",
       "rows": [
         "           dd           ",
         "           dd           ",
@@ -92,28 +92,27 @@
         "           dd           ",
         "           dd           ",
         "           dd           ",
-        "           dd           ",
-        "           dd           ",
-        "           dd           ",
-        "           dd           ",
-        "           dd           ",
-        "           dd           ",
-        "           dd           ",
-        "                        ",
-        "                        ",
-        "                        ",
-        "                        ",
-        "                        ",
-        "                        ",
-        "                        ",
-        "                        ",
-        "                        "
+        "~~~~~~~~~~~dd~~~~~~~~~~~",
+        "~~~~~~~~~~~dd~~~~~~~~~~~",
+        "~~~~~~~~~~~dd~~~~~~~~~~~",
+        "...........dd...........",
+        "...........dd...........",
+        "...........dd...........",
+        "...........dd...........",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................"
       ],
       "palettes": [ "dock_small" ],
       "place_vehicles": [
-        { "chance": 10, "fuel": 15, "vehicle": "boats_medium", "x": 8, "y": 5, "rotation": 270 },
-        { "chance": 10, "fuel": 15, "vehicle": "boats_medium", "x": 13, "y": 5, "rotation": 270 },
-        { "chance": 10, "fuel": 15, "vehicle": "boats_medium", "x": 8, "y": 5, "rotation": 270 }
+        { "chance": 25, "fuel": 15, "vehicle": "boats_medium", "x": 9, "y": 6, "rotation": 90 },
+        { "chance": 25, "fuel": 15, "vehicle": "boats_medium", "x": 14, "y": 5, "rotation": 270 }
       ]
     }
   },

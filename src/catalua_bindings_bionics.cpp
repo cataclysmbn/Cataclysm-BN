@@ -2,8 +2,8 @@
 
 #include "catalua.h"
 #include "catalua_bindings_utils.h"
-#include "catalua_impl.h"
-#include "catalua_log.h"
+#include "catalua/catalua_impl.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "type_id.h"

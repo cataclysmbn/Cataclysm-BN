@@ -1,15 +1,16 @@
 #include "character_functions.h"
 
-#include "ammo.h"
+#include "addiction.h"
+#include "item/ammo.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_martial_arts.h"
 #include "character_resource.h"
 #include "creature.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "game.h"
 #include "handle_liquid.h"
 #include "itype.h"
@@ -449,7 +450,7 @@ int rate_sleep_spot( const Character &who, const tripoint_bub_ms &p )
     int sleepy = static_cast<int>( comfort_info.level );
     bool watersleep = who.has_trait( trait_WATERSLEEP );
 
-    if( who.has_addiction( add_type::SLEEP ) ) {
+    if( who.has_addiction( addiction_id_from_legacy( add_type::SLEEP ) ) ) {
         sleepy -= 4;
     }
     if( who.has_trait( trait_INSOMNIA ) ) {

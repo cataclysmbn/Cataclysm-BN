@@ -5,7 +5,6 @@
 #include "action.h"
 #include "avatar.h"
 #include "avatar_action.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
@@ -17,6 +16,7 @@
 #include "debug.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
 #include "item.h"
@@ -28,6 +28,7 @@
 #include "map/submap_fields.h"
 #include "map_helpers.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/point.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
@@ -35,7 +36,6 @@
 #include "options_helpers.h"
 #include "player_activity.h"
 #include "player_helpers.h"
-#include "point.h"
 #include "projectile.h"
 #include "state_helpers.h"
 #include "type_id.h"
@@ -971,6 +971,42 @@ TEST_CASE(
     CHECK(fire_after->get_field_age() != fire_age_before);
 }
 
+/// Gas on a tile with a floor must spread to the tiles beside it but not fall to the z-level below.
+/// Vehicle coolers and heaters rely on this spread to reach the seats (issue 11158).
+/// Puts the cold or hot air that they emit on a floor tile, runs field processing for its submap
+/// once, then counts the neighbours and the tile below that got the gas.
+TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    const auto gas = GENERATE(values({fd_cold_air2, fd_hot_air2}));
+    CAPTURE(gas.id().str());
+
+    auto& here = get_map();
+    const auto pos = tripoint_bub_ms{65, 65, 0};
+    const auto below = pos + tripoint_rel_ms::below();
+    for (const auto& p : here.points_in_radius(pos, 1)) {
+        here.ter_set(p, ter_id("t_floor"));
+        here.furn_set(p, furn_id("f_null"));
+        here.ter_set(p + tripoint_rel_ms::below(), ter_id("t_floor"));
+    }
+    here.build_map_cache(pos.z(), true);
+    REQUIRE(here.add_field(pos, gas, 3));
+    here.set_field_age(pos, gas, 1_turns);
+
+    auto* sm = here.get_submap_at(pos);
+    REQUIRE(sm != nullptr);
+    const auto abs_sm = project_to<coords::sm>(map_local_to_abs(here, pos));
+    process_fields_in_submap(get_avatar().get_dimension(), *sm, abs_sm, MAPBUFFER);
+
+    const auto neighbours_with_gas =
+        std::ranges::count_if(here.points_in_radius(pos, 1), [&](const auto& p) {
+            return p != pos && here.get_field_intensity(p, gas) > 0;
+        });
+    CHECK(neighbours_with_gas > 0);
+    CHECK(here.get_field_intensity(below, gas) == 0);
+}
+
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
@@ -1832,4 +1868,83 @@ TEST_CASE("map_shift_load_region_covers_the_whole_map", "[map]") {
 
     const auto corner = m.get_abs_sub() + point_rel_sm(m.getmapsize() - 1, m.getmapsize() - 1);
     CHECK(submap_loader.is_simulated(m.get_bound_dimension(), corner));
+}
+
+/// Checks that walking on rubble can hurt the right foot.
+/// Each step on ROUGH furniture gives each bare foot a 1 in 5 chance of 1 cut damage.
+/// A foot has no HP of its own, so the damage goes to the leg on the same side.
+/// The test walks 100 steps between two f_rubble tiles and expects HP loss on both legs.
+/// The chance that one leg stays unhurt is 0.8^100 (about 1 in 5 billion).
+/// Before the fix, the player took the right foot damage on the left leg.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6692
+TEST_CASE("hurts_both_legs_when_walking_on_rubble", "[map]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto first = tripoint_bub_ms(60, 60, 0);
+    const auto second = first + tripoint_rel_ms::east();
+    here.furn_set(first, furn_str_id("f_rubble"));
+    here.furn_set(second, furn_str_id("f_rubble"));
+    const auto leg_l = bodypart_id("leg_l");
+    const auto leg_r = bodypart_id("leg_r");
+    const auto full_hp = you.get_part_hp_cur(leg_r);
+    REQUIRE(you.get_part_hp_cur(leg_l) == full_hp);
+
+    for (auto i = 0; i < 100; i++) { g->place_player(i % 2 == 0 ? second : first); }
+
+    CHECK(you.get_part_hp_cur(leg_l) < full_hp);
+    CHECK(you.get_part_hp_cur(leg_r) < full_hp);
+}
+
+/// Checks that machinery and lab gate winches have a flat roof as "roof", like doors and consoles.
+/// Map post-processing puts the "roof" terrain of each tile on the open tile above it.
+/// Without a "roof", the player saw holes over these tiles on the top floor of a lab tower.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8147
+TEST_CASE("puts_a_roof_over_machinery_and_lab_winches", "[map]") {
+    for (const auto* id :
+         {"t_machinery_electronic", "t_machinery_light", "t_machinery_heavy", "t_machinery_old",
+          "t_gates_control_concrete_lab", "t_gates_control_brick_lab", "t_gates_control_metal_lab",
+          "t_gates_mech_control_lab"}) {
+        CAPTURE(id);
+        CHECK(ter_str_id(id)->roof == ter_str_id("t_flat_roof"));
+    }
+}
+
+/// Checks that burning an item leaves burn products in proportion to the burned mass.
+/// Wood gives 0.018 of its mass as 1 g ash charges. Steel gives all of its mass as 50 g scrap
+/// charges. Superalloy gives all of its mass as 600 g alloy sheets, which are separate items.
+/// Before the fix, any mass gave one default stack (100 ash, 1 scrap) or one sheet.
+/// The test burns a 1.7 kg stick, a 30 kg log, a 1 kg steel lump and a 4.8 kg ballistic plate.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5561
+TEST_CASE("scales_burn_products_with_burned_mass", "[map][fire]") {
+    const auto burn = [](const char* id) {
+        const auto& fuel = *item::spawn_temporary(id);
+        auto out = std::vector<detached_ptr<item>>{};
+        create_burnproducts(out, fuel, fuel.weight());
+        return out;
+    };
+    const auto ash_charges = [&](const char* id) {
+        auto total = 0;
+        for (const auto& it : burn(id)) {
+            REQUIRE(it->typeId() == itype_id("ash"));
+            total += it->charges;
+        }
+        return total;
+    };
+
+    const auto stick_ash = ash_charges("stick");
+    CHECK(stick_ash > 0);
+    CHECK(stick_ash <= 30);
+    CHECK(ash_charges("log") > 500);
+
+    const auto scrap = burn("steel_lump");
+    REQUIRE(scrap.size() == 1);
+    CHECK(scrap.front()->typeId() == itype_id("scrap"));
+    CHECK(scrap.front()->charges == 20);
+
+    const auto sheets = burn("super_ballistic_plate");
+    CHECK(sheets.size() == 8);
+    CHECK(std::ranges::all_of(sheets, [](const auto& it) {
+        return it->typeId() == itype_id("alloy_sheet");
+    }));
 }
