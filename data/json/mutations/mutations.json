@@ -453,7 +453,7 @@
     "points": 1,
     "description": "Peaceful animals will not run away from you, and even aggressive animals are less likely to attack.  This only applies to natural animals such as woodland creatures.",
     "starting_trait": true,
-    "category": [ "BEAST", "ELFA" , "LUPINE"],
+    "category": [ "BEAST", "ELFA", "LUPINE" ],
     "changes_to": [ "ANIMALEMPATH2" ],
     "cancels": [ "ANIMALDISCORD" ]
   },
@@ -4122,7 +4122,7 @@
     "prereqs": [ "STR_UP_2" ],
     "changes_to": [ "STR_UP_4" ],
     "leads_to": [ "MUT_TOUGH" ],
-    "category": [ "CHIMERA", "BEAST","LUPINE", "TROGLOBITE" ],
+    "category": [ "CHIMERA", "BEAST", "LUPINE", "TROGLOBITE" ],
     "mut_enchantments": [ { "values": [ { "value": "STRENGTH_PERMANENT", "add": 4 } ] } ]
   },
   {
