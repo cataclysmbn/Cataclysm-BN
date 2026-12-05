@@ -1,6 +1,6 @@
 #include "advanced_inv_area.h"
 
-#include "advanced_inv_listitem.h"
+#include "game/advanced_inv_listitem.h"
 #include "avatar.h"
 #include "enums.h"
 #include "game.h"

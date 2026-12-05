@@ -13,15 +13,17 @@
 #include "debug.h"
 #include "enums.h"
 #include "faction.h"
-#include "fault.h"
 #include "game.h"
 #include "game_constants.h"
 #include "handle_liquid.h"
 #include "item.h"
+#include "item/fault.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "map/map.h"
 #include "map/map_selector.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
@@ -29,20 +31,18 @@
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
-#include "tileray.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/scaled_by.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "value_ptr.h"
 #include "veh_type.h"
 #include "veh_utils.h"
@@ -68,6 +68,8 @@
 
 #if defined(TILES)
 #    include "vehicle_preview.h"
+#else
+struct vehicle_preview_window {};
 #endif
 
 static const itype_id fuel_type_battery("battery");

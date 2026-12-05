@@ -739,7 +739,7 @@
     "rating": "bad",
     "permanent": true,
     "max_intensity": 100,
-    "int_dur_factor": 480,
+    "int_dur_factor": "480 turns",
     "resist_effects": [ "meth" ],
     "scaling_mods": {
       "speed_mod": [ -2, -1 ],
@@ -1657,6 +1657,16 @@
   },
   {
     "type": "effect_type",
+    "id": "mon_feeding",
+    "name": [ "Feeding" ],
+    "desc": [ "This animal is busy eating.  It dodges poorly until it finishes or is disturbed." ],
+    "rating": "bad",
+    "max_duration": "5 m",
+    "base_mods": { "dodge_mod": [ -3 ] },
+    "show_in_info": true
+  },
+  {
+    "type": "effect_type",
     "id": "contacts",
     "name": [ "Contact Lenses" ],
     "desc": [ "You are wearing contact lenses." ],
@@ -2215,7 +2225,7 @@
     "name": [ "Stimulant Overdose" ],
     "desc": [ "You can't sit still as you feel your heart pounding out of your chest.  You probably overdosed on those stims." ],
     "max_intensity": 1000,
-    "int_dur_factor": 1,
+    "int_dur_factor": "1 turns",
     "permanent": true,
     "base_mods": { "dex_mod": [ -0.88 ], "per_mod": [ -0.25 ] },
     "scaling_mods": { "speed_mod": [ -0.25 ], "per_mod": [ -0.071 ] },

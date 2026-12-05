@@ -26,12 +26,12 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "name.h"
@@ -161,6 +161,7 @@ void worldfactory::set_active_world( WORLDINFO *new_world )
         active_world = std::make_unique<world>( new_world );
     } else {
         get_options().set_world_options( nullptr );
+        get_options().external_overrides.clear();
         active_world = nullptr;
     }
 }

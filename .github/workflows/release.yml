@@ -2,7 +2,7 @@ name: "Nightly Release"
 concurrency: release
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "23 1 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -88,6 +88,7 @@ jobs:
         id: release_check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if gh release view "${{ needs.metadata.outputs.tag_name }}" --json tagName --jq .tagName > /dev/null 2>&1; then
             echo "release_exists=true" >> "$GITHUB_OUTPUT"

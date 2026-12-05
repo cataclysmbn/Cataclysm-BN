@@ -3,12 +3,10 @@
 #include "../overmap/omdata.h"
 #include "../overmap/overmapbuffer.h"
 #include "avatar.h"
-#include "batch_turns.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "creature.h"
 #include "debug.h"
-#include "detached_ptr.h"
 #include "distribution_grid.h"
 #include "field_type.h"
 #include "filesystem.h"
@@ -17,9 +15,9 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
-#include "harvest.h"
 #include "iexamine.h"
 #include "item.h"
+#include "item/harvest.h"
 #include "itype.h"
 #include "json.h"
 #include "map.h"
@@ -39,7 +37,6 @@
 #include "rng.h"
 #include "rot.h"
 #include "skill.h"
-#include "string_formatter.h"
 #include "submap.h"
 #include "submap_load_manager.h"
 #include "thread_pool.h"
@@ -47,7 +44,10 @@
 #include "trap.h"
 #include "ui_manager.h"
 #include "units_mass.h"
+#include "utils/batch_turns.h"
+#include "utils/detached_ptr.h"
 #include "utils/memory_stream.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -848,6 +848,12 @@ auto mapbuffer_bounds_view::get_submap_view(const tripoint_abs_sm& pos) const
     return get_submap_view(point_rel_sm(pos.x() - begin_.x(), pos.y() - begin_.y()), pos.z());
 }
 
+auto mapbuffer_bounds_view::get_submap(const tripoint_abs_sm& pos) -> submap* {
+    const auto index =
+        indexed_submap_index(point_rel_sm(pos.x() - begin_.x(), pos.y() - begin_.y()), pos.z());
+    return index && *index < indexed_submaps_.size() ? indexed_submaps_[*index] : nullptr;
+}
+
 auto mapbuffer_bounds_view::get_submap_view(const point_rel_sm& offset, const int zlev) const
     -> std::optional<mapbuffer_abs_submap_view> {
     const auto index = indexed_submap_index(offset, zlev);
@@ -885,15 +891,17 @@ auto mapbuffer_bounds_view::update(
     for (const auto zlev : std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1)) {
         const auto z_index = static_cast<std::size_t>(zlev + OVERMAP_DEPTH);
         for (const auto pos : point_range<point_abs_sm>(begin_, max)) {
-            auto view = buffer_->get_abs_submap_view(tripoint_abs_sm(pos, zlev), options_);
-            if (!view) { continue; }
+            const auto abs_sm = tripoint_abs_sm(pos, zlev);
+            auto* const sm = buffer_->get_submap(abs_sm, options_);
+            if (sm == nullptr) { continue; }
 
             const auto offset = point_rel_sm(pos.x() - begin_.x(), pos.y() - begin_.y());
             if (const auto index = indexed_submap_index(offset, zlev)) {
-                indexed_submaps_[*index] = &view->get_submap();
+                indexed_submaps_[*index] = sm;
             }
-            submaps_.push_back(*view);
-            submaps_by_zlev_[z_index].push_back(*view);
+            const auto view = mapbuffer_abs_submap_view(abs_sm, *sm);
+            submaps_.push_back(view);
+            submaps_by_zlev_[z_index].push_back(view);
         }
     }
 }

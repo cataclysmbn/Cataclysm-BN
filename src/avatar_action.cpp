@@ -4,8 +4,11 @@
 #include "activity_actor_definitions.h"
 #include "avatar.h"
 #include "avatar_functions.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
+#if defined(TILES)
+#include "cata_tiles.h"
+#endif
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
@@ -28,7 +31,8 @@
 #include "item_functions.h"
 #include "itype.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "map/cargo_or_ground.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
@@ -48,7 +52,8 @@
 #include "reload/reload_ui.h"
 #include "ret_val.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "sdltiles.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "utils/pit_trap_helpers.h"
@@ -761,12 +766,42 @@ bool avatar_action::move( avatar &you, map &m, const tripoint_rel_ms &d )
                                             dest_loc )->part_index(), false, part_mod );
                 you.memorize_tile( bub_to_abs( dest_loc ), "vp_" + vp_id.str(), 0, 0 );
             } else {
+                auto subtile = 0;
+                auto rotation = 0;
                 if( m.has_furn( dest_loc ) ) {
+                    auto furn = m.furn( dest_loc );
+                    auto furn_id = furn.id().str();
+#if defined(TILES)
+                    auto connect_group = 0;
+                    if( furn.obj().connects( connect_group ) ) {
+                        tilecontext->get_furn_connect_values( dest_loc, subtile, rotation, connect_group, {} );
+                    } else {
+                        const auto neighborhood_ids = std::array{
+                            static_cast<int>( m.furn( dest_loc + point_south ) ),
+                            static_cast<int>( m.furn( dest_loc + point_east ) ),
+                            static_cast<int>( m.furn( dest_loc + point_west ) ),
+                            static_cast<int>( m.furn( dest_loc + point_north ) )
+                        };
+                        tilecontext->get_tile_values_with_ter( dest_loc, furn.to_i(), neighborhood_ids.data(), subtile,
+                                                               rotation );
+                    }
+#endif
                     you.memorize_tile( bub_to_abs( dest_loc ), m.furn( dest_loc ).id().str(), 0, 0 );
                 } else {
-                    std::string ter = m.ter( dest_loc ).id().str();
-                    you.memorize_tile( bub_to_abs( dest_loc ), ter, 0, 0 );
-                    you.memorize_terrain_tile( bub_to_abs( dest_loc ), ter, 0, 0 );
+                    auto ter = m.ter( dest_loc );
+                    auto ter_id = ter.id().str();
+#if defined(TILES)
+                    auto connect_group = 0;
+                    if( ter.obj().connects( connect_group ) ) {
+                        tilecontext->get_connect_values( dest_loc, subtile, rotation, connect_group, {} );
+                    } else {
+                        // Nothing is invisible -> this way map memory is always oriented correctly
+                        // Note: this does not apply to connects group sadly
+                        tilecontext->get_terrain_orientation( dest_loc, rotation, subtile, {}, {false, false, false, false, false} );
+                    }
+#endif
+                    you.memorize_tile( bub_to_abs( dest_loc ), ter_id, subtile, rotation );
+                    you.memorize_terrain_tile( bub_to_abs( dest_loc ), ter_id, subtile, rotation );
                 }
             }
         }
@@ -1480,21 +1515,9 @@ void avatar_action::wield( item &loc )
             case item_location_type::map:
                 here.add_item( pos, to_wield->detach() );
                 break;
-            case item_location_type::vehicle: {
-                const std::optional<vpart_reference> vp = here.veh_at( pos ).part_with_feature( "CARGO", false );
-                detached_ptr<item> detached = to_wield->detach();
-                // If we fail to return the item to the vehicle for some reason, add it to the map instead.
-                if( vp ) {
-                    vp->vehicle().add_item( vp->part_index(), std::move( detached ) );
-
-                }
-
-                // NOLINTNEXTLINE(bugprone-use-after-move)
-                if( detached ) {
-                    here.add_item( pos, std::move( detached ) );
-                }
+            case item_location_type::vehicle:
+                put_in_cargo_or_ground( pos, to_wield->detach() );
                 break;
-            }
             case item_location_type::monster: {
                 debugmsg( "Failed wield from monster item location" );
                 break;

@@ -9,17 +9,17 @@
 #include "addiction.h"
 #include "calendar.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "flag.h"
 #include "flat_set.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
 #include "json.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "options.h"
 #include "pldata.h"
 #include "translations.h"
@@ -104,11 +104,12 @@ class addiction_reader : public generic_typed_reader<addiction_reader>
     public:
         addiction get_next( JsonIn &jin ) const {
             JsonObject jo = jin.get_object();
-            return addiction( addiction_type( jo.get_string( "type" ) ), jo.get_int( "intensity" ) );
+            return addiction( addiction_type_id( jo.get_string( "type" ) ),
+                              jo.get_int( "intensity" ) );
         }
         template<typename C>
         void erase_next( JsonIn &jin, C &container ) const {
-            const add_type type = addiction_type( jin.get_string() );
+            const addiction_type_id type = addiction_type_id( jin.get_string() );
             reader_detail::handler<C>().erase_if( container, [&type]( const addiction & e ) {
                 return e.type == type;
             } );
@@ -318,6 +319,11 @@ void profession::check_item_definitions( const itypedecvec &items ) const
 
 void profession::check_definition() const
 {
+    for( const auto &add : _starting_addictions ) {
+        if( !add.type.is_valid() ) {
+            debugmsg( "profession %s has unknown addiction type \"%s\"", id.str(), add.type.str() );
+        }
+    }
     check_item_definitions( legacy_starting_items );
     check_item_definitions( legacy_starting_items_female );
     check_item_definitions( legacy_starting_items_male );

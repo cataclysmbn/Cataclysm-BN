@@ -2,7 +2,7 @@
 
 #include "catalua_sol.h"
 #include "filesystem.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 #include <algorithm>
 #include <ranges>

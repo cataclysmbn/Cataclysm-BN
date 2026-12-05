@@ -2,7 +2,7 @@
 
 #include "character.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "npc.h"
 #include "player_activity.h"

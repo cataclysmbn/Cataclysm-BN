@@ -1,23 +1,24 @@
 // Monster movement code; essentially, the AI
 
 #include "avatar.h"
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "creature_tracker.h"
 #include "debug.h"
 #include "effect.h"
 #include "game.h"
+#include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "init.h"
 #include "int_id.h"
-#include "line.h"
+#include "math/line.h"
 #include "make_static.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -28,24 +29,24 @@
 #include "map_iterator.h"
 #include "mattack_common.h"
 #include "messages.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "monster.h" // IWYU pragma: associated
-#include "monster_hallucination.h"
-#include "monster_oracle.h"
+#include "game/monster_hallucination.h"
+#include "behavior/monster_oracle.h"
 #include "mtype.h"
 #include "npc.h"
 #include "options.h"
 #include "pathfinding.h"
 #include "pimpl.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "rng.h"
 #include "scent_map.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "tileray.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
@@ -983,6 +984,30 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
         }
     }
 
+    {
+        ZoneScopedN( "cp_food_lure" );
+        const auto busy = has_effect( effect_dragging ) ||
+                          local_goal_kind == monster_plan_goal_kind::target_last_known ||
+                          ( target != nullptr && fleeing );
+        if( !busy && food_lure::seeks_food( *this ) ) {
+            auto local_tiles = food_lure::lure_snapshot{};
+            if( ctx.lure_tiles == nullptr ) {
+                local_tiles = food_lure::collect_lure_tiles_near( g->m, *this, goal );
+            }
+            const auto &tiles = ctx.lure_tiles != nullptr ? *ctx.lure_tiles : local_tiles;
+            const auto lure_goal = food_lure::pick_lure_goal( {
+                .mon = *this,
+                .tiles = tiles,
+                .current_goal = goal,
+                .full_search = food_lure::needs_full_search( *this, tiles, goal ),
+            } );
+            if( lure_goal ) {
+                local_goal = *lure_goal;
+                local_goal_kind = monster_plan_goal_kind::food;
+            }
+        }
+    }
+
     if( has_effect( effect_led_by_leash ) && local_friendly != 0 ) {
         if( target != nullptr && rl_dist( g->u.bub_pos(), target->bub_pos() ) < 2 &&
             target->attitude_to( g->u ) == Attitude::A_HOSTILE && !fleeing ) {
@@ -1023,6 +1048,7 @@ void monster::apply_plan( const monster_plan_t &plan )
         // set_goal(bub_pos()) preserves unset_dest() semantics.
         set_goal( plan.goal );
     }
+    heading_to_food = plan.goal_kind == monster_plan_goal_kind::food;
 
     // Apply stat changes.
     anger   = plan.anger;
@@ -1598,6 +1624,12 @@ void monster::execute_action( const monster_action_t &action )
         return;
     }
 
+    // Eating comes before move_effects so that a monster caught in a trap keeps eating.
+    if( food_lure::process_feeding( *this ) ) {
+        moves = 0;
+        return;
+    }
+
     // move_effects — may prevent movement this tick.
     // TODO: Move this to attack_at/move_to/etc. functions
     bool attacking = false;
@@ -1655,12 +1687,15 @@ void monster::execute_action( const monster_action_t &action )
             return false;
         }
         route_attempted = true;
+        // Consume the pending route request here, where it is actually handled;
+        // an empty route below re-arms it via !route_attempted.
+        this->repath_requested = false;
         ZoneScopedN( "mon_execute_repath" );
         std::vector<tripoint_bub_ms> maybe_new_path;
         if( get_option<bool>( "USE_LEGACY_PATHFINDING" ) )
         {
             ZoneScopedN( "mon_execute_route_legacy" );
-            auto pf_settings = get_legacy_pathfinding_settings();
+            auto pf_settings = get_legacy_pathfinding_settings_avoiding_hazards();
             maybe_new_path = g->m.route( bub_pos(), goal, pf_settings,
                                          get_legacy_path_avoid() );
         } else
@@ -1777,8 +1812,12 @@ void monster::execute_action( const monster_action_t &action )
         this->path.clear();
     }
 
-    // Clear the repath flag now that we have handled it.
-    this->repath_requested = false;
+    // repath_requested is intentionally NOT cleared here: move/attack/bash
+    // actions never consult it, so an unconditional clear would drop a pending
+    // route request on a turn where greedy movement merely succeeded. The
+    // request must survive until the monster is blocked, so that the
+    // no-viable-step idle can convert it into a real route. try_repath()
+    // consumes it when it actually re-routes.
 
     // Shove vehicle at the chosen destination (was inline in the candidate
     //      loop in old move(); now runs once for the chosen step).
@@ -2940,7 +2979,7 @@ bool monster::will_reach( const point_bub_ms &p )
     }
 
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return false;
     }
@@ -2966,7 +3005,7 @@ int monster::turns_to_reach( const point_bub_ms &p )
 {
     // HACK: This function is a(n old) temporary hack that should soon be removed
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return 999;
     }

@@ -5,7 +5,7 @@
 #include "action.h"
 #include "artifact.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
@@ -21,7 +21,7 @@
 #include "cursesdef.h"
 #include "debug.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "faction.h"
 #include "filesystem.h"
@@ -47,7 +47,7 @@
 #include "martialarts.h"
 #include "memory_fast.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "monstergenerator.h"
 #include "morale_types.h"
@@ -61,21 +61,21 @@
 #include "overmap/overmap_special.h"
 #include "overmap/overmap_ui.h"
 #include "overmap/overmapbuffer.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "pimpl.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "popup.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relicgen.h"
 #include "rng.h"
 #include "sounds.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "thread_pool.h"
 #include "trait_group.h"
 #include "translations.h"
@@ -84,13 +84,13 @@
 #include "ui_manager.h"
 #include "uistate.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/url.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 #include "weighted_list.h"
@@ -124,9 +124,9 @@ extern std::map<std::string, weighted_int_list<std::shared_ptr<mapgen_function_j
         nested_mapgen;
 
 #if defined(TILES)
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #include "cata_tiles.h"
-#include "dynamic_atlas.h"
+#include "sdl/dynamic_atlas.h"
 #include "sdltiles.h"
 #endif
 
@@ -1813,17 +1813,16 @@ void debug()
             wind_speed_menu.addentry( 0, true, MENU_AUTOASSIGN, weather.wind_direction_override ?
                                       _( "Disable speed forcing" ) : _( "Keep normal wind speed" ) );
             int count = 1;
-            for( int speed = 0; speed <= 100; speed += 10 ) {
-                std::string speedstring = std::to_string( speed ) + " " + velocity_units( VU_WIND );
-                wind_speed_menu.addentry( count, true, MENU_AUTOASSIGN, speedstring );
+            for( auto speed = 0; speed <= 150; speed += 15 ) {
+                wind_speed_menu.addentry( count, true, MENU_AUTOASSIGN, string_format( "%.1f %s",
+                                          convert_velocity( 100 * speed, VU_WIND ), velocity_units( VU_WIND ) ) );
                 count += 1;
             }
             wind_speed_menu.query();
             if( wind_speed_menu.ret == 0 ) {
                 weather.windspeed_override = std::nullopt;
             } else if( wind_speed_menu.ret >= 0 && wind_speed_menu.ret < 12 ) {
-                int selected_wind_speed = ( wind_speed_menu.ret - 1 ) * 10;
-                weather.windspeed_override = selected_wind_speed;
+                weather.windspeed_override = units::from_kmh( ( wind_speed_menu.ret - 1 ) * 15 );
                 weather.set_nextweather( calendar::turn );
             }
         }

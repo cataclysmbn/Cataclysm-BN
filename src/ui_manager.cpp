@@ -10,7 +10,7 @@
 #include "cached_options.h"
 #include "cursesdef.h"
 #include "game_ui.h"
-#include "point.h"
+#include "math/point.h"
 #include "sdltiles.h"
 #include "profile.h"
 

@@ -13,11 +13,10 @@
 #include "creature.h"
 #include "cuboid_rectangle.h"
 #include "debug.h"
-#include "detached_ptr.h"
 #include "distribution_grid.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "faction.h"
 #include "flag.h"
@@ -47,14 +46,15 @@
 #include "point_float.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
+#include "units/units_utility.h"
 #include "units_mass.h"
-#include "units_utility.h"
+#include "utils/detached_ptr.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "veh_type.h"
 #include "vehicle_functions.h"
 #include "vehicle_palette.h"
@@ -62,6 +62,7 @@
 #include "vpart_position.h" // IWYU pragma: associated
 #include "vpart_range.h"    // IWYU pragma: associated
 #include "weather/weather.h"
+#include "weather/wind_power.h"
 
 #include <algorithm>
 #include <array>
@@ -352,7 +353,8 @@ auto vehicle_stack::erase(vehicle_stack::const_iterator it, detached_ptr<item>* 
 }
 
 void vehicle_stack::insert(detached_ptr<item>&& newitem) {
-    myorigin->add_item(part_num, std::move(newitem));
+    auto rest = myorigin->add_item(part_num, std::move(newitem));
+    if (rest) { get_map().add_item_or_charges(location, std::move(rest)); }
 }
 
 auto vehicle_stack::remove(item* to_remove) -> detached_ptr<item> {
@@ -1211,7 +1213,7 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
     }
     int turn_x = get_turn_from_angle(angle, vehpos, target);
     int accel_y = 0;
-    // best to cruise around at a safe velocity or 40mph, whichever is lowest
+    // best to cruise around at a safe velocity or 64 km/h, whichever is lowest
     // accelerate when it dosnt need to turn.
     // when following player, take distance to player into account.
     // we really want to avoid running the player over.
@@ -1271,6 +1273,11 @@ auto vehicle::get_angle_from_targ(const tripoint_abs_ms& targ) -> units::angle {
 void vehicle::smash(
     map& m, float hp_percent_loss_min, float hp_percent_loss_max, float percent_of_parts_to_affect,
     tripoint_rel_ms damage_origin, float damage_size) {
+    const auto blocks_sight = [](const vehicle_part& pt) {
+        return !pt.removed && !pt.is_broken() && pt.info().has_flag(VPFLAG_OPAQUE);
+    };
+    const auto blocked_sight =
+        parts | std::views::transform(blocks_sight) | std::ranges::to<std::vector>();
     for (auto& part : parts) {
         // Skip any parts already mashed up or removed.
         if (part.is_broken() || part.removed || part.info().has_flag(VPFLAG_NOSMASH)) { continue; }
@@ -1311,6 +1318,13 @@ void vehicle::smash(
             }
         }
     }
+    // A broken opaque part no longer blocks sight.
+    std::ranges::for_each(std::views::iota(size_t{0}, parts.size()), [&](const size_t p) {
+        if (!blocked_sight[p] || blocks_sight(parts[p])) { return; }
+        const auto loc = abs_to_map_local(m, abs_part_location(parts[p]));
+        m.set_transparency_cache_dirty(loc);
+        m.set_seen_cache_dirty(loc);
+    });
 
     std::unique_ptr<RemovePartHandler> handler_ptr;
     // clear out any duplicated locations
@@ -1615,9 +1629,13 @@ auto vehicle::part_vpower_w(const int index, const bool at_full_hp) const -> int
         /// wind-powered vehicles have differing power depending on wind direction
         if (vp.info().fuel_type == fuel_type_wind) {
             const weather_manager& weather = get_weather();
-            int windpower = weather.windspeed;
+            const auto windpower = units::to_meters_per_second(weather.windspeed);
+            // Give sails no power below this wind speed.
+            constexpr auto min_sail_wind_mps = 0.22;
+            // Sail power in W for each m/s of wind (about 200 W for each mph).
+            constexpr auto sail_power_w_per_mps = 450;
             // We're dead in the water.
-            if (windpower < 1) {
+            if (windpower < min_sail_wind_mps) {
                 pwr = 0;
             } else {
                 // For gameplay purposes, permit adjusting sails enough to sail upwind so long as
@@ -1632,7 +1650,8 @@ auto vehicle::part_vpower_w(const int index, const bool at_full_hp) const -> int
                 double dot = windvec.dot_product(fv) + 0.5;
                 // We don't want negatives or over 100% power, however.
                 dot = std::min(1.0, std::max(0.0, dot));
-                int windeffectint = static_cast<int>((windpower * dot) * 200);
+                const auto windeffectint = static_cast<int>(
+                    (windpower * dot) * sail_power_w_per_mps);
                 pwr = pwr + windeffectint;
             }
         }
@@ -5000,7 +5019,7 @@ auto vehicle::handling_difficulty() const -> float {
     const float ktraction = k_traction(g->m.vehicle_wheel_traction(*this));
     const float aligned = std::max(0.0f, 1.0f - (face_vec() - dir_vec()).magnitude());
 
-    // TestVehicle: perfect steering, moving on road at 100 mph (25 tiles per turn) = 0.0
+    // TestVehicle: perfect steering, moving on road at 160 km/h (25 tiles per turn) = 0.0
     // TestVehicle but on grass (0.75 friction) = 2.5
     // TestVehicle but with bad steering (0.5 steer) = 5
     // TestVehicle but on fungal bed (0.5 friction) and bad steering = 10
@@ -5202,10 +5221,17 @@ auto vehicle::total_wind_epower_w() const -> int {
 
         if (!is_sm_tile_outside(abs_part_location(part))) { continue; }
 
-        double windpower = get_local_windpower(
-            weather.windspeed, cur_om_ter, abs_part_location(part), weather.winddirection, false);
-        if (windpower <= (weather.windspeed / 10.0)) { continue; }
-        epower_w += part_epower_w(part) * windpower;
+        const auto windpower = get_local_windpower({
+            .windpower = weather.windspeed,
+            .omter = cur_om_ter,
+            .location = abs_part_location(part),
+            .winddirection = weather.winddirection,
+        });
+        epower_w += wind_turbine_power_w({
+            .rated_w = part_epower_w(part),
+            .local_wind = windpower,
+            .global_wind = weather.windspeed,
+        });
     }
     return epower_w;
 }
@@ -5844,22 +5870,6 @@ auto vehicle::get_cargo_recharge_targets() -> std::vector<cargo_recharge_target>
     return cargo_recharge_targets_;
 }
 
-auto vehicle::add_charges(int part, detached_ptr<item>&& itm) -> detached_ptr<item> {
-    if (!itm->count_by_charges()) {
-        debugmsg("Add charges was called for an item not counted by charges!");
-        return std::move(itm);
-    }
-    const int amount = get_items(part).amount_can_fit(*itm);
-    if (amount == 0) { return std::move(itm); }
-
-    detached_ptr<item> itm_copy = item::spawn(*itm);
-    itm_copy->charges = amount;
-    itm->charges -= amount;
-    detached_ptr<item> remaining = add_item(part, std::move(itm_copy));
-    if (remaining) { itm->charges += remaining->charges; }
-    return itm->charges > 0 ? std::move(itm) : detached_ptr<item>();
-}
-
 auto vehicle::add_item(vehicle_part& pt, detached_ptr<item>&& obj) -> detached_ptr<item> {
     int idx = index_of_part(&pt);
     if (idx < 0) {
@@ -5885,11 +5895,17 @@ auto vehicle::add_item(int part, detached_ptr<item>&& itm) -> detached_ptr<item>
             return std::move(itm);
         }
     }
-    bool charge = itm->count_by_charges();
-    vehicle_stack istack = get_items(part);
-    const int to_move = istack.amount_can_fit(*itm);
-    if (to_move == 0 || (charge && to_move < itm->charges)) {
-        return std::move(itm); // @add_charges should be used in the latter case
+    const auto charge = itm->count_by_charges();
+    auto istack = get_items(part);
+    const auto to_move = istack.amount_can_fit(*itm);
+    if (to_move == 0) { return std::move(itm); }
+    if (charge && to_move < itm->charges) {
+        // Store the charges that fit and give back the rest.
+        auto rest = itm->split(itm->charges - to_move);
+        if (auto lost = add_item(part, std::move(itm))) {
+            rest->merge_charges(std::move(lost), true);
+        }
+        return rest;
     }
     if (charge) {
         item* here = istack.stacks_with(*itm);
@@ -7122,6 +7138,12 @@ auto vehicle::damage_direct(int p, int dmg, damage_type type) -> int {
         // refresh cache in case the broken part has changed the status
         refresh();
     }
+    // A broken opaque part no longer blocks sight. Damage equal to the remaining hp breaks the part
+    // although mod_hp() returns false.
+    if (parts[p].is_broken() && part_flag(p, VPFLAG_OPAQUE)) {
+        here.set_transparency_cache_dirty(bub_part_location(p));
+        here.set_seen_cache_dirty(bub_part_location(p));
+    }
 
     if (parts[p].is_fuel_store()) {
         explode_fuel(p, type);
@@ -7737,7 +7759,7 @@ void vehicle::item_dropper_drop_all() {
 void vehicle::set_cruise_control_speed() {
     const auto requested_min_autodrive_speed =
         string_input_popup()
-            .title(_("Minumum Speed in tiles per tick? ( 6 km/hr and 4 mph per )"))
+            .title(_("Minimum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
             .text(std::to_string(min_autodrive_speed))
             .only_digits(true)
             .max_length(3)
@@ -7746,7 +7768,7 @@ void vehicle::set_cruise_control_speed() {
         requested_min_autodrive_speed > 0 ? requested_min_autodrive_speed : min_autodrive_speed;
     const auto requested_max_autodrive_speed =
         string_input_popup()
-            .title(_("Maxumum Speed in tiles per tick? ( 6 km/hr and 4 mph per )"))
+            .title(_("Maximum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
             .text(std::to_string(max_autodrive_speed))
             .only_digits(true)
             .max_length(3)

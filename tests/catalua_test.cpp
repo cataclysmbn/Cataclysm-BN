@@ -2,14 +2,13 @@
 #include "../src/map/mapdata.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
 #include "catalua_serde.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
@@ -27,6 +26,7 @@
 #include "flag.h"
 #include "fstream_utils.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
 #include "init.h"
@@ -47,15 +47,15 @@
 #include "scenario.h"
 #include "sqlite3.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
 #include "stringmaker.h"
 #include "type_id.h"
+#include "units/units_utility.h"
 #include "units_angle.h"
 #include "units_energy.h"
 #include "units_mass.h"
 #include "units_temperature.h"
-#include "units_utility.h"
 #include "units_volume.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -763,9 +763,16 @@ TEST_CASE(
 
 TEST_CASE("lua_activity_bindings", "[lua]") {
     clear_all_state();
-    auto& state = *DynamicDataLoader::get_instance().lua;
-    cata::init_global_state_tables(state, {});
-    sol::state& lua = state.lua;
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    // Register into the live tables. init_global_state_tables() with no mods would drop the mod
+    // storage, and every later save in the same test run would then fail.
+    auto activities = lua.globals()["game"]["activity_functions"].get<sol::table>();
+    const auto cleanup = on_out_of_scope([&]() {
+        activities["TEST_TURN"] = sol::lua_nil;
+        activities["TEST_CALLBACK"] = sol::lua_nil;
+        lua.globals()["test_data"] = sol::lua_nil;
+        clear_all_state();
+    });
 
     auto test_data = lua.create_table();
     lua.globals()["test_data"] = test_data;
@@ -2391,6 +2398,12 @@ auto check_tile_vars_test_results(const sol::table& test_data) -> void {
     CHECK(test_data.get<std::string>("ter_default").empty());
     CHECK(test_data.get<bool>("ter_set_ok"));
     CHECK(test_data.get<std::string>("ter_value") == "ter_value");
+
+    const sol::table furn_table = test_data["furn_table"];
+    CHECK(furn_table.get<std::string>("cpp_key") == "cpp_value");
+    CHECK(furn_table.get<std::string>("lua_key") == "furn_value");
+    const sol::table ter_table = test_data["ter_table"];
+    CHECK(ter_table.get<std::string>("lua_key") == "ter_value");
 
     CHECK(test_data.get<bool>("ter_erase_ok"));
     CHECK_FALSE(test_data.get<bool>("ter_erase_again"));

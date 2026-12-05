@@ -4,7 +4,7 @@
 #include "avatar.h"
 #include "character_functions.h"
 #include "consumption.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "game.h"
 #include "game_inventory.h"
@@ -267,9 +267,8 @@ void mend_item( avatar &you, item &obj, bool interactive )
             auto comps = reqs.get_folded_components_list( fold_width, col, inv, is_crafting_component );
 
             std::string descr;
-            if( method.turns_into ) {
-                descr += string_format( _( "Turns into: <color_cyan>%s</color>\n" ),
-                                        method.turns_into->obj().name() );
+            if( const auto left = method.fault_left_on( obj ) ) {
+                descr += string_format( _( "Turns into: <color_cyan>%s</color>\n" ), left->obj().name() );
             }
             if( method.also_mends ) {
                 descr += string_format( _( "Also mends: <color_cyan>%s</color>\n" ),
@@ -585,18 +584,11 @@ void use_item( avatar &you, item &used )
 
     you.last_item = used.typeId();
 
-    if( used.is_tool() ) {
-        if( !used.has_use() ) {
-            add_msg( _( "You can't do anything interesting with your %s." ), used.tname() );
-            return;
-        }
+    // medication has special logic in consume, so it shouldn't be passed to invoke even though it has an iuse
+    if( used.has_use() && !used.is_medication() ) {
         if( used.has_flag( flag_TEMPORARY_ITEM ) ) {
             you.invoke_item( &used );
-        } else {
-            you.invoke_item( &used, used.bub_pos() );
         }
-
-    } else if( is_pet_food( used ) ) {
         you.invoke_item( &used, used.bub_pos() );
 
     } else if( !used.is_container_empty() && is_pet_food( used.get_contained() ) ) {
@@ -610,8 +602,6 @@ void use_item( avatar &you, item &used )
 
     } else if( used.is_book() ) {
         you.read( &used );
-    } else if( used.has_use() ) {
-        you.invoke_item( &used, used.bub_pos() );
     } else if( used.has_flag( flag_SPLINT ) ) {
         ret_val<bool> need_splint = you.can_wear( used );
         if( need_splint.success() ) {

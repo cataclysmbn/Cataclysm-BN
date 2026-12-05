@@ -1,6 +1,9 @@
-#if defined(SDL_SOUND)
-
 #include "sdlsound.h"
+#include "sounds.h"
+
+bool sounds::sound_enabled = false;
+
+#if defined(SDL_SOUND)
 
 #include <algorithm>
 #include <array>
@@ -11,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
 
 #include "cached_options.h"
@@ -19,10 +23,8 @@
 #include "json.h"
 #include "messages.h"
 #include "options.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "rng.h"
-#include "sdl_wrappers.h"
-#include "sounds.h"
 #include "units_angle.h"
 
 #define dbg(x) DebugLogFL((x),DC::SDL)
@@ -154,8 +156,6 @@ static sfx_resources_t sfx_resources;
 static std::vector<id_and_variant> sfx_preload;
 static std::map<std::string, std::chrono::steady_clock::time_point> played_sound_time_map;
 static std::map<int, double> sound_durations;
-
-bool sounds::sound_enabled = false;
 
 // ── Internal helpers ───────────────────────────────────────────────────────────
 
@@ -930,5 +930,17 @@ auto load_soundset() -> void
         sfx_preload.swap( t_swap );
     }
 }
+
+auto sound_supported() -> bool { return true; }
+
+#else
+
+auto sound_supported() -> bool { return false; }
+auto init_sound() -> bool { return false; }
+auto shutdown_sound() -> void {}
+auto play_music( const std::string &/*playlist*/ ) -> void {}
+auto stop_music() -> void {}
+auto update_volumes() -> void {}
+auto load_soundset() -> void {}
 
 #endif

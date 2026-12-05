@@ -8,46 +8,47 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
 #include "character_stat.h"
-#include "clothing_utils.h"
+#include "item/clothing_utils.h"
 #include "clzones.h"
 #include "construction.h"
 #include "consumption.h"
 #include "coordinates.h"
 #include "craft_command.h"
 #include "creature.h"
-#include "damage.h"
-#include "digital_media.h"
+#include "game/damage.h"
+#include "item/digital_media.h"
 #include "debug.h"
-#include "detached_ptr.h"
-#include "disease.h"
+#include "utils/detached_ptr.h"
+#include "game/disease.h"
 #include "effect.h"
 #include "enchantments/enchantment.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "fire.h"
 #include "flag.h"
 #include "fungal_effects.h"
 #include "game.h"
 #include "game_constants.h"
 #include "int_id.h"
+#include "item/sealed_charges.h"
 #include "item_contents.h"
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "make_static.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -59,11 +60,11 @@
 #include "map/submap.h"
 #include "map_iterator.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "math_defines.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale.h"
 #include "morale_types.h"
@@ -72,27 +73,27 @@
 #include "npc.h"
 #include "options.h"
 #include "output.h"
-#include "overlay_ordering.h"
+#include "sdl/overlay_ordering.h"
 #include "overmap/omdata.h"
 #include "overmap/overmapbuffer.h"
-#include "perk.h"
+#include "game/perk.h"
 #include "player.h"
 #include "player_activity.h"
 #include "profession.h"
 #include "profile.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "regen.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "scent_map.h"
 #include "skill.h"
-#include "skill_boost.h"
+#include "game/skill_boost.h"
 #include "sol/sol.hpp"
 #include "sounds.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "takeoff_cost.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
@@ -102,7 +103,7 @@
 #include "ui.h"
 #include "ui_manager.h"
 #include "units_temperature.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_interact.h"
 #include "vehicle/veh_type.h"
@@ -111,7 +112,7 @@
 #include "vehicle/vehicle_selector.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/vpart_range.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 
@@ -579,6 +580,11 @@ void Character::move_operator_common( Character &&source ) noexcept
     destination_point = source.destination_point ;
     last_item = source.last_item ;
     last_emote = source.last_emote;
+    last_craft = std::move( source.last_craft );
+    last_craft->set_crafter( this );
+    lastrecipe = source.lastrecipe;
+    last_batch = source.last_batch;
+    lastconsumed = source.lastconsumed;
 
     scent = source.scent ;
     my_bionics = std::move( source.my_bionics );
@@ -746,6 +752,8 @@ void Character::set_part_hp_cur( const bodypart_id &id, int set )
         cached_dead_state.reset();
     }
     Creature::set_part_hp_cur( id, set );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::set_part_hp_max( const bodypart_id &id, int set )
@@ -754,6 +762,8 @@ void Character::set_part_hp_max( const bodypart_id &id, int set )
         cached_dead_state.reset();
     }
     Creature::set_part_hp_max( id, set );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::mod_part_hp_cur( const bodypart_id &id, int mod )
@@ -762,6 +772,8 @@ void Character::mod_part_hp_cur( const bodypart_id &id, int mod )
         cached_dead_state.reset();
     }
     Creature::mod_part_hp_cur( id, mod );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::mod_part_hp_max( const bodypart_id &id, int mod )
@@ -770,6 +782,8 @@ void Character::mod_part_hp_max( const bodypart_id &id, int mod )
         cached_dead_state.reset();
     }
     Creature::mod_part_hp_max( id, mod );
+    // chronic pain depends on HP
+    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::set_all_parts_hp_cur( int set )
@@ -5787,10 +5801,12 @@ void Character::update_body()
     update_body( 1_turns );
 }
 
-void Character::update_body( const time_duration &duration )
+void Character::update_body( const time_duration &duration, const bool regen_stamina )
 {
     ZoneScoped;
-    update_stamina( to_turns<int>( duration ) );
+    if( regen_stamina ) {
+        update_stamina( to_turns<int>( duration ) );
+    }
     update_stomach( duration );
     recalculate_enchantment_cache();
 
@@ -6313,12 +6329,12 @@ Warmth  Temperature (Comfortable)    Temperature (Very cold)    Notes
 WIND POWER
 Except for the last entry, pressures are sort of made up...
 
-Breeze : 5mph (1015 hPa)
-Strong Breeze : 20 mph (1000 hPa)
-Moderate Gale : 30 mph (990 hPa)
-Storm : 50 mph (970 hPa)
-Hurricane : 100 mph (920 hPa)
-HURRICANE : 185 mph (880 hPa) [Ref: Hurricane Wilma]
+Breeze : 8 km/h (1015 hPa)
+Strong Breeze : 32 km/h (1000 hPa)
+Moderate Gale : 48 km/h (990 hPa)
+Storm : 80 km/h (970 hPa)
+Hurricane : 160 km/h (920 hPa)
+HURRICANE : 298 km/h (880 hPa) [Ref: Hurricane Wilma]
 */
 
 struct BodyTemperatureModifiers {
@@ -6339,9 +6355,9 @@ struct BodyTemperatureModifiers {
     units::temperature_delta mutation_heat_high;
     units::temperature_delta
     mutation_heat_bonus; // Difference between high and low is the "safe" heat - one we only apply if it's beneficial
-    int vehicle_wind_speed = 0;
+    units::speed vehicle_wind_speed;
     units::temperature water_temperature;
-    double total_windpower;
+    units::speed total_windpower;
 
     // Worn items are not split by bp, so using a map prevents having to iterate all worn items for each bp
     std::map<bodypart_id, int> fire_armor_per_bp;
@@ -6580,21 +6596,21 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
     >> Chunked into 8 parts (http://imgur.com/xlTPmJF)
     -- 2 hour risk --
     Between 30F and 10F
-    Between 10F and -5F, less than 20mph, -4x + 3y - 20 > 0, x : F, y : mph
+    Between 10F and -5F, less than 32 km/h, -4x + 1.86y - 20 > 0, x : F, y : km/h
     -- 45 minute risk --
-    Between 10F and -5F, less than 20mph, -4x + 3y - 20 < 0, x : F, y : mph
-    Between 10F and -5F, greater than 20mph
-    Less than -5F, less than 10 mph
-    Less than -5F, more than 10 mph, -4x + 3y - 170 > 0, x : F, y : mph
+    Between 10F and -5F, less than 32 km/h, -4x + 1.86y - 20 < 0, x : F, y : km/h
+    Between 10F and -5F, greater than 32 km/h
+    Less than -5F, less than 16 km/h
+    Less than -5F, more than 16 km/h, -4x + 1.86y - 170 > 0, x : F, y : km/h
     -- 5 minute risk --
-    Less than -5F, more than 10 mph, -4x + 3y - 170 < 0, x : F, y : mph
-    Less than -35F, more than 10 mp
+    Less than -5F, more than 16 km/h, -4x + 1.86y - 170 < 0, x : F, y : km/h
+    Less than -35F, more than 16 km/h
     **/
 
     if( bp == body_part_mouth || bp == body_part_foot_r ||
         bp == body_part_foot_l || bp == body_part_hand_r || bp == body_part_hand_l ) {
         // Handle the frostbite timer
-        // Need temps in F, windPower already in mph
+        // Need temps in F and wind in km/h
         int wetness_percentage = 100 * bp_stats.get_wetness() / bp_stats.get_drench_capacity(); // 0 - 100
         // Warmth gives a slight buff to temperature resistance
         // Wetness gives a heavy nerf to temperature resistance
@@ -6607,7 +6623,7 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
         const auto wind_it = body_mods.wind_res_per_bp.find( bp );
         const int wind_res = ( wind_it != body_mods.wind_res_per_bp.end() ) ? wind_it->second : 0;
         int FBwindPower = static_cast<int>(
-                              body_mods.total_windpower * ( 1 - wind_res / 100.0 ) );
+                              units::to_kmh( body_mods.total_windpower ) * ( 1 - wind_res / 100.0 ) );
 
         int intense = chr.get_effect_int( effect_frostbite, bp.id() );
 
@@ -6616,7 +6632,7 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
         if( bp_stats.get_temp_cur() < BODYTEMP_COLD &&
             ( ( Ftemperature < 30 && Ftemperature >= 10 ) ||
               ( Ftemperature < 10 && Ftemperature >= -5 &&
-                FBwindPower < 20 && -4 * Ftemperature + 3 * FBwindPower - 20 >= 0 ) ) ) {
+                FBwindPower < 32 && -4 * Ftemperature + 1.86 * FBwindPower - 20 >= 0 ) ) ) {
             if( bp_stats.get_frostbite_timer() < 2000 ) {
                 bp_stats.set_frostbite_timer( bp_stats.get_frostbite_timer() + 3 );
             }
@@ -6626,12 +6642,12 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
             }
             // Medium risk zones
         } else if( bp_stats.get_temp_cur() < BODYTEMP_COLD &&
-                   ( ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower < 20 &&
-                       -4 * Ftemperature + 3 * FBwindPower - 20 < 0 ) ||
-                     ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower >= 20 ) ||
-                     ( Ftemperature < -5 && FBwindPower < 10 ) ||
-                     ( Ftemperature < -5 && FBwindPower >= 10 &&
-                       -4 * Ftemperature + 3 * FBwindPower - 170 >= 0 ) ) ) {
+                   ( ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower < 32 &&
+                       -4 * Ftemperature + 1.86 * FBwindPower - 20 < 0 ) ||
+                     ( Ftemperature < 10 && Ftemperature >= -5 && FBwindPower >= 32 ) ||
+                     ( Ftemperature < -5 && FBwindPower < 16 ) ||
+                     ( Ftemperature < -5 && FBwindPower >= 16 &&
+                       -4 * Ftemperature + 1.86 * FBwindPower - 170 >= 0 ) ) ) {
             bp_stats.set_frostbite_timer( bp_stats.get_frostbite_timer() + 8 );
             if( one_in( 100 ) && intense < 2 ) {
                 add_msg( m_warning, _( "Your %s will be frostbitten within the hour!" ),
@@ -6639,9 +6655,9 @@ void apply_frostbite( Character &chr, const bodypart_id &bp, bodypart &bp_stats,
             }
             // High risk zones
         } else if( bp_stats.get_temp_cur() < BODYTEMP_COLD &&
-                   ( ( Ftemperature < -5 && FBwindPower >= 10 &&
-                       -4 * Ftemperature + 3 * FBwindPower - 170 < 0 ) ||
-                     ( Ftemperature < -35 && FBwindPower >= 10 ) ) ) {
+                   ( ( Ftemperature < -5 && FBwindPower >= 16 &&
+                       -4 * Ftemperature + 1.86 * FBwindPower - 170 < 0 ) ||
+                     ( Ftemperature < -35 && FBwindPower >= 16 ) ) ) {
             bp_stats.set_frostbite_timer( bp_stats.get_frostbite_timer() + 72 );
             if( one_in( 100 ) && intense < 2 ) {
                 add_msg( m_warning, _( "Your %s will be frostbitten any minute now!" ),
@@ -6855,11 +6871,12 @@ void update_bodytemp_bps( Character &chr, BodyTemperatureModifiers &body_mods )
 
         const auto wind_res_it = body_mods.wind_res_per_bp.find( bp );
         const int wind_res = ( wind_res_it != body_mods.wind_res_per_bp.end() ) ? wind_res_it->second : 0;
-        double bp_windpower = body_mods.total_windpower * ( 1 - wind_res / 100.0 );
-        const int bp_wind_chill = submerged_bp ? 0 : get_local_windchill( units::to_fahrenheit(
-                                      body_mods.ambient_temperature ),
-                                  body_mods.air_humidity,
-                                  bp_windpower );
+        const auto bp_windpower = body_mods.total_windpower * ( 1 - wind_res / 100.0 );
+        const auto bp_wind_chill = submerged_bp ? 0 : get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( body_mods.ambient_temperature ) ),
+            .humidity = static_cast<double>( body_mods.air_humidity ),
+            .wind = bp_windpower,
+        } );
         const auto bugged_windchill = units::from_celsius_delta( bp_wind_chill * 100.0 / 500.0 );
 
         // Convergent temperature is affected by ambient temperature,
@@ -6973,14 +6990,17 @@ void Character::update_bodytemp( const map &m, const weather_manager &weather )
 
     const optional_vpart_position vp = m.veh_at( _bub_pos );
     if( vp ) {
-        body_mods.vehicle_wind_speed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) *
-                                       2.23694 );
+        body_mods.vehicle_wind_speed = units::from_meters_per_second( cmps_to_mps( std::abs(
+                                           vp->vehicle().velocity ) ) );
     }
     const oter_id &cur_om_ter = get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() );
-    body_mods.total_windpower = get_local_windpower( weather.windspeed + body_mods.vehicle_wind_speed,
-                                cur_om_ter,
-                                abs_pos(),
-                                weather.winddirection, body_mods.sheltered );
+    body_mods.total_windpower = get_local_windpower( {
+        .windpower = weather.windspeed + body_mods.vehicle_wind_speed,
+        .omter = cur_om_ter,
+        .location = abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = body_mods.sheltered,
+    } );
 
     equalize_temperature( *this );
     set_clothing_map( *this, body_mods.clothing_map, body_mods.clothing_map_bonus );
@@ -10418,8 +10438,6 @@ void Character::heal( const bodypart_id &healed, int dam )
     if( cur_hp + dam >= max_hp ) {
         remove_effect( effect_disabled, healed.id() );
     }
-    // update morale in case healing reduced perceived pain
-    morale->on_stat_change( "perceived_pain", get_perceived_pain() );
 }
 
 void Character::healall( int dam )
@@ -11663,14 +11681,9 @@ std::vector<detached_ptr<item>> Character::use_charges( const itype_id &what, in
 
         remove_items_with( [ & ]( detached_ptr<item> &&e ) {
             if( e->has_flag( flag_IS_UPS ) && e->ammo_remaining() > 0 && filter( *e ) ) {
-                int ups_eff_mult = e->type->tool->ups_eff_mult;
                 detached_ptr<item> split = item::spawn( *e );
                 split->ammo_set( e->ammo_current(), e->ammo_remaining() );
-                int used = std::min( qty, e->ammo_remaining() * ups_eff_mult );
-                qty -= used;
-                int rand_increase = x_in_y( used % ups_eff_mult, ups_eff_mult );
-                int really_used = ( used / ups_eff_mult ) + rand_increase;
-                e->ammo_consume( really_used, bub_pos() );
+                qty -= e->use_ups_charges( qty, bub_pos() );
                 res.push_back( std::move( split ) );
             }
             return qty != 0 ? VisitResponse::NEXT : VisitResponse::ABORT;
@@ -11680,6 +11693,8 @@ std::vector<detached_ptr<item>> Character::use_charges( const itype_id &what, in
 
     }
 
+
+    const auto sealed = sealed_charges( *this, what );
 
     bool has_tool_with_UPS = false;
     const auto p = bub_pos();
@@ -11732,6 +11747,8 @@ std::vector<detached_ptr<item>> Character::use_charges( const itype_id &what, in
         // recurse through any nested containers
         return VisitResponse::NEXT;
     } );
+
+    sealed.unseal_used();
 
     if( has_tool_with_UPS ) {
         std::vector<detached_ptr<item>> found = use_charges( itype_UPS, qty );

@@ -1,16 +1,16 @@
 #include "monstergenerator.h" // IWYU pragma: associated
 
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "character.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item.h"
 #include "item_group.h"
 #include "json.h"
@@ -20,13 +20,13 @@
 #include "monattack.h"
 #include "mondeath.h"
 #include "mondefense.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "monster.h"
 #include "mtype.h"
 #include "options.h"
 #include "rng.h"
 #include "skill.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "units.h"
 
@@ -889,6 +889,7 @@ void mtype::load( const JsonObject &jo, const std::string &src )
 
     // Load pet food data
     optional( jo, was_loaded, "petfood", petfood );
+    optional( jo, was_loaded, "diet", diet, auto_flags_reader<material_id> {} );
 
     if( jo.has_object( "pet_training" ) ) {
         JsonObject pt = jo.get_object( "pet_training" );
@@ -1618,6 +1619,11 @@ void MonsterGenerator::check_monster_definitions() const
         for( auto &m : mon.mat ) {
             if( m.str() == "null" || !m.is_valid() ) {
                 debugmsg( "monster %s has unknown material: %s", mon.id.c_str(), m.c_str() );
+            }
+        }
+        for( const auto &m : mon.diet ) {
+            if( !m.is_valid() ) {
+                debugmsg( "monster %s has unknown diet material: %s", mon.id.c_str(), m.c_str() );
             }
         }
         if( !mon.revert_to_itype.is_empty() && !mon.revert_to_itype.is_valid() ) {

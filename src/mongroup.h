@@ -10,7 +10,7 @@
 #include "coordinates.h"
 #include "io_tags.h"
 #include "monster.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 class JsonIn;

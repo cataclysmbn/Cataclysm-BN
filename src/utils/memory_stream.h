@@ -26,6 +26,7 @@ public:
     auto operator=(const memory_streambuf&) -> memory_streambuf& = delete;
 
     auto contents() const -> const std::string& { return data_; }
+    /// The unread bytes. A '\0' always follows them, because the buffer owns a std::string.
     auto unread() const -> std::string_view {
         return {gptr(), static_cast<size_t>(egptr() - gptr())};
     }
