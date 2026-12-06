@@ -9041,7 +9041,11 @@ void item::gun_cycle_mode()
 
 bool item::has_use() const
 {
-    return type->has_use() || !get_flag_injected_use_methods().empty();
+    // Fast path
+    if( type->has_use() ) { return true; }
+    if( relic_data && !relic_data->get_spells().empty() ) { return true; }
+    if( relic_data && !type->relic_data->get_spells().empty() ) { return true; }
+    return !get_flag_injected_use_methods().empty();
 }
 
 auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_function>
