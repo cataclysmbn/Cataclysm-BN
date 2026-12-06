@@ -63,9 +63,7 @@ constexpr std::array<clothing_mod_type, 9> all_clothing_mod_types = {
      clothing_mod_type_bullet, clothing_mod_type_encumbrance, clothing_mod_type_warmth,
      clothing_mod_type_storage, clothing_mod_type_invalid}};
 
-void load(const JsonObject& jo, const std::string& src);
 void reset();
-
 auto get_all() -> const std::vector<clothing_mod>&;
 auto get_all_with(clothing_mod_type type) -> const std::vector<clothing_mod>&;
 

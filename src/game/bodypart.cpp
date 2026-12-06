@@ -226,6 +226,15 @@ void body_part_type::load(const JsonObject& jo, const std::string&) {
 
 void body_part_type::finalize() {}
 
+void body_part_type::check_consistency() {
+    for (const body_part bp : all_body_parts) {
+        const auto& legacy_bp = convert_bp(bp);
+        if (!legacy_bp.is_valid()) {
+            debugmsg("Mandatory body part %s was not loaded", legacy_bp.c_str());
+        }
+    }
+}
+
 void body_part_type::check() const {
     const auto& under_token = get_bp(token);
     if (this != &under_token) {

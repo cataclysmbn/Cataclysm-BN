@@ -581,7 +581,7 @@ void overmap_special_spawns::deserialize(const JsonObject& jo) {
 
 void city_buildings::load(const JsonObject& jo, const std::string& src) {
     // Just an alias
-    overmap_specials::load(jo, src);
+    specials.load(jo, src);
 }
 
 auto overmap_specials::get_all() -> const std::vector<overmap_special>& {

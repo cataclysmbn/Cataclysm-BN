@@ -2849,12 +2849,7 @@ void apply_function(
 
 auto all_functions() -> FunctionMap { return builtin_functions; }
 
-void load(const JsonObject& jo, const std::string& src) { extras.load(jo, src); }
-
-void check_consistency() { extras.check(); }
-
 void reset() {
-    extras.reset();
     all_function_names.clear();
 }
 

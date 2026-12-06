@@ -338,14 +338,12 @@ public:
      *  Mutable because it is wired post-construction through const factory references. */
     mutable const lua_ispell_actor* lua_callbacks = nullptr;
 
-    static void load_spell(const JsonObject& jo, const std::string& src);
     void load(const JsonObject& jo, const std::string&);
     /**
      * All spells in the game.
      */
     static auto get_all() -> const std::vector<spell_type>&;
     void check() const;
-    static void reset_all();
     auto is_valid() const -> bool;
 
     static void resolve_lua_callbacks(

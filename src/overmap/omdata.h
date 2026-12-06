@@ -312,7 +312,6 @@ auto operator!=(const oter_id& lhs, const char* rhs) -> bool;
 
 namespace overmap_terrains {
 
-void load(const JsonObject& jo, const std::string& src);
 void check_consistency();
 void finalize();
 void reset();
@@ -322,11 +321,6 @@ auto get_all() -> const std::vector<oter_t>&;
 } // namespace overmap_terrains
 
 namespace overmap_land_use_codes {
-
-void load(const JsonObject& jo, const std::string& src);
-void finalize();
-void check_consistency();
-void reset();
 
 auto get_all() -> const std::vector<overmap_land_use_code>&;
 
