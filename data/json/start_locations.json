@@ -549,6 +549,19 @@
   },
   {
     "type": "start_location",
+    "id": "sloc_dock_small",
+    "name": "Dock",
+    "terrain": [ "lake_shore_dock_small" ],
+    "flags": [ "ALLOW_OUTSIDE" ]
+  },
+  {
+    "type": "start_location",
+    "id": "sloc_housebot",
+    "name": "Houseboat",
+    "terrain": [ "houseboat" ]
+  },
+  {
+    "type": "start_location",
     "id": "sloc_gas_station",
     "name": "Gas Station",
     "terrain": [ "s_gas_rural" ]

@@ -1,0 +1,117 @@
+[
+  {
+    "type": "mapgen",
+    "method": "json",
+    "om_terrain": [ "houseboat_dock" ],
+    "object": {
+      "rows": [
+        "           dd           ",
+        "           dd           ",
+        "           dd           ",
+        "           dd           ",
+        "           dd           ",
+        "           dd           ",
+        "           dd           ",
+        "~~~~~~~~~~~dd~~~~~~~~~~~",
+        "~~~~~~~~~~~dd~~~~~~~~~~~",
+        "~~~~~~~~~~~dd~~~~~~~~~~~",
+        "...........dd...........",
+        "...........dd...........",
+        "...........dd...........",
+        "...........dd...........",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................"
+      ],
+      "palettes": [ "dock_small" ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "om_terrain": [ "houseboat" ],
+    "//": "Simple cabin built on what was likely previously a barge",
+    "object": {
+      "fill_ter": "t_floor",
+      "rows": [
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        " -----------------------",
+        "--.....................-",
+        "-..||WWW|||WWW|WWW||...-",
+        "-.||_ddd_|nnnvscctp|...-",
+        "-.|D__h__|_________WH..-",
+        "-.|BB____+____heeh_WE..-",
+        "-.|BB____|____heeh_WH..-",
+        "-.|D____p|_________|...-",
+        "-.||||+|||_________W...-",
+        "-.|s____T|b________+...-",
+        "-.|s_____|b________W...-",
+        "-.||t___S|b_laaal__|...-",
+        "-..||WWW|||WWW|WWW||...-",
+        "--.....................-",
+        " ----------..-----------"
+      ],
+      "terrain": {
+        " ": "t_water_dp",
+        ".": "t_junk_floor_noroof",
+        "_": "t_floor",
+        "|": "t_wall_wood",
+        "+": "t_door_c",
+        "-": "t_junk_palisade",
+        "E": "t_junk_floor_noroof",
+        "H": "t_junk_floor_noroof",
+        "W": [ "t_curtains", "t_window_domestic" ]
+      },
+      "furniture": {
+        "a": "f_sofa",
+        "b": "f_bookcase",
+        "B": "f_bed",
+        "c": "f_counter",
+        "d": "f_desk",
+        "D": [ "f_dresser", "f_wardrobe" ],
+        "e": "f_table",
+        "E": "f_tourist_table",
+        "h": "f_chair",
+        "H": "f_camp_chair",
+        "l": "f_coffee_table",
+        "n": "f_cupboard",
+        "p": [ "f_indoor_plant", "f_indoor_plant_y" ],
+        "s": "f_sink",
+        "S": "f_shower",
+        "t": "f_trashcan",
+        "v": "f_woodstove"
+      },
+      "toilets": { "T": {  } },
+      "items": {
+        "B": { "item": "bed", "chance": 50 },
+        "b": { "item": "homebooks", "chance": 50, "repeat": 2 },
+        "D": { "item": "dresser", "chance": 50, "repeat": 4 },
+        "n": { "item": "pantry", "chance": 50, "repeat": 4 },
+        "t": { "item": "trash_cart", "chance": 50, "repeat": 2 }
+      },
+      "place_items": [
+        { "item": "SUS_kitchen_misc", "x": 10, "y": 12, "chance": 75 },
+        { "item": "SUS_junk_drawer", "x": 11, "y": 12, "chance": 75 },
+        { "item": "SUS_pantry", "x": 12, "y": 12, "chance": 75 },
+        { "item": "SUS_kitchen_sink", "x": 14, "y": 12, "chance": 75 },
+        { "item": "SUS_bathroom_sink", "x": 3, "y": 18, "chance": 75 },
+        { "item": "SUS_bathroom_medicine", "x": 3, "y": 19, "chance": 75 }
+      ]
+    }
+  }
+]

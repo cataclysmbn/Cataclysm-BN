@@ -129,6 +129,21 @@
   },
   {
     "type": "overmap_special",
+    "id": "Lakeside Houseboat",
+    "overmaps": [
+      { "point": [ 0, 0, 0 ], "overmap": "lake_surface", "locations": [ "lake_surface" ] },
+      { "point": [ 1, 0, 0 ], "overmap": "houseboat_north", "locations": [ "lake_surface" ] },
+      { "point": [ 2, 0, 0 ], "overmap": "lake_surface", "locations": [ "lake_surface" ] },
+      { "point": [ 0, 1, 0 ], "overmap": "lake_shore", "locations": [ "lake_shore" ] },
+      { "point": [ 1, 1, 0 ], "overmap": "houseboat_dock_north" },
+      { "point": [ 2, 1, 0 ], "overmap": "lake_shore", "locations": [ "lake_shore" ] }
+    ],
+    "locations": [ "lake_surface", "lake_shore" ],
+    "occurrences": [ 0, 6 ],
+    "flags": [ "LAKE" ]
+  },
+  {
+    "type": "overmap_special",
     "id": "farm_abandoned",
     "overmaps": [
       { "point": [ 1, 0, 0 ], "overmap": "car_corner_aban1_north" },
@@ -4738,6 +4753,7 @@
     ],
     "locations": [ "lake_surface" ],
     "occurrences": [ 25, 100 ],
+    "city_distance": [ 4, -1 ],
     "flags": [ "CLASSIC", "WILDERNESS", "LAKE", "UNIQUE" ]
   },
   {

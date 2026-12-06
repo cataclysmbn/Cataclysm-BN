@@ -175,6 +175,16 @@
   },
   {
     "type": "overmap_terrain",
+    "id": "houseboat",
+    "name": "houseboat",
+    "sym": "+",
+    "color": "i_yellow",
+    "see_cost": 5,
+    "mondensity": 1,
+    "flags": [ "RISK_LOW", "SOURCE_SAFETY" ]
+  },
+  {
+    "type": "overmap_terrain",
     "id": [ "cabin_lake", "lake_cabin_boathouse", "cabin_strange" ],
     "name": "cabin",
     "sym": "C",

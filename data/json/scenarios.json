@@ -40,6 +40,8 @@
     "points": 1,
     "description": "Before the cataclysm, you spent your days exploring the local area's lakes and waterways.",
     "allowed_locs": [
+      "sloc_dock_small",
+      "sloc_housebot",
       "sloc_marina",
       "sloc_lighthouse_ground",
       "sloc_freshwater_research_station",
