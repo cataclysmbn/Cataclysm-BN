@@ -1927,13 +1927,19 @@ void oxytorch_activity_actor::finish( player_activity &act, Character &who )
         return;
     }
 
+    // A cut wall can reject items with no free tile nearby; drop the rest at the worker's feet then.
+    const auto drop = [&]( detached_ptr<item> &&it ) {
+        if( auto rest = here.add_item_or_charges( target, std::move( it ) ) ) {
+            here.add_item( who.bub_pos(), std::move( rest ) );
+        }
+    };
     for( const activity_byproduct &byproduct : data->byproducts() ) {
         const int amount = byproduct.roll();
         if( byproduct.item->count_by_charges() ) {
-            here.add_item_or_charges( target, item::spawn( byproduct.item, calendar::turn, amount ) );
+            drop( item::spawn( byproduct.item, calendar::turn, amount ) );
         } else {
             for( int i = 0; i < amount; ++i ) {
-                here.add_item_or_charges( target, item::spawn( byproduct.item, calendar::turn ) );
+                drop( item::spawn( byproduct.item, calendar::turn ) );
             }
         }
     }

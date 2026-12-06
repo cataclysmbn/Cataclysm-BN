@@ -278,5 +278,30 @@
     "examine_action": "harvest_ter",
     "transforms_into": "t_dirt",
     "harvest_by_season": [ { "seasons": [ "autumn" ], "entries": [ { "drop": "apple", "base_num": [ 1, 2 ] } ] } ]
+  },
+  {
+    "type": "terrain",
+    "id": "test_t_oxytorch_wall",
+    "name": "Oxytorch Test Wall",
+    "description": "Oxytorch wall that holds no items and cuts into a half wall.",
+    "symbol": "#",
+    "color": "blue",
+    "move_cost": 0,
+    "flags": [ "NOITEM", "WALL" ],
+    "oxytorch": {
+      "result": "test_t_oxytorch_half_wall",
+      "duration": "5 seconds",
+      "byproducts": [ { "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [ 7, 9 ] } ]
+    }
+  },
+  {
+    "type": "terrain",
+    "id": "test_t_oxytorch_half_wall",
+    "name": "Oxytorch Test Half Wall",
+    "description": "Passable half wall that holds no items.",
+    "symbol": "t",
+    "color": "blue",
+    "move_cost": 4,
+    "flags": [ "NOITEM" ]
   }
 ]
