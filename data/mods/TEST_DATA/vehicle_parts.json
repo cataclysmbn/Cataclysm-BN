@@ -37,5 +37,11 @@
     "type": "vehicle_part",
     "copy-from": "aisle_vertical",
     "name": { "str": "TEST aisle" }
+  },
+  {
+    "id": "test_NBC_seal",
+    "type": "vehicle_part",
+    "copy-from": "NBC_seal",
+    "name": { "str": "TEST NBC seal" }
   }
 ]
