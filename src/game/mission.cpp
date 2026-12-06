@@ -315,6 +315,9 @@ void mission::wrap_up() {
             // Suppress warnings
             break;
     }
+    // Rebuild the inventory cache, so a follow-up mission in the same dialogue counts only the
+    // remaining items.
+    u.invalidate_crafting_inventory();
 
     type->end(this);
     cata::run_hooks("on_mission_end", [&](auto& params) {
