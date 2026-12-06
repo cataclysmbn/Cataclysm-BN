@@ -455,6 +455,11 @@
         "                        "
       ],
       "terrain": {
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "4": "t_gutter_downspout",
+        "5": "t_gutter_drop",
         "|": "t_wall_b",
         "+": "t_door_locked",
         ">": "t_stairs_down",
@@ -472,6 +477,7 @@
         "s": "f_sofa",
         "t": "f_table",
         "r": "f_rack",
+        "Y": "f_stool",
         "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
       },
       "toilets": { "T": {  } },
