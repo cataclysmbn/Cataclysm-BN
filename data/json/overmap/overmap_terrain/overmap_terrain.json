@@ -175,6 +175,16 @@
   },
   {
     "type": "overmap_terrain",
+    "id": "houseboat",
+    "name": "houseboat",
+    "sym": "+",
+    "color": "i_yellow",
+    "see_cost": 5,
+    "mondensity": 1,
+    "flags": [ "RISK_LOW", "SOURCE_SAFETY" ]
+  },
+  {
+    "type": "overmap_terrain",
     "id": [ "cabin_lake", "lake_cabin_boathouse", "cabin_strange" ],
     "name": "cabin",
     "sym": "C",
@@ -209,7 +219,19 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "cabin", "cabin_1", "cabin_2", "cabin_3", "cabin_4", "cabin_5", "cabin_6", "cabin_7", "cabin_lapin", "bandit_cabin" ],
+    "id": [
+      "cabin",
+      "cabin_1",
+      "cabin_2",
+      "cabin_3",
+      "cabin_4",
+      "cabin_5",
+      "cabin_6",
+      "cabin_7",
+      "cabin_lapin",
+      "bandit_cabin",
+      "bandit_island_4"
+    ],
     "name": "cabin",
     "sym": "C",
     "color": "i_green",
@@ -230,7 +252,8 @@
       "cabin_roof_6",
       "cabin_roof_7",
       "cabin_roof_lapin",
-      "bandit_cabin_roof"
+      "bandit_cabin_roof",
+      "bandit_island_4_roof"
     ],
     "name": "cabin roof",
     "sym": "C",
@@ -378,7 +401,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "bandit_camp_1", "bandit_camp_2", "bandit_camp_3", "bandit_camp_4" ],
+    "id": [ "bandit_camp_1", "bandit_camp_2", "bandit_camp_3", "bandit_camp_4", "bandit_island_1", "bandit_island_2" ],
     "name": "wooden fort",
     "sym": "+",
     "color": "brown",
@@ -388,7 +411,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "bandit_camp_1_roof", "bandit_camp_2_roof", "bandit_camp_4_roof" ],
+    "id": [ "bandit_camp_1_roof", "bandit_camp_2_roof", "bandit_camp_4_roof", "bandit_island_1_roof", "bandit_island_2_roof" ],
     "name": "wooden fort",
     "sym": "+",
     "color": "brown",
@@ -997,5 +1020,22 @@
     "sym": "N",
     "color": "light_red",
     "extend": { "flags": [ "RISK_HIGH" ] }
+  },
+  {
+    "type": "overmap_terrain",
+    "id": "bandit_island_3",
+    "name": "field",
+    "sym": ".",
+    "color": "brown",
+    "looks_like": "field",
+    "see_cost": 1
+  },
+  {
+    "type": "overmap_terrain",
+    "id": [ "bandit_island_3_roof", "bandit_dock_1_roof" ],
+    "looks_like": "open_air",
+    "name": "open air",
+    "sym": ".",
+    "color": "blue"
   }
 ]
