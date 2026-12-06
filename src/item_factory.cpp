@@ -1327,6 +1327,9 @@ void Item_factory::check_definitions() const
                     msg += string_format( "invalid slot consuming flag %s used", flag.str() );
                 }
             }
+            if( type->materials.empty() ) {
+                msg += string_format( "armor lacks material for item::wind_resist" );
+            }
         }
 
         if( type->weight < 0_gram ) {
