@@ -20,6 +20,7 @@
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
+#include "map/submap_walkability.h"
 #include "map_iterator.h"
 #include "mapgen/mapgen.h"
 #include "mapgen/mapgen_constructor.h"
@@ -3493,15 +3494,59 @@ void overmap::move_hordes() {
         // frequently. The average horde speed for regular Z's is around 100,
         // or one space per 5 minutes.
         if (one_in(movement_chance) && rng(0, 100) < mg.interest && rng(0, 200) < mg.avg_speed()) {
-            if (mg.abs_pos.x() > mg.target.x()) { mg.abs_pos.x()--; }
-            if (mg.abs_pos.x() < mg.target.x()) { mg.abs_pos.x()++; }
-            if (mg.abs_pos.y() > mg.target.y()) { mg.abs_pos.y()--; }
-            if (mg.abs_pos.y() < mg.target.y()) { mg.abs_pos.y()++; }
+            // Hordes can only cross into an adjacent submap through an opening:
+            // walls and other sealed boundaries stop the horde instead of being
+            // phased through. Submaps missing from memory (unexplored terrain)
+            // stay permissive, matching the coarse overmap-terrain rules above.
+            mapbuffer& mb = MAPBUFFER_REGISTRY.get(dimension_id_);
+            const auto x_step_open = [&](const int dx) -> bool {
+                const submap* const from = mb.lookup_submap_in_memory(mg.abs_pos);
+                if (from == nullptr) { return true; }
+                const submap* const to = mb.lookup_submap_in_memory(
+                    mg.abs_pos + tripoint_rel_sm(dx, 0, 0));
+                if (to == nullptr) { return true; }
+                return dx > 0 ? submap_walkability::crossable_vertical_boundary(*from, *to)
+                              : submap_walkability::crossable_vertical_boundary(*to, *from);
+            };
+            const auto y_step_open = [&](const int dy) -> bool {
+                const submap* const from = mb.lookup_submap_in_memory(mg.abs_pos);
+                if (from == nullptr) { return true; }
+                const submap* const to = mb.lookup_submap_in_memory(
+                    mg.abs_pos + tripoint_rel_sm(0, dy, 0));
+                if (to == nullptr) { return true; }
+                return dy > 0 ? submap_walkability::crossable_horizontal_boundary(*from, *to)
+                              : submap_walkability::crossable_horizontal_boundary(*to, *from);
+            };
+            bool moved = false;
+            if (mg.abs_pos.x() > mg.target.x() && x_step_open(-1)) {
+                mg.abs_pos.x()--;
+                moved = true;
+            }
+            if (mg.abs_pos.x() < mg.target.x() && x_step_open(1)) {
+                mg.abs_pos.x()++;
+                moved = true;
+            }
+            if (mg.abs_pos.y() > mg.target.y() && y_step_open(-1)) {
+                mg.abs_pos.y()--;
+                moved = true;
+            }
+            if (mg.abs_pos.y() < mg.target.y() && y_step_open(1)) {
+                mg.abs_pos.y()++;
+                moved = true;
+            }
 
-            // Erase the group at it's old location, add the group with the new location
-            const auto new_local_pos = project_remain<coords::om>(mg.abs_pos).remainder_tripoint;
-            tmpzg.insert(std::pair<tripoint_om_sm, mongroup>(new_local_pos, mg));
-            zg.erase(it++);
+            if (moved) {
+                // Erase the group at it's old location, add the group with the new location
+                const auto new_local_pos =
+                    project_remain<coords::om>(mg.abs_pos).remainder_tripoint;
+                tmpzg.insert(std::pair<tripoint_om_sm, mongroup>(new_local_pos, mg));
+                zg.erase(it++);
+            } else {
+                // Fully blocked by sealed boundaries: lose extra interest so the
+                // horde eventually gives up instead of grinding against the wall.
+                mg.dec_interest(1);
+                ++it;
+            }
         } else {
             ++it;
         }
