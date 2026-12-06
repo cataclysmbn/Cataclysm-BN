@@ -425,11 +425,30 @@ static auto from_dir(om_direction::type dir) -> size_t {
 // const regional_settings default_region_settings;
 t_regional_settings_map region_settings_map;
 
-namespace {
+static void set_oter_ids();
 
+namespace {
+// HACK: method to force regional settings to be finalized last
+// TODO: add priority system so that when regional settings is generic this is possible
+class oter_type_t_factory: public generic_factory<oter_type_t> {
+public:
+    oter_type_t_factory(const std::string& type_name, const std::string& type_id)
+        : generic_factory<oter_type_t>(type_name, type_id) {}
+    // This finalize function will be called multiple times
+    // This is the one issue I have found with this setup
+    virtual void finalize() override {
+        if (!is_finalized()) {
+            generic_factory<oter_type_t>::finalize();
+
+            for (auto& elem : region_settings_map) { elem.second.finalize(); }
+
+            set_oter_ids();
+        }
+    }
+};
 generic_factory<overmap_land_use_code> land_use_codes(
     "Overmap land use codes", "overmap_land_use_code");
-generic_factory<oter_type_t> terrain_types("Overmap Terrain", "overmap_terrain");
+oter_type_t_factory terrain_types("Overmap Terrain", "overmap_terrain");
 // This is used to store types, you should never load this
 generic_factory<oter_t> terrains("overmap terrain", "overmap_terrain_DONTUSE");
 generic_factory<overmap_special> specials("Overmap Specials", "overmap_special");
@@ -926,11 +945,7 @@ void overmap_terrains::finalize() {
             "ERROR: can't find default overmap settings (region_map_settings 'default'), "
             "cataclysm pending.  And not the fun kind.");
     }
-
     terrain_types.finalize();
-    for (auto& elem : region_settings_map) { elem.second.finalize(); }
-
-    set_oter_ids();
 }
 
 void overmap_terrains::reset() { overmap_labels::reset(); }
