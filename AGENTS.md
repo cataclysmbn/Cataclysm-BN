@@ -41,7 +41,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 } // namespace
 ```
 
-- Collections: **MUST** use `std::ranges`/`std::views`/`ranges::to`/`cata_algo.h` with function-local `using namespace std::views;` and `namespace ranges = std::ranges;`. No manual `it++` loops unless mutation requires it; keep a plain `for` when index access, early break, mutation, or nesting is clearer (no `iota` + `for_each` to avoid loops).
+- Collections: **MUST** use `std::ranges`/`std::views`/`ranges::to`/`src/utils/algo.h` (`cata::ranges::flat_map`, `for_each`, `min_by`/`max_by`, `fold_left`) with function-local `using namespace std::views;` and `namespace ranges = std::ranges;`. No manual `it++` loops unless mutation requires it; keep a plain `for` when index access, early break, mutation, or nesting is clearer (no `iota` + `for_each` to avoid loops).
 - Modern C++23. Keep unused parameter names as comments: `bool /*is_avatar*/`.
 - Avoid modifying headers with >10 usages (SHOULD NOT); add a new header with pure functions.
 - New files go in a subdirectory so clang-format covers them.
