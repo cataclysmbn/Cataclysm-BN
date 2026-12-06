@@ -155,7 +155,7 @@
         ",": "t_dock",
         "^": "t_dock",
         "_": "t_floor",
-        "|": "t_wall_g",
+        "|": { "ter": "t_wall_paintable", "palette": "plaster_wall_palette" },
         "+": "t_door_c",
         "-": "t_railing",
         "E": "t_dock",
@@ -208,6 +208,7 @@
         { "item": "SUS_kitchen_sink", "x": 16, "y": 20, "chance": 90 },
         { "item": "SUS_bathroom_sink", "x": 8, "y": 18, "chance": 90 }
       ],
+      "place_vehicles": [ { "chance": 25, "vehicle": "boats_narrow", "x": 0, "y": 17, "rotation": 270 } ],
       "nested": { "v": { "chunks": [ [ "house_chunk_spawn_firesafe", 50 ], [ "house_chunk_spawn_gunsafe", 50 ] ] } }
     }
   }
