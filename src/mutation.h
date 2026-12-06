@@ -360,8 +360,8 @@ struct mutation_branch {
         static bool trait_is_blacklisted( const trait_id &tid );
 
         /** called after all JSON has been read and performs any necessary cleanup tasks */
-        static void finalize();
-        static void finalize_trait_blacklist();
+        void finalize();
+        static void finalize_all();
 
         /**
          * @name Trait groups

@@ -768,22 +768,18 @@ bool mutation_branch::trait_is_blacklisted( const trait_id &tid )
 
 void mutation_branch::finalize()
 {
-    for( const auto &mdata : get_all() ) {
-        for( const auto &ench : mdata.mut_enchantments ) {
-            const_cast<enchantment &>( ench ).finalize();
-        }
+    for( const auto &ench : mut_enchantments ) {
+        const_cast<enchantment &>( ench ).finalize();
     }
+}
 
+void mutation_branch::finalize_all()
+{
     for( const mutation_branch &branch : get_all() ) {
         for( const mutation_category_id &cat : branch.category ) {
             mutations_category[cat].emplace_back( branch.id );
         }
     }
-    finalize_trait_blacklist();
-}
-
-void mutation_branch::finalize_trait_blacklist()
-{
     for( auto &trait : trait_blacklist ) {
         if( !trait.is_valid() ) {
             debugmsg( "trait on blacklist %s does not exist", trait.c_str() );
