@@ -358,7 +358,8 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
         at(origin.x() + size, home.y()),     at(home.x(), origin.y() - 1),
         at(home.x(), origin.y() + size),
     };
-    const auto generate = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::load_or_generate};
+    const auto generate = mapbuffer_lookup_options{
+        .policy = mapbuffer_lookup_policy::load_or_generate};
     constexpr auto counter = 10'000;
     for (const auto& sm_pos : webs) {
         // Add and remove blood on the web tile, as clear_map does with the fields of an earlier
@@ -371,7 +372,7 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
         rock->activate();
         rock->set_counter(counter);
         REQUIRE(buffer.add_item(tile, std::move(rock), generate) == nullptr);
-        buffer.lookup_submap_in_memory(sm_pos)->last_touched = calendar::turn;
+        buffer.find_resident_submap(sm_pos)->last_touched = calendar::turn;
     }
     g->u.set_moves(100);
     g->u.assign_activity(
@@ -384,9 +385,9 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
     CAPTURE(to_turns<int>(elapsed));
     REQUIRE(project_to<coords::sm>(g->u.abs_pos()).xy() != home.xy());
     REQUIRE(g->m.get_abs_sub() != origin);
-    const auto load = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::load_from_disk};
+    const auto load = mapbuffer_lookup_options{.policy = mapbuffer_lookup_policy::load_from_disk};
     for (const auto& sm_pos : webs) {
-        auto* const sm = buffer.get_submap(sm_pos, load);
+        auto* const sm = buffer.resolve_submap(sm_pos, load);
         REQUIRE(sm != nullptr);
         CAPTURE(sm_pos.to_string(), g->m.contains_abs_sm(sm_pos));
         const auto age = sm->get_field(point_sm_ms(0, 0)).find_field(fd_web)->get_field_age();
