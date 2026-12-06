@@ -17,6 +17,7 @@
 #include "map_helpers.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "trap.h"
 #include "type_id.h"
@@ -959,6 +960,43 @@ TEST_CASE(
     CHECK(count_at_feet(itype_id("test_rock")) == 3);
     const auto planks = count_at_feet(itype_id("test_2x4"));
     CHECK((7 <= planks && planks <= 9));
+}
+
+/// Checks that a player who hacks a card reader opens every locked metal door in a row that
+/// reaches within 3 tiles of it. A player who swipes an ID card opens the whole 4-connected row.
+/// Before the fix, a player who hacked the reader opened only the doors within 3 tiles.
+/// The test hacks a science card reader. A row of 8 locked doors is 2 tiles north of it, and 3 of
+/// these doors are more than 3 tiles away. A lone locked door 6 tiles east must stay locked.
+/// The test sets computer skill 10, intelligence 20 and a fixed seed so that the hack succeeds.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10117
+TEST_CASE("opens_the_whole_door_row_when_hacking_a_card_reader", "[activity][hacking]") {
+    clear_all_state();
+    rng_set_engine_seed(1);
+    auto& here = get_map();
+    auto& you = get_avatar();
+    you.set_skill_level(skill_id("computer"), 10);
+    you.int_cur = 20;
+    const auto locked = ter_str_id("t_door_metal_locked");
+    const auto reader = you.bub_pos() + point_north;
+    here.ter_set(reader, ter_str_id("t_card_science"));
+    auto row = std::vector<tripoint_bub_ms>();
+    for (auto x = -1; x <= 6; ++x) {
+        row.push_back(reader + point(x, -2));
+        here.ter_set(row.back(), locked);
+    }
+    const auto lone_door = reader + point(6, 2);
+    here.ter_set(lone_door, locked);
+    you.assign_activity(
+        std::make_unique<player_activity>(std::make_unique<hacking_activity_actor>()));
+    you.activity->placement = bub_to_abs(reader);
+
+    process_activity(you);
+
+    REQUIRE(here.ter(reader) == ter_str_id("t_card_reader_broken"));
+    CHECK(std::ranges::all_of(row, [&](const auto& p) {
+        return here.ter(p) == ter_str_id("t_door_metal_c");
+    }));
+    CHECK(here.ter(lone_door) == locked);
 }
 
 namespace {

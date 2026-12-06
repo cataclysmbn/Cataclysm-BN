@@ -28,6 +28,9 @@ namespace doors
 */
 void close_door( map &m, Character &who, const tripoint_bub_ms &closep );
 
+/// Opens each row of locked metal doors that reaches within 3 tiles of @p center; true if any opened.
+auto open_locked_door_rows( map &m, const tripoint_bub_ms &center ) -> bool;
+
 } // namespace doors
 
 
