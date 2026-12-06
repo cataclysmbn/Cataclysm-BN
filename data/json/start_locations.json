@@ -556,7 +556,7 @@
   },
   {
     "type": "start_location",
-    "id": "sloc_housebot",
+    "id": "sloc_houseboat",
     "name": "Houseboat",
     "terrain": [ "houseboat" ]
   },
