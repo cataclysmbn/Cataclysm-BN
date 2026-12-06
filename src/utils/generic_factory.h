@@ -178,6 +178,9 @@ public:
                })
              | std::ranges::to<std::vector<named_finalize_check_pair>>();
     }
+    static void reset_all() {
+        for( auto factory : factories ) { factory.reset(); }
+    }
 
     generic_factory_base(std::string type_name, std::string type_id)
         : type_name(type_name),

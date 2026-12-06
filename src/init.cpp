@@ -583,6 +583,7 @@ void DynamicDataLoader::unload_data()
     VehicleSpawn::reset();
     l10n_data::unload_mod_catalogues();
     RGBColor::unload_names();
+    generic_factory_base::reset_all();
 #if defined(TILES)
     reset_mod_tileset();
 #endif
