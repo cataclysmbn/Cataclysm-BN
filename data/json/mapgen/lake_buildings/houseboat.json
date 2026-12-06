@@ -100,9 +100,11 @@
       "items": {
         "B": { "item": "bed", "chance": 50 },
         "b": { "item": "homebooks", "chance": 50, "repeat": 2 },
+        "d": { "item": "SUS_desks_bedroom_unisex", "chance": 50 },
         "D": { "item": "dresser", "chance": 50, "repeat": 4 },
         "n": { "item": "pantry", "chance": 50, "repeat": 4 },
-        "t": { "item": "trash_cart", "chance": 50, "repeat": 2 }
+        "t": { "item": "trash_cart", "chance": 50, "repeat": 2 },
+        "T": { "item": "SUS_toilet", "chance": 100 }
       },
       "place_items": [
         { "item": "SUS_kitchen_misc", "x": 10, "y": 12, "chance": 75 },
@@ -112,6 +114,101 @@
         { "item": "SUS_bathroom_sink", "x": 3, "y": 18, "chance": 75 },
         { "item": "SUS_bathroom_medicine", "x": 3, "y": 19, "chance": 75 }
       ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "om_terrain": [ "houseboat" ],
+    "//": "Most likely purpose-built moored houseboat",
+    "object": {
+      "fill_ter": "t_floor",
+      "rows": [
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        "                        ",
+        " |||||||||||||||||||--  ",
+        " .|ddv_12|_aa_heeh_|p-- ",
+        " .W_h____+_________W..--",
+        " .x___|+||_________x..P-",
+        " .x___|_s|b__nccc__x..P-",
+        " .W_BB|__|b__n_____W..--",
+        " .|DBB|ST|b__n_tsFO|p-- ",
+        " ||||||||||++|||||||--  ",
+        "       ^,H,,,,,,^       ",
+        "       ,,,,,,,,,,       "
+      ],
+      "terrain": {
+        " ": "t_water_dp",
+        ".": "t_floor_noroof",
+        ",": "t_dock",
+        "^": "t_dock",
+        "_": "t_floor",
+        "|": "t_wall_g",
+        "+": "t_door_c",
+        "-": "t_railing",
+        "E": "t_dock",
+        "H": "t_dock",
+        "p": "t_floor_noroof",
+        "P": "t_floor_noroof",
+        "W": "t_wall_glass",
+        "x": "t_door_glass_c"
+      },
+      "furniture": {
+        "^": "f_bitts",
+        "1": "f_washer",
+        "2": "f_dryer",
+        "a": "f_sofa",
+        "b": "f_bookcase",
+        "B": "f_bed",
+        "c": "f_counter",
+        "d": "f_desk",
+        "D": [ "f_dresser", "f_wardrobe" ],
+        "e": "f_table",
+        "E": "f_tourist_table",
+        "F": "f_fridge",
+        "h": "f_chair",
+        "H": "f_camp_chair",
+        "n": "f_cupboard",
+        "O": "f_oven",
+        "p": [ "f_indoor_plant", "f_indoor_plant_y" ],
+        "s": "f_sink",
+        "S": "f_shower",
+        "t": "f_trashcan",
+        "v": "f_woodstove"
+      },
+      "toilets": { "T": {  } },
+      "sealed_item": { "P": { "item": { "item": "seed_rose" }, "furniture": "f_planter_mature" } },
+      "items": {
+        "B": { "item": "bed", "chance": 50 },
+        "b": { "item": "homebooks", "chance": 50, "repeat": 2 },
+        "d": { "item": "SUS_desks_bedroom_unisex", "chance": 75 },
+        "D": { "item": "dresser", "chance": 50, "repeat": 6 },
+        "F": { "item": "SUS_fridge", "chance": 100 },
+        "O": { "item": "SUS_oven", "chance": 100 },
+        "n": { "item": "pantry", "chance": 50, "repeat": 4 },
+        "t": { "item": "trash_cart", "chance": 50, "repeat": 2 },
+        "T": { "item": "SUS_toilet", "chance": 100 }
+      },
+      "place_items": [
+        { "item": "SUS_kitchen_misc", "x": 13, "y": 18, "chance": 90 },
+        { "item": "SUS_junk_drawer", "x": 13, "y": 19, "chance": 90 },
+        { "item": "SUS_pantry", "x": 13, "y": 20, "chance": 90 },
+        { "item": "SUS_kitchen_sink", "x": 16, "y": 20, "chance": 90 },
+        { "item": "SUS_bathroom_sink", "x": 8, "y": 18, "chance": 90 }
+      ],
+      "nested": { "v": { "chunks": [ [ "house_chunk_spawn_firesafe", 50 ], [ "house_chunk_spawn_gunsafe", 50 ] ] } }
     }
   }
 ]
