@@ -76,7 +76,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -91,7 +91,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -106,7 +106,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);

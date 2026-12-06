@@ -345,3 +345,20 @@ TEST_CASE("npc_with_negative_bionic_power_loads_with_zero_power", "[bionics][npc
     CHECK(loaded.get_power_level() == 0_J);
     CHECK(loaded.get_max_power_level() == 0_J);
 }
+
+/// Checks the confirmation prompt for a CBM install with 100% success.
+/// The DEBUG_BIONICS trait sets the success chance to 100%. In tests, every prompt gets "no".
+/// can_install_bionics must return true for an autodoc install of a test CBM, because
+/// the player already picked the CBM in the autodoc menu. A self-install keeps the prompt, so the
+/// result is false.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6282
+TEST_CASE("skips_confirmation_for_flawless_autodoc_install", "[bionics]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_bionics(you);
+    you.set_mutation(trait_id("DEBUG_BIONICS"));
+    const auto& cbm = *item::spawn_temporary("test_bionic")->type;
+
+    CHECK(you.can_install_bionics(cbm, you, true));
+    CHECK_FALSE(you.can_install_bionics(cbm, you, false));
+}

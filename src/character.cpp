@@ -1505,7 +1505,9 @@ void Character::forced_dismount()
         auto mon = mounted_creature.get();
         if( mon->has_flag( MF_RIDEABLE_MECH ) && !mon->type->mech_weapon.is_empty() ) {
             mech = true;
-            remove_item( primary_weapon() );
+            if( primary_weapon().typeId() == mon->type->mech_weapon ) {
+                remove_item( primary_weapon() );
+            }
         }
         mon->mounted_player_id = character_id();
         mon->remove_effect( effect_ridden );

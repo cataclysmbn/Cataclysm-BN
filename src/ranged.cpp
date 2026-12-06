@@ -38,6 +38,7 @@
 #include "itype.h"
 #include "math/line.h"
 #include "magic/magic.h"
+#include "magic/spell_targeting.h"
 #include "map/map.h"
 #include "map/utils/map_functions.h"
 #include "item/material.h"
@@ -4433,7 +4434,8 @@ void target_ui::panel_spell_info( int &text_y )
             fx == "ter_transform" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Effective Spell Radius: %s%s" ), aoes,
-                                      casting->in_aoe( src, dst ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
+                                      casting->in_aoe( src, dst ) &&
+                                      spell_can_affect_caster( *casting ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
         } else if( fx == "cone_attack" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Cone Arc: %s degrees" ), aoes );
