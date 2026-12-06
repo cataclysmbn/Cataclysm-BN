@@ -298,6 +298,8 @@ void field_type::check() const {
 
 auto field_type::count() -> size_t { return all_field_types.size(); }
 
+void field_types::finalize_all() { set_field_type_ids(); }
+
 auto field_types::get_all() -> const std::vector<field_type>& { return all_field_types.get_all(); }
 
 field_type_id fd_null, fd_blood, fd_bile, fd_gibs_flesh, fd_gibs_veggy, fd_web, fd_slime, fd_acid,

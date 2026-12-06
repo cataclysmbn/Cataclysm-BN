@@ -236,7 +236,7 @@ void DynamicDataLoader::add( const std::string &type,
 {
     const auto pair = type_function_map.emplace( type, f );
     assert( !pair.second && string_format(
-                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ) );
+                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ).c_str() );
 }
 
 void DynamicDataLoader::add( const std::string &type,
@@ -248,7 +248,7 @@ void DynamicDataLoader::add( const std::string &type,
         f( obj, src );
     } );
     assert( !pair.second && string_format(
-                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ) );
+                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ).c_str() );
 }
 
 void DynamicDataLoader::add( const std::string &type,
@@ -259,7 +259,7 @@ void DynamicDataLoader::add( const std::string &type,
         f( obj );
     } );
     assert( !pair.second && string_format(
-                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ) );
+                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ).c_str() );
 }
 
 void DynamicDataLoader::initialize()
@@ -374,13 +374,6 @@ void DynamicDataLoader::initialize()
 
     add( "charge_removal_blacklist", charge_removal_blacklist::load );
     add( "to_cbc_migration", to_cbc_migration::load );
-
-    add( "MONSTER", []( const JsonObject & jo, const std::string & src ) {
-        MonsterGenerator::generator().load_monster( jo, src );
-    } );
-    add( "SPECIES", []( const JsonObject & jo, const std::string & src ) {
-        MonsterGenerator::generator().load_species( jo, src );
-    } );
 
     add( "monster_adjustment", &load_monster_adjustment );
     add( "recipe_category", &load_recipe_category );
@@ -624,6 +617,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
                 }
             },
             { _( "Vehicle Groupss" ), &VehicleGroup::finalize },
+            { _( "Field types" ), &field_types::finalize_all },
             { _( "Traps" ), &trap::finalize_all },
             { _( "Terrain" ), &set_ter_ids },
             { _( "Furniture" ), &finalize_furn },
@@ -640,12 +634,6 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 #else
                     calculate_mapgen_weights();
 #endif
-                }
-            },
-            {
-                _( "Monster types" ), []()
-                {
-                    MonsterGenerator::generator().finalize_mtypes();
                 }
             },
             { _( "Monster groups" ), &MonsterGroup::finalize_all },
