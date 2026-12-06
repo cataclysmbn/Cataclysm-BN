@@ -125,12 +125,4 @@ public:
 namespace weather_types {
 /** Get all currently loaded weather types */
 auto get_all() -> const std::vector<weather_type>&;
-/** Finalize all loaded weather types */
-void finalize_all();
-/** Clear all loaded weather types (invalidating any pointers) */
-void reset();
-/** Load weather type from JSON definition */
-void load(const JsonObject& jo, const std::string& src);
-/** Checks all loaded from JSON are valid */
-void check_consistency();
 } // namespace weather_types

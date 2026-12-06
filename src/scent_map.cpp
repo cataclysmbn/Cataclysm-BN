@@ -22,6 +22,7 @@
 #include <cassert>
 #include <cstdlib>
 #include <span>
+#include "type_id_implement.h"
 
 static constexpr int SCENT_RADIUS = 40;
 
@@ -483,25 +484,10 @@ void scent_map::deserialize( const std::string &data, bool is_type )
 
 namespace
 {
-generic_factory<scent_type> scent_factory( "scent_type" );
+generic_factory<scent_type> scent_factory( "Scent types", "scent_type" );
 } // namespace
 
-template<>
-const scent_type &string_id<scent_type>::obj() const
-{
-    return scent_factory.obj( *this );
-}
-
-template<>
-bool string_id<scent_type>::is_valid() const
-{
-    return scent_factory.is_valid( *this );
-}
-
-void scent_type::load_scent_type( const JsonObject &jo, const std::string &src )
-{
-    scent_factory.load( jo, src );
-}
+IMPLEMENT_STRING_AND_INT_IDS( scent_type, scent_factory );
 
 void scent_type::load( const JsonObject &jo, const std::string & )
 {
@@ -514,19 +500,12 @@ const std::vector<scent_type> &scent_type::get_all()
     return scent_factory.get_all();
 }
 
-void scent_type::check_scent_consistency()
+void scent_type::check()
 {
-    for( const scent_type &styp : get_all() ) {
-        for( const species_id &spe : styp.receptive_species ) {
-            if( !spe.is_valid() ) {
-                debugmsg( "scent_type %s has invalid species_id %s in receptive_species", styp.id.c_str(),
-                          spe.c_str() );
-            }
+    for( const species_id &spe : receptive_species ) {
+        if( !spe.is_valid() ) {
+            debugmsg( "scent_type %s has invalid species_id %s in receptive_species", id.c_str(),
+                      spe.c_str() );
         }
     }
-}
-
-void scent_type::reset()
-{
-    scent_factory.reset();
 }

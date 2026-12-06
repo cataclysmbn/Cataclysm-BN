@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 namespace {
-generic_factory<weather_type> weather_type_factory("weather_type");
+generic_factory<weather_type> weather_type_factory("Weather", "weather_type");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(weather_type, weather_type_factory);
@@ -261,16 +261,6 @@ void weather_type::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void weather_types::reset() { weather_type_factory.reset(); }
-
-void weather_types::finalize_all() { weather_type_factory.finalize(); }
-
 auto weather_types::get_all() -> const std::vector<weather_type>& {
     return weather_type_factory.get_all();
-}
-
-void weather_types::check_consistency() { weather_type_factory.check(); }
-
-void weather_types::load(const JsonObject& jo, const std::string& src) {
-    weather_type_factory.load(jo, src);
 }

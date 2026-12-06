@@ -345,9 +345,9 @@ struct mutation_branch {
             const std::map<std::string, std::unique_ptr<lua_mutation_callback_actor>> &actors );
         // For init.cpp: load mutation data from json
         void load( const JsonObject &jo, const std::string &src );
-        static void load_trait( const JsonObject &jo, const std::string &src );
         // For init.cpp: check internal consistency (valid ids etc.) of all mutations
         static void check_consistency();
+        void check() const;
 
         /**
          * Load a trait blacklist specified by the given JSON object.

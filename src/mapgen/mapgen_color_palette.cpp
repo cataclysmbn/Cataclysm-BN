@@ -26,14 +26,10 @@
 #include <utility>
 
 namespace {
-generic_factory<MapgenColorPalette> all_palettes("Mapgen Palettes");
+generic_factory<MapgenColorPalette> all_palettes("Mapgen Palettes", "mapgen_color_palette");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(MapgenColorPalette, all_palettes);
-
-void MapgenColorPalette::load_palette(const JsonObject& jo, const std::string& src) {
-    all_palettes.load(jo, src);
-}
 
 int MapgenColorPalette::next_id = 0;
 
@@ -64,7 +60,6 @@ void MapgenColorPalette::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void MapgenColorPalette::check_definitions() { all_palettes.check(); }
 void MapgenColorPalette::check() const {
     for (auto colorstr : colors) {
         std::optional<RGBColor> color = RGBColor::try_parse(colorstr.obj);
@@ -77,5 +72,3 @@ auto MapgenColorPalette::pick_color(unsigned int seed) const -> std::optional<RG
     std::optional<RGBColor> color = RGBColor::try_parse(colorstr);
     return color;
 }
-
-void MapgenColorPalette::reset() { all_palettes.reset(); }

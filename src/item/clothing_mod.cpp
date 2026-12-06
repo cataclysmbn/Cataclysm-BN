@@ -17,7 +17,7 @@
 
 namespace {
 
-generic_factory<clothing_mod> all_clothing_mods("clothing mods");
+generic_factory<clothing_mod> all_clothing_mods("Clothing mod", "clothing_mod");
 
 } // namespace
 
@@ -117,14 +117,7 @@ auto clothing_mod::has_mod_type(const clothing_mod_type& type) const -> bool {
 
 auto clothing_mod::count() -> size_t { return all_clothing_mods.size(); }
 
-void clothing_mods::load(const JsonObject& jo, const std::string& src) {
-    all_clothing_mods.load(jo, src);
-}
-
-void clothing_mods::reset() {
-    all_clothing_mods.reset();
-    clothing_mods_by_type.clear();
-}
+void clothing_mods::reset() { clothing_mods_by_type.clear(); }
 
 auto clothing_mods::get_all() -> const std::vector<clothing_mod>& {
     return all_clothing_mods.get_all();

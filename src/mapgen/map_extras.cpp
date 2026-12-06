@@ -181,7 +181,7 @@ template <> auto enum_to_string<map_extra_method>(map_extra_method data) -> std:
 
 namespace {
 
-generic_factory<map_extra> extras("map extra");
+generic_factory<map_extra> extras("Map extras", "map_extra");
 
 } // namespace
 
@@ -2849,14 +2849,7 @@ void apply_function(
 
 auto all_functions() -> FunctionMap { return builtin_functions; }
 
-void load(const JsonObject& jo, const std::string& src) { extras.load(jo, src); }
-
-void check_consistency() { extras.check(); }
-
-void reset() {
-    extras.reset();
-    all_function_names.clear();
-}
+void reset() { all_function_names.clear(); }
 
 void debug_spawn_test() {
     uilist mx_menu;

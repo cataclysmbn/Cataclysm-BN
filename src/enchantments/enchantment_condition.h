@@ -63,13 +63,7 @@ class enchantment_condition {
 public:
     enchantment_condition() = default;
 
-    static void load_enchantment_conditions(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
 
     static auto get_all() -> std::vector<enchantment_condition>;
 

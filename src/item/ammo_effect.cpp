@@ -10,7 +10,7 @@
 
 namespace {
 
-generic_factory<ammo_effect> all_ammo_effects("ammo effects");
+generic_factory<ammo_effect> all_ammo_effects("Ammo effects", "ammo_effect");
 
 } // namespace
 
@@ -46,10 +46,8 @@ void ammo_effect::load(const JsonObject& jo, const std::string&) {
 }
 
 void ammo_effect::finalize() {
-    for (const ammo_effect& ae : ammo_effects::get_all()) {
-        const_cast<ammo_effect&>(ae).aoe_field_type = field_type_id(ae.aoe_field_type_name);
-        const_cast<ammo_effect&>(ae).trail_field_type = field_type_id(ae.trail_field_type_name);
-    }
+    aoe_field_type = field_type_id(aoe_field_type_name);
+    trail_field_type = field_type_id(trail_field_type_name);
 }
 
 void ammo_effect::check() const {
@@ -78,21 +76,6 @@ void ammo_effect::check() const {
 }
 
 auto ammo_effect::count() -> size_t { return all_ammo_effects.size(); }
-
-void ammo_effects::load(const JsonObject& jo, const std::string& src) {
-    all_ammo_effects.load(jo, src);
-}
-
-void ammo_effects::finalize_all() {
-    all_ammo_effects.finalize();
-    for (const ammo_effect& ae : all_ammo_effects.get_all()) {
-        const_cast<ammo_effect&>(ae).finalize();
-    }
-}
-
-void ammo_effects::check_consistency() { all_ammo_effects.check(); }
-
-void ammo_effects::reset() { all_ammo_effects.reset(); }
 
 auto ammo_effects::get_all() -> const std::vector<ammo_effect>& {
     return all_ammo_effects.get_all();

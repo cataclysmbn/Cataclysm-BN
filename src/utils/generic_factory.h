@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assign.h"
 #include "catacharset.h"
 #include "debug.h"
 #include "enum_bitset.h"
@@ -9,14 +10,14 @@
 #include "json.h"
 #include "mod_tracker.h"
 #include "output.h"
+#include "string_id.h"
 #include "translations.h"
 #include "units.h"
-#include "utils/assign.h"
-#include "utils/string_id.h"
-#include "utils/wcwidth.h"
+#include "wcwidth.h"
 
 #include <algorithm>
 #include <bitset>
+#include <cassert>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -111,10 +112,94 @@ const my_class &string_id<my_class>::obj() const
 
 template <typename T> class string_id_reader;
 
-template <typename T> class generic_factory {
+// This is needed as a static template that
+// Will apply throughout all generic factory templates
+// So we can assert finalization checks in one spot
+class generic_factory_base {
+public:
+    virtual ~generic_factory_base() = default;
+
+private:
+    inline static std::vector<generic_factory_base*> factories = {};
+
+protected:
+    std::string type_name;
+    std::string type_id;
+    bool _is_finalized = false;
+    void set_finalized(bool val) { _is_finalized = val; }
 
 public:
-    virtual ~generic_factory() = default;
+    /**
+     * Returns whether the factory has been finalized.
+     */
+    bool is_finalized() const { return _is_finalized; }
+    static void assert_all_finalized() {
+        for (generic_factory_base* base : factories) {
+            if (!base->is_finalized()) {
+                throw std::runtime_error(
+                    string_format("Generic factory for %s is unfinalized", base->type_name));
+            }
+        }
+    }
+    using named_load_pair =
+        std::pair<std::string, std::function<void(const JsonObject&, const std::string&)>>;
+    using named_finalize_check_pair = std::pair<std::string, std::function<void()>>;
+
+    static std::vector<named_load_pair> get_all_loaders() {
+        return factories | std::views::transform([](auto base) {
+                   const auto loader = [base](const JsonObject& jo, const std::string& src) {
+                       base->load(jo, src);
+                   };
+                   return std::make_pair(base->type_id, loader);
+               })
+             | std::ranges::to<std::vector<named_load_pair>>();
+    }
+
+    static std::vector<named_finalize_check_pair> get_all_deferred_loaders() {
+        return factories | std::views::transform([](auto base) {
+                   const auto finalizer = [base]() { base->load_deferred(); };
+                   return std::make_pair(base->type_name, finalizer);
+               })
+             | std::ranges::to<std::vector<named_finalize_check_pair>>();
+    }
+
+    static std::vector<named_finalize_check_pair> get_all_finalizers() {
+        return factories | std::views::transform([](auto base) {
+                   const auto finalizer = [base]() { base->finalize(); };
+                   return std::make_pair(base->type_name, finalizer);
+               })
+             | std::ranges::to<std::vector<named_finalize_check_pair>>();
+    }
+
+    static std::vector<named_finalize_check_pair> get_all_checkers() {
+        return factories | std::views::transform([](auto base) {
+                   const auto checker = [base]() { base->check(); };
+                   return std::make_pair(base->type_name, checker);
+               })
+             | std::ranges::to<std::vector<named_finalize_check_pair>>();
+    }
+
+    generic_factory_base(std::string type_name, std::string type_id)
+        : type_name(type_name),
+          type_id(type_id) {
+        factories.push_back(this);
+    }
+
+    virtual void load(const JsonObject& jo, const std::string& src) = 0;
+
+    virtual void load_deferred() = 0;
+
+    virtual void finalize() = 0;
+
+    virtual void check() const = 0;
+
+    virtual void reset() = 0;
+};
+
+template <typename T> class generic_factory: public generic_factory_base {
+
+public:
+    virtual ~generic_factory() override = default;
 
 private:
     DynamicDataLoader::deferred_json deferred;
@@ -128,21 +213,16 @@ private:
         do { version++; } while (version == INVALID_VERSION);
     }
 
-    bool _is_finalized = false;
-
 protected:
-    void set_finalized(bool val) { _is_finalized = val; }
-
     std::vector<T> list;
     std::unordered_map<string_id<T>, int_id<T>> map;
     std::unordered_map<std::string, T> abstracts;
 
-    std::string type_name;
     std::string id_member_name;
     std::string alias_member_name;
     std::string legacy_id_member_name;
 
-    auto find_id(const string_id<T>& id, int_id<T>& result) const -> bool {
+    bool find_id(const string_id<T>& id, int_id<T>& result) const {
         if (id._version == version) {
             result = int_id<T>(id._cid);
             return is_valid(result);
@@ -180,6 +260,7 @@ public:
     /**
      * @param type_name A string used in debug messages as the name of `T`,
      * for example "vehicle type".
+     * @param type_id The string used in `type` during loading
      * @param id_member_name The name of the JSON member that contains the id(s) of the
      * loaded object(s).
      * @param alias_member_name Alternate names of the JSON member that contains the id(s) of the
@@ -188,19 +269,14 @@ public:
      * id.
      */
     generic_factory(
-        const std::string& type_name, const std::string& id_member_name = "id",
-        const std::string& alias_member_name = "alias",
+        const std::string& type_name, const std::string& type_id,
+        const std::string& id_member_name = "id", const std::string& alias_member_name = "alias",
         const std::string& legacy_member_name = "ident")
-        : type_name(type_name),
+        : generic_factory_base(type_name, type_id),
           id_member_name(id_member_name),
           alias_member_name(alias_member_name),
           legacy_id_member_name(legacy_member_name),
           dummy_obj() {}
-
-    /**
-     * Returns whether the factory has been finalized.
-     */
-    auto is_finalized() const -> bool { return _is_finalized; }
 
     /**
      * Perform JSON inheritance handling for `T def` and returns true if JsonObject is real.
@@ -212,7 +288,7 @@ public:
      * @return true if `jo` is loaded and false if loading is deferred.
      * @throws JsonError If `jo` is both abstract and real. (contains "abstract" and "id" members)
      */
-    auto handle_inheritance(T& def, const JsonObject& jo, const std::string& src) -> bool {
+    bool handle_inheritance(T& def, const JsonObject& jo, const std::string& src) {
         static const std::string copy_from_member_name("copy-from");
         static const std::string abstract_member_name("abstract");
         if (jo.has_string(copy_from_member_name)) {
@@ -258,7 +334,7 @@ public:
      *
      * @throws JsonError If loading fails for any reason (thrown by `T::load`).
      */
-    void load(const JsonObject& jo, const std::string& src) {
+    void load(const JsonObject& jo, const std::string& src) override {
         const bool strict = is_strict_enabled(src);
 
         static const std::string abstract_member_name("abstract");
@@ -334,7 +410,7 @@ public:
      * The new object replaces any existing object of the same id.
      * The function returns the actual object reference.
      */
-    auto insert(const T& obj) -> T& {
+    T& insert(const T& obj) {
         // this invalidates `_cid` cache for all previously added string_ids,
         // but! it's necessary to invalidate cache for all possibly cached "missed" lookups
         // (lookups for not-yet-inserted elements)
@@ -358,18 +434,27 @@ public:
         return result;
     }
 
+    /** Load all deffered data
+     *  This is done in a seperate method as the class specific finalization may depend on
+     *  Other classes having all their members loaded
+     */
+    virtual void load_deferred() override {
+        DynamicDataLoader::get_instance().load_deferred(deferred);
+        abstracts.clear();
+    }
+
     /** Finalize all entries (derived classes should chain to this method) */
-    virtual void finalize() {
+    virtual void finalize() override {
+        constexpr bool has_finalize = requires(T& t) { t.finalize(); };
+
         if (_is_finalized) {
             debugmsg("Attempted to finalize %s factory multiple times.", type_name);
         }
 
-        DynamicDataLoader::get_instance().load_deferred(deferred);
-        abstracts.clear();
-
         inc_version();
         for (size_t i = 0; i < list.size(); i++) {
             list[i].id.set_cid_version(static_cast<int>(i), version);
+            if constexpr (has_finalize) { list[i].finalize(); }
         }
         set_finalized(true);
     }
@@ -377,22 +462,25 @@ public:
     /**
      * Checks loaded/inserted objects for consistency
      */
-    void check() const {
-        for (const T& obj : list) { obj.check(); }
+    void check() const override {
+        constexpr bool has_check = requires(const T& t) { t.check(); };
+        if constexpr (has_check) {
+            for (const T& obj : list) { obj.check(); }
+        }
     }
     /**
      * Returns the number of loaded objects.
      */
-    auto size() const -> size_t { return list.size(); }
+    size_t size() const { return list.size(); }
     /**
      * Returns whether factory is empty.
      */
-    auto empty() const -> bool { return list.empty(); }
+    bool empty() const { return list.empty(); }
     /**
      * Removes all loaded objects.
      * Postcondition: `size() == 0`
      */
-    void reset() {
+    void reset() override {
         set_finalized(false);
         inc_version();
         list.clear();
@@ -403,7 +491,7 @@ public:
     /**
      * Returns all the loaded objects. It can be used to iterate over them.
      */
-    auto get_all() const -> const std::vector<T>& { return list; }
+    const std::vector<T>& get_all() const { return list; }
     /**
      * @name `string_id/int_id` interface functions
      *
@@ -419,7 +507,7 @@ public:
      * Note: If the id was valid, the returned object can be modified (after
      * casting the const away).
      */
-    auto obj(const int_id<T>& id) const -> const T& {
+    const T& obj(const int_id<T>& id) const {
         if (!is_valid(id)) {
             debugmsg("invalid %s id \"%d\" (max: %d)", type_name, id.to_i(),
                      static_cast<int>(list.size()) - 1);
@@ -434,7 +522,7 @@ public:
      * Note: If the id was valid, the returned object can be modified (after
      * casting the const away).
      */
-    auto obj(const string_id<T>& id) const -> const T& {
+    const T& obj(const string_id<T>& id) const {
         int_id<T> i_id;
         if (!find_id(id, i_id)) {
             debugmsg("invalid %s id \"%s\"", type_name, id.c_str());
@@ -446,21 +534,21 @@ public:
      * Checks whether the factory contains an object with the given id.
      * This function can be used to implement @ref int_id::is_valid().
      */
-    auto is_valid(const int_id<T>& id) const -> bool {
+    bool is_valid(const int_id<T>& id) const {
         return static_cast<size_t>(id.to_i()) < list.size();
     }
     /**
      * Checks whether the factory contains an object with the given id.
      * This function can be used to implement @ref string_id::is_valid().
      */
-    auto is_valid(const string_id<T>& id) const -> bool {
+    bool is_valid(const string_id<T>& id) const {
         int_id<T> dummy;
         return find_id(id, dummy);
     }
     /**
      * Converts string_id<T> to int_id<T>. Returns null_id on failure.
      */
-    auto convert(const string_id<T>& id, const int_id<T>& null_id) const -> int_id<T> {
+    int_id<T> convert(const string_id<T>& id, const int_id<T>& null_id) const {
         int_id<T> result;
         if (find_id(id, result)) { return result; }
         debugmsg("invalid %s id \"%s\"", type_name, id.c_str());
@@ -469,7 +557,7 @@ public:
     /**
      * Converts int_id<T> to string_id<T>. Returns null_id on failure.
      */
-    auto convert(const int_id<T>& id) const -> const string_id<T>& { return obj(id).id; }
+    const string_id<T>& convert(const int_id<T>& id) const { return obj(id).id; }
     /**@}*/
 
     /**
@@ -488,15 +576,15 @@ public:
         int64_t version = -1;
 
     public:
-        auto operator==(const Version& rhs) const -> bool { return version == rhs.version; }
-        auto operator!=(const Version& rhs) const -> bool { return !(rhs == *this); }
+        bool operator==(const Version& rhs) const { return version == rhs.version; }
+        bool operator!=(const Version& rhs) const { return !(rhs == *this); }
     };
 
     // current version of this generic_factory
-    auto get_version() -> Version { return Version(version); }
+    Version get_version() { return Version(version); }
 
     // checks whether given version is the same as current version of this generic_factory
-    auto is_valid(const Version& v) -> bool { return v.version == version; }
+    bool is_valid(const Version& v) { return v.version == version; }
 };
 
 /**
@@ -667,8 +755,7 @@ static_assert(!SupportsProportional<DL>, "enums should not support relative");
 // return.
 template <typename MemberType>
     requires(!SupportsProportional<MemberType>)
-inline auto handle_proportional(const JsonObject& jo, const std::string& name, MemberType&)
-    -> bool {
+inline bool handle_proportional(const JsonObject& jo, const std::string& name, MemberType&) {
     if (jo.has_object("proportional")) {
         JsonObject proportional = jo.get_object("proportional");
         proportional.allow_omitted_members();
@@ -686,8 +773,7 @@ inline auto handle_proportional(const JsonObject& jo, const std::string& name, M
 // So, check if there is a proportional entry, check if it's got a valid value
 // and if it does, multiply the member by it.
 template <SupportsProportional MemberType>
-inline auto handle_proportional(const JsonObject& jo, const std::string& name, MemberType& member)
-    -> bool {
+inline bool handle_proportional(const JsonObject& jo, const std::string& name, MemberType& member) {
     if (jo.has_object("proportional")) {
         JsonObject proportional = jo.get_object("proportional");
         proportional.allow_omitted_members();
@@ -713,7 +799,7 @@ inline auto handle_proportional(const JsonObject& jo, const std::string& name, M
 // return
 template <typename MemberType>
     requires(!SupportsRelative<MemberType>)
-inline auto handle_relative(const JsonObject& jo, const std::string& name, MemberType&) -> bool {
+inline bool handle_relative(const JsonObject& jo, const std::string& name, MemberType&) {
     if (jo.has_object("relative")) {
         JsonObject relative = jo.get_object("relative");
         relative.allow_omitted_members();
@@ -729,8 +815,7 @@ inline auto handle_relative(const JsonObject& jo, const std::string& name, Membe
 // this, so member will contain the value of the thing we inherit from
 // So, check if there is a relative entry, then add it to our member
 template <SupportsRelative MemberType>
-inline auto handle_relative(const JsonObject& jo, const std::string& name, MemberType& member)
-    -> bool {
+inline bool handle_relative(const JsonObject& jo, const std::string& name, MemberType& member) {
     if (jo.has_object("relative")) {
         JsonObject relative = jo.get_object("relative");
         relative.allow_omitted_members();
@@ -801,12 +886,11 @@ inline void optional(
  * Reads a string and stores the first byte of it in `sym`. Throws if the input contains more
  * or less than one byte.
  */
-auto one_char_symbol_reader(const JsonObject& jo, const std::string& member_name, int& sym, bool)
-    -> bool;
+bool one_char_symbol_reader(const JsonObject& jo, const std::string& member_name, int& sym, bool);
 
 /**
  * Reads a UTF-8 string (or int as legacy fallback) and stores Unicode codepoint of it in `symbol`.
  * Throws if the inputs width is more than one console cell wide.
  */
-auto unicode_codepoint_from_symbol_reader(
-    const JsonObject& jo, const std::string& member_name, uint32_t& member, bool) -> bool;
+bool unicode_codepoint_from_symbol_reader(
+    const JsonObject& jo, const std::string& member_name, uint32_t& member, bool);

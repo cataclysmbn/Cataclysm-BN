@@ -1,0 +1,13 @@
+[
+  {
+    "id": "test_lua_binding",
+    "type": "scenario",
+    "name": "Test Scenario",
+    "points": -3,
+    "description": "Scenario used to test the Lua scenario bindings.",
+    "start_name": "Test Start",
+    "allowed_locs": [ "sloc_house" ],
+    "forced_traits": [ "HAS_NEMESIS" ],
+    "flags": [ "LONE_START" ]
+  }
+]

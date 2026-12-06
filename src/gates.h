@@ -12,10 +12,6 @@ class Character;
 namespace gates
 {
 
-void load( const JsonObject &jo, const std::string &src );
-void check();
-void reset();
-
 /** opens/closes the gate via player's activity */
 void toggle_gate( const tripoint_bub_ms &pos, Character &who );
 /** opens/closes the gate immediately */
