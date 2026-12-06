@@ -20,6 +20,7 @@
 #include "player.h"
 #include "player_activity.h"
 #include "math/point.h"
+#include "utils/algo.h"
 #include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
@@ -33,6 +34,7 @@
 #include <array>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <vector>
@@ -369,4 +371,15 @@ void doors::close_door( map &m, Character &who, const tripoint_bub_ms &closep )
         // TODO: Vary this? Based on strength, broken legs, and so on.
         who.mod_moves( -90 );
     }
+}
+
+auto doors::open_locked_door_rows( map &m, const tripoint_bub_ms &center ) -> bool
+{
+    const auto is_door = [&m]( const tripoint_bub_ms & pos ) { return m.ter( pos ) == t_door_metal_locked; };
+    auto visited = std::unordered_set<tripoint_bub_ms>();
+    const auto row = [&]( const auto & start ) { return ff::point_flood_fill_4_connected( start, visited, is_door ); };
+    auto opened = false;
+    std::ranges::for_each( m.points_in_radius( center, 3 ) | cata::ranges::flat_map( row ),
+    [&]( const auto & door ) { m.ter_set( door, t_door_metal_c ); opened = true; } );
+    return opened;
 }
