@@ -764,8 +764,6 @@ void vpart_info::check() const {
     }
 }
 
-void vpart_info::reset() { all_vparts.reset(); }
-
 auto vpart_info::get_all() -> const std::vector<vpart_info>& { return all_vparts.get_all(); }
 
 auto vpart_info::name() const -> std::string {

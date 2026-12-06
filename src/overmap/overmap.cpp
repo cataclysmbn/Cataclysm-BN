@@ -927,6 +927,7 @@ void overmap_terrains::finalize() {
             "cataclysm pending.  And not the fun kind.");
     }
 
+    terrain_types.finalize();
     for (auto& elem : region_settings_map) { elem.second.finalize(); }
 
     set_oter_ids();

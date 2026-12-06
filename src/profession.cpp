@@ -78,11 +78,6 @@ profession::profession()
 {
 }
 
-void profession::load_profession( const JsonObject &jo, const std::string &src )
-{
-    all_profs.load( jo, src );
-}
-
 class skilllevel_reader : public generic_typed_reader<skilllevel_reader>
 {
     public:
@@ -285,16 +280,12 @@ const std::vector<profession> &profession::get_all()
 
 void profession::reset()
 {
-    all_profs.reset();
     item_substitutions.reset();
 }
 
 void profession::check_definitions()
 {
     item_substitutions.check_consistency();
-    for( const auto &prof : all_profs.get_all() ) {
-        prof.check_definition();
-    }
 }
 
 void profession::check_item_definitions( const itypedecvec &items ) const
@@ -317,7 +308,7 @@ void profession::check_item_definitions( const itypedecvec &items ) const
     }
 }
 
-void profession::check_definition() const
+void profession::check() const
 {
     for( const auto &add : _starting_addictions ) {
         if( !add.type.is_valid() ) {

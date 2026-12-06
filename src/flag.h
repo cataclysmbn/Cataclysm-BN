@@ -488,16 +488,4 @@ class json_flag
 
         /** Load flag definition from JSON */
         void load( const JsonObject &jo, const std::string &src );
-
-        /** Load all flags from JSON */
-        static void load_all( const JsonObject &jo, const std::string &src );
-
-        /** finalize */
-        static void finalize_all( );
-
-        /** Check consistency of all loaded flags */
-        static void check_consistency();
-
-        /** Clear all loaded flags (invalidating any pointers) */
-        static void reset();
 };

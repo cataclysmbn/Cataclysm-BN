@@ -214,18 +214,11 @@ class effect_type
         std::vector<enchantment> base_enchantments;
         std::vector<enchantment> scaling_enchantments;
     public:
-        static void load_effect_types( const JsonObject &jo, const std::string &src );
-
         void load( const JsonObject &jo, const std::string &src );
-
-        static void check_consistency();
-        static void finalize_all();
 
         void check() const;
 
         static auto get_all() -> const std::vector<effect_type> &;
-
-        static void reset();
 };
 
 class effect

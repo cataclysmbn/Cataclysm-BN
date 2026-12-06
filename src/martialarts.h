@@ -24,9 +24,6 @@ struct itype;
 class weapon_category
 {
     public:
-        static void load_weapon_categories( const JsonObject &jo, const std::string &src );
-        static void reset();
-
         void load( const JsonObject &jo, const std::string &src );
 
         static const std::vector<weapon_category> &get_all();
@@ -339,11 +336,6 @@ class ma_style_callback : public uilist_callback
         ~ma_style_callback() override = default;
 };
 
-void load_technique( const JsonObject &jo, const std::string &src );
-void load_martial_art( const JsonObject &jo, const std::string &src );
-void check_martialarts();
-void clear_techniques_and_martial_arts();
-void finialize_martial_arts();
 std::string martialart_difficulty( const matype_id &mstyle );
 
 std::vector<matype_id> all_martialart_types();

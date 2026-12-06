@@ -155,6 +155,14 @@ public:
              | std::ranges::to<std::vector<named_load_pair>>();
     }
 
+    static std::vector<named_finalize_check_pair> get_all_deferred_loaders() {
+        return factories | std::views::transform([](auto base) {
+                   const auto finalizer = [base]() { base->load_deferred(); };
+                   return std::make_pair(base->type_name, finalizer);
+               })
+             | std::ranges::to<std::vector<named_finalize_check_pair>>();
+    }
+
     static std::vector<named_finalize_check_pair> get_all_finalizers() {
         return factories | std::views::transform([](auto base) {
                    const auto finalizer = [base]() { base->finalize(); };
@@ -177,17 +185,21 @@ public:
         factories.push_back(this);
     }
 
-    virtual void load(const JsonObject& jo, const std::string& src);
+    virtual void load(const JsonObject& jo, const std::string& src) = 0;
 
-    virtual void finalize();
+    virtual void load_deferred() = 0;
 
-    virtual void check() const;
+    virtual void finalize() = 0;
+
+    virtual void check() const = 0;
+
+    virtual void reset() = 0;
 };
 
 template <typename T> class generic_factory: public generic_factory_base {
 
 public:
-    virtual ~generic_factory() = default;
+    virtual ~generic_factory() override = default;
 
 private:
     DynamicDataLoader::deferred_json deferred;
@@ -422,6 +434,15 @@ public:
         return result;
     }
 
+    /** Load all deffered data
+     *  This is done in a seperate method as the class specific finalization may depend on
+     *  Other classes having all their members loaded
+     */
+    virtual void load_deferred() override {
+        DynamicDataLoader::get_instance().load_deferred(deferred);
+        abstracts.clear();
+    }
+
     /** Finalize all entries (derived classes should chain to this method) */
     virtual void finalize() override {
         constexpr bool has_finalize = requires(T& t) { t.finalize(); };
@@ -429,9 +450,6 @@ public:
         if (_is_finalized) {
             debugmsg("Attempted to finalize %s factory multiple times.", type_name);
         }
-
-        DynamicDataLoader::get_instance().load_deferred(deferred);
-        abstracts.clear();
 
         inc_version();
         for (size_t i = 0; i < list.size(); i++) {
@@ -462,7 +480,7 @@ public:
      * Removes all loaded objects.
      * Postcondition: `size() == 0`
      */
-    void reset() {
+    void reset() override {
         set_finalized(false);
         inc_version();
         list.clear();

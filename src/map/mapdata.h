@@ -726,11 +726,6 @@ struct furn_t: map_data_common_t {
     LUA_TYPE_OPS(furn_t, id);
 };
 
-void load_furniture(const JsonObject& jo, const std::string& src);
-void load_terrain(const JsonObject& jo, const std::string& src);
-
-void verify_furniture();
-void verify_terrain();
 auto fluid_grid_connected_variant(const furn_id& id) -> std::optional<furn_id>;
 auto fluid_grid_disconnected_variant(const furn_id& id) -> std::optional<furn_id>;
 

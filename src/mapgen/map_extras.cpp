@@ -2849,9 +2849,7 @@ void apply_function(
 
 auto all_functions() -> FunctionMap { return builtin_functions; }
 
-void reset() {
-    all_function_names.clear();
-}
+void reset() { all_function_names.clear(); }
 
 void debug_spawn_test() {
     uilist mx_menu;

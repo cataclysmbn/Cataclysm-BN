@@ -99,13 +99,7 @@ class npc_class
 
         static const npc_class_id &random_common();
 
-        static void load_npc_class( const JsonObject &jo, const std::string &src );
-
         static const std::vector<npc_class> &get_all();
-
-        static void reset_npc_classes();
-
-        static void finalize_all();
 
         static void check_consistency();
 };

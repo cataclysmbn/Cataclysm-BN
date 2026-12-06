@@ -89,11 +89,6 @@ matype_id martial_art_learned_from( const itype &type )
     return type.book->martial_art;
 }
 
-void load_technique( const JsonObject &jo, const std::string &src )
-{
-    ma_techniques.load( jo, src );
-}
-
 // To avoid adding empty entries
 template <typename Container>
 void add_if_exists( const JsonObject &jo, Container &cont, bool was_loaded,
@@ -410,13 +405,6 @@ std::string martialart_difficulty( const matype_id &mstyle )
         diff = _( "extremely hard" );
     }
     return diff;
-}
-
-void clear_techniques_and_martial_arts()
-{
-    martialarts.reset();
-    ma_buffs.reset();
-    ma_techniques.reset();
 }
 
 bool ma_requirements::is_valid_character( const Character &u ) const

@@ -437,14 +437,8 @@ void MonsterGroup::load( const JsonObject &jo, const std::string & /*src*/ )
     }
 }
 
-void MonsterGroup::load_monster_groups( const JsonObject &jo, const std::string &src )
-{
-    all_monster_groups.load( jo, src );
-}
-
 void MonsterGroup::reset()
 {
-    all_monster_groups.reset();
     monster_blacklist.clear();
     monster_whitelist.clear();
     monster_whitelist_is_exclusive = false;
@@ -472,7 +466,6 @@ void MonsterGroup::finalize_all()
     null.id = mongroup_id::NULL_ID();
     null.defaultMonster = mtype_id::NULL_ID();
     all_monster_groups.insert( null );
-    all_monster_groups.finalize();
 }
 
 std::vector<MonsterGroup> MonsterGroup::get_all()
@@ -492,7 +485,6 @@ void MonsterGroup::check_consistency()
             debugmsg( "monster on blacklist %s does not exist", mtid.c_str() );
         }
     }
-    all_monster_groups.check();
 }
 
 void MonsterGroup::check() const

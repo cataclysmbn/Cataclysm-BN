@@ -63,18 +63,3 @@ void overmap_location::finalize() {
         }
     }
 }
-
-void overmap_locations::load(const JsonObject& jo, const std::string& src) {
-    locations.load(jo, src);
-}
-
-void overmap_locations::check_consistency() { locations.check(); }
-
-void overmap_locations::reset() { locations.reset(); }
-
-void overmap_locations::finalize() {
-    locations.finalize();
-    for (const overmap_location& elem : locations.get_all()) {
-        const_cast<overmap_location&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}

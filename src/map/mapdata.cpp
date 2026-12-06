@@ -561,18 +561,6 @@ auto map_data_common_t::get_harvest_names() const -> const std::set<std::string>
     return hid.is_null() ? null_names : hid->names();
 }
 
-void load_furniture(const JsonObject& jo, const std::string& src) {
-    if (furniture_data.empty()) { furniture_data.insert(null_furniture_t()); }
-    furniture_data.load(jo, src);
-}
-
-void load_terrain(const JsonObject& jo, const std::string& src) {
-    if (terrain_data.empty()) { // TODO: This shouldn't live here
-        terrain_data.insert(null_terrain_t());
-    }
-    terrain_data.load(jo, src);
-}
-
 void map_data_common_t::set_flag(const std::string& flag) {
     flags.insert(flag);
     const auto it = ter_bitflags_map.find(flag);
@@ -1298,6 +1286,8 @@ auto ter_t::is_null() const -> bool { return id == ter_str_id::NULL_ID(); }
 auto ter_t::is_diggable() const -> bool { return !digging_results.result_ter->is_null(); }
 
 void ter_t::load(const JsonObject& jo, const std::string& src) {
+    // TODO: This shouldn't be here
+    if (terrain_data.empty()) { terrain_data.insert(null_terrain_t()); }
     connect_group = TERCONN_NONE;
     map_data_common_t::load(jo, src);
     mandatory(jo, was_loaded, "name", name_);
@@ -1495,6 +1485,8 @@ auto furn_t::count() -> size_t { return furniture_data.size(); }
 auto furn_t::is_movable() const -> bool { return move_str_req >= 0; }
 
 void furn_t::load(const JsonObject& jo, const std::string& src) {
+    // TODO: This shouldn't be here
+    if (furniture_data.empty()) { furniture_data.insert(null_furniture_t()); }
     map_data_common_t::load(jo, src);
     mandatory(jo, was_loaded, "name", name_);
     mandatory(jo, was_loaded, "move_cost_mod", movecost);

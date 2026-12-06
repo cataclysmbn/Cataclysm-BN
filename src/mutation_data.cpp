@@ -600,59 +600,60 @@ static void check_consistency( const std::vector<trait_id> &mvec, const trait_id
     }
 }
 
+void mutation_branch::check() const
+{
+    const std::optional<scenttype_id> &s_id = scent_typeid;
+    const std::map<species_id, int> &an_id = anger_relations;
+    for( const auto &style : initial_ma_styles ) {
+        if( !style.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined martial art style %s", id.c_str(), style.c_str() );
+        }
+    }
+    for( const std::string &type : types ) {
+        if( !mutation_type_exists( type ) ) {
+            debugmsg( "mutation %s refers to undefined mutation type %s", id.c_str(), type );
+        }
+    }
+    if( transform ) {
+        const trait_id tid = transform->target;
+        if( !tid.is_valid() ) {
+            debugmsg( "mutation %s transform uses undefined target %s", id.c_str(), tid.c_str() );
+        }
+    }
+    for( const std::pair<species_id, int> elem : an_id ) {
+        if( !elem.first.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined species id %s", id.c_str(), elem.first.c_str() );
+        }
+    }
+    if( s_id && !s_id.value().is_valid() ) {
+        debugmsg( "mutation %s refers to undefined scent type %s", id.c_str(), s_id.value().c_str() );
+    }
+    for( const enchantment_id &ench : enchantments ) {
+        ench->check();
+    }
+    std::set<enchantment_condition_type> incompatible_cond_types = {
+        enchantment_condition_type::ITEM,
+        enchantment_condition_type::ITEM_CHARACTER
+    };
+    for( const auto &ench : mut_enchantments ) {
+        ench.check( incompatible_cond_types );
+    }
+    for( const auto &flag : flags ) {
+        if( !flag.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined mutation flag %s", id, flag );
+        }
+    }
+    ::check_consistency( prereqs, id, "prereq" );
+    ::check_consistency( prereqs2, id, "prereqs2" );
+    ::check_consistency( cancels, id, "cancels" );
+    ::check_consistency( replacements, id, "replacements" );
+    ::check_consistency( additions, id, "additions" );
+}
+
 void mutation_branch::check_consistency()
 {
     mutation_type_check_consistency();
 
-    for( const auto &mdata : get_all() ) {
-        const auto &mid = mdata.id;
-        const std::optional<scenttype_id> &s_id = mdata.scent_typeid;
-        const std::map<species_id, int> &an_id = mdata.anger_relations;
-        for( const auto &style : mdata.initial_ma_styles ) {
-            if( !style.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined martial art style %s", mid.c_str(), style.c_str() );
-            }
-        }
-        for( const std::string &type : mdata.types ) {
-            if( !mutation_type_exists( type ) ) {
-                debugmsg( "mutation %s refers to undefined mutation type %s", mid.c_str(), type );
-            }
-        }
-        if( mid->transform ) {
-            const trait_id tid = mid->transform->target;
-            if( !tid.is_valid() ) {
-                debugmsg( "mutation %s transform uses undefined target %s", mid.c_str(), tid.c_str() );
-            }
-        }
-        for( const std::pair<species_id, int> elem : an_id ) {
-            if( !elem.first.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined species id %s", mid.c_str(), elem.first.c_str() );
-            }
-        }
-        if( s_id && !s_id.value().is_valid() ) {
-            debugmsg( "mutation %s refers to undefined scent type %s", mid.c_str(), s_id.value().c_str() );
-        }
-        for( const enchantment_id &ench : mdata.enchantments ) {
-            ench->check();
-        }
-        std::set<enchantment_condition_type> incompatible_cond_types = {
-            enchantment_condition_type::ITEM,
-            enchantment_condition_type::ITEM_CHARACTER
-        };
-        for( const auto &ench : mdata.mut_enchantments ) {
-            ench.check( incompatible_cond_types );
-        }
-        for( const auto &flag : mdata.flags ) {
-            if( !flag.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined mutation flag %s", mid, flag );
-            }
-        }
-        ::check_consistency( mdata.prereqs, mid, "prereq" );
-        ::check_consistency( mdata.prereqs2, mid, "prereqs2" );
-        ::check_consistency( mdata.cancels, mid, "cancels" );
-        ::check_consistency( mdata.replacements, mid, "replacements" );
-        ::check_consistency( mdata.additions, mid, "additions" );
-    }
     for( const auto &[id, group_ptr] : trait_groups ) {
         group_ptr->check_consistency( id.str() );
     }

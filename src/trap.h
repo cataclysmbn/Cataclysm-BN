@@ -249,11 +249,6 @@ struct trap {
          * Those functions are used by the @ref DynamicDataLoader, see there.
          */
         /**
-         * Loads the trap and adds it to the trapmap, and the traplist.
-         * @throw JsonError if the json is invalid as usual.
-         */
-        static void load_trap( const JsonObject &jo, const std::string &src );
-        /**
          * Releases the loaded trap objects in trapmap and traplist.
          */
         static void reset();
@@ -264,10 +259,6 @@ struct trap {
          */
         static void finalize_all();
         void finalize();
-        /**
-         * Checks internal consistency (reference to other things like item ids etc.)
-         */
-        static void check_consistency();
         void check() const;
 
         const std::map<trap_id, std::unique_ptr<lua_itrap_actor>> &get_itrap_callbacks();

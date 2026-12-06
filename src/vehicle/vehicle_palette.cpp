@@ -48,7 +48,6 @@ void VehiclePalette::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void VehiclePalette::check_definitions() { all_palettes.check(); }
 void VehiclePalette::check() const {
     for (auto colorlist : colors) {
         for (auto colorstr : colorlist) {

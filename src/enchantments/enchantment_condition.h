@@ -65,8 +65,6 @@ public:
 
     void load(const JsonObject& jo, const std::string& src);
 
-    void check() const;
-
     static auto get_all() -> std::vector<enchantment_condition>;
 
     static void reset();
