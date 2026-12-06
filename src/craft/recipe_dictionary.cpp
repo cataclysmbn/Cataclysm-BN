@@ -2,7 +2,6 @@
 
 #include "cata_utility.h"
 #include "debug.h"
-#include "fmtlib_core.h"
 #include "init.h"
 #include "input.h"
 #include "item.h"
