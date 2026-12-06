@@ -1049,38 +1049,24 @@ bool zone_manager::custom_loot_has( const tripoint_abs_ms &where, const item *it
 std::unordered_set<tripoint_abs_ms> zone_manager::get_near( const zone_type_id &type,
         const tripoint_abs_ms &where, int range, const item *it, const faction_id &fac ) const
 {
-    const auto &point_set = get_point_set( type, fac );
+    return get_near( { .type = type, .where = where, .range = range, .it = it, .fac = fac } );
+}
+
+auto zone_manager::get_near( const near_search &search ) const ->
+std::unordered_set<tripoint_abs_ms>
+{
     auto near_point_set = std::unordered_set<tripoint_abs_ms>();
-
-    for( auto &point : point_set ) {
-        if( point.z() == where.z() ) {
-            if( square_dist( point, where ) <= range ) {
-                if( it && has( zone_LOOT_CUSTOM, point ) ) {
-                    if( custom_loot_has( point, it ) ) {
-                        near_point_set.insert( point );
-                    }
-                } else {
-                    near_point_set.insert( point );
-                }
+    const auto add_near = [&]( const std::unordered_set<tripoint_abs_ms> &points ) {
+        for( const auto &point : points ) {
+            if( ( search.any_z || point.z() == search.where.z() ) &&
+                square_dist( point, search.where ) <= search.range &&
+                !( search.it && has( zone_LOOT_CUSTOM, point ) && !custom_loot_has( point, search.it ) ) ) {
+                near_point_set.insert( point );
             }
         }
-    }
-
-    const auto &vzone_set = get_vzone_set( type, fac );
-    for( auto &point : vzone_set ) {
-        if( point.z() == where.z() ) {
-            if( square_dist( point, where ) <= range ) {
-                if( it && has( zone_LOOT_CUSTOM, point ) ) {
-                    if( custom_loot_has( point, it ) ) {
-                        near_point_set.insert( point );
-                    }
-                } else {
-                    near_point_set.insert( point );
-                }
-            }
-        }
-    }
-
+    };
+    add_near( get_point_set( search.type, search.fac ) );
+    add_near( get_vzone_set( search.type, search.fac ) );
     return near_point_set;
 }
 
@@ -1127,29 +1113,31 @@ zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
         const tripoint_abs_ms &where, int range ) const
 {
     const item_category &cat = it.get_category();
+    // Sorting reaches loot zones on every z-level.
+    const auto has_dest = [&]( const zone_type_id & type, const item *filter = nullptr ) {
+        return !get_near( { .type = type, .where = where, .range = range, .it = filter, .any_z = true } ).empty();
+    };
 
-    if( has_near( zone_LOOT_CUSTOM, where, range ) ) {
-        if( !get_near( zone_LOOT_CUSTOM, where, range, &it ).empty() ) {
-            return zone_LOOT_CUSTOM;
-        }
+    if( has_dest( zone_LOOT_CUSTOM, &it ) ) {
+        return zone_LOOT_CUSTOM;
     }
     if( it.has_flag( STATIC( flag_id( "FIREWOOD" ) ) ) ) {
-        if( has_near( zone_LOOT_WOOD, where, range ) ) {
+        if( has_dest( zone_LOOT_WOOD ) ) {
             return zone_LOOT_WOOD;
         }
     }
     if( it.is_corpse() ) {
-        if( has_near( zone_LOOT_CORPSE, where, range ) ) {
+        if( has_dest( zone_LOOT_CORPSE ) ) {
             return zone_LOOT_CORPSE;
         }
     }
 
     std::optional<zone_type_id> zone_check_first = cat.priority_zone( it );
-    if( zone_check_first && has_near( *zone_check_first, where, range ) ) {
+    if( zone_check_first && has_dest( *zone_check_first ) ) {
         return *zone_check_first;
     }
 
-    if( cat.zone() && has_near( *cat.zone(), where, range ) ) {
+    if( cat.zone() && has_dest( *cat.zone() ) ) {
         return *cat.zone();
     }
 
@@ -1159,23 +1147,23 @@ zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
         // skip food without comestible, like MREs
         if( const item *it_food = it.get_food() ) {
             if( it_food->get_comestible()->comesttype == "DRINK" ) {
-                if( !preserves && it_food->goes_bad() && has_near( zone_LOOT_PDRINK, where, range ) ) {
+                if( !preserves && it_food->goes_bad() && has_dest( zone_LOOT_PDRINK ) ) {
                     return zone_LOOT_PDRINK;
-                } else if( has_near( zone_LOOT_DRINK, where, range ) ) {
+                } else if( has_dest( zone_LOOT_DRINK ) ) {
                     return zone_LOOT_DRINK;
                 }
             }
 
-            if( !preserves && it_food->goes_bad() && has_near( zone_LOOT_PFOOD, where, range ) ) {
+            if( !preserves && it_food->goes_bad() && has_dest( zone_LOOT_PFOOD ) ) {
                 return zone_LOOT_PFOOD;
             }
         }
-        if( has_near( zone_LOOT_FOOD, where, range ) ) {
+        if( has_dest( zone_LOOT_FOOD ) ) {
             return zone_LOOT_FOOD;
         }
     }
 
-    if( has_near( zone_LOOT_DUMP, where, range ) ) {
+    if( has_dest( zone_LOOT_DUMP ) ) {
         return zone_LOOT_DUMP;
     }
 
