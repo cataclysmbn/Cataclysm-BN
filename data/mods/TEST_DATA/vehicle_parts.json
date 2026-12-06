@@ -25,5 +25,11 @@
     "copy-from": "cargo_space",
     "name": { "str": "TEST small cargo space" },
     "size": "75 L"
+  },
+  {
+    "id": "test_aisle",
+    "type": "vehicle_part",
+    "copy-from": "aisle_vertical",
+    "name": { "str": "TEST aisle" }
   }
 ]

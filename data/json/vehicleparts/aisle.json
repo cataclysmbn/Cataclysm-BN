@@ -21,7 +21,8 @@
         "using": [ [ "welding_standard", 5 ], [ "vehicle_repair_small_metal", 3 ] ]
       }
     },
-    "flags": [ "AISLE", "BOARDABLE" ],
+    "size": "25 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO" ],
     "breaks_into": "ig_vp_sheet_metal",
     "damage_reduction": { "all": 28 }
   },
@@ -47,7 +48,8 @@
         "using": [ [ "welding_standard", 5 ], [ "vehicle_repair_small_metal", 3 ] ]
       }
     },
-    "flags": [ "AISLE", "BOARDABLE" ],
+    "size": "25 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO" ],
     "breaks_into": "ig_vp_sheet_metal",
     "damage_reduction": { "all": 28 }
   },
@@ -69,7 +71,8 @@
       "removal": { "skills": [ [ "mechanics", 2 ] ], "time": "30 m", "qualities": [ { "id": "SAW_M", "level": 1 } ] },
       "repair": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [ [ "vehicle_repair_carbon", 3 ] ] }
     },
-    "flags": [ "AISLE", "BOARDABLE", "SHOCK_RESISTANT" ],
+    "size": "25 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO", "SHOCK_RESISTANT" ],
     "breaks_into": "ig_vp_carbon",
     "damage_reduction": { "all": 28 }
   },
@@ -91,7 +94,8 @@
       "removal": { "skills": [ [ "mechanics", 1 ] ], "time": "30 m", "qualities": [ { "id": "SAW_M", "level": 1 } ] },
       "repair": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [ [ "vehicle_repair_carbon", 3 ] ] }
     },
-    "flags": [ "AISLE", "BOARDABLE", "SHOCK_RESISTANT" ],
+    "size": "25 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO", "SHOCK_RESISTANT" ],
     "breaks_into": "ig_vp_carbon",
     "damage_reduction": { "all": 28 }
   },
@@ -117,7 +121,8 @@
         "using": [ [ "nail_any_adhesive", 2 ], [ "wood_structural_small", 1 ] ]
       }
     },
-    "flags": [ "AISLE", "BOARDABLE" ],
+    "size": "25 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO" ],
     "breaks_into": [ { "item": "splinter", "count": [ 7, 9 ] }, { "item": "nail", "charges": [ 5, 10 ] } ],
     "damage_reduction": { "all": 16 }
   },
@@ -143,7 +148,8 @@
         "using": [ [ "nail_any_adhesive", 2 ], [ "wood_structural_small", 1 ] ]
       }
     },
-    "flags": [ "AISLE", "BOARDABLE" ],
+    "size": "25 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO" ],
     "breaks_into": [ { "item": "splinter", "count": [ 7, 9 ] }, { "item": "nail", "charges": [ 5, 10 ] } ],
     "damage_reduction": { "all": 16 }
   }
