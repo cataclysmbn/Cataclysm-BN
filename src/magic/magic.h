@@ -344,7 +344,7 @@ public:
      * All spells in the game.
      */
     static auto get_all() -> const std::vector<spell_type>&;
-    static void check_consistency();
+    void check() const;
     static void reset_all();
     auto is_valid() const -> bool;
 

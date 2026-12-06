@@ -22,7 +22,8 @@
 namespace
 {
 // Default id & alias name, legacy id name is `name`
-generic_factory<MonsterGroup> all_monster_groups( "Monster Groups", "id", "alias", "name" );
+generic_factory<MonsterGroup> all_monster_groups( "Monster Groups", "monstergroup", "id", "alias",
+        "name" );
 std::unordered_set<std::string> monster_blacklist;
 std::unordered_set<std::string> monster_whitelist;
 std::unordered_set<std::string> monster_categories_blacklist;

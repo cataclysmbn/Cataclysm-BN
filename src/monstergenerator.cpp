@@ -279,8 +279,8 @@ bool string_id<species_type>::is_valid() const
 }
 
 MonsterGenerator::MonsterGenerator()
-    : mon_templates( "monster type" )
-    , mon_species( "species" )
+    : mon_templates( "Monster Types", "MONSTER" )
+    , mon_species( "Species", "SPECIES" )
 {
     mon_templates->insert( mtype() );
     mon_species->insert( species_type() );

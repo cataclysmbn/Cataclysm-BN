@@ -223,6 +223,10 @@ private:
 public:
     oter_str_id id; // definitive identifier.
 
+    // TODO: Figure out if there is a better way to do this
+    void load(const JsonObject& jo, const std::string& src) {}
+    bool was_loaded = true;
+
     oter_t();
     oter_t(const oter_type_t& type);
     oter_t(const oter_type_t& type, om_direction::type dir);

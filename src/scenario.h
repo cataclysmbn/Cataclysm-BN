@@ -79,7 +79,7 @@ class scenario
         /** calls @ref check_definition for each scenario */
         static void check_definitions();
         /** Check that item definitions are valid */
-        void check_definition() const;
+        void check() const;
 
         const string_id<scenario> &ident() const;
         std::string gender_appropriate_name( bool male ) const;

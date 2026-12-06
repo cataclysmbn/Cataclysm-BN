@@ -93,6 +93,7 @@ struct ma_requirements {
     bool is_valid_weapon( const item &i ) const;
 
     void load( const JsonObject &jo, const std::string &src );
+    void check( const std::string &source = "" ) const;
 };
 
 class ma_technique
@@ -101,6 +102,7 @@ class ma_technique
         ma_technique();
 
         void load( const JsonObject &jo, const std::string &src );
+        void check() const;
 
         matec_id id;
         bool was_loaded = false;
@@ -237,6 +239,8 @@ class ma_buff
         bool stealthy = false; // do we make less noise when moving?
 
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
+        void check() const;
 
         LUA_TYPE_OPS( ma_buff, id );
 };
@@ -247,6 +251,7 @@ class martialart
         martialart();
 
         void load( const JsonObject &jo, const std::string &src );
+        void check() const;
 
         // modifies a Character's "current" stats with various types of bonuses
         void apply_static_buffs( Character &u ) const;

@@ -92,6 +92,8 @@ class npc_class
         const item_group_id &get_shopkeeper_items() const;
 
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
+        void check() const;
 
         static const npc_class_id &from_legacy_int( int i );
 

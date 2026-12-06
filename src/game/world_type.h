@@ -67,6 +67,7 @@ public:
 
     void load(const JsonObject& jo, const std::string& src);
     void check() const;
+    void finalize();
 };
 
 namespace world_types {

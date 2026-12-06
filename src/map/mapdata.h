@@ -720,6 +720,7 @@ struct furn_t: map_data_common_t {
 
     void load(const JsonObject& jo, const std::string& src) override;
     void check() const override;
+    void finalize();
     static auto get_all() -> const std::vector<furn_t>&;
 
     LUA_TYPE_OPS(furn_t, id);

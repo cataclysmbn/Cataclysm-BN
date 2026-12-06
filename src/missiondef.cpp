@@ -184,7 +184,7 @@ std::string enum_to_string<mission_goal>( mission_goal data )
 }
 } // namespace io
 
-generic_factory<mission_type> mission_type_factory( "mission_type" );
+generic_factory<mission_type> mission_type_factory( "Missions", "mission_definition" );
 static DynamicDataLoader::deferred_json deferred;
 
 IMPLEMENT_STRING_AND_INT_IDS( mission_type, mission_type_factory );

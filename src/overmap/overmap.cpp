@@ -427,10 +427,12 @@ t_regional_settings_map region_settings_map;
 
 namespace {
 
-generic_factory<overmap_land_use_code> land_use_codes("overmap land use codes");
-generic_factory<oter_type_t> terrain_types("overmap terrain type");
-generic_factory<oter_t> terrains("overmap terrain");
-generic_factory<overmap_special> specials("overmap special");
+generic_factory<overmap_land_use_code> land_use_codes(
+    "Overmap land use codes", "overmap_land_use_code");
+generic_factory<oter_type_t> terrain_types("Overmap Terrain", "overmap_terrain");
+// This is used to store types, you should never load this
+generic_factory<oter_t> terrains("overmap terrain", "overmap_terrain_DONTUSE");
+generic_factory<overmap_special> specials("Overmap Specials", "overmap_special");
 
 } // namespace
 IMPLEMENT_STRING_AND_INT_IDS(overmap_land_use_code, land_use_codes);
@@ -493,20 +495,6 @@ void overmap_land_use_code::load(const JsonObject& jo, const std::string& src) {
 void overmap_land_use_code::finalize() {}
 
 void overmap_land_use_code::check() const {}
-
-void overmap_land_use_codes::load(const JsonObject& jo, const std::string& src) {
-    land_use_codes.load(jo, src);
-}
-
-void overmap_land_use_codes::finalize() {
-    for (const auto& elem : land_use_codes.get_all()) {
-        const_cast<overmap_land_use_code&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void overmap_land_use_codes::check_consistency() { land_use_codes.check(); }
-
-void overmap_land_use_codes::reset() { land_use_codes.reset(); }
 
 auto overmap_land_use_codes::get_all() -> const std::vector<overmap_land_use_code>& {
     return land_use_codes.get_all();
@@ -591,31 +579,10 @@ void overmap_special_spawns::deserialize(const JsonObject& jo) {
     jo.read("radius", radius);
 }
 
-void overmap_specials::load(const JsonObject& jo, const std::string& src) {
-    specials.load(jo, src);
-}
-
 void city_buildings::load(const JsonObject& jo, const std::string& src) {
     // Just an alias
     overmap_specials::load(jo, src);
 }
-
-void overmap_specials::finalize() {
-    for (const auto& elem : specials.get_all()) {
-        const_cast<overmap_special&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void overmap_specials::finalize_mapgen_parameters() {
-    for (const auto& elem : specials.get_all()) {
-        // This cast is ugly, but safe.
-        const_cast<overmap_special&>(elem).finalize_mapgen_parameters();
-    }
-}
-
-void overmap_specials::check_consistency() { specials.check(); }
-
-void overmap_specials::reset() { specials.reset(); }
 
 auto overmap_specials::get_all() -> const std::vector<overmap_special>& {
     return specials.get_all();
@@ -775,7 +742,12 @@ void oter_type_t::load(const JsonObject& jo, const std::string& src) {
     }
 }
 
-void oter_type_t::check() const {}
+void oter_type_t::check() const {
+    if (static_spawns.group && !static_spawns.group.is_valid()) {
+        debugmsg("Invalid monster group \"%s\" in spawns of \"%s\".", static_spawns.group.c_str(),
+                 id.c_str());
+    }
+}
 
 void oter_type_t::finalize() {
     directional_peers.clear(); // In case of a second finalization.
@@ -928,19 +900,7 @@ auto oter_t::is_hardcoded() const -> bool {
     return hardcoded_mapgen.contains(get_mapgen_id());
 }
 
-void overmap_terrains::load(const JsonObject& jo, const std::string& src) {
-    terrain_types.load(jo, src);
-}
-
 void overmap_terrains::check_consistency() {
-    for (const auto& elem : terrain_types.get_all()) {
-        elem.check();
-        if (elem.static_spawns.group && !elem.static_spawns.group.is_valid()) {
-            debugmsg("Invalid monster group \"%s\" in spawns of \"%s\".",
-                     elem.static_spawns.group.c_str(), elem.id.c_str());
-        }
-    }
-
     for (const auto& elem : terrains.get_all()) {
         const std::string mid = elem.get_mapgen_id();
 
@@ -961,12 +921,6 @@ void overmap_terrains::check_consistency() {
 }
 
 void overmap_terrains::finalize() {
-    terrain_types.finalize();
-
-    for (const auto& elem : terrain_types.get_all()) {
-        const_cast<oter_type_t&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-
     if (!region_settings_map.contains("default")) {
         debugmsg(
             "ERROR: can't find default overmap settings (region_map_settings 'default'), "
@@ -978,11 +932,7 @@ void overmap_terrains::finalize() {
     set_oter_ids();
 }
 
-void overmap_terrains::reset() {
-    terrain_types.reset();
-    terrains.reset();
-    overmap_labels::reset();
-}
+void overmap_terrains::reset() { overmap_labels::reset(); }
 
 auto overmap_terrains::get_all() -> const std::vector<oter_t>& { return terrains.get_all(); }
 
@@ -2636,11 +2586,6 @@ void overmap_special::finalize() {
         .finalize("overmap special " + id.str(), default_locations_);
 
     for (auto& elem : connections) { elem.finalize(); }
-}
-
-void overmap_special::finalize_mapgen_parameters() {
-    // Extract all the map_special-scoped params from the constituent terrains
-    // and put them here
     std::string context = string_format("overmap_special %s", id.str());
     for (oter_str_id& t : all_terrains()) {
         std::string mapgen_id = t->get_mapgen_id();

@@ -26,14 +26,10 @@
 #include <utility>
 
 namespace {
-generic_factory<VehiclePalette> all_palettes("Vehicle Palettes");
+generic_factory<VehiclePalette> all_palettes("Vehicle Palettes", "vehicle_color_palette");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(VehiclePalette, all_palettes);
-
-void VehiclePalette::load_palette(const JsonObject& jo, const std::string& src) {
-    all_palettes.load(jo, src);
-}
 
 void VehiclePalette::load(const JsonObject& jo, const std::string&) {
     if (jo.has_bool("clear") && jo.get_bool("clear")) {
@@ -84,5 +80,3 @@ auto VehiclePalette::pick_colors() const -> std::vector<RGBColor> {
     }
     return result;
 }
-
-void VehiclePalette::reset() { all_palettes.reset(); }

@@ -39,8 +39,8 @@ namespace {
 
 const units::volume DEFAULT_MAX_VOLUME_IN_SQUARE = units::from_liter(1000);
 
-generic_factory<ter_t> terrain_data("terrain");
-generic_factory<furn_t> furniture_data("furniture");
+generic_factory<ter_t> terrain_data("Terrain", "terrain");
+generic_factory<furn_t> furniture_data("Furniture", "furniture");
 
 auto is_json_check_strict(const std::string& src) -> bool {
     return json_report_strict || is_strict_enabled(src);
@@ -1760,19 +1760,18 @@ auto fluid_grid_disconnected_variant(const furn_id& id) -> std::optional<furn_id
     return furn_id(iter->second);
 }
 
-void finalize_furn() {
-    set_furn_ids();
-    // Legacy
-    for (const furn_t& furn : furniture_data.get_all()) {
-        if (furn.examine == iexamine::workbench) {
-            furn_t& furn_mutable = const_cast<furn_t&>(furn);
-            if (furn_mutable.deployed_item.is_valid()) {
-                furn_mutable.examine = iexamine::deployed_furniture;
-            } else {
-                furn_mutable.examine = iexamine::none;
-            }
+void furn_t::finalize() {
+    if (examine == iexamine::workbench) {
+        if (deployed_item.is_valid()) {
+            examine = iexamine::deployed_furniture;
+        } else {
+            examine = iexamine::none;
         }
     }
+}
+
+void finalize_furn() {
+    set_furn_ids();
     build_fluid_grid_variant_maps();
 }
 
@@ -1817,9 +1816,4 @@ void activity_data_furn::load(const JsonObject& jo) {
     optional(jo, was_loaded, "result", result_, f_null.id());
     activity_data_common::load(jo);
     valid_ = true;
-}
-
-void check_furniture_and_terrain() {
-    terrain_data.check();
-    furniture_data.check();
 }

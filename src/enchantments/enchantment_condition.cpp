@@ -13,16 +13,12 @@
 #include <vector>
 
 namespace {
-generic_factory<enchantment_condition> all_enchantment_conditions("Enchantment flags");
+generic_factory<enchantment_condition> all_enchantment_conditions(
+    "Enchantment conditions", "enchantment_condition");
 void reset_condition_functions();
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment_condition, all_enchantment_conditions);
-
-void enchantment_condition::load_enchantment_conditions(
-    const JsonObject& jo, const std::string& src) {
-    all_enchantment_conditions.load(jo, src);
-}
 
 void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "condition_type", cond_type,
@@ -31,20 +27,11 @@ void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*
     mandatory(jo, was_loaded, "condition_info", condition_info);
 }
 
-void enchantment_condition::check() const {}
-
-void enchantment_condition::check_consistency() { all_enchantment_conditions.check(); }
-
-
 auto enchantment_condition::get_all() -> std::vector<enchantment_condition> {
     return all_enchantment_conditions.get_all();
 }
 
-void enchantment_condition::reset() {
-    all_enchantment_conditions.reset();
-    reset_condition_functions();
-}
-
+void enchantment_condition::reset() { reset_condition_functions(); }
 
 auto enchantment_condition::item_condition(const item& it) const -> bool {
     return condition_functions[condition_function]->check_item_condition(it);

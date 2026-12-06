@@ -34,7 +34,7 @@ TraitGroupMap trait_groups;
 
 namespace
 {
-generic_factory<mutation_branch> trait_factory( "trait" );
+generic_factory<mutation_branch> trait_factory( "Mutations", "mutation" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( mutation_branch, trait_factory );
@@ -262,11 +262,6 @@ static social_modifiers load_mutation_social_mods( const JsonObject &jo )
     jo.read( "persuade", ret.persuade );
     jo.read( "intimidate", ret.intimidate );
     return ret;
-}
-
-void mutation_branch::load_trait( const JsonObject &jo, const std::string &src )
-{
-    trait_factory.load( jo, src );
 }
 
 mut_transform::mut_transform() : active( false ), moves( 0 ) {}
@@ -704,7 +699,6 @@ void mutation_branch::resolve_lua_callbacks(
 void mutation_branch::reset_all()
 {
     mutations_category.clear();
-    trait_factory.reset();
     trait_blacklist.clear();
     trait_groups.clear();
     trait_groups.emplace( trait_group::Trait_group_tag( "EMPTY_GROUP" ),

@@ -53,26 +53,16 @@ static const flag_id json_flag_UNARMED_WEAPON( "UNARMED_WEAPON" );
 
 namespace
 {
-generic_factory<weapon_category> weapon_category_factory( "weapon category" );
-generic_factory<ma_technique> ma_techniques( "martial art technique" );
-generic_factory<martialart> martialarts( "martial art style" );
-generic_factory<ma_buff> ma_buffs( "martial art buff" );
+generic_factory<weapon_category> weapon_category_factory( "Weapon categories", "weapon_category" );
+generic_factory<ma_technique> ma_techniques( "Martial Art Techniques", "technique" );
+generic_factory<martialart> martialarts( "Martial arts", "martial_art" );
+generic_factory<ma_buff> ma_buffs( "Martial Art buffs", "martial_art_buff" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( weapon_category, weapon_category_factory );
 IMPLEMENT_STRING_AND_INT_IDS( ma_technique, ma_techniques );
 IMPLEMENT_STRING_AND_INT_IDS( martialart, martialarts );
 IMPLEMENT_STRING_AND_INT_IDS( ma_buff, ma_buffs );
-
-void weapon_category::load_weapon_categories( const JsonObject &jo, const std::string &src )
-{
-    weapon_category_factory.load( jo, src );
-}
-
-void weapon_category::reset()
-{
-    weapon_category_factory.reset();
-}
 
 void weapon_category::load( const JsonObject &jo, const std::string & )
 {
@@ -243,11 +233,6 @@ void ma_buff::load( const JsonObject &jo, const std::string &src )
     bonuses.load( jo );
 }
 
-void load_martial_art( const JsonObject &jo, const std::string &src )
-{
-    martialarts.load( jo, src );
-}
-
 class ma_buff_reader : public generic_typed_reader<ma_buff_reader>
 {
     public:
@@ -326,46 +311,51 @@ std::vector<matype_id> autolearn_martialart_types()
     return result;
 }
 
-static void check( const ma_requirements &req, const std::string &display_text )
+void ma_buff::check() const
 {
-    for( auto &r : req.req_buffs ) {
+    for( const auto &b : ma_buffs.get_all() ) {
+        b.reqs.check( string_format( "buff %s", b.id.str() ) );
+    }
+}
+void ma_technique::check() const
+{
+    for( const auto &b : ma_buffs.get_all() ) {
+        b.reqs.check( string_format( "buff %s", b.id.str() ) );
+    }
+}
+
+void ma_requirements::check( const std::string &src ) const
+{
+    for( auto &r : req_buffs ) {
         if( !r.is_valid() ) {
-            debugmsg( "ma buff %s of %s does not exist", r.c_str(), display_text );
+            debugmsg( "ma buff %s of from %s does not exist", r.str(), src );
         }
     }
 }
 
-void check_martialarts()
+void martialart::check() const
 {
-    for( const auto &ma : martialarts.get_all() ) {
-        for( auto technique = ma.techniques.cbegin();
-             technique != ma.techniques.cend(); ++technique ) {
-            if( !technique->is_valid() ) {
-                debugmsg( "Technique with id %s in style %s doesn't exist.",
-                          technique->c_str(), ma.name );
-            }
-        }
-        for( const itype_id &weapon : ma.weapons ) {
-            if( !weapon.is_valid() ) {
-                debugmsg( "Weapon %s in style %s doesn't exist.", weapon, ma.name );
-            }
-        }
-        for( const weapon_category_id &weap_cat : ma.weapon_category ) {
-            if( !weap_cat.is_valid() ) {
-                debugmsg( "Weapon category %s in style %s is invalid.", weap_cat.c_str(), ma.name );
-            }
-        }
-        for( const trait_id &mut : ma.mutation ) {
-            if( !mut.is_valid() ) {
-                debugmsg( "Mutation %s in style %s is invalid.", mut.c_str(), ma.name );
-            }
+    for( auto technique = techniques.cbegin();
+         technique != techniques.cend(); ++technique ) {
+        if( !technique->is_valid() ) {
+            debugmsg( "Technique with id %s in style %s doesn't exist.",
+                      technique->c_str(), name );
         }
     }
-    for( const auto &t : ma_techniques.get_all() ) {
-        ::check( t.reqs, string_format( "technique %s", t.id.c_str() ) );
+    for( const itype_id &weapon : weapons ) {
+        if( !weapon.is_valid() ) {
+            debugmsg( "Weapon %s in style %s doesn't exist.", weapon, name );
+        }
     }
-    for( const auto &b : ma_buffs.get_all() ) {
-        ::check( b.reqs, string_format( "buff %s", b.id.c_str() ) );
+    for( const weapon_category_id &weap_cat : weapon_category ) {
+        if( !weap_cat.is_valid() ) {
+            debugmsg( "Weapon category %s in style %s is invalid.", weap_cat.c_str(), name );
+        }
+    }
+    for( const trait_id &mut : mutation ) {
+        if( !mut.is_valid() ) {
+            debugmsg( "Mutation %s in style %s is invalid.", mut.c_str(), name );
+        }
     }
 }
 
@@ -397,16 +387,12 @@ class ma_buff_effect_type : public effect_type
         }
 };
 
-void finialize_martial_arts()
+void ma_buff::finalize()
 {
-    // This adds an effect type for each ma_buff, so we can later refer to it and don't need a
-    // redundant definition of those effects in json.
-    for( const auto &buff : ma_buffs.get_all() ) {
-        const ma_buff_effect_type new_eff( buff );
-        // Note the slicing here: new_eff is converted to a plain effect_type, but this doesn't
-        // bother us because ma_buff_effect_type does not have any members that can be sliced.
-        effect_type::register_ma_buff_effect( new_eff );
-    }
+    const ma_buff_effect_type new_eff( *this );
+    // Note the slicing here: new_eff is converted to a plain effect_type, but this doesn't
+    // bother us because ma_buff_effect_type does not have any members that can be sliced.
+    effect_type::register_ma_buff_effect( new_eff );
 }
 
 std::string martialart_difficulty( const matype_id &mstyle )

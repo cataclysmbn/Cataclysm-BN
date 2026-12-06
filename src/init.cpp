@@ -41,7 +41,6 @@
 #include "game/flag_trait.h"
 #include "fstream_utils.h"
 #include "gates.h"
-#include "generic_factory.h"
 #include "item/harvest.h"
 #include "item/item_action.h"
 #include "item_category.h"
@@ -64,6 +63,7 @@
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
 #include "item/material.h"
+#include "utils/generic_factory.h"
 #include "utils/json_files.h"
 #include "utils/memory_stream.h"
 #include "game/mission.h"
@@ -517,7 +517,6 @@ void DynamicDataLoader::initialize()
     add( "palette", mapgen_palette::load );
     add( "rotatable_symbol", &rotatable_symbols::load );
     add( "body_part", &body_part_type::load_bp );
-    add( "anatomy", &anatomy::load_anatomy );
     add( "addiction_type", &addiction_type_data::load_type );
     add( "morale_type", &morale_type_data::load_type );
     add( "SPELL", &spell_type::load_spell );
@@ -636,7 +635,6 @@ void DynamicDataLoader::unload_data()
     activity_type::reset();
     ammo_effects::reset();
     ammunition_type::reset();
-    anatomy::reset();
     ascii_art::reset();
     behavior::reset();
     bionic_data::reset();
@@ -784,7 +782,7 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             },
             { _( "Vehicle parts" ), &vpart_info::finalize_all },
             { _( "Vehicle Groupss" ), &VehicleGroup::finalize },
-            { _( "Traps" ), &trap::finalize },
+            { _( "Traps" ), &trap::finalize_all },
             { _( "Terrain" ), &set_ter_ids },
             { _( "Furniture" ), &finalize_furn },
             { _( "Overmap land use codes" ), &overmap_land_use_codes::finalize },
@@ -825,7 +823,6 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Missions" ), &mission_type::finalize },
             { _( "Behaviors" ), &behavior::finalize },
             { _( "Harvest lists" ), &harvest_list::finalize_all },
-            { _( "Anatomies" ), &anatomy::finalize_all },
             { _( "Mutations" ), &mutation_branch::finalize },
             { _( "Achievements" ), &achievement::finalize },
             { _( "Localization" ), &l10n_data::load_mod_catalogues },
@@ -929,7 +926,6 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "NPC templates" ), &npc_template::check_consistency },
             { _( "Body parts" ), &body_part_type::check_consistency },
             { _( "Anatomies" ), &anatomy::check_consistency },
-            { _( "Spells" ), &spell_type::check_consistency },
             { _( "Enchantments" ), &enchantment::check_consistency },
             { _( "Enchantment Values" ), &enchantment_value::check_consistency },
             { _( "Enchantment Flags" ), &enchantment_flag::check_consistency },
@@ -938,10 +934,8 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "Character Value" ), &character_value::check_consistency },
             { _( "Transformations" ), &event_transformation::check_consistency },
             { _( "Statistics" ), &event_statistic::check_consistency },
-            { _( "Scent types" ), &scent_type::check_scent_consistency },
             { _( "Scores" ), &score::check_consistency },
             { _( "Achievements" ), &achievement::check_consistency },
-            { _( "Disease types" ), &disease_type::check_disease_consistency },
             { _( "Factions" ), &faction_template::check_consistency },
             { _( "Effects" ), &effect_type::check_consistency },
             { _( "Perks" ), &perk::check_consistency },

@@ -29,7 +29,7 @@ class scent_type
         static void load_scent_type( const JsonObject &jo, const std::string &src );
         void load( const JsonObject &jo, const std::string & );
         static const std::vector<scent_type> &get_all();
-        static void check_scent_consistency();
+        void check();
         bool was_loaded = false;
 
         scenttype_id id;

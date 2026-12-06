@@ -28,7 +28,7 @@
 
 namespace
 {
-generic_factory<profession> all_profs( "profession" );
+generic_factory<profession> all_profs( "Professions", "profession" );
 const profession_id generic_profession_id( "unemployed" );
 } // namespace
 

@@ -15,7 +15,7 @@
 
 namespace {
 
-generic_factory<overmap_location> locations("overmap location");
+generic_factory<overmap_location> locations("Overmap locations", "overmap_location");
 
 } // namespace
 

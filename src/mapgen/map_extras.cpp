@@ -181,7 +181,7 @@ template <> auto enum_to_string<map_extra_method>(map_extra_method data) -> std:
 
 namespace {
 
-generic_factory<map_extra> extras("map extra");
+generic_factory<map_extra> extras("Map extras", "map_extra");
 
 } // namespace
 
