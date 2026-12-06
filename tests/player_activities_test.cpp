@@ -924,6 +924,43 @@ TEST_CASE("oxytorch", "[activity][oxytorch]") {
     }
 }
 
+/// Checks that the items cut from a wall land at the worker's feet when no tile near the wall can
+/// hold items. The avatar stands on "test_t_oxytorch_half_wall" and cuts the
+/// "test_t_oxytorch_wall" north of it into another half wall. Both terrains have the NOITEM flag.
+/// All other tiles within 3 are "test_t_oxytorch_wall". Before the fix, the items vanished.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6518
+TEST_CASE(
+    "drops_oxytorch_byproducts_at_the_feet_when_the_wall_has_no_room", "[activity][oxytorch]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos();
+    const auto target = pos + point_north;
+    const auto half_wall = ter_str_id("test_t_oxytorch_half_wall");
+    for (const auto& p : here.points_in_radius(target, 3)) {
+        here.ter_set(p, ter_str_id("test_t_oxytorch_wall"));
+    }
+    here.ter_set(pos, half_wall);
+    auto& torch = you.i_add(item::spawn(itype_test_oxytorch));
+    torch.ammo_set(itype_oxyacetylene, -1);
+    you.wield(torch);
+    auto act = std::make_unique<oxytorch_activity_actor>(target, safe_reference<item>(torch));
+    act->testing = true;
+    you.assign_activity(std::make_unique<player_activity>(std::move(act)));
+
+    process_activity(you);
+
+    REQUIRE(here.ter(target) == half_wall);
+    const auto count_at_feet = [&](const itype_id& id) {
+        auto count = 0;
+        for (const auto& it : here.i_at(pos)) { count += it->typeId() == id ? it->count() : 0; }
+        return count;
+    };
+    CHECK(count_at_feet(itype_id("test_rock")) == 3);
+    const auto planks = count_at_feet(itype_id("test_2x4"));
+    CHECK((7 <= planks && planks <= 9));
+}
+
 namespace {
 
 /// Puts the avatar at noon on the north-west corner tile of a submap. Tiles west of it are on the
