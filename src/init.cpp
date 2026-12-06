@@ -84,6 +84,7 @@
 #include "weather/weather.h"
 #include "worldfactory.h"
 
+#include <assert.h>
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -235,8 +236,10 @@ void DynamicDataLoader::add( const std::string &type,
                              f )
 {
     const auto pair = type_function_map.emplace( type, f );
-    assert( !pair.second && string_format(
-                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ).c_str() );
+
+    if( !pair.second ) {
+        throw std::runtime_error( string_format( "tried to insert a second handler for %s", type ) );
+    }
 }
 
 void DynamicDataLoader::add( const std::string &type,
@@ -247,8 +250,9 @@ void DynamicDataLoader::add( const std::string &type,
     const std::string &, const std::string & ) {
         f( obj, src );
     } );
-    assert( !pair.second && string_format(
-                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ).c_str() );
+    if( !pair.second ) {
+        throw std::runtime_error( string_format( "tried to insert a second handler for %s", type ) );
+    }
 }
 
 void DynamicDataLoader::add( const std::string &type,
@@ -258,8 +262,9 @@ void DynamicDataLoader::add( const std::string &type,
     const std::string &, const std::string & ) {
         f( obj );
     } );
-    assert( !pair.second && string_format(
-                "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() ).c_str() );
+    if( !pair.second ) {
+        throw std::runtime_error( string_format( "tried to insert a second handler for %s", type ) );
+    }
 }
 
 void DynamicDataLoader::initialize()
