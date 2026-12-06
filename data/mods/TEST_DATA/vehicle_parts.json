@@ -43,5 +43,17 @@
     "type": "vehicle_part",
     "copy-from": "NBC_seal",
     "name": { "str": "TEST NBC seal" }
+  },
+  {
+    "id": "test_storage_battery",
+    "type": "vehicle_part",
+    "copy-from": "storage_battery",
+    "name": { "str": "TEST storage battery" }
+  },
+  {
+    "id": "test_aisle_lights",
+    "type": "vehicle_part",
+    "copy-from": "aisle_lights",
+    "name": { "str": "TEST aisle lights" }
   }
 ]
