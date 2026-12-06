@@ -25,6 +25,7 @@
 #include <list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -499,7 +500,10 @@ TEST_CASE("visitable_remove", "[visitable]") {
         REQUIRE(part >= 0);
         // Empty the vehicle of any cargo.
         v->get_items(part).clear();
-        for (int i = 0; i != count; ++i) { v->add_item(part, item::spawn(obj)); }
+        for (const auto _ : std::views::iota(0, count)) {
+            (void)_;
+            REQUIRE(!v->add_item(part, item::spawn(obj)));
+        }
 
         vehicle_selector sel(p.bub_pos(), 1);
 

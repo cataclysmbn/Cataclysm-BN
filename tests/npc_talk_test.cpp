@@ -10,11 +10,11 @@
 #include "effect.h"
 #include "faction.h"
 #include "game.h"
+#include "game/mission.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_category.h"
 #include "map_helpers.h"
-#include "mission.h"
 #include "npc.h"
 #include "npc_favor.h"
 #include "npctalk.h"
@@ -22,9 +22,9 @@
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <cstdio>
 #include <memory>

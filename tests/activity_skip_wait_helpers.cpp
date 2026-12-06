@@ -73,7 +73,9 @@ auto build_hay_fire() -> void {
 
 auto setup_wait_scene(const wait_scene scene) -> void {
     clear_all_state();
-    g->u.setpos(tripoint_bub_ms(30, 66, 0));
+    // Stay in the center submap. A move to another submap shifts the map, and the new edge
+    // submaps keep terrain from earlier tests, such as a pit where the town scene puts a cow.
+    g->u.setpos(tripoint_bub_ms(g_half_mapsize_x + 6, g_half_mapsize_y + 6, 0));
     // Need to clear all sources of monsters (e.g. anthills) or the skip window will end.
     const auto map_omts = point_range<point_abs_omt>(
         project_to<coords::omt>(g->m.get_abs_sub()),

@@ -453,7 +453,7 @@
     "points": 1,
     "description": "Peaceful animals will not run away from you, and even aggressive animals are less likely to attack.  This only applies to natural animals such as woodland creatures.",
     "starting_trait": true,
-    "category": [ "BEAST", "ELFA" ],
+    "category": [ "BEAST", "ELFA", "LUPINE" ],
     "changes_to": [ "ANIMALEMPATH2" ],
     "cancels": [ "ANIMALDISCORD" ]
   },
@@ -598,7 +598,7 @@
     "valid": false,
     "social_modifiers": { "intimidate": 10 },
     "prereqs": [ "PSYCHOPATH" ],
-    "category": [ "LUPINE" ],
+    "category": [ "CHIMERA" ],
     "cancels": [ "PACIFIST" ],
     "flags": [ "PSYCHOPATH" ]
   },
@@ -1093,7 +1093,7 @@
     "description": "Most animals don't like you, and aggressive animals are more likely to attack you.  This only applies to natural animals such as woodland creatures.",
     "cancels": [ "ANIMALEMPATH" ],
     "changes_to": [ "ANIMALDISCORD2" ],
-    "category": [ "LUPINE", "BEAST", "RAPTOR", "INSECT" ]
+    "category": [ "BEAST", "RAPTOR", "INSECT" ]
   },
   {
     "type": "mutation",
@@ -1194,7 +1194,7 @@
     "id": "JITTERY",
     "name": { "str": "Jittery" },
     "points": -3,
-    "description": "When hungry or under the effects of stimulants, you may find your hands shaking uncontrollably, severely reducing your Dexterity.",
+    "description": "When hungry or under the effects of stimulants, you may find your hands shaking uncontrollably, slightly reducing your Strength and severely reducing your Dexterity.",
     "starting_trait": true,
     "valid": false,
     "category": [ "MEDICAL", "MOUSE", "RABBIT" ]
@@ -1944,7 +1944,7 @@
     "types": [ "SKIN" ],
     "prereqs": [ "LIGHTFUR" ],
     "leads_to": [ "LYNX_FUR" ],
-    "category": [ "BEAST", "FELINE", "MOUSE" ],
+    "category": [ "FELINE", "MOUSE" ],
     "flags": [ "FURRY" ]
   },
   {
@@ -4122,7 +4122,7 @@
     "prereqs": [ "STR_UP_2" ],
     "changes_to": [ "STR_UP_4" ],
     "leads_to": [ "MUT_TOUGH" ],
-    "category": [ "CHIMERA", "LUPINE", "TROGLOBITE" ],
+    "category": [ "CHIMERA", "BEAST", "LUPINE", "TROGLOBITE" ],
     "mut_enchantments": [ { "values": [ { "value": "STRENGTH_PERMANENT", "add": 4 } ] } ]
   },
   {
@@ -6310,7 +6310,7 @@
     "description": "Your stubby tail has become fuzzy and more round.  It looks adorable, but doesn't seem to serve another purpose beyond that.",
     "types": [ "TAIL" ],
     "cancels": [ "TAIL_STUB" ],
-    "category": [ "RABBIT", "BEAST" ],
+    "category": [ "RABBIT" ],
     "flags": [ "FURRY" ]
   },
   {
@@ -6325,7 +6325,7 @@
     "description": "Your fur keeps you covered in winter, providing 1 point of bash armor across most of your body and maintaining heat and allowing you to better tolerate cold temperatures.",
     "types": [ "SKIN" ],
     "prereqs": [ "LIGHTFUR" ],
-    "category": [ "RABBIT", "BEAST" ],
+    "category": [ "RABBIT" ],
     "armor": [
       {
         "parts": [ "torso", "head", "arm_l", "arm_r", "hand_l", "hand_r", "leg_l", "leg_r", "foot_l", "foot_r", "mouth" ],

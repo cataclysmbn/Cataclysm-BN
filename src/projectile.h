@@ -5,10 +5,10 @@
 #include <string>
 #include <vector>
 
-#include "damage.h"
+#include "game/damage.h"
 #include "coordinates.h"
-#include "string_id.h"
-#include "detached_ptr.h"
+#include "utils/string_id.h"
+#include "utils/detached_ptr.h"
 
 class Creature;
 struct explosion_data;

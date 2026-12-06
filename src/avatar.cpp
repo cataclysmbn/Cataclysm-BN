@@ -1,13 +1,13 @@
 #include "avatar.h"
 
 #include "action.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_effects.h"
@@ -17,12 +17,12 @@
 #include "character_stat.h"
 #include "color.h"
 #include "debug.h"
-#include "digital_media.h"
+#include "item/digital_media.h"
 #include "diary.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "faction.h"
 #include "flag.h"
 #include "game.h"
@@ -35,7 +35,7 @@
 #include "item_factory.h"
 #include "itype.h"
 #include "iuse.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "locations.h"
 #include "magic/magic_teleporter_list.h"
 #include "make_static.h"
@@ -44,7 +44,7 @@
 #include "map_memory.h"
 #include "martialarts.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale.h"
 #include "morale_types.h"
@@ -59,9 +59,9 @@
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -1585,10 +1585,8 @@ bool avatar::invoke_item( item *used, const tripoint_bub_ms &pt )
 {
     std::map<std::string, use_function> use_methods;
     use_methods.insert( used->type->use_methods.begin(), used->type->use_methods.end() );
-    // Make sure the flag is that of the mod, not of the item being used :P
-    if( used->has_flag( flag_ADD_UPS_TOGGLE ) && !used->type->has_flag( flag_ADD_UPS_TOGGLE ) ) {
-        use_methods["TOGGLE_UPS_CHARGING"] = item_controller->usage_from_string( "TOGGLE_UPS_CHARGING" );
-    }
+    const auto flag_injected = used->get_flag_injected_use_methods();
+    use_methods.insert( flag_injected.begin(), flag_injected.end() );
     if( use_methods.empty() ) {
         return false;
     } else if( use_methods.size() == 1 ) {

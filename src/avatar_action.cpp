@@ -4,7 +4,7 @@
 #include "activity_actor_definitions.h"
 #include "avatar.h"
 #include "avatar_functions.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #if defined(TILES)
 #include "cata_tiles.h"
@@ -31,7 +31,8 @@
 #include "item_functions.h"
 #include "itype.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "map/cargo_or_ground.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
@@ -52,7 +53,7 @@
 #include "ret_val.h"
 #include "rng.h"
 #include "sdltiles.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "utils/pit_trap_helpers.h"
@@ -1527,21 +1528,9 @@ void avatar_action::wield( item &loc )
             case item_location_type::map:
                 here.add_item( pos, to_wield->detach() );
                 break;
-            case item_location_type::vehicle: {
-                const std::optional<vpart_reference> vp = here.veh_at( pos ).part_with_feature( "CARGO", false );
-                detached_ptr<item> detached = to_wield->detach();
-                // If we fail to return the item to the vehicle for some reason, add it to the map instead.
-                if( vp ) {
-                    vp->vehicle().add_item( vp->part_index(), std::move( detached ) );
-
-                }
-
-                // NOLINTNEXTLINE(bugprone-use-after-move)
-                if( detached ) {
-                    here.add_item( pos, std::move( detached ) );
-                }
+            case item_location_type::vehicle:
+                put_in_cargo_or_ground( pos, to_wield->detach() );
                 break;
-            }
             case item_location_type::monster: {
                 debugmsg( "Failed wield from monster item location" );
                 break;

@@ -5,8 +5,8 @@
 #if defined(TILES)
 
 #    include "pixel_minimap.h"
-#    include "sdl_geometry.h"
-#    include "sdl_wrappers.h"
+#    include "sdl/sdl_geometry.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "tile_helpers.h"
 

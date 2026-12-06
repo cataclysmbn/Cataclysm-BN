@@ -6,16 +6,16 @@
 #include <utility>
 
 #include "action_time_scale.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "calendar.h"
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
 #include "mtype.h"
 #include "options.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id_implement.h"
 #include "flag.h"
 

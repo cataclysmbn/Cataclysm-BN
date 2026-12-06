@@ -17,7 +17,7 @@
 #include "overmap/overmap.h"
 #include "overmap/overmapbuffer.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "rng.h"
 #include "translations.h"

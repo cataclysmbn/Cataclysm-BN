@@ -12,6 +12,7 @@
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/submap_load_manager.h"
+#include "map/wind_tile.h"
 #include "rng.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -54,6 +55,7 @@ template charge_watcher_tile *furn_at<charge_watcher_tile>( const tripoint_abs_m
 template countdown_tile *furn_at<countdown_tile>( const tripoint_abs_ms & );
 template charger_tile *furn_at<charger_tile>( const tripoint_abs_ms & );
 template solar_tile *furn_at<solar_tile>( const tripoint_abs_ms & );
+template wind_tile *furn_at<wind_tile>( const tripoint_abs_ms & );
 template grid_link_tile *furn_at<grid_link_tile>( const tripoint_abs_ms & );
 template portal_tile *furn_at<portal_tile>( const tripoint_abs_ms & );
 
@@ -86,6 +88,7 @@ template charge_watcher_tile *furn_at<charge_watcher_tile>( const tripoint_abs_m
 template countdown_tile *furn_at<countdown_tile>( const tripoint_abs_ms &, mapbuffer & );
 template charger_tile *furn_at<charger_tile>( const tripoint_abs_ms &, mapbuffer & );
 template solar_tile *furn_at<solar_tile>( const tripoint_abs_ms &, mapbuffer & );
+template wind_tile *furn_at<wind_tile>( const tripoint_abs_ms &, mapbuffer & );
 template grid_link_tile *furn_at<grid_link_tile>( const tripoint_abs_ms &, mapbuffer & );
 template portal_tile *furn_at<portal_tile>( const tripoint_abs_ms &, mapbuffer & );
 
@@ -623,6 +626,7 @@ static std::map<std::string, std::unique_ptr<active_tile_data>> build_type_map()
     add_type( new charge_watcher_tile() );
     add_type( new charger_tile() );
     add_type( new solar_tile() );
+    add_type( new wind_tile() );
     add_type( new steady_consumer_tile() );
     add_type( new vehicle_connector_tile() );
     add_type( new countdown_tile() );

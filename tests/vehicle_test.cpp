@@ -8,10 +8,10 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "creature_tracker.h"
-#include "damage.h"
 #include "debug.h"
 #include "enums.h"
 #include "game.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "item.h"
 #include "json.h"
@@ -785,4 +785,36 @@ TEST_CASE("door_lock_removal_rules", "[vehicle]") {
     auto lock_reason = std::string{};
     CHECK(veh_ptr->can_unmount(door_idx, door_reason));
     CHECK(veh_ptr->can_unmount(lock_idx, lock_reason));
+}
+
+/// Checks that a plow passes over a dirt mound it already made.
+/// A plow turns PLOWABLE terrain into t_dirtmound and makes a "Clanggggg!" sound on other terrain.
+/// t_dirtmound is not PLOWABLE, so before the fix the player heard a clang on every plowed mound.
+/// The test runs vehicle::transform_terrain once on t_dirt, t_dirtmound and t_pavement under an
+/// enabled plow and counts the sounds.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5779
+TEST_CASE("plows_dirt_mounds_without_clanging", "[vehicle]") {
+    clear_map();
+    auto& here = get_map();
+    const auto origin = tripoint_bub_ms(60, 60, 0);
+    auto* veh = here.add_vehicle(vproto_id("none"), origin, 0_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_vertical"), true) >= 0);
+    const auto plow = veh->install_part(tripoint_mnt_veh::zero(), vpart_id("plow"), true);
+    REQUIRE(plow >= 0);
+    veh->part(plow).enabled = true;
+    veh->velocity = 1000;
+
+    const auto sounds_from_plowing = [&](const char* terrain) {
+        here.ter_set(origin, ter_str_id(terrain));
+        here.m_sound_cache.sounds_this_turn = 0;
+        veh->transform_terrain();
+        return here.m_sound_cache.sounds_this_turn;
+    };
+
+    CHECK(sounds_from_plowing("t_dirt") == 0);
+    CHECK(here.ter(origin) == ter_str_id("t_dirtmound"));
+    CHECK(sounds_from_plowing("t_dirtmound") == 0);
+    CHECK(here.ter(origin) == ter_str_id("t_dirtmound"));
+    CHECK(sounds_from_plowing("t_pavement") == 1);
 }

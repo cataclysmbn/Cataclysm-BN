@@ -1,12 +1,12 @@
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 
 #include "debug.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
 #include "item.h"
 #include "json.h"
-#include "string_id.h"
 #include "type_id_implement.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <cmath>

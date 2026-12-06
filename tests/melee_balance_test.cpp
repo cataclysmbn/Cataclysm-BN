@@ -9,8 +9,8 @@
 #include "monster.h"
 #include "npc.h"
 #include "player.h"
-#include "string_formatter.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
 
 #include <cstddef>
 #include <sstream>

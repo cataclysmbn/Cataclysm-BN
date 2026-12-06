@@ -1,8 +1,8 @@
 #pragma once
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "coordinates.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "options_helpers.h"
 #include "type_id.h"

@@ -1,6 +1,4 @@
----
-title: CMake builds on Atomic Distros
----
+# CMake builds on Atomic Distros
 
 This article goes over building BN on distros that are immutable, and thus where containerization is
 the desired solution rather than layering the dependencies onto your base install.

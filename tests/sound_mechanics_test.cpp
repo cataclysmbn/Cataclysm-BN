@@ -5,6 +5,7 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "map_helpers.h"
+#include "monster.h"
 #include "options_helpers.h"
 #include "sounds.h"
 #include "state_helpers.h"
@@ -299,4 +300,60 @@ TEST_CASE("wall_absorbs_sound_with_a_diagonal_neighbor_across_a_submap_corner", 
     const auto& cache = here.get_cache_ref(0);
     CHECK(cache.absorption_cache[cache.idx(47, 47)] == SOUND_ABSORPTION_WALL);
     CHECK(cache.absorption_cache[cache.idx(72, 71)] == SOUND_ABSORPTION_WALL);
+}
+
+namespace {
+auto hear_from(monster& listener, const tripoint_bub_ms& origin, const short heard_vol) -> void {
+    listener.hear_sound(
+        {.volume = 120,
+         .origin = origin,
+         .category = sounds::sound_t::alarm,
+         .description = "alarm"},
+        heard_vol, AMBIENT_VOLUME_ABOVEGROUND, false, false);
+}
+} // namespace
+
+/// Checks follow turns of a zombie 40 tiles from a 110 dB car horn: wandf must exceed the distance
+/// to wander_pos (#11163). Sends the horn through the same flood fill and process_sounds() pass as
+/// a game turn.
+TEST_CASE("gives_a_zombie_enough_follow_turns_to_reach_a_distant_horn", "[sound][monster]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() {
+        sounds::reset_sounds();
+        sounds::clear_floodfill_que(true);
+    });
+    auto& here = get_map();
+    get_avatar().setpos(tripoint_bub_ms(60, 100, 0));
+    auto& zombie = spawn_test_monster("mon_zombie", tripoint_bub_ms(100, 60, 0));
+    const auto horn = tripoint_bub_ms(60, 60, 0);
+    here.build_map_cache(0);
+    sounds::reset_sounds();
+    sounds::sound(
+        {.volume = 110, .origin = horn, .category = sounds::sound_t::alarm, .description = "HONK"});
+    here.batch_flood_fill_sounds();
+    sounds::process_sounds();
+
+    CHECK(square_dist(zombie.wander_pos, horn) <= 12);
+    CHECK(zombie.wandf > rl_dist(zombie.bub_pos(), zombie.wander_pos));
+}
+
+/// Checks wander_pos of a zombie after a 90 dB sound 5 tiles away, then a second sound 40 tiles
+/// away. Expects wander_pos at the near sound after a 60 dB second sound, and at the far sound
+/// after a 120 dB second sound. Guards the turn comparison in hear_sound() against the distance
+/// term in follow turns. Calls hear_sound() directly with fixed heard volumes.
+TEST_CASE("keeps_the_louder_sound_regardless_of_distance", "[sound][monster]") {
+    clear_all_state();
+    auto& zombie = spawn_test_monster("mon_zombie", tripoint_bub_ms(60, 70, 0));
+    const auto near = tripoint_bub_ms(65, 70, 0);
+    const auto far = tripoint_bub_ms(100, 70, 0);
+    hear_from(zombie, near, 9000);
+
+    SECTION("keep the near sound after a quieter far sound") {
+        hear_from(zombie, far, 6000);
+        CHECK(square_dist(zombie.wander_pos, near) <= 4);
+    }
+    SECTION("switch to a louder far sound") {
+        hear_from(zombie, far, 12000);
+        CHECK(square_dist(zombie.wander_pos, far) <= 2);
+    }
 }

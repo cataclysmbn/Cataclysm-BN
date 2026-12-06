@@ -7,7 +7,7 @@
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <cstdio>
 #include <list>

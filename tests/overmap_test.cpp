@@ -774,3 +774,21 @@ TEST_CASE("generates_slope_up_below_anthill_without_saved_joins", "[overmap][map
     om.ter_set(entrance, oter_id(tunnel));
     CHECK(generates_slope_up(om, entrance));
 }
+
+/// Checks that silo levels above the ground get no map extras.
+/// The upper silo levels are mostly open air, so the player saw map extras (such as corpses) in
+/// midair. The ground level must keep the rural extras. Every level above it must have an empty
+/// "extras" group.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2268
+TEST_CASE("spawns_no_map_extras_on_silo_upper_levels", "[overmap]") {
+    for (const auto* id : {"2silos", "farm_1_silo", "2farm_6"}) {
+        CAPTURE(id);
+        CHECK_FALSE(oter_str_id(std::string(id) + "_north")->get_extras().empty());
+    }
+    for (const auto* id :
+         {"2silos_1", "2silos_2", "2silos_roof", "farm_1_silo_1", "farm_1_silo_2",
+          "farm_1_silo_roof", "2farm_6_1", "2farm_6_2", "2farm_6_3"}) {
+        CAPTURE(id);
+        CHECK(oter_str_id(std::string(id) + "_north")->get_extras().empty());
+    }
+}

@@ -2,12 +2,14 @@
 #include "avatar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
+#include "fungal_effects.h"
 #include "game.h"
 #include "item.h"
 #include "map_helpers.h"
 #include "monster.h"
 #include "state_helpers.h"
 #include "type_id.h"
+#include "vehicle/vehicle.h"
 
 #include <memory>
 
@@ -102,4 +104,39 @@ TEST_CASE("waiting in slippery fields does not knock characters down", "[avatar]
     g->u.setpos(origin);
     g->process_player_movement(destination);
     CHECK(you.has_effect(effect_downed));
+}
+
+/// Checks that an NBC seal keeps fungal spores away from the player in the vehicle.
+/// A fungaloid burst calls fungal_effects::fungalize on each tile next to it.
+/// Before the fix, the player got spores there in an NBC sealed vehicle, because fungalize had no
+/// NOFIELDS check like spore fields have.
+/// The test boards a seat with and without an NBC seal and calls fungalize on that tile 20 times.
+/// Without the seal, the chance to stay clean is 0.5^20, because the torso alone has a 1 in 2
+/// chance per call.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8494
+TEST_CASE("keeps_fungal_spores_out_of_nbc_sealed_vehicles", "[field][vehicle]") {
+    const auto sealed = GENERATE(true, false);
+    CAPTURE(sealed);
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = tripoint_bub_ms(60, 60, 0);
+    auto* const veh = here.add_vehicle(vproto_id("none"), pos, 0_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_vertical"), true) >= 0);
+    REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("seat"), true) >= 0);
+    if (sealed) {
+        REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("NBC_seal"), true) >= 0);
+    }
+    here.add_vehicle_to_cache(veh);
+    here.build_map_cache(pos.z(), true);
+    you.setpos(pos);
+    here.board_vehicle(you.bub_pos(), &you);
+    REQUIRE(you.in_vehicle);
+
+    for (auto i = 0; i < 20; i++) {
+        fungal_effects(*g, here).fungalize(you.bub_pos(), nullptr, 0.0);
+    }
+
+    CHECK(you.has_effect(efftype_id("spores")) == !sealed);
 }

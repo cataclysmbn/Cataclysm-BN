@@ -5,7 +5,7 @@
 #include "game.h"
 #include "map/field_type.h"
 #include "map_helpers.h"
-#include "point.h"
+#include "math/point.h"
 #include "start_location.h"
 #include "state_helpers.h"
 #include "type_id.h"

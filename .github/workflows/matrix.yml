@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths-ignore: [docs/**, doxygen_doc/**, lgtm/**, scripts/**, utilities/**, "**.md", "**.mdx"]
+  # Run on all PRs to give each PR a ci-ok result. Skip the build jobs through the code output of skip-duplicates for docs-only PRs.
   pull_request:
     branches: [main]
-    paths-ignore: [docs/**, doxygen_doc/**, lgtm/**, scripts/**, utilities/**, "**.md", "**.mdx"]
     types: [opened, reopened, synchronize]
   workflow_dispatch:
 
@@ -36,6 +36,7 @@ jobs:
       should_skip_data: ${{ steps.skip_data_check.outputs.should_skip }}
       should_skip_platform: ${{ steps.skip_platform_check.outputs.should_skip }}
       shaders_cached: ${{ steps.shader_cache.outputs.cache-hit }}
+      code: ${{ steps.pr_files.outputs.code }}
     steps:
       - id: skip_code_check
         uses: fkirc/skip-duplicate-actions@master
@@ -49,6 +50,14 @@ jobs:
         uses: fkirc/skip-duplicate-actions@master
         with:
           paths_ignore: '["docs/**", "doxygen_doc/**", "lgtm/**", "utilities/**", "scripts/**", "**.md", "**.mdx"]'
+      # Set code to false when every file of the PR is in the paths that push builds ignore.
+      - id: pr_files
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            code: ["**", "!docs/**", "!doxygen_doc/**", "!lgtm/**", "!scripts/**", "!utilities/**", "!**/*.md", "!**/*.mdx"]
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -94,7 +103,7 @@ jobs:
 
   varied_builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && needs.skip-duplicates.outputs.code != 'false' }}
     # actions: write lets the job delete its old ccache copy.
     permissions: { actions: write, contents: read }
     name: clang, curses, tiles, i18n
@@ -222,7 +231,7 @@ jobs:
   # Split Linux tests over two runners. One runner takes about 12 min for all shards of one test binary.
   linux-tests:
     needs: [skip-duplicates, varied_builds]
-    if: ${{ !cancelled() && github.ref_name != 'main' }}
+    if: ${{ !cancelled() && needs.varied_builds.result == 'success' && github.ref_name != 'main' }}
     strategy:
       fail-fast: false
       matrix:
@@ -331,7 +340,7 @@ jobs:
       shader-artifact: generated-shaders-ci
       matrix-json: |
         [
-          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-arm", "arch": "arm64", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk" }
         ]
       download-translations: false
@@ -344,7 +353,7 @@ jobs:
 
   windows-builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' && needs.skip-duplicates.outputs.code != 'false' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -366,7 +375,7 @@ jobs:
 
   builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' && needs.skip-duplicates.outputs.code != 'false' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -376,7 +385,7 @@ jobs:
       # PR macOS jobs waited 37-69 min for a runner. cache-warm-builds builds the same configs on main.
       matrix-json: |
         [
-          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-universal", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-arm", "arch": "arm64", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk", "upload-artifact": true }
         ]
       download-translations: false
@@ -387,3 +396,12 @@ jobs:
       android-localize: false
       upload-artifacts: true
     secrets: inherit
+
+  # Require this check on main. Fail when a needed job failed or was cancelled. Treat skipped jobs as passed.
+  ci-ok:
+    needs: [shader-artifacts, varied_builds, linux-tests, windows-builds, builds]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    steps:
+      - if: ${{ cancelled() || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1

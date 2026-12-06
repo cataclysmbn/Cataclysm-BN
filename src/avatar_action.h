@@ -4,7 +4,7 @@
 #include <optional>
 
 #include "coordinates.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "units.h"
 
 class avatar;

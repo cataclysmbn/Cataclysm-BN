@@ -7,8 +7,8 @@
 #include "map/map.h"
 #include "messages.h"
 #include "output.h"
-#include "string_id.h"
-#include "vitamin.h"
+#include "utils/string_id.h"
+#include "item/vitamin.h"
 
 #include <map>
 #include <memory>

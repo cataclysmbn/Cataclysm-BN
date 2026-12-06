@@ -12,7 +12,7 @@
 #include "debug.h"
 #include "options.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 /** How much light moon provides per lit-up quarter (Full-moon light is four times this value) */

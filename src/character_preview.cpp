@@ -14,7 +14,7 @@
 #include "cursesport.h"
 #include "game.h"
 #include "avatar.h"
-#include "overlay_ordering.h"
+#include "sdl/overlay_ordering.h"
 #include "effect.h"
 
 auto termx_to_pixel_value() -> int

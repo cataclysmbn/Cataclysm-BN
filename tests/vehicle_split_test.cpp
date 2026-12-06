@@ -6,7 +6,7 @@
 #include "debug.h"
 #include "item.h"
 #include "map_helpers.h"
-#include "point.h"
+#include "math/point.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "vehicle/veh_type.h"

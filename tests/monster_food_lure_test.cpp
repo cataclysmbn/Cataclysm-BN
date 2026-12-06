@@ -1,7 +1,7 @@
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "game/bodypart.h"
 #include "game/monster_food_lure.h"
 #include "item.h"
 #include "map/map.h"

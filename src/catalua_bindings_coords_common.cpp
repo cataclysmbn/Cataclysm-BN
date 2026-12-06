@@ -1,7 +1,7 @@
 #include "catalua_bindings_coords_common.h"
 
-#include "line.h"
-#include "string_formatter.h"
+#include "math/line.h"
+#include "utils/string_formatter.h"
 
 #include <stdexcept>
 
