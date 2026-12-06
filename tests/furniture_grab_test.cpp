@@ -9,6 +9,7 @@
 #include "game.h"
 #include "game_constants.h"
 #include "map_helpers.h"
+#include "player_helpers.h"
 #include "state_helpers.h"
 #include "type_id.h"
 
@@ -232,4 +233,22 @@ TEST_CASE("dragging_furniture_burns_extra_stamina", "[furniture][grab][stamina]"
     const auto furniture_burn = furniture_stamina - second_player_character.get_stamina();
 
     CHECK(furniture_burn > walking_burn);
+}
+
+/// Checks that shifting grabbed furniture sideways past an NPC moves the furniture.
+/// A sideways move keeps you in place, so the NPC on the tile you pressed toward is not in your
+/// way. The move used to open the NPC dialogue instead of shifting the furniture.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/7130
+TEST_CASE("shifting_grabbed_furniture_past_an_npc_moves_it", "[furniture][grab][npc]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& player_character = get_avatar();
+    const auto test_furniture = furn_id("f_chair");
+    setup_grabbed_furniture(tripoint_bub_ms(60, 60, 0), tripoint_bub_ms(61, 60, 0), test_furniture);
+    spawn_npc(tripoint_bub_ms(60, 61, 0), "test_talker");
+
+    avatar_action::move(player_character, here, tripoint_rel_ms::south());
+
+    CHECK(player_character.bub_pos() == tripoint_bub_ms(60, 60, 0));
+    CHECK(here.furn(tripoint_bub_ms(61, 61, 0)) == test_furniture);
 }
