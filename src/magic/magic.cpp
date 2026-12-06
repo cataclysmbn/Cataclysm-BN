@@ -2369,8 +2369,9 @@ auto known_magic::select_spell(Character& guy) -> int {
 void known_magic::on_mutation_gain(const trait_id& mid, Character& guy) {
     for (const std::pair<const spell_id, int>& sp : mid->spells_learned) {
         learn_spell(sp.first, guy, true);
+        // Raise the spell to the granted level once; regaining the mutation must not stack levels.
         spell& temp_sp = get_spell(sp.first);
-        for (int level = 0; level < sp.second; level++) { temp_sp.gain_level(); }
+        temp_sp.gain_levels(sp.second - temp_sp.get_level());
     }
 }
 
