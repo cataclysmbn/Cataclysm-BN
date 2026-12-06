@@ -7,8 +7,8 @@
 #include <memory>
 
 #include "color_loader.h"
-#include "point.h"
-#include "sdl_wrappers.h"
+#include "math/point.h"
+#include "sdl/sdl_wrappers.h"
 
 class cata_tiles;
 

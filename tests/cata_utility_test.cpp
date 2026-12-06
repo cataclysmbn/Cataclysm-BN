@@ -1,9 +1,9 @@
 #include "assertion_helpers.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
-#include "string_utils.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
+#include "utils/string_utils.h"
 
 TEST_CASE("divide_round_up", "[utility]") {
     CHECK(divide_round_up(0, 5) == 0);

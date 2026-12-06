@@ -100,7 +100,6 @@
     "type": "mapgen",
     "method": "json",
     "om_terrain": "candy_shop_roof",
-    "weight": 200,
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [

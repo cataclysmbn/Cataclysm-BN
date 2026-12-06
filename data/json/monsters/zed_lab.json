@@ -62,7 +62,7 @@
     "path_settings": { "max_dist": 10 },
     "special_attacks": [ [ "scratch", 20 ], [ "SCIENCE", 18 ] ],
     "extend": { "flags": [ "DROPS_AMMO", "ACIDPROOF", "ELECTRIC", "IRRADIATED" ] },
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_scientist_evolved_emp",
@@ -94,7 +94,7 @@
     "special_when_hit": [ "ZAPBACK", 100 ],
     "harvest": "CBM_SUBS",
     "extend": { "flags": [ "ELECTRIC" ] },
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_scientist_evolved_possessed",
@@ -119,7 +119,7 @@
     "regeneration_modifiers": [ { "effect": "onfire", "base_mod": -1 } ],
     "regenerates_in_dark": true,
     "extend": { "flags": [ "HARDTOSHOOT", "NIGHT_INVISIBILITY" ] },
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_scientist_admin",
@@ -132,7 +132,7 @@
     "special_attacks": [ [ "scratch", 20 ] ],
     "death_drops": "mon_zombie_scientist_admin_death_drops",
     "harvest": "CBM_SCI",
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SCIENCE_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_labsecurity",

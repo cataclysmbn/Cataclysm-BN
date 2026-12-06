@@ -23,11 +23,11 @@
 #include "input.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "sdltiles.h"
-#include "sdl_wrappers.h"
-#include "string_utils.h"
+#include "sdl/sdl_wrappers.h"
+#include "utils/string_utils.h"
 #include "thread_pool.h"
 #include "translations.h"
 #include "ui.h"
@@ -41,6 +41,8 @@ struct loading_image_cache {
     point image_size = point_zero;
     bool attempted = false;
 };
+#else
+struct loading_image_cache {};
 #endif
 
 auto get_scaled_loading_image_size( const loading_image_scaling_options &opts ) ->

@@ -5,10 +5,10 @@
 #include "action.h"
 #include "coordinates.h"
 #include "calendar.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_luna.h"
 #include "hsv_color.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "type_id.h"
 #include "concepts_utility.h"
 

@@ -2,6 +2,17 @@
   {
     "type": "recipe",
     "result": "test_soldering_iron",
+    "id_suffix": "autolearn",
+    "category": "CC_ELECTRONIC",
+    "subcategory": "CSC_ELECTRONIC_TOOLS",
+    "skill_used": "electronics",
+    "time": "1 m",
+    "autolearn": true,
+    "components": [ [ [ "scrap", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_soldering_iron",
     "category": "CC_ELECTRONIC",
     "subcategory": "CSC_ELECTRONIC_TOOLS",
     "skill_used": "electronics",
@@ -19,5 +30,15 @@
       [ [ "duct_tape", 10 ] ],
       [ [ "cable", 5 ] ]
     ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_sandwich",
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_VEGGI",
+    "skill_used": "cooking",
+    "time": "1 m",
+    "autolearn": true,
+    "components": [ [ [ "test_bread_light", 2 ], [ "test_bread_heavy", 2 ] ], [ [ "test_spread", 1 ] ] ]
   }
 ]

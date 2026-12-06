@@ -7,18 +7,18 @@
 #include "catch/catch.hpp"
 #include "character_id.h"
 #include "construction.h"
-#include "damage.h"
 #include "dispersion.h"
 #include "enums.h"
 #include "faction.h"
 #include "game.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "item.h"
-#include "line.h"
 #include "map/legacy_pathfinding.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
@@ -115,7 +115,7 @@ struct runtime_fixture {
         get_weather().weather_override = weather_type_id("clear");
         get_weather().temperature = 20_c;
         get_weather().clear_temp_cache();
-        get_weather().windspeed_override = 0;
+        get_weather().windspeed_override = units::speed{};
         get_weather().nextweather = calendar::turn + 1_days;
         Pathfinding::clear_d_maps();
         Pathfinding::mark_dirty_z_cache();

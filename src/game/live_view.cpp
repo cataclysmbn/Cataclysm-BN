@@ -1,8 +1,7 @@
-#include "live_view.h"
+#include "game/live_view.h"
 
 #include "color.h"
 #include "cursesdef.h"
-#include "cursesport.h"
 #include "game.h"
 #include "map/map.h"
 #include "options.h"

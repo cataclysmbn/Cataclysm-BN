@@ -966,3 +966,21 @@ TEST_CASE("search_surroundings_spots_a_trap_on_the_next_submap", "[activity][tra
     character_funcs::search_surroundings(g->u);
     CHECK(g->u.knows_trap(trap_pos));
 }
+
+/// Checks that a player with a shovel can clear floating trash.
+/// The player stands west of "f_rubble_water" on "t_water_dp" and examines it.
+/// After the activity, the tile must have no furniture and must still be "t_water_dp".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/7318
+TEST_CASE("clears_floating_trash_with_a_shovel", "[activity][rubble]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos() + point_east;
+    const auto deep_water = ter_str_id("t_water_dp").id();
+    g->m.ter_set(pos, deep_water);
+    g->m.furn_set(pos, furn_str_id("f_rubble_water").id());
+    you.i_add(item::spawn(itype_id("shovel")));
+    g->m.examine(you, pos);
+    process_activity(you);
+    CHECK(g->m.furn(pos) == f_null);
+    CHECK(g->m.ter(pos) == deep_water);
+}

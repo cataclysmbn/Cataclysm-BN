@@ -11,7 +11,7 @@
 
 #include "calendar.h"
 #include "cached_options.h"
-#include "cached_item_options.h"
+#include "utils/cached_item_options.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "color.h"
@@ -26,23 +26,24 @@
 #include "input.h"
 #include "json.h"
 #include "language.h"
-#include "line.h"
-#include "mapsharing.h"
+#include "math/line.h"
+#include "utils/mapsharing.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "preload_config.h"
-#include "point.h"
+#include "math/point.h"
 #include "popup.h"
 #include "sdlsound.h"
 #include "sdltiles.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "title_screen.h"
 #include "translations.h"
 #include "ui_manager.h"
+#include "utils/json_files.h"
 #include "worldfactory.h"
 
 #if defined(TILES)
@@ -987,11 +988,7 @@ bool options_manager::cOpt::is_hidden() const
 #endif
 
         case COPT_NO_SOUND_HIDE:
-#if !defined(SDL_SOUND) // If not defined, we have no sound support.
-            return true;
-#else
-            return false;
-#endif
+            return !sound_supported();
 
         case COPT_ANDROID_HIDE:
 #if defined(__ANDROID__)
@@ -1673,7 +1670,7 @@ auto options_manager::parse_option_definition_file( JsonIn &jsin ) -> void
 
 auto options_manager::load_option_definitions() -> void
 {
-    auto files = get_files_from_path( ".json", option_definitions_path(), true, true );
+    auto files = get_json_files( option_definitions_path() );
 
     for( const auto &file : files ) {
         read_from_file_json( file, [&]( JsonIn & jsin ) {
@@ -1685,7 +1682,7 @@ auto options_manager::load_option_definitions() -> void
     manager.refresh_mod_list();
     for( const auto &mod : manager.all_mod_objects() ) {
         if( mod.load_options ) {
-            files = get_files_from_path( ".json", mod.options_path, true, true );
+            files = get_json_files( mod.options_path );
 
             for( const auto &file : files ) {
                 read_from_file_json( file, [&]( JsonIn & jsin ) {
@@ -4290,9 +4287,9 @@ void options_manager::cache_to_globals()
 
     similarity_threshold = ::get_option<float>( "MERGE_COMESTIBLES_THRESHOLD" );
 
-#if defined(SDL_SOUND)
-    sounds::sound_enabled = ::get_option<bool>( "SOUND_ENABLED" );
-#endif
+    if( sound_supported() ) {
+        sounds::sound_enabled = ::get_option<bool>( "SOUND_ENABLED" );
+    }
 
 #if defined(CATA_SDL)
     if( options.contains( "COMPUTE_ACCELERATION" ) ) {

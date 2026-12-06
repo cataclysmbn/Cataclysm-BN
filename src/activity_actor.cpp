@@ -14,12 +14,12 @@
 #include "construction_partial.h"
 #include "craft_command.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "debug.h"
 #include "enchantments/enchanter.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "gates.h"
@@ -27,9 +27,9 @@
 #include "int_id.h"
 #include "item.h"
 #include "item_group.h"
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -42,12 +42,12 @@
 #include "pickup.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "ranged.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "rng.h"
 #include "sounds.h"
 #include "timed_event.h"
@@ -1781,7 +1781,7 @@ void lockpick_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "progress", progress );
     jsout.member( "moves_total", moves_total );
     jsout.member( "lockpick", lockpick );
-    jsout.member( "fake_lockpick", fake_lockpick );
+    jsout.member( "fake_lockpick", fake_lockpick ? *fake_lockpick : null_item_reference() );
     jsout.member( "target", target );
 
     jsout.end_object();

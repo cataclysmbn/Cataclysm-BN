@@ -1,10 +1,4 @@
----
-title: JSON Style Guide
-sidebar:
-  badge:
-    text: Unstable
-    variant: caution
----
+# JSON Style Guide (Unstable)
 
 Like in [C++ Code Style](../../../dev/explanation/code_style.md), the JSON styling policy is to
 update JSON as it is added or edited, and in relatively small chunks otherwise in order to prevent

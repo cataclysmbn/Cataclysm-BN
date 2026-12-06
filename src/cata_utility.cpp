@@ -13,7 +13,7 @@
 #include <string>
 
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "json.h"
 #include "utils/memory_stream.h"

@@ -8,7 +8,7 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap.h"
 #include "map_iterator.h"
-#include "point.h"
+#include "math/point.h"
 #include "trap.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -748,10 +748,12 @@ Pathfinding::ExpansionOutcome Pathfinding::expand_2d_up_to(
 
                 // First, check for trivial cost modifiers
                 const bool is_rough = move_cost > 2;
-                const bool is_sharp = terrain.has_flag( TFLAG_SHARP );
+                const bool is_sharp = terrain.has_flag( TFLAG_SHARP ) || furniture.has_flag( TFLAG_SHARP );
+                const auto is_ledge = !buffer.has_floor( cur_point_with_z );
+                const bool is_hazard_exempt = this->settings.hazard_exempt_tile == cur_point_with_z;
 
                 cur_g += is_rough ? this->settings.rough_terrain_cost : 0.0;
-                cur_g += is_sharp ? this->settings.sharp_terrain_cost : 0.0;
+                cur_g += is_sharp && !is_hazard_exempt ? this->settings.sharp_terrain_cost : 0.0;
 
                 if( care_about_mobs && !std::isinf( cur_g ) ) {
                     cur_g += buffer.has_creature_at( cur_point_with_z, true ) ?
@@ -759,8 +761,9 @@ Pathfinding::ExpansionOutcome Pathfinding::expand_2d_up_to(
                              0.0;
                 }
 
-                if( care_about_traps && !std::isinf( cur_g ) &&
-                    ( terrain.trap != tr_ledge || !buffer.has_floor( cur_point_with_z ) ) ) {
+                // Ledges are traps too, but they are handled below since fliers cross them freely
+                if( care_about_traps && !is_ledge && terrain.trap != tr_ledge &&
+                    !is_hazard_exempt && !std::isinf( cur_g ) ) {
                     const trap &maybe_ter_trap = terrain.trap.obj();
                     const trap &maybe_trap = maybe_ter_trap.is_benign() ? new_tile.trap.obj() : maybe_ter_trap;
                     const bool is_trap = !maybe_trap.is_benign();
@@ -768,7 +771,6 @@ Pathfinding::ExpansionOutcome Pathfinding::expand_2d_up_to(
                     cur_g += is_trap ? this->settings.trap_cost : 0.0;
                 }
 
-                const bool is_ledge = !buffer.has_floor( cur_point_with_z );
                 if( is_ledge && !this->settings.can_fly ) {
                     // Close ledges outright for non-fliers
                     cur_g += INFINITY;

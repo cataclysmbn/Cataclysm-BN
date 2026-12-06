@@ -26,12 +26,12 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "name.h"
@@ -181,7 +181,8 @@ void worldfactory::init()
     // create worlds
     for( const auto &world_dir : get_directories_with( qualifiers, PATH_INFO::savedir(), true ) ) {
         // get the save files
-        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false );
+        // Match only the extension. A crash can leave "*.sav.<pid>.temp" files next to the saves.
+        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false, true );
         // split the save file names between the directory and the extension
         for( auto &world_sav_file : world_sav_files ) {
             size_t save_index = world_sav_file.find( SAVE_EXTENSION );

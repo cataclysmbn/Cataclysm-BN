@@ -8,7 +8,7 @@
 #include "character.h"
 #include "crafting.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "game_constants.h"
 #include "inventory.h"
 #include "item.h"

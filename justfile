@@ -3,6 +3,51 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 default:
     @just --list
 
+# Build the game and its tests: just build [tiles|curses|all] [--no-sound].
+[positional-arguments]
+build *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    frontend=tiles sound=ON dir=out/build/linux-full
+    for arg in "$@"; do
+        case $arg in
+            tiles | curses | all) frontend=$arg ;;
+            --no-sound) sound=OFF ;;
+            *) echo "usage: just build [tiles|curses|all] [--no-sound]" >&2; exit 2 ;;
+        esac
+    done
+    tiles="cataclysm-bn-tiles cata_test-tiles" curses="cataclysm-bn cata_test"
+    case $frontend in
+        tiles) targets=$tiles ;;
+        curses) targets=$curses ;;
+        all) targets="$tiles $curses" ;;
+    esac
+    # Drop ccache masquerade dirs so clang resolves to one path in every shell. The preset's ccache launcher still
+    # wraps the compiler.
+    PATH=$(tr : '\n' <<<"$PATH" | sed '\#/ccache$#d' | paste -sd: -)
+    configure() { cmake --preset linux-full -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
+    configure
+    # When the compiler path changes, CMake deletes the cache and configures without the preset values.
+    cache=$dir/CMakeCache.txt
+    [[ -f $cache && $(< "$cache") == *TILES:BOOL=ON* ]] || configure
+    cmake --build "$dir" --target $targets
+    echo "binaries: $dir/src, tests: $dir/tests"
+
+# Run this checkout's game, building it first if missing: just run [tiles|curses] [game args...].
+[positional-arguments]
+run frontend="tiles" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case $1 in
+        tiles) bin=cataclysm-bn-tiles ;;
+        curses) bin=cataclysm-bn ;;
+        *) echo "usage: just run [tiles|curses] [game args...]" >&2; exit 2 ;;
+    esac
+    bin=out/build/linux-full/src/$bin
+    [[ -x $bin ]] || {{ quote(just_executable()) }} build "$1"
+    shift
+    exec "$bin" "$@"
+
 fmt *ARGS:
     build-scripts/fmt.sh {{ARGS}}
 
@@ -21,6 +66,11 @@ fmt-auto *PATHS:
 
 fmt-docs:
     build-scripts/fmt.sh docs
+
+# Serve the docs site at http://localhost:3000 and rebuild on change. Needs mdbook.
+docs:
+    build-scripts/fetch-highlight-js.sh
+    mdbook serve docs
 
 fmt-lua:
     build-scripts/fmt.sh lua

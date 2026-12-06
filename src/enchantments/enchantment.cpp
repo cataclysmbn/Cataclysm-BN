@@ -1,6 +1,5 @@
 #include "enchantment.h"
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_value.h"
@@ -11,18 +10,19 @@
 #include "enchantment_flag.h"
 #include "enchantment_value.h"
 #include "enchantment_vision.h"
-#include "enum_conversions.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "game/bodypart.h"
 #include "json.h"
 #include "map/map.h"
+#include "math/point.h"
 #include "mutation.h"
-#include "point.h"
 #include "rng.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "units.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,7 +76,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -91,7 +91,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -106,7 +106,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);

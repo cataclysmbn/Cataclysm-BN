@@ -6,16 +6,17 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game.h"
+#include "game/monster_hallucination.h"
 #include "game_constants.h"
 #include "item.h"
-#include "line.h"
 #include "map/field_type.h"
 #include "map/utils/map_functions.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "monattack.h"
 #include "monster.h"
 #include "monster_action.h"
-#include "monster_hallucination.h"
+#include "mtype.h"
 #include "options.h"
 #include "options_helpers.h"
 #include "player.h"
@@ -750,4 +751,33 @@ TEST_CASE("zombie_technician_pull_uses_physical_clear_path", "[monster][z-level]
         CHECK_FALSE(mattack::pull_metal_weapon(&technician));
         CHECK(you.primary_weapon().typeId() == flaregun_id);
     }
+}
+
+/// Checks that monsters at the end of an evolution line do not upgrade.
+/// They copy an upgrade from the monster they evolve from, and `"upgrades": false` removes it.
+/// Without it, the hunter-killer zombie evolves into itself again and again.
+TEST_CASE("final_evolution_monsters_do_not_upgrade", "[monster]") {
+    const auto id =
+        GENERATE(as<std::string>{}, "mon_zombie_soldier_blackops_2", "mon_zombie_scientist_admin",
+                 "mon_zombie_vivisector", "mon_feral_soldier_rifle");
+    CAPTURE(id);
+    CHECK_FALSE(mtype_id(id).obj().upgrades);
+}
+
+/// Checks that the avatar swaps places with a friendly monster that has the ATTACKMON flag.
+/// A friendly mon_test_attackmon stands east of the avatar, and the avatar moves onto its tile.
+/// Expected: the avatar and the monster trade tiles.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/9599
+TEST_CASE("swaps_avatar_with_friendly_attackmon_monster", "[monster]") {
+    clear_all_state();
+    auto& u = get_avatar();
+    const auto origin = u.bub_pos();
+    const auto destination = origin + tripoint_rel_ms::east();
+    auto& attackmon = spawn_test_monster("mon_test_attackmon", destination);
+    attackmon.friendly = -1;
+    REQUIRE(attackmon.has_flag(MF_ATTACKMON));
+
+    g->place_player(destination);
+    CHECK(u.bub_pos() == destination);
+    CHECK(attackmon.bub_pos() == origin);
 }

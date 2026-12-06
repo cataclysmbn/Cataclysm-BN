@@ -1,6 +1,6 @@
 #include "note_label_utils.h"
 
-#include "string_utils.h"
+#include "utils/string_utils.h"
 
 #include <string_view>
 

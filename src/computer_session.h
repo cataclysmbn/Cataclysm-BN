@@ -30,7 +30,12 @@ class computer_session
 
         /** Returns true if the player successfully hacks the computer. Security = -1 defaults to
          *  the main system security. */
-        bool hack_attempt( Character &who, int Security = -1 );
+        auto hack_attempt( Character &who, int Security = -1 ) -> bool;
+        /// Returns `security` plus 2 for each alert raised on this computer. The hack uses this value.
+        auto effective_security( int security ) const -> int;
+        /// Prints an error if the player can never pass a hack against `security`, even with the best rolls.
+        /// Pass the security level without alerts. This function adds the alerts.
+        auto warn_if_unhackable( const Character &who, int security ) -> void;
 
         // Called by use()
         void activate_function( computer_action action );
