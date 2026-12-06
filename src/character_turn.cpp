@@ -73,7 +73,6 @@ static const trait_id trait_SLIMY( "SLIMY" );
 static const trait_id trait_STIMBOOST( "STIMBOOST" );
 static const trait_id trait_SUNLIGHT_DEPENDENT( "SUNLIGHT_DEPENDENT" );
 static const trait_id trait_THICK_SCALES( "THICK_SCALES" );
-static const trait_id trait_THRESH_MYCUS( "THRESH_MYCUS" );
 static const trait_id trait_URSINE_FUR( "URSINE_FUR" );
 static const trait_id trait_WEBBED( "WEBBED" );
 static const trait_id trait_WHISKERS_RAT( "WHISKERS_RAT" );
@@ -89,7 +88,6 @@ static const efftype_id effect_darkness( "darkness" );
 static const efftype_id effect_depressants( "depressants" );
 static const efftype_id effect_dermatik( "dermatik" );
 static const efftype_id effect_downed( "downed" );
-static const efftype_id effect_fungus( "fungus" );
 static const efftype_id effect_grabbed( "grabbed" );
 static const efftype_id effect_grabbing( "grabbing" );
 static const efftype_id effect_happy( "happy" );
@@ -669,12 +667,6 @@ void Character::process_effects_internal()
     //Special Removals
     if( has_effect( effect_darkness ) && g->is_in_sunlight( bub_pos() ) ) {
         remove_effect( effect_darkness );
-    }
-    // Mycus can still accidentally get infected until they pick up immunity, but won't suffer from it.
-    if( has_trait( trait_THRESH_MYCUS ) && has_effect( effect_fungus ) ) {
-        vomit();
-        remove_effect( effect_fungus );
-        add_msg_if_player( m_bad, _( "We have mistakenly colonized a local guide!  Purging now." ) );
     }
     if( has_trait( trait_PARAIMMUNE ) && ( has_effect( effect_dermatik ) ||
                                            has_effect( effect_tapeworm ) ||

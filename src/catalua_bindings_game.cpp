@@ -1,3 +1,4 @@
+#include "action_time_scale.h"
 #include "avatar.h"
 #include "cached_options.h"
 #include "catalua_bindings.h"
@@ -23,6 +24,7 @@
 #include "catalua/lua_action_menu.h"
 #include "map/lightmap.h"
 #include "map/map.h"
+#include "event/memorial_logger.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
@@ -773,6 +775,17 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "bodytemp_hot",
                   []() -> int { return units::to_legacy_bodypart_temp( BODYTEMP_HOT ); } );
     luna::set_fx( lib, "rng", sol::resolve<int( int, int )>( &rng ) );
+    DOC( "Returns true with a chance of 1 in `chance`. Always true when `chance` is 1 or less." );
+    luna::set_fx( lib, "one_in", sol::resolve<bool( int )>( &one_in ) );
+    DOC( "Returns true with a chance of `x` in `y`." );
+    luna::set_fx( lib, "x_in_y", sol::resolve<bool( double, double )>( &x_in_y ) );
+    DOC( "Adds an entry to the memorial log. Takes the message for a male and a female character; pass translated strings, for example from `locale.pgettext( \"memorial_male\", ... )`." );
+    luna::set_fx( lib, "add_memorial_entry", []( const std::string & male_msg,
+    const std::string & female_msg ) { g->memorial().add( male_msg, female_msg ); } );
+    DOC( "Marks the main game screen for a redraw. Call it before a popup so the popup shows the messages that were just added." );
+    luna::set_fx( lib, "invalidate_main_ui", []() { g->invalidate_main_ui_adaptor(); } );
+    DOC( "True on the turns where the game clock crosses a multiple of `frequency`. Use it for things that should happen once every `frequency`, even when turns are skipped." );
+    luna::set_fx( lib, "once_every", []( const time_duration & frequency ) -> bool { return action_time_scale::once_every_this_tick( frequency ); } );
     DOC( "Override weather for all OMTs in a radius around center. Radius is in OMT tiles.  Optionally expires at a given time_point." );
     luna::set_fx( lib, "set_omt_weather_override",
                   []( const tripoint_abs_omt & center, const int radius,

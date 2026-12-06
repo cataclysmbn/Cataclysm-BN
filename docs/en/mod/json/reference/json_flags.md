@@ -641,7 +641,6 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `fault` Displays descriptive message, but otherwise unused.
 - `flower_poppy` Pick the mutated poppy.
 - `fswitch` Flip the switch and the rocks will shift.
-- `fungus` Release spores as the terrain crumbles away.
 - `gaspump` Use the gas-pump.
 - `none` None
 - `pedestal_temple` Opens the temple if you have a petrified eye.
@@ -653,7 +652,6 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `rubble` Clear up the rubble if you have a shovel.
 - `safe` Attempt to crack the safe.
 - `shelter` Take down the shelter.
-- `shrub_marloss` Pick a marloss bush.
 - `shrub_wildveggies` Pick a wild veggies shrub.
 - `slot_machine` Gamble.
 - `toilet` Either drink or get water out of the toilet.
