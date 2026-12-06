@@ -519,6 +519,11 @@ TEST_CASE("rebinds_the_last_craft_crafter_on_control_npc", "[npc][control][craft
     CHECK(follower.last_craft->get_crafter() == &follower);
 }
 
+/// Checks that a hostile NPC targets a visible player and drops an invisible one.
+/// A thug with NPCATT_KILL stands next to the player and must target the player.
+/// Then the player gets the DEBUG_CLOAK trait and is invisible.
+/// The thug must not target the player.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3773
 TEST_CASE("npc_can_target_player") {
     clear_all_state();
     // Set to daytime for visibiliity
@@ -542,6 +547,10 @@ TEST_CASE("npc_can_target_player") {
     hostile.regen_ai_cache();
     REQUIRE(hostile.current_target() != nullptr);
     CHECK(hostile.current_target() == static_cast<Creature*>(&player_character));
+
+    player_character.set_mutation(trait_id("DEBUG_CLOAK"));
+    hostile.regen_ai_cache();
+    CHECK(hostile.current_target() != static_cast<Creature*>(&player_character));
 }
 
 TEST_CASE("npc_move_through_vehicle_holes") {

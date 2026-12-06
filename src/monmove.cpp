@@ -1185,7 +1185,8 @@ monster_action_t monster::decide_action() const
     // Vehicle harness / pet-in-moving-vehicle checks (reads only).
     // execute_action() handles the remove_effect(effect_harnessed) write.
     const auto vp = g->m.veh_at( pos );
-    if( vp && vp->vehicle().is_moving() && vp->vehicle().get_pet( vp->part_index() ) ) {
+    if( friendly != 0 && vp && vp->vehicle().is_moving() &&
+        vp->vehicle().get_pet( vp->part_index() ) ) {
         action.kind      = monster_action_kind::idle;
         action.move_cost = moves;
         return action;
@@ -1762,7 +1763,7 @@ void monster::execute_action( const monster_action_t &action )
         const auto vp2        = g->m.veh_at( bub_pos() );
         const bool harness_part = static_cast<bool>(
                                       vp2.part_with_feature( "ANIMAL_CTRL", true ) );
-        if( vp2 && vp2->vehicle().is_moving() &&
+        if( friendly != 0 && vp2 && vp2->vehicle().is_moving() &&
             vp2->vehicle().get_pet( vp2->part_index() ) ) {
             moves = 0;
             return;
