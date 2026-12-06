@@ -33,7 +33,7 @@ auto disease_type::get_all() -> const std::vector<disease_type>& {
     return disease_factory.get_all();
 }
 
-void disease_type::check() {
+void disease_type::check() const {
     const efftype_id& symp = symptoms;
     if (!symp.is_valid()) {
         debugmsg("disease_type %s has invalid efftype_id %s in symptoms", id.c_str(), symp.c_str());

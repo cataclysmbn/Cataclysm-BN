@@ -161,7 +161,15 @@ auto construction_assistant_time_multiplier( const construction &con,
     }
     return 1.0f;
 }
-generic_factory<construction> all_constructions( "construction", "construction" );
+class construction_factory : public generic_factory<construction>
+{
+        using generic_factory<construction>::generic_factory;
+        void finalize() override {
+            generic_factory<construction>::finalize();
+            constructions::finalize();
+        }
+};
+construction_factory all_constructions( "construction", "construction" );
 std::vector<construction_id> constructions_sorted;
 } // namespace
 

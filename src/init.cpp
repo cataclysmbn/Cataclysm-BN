@@ -69,7 +69,6 @@
 #include "scenario.h"
 #include "sdltiles.h"
 #include "skill.h"
-#include "game/skill_boost.h"
 #include "sounds.h"
 #include "speech.h"
 #include "start_location.h"
@@ -291,7 +290,6 @@ void DynamicDataLoader::initialize()
     add( "speech", &load_speech );
     add( "ammunition_type", &ammunition_type::load_ammunition_type );
     add( "SCENARIO_BLACKLIST", &scen_blacklist::load_scen_blacklist );
-    add( "skill_boost", &skill_boost::load_boost );
     add( "hit_range", &Creature::load_hit_range );
 
     // json/colors.json would be listed here, but it's loaded before the others (see init_colors())
@@ -531,6 +529,7 @@ void DynamicDataLoader::unload_data()
     vehicle_prototype::reset();
     cleanup_arenas();
 
+    generic_factory_base::reset_all();
     activity_type::reset();
     ammunition_type::reset();
     behavior::reset();
@@ -571,7 +570,6 @@ void DynamicDataLoader::unload_data()
     reset_scenarios_blacklist();
     reset_speech();
     rotatable_symbols::reset();
-    skill_boost::reset();
     Skill::reset();
     SkillDisplayType::reset();
     SNIPPET.clear_snippets();
@@ -583,7 +581,6 @@ void DynamicDataLoader::unload_data()
     VehicleSpawn::reset();
     l10n_data::unload_mod_catalogues();
     RGBColor::unload_names();
-    generic_factory_base::reset_all();
 #if defined(TILES)
     reset_mod_tileset();
 #endif
@@ -645,7 +642,6 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Monster groups" ), &MonsterGroup::finalize_all },
             { _( "Monster factions" ), &monfactions::finalize },
             { _( "Factions" ), &npc_factions::finalize },
-            { _( "Constructions" ), &constructions::finalize },
             { _( "Crafting recipes" ), &recipe_dictionary::finalize },
             { _( "Missions" ), &mission_type::finalize_all },
             { _( "Behaviors" ), &behavior::finalize },

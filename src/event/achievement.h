@@ -53,6 +53,7 @@ public:
     achievement() = default;
 
     void load(const JsonObject&, const std::string&);
+    void finalize();
     void check() const;
     static auto get_all() -> const std::vector<achievement>&;
     auto ui_text(achievement_completion completion, const kill_tracker& kt) const -> std::string;

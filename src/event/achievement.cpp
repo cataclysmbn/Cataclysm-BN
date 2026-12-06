@@ -557,6 +557,9 @@ void achievement::load(const JsonObject& jo, const std::string& src) {
     if (jo.has_member("kill_requirements")) { add_kill_requirements(jo, src); }
 }
 
+void achievement::finalize() {
+    for (achievement_requirement& req : requirements_) { req.finalize(); }
+}
 void achievement::check() const {
     for (const string_id<achievement>& a : hidden_by_) {
         if (!a.is_valid()) {

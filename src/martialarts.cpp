@@ -308,15 +308,11 @@ std::vector<matype_id> autolearn_martialart_types()
 
 void ma_buff::check() const
 {
-    for( const auto &b : ma_buffs.get_all() ) {
-        b.reqs.check( string_format( "buff %s", b.id.str() ) );
-    }
+    reqs.check( string_format( "buff %s", id.str() ) );
 }
 void ma_technique::check() const
 {
-    for( const auto &b : ma_buffs.get_all() ) {
-        b.reqs.check( string_format( "buff %s", b.id.str() ) );
-    }
+    reqs.check( string_format( "technique %s", id.str() ) );
 }
 
 void ma_requirements::check( const std::string &src ) const

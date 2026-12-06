@@ -269,10 +269,8 @@ MonsterGenerator::~MonsterGenerator() = default;
 
 void MonsterGenerator::reset()
 {
-    mon_templates.reset();
     mon_templates.insert( mtype() );
 
-    mon_species.reset();
     mon_species.insert( species_type() );
 
     hallucination_monsters.clear();

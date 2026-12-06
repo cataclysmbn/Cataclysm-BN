@@ -432,8 +432,7 @@ namespace {
 // TODO: add priority system so that when regional settings is generic this is possible
 class oter_type_t_factory: public generic_factory<oter_type_t> {
 public:
-    oter_type_t_factory(const std::string& type_name, const std::string& type_id)
-        : generic_factory<oter_type_t>(type_name, type_id) {}
+    using generic_factory<oter_type_t>::generic_factory;
     // This finalize function will be called multiple times
     // This is the one issue I have found with this setup
     virtual void finalize() override {

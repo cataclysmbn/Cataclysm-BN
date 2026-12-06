@@ -15,7 +15,7 @@ class disease_type {
 public:
     void load(const JsonObject& jo, const std::string&);
     static auto get_all() -> const std::vector<disease_type>&;
-    void check();
+    void check() const;
 
     diseasetype_id id;
     bool was_loaded = false;

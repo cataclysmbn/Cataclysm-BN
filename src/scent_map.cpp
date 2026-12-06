@@ -500,7 +500,7 @@ const std::vector<scent_type> &scent_type::get_all()
     return scent_factory.get_all();
 }
 
-void scent_type::check()
+void scent_type::check() const
 {
     for( const species_id &spe : receptive_species ) {
         if( !spe.is_valid() ) {
