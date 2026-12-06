@@ -319,9 +319,7 @@ void mend_item( avatar &you, item &obj, bool interactive )
     if( sel >= 0 ) {
         const mending_option &opt = mending_options[sel];
         if( !opt.doable ) {
-            if( interactive ) {
-                add_msg( m_info, _( "You are currently unable to mend the %s this way." ), obj.tname() );
-            }
+            add_msg( m_info, _( "You are currently unable to mend the %s this way." ), obj.tname() );
             return;
         }
 
