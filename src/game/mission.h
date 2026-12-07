@@ -261,9 +261,8 @@ public:
     auto test_goal_condition(const mission_goal_condition_context& d) const -> bool;
 
     static void reset();
-    static void load_mission_type(const JsonObject& jo, const std::string& src);
-    static void finalize();
-    static void check_consistency();
+    static void finalize_all();
+    void check() const;
 
     auto parse_funcs(const JsonObject& jo, std::function<auto(mission*)->void>& phase_func) -> bool;
     void load(const JsonObject& jo, const std::string& src);

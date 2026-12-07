@@ -777,7 +777,7 @@ void item::set_damage( int qty )
 
 auto item::vehicle_storage_temperature() const -> std::optional<temperature_flag>
 {
-    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *>( loc );
+    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *const>( current_location() );
     return vehicle_loc != nullptr ? std::optional( vehicle_loc->storage_temperature() ) : std::nullopt;
 }
 
@@ -797,12 +797,11 @@ auto item::prepare_for_location_removal() -> void
     }
 
     auto storage_temperature = temperature_flag::TEMP_NORMAL;
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
-    if( vehicle_loc != nullptr ) {
-        storage_temperature = vehicle_loc->storage_temperature();
+    if( const auto vehicle_temperature = vehicle_storage_temperature() ) {
+        storage_temperature = *vehicle_temperature;
     } else if( where() == item_location_type::map ) {
-        auto &buffer = MAPBUFFER_REGISTRY.get( loc->get_dimension( this ) );
-        const auto tile = buffer.get_abs_tile( loc->abs_pos( this ), {
+        auto &buffer = MAPBUFFER_REGISTRY.get( current_location()->get_dimension( this ) );
+        const auto tile = buffer.get_abs_tile( abs_pos(), {
             .mode = mapbuffer_lookup_mode::resident_only,
         } );
         if( tile ) {
@@ -893,9 +892,7 @@ bool item::attempt_split( int qty,
     const bool split_needs_rot_actualization = goes_bad() && is_loaded() && has_position() &&
             !split_from_preserving_container;
     const auto split_pos = split_needs_rot_actualization ? bub_pos() : tripoint_bub_ms::zero();
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
     const auto split_temperature = !split_needs_rot_actualization ? temperature_flag::TEMP_NORMAL :
-                                   vehicle_loc != nullptr ? vehicle_loc->storage_temperature() :
                                    rot::temp::for_location( get_map(), *this );
     detached_ptr<item> det = unsafe_split( qty );
     if( det && split_from_preserving_container ) {
@@ -931,7 +928,7 @@ bool item::attempt_split( int qty,
         changed = true;
     }
     if( changed ) {
-        contents_item_location *contents_loc = dynamic_cast<contents_item_location *>( &*loc );
+        const auto contents_loc = dynamic_cast<contents_item_location *>( current_location() );
         if( contents_loc ) {
             contents_loc->on_changed( this );
         }
@@ -2023,10 +2020,10 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
-                               "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                               "", iteminfo::no_newline, min_nutr.kcal );
             if( max_nutr.kcal != min_nutr.kcal ) {
                 info.emplace_back( "FOOD", _( "-" ),
-                                   "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                                   "", iteminfo::no_newline, max_nutr.kcal );
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
@@ -5357,8 +5354,10 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
                   contents_item.charges > 1 )
                 ? contents_item.charges
                 : quantity;
-            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), labeltext,
+            // Put the burnt adjective of the container next to the container label.
+            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), burntext + labeltext,
                                       contents_item.tname( contents_count, with_prefix ) );
+            burntext.clear();
         } else if( !contents.empty() ) {
             maintext = string_format( vpgettext( "item name",
                                                  //~ %1$s: item name, %2$zd: content size
@@ -7649,8 +7648,7 @@ bool item::is_non_resealable_container() const
 
 bool item::is_in_container() const
 {
-    auto location = static_cast<item_location *>( &*loc );
-    return location->where() == item_location_type::container || ( parent_item() &&
+    return where() == item_location_type::container || ( parent_item() &&
             parent_item()->is_container() );
 }
 
@@ -9656,6 +9654,11 @@ bool item::allow_crafting_component() const
         } );
         return valid;
     }
+    for( const auto &flag : get_flags() ) {
+        if( flag->blocks_craft() ) {
+            return false;
+        }
+    }
 
     return contents.empty();
 }
@@ -10967,8 +10970,8 @@ detached_ptr<item> item::process_internal( detached_ptr<item> &&self, player *ca
         if( !self->has_var( "ethereal" ) ) {
             return detached_ptr<item>();
         }
-        const auto ethereal_counter = string_utils::string_to_int( self->get_var( "ethereal" ) ).value_or(
-                                          0 ) - ticks;
+        // Accept a double counter from Lua set_var_num.
+        const auto ethereal_counter = static_cast<int>( self->get_var( "ethereal", 0.0 ) ) - ticks;
         self->set_var( "ethereal", ethereal_counter );
         const bool processed = ethereal_counter <= 0;
         if( processed && carrier != nullptr ) {
@@ -11625,14 +11628,12 @@ void item::update_clothing_mod_val()
 
 item_location_type item::where() const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to find where of an item without a location" );
-            return item_location_type::invalid;
-        }
-        return static_cast<item_location *>( &*saved_loc )->where();
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to find where of an item without a location" );
+        return item_location_type::invalid;
     }
-    return static_cast<item_location *>( &*loc )->where();
+    return static_cast<item_location *>( cur_loc )->where();
 }
 
 item &item::obtain( Character &ch, int qty, bool costs_moves )
@@ -11648,28 +11649,26 @@ item &item::obtain( Character &ch, int qty, bool costs_moves )
 
 int item::obtain_cost( const Character &ch, int qty ) const
 {
-    if( !loc ) {
+    if( !has_position() ) {
         debugmsg( "Tried to find obtain cost of an item without a location" );
         return 0;
     }
-    return static_cast<item_location *>( &*loc )->obtain_cost( ch, qty, this );
+    return static_cast<item_location *>( current_location() )->obtain_cost( ch, qty, this );
 }
 
 std::string item::describe_location( const Character *ch ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to describe the location of an item without a location" );
-            return "nowhere";
-        }
-        return saved_loc->describe( ch, this );
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to describe the location of an item without a location" );
+        return "nowhere";
     }
-    return loc->describe( ch, this );
+    return cur_loc->describe( ch, this );
 }
 
 item *item::parent_item() const
 {
-    const auto location = loc ? loc : saved_loc;
+    const auto location = current_location();
     auto *cont = dynamic_cast<contents_item_location *>( location );
     if( !cont ) {
         return nullptr;

@@ -223,6 +223,10 @@ private:
 public:
     oter_str_id id; // definitive identifier.
 
+    // TODO: Figure out if there is a better way to do this
+    void load(const JsonObject& jo, const std::string& src) {}
+    bool was_loaded = true;
+
     oter_t();
     oter_t(const oter_type_t& type);
     oter_t(const oter_type_t& type, om_direction::type dir);
@@ -308,7 +312,6 @@ auto operator!=(const oter_id& lhs, const char* rhs) -> bool;
 
 namespace overmap_terrains {
 
-void load(const JsonObject& jo, const std::string& src);
 void check_consistency();
 void finalize();
 void reset();
@@ -318,11 +321,6 @@ auto get_all() -> const std::vector<oter_t>&;
 } // namespace overmap_terrains
 
 namespace overmap_land_use_codes {
-
-void load(const JsonObject& jo, const std::string& src);
-void finalize();
-void check_consistency();
-void reset();
 
 auto get_all() -> const std::vector<overmap_land_use_code>&;
 

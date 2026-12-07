@@ -86,3 +86,36 @@ TEST_CASE(
         CHECK_FALSE(factory.has_world(info.world_name));
     }
 }
+
+/// Checks the save list of a world after a crash.
+/// A crash during a save can leave a "<name>.sav.<pid>.temp" file next to "<name>.sav".
+/// The test writes both files for "Temp survivor". worldfactory::init must list one save.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/7615
+TEST_CASE("lists a save once when a temp save file is left over", "[world][save]") {
+    const auto original_savedir = PATH_INFO::savedir();
+    const auto test_savedir = original_savedir + "world_temp_save/";
+    REQUIRE_FALSE(dir_exist(test_savedir));
+    REQUIRE(assure_dir_exist(test_savedir));
+    const auto cleanup = on_out_of_scope([&]() {
+        PATH_INFO::set_savedir(original_savedir);
+        CHECK(remove_tree(test_savedir));
+    });
+    PATH_INFO::set_savedir(test_savedir);
+
+    auto info = WORLDINFO{};
+    info.world_name = "temp_save_world";
+    info.world_save_format = save_format::V1;
+    info.active_mod_order = {mod_id("test_data")};
+    REQUIRE(info.save());
+    const auto save = save_t::from_save_id("Temp survivor");
+    auto saved_world = world{&info};
+    const auto write_empty = [](std::ostream& out) { out << "{}"; };
+    REQUIRE(saved_world.write_to_file(save.base_path() + ".sav", write_empty));
+    REQUIRE(saved_world.write_to_file(save.base_path() + ".sav.123.temp", write_empty));
+
+    auto factory = worldfactory{};
+    factory.init();
+    const auto* loaded = factory.get_world(info.world_name);
+    REQUIRE(loaded != nullptr);
+    CHECK(loaded->world_saves.size() == 1);
+}

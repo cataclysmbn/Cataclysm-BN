@@ -1,10 +1,12 @@
 #include "../src/map/map.h"
 #include "../src/map/mapdata.h"
+#include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "game.h"
 #include "map_helpers.h"
 #include "monster.h"
+#include "monster_plan.h"
 #include "state_helpers.h"
 
 #include <memory>
@@ -88,4 +90,18 @@ TEST_CASE("monsters_dont_see_through_vehicle_holes", "[vision]") {
 
     CHECK(!inside.sees(outside));
     CHECK(!outside.sees(inside));
+}
+
+/// Checks that a nemesis (the relentless hulk) goes after the player across the reality bubble.
+/// The test nemesis has the vision of the relentless hulk: 50 tiles by day and 8 tiles by night,
+/// less than the bubble radius. Put it 58 tiles from the player on open ground, at noon and at
+/// midnight. Expect the player's tile as the goal of its plan.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/9553
+TEST_CASE("sets_the_player_as_the_goal_of_a_nemesis_58_tiles_away", "[vision][nemesis]") {
+    clear_all_state();
+    set_time(calendar::turn_zero + 7_days + time_duration::from_hours(GENERATE(12, 24)));
+    const auto player_pos = g->u.bub_pos();
+    const auto& nemesis =
+        spawn_test_monster("mon_test_nemesis", player_pos + tripoint_rel_ms(-58, 0, 0));
+    CHECK(nemesis.compute_plan().goal == player_pos);
 }

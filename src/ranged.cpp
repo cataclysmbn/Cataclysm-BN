@@ -38,6 +38,7 @@
 #include "itype.h"
 #include "math/line.h"
 #include "magic/magic.h"
+#include "magic/spell_targeting.h"
 #include "map/map.h"
 #include "map/utils/map_functions.h"
 #include "item/material.h"
@@ -2491,12 +2492,19 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
     auto eject = tiles.empty() ? pos : random_entry( tiles );
 
     // for turrets try and drop casings or linkages directly to any CARGO part on the same tile
-    const optional_vpart_position vp = here.veh_at( pos );
-    std::vector<vehicle_part *> cargo;
+    const auto vp = here.veh_at( pos );
+    auto cargo = std::vector<vehicle_part *>();
     if( vp && weap.has_flag( flag_VEHICLE ) ) {
         cargo = vp->vehicle().get_parts_at( tripoint_bub_ms( pos ), "CARGO", part_status_flag::any );
     }
 
+    // Put the item into the vehicle cargo at the gun tile, and the rest on the ground at `eject`.
+    const auto eject_item = [&]( detached_ptr<item> &&it ) {
+        if( !cargo.empty() ) {
+            it = vp->vehicle().add_item( *cargo.front(), std::move( it ) );
+        }
+        here.add_item_or_charges( eject, std::move( it ) );
+    };
     item &parent = ( weap.parent_item() != nullptr &&
                      weap.has_flag( flag_USE_PARENT_GUN ) ) ? *weap.parent_item() : weap;
     if( weap.ammo_data() && weap.ammo_data()->ammo->casing ) {
@@ -2507,11 +2515,7 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
             det->set_flag( flag_CASING );
             parent.put_in( std::move( det ) );
         } else {
-            if( cargo.empty() ) {
-                here.add_item_or_charges( eject, item::spawn( casing ) );
-            } else {
-                vp->vehicle().add_item( *cargo.front(), item::spawn( casing ) );
-            }
+            eject_item( item::spawn( casing ) );
             // Take the dB volume of ejecting to be 60.
             sfx::play_variant_sound( "fire_gun", "brass_eject", sfx::get_heard_volume( eject, 60 ),
                                      sfx::get_heard_angle( eject ) );
@@ -2525,10 +2529,8 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
         if( gunmod_find_with( parent, []( auto * e ) -> bool { return e->has_flag( flag_BRASS_CATCHER ); } ) ) {
             linkage->set_flag( flag_CASING );
             parent.put_in( std::move( linkage ) );
-        } else if( cargo.empty() ) {
-            here.add_item_or_charges( eject, std::move( linkage ) );
         } else {
-            vp->vehicle().add_item( *cargo.front(), std::move( linkage ) );
+            eject_item( std::move( linkage ) );
         }
     }
 }
@@ -4432,7 +4434,8 @@ void target_ui::panel_spell_info( int &text_y )
             fx == "ter_transform" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Effective Spell Radius: %s%s" ), aoes,
-                                      casting->in_aoe( src, dst ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
+                                      casting->in_aoe( src, dst ) &&
+                                      spell_can_affect_caster( *casting ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
         } else if( fx == "cone_attack" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Cone Arc: %s degrees" ), aoes );

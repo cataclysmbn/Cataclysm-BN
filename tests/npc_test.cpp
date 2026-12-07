@@ -519,6 +519,11 @@ TEST_CASE("rebinds_the_last_craft_crafter_on_control_npc", "[npc][control][craft
     CHECK(follower.last_craft->get_crafter() == &follower);
 }
 
+/// Checks that a hostile NPC targets a visible player and drops an invisible one.
+/// A thug with NPCATT_KILL stands next to the player and must target the player.
+/// Then the player gets the DEBUG_CLOAK trait and is invisible.
+/// The thug must not target the player.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3773
 TEST_CASE("npc_can_target_player") {
     clear_all_state();
     // Set to daytime for visibiliity
@@ -542,6 +547,10 @@ TEST_CASE("npc_can_target_player") {
     hostile.regen_ai_cache();
     REQUIRE(hostile.current_target() != nullptr);
     CHECK(hostile.current_target() == static_cast<Creature*>(&player_character));
+
+    player_character.set_mutation(trait_id("DEBUG_CLOAK"));
+    hostile.regen_ai_cache();
+    CHECK(hostile.current_target() != static_cast<Creature*>(&player_character));
 }
 
 TEST_CASE("npc_move_through_vehicle_holes") {
@@ -660,4 +669,28 @@ TEST_CASE("calm_npc_reassesses_danger_in_a_multi_turn_tick_in_activity_skip", "[
     set_time(calendar::turn_zero + 12_hours + 13_turns);
     guy.move();
     CHECK(guy.current_target() == static_cast<Creature*>(&zombie));
+}
+
+/// A chain link fence has no roof, so NPC followers must be able to climb it. The climb
+/// used to check for support above the fence, and the fence itself counts as support.
+/// A roof over the fence must still block the climb.
+TEST_CASE("npc_climbs_fence_without_roof", "[npc]") {
+    clear_all_state();
+    move_player_out_of_the_way();
+    auto& here = get_map();
+    build_test_map(ter_id("t_dirt"));
+    const auto fence = tripoint_bub_ms(60, 60, 0);
+    here.ter_set(fence, ter_id("t_chainfence"));
+    const auto roofed = GENERATE(false, true);
+    if (roofed) { here.ter_set(fence + tripoint_above, ter_id("t_strong_roof")); }
+    here.build_map_cache(0);
+
+    auto& guy = spawn_npc(fence + tripoint_west, "test_talker");
+    guy.dex_max = 12;
+    guy.reset_stats();
+    for (int i = 0; i < 20 && guy.bub_pos() != fence; i++) {
+        guy.set_moves(100);
+        guy.move_to(fence, true, nullptr);
+    }
+    CHECK((guy.bub_pos() == fence) == !roofed);
 }

@@ -151,7 +151,6 @@
     "method": "json",
     "om_terrain": "roadstop_a_roof",
     "object": {
-      "fill_ter": "t_tar_flat_roof",
       "rows": [
         "                        ",
         "                        ",

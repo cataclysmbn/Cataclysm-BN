@@ -36,21 +36,13 @@ public:
     perk() = default;
     ~perk() = default;
 
-    static void load_perks(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
 
-    static void finalize_all();
-
     void finalize();
-
-    static void check_consistency();
 
     void check() const;
 
     static auto get_all() -> std::vector<perk>;
-
-    static void reset();
 
     perk_id id;
     bool was_loaded = false;

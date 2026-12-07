@@ -32,7 +32,7 @@
 #include <vector>
 
 namespace {
-generic_factory<enchantment> enchant_factory("enchantment");
+generic_factory<enchantment> enchant_factory("Enchantments", "enchantment");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment, enchant_factory);
@@ -76,7 +76,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -91,7 +91,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -106,7 +106,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
             if (!effect_desc.empty()) {
                 describe = true;
                 result.push_back(string_format(
-                    _("  <color_%1s>%2s (Affected by %s3)"), color, ench_val_id->get_desc(),
+                    _("  <color_%1$s>%2$s (Affected by %3$s)"), color, ench_val_id->get_desc(),
                     effector.first->get_desc()));
             } else {
                 value_effects[ench_val_id] += (effector.second > 0 ? 1 : -1);
@@ -175,12 +175,6 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
         return std::vector<std::string>();
     }
 }
-
-void enchantment::load_enchantment(const JsonObject& jo, const std::string& src) {
-    enchant_factory.load(jo, src);
-}
-
-void enchantment::reset() { enchant_factory.reset(); }
 
 auto enchantment::is_active(const Character& guy, const item& parent) const -> bool {
 
@@ -868,13 +862,6 @@ void enchantment::finalize() {
     }
 }
 
-void enchantment::finalize_all() {
-    enchant_factory.finalize();
-    for (const enchantment& ench : enchant_factory.get_all()) {
-        const_cast<enchantment&>(ench).finalize();
-    }
-}
-
 auto nested_enchant_check(
     const enchantment& ench, const enchantment_id& to_match, std::set<trait_id> mut_to_match)
     -> bool {
@@ -1009,5 +996,3 @@ void enchantment::check(std::set<enchantment_condition_type> incompatible_cond_t
                  enumerate_as_string(problems, enumeration_conjunction::none));
     }
 }
-
-void enchantment::check_consistency() { enchant_factory.check(); }

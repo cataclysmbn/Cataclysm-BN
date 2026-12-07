@@ -34,7 +34,7 @@ TraitGroupMap trait_groups;
 
 namespace
 {
-generic_factory<mutation_branch> trait_factory( "trait" );
+generic_factory<mutation_branch> trait_factory( "Mutations", "mutation" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( mutation_branch, trait_factory );
@@ -262,11 +262,6 @@ static social_modifiers load_mutation_social_mods( const JsonObject &jo )
     jo.read( "persuade", ret.persuade );
     jo.read( "intimidate", ret.intimidate );
     return ret;
-}
-
-void mutation_branch::load_trait( const JsonObject &jo, const std::string &src )
-{
-    trait_factory.load( jo, src );
 }
 
 mut_transform::mut_transform() : active( false ), moves( 0 ) {}
@@ -605,59 +600,60 @@ static void check_consistency( const std::vector<trait_id> &mvec, const trait_id
     }
 }
 
+void mutation_branch::check() const
+{
+    const std::optional<scenttype_id> &s_id = scent_typeid;
+    const std::map<species_id, int> &an_id = anger_relations;
+    for( const auto &style : initial_ma_styles ) {
+        if( !style.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined martial art style %s", id.c_str(), style.c_str() );
+        }
+    }
+    for( const std::string &type : types ) {
+        if( !mutation_type_exists( type ) ) {
+            debugmsg( "mutation %s refers to undefined mutation type %s", id.c_str(), type );
+        }
+    }
+    if( transform ) {
+        const trait_id tid = transform->target;
+        if( !tid.is_valid() ) {
+            debugmsg( "mutation %s transform uses undefined target %s", id.c_str(), tid.c_str() );
+        }
+    }
+    for( const std::pair<species_id, int> elem : an_id ) {
+        if( !elem.first.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined species id %s", id.c_str(), elem.first.c_str() );
+        }
+    }
+    if( s_id && !s_id.value().is_valid() ) {
+        debugmsg( "mutation %s refers to undefined scent type %s", id.c_str(), s_id.value().c_str() );
+    }
+    for( const enchantment_id &ench : enchantments ) {
+        ench->check();
+    }
+    std::set<enchantment_condition_type> incompatible_cond_types = {
+        enchantment_condition_type::ITEM,
+        enchantment_condition_type::ITEM_CHARACTER
+    };
+    for( const auto &ench : mut_enchantments ) {
+        ench.check( incompatible_cond_types );
+    }
+    for( const auto &flag : flags ) {
+        if( !flag.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined mutation flag %s", id, flag );
+        }
+    }
+    ::check_consistency( prereqs, id, "prereq" );
+    ::check_consistency( prereqs2, id, "prereqs2" );
+    ::check_consistency( cancels, id, "cancels" );
+    ::check_consistency( replacements, id, "replacements" );
+    ::check_consistency( additions, id, "additions" );
+}
+
 void mutation_branch::check_consistency()
 {
     mutation_type_check_consistency();
 
-    for( const auto &mdata : get_all() ) {
-        const auto &mid = mdata.id;
-        const std::optional<scenttype_id> &s_id = mdata.scent_typeid;
-        const std::map<species_id, int> &an_id = mdata.anger_relations;
-        for( const auto &style : mdata.initial_ma_styles ) {
-            if( !style.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined martial art style %s", mid.c_str(), style.c_str() );
-            }
-        }
-        for( const std::string &type : mdata.types ) {
-            if( !mutation_type_exists( type ) ) {
-                debugmsg( "mutation %s refers to undefined mutation type %s", mid.c_str(), type );
-            }
-        }
-        if( mid->transform ) {
-            const trait_id tid = mid->transform->target;
-            if( !tid.is_valid() ) {
-                debugmsg( "mutation %s transform uses undefined target %s", mid.c_str(), tid.c_str() );
-            }
-        }
-        for( const std::pair<species_id, int> elem : an_id ) {
-            if( !elem.first.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined species id %s", mid.c_str(), elem.first.c_str() );
-            }
-        }
-        if( s_id && !s_id.value().is_valid() ) {
-            debugmsg( "mutation %s refers to undefined scent type %s", mid.c_str(), s_id.value().c_str() );
-        }
-        for( const enchantment_id &ench : mdata.enchantments ) {
-            ench->check();
-        }
-        std::set<enchantment_condition_type> incompatible_cond_types = {
-            enchantment_condition_type::ITEM,
-            enchantment_condition_type::ITEM_CHARACTER
-        };
-        for( const auto &ench : mdata.mut_enchantments ) {
-            ench.check( incompatible_cond_types );
-        }
-        for( const auto &flag : mdata.flags ) {
-            if( !flag.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined mutation flag %s", mid, flag );
-            }
-        }
-        ::check_consistency( mdata.prereqs, mid, "prereq" );
-        ::check_consistency( mdata.prereqs2, mid, "prereqs2" );
-        ::check_consistency( mdata.cancels, mid, "cancels" );
-        ::check_consistency( mdata.replacements, mid, "replacements" );
-        ::check_consistency( mdata.additions, mid, "additions" );
-    }
     for( const auto &[id, group_ptr] : trait_groups ) {
         group_ptr->check_consistency( id.str() );
     }
@@ -704,7 +700,6 @@ void mutation_branch::resolve_lua_callbacks(
 void mutation_branch::reset_all()
 {
     mutations_category.clear();
-    trait_factory.reset();
     trait_blacklist.clear();
     trait_groups.clear();
     trait_groups.emplace( trait_group::Trait_group_tag( "EMPTY_GROUP" ),
@@ -773,22 +768,18 @@ bool mutation_branch::trait_is_blacklisted( const trait_id &tid )
 
 void mutation_branch::finalize()
 {
-    for( const auto &mdata : get_all() ) {
-        for( const auto &ench : mdata.mut_enchantments ) {
-            const_cast<enchantment &>( ench ).finalize();
-        }
+    for( const auto &ench : mut_enchantments ) {
+        const_cast<enchantment &>( ench ).finalize();
     }
+}
 
+void mutation_branch::finalize_all()
+{
     for( const mutation_branch &branch : get_all() ) {
         for( const mutation_category_id &cat : branch.category ) {
             mutations_category[cat].emplace_back( branch.id );
         }
     }
-    finalize_trait_blacklist();
-}
-
-void mutation_branch::finalize_trait_blacklist()
-{
     for( auto &trait : trait_blacklist ) {
         if( !trait.is_valid() ) {
             debugmsg( "trait on blacklist %s does not exist", trait.c_str() );

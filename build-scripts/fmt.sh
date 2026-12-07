@@ -6,7 +6,7 @@ cd "$repo_root"
 
 usage() {
     cat >&2 <<'USAGE'
-usage: build-scripts/fmt.sh [--all|cpp [--all|files...]|json [--all|files...]|docs|lua]
+usage: build-scripts/fmt.sh [--all|cpp [--all|files...]|json [--all|files...]|docs|lua|--stdin path]
 USAGE
 }
 
@@ -16,6 +16,10 @@ case "${1:-}" in
         ;;
     --all)
         mode=all
+        shift
+        ;;
+    --stdin)
+        mode=stdin
         shift
         ;;
     cpp|json|docs|lua)
@@ -28,9 +32,37 @@ case "${1:-}" in
         ;;
 esac
 
-if (( $# > 0 )) && [[ "$mode" != cpp && "$mode" != json ]]; then
+if (( $# > 0 )) && [[ "$mode" != cpp && "$mode" != json && "$mode" != stdin ]]; then
     usage
     exit 2
+fi
+
+# Print stdin formatted as the repository file at the given path.
+if [[ "$mode" == stdin ]]; then
+    if (( $# != 1 )); then
+        usage
+        exit 2
+    fi
+    file="$1"
+    if [[ "$file" == *.cpp || "$file" == *.h || "$file" == *.hpp ]]; then
+        exec build-scripts/format-cpp.sh --stdin "$file"
+    fi
+    # deno and dprint apply their include and exclude rules only to files, so format a copy at the same path.
+    copy=out/fmt-stdin
+    mkdir -p "$copy/$(dirname "$file")"
+    cp deno.jsonc deno.lock dprint.json "$copy"
+    cat > "$copy/$file"
+    (
+        cd "$copy"
+        deno fmt -q --permit-no-files
+        if [[ "$file" == *.lua ]]; then
+            deno task -q dprint fmt
+        fi
+    ) >&2
+    if [[ "$file" == *.json ]]; then
+        exec build-scripts/format-json.sh --stdin "$file" < "$copy/$file"
+    fi
+    exec cat "$copy/$file"
 fi
 
 if [[ "$mode" == cpp ]]; then

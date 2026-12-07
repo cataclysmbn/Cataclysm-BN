@@ -46,11 +46,6 @@ class anatomy
         void load( const JsonObject &jo, const std::string &src );
         void finalize();
         void check() const;
-
-        static void load_anatomy( const JsonObject &jo, const std::string &src );
-
-        static void reset();
-        static void finalize_all();
         static void check_consistency();
 };
 

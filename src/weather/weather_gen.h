@@ -116,16 +116,8 @@ struct weather_pattern {
 
 namespace weather_patterns {
 const weather_pattern& get(const weather_pattern_id& id);
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void reset();
-void check_consistency();
 } // namespace weather_patterns
 
 namespace base_weathers {
 const weather_generator& get(const base_weather_id& id);
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void reset();
-void check_consistency();
 } // namespace base_weathers

@@ -202,13 +202,11 @@ bool monster::is_immune_field( const field_type_id &fid ) const
 bool monster::will_move_to( const tripoint_bub_ms &p ) const
 {
     if( g->m.impassable( p ) ) {
-        auto above_p = p + tripoint_above;
         if( digging() ) {
             if( !g->m.has_flag( "BURROWABLE", p ) ) {
                 return false;
             }
-        } else if( !( can_climb() && g->m.has_flag( "CLIMBABLE", p ) &&
-                      !g->m.has_floor_or_support( above_p ) ) ) {
+        } else if( !( can_climb() && map_funcs::can_climb_over( g->m, p ) ) ) {
             return false;
         }
     }
@@ -511,7 +509,9 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
 
     bool smart_planning = has_flag( MF_PRIORITIZE_TARGETS );
     Creature *target = nullptr;
-    int max_sight_range = std::max( type->vision_day, type->vision_night );
+    // A nemesis targets the player across the reality bubble.
+    const auto max_sight_range = is_nemesis() ? g_max_view_distance :
+                                 std::max( type->vision_day, type->vision_night );
     float dist = !smart_planning ? max_sight_range : 8.6f;
     bool fleeing = false;
     bool docile  = local_friendly != 0 && has_effect( effect_docile );
@@ -1183,7 +1183,8 @@ monster_action_t monster::decide_action() const
     // Vehicle harness / pet-in-moving-vehicle checks (reads only).
     // execute_action() handles the remove_effect(effect_harnessed) write.
     const auto vp = g->m.veh_at( pos );
-    if( vp && vp->vehicle().is_moving() && vp->vehicle().get_pet( vp->part_index() ) ) {
+    if( friendly != 0 && vp && vp->vehicle().is_moving() &&
+        vp->vehicle().get_pet( vp->part_index() ) ) {
         action.kind      = monster_action_kind::idle;
         action.move_cost = moves;
         return action;
@@ -1687,12 +1688,15 @@ void monster::execute_action( const monster_action_t &action )
             return false;
         }
         route_attempted = true;
+        // Consume the pending route request here, where it is actually handled;
+        // an empty route below re-arms it via !route_attempted.
+        this->repath_requested = false;
         ZoneScopedN( "mon_execute_repath" );
         std::vector<tripoint_bub_ms> maybe_new_path;
         if( get_option<bool>( "USE_LEGACY_PATHFINDING" ) )
         {
             ZoneScopedN( "mon_execute_route_legacy" );
-            auto pf_settings = get_legacy_pathfinding_settings();
+            auto pf_settings = get_legacy_pathfinding_settings_avoiding_hazards();
             maybe_new_path = g->m.route( bub_pos(), goal, pf_settings,
                                          get_legacy_path_avoid() );
         } else
@@ -1757,7 +1761,7 @@ void monster::execute_action( const monster_action_t &action )
         const auto vp2        = g->m.veh_at( bub_pos() );
         const bool harness_part = static_cast<bool>(
                                       vp2.part_with_feature( "ANIMAL_CTRL", true ) );
-        if( vp2 && vp2->vehicle().is_moving() &&
+        if( friendly != 0 && vp2 && vp2->vehicle().is_moving() &&
             vp2->vehicle().get_pet( vp2->part_index() ) ) {
             moves = 0;
             return;
@@ -1809,8 +1813,12 @@ void monster::execute_action( const monster_action_t &action )
         this->path.clear();
     }
 
-    // Clear the repath flag now that we have handled it.
-    this->repath_requested = false;
+    // repath_requested is intentionally NOT cleared here: move/attack/bash
+    // actions never consult it, so an unconditional clear would drop a pending
+    // route request on a turn where greedy movement merely succeeded. The
+    // request must survive until the monster is blocked, so that the
+    // no-viable-step idle can convert it into a real route. try_repath()
+    // consumes it when it actually re-routes.
 
     // Shove vehicle at the chosen destination (was inline in the candidate
     //      loop in old move(); now runs once for the chosen step).
@@ -2491,10 +2499,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
 
     // Allows climbing monsters to move on terrain with movecost <= 0
     Creature *critter = g->critter_at( destination, is_hallucination() );
-    if( g->m.has_flag( "CLIMBABLE", destination ) ) {
-        auto above_dest = destination + tripoint_above;
-        if( g->m.impassable( destination ) && critter == nullptr &&
-            !g->m.has_floor_or_support( above_dest ) ) {
+    if( map_funcs::can_climb_over( g->m, destination ) ) {
+        if( g->m.impassable( destination ) && critter == nullptr ) {
             if( flies() ) {
                 moves -= 100;
                 force = true;
@@ -2520,7 +2526,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
             return false;
         }
         const auto attitude_to_critter = attitude_to( *critter );
-        if( attitude_to_critter == Attitude::A_HOSTILE || has_flag( MF_ATTACKMON ) ) {
+        if( attitude_to_critter == Attitude::A_HOSTILE ||
+            ( critter->is_monster() && has_flag( MF_ATTACKMON ) ) ) {
             return attack_at( destination );
         }
     }
@@ -2972,7 +2979,7 @@ bool monster::will_reach( const point_bub_ms &p )
     }
 
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return false;
     }
@@ -2998,7 +3005,7 @@ int monster::turns_to_reach( const point_bub_ms &p )
 {
     // HACK: This function is a(n old) temporary hack that should soon be removed
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return 999;
     }

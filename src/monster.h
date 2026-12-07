@@ -767,6 +767,11 @@ class monster : public Creature, public location_visitable<monster>
 
         std::pair<PathfindingSettings, RouteSettings> get_pathfinding_pair() const override;
 
+        /// Legacy pathfinding settings with `avoid_sharp`/`avoid_traps` derived from
+        /// MF_AVOID_DANGER_1/2 using the same gating `will_move_to()` applies to single
+        /// steps, so a planned route goes around tiles the monster would refuse to enter.
+        auto get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfinding_settings;
+
         // Discard the cached movement path so the monster replans on its next turn.
         void clear_path() {
             path.clear();

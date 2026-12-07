@@ -520,7 +520,9 @@ auto submap::rebuild_pf_cache(const map& m, const tripoint_bub_sm& grid_pos) -> 
             cur_value |= PF_UPDOWN;
         }
 
-        if (terrain.has_flag(TFLAG_SHARP)) { cur_value |= PF_SHARP; }
+        if (terrain.has_flag(TFLAG_SHARP) || furniture.has_flag(TFLAG_SHARP)) {
+            cur_value |= PF_SHARP;
+        }
 
         pf_special_cache[sp.x()][sp.y()] = cur_value;
     }
