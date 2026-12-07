@@ -1604,6 +1604,7 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `VEHICLE_UNLOCKED` Marks a vehicle to always spawn unlocked, but possibly requiring hotwiring
 - `VEHICLE_LOCKED` Marks a vehicle to always spawn locked, and possibly requiring hotwiring
 - `VEHICLE_NO_LOCKS` Marks a vehicle to not get locks installed automatically
+- `VEHICLE_ALWAYS_ENABLED_LIGHTS` Marks a vehicle to always have lights enabled on spawn
 
 ## Vehicle Parts
 
