@@ -39,6 +39,7 @@
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapdata.h"
+#include "map/utils/map_functions.h"
 #include "map_iterator.h"
 #include "messages.h"
 #include "game/mission.h"
@@ -2830,8 +2831,6 @@ void npc::move_to( const tripoint_bub_ms &pt, bool no_bashing, std::set<tripoint
     }
 
     map &here = get_map();
-    bool ceiling_blocking_climb = !here.has_floor_or_support( bub_pos() ) ||
-                                  here.has_floor( p + tripoint_above );
     if( sees_dangerous_field( p )
         || ( nomove != nullptr && nomove->contains( p ) ) ) {
         // Move to a neighbor field instead, if possible.
@@ -2991,8 +2990,8 @@ void npc::move_to( const tripoint_bub_ms &pt, bool no_bashing, std::set<tripoint
             moves -= 100;
             moved = true;
         }
-    } else if( get_dex() > 1 && here.has_flag_ter_or_furn( "CLIMBABLE", p ) &&
-               !ceiling_blocking_climb ) {
+    } else if( get_dex() > 1 && here.has_floor_or_support( bub_pos() ) &&
+               map_funcs::can_climb_over( here, p ) ) {
         ///\EFFECT_DEX_NPC increases chance to climb CLIMBABLE furniture or terrain
         int climb = get_dex();
         if( one_in( climb ) ) {

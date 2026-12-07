@@ -36,6 +36,10 @@ auto climbing_cost(mapbuffer& buffer, const tripoint_abs_ms& from, const tripoin
 auto climbing_cost(const map& m, const tripoint_bub_ms& from, const tripoint_bub_ms& to)
     -> std::optional<int>;
 
+/// Returns true if the terrain or furniture at `p` is CLIMBABLE and the tile above `p` has no
+/// floor. Check only for a floor above. The obstacle itself counts as support for the tile above.
+auto can_climb_over(const map& m, const tripoint_bub_ms& p) -> bool;
+
 auto migo_nerve_cage_removal(mapbuffer& buffer, const tripoint_abs_ms& p, bool spawn_damaged)
     -> void;
 void migo_nerve_cage_removal(map& m, const tripoint_bub_ms& p, bool spawn_damaged);

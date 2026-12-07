@@ -148,6 +148,10 @@ auto climbing_cost(const map& m, const tripoint_bub_ms& from, const tripoint_bub
         map_local_to_abs(m, to));
 }
 
+auto can_climb_over(const map& m, const tripoint_bub_ms& p) -> bool {
+    return m.has_flag("CLIMBABLE", p) && !m.has_floor(p + tripoint_rel_ms::above());
+}
+
 auto migo_nerve_cage_removal(mapbuffer& buffer, const tripoint_abs_ms& p, const bool spawn_damaged)
     -> void {
     finish_migo_nerve_cage_removal(
