@@ -1,5 +1,17 @@
+#include "avatar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "construction.h"
+#include "game.h"
+#include "init.h"
+#include "item/clothing_mod.h"
+#include "loading_ui.h"
+#include "map/map.h"
+#include "map/mapbuffer.h"
+#include "overmap/overmapbuffer.h"
+#include "state_helpers.h"
 #include "utils/generic_factory.h"
+#include "worldfactory.h"
 #include "xor_rand.h"
 
 #include <unordered_set>
@@ -405,4 +417,46 @@ TEST_CASE("string_and_int_ids_benchmark", "[.][generic_factory][int_id][string_i
         const std::vector<stat_int_id>& v = item.vector_int_ids;
         return std::find(v.begin(), v.end(), test_flags[(i++) % test_flags_size]) != v.end();
     };
+}
+
+/// Verifies that unloading and reloading world data clears side caches owned by
+/// generic-factory modules (clothing_mods_by_type and constructions_sorted).
+/// Populates both caches, runs DynamicDataLoader::unload_data(), checks that
+/// clothing_mods::get_all_with() is empty while unloaded, then reloads the
+/// active world and checks that both caches match their pre-reload state.
+TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_reload]") {
+    clear_all_state();
+
+    const auto mods_before = clothing_mods::get_all_with(clothing_mod_type_warmth).size();
+    REQUIRE(mods_before > 0);
+    const auto constructions_before = constructions::get_all_sorted();
+    REQUIRE_FALSE(constructions_before.empty());
+
+    const auto reload_world = []() {
+        auto ui = loading_ui(false);
+        init::load_world_modfiles(ui, g->get_active_world(), SAVE_ARTIFACTS);
+        get_active_overmapbuffer().clear();
+        g->u = avatar();
+        g->u.create(character_type::NOW);
+        g->m = map();
+        g->m.load(g->m.get_abs_sub(), false);
+        clear_all_state();
+    };
+
+    auto reloaded = false;
+    const auto ensure_reloaded = on_out_of_scope([&]() {
+        if (!reloaded) { reload_world(); }
+    });
+
+    // Clear every cached submap and overmap before unload_data() frees itypes.
+    MAPBUFFER.clear();
+    get_active_overmapbuffer().clear();
+    DynamicDataLoader::get_instance().unload_data();
+    CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).empty());
+
+    reload_world();
+    reloaded = true;
+
+    CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).size() == mods_before);
+    CHECK(constructions::get_all_sorted() == constructions_before);
 }
