@@ -121,6 +121,39 @@ TEST_CASE("cut_up_yields_all", "[.]") {
     }
 }
 
+/// Checks the count and damage of salvaged items. Cut up a minireactor (about 22 alloy sheets,
+/// which do not stack) and a cotton blanket (rags, which stack). Expect 2 or more units of the
+/// yield item on the tile, all with no damage. A past bug gave the yield count to spawn_an_item as
+/// charges and 1 as damage, and dropped 1 damaged alloy sheet.
+TEST_CASE("drops_full_undamaged_salvage_yield", "[salvage]") {
+    struct salvage_case {
+        const char* target;
+        const char* yield;
+    };
+    for (const auto& c :
+         {salvage_case{.target = "minireactor", .yield = "alloy_sheet"},
+          salvage_case{.target = "test_cotton_blanket", .yield = "rag"}}) {
+        CAPTURE(c.target);
+        clear_avatar();
+        auto& here = get_map();
+        auto& you = get_avatar();
+        you.dex_cur = 20;
+        here.i_at(you.bub_pos()).clear();
+        auto to_cut = item::spawn(c.target);
+        auto& cut = *to_cut;
+        here.add_item_or_charges(you.bub_pos(), std::move(to_cut));
+        salvage::complete_salvage(you, cut, you.abs_pos());
+
+        auto count = 0;
+        for (const auto* it : here.i_at(you.bub_pos())) {
+            CHECK(it->typeId() == itype_id(c.yield));
+            CHECK(it->damage() == 0);
+            count += it->count();
+        }
+        CHECK(count >= 2);
+    }
+}
+
 /// Checks that the player can salvage a tool with an installed UPS conversion mod and gets the mod
 /// back. Before the fix, try_salvage refused every item with contents, and a UPS mod counts as
 /// contents. complete_salvage gives removable contents back to the player before it destroys the
