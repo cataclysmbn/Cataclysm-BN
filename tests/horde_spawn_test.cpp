@@ -112,3 +112,79 @@ TEST_CASE("horde members that do not fit stay in the horde", "[horde_spawn]") {
     clear_all_state();
     ACTIVE_OVERMAP_BUFFER.clear();
 }
+
+namespace {
+
+/// Walls a yard around the avatar's submap, with the walls running through the
+/// neighbouring submaps, so that no submap border is sealed.
+auto build_yard_across_submaps(const bool with_gap) -> void {
+    auto& here = get_map();
+    const auto center = project_to<coords::ms>(tripoint_bub_sm(g_half_mapsize, g_half_mapsize, 0));
+    const auto low = -SEEX / 2;
+    const auto high = SEEX + SEEX / 2;
+    for (int i = low; i <= high; ++i) {
+        for (const auto& offset : {point(i, low), point(i, high), point(low, i), point(high, i)}) {
+            here.ter_set(center + tripoint(offset.x, offset.y, 0), ter_id("t_wall"));
+        }
+    }
+    if (with_gap) { here.ter_set(center + tripoint(low, SEEY / 2, 0), ter_id("t_dirt")); }
+}
+
+/// Sends a horde from three submaps east towards the avatar's submap and returns
+/// the westernmost submap offset from the avatar that it reached.
+auto closest_horde_approach() -> int {
+    const auto target =
+        map_local_to_abs(get_map(), tripoint_bub_sm(g_half_mapsize, g_half_mapsize, 0));
+    const auto offset_at = [&](const int dx) { return target + tripoint_rel_sm(dx, 0, 0); };
+    ACTIVE_OVERMAP_BUFFER.get(project_remain<coords::om>(target).quotient);
+    for (int dx = 0; dx <= 3; ++dx) {
+        for (auto* const existing : ACTIVE_OVERMAP_BUFFER.groups_at(offset_at(dx))) {
+            existing->clear();
+        }
+    }
+
+    auto group = mongroup(mongroup_id("GROUP_ZOMBIE"), offset_at(3), 1, 0);
+    group.horde = true;
+    group.horde_behaviour = "roam";
+    group.monsters.emplace_back(mtype_id("mon_zombie"));
+    group.target = target;
+    group.interest = 100;
+    REQUIRE(ACTIVE_OVERMAP_BUFFER.create_horde(group) != nullptr);
+
+    auto closest = 3;
+    for (int tick = 0; tick < 200 && closest > 0; ++tick) {
+        // Moving copies the group, so look it up again every tick.
+        for (int dx = 0; dx <= 3; ++dx) {
+            for (auto* const horde : ACTIVE_OVERMAP_BUFFER.groups_at(offset_at(dx))) {
+                closest = std::min(closest, dx);
+                horde->set_target(target);
+                horde->set_interest(100);
+            }
+        }
+        ACTIVE_OVERMAP_BUFFER.move_hordes();
+    }
+    return closest;
+}
+
+} // namespace
+
+/// Walls that run through the middle of submaps leave every submap border open,
+/// but a horde must still not move into a submap that lies wholly behind them:
+/// it would wait there unseen and appear inside as soon as a door opened. Builds
+/// such a yard and sends a horde at it; with a gap in the wall it may walk in.
+TEST_CASE("hordes do not move behind walls that cross submaps", "[horde_spawn]") {
+    clear_all_state();
+    ACTIVE_OVERMAP_BUFFER.clear();
+
+    SECTION("a sealed yard holds the horde on the submap the wall crosses") {
+        build_yard_across_submaps(false);
+        CHECK(closest_horde_approach() == 1);
+    }
+    SECTION("a gap in the wall lets the horde walk in") {
+        build_yard_across_submaps(true);
+        CHECK(closest_horde_approach() == 0);
+    }
+
+    clear_all_state();
+    ACTIVE_OVERMAP_BUFFER.clear();
+}

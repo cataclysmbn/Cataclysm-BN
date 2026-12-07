@@ -3380,6 +3380,22 @@ void mongroup::wander(const overmap& om) {
 void overmap::move_hordes() {
     // Prevent hordes to be moved twice by putting them in here after moving.
     decltype(zg) tmpzg;
+    // Walls need not follow submap borders, so a horde could step through one into a
+    // submap wholly behind it.  Computed on first use, only around the reality bubble.
+    std::optional<submap_walkability::grid_reachability> reach;
+    const auto enters_walled_area = [&](const tripoint_abs_sm& from, const tripoint_abs_sm& to) {
+        const auto& here = get_map();
+        if (here.get_bound_dimension() != dimension_id_) { return false; }
+        const auto begin = tripoint_abs_sm(here.get_abs_sub(), to.z());
+        if (!reach || reach->begin != begin) {
+            auto& buffer = MAPBUFFER_REGISTRY.get(dimension_id_);
+            reach = submap_walkability::reachable_from_grid_edge(
+                [&](const tripoint_abs_sm& p) { return buffer.lookup_submap_in_memory(p); }, begin,
+                point(here.getmapsize(), here.getmapsize()));
+        }
+        // A horde already walled in may still move, so that it is not stuck forever.
+        return reach->sealed(to) && !reach->sealed(from);
+    };
     // MOVE ZOMBIE GROUPS
     for (auto it = zg.begin(); it != zg.end();) {
         mongroup& mg = it->second;
@@ -3460,6 +3476,9 @@ void overmap::move_hordes() {
             // stay permissive, matching the coarse overmap-terrain rules above.
             mapbuffer& mb = MAPBUFFER_REGISTRY.get(dimension_id_);
             const auto x_step_open = [&](const int dx) -> bool {
+                if (enters_walled_area(mg.abs_pos, mg.abs_pos + tripoint_rel_sm(dx, 0, 0))) {
+                    return false;
+                }
                 const submap* const from = mb.lookup_submap_in_memory(mg.abs_pos);
                 if (from == nullptr) { return true; }
                 const submap* const to = mb.lookup_submap_in_memory(
@@ -3469,6 +3488,9 @@ void overmap::move_hordes() {
                               : submap_walkability::crossable_vertical_boundary(*to, *from);
             };
             const auto y_step_open = [&](const int dy) -> bool {
+                if (enters_walled_area(mg.abs_pos, mg.abs_pos + tripoint_rel_sm(0, dy, 0))) {
+                    return false;
+                }
                 const submap* const from = mb.lookup_submap_in_memory(mg.abs_pos);
                 if (from == nullptr) { return true; }
                 const submap* const to = mb.lookup_submap_in_memory(

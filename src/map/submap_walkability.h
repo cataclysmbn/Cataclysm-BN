@@ -35,11 +35,17 @@ using submap_lookup = std::function<const submap*(const tripoint_abs_sm&)>;
 
 /// Per-submap reachability for a rectangular grid of submaps, row-major.
 struct grid_reachability {
+    /// Absolute position of the first submap of the grid.
+    tripoint_abs_sm begin;
     point size;
     std::vector<std::bitset<SEEX * SEEY>> submaps;
 
     /// Reachability of the submap at the given grid-local position.
     auto at(const point& submap) const -> const std::bitset<SEEX * SEEY>&;
+
+    /// Whether the submap lies in the grid and none of its tiles are reachable,
+    /// i.e. it is wholly behind walls. Unknown submaps outside the grid are not.
+    auto sealed(const tripoint_abs_sm& pos) const -> bool;
 };
 
 /// Tiles reachable from the outer edge of a submap grid through walkable

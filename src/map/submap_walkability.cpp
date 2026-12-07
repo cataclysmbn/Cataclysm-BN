@@ -45,6 +45,14 @@ auto grid_reachability::at(const point& submap) const -> const std::bitset<SEEX 
     return submaps[submap.y * size.x + submap.x];
 }
 
+auto grid_reachability::sealed(const tripoint_abs_sm& pos) const -> bool {
+    const auto local = point(pos.x() - begin.x(), pos.y() - begin.y());
+    const auto inside =
+        pos.z() == begin.z() && local.x >= 0 && local.y >= 0 && local.x < size.x
+        && local.y < size.y;
+    return inside && at(local).none();
+}
+
 namespace {
 
 /// Walkability of every tile of the grid, row-major by submap, resolved once
@@ -134,6 +142,7 @@ auto reachable_from_grid_edge(
     }
 
     grid_reachability result;
+    result.begin = grid_begin;
     result.size = grid_size;
     result.submaps.resize(walkable.size());
     for (int sy = 0; sy < grid_size.y; ++sy) {
