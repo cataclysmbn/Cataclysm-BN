@@ -8,16 +8,18 @@
 
 namespace horde_spawning {
 
-/// Called when the reality bubble shrinks and its edge monsters are despawned
-/// into the overmap. While suppression is active, horde populations do not
-/// funnel-spawn into the bubble, so a bubble that regrows after a shrink does
-/// not immediately re-materialize those zombies right at the new bubble edge.
-auto on_bubble_shrank() -> void;
+/// Called when the reality bubble shrinks or regrows. Monsters despawned by a
+/// shrink become horde population on the overmap. While suppression is active,
+/// horde populations do not funnel-spawn into the bubble, so they do not
+/// immediately re-materialize at the new bubble edge. A regrow restarts the
+/// timer: a long activity outlasts the suppression started by its shrink.
+auto on_bubble_resized() -> void;
 
 /// Whether horde funnel spawning is currently suppressed.
 auto suppressed() -> bool;
 
-/// Overrides the suppression deadline; used by tests. A nullopt clears it.
+/// Overrides the suppression deadline. A nullopt clears it, which a new game or
+/// load must do: the deadline is a turn of the world that set it.
 auto set_suppressed_until(const std::optional<time_point>& until) -> void;
 
 } // namespace horde_spawning

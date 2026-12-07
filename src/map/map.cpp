@@ -8001,9 +8001,8 @@ void map::loadn(const tripoint_bub_sm& grid, const bool update_vehicles, const b
 void map::spawn_monsters_submap_group(
     const tripoint_bub_sm& gp, mongroup& group, bool ignore_sight) {
     if (group.horde && horde_spawning::suppressed()) {
-        // The reality bubble recently shrank; its edge monsters were despawned
-        // into the overmap. Let the population wait instead of immediately
-        // re-funneling into the bubble when it regrows.
+        // The reality bubble was recently resized. Let the population wait so that
+        // monsters despawned by a shrink do not immediately funnel back in.
         return;
     }
     const int s_range =

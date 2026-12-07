@@ -775,6 +775,8 @@ void game::setup( bool load_world_modfiles )
     remoteveh_cache = nullptr;
 
     token_provider_ptr->clear();
+    // The deadline is a turn of the previous session's world.
+    horde_spawning::set_suppressed_until( std::nullopt );
     // back to menu for save loading, new game etc
 }
 
@@ -14161,10 +14163,6 @@ void game::resize_reality_bubble_to( int new_size )
 
     // When shrinking, despawn monsters that fall outside the new bubble radius.
     if( grid_origin_delta_in_sm > 0 ) {
-        // Suppress horde funnel spawning for a while: monsters despawned here
-        // become horde population on the overmap, and without this a bubble
-        // regrow would immediately funnel them back in right at the new edge.
-        horde_spawning::on_bubble_shrank();
         for( monster &critter : all_monsters() ) {
             const auto critter_sm = project_to<coords::sm>( critter.abs_pos() );
             const auto diff = critter_sm - player_abs_sm;
@@ -14191,6 +14189,12 @@ void game::resize_reality_bubble_to( int new_size )
     // While a save is being read there is no live reality bubble and the player position is
     // not known yet, so there is nothing to reload: the load brings the map in afterwards.
     const auto reading_save = saving_blocked_by_failed_load && !m.has_active_load_region();
+
+    // Keep monsters despawned by a shrink from funneling straight back in as horde
+    // population, both now and when the bubble regrows.  Must precede the spawn below.
+    if( !reading_save && grid_origin_delta_in_sm != 0 ) {
+        horde_spawning::on_bubble_resized();
+    }
 
     // Release submap loader requests so load_map() recreates them with the new bounds.
     release_active_load_regions();
