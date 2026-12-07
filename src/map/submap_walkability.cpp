@@ -10,10 +10,10 @@ namespace submap_walkability {
 auto tile_walkable(const submap& sm, const point_sm_ms& p) -> bool {
     // Mirrors map::move_cost_ter_furn: terrain move cost is the base, furniture
     // cost is an additive modifier (negative blocks).
-    const int tercost = sm.get_ter(p).obj().movecost;
+    const auto tercost = sm.get_ter(p).obj().movecost;
     if (tercost == 0) { return false; }
 
-    const int furncost = sm.get_furn(p).obj().movecost;
+    const auto furncost = sm.get_furn(p).obj().movecost;
     if (furncost < 0) { return false; }
 
     return tercost + furncost > 0;
@@ -40,7 +40,7 @@ auto crossable_horizontal_boundary(const submap& north, const submap& south) -> 
 }
 
 auto grid_reachability::at(const point& submap) const -> const std::bitset<SEEX * SEEY>& {
-    static const std::bitset<SEEX * SEEY> empty;
+    static const auto empty = std::bitset<SEEX * SEEY>{};
     if (submap.x < 0 || submap.y < 0 || submap.x >= size.x || submap.y >= size.y) { return empty; }
     return submaps[submap.y * size.x + submap.x];
 }
@@ -62,10 +62,11 @@ namespace {
 auto walkability_grid(
     const submap_lookup& lookup, const tripoint_abs_sm& grid_begin, const point& grid_size)
     -> std::vector<std::bitset<SEEX * SEEY>> {
-    std::vector<std::bitset<SEEX * SEEY>> grid(static_cast<std::size_t>(grid_size.x) * grid_size.y);
+    auto grid = std::vector<std::bitset<SEEX * SEEY>>(
+        static_cast<std::size_t>(grid_size.x) * grid_size.y);
     for (int sy = 0; sy < grid_size.y; ++sy) {
         for (int sx = 0; sx < grid_size.x; ++sx) {
-            const submap* const sm = lookup(grid_begin + tripoint_rel_sm(sx, sy, 0));
+            const auto* const sm = lookup(grid_begin + tripoint_rel_sm(sx, sy, 0));
             if (sm == nullptr) {
                 grid[sy * grid_size.x + sx].set();
                 continue;
@@ -87,22 +88,21 @@ auto walkability_grid(
 auto reachable_from_grid_edge(
     const submap_lookup& lookup, const tripoint_abs_sm& grid_begin, const point& grid_size)
     -> grid_reachability {
-    const std::vector<std::bitset<SEEX * SEEY>> walkable =
-        walkability_grid(lookup, grid_begin, grid_size);
+    const auto walkable = walkability_grid(lookup, grid_begin, grid_size);
 
-    const int tile_width = grid_size.x * SEEX;
-    const int tile_height = grid_size.y * SEEY;
+    const auto tile_width = grid_size.x * SEEX;
+    const auto tile_height = grid_size.y * SEEY;
     // Tile walkability in whole-grid coordinates.
     const auto tile_open = [&](const int x, const int y) {
-        const int sx = x / SEEX;
-        const int sy = y / SEEY;
+        const auto sx = x / SEEX;
+        const auto sy = y / SEEY;
         return walkable[sy * grid_size.x + sx].test((y % SEEY) * SEEX + x % SEEX);
     };
 
-    std::vector<char> visited(static_cast<std::size_t>(tile_width) * tile_height, 0);
-    std::vector<int> queue;
+    auto visited = std::vector<char>(static_cast<std::size_t>(tile_width) * tile_height, 0);
+    auto queue = std::vector<int>{};
     const auto visit = [&](const int x, const int y) {
-        const std::size_t index = static_cast<std::size_t>(y) * tile_width + x;
+        const auto index = static_cast<std::size_t>(y) * tile_width + x;
         if (visited[index]) { return; }
         visited[index] = 1;
         queue.push_back(static_cast<int>(index));
@@ -124,13 +124,13 @@ auto reachable_from_grid_edge(
 
     // Flood fill over walkable tiles, 4-connected.
     while (!queue.empty()) {
-        const int index = queue.back();
+        const auto index = queue.back();
         queue.pop_back();
-        const int x = index % tile_width;
-        const int y = index / tile_width;
+        const auto x = index % tile_width;
+        const auto y = index / tile_width;
         const auto spread = [&](const int dx, const int dy) {
-            const int nx = x + dx;
-            const int ny = y + dy;
+            const auto nx = x + dx;
+            const auto ny = y + dy;
             if (nx < 0 || nx >= tile_width || ny < 0 || ny >= tile_height) { return; }
             if (!tile_open(nx, ny)) { return; }
             visit(nx, ny);
@@ -141,7 +141,7 @@ auto reachable_from_grid_edge(
         spread(0, -1);
     }
 
-    grid_reachability result;
+    auto result = grid_reachability{};
     result.begin = grid_begin;
     result.size = grid_size;
     result.submaps.resize(walkable.size());

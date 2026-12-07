@@ -70,6 +70,7 @@
 #include <cstring>
 #include <exception>
 #include <map/submap.h>
+#include <map>
 #include <math/point.h>
 #include <memory>
 #include <numeric>
@@ -3381,20 +3382,34 @@ void overmap::move_hordes() {
     // Prevent hordes to be moved twice by putting them in here after moving.
     decltype(zg) tmpzg;
     // Walls need not follow submap borders, so a horde could step through one into a
-    // submap wholly behind it.  Computed on first use, only around the reality bubble.
-    std::optional<submap_walkability::grid_reachability> reach;
+    // submap wholly behind it.  Computed on first use per z-level, only around the
+    // reality bubble.
+    auto reach_by_z = std::map<int, submap_walkability::grid_reachability>{};
     const auto enters_walled_area = [&](const tripoint_abs_sm& from, const tripoint_abs_sm& to) {
         const auto& here = get_map();
         if (here.get_bound_dimension() != dimension_id_) { return false; }
         const auto begin = tripoint_abs_sm(here.get_abs_sub(), to.z());
-        if (!reach || reach->begin != begin) {
+        const auto size = here.getmapsize();
+        // Nothing outside the bubble counts as sealed, so skip the flood fill there.
+        if (to.x() < begin.x() || to.y() < begin.y() || to.x() >= begin.x() + size
+            || to.y() >= begin.y() + size) {
+            return false;
+        }
+        auto reach = reach_by_z.find(to.z());
+        if (reach == reach_by_z.end()) {
             auto& buffer = MAPBUFFER_REGISTRY.get(dimension_id_);
-            reach = submap_walkability::reachable_from_grid_edge(
-                [&](const tripoint_abs_sm& p) { return buffer.lookup_submap_in_memory(p); }, begin,
-                point(here.getmapsize(), here.getmapsize()));
+            reach =
+                reach_by_z
+                    .emplace(to.z(),
+                             submap_walkability::reachable_from_grid_edge(
+                                 [&](const tripoint_abs_sm& p) {
+                                     return buffer.lookup_submap_in_memory(p);
+                                 },
+                                 begin, point(size, size)))
+                    .first;
         }
         // A horde already walled in may still move, so that it is not stuck forever.
-        return reach->sealed(to) && !reach->sealed(from);
+        return reach->second.sealed(to) && !reach->second.sealed(from);
     };
     // MOVE ZOMBIE GROUPS
     for (auto it = zg.begin(); it != zg.end();) {
@@ -3474,14 +3489,14 @@ void overmap::move_hordes() {
             // walls and other sealed boundaries stop the horde instead of being
             // phased through. Submaps missing from memory (unexplored terrain)
             // stay permissive, matching the coarse overmap-terrain rules above.
-            mapbuffer& mb = MAPBUFFER_REGISTRY.get(dimension_id_);
+            auto& mb = MAPBUFFER_REGISTRY.get(dimension_id_);
             const auto x_step_open = [&](const int dx) -> bool {
                 if (enters_walled_area(mg.abs_pos, mg.abs_pos + tripoint_rel_sm(dx, 0, 0))) {
                     return false;
                 }
-                const submap* const from = mb.lookup_submap_in_memory(mg.abs_pos);
+                const auto* const from = mb.lookup_submap_in_memory(mg.abs_pos);
                 if (from == nullptr) { return true; }
-                const submap* const to = mb.lookup_submap_in_memory(
+                const auto* const to = mb.lookup_submap_in_memory(
                     mg.abs_pos + tripoint_rel_sm(dx, 0, 0));
                 if (to == nullptr) { return true; }
                 return dx > 0 ? submap_walkability::crossable_vertical_boundary(*from, *to)
@@ -3491,15 +3506,15 @@ void overmap::move_hordes() {
                 if (enters_walled_area(mg.abs_pos, mg.abs_pos + tripoint_rel_sm(0, dy, 0))) {
                     return false;
                 }
-                const submap* const from = mb.lookup_submap_in_memory(mg.abs_pos);
+                const auto* const from = mb.lookup_submap_in_memory(mg.abs_pos);
                 if (from == nullptr) { return true; }
-                const submap* const to = mb.lookup_submap_in_memory(
+                const auto* const to = mb.lookup_submap_in_memory(
                     mg.abs_pos + tripoint_rel_sm(0, dy, 0));
                 if (to == nullptr) { return true; }
                 return dy > 0 ? submap_walkability::crossable_horizontal_boundary(*from, *to)
                               : submap_walkability::crossable_horizontal_boundary(*to, *from);
             };
-            bool moved = false;
+            auto moved = false;
             if (mg.abs_pos.x() > mg.target.x() && x_step_open(-1)) {
                 mg.abs_pos.x()--;
                 moved = true;
@@ -3524,9 +3539,10 @@ void overmap::move_hordes() {
                 tmpzg.insert(std::pair<tripoint_om_sm, mongroup>(new_local_pos, mg));
                 zg.erase(it++);
             } else {
-                // Fully blocked by sealed boundaries: lose extra interest so the
-                // horde eventually gives up instead of grinding against the wall.
-                mg.dec_interest(1);
+                // A step was wanted but sealed boundaries refused it: lose extra
+                // interest so the horde eventually gives up instead of grinding
+                // against the wall.  A horde already at its target is not blocked.
+                if (mg.abs_pos.xy() != mg.target.xy()) { mg.dec_interest(1); }
                 ++it;
             }
         } else {

@@ -31,7 +31,7 @@ auto crossable_horizontal_boundary(const submap& north, const submap& south) -> 
 
 /// Resolves the submap at a grid position. Returning nullptr means the submap
 /// is not in memory (e.g. unexplored); such positions are treated as open.
-using submap_lookup = std::function<const submap*(const tripoint_abs_sm&)>;
+using submap_lookup = std::function<auto(const tripoint_abs_sm&)->const submap*>;
 
 /// Per-submap reachability for a rectangular grid of submaps, row-major.
 struct grid_reachability {

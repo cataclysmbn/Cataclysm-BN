@@ -8053,10 +8053,9 @@ void map::spawn_monsters_submap_group(
     // across the whole reality bubble because player compounds usually
     // straddle submap boundaries; seeding per submap would treat the
     // compound's interior boundary pairs as perimeter and flood its courtyard.
-    // Uniform submaps cannot have sealed pockets.
-    std::bitset<SEEX * SEEY> horde_tiles;
-    const bool check_horde_reach = group.horde && !ignore_terrain_checks;
-    if (check_horde_reach) {
+    // A uniform submap needs this too: walls around it can seal it as a whole.
+    auto horde_tiles = std::bitset<SEEX * SEEY>{};
+    if (group.horde) {
         horde_tiles =
             submap_walkability::reachable_from_grid_edge(
                 [this](const tripoint_abs_sm& p) {
@@ -8078,7 +8077,7 @@ void map::spawn_monsters_submap_group(
             // monster must spawn outside.
             (ignore_inside_checks || is_outside(fp)) &&
             // horde population must not appear inside wall-sealed pockets.
-            (!check_horde_reach || horde_tiles.test(sm_ms.y() * SEEX + sm_ms.x())) &&
+            (!group.horde || horde_tiles.test(sm_ms.y() * SEEX + sm_ms.x())) &&
             // hordes must not appear inside player-owned vehicles.
             (!horde_should_avoid_vehicle_tile(*this, fp, group))) {
             locations.push_back(fp);
