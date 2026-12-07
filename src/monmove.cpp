@@ -208,7 +208,7 @@ bool monster::will_move_to( const tripoint_bub_ms &p ) const
                 return false;
             }
         } else if( !( can_climb() && g->m.has_flag( "CLIMBABLE", p ) &&
-                      !g->m.has_floor_or_support( above_p ) ) ) {
+                      !g->m.has_floor( above_p ) ) ) {
             return false;
         }
     }
@@ -2504,7 +2504,7 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
     if( g->m.has_flag( "CLIMBABLE", destination ) ) {
         auto above_dest = destination + tripoint_above;
         if( g->m.impassable( destination ) && critter == nullptr &&
-            !g->m.has_floor_or_support( above_dest ) ) {
+            !g->m.has_floor( above_dest ) ) {
             if( flies() ) {
                 moves -= 100;
                 force = true;

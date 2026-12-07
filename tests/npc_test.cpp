@@ -670,3 +670,27 @@ TEST_CASE("calm_npc_reassesses_danger_in_a_multi_turn_tick_in_activity_skip", "[
     guy.move();
     CHECK(guy.current_target() == static_cast<Creature*>(&zombie));
 }
+
+/// A chain link fence has no roof, so NPC followers must be able to climb it. The climb
+/// used to check for support above the fence, and the fence itself counts as support.
+/// A roof over the fence must still block the climb.
+TEST_CASE("npc_climbs_fence_without_roof", "[npc]") {
+    clear_all_state();
+    move_player_out_of_the_way();
+    auto& here = get_map();
+    build_test_map(ter_id("t_dirt"));
+    const auto fence = tripoint_bub_ms(60, 60, 0);
+    here.ter_set(fence, ter_id("t_chainfence"));
+    const auto roofed = GENERATE(false, true);
+    if (roofed) { here.ter_set(fence + tripoint_above, ter_id("t_strong_roof")); }
+    here.build_map_cache(0);
+
+    auto& guy = spawn_npc(fence + tripoint_west, "test_talker");
+    guy.dex_max = 12;
+    guy.reset_stats();
+    for (int i = 0; i < 20 && guy.bub_pos() != fence; i++) {
+        guy.set_moves(100);
+        guy.move_to(fence, true, nullptr);
+    }
+    CHECK((guy.bub_pos() == fence) == !roofed);
+}
