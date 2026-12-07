@@ -777,7 +777,7 @@ void item::set_damage( int qty )
 
 auto item::vehicle_storage_temperature() const -> std::optional<temperature_flag>
 {
-    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *>( loc );
+    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *const>( current_location() );
     return vehicle_loc != nullptr ? std::optional( vehicle_loc->storage_temperature() ) : std::nullopt;
 }
 
@@ -11625,16 +11625,19 @@ void item::update_clothing_mod_val()
     }
 }
 
+location<item> *const item::current_location() const
+{
+    return loc ? loc : saved_loc;
+}
+
 item_location_type item::where() const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to find where of an item without a location" );
-            return item_location_type::invalid;
-        }
-        return static_cast<item_location *>( &*saved_loc )->where();
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to find where of an item without a location" );
+        return item_location_type::invalid;
     }
-    return static_cast<item_location *>( &*loc )->where();
+    return static_cast<item_location *>( cur_loc )->where();
 }
 
 item &item::obtain( Character &ch, int qty, bool costs_moves )
@@ -11659,19 +11662,17 @@ int item::obtain_cost( const Character &ch, int qty ) const
 
 std::string item::describe_location( const Character *ch ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to describe the location of an item without a location" );
-            return "nowhere";
-        }
-        return saved_loc->describe( ch, this );
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to describe the location of an item without a location" );
+        return "nowhere";
     }
-    return loc->describe( ch, this );
+    return cur_loc->describe( ch, this );
 }
 
 item *item::parent_item() const
 {
-    const auto location = loc ? loc : saved_loc;
+    const auto location = current_location();
     auto *cont = dynamic_cast<contents_item_location *>( location );
     if( !cont ) {
         return nullptr;
