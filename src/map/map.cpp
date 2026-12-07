@@ -8125,7 +8125,9 @@ void map::spawn_monsters_submap_group(
     // Find horde's target submap
     // TODO: fix point types
     auto horde_target = project_to<coords::ms>(group.target);
+    auto unplaced = std::vector<monster>{};
     for (auto& tmp : group.monsters) {
+        auto found_location = false;
         for (int tries = 0; tries < 10 && !locations.empty(); tries++) {
             const auto p = random_entry_removed(locations);
             if (!tmp.can_move_to(p)) {
@@ -8144,11 +8146,15 @@ void map::spawn_monsters_submap_group(
 
             monster* const placed = g->place_critter_at(make_shared_fast<monster>(tmp), p);
             if (placed) { placed->on_load(); }
+            found_location = placed != nullptr;
             break;
         }
+        if (!found_location) { unplaced.push_back(tmp); }
     }
     // indicates the group is empty, and can be removed later
     group.clear();
+    // Horde members that did not fit wait in the horde for a later spawn.
+    if (group.horde) { group.monsters = std::move(unplaced); }
 }
 
 void map::spawn_monsters_submap(const tripoint_bub_sm& gp, bool ignore_sight) {
