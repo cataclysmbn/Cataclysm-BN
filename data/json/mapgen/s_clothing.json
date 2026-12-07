@@ -471,6 +471,7 @@
       "terrain": {
         ">": "t_stairs_down",
         ".": "t_flat_roof",
+        "&": "t_flat_roof",
         " ": "t_open_air",
         "_": "t_floor",
         "-": "t_gutter",
