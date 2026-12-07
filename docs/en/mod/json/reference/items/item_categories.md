@@ -21,3 +21,21 @@ When you sort your inventory by category, these are the categories that are disp
   "priority_zones": [{ "id": "LOOT_FARMOR", "flags": ["RAINPROOF"] }]
 }
 ```
+
+### Loot Zone Group
+
+Players pick the loot zone types of a `Loot: Categories` zone from a checklist. Each group is one row
+of the checklist, and selecting that row selects every type in the group. The checklist shows only
+types that are in a group.
+
+```json
+{
+  "type": "LOOT_ZONE_GROUP",
+  "id": "food",
+  "name": "Food and drinks",
+  "categories": ["LOOT_FOOD", "LOOT_PFOOD"]
+}
+```
+
+To show a mod's zone type in the checklist, add it to a group with `"copy-from"` and
+`"extend": { "categories": [ ... ] }`.
