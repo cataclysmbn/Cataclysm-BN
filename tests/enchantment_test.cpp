@@ -940,3 +940,27 @@ TEST_CASE("Enchantment value description shows suffix name after reload", "[magi
         CHECK(enchantment_value_id(id)->get_desc() == "Affects Incoming Electric Damage");
     }
 }
+
+/// Checks a mutation that conflicts with a trait from an enchantment.
+/// A held relic grants test_ench_skin_given. test_ench_skin_new has the same type.
+/// The relic keeps test_ench_skin_given in place, so mutate_towards returns false.
+/// The character keeps test_ench_skin_given and does not get test_ench_skin_new.
+/// A character can also have the same trait as a mutation. The failed call must keep that mutation.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/5992
+TEST_CASE("fails to mutate over a trait from an enchantment", "[magic][enchantment][mutation]") {
+    const auto given = trait_id("test_ench_skin_given");
+    clear_all_state();
+    auto& you = get_player_character();
+    clear_character(*you.as_player(), true);
+    const auto also_mutated = GENERATE(false, true);
+    CAPTURE(also_mutated);
+    if (also_mutated) { you.set_mutation(given); }
+    give_item(you, "test_relic_gives_skin_trait");
+    REQUIRE(you.has_trait(given));
+
+    CHECK_FALSE(you.mutate_towards(trait_id("test_ench_skin_new")));
+    CHECK(you.has_trait(given));
+    CHECK_FALSE(you.has_trait(trait_id("test_ench_skin_new")));
+    clear_items(you);
+    CHECK(you.has_trait(given) == also_mutated);
+}

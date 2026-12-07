@@ -32,5 +32,33 @@
     "name": { "str": "Test Prevents Victim" },
     "points": 0,
     "description": "Test trait.  test_prevents_child cancels it."
+  },
+  {
+    "type": "mutation_type",
+    "id": "TEST_BATCH9_SKIN"
+  },
+  {
+    "type": "mutation",
+    "id": "test_ench_skin_given",
+    "name": { "str": "Test Enchantment Skin" },
+    "points": 0,
+    "description": "Test trait.  An enchantment grants it.",
+    "valid": false,
+    "types": [ "TEST_BATCH9_SKIN" ]
+  },
+  {
+    "type": "mutation",
+    "id": "test_ench_skin_new",
+    "name": { "str": "Test Mutated Skin" },
+    "points": 0,
+    "description": "Test trait.  It has the same type as test_ench_skin_given.",
+    "types": [ "TEST_BATCH9_SKIN" ]
+  },
+  {
+    "type": "GENERIC",
+    "id": "test_relic_gives_skin_trait",
+    "copy-from": "test_relic_base",
+    "name": "TEST relic gives skin trait",
+    "relic_data": { "passive_effects": [ { "has": "HELD", "condition": "ALWAYS", "mutations": [ "test_ench_skin_given" ] } ] }
   }
 ]

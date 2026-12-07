@@ -1185,6 +1185,9 @@ bool Character::mutate_towards( const trait_id &mut )
         if( !has_trait( cancel[i] ) ) {
             cancel.erase( cancel.begin() + i );
             i--;
+        } else if( enchantment_cache->get_mutations().contains( cancel[i] ) ) {
+            // Stop if an enchantment grants this trait. unset_mutation does not remove such a trait.
+            return false;
         } else if( has_base_trait( cancel[i] ) && !get_option<bool>( "canmutprofmut" ) ) {
             //If we have the trait, but it's a base trait, don't allow it to be removed normally
             canceltrait.push_back( cancel[i] );
