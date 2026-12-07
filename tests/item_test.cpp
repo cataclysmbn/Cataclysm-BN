@@ -119,6 +119,18 @@ TEST_CASE("counts_down_ethereal_counter_set_from_lua_number", "[item][lua]") {
     CHECK(ethereal->get_var("ethereal", 0) == 600);
 }
 
+/// Checks the name of an ethereal item whose "ethereal" var was stored from a double, as Lua
+/// set_var_num does for a book printed from the e-ink tablet (ebook_lua mod).
+/// The var is "3601.000000000000000". The name must show "(3601 turns)".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10759
+TEST_CASE("ethereal_item_with_double_counter_shows_whole_turns", "[item]") {
+    auto ethereal = item::spawn("rock");
+    ethereal->set_flag(flag_ETHEREAL_ITEM);
+    ethereal->set_var("ethereal", 3601.0);
+    CAPTURE(ethereal->get_var("ethereal"));
+    CHECK(ethereal->tname().contains("(3601 turns)"));
+}
+
 TEST_CASE("gun_cycle_mode_wraps_from_last_to_first", "[item]") {
     item& reach_bow = *item::spawn_temporary("reach_bow");
     const auto modes = reach_bow.gun_all_modes();
