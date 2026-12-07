@@ -1127,5 +1127,11 @@
     "name": { "str": "TEST bionic" },
     "description": "A bionic that has no effect.",
     "occupied_bodyparts": [ [ "torso", 1 ] ]
+  },
+  {
+    "type": "CONTAINER",
+    "id": "test_ammo_box",
+    "copy-from": "box_small",
+    "name": "TEST ammo box"
   }
 ]

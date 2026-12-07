@@ -10,10 +10,12 @@
 #include "effect.h"
 #include "faction.h"
 #include "game.h"
+#include "game/condition.h"
 #include "game/mission.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_category.h"
+#include "json.h"
 #include "map_helpers.h"
 #include "npc.h"
 #include "npc_favor.h"
@@ -28,6 +30,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -1055,4 +1058,33 @@ TEST_CASE("npc_talk_effect_change_first_topic", "[npc_talk]") {
     talk_effect_t& effect_2 = d.responses[1].success;
     effect_2.apply(d);
     CHECK(talker_npc.chatbin.first_topic == "TALK_TEST_CHANGE_FIRST_TOPIC_1");
+}
+
+/// Checks "u_has_item_category" with 50 rounds of 9mm ammo.
+/// The condition must count rounds: "count": 50 passes and "count": 51 fails.
+/// The rounds are 1 stack, or 49 in a box plus 1 loose. A filled box takes the "ammo" category of
+/// its contents, so the box itself must not count as 1 more.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10980
+TEST_CASE("u_has_item_category_counts_rounds", "[npc_talk]") {
+    clear_all_state();
+    auto d = dialogue();
+    prep_test(d);
+    auto& you = get_avatar();
+    const auto condition = [](const std::string& json) {
+        auto in = std::istringstream(json);
+        auto jsin = JsonIn(in);
+        return conditional_t<dialogue>(jsin.get_object());
+    };
+
+    SECTION("one stack") { you.i_add(item::spawn("9mm", calendar::turn, 50)); }
+    SECTION("49 rounds in a box and 1 loose round") {
+        auto box = item::spawn("test_ammo_box");
+        box->put_in(item::spawn("9mm", calendar::turn, 49));
+        REQUIRE(box->get_category().get_id() == item_category_id("ammo"));
+        you.i_add(std::move(box));
+        you.i_add(item::spawn("9mm", calendar::turn, 1));
+    }
+
+    CHECK(condition(R"({ "u_has_item_category": "ammo", "count": 50 })")(d));
+    CHECK_FALSE(condition(R"({ "u_has_item_category": "ammo", "count": 51 })")(d));
 }

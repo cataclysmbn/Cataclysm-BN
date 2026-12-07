@@ -29,6 +29,7 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 
+#include <algorithm>
 #include <climits>
 #include <cstddef>
 #include <functional>
@@ -250,10 +251,13 @@ void conditional_t<T>::set_has_item_category(
     condition = [category_id, count, is_npc](const T& d) {
         player* actor = d.alpha;
         if (is_npc) { actor = dynamic_cast<player*>(d.beta); }
+        // A filled container takes the category of its contents. Count the contents only.
         const auto items_with = actor->items_with([category_id](const item& it) {
-            return it.get_category().get_id() == category_id;
+            return !(it.is_container() && !it.contents.empty())
+                && it.get_category().get_id() == category_id;
         });
-        return items_with.size() >= count;
+        const auto add_count = [](int sum, const item* it) { return sum + it->count(); };
+        return std::ranges::fold_left(items_with, 0, add_count) >= static_cast<int>(count);
     };
 }
 
