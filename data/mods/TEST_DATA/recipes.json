@@ -75,5 +75,27 @@
     "description": "TEST sandwiches that only NPCs make.",
     "never_learn": true,
     "nested_category_data": [ "test_sandwich" ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "conjured",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "1 s",
+    "flags": [ "NUTRIENT_OVERRIDE" ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_spread",
+    "id_suffix": "conjured",
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_VEGGI",
+    "skill_used": "cooking",
+    "time": "1 s",
+    "flags": [ "NUTRIENT_OVERRIDE" ],
+    "components": [ [ [ "test_bread_light", 1 ] ] ]
   }
 ]
