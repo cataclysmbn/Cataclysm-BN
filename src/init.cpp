@@ -83,7 +83,6 @@
 #include "weather/weather.h"
 #include "worldfactory.h"
 
-#include <assert.h>
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -681,7 +680,6 @@ void DynamicDataLoader::load_all_deferred( loading_ui &ui )
 
     on_out_of_scope reset_stream_cache( [this]() {
         stream_cache.reset();
-        loaded_data_files().clear();
     } );
     stream_cache = std::make_unique<cached_streams>();
 

@@ -17,12 +17,21 @@
 
 namespace {
 
-generic_factory<clothing_mod> all_clothing_mods("Clothing mod", "clothing_mod");
+auto clothing_mods_by_type = std::map<clothing_mod_type, std::vector<clothing_mod>>{};
+
+class clothing_mod_factory: public generic_factory<clothing_mod> {
+    using generic_factory<clothing_mod>::generic_factory;
+    void reset() override {
+        generic_factory<clothing_mod>::reset();
+        clothing_mods_by_type.clear();
+    }
+};
+
+auto all_clothing_mods = clothing_mod_factory("Clothing mod", "clothing_mod");
 
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(clothing_mod, all_clothing_mods);
-static std::map<clothing_mod_type, std::vector<clothing_mod>> clothing_mods_by_type;
 
 namespace io {
 
@@ -116,8 +125,6 @@ auto clothing_mod::has_mod_type(const clothing_mod_type& type) const -> bool {
 }
 
 auto clothing_mod::count() -> size_t { return all_clothing_mods.size(); }
-
-void clothing_mods::reset() { clothing_mods_by_type.clear(); }
 
 auto clothing_mods::get_all() -> const std::vector<clothing_mod>& {
     return all_clothing_mods.get_all();
