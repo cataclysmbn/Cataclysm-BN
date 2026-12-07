@@ -2828,7 +2828,7 @@ void npc::move_to( const tripoint_bub_ms &pt, bool no_bashing, std::set<tripoint
 
     map &here = get_map();
     bool ceiling_blocking_climb = !here.has_floor_or_support( bub_pos() ) ||
-                                  here.has_floor_or_support( p + tripoint_above );
+                                  here.has_floor( p + tripoint_above );
     if( sees_dangerous_field( p )
         || ( nomove != nullptr && nomove->contains( p ) ) ) {
         // Move to a neighbor field instead, if possible.
