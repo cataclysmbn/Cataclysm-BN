@@ -212,3 +212,24 @@ TEST_CASE("Mutating marloss does not crash on missing category data", "[mutation
     CHECK(dummy.mutate_towards(trait_marloss));
     CHECK(dummy.has_trait(trait_marloss));
 }
+
+/// Block a direct or indirect prerequisite and check that the failed mutation keeps the trait
+/// it would cancel. A second path must still work when only the first one is blocked (#8100).
+TEST_CASE("skips a prevented prerequisite when mutating towards its child", "[mutations]") {
+    const auto [target, reachable] = GENERATE(table<std::string, bool>(
+        {{"test_prevents_child", false},
+         {"test_prevents_grandchild", false},
+         {"test_prevents_alt", true}}));
+    CAPTURE(target);
+    const auto victim = trait_id("test_prevents_victim");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.set_mutation(trait_id("test_prevents_blocker"));
+    if (!reachable) { dummy.set_mutation(victim); }
+
+    CHECK(dummy.mutate_towards(trait_id(target)) == reachable);
+    CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_base")));
+    CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_child")));
+    CHECK(dummy.has_trait(victim));
+}

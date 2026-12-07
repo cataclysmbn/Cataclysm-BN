@@ -1164,12 +1164,9 @@ bool Character::mutate_towards( const trait_id &mut )
     }
     const mutation_branch &mdata = mut.obj();
 
-    bool has_prereqs = false;
-    bool prereq1 = false;
-    bool prereq2 = false;
     std::vector<trait_id> canceltrait;
-    std::vector<trait_id> prereq = mdata.prereqs;
-    std::vector<trait_id> prereqs2 = mdata.prereqs2;
+    auto prereq = mdata.prereqs;
+    auto prereqs2 = mdata.prereqs2;
     std::vector<trait_id> cancel = mdata.cancels;
     std::vector<trait_id> same_type = get_mutations_in_types( mdata.types );
     std::vector<trait_id> all_prereqs = get_all_mutation_prereqs( mut );
@@ -1193,40 +1190,45 @@ bool Character::mutate_towards( const trait_id &mut )
         }
     }
 
-    for( size_t i = 0; i < cancel.size(); i++ ) {
-        if( !cancel.empty() ) {
-            trait_id removed = cancel[i];
-            remove_mutation( removed );
-            cancel.erase( cancel.begin() + i );
-            i--;
-            // This checks for cases where one trait knocks out several others
-            // Probably a better way, but gets it Fixed Now--KA101
-            return mutate_towards( mut );
+    // Check the entire prerequisite path before removing any conflicting trait.
+    auto prevented = std::set<trait_id> {};
+    if( !prereq.empty() || !prereqs2.empty() ) {
+        for( const auto &m : get_mutations() ) {
+            if( !std::ranges::contains( cancel, m ) ) {
+                prevented.insert( m->prevents.begin(), m->prevents.end() );
+            }
+        }
+    }
+    if( !prevented.empty() ) {
+        const auto reachable = [&]( const auto & self, const trait_id & id ) -> bool {
+            const auto any_reachable = [&]( const std::vector<trait_id> &ids )
+            {
+                return ids.empty() || std::ranges::any_of( ids, [&]( const trait_id & p ) { return self( self, p ); } );
+            };
+            return has_trait( id ) ||
+                   ( !prevented.contains( id ) && any_reachable( id->prereqs ) && any_reachable( id->prereqs2 ) );
+        };
+        const auto unreachable = [&]( const trait_id & id ) { return !reachable( reachable, id ); };
+        std::erase_if( prereq, unreachable );
+        std::erase_if( prereqs2, unreachable );
+        if( ( prereq.empty() && !mdata.prereqs.empty() ) ||
+            ( prereqs2.empty() && !mdata.prereqs2.empty() ) ) {
+            return false;
         }
     }
 
-    for( size_t i = 0; ( !prereq1 ) && i < prereq.size(); i++ ) {
-        if( has_trait( prereq[i] ) ) {
-            prereq1 = true;
-        }
+    if( !cancel.empty() ) {
+        remove_mutation( cancel.front() );
+        // Removing a trait can bring back another conflict.
+        return mutate_towards( mut );
     }
 
-    for( size_t i = 0; ( !prereq2 ) && i < prereqs2.size(); i++ ) {
-        if( has_trait( prereqs2[i] ) ) {
-            prereq2 = true;
-        }
+    const auto has = [this]( const trait_id & id ) { return has_trait( id ); };
+    if( !prereq.empty() && std::ranges::none_of( prereq, has ) ) {
+        return mutate_towards( prereq );
     }
-
-    if( prereq1 && prereq2 ) {
-        has_prereqs = true;
-    }
-
-    if( !has_prereqs && ( !prereq.empty() || !prereqs2.empty() ) ) {
-        if( !prereq1 && !prereq.empty() ) {
-            return mutate_towards( prereq );
-        } else if( !prereq2 && !prereqs2.empty() ) {
-            return mutate_towards( prereqs2 );
-        }
+    if( !prereqs2.empty() && std::ranges::none_of( prereqs2, has ) ) {
+        return mutate_towards( prereqs2 );
     }
 
     // Check for threshold mutation, if needed
@@ -1273,8 +1275,7 @@ bool Character::mutate_towards( const trait_id &mut )
 
     // Check if one of the prerequisites that we have TURNS INTO this one
     trait_id replacing = trait_id::NULL_ID();
-    prereq = mdata.prereqs; // Reset it
-    for( auto &elem : prereq ) {
+    for( const auto &elem : mdata.prereqs ) {
         if( has_trait( elem ) ) {
             const trait_id &pre = elem;
             const auto &p = pre.obj();
@@ -1288,8 +1289,7 @@ bool Character::mutate_towards( const trait_id &mut )
 
     // Loop through again for prereqs2
     trait_id replacing2 = trait_id::NULL_ID();
-    prereq = mdata.prereqs2; // Reset it
-    for( auto &elem : prereq ) {
+    for( const auto &elem : mdata.prereqs2 ) {
         if( has_trait( elem ) ) {
             const trait_id &pre2 = elem;
             const auto &p = pre2.obj();
