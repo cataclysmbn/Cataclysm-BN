@@ -1,0 +1,15 @@
+[
+  {
+    "type": "GENERIC",
+    "id": "test_glass_pane",
+    "name": { "str": "test glass pane" },
+    "description": "A heavy glass pane.  This item exists only for testing purposes.",
+    "symbol": "]",
+    "color": "light_cyan",
+    "material": "glass",
+    "weight": "5000 g",
+    "volume": "2000 ml",
+    "bashing": 4,
+    "to_hit": -5
+  }
+]
