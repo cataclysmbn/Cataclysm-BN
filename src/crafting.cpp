@@ -1318,6 +1318,18 @@ bool Character::can_continue_craft( item &craft )
 
     const recipe &rec = craft.get_making();
 
+    // Check tool qualities on each continue. Cached tool selections do not include qualities.
+    const auto quality_reqs = requirement_data( {}, rec.simple_requirements().get_qualities(), {} );
+    if( !quality_reqs.can_make_with_inventory( crafting_inventory(), return_true<item> ) ) {
+        if( is_avatar() ) {
+            popup( _( "You don't have the necessary tools to continue crafting!" ) + std::string( "\n" ) +
+                   quality_reqs.list_missing(), PF_NONE );
+        } else {
+            add_msg_if_npc( _( "<npcname> don't have the necessary tools to continue crafting!" ) );
+        }
+        return false;
+    }
+
     const requirement_data continue_reqs = craft.get_continue_reqs();
 
     // Avoid building an inventory from the map if we don't have to, as it is expensive
