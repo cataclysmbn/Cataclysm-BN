@@ -541,6 +541,7 @@ struct mtype {
 
         // Historically located in monstergenerator.cpp
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
         LUA_TYPE_OPS( mtype, id );
 };
 

@@ -53,7 +53,7 @@
 
 namespace {
 
-generic_factory<achievement> achievement_factory("achievement");
+generic_factory<achievement> achievement_factory("Achievements", "achievement");
 
 } // namespace
 
@@ -542,23 +542,9 @@ auto achievement::time_bound::time_ui_text(const achievement_completion comp) co
     return colorize(message, c);
 }
 
-void achievement::load_achievement(const JsonObject& jo, const std::string& src) {
-    achievement_factory.load(jo, src);
-}
-
-void achievement::finalize() {
-    for (achievement& a : const_cast<std::vector<achievement>&>(achievement::get_all())) {
-        for (achievement_requirement& req : a.requirements_) { req.finalize(); }
-    }
-}
-
-void achievement::check_consistency() { achievement_factory.check(); }
-
 auto achievement::get_all() -> const std::vector<achievement>& {
     return achievement_factory.get_all();
 }
-
-void achievement::reset() { achievement_factory.reset(); }
 
 void achievement::load(const JsonObject& jo, const std::string& src) {
     mandatory(jo, was_loaded, "name", name_);
@@ -571,6 +557,9 @@ void achievement::load(const JsonObject& jo, const std::string& src) {
     if (jo.has_member("kill_requirements")) { add_kill_requirements(jo, src); }
 }
 
+void achievement::finalize() {
+    for (achievement_requirement& req : requirements_) { req.finalize(); }
+}
 void achievement::check() const {
     for (const string_id<achievement>& a : hidden_by_) {
         if (!a.is_valid()) {

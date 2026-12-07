@@ -16,6 +16,8 @@ using test_obj_id = string_id<test_obj>;
 struct test_obj {
     test_obj_id id;
     std::string value;
+    bool was_loaded = false;
+    void load(const JsonObject& /*jo*/, const std::string /*src*/) {}
 };
 
 } // namespace
@@ -25,7 +27,7 @@ TEST_CASE("generic_factory_insert_convert_valid", "[generic_factory]") {
     test_obj_id id_1("id_1");
     test_obj_id id_2("id_2");
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TESTING_DONT_REFERENCE_THIS");
 
     REQUIRE_FALSE(test_factory.is_valid(id_0));
     REQUIRE_FALSE(test_factory.is_valid(id_1));
@@ -75,7 +77,7 @@ TEST_CASE("generic_factory_insert_convert_valid", "[generic_factory]") {
 
 TEST_CASE("generic_factory_repeated_overwrite", "[generic_factory]") {
     test_obj_id id_1("id_1");
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE2");
     REQUIRE_FALSE(test_factory.is_valid(id_1));
 
     test_factory.insert({test_obj_id("id_1"), "1"});
@@ -90,7 +92,7 @@ TEST_CASE("generic_factory_repeated_overwrite", "[generic_factory]") {
 TEST_CASE("generic_factory_repeated_invalidation", "[generic_factory]") {
     // if id is static, factory must be static (or singleton by other means)
     static test_obj_id id_1("id_1");
-    static generic_factory<test_obj> test_factory("test_factory");
+    static generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE3");
 
     for (int i = 0; i < 10; i++) {
         INFO("iteration: " << i);
@@ -112,7 +114,7 @@ TEST_CASE("generic_factory_common_null_ids", "[generic_factory]") {
 }
 
 TEST_CASE("generic_factory_version_wrapper", "[generic_factory]") {
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE4");
     generic_factory<test_obj>::Version v1;
     generic_factory<test_obj>::Version v2;
 
@@ -147,7 +149,7 @@ TEST_CASE("string_ids_comparison", "[generic_factory][string_id]") {
     test_obj_id id1("id1");
     test_obj_id id2((equal ? "id1" : "id2"));
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE7");
 
     // both ids must be inserted first and then cached for the test to be valid
     // as `insert` invalidates the cache
@@ -186,7 +188,7 @@ TEST_CASE("string_ids_comparison", "[generic_factory][string_id]") {
 TEST_CASE("generic_factory_lookup_benchmark", "[.][generic_factory][benchmark]") {
     test_obj_id id_200("id_200");
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE5");
 
     for (int i = 0; i < 1000; ++i) {
         std::string id = "id_" + std::to_string(i);
@@ -206,7 +208,7 @@ TEST_CASE("string_id_compare_benchmark", "[.][generic_factory][string_id][benchm
     test_obj_id id_200_(prefix + "id_200");
     test_obj_id id_300(prefix + "id_300");
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE8");
 
     CHECK(id_200 == id_200_);
     BENCHMARK("ids are equal, invalid version") { return id_200 == id_200_; };
@@ -236,12 +238,13 @@ using dyn_str_id = string_id<dyn_test_obj>;
 struct stat_test_obj {
     string_id<stat_test_obj> id;
     bool was_loaded = false;
+    void load(const JsonObject& /*jo*/, const std::string /*src*/) {}
 };
 using stat_str_id = string_id<stat_test_obj>;
 using stat_int_id = int_id<stat_test_obj>;
 int_id<stat_test_obj> stat_int_id_null(-1);
 
-generic_factory<stat_test_obj> stat_test_obj_factory("stat_test_obj");
+generic_factory<stat_test_obj> stat_test_obj_factory("stat_test_obj", "TEST_DONT_REFERENCE6");
 } // namespace
 
 // standard "generic_factory" methods to support the benchmark below

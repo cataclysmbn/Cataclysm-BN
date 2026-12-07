@@ -114,9 +114,6 @@ struct construction {
 
 namespace constructions
 {
-void load( const JsonObject &jo, const std::string &src );
-void reset();
-void check_consistency();
 void finalize();
 
 const std::vector<construction_id> &get_all_sorted();

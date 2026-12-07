@@ -92,26 +92,11 @@ const morale_type MORALE_FAILURE( "morale_failure" );
 namespace
 {
 
-generic_factory<morale_type_data> morale_data( "morale type" );
+generic_factory<morale_type_data> morale_data( "Morale Types", "morale_type" );
 
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( morale_type_data, morale_data );
-
-void morale_type_data::load_type( const JsonObject &jo, const std::string &src )
-{
-    morale_data.load( jo, src );
-}
-
-void morale_type_data::check_all()
-{
-    morale_data.check();
-}
-
-void morale_type_data::reset()
-{
-    morale_data.reset();
-}
 
 void morale_type_data::load( const JsonObject &jo, const std::string & )
 {

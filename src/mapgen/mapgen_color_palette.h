@@ -22,15 +22,9 @@ class MapgenColorPalette {
 public:
     MapgenColorPalette() = default;
 
-    static void load_palette(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
 
     void check() const;
-
-    static void check_definitions();
-
-    static void reset();
 
     auto pick_color(unsigned int seed) const -> std::optional<RGBColor>;
 

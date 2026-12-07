@@ -23,9 +23,7 @@ enum enchantment_condition_type : unsigned int;
 // under certain conditions, the effect persists upon the appropriate Character
 class enchantment {
 public:
-    static void load_enchantment(const JsonObject& jo, const std::string& src);
     void load(const JsonObject& jo, const std::string& src = "");
-    static void reset();
 
     // attempts to add two like enchantments together.
     // if their conditions don't match, return false. else true.
@@ -101,12 +99,10 @@ public:
     auto operator==(const enchantment& rhs) const -> bool;
     auto operator<(const enchantment& rhs) const -> bool;
 
-    static void check_consistency();
     void check(
         std::set<enchantment_condition_type> cond_types = std::set<enchantment_condition_type>())
         const;
 
-    static void finalize_all();
     void finalize();
 
     auto get_effect_string(bool is_item) const -> std::vector<std::string>;
