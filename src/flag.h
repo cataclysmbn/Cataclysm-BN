@@ -442,6 +442,11 @@ class json_flag
             return craft_inherit_;
         }
 
+        /** Is flag inherited by disassembled item's results? */
+        bool disassemble_inherit() const {
+            return disassemble_inherit_;
+        }
+
         /** Requires this flag to be installed on vehicle */
         std::string requires_flag() const {
             return requires_flag_;
@@ -480,6 +485,7 @@ class json_flag
         std::set<std::string> conflicts_;
         bool inherit_ = true;
         bool craft_inherit_ = false;
+        bool disassemble_inherit_ = false;
         std::string requires_flag_;
         nc_color tag_color_ = c_light_gray;
         translation tag_;

@@ -2326,6 +2326,18 @@ void crafting::complete_disassemble( Character &who, const iuse_location &target
     // Make a copy to keep its data (damage/components) even after it
     // has been removed.
     item &dis_item = org_item;
+
+    auto flag_filter = []( const flag_id & flag ) {
+        return flag->disassemble_inherit();
+    };
+
+    std::vector<flag_id> copied_dynamic_flags = dis_item.get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+    std::vector<flag_id> copied_static_flags = dis_item.type->get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+
     float component_success_chance = std::min( std::pow( 0.8, dis_item.damage_level( 4 ) ), 1.0 );
 
     add_msg( _( "You disassemble the %s into its components." ), dis_item.tname() );
@@ -2424,6 +2436,12 @@ void crafting::complete_disassemble( Character &who, const iuse_location &target
         // Refitted clothing disassembles into refitted components (when applicable)
         if( dis_item.has_flag( flag_FIT ) && newit->has_flag( flag_VARSIZE ) ) {
             newit->set_flag( flag_FIT );
+        }
+        for( const auto &copied_flag_id : copied_dynamic_flags ) {
+            newit->set_flag( copied_flag_id );
+        }
+        for( const auto &copied_flag_id : copied_static_flags ) {
+            newit->set_flag( copied_flag_id );
         }
 
         if( newit->made_of( LIQUID ) ) {

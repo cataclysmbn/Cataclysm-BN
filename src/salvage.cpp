@@ -234,16 +234,34 @@ void complete_salvage( Character &who, item &cut, tripoint_abs_ms pos )
     map &here = get_map();
     auto pos_here = abs_to_bub( pos );
 
-    for( const auto &salvaged : salvage_results( cut ) ) {
-        int amount = std::floor( salvagable_percent * salvaged.second );
+    auto flag_filter = []( const flag_id & flag ) {
+        return flag->disassemble_inherit();
+    };
+
+    std::vector<flag_id> copied_dynamic_flags = cut.get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+    std::vector<flag_id> copied_static_flags = cut.type->get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+
+    for( const auto &[salvaged_item_id, salvaged_amount] : salvage_results( cut ) ) {
+        detached_ptr<item> salvaged_item = item::spawn( salvaged_item_id, calendar::turn );
+        for( const auto &copied_flag_id : copied_dynamic_flags ) {
+            salvaged_item->set_flag( copied_flag_id );
+        }
+        for( const auto &copied_flag_id : copied_static_flags ) {
+            salvaged_item->set_flag( copied_flag_id );
+        }
+        int amount = std::floor( salvagable_percent * salvaged_amount );
         if( amount > 0 ) {
             // Time based on number of components.
             add_msg( m_good, vgettext( "Salvaged %1$i %2$s.", "Salvaged %1$i %2$s.", amount ),
-                     amount, salvaged.first->nname( amount ) );
+                     amount, salvaged_item_id->nname( amount ) );
             // Done this way so that items with charges > 1 or no support for charges work correctly
-            here.spawn_item( pos_here, salvaged.first, amount, 1 );
+            here.spawn_an_item( pos_here, std::move( salvaged_item ), amount, 1 );
         } else {
-            add_msg( m_bad, _( "Could not salvage a %s." ), salvaged.first->nname( 1 ) );
+            add_msg( m_bad, _( "Could not salvage a %s." ), salvaged_item_id->nname( 1 ) );
         }
 
     }
