@@ -5861,21 +5861,27 @@ static void use_charges_from_furn(
                 grid.mod_resource(quantity - initial_quantity);
             }
         } else if (itt.tool && !itt.tool->ammo_id.empty()) {
-            const itype_id ammo = ammotype(*itt.tool->ammo_id.begin())->default_ammotype();
-            if (itt.tool->subtype != type && type != ammo && itt.get_id() != type) { continue; }
-            auto stack = m->i_at(p);
-            auto iter = std::ranges::find_if(stack, [ammo](const item* const& i) {
-                return i->typeId() == ammo;
+            const auto& ammo_types = itt.tool->ammo_id;
+            const auto is_default_ammo = std::ranges::any_of(ammo_types, [&](const auto& at) {
+                return at->default_ammotype() == type;
             });
-            if (iter != stack.end()) {
-
-                (*iter)->attempt_detach(
-                    [&filter, &ammo, &quantity, &ret, &p](detached_ptr<item>&& it) {
-                        if (filter(*it)) {
-                            return item::use_charges(std::move(it), ammo, quantity, ret, p);
-                        }
-                        return std::move(it);
-                    });
+            if (itt.tool->subtype != type && !is_default_ammo && itt.get_id() != type) { continue; }
+            // Use every item of the ammo types, such as coal in a charcoal forge.
+            auto fuels = std::vector<item*>{};
+            std::ranges::copy_if(m->i_at(p), std::back_inserter(fuels), [&](const item* i) {
+                return is_default_ammo
+                         ? i->typeId() == type
+                         : i->is_ammo() && ammo_types.contains(i->ammo_type());
+            });
+            for (item* fuel : fuels) {
+                if (quantity <= 0) { break; }
+                const auto fuel_id = fuel->typeId();
+                fuel->attempt_detach([&](detached_ptr<item>&& it) {
+                    if (filter(*it)) {
+                        return item::use_charges(std::move(it), fuel_id, quantity, ret, p);
+                    }
+                    return std::move(it);
+                });
             }
         }
     }
