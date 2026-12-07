@@ -3382,15 +3382,14 @@ void overmap::move_hordes() {
     // Prevent hordes to be moved twice by putting them in here after moving.
     decltype(zg) tmpzg;
     // Walls need not follow submap borders, so a horde could step through one into a
-    // submap wholly behind it.  Computed on first use per z-level, only around the
-    // reality bubble.
+    // submap wholly behind it.
     auto reach_by_z = std::map<int, submap_walkability::grid_reachability>{};
     const auto enters_walled_area = [&](const tripoint_abs_sm& from, const tripoint_abs_sm& to) {
         const auto& here = get_map();
         if (here.get_bound_dimension() != dimension_id_) { return false; }
         const auto begin = tripoint_abs_sm(here.get_abs_sub(), to.z());
         const auto size = here.getmapsize();
-        // Nothing outside the bubble counts as sealed, so skip the flood fill there.
+        // Cheap exit before the flood fill.
         if (to.x() < begin.x() || to.y() < begin.y() || to.x() >= begin.x() + size
             || to.y() >= begin.y() + size) {
             return false;
@@ -3485,52 +3484,24 @@ void overmap::move_hordes() {
         // frequently. The average horde speed for regular Z's is around 100,
         // or one space per 5 minutes.
         if (one_in(movement_chance) && rng(0, 100) < mg.interest && rng(0, 200) < mg.avg_speed()) {
-            // Hordes can only cross into an adjacent submap through an opening:
-            // walls and other sealed boundaries stop the horde instead of being
-            // phased through. Submaps missing from memory (unexplored terrain)
-            // stay permissive, matching the coarse overmap-terrain rules above.
             auto& mb = MAPBUFFER_REGISTRY.get(dimension_id_);
-            const auto x_step_open = [&](const int dx) -> bool {
-                if (enters_walled_area(mg.abs_pos, mg.abs_pos + tripoint_rel_sm(dx, 0, 0))) {
+            const auto try_step = [&](const point& step) -> bool {
+                const auto next = mg.abs_pos + tripoint_rel_sm(step.x, step.y, 0);
+                if (enters_walled_area(mg.abs_pos, next)) { return false; }
+                const auto* const from = mb.lookup_submap_in_memory(mg.abs_pos);
+                const auto* const to = mb.lookup_submap_in_memory(next);
+                if (from && to && !submap_walkability::crossable_boundary(*from, *to, step)) {
                     return false;
                 }
-                const auto* const from = mb.lookup_submap_in_memory(mg.abs_pos);
-                if (from == nullptr) { return true; }
-                const auto* const to = mb.lookup_submap_in_memory(
-                    mg.abs_pos + tripoint_rel_sm(dx, 0, 0));
-                if (to == nullptr) { return true; }
-                return dx > 0 ? submap_walkability::crossable_vertical_boundary(*from, *to)
-                              : submap_walkability::crossable_vertical_boundary(*to, *from);
+                mg.abs_pos = next;
+                return true;
             };
-            const auto y_step_open = [&](const int dy) -> bool {
-                if (enters_walled_area(mg.abs_pos, mg.abs_pos + tripoint_rel_sm(0, dy, 0))) {
-                    return false;
-                }
-                const auto* const from = mb.lookup_submap_in_memory(mg.abs_pos);
-                if (from == nullptr) { return true; }
-                const auto* const to = mb.lookup_submap_in_memory(
-                    mg.abs_pos + tripoint_rel_sm(0, dy, 0));
-                if (to == nullptr) { return true; }
-                return dy > 0 ? submap_walkability::crossable_horizontal_boundary(*from, *to)
-                              : submap_walkability::crossable_horizontal_boundary(*to, *from);
-            };
-            auto moved = false;
-            if (mg.abs_pos.x() > mg.target.x() && x_step_open(-1)) {
-                mg.abs_pos.x()--;
-                moved = true;
-            }
-            if (mg.abs_pos.x() < mg.target.x() && x_step_open(1)) {
-                mg.abs_pos.x()++;
-                moved = true;
-            }
-            if (mg.abs_pos.y() > mg.target.y() && y_step_open(-1)) {
-                mg.abs_pos.y()--;
-                moved = true;
-            }
-            if (mg.abs_pos.y() < mg.target.y() && y_step_open(1)) {
-                mg.abs_pos.y()++;
-                moved = true;
-            }
+            const auto sign = [](const int d) { return (d > 0) - (d < 0); };
+            const auto dx = sign(mg.target.x() - mg.abs_pos.x());
+            const auto dy = sign(mg.target.y() - mg.abs_pos.y());
+            const auto moved_x = dx != 0 && try_step(point(dx, 0));
+            const auto moved_y = dy != 0 && try_step(point(0, dy));
+            const auto moved = moved_x || moved_y;
 
             if (moved) {
                 // Erase the group at it's old location, add the group with the new location
@@ -3539,9 +3510,7 @@ void overmap::move_hordes() {
                 tmpzg.insert(std::pair<tripoint_om_sm, mongroup>(new_local_pos, mg));
                 zg.erase(it++);
             } else {
-                // A step was wanted but sealed boundaries refused it: lose extra
-                // interest so the horde eventually gives up instead of grinding
-                // against the wall.  A horde already at its target is not blocked.
+                // Blocked hordes lose interest; one already at its target is not blocked.
                 if (mg.abs_pos.xy() != mg.target.xy()) { mg.dec_interest(1); }
                 ++it;
             }

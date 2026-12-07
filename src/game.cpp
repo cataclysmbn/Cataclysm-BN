@@ -775,7 +775,6 @@ void game::setup( bool load_world_modfiles )
     remoteveh_cache = nullptr;
 
     token_provider_ptr->clear();
-    // The deadline is a turn of the previous session's world.
     horde_spawning::set_suppressed_until( std::nullopt );
     // back to menu for save loading, new game etc
 }
@@ -14190,8 +14189,7 @@ void game::resize_reality_bubble_to( int new_size )
     // not known yet, so there is nothing to reload: the load brings the map in afterwards.
     const auto reading_save = saving_blocked_by_failed_load && !m.has_active_load_region();
 
-    // Keep monsters despawned by a shrink from funneling straight back in as horde
-    // population, both now and when the bubble regrows.  Must precede the spawn below.
+    // Must precede the spawn below.
     if( !reading_save && grid_origin_delta_in_sm != 0 ) {
         horde_spawning::on_bubble_resized();
     }

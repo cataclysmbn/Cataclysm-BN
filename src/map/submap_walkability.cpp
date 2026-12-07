@@ -5,36 +5,28 @@
 
 #include <vector>
 
-namespace submap_walkability {
+namespace {
 
 auto tile_walkable(const submap& sm, const point_sm_ms& p) -> bool {
-    // Mirrors map::move_cost_ter_furn: terrain move cost is the base, furniture
-    // cost is an additive modifier (negative blocks).
+    // Mirrors map::move_cost_ter_furn.
     const auto tercost = sm.get_ter(p).obj().movecost;
-    if (tercost == 0) { return false; }
-
     const auto furncost = sm.get_furn(p).obj().movecost;
-    if (furncost < 0) { return false; }
-
-    return tercost + furncost > 0;
+    return tercost != 0 && furncost >= 0 && tercost + furncost > 0;
 }
 
-auto crossable_vertical_boundary(const submap& west, const submap& east) -> bool {
-    for (int y = 0; y < SEEY; ++y) {
-        if (tile_walkable(west, point_sm_ms(SEEX - 1, y))
-            && tile_walkable(east, point_sm_ms(0, y))) {
-            return true;
-        }
-    }
-    return false;
-}
+} // namespace
 
-auto crossable_horizontal_boundary(const submap& north, const submap& south) -> bool {
-    for (int x = 0; x < SEEX; ++x) {
-        if (tile_walkable(north, point_sm_ms(x, SEEY - 1))
-            && tile_walkable(south, point_sm_ms(x, 0))) {
-            return true;
-        }
+namespace submap_walkability {
+
+auto crossable_boundary(const submap& from, const submap& to, const point& step) -> bool {
+    static_assert(SEEX == SEEY);
+    for (int i = 0; i < SEEX; ++i) {
+        const auto exit =
+            step.x != 0 ? point_sm_ms(step.x > 0 ? SEEX - 1 : 0, i)
+                        : point_sm_ms(i, step.y > 0 ? SEEY - 1 : 0);
+        const auto entry =
+            step.x != 0 ? point_sm_ms(SEEX - 1 - exit.x(), i) : point_sm_ms(i, SEEY - 1 - exit.y());
+        if (tile_walkable(from, exit) && tile_walkable(to, entry)) { return true; }
     }
     return false;
 }
@@ -55,10 +47,6 @@ auto grid_reachability::sealed(const tripoint_abs_sm& pos) const -> bool {
 
 namespace {
 
-/// Walkability of every tile of the grid, row-major by submap, resolved once
-/// up front so the flood fill does not repeat per-tile lookups.  Submaps that
-/// are not in memory are treated as fully walkable, matching the permissive
-/// treatment of unexplored terrain elsewhere.
 auto walkability_grid(
     const submap_lookup& lookup, const tripoint_abs_sm& grid_begin, const point& grid_size)
     -> std::vector<std::bitset<SEEX * SEEY>> {
@@ -92,53 +80,35 @@ auto reachable_from_grid_edge(
 
     const auto tile_width = grid_size.x * SEEX;
     const auto tile_height = grid_size.y * SEEY;
-    // Tile walkability in whole-grid coordinates.
-    const auto tile_open = [&](const int x, const int y) {
-        const auto sx = x / SEEX;
-        const auto sy = y / SEEY;
-        return walkable[sy * grid_size.x + sx].test((y % SEEY) * SEEX + x % SEEX);
-    };
-
     auto visited = std::vector<char>(static_cast<std::size_t>(tile_width) * tile_height, 0);
     auto queue = std::vector<int>{};
+    // Takes whole-grid tile coordinates.
     const auto visit = [&](const int x, const int y) {
-        const auto index = static_cast<std::size_t>(y) * tile_width + x;
-        if (visited[index]) { return; }
+        if (x < 0 || x >= tile_width || y < 0 || y >= tile_height) { return; }
+        const auto index = y * tile_width + x;
+        const auto& sm = walkable[(y / SEEY) * grid_size.x + x / SEEX];
+        if (visited[index] || !sm.test((y % SEEY) * SEEX + x % SEEX)) { return; }
         visited[index] = 1;
-        queue.push_back(static_cast<int>(index));
+        queue.push_back(index);
     };
 
-    // Seed from walkable tiles on the grid's outer boundary: the area beyond it
-    // is outside the loaded grid, so any tile not flooded from there sits in a
-    // pocket sealed off from the outside world.  A wall on the boundary does
-    // not seed anything behind it - the area beyond the wall is unreachable
-    // without smashing through, which blob population cannot do.
     for (int x = 0; x < tile_width; ++x) {
-        if (tile_open(x, 0)) { visit(x, 0); }
-        if (tile_open(x, tile_height - 1)) { visit(x, tile_height - 1); }
+        visit(x, 0);
+        visit(x, tile_height - 1);
     }
     for (int y = 0; y < tile_height; ++y) {
-        if (tile_open(0, y)) { visit(0, y); }
-        if (tile_open(tile_width - 1, y)) { visit(tile_width - 1, y); }
+        visit(0, y);
+        visit(tile_width - 1, y);
     }
 
-    // Flood fill over walkable tiles, 4-connected.
     while (!queue.empty()) {
-        const auto index = queue.back();
+        const auto x = queue.back() % tile_width;
+        const auto y = queue.back() / tile_width;
         queue.pop_back();
-        const auto x = index % tile_width;
-        const auto y = index / tile_width;
-        const auto spread = [&](const int dx, const int dy) {
-            const auto nx = x + dx;
-            const auto ny = y + dy;
-            if (nx < 0 || nx >= tile_width || ny < 0 || ny >= tile_height) { return; }
-            if (!tile_open(nx, ny)) { return; }
-            visit(nx, ny);
-        };
-        spread(1, 0);
-        spread(-1, 0);
-        spread(0, 1);
-        spread(0, -1);
+        visit(x + 1, y);
+        visit(x - 1, y);
+        visit(x, y + 1);
+        visit(x, y - 1);
     }
 
     auto result = grid_reachability{};

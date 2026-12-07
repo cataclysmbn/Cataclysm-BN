@@ -8000,11 +8000,7 @@ void map::loadn(const tripoint_bub_sm& grid, const bool update_vehicles, const b
 
 void map::spawn_monsters_submap_group(
     const tripoint_bub_sm& gp, mongroup& group, bool ignore_sight) {
-    if (group.horde && horde_spawning::suppressed()) {
-        // The reality bubble was recently resized. Let the population wait so that
-        // monsters despawned by a shrink do not immediately funnel back in.
-        return;
-    }
+    if (group.horde && horde_spawning::suppressed()) { return; }
     const int s_range =
         std::min(g_half_mapsize_x, g->u.sight_range(g->light_level(g->u.bub_pos().z())));
     int pop = group.population;
@@ -8047,13 +8043,8 @@ void map::spawn_monsters_submap_group(
         ignore_inside_checks = true;
     }
 
-    // Horde population represents monsters that physically walked here, so it
-    // must not materialize inside pockets sealed off by walls: only tiles
-    // connected to the outside world are eligible.  Reachability is computed
-    // across the whole reality bubble because player compounds usually
-    // straddle submap boundaries; seeding per submap would treat the
-    // compound's interior boundary pairs as perimeter and flood its courtyard.
-    // A uniform submap needs this too: walls around it can seal it as a whole.
+    // Hordes must not appear in wall-sealed pockets. Computed over the whole bubble since
+    // walls cross submaps, and for uniform submaps too since walls around them seal them.
     auto horde_tiles = std::bitset<SEEX * SEEY>{};
     if (group.horde) {
         horde_tiles =
@@ -8075,9 +8066,8 @@ void map::spawn_monsters_submap_group(
             // monster must spawn outside the viewing range of the player
             (ignore_sight || !sees(g->u.bub_pos(), fp, s_range)) &&
             // monster must spawn outside.
-            (ignore_inside_checks || is_outside(fp)) &&
-            // horde population must not appear inside wall-sealed pockets.
-            (!group.horde || horde_tiles.test(sm_ms.y() * SEEX + sm_ms.x())) &&
+            (ignore_inside_checks || is_outside(fp))
+            && (!group.horde || horde_tiles.test(sm_ms.y() * SEEX + sm_ms.x())) &&
             // hordes must not appear inside player-owned vehicles.
             (!horde_should_avoid_vehicle_tile(*this, fp, group))) {
             locations.push_back(fp);

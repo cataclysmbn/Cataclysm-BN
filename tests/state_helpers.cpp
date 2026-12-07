@@ -22,8 +22,6 @@ auto clear_states(const enum_bitset<test_state>& states) -> void {
     auto normalized_states = states;
 
     disable_mapgen = true;
-    // Horde funnel-spawn suppression is world state tied to reality bubble
-    // resizes; never leak it between tests.
     horde_spawning::set_suppressed_until(std::nullopt);
 
     if (normalized_states.test(state::npc)) { normalized_states.set(state::avatar); }

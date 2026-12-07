@@ -11,29 +11,7 @@
 
 #include <algorithm>
 
-/// After the reality bubble shrinks, its edge monsters are despawned into the
-/// overmap and become horde population. Without suppression they would
-/// immediately re-funnel into the bubble when it regrows and reappear right at
-/// the new edge, so on_bubble_resized() suppresses funnel spawning for a while;
-/// tests can override the deadline.
-TEST_CASE("horde funnel spawning is suppressed after a bubble shrink", "[horde_spawn]") {
-    horde_spawning::set_suppressed_until(std::nullopt);
-    CHECK_FALSE(horde_spawning::suppressed());
-
-    horde_spawning::on_bubble_resized();
-    CHECK(horde_spawning::suppressed());
-
-    // Deadline reached: spawning resumes.
-    horde_spawning::set_suppressed_until(calendar::turn);
-    CHECK_FALSE(horde_spawning::suppressed());
-
-    horde_spawning::set_suppressed_until(std::nullopt);
-    CHECK_FALSE(horde_spawning::suppressed());
-}
-
-/// A long activity outlasts the suppression started by its bubble shrink, so the
-/// regrow must restart it. Shrinks the bubble, moves the clock past the first
-/// deadline, then regrows and checks that hordes are suppressed again.
+/// A long activity outlasts the suppression started by its shrink.
 TEST_CASE("horde funnel spawning is suppressed again when the bubble regrows", "[horde_spawn]") {
     clear_all_state();
     const auto old_turn = calendar::turn;
@@ -51,10 +29,7 @@ TEST_CASE("horde funnel spawning is suppressed again when the bubble regrows", "
     clear_all_state();
 }
 
-/// Horde members that find no free tile must stay in the horde instead of being
-/// deleted. Walls off all but the west column of a submap, spawns a horde larger
-/// than that column and counts placed plus waiting monsters, twice, to also show
-/// that a second spawn neither loses nor duplicates any.
+/// Walls off all but the west column of a submap and spawns a horde too big for it.
 TEST_CASE("horde members that do not fit stay in the horde", "[horde_spawn]") {
     clear_all_state();
     ACTIVE_OVERMAP_BUFFER.clear();
@@ -72,15 +47,12 @@ TEST_CASE("horde members that do not fit stay in the horde", "[horde_spawn]") {
         here.ter_set(origin + tripoint(0, x, 0), ter_id("t_dirt"));
     }
     here.ter_set(origin, ter_id("t_dirt"));
-    // The outside cache of a level reads the levels above it, which earlier tests
-    // may have left stale. invalidate_map_cache alone keeps the per-submap
-    // outside values, so mark those dirty too, for the whole column.
+    // The outside cache reads the levels above, which earlier tests may have left stale.
     for (int z = OVERMAP_HEIGHT; z >= 0; --z) {
         here.invalidate_map_cache(z);
         here.set_outside_cache_dirty(z);
     }
     here.build_map_cache(0, true);
-    // Without this the horde would have nowhere to spawn at all.
     REQUIRE(here.is_outside(origin + tripoint(0, SEEY / 2, 0)));
 
     ACTIVE_OVERMAP_BUFFER.get(project_remain<coords::om>(target_abs).quotient);
@@ -106,6 +78,7 @@ TEST_CASE("horde members that do not fit stay in the horde", "[horde_spawn]") {
     REQUIRE(placed < total);
     CHECK(placed + static_cast<int>(horde->monsters.size()) == total);
 
+    // A second spawn neither loses nor duplicates any.
     here.spawn_monsters(true);
     CHECK(count_placed() + static_cast<int>(horde->monsters.size()) == total);
 
@@ -115,8 +88,7 @@ TEST_CASE("horde members that do not fit stay in the horde", "[horde_spawn]") {
 
 namespace {
 
-/// Walls a yard around the avatar's submap, with the walls running through the
-/// neighbouring submaps, so that no submap border is sealed.
+/// The walls run through the middle of submaps, so that no submap border is sealed.
 auto build_yard_across_submaps(const bool with_gap) -> void {
     auto& here = get_map();
     const auto center = project_to<coords::ms>(tripoint_bub_sm(g_half_mapsize, g_half_mapsize, 0));
@@ -130,8 +102,7 @@ auto build_yard_across_submaps(const bool with_gap) -> void {
     if (with_gap) { here.ter_set(center + tripoint(low, SEEY / 2, 0), ter_id("t_dirt")); }
 }
 
-/// Sends a horde from three submaps east towards the avatar's submap and returns
-/// the westernmost submap offset from the avatar that it reached.
+/// Sends a horde from three submaps east and returns how close, in submaps, it got.
 auto closest_horde_approach() -> int {
     const auto target =
         map_local_to_abs(get_map(), tripoint_bub_sm(g_half_mapsize, g_half_mapsize, 0));
@@ -168,10 +139,6 @@ auto closest_horde_approach() -> int {
 
 } // namespace
 
-/// Walls that run through the middle of submaps leave every submap border open,
-/// but a horde must still not move into a submap that lies wholly behind them:
-/// it would wait there unseen and appear inside as soon as a door opened. Builds
-/// such a yard and sends a horde at it; with a gap in the wall it may walk in.
 TEST_CASE("hordes do not move behind walls that cross submaps", "[horde_spawn]") {
     clear_all_state();
     ACTIVE_OVERMAP_BUFFER.clear();

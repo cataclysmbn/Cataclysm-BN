@@ -2,10 +2,7 @@
 
 namespace {
 
-/// Turn until which horde funnel spawning is suppressed, if any.
 std::optional<time_point> suppressed_until;
-
-/// How long after a bubble resize hordes stay suppressed from funnel spawning.
 constexpr time_duration suppression_duration = 10_minutes;
 
 } // namespace
