@@ -1129,6 +1129,13 @@
     "occupied_bodyparts": [ [ "torso", 1 ] ]
   },
   {
+    "type": "COMESTIBLE",
+    "id": "test_honeycomb",
+    "copy-from": "honeycomb",
+    "name": "TEST honey comb",
+    "use_action": [ "HONEYCOMB", "PETFOOD" ]
+  },
+  {
     "type": "CONTAINER",
     "id": "test_ammo_box",
     "copy-from": "box_small",
