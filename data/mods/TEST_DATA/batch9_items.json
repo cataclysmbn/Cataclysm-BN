@@ -48,5 +48,35 @@
     "time": "10 m",
     "tools": [ [ [ "test_battery_tool", 10 ] ] ],
     "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "id": "test_fuel_forge_tool",
+    "type": "TOOL",
+    "name": { "str": "TEST forge tool" },
+    "description": "The crafting tool of a test forge.",
+    "weight": "1 kg",
+    "volume": "1 L",
+    "material": [ "stone" ],
+    "symbol": ";",
+    "color": "red",
+    "ammo": [ "charcoal", "coal" ],
+    "max_charges": 500,
+    "flags": [ "PSEUDO" ],
+    "charges_per_use": 5,
+    "use_action": "HAIRKIT"
+  },
+  {
+    "type": "furniture",
+    "id": "test_f_fuel_forge",
+    "name": "TEST forge",
+    "description": "A forge for tests.",
+    "symbol": "^",
+    "color": "red",
+    "move_cost_mod": -1,
+    "required_str": -1,
+    "crafting_pseudo_item": "test_fuel_forge_tool",
+    "flags": [ "SEALED", "CONTAINER", "NOITEM" ],
+    "examine_action": "reload_furniture",
+    "max_volume": "5 L"
   }
 ]
