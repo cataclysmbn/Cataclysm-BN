@@ -12,5 +12,16 @@
     "ammo": "battery",
     "max_charges": 100,
     "use_action": { "type": "holster", "max_volume": "500 ml", "draw_cost": 50 }
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "screw_quality",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "SCREW", "level": 1 } ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
   }
 ]
