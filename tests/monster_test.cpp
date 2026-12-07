@@ -799,3 +799,19 @@ TEST_CASE("swaps_avatar_with_friendly_attackmon_monster", "[monster]") {
     CHECK(u.bub_pos() == destination);
     CHECK(attackmon.bub_pos() == origin);
 }
+
+/// Reach attacks and ranged pulls use physical_floor_between on points 2+ tiles apart.
+/// Open air 2 z-levels up must not block them, and floors on the line must.
+TEST_CASE("physical_floor_between_checks_floors_along_the_line", "[monster][z-level]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto from = tripoint_bub_ms{60, 60, 0};
+    const auto to = from + tripoint(4, 0, 2);
+
+    CHECK_FALSE(map_funcs::physical_floor_between(here, from, to));
+
+    for (const auto x : std::views::iota(0, 4)) {
+        here.ter_set(from + tripoint(x, 0, 1), ter_id("t_strong_floor"));
+    }
+    CHECK(map_funcs::physical_floor_between(here, from, to));
+}

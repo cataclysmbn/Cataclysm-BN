@@ -2944,8 +2944,9 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
         auto prev_point = shooter_pos;
         for( const tripoint_bub_ms &point : path )
         {
-            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ) {
-                //Blocked by a rotated vehicle's walls
+            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ||
+                map_funcs::physical_floor_between( here, prev_point, point ) ) {
+                //Blocked by a rotated vehicle's walls or a floor
                 return false;
             }
 
@@ -2967,12 +2968,6 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
                 // TODO: Handle armored glass
                 return false;
             }
-        }
-
-        // Check if there's a floor in the way
-        if( map_funcs::physical_floor_between( here, shooter_pos, critter_pos ) )
-        {
-            return false;
         }
 
         return true;
