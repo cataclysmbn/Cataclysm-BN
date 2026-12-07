@@ -1447,19 +1447,21 @@ void Character::remove_mutation( const trait_id &mut, bool silent )
 
     // See if this mutation is canceled by a base trait
     //Only if there's no prerequisite to shrink to, thus we're at the bottom of the trait line
+    // mutate_towards also removes a base trait of the same type, so check the types too
+    // Check cancels in both directions. CARNIVORE cancels VEGETARIAN, but VEGETARIAN does not
+    // cancel CARNIVORE.
+    const auto base_trait_conflicts = []( const trait_id & base, const trait_id & other ) {
+        return are_opposite_traits( base, other ) || are_opposite_traits( other, base ) ||
+               are_same_type_traits( base, other );
+    };
     if( !replacing ) {
         //Check each mutation until we reach the end or find a trait to revert to
         for( auto &iter : mutation_branch::get_all() ) {
             //See if it's in our list of base traits but not active
             if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
                 //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut ) {
-                            replacing = ( iter.id );
-                        }
-                    }
+                if( base_trait_conflicts( iter.id, mut ) ) {
+                    replacing = iter.id;
                 }
             }
             if( replacing ) {
@@ -1468,20 +1470,16 @@ void Character::remove_mutation( const trait_id &mut, bool silent )
         }
     }
 
-    // Duplicated for prereq2
+    // Find a second trait to revert to. Skip a base trait that conflicts with the first one
     if( !replacing2 ) {
         //Check each mutation until we reach the end or find a trait to revert to
         for( auto &iter : mutation_branch::get_all() ) {
             //See if it's in our list of base traits but not active
             if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
                 //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing2 && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut && ( iter.id ) != replacing ) {
-                            replacing2 = ( iter.id );
-                        }
-                    }
+                if( base_trait_conflicts( iter.id, mut ) &&
+                    !( replacing && base_trait_conflicts( iter.id, replacing ) ) ) {
+                    replacing2 = iter.id;
                 }
             }
             if( replacing2 ) {

@@ -231,3 +231,73 @@ TEST_CASE("skips a prevented prerequisite when mutating towards its child", "[mu
     CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_child")));
     CHECK(dummy.has_trait(trait_id("test_prevents_victim")));
 }
+
+/// Checks that a purge of a mutation gives back the starting trait that it replaced.
+/// The character starts with test_innate_skin. test_ench_skin_new has the same type, so a
+/// mutation to it removes test_innate_skin. Removal of test_ench_skin_new must give back
+/// test_innate_skin, because a starting trait stays with the character.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("restores a starting trait when its replacement is removed", "[mutations]") {
+    const auto innate = trait_id("test_innate_skin");
+    const auto mutated = trait_id("test_ench_skin_new");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(innate);
+    REQUIRE(dummy.has_base_trait(innate));
+
+    REQUIRE(dummy.mutate_towards(mutated));
+    REQUIRE_FALSE(dummy.has_trait(innate));
+
+    dummy.remove_mutation(mutated);
+    CHECK_FALSE(dummy.has_trait(mutated));
+    CHECK(dummy.has_trait(innate));
+}
+
+/// Checks that a purge gives back a starting trait when only the mutation lists it in cancels.
+/// test_diet_mutation cancels test_diet_base like CARNIVORE cancels VEGETARIAN, but not the other
+/// way around. The character starts with test_diet_base and mutates to test_diet_mutation.
+/// Removal of test_diet_mutation must give back test_diet_base.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("restores a starting trait that only its replacement cancels", "[mutations]") {
+    const auto base = trait_id("test_diet_base");
+    const auto mutated = trait_id("test_diet_mutation");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(base);
+
+    REQUIRE(dummy.mutate_towards(mutated));
+    REQUIRE_FALSE(dummy.has_trait(base));
+
+    dummy.remove_mutation(mutated);
+    CHECK_FALSE(dummy.has_trait(mutated));
+    CHECK(dummy.has_trait(base));
+}
+
+/// Checks that a purge steps one trait down a line that starts from a starting trait.
+/// test_heal_1, test_heal_2 and test_heal_3 copy FASTHEALER, FASTHEALER2 and REGEN. They share one
+/// type. The character starts with test_heal_1 and mutates to test_heal_3. Removal of test_heal_3
+/// must give back only test_heal_2. Removal of test_heal_2 then gives back test_heal_1.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("steps down one trait when a mutation line starts from a starting trait", "[mutations]") {
+    const auto heal_1 = trait_id("test_heal_1");
+    const auto heal_2 = trait_id("test_heal_2");
+    const auto heal_3 = trait_id("test_heal_3");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(heal_1);
+    // Each call takes one step along the line.
+    for (auto i = 0; i < 2 && !dummy.has_trait(heal_3); i++) { dummy.mutate_towards(heal_3); }
+    REQUIRE(dummy.has_trait(heal_3));
+    REQUIRE_FALSE(dummy.has_trait(heal_1));
+
+    dummy.remove_mutation(heal_3);
+    CHECK(dummy.has_trait(heal_2));
+    CHECK_FALSE(dummy.has_trait(heal_1));
+
+    dummy.remove_mutation(heal_2);
+    CHECK(dummy.has_trait(heal_1));
+    CHECK_FALSE(dummy.has_trait(heal_2));
+}
