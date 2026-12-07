@@ -9,7 +9,7 @@
 #include "avatar_functions.h"
 #include "bionics.h"
 #include "bionics_ui.h"
-#include "game/bodypart.h"
+#include "bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "catalua.h"
@@ -23,7 +23,7 @@
 #include "construction.h"
 #include "crafting.h"
 #include "cursesdef.h"
-#include "game/damage.h"
+#include "damage.h"
 #include "debug.h"
 #include "debug_menu.h"
 #include "diary.h"
@@ -34,7 +34,7 @@
 #include "game.h" // IWYU pragma: associated
 #include "game_constants.h"
 #include "game_inventory.h"
-#include "game/gamemode.h"
+#include "gamemode.h"
 #include "gates.h"
 #include "gun_mode.h"
 #include "help.h"
@@ -44,10 +44,10 @@
 #include "item.h"
 #include "item_contents.h"
 #include "item_group.h"
-#include "item/item_hauling.h"
+#include "item_hauling.h"
 #include "itype.h"
 #include "iuse.h"
-#include "math/line.h"
+#include "line.h"
 #include "magic/magic.h"
 #include "make_static.h"
 #include "map/field.h"
@@ -57,7 +57,7 @@
 #include "map/map_selector.h"
 #include "map/mapdata.h"
 #include "map_memory.h"
-#include "utils/mapsharing.h"
+#include "mapsharing.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
@@ -68,7 +68,7 @@
 #include "output.h"
 #include "overmap/overmap_ui.h"
 #include "panels.h"
-#include "game/perk.h"
+#include "perk.h"
 #include "player.h"
 #include "player_activity.h"
 #include "popup.h"
@@ -79,10 +79,10 @@
 #include "salvage.h"
 #include "scores_ui.h"
 #include "sounds.h"
-#include "utils/string_formatter.h"
-#include "utils/string_id.h"
+#include "string_formatter.h"
+#include "string_id.h"
 #include "string_input_popup.h"
-#include "utils/string_utils.h"
+#include "string_utils.h"
 #include "translations.h"
 #include "travel/travel_destination.h"
 #include "type_id.h"
@@ -1927,6 +1927,53 @@ void game::open_consume_item_menu()
     }
 }
 
+static void firing_practice( avatar &you )
+{
+    constexpr int shots = 10;     // number of practice shots
+    constexpr int distance = 5;   // aim point, tiles away
+
+    item &gun = you.primary_weapon();
+    if( !gun.is_gun() ) {
+        add_msg( m_info, _( "You need to wield a gun to practice firing." ) );
+        return;
+    }
+    if( !you.get_hostile_creatures( g_max_view_distance ).empty() &&
+        !query_yn( _( "There are hostiles nearby.  Practice anyway?" ) ) ) {
+        return;
+    }
+    const auto dir = choose_adjacent( _( "Fire practice shots in which direction?" ) );
+    if( !dir ) {
+        return;
+    }
+    const tripoint_bub_ms origin = you.bub_pos();
+    const int dx = dir->x() - origin.x();
+    const int dy = dir->y() - origin.y();
+    if( dx == 0 && dy == 0 ) {
+        return;
+    }
+    const tripoint_bub_ms target( origin.x() + dx * distance,
+                                  origin.y() + dy * distance, origin.z() );
+    int fired = 0;
+    for( int i = 0; i < shots; ++i ) {
+        // Pre-checks avoid fire_gun's debugmsg on an empty gun.
+        if( gun.ammo_required() > 0 && gun.ammo_remaining() < gun.ammo_required() ) {
+            add_msg( m_info, _( "Out of ammo." ) );
+            break;
+        }
+        if( gun.get_gun_ups_drain() > 0 &&
+            you.charges_of( itype_id( "UPS" ) ) < gun.get_gun_ups_drain() ) {
+            add_msg( m_info, _( "Not enough UPS charge." ) );
+            break;
+        }
+        const int n = ranged::fire_gun( you, target, 1 );
+        if( n <= 0 ) {
+            break;   // jam, misfire, etc.
+        }
+        fired += n;
+    }
+    add_msg( m_info, _( "Practice complete: %d shot(s) fired." ), fired );
+}
+
 bool game::handle_action()
 {
     ZoneScopedN( "handle_action" );
@@ -2670,6 +2717,9 @@ bool game::handle_action()
                 }
                 break;
             }
+			case ACTION_FIRING_PRACTICE:
+				firing_practice( get_avatar() );
+				break;
 
             case ACTION_SELECT_FIRE_MODE:
                 if( u.is_armed() && u.primary_weapon().is_gun() && !u.primary_weapon().is_gunmod() ) {

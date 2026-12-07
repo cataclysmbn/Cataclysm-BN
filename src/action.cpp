@@ -8,24 +8,24 @@
 #include "creature.h"
 #include "cursesdef.h"
 #include "debug.h"
-#include "utils/enum_conversions.h"
+#include "enum_conversions.h"
 #include "flag.h"
 #include "game.h"
 #include "iexamine.h"
 #include "input.h"
 #include "item.h"
 #include "item_functions.h"
-#include "catalua/lua_action_menu.h"
+#include "lua_action_menu.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "messages.h"
 #include "options.h"
 #include "output.h"
-#include "utils/path_info.h"
+#include "path_info.h"
 #include "popup.h"
 #include "ret_val.h"
-#include "utils/string_utils.h"
+#include "string_utils.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
@@ -133,6 +133,7 @@ std::string io::enum_to_string<action_id>( action_id data )
             PAIR( ACTION_THROW )
             PAIR( ACTION_FIRE )
             PAIR( ACTION_FIRE_BURST )
+			PAIR( ACTION_FIRING_PRACTICE )
             PAIR( ACTION_SELECT_FIRE_MODE )
             PAIR( ACTION_SELECT_DEFAULT_AMMO )
             PAIR( ACTION_CAST_SPELL )
@@ -383,7 +384,9 @@ std::string action_ident( action_id act )
         case ACTION_FIRE:
             return "fire";
         case ACTION_FIRE_BURST:
-            return "fire_burst";
+			return "fire_burst";
+		case ACTION_FIRING_PRACTICE:
+			return "firing_practice";
         case ACTION_CAST_SPELL:
             return "cast_spell";
         case ACTION_CAST_LAST_SPELL:
@@ -1165,7 +1168,7 @@ action_id handle_action_menu()
                 ACTION_TOGGLE_PRONE, ACTION_OPEN_MOVEMENT, ACTION_FIRE, ACTION_RELOAD_ITEM, ACTION_RELOAD_WEAPON,
                 ACTION_RELOAD_WIELDED, ACTION_CAST_SPELL, ACTION_CAST_LAST_SPELL,
                 ACTION_SELECT_FIRE_MODE,
-                ACTION_SELECT_DEFAULT_AMMO, ACTION_THROW, ACTION_FIRE_BURST, ACTION_PICK_STYLE,
+                ACTION_SELECT_DEFAULT_AMMO, ACTION_THROW, ACTION_FIRE_BURST, ACTION_FIRING_PRACTICE, ACTION_PICK_STYLE,
                 ACTION_TOGGLE_AUTO_TRAVEL_MODE, ACTION_TOGGLE_SAFEMODE, ACTION_TOGGLE_AUTOSAFE,
                 ACTION_IGNORE_ENEMY, ACTION_TOGGLE_AUTO_FEATURES, ACTION_TOGGLE_AUTO_PULP_BUTCHER,
                 ACTION_TOGGLE_AUTO_MINING, ACTION_TOGGLE_AUTO_FORAGING
