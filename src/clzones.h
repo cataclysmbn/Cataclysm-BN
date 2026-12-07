@@ -1,6 +1,5 @@
 #pragma once
 
-#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <map>
@@ -19,7 +18,6 @@
 #include "math/point.h"
 #include "utils/string_id.h"
 #include "type_id.h"
-#include "translations.h"
 
 class JsonIn;
 class JsonObject;
@@ -37,7 +35,7 @@ const std::string type_dim_hash_str = "__DIM__";
 class zone_type
 {
     private:
-        translation name_;
+        std::string name_;
         std::string desc_;
         nc_color color_;
     public:
@@ -47,7 +45,7 @@ class zone_type
 
         zone_type() = default;
         explicit zone_type( const std::string &name, const std::string &desc,
-                            nc_color color = c_yellow ) : name_( to_translation( name ) ),
+                            nc_color color = c_yellow ) : name_( name ),
             desc_( desc ), color_( color ) {}
 
         std::string name() const;
@@ -104,7 +102,16 @@ class zone_options
         virtual void deserialize( const JsonObject & ) {}
 };
 
-class plot_options : public zone_options
+// mark option interface
+class mark_option
+{
+    public:
+        virtual ~mark_option() = default;
+
+        virtual std::string get_mark() const = 0;
+};
+
+class plot_options : public zone_options, public mark_option
 {
     private:
         itype_id mark;
@@ -119,6 +126,9 @@ class plot_options : public zone_options
         query_seed_result query_seed();
 
     public:
+        std::string get_mark() const override {
+            return mark.str();
+        }
         itype_id get_seed() const {
             return seed;
         }
@@ -138,7 +148,7 @@ class plot_options : public zone_options
         void deserialize( const JsonObject &jo_zone ) override;
 };
 
-class blueprint_options : public zone_options
+class blueprint_options : public zone_options, public mark_option
 {
     public:
         enum class blueprint_layout {
@@ -170,6 +180,9 @@ class blueprint_options : public zone_options
         auto query_layout() -> query_layout_result;
 
     public:
+        std::string get_mark() const override {
+            return mark;
+        }
         construction_id get_index() const {
             return index;
         }
@@ -203,14 +216,11 @@ class blueprint_options : public zone_options
         void deserialize( const JsonObject &jo_zone ) override;
 };
 
-class loot_options : public zone_options
+class loot_options : public zone_options, public mark_option
 {
     private:
-        // Manual text filter; category selections use language-independent zone IDs.
+        // basic item filter.
         std::string mark;
-        bool use_categories = false;
-        std::vector<zone_type_id> categories;
-        auto query_categories() -> bool;
 
         enum query_loot_result {
             canceled,
@@ -221,13 +231,9 @@ class loot_options : public zone_options
         query_loot_result query_loot();
 
     public:
-        auto set_categories( std::vector<zone_type_id> selected ) -> void;
-        auto uses_categories() const -> bool { return use_categories; }
-        auto category_count() const -> size_t { return categories.size(); }
-        auto has_category( const zone_type_id &id ) const -> bool {
-            return uses_categories() && std::ranges::contains( categories, id );
+        std::string get_mark() const override {
+            return mark;
         }
-        auto matches( const item &candidate ) const -> bool;
 
         bool has_options() const override {
             return true;
@@ -436,8 +442,7 @@ class zone_manager
         bool has_near( const zone_type_id &type, const tripoint_abs_ms &where, int range = MAX_DISTANCE,
                        const faction_id &fac = your_fac ) const;
         bool has_loot_dest_near( const tripoint_abs_ms &where ) const;
-        bool custom_loot_has( const tripoint_abs_ms &where, const item *it,
-                              bool regular_only = false ) const;
+        bool custom_loot_has( const tripoint_abs_ms &where, const item *it ) const;
         std::unordered_set<tripoint_abs_ms> get_near( const zone_type_id &type,
                 const tripoint_abs_ms &where,
                 int range = MAX_DISTANCE, const item *it = nullptr, const faction_id &fac = your_fac ) const;
@@ -448,6 +453,8 @@ class zone_manager
         std::vector<zone_data> get_zones( const zone_type_id &type, const tripoint_abs_ms &where,
                                           const faction_id &fac = your_fac ) const;
         const zone_data *get_zone_at( const tripoint_abs_ms &where ) const;
+        const zone_data *get_bottom_zone( const tripoint_abs_ms &where,
+                                          const faction_id &fac = your_fac ) const;
         std::optional<std::string> query_name( const std::string &default_name = "" ) const;
         std::optional<zone_type_id> query_type() const;
         void swap( zone_data &a, zone_data &b );

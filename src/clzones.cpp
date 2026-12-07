@@ -1,8 +1,5 @@
 #include "clzones.h"
 
-#include "zone_groups.h"
-#include "zone_sorting.h"
-
 #include "avatar.h"
 #include "cata_utility.h"
 #include "construction.h"
@@ -11,14 +8,12 @@
 #include "cursesdef.h"
 #include "debug.h"
 #include "faction.h"
-#include "flag.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "utils/generic_factory.h"
 #include "generic_readers.h"
+#include "utils/generic_factory.h"
 #include "iexamine.h"
 #include "int_id.h"
-#include "input.h"
 #include "item.h"
 #include "item_category.h"
 #include "item_search.h"
@@ -30,7 +25,6 @@
 #include "map_iterator.h"
 #include "memory_fast.h"
 #include "output.h"
-#include "options.h"
 #include "player.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"
@@ -46,7 +40,6 @@
 #include <algorithm>
 #include <array>
 #include <climits>
-#include <cstdint>
 #include <cmath>
 #include <iosfwd>
 #include <iterator>
@@ -61,6 +54,7 @@ static const item_category_id itcat_food( "food" );
 static const zone_type_id zone_CONSTRUCTION_BLUEPRINT( "CONSTRUCTION_BLUEPRINT" );
 static const zone_type_id zone_FARM_PLOT( "FARM_PLOT" );
 static const zone_type_id zone_LOOT_CORPSE( "LOOT_CORPSE" );
+static const auto zone_LOOT_CATEGORIES = zone_type_id( "LOOT_CATEGORIES" );
 static const zone_type_id zone_LOOT_CUSTOM( "LOOT_CUSTOM" );
 static const zone_type_id zone_LOOT_DRINK( "LOOT_DRINK" );
 static const zone_type_id zone_LOOT_FOOD( "LOOT_FOOD" );
@@ -115,7 +109,7 @@ void zone_manager::reset_manager()
 
 std::string zone_type::name() const
 {
-    return name_.translated();
+    return _( name_ );
 }
 
 std::string zone_type::desc() const
@@ -180,453 +174,122 @@ void zone_type::load( const JsonObject &jo, const std::string & )
 namespace
 {
 
-auto zone_destination_accepts( const item &candidate, const tripoint_abs_ms &destination ) -> bool
-{
-    auto &here = get_map();
-    const auto local = abs_to_bub( destination );
-    if( !here.inbounds( local ) ) {
-        return false;
-    }
-    const auto cargo = here.veh_at( local ).part_with_feature( "CARGO", false );
-    if( !cargo && !here.can_put_items_ter_furn( local ) ) {
-        return false;
-    }
-    const auto count = cargo ? cargo->vehicle().get_items( cargo->part_index() ).size() :
-                       here.i_at( local ).size();
-    const auto limit = cargo ? MAX_ITEM_IN_VEHICLE_STORAGE : MAX_ITEM_IN_SQUARE;
-    const auto space = cargo ? cargo->vehicle().free_volume( cargo->part_index() ) : here.free_volume(
-                           local );
-    if( static_cast<int>( count ) < limit && space >= candidate.volume() ) {
-        return true;
-    }
-    // Keeping an item already stored here does not require additional capacity.
-    const auto is_candidate = [&]( const auto & stored ) { return stored == &candidate; };
-    return cargo ? std::ranges::any_of( cargo->vehicle().get_items( cargo->part_index() ),
-                                        is_candidate ) :
-           std::ranges::any_of( here.i_at( local ), is_candidate );
-}
+/// Loot zone types shown together in the category checklist.
+struct loot_zone_group {
+    string_id<loot_zone_group> id;
+    bool was_loaded = false;
+    translation name;
+    std::vector<zone_type_id> categories;
 
-} // namespace
-
-namespace
-{
-auto zone_groups = std::vector<loot_zone_group>();
-auto update_zone_group_order() -> void;
-
-class loot_zone_group_factory : public generic_factory<loot_zone_group>
-{
-    public:
-        using generic_factory<loot_zone_group>::generic_factory;
-        auto finalize() -> void override {
-            generic_factory<loot_zone_group>::finalize();
-            update_zone_group_order();
-        }
-        auto reset() -> void override {
-            generic_factory<loot_zone_group>::reset();
-            zone_groups.clear();
-        }
+    auto load( const JsonObject &jo, const std::string & ) -> void {
+        mandatory( jo, was_loaded, "name", name );
+        optional( jo, was_loaded, "categories", categories, auto_flags_reader<zone_type_id> {} );
+    }
+    auto members() const -> std::vector<zone_type_id> {
+        // Skip types with options, such as farm plots and blueprints: the player sets those per zone.
+        return categories | std::views::filter( []( const auto & id ) {
+            return id.is_valid() && !zone_options::create( id )->has_options();
+        } ) | std::ranges::to<std::vector>();
+    }
 };
-loot_zone_group_factory zone_group_factory( "loot zone group", "LOOT_ZONE_GROUP" );
 
-auto update_zone_group_order() -> void
-{
-    zone_groups = zone_group_factory.get_all();
-    std::ranges::sort( zone_groups, []( const auto & left, const auto & right ) {
-        const auto rank = []( const auto & kind ) { return kind == "storage" ? 0 : kind == "activity" ? 1 : 2; };
-        if( rank( left.kind ) != rank( right.kind ) ) {
-            return rank( left.kind ) < rank( right.kind );
-        }
-        return left.sort_order == right.sort_order ? left.id < right.id :
-               left.sort_order < right.sort_order;
-    } );
-}
+auto zone_group_factory = generic_factory<loot_zone_group>( "loot zone group", "LOOT_ZONE_GROUP" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( loot_zone_group, zone_group_factory );
 
-auto loot_zone_groups() -> const std::vector<loot_zone_group> & // *NOPAD*
+namespace
 {
-    return zone_groups;
-}
 
-auto reset_loot_zone_groups( std::vector<loot_zone_group> groups ) -> void
+/// Show grouped loot types as a checklist. Selecting a group row toggles every type in the group.
+/// Return false and leave `categories` unchanged if the player cancels.
+auto query_categories( std::vector<zone_type_id> &categories ) -> bool
 {
-    zone_group_factory.reset();
-    for( const auto &group : groups ) {
-        zone_group_factory.insert( group );
-    }
-    update_zone_group_order();
-}
-
-auto loot_zone_group::load( const JsonObject &jo, const std::string &/*src*/ ) -> void
-{
-    mandatory( jo, was_loaded, "name", title );
-    optional( jo, was_loaded, "kind", kind, "storage" );
-    optional( jo, was_loaded, "sort_order", sort_order, 0 );
-    optional( jo, was_loaded, "categories", categories, auto_flags_reader<zone_type_id> {} );
-    if( kind != "storage" && kind != "activity" && kind != "rules" ) {
-        jo.throw_error( "Expected storage, activity or rules", "kind" );
-    }
-}
-
-auto load_loot_zone_group( const JsonObject &jo, const std::string &src ) -> void
-{
-    zone_group_factory.load( jo, src );
-    update_zone_group_order();
-}
-
-auto zone_selection_name( const std::vector<zone_type_id> &categories ) -> std::string
-{
-    auto labels = std::vector<std::string>();
-    auto remaining = categories;
-    for( const auto &group : loot_zone_groups() ) {
-        if( group.kind != "storage" ) {
-            continue;
-        }
-        const auto count = std::ranges::count_if( remaining, [&]( const auto & id ) {
-            return std::ranges::contains( group.categories, id );
-        } );
-        if( count > 3 ) {
-            labels.push_back( group.title.translated() );
-        }
-        for( const auto &id : group.categories ) {
-            if( std::ranges::contains( remaining, id ) ) {
-                if( count <= 3 ) {
-                    labels.push_back( id.is_valid() ? id->name() : id.str() );
-                }
-                std::erase( remaining, id );
-            }
-        }
-    }
-    for( const auto &id : remaining ) {
-        labels.push_back( id.is_valid() ? id->name() : id.str() );
-    }
-    return labels.empty() ? _( "Category storage" ) :
-           enumerate_as_string( labels, labels.size() == 2 ? enumeration_conjunction::and_ :
-                                enumeration_conjunction::none );
-}
-
-auto loot_options::set_categories( std::vector<zone_type_id> selected ) -> void
-{
-    use_categories = true;
-    categories = std::move( selected );
-    mark.clear();
-}
-
-auto loot_options::matches( const item &candidate ) const -> bool
-{
-    if( uses_categories() ) {
-        const auto &cat = candidate.get_category();
-        auto category = cat.zone().value_or( zone_type_id() );
-        if( ( cat.get_id() != itcat_food || category != zone_LOOT_FOOD ) &&
-            std::ranges::contains( categories, category ) ) {
-            return true;
-        }
-        if( cat.get_id() == itcat_food ) {
-            const auto food = candidate.get_food();
-            const auto drink = food && food->get_comestible()->comesttype == "DRINK";
-            const auto preserves = candidate.is_food_container() && candidate.type->container->preserves;
-            const auto perishable = food && !preserves && food->goes_bad();
-            category = drink ? ( perishable ? zone_LOOT_PDRINK : zone_LOOT_DRINK ) :
-                       ( perishable ? zone_LOOT_PFOOD : zone_LOOT_FOOD );
-        }
-        if( candidate.has_flag( flag_FIREWOOD ) &&
-            std::ranges::contains( categories, zone_LOOT_WOOD ) ) {
-            category = zone_LOOT_WOOD;
-        }
-        if( candidate.is_corpse() && std::ranges::contains( categories, zone_LOOT_CORPSE ) ) {
-            category = zone_LOOT_CORPSE;
-        }
-        const auto priority = cat.priority_zone( candidate );
-        if( !std::ranges::contains( categories, category ) &&
-            ( !priority || !std::ranges::contains( categories, *priority ) ) ) {
-            return false;
-        }
-    }
-    return uses_categories() || item_filter_from_string( mark )( candidate );
-}
-
-auto zone_can_share_area( const zone_type_id &type ) -> bool
-{
-    return type.is_valid() && !zone_options::create( type )->has_options() &&
-           type != zone_CONSTRUCTION_IGNORE && type != zone_type_id( "CHOP_TREES" ) &&
-           type != zone_type_id( "MINING" ) && type != zone_type_id( "FISHING_SPOT" );
-}
-
-auto zone_creation_rules() -> std::vector<zone_type_id>
-{
-    auto rules = std::vector<zone_type_id>();
-    for( const auto &group : loot_zone_groups() ) {
-        if( group.kind != "storage" ) {
-            for( const auto &id : group.categories ) {
-                if( zone_can_share_area( id ) && !std::ranges::contains( rules, id ) ) {
-                    rules.push_back( id );
-                }
-            }
-        }
-    }
-    return rules;
-}
-
-auto zone_storage_categories() -> std::vector<zone_type_id>
-{
-    const auto rules = zone_creation_rules();
-    auto result = std::vector<zone_type_id>();
-    const auto mapped = item_category::zone_types();
-    for( const auto &[id, type] : zone_manager::get_manager().get_types() ) {
-        if( ( id.str().starts_with( "LOOT_" ) || std::ranges::contains( mapped, id ) ||
-        std::ranges::any_of( loot_zone_groups(), [&]( const auto & group ) {
-        return group.kind == "storage" && std::ranges::contains( group.categories, id );
-        } ) ) && id != zone_LOOT_CUSTOM &&
-        !std::ranges::contains( rules, id ) ) {
-            result.push_back( id );
-        }
-    }
-    auto ordered = std::vector<zone_type_id>();
-    for( const auto &group : loot_zone_groups() ) {
-        if( group.kind == "storage" ) {
-            for( const auto &id : group.categories ) {
-                if( std::ranges::contains( result, id ) ) {
-                    ordered.push_back( id );
-                    std::erase( result, id );
-                }
-            }
-        }
-    }
-    std::ranges::sort( result, []( const auto & left, const auto & right ) {
-        return left.str() < right.str();
-    } );
-    ordered.insert( ordered.end(), result.begin(), result.end() );
-    return ordered;
-}
-
-auto toggle_zone_categories( std::vector<zone_type_id> &selected,
-                             const std::vector<zone_type_id> &members ) -> void
-{
-    const auto all = std::ranges::all_of( members, [&]( const auto & id ) {
-        return std::ranges::contains( selected, id );
-    } );
-    for( const auto &id : members ) {
-        if( all ) {
-            std::erase( selected, id );
-        } else if( !std::ranges::contains( selected, id ) ) {
-            selected.push_back( id );
-        }
-    }
-}
-
-auto make_zone_checklist_rows( const bool categories_only ) -> std::vector<zone_checklist_row>
-{
-    auto rows = std::vector<zone_checklist_row>();
-    const auto available = zone_storage_categories();
-    auto grouped = std::vector<zone_type_id>();
-    const auto append_remaining = [&]() {
-        for( const auto &id : available ) {
-            if( !std::ranges::contains( grouped, id ) ) {
-                rows.push_back( { .label = id->name(), .description = id->desc(), .members = { id } } );
-                grouped.push_back( id );
-            }
-        }
-    };
-    const auto append_other_types = [&]() {
-        if( categories_only ) {
-            return;
-        }
-        auto ungrouped = false;
-        for( const auto &[id, type] : zone_manager::get_manager().get_types() ) {
-            const auto configured = std::ranges::any_of( loot_zone_groups(), [&]( const auto & group ) {
-                return std::ranges::contains( group.categories, id );
-            } );
-            if( id == zone_LOOT_CUSTOM || configured || std::ranges::contains( grouped, id ) ) {
-                continue;
-            }
-            if( !ungrouped ) {
-                rows.push_back( { .label = _( "Other zone types" ), .color = c_light_cyan } );
-                ungrouped = true;
-            }
-            rows.push_back( { .label = type.name(), .description = type.desc(),
-                              .members = { id }, .single_type = true } );
-            grouped.push_back( id );
-        }
-    };
-    for( const auto &group : loot_zone_groups() ) {
-        if( group.kind == "rules" ) {
-            append_other_types();
-        }
-        if( group.kind != "storage" ) {
-            append_remaining();
-        }
-        if( categories_only && group.kind != "storage" ) {
-            continue;
-        }
-        auto members = std::vector<zone_type_id>();
-        for( const auto &id : group.categories ) {
-            if( !std::ranges::contains( grouped, id ) && id.is_valid() && ( group.kind != "storage" ||
-                    std::ranges::contains( available, id ) ) ) {
-                members.push_back( id );
-                grouped.push_back( id );
-            }
-        }
-        if( members.empty() ) {
-            continue;
-        }
-        rows.push_back( { .label = group.title.translated(),
-                          .description = group.kind == "storage" ?
-                                         _( "Toggle the whole group; individual categories can be changed below." ) :
-                                         _( "Select functions for this area. Entries requiring setup open separately." ),
-                          .members = group.kind == "storage" ? members : std::vector<zone_type_id>(),
-                          .rule = group.kind != "storage",
-                          .color = group.id.str() == "remains" ? c_light_gray :
-                                   group.kind == "rules" ? c_yellow : c_light_cyan } );
-        if( members.size() == 1 && group.kind == "storage" ) {
-            continue;
-        }
-        for( const auto &id : members ) {
-            rows.push_back( { .label = id->name(), .description = id->desc(), .members = { id }, .rule = group.kind != "storage",
-                              .single_type = group.kind != "storage" && !zone_can_share_area( id ) } );
-        }
-    }
-    append_remaining();
-    append_other_types();
-    return rows;
-}
-
-auto make_zone_checklist_entry( const zone_checklist_row &row,
-                                const zone_category_selection &selection, const int retval ) -> uilist_entry
-{
-    const auto &checked = row.rule ? selection.rules : selection.categories;
-    const auto count = std::ranges::count_if( row.members, [&]( const auto & id ) {
-        return std::ranges::contains( checked, id );
-    } );
-    auto entry = uilist_entry( retval, !row.members.empty(), MENU_AUTOASSIGN,
-                               "  " + row.label, row.description );
-    entry.filterable = row.members.size() == 1;
-    if( !row.single_type && !row.members.empty() ) {
-        entry.extratxt = {
-            .left = 3,
-            .color = count == 0 ? c_light_gray :
-            count == static_cast<int>( row.members.size() ) ? c_light_green : c_yellow,
-            .txt = count == 0 ? "−" : count == static_cast<int>( row.members.size() ) ? "+" : "#"
-        };
-    }
-    entry.text_color = row.color;
-    entry.force_color = true;
-    return entry;
-}
-
-auto query_zone_creation( zone_category_selection &selection,
-                          const bool categories_only ) -> std::optional<zone_creation_choice>
-{
-    if( !categories_only && !get_option<bool>( "USE_ZONE_MANAGER" ) ) {
-        const auto type = zone_manager::get_manager().query_type();
-        return type ? std::optional( zone_creation_choice( *type ) ) : std::nullopt;
-    }
-    const auto rows = make_zone_checklist_rows( categories_only );
-    constexpr auto clear_selection = 0;
-    constexpr auto manual_filter = 1;
-    constexpr auto first_zone = 2;
+    namespace ranges = std::ranges;
+    auto selected = categories;
     auto cursor = 0;
-    auto filter = std::string();
-    auto keys = input_context( "UILIST" );
-    keys.register_action( "LEFT" );
-    keys.register_action( "RIGHT" );
-    keys.register_action( "CONFIRM" );
-    const auto key_label = [&]( const std::string & action, const int preferred ) {
-        const auto event = input_event( preferred, input_event_t::keyboard );
-        if( keys.input_to_action( event ) == action ) {
-            return keys.get_desc( action, 1, [&]( const auto & bound ) {
-                return bound == event;
-            } );
-        }
-        return keys.get_desc( action, 1 );
-    };
     while( true ) {
+        auto rows = std::vector<std::vector<zone_type_id>>();
         auto menu = uilist();
-        menu.text = _( "Zone Manager" );
-        menu.desc_enabled = true;
-        // Preserve the legacy description budget plus a blank line and two hint lines.
-        menu.desc_lines_hint += 3;
-        menu.allow_additional = true;
-        menu.allow_disabled = true;
-        menu.additional_actions = {
-            { "LEFT", to_translation( "Toggle checkbox" ) },
-            { "RIGHT", to_translation( "Toggle checkbox" ) }
+        menu.text = _( "Select categories:" );
+        menu.addentry( 0, true, MENU_AUTOASSIGN, _( "Done" ) );
+        const auto add_row = [&]( const std::vector<zone_type_id> &types, const std::string & label ) {
+            const auto count = ranges::count_if( types, [&]( const auto & id ) { return ranges::contains( selected, id ); } );
+            rows.push_back( types );
+            menu.addentry( rows.size(), true, MENU_AUTOASSIGN, "[%s] %s",
+                           count == 0 ? " " : count == std::ssize( types ) ? "x" : "-", label );
         };
-        const auto help = string_format( _( "%s/%s: toggle selection.\n%s: confirm selection." ),
-                                         colorize( key_label( "LEFT", KEY_LEFT ), c_light_green ),
-                                         colorize( key_label( "RIGHT", KEY_RIGHT ), c_light_green ),
-                                         colorize( keys.get_desc( "CONFIRM", 1 ), c_light_green ) );
-        const auto confirm_help = string_format( _( "%s: confirm selection." ),
-                                  colorize( keys.get_desc( "CONFIRM", 1 ), c_light_green ) );
-        menu.addentry( clear_selection, true, MENU_AUTOASSIGN, _( "Clear selection" ) );
-        if( !categories_only ) {
-            menu.addentry_desc( manual_filter, true, MENU_AUTOASSIGN, _( "Manual text filter..." ),
-                                _( "Use the original item filter syntax, without category checkboxes." ) );
+        for( const auto &group : zone_group_factory.get_all() ) {
+            const auto members = group.members();
+            if( !members.empty() ) {
+                add_row( members, group.name.translated() );
+            }
+            for( const auto &id : members ) {
+                add_row( { id }, "  " + id->name() );
+            }
         }
-        for( auto &entry : menu.entries ) {
-            entry.text_color = c_white;
-            entry.filterable = false;
-        }
-        for( auto i = 0; i < static_cast<int>( rows.size() ); ++i ) {
-            menu.entries.push_back( make_zone_checklist_entry( rows[i], selection, i + first_zone ) );
-        }
-        for( auto &entry : menu.entries ) {
-            entry.desc += ( entry.desc.empty() ? "" : "\n\n" ) +
-                          ( entry.extratxt.txt.empty() ? confirm_help : help );
-        }
-        menu.set_filter( filter );
         menu.set_selected( cursor );
         menu.query();
+        if( menu.ret <= 0 ) {
+            categories = menu.ret == 0 ? selected : categories;
+            return menu.ret == 0;
+        }
         cursor = menu.selected;
-        filter = menu.get_filter();
-        if( menu.ret == UILIST_ADDITIONAL ) {
-            if( cursor < 0 ) {
-                continue;
-            }
-            const auto action = menu.entries.at( cursor ).retval;
-            if( action >= first_zone ) {
-                const auto &row = rows.at( action - first_zone );
-                if( !row.single_type && !row.members.empty() ) {
-                    toggle_zone_categories( row.rule ? selection.rules : selection.categories, row.members );
-                }
-            }
-            continue;
-        }
-        if( menu.ret < 0 ) {
-            return std::nullopt;
-        }
-        if( menu.ret == clear_selection ) {
-            selection.categories.clear();
-            selection.rules.clear();
-            continue;
-        }
-        if( menu.ret == manual_filter ) {
-            return zone_creation_choice( zone_LOOT_CUSTOM );
-        }
-        const auto &row = rows.at( menu.ret - first_zone );
-        if( row.single_type ) {
-            return zone_creation_choice( row.members.front() );
-        }
-        if( menu.ret_act == "CONFIRM" ) {
-            if( !selection.categories.empty() || !selection.rules.empty() ) {
-                return zone_creation_choice( selection );
-            }
-            popup( _( "Select at least one category or area rule." ) );
-        } else {
-            toggle_zone_categories( row.rule ? selection.rules : selection.categories, row.members );
+        const auto &types = rows[menu.ret - 1];
+        const auto all = ranges::all_of( types, [&]( const auto & id ) { return ranges::contains( selected, id ); } );
+        std::erase_if( selected, [&]( const auto & id ) { return ranges::contains( types, id ); } );
+        if( !all ) {
+            selected.insert( selected.end(), types.begin(), types.end() );
         }
     }
 }
 
-auto loot_options::query_categories() -> bool
+/// Options of a "Loot: Categories" zone. cache_data() adds the zone once for each selected type.
+class category_options : public zone_options
 {
-    auto selection = zone_category_selection{ .categories = categories };
-    if( !query_zone_creation( selection, true ) ) {
-        return false;
+    public:
+        std::vector<zone_type_id> categories;
+
+        auto has_options() const -> bool override { return true; }
+        auto query_at_creation() -> bool override { return query_categories( categories ); }
+        auto query() -> bool override {
+            const auto old = categories;
+            return query_categories( categories ) && categories != old;
+        }
+        /// Name fully selected groups by group name and other types by type name.
+        auto get_zone_name_suggestion() const -> std::string override {
+            auto names = std::vector<std::string>();
+            auto rest = categories;
+            for( const auto &group : zone_group_factory.get_all() ) {
+                const auto members = group.members();
+                if( members.size() > 1 && std::ranges::all_of( members, [&]( const auto & id ) { return std::ranges::contains( rest, id ); } ) ) {
+                    names.push_back( group.name.translated() );
+                    std::erase_if( rest, [&]( const auto & id ) { return std::ranges::contains( members, id ); } );
+                }
+            }
+            for( const auto &id : rest | std::views::filter( &zone_type_id::is_valid ) ) {
+                names.push_back( id->name() );
+            }
+            return enumerate_as_string( names );
+        }
+        auto get_descriptions() const -> std::vector<std::pair<std::string, std::string>> override {
+            return { { _( "Categories: " ), get_zone_name_suggestion() } };
+        }
+        auto serialize( JsonOut &json ) const -> void override { json.member( "categories", categories ); }
+        auto deserialize( const JsonObject &jo ) -> void override { jo.read( "categories", categories ); }
+};
+
+/// List the zone's own type and, for category storage, each selected type.
+auto zone_types_of( const zone_data &zone ) -> std::vector<zone_type_id>
+{
+    auto types = std::vector{ zone.get_type() };
+    if( const auto *options = dynamic_cast<const category_options *>( &zone.get_options() ) ) {
+        types.insert( types.end(), options->categories.begin(), options->categories.end() );
     }
-    set_categories( std::move( selection.categories ) );
-    return true;
+    return types;
 }
+
+} // namespace
 
 shared_ptr_fast<zone_options> zone_options::create( const zone_type_id &type )
 {
@@ -636,6 +299,8 @@ shared_ptr_fast<zone_options> zone_options::create( const zone_type_id &type )
         return make_shared_fast<blueprint_options>();
     } else if( type == zone_LOOT_CUSTOM ) {
         return make_shared_fast<loot_options>();
+    } else if( type == zone_LOOT_CATEGORIES ) {
+        return make_shared_fast<category_options>();
     }
 
     return make_shared_fast<zone_options>();
@@ -649,6 +314,8 @@ bool zone_options::is_valid( const zone_type_id &type, const zone_options &optio
         return dynamic_cast<const blueprint_options *>( &options ) != nullptr;
     } else if( type == zone_LOOT_CUSTOM ) {
         return dynamic_cast<const loot_options *>( &options ) != nullptr;
+    } else if( type == zone_LOOT_CATEGORIES ) {
+        return dynamic_cast<const category_options *>( &options ) != nullptr;
     }
 
     // ensure options is not derived class for the rest of zone types
@@ -949,21 +616,14 @@ auto blueprint_options::query_layout() -> query_layout_result
 
 loot_options::query_loot_result loot_options::query_loot()
 {
-    auto popup = string_input_popup();
-    auto edited = mark;
-    popup.title( _( "Filter:" ) )
+    // Show the filter syntax inside the popup itself, so it stays visible while typing.
+    string_input_popup()
+    .title( _( "Filter:" ) )
     .description( item_filter_rules_text( item_filter_type::FILTER ) )
     .width( 55 )
     .identifier( "item_filter" )
     .max_length( 256 )
-    .edit( edited );
-    if( !popup.confirmed() ) {
-        return canceled;
-    }
-    if( edited == mark ) {
-        return successful;
-    }
-    mark = std::move( edited );
+    .edit( mark );
     return changed;
 }
 
@@ -975,7 +635,9 @@ plot_options::query_seed_result plot_options::query_seed()
     std::vector<item *> seed_inv = p.items_with( []( const item & itm ) {
         return itm.is_seed();
     } );
-    const auto zone_src_set = zone_activity_points( zone_LOOT_SEEDS, p.abs_pos(), 60 );
+    auto &mgr = zone_manager::get_manager();
+    const std::unordered_set<tripoint_abs_ms> &zone_src_set = mgr.get_near( zone_LOOT_SEEDS,
+            p.abs_pos(), 60 );
     for( const tripoint_abs_ms &elem : zone_src_set ) {
         auto elem_loc = abs_to_bub( elem );
         for( item * const &it : here.i_at( elem_loc ) ) {
@@ -1023,69 +685,39 @@ plot_options::query_seed_result plot_options::query_seed()
 
 bool loot_options::query_at_creation()
 {
-    return uses_categories() ? query_categories() : query_loot() != canceled;
+    return query_loot() != canceled;
 }
 
 bool loot_options::query()
 {
-    if( uses_categories() ) {
-        return query_categories();
-    }
     return query_loot() == changed;
 }
 
 std::string loot_options::get_zone_name_suggestion() const
 {
-    return uses_categories() ? zone_selection_name( categories ) : std::string();
+    if( !mark.empty() ) {
+        return string_format( _( "Loot: Custom: %s" ), mark );
+    }
+    return _( "Loot: Custom: No Filter" );
 }
 
 std::vector<std::pair<std::string, std::string>> loot_options::get_descriptions() const
 {
     std::vector<std::pair<std::string, std::string>> options;
-    if( uses_categories() ) {
-        auto labels = std::string();
-        const auto limit = get_option<int>( "ZONE_CATEGORY_DISPLAY_LIMIT" );
-        const auto shown = limit > 0 ? std::min( categories.size(), static_cast<size_t>( limit ) ) :
-                           categories.size();
-        for( const auto &id : categories | std::views::take( shown ) ) {
-            if( !labels.empty() ) {
-                labels += ", ";
-            }
-            labels += id.is_valid() ? id->name() : id.str();
-        }
-        if( shown < categories.size() ) {
-            labels += ", ";
-            labels += _( "and others" );
-        }
-        options.emplace_back( "", labels );
-    } else {
-        options.emplace_back( "", !mark.empty() ? mark : _( "No filter" ) );
-    }
+    options.emplace_back( _( "Loot: Custom: " ),
+                          !mark.empty() ? mark : _( "No filter" ) );
 
     return options;
 }
 
 void loot_options::serialize( JsonOut &json ) const
 {
-    if( uses_categories() ) {
-        json.member( "categories", categories );
-        // Older versions only read mark. Negating the empty filter matches nothing.
-        json.member( "mark", "-" );
-    } else {
-        json.member( "mark", mark );
-    }
+    json.member( "mark", mark );
 }
 
 void loot_options::deserialize( const JsonObject &jo_zone )
 {
-    use_categories = jo_zone.has_member( "categories" );
-    categories.clear();
-    mark.clear();
     jo_zone.read( "mark", mark );
-    if( uses_categories() ) {
-        jo_zone.read( "categories", categories );
-        mark.clear();
-    }
 }
 
 bool blueprint_options::query_at_creation()
@@ -1237,25 +869,32 @@ std::optional<zone_type_id> zone_manager::query_type() const
     std::vector<std::pair<zone_type_id, zone_type>> types_vec;
     std::copy( types.begin(), types.end(),
                std::back_inserter<std::vector<std::pair<zone_type_id, zone_type>>>( types_vec ) );
-    std::ranges::sort( types_vec, []( const auto & left, const auto & right ) {
-        return localized_compare( left.second.name(), right.second.name() );
+    std::sort( types_vec.begin(), types_vec.end(),
+    []( const std::pair<zone_type_id, zone_type> &lhs, const std::pair<zone_type_id, zone_type> &rhs ) {
+        return localized_compare( lhs.second.name(), rhs.second.name() );
     } );
 
     uilist as_m;
     as_m.desc_enabled = true;
     as_m.text = _( "Select zone type:" );
 
-    for( const auto i : std::views::iota( 0, static_cast<int>( types_vec.size() ) ) ) {
-        const auto &type = types_vec[i].second;
-        as_m.addentry_desc( i, true, MENU_AUTOASSIGN, type.name(), type.desc() );
+    size_t i = 0;
+    for( const auto &pair : types_vec ) {
+        const auto &type = pair.second;
+
+        as_m.addentry_desc( i++, true, MENU_AUTOASSIGN, type.name(), type.desc() );
     }
 
     as_m.query();
     if( as_m.ret < 0 ) {
         return {};
     }
-    const auto index = static_cast<size_t>( as_m.ret );
-    return types_vec.at( index ).first;
+    size_t index = as_m.ret;
+
+    auto iter = types_vec.begin();
+    std::advance( iter, index );
+
+    return iter->first;
 }
 
 bool zone_data::set_name()
@@ -1275,101 +914,20 @@ bool zone_data::set_name()
     return false;
 }
 
-namespace
-{
-auto is_activity_storage( const zone_type_id &type ) -> bool
-{
-    return type == zone_LOOT_CORPSE || type == zone_LOOT_WOOD || type == zone_LOOT_SEEDS;
-}
-}
-
-auto zone_storage_type( const std::vector<zone_type_id> &selected ) -> zone_type_id
-{
-    return selected.size() == 1 && is_activity_storage( selected.front() ) ?
-           selected.front() : zone_LOOT_CUSTOM;
-}
-
-auto zone_storage_type_after_edit( const zone_type_id &current,
-                                   const std::vector<zone_type_id> &selected ) -> zone_type_id
-{
-    return selected.size() == 1 &&
-           selected.front() == current ? current : zone_storage_type( selected );
-}
-
 bool zone_data::set_type()
 {
-    const auto storage = dynamic_cast<const loot_options *>( options.get() );
-    if( get_option<bool>( "USE_ZONE_MANAGER" ) && storage && storage->uses_categories() ) {
-        auto edited = make_shared_fast<loot_options>( *storage );
-        if( !edited->query() ) {
-            return false;
-        }
-        zone_manager::get_manager().zone_edited( *this );
-        options = edited;
-        zone_manager::get_manager().cache_data();
-        return true;
-    }
-    auto chosen_categories = std::vector<zone_type_id>();
-    auto maybe_type = std::optional<zone_type_id>();
-    if( !get_option<bool>( "USE_ZONE_MANAGER" ) ) {
-        maybe_type = zone_manager::get_manager().query_type();
-    } else {
-        auto initial = zone_category_selection();
-        if( std::ranges::contains( zone_storage_categories(), type ) ) {
-            initial.categories = { type };
-        } else if( std::ranges::contains( zone_creation_rules(), type ) ) {
-            initial.rules = { type };
-        }
-        while( true ) {
-            const auto selected = query_zone_creation( initial );
-            if( !selected ) {
-                return false;
-            }
-            if( const auto type = std::get_if<zone_type_id>( &*selected ) ) {
-                maybe_type = *type;
-                break;
-            }
-            const auto &categories = std::get<zone_category_selection>( *selected );
-            if( categories.rules.size() > 1 ||
-                ( !categories.categories.empty() && !categories.rules.empty() ) ) {
-                popup( _( "Edit one zone at a time. Create additional area rules as separate zones." ) );
-                continue;
-            }
-            if( !categories.categories.empty() ) {
-                maybe_type = zone_storage_type_after_edit( type, categories.categories );
-                if( *maybe_type == type ) {
-                    return false;
-                }
-                if( *maybe_type == zone_LOOT_CUSTOM ) {
-                    chosen_categories = categories.categories;
-                }
-            } else if( !categories.rules.empty() ) {
-                maybe_type = categories.rules.front();
-            }
-            break;
+    const auto maybe_type = zone_manager::get_manager().query_type();
+    if( maybe_type.has_value() && maybe_type.value() != type ) {
+        auto new_options = zone_options::create( maybe_type.value() );
+        if( new_options->query_at_creation() ) {
+            zone_manager::get_manager().zone_edited( *this );
+            type = maybe_type.value();
+            options = new_options;
+            zone_manager::get_manager().cache_data();
+            return true;
         }
     }
-    if( !maybe_type || ( *maybe_type == type && chosen_categories.empty() ) ) {
-        return false;
-    }
-    if( is_vehicle && ( *maybe_type == zone_FARM_PLOT ||
-                        *maybe_type == zone_CONSTRUCTION_BLUEPRINT ) ) {
-        popup( _( "You cannot add that type of zone to a vehicle." ), PF_NONE );
-        return false;
-    }
-    auto new_options = zone_options::create( *maybe_type );
-    if( !chosen_categories.empty() ) {
-        auto category_options = make_shared_fast<loot_options>();
-        category_options->set_categories( chosen_categories );
-        new_options = category_options;
-    } else if( !new_options->query_at_creation() ) {
-        return false;
-    }
-    zone_manager::get_manager().zone_edited( *this );
-    type = *maybe_type;
-    options = new_options;
-    zone_manager::get_manager().cache_data();
-    return true;
+    return false;
 }
 
 void zone_data::set_position( const std::pair<tripoint_abs_ms, tripoint_abs_ms> &position,
@@ -1451,11 +1009,12 @@ void zone_manager::cache_data()
             return;
         }
 
-        auto &cache = area_cache[elem.get_type_hash()];
         const auto points = get_zone_covered_points( elem );
-        std::ranges::for_each( points, [&]( const tripoint_abs_ms & point ) {
-            cache.insert( point );
-        } );
+        const auto &fac = elem.get_faction();
+        for( const auto &type : zone_types_of( elem ) ) {
+            auto &cache = area_cache[zone_data::make_type_hash( type, fac, elem.get_dimension() )];
+            cache.insert( points.begin(), points.end() );
+        }
     } );
 }
 
@@ -1468,11 +1027,11 @@ void zone_manager::cache_vzones()
             return;
         }
 
-        auto &cache = vzone_cache[current_dimension_zone_hash( elem->get_type(), elem->get_faction() )];
         const auto points = get_zone_covered_points( *elem );
-        std::ranges::for_each( points, [&]( const tripoint_abs_ms & point ) {
-            cache.insert( point );
-        } );
+        for( const auto &type : zone_types_of( *elem ) ) {
+            auto &cache = vzone_cache[current_dimension_zone_hash( type, elem->get_faction() )];
+            cache.insert( points.begin(), points.end() );
+        }
     } );
 }
 
@@ -1578,38 +1137,31 @@ const zone_data *zone_manager::get_zone_at( const tripoint_abs_ms &where,
         const zone_type_id &type ) const
 {
     for( const zone_data &zone : zones ) {
-        if( is_in_current_dimension( zone ) && zone.has_inside( where ) && zone.get_type() == type ) {
+        if( is_in_current_dimension( zone ) && zone.has_inside( where ) &&
+            std::ranges::contains( zone_types_of( zone ), type ) ) {
             return &zone;
         }
     }
     auto vzones = get_map().get_vehicle_zones( g->get_levz() );
     for( const zone_data *zone : vzones ) {
-        if( zone->has_inside( where ) && zone->get_type() == type ) {
+        if( zone->has_inside( where ) && std::ranges::contains( zone_types_of( *zone ), type ) ) {
             return zone;
         }
     }
     return nullptr;
 }
 
-bool zone_manager::custom_loot_has( const tripoint_abs_ms &where, const item *it,
-                                    const bool regular_only ) const
+bool zone_manager::custom_loot_has( const tripoint_abs_ms &where, const item *it ) const
 {
-    if( !it ) {
+    auto zone = get_zone_at( where, zone_LOOT_CUSTOM );
+    if( !zone || !it ) {
         return false;
     }
-    const auto matches = [&]( const zone_data & zone ) {
-        if( zone.get_type() != zone_LOOT_CUSTOM || !zone.get_enabled() ||
-            zone.get_faction() != your_fac || !zone.has_inside( where ) || !is_in_current_dimension( zone ) ) {
-            return false;
-        }
-        const auto &options = dynamic_cast<const loot_options &>( zone.get_options() );
-        return ( !regular_only || !options.uses_categories() ) && options.matches( *it );
-    };
-    if( std::ranges::any_of( zones, matches ) ) {
-        return true;
-    }
-    const auto vehicle_zones = get_map().get_vehicle_zones( g->get_levz() );
-    return std::ranges::any_of( vehicle_zones, [&]( const zone_data * zone ) { return matches( *zone ); } );
+    const loot_options &options = dynamic_cast<const loot_options &>( zone->get_options() );
+    std::string filter_string = options.get_mark();
+    auto z = item_filter_from_string( filter_string );
+
+    return z( *it );
 }
 
 std::unordered_set<tripoint_abs_ms> zone_manager::get_near( const zone_type_id &type,
@@ -1621,7 +1173,7 @@ std::unordered_set<tripoint_abs_ms> zone_manager::get_near( const zone_type_id &
     for( auto &point : point_set ) {
         if( point.z() == where.z() ) {
             if( square_dist( point, where ) <= range ) {
-                if( it && type == zone_LOOT_CUSTOM ) {
+                if( it && has( zone_LOOT_CUSTOM, point ) ) {
                     if( custom_loot_has( point, it ) ) {
                         near_point_set.insert( point );
                     }
@@ -1636,7 +1188,7 @@ std::unordered_set<tripoint_abs_ms> zone_manager::get_near( const zone_type_id &
     for( auto &point : vzone_set ) {
         if( point.z() == where.z() ) {
             if( square_dist( point, where ) <= range ) {
-                if( it && type == zone_LOOT_CUSTOM ) {
+                if( it && has( zone_LOOT_CUSTOM, point ) ) {
                     if( custom_loot_has( point, it ) ) {
                         near_point_set.insert( point );
                     }
@@ -1694,36 +1246,28 @@ zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
 {
     const item_category &cat = it.get_category();
 
-    const auto usable = [&]( const zone_type_id & type, const bool regular_only = false ) {
-        for( const auto &dest : get_near( type, where, range, &it ) ) {
-            if( ( !regular_only || custom_loot_has( dest, &it, true ) ) &&
-                zone_destination_accepts( it, dest ) ) {
-                return true;
-            }
+    if( has_near( zone_LOOT_CUSTOM, where, range ) ) {
+        if( !get_near( zone_LOOT_CUSTOM, where, range, &it ).empty() ) {
+            return zone_LOOT_CUSTOM;
         }
-        return false;
-    };
-    // Keep explicit text filters' priority; broad category selections are fallback destinations.
-    if( usable( zone_LOOT_CUSTOM, true ) ) {
-        return zone_LOOT_CUSTOM;
     }
     if( it.has_flag( STATIC( flag_id( "FIREWOOD" ) ) ) ) {
-        if( usable( zone_LOOT_WOOD ) ) {
+        if( has_near( zone_LOOT_WOOD, where, range ) ) {
             return zone_LOOT_WOOD;
         }
     }
     if( it.is_corpse() ) {
-        if( usable( zone_LOOT_CORPSE ) ) {
+        if( has_near( zone_LOOT_CORPSE, where, range ) ) {
             return zone_LOOT_CORPSE;
         }
     }
 
     std::optional<zone_type_id> zone_check_first = cat.priority_zone( it );
-    if( zone_check_first && usable( *zone_check_first ) ) {
+    if( zone_check_first && has_near( *zone_check_first, where, range ) ) {
         return *zone_check_first;
     }
 
-    if( cat.zone() && usable( *cat.zone() ) ) {
+    if( cat.zone() && has_near( *cat.zone(), where, range ) ) {
         return *cat.zone();
     }
 
@@ -1733,156 +1277,28 @@ zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
         // skip food without comestible, like MREs
         if( const item *it_food = it.get_food() ) {
             if( it_food->get_comestible()->comesttype == "DRINK" ) {
-                if( !preserves && it_food->goes_bad() && usable( zone_LOOT_PDRINK ) ) {
+                if( !preserves && it_food->goes_bad() && has_near( zone_LOOT_PDRINK, where, range ) ) {
                     return zone_LOOT_PDRINK;
-                } else if( usable( zone_LOOT_DRINK ) ) {
+                } else if( has_near( zone_LOOT_DRINK, where, range ) ) {
                     return zone_LOOT_DRINK;
                 }
             }
 
-            if( !preserves && it_food->goes_bad() && usable( zone_LOOT_PFOOD ) ) {
+            if( !preserves && it_food->goes_bad() && has_near( zone_LOOT_PFOOD, where, range ) ) {
                 return zone_LOOT_PFOOD;
             }
         }
-        if( usable( zone_LOOT_FOOD ) ) {
+        if( has_near( zone_LOOT_FOOD, where, range ) ) {
             return zone_LOOT_FOOD;
         }
     }
 
-    if( usable( zone_LOOT_CUSTOM ) ) {
-        return zone_LOOT_CUSTOM;
-    }
-    if( usable( zone_LOOT_DUMP ) ) {
+    if( has_near( zone_LOOT_DUMP, where, range ) ) {
         return zone_LOOT_DUMP;
     }
 
 
     return zone_type_id();
-}
-
-namespace
-{
-auto category_zone_supports_activity( const zone_data &zone, const zone_type_id &type ) -> bool
-{
-    if( !zone.get_enabled() || zone.get_type() != zone_LOOT_CUSTOM ) {
-        return false;
-    }
-    const auto &options = dynamic_cast<const loot_options &>( zone.get_options() );
-    return options.has_category( type );
-}
-}
-
-auto zone_activity_points( const zone_type_id &type, const tripoint_abs_ms &where,
-                           const int range ) -> std::unordered_set<tripoint_abs_ms>
-{
-    auto &manager = zone_manager::get_manager();
-    auto result = manager.get_near( type, where, range );
-    if( !is_activity_storage( type ) || range < 0 ) {
-        return result;
-    }
-    for( const auto &reference : manager.get_zones() ) {
-        const auto &zone = reference.get();
-        if( !category_zone_supports_activity( zone, type ) ) {
-            continue;
-        }
-        const auto bounds = make_zone_bounds( zone.get_start_point(), zone.get_end_point() );
-        if( where.z() < bounds.min.z() || where.z() > bounds.max.z() ) {
-            continue;
-        }
-        // Category storage is rectangular. Intersect it with the search square before enumerating.
-        // Wide intermediates avoid overflow at the coordinate and radius limits.
-        const auto left = std::max<std::int64_t>( bounds.min.x(),
-                          static_cast<std::int64_t>( where.x() ) - range );
-        const auto right = std::min<std::int64_t>( bounds.max.x(),
-                           static_cast<std::int64_t>( where.x() ) + range );
-        const auto top = std::max<std::int64_t>( bounds.min.y(),
-                         static_cast<std::int64_t>( where.y() ) - range );
-        const auto bottom = std::min<std::int64_t>( bounds.max.y(),
-                            static_cast<std::int64_t>( where.y() ) + range );
-        if( left > right || top > bottom ) {
-            continue;
-        }
-        for( const auto x : std::views::iota( left, right + 1 ) ) {
-            for( const auto y : std::views::iota( top, bottom + 1 ) ) {
-                result.emplace( static_cast<int>( x ), static_cast<int>( y ), where.z() );
-            }
-        }
-    }
-    return result;
-}
-
-auto zone_activity_at( const tripoint_abs_ms &where, const zone_type_id &type )
--> const zone_data * // *NOPAD*
-{
-    auto &manager = zone_manager::get_manager();
-    if( const auto native = manager.get_zone_at( where, type ) ) {
-        return native;
-    }
-    if( is_activity_storage( type ) ) {
-        for( const auto &reference : manager.get_zones() ) {
-            const auto &zone = reference.get();
-            if( category_zone_supports_activity( zone, type ) && zone.has_inside( where ) ) {
-                return &zone;
-            }
-        }
-    }
-    return nullptr;
-}
-
-auto zone_sorting_destination( const item &candidate, const tripoint_abs_ms &where,
-                               const int range ) -> std::optional<tripoint_abs_ms>
-{
-    auto &manager = zone_manager::get_manager();
-    const auto type = manager.get_near_zone_type_for_item( candidate, where, range );
-    const auto destinations = manager.get_near( type, where, range, &candidate );
-    const auto source = candidate.has_position() ? std::optional( candidate.abs_pos() ) : std::nullopt;
-    auto best = std::optional<tripoint_abs_ms>();
-    auto best_priority = size_t( 0 );
-    const auto consider = [&]( const tripoint_abs_ms & point, const size_t priority ) {
-        if( !zone_destination_accepts( candidate, point ) ) {
-            return;
-        }
-        if( best && priority > best_priority ) {
-            return;
-        }
-        if( best && priority == best_priority ) {
-            if( source && *best == *source ) {
-                return;
-            }
-            if( !source || point != *source ) {
-                const auto distance = square_dist( where, point );
-                const auto best_distance = square_dist( where, *best );
-                if( distance > best_distance || ( distance == best_distance && !( point < *best ) ) ) {
-                    return;
-                }
-            }
-        }
-        best = point;
-        best_priority = priority;
-    };
-    if( type == zone_LOOT_CUSTOM ) {
-        for( const auto &reference : manager.get_zones() ) {
-            const auto &zone = reference.get();
-            if( zone.get_type() != type || !zone.get_enabled() ) {
-                continue;
-            }
-            const auto &options = dynamic_cast<const loot_options &>( zone.get_options() );
-            if( !options.matches( candidate ) ) {
-                continue;
-            }
-            const auto priority = options.uses_categories() ? options.category_count() : size_t( 0 );
-            for( const auto &point : destinations ) {
-                if( zone.has_inside( point ) ) {
-                    consider( point, priority );
-                }
-            }
-        }
-    } else {
-        for( const auto &point : destinations ) {
-            consider( point, 0 );
-        }
-    }
-    return best;
 }
 
 std::vector<zone_data> zone_manager::get_zones( const zone_type_id &type,
@@ -1910,6 +1326,34 @@ const zone_data *zone_manager::get_zone_at( const tripoint_abs_ms &where ) const
             return &zone;
         }
     }
+    return nullptr;
+}
+
+const zone_data *zone_manager::get_bottom_zone( const tripoint_abs_ms &where,
+        const faction_id &fac ) const
+{
+    for( auto it = zones.rbegin(); it != zones.rend(); ++it ) {
+        const auto &zone = *it;
+        if( zone.get_faction() != fac || !is_in_current_dimension( zone ) ) {
+            continue;
+        }
+
+        if( zone.has_inside( where ) ) {
+            return &zone;
+        }
+    }
+    auto vzones = get_map().get_vehicle_zones( g->get_levz() );
+    for( auto it = vzones.rbegin(); it != vzones.rend(); ++it ) {
+        const auto zone = *it;
+        if( zone->get_faction() != fac ) {
+            continue;
+        }
+
+        if( zone->has_inside( where ) ) {
+            return zone;
+        }
+    }
+
     return nullptr;
 }
 
