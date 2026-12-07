@@ -2933,10 +2933,11 @@ void map_extra::check() const {
                          id.str());
                 break;
             }
-            MapExtras::all_function_names.push_back(generator_id);
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::mapgen: {
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::update_mapgen: {
@@ -2946,7 +2947,7 @@ void map_extra::check() const {
                          generator_id, id.str());
                 break;
             }
-            MapExtras::all_function_names.push_back(generator_id);
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::null:
