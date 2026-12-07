@@ -817,9 +817,6 @@
   {
     "id": "chemical_tanks_commerical",
     "type": "item_group",
-    "items": [
-      [ "gas_insecticidal", 10 ],
-      [ "gas_fungicidal", 10 ]
-    ]
+    "items": [ [ "gas_insecticidal", 10 ], [ "gas_fungicidal", 10 ] ]
   }
 ]
