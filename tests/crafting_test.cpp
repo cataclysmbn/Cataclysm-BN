@@ -1366,3 +1366,18 @@ TEST_CASE("crafting drains a UPS for a UPS-modded tool", "[crafting][ups]") {
     CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
     CHECK(ups_ptr->ammo_remaining() < before);
 }
+
+/// Checks that an item with a `blocks_crafting` flag is not a crafting component. Give the flag to
+/// a rag (counted by charges), a gun, a battery magazine and a pipe. Each item must be a component
+/// before it gets the flag, and must not be one after. Guns, battery magazines and items counted by
+/// charges skip the contents check, so put the flag check before those cases.
+TEST_CASE("excludes_items_with_blocks_crafting_flag_from_components", "[crafting]") {
+    const auto blocks = flag_id("TEST_BLOCKS_CRAFTING");
+    for (const auto* id : {"rag", "glock_19", "test_battery_cell", "test_pipe"}) {
+        CAPTURE(id);
+        auto it = item::spawn(id);
+        CHECK(is_crafting_component(*it));
+        it->set_flag(blocks);
+        CHECK_FALSE(is_crafting_component(*it));
+    }
+}
