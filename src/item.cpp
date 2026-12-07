@@ -9638,6 +9638,15 @@ bool item::allow_crafting_component() const
         return false;
     }
 
+    namespace ranges = std::ranges;
+    if( ranges::any_of( get_flags(), []( const auto & flag ) { return flag->blocks_craft(); } ) ) {
+        return false;
+    }
+
+    if( count_by_charges() ) {
+        return true;
+    }
+
     // vehicle batteries are implemented as magazines of charge
     if( is_magazine() && ammo_types().contains( ammo_battery ) ) {
         return true;
@@ -9657,11 +9666,6 @@ bool item::allow_crafting_component() const
             return VisitResponse::NEXT;
         } );
         return valid;
-    }
-    for( const auto &flag : get_flags() ) {
-        if( flag->blocks_craft() ) {
-            return false;
-        }
     }
 
     return contents.empty();

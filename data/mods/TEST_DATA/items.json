@@ -354,6 +354,12 @@
     "weight": "1400 g"
   },
   {
+    "id": "test_battery_cell",
+    "type": "MAGAZINE",
+    "copy-from": "light_battery_cell",
+    "name": { "str": "TEST battery cell" }
+  },
+  {
     "id": "test_ear_plugs",
     "type": "ARMOR",
     "name": { "str": "TEST pair of ear plugs", "str_pl": "TEST pairs of ear plugs" },
