@@ -1,14 +1,19 @@
+#include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "game/bodypart.h"
 #include "item.h"
+#include "map/field.h"
+#include "map/map.h"
 #include "mutation.h"
 #include "npc.h"
 #include "options.h"
 #include "player.h"
 #include "player_helpers.h"
+#include "state_helpers.h"
 #include "type_id.h"
 #include "utils/string_id.h"
+#include "vehicle/vehicle.h"
 
 #include <algorithm>
 #include <map>
@@ -300,4 +305,42 @@ TEST_CASE("steps down one trait when a mutation line starts from a starting trai
     dummy.remove_mutation(heal_2);
     CHECK(dummy.has_trait(heal_1));
     CHECK_FALSE(dummy.has_trait(heal_2));
+}
+
+/// Checks that Web Weaver and Web Spinner spin webs in a parked vehicle and not in a moving one.
+/// The player sits on a seat of a test golf cart with the trait. Web Weaver is turned on.
+/// The test calls suffer() up to 30 times, then applies the field effects of the tile.
+/// Web Spinner adds a web on 1 call in 3.
+/// With speed 0 and vertical speed 0, a web must appear on that tile.
+/// With speed 1000 or vertical speed -1000, no web may appear, because the vehicle leaves the web
+/// behind.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8242
+TEST_CASE("web_weaver_spins_webs_in_parked_vehicle", "[mutations][vehicle]") {
+    const auto trait = trait_id(GENERATE("WEB_WEAVER", "WEB_SPINNER"));
+    const auto [velocity, vertical_velocity, spins] = GENERATE(
+        table<int, int, bool>({{0, 0, true}, {1000, 0, false}, {0, -1000, false}}));
+    CAPTURE(trait, velocity, vertical_velocity);
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = tripoint_bub_ms(60, 60, 0);
+    auto* const veh = here.add_vehicle(vproto_id("golf_cart_4seat_test"), pos, 0_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    veh->velocity = velocity;
+    veh->vertical_velocity = vertical_velocity;
+    you.setpos(pos);
+    here.board_vehicle(pos, &you);
+    REQUIRE(you.in_vehicle);
+    you.set_mutation(trait);
+    you.my_mutations[trait].powered = true;
+
+    const auto has_web = [&] {
+        const auto* const web = here.get_field(pos, field_type_id("fd_web"));
+        return web != nullptr && web->is_field_alive();
+    };
+    for (auto i = 0; i < 30 && !has_web(); i++) { you.suffer(); }
+    // Field effects run every turn too, and must keep the web.
+    here.creature_in_field(you);
+
+    CHECK(has_web() == spins);
 }

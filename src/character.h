@@ -865,6 +865,8 @@ class Character : public Creature, public location_visitable<Character>
         mountable_status get_mountable_status( const monster &critter ) const;
         void mount_creature( monster &z );
         bool is_mounted() const;
+        /// Returns true when the character sits in a vehicle that moves horizontally or vertically.
+        auto in_moving_vehicle() const -> bool;
         bool check_mount_will_move( const tripoint_bub_ms &dest_loc );
         bool check_mount_is_spooked();
         void dismount();
