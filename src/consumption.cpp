@@ -32,6 +32,7 @@
 #include "options.h"
 #include "pickup.h"
 #include "player.h" // IWYU pragma: associated
+#include "player_activity.h"
 #include "pldata.h"
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
@@ -59,6 +60,8 @@ static const std::string comesttype_FOOD( "FOOD" );
 
 static const skill_id skill_cooking( "cooking" );
 static const skill_id skill_survival( "survival" );
+
+static const auto ACT_SPELLCASTING = activity_id( "ACT_SPELLCASTING" );
 
 static const mtype_id mon_player_blob( "mon_player_blob" );
 
@@ -899,6 +902,13 @@ bool Character::eat( item &food, bool force )
     } );
     if( use != uses.end() ) {
         charges_used = food.type->invoke( *this->as_player(), food, bub_pos(), use->first );
+        // Use the food now when its use action starts a spell cast. Clear the cast target so that
+        // the end of the cast does not use the food again.
+        if( charges_used <= 0 && activity && activity->id() == ACT_SPELLCASTING &&
+            !activity->targets.empty() && activity->targets.front() == &food ) {
+            activity->targets.clear();
+            charges_used = food.type->charges_to_use();
+        }
         if( charges_used <= 0 ) {
             return false;
         }
