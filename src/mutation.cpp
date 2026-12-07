@@ -1193,6 +1193,26 @@ bool Character::mutate_towards( const trait_id &mut )
         }
     }
 
+    // Skip prerequisites that a kept trait prevents
+    const auto not_prevented = [&]( const trait_id & id ) {
+        return std::ranges::none_of( get_mutations(), [&]( const trait_id & m ) {
+            return !std::ranges::contains( cancel, m ) && m->prevents.contains( id );
+        } );
+    };
+    const auto allowed = [&]( const std::vector<trait_id> &ids ) {
+        return ids | std::views::filter( not_prevented ) | std::ranges::to<std::vector>();
+    };
+    // Stop before a trait is removed if every missing prerequisite is prevented
+    const auto has = [this]( const trait_id & id ) {
+        return has_trait( id );
+    };
+    const auto blocked = [&]( const std::vector<trait_id> &ids ) {
+        return !ids.empty() && std::ranges::none_of( ids, has ) && allowed( ids ).empty();
+    };
+    if( blocked( prereq ) || blocked( prereqs2 ) ) {
+        return false;
+    }
+
     for( size_t i = 0; i < cancel.size(); i++ ) {
         if( !cancel.empty() ) {
             trait_id removed = cancel[i];
@@ -1223,9 +1243,9 @@ bool Character::mutate_towards( const trait_id &mut )
 
     if( !has_prereqs && ( !prereq.empty() || !prereqs2.empty() ) ) {
         if( !prereq1 && !prereq.empty() ) {
-            return mutate_towards( prereq );
+            return mutate_towards( allowed( prereq ) );
         } else if( !prereq2 && !prereqs2.empty() ) {
-            return mutate_towards( prereqs2 );
+            return mutate_towards( allowed( prereqs2 ) );
         }
     }
 

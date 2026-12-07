@@ -212,3 +212,22 @@ TEST_CASE("Mutating marloss does not crash on missing category data", "[mutation
     CHECK(dummy.mutate_towards(trait_marloss));
     CHECK(dummy.has_trait(trait_marloss));
 }
+
+/// Checks the "prevents" list on the path through prerequisites.
+/// test_prevents_blocker prevents test_prevents_base. test_prevents_child needs test_prevents_base.
+/// A character with test_prevents_blocker mutates towards test_prevents_child.
+/// The call returns false and the character gets neither trait.
+/// test_prevents_child cancels test_prevents_victim. The failed call must keep
+/// test_prevents_victim. See https://github.com/cataclysmbn/Cataclysm-BN/issues/8100
+TEST_CASE("skips a prevented prerequisite when mutating towards its child", "[mutations]") {
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.set_mutation(trait_id("test_prevents_blocker"));
+    dummy.set_mutation(trait_id("test_prevents_victim"));
+
+    CHECK_FALSE(dummy.mutate_towards(trait_id("test_prevents_child")));
+    CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_base")));
+    CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_child")));
+    CHECK(dummy.has_trait(trait_id("test_prevents_victim")));
+}

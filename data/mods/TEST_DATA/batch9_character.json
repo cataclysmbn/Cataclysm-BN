@@ -1,0 +1,36 @@
+[
+  {
+    "type": "mutation",
+    "id": "test_prevents_blocker",
+    "name": { "str": "Test Prevents Blocker" },
+    "points": 0,
+    "description": "Test trait.  It prevents test_prevents_base.",
+    "valid": false,
+    "purifiable": false,
+    "prevents": [ "test_prevents_base" ]
+  },
+  {
+    "type": "mutation",
+    "id": "test_prevents_base",
+    "name": { "str": "Test Prevents Base" },
+    "points": 0,
+    "description": "Test trait.  It is the prerequisite of test_prevents_child.",
+    "changes_to": [ "test_prevents_child" ]
+  },
+  {
+    "type": "mutation",
+    "id": "test_prevents_child",
+    "name": { "str": "Test Prevents Child" },
+    "points": 0,
+    "description": "Test trait.  It needs test_prevents_base and cancels test_prevents_victim.",
+    "prereqs": [ "test_prevents_base" ],
+    "cancels": [ "test_prevents_victim" ]
+  },
+  {
+    "type": "mutation",
+    "id": "test_prevents_victim",
+    "name": { "str": "Test Prevents Victim" },
+    "points": 0,
+    "description": "Test trait.  test_prevents_child cancels it."
+  }
+]
