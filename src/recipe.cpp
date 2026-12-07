@@ -257,6 +257,12 @@ void recipe::load( const JsonObject &jo, const std::string &src )
         assign( jo, "subcategory", subcategory );
         assign( jo, "description", description, strict );
         assign( jo, "nested_category_data", nested_category_data );
+        // Nested categories autolearn by default, so characters in existing saves learn new
+        // categories. A copy keeps the autolearn value of its parent.
+        if( !jo.has_member( "autolearn" ) && !jo.has_member( "copy-from" ) && !never_learn &&
+            !has_flag( "SECRET" ) ) {
+            autolearn = true;
+        }
     } else {
         jo.throw_error( "unknown recipe type", "type" );
     }

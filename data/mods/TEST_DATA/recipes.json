@@ -40,5 +40,40 @@
     "time": "1 m",
     "autolearn": true,
     "components": [ [ [ "test_bread_light", 2 ], [ "test_bread_heavy", 2 ] ], [ [ "test_spread", 1 ] ] ]
+  },
+  {
+    "type": "nested_category",
+    "id": "test_nested_sandwiches",
+    "nested_name": "TEST sandwiches",
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_NESTED",
+    "description": "TEST sandwiches.",
+    "nested_category_data": [ "test_sandwich" ]
+  },
+  {
+    "type": "nested_category",
+    "id": "test_nested_sandwiches_manual",
+    "nested_name": "TEST manual sandwiches",
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_NESTED",
+    "description": "TEST sandwiches that a character must learn.",
+    "autolearn": false,
+    "nested_category_data": [ "test_sandwich" ]
+  },
+  {
+    "type": "nested_category",
+    "id": "test_nested_sandwiches_manual_copy",
+    "copy-from": "test_nested_sandwiches_manual",
+    "nested_name": "TEST copied manual sandwiches"
+  },
+  {
+    "type": "nested_category",
+    "id": "test_nested_sandwiches_npc",
+    "nested_name": "TEST NPC sandwiches",
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_NESTED",
+    "description": "TEST sandwiches that only NPCs make.",
+    "never_learn": true,
+    "nested_category_data": [ "test_sandwich" ]
   }
 ]
