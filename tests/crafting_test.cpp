@@ -1421,3 +1421,55 @@ TEST_CASE("conjured_non_food_stacks_with_found_items", "[crafting]") {
             craft_conjured("test_spread_conjured", "test_spread").has_flag(flag_NUTRIENT_OVERRIDE));
     }
 }
+
+/// Takes 10 TEST spread from a 1-charge stack made from a TEST rock, a 4-charge favorite stack and
+/// a 5-charge plain stack. Expects 2 stacks back: 1 charge with the rock component and 9 plain
+/// charges, because only the components keep stacks apart.
+/// Before the fix, `consume_items` added all 10 charges to the first stack,
+/// so the crafted food got the calories of that stack for all 10 charges.
+TEST_CASE("takes_mixed_spread_stacks_as_separate_components", "[crafting][issue_770]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_character(you);
+    auto marked = item::spawn(itype_id("test_spread"), calendar::turn, 1);
+    marked->add_component(item::spawn(itype_id("test_rock")));
+    you.i_add(std::move(marked));
+    auto favorite = item::spawn(itype_id("test_spread"), calendar::turn, 4);
+    favorite->set_favorite(true);
+    you.i_add(std::move(favorite));
+    you.i_add(item::spawn(itype_id("test_spread"), calendar::turn, 5));
+
+    const auto selection =
+        comp_selection<item_comp>(usage_from::player, item_comp(itype_id("test_spread"), 10));
+    const auto used = you.consume_items(selection, 1, return_true<item>);
+
+    REQUIRE(used.size() == 2);
+    const auto is_marked = [](const auto& it) { return !it->get_components().empty(); };
+    CHECK((*std::ranges::find_if(used, is_marked))->charges == 1);
+    CHECK((*std::ranges::find_if_not(used, is_marked))->charges == 9);
+}
+
+/// Splits a 1-charge marked TEST spread stack and a 19-charge plain stack over a batch of 2.
+/// Expects each result to get 10 spread charges, with the marked charge on 1 result.
+/// Integer division gave each result 0 marked and 9 plain charges, so 2 charges were lost.
+/// Giving every remainder to the first result gave it 11 charges and the second result 9.
+TEST_CASE("keeps_every_charge_when_splitting_components_over_a_batch", "[crafting][issue_770]") {
+    auto marked = item::spawn(itype_id("test_spread"), calendar::turn, 1);
+    marked->add_component(item::spawn(itype_id("test_rock")));
+    auto plain = item::spawn(itype_id("test_spread"), calendar::turn, 19);
+    const auto used = std::vector<item*>{&*marked, &*plain};
+
+    auto totals = std::vector<int>{};
+    auto marked_charges = 0;
+    for (auto offset = size_t{0}; offset < 2; ++offset) {
+        auto result = item::spawn(itype_id("test_sandwich"));
+        set_components(*result, used, 2, offset);
+        totals.push_back(0);
+        for (const auto* comp : result->get_components()) {
+            totals.back() += comp->charges;
+            marked_charges += comp->get_components().empty() ? 0 : comp->charges;
+        }
+    }
+    CHECK(totals == std::vector{10, 10});
+    CHECK(marked_charges == 1);
+}

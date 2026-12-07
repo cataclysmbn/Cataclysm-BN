@@ -692,12 +692,20 @@ void set_components( item &of, const std::vector<item *> &used,
     }
     // This count does *not* include items counted by charges!
     size_t non_charges_counter = 0;
+    // The first result that gets a remainder, so that the remainders go to all results in turn.
+    auto remainder_start = 0;
     for( auto &tmp : used ) {
         if( tmp->count_by_charges() ) {
+            // Give each result an equal share of the stack, and the remainder to the next results.
+            const auto remainder = tmp->charges % batch_size;
+            const auto pos = ( static_cast<int>( offset ) - remainder_start + batch_size ) % batch_size;
+            const auto share = tmp->charges / batch_size + ( pos < remainder ? 1 : 0 );
+            remainder_start = ( remainder_start + remainder ) % batch_size;
+            if( share == 0 ) {
+                continue;
+            }
             components.push_back( item::spawn( *tmp ) );
-            // This assumes all (count-by-charges) items of the same type have been merged into one,
-            // which has a charges value that can be evenly divided by batch_size.
-            components.back()->charges = tmp->charges / batch_size;
+            components.back()->charges = share;
             components.back()->set_flag( flag_id( "COMPONENT" ) );
         } else {
             if( ( non_charges_counter + offset ) % batch_size == 0 ) {
@@ -1812,14 +1820,20 @@ std::vector<detached_ptr<item>> Character::consume_items( map &m,
                         std::make_move_iterator( tmp.end() ) );
         }
     }
-    // condense those items into one
+    // Merge stacks with the same components into one, so crafted food gets the calories of each stack.
     if( by_charges && ret.size() > 1 ) {
-        std::vector<detached_ptr<item>>::iterator b = ret.begin();
-        b++;
-        while( ret.size() > 1 ) {
-            ret.front()->charges += ( *b )->charges;
-            b = ret.erase( b );
+        std::vector<detached_ptr<item>> merged;
+        for( detached_ptr<item> &it : ret ) {
+            const auto same = std::ranges::find_if( merged, [&it]( const detached_ptr<item> &m ) {
+                return m->get_uncraft_components() == it->get_uncraft_components();
+            } );
+            if( same == merged.end() ) {
+                merged.push_back( std::move( it ) );
+            } else {
+                ( *same )->merge_charges( std::move( it ), true );
+            }
         }
+        ret = std::move( merged );
     }
     lastconsumed = selected_comp.type;
     empty_buckets( *this );
