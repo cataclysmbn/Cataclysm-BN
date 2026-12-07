@@ -109,6 +109,7 @@ private:
     time_duration age;
     // True if this is an active field, false if it should be destroyed next check.
     bool is_alive;
+
 public:
     /// Conducted electricity fades in place instead of starting another pulse.
     bool electricity_conducted = false;
