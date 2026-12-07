@@ -315,7 +315,9 @@ void conditional_t<T>::set_at_om_location(
         const tripoint_abs_omt omt_pos = actor->abs_omt_pos();
         const oter_id& omt_ref = get_overmapbuffer(actor->get_dimension()).ter(omt_pos);
 
-        return omt_ref == oter_id(oter_no_dir(oter_id(location)));
+        // Match "pond_swamp" and "pond_swamp_north" on the tile "pond_swamp_north", and "road" on
+        // "road_ns".
+        return omt_ref.id().str() == location || omt_ref->get_type_id().str() == location;
     };
 }
 

@@ -271,6 +271,9 @@ TEST_CASE("npc_talk_service", "[npc_talk]") {
     CHECK(d.responses[2].text == "This is an npc available test response.");
 }
 
+/// Checks "u_at_om_location" on rotated and linear overmap terrain. "pond_swamp" must match the
+/// tile "pond_swamp_north", "road" must match "road_ns", and "field" must match only "field".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/4122
 TEST_CASE("npc_talk_location", "[npc_talk]") {
     clear_all_state();
     dialogue d;
@@ -279,12 +282,16 @@ TEST_CASE("npc_talk_location", "[npc_talk]") {
     change_om_type("pond_swamp_north");
     d.add_topic("TALK_TEST_LOCATION");
     d.gen_responses(d.topic_stack.back());
-    gen_response_lines(d, 1);
+    gen_response_lines(d, 2);
     CHECK(d.responses[0].text == "This is a basic test response.");
+    CHECK(d.responses[1].text == "This is a om_location_pond_swamp test response.");
     change_om_type("field");
     gen_response_lines(d, 2);
     CHECK(d.responses[0].text == "This is a basic test response.");
     CHECK(d.responses[1].text == "This is a om_location_field test response.");
+    change_om_type("road_ns");
+    gen_response_lines(d, 2);
+    CHECK(d.responses[1].text == "This is a om_location_road test response.");
 }
 
 TEST_CASE("npc_talk_role", "[npc_talk]") {
