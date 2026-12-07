@@ -18,7 +18,7 @@
 
 namespace {
 
-generic_factory<material_type> material_data("material");
+generic_factory<material_type> material_data("Materials", "material");
 
 } // namespace
 
@@ -195,12 +195,6 @@ auto material_type::burn_products() const -> const mat_burn_products& { return _
 auto material_type::compact_accepts() const -> const material_id_list& { return _compact_accepts; }
 
 auto material_type::compacts_into() const -> const mat_compacts_into& { return _compacts_into; }
-
-void materials::load(const JsonObject& jo, const std::string& src) { material_data.load(jo, src); }
-
-void materials::check() { material_data.check(); }
-
-void materials::reset() { material_data.reset(); }
 
 auto materials::get_all() -> material_list { return material_data.get_all(); }
 

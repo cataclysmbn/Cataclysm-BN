@@ -31,6 +31,7 @@
 #include "item_functions.h"
 #include "itype.h"
 #include "iuse_actor.h"
+#include "map/cargo_or_ground.h"
 #include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
@@ -219,6 +220,8 @@ static const trait_id trait_BURROW( "BURROW" );
 static const trait_id trait_GRAZER( "GRAZER" );
 static const trait_id trait_RUMINANT( "RUMINANT" );
 static const trait_id trait_SHELL2( "SHELL2" );
+
+static const auto weapon_cat_PNEUMATIC = weapon_category_id( "PNEUMATIC" );
 
 static const std::string flag_RAMP_END( "RAMP_END" );
 static const std::string flag_SWIMMABLE( "SWIMMABLE" );
@@ -1053,7 +1056,8 @@ bool avatar_action::can_fire_weapon( avatar &you, const map &m, const item &weap
     if( you.has_trait( trait_BRAWLER ) ) {
         add_msg( m_good, _( "You refuse to use this ranged weapon." ) );
         return false;
-    } else if( you.has_trait( trait_GUNSHY ) && weapon.is_firearm() ) {
+    } else if( you.has_trait( trait_GUNSHY ) && weapon.is_firearm() &&
+               !weapon.type->weapon_category.contains( weapon_cat_PNEUMATIC ) ) {
         add_msg( m_good, _( "You refuse to use this gun." ) );
         return false;
     } else if( you.has_trait( trait_GUNNUT ) && !weapon.is_firearm() ) {
@@ -1093,7 +1097,8 @@ bool avatar_action::will_fire_turret( avatar &you, const turret_data &turret )
     if( you.has_trait( trait_BRAWLER ) ) {
         add_msg( m_bad, _( "You refuse to use this ranged weapon." ) );
         return false;
-    } else if( you.has_trait( trait_GUNSHY ) && turret.base().is_firearm() ) {
+    } else if( you.has_trait( trait_GUNSHY ) && turret.base().is_firearm() &&
+               !turret.base().type->weapon_category.contains( weapon_cat_PNEUMATIC ) ) {
         add_msg( m_bad, _( "You refuse to use this gun turret." ) );
         return false;
     } else if( you.has_trait( trait_GUNNUT ) && !turret.base().is_firearm() ) {
@@ -1514,21 +1519,9 @@ void avatar_action::wield( item &loc )
             case item_location_type::map:
                 here.add_item( pos, to_wield->detach() );
                 break;
-            case item_location_type::vehicle: {
-                const std::optional<vpart_reference> vp = here.veh_at( pos ).part_with_feature( "CARGO", false );
-                detached_ptr<item> detached = to_wield->detach();
-                // If we fail to return the item to the vehicle for some reason, add it to the map instead.
-                if( vp ) {
-                    vp->vehicle().add_item( vp->part_index(), std::move( detached ) );
-
-                }
-
-                // NOLINTNEXTLINE(bugprone-use-after-move)
-                if( detached ) {
-                    here.add_item( pos, std::move( detached ) );
-                }
+            case item_location_type::vehicle:
+                put_in_cargo_or_ground( pos, to_wield->detach() );
                 break;
-            }
             case item_location_type::monster: {
                 debugmsg( "Failed wield from monster item location" );
                 break;

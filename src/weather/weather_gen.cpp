@@ -27,8 +27,8 @@ constexpr double tau = M_PI * 2;
 // Out of 24 hours
 constexpr double coldest_hour = 5;
 
-generic_factory<weather_pattern> weather_pattern_factory("weather pattern");
-generic_factory<weather_generator> base_weather_factory("base weather");
+generic_factory<weather_pattern> weather_pattern_factory("Weather Patterns", "weather_pattern");
+generic_factory<weather_generator> base_weather_factory("Base Weather", "base_weather");
 
 /// Random factors of the wind formula in get_weather().
 struct wind_draws {
@@ -561,26 +561,6 @@ const weather_pattern& weather_patterns::get(const weather_pattern_id& id) {
     return weather_pattern_factory.obj(id);
 }
 
-void weather_patterns::load(const JsonObject& jo, const std::string& src) {
-    weather_pattern_factory.load(jo, src);
-}
-
-void weather_patterns::finalize_all() { weather_pattern_factory.finalize(); }
-
-void weather_patterns::reset() { weather_pattern_factory.reset(); }
-
-void weather_patterns::check_consistency() { weather_pattern_factory.check(); }
-
 const weather_generator& base_weathers::get(const base_weather_id& id) {
     return base_weather_factory.obj(id);
 }
-
-void base_weathers::load(const JsonObject& jo, const std::string& src) {
-    base_weather_factory.load(jo, src);
-}
-
-void base_weathers::finalize_all() { base_weather_factory.finalize(); }
-
-void base_weathers::reset() { base_weather_factory.reset(); }
-
-void base_weathers::check_consistency() { base_weather_factory.check(); }

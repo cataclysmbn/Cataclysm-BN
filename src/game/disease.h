@@ -13,11 +13,9 @@
 class JsonObject;
 class disease_type {
 public:
-    static void load_disease_type(const JsonObject& jo, const std::string& src);
     void load(const JsonObject& jo, const std::string&);
     static auto get_all() -> const std::vector<disease_type>&;
-    static void check_disease_consistency();
-    static void reset();
+    void check() const;
 
     diseasetype_id id;
     bool was_loaded = false;

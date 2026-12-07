@@ -62,26 +62,12 @@ std::string enum_to_string<add_type>( add_type data )
 namespace
 {
 
-generic_factory<addiction_type_data> addiction_type_data_factory( "addiction type" );
+generic_factory<addiction_type_data> addiction_type_data_factory( "addiction type",
+        "addiction_type" );
 
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( addiction_type_data, addiction_type_data_factory )
-
-void addiction_type_data::load_type( const JsonObject &jo, const std::string &src )
-{
-    addiction_type_data_factory.load( jo, src );
-}
-
-void addiction_type_data::check_all()
-{
-    addiction_type_data_factory.check();
-}
-
-void addiction_type_data::reset()
-{
-    addiction_type_data_factory.reset();
-}
 
 void addiction_type_data::load( const JsonObject &jo, const std::string & )
 {

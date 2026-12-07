@@ -127,6 +127,7 @@ void mission::on_creature_death(Creature& poor_dead_dude) {
         }
         if (mon->mission_id == -1) { return; }
         const auto mission = mission::find(mon->mission_id);
+        if (!mission || !mission->in_progress()) { return; }
         const auto type = mission->type;
         if (type->goal == MGOAL_FIND_MONSTER) { mission->fail(); }
         if (type->goal == MGOAL_KILL_MONSTER) { mission->step_complete(1); }
@@ -314,6 +315,9 @@ void mission::wrap_up() {
             // Suppress warnings
             break;
     }
+    // Rebuild the inventory cache, so a follow-up mission in the same dialogue counts only the
+    // remaining items.
+    u.invalidate_crafting_inventory();
 
     type->end(this);
     cata::run_hooks("on_mission_end", [&](auto& params) {

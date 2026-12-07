@@ -2816,14 +2816,12 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
         return false;
     }
     if( !u.in_sleep_state() ) {
-        if( !u.activity || !*u.activity || u.activity->complete() || u.has_destination() ||
-            u.is_mounted() ) {
+        // Skip time with an autowalk target too. Auto mining sets one, and the avatar walks there
+        // after the activity ends.
+        if( !u.activity || !*u.activity || u.activity->complete() || u.is_mounted() ) {
             if( log_activity_skip_state ) {
                 if( !u.activity || !*u.activity || u.activity->complete() ) {
                     add_msg( "Activity is null" );
-                }
-                if( u.has_destination() ) {
-                    add_msg( "You have autowalk target" );
                 }
                 if( u.is_mounted() ) {
                     add_msg( "You are currently mounted on something" );
@@ -10562,10 +10560,8 @@ look_around_result game::look_around( bool show_window, tripoint_bub_ms &center,
                 continue;
             }
 
-            auto route = m.route( u.bub_pos(), lp, u.get_legacy_pathfinding_settings(),
-                                  u.get_legacy_path_avoid() );
-            if( route.size() > 1 ) {
-                route.pop_back();
+            const auto route = route_next_to( u, lp );
+            if( !route.empty() ) {
                 u.set_destination( route );
             } else {
                 add_msg( m_info, _( "You can't travel there." ) );
@@ -11813,10 +11809,8 @@ game::vmenu_ret game::list_items( const std::vector<map_item_stack> &item_list )
                 add_msg( _( "You don't know that destination." ) );
                 continue;
             }
-            auto route = m.route( u.bub_pos(), u.bub_pos() + active_pos, u.get_legacy_pathfinding_settings(),
-                                  u.get_legacy_path_avoid() );
-            if( route.size() > 1 ) {
-                route.pop_back();
+            const auto route = route_next_to( u, u.bub_pos() + active_pos );
+            if( !route.empty() ) {
                 u.set_destination( route );
                 recalc_unread = highlight_unread_items;
                 break;
@@ -13823,6 +13817,11 @@ void game::place_player_overmap( const tripoint_abs_omt &om_dest )
 {
     // if player is teleporting around, they don't bring their horse with them
     if( u.is_mounted() ) {
+        const auto &mount = *u.mounted_creature;
+        if( mount.has_flag( MF_RIDEABLE_MECH ) && !mount.type->mech_weapon.is_empty() &&
+            u.primary_weapon().typeId() == mount.type->mech_weapon ) {
+            u.remove_item( u.primary_weapon() );
+        }
         u.remove_effect( effect_riding );
         u.mounted_creature->remove_effect( effect_ridden );
         u.mounted_creature = nullptr;
@@ -16345,7 +16344,7 @@ void game::perhaps_add_random_npc()
         const oter_id oter = get_overmapbuffer( current_dimension_id_ ).ter( spawn_point );
         // Shouldn't spawn on lakes or rivers.
         // TODO: Prefer greater distance
-        if( !is_river_or_lake( oter ) || rl_dist( u_omt.xy(), spawn_point.xy() ) < 30 ) {
+        if( !is_river_or_lake( oter ) ) {
             spawn_allowed = true;
         }
         counter += 1;

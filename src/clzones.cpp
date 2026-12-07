@@ -127,7 +127,7 @@ auto zone_type::color() const -> nc_color { return color_; }
 
 namespace
 {
-generic_factory<zone_type> zone_type_factory( "zone_type" );
+generic_factory<zone_type> zone_type_factory( "zone_type", "LOOT_ZONE" );
 
 struct zone_bounds {
     tripoint_abs_ms min;
@@ -167,16 +167,6 @@ IMPLEMENT_STRING_AND_INT_IDS( zone_type, zone_type_factory );
 const std::vector<zone_type> &zone_type::get_all()
 {
     return zone_type_factory.get_all();
-}
-
-void zone_type::load_zones( const JsonObject &jo, const std::string &src )
-{
-    zone_type_factory.load( jo, src );
-}
-
-void zone_type::reset_zones()
-{
-    zone_type_factory.reset();
 }
 
 void zone_type::load( const JsonObject &jo, const std::string & )
@@ -220,8 +210,23 @@ auto zone_destination_accepts( const item &candidate, const tripoint_abs_ms &des
 
 namespace
 {
-generic_factory<loot_zone_group> zone_group_factory( "loot zone group" );
 auto zone_groups = std::vector<loot_zone_group>();
+auto update_zone_group_order() -> void;
+
+class loot_zone_group_factory : public generic_factory<loot_zone_group>
+{
+    public:
+        using generic_factory<loot_zone_group>::generic_factory;
+        auto finalize() -> void override {
+            generic_factory<loot_zone_group>::finalize();
+            update_zone_group_order();
+        }
+        auto reset() -> void override {
+            generic_factory<loot_zone_group>::reset();
+            zone_groups.clear();
+        }
+};
+loot_zone_group_factory zone_group_factory( "loot zone group", "LOOT_ZONE_GROUP" );
 
 auto update_zone_group_order() -> void
 {
@@ -267,12 +272,6 @@ auto loot_zone_group::load( const JsonObject &jo, const std::string &/*src*/ ) -
 auto load_loot_zone_group( const JsonObject &jo, const std::string &src ) -> void
 {
     zone_group_factory.load( jo, src );
-    update_zone_group_order();
-}
-
-auto finalize_loot_zone_groups() -> void
-{
-    zone_group_factory.finalize();
     update_zone_group_order();
 }
 

@@ -13,6 +13,8 @@ This guide explains how to format and lint code in Cataclysm: Bright Nights.
 | Markdown/TS     | deno fmt            | `just fmt-docs`  |
 | Lua             | dprint              | `just fmt-lua`   |
 
+`just fmt --stdin path` prints stdin formatted as the file at `path`.
+
 ## Automated Formatting
 
 Pull requests are automatically formatted by [autofix.ci](https://autofix.ci). If your code has

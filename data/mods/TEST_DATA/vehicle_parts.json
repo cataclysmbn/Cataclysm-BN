@@ -18,5 +18,12 @@
     "copy-from": "wind_turbine",
     "name": { "str": "TEST wind turbine" },
     "epower": 30
+  },
+  {
+    "id": "test_small_cargo_space",
+    "type": "vehicle_part",
+    "copy-from": "cargo_space",
+    "name": { "str": "TEST small cargo space" },
+    "size": "75 L"
   }
 ]

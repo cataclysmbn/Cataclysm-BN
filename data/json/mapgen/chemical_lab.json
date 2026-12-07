@@ -41,9 +41,8 @@
   {
     "type": "mapgen",
     "method": "json",
-    "om_terrain": [ "chemical_lab_roof_ocu" ],
+    "om_terrain": "chemical_lab_roof_ocu",
     "object": {
-      "fill_ter": "t_floor",
       "rows": [
         "                        ",
         "                        ",

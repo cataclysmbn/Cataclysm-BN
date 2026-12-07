@@ -520,6 +520,9 @@ public:
     void init_state(
         int init_veh_fuel, int init_veh_status, std::optional<bool> locked,
         std::optional<bool> has_keys);
+    void init_lights(
+        bool head, bool wide_head, bool dome, bool aisle, bool half_overhead, bool overhead,
+        bool atomic);
 
     // damages all parts of a vehicle by a random amount
     void smash(
@@ -1336,19 +1339,13 @@ public:
     /// Rebuild-on-demand cache for cargo recharge candidates.
     auto get_cargo_recharge_targets() -> std::vector<cargo_recharge_target>;
     auto invalidate_cargo_recharge_cache() -> void;
-    /**
-     * Try to add an item to part's cargo.
-     */
-    auto add_item(int part, detached_ptr<item>&& itm) -> detached_ptr<item>;
-    /** Like the above */
-    auto add_item(vehicle_part& pt, detached_ptr<item>&& obj) -> detached_ptr<item>;
-
-    /**
-     * Add an item counted by charges to the part's cargo.
-     *
-     * @returns Any remaining charges that couldn't be added.
-     */
-    auto add_charges(int part, detached_ptr<item>&& itm) -> detached_ptr<item>;
+    /// Adds an item to the cargo of `part`.
+    /// For an item counted by charges, adds the charges that fit.
+    /// Returns what did not fit, or null when all of it fit.
+    /// Example: for 400 rocks (100 L) and 75 L of free space, stores 300 rocks and returns 100.
+    [[nodiscard]] auto add_item(int part, detached_ptr<item>&& itm) -> detached_ptr<item>;
+    /// Same as add_item(int, detached_ptr<item>&&) for the part `pt`.
+    [[nodiscard]] auto add_item(vehicle_part& pt, detached_ptr<item>&& obj) -> detached_ptr<item>;
 
     // remove item from part's cargo
     auto remove_item(int part, item* it) -> detached_ptr<item>;

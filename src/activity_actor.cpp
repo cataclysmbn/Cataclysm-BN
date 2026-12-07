@@ -248,7 +248,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         }
     }
 
-    if( !get_option<bool>( "AIM_AFTER_FIRING" ) ) {
+    if( !get_option<bool>( "AIM_AFTER_FIRING" ) || who.get_power_level() < bp_cost_per_shot ) {
         restore_view();
         return;
     }
@@ -1781,7 +1781,7 @@ void lockpick_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "progress", progress );
     jsout.member( "moves_total", moves_total );
     jsout.member( "lockpick", lockpick );
-    jsout.member( "fake_lockpick", fake_lockpick );
+    jsout.member( "fake_lockpick", fake_lockpick ? *fake_lockpick : null_item_reference() );
     jsout.member( "target", target );
 
     jsout.end_object();

@@ -32,6 +32,7 @@
 #include "item/item_stack.h"
 #include "itype.h"
 #include "iuse.h"
+#include "map/cargo_or_ground.h"
 #include "math/line.h"
 #include "map/map.h"
 #include "map/map_selector.h"
@@ -736,28 +737,20 @@ static void set_item_map_or_vehicle( const Character &who, const tripoint_bub_ms
     if( !newit ) {
         return;
     }
-    map &here = get_map();
-    if( const std::optional<vpart_reference> vp = here.veh_at( loc ).part_with_feature( "CARGO",
-            false ) ) {
-
-        item &obj = *newit;
-        newit = vp->vehicle().add_item( vp->part_index(), std::move( newit ) );
-        if( !newit ) {
+    auto &here = get_map();
+    if( const auto vp = here.veh_at( loc ).part_with_feature( "CARGO", false ) ) {
+        const auto name = newit->tname();
+        if( put_in_cargo_or_ground( loc, std::move( newit ) ).on_ground == 0 ) {
             who.add_msg_player_or_npc(
                 pgettext( "item, furniture", "You put the %1$s on the %2$s." ),
                 pgettext( "item, furniture", "<npcname> puts the %1$s on the %2$s." ),
-                obj.tname(), vp->part().name() );
-            return;
+                name, vp->part().name() );
+        } else {
+            who.add_msg_player_or_npc(
+                pgettext( "furniture, item", "Not enough space on the %s. You drop the %s on the ground." ),
+                pgettext( "furniture, item", "Not enough space on the %s. <npcname> drops the %s on the ground." ),
+                vp->part().name(), name );
         }
-
-        // Couldn't add the in progress craft to the target part, so drop it to the map.
-        who.add_msg_player_or_npc(
-            pgettext( "furniture, item", "Not enough space on the %s. You drop the %s on the ground." ),
-            pgettext( "furniture, item", "Not enough space on the %s. <npcname> drops the %s on the ground." ),
-            vp->part().name(), newit->tname() );
-
-        return set_item_map( loc, std::move( newit ) );
-
     } else {
         if( here.has_furn( loc ) ) {
             const furn_t &workbench = *here.furn( loc );
@@ -2333,6 +2326,18 @@ void crafting::complete_disassemble( Character &who, const iuse_location &target
     // Make a copy to keep its data (damage/components) even after it
     // has been removed.
     item &dis_item = org_item;
+
+    auto flag_filter = []( const flag_id & flag ) {
+        return flag->disassemble_inherit();
+    };
+
+    std::vector<flag_id> copied_dynamic_flags = dis_item.get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+    std::vector<flag_id> copied_static_flags = dis_item.type->get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+
     float component_success_chance = std::min( std::pow( 0.8, dis_item.damage_level( 4 ) ), 1.0 );
 
     add_msg( _( "You disassemble the %s into its components." ), dis_item.tname() );
@@ -2431,6 +2436,12 @@ void crafting::complete_disassemble( Character &who, const iuse_location &target
         // Refitted clothing disassembles into refitted components (when applicable)
         if( dis_item.has_flag( flag_FIT ) && newit->has_flag( flag_VARSIZE ) ) {
             newit->set_flag( flag_FIT );
+        }
+        for( const auto &copied_flag_id : copied_dynamic_flags ) {
+            newit->set_flag( copied_flag_id );
+        }
+        for( const auto &copied_flag_id : copied_static_flags ) {
+            newit->set_flag( copied_flag_id );
         }
 
         if( newit->made_of( LIQUID ) ) {

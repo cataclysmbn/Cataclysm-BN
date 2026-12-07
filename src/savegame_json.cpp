@@ -90,6 +90,7 @@
 #include "text_snippets.h"
 #include "math/tileray.h"
 #include "trait_group.h"
+#include "trap.h"
 #include "uistate.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -819,6 +820,10 @@ void Character::load( const JsonObject &data )
         pmap.allow_omitted_members();
         const tripoint p( pmap.get_int( "x" ), pmap.get_int( "y" ), pmap.get_int( "z" ) );
         const std::string t = pmap.get_string( "trap" );
+        // Skip always visible traps. Old saves hold one entry for each seen ledge.
+        if( const auto tid = trap_str_id( t ); tid.is_valid() && tid->get_visibility() < 0 ) {
+            continue;
+        }
         known_traps.insert( trap_map::value_type( p, t ) );
     }
 }

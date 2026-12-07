@@ -580,20 +580,19 @@ void Character::process_one_effect( effect &it, bool is_new )
             }
         }
         if( is_new || it.activated( calendar::turn, "HURT", val, reduced, mod ) ) {
-            if( !bp ) {
-                if( val > 5 ) {
-                    add_msg_if_player( _( "Your %s HURTS!" ), body_part_name_accusative( bp_torso ) );
-                } else if( val > 0 ) {
-                    add_msg_if_player( _( "Your %s hurts!" ), body_part_name_accusative( bp_torso ) );
-                }
-                apply_damage( nullptr, bodypart_id( "torso" ), val, true );
+            const auto hurt_bp = bp ? bp.id() : bodypart_id( "torso" );
+            if( val > 5 ) {
+                add_msg_if_player( _( "Your %s HURTS!" ), body_part_name_accusative( hurt_bp ) );
+            } else if( val > 0 ) {
+                add_msg_if_player( _( "Your %s hurts!" ), body_part_name_accusative( hurt_bp ) );
+            }
+            if( val > 0 ) {
+                apply_damage( nullptr, hurt_bp, val, true );
             } else {
-                if( val > 5 ) {
-                    add_msg_if_player( _( "Your %s HURTS!" ), body_part_name_accusative( bp ) );
-                } else if( val > 0 ) {
-                    add_msg_if_player( _( "Your %s hurts!" ), body_part_name_accusative( bp ) );
-                }
-                apply_damage( nullptr, bp.id(), val, true );
+                // Heal for a negative hurt value, up to the maximum HP of the body part.
+                // Reduce pain by half the heal amount, as apply_damage does for a negative value.
+                mod_pain( val / 2 );
+                heal( hurt_bp->main_part, -val );
             }
         }
     }

@@ -271,10 +271,7 @@ public:
 
 namespace field_types {
 
-void load(const JsonObject& jo, const std::string& src);
 void finalize_all();
-void check_consistency();
-void reset();
 
 auto get_all() -> const std::vector<field_type>&;
 void set_field_type_ids();

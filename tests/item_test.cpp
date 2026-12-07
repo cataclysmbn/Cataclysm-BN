@@ -1,5 +1,7 @@
 #include "avatar.h"
 #include "calendar.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "enums.h"
 #include "flag.h"
@@ -97,6 +99,24 @@ TEST_CASE("ethereal_item_with_malformed_counter_expires_without_throwing", "[ite
     CHECK_NOTHROW(
         ethereal = item::process(std::move(ethereal), nullptr, tripoint_bub_ms::zero(), false, 1));
     CHECK_FALSE(ethereal);
+}
+
+/// Checks the "ethereal" countdown of an item when Lua sets the counter with set_var_num.
+/// This is the call in the E-Ink tablet mod. The player saw -1 turns on a loaded e-book, and the
+/// e-book disappeared at once.
+/// Set "ethereal" to 601 from Lua and process the item for 1 turn.
+/// Expected: the item stays, and its "ethereal" counter is 600.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10015
+TEST_CASE("counts_down_ethereal_counter_set_from_lua_number", "[item][lua]") {
+    auto ethereal = item::spawn("rock");
+    ethereal->set_flag(flag_ETHEREAL_ITEM);
+    auto lua = make_lua_state();
+    lua["test_item"] = &*ethereal;
+    REQUIRE(lua.safe_script(R"(test_item:set_var_num("ethereal", 601))").valid());
+
+    ethereal = item::process(std::move(ethereal), nullptr, tripoint_bub_ms::zero(), false, 1);
+    REQUIRE(ethereal);
+    CHECK(ethereal->get_var("ethereal", 0) == 600);
 }
 
 TEST_CASE("gun_cycle_mode_wraps_from_last_to_first", "[item]") {

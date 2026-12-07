@@ -147,6 +147,8 @@ static const efftype_id effect_has_bag( "has_bag" );
 static const efftype_id effect_heavysnare( "heavysnare" );
 static const efftype_id effect_hit_by_player( "hit_by_player" );
 static const efftype_id effect_in_pit( "in_pit" );
+static const auto effect_leashed = efftype_id( "leashed" );
+static const auto effect_led_by_leash = efftype_id( "led_by_leash" );
 static const efftype_id effect_lightsnare( "lightsnare" );
 static const efftype_id effect_migo_atmosphere( "migo_atmosphere" );
 static const efftype_id effect_mon_feeding( "mon_feeding" );
@@ -1659,6 +1661,10 @@ int monster::sight_range( const int light_level ) const
         ( is_underwater() && !swims() && !has_flag( MF_AQUATIC ) && !digging() ) ) {
         return 1;
     }
+    // The nemesis always finds the player, so it sees across the whole reality bubble.
+    if( is_nemesis() ) {
+        return g_max_view_distance;
+    }
     static const int default_daylight = default_daylight_level();
     if( light_level == 0 ) {
         return type->vision_night;
@@ -2925,6 +2931,8 @@ bool monster::move_effects( bool )
             }
         } else if( immediate_break ) {
             remove_effect( effect_tied );
+            remove_effect( effect_leashed );
+            remove_effect( effect_led_by_leash );
             if( tied_item ) {
                 if( u_see_me ) {
                     add_msg( _( "The %s easily slips out of its bonds." ), name() );
@@ -2951,6 +2959,8 @@ bool monster::move_effects( bool )
                 }
             }
             remove_effect( effect_tied );
+            remove_effect( effect_leashed );
+            remove_effect( effect_led_by_leash );
         }
         return false;
     }
@@ -4819,6 +4829,34 @@ void monster::on_load()
     } );
 }
 
+namespace
+{
+
+/// Hazards this monster refuses to step on, derived the same way
+/// `monster::will_move_to()` gates single steps (monmove.cpp). Route planning
+/// uses this so paths lead around such tiles instead of through them: a path
+/// through a refused tile would be rejected step by step, leaving the monster
+/// stalled in front of the hazard.
+struct hazard_avoidance {
+    bool sharp = false;
+    bool traps = false;
+};
+
+auto hazard_avoidance_for( const monster &mon ) -> hazard_avoidance
+{
+    const bool avoids_danger = mon.has_flag( MF_AVOID_DANGER_1 ) ||
+                               mon.has_flag( MF_AVOID_DANGER_2 );
+    // Mirrors the sharp-terrain check in will_move_to(): the flag, no tiny or
+    // flying immunity, and not while attacking the player.
+    const bool sharp = avoids_danger && mon.type->size != creature_size::tiny &&
+                       !mon.flies() && mon.attitude( &g->u ) != MATT_ATTACK;
+    // Mirrors the trap check in will_move_to(): MF_AVOID_DANGER_2 plus sight.
+    const bool traps = mon.has_flag( MF_AVOID_DANGER_2 ) && mon.has_flag( MF_SEES );
+    return hazard_avoidance{ .sharp = sharp, .traps = traps };
+}
+
+} // namespace
+
 const pathfinding_settings &monster::get_legacy_pathfinding_settings() const
 {
     return !effect_cache[PATHFINDING_OVERRIDE] ?
@@ -4827,12 +4865,38 @@ const pathfinding_settings &monster::get_legacy_pathfinding_settings() const
 
 }
 
+auto monster::get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfinding_settings
+{
+    auto settings = get_legacy_pathfinding_settings();
+    const auto hazards = hazard_avoidance_for( *this );
+    settings.avoid_sharp = settings.avoid_sharp || hazards.sharp;
+    settings.avoid_traps = settings.avoid_traps || hazards.traps;
+    settings.can_fly = flies();
+    return settings;
+}
+
 std::pair<PathfindingSettings, RouteSettings> monster::get_pathfinding_pair()
 const
 {
-    return !effect_cache[PATHFINDING_OVERRIDE] ?
-           std::make_pair( type->path_settings, type->route_settings ) :
-           std::make_pair( type->path_settings_buffed, type->route_settings_buffed );
+    auto result = !effect_cache[PATHFINDING_OVERRIDE] ?
+                  std::make_pair( type->path_settings, type->route_settings ) :
+                  std::make_pair( type->path_settings_buffed, type->route_settings_buffed );
+    const auto hazards = hazard_avoidance_for( *this );
+    if( hazards.sharp ) {
+        result.first.sharp_terrain_cost = INFINITY;
+    }
+    if( hazards.traps ) {
+        result.first.trap_cost = INFINITY;
+    }
+    // will_move_to() still lets a monster step off a hazard, so its own tile must stay routable
+    const auto &here = g->m;
+    const auto on_sharp = std::isinf( result.first.sharp_terrain_cost ) &&
+                          here.has_flag( TFLAG_SHARP, bub_pos() );
+    const auto on_trap = std::isinf( result.first.trap_cost ) && !here.tr_at( bub_pos() ).is_benign();
+    if( on_sharp || on_trap ) {
+        result.first.hazard_exempt_tile = abs_pos();
+    }
+    return result;
 
 }
 

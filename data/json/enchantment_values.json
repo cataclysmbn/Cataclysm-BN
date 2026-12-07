@@ -386,8 +386,8 @@
     "increase_good": false
   },
   {
-    "id": "PAIN_GOOD",
-    "copy-from": "PAIN_GOOD",
+    "id": "PAIN_LOSS",
+    "copy-from": "PAIN_LOSS",
     "type": "enchantment_value",
     "increase_good": true
   },

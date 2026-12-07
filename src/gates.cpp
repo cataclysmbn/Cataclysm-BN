@@ -80,7 +80,7 @@ gate_id get_gate_id( const tripoint_bub_ms &pos )
     return gate_id( get_map().ter( pos ).id().str() );
 }
 
-generic_factory<gate_data> gates_data( "gate type" );
+generic_factory<gate_data> gates_data( "Gates", "gate" );
 
 } // namespace
 
@@ -142,21 +142,6 @@ bool gate_data::is_suitable_wall( const tripoint_bub_ms &pos ) const
         return wall.id() == wid;
     } );
     return iter != walls.end();
-}
-
-void gates::load( const JsonObject &jo, const std::string &src )
-{
-    gates_data.load( jo, src );
-}
-
-void gates::check()
-{
-    gates_data.check();
-}
-
-void gates::reset()
-{
-    gates_data.reset();
 }
 
 // A gate handle is adjacent to a wall section, and next to that wall section on one side or
