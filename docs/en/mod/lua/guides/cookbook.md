@@ -1106,5 +1106,7 @@ This works for the player, NPCs and monsters, and is saved with them.
 - The sprite replaces the whole picture, including clothes and weapons. It is flipped to match the
   direction the creature faces.
 - A tile id without a sprite in the active tileset is ignored, so the creature looks normal.
-- Special senses such as infrared, the overmap, the minimap, the character preview and the text-only
-  build still show the original creature.
+- The overmap also shows the replacement for the player and NPCs, if the overmap tileset has the
+  sprite.
+- Special senses such as infrared, the minimap, the character preview and the text-only build still
+  show the original creature.

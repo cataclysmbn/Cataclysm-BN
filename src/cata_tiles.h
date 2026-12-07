@@ -957,10 +957,6 @@ class cata_tiles
                              const bool ( &invisible )[5], int z_drop );
         bool draw_zombie_revival_indicators( const tripoint_bub_ms &pos, lit_level ll, int &height_3d,
                                              const bool ( &invisible )[5], int z_drop );
-        /// Draws a character on the map, where a sprite override applies. The overmap and the
-        /// previews call `draw_entity_with_overlays` and keep the real look.
-        void draw_map_character( const Character &ch, const tripoint_bub_ms &p, lit_level ll,
-                                 int &height_3d );
         void draw_entity_with_overlays( const Character &ch, const tripoint_bub_ms &p, lit_level ll,
                                         int &height_3d, bool as_independent_entity = false );
 
