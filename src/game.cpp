@@ -15291,6 +15291,8 @@ auto game::travel_to_dimension( const dimension_id &dim_id,
             here.unboard_vehicle( player.bub_pos() );
         }
 
+        // Lazy load workers can load overmaps and submaps while they are saved.
+        submap_loader.drain_lazy_loads();
         try {
             active_world->start_save_tx();
             get_overmapbuffer( current_dimension_id_ ).save( current_dimension_id_ );
