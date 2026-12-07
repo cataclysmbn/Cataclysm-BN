@@ -1008,3 +1008,80 @@ end
 
 Pass the id string or an `AddictionType` value to `add_addiction`,
 `rem_addiction`, `has_addiction`, `addiction_level` and item filters.
+
+## World Decals
+
+Decals are cosmetic sprites on map tiles, such as graffiti. They have no collision and no effect on
+the game. They are saved with the map and stay at their world position.
+
+First give the sprite a tile id with a [mod tileset](../../json/reference/graphics/mod_tileset.md).
+`compatibility` must list the tileset the player uses.
+
+```json
+[
+  {
+    "type": "mod_tileset",
+    "compatibility": ["UNDEAD_PEOPLE_BASE", "UNDEAD_PEOPLE", "UltimateCataclysm"],
+    "tiles-new": [{ "file": "graffiti.png", "tiles": [{ "id": "mymod_skull_tag", "fg": 0 }] }]
+  }
+]
+```
+
+Then add and remove it from Lua:
+
+```lua
+local map = gapi.get_map()
+local pos = gapi.get_avatar():get_pos_ms()
+
+map:add_decal_at(pos, "mymod_skull_tag") -- on the ground
+map:add_decal_at(pos, "mymod_skull_tag", DecalLayer.ABOVE_ALL) -- over creatures too
+
+for _, decal in ipairs(map:get_decals_at(pos)) do
+  print(decal.tile_id, decal.layer)
+end
+
+map:remove_decal_at(pos, "mymod_skull_tag") -- this sprite, all layers
+map:clear_decals_at(pos) -- every decal on the tile
+```
+
+`DecalLayer` sets the draw order, from bottom to top:
+
+| Layer             | Drawn above                  | Drawn below     |
+| ----------------- | ---------------------------- | --------------- |
+| `GROUND`          | terrain                      | furniture       |
+| `ABOVE_FURNITURE` | furniture, graffiti, traps   | fields, items   |
+| `ABOVE_ITEMS`     | fields, items                | vehicles        |
+| `ABOVE_VEHICLES`  | vehicles                     | creatures       |
+| `ABOVE_ALL`       | everything on the map        | interface marks |
+
+The optional fourth argument places the sprite freely. Give a layer (or `nil`) before it.
+
+```lua
+map:add_decal_at(pos, "mymod_skull_tag", DecalLayer.GROUND, {
+  offset_x = 7, -- tileset pixels to the right
+  offset_y = -12, -- tileset pixels down, negative is up
+  rotation = 90, -- clockwise degrees, a multiple of 45
+  tint = "#c02020", -- color name or hex
+})
+```
+
+- Offsets use the same pixels as `sprite_offset_x`, so they scale with zoom. The limit is 1024.
+- Rotation needs a tile with one `fg` sprite. Isometric tilesets do not rotate sprites.
+- Each new tint color makes the game build a tinted copy of the sprite. Use a fixed set of colors,
+  not a random color for each decal.
+- `add_decal_at` returns false if an option is not valid.
+
+A tile can hold several decals. Those on the same layer are drawn in the order you added them. The
+same sprite can be on a tile several times if its offset, rotation, tint or layer differ.
+`remove_decal_at` removes all of them. To remove only one, call `clear_decals_at` and add the others
+again.
+
+Notes:
+
+- Decals only show while the player can see the tile. Map memory does not keep them.
+- Decals stay when the terrain or furniture below them is destroyed. Remove them from Lua if needed.
+- Decals do not move with vehicles.
+- A decal that reaches past its tile is shown or hidden with that tile. Except on `ABOVE_ALL`, the
+  tiles below can paint over the part that hangs downward.
+- A tile id with no sprite in the active tileset is not drawn, and the text-only build draws nothing.
+- You can only add or read decals in the loaded area around the player.

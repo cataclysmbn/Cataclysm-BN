@@ -36,6 +36,7 @@ enum art_effect_passive : int;
 enum vitamin_type : int;
 enum class ot_match_type : int;
 enum moon_phase : int;
+enum class decal_layer : int;
 
 namespace sfx
 {
@@ -319,6 +320,7 @@ LUNA_ENUM( art_effect_passive, "ArtifactEffectActive" )
 LUNA_ENUM( phase_id, "Phase" )
 LUNA_ENUM( vitamin_type, "VitaminType" )
 LUNA_ENUM( moon_phase, "MoonPhase" );
+LUNA_ENUM( decal_layer, "DecalLayer" )
 
 // ISlot
 LUNA_VAL( islot_container, "IslotContainer" );

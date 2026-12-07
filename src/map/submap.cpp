@@ -206,8 +206,8 @@ void submap::delete_graffiti(const point_sm_ms& p) {
     is_uniform = false;
     const auto fresult = find_cosmetic(cosmetics, p, COSMETICS_GRAFFITI);
     if (fresult.result) {
-        cosmetics[fresult.ndx] = cosmetics.back();
-        cosmetics.pop_back();
+        // Keep the order: overlapping decals are drawn oldest first.
+        cosmetics.erase(cosmetics.begin() + fresult.ndx);
     }
 }
 auto submap::has_signage(const point_sm_ms& p) const -> bool {
@@ -239,8 +239,8 @@ void submap::delete_signage(const point_sm_ms& p) {
     is_uniform = false;
     const auto fresult = find_cosmetic(cosmetics, p, COSMETICS_SIGNAGE);
     if (fresult.result) {
-        cosmetics[fresult.ndx] = cosmetics.back();
-        cosmetics.pop_back();
+        // Keep the order: overlapping decals are drawn oldest first.
+        cosmetics.erase(cosmetics.begin() + fresult.ndx);
     }
 }
 
