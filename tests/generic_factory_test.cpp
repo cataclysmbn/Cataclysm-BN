@@ -7,6 +7,7 @@
 #include "item/clothing_mod.h"
 #include "loading_ui.h"
 #include "map/map.h"
+#include "map/mapbuffer.h"
 #include "overmap/overmapbuffer.h"
 #include "state_helpers.h"
 #include "utils/generic_factory.h"
@@ -447,6 +448,9 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
         if (!reloaded) { reload_world(); }
     });
 
+    // Clear every cached submap and overmap before unload_data() frees itypes.
+    MAPBUFFER.clear();
+    get_active_overmapbuffer().clear();
     DynamicDataLoader::get_instance().unload_data();
     CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).empty());
 
