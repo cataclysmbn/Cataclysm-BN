@@ -4,6 +4,7 @@
 #include "item.h"
 #include "mutation.h"
 #include "npc.h"
+#include "npctalk.h"
 #include "options.h"
 #include "player.h"
 #include "player_helpers.h"
@@ -232,4 +233,124 @@ TEST_CASE("skips a prevented prerequisite when mutating towards its child", "[mu
     CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_base")));
     CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_child")));
     CHECK(dummy.has_trait(victim));
+}
+
+/// Checks that a purge of a mutation gives back the starting trait that it replaced.
+/// The character starts with test_innate_skin. test_ench_skin_new has the same type, so a
+/// mutation to it removes test_innate_skin. Removal of test_ench_skin_new must give back
+/// test_innate_skin, because a starting trait stays with the character.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("restores a starting trait when its replacement is removed", "[mutations]") {
+    const auto innate = trait_id("test_innate_skin");
+    const auto mutated = trait_id("test_ench_skin_new");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(innate);
+    REQUIRE(dummy.has_base_trait(innate));
+
+    REQUIRE(dummy.mutate_towards(mutated));
+    REQUIRE_FALSE(dummy.has_trait(innate));
+
+    dummy.remove_mutation(mutated);
+    CHECK_FALSE(dummy.has_trait(mutated));
+    CHECK(dummy.has_trait(innate));
+}
+
+/// Remove a mutation that cancels two compatible starting traits. Both must return even when
+/// only the mutation lists the conflict and neither starting trait has a type (#191).
+TEST_CASE("restores starting traits that only their replacement cancels", "[mutations]") {
+    const auto bases = {trait_id("test_diet_base"), trait_id("test_shared_base")};
+    const auto mutated = trait_id("test_diet_mutation");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    for (const auto& base : bases) { dummy.toggle_trait(base); }
+
+    REQUIRE(dummy.mutate_towards(mutated));
+    for (const auto& base : bases) { REQUIRE_FALSE(dummy.has_trait(base)); }
+
+    dummy.remove_mutation(mutated);
+    CHECK_FALSE(dummy.has_trait(mutated));
+    for (const auto& base : bases) {
+        CAPTURE(base);
+        CHECK(dummy.has_trait(base));
+    }
+}
+
+/// Checks that a purge keeps a starting trait off while another mutation still cancels it.
+/// test_shared_canceler_a and test_shared_canceler_b both cancel test_shared_base, like
+/// BOVINE_BULK and MUT_TOUGH cancel GLASSJAW. The character starts with test_shared_base and
+/// mutates to both cancelers. Removal of test_shared_canceler_a must keep test_shared_base off.
+/// Removal of test_shared_canceler_b then gives it back.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("keeps a starting trait off while another mutation cancels it", "[mutations]") {
+    const auto base = trait_id("test_shared_base");
+    const auto canceler_a = trait_id("test_shared_canceler_a");
+    const auto canceler_b = trait_id("test_shared_canceler_b");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(base);
+
+    REQUIRE(dummy.mutate_towards(canceler_a));
+    REQUIRE(dummy.mutate_towards(canceler_b));
+    REQUIRE_FALSE(dummy.has_trait(base));
+
+    dummy.remove_mutation(canceler_a);
+    CHECK_FALSE(dummy.has_trait(canceler_a));
+    CHECK_FALSE(dummy.has_trait(base));
+
+    dummy.remove_mutation(canceler_b);
+    CHECK_FALSE(dummy.has_trait(canceler_b));
+    CHECK(dummy.has_trait(base));
+}
+
+/// Checks that two haircuts leave one hairstyle. A starting hairstyle stays a base trait after a
+/// haircut. remove_mutation gives back a base trait of the same type, so the second haircut gave
+/// back the starting hairstyle and the character had two. test_hair_a, test_hair_b and
+/// test_hair_c share one type, like the hairstyles. The character starts with test_hair_a and gets
+/// test_hair_b, then test_hair_c, from the barber code. The test expects only test_hair_c.
+TEST_CASE("keeps one hairstyle after two haircuts", "[mutations]") {
+    const auto hair_a = trait_id("test_hair_a");
+    const auto hair_b = trait_id("test_hair_b");
+    const auto hair_c = trait_id("test_hair_c");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(hair_a);
+    REQUIRE(dummy.has_base_trait(hair_a));
+
+    talk_function::change_cosmetic_trait(dummy, hair_b);
+    talk_function::change_cosmetic_trait(dummy, hair_c);
+    CHECK(dummy.has_trait(hair_c));
+    CHECK_FALSE(dummy.has_trait(hair_b));
+    CHECK_FALSE(dummy.has_trait(hair_a));
+}
+
+/// Checks that a purge steps one trait down a line that starts from a starting trait.
+/// test_heal_1, test_heal_2 and test_heal_3 copy FASTHEALER, FASTHEALER2 and REGEN. They share one
+/// type. The character starts with test_heal_1 and mutates to test_heal_3. Removal of test_heal_3
+/// must give back only test_heal_2. Removal of test_heal_2 then gives back test_heal_1.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("steps down one trait when a mutation line starts from a starting trait", "[mutations]") {
+    const auto heal_1 = trait_id("test_heal_1");
+    const auto heal_2 = trait_id("test_heal_2");
+    const auto heal_3 = trait_id("test_heal_3");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(heal_1);
+    // Each call takes one step along the line.
+    for (auto i = 0; i < 2 && !dummy.has_trait(heal_3); i++) { dummy.mutate_towards(heal_3); }
+    REQUIRE(dummy.has_trait(heal_3));
+    REQUIRE_FALSE(dummy.has_trait(heal_1));
+
+    dummy.remove_mutation(heal_3);
+    CHECK(dummy.has_trait(heal_2));
+    CHECK_FALSE(dummy.has_trait(heal_1));
+
+    dummy.remove_mutation(heal_2);
+    CHECK(dummy.has_trait(heal_1));
+    CHECK_FALSE(dummy.has_trait(heal_2));
 }

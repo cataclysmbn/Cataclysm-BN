@@ -31,6 +31,7 @@
 #include "overmap/overmapbuffer.h"
 #include "player_activity.h"
 #include "rng.h"
+#include "sets_intersect.h"
 #include "utils/string_id.h"
 #include "translations.h"
 #include "units.h"
@@ -1400,89 +1401,45 @@ bool Character::mutate_towards( const trait_id &mut )
 void Character::remove_mutation( const trait_id &mut, bool silent )
 {
     const auto &mdata = mut.obj();
-    // Check if there's a prerequisite we should shrink back into
-    trait_id replacing = trait_id::NULL_ID();
-    std::vector<trait_id> originals = mdata.prereqs;
-    for( size_t i = 0; !replacing && i < originals.size(); i++ ) {
-        trait_id pre = originals[i];
-        const auto &p = pre.obj();
-        for( size_t j = 0; !replacing && j < p.replacements.size(); j++ ) {
-            if( p.replacements[j] == mut ) {
-                replacing = pre;
+    // Downgrade once per prerequisite group before restoring starting traits.
+    auto replacements = std::vector<trait_id> {};
+    const auto add_downgrade = [&]( const std::vector<trait_id> &originals ) {
+        const auto pre = std::ranges::find_if( originals, [&]( const trait_id & id ) {
+            return std::ranges::contains( id->replacements, mut );
+        } );
+        if( pre != originals.end() && !std::ranges::contains( replacements, *pre ) ) {
+            replacements.push_back( *pre );
+        }
+    };
+    add_downgrade( mdata.prereqs );
+    add_downgrade( mdata.prereqs2 );
+
+    // Cancellations can be one-way, e.g. CARNIVORE cancels VEGETARIAN.
+    const auto conflicts = []( const auto & base, const auto & other ) {
+        return are_opposite_traits( base, other ) || are_opposite_traits( other, base ) ||
+               cata::sets_intersect( base->types, other->types );
+    };
+    if( !get_option<bool>( "canmutprofmut" ) ) {
+        const auto held = get_mutations();
+        for( const auto &branch : mutation_branch::get_all() ) {
+            const auto &base = branch.id;
+            if( !has_base_trait( base ) || has_trait( base ) || !conflicts( base, mut ) ) {
+                continue;
+            }
+            const auto blocks = [&]( const auto & other ) {
+                return other != mut && ( other == base || conflicts( base, other ) );
+            };
+            if( std::ranges::none_of( held, blocks ) && std::ranges::none_of( replacements, blocks ) ) {
+                replacements.push_back( base );
             }
         }
     }
 
-    trait_id replacing2 = trait_id::NULL_ID();
-    std::vector<trait_id> originals2 = mdata.prereqs2;
-    for( size_t i = 0; !replacing2 && i < originals2.size(); i++ ) {
-        trait_id pre2 = originals2[i];
-        const auto &p = pre2.obj();
-        for( size_t j = 0; !replacing2 && j < p.replacements.size(); j++ ) {
-            if( p.replacements[j] == mut ) {
-                replacing2 = pre2;
-            }
-        }
-    }
-
-    // See if this mutation is canceled by a base trait
-    //Only if there's no prerequisite to shrink to, thus we're at the bottom of the trait line
-    if( !replacing ) {
-        //Check each mutation until we reach the end or find a trait to revert to
-        for( auto &iter : mutation_branch::get_all() ) {
-            //See if it's in our list of base traits but not active
-            if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
-                //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut ) {
-                            replacing = ( iter.id );
-                        }
-                    }
-                }
-            }
-            if( replacing ) {
-                break;
-            }
-        }
-    }
-
-    // Duplicated for prereq2
-    if( !replacing2 ) {
-        //Check each mutation until we reach the end or find a trait to revert to
-        for( auto &iter : mutation_branch::get_all() ) {
-            //See if it's in our list of base traits but not active
-            if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
-                //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing2 && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut && ( iter.id ) != replacing ) {
-                            replacing2 = ( iter.id );
-                        }
-                    }
-                }
-            }
-            if( replacing2 ) {
-                break;
-            }
-        }
-    }
-
-    // make sure we don't toggle a mutation or trait twice, or it will cancel itself out.
-    if( replacing == replacing2 ) {
-        replacing2 = trait_id::NULL_ID();
-    }
-
-    // This should revert back to a removed base trait rather than simply removing the mutation
     unset_mutation( mut );
-
-    bool mutation_replaced = false;
 
     game_message_type rating;
 
-    if( replacing ) {
+    for( const auto &replacing : replacements ) {
         const auto &replace_mdata = replacing.obj();
         if( mdata.mixed_effect || replace_mdata.mixed_effect ) {
             rating = m_mixed;
@@ -1500,29 +1457,8 @@ void Character::remove_mutation( const trait_id &mut, bool silent )
                                    mdata.name(), replace_mdata.name() );
         }
         set_mutation( replacing );
-        mutation_replaced = true;
     }
-    if( replacing2 ) {
-        const auto &replace_mdata = replacing2.obj();
-        if( mdata.mixed_effect || replace_mdata.mixed_effect ) {
-            rating = m_mixed;
-        } else if( replace_mdata.points - mdata.points > 0 ) {
-            rating = m_good;
-        } else if( mdata.points - replace_mdata.points > 0 ) {
-            rating = m_bad;
-        } else {
-            rating = m_neutral;
-        }
-        if( !silent ) {
-            add_msg_player_or_npc( rating,
-                                   _( "Your %1$s mutation turns into %2$s." ),
-                                   _( "<npcname>'s %1$s mutation turns into %2$s." ),
-                                   mdata.name(), replace_mdata.name() );
-        }
-        set_mutation( replacing2 );
-        mutation_replaced = true;
-    }
-    if( !mutation_replaced ) {
+    if( replacements.empty() ) {
         if( mdata.mixed_effect ) {
             rating = m_mixed;
         } else if( mdata.points > 0 ) {

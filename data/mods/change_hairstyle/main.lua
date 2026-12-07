@@ -82,7 +82,7 @@ mod.change_hairstyle_function = function(params)
       return 0
     end
 
-    if current_trait_id then who:remove_mutation(current_trait_id, true) end
+    if current_trait_id then who:unset_mutation(current_trait_id) end
 
     who:set_mutation(selected.id)
     gapi.add_msg(MsgType.good, locale.gettext("Success! Your appearance has been updated."))
