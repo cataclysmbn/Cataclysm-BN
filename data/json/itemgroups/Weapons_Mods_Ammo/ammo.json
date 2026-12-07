@@ -815,7 +815,7 @@
     "items": [ { "item": "huge_atomic_battery_cell", "prob": 10, "charges": [ 0, 100000 ] } ]
   },
   {
-    "id": "chemical_tanks_commerical",
+    "id": "chemical_tanks_commercial",
     "type": "item_group",
     "items": [ [ "gas_insecticidal", 10 ], [ "gas_fungicidal", 10 ] ]
   }
