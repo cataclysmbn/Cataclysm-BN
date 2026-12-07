@@ -145,8 +145,13 @@ auto show_crash_dialog( const std::string &crash_log_file,
 } // namespace
 
 #if defined(_WIN32)
-// Set by windows_exception_filter; used by dump_to() and debug_write_backtrace().
+// Exception of the thread that writes the crash report. log_crash() sets it.
+// dump_to() and debug_write_backtrace() read it.
 static EXCEPTION_POINTERS *g_exception_info = nullptr;
+/// windows_exception_filter stores the exception of the crashing thread here.
+/// log_crash() copies it to g_exception_info only after the g_crash_logged check,
+/// so a second crashing thread cannot overwrite the exception in the report.
+static thread_local auto t_exception_info = static_cast<EXCEPTION_POINTERS *>( nullptr );
 #endif
 
 extern "C" {
@@ -179,6 +184,10 @@ extern "C" {
             wait_for_crash_handling_completion();
             return;
         }
+#if defined(_WIN32)
+        g_exception_info = t_exception_info;
+        set_crash_exception_context( g_exception_info ? g_exception_info->ContextRecord : nullptr );
+#endif
 
         // This implementation is not technically async-signal-safe because it
         // allocates and collects a backtrace. Write a minimal file first so a
@@ -289,8 +298,7 @@ extern "C" {
 #if defined(_WIN32)
 static LONG WINAPI windows_exception_filter( EXCEPTION_POINTERS *exception_info )
 {
-    g_exception_info = exception_info;
-    set_crash_exception_context( exception_info ? exception_info->ContextRecord : nullptr );
+    t_exception_info = exception_info;
     const char *msg = "Unknown exception";
     if( exception_info && exception_info->ExceptionRecord ) {
         switch( exception_info->ExceptionRecord->ExceptionCode ) {
