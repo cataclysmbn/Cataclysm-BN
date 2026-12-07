@@ -202,13 +202,11 @@ bool monster::is_immune_field( const field_type_id &fid ) const
 bool monster::will_move_to( const tripoint_bub_ms &p ) const
 {
     if( g->m.impassable( p ) ) {
-        auto above_p = p + tripoint_above;
         if( digging() ) {
             if( !g->m.has_flag( "BURROWABLE", p ) ) {
                 return false;
             }
-        } else if( !( can_climb() && g->m.has_flag( "CLIMBABLE", p ) &&
-                      !g->m.has_floor( above_p ) ) ) {
+        } else if( !( can_climb() && map_funcs::can_climb_over( g->m, p ) ) ) {
             return false;
         }
     }
@@ -2500,10 +2498,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
 
     // Allows climbing monsters to move on terrain with movecost <= 0
     Creature *critter = g->critter_at( destination, is_hallucination() );
-    if( g->m.has_flag( "CLIMBABLE", destination ) ) {
-        auto above_dest = destination + tripoint_above;
-        if( g->m.impassable( destination ) && critter == nullptr &&
-            !g->m.has_floor( above_dest ) ) {
+    if( map_funcs::can_climb_over( g->m, destination ) ) {
+        if( g->m.impassable( destination ) && critter == nullptr ) {
             if( flies() ) {
                 moves -= 100;
                 force = true;
