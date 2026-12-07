@@ -9,6 +9,7 @@
   "context": [], // Fluff field that does nothing but is required to exist
   "craft_inherit": true, // Items made with it will keep this flag
   "disassemble_inherit": true, // Items salvaged/deconstructed from it will keep this flag
+  "blocks_crafting": true, // Blocks crafting with this item when given dynamically
   "requires_flag": true, // Used by vehicle part flags, requires another part with this ID on the tile
   "inherit": true, // Item mods will pass this flag down to the item
   "use_method": "USE_METHOD_ID", // This flag gives the connected item this use method if it doesn't already have it
