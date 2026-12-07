@@ -2478,6 +2478,14 @@ TEST_CASE("lua_map_decals", "[lua][map][decal]") {
     CHECK_FALSE(test_data.get<bool>("bad_offset"));
     CHECK_FALSE(test_data.get<bool>("huge_offset"));
     CHECK_FALSE(test_data.get<bool>("bad_tint"));
+    CHECK_FALSE(test_data.get<bool>("bad_hex"));
+    CHECK_FALSE(test_data.get<bool>("short_hex"));
+    CHECK_FALSE(test_data.get<bool>("random_tint"));
+    CHECK_FALSE(test_data.get<bool>("unknown_option"));
+    CHECK_FALSE(test_data.get<bool>("options_as_layer"));
+    CHECK_FALSE(test_data.get<bool>("bad_layer"));
+    CHECK(test_data.get<int>("cleared_misspelled") == 0);
+    CHECK(test_data.get<int>("removed_misspelled") == 0);
     CHECK(test_data.get<int>("count_after_bad") == 3);
     CHECK(test_data.get<int>("removed_wrong_layer") == 0);
     CHECK(test_data.get<int>("removed_top") == 1);

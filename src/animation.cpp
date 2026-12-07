@@ -791,7 +791,8 @@ void game::draw_hit_mon( const tripoint_bub_ms &p, const monster &m, const bool 
     }
 
     shared_ptr_fast<draw_callback_t> hit_cb = make_shared_fast<draw_callback_t>( [&]() {
-        tilecontext->init_draw_hit( p, m.type->id.str() );
+        tilecontext->init_draw_hit( p,
+                                    tilecontext->sprite_override_tile( m ).value_or( m.type->id.str() ) );
     } );
     add_draw_callback( hit_cb );
 
@@ -836,7 +837,7 @@ void game::draw_hit_player( const Character &p, const int dam )
                               : p.male ? npc_male : npc_female;
 
     shared_ptr_fast<draw_callback_t> hit_cb = make_shared_fast<draw_callback_t>( [&]() {
-        tilecontext->init_draw_hit( p.bub_pos(), type );
+        tilecontext->init_draw_hit( p.bub_pos(), tilecontext->sprite_override_tile( p ).value_or( type ) );
     } );
     add_draw_callback( hit_cb );
 

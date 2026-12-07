@@ -29,6 +29,15 @@ test_data.bad_rotation = target:add_decal_at(pos, "lua_bad", nil, { rotation = 3
 test_data.bad_offset = target:add_decal_at(pos, "lua_bad", nil, { offset_x = "left" })
 test_data.huge_offset = target:add_decal_at(pos, "lua_bad", nil, { offset_y = 1e300 })
 test_data.bad_tint = target:add_decal_at(pos, "lua_bad", nil, { tint = "not a color" })
+test_data.bad_hex = target:add_decal_at(pos, "lua_bad", nil, { tint = "#gg0000" })
+test_data.short_hex = target:add_decal_at(pos, "lua_bad", nil, { tint = "#12345" })
+test_data.random_tint = target:add_decal_at(pos, "lua_bad", nil, { tint = "!red" })
+test_data.unknown_option = target:add_decal_at(pos, "lua_bad", nil, { rotate = 90 })
+test_data.options_as_layer = target:add_decal_at(pos, "lua_bad", { rotation = 90 })
+test_data.bad_layer = target:add_decal_at(pos, "lua_bad", 99)
+-- A misspelled layer name is nil. It must not mean "all layers".
+test_data.cleared_misspelled = target:clear_decals_at(pos, DecalLayer.GRUOND)
+test_data.removed_misspelled = target:remove_decal_at(pos, "lua_ground", DecalLayer.GRUOND)
 test_data.count_after_bad = #target:get_decals_at(pos)
 target:remove_decal_at(pos, "lua_options")
 

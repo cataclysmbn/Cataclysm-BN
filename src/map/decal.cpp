@@ -51,7 +51,7 @@ auto all_layers() {
 
 /// The layer is part of the cosmetic type, so decals need no new save format.
 /// These strings are written to save files: do not rename them.
-auto cosmetic_type(const decal_layer layer) -> const std::string& { // *NOPAD*
+auto cosmetic_type(const decal_layer layer) -> const std::string& {
     static const auto types = std::array<std::string, num_layers>{
         "DECAL_GROUND", "DECAL_ABOVE_FURNITURE", "DECAL_ABOVE_ITEMS", "DECAL_ABOVE_VEHICLES",
         "DECAL_ABOVE_ALL"};
@@ -73,7 +73,7 @@ auto encode(const decal& d) -> std::string {
 }
 
 /// Removes and returns the text before the next comma.
-auto take_part(std::string_view& text) -> std::optional<std::string_view> { // *NOPAD*
+auto take_part(std::string_view& text) -> std::optional<std::string_view> {
     const auto comma = text.find(',');
     if (comma == std::string_view::npos) { return std::nullopt; }
     const auto part = text.substr(0, comma);
@@ -81,7 +81,7 @@ auto take_part(std::string_view& text) -> std::optional<std::string_view> { // *
     return part;
 }
 
-auto take_int(std::string_view& text) -> std::optional<int> { // *NOPAD*
+auto take_int(std::string_view& text) -> std::optional<int> {
     const auto part = take_part(text);
     if (!part) { return std::nullopt; }
     auto value = 0;

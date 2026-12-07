@@ -1069,7 +1069,10 @@ map:add_decal_at(pos, "mymod_skull_tag", DecalLayer.GROUND, {
 - Rotation needs a tile with one `fg` sprite. Isometric tilesets do not rotate sprites.
 - Each new tint color makes the game build a tinted copy of the sprite. Use a fixed set of colors,
   not a random color for each decal.
-- `add_decal_at` returns false if an option is not valid.
+- `add_decal_at` returns false if an argument or an option is not valid, including unknown option
+  names.
+- To remove from all layers, leave the layer out. A `nil` layer removes nothing, so a misspelled
+  `DecalLayer` name cannot clear the whole tile.
 
 A tile can hold several decals. Those on the same layer are drawn in the order you added them. The
 same sprite can be on a tile several times if its offset, rotation, tint or layer differ.
@@ -1103,5 +1106,5 @@ This works for the player, NPCs and monsters, and is saved with them.
 - The sprite replaces the whole picture, including clothes and weapons. It is flipped to match the
   direction the creature faces.
 - A tile id without a sprite in the active tileset is ignored, so the creature looks normal.
-- Special senses such as infrared, the minimap, the character preview and the text-only build still
-  show the original creature.
+- Special senses such as infrared, the overmap, the minimap, the character preview and the text-only
+  build still show the original creature.

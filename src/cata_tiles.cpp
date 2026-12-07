@@ -6223,7 +6223,7 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
                     if( m->has_effect( effect_ridden ) ) {
                         int pl_under_height = m->type->mountable_pixels_up;
                         if( m->mounted_player ) {
-                            draw_entity_with_overlays( *m->mounted_player, p, ll, pl_under_height );
+                            draw_map_character( *m->mounted_player, p, ll, pl_under_height );
                         }
                         const std::string prefix = "rid_";
                         std::string copy_id = chosen_id;
@@ -6235,9 +6235,8 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
                     }
 
                     auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
-                    if( const auto sprite_id = m->get_value( sprite_override_key );
-                        !sprite_id.empty() && find_tile_looks_like( sprite_id, C_MONSTER ) ) {
-                        chosen_id = sprite_id;
+                    if( const auto sprite_id = sprite_override_tile( *m ) ) {
+                        chosen_id = *sprite_id;
                         // The colors of this monster do not belong on another sprite.
                         bgCol = {};
                         fgCol = {};
@@ -6253,7 +6252,7 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
             }
             const player *pl = dynamic_cast<const player *>( &critter );
             if( pl != nullptr ) {
-                draw_entity_with_overlays( *pl, p, ll, height_3d );
+                draw_map_character( *pl, p, ll, height_3d );
                 result = true;
                 if( pl->is_player() ) {
                     is_player = true;
@@ -6533,19 +6532,36 @@ std::tuple<SDL_Surface_Ptr, point> cata_tiles::build_composite_uv_modifier( cons
     return build_composite_uv_modifier( ch, width, height, {} );
 }
 
+auto cata_tiles::sprite_override_tile( const Creature &critter ) const -> std::optional<std::string>
+{
+    const auto sprite_id = critter.get_value( sprite_override_key );
+    if( sprite_id.empty() ) {
+        return std::nullopt;
+    }
+    auto found = find_tile_looks_like( sprite_id, C_MONSTER );
+    if( !found ) {
+        return std::nullopt;
+    }
+    return std::string( found->id() );
+}
+
+void cata_tiles::draw_map_character( const Character &ch, const tripoint_bub_ms &p,
+                                     const lit_level ll,
+                                     int &height_3d )
+{
+    // A sprite override replaces the body, clothes and weapon.
+    if( const auto sprite_id = sprite_override_tile( ch ) ) {
+        const tile_search_params tile { *sprite_id, C_MONSTER, empty_string, corner, ch.facing == FD_LEFT ? 4 : 0 };
+        draw_from_id_string( tile, p, std::nullopt, std::nullopt, ll, false, 0, false, height_3d );
+        return;
+    }
+    draw_entity_with_overlays( ch, p, ll, height_3d );
+}
+
 void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_bub_ms &p,
         lit_level ll,
         int &height_3d, const bool as_independent_entity )
 {
-    // A sprite override replaces the body, clothes and weapon. Previews outside the map keep the
-    // real look, and an id without a sprite is ignored.
-    if( const auto sprite_id = ch.get_value( sprite_override_key );
-        !as_independent_entity && !sprite_id.empty() && find_tile_looks_like( sprite_id, C_MONSTER ) ) {
-        const tile_search_params tile { sprite_id, C_MONSTER, empty_string, corner, ch.facing == FD_LEFT ? 4 : 0 };
-        draw_from_id_string( tile, p, std::nullopt, std::nullopt, ll, false, 0, false, height_3d );
-        return;
-    }
-
     std::string ent_name;
 
     if( ch.is_npc() ) {

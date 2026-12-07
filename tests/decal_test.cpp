@@ -22,7 +22,7 @@ auto tile_ids(const std::vector<decal>& found) -> std::vector<std::string> {
 }
 
 /// `clear_all_state` keeps map cosmetics, so a test must empty the tiles that it uses.
-auto clean_map() -> map& { // *NOPAD*
+auto clean_map() -> map& {
     clear_all_state();
     auto& here = get_map();
     for (const auto& p : {decal_pos, decal_pos + point_rel_ms::east()}) {

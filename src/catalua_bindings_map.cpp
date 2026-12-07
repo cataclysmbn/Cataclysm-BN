@@ -34,6 +34,8 @@
 #include "weather/weather.h"
 
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <cmath>
 #include <expected>
 #include <iterator>
@@ -353,9 +355,51 @@ auto read_decal_number( const sol::table &options, const char *key )
     return value.as<double>();
 }
 
+/// `RGBColor::try_parse` returns a blank color for bad hex and a random one for `!` patterns, so
+/// both are checked here first.
+auto parse_decal_tint( const std::string &text ) -> std::optional<RGBColor>
+{
+    if( text.starts_with( "!" ) ) { return std::nullopt; }
+    if( text.starts_with( "#" ) ) {
+        const auto digits = std::string_view( text ).substr( 1 );
+        const auto size_ok = digits.size() == 3 || digits.size() == 4 || digits.size() == 6 ||
+                             digits.size() == 8;
+        const auto is_hex = []( const unsigned char c ) { return std::isxdigit( c ) != 0; };
+        if( !size_ok || !std::ranges::all_of( digits, is_hex ) ) { return std::nullopt; }
+    }
+    return RGBColor::try_parse( text );
+}
+
+/// Returns nothing if the value is not one of the `DecalLayer` values.
+auto read_decal_layer( const sol::object &value ) -> std::optional<decal_layer>
+{
+    if( value.get_type() != sol::type::number ) { return std::nullopt; }
+    const auto number = value.as<double>();
+    constexpr auto end = static_cast<double>( decal_layer::num_layers );
+    if( !( number >= 0 && number < end ) || number != std::floor( number ) ) { return std::nullopt; }
+    return static_cast<decal_layer>( static_cast<int>( number ) );
+}
+
+/// Reads the optional layer of the removal functions. No argument selects all layers. A nil is
+/// rejected, because a misspelled `DecalLayer` name is nil and must not remove every layer.
+auto read_removal_layer( const sol::variadic_args &args, decal_filter &filter ) -> bool
+{
+    if( args.size() == 0 ) { return true; }
+    if( args.size() > 1 ) { return false; }
+    filter.layer = read_decal_layer( args.get<sol::object>( 0 ) );
+    return filter.layer.has_value();
+}
+
 /// Copies the `add_decal_at` options into `out`. Returns false if an option is not valid.
 auto read_decal_options( const sol::table &options, decal &out ) -> bool
 {
+    constexpr auto known_keys = std::array<std::string_view, 4> { "offset_x", "offset_y", "rotation", "tint" };
+    for( const auto &[key, value] : options ) {
+        if( key.get_type() != sol::type::string ||
+            !std::ranges::contains( known_keys, key.as<std::string_view>() ) ) {
+            return false;
+        }
+    }
     constexpr auto limit = static_cast<double>( decals::max_offset );
     const auto x = read_decal_number( options, "offset_x" );
     const auto y = read_decal_number( options, "offset_y" );
@@ -374,7 +418,7 @@ auto read_decal_options( const sol::table &options, decal &out ) -> bool
     const sol::object tint = options["tint"];
     if( tint.valid() && !tint.is<sol::lua_nil_t>() ) {
         if( tint.get_type() != sol::type::string ) { return false; }
-        out.tint = RGBColor::try_parse( tint.as<std::string>() );
+        out.tint = parse_decal_tint( tint.as<std::string>() );
         if( !out.tint ) { return false; }
     }
     return true;
@@ -759,28 +803,41 @@ void cata::detail::reg_map( sol::state &lua )
             return fe ? fe->name() : std::string();
         } );
         DOC( "Adds a cosmetic sprite to a tile. `tile_id` is a tile in the active tileset, usually added with `mod_tileset`.  " );
-        DOC( "The layer defaults to `DecalLayer.GROUND`. Options: `offset_x` and `offset_y` (tileset pixels), `rotation` (clockwise degrees, a multiple of 45), `tint` (color name or `#rrggbb`).  " );
-        DOC( "Returns false if the tile is not loaded, an option is not valid, or an identical decal is already there." );
+        DOC( "Optional arguments: a `DecalLayer` (nil means `GROUND`), then a table with `offset_x` and `offset_y` (tileset pixels), `rotation` (clockwise degrees, a multiple of 45), `tint` (color name or `#rrggbb`).  " );
+        DOC( "Returns false if the tile is not loaded, an argument or option is not valid, or an identical decal is already there." );
         luna::set_fx( ut, "add_decal_at", []( map & m, const tripoint_bub_ms & p,
                                               const std::string & tile_id,
-        sol::optional<decal_layer> layer, sol::optional<sol::table> options ) -> bool {
-            auto new_decal = decal{ .tile_id = tile_id, .layer = layer.value_or( decal_layer::ground ) };
-            if( options && !read_decal_options( *options, new_decal ) ) { return false; }
+        sol::variadic_args args ) -> bool {
+            if( args.size() > 2 ) { return false; }
+            auto new_decal = decal{ .tile_id = tile_id };
+            if( args.size() > 0 && args.get_type( 0 ) != sol::type::lua_nil )
+            {
+                const auto layer = read_decal_layer( args.get<sol::object>( 0 ) );
+                if( !layer ) { return false; }
+                new_decal.layer = *layer;
+            }
+            if( args.size() > 1 && args.get_type( 1 ) != sol::type::lua_nil )
+            {
+                if( args.get_type( 1 ) != sol::type::table ||
+                    !read_decal_options( args.get<sol::table>( 1 ), new_decal ) ) { return false; }
+            }
             return decals::add( m, p, new_decal );
         } );
-        DOC( "Removes the decals with this tile id from a tile, on one layer or on all layers. Returns the number removed." );
+        DOC( "Removes the decals with this tile id from a tile. Give a `DecalLayer` to limit it to one layer.  " );
+        DOC( "Returns the number removed. A nil or invalid layer removes nothing." );
         luna::set_fx( ut, "remove_decal_at", []( map & m, const tripoint_bub_ms & p,
                       const std::string & tile_id,
-        sol::optional<decal_layer> layer ) -> int {
+        sol::variadic_args args ) -> int {
             auto filter = decal_filter{ .tile_id = tile_id };
-            if( layer ) { filter.layer = *layer; }
+            if( !read_removal_layer( args, filter ) ) { return 0; }
             return decals::remove( m, p, filter );
         } );
-        DOC( "Removes all decals from a tile, on one layer or on all layers. Returns the number removed." );
+        DOC( "Removes all decals from a tile. Give a `DecalLayer` to limit it to one layer.  " );
+        DOC( "Returns the number removed. A nil or invalid layer removes nothing." );
         luna::set_fx( ut, "clear_decals_at", []( map & m, const tripoint_bub_ms & p,
-        sol::optional<decal_layer> layer ) -> int {
+        sol::variadic_args args ) -> int {
             auto filter = decal_filter{};
-            if( layer ) { filter.layer = *layer; }
+            if( !read_removal_layer( args, filter ) ) { return 0; }
             return decals::remove( m, p, filter );
         } );
         DOC( "Returns the decals on a tile, bottom first, as an array of `{ tile_id, layer, offset_x, offset_y, rotation, tint }`. `tint` is `#rrggbbaa` or nil." );
