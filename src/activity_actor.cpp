@@ -2387,7 +2387,9 @@ void craft_activity_actor::do_turn( player_activity &act, Character &who )
     if( five_percent_steps > 0 ) {
         who.craft_skill_gain( *craft_item, five_percent_steps );
 
-        if( !tools_prepaid && !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
+        // Read the var each step: can_continue_craft clears it when the player selects a new charged tool
+        if( craft_item->get_var( "craft_tools_fully_prepaid", 0 ) != 1 &&
+            !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
             act.set_to_null();
             return;
         }
