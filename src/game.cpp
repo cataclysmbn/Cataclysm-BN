@@ -2814,14 +2814,12 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
         return false;
     }
     if( !u.in_sleep_state() ) {
-        if( !u.activity || !*u.activity || u.activity->complete() || u.has_destination() ||
-            u.is_mounted() ) {
+        // Skip time with an autowalk target too. Auto mining sets one, and the avatar walks there
+        // after the activity ends.
+        if( !u.activity || !*u.activity || u.activity->complete() || u.is_mounted() ) {
             if( log_activity_skip_state ) {
                 if( !u.activity || !*u.activity || u.activity->complete() ) {
                     add_msg( "Activity is null" );
-                }
-                if( u.has_destination() ) {
-                    add_msg( "You have autowalk target" );
                 }
                 if( u.is_mounted() ) {
                     add_msg( "You are currently mounted on something" );
