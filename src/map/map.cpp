@@ -8011,18 +8011,10 @@ void map::spawn_monsters_submap_group(
     std::vector<tripoint_bub_ms> locations;
     if (!ignore_sight) {
         // If the submap is one of the outermost submaps, assume that monsters are
-        // invisible there.  But never within a fixed minimum ring around the
-        // player: a shrunken reality bubble (activities, vehicle, combat) pulls
-        // the bubble edge to within a couple of submaps, and monsters spawned
-        // there would materialize in plain sight.
-        const bool outermost =
-            gp.x() == 0 || gp.y() == 0 || gp.x() + 1 == my_MAPSIZE || gp.y() + 1 == my_MAPSIZE;
-        const auto player_abs_sm = project_to<coords::sm>(bub_to_abs(g->u.bub_pos()));
-        const auto gp_abs_sm = bub_to_abs(gp);
-        const auto dist = std::
-            max(std::abs(gp_abs_sm.x() - player_abs_sm.x()),
-                std::abs(gp_abs_sm.y() - player_abs_sm.y()));
-        if (outermost && dist >= HORDE_MIN_SPAWN_RING) { ignore_sight = true; }
+        // invisible there.
+        if (gp.x() == 0 || gp.y() == 0 || gp.x() + 1 == my_MAPSIZE || gp.y() + 1 == my_MAPSIZE) {
+            ignore_sight = true;
+        }
     }
 
     if (gp.z() != g->u.bub_pos().z()) {

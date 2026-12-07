@@ -169,13 +169,6 @@ static constexpr int BIO_CQB_LEVEL = 5;
 // Minimum size of a horde to show up on the minimap.
 static constexpr int HORDE_VISIBILITY_SIZE = 3;
 
-// Minimum submap distance from the player at which outermost bubble submaps may
-// skip the sight check when spawning monsters.  A shrunken reality bubble
-// (activities, vehicle, combat) puts the bubble edge within a couple of
-// submaps of the player; without this ring, horde populations materialize
-// there in plain sight.
-static constexpr int HORDE_MIN_SPAWN_RING = 3;
-
 /**
  * Used to limit the random seed during noise calculation. A large value flattens the noise generator to zero.
  * Windows has a rand limit of 32768, other operating systems can have higher limits.
