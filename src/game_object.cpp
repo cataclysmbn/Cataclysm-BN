@@ -161,27 +161,23 @@ bool game_object<T>::has_position() const
 template<typename T>
 tripoint_bub_ms game_object<T>::bub_pos( ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "position called on [%s] without a position", debug_name() );
-            return tripoint_bub_ms::zero();
-        }
-        return saved_loc->bub_pos( static_cast<const T *>( this ) );
+    const auto location = current_location();
+    if( !location ) {
+        debugmsg( "position called on [%s] without a position", debug_name() );
+        return tripoint_bub_ms::zero();
     }
-    return loc->bub_pos( static_cast<const T *>( this ) );
+    return location->bub_pos( static_cast<const T *>( this ) );
 };
 
 template<typename T>
 tripoint_abs_ms game_object<T>::abs_pos( ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "position called on [%s] without a position", debug_name() );
-            return tripoint_abs_ms::zero();
-        }
-        return saved_loc->abs_pos( static_cast<const T *>( this ) );
+    const auto location = current_location();
+    if( !location ) {
+        debugmsg( "position called on [%s] without a position", debug_name() );
+        return tripoint_abs_ms::zero();
     }
-    return loc->abs_pos( static_cast<const T *>( this ) );
+    return location->abs_pos( static_cast<const T *>( this ) );
 };
 
 

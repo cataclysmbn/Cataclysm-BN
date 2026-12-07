@@ -2430,7 +2430,6 @@ class item : public location_visitable<item>, public game_object<item>
         double bonus_from_enchantments( double base, enchantment_value_id value,
                                         bool round = false ) const;
 
-        location<item> *const current_location() const;
         /** Returns the type of location where the item is found */
         item_location_type where() const;
 
