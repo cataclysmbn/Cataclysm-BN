@@ -16,12 +16,37 @@
   {
     "type": "recipe",
     "result": "test_rock",
+    "id_suffix": "two_tools",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "tools": [
+      [ [ "test_battery_tool", 10 ] ],
+      [ [ "test_hacksaw", -1 ], [ "test_boltcutter", -1 ], [ "test_charged_sheath", 10 ] ]
+    ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
     "id_suffix": "screw_quality",
     "category": "CC_OTHER",
     "subcategory": "CSC_OTHER_OTHER",
     "skill_used": "fabrication",
     "time": "10 m",
     "qualities": [ { "id": "SCREW", "level": 1 } ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "battery_tool",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "tools": [ [ [ "test_battery_tool", 10 ] ] ],
     "components": [ [ [ "test_rock", 1 ] ] ]
   }
 ]
