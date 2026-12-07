@@ -788,7 +788,7 @@
     "phase": "solid",
     "volume": "250 ml",
     "weight": "44 g",
-    "ammo_type": "charcoal",
+    "ammo_type": "coal",
     "count": 250,
     "stack_size": 10,
     "fuel": { "energy": 30 },
