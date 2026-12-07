@@ -2423,6 +2423,27 @@ TEST_CASE("lua_map_tile_vars", "[lua][map]") {
     CHECK_FALSE(here.ter_vars(pos)->contains("lua_key"));
 }
 
+/// A sprite override only changes how a creature is drawn. Sets, reads and clears it from Lua on
+/// a real character, and checks that it is kept as a creature value, which is what gets saved.
+TEST_CASE("lua_creature_sprite_override", "[lua][sprite_override]") {
+    clear_all_state();
+    auto& you = get_avatar();
+
+    auto lua = make_lua_state();
+    auto test_data = lua.create_table();
+    test_data["target"] = static_cast<Creature*>(&you);
+    lua.globals()["test_data"] = test_data;
+
+    run_lua_test_script(lua, "sprite_override_test.lua");
+
+    CHECK(test_data.get<bool>("none_before"));
+    CHECK(test_data.get<std::string>("after_set") == "mon_zombie_dog");
+    CHECK(test_data.get<std::string>("value_after_set") == "mon_zombie_dog");
+    CHECK(test_data.get<bool>("none_after_clear"));
+    CHECK(test_data.get<bool>("none_after_empty"));
+    CHECK(you.get_value("sprite_override").empty());
+}
+
 /// Drives the decal functions and the DecalLayer enum from a real Lua script on the real map,
 /// then reads the result back from C++.
 TEST_CASE("lua_map_decals", "[lua][map][decal]") {

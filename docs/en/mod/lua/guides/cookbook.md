@@ -1085,3 +1085,23 @@ Notes:
   tiles below can paint over the part that hangs downward.
 - A tile id with no sprite in the active tileset is not drawn, and the text-only build draws nothing.
 - You can only add or read decals in the loaded area around the player.
+
+## Sprite Overrides
+
+Draw a creature with another tile, for a disguise or a transformation. Only the picture changes: the
+creature behaves as before. Unlike a decal, it follows the creature.
+
+```lua
+local you = gapi.get_avatar()
+you:set_sprite_override("mon_zombie_dog") -- any monster id or tile id
+print(you:get_sprite_override()) -- mon_zombie_dog
+you:clear_sprite_override()
+```
+
+This works for the player, NPCs and monsters, and is saved with them.
+
+- The sprite replaces the whole picture, including clothes and weapons. It is flipped to match the
+  direction the creature faces.
+- A tile id without a sprite in the active tileset is ignored, so the creature looks normal.
+- Special senses such as infrared, the minimap, the character preview and the text-only build still
+  show the original creature.

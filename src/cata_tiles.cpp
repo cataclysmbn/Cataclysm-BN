@@ -59,6 +59,7 @@
 #    include "profile.h"
 #    include "rect_range.h"
 #    include "scent_map.h"
+#    include "utils/sprite_override.h"
 #    include "sdl/temperature_heatmap.h"
 #    include "sdl_utils.h"
 #    include "sdl/sdl_wrappers.h"
@@ -6233,7 +6234,14 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
                         }
                     }
 
-                    const auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
+                    auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
+                    if( const auto sprite_id = m->get_value( sprite_override_key );
+                        !sprite_id.empty() && find_tile_looks_like( sprite_id, C_MONSTER ) ) {
+                        chosen_id = sprite_id;
+                        // The colors of this monster do not belong on another sprite.
+                        bgCol = {};
+                        fgCol = {};
+                    }
 
                     const tile_search_params tile { chosen_id, ent_category, ent_subcategory, subtile, rot_facing };
                     result = draw_from_id_string(
@@ -6529,6 +6537,15 @@ void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_
         lit_level ll,
         int &height_3d, const bool as_independent_entity )
 {
+    // A sprite override replaces the body, clothes and weapon. Previews outside the map keep the
+    // real look, and an id without a sprite is ignored.
+    if( const auto sprite_id = ch.get_value( sprite_override_key );
+        !as_independent_entity && !sprite_id.empty() && find_tile_looks_like( sprite_id, C_MONSTER ) ) {
+        const tile_search_params tile { sprite_id, C_MONSTER, empty_string, corner, ch.facing == FD_LEFT ? 4 : 0 };
+        draw_from_id_string( tile, p, std::nullopt, std::nullopt, ll, false, 0, false, height_3d );
+        return;
+    }
+
     std::string ent_name;
 
     if( ch.is_npc() ) {
