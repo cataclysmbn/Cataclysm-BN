@@ -9658,6 +9658,11 @@ bool item::allow_crafting_component() const
         } );
         return valid;
     }
+    for( const auto &flag : get_flags() ) {
+        if( flag->blocks_craft() ) {
+            return false;
+        }
+    }
 
     return contents.empty();
 }
