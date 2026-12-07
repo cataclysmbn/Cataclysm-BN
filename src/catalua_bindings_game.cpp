@@ -25,6 +25,7 @@
 #include "map/map.h"
 #include "messages.h"
 #include "monster.h"
+#include "monster_evolution/monster_evolution.h"
 #include "npc.h"
 #include "options.h"
 #include "overmap/overmapbuffer.h"
@@ -1165,6 +1166,13 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "get_option_float", []( std::string name ) -> float {
         return get_option<float>( name );
     } );
+
+    DOC( "Days by which monster evolution is ahead of the calendar. Saved with the world." );
+    luna::set_fx( lib, "get_evolution_day_offset", &monster_evolution::day_offset );
+    DOC( "Moves monster evolution ahead (positive) or behind (negative) the calendar. Replaces the previous value and is clamped to 3650 days either way. Changes monster upgrades and the time limits of monster groups, not `age_grow`. A monster that is already loaded reacts when it is next loaded." );
+    luna::set_fx( lib, "set_evolution_day_offset", &monster_evolution::set_day_offset );
+    DOC( "Current day of the evolution clock: the calendar day plus the offset. Comparable with `Monster:get_upgrade_time`." );
+    luna::set_fx( lib, "get_evolution_day", &monster_evolution::today );
 
     reg_game_api_creature_queries( lib );
     reg_game_api_world_helpers( lib );

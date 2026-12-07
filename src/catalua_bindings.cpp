@@ -820,6 +820,18 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_monster_try_move", []( const sol::table & ) {} );
 
+    DOC( "Called before a monster upgrades into another type over time.  " );
+    DOC( "Return false to deny it. The upgrade stays due and is tried again later.  " );
+    DOC( "Return a table with an `into` field (MonsterTypeId) to pick another type.  " );
+    DOC( "One catch-up can upgrade a monster several times, with one call per step.  " );
+    DOC( "Not called for monsters that monster groups spawn already evolved.  " );
+    DOC( "The hook receives a table with keys:  " );
+    DOC( "* `monster` (Monster)  " );
+    DOC( "* `from` (MonsterTypeId)  " );
+    DOC( "* `into` (MonsterTypeId): The type the game picked  " );
+    DOC_PARAMS( "params" );
+    luna::set_fx( lib, "on_monster_try_evolve", []( const sol::table & ) {} );
+
     DOC( "Called before the player uses elevator controls.  " );
     DOC( "All registered callbacks run; if any returns false, elevator use is blocked.  " );
     DOC( "Return false to block elevator use.  " );
