@@ -61,5 +61,17 @@
     "type": "ARMOR",
     "name": { "str": "TEST hood with one sleeve" },
     "covers": [ "head" ]
+  },
+  {
+    "type": "furniture",
+    "id": "test_f_small_stove",
+    "name": "TEST small stove",
+    "description": "A stove that holds a small fire.",
+    "symbol": "#",
+    "color": "red",
+    "move_cost_mod": -1,
+    "required_str": -1,
+    "max_volume": "3 L",
+    "flags": [ "TRANSPARENT", "CONTAINER", "FIRE_CONTAINER", "PLACE_ITEM" ]
   }
 ]
