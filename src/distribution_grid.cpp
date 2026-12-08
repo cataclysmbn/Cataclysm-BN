@@ -29,8 +29,7 @@ distribution_grid::distribution_grid( const std::vector<tripoint_abs_sm> &global
     for( const tripoint_abs_sm &sm_coord : submap_coords ) {
         submap *sm = mb.lookup_submap( sm_coord );
         if( sm == nullptr ) {
-            // Debugmsg already printed in mapbuffer.cpp
-            return;
+            continue;
         }
 
         for( auto &active : sm->active_furniture ) {
@@ -56,7 +55,7 @@ void distribution_grid::update( time_point to )
     for( const auto &c : contents ) {
         submap *sm = mb.lookup_submap( c.first );
         if( sm == nullptr ) {
-            return;
+            continue;
         }
 
         for( const tile_location &loc : c.second ) {
@@ -766,7 +765,7 @@ void grid_furn_transform_queue::apply( mapbuffer &mb, distribution_grid_tracker 
         submap *sm = mb.lookup_submap( p_abs_sm );
         if( sm == nullptr ) {
             // Something transforming on a non-existant map...?
-            return;
+            continue;
         }
 
         const furn_t &old_t = sm->get_furn( p_within_sm ).obj();
