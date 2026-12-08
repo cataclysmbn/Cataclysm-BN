@@ -896,6 +896,28 @@ TEST_CASE("Skill enchantments", "[magic][enchantment][skill]") {
     }
 }
 
+TEST_CASE("Value enchantment conditions", "[magic][enchantment][skill]") {
+    clear_all_state();
+    Character& guy = get_player_character();
+    clear_character(*guy.as_player(), true);
+
+    REQUIRE(guy.get_skill_level(skill_id("barter")) == 0);
+
+    SECTION("One barter skill enchantment item, condition fails") {
+        wear_item(guy, "test_relic_socks_of_conditional_speaking");
+
+        REQUIRE(guy.get_skill_level(skill_id("barter")) == 0);
+    }
+
+    SECTION("One barter skill enchantment item, condition passes") {
+        guy.set_value("TEST_ENCH_VAR", "TRUE");
+        wear_item(guy, "test_relic_socks_of_conditional_speaking");
+        wear_item(guy, "test_relic_socks_of_conditional_speaking");
+
+        REQUIRE(guy.get_skill_level(skill_id("barter")) == 4);
+    }
+}
+
 TEST_CASE("Climate Control enchantments", "[magic][enchantment]") {
     clear_all_state();
     Character& guy = get_player_character();

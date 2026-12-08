@@ -994,9 +994,27 @@ Lights will not wake up the player
   "type": "enchantment_condition", // Mandatory Type
   "condition_type": "item_and_character", // Type of condition, `global`, `item`, `character` and `item_and_character` are possible values
   "condition_function": "worn", // What function to use, generally references a hardcode or lua function
+  "condition_parameters": { // Dynamic parameters to pass to the functions
+    "var_name": "SOME_VAR", // Supports string string arrays and only string string arrays
+  },
   "condition_info": "While worn", // Enchantment condition info to display on items
 }
 ```
+
+### Configurable condition types
+
+#### Item or Character
+
+( This category means `item` or `character` are valid types)
+
+##### variable
+
+Checks for equality in an item/character variable.
+
+| Parameter | Does                        |
+| --------- | --------------------------- |
+| var_name  | Variable name to check      |
+| var_value | Equality check to complete. |
 
 ### Basegame Enchantment Condition ID List
 

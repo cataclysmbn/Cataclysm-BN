@@ -1,0 +1,10 @@
+[
+  {
+    "id": "TEST_VAR_CONDITION",
+    "type": "enchantment_condition",
+    "condition_type": "character",
+    "condition_function": "variable",
+    "condition_parameters": { "var_name": "TEST_ENCH_VAR", "var_value": "TRUE" },
+    "condition_info": "While wielding a pistol"
+  }
+]
