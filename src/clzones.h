@@ -50,6 +50,8 @@ class zone_type
 
         std::string name() const;
         std::string desc() const;
+
+        bool can_be_personal = false;
         auto color() const -> nc_color;
 
         void load( const JsonObject &jo, const std::string & );
@@ -261,10 +263,16 @@ class zone_data
         faction_id faction;
         bool invert;
         bool enabled;
+        bool temporarily_disabled;
         bool is_vehicle;
         dimension_id dim_id;
+        // For a personal zone, start and end are offsets from the player position.
         tripoint_abs_ms start;
         tripoint_abs_ms end;
+        //centered on the player
+        bool is_personal;
+        // for personal zones a cached value for the global shift to where the zone was
+        tripoint_abs_ms cached_shift;
         shared_ptr_fast<zone_options> options;
 
     public:
@@ -272,23 +280,29 @@ class zone_data
             type = zone_type_id( "" );
             invert = false;
             enabled = false;
+            temporarily_disabled = false;
             is_vehicle = false;
+            is_personal = false;
             dim_id = dimension_id();
             start = tripoint_abs_ms::zero();
             end = tripoint_abs_ms::zero();
+            cached_shift = tripoint_abs_ms::zero();
             options = nullptr;
         }
 
         zone_data( const std::string &_name, const zone_type_id &_type, const faction_id &_faction,
                    bool _invert, const bool _enabled,
                    const tripoint_abs_ms &_start, const tripoint_abs_ms &_end,
-                   shared_ptr_fast<zone_options> _options = nullptr ) {
+                   shared_ptr_fast<zone_options> _options = nullptr, bool personal = false ) {
             name = _name;
             type = _type;
             faction = _faction;
             invert = _invert;
             enabled = _enabled;
+            temporarily_disabled = false;
             is_vehicle = false;
+            is_personal = personal;
+            cached_shift = tripoint_abs_ms::zero();
             dim_id = dimension_id();
             start = _start;
             end = _end;
@@ -306,8 +320,9 @@ class zone_data
         // returns true if type is changed
         bool set_type();
         void set_position( const std::pair<tripoint_abs_ms, tripoint_abs_ms> &position,
-                           bool manual = true );
+                           bool manual = true, bool update_avatar = true );
         void set_enabled( bool enabled_arg );
+        void set_temporary_disabled( bool enabled_arg );
         void set_is_vehicle( bool is_vehicle_arg );
         void set_dimension( const dimension_id &dim_id_arg ) {
             dim_id = dim_id_arg;
@@ -348,15 +363,20 @@ class zone_data
         bool get_enabled() const {
             return enabled;
         }
+        bool get_temporarily_disabled() const {
+            return temporarily_disabled;
+        }
         bool get_is_vehicle() const {
             return is_vehicle;
         }
-        tripoint_abs_ms get_start_point() const {
-            return start;
+        bool get_is_personal() const {
+            return is_personal;
         }
-        tripoint_abs_ms get_end_point() const {
-            return end;
-        }
+        // get absolute start/end; if cached == true and this is a personal zone the
+        // cached_shift value will be used instead of the current avatar position.
+        auto get_start_point( bool cached = false ) const -> tripoint_abs_ms;
+        auto get_end_point( bool cached = false ) const -> tripoint_abs_ms;
+        void update_cached_shift();
         tripoint_abs_ms get_center_point() const;
         bool has_options() const {
             return options->has_options();
@@ -391,6 +411,8 @@ class zone_manager
         std::vector<std::pair<zone_data, zone_data *>> changed_vzones;
         //copy of original data to be re-added
         std::vector<zone_data> removed_vzones;
+        // a count of the number of personal zones the character has
+        int num_personal_zones = 0;
 
         std::map<zone_type_id, zone_type> types;
         std::unordered_map<std::string, std::unordered_set<tripoint_abs_ms>> area_cache;
@@ -417,7 +439,7 @@ class zone_manager
         void add( const std::string &name, const zone_type_id &type, const faction_id &faction,
                   bool invert, bool enabled,
                   const tripoint_abs_ms &start, const tripoint_abs_ms &end,
-                  shared_ptr_fast<zone_options> options = nullptr );
+                  shared_ptr_fast<zone_options> options = nullptr, bool personal = false );
         const zone_data *get_zone_at( const tripoint_abs_ms &where, const zone_type_id &type ) const;
         void create_vehicle_loot_zone( class vehicle &vehicle, tripoint_mnt_veh mount_point,
                                        zone_data &new_zone );
@@ -435,7 +457,9 @@ class zone_manager
         std::string get_name_from_type( const zone_type_id &type ) const;
         bool has_type( const zone_type_id &type ) const;
         bool has_defined( const zone_type_id &type, const faction_id &fac = your_fac ) const;
-        void cache_data();
+        void cache_data( bool update_avatar = true );
+        void reset_disabled();
+        void cache_avatar_location();
         void cache_vzones();
         bool has( const zone_type_id &type, const tripoint_abs_ms &where,
                   const faction_id &fac = your_fac ) const;
@@ -456,7 +480,7 @@ class zone_manager
         const zone_data *get_bottom_zone( const tripoint_abs_ms &where,
                                           const faction_id &fac = your_fac ) const;
         std::optional<std::string> query_name( const std::string &default_name = "" ) const;
-        std::optional<zone_type_id> query_type() const;
+        std::optional<zone_type_id> query_type( bool personal = false ) const;
         void swap( zone_data &a, zone_data &b );
         void rotate_zones( map &target_map, int turns );
         // list of tripoints of zones that are loot zones only
@@ -468,6 +492,8 @@ class zone_manager
         // 'direct' access to zone_manager::zones, giving direct access was nono
         std::vector<ref_zone_data> get_zones( const faction_id &fac = your_fac );
         std::vector<ref_const_zone_data> get_zones( const faction_id &fac = your_fac ) const;
+
+        bool has_personal_zones() const;
 
         bool save_zones();
         void load_zones();

@@ -7639,7 +7639,7 @@ auto vehicle::refresh_zones() -> bool {
             auto zone_pos = abs_part_location(part_idx);
             // Set the position of the zone to that part
             zone.set_position(
-                std::pair<tripoint_abs_ms, tripoint_abs_ms>(zone_pos, zone_pos), false);
+                std::pair<tripoint_abs_ms, tripoint_abs_ms>(zone_pos, zone_pos), false, true);
             new_zones.emplace(z.first, zone);
         }
         loot_zones = new_zones;

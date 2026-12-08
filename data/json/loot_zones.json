@@ -3,6 +3,7 @@
     "id": "LOOT_UNSORTED",
     "type": "LOOT_ZONE",
     "name": "Loot: Unsorted",
+    "can_be_personal": true,
     "description": "Place to drop unsorted loot.  You can use \"sort out loot\" zone-action to sort items inside.  It can overlap with Loot zones of different types.",
     "color": "yellow"
   },
@@ -10,6 +11,7 @@
     "id": "LOOT_FOOD",
     "type": "LOOT_ZONE",
     "name": "Loot: Food",
+    "can_be_personal": true,
     "description": "Destination for comestibles.  If more specific food zone is not defined, all food is moved here.",
     "color": "green"
   },
@@ -17,6 +19,7 @@
     "id": "LOOT_PFOOD",
     "type": "LOOT_ZONE",
     "name": "Loot: P.Food",
+    "can_be_personal": true,
     "description": "Destination for perishable comestibles.  Does include perishable drinks if such zone is not specified.",
     "color": "light_green"
   },
@@ -24,6 +27,7 @@
     "id": "LOOT_DRINK",
     "type": "LOOT_ZONE",
     "name": "Loot: Drink",
+    "can_be_personal": true,
     "description": "Destination for drinks.  Does include perishable drinks if such zone is not specified.",
     "color": "blue"
   },
@@ -31,6 +35,7 @@
     "id": "LOOT_PDRINK",
     "type": "LOOT_ZONE",
     "name": "Loot: P.Drink",
+    "can_be_personal": true,
     "description": "Destination for perishable drinks.",
     "color": "light_blue"
   },
@@ -38,6 +43,7 @@
     "id": "LOOT_CONTAINERS",
     "type": "LOOT_ZONE",
     "name": "Loot: Containers",
+    "can_be_personal": true,
     "description": "Destination for empty containers.",
     "color": "light_gray"
   },
@@ -45,6 +51,7 @@
     "id": "LOOT_GUNS",
     "type": "LOOT_ZONE",
     "name": "Loot: Guns",
+    "can_be_personal": true,
     "description": "Destination for guns, bows and similar weapons.",
     "color": "red"
   },
@@ -52,6 +59,7 @@
     "id": "LOOT_MAGAZINES",
     "type": "LOOT_ZONE",
     "name": "Loot: Magazines",
+    "can_be_personal": true,
     "description": "Destination for gun magazines.",
     "color": "light_red"
   },
@@ -59,6 +67,7 @@
     "id": "LOOT_AMMO",
     "type": "LOOT_ZONE",
     "name": "Loot: Ammo",
+    "can_be_personal": true,
     "description": "Destination for ammo.",
     "color": "magenta"
   },
@@ -66,6 +75,7 @@
     "id": "LOOT_WEAPONS",
     "type": "LOOT_ZONE",
     "name": "Loot: Weapons",
+    "can_be_personal": true,
     "description": "Destination for melee weapons.",
     "color": "pink"
   },
@@ -73,6 +83,7 @@
     "id": "LOOT_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Tools",
+    "can_be_personal": true,
     "description": "Destination for tools.",
     "color": "brown"
   },
@@ -80,6 +91,7 @@
     "id": "LOOT_CLOTHING",
     "type": "LOOT_ZONE",
     "name": "Loot: Clothing",
+    "can_be_personal": true,
     "description": "Destination for clothing.",
     "color": "cyan"
   },
@@ -87,6 +99,7 @@
     "id": "LOOT_DRUGS",
     "type": "LOOT_ZONE",
     "name": "Loot: Drugs",
+    "can_be_personal": true,
     "description": "Destination for drugs and other medical items.",
     "color": "white"
   },
@@ -94,6 +107,7 @@
     "id": "LOOT_BATTERY",
     "type": "LOOT_ZONE",
     "name": "Loot: Battery",
+    "can_be_personal": true,
     "description": "Destination for batteries.",
     "color": "light_cyan"
   },
@@ -101,6 +115,7 @@
     "id": "LOOT_BOOKS",
     "type": "LOOT_ZONE",
     "name": "Loot: Books",
+    "can_be_personal": true,
     "description": "Destination for books and magazines.",
     "color": "light_cyan"
   },
@@ -108,6 +123,7 @@
     "id": "LOOT_SPELLBOOKS",
     "type": "LOOT_ZONE",
     "name": "Loot: Spellbooks",
+    "can_be_personal": true,
     "description": "Destination for spellbooks and scrolls.",
     "color": "pink"
   },
@@ -122,6 +138,7 @@
     "id": "LOOT_MUTAGENS",
     "type": "LOOT_ZONE",
     "name": "Loot: Mutagens",
+    "can_be_personal": true,
     "description": "Destination for mutagens, serums, and purifiers.",
     "color": "pink"
   },
@@ -129,6 +146,7 @@
     "id": "LOOT_BIONICS",
     "type": "LOOT_ZONE",
     "name": "Loot: Bionics",
+    "can_be_personal": true,
     "description": "Destination for Compact Bionics Modules, a.k.a. CBMS.",
     "color": "light_cyan"
   },
@@ -136,6 +154,7 @@
     "id": "LOOT_VEHICLE_PARTS",
     "type": "LOOT_ZONE",
     "name": "Loot: V.Parts",
+    "can_be_personal": true,
     "description": "Destination for vehicle parts.",
     "color": "light_gray"
   },
@@ -143,6 +162,7 @@
     "id": "LOOT_OTHER",
     "type": "LOOT_ZONE",
     "name": "Loot: Other",
+    "can_be_personal": true,
     "description": "Destination for other miscellaneous items.",
     "color": "yellow"
   },
@@ -150,6 +170,7 @@
     "id": "LOOT_FUEL",
     "type": "LOOT_ZONE",
     "name": "Loot: Fuel",
+    "can_be_personal": true,
     "description": "Destination for gasoline, diesel, lamp oil and other substances used as a fuel.",
     "color": "light_red"
   },
@@ -157,6 +178,7 @@
     "id": "LOOT_SEEDS",
     "type": "LOOT_ZONE",
     "name": "Loot: Seeds",
+    "can_be_personal": true,
     "description": "Destination for seeds, stems and similar items.",
     "color": "green"
   },
@@ -164,6 +186,7 @@
     "id": "LOOT_CHEMICAL",
     "type": "LOOT_ZONE",
     "name": "Loot: Chemical",
+    "can_be_personal": true,
     "description": "Destination for chemicals.",
     "color": "light_green"
   },
@@ -171,6 +194,7 @@
     "id": "LOOT_SPARE_PARTS",
     "type": "LOOT_ZONE",
     "name": "Loot: S.Parts",
+    "can_be_personal": true,
     "description": "Destination for spare parts.",
     "color": "light_gray"
   },
@@ -178,6 +202,7 @@
     "id": "LOOT_ARTIFACTS",
     "type": "LOOT_ZONE",
     "name": "Loot: Artifacts",
+    "can_be_personal": true,
     "description": "Destination for artifacts",
     "color": "magenta"
   },
@@ -185,6 +210,7 @@
     "id": "LOOT_CORPSE",
     "type": "LOOT_ZONE",
     "name": "Loot: Corpses",
+    "can_be_personal": true,
     "description": "Destination for corpses",
     "color": "dark_gray"
   },
@@ -192,6 +218,7 @@
     "id": "LOOT_MAP",
     "type": "LOOT_ZONE",
     "name": "Loot: Maps",
+    "can_be_personal": true,
     "description": "Destination for maps.",
     "color": "light_cyan"
   },
@@ -199,6 +226,7 @@
     "id": "LOOT_WOOD",
     "type": "LOOT_ZONE",
     "name": "Loot: Wood",
+    "can_be_personal": true,
     "description": "Destination for firewood and items that can be used as such.",
     "color": "brown"
   },
@@ -206,6 +234,7 @@
     "id": "LOOT_CUSTOM",
     "type": "LOOT_ZONE",
     "name": "Loot: Custom",
+    "can_be_personal": true,
     "description": "Destination for loot with a custom filter that you can modify",
     "color": "yellow"
   },
@@ -213,6 +242,7 @@
     "id": "LOOT_IGNORE",
     "type": "LOOT_ZONE",
     "name": "Loot: Ignore",
+    "can_be_personal": true,
     "description": "Items inside of this zone are ignored by \"sort out loot\" zone-action.",
     "color": "dark_gray"
   },
@@ -220,6 +250,7 @@
     "id": "LOOT_IGNORE_FAVORITES",
     "type": "LOOT_ZONE",
     "name": "Loot: Ignore Favorites",
+    "can_be_personal": true,
     "description": "Favorite items inside of this zone are ignored by \"sort out loot\" zone-action.",
     "color": "dark_gray"
   },
@@ -227,6 +258,7 @@
     "id": "LOOT_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Other Tools",
+    "can_be_personal": true,
     "description": "Destination for other tools.",
     "color": "brown"
   },
@@ -234,6 +266,7 @@
     "id": "LOOT_ENTRY_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Entry Tools",
+    "can_be_personal": true,
     "description": "Destination for entry tools.",
     "color": "brown"
   },
@@ -241,6 +274,7 @@
     "id": "LOOT_WORKSHOP_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Workshop Tools",
+    "can_be_personal": true,
     "description": "Destination for workshop tools.",
     "color": "brown"
   },
@@ -248,6 +282,7 @@
     "id": "LOOT_COOKING_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Cooking Tools",
+    "can_be_personal": true,
     "description": "Destination for cooking tools.",
     "color": "brown"
   },
@@ -255,6 +290,7 @@
     "id": "LOOT_CHEMISTRY_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Chemistry Tools",
+    "can_be_personal": true,
     "description": "Destination for chemistry tools.",
     "color": "brown"
   },
@@ -262,6 +298,7 @@
     "id": "LOOT_FARM_TOOLS",
     "type": "LOOT_ZONE",
     "name": "Loot: Farm Tools",
+    "can_be_personal": true,
     "description": "Destination for farm tools.",
     "color": "brown"
   },
@@ -269,6 +306,7 @@
     "id": "LOOT_DEPLOYABLES",
     "type": "LOOT_ZONE",
     "name": "Loot: Deployables",
+    "can_be_personal": true,
     "description": "Destination for deployable objects.",
     "color": "light_gray"
   },
@@ -276,6 +314,7 @@
     "id": "LOOT_ELECTRONICS",
     "type": "LOOT_ZONE",
     "name": "Loot: Electronics",
+    "can_be_personal": true,
     "description": "Destination for electronics.",
     "color": "light_cyan"
   },
@@ -283,6 +322,7 @@
     "id": "LOOT_COOKING_INGREDIENTS",
     "type": "LOOT_ZONE",
     "name": "Loot: Cooking Ingredients",
+    "can_be_personal": true,
     "description": "Destination for cooking ingredients.",
     "color": "green"
   },
@@ -290,6 +330,7 @@
     "id": "LOOT_SCRAP_METAL",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Metal",
+    "can_be_personal": true,
     "description": "Destination for scrap metal.",
     "color": "light_gray"
   },
@@ -297,6 +338,7 @@
     "id": "LOOT_SCRAP_ELECTRONICS",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Electronics",
+    "can_be_personal": true,
     "description": "Destination for scrap electronics.",
     "color": "light_gray"
   },
@@ -304,6 +346,7 @@
     "id": "LOOT_SCRAP_FABRIC",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Fabric",
+    "can_be_personal": true,
     "description": "Destination for scrap fabric.",
     "color": "light_gray"
   },
@@ -311,6 +354,7 @@
     "id": "LOOT_SCRAP_WOOD",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Wood",
+    "can_be_personal": true,
     "description": "Destination for scrap wood.",
     "color": "light_gray"
   },
@@ -318,6 +362,7 @@
     "id": "LOOT_SCRAP_PLASTIC",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Plastic",
+    "can_be_personal": true,
     "description": "Destination for scrap plastic.",
     "color": "light_gray"
   },
@@ -325,6 +370,7 @@
     "id": "LOOT_SCRAP_CERAMICS",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Ceramics",
+    "can_be_personal": true,
     "description": "Destination for scrap ceramics.",
     "color": "light_gray"
   },
@@ -332,6 +378,7 @@
     "id": "LOOT_SCRAP_GLASS",
     "type": "LOOT_ZONE",
     "name": "Loot: Scrap Glass",
+    "can_be_personal": true,
     "description": "Destination for scrap glass.",
     "color": "light_gray"
   },
@@ -339,6 +386,7 @@
     "id": "LOOT_VALUABLES",
     "type": "LOOT_ZONE",
     "name": "Loot: Valuables",
+    "can_be_personal": true,
     "description": "Destination for valuables.",
     "color": "yellow"
   },
@@ -346,6 +394,7 @@
     "id": "LOOT_ROCKS",
     "type": "LOOT_ZONE",
     "name": "Loot: Rocks",
+    "can_be_personal": true,
     "description": "Destination for rocks and minerals.",
     "color": "dark_gray"
   },
@@ -353,6 +402,7 @@
     "id": "LOOT_SOIL",
     "type": "LOOT_ZONE",
     "name": "Loot: Soil",
+    "can_be_personal": true,
     "description": "Destination for soil.",
     "color": "brown"
   },

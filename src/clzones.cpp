@@ -167,6 +167,7 @@ void zone_type::load( const JsonObject &jo, const std::string & )
     mandatory( jo, was_loaded, "id", id );
     optional( jo, was_loaded, "description", desc_, "" );
     optional( jo, was_loaded, "color", color_, c_white );
+    optional( jo, was_loaded, "can_be_personal", can_be_personal );
 }
 
 shared_ptr_fast<zone_options> zone_options::create( const zone_type_id &type )
@@ -737,12 +738,20 @@ std::optional<std::string> zone_manager::query_name( const std::string &default_
     }
 }
 
-std::optional<zone_type_id> zone_manager::query_type() const
+std::optional<zone_type_id> zone_manager::query_type( bool personal ) const
 {
     const auto &types = get_manager().get_types();
     std::vector<std::pair<zone_type_id, zone_type>> types_vec;
-    std::copy( types.begin(), types.end(),
-               std::back_inserter<std::vector<std::pair<zone_type_id, zone_type>>>( types_vec ) );
+    if( personal ) {
+        for( const auto &tmp : types ) {
+            if( tmp.second.can_be_personal ) {
+                types_vec.emplace_back( tmp );
+            }
+        }
+    } else {
+        std::copy( types.begin(), types.end(),
+                   std::back_inserter<std::vector<std::pair<zone_type_id, zone_type>>>( types_vec ) );
+    }
     std::sort( types_vec.begin(), types_vec.end(),
     []( const std::pair<zone_type_id, zone_type> &lhs, const std::pair<zone_type_id, zone_type> &rhs ) {
         return localized_compare( lhs.second.name(), rhs.second.name() );
@@ -790,7 +799,7 @@ bool zone_data::set_name()
 
 bool zone_data::set_type()
 {
-    const auto maybe_type = zone_manager::get_manager().query_type();
+    const auto maybe_type = zone_manager::get_manager().query_type( is_personal );
     if( maybe_type.has_value() && maybe_type.value() != type ) {
         auto new_options = zone_options::create( maybe_type.value() );
         if( new_options->query_at_creation() ) {
@@ -805,7 +814,7 @@ bool zone_data::set_type()
 }
 
 void zone_data::set_position( const std::pair<tripoint_abs_ms, tripoint_abs_ms> &position,
-                              const bool manual )
+                              const bool manual, bool update_avatar )
 {
     if( is_vehicle && manual ) {
         debugmsg( "Tried moving a lootzone bound to a vehicle part" );
@@ -814,7 +823,35 @@ void zone_data::set_position( const std::pair<tripoint_abs_ms, tripoint_abs_ms> 
     start = position.first;
     end = position.second;
 
-    zone_manager::get_manager().cache_data();
+    zone_manager::get_manager().cache_data( update_avatar );
+}
+
+void zone_data::set_temporary_disabled( bool enabled_arg )
+{
+    temporarily_disabled = enabled_arg;
+}
+
+auto zone_data::get_start_point( bool cached ) const -> tripoint_abs_ms
+{
+    if( is_personal ) {
+        const auto shift = cached ? cached_shift : get_avatar().abs_pos();
+        return shift + tripoint_rel_ms( start.raw() );
+    }
+    return start;
+}
+
+auto zone_data::get_end_point( bool cached ) const -> tripoint_abs_ms
+{
+    if( is_personal ) {
+        const auto shift = cached ? cached_shift : get_avatar().abs_pos();
+        return shift + tripoint_rel_ms( end.raw() );
+    }
+    return end;
+}
+
+void zone_data::update_cached_shift()
+{
+    cached_shift = get_avatar().abs_pos();
 }
 
 void zone_data::set_enabled( const bool enabled_arg )
@@ -830,13 +867,16 @@ void zone_data::set_is_vehicle( const bool is_vehicle_arg )
 
 tripoint_abs_ms zone_data::get_center_point() const
 {
-    return tripoint_abs_ms( ( start.x() + end.x() ) / 2, ( start.y() + end.y() ) / 2,
-                            ( start.z() + end.z() ) / 2 );
+    const auto abs_start = get_start_point();
+    const auto abs_end = get_end_point();
+    return tripoint_abs_ms( ( abs_start.x() + abs_end.x() ) / 2, ( abs_start.y() + abs_end.y() ) / 2,
+                            ( abs_start.z() + abs_end.z() ) / 2 );
 }
 
 auto zone_data::has_inside( const tripoint_abs_ms &p ) const -> bool
 {
-    const zone_bounds bounds = make_zone_bounds( start, end );
+    // For a personal zone, start and end are offsets from the player.
+    const auto bounds = make_zone_bounds( get_start_point(), get_end_point() );
     if( p.x() < bounds.min.x() || p.x() > bounds.max.x() ||
         p.y() < bounds.min.y() || p.y() > bounds.max.y() ||
         p.z() < bounds.min.z() || p.z() > bounds.max.z() ) {
@@ -874,7 +914,7 @@ bool zone_manager::has_defined( const zone_type_id &type, const faction_id &fac 
     return type_iter != area_cache.end();
 }
 
-void zone_manager::cache_data()
+void zone_manager::cache_data( bool update_avatar )
 {
     area_cache.clear();
 
@@ -883,12 +923,48 @@ void zone_manager::cache_data()
             return;
         }
 
+        // update the current cached locations for each personal zone if requested
+        if( elem.get_is_personal() && update_avatar ) {
+            elem.update_cached_shift();
+        }
+
         auto &cache = area_cache[elem.get_type_hash()];
-        const auto points = get_zone_covered_points( elem );
+        // For personal zones use cached coords so zones remain stable during activities;
+        // update_avatar controls whether we refreshed the cache.
+        const auto points = elem.get_is_personal()
+                            ? rectangle_points( make_zone_bounds( elem.get_start_point( true ),
+                                                elem.get_end_point( true ) ) )
+                            : get_zone_covered_points( elem );
         std::ranges::for_each( points, [&]( const tripoint_abs_ms & point ) {
             cache.insert( point );
         } );
     } );
+}
+
+void zone_manager::reset_disabled()
+{
+    bool changed = false;
+    for( zone_data &elem : zones ) {
+        if( elem.get_temporarily_disabled() ) {
+            elem.set_enabled( true );
+            elem.set_temporary_disabled( false );
+            changed = true;
+        }
+    }
+
+    if( changed ) {
+        cache_data();
+    }
+}
+
+void zone_manager::cache_avatar_location()
+{
+    for( zone_data &elem : zones ) {
+        // update the current cached locations for each personal zone
+        if( elem.get_is_personal() ) {
+            elem.update_cached_shift();
+        }
+    }
 }
 
 void zone_manager::cache_vzones()
@@ -1283,30 +1359,35 @@ void flush_deferred_zones()
 
 void zone_manager::add( const std::string &name, const zone_type_id &type, const faction_id &fac,
                         const bool invert, const bool enabled, const tripoint_abs_ms &start,
-                        const tripoint_abs_ms &end, shared_ptr_fast<zone_options> options )
+                        const tripoint_abs_ms &end, shared_ptr_fast<zone_options> options, const bool personal )
 {
     zone_data new_zone = zone_data( name, type, fac, invert, enabled, start, end,
-                                    std::move( options ) );
-    //the start is a vehicle tile with cargo space
+                                    std::move( options ), personal );
     map &here = get_map();
     new_zone.set_dimension( here.get_bound_dimension() );
-    if( const std::optional<vpart_reference> vp = here.veh_at( abs_to_bub(
-                start ) ).part_with_feature( "CARGO", false ) ) {
-        // TODO:Allow for loot zones on vehicles to be larger than 1x1
-        if( start == end && query_yn( _( "Bind this zone to the cargo part here?" ) ) ) {
-            // TODO: refactor zone options for proper validation code
-            if( type == zone_FARM_PLOT || type == zone_CONSTRUCTION_BLUEPRINT ) {
-                popup( _( "You cannot add that type of zone to a vehicle." ), PF_NONE );
+    if( !personal ) {
+        //the start is a vehicle tile with cargo space
+        if( const std::optional<vpart_reference> vp = here.veh_at( abs_to_bub(
+                    start ) ).part_with_feature( "CARGO", false ) ) {
+            // TODO:Allow for loot zones on vehicles to be larger than 1x1
+            if( start == end && query_yn( _( "Bind this zone to the cargo part here?" ) ) ) {
+                // TODO: refactor zone options for proper validation code
+                if( type == zone_FARM_PLOT || type == zone_CONSTRUCTION_BLUEPRINT ) {
+                    popup( _( "You cannot add that type of zone to a vehicle." ), PF_NONE );
+                    return;
+                }
+
+                create_vehicle_loot_zone( vp->vehicle(), vp->mount(), new_zone );
                 return;
             }
-
-            create_vehicle_loot_zone( vp->vehicle(), vp->mount(), new_zone );
-            return;
         }
     }
 
-    //Create a regular zone
+    //Create a regular zone (or personal zone stored as offsets)
     zones.push_back( new_zone );
+    if( personal ) {
+        num_personal_zones++;
+    }
     cache_data();
 }
 
@@ -1314,6 +1395,10 @@ bool zone_manager::remove( zone_data &zone )
 {
     for( auto it = zones.begin(); it != zones.end(); ++it ) {
         if( &zone == &*it ) {
+            // if removing a personal zone reduce the number of counted personal zones
+            if( it->get_is_personal() ) {
+                num_personal_zones--;
+            }
             zones.erase( it );
             return true;
         }
@@ -1371,6 +1456,7 @@ auto zone_manager::remove_dimension_zones( const dimension_id &dim_id ) -> bool
         return false;
     }
     restore.cancel();
+    num_personal_zones = static_cast<int>( ranges::count_if( zones, &zone_data::get_is_personal ) );
     cache_data();
     return true;
 }
@@ -1396,6 +1482,9 @@ void zone_manager::rotate_zones( map &target_map, const int turns )
     const auto a_end = map_local_to_abs( target_map, tripoint_bub_ms( 23, 23, 0 ) );
     const point dim( 24, 24 );
     for( zone_data &zone : zones ) {
+        if( !zone.get_is_personal() ) {
+            continue;
+        }
         if( zone.get_dimension() != target_map.get_bound_dimension() ) {
             continue;
         }
@@ -1488,6 +1577,20 @@ void zone_manager::deserialize( JsonIn &jsin )
         return !is_valid;
     } ),
     zones.end() );
+
+    // Recalculate number of personal zones after loading
+    num_personal_zones = 0;
+    for( const auto &z : zones ) {
+        if( z.get_is_personal() ) {
+            num_personal_zones++;
+        }
+    }
+}
+
+bool zone_manager::has_personal_zones() const
+{
+    // if there are more than 0 personal zones
+    return num_personal_zones > 0;
 }
 
 void zone_data::serialize( JsonOut &json ) const
@@ -1499,6 +1602,8 @@ void zone_data::serialize( JsonOut &json ) const
     json.member( "invert", invert );
     json.member( "enabled", enabled );
     json.member( "is_vehicle", is_vehicle );
+    json.member( "is_personal", is_personal );
+    json.member( "cached_shift", cached_shift );
     json.member( "dimension", dim_id.str() );
     json.member( "start", start );
     json.member( "end", end );
@@ -1527,6 +1632,13 @@ void zone_data::deserialize( JsonIn &jsin )
         data.read( "is_vehicle", is_vehicle );
     } else {
         is_vehicle = false;
+    }
+    if( data.has_member( "is_personal" ) ) {
+        data.read( "is_personal", is_personal );
+        data.read( "cached_shift", cached_shift );
+    } else {
+        is_personal = false;
+        cached_shift = tripoint_abs_ms::zero();
     }
     //Legacy support
     if( data.has_member( "start_x" ) ) {
