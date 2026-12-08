@@ -399,7 +399,7 @@ struct extended_photo_def : public JsonDeserializer, public JsonSerializer {
     }
 };
 
-static std::vector<std::string> describe_character( Character *guy );
+static std::vector<std::string> describe_character( Character *you );
 static void item_save_monsters( player &p, item &it, const std::vector<monster *> &monster_vec,
                                 int photo_quality );
 static bool show_photo_selection( player &p, item &it, const std::string &var_name );
@@ -7036,7 +7036,7 @@ static extended_photo_def photo_def_for_camera_point( const tripoint_bub_ms &aim
             continue; // disallow photos with non-visible objects
         }
         monster *const mon = g->critter_at<monster>( current, false );
-        Character *guy = g->critter_at<Character>( current );
+        Character *you = g->critter_at<Character>( current );
 
         total_tiles_num++;
         if( g->m.is_outside( current ) ) {
@@ -7044,30 +7044,30 @@ static extended_photo_def photo_def_for_camera_point( const tripoint_bub_ms &aim
             outside_tiles_num++;
         }
 
-        if( guy || mon ) {
+        if( you || mon ) {
             std::string figure_appearance, figure_name, pose, pronoun_sex, figure_effects;
             Creature *creature;
             if( mon && mon->has_effect( effect_ridden ) ) {
                 // only player can ride, see monexamine::mount_pet
-                guy = &g->u;
+                you = &g->u;
                 description_figures_appearance[ mon->name() ] = "\"" + mon->type->get_description() + "\"";
             }
 
-            if( guy ) {
-                if( guy->is_hallucination() ) {
+            if( you ) {
+                if( you->is_hallucination() ) {
                     continue; // do not include hallucinations
                 }
-                if( guy->movement_mode_is( CMM_CROUCH ) ) {
+                if( you->movement_mode_is( CMM_CROUCH ) ) {
                     pose = _( "is sitting" );
                 } else {
                     pose = _( "is standing" );
                 }
-                const std::vector<std::string> vec = describe_character( guy );
+                const std::vector<std::string> vec = describe_character( you );
                 figure_appearance = join( vec, "\n\n" );
-                figure_name = guy->name;
-                pronoun_sex = guy->male ? _( "He" ) : _( "She" );
-                creature = guy;
-                character_vec.push_back( guy );
+                figure_name = you->name;
+                pronoun_sex = you->male ? _( "He" ) : _( "She" );
+                creature = you;
+                character_vec.push_back( you );
             } else {
                 if( mon->is_hallucination() || mon->type->in_species( HALLUCINATION ) ) {
                     continue; // do not include hallucinations
@@ -7283,21 +7283,21 @@ static extended_photo_def photo_def_for_camera_point( const tripoint_bub_ms &aim
     return photo;
 }
 
-static std::vector<std::string> describe_character( Character *guy )
+static std::vector<std::string> describe_character( Character *you )
 {
     std::vector<std::string> result;
-    std::string pronoun = guy->male ? _( "He" ) : _( "She" );
+    std::string pronoun = you->male ? _( "He" ) : _( "She" );
 
-    std::vector<std::string> apperance_desc = guy->get_apperance_description();
+    std::vector<std::string> apperance_desc = you->get_apperance_description();
     if( !apperance_desc.empty() ) {
         result.push_back( pronoun + _( " has " ) + enumerate_as_string( apperance_desc ) + "." );
     }
 
-    if( guy->is_armed() ) {
-        result.push_back( pronoun + _( " is wielding a " ) + guy->primary_weapon().tname() + "." );
+    if( you->is_armed() ) {
+        result.push_back( pronoun + _( " is wielding a " ) + you->primary_weapon().tname() + "." );
     }
 
-    const std::string worn_str = enumerate_as_string( guy->worn.begin(), guy->worn.end(),
+    const std::string worn_str = enumerate_as_string( you->worn.begin(), you->worn.end(),
     []( const item * const & it ) {
         return it->tname();
     } );
@@ -7307,7 +7307,7 @@ static std::vector<std::string> describe_character( Character *guy )
         result.push_back( pronoun + " " + _( "is not wearing anything." ) );
     }
     const int visibility_cap = 0;
-    const auto trait_str = guy->visible_mutations( visibility_cap );
+    const auto trait_str = you->visible_mutations( visibility_cap );
     if( !trait_str.empty() ) {
         result.push_back( _( "Traits: " ) + trait_str );
     }
@@ -7561,8 +7561,8 @@ int iuse::camera( player *p, item *it, bool, const tripoint_bub_ms & )
             }
 
             monster *const mon = g->critter_at<monster>( trajectory_point, true );
-            player *const guy = g->critter_at<player>( trajectory_point );
-            if( mon || guy || trajectory_point == aim_point ) {
+            player *const you = g->critter_at<player>( trajectory_point );
+            if( mon || you || trajectory_point == aim_point ) {
                 int dist = rl_dist( p->bub_pos(), trajectory_point );
 
                 int camera_bonus = it->has_flag( flag_CAMERA_PRO ) ? 10 : 0;
@@ -7598,14 +7598,14 @@ int iuse::camera( player *p, item *it, bool, const tripoint_bub_ms & )
                                                            z.type->in_species( HALLUCINATION ) ) ) {
                         p->add_msg_if_player( _( "Strange… there's nothing in the center of picture?" ) );
                     }
-                } else if( guy ) {
-                    if( trajectory_point == aim_point && guy->is_hallucination() ) {
-                        p->add_msg_if_player( _( "Strange… %s's not visible on the picture?" ), guy->name );
+                } else if( you ) {
+                    if( trajectory_point == aim_point && you->is_hallucination() ) {
+                        p->add_msg_if_player( _( "Strange… %s's not visible on the picture?" ), you->name );
                     } else if( !aim_bounds.is_point_inside( trajectory_point ) ) {
                         // take a photo of the monster that's in the way
-                        p->add_msg_if_player( m_warning, _( "%s got in the way of your photo." ), guy->name );
+                        p->add_msg_if_player( m_warning, _( "%s got in the way of your photo." ), you->name );
                         incorrect_focus = true;
-                    } else if( trajectory_point != aim_point ) {  // shoot past guy that will be in photo anyway
+                    } else if( trajectory_point != aim_point ) {  // shoot past someone who will be in photo anyway
                         continue;
                     }
                 }
@@ -8962,7 +8962,7 @@ int item::contain_monster( const tripoint_bub_ms &target )
     set_var( "name", string_format( _( "%s holding %s" ), type->nname( 1 ),
                                     f.type->nname() ) );
     // Need to add the weight of the empty container because item::weight uses the "weight" variable directly.
-    set_var( "weight", to_milligram( type->weight + f.get_weight() ) );
+    set_var( "weight", to_milligram( type->weight + f.get_weight() + f.get_carried_weight() ) );
     g->remove_zombie( f );
     return 0;
 }

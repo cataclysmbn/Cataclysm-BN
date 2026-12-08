@@ -48,7 +48,7 @@ static const trait_id trait_VEGETARIAN( "VEGETARIAN" );
 
 namespace
 {
-generic_factory<effect_type> all_effect_types( "Effect Types" );
+generic_factory<effect_type> all_effect_types( "Effect Types", "effect_type" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( effect_type, all_effect_types );
@@ -525,16 +525,6 @@ time_duration effect_type::get_int_dur_factor() const
 morale_type effect_type::get_morale_type() const
 {
     return morale;
-}
-
-void effect_type::finalize_all()
-{
-    all_effect_types.finalize();
-}
-
-void effect_type::check_consistency()
-{
-    all_effect_types.check();
 }
 
 void effect_type::check() const
@@ -1454,16 +1444,6 @@ void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
     optional( jo, was_loaded, "effects_on_remove", effects_on_remove, decayed_effect_reader() );
     optional( jo, was_loaded, "base_enchantments", base_enchantments, enchantment_reader() );
     optional( jo, was_loaded, "scaling_enchantments", scaling_enchantments, enchantment_reader() );
-}
-
-void effect_type::load_effect_types( const JsonObject &jo, const std::string &src )
-{
-    all_effect_types.load( jo, src );
-}
-
-void effect_type::reset()
-{
-    all_effect_types.reset();
 }
 
 const std::vector<effect_type> &effect_type::get_all()

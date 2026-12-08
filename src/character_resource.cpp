@@ -22,15 +22,11 @@
 
 namespace
 {
-generic_factory<character_resource> all_character_resources( "Character Resource" );
+auto all_character_resources = generic_factory<character_resource>( "Character Resource",
+                               "character_resource" );
 }
 
 IMPLEMENT_STRING_AND_INT_IDS( character_resource, all_character_resources );
-
-void character_resource::load_character_resources( const JsonObject &jo, const std::string &src )
-{
-    all_character_resources.load( jo, src );
-}
 
 void character_resource::load( const JsonObject &jo, const std::string &src )
 {
@@ -54,15 +50,10 @@ void character_resource::check() const
     }
 }
 
-void character_resource::check_consistency() { all_character_resources.check(); }
-
-
 auto character_resource::get_all() -> std::vector<character_resource>
 {
     return all_character_resources.get_all();
 }
-
-void character_resource::reset() { all_character_resources.reset(); }
 
 /** Sums the two terms, being careful to not trigger overflow.
  * Doesn't handle underflow.

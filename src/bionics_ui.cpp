@@ -113,6 +113,27 @@ bionic_ui_sort_mode pick_sort_mode()
     return bionic_ui_sort_mode::NONE;
 }
 
+/// Returns the bionic menu input context with all menu actions registered.
+/// Use it to find the keys that the menu reads as actions.
+auto bionics_input_context() -> input_context
+{
+    auto ctxt = input_context( "BIONICS" );
+    ctxt.register_updown();
+    ctxt.register_action( "ANY_INPUT" );
+    ctxt.register_action( "TOGGLE_EXAMINE" );
+    ctxt.register_action( "REASSIGN" );
+    ctxt.register_action( "NEXT_TAB" );
+    ctxt.register_action( "PREV_TAB" );
+    ctxt.register_action( "CONFIRM" );
+    ctxt.register_action( "QUIT" );
+    ctxt.register_action( "HELP_KEYBINDINGS" );
+    ctxt.register_action( "TOGGLE_SAFE_FUEL" );
+    ctxt.register_action( "TOGGLE_SPRITE" );
+    ctxt.register_action( "TOGGLE_AUTO_START" );
+    ctxt.register_action( "SORT" );
+    return ctxt;
+}
+
 } // namespace
 
 bool bionic_sort_less::operator()( const bionic &lhs, const bionic &rhs ) const
@@ -179,7 +200,10 @@ static bionic *bionic_by_invlet( bionic_collection &bionics, const int ch )
 
 char get_free_invlet( bionic_collection &bionics )
 {
-    for( auto &inv_char : bionic_chars ) {
+    // Skip letters bound to a bionic menu action, e.g. `q` (quit)
+    const auto free_chars = bionics_input_context().get_available_single_char_hotkeys(
+                                bionic_chars.get_allowed_chars() );
+    for( auto &inv_char : free_chars ) {
         if( bionic_by_invlet( bionics, inv_char ) == nullptr ) {
             return inv_char;
         }
@@ -636,20 +660,7 @@ void show_bionics_ui( Character &who )
     bionic_menu_mode menu_mode = ACTIVATING;
     int max_scroll_position = 0;
 
-    input_context ctxt( "BIONICS" );
-    ctxt.register_updown();
-    ctxt.register_action( "ANY_INPUT" );
-    ctxt.register_action( "TOGGLE_EXAMINE" );
-    ctxt.register_action( "REASSIGN" );
-    ctxt.register_action( "NEXT_TAB" );
-    ctxt.register_action( "PREV_TAB" );
-    ctxt.register_action( "CONFIRM" );
-    ctxt.register_action( "QUIT" );
-    ctxt.register_action( "HELP_KEYBINDINGS" );
-    ctxt.register_action( "TOGGLE_SAFE_FUEL" );
-    ctxt.register_action( "TOGGLE_SPRITE" );
-    ctxt.register_action( "TOGGLE_AUTO_START" );
-    ctxt.register_action( "SORT" );
+    auto ctxt = bionics_input_context();
 
     ui.on_redraw( [&]( const ui_adaptor & ) {
         if( hide ) {

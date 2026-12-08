@@ -32,17 +32,11 @@ class character_resource
         };
         character_resource() = default;
 
-        static void load_character_resources( const JsonObject &jo, const std::string &src );
-
         void load( const JsonObject &jo, const std::string &src );
-
-        static void check_consistency();
 
         void check() const;
 
         static auto get_all() -> std::vector<character_resource>;
-
-        static void reset();
 
         character_resource_id id;
 

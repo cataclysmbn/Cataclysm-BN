@@ -39,3 +39,18 @@ TEST_CASE("keeps_morale_consistent_when_damage_raises_chronic_pain", "[morale]")
         REQUIRE(dummy.check_and_recover_morale());
     }
 }
+
+/// Checks that morale stays consistent when adrenaline ends.
+/// Adrenaline sets perceived pain to 0. Before the fix, morale kept 0 after adrenaline was
+/// removed, and the player got "player_morale::perceived_pain is inconsistent".
+/// The test gives 20 pain, adds and removes adrenaline, and checks morale.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5597
+TEST_CASE("keeps_morale_consistent_when_adrenaline_ends", "[morale]") {
+    npc dummy;
+    dummy.set_pain(20);
+    dummy.add_effect(efftype_id("adrenaline"), 1_minutes);
+    REQUIRE(dummy.get_perceived_pain() == 0);
+    dummy.remove_effect(efftype_id("adrenaline"));
+    REQUIRE(dummy.get_perceived_pain() > 0);
+    CHECK(dummy.check_and_recover_morale());
+}

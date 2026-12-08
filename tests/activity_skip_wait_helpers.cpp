@@ -191,3 +191,11 @@ auto start_cracking(const time_duration& duration) -> void {
     g->u.assign_activity(activity_id("ACT_CRACKING"), to_moves<int>(duration));
     g->u.activity->placement = bub_to_abs(safe);
 }
+
+auto start_auto_mining(const time_duration& duration) -> void {
+    const auto rock = g->u.bub_pos() + point_west;
+    g->m.ter_set(rock, ter_id("t_rock"));
+    g->u.assign_activity(activity_id("ACT_PICKAXE"), to_moves<int>(duration * 2), 0);
+    g->u.activity->placement = bub_to_abs(rock);
+    g->u.defer_move(rock);
+}

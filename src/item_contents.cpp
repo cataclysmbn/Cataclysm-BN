@@ -101,7 +101,7 @@ bool item_contents::spill_contents( const tripoint_bub_ms &pos )
     return true;
 }
 
-void item_contents::handle_liquid_or_spill( Character &guy )
+void item_contents::handle_liquid_or_spill( Character &you )
 {
     const bool had_items = !items.empty();
     for( auto iter = items.begin(); iter != items.end(); ) {
@@ -112,7 +112,7 @@ void item_contents::handle_liquid_or_spill( Character &guy )
         } else {
             detached_ptr<item> det;
             iter = items.erase( iter, &det );
-            guy.i_add_or_drop( std::move( det ) );
+            you.i_add_or_drop( std::move( det ) );
         }
     }
     if( had_items ) {

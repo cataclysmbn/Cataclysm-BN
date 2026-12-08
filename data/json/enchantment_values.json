@@ -386,8 +386,8 @@
     "increase_good": false
   },
   {
-    "id": "PAIN_GOOD",
-    "copy-from": "PAIN_GOOD",
+    "id": "PAIN_LOSS",
+    "copy-from": "PAIN_LOSS",
     "type": "enchantment_value",
     "increase_good": true
   },
@@ -625,13 +625,13 @@
   {
     "id": "RANGED_RELOAD_TIME",
     "type": "enchantment_value",
-    "desc": "Affects Ranged Weapon Reload Time"
+    "desc": "Affects Ranged Weapon Reload Time",
+    "increase_good": false
   },
   {
     "id": "RANGED_AIM_SPEED",
     "type": "enchantment_value",
-    "desc": "Affects Ranged Weapon Aim Speed",
-    "increase_good": false
+    "desc": "Affects Ranged Weapon Aim Speed"
   },
   {
     "id": "SKILL_LEVEL",

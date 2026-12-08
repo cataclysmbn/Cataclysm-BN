@@ -52,8 +52,6 @@ class zone_type
         std::string desc() const;
         auto color() const -> nc_color;
 
-        static void reset_zones();
-        static void load_zones( const JsonObject &jo, const std::string &src );
         void load( const JsonObject &jo, const std::string & );
         /**
          * All spells in the game.

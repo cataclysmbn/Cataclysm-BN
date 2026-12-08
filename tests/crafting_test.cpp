@@ -15,6 +15,7 @@
 #include "craft_command.h"
 #include "crafting.h"
 #include "distribution_grid.h"
+#include "flag.h"
 #include "game.h"
 #include "item.h"
 #include "itype.h"
@@ -1365,4 +1366,58 @@ TEST_CASE("crafting drains a UPS for a UPS-modded tool", "[crafting][ups]") {
     const int before = ups_ptr->ammo_remaining();
     CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
     CHECK(ups_ptr->ammo_remaining() < before);
+}
+
+/// Checks that an item with a `blocks_crafting` flag is not a crafting component. Give the flag to
+/// a rag (counted by charges), a gun, a battery magazine and a pipe. Each item must be a component
+/// before it gets the flag, and must not be one after. Guns, battery magazines and items counted by
+/// charges skip the contents check, so put the flag check before those cases.
+TEST_CASE("excludes_items_with_blocks_crafting_flag_from_components", "[crafting]") {
+    const auto blocks = flag_id("TEST_BLOCKS_CRAFTING");
+    for (const auto* id : {"rag", "glock_19", "test_battery_cell", "test_pipe"}) {
+        CAPTURE(id);
+        auto it = item::spawn(id);
+        CHECK(is_crafting_component(*it));
+        it->set_flag(blocks);
+        CHECK_FALSE(is_crafting_component(*it));
+    }
+}
+
+namespace {
+
+/// Crafts the result of a recipe that has the NUTRIENT_OVERRIDE flag, and returns the result.
+auto craft_conjured(const std::string& recipe, const std::string& result) -> item& {
+    clear_all_state();
+    clear_map();
+    clear_avatar();
+    auto& you = get_avatar();
+    const auto& conjure = recipe_id(recipe).obj();
+    you.learn_recipe(&conjure);
+    auto components = std::vector<detached_ptr<item>>{};
+    components.push_back(item::spawn("test_rock"));
+    auto& craft = you.i_add(make_food_craft_with_components(conjure, std::move(components)));
+    craft.set_counter(10'000'000);
+    resume_and_finish_craft(you, craft);
+    const auto results = finished_foods(you, itype_id(result));
+    REQUIRE(results.size() == 1);
+    return *results.front();
+}
+
+} // namespace
+
+/// Checks the results of recipes that have the NUTRIENT_OVERRIDE flag, such as a conjured rock.
+/// Only food uses the flag. A conjured rock must not have the flag.
+/// It must stack with a rock that the player finds.
+/// A conjured food keeps the flag, so its info does not say that nutrition varies.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3166
+TEST_CASE("conjured_non_food_stacks_with_found_items", "[crafting]") {
+    SECTION("rock") {
+        const auto& rock = craft_conjured("test_rock_conjured", "test_rock");
+        CHECK_FALSE(rock.has_flag(flag_NUTRIENT_OVERRIDE));
+        CHECK(rock.stacks_with(*item::spawn_temporary("test_rock")));
+    }
+    SECTION("food") {
+        CHECK(
+            craft_conjured("test_spread_conjured", "test_spread").has_flag(flag_NUTRIENT_OVERRIDE));
+    }
 }
