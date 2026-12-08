@@ -172,9 +172,64 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
         return;
     }
     avatar &you = get_avatar();
+	if( pending_reload_moves > 0 && pending_reload_target && pending_reload_ammo ) {
+        const int spend = std::min( you.moves, pending_reload_moves );
+        you.moves -= spend;
+        pending_reload_moves -= spend;
+        if( pending_reload_moves > 0 ) {
+            act.interruptable_with_kb = true;
+            return;   // keep reloading next turn
+        }
+        pending_reload_target->reload( you, *pending_reload_ammo, pending_reload_qty );
+		pending_reload_target = safe_reference<item>();
+        pending_reload_ammo = safe_reference<item>();
+        pending_reload_qty = 0;
+		// Verify the deferred reload actually worked.  If not, abort rather than loop.
+        if( !get_weapon() || !get_weapon()->ammo_sufficient() ) {
+            aborted = true;
+            progress.pop();
+            return;
+        }
+        // fall through to normal logic — practice branch fires this turn
+    }
+	item *weapon = get_weapon();
+    if( !weapon ) {
+        aborted = true;
+        progress.pop();
+        return;
+    }
 
-    item *weapon = get_weapon();
-    if( !weapon || !avatar_action::can_fire_weapon( you, get_map(), *weapon ) ) {
+    // Practice mode: empty gun needs a reload before it can fire.  Try now,
+    // or defer across turns if the reload costs more moves than we have.
+    if( practice_shots_remaining > 0 && !weapon->ammo_sufficient() ) {
+        auto result = reload::discover_ammo( you, *weapon );
+        for( const item_reload_option &opt : result.options ) {
+            if( !opt ) {
+                continue;
+            }
+            if( opt.moves() <= you.moves ) {
+                you.moves -= opt.moves();
+                opt.target->reload( you, *opt.ammo, opt.qty() );
+                if( !weapon->ammo_sufficient() ) {
+                    continue;   // option didn't help; try next
+                }
+                act.interruptable_with_kb = true;
+                return;   // reloaded — fire next turn
+            }
+            pending_reload_target = safe_reference<item>( opt.target );
+            pending_reload_ammo   = safe_reference<item>( opt.ammo );
+            pending_reload_qty    = opt.qty();
+            pending_reload_moves  = opt.moves();
+            act.interruptable_with_kb = true;
+            return;   // deferred — spend moves over turns
+        }
+        add_msg( m_info, _( "Practice interrupted: no usable ammo." ) );
+        aborted = true;
+        progress.pop();
+        return;
+    }
+
+    if( !avatar_action::can_fire_weapon( you, get_map(), *weapon ) ) {
         aborted = true;
         progress.pop();
         return;
@@ -188,6 +243,33 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
             return;
         }
     }
+	// Practice mode: subsequent shots fire at the stored target without re-prompting.
+    // Careful: spend up to half the needed moves this turn, then fire regardless.
+    // Precise: keep steadying across turns until recoil reaches 0, then fire.
+    // Safety: if no moves were available at all, fire anyway (cannot stall).
+    if( practice_shots_remaining > 0 && practice_target.has_value() ) {
+        const double target_recoil = practice_aim_mode == 2 ? 0.0
+                                   : practice_aim_mode == 1 ? you.recoil / 2.0
+                                   : you.recoil;
+        const double need = you.recoil - target_recoil;
+        const bool can_aim = need > 0.01 && you.moves > 0;
+        if( can_aim ) {
+            const int spend = std::min( you.moves,
+                std::max( 1, static_cast<int>( std::ceil( need ) ) ) );
+            you.moves -= spend;
+            you.recoil = std::max( target_recoil, you.recoil - spend );
+        }
+        // Precise holds the shot until fully steady; regular/careful fire anyway.
+        if( can_aim && practice_aim_mode == 2 && you.recoil > 0.01 ) {
+            act.interruptable_with_kb = true;
+            return;
+        }
+        fin_trajectory = { *practice_target };
+        progress.pop();
+        act.interruptable_with_kb = true;
+        return;
+    }
+	
     g->temp_exit_fullscreen();
     target_handler::trajectory trajectory;
     if( const auto shape_gen = ranged::get_shape_factory( *weapon ) ) {
@@ -223,8 +305,6 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
     }
     if( aborted ) {
         if( reload_requested ) {
-            // Reload the gun / select different arrows
-            // May assign ACT_RELOAD
             avatar_action::reload_wielded( true );
         }
         restore_view();
@@ -233,13 +313,10 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
 
     // Fire!
     gun_mode gun = weapon->gun_current_mode();
-
     item *ammo_loc = reload_loc ? &*reload_loc : nullptr;
-
     int shots_fired = ranged::fire_gun( who, fin_trajectory.back(), gun.qty, *gun, ammo_loc );
 
     if( shots_fired > 0 ) {
-        // TODO: bionic power cost of firing should be derived from a value of the relevant weapon.
         if( bp_cost_per_shot > 0_J ) {
             who.mod_power_level( -bp_cost_per_shot * shots_fired );
         }
@@ -248,19 +325,91 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         }
     }
 
+	if( practice_shots_remaining > 0 ) {
+		if( shots_fired <= 0 ) {
+            if( weapon->ammo_sufficient() ) {
+                // Jammed or misfired with ammo present — reload cannot help.
+                add_msg( m_info, _( "Practice interrupted: gun jammed or misfired." ) );
+                restore_view();
+                return;
+            }
+            auto result = reload::discover_ammo( who, *weapon );
+            for( const item_reload_option &opt : result.options ) {
+                if( !opt ) {
+                    continue;
+                }
+
+                auto aim_actor = std::make_unique<aim_activity_actor>();
+                aim_actor->practice_shots_remaining = practice_shots_remaining;
+                aim_actor->practice_target = practice_target;
+                aim_actor->practice_aim_mode = practice_aim_mode;
+                aim_actor->fake_weapon = std::move( fake_weapon );
+                aim_actor->bp_cost_per_shot = bp_cost_per_shot;
+                aim_actor->stamina_cost_per_shot = stamina_cost_per_shot;
+                aim_actor->initial_view_offset = initial_view_offset;
+				
+						   
+                if( opt.moves() <= who.moves ) {
+                    // Sync: try it, verify the gun can actually fire afterwards.
+                    who.moves -= opt.moves();
+                    opt.target->reload( who, *opt.ammo, opt.qty() );
+                    if( !weapon->ammo_sufficient() ) {
+                        // Reload gave nothing useful (wrong target, etc.).  Try next option.
+                        // Moves are already spent — that's fine, don't refund.
+                        continue;
+                    }
+                    who.assign_activity(
+                        std::make_unique<player_activity>( std::move( aim_actor ) ), false );
+                    restore_view();
+                    return;
+                } else {
+                    // Deferred: can't verify yet, trust the option and hope the pending path works.
+                    aim_actor->pending_reload_target = safe_reference<item>( opt.target );
+                    aim_actor->pending_reload_ammo   = safe_reference<item>( opt.ammo );
+                    aim_actor->pending_reload_qty    = opt.qty();
+                    aim_actor->pending_reload_moves  = opt.moves();
+                    who.assign_activity(
+                        std::make_unique<player_activity>( std::move( aim_actor ) ), false );
+                    restore_view();
+                    return;
+                }
+            }
+            add_msg( m_info, _( "Practice interrupted: no usable ammo." ) );
+            restore_view();
+            return;
+        }
+		
+		// ===== LEVEL 2 REPLACEMENT ENDS HERE =====
+
+        if( --practice_shots_remaining == 0 ) {
+            add_msg( m_info, _( "Practice complete." ) );
+            restore_view();
+            return;
+        }
+        auto aim_actor = std::make_unique<aim_activity_actor>();
+        aim_actor->practice_shots_remaining = practice_shots_remaining;
+        aim_actor->practice_target = fin_trajectory.back();
+        aim_actor->practice_aim_mode = practice_aim_mode;
+        aim_actor->fake_weapon = std::move( fake_weapon );
+        aim_actor->bp_cost_per_shot = bp_cost_per_shot;
+        aim_actor->stamina_cost_per_shot = stamina_cost_per_shot;
+        aim_actor->initial_view_offset = initial_view_offset;
+        who.assign_activity( std::make_unique<player_activity>( std::move( aim_actor ) ), false );
+        restore_view();
+        return;
+    }
+
     if( !get_option<bool>( "AIM_AFTER_FIRING" ) || who.get_power_level() < bp_cost_per_shot ) {
         restore_view();
         return;
     }
 
-    // re-enter aiming UI with same parameters
     std::unique_ptr<aim_activity_actor> aim_actor = std::make_unique<aim_activity_actor>();
     aim_actor->abort_if_no_targets = true;
     aim_actor->fake_weapon = std::move( this->fake_weapon );
     aim_actor->bp_cost_per_shot = this->bp_cost_per_shot;
     aim_actor->initial_view_offset = this->initial_view_offset;
 
-    // if invalid target or it's dead - reset it so a new one is acquired
     shared_ptr_fast<Creature> last_target = who.last_target.lock();
     if( last_target && last_target->is_dead_state() ) {
         who.last_target.reset();
@@ -292,6 +441,13 @@ void aim_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "aborted", aborted );
     jsout.member( "reload_requested", reload_requested );
     jsout.member( "abort_if_no_targets", abort_if_no_targets );
+    jsout.member( "practice_shots_remaining", practice_shots_remaining );
+    jsout.member( "practice_target", practice_target );
+    jsout.member( "practice_aim_mode", practice_aim_mode );
+    jsout.member( "pending_reload_target", pending_reload_target );   // <-- NEW
+    jsout.member( "pending_reload_ammo", pending_reload_ammo );       // <-- NEW
+    jsout.member( "pending_reload_qty", pending_reload_qty );         // <-- NEW
+    jsout.member( "pending_reload_moves", pending_reload_moves );     // <-- NEW
 
     jsout.end_object();
 }
@@ -317,6 +473,13 @@ std::unique_ptr<activity_actor> aim_activity_actor::deserialize( JsonIn &jsin )
     data.read( "aborted", actor->aborted );
     data.read( "reload_requested", actor->reload_requested );
     data.read( "abort_if_no_targets", actor->abort_if_no_targets );
+    data.read( "practice_shots_remaining", actor->practice_shots_remaining );
+    data.read( "practice_target", actor->practice_target );
+    data.read( "practice_aim_mode", actor->practice_aim_mode );
+    data.read( "pending_reload_target", actor->pending_reload_target );   // <-- NEW
+    data.read( "pending_reload_ammo", actor->pending_reload_ammo );       // <-- NEW
+    data.read( "pending_reload_qty", actor->pending_reload_qty );         // <-- NEW
+    data.read( "pending_reload_moves", actor->pending_reload_moves );     // <-- NEW
 
     return actor;
 }

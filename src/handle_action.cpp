@@ -1,4 +1,5 @@
 #include "action.h"
+#include "activity_actor_definitions.h"
 #include "advanced_inv.h"
 #include "animation.h"
 #include "armor_layers.h"
@@ -57,6 +58,7 @@
 #include "map/map_selector.h"
 #include "map/mapdata.h"
 #include "map_memory.h"
+#include "reload/reload.h"
 #include "utils/mapsharing.h"
 #include "messages.h"
 #include "monster.h"
@@ -1929,9 +1931,6 @@ void game::open_consume_item_menu()
 
 static void firing_practice( avatar &you )
 {
-    constexpr int shots = 10;     // number of practice shots
-    constexpr int distance = 5;   // aim point, tiles away
-
     item &gun = you.primary_weapon();
     if( !gun.is_gun() ) {
         add_msg( m_info, _( "You need to wield a gun to practice firing." ) );
@@ -1941,37 +1940,71 @@ static void firing_practice( avatar &you )
         !query_yn( _( "There are hostiles nearby.  Practice anyway?" ) ) ) {
         return;
     }
-    const auto dir = choose_adjacent( _( "Fire practice shots in which direction?" ) );
-    if( !dir ) {
+
+	int max_shots = 100;
+    {
+        itype_id gun_ammo = gun.ammo_current();
+        if( gun_ammo == itype_id::NULL_ID() ) {
+            gun_ammo = gun.ammo_default();
+        }
+        if( gun_ammo != itype_id::NULL_ID() && gun.ammo_required() > 0 ) {
+            int available = gun.ammo_remaining();
+            for( const item *it : you.all_items() ) {
+                if( it == &gun ) {
+                    continue;
+                }
+                if( it->is_magazine() && it->ammo_remaining() > 0 &&
+                    it->ammo_current() == gun_ammo ) {
+                    available += it->ammo_remaining();
+                } else if( it->is_ammo() && it->typeId() == gun_ammo ) {
+                    available += it->count();
+                }
+            }
+            max_shots = std::clamp( available / gun.ammo_required(), 1, 100 );
+        }
+    }
+
+    int shots = 10;
+    if( !query_int( shots, 10,
+                    string_format( _( "How many practice shots? (1-%d)" ), max_shots ) ) ) {
         return;
     }
-    const tripoint_bub_ms origin = you.bub_pos();
-    const int dx = dir->x() - origin.x();
-    const int dy = dir->y() - origin.y();
-    if( dx == 0 && dy == 0 ) {
+    shots = std::clamp( shots, 1, max_shots );
+
+    uilist amenu;
+    amenu.text = _( "How carefully do you aim before each shot?" );
+    amenu.addentry( 0, true, 'r', _( "Regular aim (fire as soon as ready)" ) );
+    amenu.addentry( 1, true, 'c', _( "Careful aim (steady halfway)" ) );
+    amenu.addentry( 2, true, 'p', _( "Precise aim (fully steady)" ) );
+    amenu.query();
+    if( amenu.ret < 0 ) {
         return;
     }
-    const tripoint_bub_ms target( origin.x() + dx * distance,
-                                  origin.y() + dy * distance, origin.z() );
-    int fired = 0;
-    for( int i = 0; i < shots; ++i ) {
-        // Pre-checks avoid fire_gun's debugmsg on an empty gun.
-        if( gun.ammo_required() > 0 && gun.ammo_remaining() < gun.ammo_required() ) {
-            add_msg( m_info, _( "Out of ammo." ) );
+
+    auto actor = aim_activity_actor::use_wielded();
+    actor->practice_shots_remaining = shots;
+    actor->practice_aim_mode = amenu.ret;
+
+    // If the gun is empty, queue a reload to happen before the first shot.
+    if( !gun.ammo_sufficient() ) {
+        auto result = reload::discover_ammo( you, gun );
+        for( const item_reload_option &opt : result.options ) {
+            if( !opt ) {
+                continue;
+            }
+            actor->pending_reload_target = safe_reference<item>( opt.target );
+            actor->pending_reload_ammo   = safe_reference<item>( opt.ammo );
+            actor->pending_reload_qty    = opt.qty();
+            actor->pending_reload_moves  = opt.moves();
             break;
         }
-        if( gun.get_gun_ups_drain() > 0 &&
-            you.charges_of( itype_id( "UPS" ) ) < gun.get_gun_ups_drain() ) {
-            add_msg( m_info, _( "Not enough UPS charge." ) );
-            break;
+        if( !actor->pending_reload_target ) {
+            add_msg( m_info, _( "No ammo available for practice." ) );
+            return;
         }
-        const int n = ranged::fire_gun( you, target, 1 );
-        if( n <= 0 ) {
-            break;   // jam, misfire, etc.
-        }
-        fired += n;
     }
-    add_msg( m_info, _( "Practice complete: %d shot(s) fired." ), fired );
+
+    you.assign_activity( std::make_unique<player_activity>( std::move( actor ) ), false );
 }
 
 bool game::handle_action()
