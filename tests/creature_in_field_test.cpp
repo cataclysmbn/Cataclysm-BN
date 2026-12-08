@@ -158,6 +158,9 @@ TEST_CASE("keeps_boomer_bile_out_of_nbc_sealed_vehicles", "[field][vehicle]") {
     const auto pos = board_seat(vpart_id("test_NBC_seal"), sealed);
 
     auto& burster = spawn_test_monster("mon_test_special_attack", pos + tripoint_rel_ms::east());
+    // Kill the burster first, as the game does before a death function. mdeath::boomer stumbles
+    // live monsters next to it, and it can move a live burster one tile away from the seat.
+    burster.set_hp(0);
     mdeath::boomer(burster);
 
     CHECK(get_avatar().has_effect(efftype_id("boomered")) == !sealed);
