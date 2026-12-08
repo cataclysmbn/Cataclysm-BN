@@ -202,13 +202,11 @@ bool monster::is_immune_field( const field_type_id &fid ) const
 bool monster::will_move_to( const tripoint_bub_ms &p ) const
 {
     if( g->m.impassable( p ) ) {
-        auto above_p = p + tripoint_above;
         if( digging() ) {
             if( !g->m.has_flag( "BURROWABLE", p ) ) {
                 return false;
             }
-        } else if( !( can_climb() && g->m.has_flag( "CLIMBABLE", p ) &&
-                      !g->m.has_floor_or_support( above_p ) ) ) {
+        } else if( !( can_climb() && map_funcs::can_climb_over( g->m, p ) ) ) {
             return false;
         }
     }
@@ -1186,7 +1184,8 @@ monster_action_t monster::decide_action() const
     // Vehicle harness / pet-in-moving-vehicle checks (reads only).
     // execute_action() handles the remove_effect(effect_harnessed) write.
     const auto vp = g->m.veh_at( pos );
-    if( vp && vp->vehicle().is_moving() && vp->vehicle().get_pet( vp->part_index() ) ) {
+    if( friendly != 0 && vp && vp->vehicle().is_moving() &&
+        vp->vehicle().get_pet( vp->part_index() ) ) {
         action.kind      = monster_action_kind::idle;
         action.move_cost = moves;
         return action;
@@ -1763,7 +1762,7 @@ void monster::execute_action( const monster_action_t &action )
         const auto vp2        = g->m.veh_at( bub_pos() );
         const bool harness_part = static_cast<bool>(
                                       vp2.part_with_feature( "ANIMAL_CTRL", true ) );
-        if( vp2 && vp2->vehicle().is_moving() &&
+        if( friendly != 0 && vp2 && vp2->vehicle().is_moving() &&
             vp2->vehicle().get_pet( vp2->part_index() ) ) {
             moves = 0;
             return;
@@ -2437,13 +2436,13 @@ bool monster::attack_at( const tripoint_bub_ms &p )
         return false;
     }
 
-    npc *const guy = g->critter_at<npc>( p );
-    if( guy && type->melee_dice > 0 ) {
+    npc *const npc_ = g->critter_at<npc>( p );
+    if( npc_ && type->melee_dice > 0 ) {
         // For now we're always attacking NPCs that are getting into our
         // way. This is consistent with how it worked previously, but
         // later on not hitting allied NPCs would be cool.
-        guy->on_attacked( *this ); // allow NPC hallucination to be one shot by monsters
-        melee_attack( *guy );
+        npc_->on_attacked( *this ); // allow NPC hallucination to be one shot by monsters
+        melee_attack( *npc_ );
         return true;
     }
 
@@ -2501,10 +2500,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
 
     // Allows climbing monsters to move on terrain with movecost <= 0
     Creature *critter = g->critter_at( destination, is_hallucination() );
-    if( g->m.has_flag( "CLIMBABLE", destination ) ) {
-        auto above_dest = destination + tripoint_above;
-        if( g->m.impassable( destination ) && critter == nullptr &&
-            !g->m.has_floor_or_support( above_dest ) ) {
+    if( map_funcs::can_climb_over( g->m, destination ) ) {
+        if( g->m.impassable( destination ) && critter == nullptr ) {
             if( flies() ) {
                 moves -= 100;
                 force = true;

@@ -81,11 +81,6 @@ class start_location
 namespace start_locations
 {
 
-void load( const JsonObject &jo, const std::string &src );
-void finalize_all();
-void check_consistency();
-void reset();
-
 const std::vector<start_location> &get_all();
 
 } // namespace start_locations

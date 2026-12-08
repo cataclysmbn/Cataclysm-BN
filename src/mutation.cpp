@@ -1566,10 +1566,10 @@ void Character::remove_child_flag( const trait_id &flag )
     }
 }
 
-static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, bool strong )
+static mutagen_rejection try_reject_mutagen( Character &you, const item &it, bool strong )
 {
-    if( guy.has_trait( trait_MUTAGEN_AVOID ) ) {
-        guy.add_msg_if_player( m_warning,
+    if( you.has_trait( trait_MUTAGEN_AVOID ) ) {
+        you.add_msg_if_player( m_warning,
                                //~ "Uh-uh" is a sound used for "nope", "no", etc.
                                _( "After what happened that last time?  uh-uh.  You're not drinking that chemical stuff." ) );
         return mutagen_rejection::rejected;
@@ -1585,44 +1585,44 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
         return mutagen_rejection::accepted;
     }
 
-    if( guy.has_trait( trait_THRESH_MYCUS ) ) {
-        guy.add_msg_if_player( m_info, _( "This is a contaminant.  We reject it from the Mycus." ) );
-        if( guy.has_trait( trait_M_SPORES ) || guy.has_trait( trait_M_FERTILE ) ||
-            guy.has_trait( trait_M_BLOSSOMS ) || guy.has_trait( trait_M_BLOOM ) ) {
-            guy.add_msg_if_player( m_good, _( "We decontaminate it with spores." ) );
-            g->m.ter_set( guy.bub_pos(), t_fungus );
-            if( guy.is_avatar() ) {
+    if( you.has_trait( trait_THRESH_MYCUS ) ) {
+        you.add_msg_if_player( m_info, _( "This is a contaminant.  We reject it from the Mycus." ) );
+        if( you.has_trait( trait_M_SPORES ) || you.has_trait( trait_M_FERTILE ) ||
+            you.has_trait( trait_M_BLOSSOMS ) || you.has_trait( trait_M_BLOOM ) ) {
+            you.add_msg_if_player( m_good, _( "We decontaminate it with spores." ) );
+            g->m.ter_set( you.bub_pos(), t_fungus );
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male", "Destroyed a harmful invader." ),
                     pgettext( "memorial_female", "Destroyed a harmful invader." ) );
             }
             return mutagen_rejection::destroyed;
         } else {
-            guy.add_msg_if_player( m_bad,
+            you.add_msg_if_player( m_bad,
                                    _( "We must eliminate this contaminant at the earliest opportunity." ) );
             return mutagen_rejection::rejected;
         }
     }
 
-    if( guy.has_trait( trait_THRESH_MARLOSS ) ) {
-        guy.add_msg_player_or_npc( m_warning,
+    if( you.has_trait( trait_THRESH_MARLOSS ) ) {
+        you.add_msg_player_or_npc( m_warning,
                                    _( "The %s sears your insides white-hot, and you collapse to the ground!" ),
                                    _( "<npcname> writhes in agony and collapses to the ground!" ),
                                    it.tname() );
-        guy.vomit();
-        guy.mod_pain( 35 + ( strong ? 20 : 0 ) );
+        you.vomit();
+        you.mod_pain( 35 + ( strong ? 20 : 0 ) );
         // Lose a significant amount of HP, probably about 25-33%
-        guy.hurtall( rng( 20, 35 ) + ( strong ? 10 : 0 ), nullptr );
+        you.hurtall( rng( 20, 35 ) + ( strong ? 10 : 0 ), nullptr );
         // Hope you were eating someplace safe.  Mycus v. Goo in your guts is no joke.
-        guy.fall_asleep( 5_hours - 1_minutes * ( guy.int_cur + ( strong ? 100 : 0 ) ) );
-        guy.set_mutation( trait_MUTAGEN_AVOID );
+        you.fall_asleep( 5_hours - 1_minutes * ( you.int_cur + ( strong ? 100 : 0 ) ) );
+        you.set_mutation( trait_MUTAGEN_AVOID );
         // Injected mutagen purges marloss, ingested doesn't
         if( strong ) {
-            guy.unset_mutation( trait_THRESH_MARLOSS );
-            guy.add_msg_if_player( m_warning,
+            you.unset_mutation( trait_THRESH_MARLOSS );
+            you.add_msg_if_player( m_warning,
                                    _( "It was probably that marloss -- how did you know to call it \"marloss\" anyway?" ) );
-            guy.add_msg_if_player( m_warning, _( "Best to stay clear of that alien crap in future." ) );
-            if( guy.is_avatar() ) {
+            you.add_msg_if_player( m_warning, _( "Best to stay clear of that alien crap in future." ) );
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male",
                               "Burned out a particularly nasty fungal infestation." ),
@@ -1630,10 +1630,10 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
                               "Burned out a particularly nasty fungal infestation." ) );
             }
         } else {
-            guy.add_msg_if_player( m_warning,
+            you.add_msg_if_player( m_warning,
                                    _( "That was some toxic %s!  Let's stick with Marloss next time, that's safe." ),
                                    it.tname() );
-            if( guy.is_avatar() ) {
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male", "Suffered a toxic marloss/mutagen reaction." ),
                     pgettext( "memorial_female", "Suffered a toxic marloss/mutagen reaction." ) );
@@ -1646,11 +1646,11 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
     return mutagen_rejection::accepted;
 }
 
-mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool strong,
+mutagen_attempt mutagen_common_checks( Character &you, const item &it, bool strong,
                                        const mutagen_technique technique )
 {
-    g->events().send<event_type::administers_mutagen>( guy.getID(), technique );
-    mutagen_rejection status = try_reject_mutagen( guy, it, strong );
+    g->events().send<event_type::administers_mutagen>( you.getID(), technique );
+    mutagen_rejection status = try_reject_mutagen( you, it, strong );
     if( status == mutagen_rejection::rejected ) {
         return mutagen_attempt( false, 0 );
     }
@@ -1661,26 +1661,26 @@ mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool stro
     return mutagen_attempt( true, 0 );
 }
 
-void test_crossing_threshold( Character &guy, const mutation_category_trait &m_category,
+void test_crossing_threshold( Character &you, const mutation_category_trait &m_category,
                               const unsigned short tier )
 {
     // Can't cross the same tier threshold multiple times
-    if( guy.thresh_tier >= tier ) {
+    if( you.thresh_tier >= tier ) {
         // Check for the incredibly stupid scenario where the player somehow has a tier but not any actual thresholds
         // Mostly an issue with debug quit and similar scenarios
-        if( guy.crossed_threshold() ) {
+        if( you.crossed_threshold() ) {
             return;
         } else {
             // The character does not have a threshold mutation but has a tier greater than 0
             // This must be a bug, reset their threshold information
-            guy.thresh_tier = 0;
-            guy.thresh_category = mutation_category_id::NULL_ID();
+            you.thresh_tier = 0;
+            you.thresh_category = mutation_category_id::NULL_ID();
         }
     }
 
     // No skipping tiers
-    if( guy.thresh_tier < tier - 1 ) {
-        test_crossing_threshold( guy, m_category, tier - 1 );
+    if( you.thresh_tier < tier - 1 ) {
+        test_crossing_threshold( you, m_category, tier - 1 );
         return;
     }
 
@@ -1692,26 +1692,26 @@ void test_crossing_threshold( Character &guy, const mutation_category_trait &m_c
 
     mutation_category_id mutation_category = m_category.id;
     // If you've already passed a threshold, you can't get a different tree's threshold
-    if( ( guy.thresh_tier > 0 ) && ( guy.thresh_category != mutation_category ) ) {
+    if( ( you.thresh_tier > 0 ) && ( you.thresh_category != mutation_category ) ) {
         // Check for the incredibly stupid scenario where the player somehow has a tier but not any actual thresholds
         // Mostly an issue with debug quit and similar scenarios
-        if( guy.crossed_threshold() ) {
+        if( you.crossed_threshold() ) {
             return;
         } else {
             // The character does not have a threshold mutation but has a tier greater than 0
             // This must be a bug, reset their threshold information
-            guy.thresh_tier = 0;
-            guy.thresh_category = mutation_category_id::NULL_ID();
+            you.thresh_tier = 0;
+            you.thresh_category = mutation_category_id::NULL_ID();
         }
     }
 
     int total = 0;
     for( const auto &iter : mutation_category_trait::get_all() ) {
-        total += guy.mutation_category_level[ iter.first ];
+        total += you.mutation_category_level[ iter.first ];
     }
     // Threshold-breaching
-    const mutation_category_id &primary = guy.get_highest_category();
-    int breach_power = guy.mutation_category_level[primary];
+    const mutation_category_id &primary = you.get_highest_category();
+    int breach_power = you.mutation_category_level[primary];
     // Only if you were pushing for more in your primary category.
     // You wanted to be more like it and less human.
     // That said, you're required to have hit third-stage dreams first.
@@ -1727,36 +1727,36 @@ void test_crossing_threshold( Character &guy, const mutation_category_trait &m_c
         }
         int breacher = breach_power + booster;
         if( x_in_y( breacher, total ) ) {
-            guy.add_msg_if_player( m_good,
+            you.add_msg_if_player( m_good,
                                    _( "Something strains mightily for a moment… and then… you're… FREE!" ) );
-            guy.set_mutation( mutation_thresh[tier] );
-            g->events().send<event_type::crosses_mutation_threshold>( guy.getID(), m_category.id );
-            guy.thresh_category = mutation_category; // Set the mutation category for the character
-            guy.thresh_tier++; // Increment mutation tier, since this should always be + 1 tier
+            you.set_mutation( mutation_thresh[tier] );
+            g->events().send<event_type::crosses_mutation_threshold>( you.getID(), m_category.id );
+            you.thresh_category = mutation_category; // Set the mutation category for the character
+            you.thresh_tier++; // Increment mutation tier, since this should always be + 1 tier
             // Manually removing Carnivore, since it tends to creep in
             // This is because carnivore is a prerequisite for the
             // predator-style post-threshold mutations.
             if( mutation_category == mutation_category_id( "URSINE" ) &&
-                guy.has_trait( trait_CARNIVORE ) ) {
-                guy.unset_mutation( trait_CARNIVORE );
-                guy.add_msg_if_player( _( "Your appetite for blood fades." ) );
+                you.has_trait( trait_CARNIVORE ) ) {
+                you.unset_mutation( trait_CARNIVORE );
+                you.add_msg_if_player( _( "Your appetite for blood fades." ) );
             }
         }
-    } else if( guy.has_trait( trait_NOPAIN ) ) {
+    } else if( you.has_trait( trait_NOPAIN ) ) {
         // With additional tiers of threshold, this is now possible to actually hit
-        guy.add_msg_if_player( m_bad, _( "You feel extremely disappointed as nothing happens." ) );
+        you.add_msg_if_player( m_bad, _( "You feel extremely disappointed as nothing happens." ) );
     } else if( breach_power > 100 ) {
-        guy.add_msg_if_player( m_bad, _( "You stagger with a piercing headache!" ) );
-        guy.mod_pain_noresist( 8 );
-        guy.add_effect( effect_stunned, rng( 3_turns, 5_turns ) );
+        you.add_msg_if_player( m_bad, _( "You stagger with a piercing headache!" ) );
+        you.mod_pain_noresist( 8 );
+        you.add_effect( effect_stunned, rng( 3_turns, 5_turns ) );
     } else if( breach_power > 80 ) {
-        guy.add_msg_if_player( m_bad,
+        you.add_msg_if_player( m_bad,
                                _( "Your head throbs with memories of your life, before all this…" ) );
-        guy.mod_pain_noresist( 6 );
-        guy.add_effect( effect_stunned, rng( 2_turns, 4_turns ) );
+        you.mod_pain_noresist( 6 );
+        you.add_effect( effect_stunned, rng( 2_turns, 4_turns ) );
     } else if( breach_power > 60 ) {
-        guy.add_msg_if_player( m_bad, _( "Images of your past life flash before you." ) );
-        guy.add_effect( effect_stunned, rng( 2_turns, 3_turns ) );
+        you.add_msg_if_player( m_bad, _( "Images of your past life flash before you." ) );
+        you.add_effect( effect_stunned, rng( 2_turns, 3_turns ) );
     }
 }
 

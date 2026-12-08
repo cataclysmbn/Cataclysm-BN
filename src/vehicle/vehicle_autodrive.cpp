@@ -14,6 +14,7 @@
 #include "messages.h"
 #include "options.h"
 #include "translations.h"
+#include "trap.h"
 #include "type_id.h"
 #include "veh_type.h"
 #include "vehicle.h"
@@ -638,6 +639,8 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt, bool body
     if (data.water_ok && terrain_type.has_flag(TFLAG_SWIMMABLE)) { return true; }
     // remaining checks are for land-based navigation
     if (!data.land_ok) { return false; }
+    // avoid pits and other traps in the terrain. The driver sees them with the terrain.
+    if (terrain_type.trap != tr_null) { return false; }
     // NOLINTNEXTLINE(bugprone-branch-clone)
     if (terrain_type.movecost <= 0) {
         // walls and other impassable terrain

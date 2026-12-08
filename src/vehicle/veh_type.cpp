@@ -56,7 +56,7 @@ std::unordered_map<vproto_id, vehicle_prototype> vtypes;
 std::unordered_set<vproto_id> vtypes_blacklisted;
 
 namespace {
-generic_factory<vpart_info> all_vparts("Vehicle Parts");
+generic_factory<vpart_info> all_vparts("Vehicle Parts", "vehicle_part");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(vpart_info, all_vparts);
@@ -401,10 +401,6 @@ void vpart_info::load_converter(std::optional<vpslot_converter>& convertptr, con
     assert(convertptr);
 }
 
-void vpart_info::load_vehicle_parts(const JsonObject& jo, const std::string& src) {
-    all_vparts.load(jo, src);
-}
-
 /**
  * Reads in a vehicle part from a JsonObject.
  */
@@ -559,13 +555,6 @@ void vpart_info::set_flag(const std::string& flag) {
     if (iter != vpart_bitflag_map.end()) { bitflags.set(iter->second); }
 }
 
-void vpart_info::finalize_all() {
-    all_vparts.finalize();
-    for (const vpart_info& vp_info : all_vparts.get_all()) {
-        const_cast<vpart_info&>(vp_info).finalize();
-    }
-}
-
 void vpart_info::finalize() {
     if (folded_volume > 0_ml) { set_flag("FOLDABLE"); }
 
@@ -628,8 +617,6 @@ void vpart_info::finalize() {
 
     if (removal_moves < 0) { removal_moves = install_moves / 2; }
 }
-
-void vpart_info::check_consistency() { all_vparts.check(); }
 
 void vpart_info::check() const {
     for (const auto& [skill, level] : install_skills) {
@@ -776,8 +763,6 @@ void vpart_info::check() const {
             id.c_str(), warnings_are_good_docs.c_str());
     }
 }
-
-void vpart_info::reset() { all_vparts.reset(); }
 
 auto vpart_info::get_all() -> const std::vector<vpart_info>& { return all_vparts.get_all(); }
 

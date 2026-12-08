@@ -124,6 +124,8 @@ static const flag_id f_VEHICLE_NO_LOCKS("VEHICLE_NO_LOCKS");
 static const flag_id f_VEHICLE_NO_HOTWIRE("VEHICLE_NO_HOTWIRE");
 static const flag_id f_VEHICLE_HOTWIRE("VEHICLE_HOTWIRE");
 
+static const flag_id f_VEHICLE_ALWAYS_ENABLED_LIGHTS("VEHICLE_ALWAYS_ENABLED_LIGHTS");
+
 static const std::string str_DOOR_LOCKING("DOOR_LOCKING");
 static const std::string str_PERPETUAL("PERPETUAL");
 constexpr auto battery_charge_bucket_count = 101;
@@ -626,6 +628,28 @@ void vehicle::add_steerable_wheels() {
     for (auto& wheel : wheels) { parts[wheel.first].id = wheel.second; }
 }
 
+void vehicle::init_lights(
+    bool head, bool wide_head, bool dome, bool aisle, bool half_overhead, bool overhead,
+    bool atomic) {
+    for (auto& pt : parts) {
+        if (pt.info().has_flag(VPFLAG_CONE_LIGHT)) {
+            pt.enabled = head;
+        } else if (pt.info().has_flag(VPFLAG_WIDE_CONE_LIGHT)) {
+            pt.enabled = wide_head;
+        } else if (pt.info().has_flag(VPFLAG_DOME_LIGHT)) {
+            pt.enabled = dome;
+        } else if (pt.info().has_flag(VPFLAG_AISLE_LIGHT)) {
+            pt.enabled = aisle;
+        } else if (pt.info().has_flag(VPFLAG_HALF_CIRCLE_LIGHT)) {
+            pt.enabled = half_overhead;
+        } else if (pt.info().has_flag(VPFLAG_CIRCLE_LIGHT)) {
+            pt.enabled = overhead;
+        } else if (pt.info().has_flag(VPFLAG_ATOMIC_LIGHT)) {
+            pt.enabled = atomic;
+        }
+    }
+}
+
 void vehicle::init_state(
     const int init_veh_fuel, const int init_veh_status, const std::optional<bool> locked,
     const std::optional<bool> has_keys) {
@@ -705,6 +729,7 @@ void vehicle::init_state(
     // most cars should have a destroyed alarm
     if (!one_in(3)) { destroyAlarm = true; }
 
+    bool randomize_lights = true;
     // Check Prototype Flags
     if (get_avail_parts(VPFLAG_CONTROLS).part_count() > 0) {
         const auto& proto_flags = type.obj().flags;
@@ -729,6 +754,10 @@ void vehicle::init_state(
         needsHotwire = false;
     }
 
+    if (type->flags.contains(f_VEHICLE_ALWAYS_ENABLED_LIGHTS)) {
+        randomize_lights = false;
+        init_lights(true, true, true, true, true, true, true);
+    }
     is_locked = needsHotwire;
 
     const auto& proto_flags = type.obj().flags;
@@ -752,29 +781,16 @@ void vehicle::init_state(
             engine_on = true;
         }
 
-        auto light_head = one_in(20);
-        auto light_whead = one_in(20); // wide-angle headlight
-        auto light_dome = one_in(16);
-        auto light_aisle = one_in(8);
-        auto light_hoverh = one_in(4); // half circle overhead light
-        auto light_overh = one_in(4);
-        auto light_atom = one_in(2);
-        for (auto& pt : parts) {
-            if (pt.info().has_flag(VPFLAG_CONE_LIGHT)) {
-                pt.enabled = light_head;
-            } else if (pt.info().has_flag(VPFLAG_WIDE_CONE_LIGHT)) {
-                pt.enabled = light_whead;
-            } else if (pt.info().has_flag(VPFLAG_DOME_LIGHT)) {
-                pt.enabled = light_dome;
-            } else if (pt.info().has_flag(VPFLAG_AISLE_LIGHT)) {
-                pt.enabled = light_aisle;
-            } else if (pt.info().has_flag(VPFLAG_HALF_CIRCLE_LIGHT)) {
-                pt.enabled = light_hoverh;
-            } else if (pt.info().has_flag(VPFLAG_CIRCLE_LIGHT)) {
-                pt.enabled = light_overh;
-            } else if (pt.info().has_flag(VPFLAG_ATOMIC_LIGHT)) {
-                pt.enabled = light_atom;
-            }
+        if (randomize_lights) {
+            auto light_head = one_in(20);
+            auto light_whead = one_in(20); // wide-angle headlight
+            auto light_dome = one_in(16);
+            auto light_aisle = one_in(8);
+            auto light_hoverh = one_in(4); // half circle overhead light
+            auto light_overh = one_in(4);
+            auto light_atom = one_in(2);
+            init_lights(light_head, light_whead, light_dome, light_aisle, light_hoverh, light_overh,
+                        light_atom);
         }
 
         if (one_in(10)) { blood_covered = true; }
@@ -1187,8 +1203,8 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
         }
         bool its_a_pet = false;
         if (g->critter_at(pos)) {
-            npc* guy = g->critter_at<npc>(pos);
-            if (guy && !guy->in_vehicle) {
+            auto* npc_ = g->critter_at<npc>(pos);
+            if (npc_ && !npc_->in_vehicle) {
                 stop = true;
                 break;
             }
@@ -2389,6 +2405,7 @@ auto vehicle::merge_rackable_vehicle(vehicle* carry_veh, const std::vector<int>&
                  it != zones_on_point.second; ++it) {
                 new_zones.emplace(carry_map.carry_mount, it->second);
             }
+            carry_veh->loot_zones.erase(carry_map.old_mount);
         }
 
         for (auto& new_zone : new_zones) {
@@ -5543,6 +5560,14 @@ void vehicle::power_parts(int turns) {
     } else if (epower < 0) {
         // draw epower deficit from battery
         battery_deficit = discharge_battery(std::abs(delta_energy_bat));
+        // A draw under one battery unit per turn often rounds to zero, so check for empty storage.
+        // A running reactor covers the draw without storage.
+        const auto reactor_on = std::ranges::any_of(reactors, [this](const int p) {
+            return is_part_on(p);
+        });
+        if (battery_deficit == 0 && !reactor_on && fuel_left(fuel_type_battery, true) == 0) {
+            battery_deficit = 1;
+        }
     }
 
     if (battery_deficit != 0) {

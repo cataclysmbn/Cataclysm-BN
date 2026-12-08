@@ -24,9 +24,6 @@ private:
 
 namespace construction_groups {
 
-void load(const JsonObject& jo, const std::string& src);
-void reset();
-
 auto get_all() -> const std::vector<construction_group>&;
 
 } // namespace construction_groups

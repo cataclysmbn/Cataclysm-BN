@@ -19,7 +19,7 @@
 
 namespace
 {
-generic_factory<scenario> all_scenarios( "scenario" );
+generic_factory<scenario> all_scenarios( "Scenarios", "scenario" );
 const string_id<scenario> generic_scenario_id( "evacuee" );
 } // namespace
 
@@ -33,11 +33,6 @@ scenario::scenario()
       _description_male( no_translation( "null" ) ),
       _description_female( no_translation( "null" ) )
 {
-}
-
-void scenario::load_scenario( const JsonObject &jo, const std::string &src )
-{
-    all_scenarios.load( jo, src );
 }
 
 void scenario::load( const JsonObject &jo, const std::string & )
@@ -129,16 +124,8 @@ const std::vector<scenario> &scenario::get_all()
     return all_scenarios.get_all();
 }
 
-void scenario::reset()
-{
-    all_scenarios.reset();
-}
-
 void scenario::check_definitions()
 {
-    for( const auto &scen : all_scenarios.get_all() ) {
-        scen.check_definition();
-    }
     sc_blacklist.finalize();
 }
 
@@ -169,7 +156,7 @@ static void check_spells( const std::set<spell_id> &spells, const string_id<scen
     }
 }
 
-void scenario::check_definition() const
+void scenario::check() const
 {
     for( auto &p : professions ) {
         if( !p.is_valid() ) {

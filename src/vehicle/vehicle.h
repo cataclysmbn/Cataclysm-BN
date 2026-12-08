@@ -521,6 +521,9 @@ public:
     void init_state(
         int init_veh_fuel, int init_veh_status, std::optional<bool> locked,
         std::optional<bool> has_keys);
+    void init_lights(
+        bool head, bool wide_head, bool dome, bool aisle, bool half_overhead, bool overhead,
+        bool atomic);
 
     // damages all parts of a vehicle by a random amount
     void smash(

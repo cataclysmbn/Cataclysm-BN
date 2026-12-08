@@ -50,5 +50,13 @@
     ],
     "price_postapoc": "100 USD",
     "qualities": [ [ "HAMMER", 2 ], [ "COOK", 1 ] ]
+  },
+  {
+    "id": "test_pneumatic_shotgun",
+    "copy-from": "test_shotgun",
+    "type": "GUN",
+    "name": { "str": "test pneumatic shotgun" },
+    "description": "A test shotgun that uses compressed air.",
+    "weapon_category": [ "PNEUMATIC" ]
   }
 ]

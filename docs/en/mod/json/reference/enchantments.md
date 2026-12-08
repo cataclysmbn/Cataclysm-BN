@@ -366,6 +366,20 @@ Used for all skill levels
 
 #### Damage Types
 
+- `BASH`
+- `CUT`
+- `DARK`
+- `LIGHT`
+- `PSI`
+- `STAB`
+- `BULLET`
+- `HEAT`
+- `COLD`
+- `ELECTRIC`
+- `ACID`
+- `BIOLOGICAL`
+- `TRUE`
+
 ### Basegame Enchantment Value ID List
 
 #### Character values
@@ -769,6 +783,42 @@ positive `add` and greater than 1 `mul` will **increase** damage received by the
 | Set         | Values                                                 | Use                            |
 | ----------- | ------------------------------------------------------ | ------------------------------ |
 | Damage Type | See general damage type suffixes [here](#damage-types) | Damage Type that it applies to |
+
+##### RANGED_DISPERSION
+
+Character wide ranged dispersion modifier. Increasing it increases dispersion.
+
+##### RANGED_DAMAGE
+
+Character wide ranged damage modifier, children modify only certain damage types.
+
+| Set         | Values                                                 | Use                            |
+| ----------- | ------------------------------------------------------ | ------------------------------ |
+| Damage Type | See general damage type suffixes [here](#damage-types) | Damage Type that it applies to |
+
+##### RANGED_ARMOR_PENETRATION
+
+Character wide ranged armor penetration modifier. Children modify certain damage types.
+
+| Set         | Values                                                 | Use                            |
+| ----------- | ------------------------------------------------------ | ------------------------------ |
+| Damage Type | See general damage type suffixes [here](#damage-types) | Damage Type that it applies to |
+
+##### RANGED_RANGE
+
+Character wide ranged weapon range modifier. Increase means more range.
+
+##### RANGED_RECOIL
+
+Character wide ranged weapon recoil modifier. Increase means more recoil.
+
+##### RANGED_RELOAD_TIME
+
+Character wide ranged weapon reload time modifier. Increase means more reload time.
+
+##### RANGED_AIM_SPEED
+
+Character wide ranged weapon aim speed modifier. Increase increases aim speed.
 
 ##### SKILL_LEVEL
 

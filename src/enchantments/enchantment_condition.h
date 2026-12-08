@@ -13,11 +13,11 @@ public:
     enchantment_condition_function() = default;
     virtual ~enchantment_condition_function() = default;
     virtual auto check_item_condition(const item& /*it*/) const -> bool { return false; }
-    virtual auto check_item_character_condition(const Character& /*guy*/, const item& /*it*/) const
+    virtual auto check_item_character_condition(const Character& /*you*/, const item& /*it*/) const
         -> bool {
         return false;
     }
-    virtual auto check_character_condition(const Character& /*guy*/, const bool /*active*/) const
+    virtual auto check_character_condition(const Character& /*you*/, const bool /*active*/) const
         -> bool {
         return false;
     }
@@ -44,9 +44,9 @@ public:
           item_character_func(std::move(item_character)) {}
 
     virtual auto check_item_condition(const item& it) const -> bool override;
-    virtual auto check_item_character_condition(const Character& guy, const item& it) const
+    virtual auto check_item_character_condition(const Character& you, const item& it) const
         -> bool override;
-    virtual auto check_character_condition(const Character& guy, const bool active) const
+    virtual auto check_character_condition(const Character& you, const bool active) const
         -> bool override;
     virtual auto check_generic_condition(const bool active) const -> bool override;
 };
@@ -63,21 +63,15 @@ class enchantment_condition {
 public:
     enchantment_condition() = default;
 
-    static void load_enchantment_conditions(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
 
     static auto get_all() -> std::vector<enchantment_condition>;
 
     static void reset();
 
     auto item_condition(const item& it) const -> bool;
-    auto item_character_condition(const Character& guy, const item& it) const -> bool;
-    auto character_condition(const Character& guy, const bool active) const -> bool;
+    auto item_character_condition(const Character& you, const item& it) const -> bool;
+    auto character_condition(const Character& you, const bool active) const -> bool;
     auto generic_condition(const bool active) const -> bool;
 
     // Generic Factory stuff

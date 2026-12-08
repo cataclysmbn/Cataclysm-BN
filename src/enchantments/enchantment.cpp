@@ -32,7 +32,7 @@
 #include <vector>
 
 namespace {
-generic_factory<enchantment> enchant_factory("enchantment");
+generic_factory<enchantment> enchant_factory("Enchantments", "enchantment");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment, enchant_factory);
@@ -176,13 +176,7 @@ auto enchantment::get_effect_string(bool /*is_item*/) const -> std::vector<std::
     }
 }
 
-void enchantment::load_enchantment(const JsonObject& jo, const std::string& src) {
-    enchant_factory.load(jo, src);
-}
-
-void enchantment::reset() { enchant_factory.reset(); }
-
-auto enchantment::is_active(const Character& guy, const item& parent) const -> bool {
+auto enchantment::is_active(const Character& you, const item& parent) const -> bool {
 
     bool is_active = parent.is_active();
     bool active = true;
@@ -193,10 +187,10 @@ auto enchantment::is_active(const Character& guy, const item& parent) const -> b
                 active &= cond_id->item_condition(parent);
                 break;
             case enchantment_condition_type::ITEM_CHARACTER:
-                active &= cond_id->item_character_condition(guy, parent);
+                active &= cond_id->item_character_condition(you, parent);
                 break;
             case enchantment_condition_type::CHARACTER:
-                active &= cond_id->character_condition(guy, is_active);
+                active &= cond_id->character_condition(you, is_active);
                 break;
             case enchantment_condition_type::GLOBAL:
                 active &= cond_id->generic_condition(is_active);
@@ -248,7 +242,7 @@ auto enchantment::is_active(const item& parent) const -> bool {
     return active;
 }
 
-auto enchantment::is_active(const Character& guy, const bool is_active) const -> bool {
+auto enchantment::is_active(const Character& you, const bool is_active) const -> bool {
     bool active = true;
     for (const enchantment_condition_id cond_id : conditions) {
         if (!active) { break; }
@@ -266,7 +260,7 @@ auto enchantment::is_active(const Character& guy, const bool is_active) const ->
                 active = false;
                 break;
             case enchantment_condition_type::CHARACTER:
-                active &= cond_id->character_condition(guy, is_active);
+                active &= cond_id->character_condition(you, is_active);
                 break;
             case enchantment_condition_type::GLOBAL:
                 active &= cond_id->generic_condition(is_active);
@@ -703,29 +697,29 @@ auto enchantment::mult_bonus(enchantment_value_id value_type, int base_value) co
     return get_value_multiply(value_type) * base_value;
 }
 
-void enchantment::activate_effects(Character& guy) const {
+void enchantment::activate_effects(Character& you) const {
     for (const std::pair<efftype_id, int> eff : ench_effects) {
-        guy.add_effect(eff.first, 1_seconds, bodypart_str_id::NULL_ID(), eff.second);
+        you.add_effect(eff.first, 1_seconds, bodypart_str_id::NULL_ID(), eff.second);
     }
 }
 
-void enchantment::deactivate_removed_effects(Character& guy, const enchantment& other) const {
+void enchantment::deactivate_removed_effects(Character& you, const enchantment& other) const {
     for (const std::pair<efftype_id, int> eff : other.ench_effects) {
         if (!ench_effects.contains(eff.first)) {
-            guy.remove_effect(eff.first, bodypart_str_id::NULL_ID());
+            you.remove_effect(eff.first, bodypart_str_id::NULL_ID());
         }
     }
 }
 
-void enchantment::activate_passive(Character& guy) const {
-    if (emitter) { get_map().emit_field(guy.bub_pos(), *emitter); }
-    activate_effects(guy);
+void enchantment::activate_passive(Character& you) const {
+    if (emitter) { get_map().emit_field(you.bub_pos(), *emitter); }
+    activate_effects(you);
     for (const std::pair<const time_duration, std::vector<fake_spell>>& activation :
          intermittent_activation) {
         // a random approximation!
         if (one_in(to_seconds<int>(activation.first))) {
             for (const fake_spell& fake : activation.second) {
-                fake.get_spell(0).cast_all_effects(guy, guy.bub_pos());
+                fake.get_spell(0).cast_all_effects(you, you.bub_pos());
             }
         }
     }
@@ -868,13 +862,6 @@ void enchantment::finalize() {
     }
 }
 
-void enchantment::finalize_all() {
-    enchant_factory.finalize();
-    for (const enchantment& ench : enchant_factory.get_all()) {
-        const_cast<enchantment&>(ench).finalize();
-    }
-}
-
 auto nested_enchant_check(
     const enchantment& ench, const enchantment_id& to_match, std::set<trait_id> mut_to_match)
     -> bool {
@@ -1009,5 +996,3 @@ void enchantment::check(std::set<enchantment_condition_type> incompatible_cond_t
                  enumerate_as_string(problems, enumeration_conjunction::none));
     }
 }
-
-void enchantment::check_consistency() { enchant_factory.check(); }

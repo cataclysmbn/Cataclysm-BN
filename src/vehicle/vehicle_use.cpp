@@ -438,7 +438,7 @@ auto vehicle::select_engine() -> int {
         const bool is_available = is_engine_available(x, fuel_id);
 
         return uilist_entry(item::nname(fuel_id) + (is_active ? _(" (active)") : ""))
-            .with_enabled(is_available)
+            .with_enabled(is_active || is_available)
             .with_txt_color(is_active ? c_light_green : c_light_gray);
     };
 
@@ -1825,6 +1825,10 @@ void vehicle::use_bike_rack(int part) {
             for (point mount_dir : five_cardinal_directions) {
                 auto near_loc = parts[rack_part].mount + mount_dir;
                 std::vector<int> near_parts = parts_at_relative(near_loc, true);
+                // A NOCOLLIDE part of this vehicle can share the tile with a carried vehicle
+                std::erase_if(near_parts, [&](const int p) {
+                    return !parts[p].has_flag(vehicle_part::carried_flag);
+                });
                 if (near_parts.empty()) { continue; }
                 if (parts[near_parts[0]].has_flag(vehicle_part::carried_flag)) {
                     carry_size += 1;

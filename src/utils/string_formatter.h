@@ -319,8 +319,7 @@ private:
             case 'o':
             case 'x':
             case 'X':
-                // Workaround for fmtlib prepending number with ' '/'+'
-                // when formatting with ' '/'+' flags and 'o'/'x'/'X' specifiers
+                // The ' '/'+' flags apply only to signed conversions
                 discard_oct_hex_sign_flag();
             // intentional fall-through
             case 'u':
@@ -390,7 +389,12 @@ public:
             if (const std::optional<int> precision_argument_index = read_precision()) {
                 const auto p =
                     get_nth_arg_as<int>(*precision_argument_index, 0, std::forward<Args>(args)...);
-                current_format += std::to_string(p);
+                // A negative precision counts as no precision, so drop the '.'.
+                if (p < 0) {
+                    current_format.pop_back();
+                } else {
+                    current_format += std::to_string(p);
+                }
             }
             const int arg = format_arg_index.value_or(current_argument_index++);
             read_conversion(arg, std::forward<Args>(args)...);

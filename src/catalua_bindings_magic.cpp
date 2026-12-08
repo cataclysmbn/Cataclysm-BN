@@ -239,9 +239,9 @@ void cata::detail::reg_known_magic( sol::state &lua )
 
         DOC( "Learn a new spell. Requires a Character reference and spell_id. Optional force(boolean) parameter bypasses restrictions." );
         luna::set_fx( ut, "learn_spell",
-                      []( UT_CLASS & km, const spell_id & sp, Character & guy, sol::optional<bool> force )
+                      []( UT_CLASS & km, const spell_id & sp, Character & you, sol::optional<bool> force )
         {
-            km.learn_spell( sp, guy, force.value_or( false ) );
+            km.learn_spell( sp, you, force.value_or( false ) );
         } );
 
         DOC( "Forget a known spell by spell_id." );
@@ -279,7 +279,7 @@ void cata::detail::reg_known_magic( sol::state &lua )
 
         DOC( "Calculate the time in moves required for the character to memorize/learn a spell." );
         luna::set_fx( ut, "time_to_learn_spell",
-        []( const UT_CLASS & km, const Character & guy, const spell_id & sp ) -> int { return km.time_to_learn_spell( guy, sp ); } );
+        []( const UT_CLASS & km, const Character & you, const spell_id & sp ) -> int { return km.time_to_learn_spell( you, sp ); } );
 
         DOC( "Whether casting ignores all distractions. Can be read and written." );
         SET_MEMB( casting_ignore );
