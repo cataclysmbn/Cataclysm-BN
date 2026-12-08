@@ -1,9 +1,13 @@
 #include "item_factory_test.h"
 
 #include "catch/catch.hpp"
+#include "flag.h"
 #include "item_factory.h"
+#include "item_group.h"
 #include "itype.h"
+#include "iuse_actor.h"
 #include "json.h"
+#include "map/mapdata.h"
 #include "type_id.h"
 
 #include <fstream>
@@ -139,7 +143,30 @@ TEST_CASE("items_with_prying_quality_can_pry", "[item_factory]") {
     }
 }
 
-auto get_item(Item_factory& test_factory, const std::string& name) -> const itype* { // *NOPAD*
+/// Checks that every tool deployed as furniture without ammo is used up when deployed and comes
+/// back when the furniture is taken down. Using a tool consumes its charges, and only
+/// DESTROY_ON_DECHARGE removes a tool with no ammo, so a deployed folding chair stayed in the
+/// player's hands (#8037). Walks every loaded TOOL with the deploy_furn action and no ammo type,
+/// e.g. chair_folding, and expects the flag and a deconstruct drop of the tool, e.g.
+/// f_chair_folding drops chair_folding.
+TEST_CASE("deployable_tools_are_used_up", "[item_factory]") {
+    using namespace std::views;
+    const auto deploys_without_ammo = [](const itype* type) -> bool {
+        return type->tool && type->tool->ammo_id.empty() && type->can_use("deploy_furn");
+    };
+    for (const auto* type : item_controller->all() | filter(deploys_without_ammo)) {
+        CAPTURE(type->get_id());
+        CHECK(type->has_flag(flag_DESTROY_ON_DECHARGE));
+        const auto* deploy = dynamic_cast<const deploy_furn_actor*>(
+            type->get_use("deploy_furn")->get_actor_ptr());
+        REQUIRE(deploy != nullptr);
+        const auto& deconstruct = deploy->furn_type.obj().deconstruct;
+        CHECK(deconstruct.can_do);
+        CHECK(item_group::group_contains_item(deconstruct.drop_group, type->get_id()));
+    }
+}
+
+auto get_item(Item_factory& test_factory, const std::string& name) -> const itype* {
     std::vector<const itype*> test_items = test_factory.find([&name](const itype& item) {
         return item.get_id() == itype_id(name);
     });

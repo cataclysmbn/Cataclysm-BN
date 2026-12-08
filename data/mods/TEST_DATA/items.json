@@ -347,6 +347,19 @@
     "flags": [ "VARSIZE" ]
   },
   {
+    "id": "test_cotton_blanket",
+    "type": "ARMOR",
+    "copy-from": "test_longshirt",
+    "name": "TEST cotton blanket",
+    "weight": "1400 g"
+  },
+  {
+    "id": "test_battery_cell",
+    "type": "MAGAZINE",
+    "copy-from": "light_battery_cell",
+    "name": { "str": "TEST battery cell" }
+  },
+  {
     "id": "test_ear_plugs",
     "type": "ARMOR",
     "name": { "str": "TEST pair of ear plugs", "str_pl": "TEST pairs of ear plugs" },
@@ -979,5 +992,153 @@
     "symbol": "]",
     "color": "light_gray",
     "container_data": { "contains": "3000000 L" }
+  },
+  {
+    "id": "test_m203_10",
+    "copy-from": "m203",
+    "type": "GUNMOD",
+    "name": { "str_sp": "TEST M203 (10 rounds)" },
+    "gun_data": { "ammo": "40x46mm", "skill": "launcher", "dispersion": 300, "durability": 10, "clip_size": 10 }
+  },
+  {
+    "id": "test_tool_without_ammo",
+    "type": "TOOL",
+    "name": { "str": "TEST tool without ammo" },
+    "description": "Tool whose type accepts no ammo, like a mod-defined transform target.",
+    "weight": "100 g",
+    "volume": "250 ml",
+    "material": [ "plastic" ],
+    "symbol": ";",
+    "color": "magenta",
+    "use_action": { "type": "HAND_CRANK", "charge_interval": "144 seconds", "charge_amount": 2, "ammo_type": "battery" }
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_lua_harvest_seed",
+    "name": { "str_sp": "TEST lua harvest seeds" },
+    "description": "Seeds whose harvest behavior is fully delegated to a Lua callback.",
+    "weight": "1 g",
+    "volume": "250 ml",
+    "price": "0 cent",
+    "comestible_type": "FOOD",
+    "symbol": ".",
+    "color": "cyan",
+    "stack_size": 100,
+    "charges": 4,
+    "material": [ "veggy" ],
+    "primary_material": "dried_vegetable",
+    "seed_data": { "fruit": "null", "plant_name": "test lua plant", "grow": "14 days", "harvest_action": "lua:test_lua_harvest" }
+  },
+  {
+    "id": "test_enchanted_forge",
+    "type": "TOOL",
+    "name": { "str": "TEST enchanted forge" },
+    "description": "Forge granted by the TEST_ENCHANTED_FORGE mutation.",
+    "weight": "1 g",
+    "volume": "1 ml",
+    "symbol": ";",
+    "color": "red",
+    "sub": "forge",
+    "max_charges": 1000,
+    "initial_charges": 1000,
+    "flags": [ "TRADER_AVOID", "ENCHANTMENT_TOOLS" ]
+  },
+  {
+    "type": "mutation",
+    "id": "TEST_ENCHANTED_FORGE",
+    "name": { "str": "TEST enchanted forge" },
+    "points": 0,
+    "description": "Grants a forge through an enchantment.",
+    "mut_enchantments": [ { "fake_items": [ "test_enchanted_forge" ] } ]
+  },
+  {
+    "id": "test_relic_tool_without_ammo",
+    "copy-from": "test_tool_without_ammo",
+    "type": "TOOL",
+    "name": { "str": "TEST relic tool without ammo" },
+    "relic_data": { "recharge_scheme": [ { "type": "time", "interval": "1 s", "rate": 2 } ] }
+  },
+  {
+    "id": "test_tool_with_charges_without_ammo",
+    "copy-from": "test_tool_without_ammo",
+    "type": "TOOL",
+    "name": { "str": "TEST tool with charges without ammo" },
+    "description": "Tool that stores its own charges and accepts no ammo.",
+    "max_charges": 10
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_bread_light",
+    "name": { "str_sp": "TEST light bread" },
+    "description": "A bread with few calories.",
+    "weight": "60 g",
+    "volume": "250 ml",
+    "color": "brown",
+    "symbol": "%",
+    "comestible_type": "FOOD",
+    "calories": 84,
+    "charges": 2
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_bread_heavy",
+    "copy-from": "test_bread_light",
+    "name": { "str_sp": "TEST heavy bread" },
+    "description": "A bread with many calories.",
+    "calories": 152
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_spread",
+    "name": { "str_sp": "TEST spread" },
+    "description": "A spread for a sandwich.",
+    "weight": "50 g",
+    "volume": "250 ml",
+    "color": "brown",
+    "symbol": "%",
+    "comestible_type": "FOOD",
+    "calories": 190,
+    "charges": 8
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_sandwich",
+    "name": { "str": "TEST sandwich" },
+    "description": "A sandwich with a choice of bread.",
+    "weight": "300 g",
+    "volume": "500 ml",
+    "color": "brown",
+    "symbol": "%",
+    "comestible_type": "FOOD",
+    "calories": 107,
+    "charges": 4
+  },
+  {
+    "type": "BIONIC_ITEM",
+    "id": "test_bionic",
+    "copy-from": "bionic_general",
+    "name": { "str": "TEST CBM" },
+    "description": "A CBM for install checks.",
+    "difficulty": 1
+  },
+  {
+    "type": "bionic",
+    "id": "test_bionic",
+    "name": { "str": "TEST bionic" },
+    "description": "A bionic that has no effect.",
+    "occupied_bodyparts": [ [ "torso", 1 ] ]
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_honeycomb",
+    "copy-from": "honeycomb",
+    "name": "TEST honey comb",
+    "use_action": [ "HONEYCOMB", "PETFOOD" ]
+  },
+  {
+    "type": "CONTAINER",
+    "id": "test_ammo_box",
+    "copy-from": "box_small",
+    "name": "TEST ammo box"
   }
 ]

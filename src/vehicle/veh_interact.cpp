@@ -13,15 +13,17 @@
 #include "debug.h"
 #include "enums.h"
 #include "faction.h"
-#include "fault.h"
 #include "game.h"
 #include "game_constants.h"
 #include "handle_liquid.h"
 #include "item.h"
+#include "item/fault.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "map/map.h"
 #include "map/map_selector.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
@@ -29,19 +31,18 @@
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
-#include "tileray.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
+#include "utils/scaled_by.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "value_ptr.h"
 #include "veh_type.h"
 #include "veh_utils.h"
@@ -67,6 +68,8 @@
 
 #if defined(TILES)
 #    include "vehicle_preview.h"
+#else
+struct vehicle_preview_window {};
 #endif
 
 static const itype_id fuel_type_battery("battery");
@@ -121,7 +124,6 @@ void act_vehicle_siphon(vehicle* veh);
 void act_vehicle_unload_fuel(vehicle* veh);
 
 auto veh_interact::serialize_activity() -> std::unique_ptr<player_activity> {
-    const auto& here = get_map();
     const auto& you = get_avatar();
     const auto* pt = sel_vehicle_part;
     const auto* vp = sel_vpart_info;
@@ -138,7 +140,11 @@ auto veh_interact::serialize_activity() -> std::unique_ptr<player_activity> {
                 if (pt->is_broken()) {
                     time = vp->install_time(you);
                 } else if (pt->base->max_damage() > 0) {
-                    time = vp->repair_time(you) * pt->base->damage() / pt->base->max_damage();
+                    time = utils::scaled_by({
+                        .total = vp->repair_time(you),
+                        .cur = pt->base->damage(),
+                        .max = pt->base->max_damage(),
+                    });
                 }
             }
             break;
@@ -149,6 +155,7 @@ auto veh_interact::serialize_activity() -> std::unique_ptr<player_activity> {
             break;
     }
     if (you.has_trait(trait_DEBUG_HT)) { time = 1; }
+    time = std::max(1, time);
     std::unique_ptr<player_activity> res =
         std::make_unique<player_activity>(ACT_VEHICLE, time, static_cast<int>(sel_cmd));
 
@@ -1173,7 +1180,11 @@ void veh_interact::do_repair() {
             if (!vp.repair_requirements().is_empty() && pt.base->max_damage() > 0) {
                 ok = format_reqs(
                     nmsg, vp.repair_requirements() * pt.base->damage_level(4), vp.repair_skills,
-                    vp.repair_time(you) * pt.base->damage() / pt.base->max_damage());
+                    utils::scaled_by({
+                        .total = vp.repair_time(you),
+                        .cur = pt.base->damage(),
+                        .max = pt.base->max_damage(),
+                    }));
             } else {
                 nmsg += colorize(_("This part cannot be repaired"), c_light_red);
                 ok = false;

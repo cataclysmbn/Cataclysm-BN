@@ -6,7 +6,7 @@ pre-spawned vehicles are. It ranges from `0.0` to `4.0` in steps of `0.1`, and d
 ## When it applies
 
 The option only affects vehicles spawned with a non-mint status, i.e. `status` of `-1` (light
-damage, the default) or `1` (disabled). See [Spawning vehicles](/mod/json/reference/vehicles/vehicles_spawning/).
+damage, the default) or `1` (disabled). See [Spawning vehicles](../../mod/json/reference/vehicles/vehicles_spawning.md).
 Vehicles spawned with `status: 0` are always intact.
 
 Each vehicle part is rolled independently, so one vehicle usually has a mix of intact, damaged and

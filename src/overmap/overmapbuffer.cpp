@@ -1,7 +1,6 @@
 #include "overmapbuffer.h"
 
 #include "avatar.h"
-#include "batch_turns.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "character_id.h"
@@ -14,11 +13,11 @@
 #include "game.h"
 #include "game_constants.h"
 #include "int_id.h"
-#include "line.h"
 #include "map/map.h"
 #include "map_iterator.h"
 #include "mapgen/map_extras.h"
 #include "mapgen/mapgendata.h"
+#include "math/line.h"
 #include "memory_fast.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -33,11 +32,12 @@
 #include "profile.h"
 #include "rng.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
 #include "thread_pool.h"
 #include "translations.h"
+#include "utils/batch_turns.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "world.h"
@@ -721,11 +721,12 @@ auto overmapbuffer::seen(const tripoint_abs_omt& p) -> bool {
 
 void overmapbuffer::set_seen(const tripoint_abs_omt& p, bool seen) {
     const overmap_with_local_coords om_loc = get_om_global(p);
-    if (is_ot_match("empty_rock", ter(p), ot_match_type::type)
-        && !(om_loc.om->seen(om_loc.local))) {
+    auto& seen_flag = om_loc.om->seen(om_loc.local);
+    // Check the seen flag first: most tiles are already seen, and the terrain match is slow.
+    if (!seen_flag && is_ot_match("empty_rock", ter(p), ot_match_type::type)) {
         om_loc.om->spawn_ores(p);
     }
-    om_loc.om->seen(om_loc.local) = seen;
+    seen_flag = seen;
 }
 
 auto overmapbuffer::ter(const tripoint_abs_omt& p) -> const oter_id& {
@@ -1462,8 +1463,8 @@ auto overmapbuffer::get_overmaps_near(const point_abs_sm& p, const int radius)
 auto overmapbuffer::get_companion_mission_npcs(int range) -> std::vector<shared_ptr_fast<npc>> {
     std::vector<shared_ptr_fast<npc>> available;
     // TODO: this is an arbitrary radius, replace with something sane.
-    for (const auto& guy : get_npcs_near_player(range)) {
-        if (guy->has_companion_mission()) { available.push_back(guy); }
+    for (const auto& npc_ : get_npcs_near_player(range)) {
+        if (npc_->has_companion_mission()) { available.push_back(npc_); }
     }
     return available;
 }
@@ -1477,10 +1478,10 @@ auto overmapbuffer::get_npcs_near(const tripoint_abs_sm& p, int radius)
     std::lock_guard<std::mutex> lk(npc_mutex_);
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& it : nearby) {
-        auto temp = it->get_npcs([&](const npc& guy) {
+        auto temp = it->get_npcs([&](const npc& npc_) {
             // Global position of NPC, in submap coordinates
             // TODO: fix point types
-            const tripoint_abs_sm pos(guy.abs_sm_pos());
+            const tripoint_abs_sm pos(npc_.abs_sm_pos());
             if (p.z() != INT_MIN && pos.z() != p.z()) { return false; }
             return square_dist(p.xy(), pos.xy()) <= radius;
         });
@@ -1496,9 +1497,9 @@ auto overmapbuffer::get_npcs_near_omt(const tripoint_abs_omt& p, int radius)
     std::lock_guard<std::mutex> lk(npc_mutex_);
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& it : nearby) {
-        auto temp = it->get_npcs([&](const npc& guy) {
+        auto temp = it->get_npcs([&](const npc& npc_) {
             // Global position of NPC, in submap coordinates
-            tripoint_abs_omt pos = guy.abs_omt_pos();
+            tripoint_abs_omt pos = npc_.abs_omt_pos();
             if (p.z() != INT_MIN && pos.z() != p.z()) { return false; }
             return square_dist(p.xy(), pos.xy()) <= radius;
         });
@@ -1547,7 +1548,7 @@ auto overmapbuffer::get_overmap_npcs() -> std::vector<shared_ptr_fast<npc>> {
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& om : overmaps) {
         const overmap& overmap = *om.second;
-        for (auto& guy : overmap.npcs) { result.push_back(guy); }
+        for (auto& npc_ : overmap.npcs) { result.push_back(npc_); }
     }
     return result;
 }

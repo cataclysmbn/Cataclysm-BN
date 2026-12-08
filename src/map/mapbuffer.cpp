@@ -3,12 +3,10 @@
 #include "../overmap/omdata.h"
 #include "../overmap/overmapbuffer.h"
 #include "avatar.h"
-#include "batch_turns.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "creature.h"
 #include "debug.h"
-#include "detached_ptr.h"
 #include "distribution_grid.h"
 #include "field_type.h"
 #include "filesystem.h"
@@ -17,9 +15,9 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
-#include "harvest.h"
 #include "iexamine.h"
 #include "item.h"
+#include "item/harvest.h"
 #include "itype.h"
 #include "json.h"
 #include "map.h"
@@ -39,7 +37,6 @@
 #include "rng.h"
 #include "rot.h"
 #include "skill.h"
-#include "string_formatter.h"
 #include "submap.h"
 #include "submap_load_manager.h"
 #include "thread_pool.h"
@@ -47,6 +44,10 @@
 #include "trap.h"
 #include "ui_manager.h"
 #include "units_mass.h"
+#include "utils/batch_turns.h"
+#include "utils/detached_ptr.h"
+#include "utils/memory_stream.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -248,17 +249,19 @@ auto rotten_item_spawn(const actualize_tile_options& options, const item& source
         comestible->rot_spawn_chance * get_option<float>("CARRION_SPAWNRATE"));
     if (rng(0, 100) >= chance) { return; }
 
-    const auto spawn_details = MonsterGroupManager::GetResultFromGroup(comestible->rot_spawn);
+    const auto spawn_details_vec = MonsterGroupManager::GetResultFromGroup(comestible->rot_spawn);
     const auto disposition =
         source.has_own_flag(flag_SPAWN_FRIENDLY)
             ? spawn_disposition::SpawnDisp_Pet
             : spawn_disposition::SpawnDisp_Default;
-    add_spawn_to_submap({
-        .sm = options.sm,
-        .local = options.local,
-        .type = spawn_details.name,
-        .disposition = disposition,
-    });
+    for (const auto spawn_details : spawn_details_vec) {
+        add_spawn_to_submap({
+            .sm = options.sm,
+            .local = options.local,
+            .type = spawn_details.name,
+            .disposition = disposition,
+        });
+    }
 
     if (!options.active_bubble_pos || g == nullptr || !g->u.sees(*options.active_bubble_pos)) {
         return;
@@ -583,7 +586,8 @@ auto omt_submap_index(const point_omt_sm& local) -> std::optional<std::size_t> {
     return static_cast<std::size_t>(local.x() + local.y() * 2);
 }
 
-auto vertical_transition_target_below(const ter_id& source) -> std::optional<ter_id> {
+[[maybe_unused]] auto vertical_transition_target_below(const ter_id& source)
+    -> std::optional<ter_id> {
     static const auto t_stairs_down_no_roof = ter_id("t_stairs_down_no_roof");
     static const auto t_stairs_down_underwater = ter_id("t_stairs_down_underwater");
     static const auto t_stairs_up_underwater = ter_id("t_stairs_up_underwater");
@@ -603,7 +607,8 @@ auto vertical_transition_target_below(const ter_id& source) -> std::optional<ter
     return std::nullopt;
 }
 
-auto vertical_transition_target_above(const ter_id& source) -> std::optional<ter_id> {
+[[maybe_unused]] auto vertical_transition_target_above(const ter_id& source)
+    -> std::optional<ter_id> {
     static const auto t_stairs_down = ter_id("t_stairs_down");
     static const auto t_stairs_up_underwater = ter_id("t_stairs_up_underwater");
     static const auto t_stairs_down_underwater = ter_id("t_stairs_down_underwater");
@@ -843,6 +848,12 @@ auto mapbuffer_bounds_view::get_submap_view(const tripoint_abs_sm& pos) const
     return get_submap_view(point_rel_sm(pos.x() - begin_.x(), pos.y() - begin_.y()), pos.z());
 }
 
+auto mapbuffer_bounds_view::get_submap(const tripoint_abs_sm& pos) -> submap* {
+    const auto index =
+        indexed_submap_index(point_rel_sm(pos.x() - begin_.x(), pos.y() - begin_.y()), pos.z());
+    return index && *index < indexed_submaps_.size() ? indexed_submaps_[*index] : nullptr;
+}
+
 auto mapbuffer_bounds_view::get_submap_view(const point_rel_sm& offset, const int zlev) const
     -> std::optional<mapbuffer_abs_submap_view> {
     const auto index = indexed_submap_index(offset, zlev);
@@ -880,15 +891,17 @@ auto mapbuffer_bounds_view::update(
     for (const auto zlev : std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1)) {
         const auto z_index = static_cast<std::size_t>(zlev + OVERMAP_DEPTH);
         for (const auto pos : point_range<point_abs_sm>(begin_, max)) {
-            auto view = buffer_->get_abs_submap_view(tripoint_abs_sm(pos, zlev), options_);
-            if (!view) { continue; }
+            const auto abs_sm = tripoint_abs_sm(pos, zlev);
+            auto* const sm = buffer_->get_submap(abs_sm, options_);
+            if (sm == nullptr) { continue; }
 
             const auto offset = point_rel_sm(pos.x() - begin_.x(), pos.y() - begin_.y());
             if (const auto index = indexed_submap_index(offset, zlev)) {
-                indexed_submaps_[*index] = &view->get_submap();
+                indexed_submaps_[*index] = sm;
             }
-            submaps_.push_back(*view);
-            submaps_by_zlev_[z_index].push_back(*view);
+            const auto view = mapbuffer_abs_submap_view(abs_sm, *sm);
+            submaps_.push_back(view);
+            submaps_by_zlev_[z_index].push_back(view);
         }
     }
 }
@@ -1204,12 +1217,17 @@ void mapbuffer::unload_omt(const tripoint_abs_omt& omt_addr, bool save) {
             {base, base + point_rel_sm::east(), base + point_rel_sm::south(),
              base + point_rel_sm::south_east()}};
 
+        bool all_uniform = true;
+
         for (const tripoint_abs_sm& addr : addrs) {
             const auto it = submaps.find(addr);
-            if (it != submaps.end() && it->second && !it->second->is_uniform) { break; }
+            if (it != submaps.end() && it->second && !it->second->is_uniform) {
+                all_uniform = false;
+                break;
+            }
         }
 
-        if (!disable_mapgen) {
+        if (!all_uniform && !disable_mapgen) {
             std::ostringstream buf;
             {
                 JsonOut jsout(buf);
@@ -1302,7 +1320,7 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
     try {
         bool found = false;
         if (!pending_data.empty()) {
-            std::istringstream iss(pending_data);
+            memory_istream iss(pending_data);
             JsonIn jsin(iss);
             deserialize_into_vec(jsin, loaded, already_loaded);
             found = true;
@@ -1481,6 +1499,7 @@ auto mapbuffer::mark_submap_caches_dirty(const mapbuffer_mark_submap_caches_dirt
     if (options.begin.x() >= options.end.x() || options.begin.y() >= options.end.y()) { return; }
 
     const auto max = point_abs_sm(options.end.x() - 1, options.end.y() - 1);
+    auto lk = std::lock_guard<std::recursive_mutex>(submaps_mutex_);
     for (const auto pos : point_range<point_abs_sm>(options.begin, max)) {
         auto* const sm = lookup_submap_in_memory(tripoint_abs_sm(pos, options.zlev));
         if (sm == nullptr) { continue; }
@@ -1581,8 +1600,8 @@ auto mapbuffer::creature_tracker() const -> const Creature_tracker& { return cre
 auto mapbuffer::find_active_npc(const tripoint_abs_ms& p) const -> shared_ptr_fast<npc> {
     const auto iter = active_npcs_by_location_.find(p);
     if (iter != active_npcs_by_location_.end()) {
-        const auto& guy = iter->second;
-        if (guy && !guy->is_dead()) { return guy; }
+        const auto& npc_ = iter->second;
+        if (npc_ && !npc_->is_dead()) { return npc_; }
     }
     return nullptr;
 }
@@ -1596,7 +1615,7 @@ auto mapbuffer::creature_at(const tripoint_abs_ms& p, const bool allow_hallucina
     if (g != nullptr && dimension_id_ == g->get_current_dimension_id() && g->u.abs_pos() == p) {
         return &g->u;
     }
-    if (const auto guy = find_active_npc(p)) { return guy.get(); }
+    if (const auto npc_ = find_active_npc(p)) { return npc_.get(); }
     return nullptr;
 }
 
@@ -1605,71 +1624,71 @@ auto mapbuffer::has_creature_at(const tripoint_abs_ms& p, const bool allow_hallu
     return creature_at(p, allow_hallucination) != nullptr;
 }
 
-auto mapbuffer::add_active_npc(const shared_ptr_fast<npc>& guy) -> bool {
-    if (!guy || guy->is_dead()) { return false; }
-    if (guy->get_dimension() != dimension_id_) {
+auto mapbuffer::add_active_npc(const shared_ptr_fast<npc>& npc_) -> bool {
+    if (!npc_ || npc_->is_dead()) { return false; }
+    if (npc_->get_dimension() != dimension_id_) {
         debugmsg("Tried to add NPC %s to dimension '%s' tracker, but NPC is in '%s'",
-                 guy->get_name(), dimension_id_.c_str(), guy->get_dimension().c_str());
+                 npc_->get_name(), dimension_id_.c_str(), npc_->get_dimension().c_str());
         return false;
     }
-    if (const auto existing = find_active_npc(guy->abs_pos())) {
-        if (existing.get() != guy.get()) {
-            debugmsg("Tried to add NPC %s to occupied active NPC tile %s", guy->get_name(),
-                     guy->abs_pos().to_string());
+    if (const auto existing = find_active_npc(npc_->abs_pos())) {
+        if (existing.get() != npc_.get()) {
+            debugmsg("Tried to add NPC %s to occupied active NPC tile %s", npc_->get_name(),
+                     npc_->abs_pos().to_string());
             return false;
         }
         return true;
     }
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == guy.get();
+        return existing.get() == npc_.get();
     });
-    if (iter == active_npcs_.end()) { active_npcs_.push_back(guy); }
-    active_npcs_by_location_[guy->abs_pos()] = guy;
+    if (iter == active_npcs_.end()) { active_npcs_.push_back(npc_); }
+    active_npcs_by_location_[npc_->abs_pos()] = npc_;
     return true;
 }
 
-auto mapbuffer::remove_active_npc_from_location_map(const npc& guy) -> void {
-    const auto pos_iter = active_npcs_by_location_.find(guy.abs_pos());
-    if (pos_iter != active_npcs_by_location_.end() && pos_iter->second.get() == &guy) {
+auto mapbuffer::remove_active_npc_from_location_map(const npc& npc_) -> void {
+    const auto pos_iter = active_npcs_by_location_.find(npc_.abs_pos());
+    if (pos_iter != active_npcs_by_location_.end() && pos_iter->second.get() == &npc_) {
         active_npcs_by_location_.erase(pos_iter);
         return;
     }
 
     const auto iter = std::ranges::find_if(
         active_npcs_by_location_, [&](const decltype(active_npcs_by_location_)::value_type& v) {
-            return v.second.get() == &guy;
+            return v.second.get() == &npc_;
         });
     if (iter != active_npcs_by_location_.end()) { active_npcs_by_location_.erase(iter); }
 }
 
-auto mapbuffer::update_active_npc_pos(const npc& guy, const tripoint_abs_ms& new_pos) -> bool {
-    if (guy.is_dead()) {
-        remove_active_npc_from_location_map(guy);
+auto mapbuffer::update_active_npc_pos(const npc& npc_, const tripoint_abs_ms& new_pos) -> bool {
+    if (npc_.is_dead()) {
+        remove_active_npc_from_location_map(npc_);
         return true;
     }
 
     if (const auto existing = find_active_npc(new_pos)) {
-        if (existing.get() != &guy) {
-            debugmsg("Tried to move NPC %s to occupied active NPC tile %s", guy.get_name(),
+        if (existing.get() != &npc_) {
+            debugmsg("Tried to move NPC %s to occupied active NPC tile %s", npc_.get_name(),
                      new_pos.to_string());
             return false;
         }
     }
 
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == &guy;
+        return existing.get() == &npc_;
     });
     if (iter == active_npcs_.end()) { return false; }
 
-    remove_active_npc_from_location_map(guy);
+    remove_active_npc_from_location_map(npc_);
     active_npcs_by_location_[new_pos] = *iter;
     return true;
 }
 
-auto mapbuffer::remove_active_npc(const npc& guy) -> void {
-    remove_active_npc_from_location_map(guy);
+auto mapbuffer::remove_active_npc(const npc& npc_) -> void {
+    remove_active_npc_from_location_map(npc_);
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == &guy;
+        return existing.get() == &npc_;
     });
     if (iter != active_npcs_.end()) { active_npcs_.erase(iter); }
 }
@@ -3324,7 +3343,7 @@ auto mapbuffer::preload_omt(const tripoint_abs_omt& omt_addr) -> bool {
     }
 
     if (!pending_data.empty()) {
-        std::istringstream iss(pending_data);
+        memory_istream iss(pending_data);
         JsonIn jsin(iss);
         deserialize_into_vec(jsin, loaded, already_loaded);
     } else {
@@ -3429,7 +3448,7 @@ auto mapbuffer::run_omt_pillar_post_pass(const point_abs_omt& omt_pos) -> void {
         point_sm_ms local;
         ter_id desired;
     };
-    const auto ensure_vertical_transition_link =
+    [[maybe_unused]] const auto ensure_vertical_transition_link =
         [&](const vertical_transition_link_request& request) {
             auto* const target_sm = lookup_submap_in_memory(request.target_pos);
             if (target_sm == nullptr

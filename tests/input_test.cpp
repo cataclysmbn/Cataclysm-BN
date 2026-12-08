@@ -1,7 +1,7 @@
 #include "catch/catch.hpp"
 #include "filesystem.h"
 #include "input.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 #include <algorithm>
 #include <fstream>

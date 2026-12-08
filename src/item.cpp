@@ -2,17 +2,17 @@
 
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
-#include "ammo.h"
-#include "ascii_art.h"
+#include "item/ammo.h"
+#include "game/ascii_art.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
-#include "cached_item_options.h"
+#include "game/bodypart.h"
+#include "utils/cached_item_options.h"
 #include "calendar.h"
 #include "catalua_hooks.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
@@ -20,22 +20,22 @@
 #include "character_martial_arts.h"
 #include "character_stat.h"
 #include "cloning_utils.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "color.h"
 #include "craft_command.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
 #include "dispersion.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "effect.h" // for weed_msg
 #include "enchantments/enchantment.h"
 #include "enums.h"
 #include "explosion.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "fire.h"
 #include "flag.h"
 #include "game.h"
@@ -44,22 +44,23 @@
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
+#include "item/sealed_charges.h"
 #include "item_category.h"
 #include "item_factory.h"
 #include "item_group.h"
-#include "iteminfo_format_utils.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_format_utils.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "magic/magic.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "melee.h"
 #include "messages.h"
 #include "mod_manager.h"
@@ -74,12 +75,12 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "ret_val.h"
@@ -89,24 +90,24 @@
 #include "scores_ui.h"
 #include "skill.h"
 #include "sol/sol.hpp"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "string_id_utils.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
 #include "units_energy.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/string_to_int.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/wheel_dimensions.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 
@@ -327,7 +328,7 @@ item::item( const itype *type, time_point turn, int qty ) : type( type ),
 
     } else if( type->magazine ) {
         if( type->magazine->count > 0 ) {
-            put_in( item::spawn( type->magazine->default_ammo, calendar::turn, type->magazine->count ) );
+            ammo_set( type->magazine->default_ammo, type->magazine->count );
         }
 
     } else if( goes_bad() ) {
@@ -379,7 +380,7 @@ static const item *get_most_rotten_component( const item &craft )
 {
     const item *most_rotten = nullptr;
     for( const item * const &it : craft.get_components() ) {
-        if( it->goes_bad() ) {
+        if( it->get_shelf_life() > 0_turns ) {
             if( !most_rotten || it->get_relative_rot() > most_rotten->get_relative_rot() ) {
                 most_rotten = it;
             }
@@ -690,7 +691,6 @@ void item::ammo_set( const itype_id &ammo, int qty )
         detached_ptr<item> set_ammo = item::spawn( ammo, calendar::turn, std::min( qty,
                                       ammo_capacity() ) );
         if( has_flag( flag_NO_UNLOAD ) ) {
-            set_ammo->set_flag( flag_NO_DROP );
             set_ammo->set_flag( flag_IRREMOVABLE );
         }
         put_in( std::move( set_ammo ) );
@@ -777,7 +777,7 @@ void item::set_damage( int qty )
 
 auto item::vehicle_storage_temperature() const -> std::optional<temperature_flag>
 {
-    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *>( loc );
+    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *const>( current_location() );
     return vehicle_loc != nullptr ? std::optional( vehicle_loc->storage_temperature() ) : std::nullopt;
 }
 
@@ -797,12 +797,11 @@ auto item::prepare_for_location_removal() -> void
     }
 
     auto storage_temperature = temperature_flag::TEMP_NORMAL;
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
-    if( vehicle_loc != nullptr ) {
-        storage_temperature = vehicle_loc->storage_temperature();
+    if( const auto vehicle_temperature = vehicle_storage_temperature() ) {
+        storage_temperature = *vehicle_temperature;
     } else if( where() == item_location_type::map ) {
-        auto &buffer = MAPBUFFER_REGISTRY.get( loc->get_dimension( this ) );
-        const auto tile = buffer.get_abs_tile( loc->abs_pos( this ), {
+        auto &buffer = MAPBUFFER_REGISTRY.get( current_location()->get_dimension( this ) );
+        const auto tile = buffer.get_abs_tile( abs_pos(), {
             .mode = mapbuffer_lookup_mode::resident_only,
         } );
         if( tile ) {
@@ -893,9 +892,7 @@ bool item::attempt_split( int qty,
     const bool split_needs_rot_actualization = goes_bad() && is_loaded() && has_position() &&
             !split_from_preserving_container;
     const auto split_pos = split_needs_rot_actualization ? bub_pos() : tripoint_bub_ms::zero();
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
     const auto split_temperature = !split_needs_rot_actualization ? temperature_flag::TEMP_NORMAL :
-                                   vehicle_loc != nullptr ? vehicle_loc->storage_temperature() :
                                    rot::temp::for_location( get_map(), *this );
     detached_ptr<item> det = unsafe_split( qty );
     if( det && split_from_preserving_container ) {
@@ -931,7 +928,7 @@ bool item::attempt_split( int qty,
         changed = true;
     }
     if( changed ) {
-        contents_item_location *contents_loc = dynamic_cast<contents_item_location *>( &*loc );
+        const auto contents_loc = dynamic_cast<contents_item_location *>( current_location() );
         if( contents_loc ) {
             contents_loc->on_changed( this );
         }
@@ -1591,18 +1588,18 @@ static const double hits_by_accuracy[41] = {
     9993, 9997, 9998, 9999, 10000 // 16 to 20
 };
 
-double item::effective_dps( const player &guy, const monster &mon ) const
+double item::effective_dps( const player &you, const monster &mon ) const
 {
-    return effective_dps( guy, mon, melee::default_attack( *this ) );
+    return effective_dps( you, mon, melee::default_attack( *this ) );
 }
 
-double item::effective_dps( const player &guy, const monster &mon,
+double item::effective_dps( const player &you, const monster &mon,
                             const attack_statblock &attack ) const
 {
     const float mon_dodge = mon.get_dodge();
     // TODO: Handle multiple attacks
-    float base_hit = guy.get_dex() / 4.0f + guy.get_hit_weapon( *this, attack );
-    base_hit *= std::max( 0.25f, 1.0f - guy.encumb( body_part_torso ) / 100.0f );
+    float base_hit = you.get_dex() / 4.0f + you.get_hit_weapon( *this, attack );
+    base_hit *= std::max( 0.25f, 1.0f - you.encumb( body_part_torso ) / 100.0f );
     float mon_defense = mon_dodge + mon.size_melee_penalty() / 5.0;
     constexpr double hit_trials = 10000.0;
     const int rng_mean = std::max( std::min( static_cast<int>( base_hit - mon_defense ), 20 ),
@@ -1618,11 +1615,11 @@ double item::effective_dps( const player &guy, const monster &mon,
     const int rng_high_mean = std::max( std::min( static_cast<int>( base_hit - 1.5 * mon_dodge ),
                                         20 ), -20 ) + 20;
     double num_high_hits = hits_by_accuracy[ rng_high_mean ] * num_all_hits / hit_trials;
-    double double_crit_chance = guy.crit_chance( 4, 0, *this, attack );
-    double crit_chance = guy.crit_chance( 0, 0, *this, attack );
+    double double_crit_chance = you.crit_chance( 4, 0, *this, attack );
+    double crit_chance = you.crit_chance( 0, 0, *this, attack );
     double num_low_hits = std::max( 0.0, num_all_hits - num_high_hits );
 
-    double moves_per_attack = guy.attack_cost( *this );
+    double moves_per_attack = you.attack_cost( *this );
     // attacks that miss do no damage but take time
     double total_moves = ( hit_trials - num_all_hits ) * moves_per_attack;
     double total_damage = 0.0;
@@ -1635,11 +1632,11 @@ double item::effective_dps( const player &guy, const monster &mon,
     // @todo Update for attack_statblock
     const attack_statblock default_attack = melee::default_attack( *this );
     const auto calc_effective_damage = [ &, moves_per_attack]( const double num_strikes,
-    const bool crit, const player & guy, const monster & mon ) {
+    const bool crit, const player & you, const monster & mon ) {
         monster temp_mon( mon );
         double subtotal_damage = 0;
         damage_instance base_damage;
-        melee::roll_all_damage( guy, crit, base_damage, true, *this, default_attack );
+        melee::roll_all_damage( you, crit, base_damage, true, *this, default_attack );
         damage_instance dealt_damage = base_damage;
         temp_mon.absorb_hit( bodypart_id( "torso" ), dealt_damage );
         dealt_damage_instance dealt_dams;
@@ -1658,7 +1655,7 @@ double item::effective_dps( const player &guy, const monster &mon,
         if( has_technique( rapid_strike ) ) {
             monster temp_rs_mon( mon );
             damage_instance rs_base_damage;
-            melee::roll_all_damage( guy, crit, rs_base_damage, true, *this, default_attack );
+            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, default_attack );
             damage_instance dealt_rs_damage = rs_base_damage;
             for( damage_unit &dmg_unit : dealt_rs_damage.damage_units ) {
                 dmg_unit.damage_multiplier *= 0.66;
@@ -1681,10 +1678,10 @@ double item::effective_dps( const player &guy, const monster &mon,
         }
         return std::make_pair( subtotal_moves, subtotal_damage );
     };
-    std::pair<double, double> crit_summary = calc_effective_damage( num_crits, true, guy, mon );
+    std::pair<double, double> crit_summary = calc_effective_damage( num_crits, true, you, mon );
     total_moves += crit_summary.first;
     total_damage += crit_summary.second;
-    std::pair<double, double> summary = calc_effective_damage( num_hits, false, guy, mon );
+    std::pair<double, double> summary = calc_effective_damage( num_hits, false, you, mon );
     total_moves += summary.first;
     total_damage += summary.second;
     return total_damage * to_moves<double>( 1_seconds ) / total_moves;
@@ -1704,7 +1701,7 @@ static const std::vector<std::pair<translation, dps_comp_data>> dps_comp_monster
 };
 
 std::map<std::string, double> item::dps( const bool for_display, const bool for_calc,
-        const player &guy, const attack_statblock &attack ) const
+        const player &you, const attack_statblock &attack ) const
 {
     std::map<std::string, double> results;
     for( const std::pair<translation, dps_comp_data> &comp_mon : dps_comp_monsters ) {
@@ -1713,7 +1710,7 @@ std::map<std::string, double> item::dps( const bool for_display, const bool for_
             continue;
         }
         monster test_mon = monster( comp_mon.second.mon_id );
-        results[ comp_mon.first.translated() ] = effective_dps( guy, test_mon, attack );
+        results[ comp_mon.first.translated() ] = effective_dps( you, test_mon, attack );
     }
     return results;
 }
@@ -1724,9 +1721,9 @@ std::map<std::string, double> item::dps( const bool for_display, const bool for_
     return dps( for_display, for_calc, get_avatar(), attack );
 }
 
-double item::average_dps( const player &guy, const attack_statblock &attack ) const
+double item::average_dps( const player &you, const attack_statblock &attack ) const
 {
-    const auto &dps_data = dps( false, true, guy, attack );
+    const auto &dps_data = dps( false, true, you, attack );
     const double sum = std::transform_reduce( dps_data.begin(), dps_data.end(),
                        0.0, std::plus{},
                        []( const auto & entry ) -> double { return entry.second; } );
@@ -2023,10 +2020,10 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
-                               "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                               "", iteminfo::no_newline, min_nutr.kcal );
             if( max_nutr.kcal != min_nutr.kcal ) {
                 info.emplace_back( "FOOD", _( "-" ),
-                                   "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                                   "", iteminfo::no_newline, max_nutr.kcal );
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
@@ -4544,9 +4541,9 @@ void item::final_info( std::vector<iteminfo> &info, const iteminfo_query &parts_
     }
 }
 
-void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &parts_ref,
-                             int batch,
-                             bool debug ) const
+void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &/*parts_ref*/,
+                             int /*batch*/,
+                             bool /*debug*/ ) const
 {
     std::vector<enchantment> enchs = get_enchantments( true );
     std::vector<enchantment> enchs_2 = get_enchantments( false );
@@ -4555,16 +4552,33 @@ void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &
         return;
     }
     insert_separation_line( info );
-    for( const enchantment ench : enchs ) {
+    for( const enchantment &ench : enchs ) {
         for( std::string str : ench.get_effect_string( true ) ) {
             info.emplace_back( "DESCRIPTION", str );
         }
     }
     insert_separation_line( info );
 }
+
+namespace
+{
+
+/// Returns nullopt for items outside the reality bubble.
+auto storage_temperature( const item &it ) -> std::optional<temperature_flag>
+{
+    if( !it.is_loaded() ) {
+        return std::nullopt;
+    }
+    return rot::temp::for_location( get_map(), it );
+}
+
+} // namespace
+
 std::vector<iteminfo> item::info() const
 {
-    return info( iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL );
+    const auto temperature = storage_temperature( *this );
+    return temperature ? info( *temperature )
+           : info( iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL );
 }
 
 std::vector<iteminfo> item::info( int batch ) const
@@ -4662,7 +4676,8 @@ std::vector<iteminfo> item::info( const iteminfo_query &parts_ref, int batch,
 
 std::string item::info_string() const
 {
-    return info_string( iteminfo_query::all, 1 );
+    return info_string( iteminfo_query::all, 1,
+                        storage_temperature( *this ).value_or( temperature_flag::TEMP_NORMAL ) );
 }
 
 std::string item::info_string( const iteminfo_query &parts, int batch,
@@ -4891,7 +4906,7 @@ nc_color item::color_in_inventory( const player &p ) const
         }
     } else {
         for( const auto flag : get_flags() ) {
-            if( !flag->tag_color() != c_light_gray ) {
+            if( flag->tag_color() != c_light_gray ) {
                 ret = flag->tag_color();
                 break;
             }
@@ -5137,9 +5152,9 @@ void item::handle_pickup_ownership( Character &c )
             if( !witnesses.empty() ) {
                 set_old_owner( get_owner() );
                 // Make sure there is only one witness
-                for( npc &guy : g->all_npcs() ) {
-                    if( guy.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                        guy.set_attitude( NPCATT_NULL );
+                for( npc &npc_ : g->all_npcs() ) {
+                    if( npc_.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                        npc_.set_attitude( NPCATT_NULL );
                     }
                 }
                 random_entry( witnesses )->set_attitude( NPCATT_RECOVER_GOODS );
@@ -5339,8 +5354,10 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
                   contents_item.charges > 1 )
                 ? contents_item.charges
                 : quantity;
-            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), labeltext,
+            // Put the burnt adjective of the container next to the container label.
+            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), burntext + labeltext,
                                       contents_item.tname( contents_count, with_prefix ) );
+            burntext.clear();
         } else if( !contents.empty() ) {
             maintext = string_format( vpgettext( "item name",
                                                  //~ %1$s: item name, %2$zd: content size
@@ -5377,7 +5394,8 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
         tagtext += string_format( " (%s)", paint->friendly_name() );
     }
     if( has_flag( flag_ETHEREAL_ITEM ) ) {
-        tagtext += string_format( _( " (%s turns)" ), get_var( "ethereal" ) );
+        tagtext += string_format( _( " (%s turns)" ), std::to_string( static_cast<int>( get_var( "ethereal",
+                                  0.0 ) ) ) );
     } else if( goes_bad() || is_food() ) {
         if( has_own_flag( flag_DIRTY ) ) {
             tagtext += _( " (dirty)" );
@@ -6169,7 +6187,7 @@ damage_instance item::base_damage_thrown() const
     return type->thrown_damage;
 }
 
-int item::reach_range( const Character &guy ) const
+int item::reach_range( const Character &you ) const
 {
     int res = 1 + ( has_flag( flag_REACH_ATTACK ) ? has_flag( flag_REACH3 ) ? 2 : 1 : 0 );
 
@@ -6177,7 +6195,7 @@ int item::reach_range( const Character &guy ) const
     // for guns consider any attached gunmods
     if( is_gun() && !is_gunmod() ) {
         for( const std::pair<const gun_mode_id, gun_mode> &m : gun_all_modes() ) {
-            if( guy.is_npc() && m.second.flags.contains( "NPC_AVOID" ) ) {
+            if( you.is_npc() && m.second.flags.contains( "NPC_AVOID" ) ) {
                 continue;
             }
             if( m.second.melee() ) {
@@ -6186,7 +6204,7 @@ int item::reach_range( const Character &guy ) const
         }
     }
 
-    res += guy.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED, true );
+    res += you.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED, true );
 
     return std::max( 1, res );
 }
@@ -7278,17 +7296,17 @@ int item::damage_resist( damage_type dt, bool to_self ) const
     return 0;
 }
 
-bool item::is_two_handed( const Character &guy ) const
+bool item::is_two_handed( const Character &you ) const
 {
     // Big weapons are always two-handed if you're Medium or smaller.
-    if( has_flag( flag_ALWAYS_TWOHAND ) && guy.get_size() <= creature_size::medium ) {
+    if( has_flag( flag_ALWAYS_TWOHAND ) && you.get_size() <= creature_size::medium ) {
         return true;
     }
     // Large characters get a penalty when trying to wield two-handed weapons, Huge characters treat them like normal.
     const float str_factor = has_flag( flag_ALWAYS_TWOHAND ) &&
-                             guy.get_size() != creature_size::huge ?  2.0f : 4.0f;
+                             you.get_size() != creature_size::huge ?  2.0f : 4.0f;
     ///\EFFECT_STR determines which weapons can be wielded with one hand
-    return ( ( weight() / 113_gram ) > guy.str_cur * str_factor );
+    return ( ( weight() / 113_gram ) > you.str_cur * str_factor );
 }
 
 const std::vector<material_id> &item::made_of() const
@@ -7631,8 +7649,7 @@ bool item::is_non_resealable_container() const
 
 bool item::is_in_container() const
 {
-    auto location = static_cast<item_location *>( &*loc );
-    return location->where() == item_location_type::container || ( parent_item() &&
+    return where() == item_location_type::container || ( parent_item() &&
             parent_item()->is_container() );
 }
 
@@ -8523,6 +8540,15 @@ bool item::ammo_sufficient( int qty ) const
     return ammo_remaining() >= ammo_required() * qty;
 }
 
+auto item::use_ups_charges( int qty, const tripoint_bub_ms &pos ) -> int
+{
+    const int ups_eff_mult = type->tool->ups_eff_mult;
+    const int used = std::min( qty, ammo_remaining() * ups_eff_mult );
+    const int rand_increase = x_in_y( used % ups_eff_mult, ups_eff_mult );
+    ammo_consume( used / ups_eff_mult + rand_increase, pos );
+    return used;
+}
+
 int item::ammo_consume( int qty, const tripoint_bub_ms &pos )
 {
     if( qty < 0 ) {
@@ -9012,7 +9038,37 @@ void item::gun_cycle_mode()
 
 bool item::has_use() const
 {
-    return type->has_use();
+    return type->has_use() || !get_flag_injected_use_methods().empty();
+}
+
+auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_function>
+{
+    auto result = std::map<std::string, use_function> {};
+    auto candidate_flags = item_tags;
+    auto mods = is_gun() ? gunmods() : toolmods();
+
+    // There's similar logic in has_flag, but it uses scary recursion and a nested function. Also,
+    // it checks if a specific flag exists on an item, where this method GETS all the flags on
+    // an item
+    for( const item *mod : mods ) {
+        for( const flag_id &f : mod->type->item_tags ) {
+            if( f->inherit() ) {
+                candidate_flags.insert( f );
+            }
+        }
+        for( const flag_id &f : mod->item_tags ) {
+            if( f->inherit() ) {
+                candidate_flags.insert( f );
+            }
+        }
+    }
+    for( const flag_id &f : candidate_flags ) {
+        if( type->has_flag( f ) || f->use_method().empty() ) {
+            continue;
+        }
+        result[f->use_method()] = item_controller->usage_from_string( f->use_method() );
+    }
+    return result;
 }
 
 const use_function *item::get_use( const std::string &use_name ) const
@@ -9579,6 +9635,15 @@ bool item::allow_crafting_component() const
         return false;
     }
 
+    namespace ranges = std::ranges;
+    if( ranges::any_of( get_flags(), []( const auto & flag ) { return flag->blocks_craft(); } ) ) {
+        return false;
+    }
+
+    if( count_by_charges() ) {
+        return true;
+    }
+
     // vehicle batteries are implemented as magazines of charge
     if( is_magazine() && ammo_types().contains( ammo_battery ) ) {
         return true;
@@ -9733,6 +9798,7 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
         self = handle_item( std::move( self ) );
     }
 
+    const auto sealed = sealed_charges( obj, what );
     obj.remove_items_with( [&qty, &filter, &handle_item]( detached_ptr<item> &&e ) {
         if( qty == 0 ) {
             // found sufficient charges
@@ -9748,6 +9814,7 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
         }
         return VisitResponse::NEXT;
     } );
+    sealed.unseal_used();
     return std::move( self );
 }
 
@@ -10143,7 +10210,7 @@ void item::process_artifact( player *carrier )
     }
 }
 
-std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
+std::vector<trait_id> item::mutations_from_wearing( const Character &you ) const
 {
     if( !is_relic() ) {
         return std::vector<trait_id> {};
@@ -10151,7 +10218,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
     std::vector<trait_id> muts;
 
     for( const enchantment &ench : get_enchantments( true ) ) {
-        if( ench.is_active( guy, *this ) ) {
+        if( ench.is_active( you, *this ) ) {
             for( const trait_id &mut : ench.get_mutations() ) {
                 // this may not be perfectly accurate due to conditions
                 muts.push_back( trait_id( mut.str() ) );
@@ -10159,7 +10226,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
         }
     }
     for( const enchantment &ench : get_enchantments( false ) ) {
-        if( ench.is_active( guy, *this ) ) {
+        if( ench.is_active( you, *this ) ) {
             for( const trait_id &mut : ench.get_mutations() ) {
                 // this may not be perfectly accurate due to conditions
                 muts.push_back( trait_id( mut.str() ) );
@@ -10167,7 +10234,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
         }
     }
 
-    for( const trait_id &char_mut : guy.get_mutations() ) {
+    for( const trait_id &char_mut : you.get_mutations() ) {
         for( auto iter = muts.begin(); iter != muts.end(); ) {
             if( char_mut == *iter ) {
                 iter = muts.erase( iter );
@@ -10395,7 +10462,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
     bool precipitation = false;
     bool windtoostrong = false;
     bool in_veh = carrier != nullptr && carrier->in_vehicle;
-    int windpower = get_weather().windspeed;
+    const auto windpower = get_weather().windspeed;
     switch( get_weather().weather_id->precip ) {
         case precip_class::very_light:
             precipitation = one_in( 100 / ticks );
@@ -10422,7 +10489,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
         ( precipitation && !g->is_sheltered( pos ) ) ) {
         extinguish = true;
     }
-    if( in_inv && windpower > 5 && !g->is_sheltered( pos ) &&
+    if( in_inv && windpower > units::from_kmh( 8 ) && !g->is_sheltered( pos ) &&
         self->has_flag( flag_WIND_EXTINGUISH ) ) {
         windtoostrong = true;
         extinguish = true;
@@ -10908,8 +10975,8 @@ detached_ptr<item> item::process_internal( detached_ptr<item> &&self, player *ca
         if( !self->has_var( "ethereal" ) ) {
             return detached_ptr<item>();
         }
-        const auto ethereal_counter = string_utils::string_to_int( self->get_var( "ethereal" ) ).value_or(
-                                          0 ) - ticks;
+        // Accept a double counter from Lua set_var_num.
+        const auto ethereal_counter = static_cast<int>( self->get_var( "ethereal", 0.0 ) ) - ticks;
         self->set_var( "ethereal", ethereal_counter );
         const bool processed = ethereal_counter <= 0;
         if( processed && carrier != nullptr ) {
@@ -11566,14 +11633,12 @@ void item::update_clothing_mod_val()
 
 item_location_type item::where() const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to find where of an item without a location" );
-            return item_location_type::invalid;
-        }
-        return static_cast<item_location *>( &*saved_loc )->where();
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to find where of an item without a location" );
+        return item_location_type::invalid;
     }
-    return static_cast<item_location *>( &*loc )->where();
+    return static_cast<item_location *>( cur_loc )->where();
 }
 
 item &item::obtain( Character &ch, int qty, bool costs_moves )
@@ -11589,28 +11654,26 @@ item &item::obtain( Character &ch, int qty, bool costs_moves )
 
 int item::obtain_cost( const Character &ch, int qty ) const
 {
-    if( !loc ) {
+    if( !has_position() ) {
         debugmsg( "Tried to find obtain cost of an item without a location" );
         return 0;
     }
-    return static_cast<item_location *>( &*loc )->obtain_cost( ch, qty, this );
+    return static_cast<item_location *>( current_location() )->obtain_cost( ch, qty, this );
 }
 
 std::string item::describe_location( const Character *ch ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to describe the location of an item without a location" );
-            return "nowhere";
-        }
-        return saved_loc->describe( ch, this );
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to describe the location of an item without a location" );
+        return "nowhere";
     }
-    return loc->describe( ch, this );
+    return cur_loc->describe( ch, this );
 }
 
 item *item::parent_item() const
 {
-    const auto location = loc ? loc : saved_loc;
+    const auto location = current_location();
     auto *cont = dynamic_cast<contents_item_location *>( location );
     if( !cont ) {
         return nullptr;

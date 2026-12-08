@@ -1,11 +1,12 @@
-#include "digital_media.h"
+#include "item/digital_media.h"
 
 #include "calendar.h"
 #include "character.h"
+#include "craft/recipe_dictionary.h"
 #include "debug.h"
-#include "digital_recipes.h"
 #include "flag.h"
 #include "item.h"
+#include "item/digital_recipes.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
@@ -15,13 +16,12 @@
 #include "morale_types.h"
 #include "player.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "ret_val.h"
 #include "rng.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_utils.h"
 
 #include <algorithm>
 #include <array>
@@ -344,8 +344,7 @@ auto find_camera_photo_collection(item& camera) -> digital_reader_reference {
     return std::nullopt;
 }
 
-auto camera_photo_collection(item& camera) -> item& // *NOPAD*
-{
+auto camera_photo_collection(item& camera) -> item& {
     if (const auto file = find_camera_photo_collection(camera)) { return file->get(); }
     auto file = item::spawn("digital_camera_photo_collection", camera.birthday());
     identify_digital_file(*file);

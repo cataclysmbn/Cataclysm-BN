@@ -15,13 +15,14 @@
 #    include "map/lightmap.h"
 #    include "map/map.h"
 #    include "map/submap.h"
+#    include "map/submap_fields.h"
+#    include "math/shadowcasting.h"
 #    include "math_defines.h"
 #    include "monster.h"
 #    include "npc.h"
-#    include "path_info.h"
 #    include "profile.h"
-#    include "shadowcasting.h"
 #    include "units_angle.h"
+#    include "utils/path_info.h"
 #    include "vehicle/veh_type.h"
 #    include "vehicle/vehicle.h"
 #    include "vehicle/vehicle_lighting.h"
@@ -472,6 +473,8 @@ struct GpuVehicleOptic {
     int32_t range;
     int32_t offset_distance;
     uint32_t _pad[2];
+
+    auto operator<=>(GpuVehicleOptic const&) const = default;
 };
 static_assert(sizeof(GpuVehicleOptic) == 32);
 
@@ -612,19 +615,29 @@ struct pending_gpu_lighting_work {
 auto s_pending_lighting_work = pending_gpu_lighting_work{};
 auto s_next_lighting_work_id = uint64_t{1};
 
+/// Everything a visibility pass reads besides the resident GPU buffers.
+/// adopt_gpu_visibility reuses a pending pass only when these are equal.
+struct visibility_inputs {
+    run_gpu_visibility_params params = {};
+    int cache_x = 0;
+    int cache_y = 0;
+    float visible_threshold = 0.0f;
+    int max_view_distance = 0;
+    bool trigdist = false;
+    std::vector<GpuVehicleOptic> vehicle_optics;
+
+    auto operator<=>(visibility_inputs const&) const = default;
+};
+
 struct pending_gpu_visibility_work {
     bool active = false;
     uint64_t id = 0;
     SDL_GPUDevice* device = nullptr;
     SDL_GPUFence* fence = nullptr;
-    map const* m = nullptr;
-    std::vector<int> visibility_download_levels;
+    visibility_inputs inputs;
     std::vector<int> camera_nonzero_levels_after_dispatch;
     int cache_xy = 0;
-    int player_x = 0;
-    int player_y = 0;
     bool rebuild_seen = false;
-    bool force_seen_invalidate = false;
 };
 
 auto s_pending_visibility_work = pending_gpu_visibility_work{};
@@ -642,6 +655,7 @@ auto s_pending_sight_pairs_work = pending_gpu_sight_pairs_work{};
 auto s_next_sight_pairs_work_id = uint64_t{1};
 
 auto reset_input_residency_for_shape(int cache_x, int cache_y, int z_count) -> void;
+auto retire_pending_visibility_work() -> void;
 
 auto release_pending_lighting_work(SDL_GPUDevice* const device) -> void {
     if (s_pending_lighting_work.fence != nullptr && device != nullptr) {
@@ -1543,11 +1557,11 @@ auto add_field_sources(source_accumulator& acc) -> void {
             auto const& sm = view.get_submap();
             if (sm.field_count == 0) { continue; }
 
-            for (auto const sm_ms : sm.field_cache) {
+            for_each_field_tile(sm.field_cache, [&](point_sm_ms const& sm_ms) {
                 auto const& fields = sm.get_field(sm_ms);
-                if (fields.field_count() == 0) { continue; }
+                if (fields.field_count() == 0) { return; }
                 add_field_sources(acc, project_combine(grid, sm_ms), fields);
-            }
+            });
         }
     }
 }
@@ -1738,7 +1752,7 @@ auto add_character_sources(source_accumulator& acc) -> void {
     };
 
     add_char(get_player_character());
-    for (npc const& guy : g->all_npcs()) { add_char(guy); }
+    for (npc const& npc_ : g->all_npcs()) { add_char(npc_); }
 }
 
 auto add_monster_sources(source_accumulator& acc) -> void {
@@ -1873,6 +1887,7 @@ auto reset_input_residency_for_shape(int const cache_x, int const cache_y, int c
     if (inputs.cache_x == cache_x && inputs.cache_y == cache_y && inputs.z_count == z_count) {
         return;
     }
+    retire_pending_visibility_work();
     inputs = lighting_input_residency{
         .cache_x = cache_x,
         .cache_y = cache_y,
@@ -1979,6 +1994,47 @@ auto mark_seen_rebuild_success(
     refresh_seen_valid_flag();
 }
 
+/// Waits for the pending visibility pass, then records the seen caches it rebuilt and the camera
+/// cache it wrote as valid. The lit_level download stays in the transfer buffer for
+/// finish_gpu_visibility to unpack. Returns true when the pass is settled. Returns false when no
+/// pass is pending, or when the fence wait fails; a failed pass is dropped.
+auto settle_pending_visibility_work() -> bool {
+    auto& pending = s_pending_visibility_work;
+    if (!pending.active) { return false; }
+    if (pending.fence == nullptr) { return true; }
+    auto wait_succeeded = true;
+    {
+        ZoneScopedN("gpu_visibility_fence_wait");
+        wait_succeeded = SDL_WaitForGPUFences(pending.device, true, &pending.fence, 1);
+    }
+    SDL_ReleaseGPUFence(pending.device, pending.fence);
+    pending.fence = nullptr;
+    if (!wait_succeeded) {
+        DebugLog(DL::Error, DC::Main)
+            << "SDL_GPU: lm: visibility fence wait failed: " << SDL_GetError();
+        pending = {};
+        return false;
+    }
+    if (pending.rebuild_seen) {
+        mark_seen_rebuild_success(
+            make_all_levels(OVERMAP_LAYERS), pending.inputs.params.player_x,
+            pending.inputs.params.player_y, pending.inputs.params.rebuild_seen_cache);
+    }
+    s_lighting_resources.camera_valid = true;
+    s_lighting_resources.camera_nonzero_levels = pending.camera_nonzero_levels_after_dispatch;
+    return true;
+}
+
+/// Settles the pending visibility pass and drops it, so adopt_gpu_visibility cannot return it.
+/// Call it before any GPU work that writes resident lighting inputs or the shared transfer
+/// buffers. Does nothing when no pass is pending.
+auto retire_pending_visibility_work() -> void {
+    if (!s_pending_visibility_work.active) { return; }
+    settle_pending_visibility_work();
+    s_pending_visibility_work = {};
+    TracyPlot("GPU Visibility Pending Work", int64_t{0});
+}
+
 auto mark_transparency_levels_valid(std::vector<int> const& levels) -> void {
     auto& inputs = s_lighting_resources.inputs;
     for (auto const z : levels) {
@@ -2079,28 +2135,6 @@ auto make_seen_download_levels(
     return sorted_unique(std::move(levels));
 }
 
-auto make_visibility_download_levels(
-    run_gpu_visibility_params const& p, std::vector<int> const& all_levels) -> std::vector<int> {
-    if (p.download_levels == nullptr || p.download_levels->empty()) { return all_levels; }
-
-    auto levels = std::vector<int>{};
-    std::ranges::copy_if(*p.download_levels, std::back_inserter(levels), [](int const z) {
-        return z >= -OVERMAP_DEPTH && z <= OVERMAP_HEIGHT;
-    });
-    levels = sorted_unique(std::move(levels));
-    if (levels.empty() && p.zlev >= -OVERMAP_DEPTH && p.zlev <= OVERMAP_HEIGHT) {
-        levels.push_back(p.zlev);
-    }
-    return levels;
-}
-
-struct visibility_dispatch_plan {
-    int z_start_idx = 0;
-    int z_count = OVERMAP_LAYERS;
-    Uint32 tiles = 0;
-    bool selected_range = false;
-};
-
 struct z_level_range {
     int z_start = 0;
     int z_count = 0;
@@ -2129,37 +2163,6 @@ auto make_z_level_ranges(std::vector<int> const& levels) -> std::vector<z_level_
         .z_count = previous - range_start + 1,
     });
     return ranges;
-}
-
-auto make_visibility_dispatch_plan(
-    std::vector<int> const& levels, int const cache_xy, int const total_z_count)
-    -> visibility_dispatch_plan {
-    auto fallback = visibility_dispatch_plan{
-        .z_start_idx = 0,
-        .z_count = total_z_count,
-        .tiles = static_cast<Uint32>(total_z_count * cache_xy),
-        .selected_range = false,
-    };
-    if (levels.empty()) { return fallback; }
-
-    auto contiguous = true;
-    auto previous = levels.front();
-    for (auto const z : levels | std::views::drop(1)) {
-        if (z != previous + 1) {
-            contiguous = false;
-            break;
-        }
-        previous = z;
-    }
-    if (!contiguous) { return fallback; }
-
-    auto const selected_z_count = static_cast<int>(levels.size());
-    return visibility_dispatch_plan{
-        .z_start_idx = levels.front() + OVERMAP_DEPTH,
-        .z_count = selected_z_count,
-        .tiles = static_cast<Uint32>(selected_z_count * cache_xy),
-        .selected_range = selected_z_count != total_z_count,
-    };
 }
 
 auto make_camera_zero_plan(
@@ -2256,6 +2259,25 @@ auto collect_vehicle_optics(
     }
 
     return optics;
+}
+
+auto make_visibility_inputs(run_gpu_visibility_params const& p) -> visibility_inputs {
+    auto const& lc0 = p.m->get_cache_ref(p.zlev);
+    auto veh_optic_pos = tripoint_bub_ms{p.player_x, p.player_y, p.player_zlev};
+    auto requires_camera = true;
+    if (auto const remote_vehicle = g->remoteveh()) {
+        veh_optic_pos = remote_vehicle->bub_ms_location();
+        requires_camera = false;
+    }
+    return {
+        .params = p,
+        .cache_x = lc0.cache_x,
+        .cache_y = lc0.cache_y,
+        .visible_threshold = g_visible_threshold,
+        .max_view_distance = g_max_view_distance,
+        .trigdist = trigdist,
+        .vehicle_optics = collect_vehicle_optics(*p.m, veh_optic_pos, p.zlev, requires_camera),
+    };
 }
 
 // Pack selected z-levels into a compact upload buffer.  Copy commands place
@@ -2445,6 +2467,7 @@ auto record_seen_rebuild(record_seen_rebuild_params const& p) -> void {
 
 auto prepare_lighting_transparency_output(prepare_lighting_transparency_output_params const& p)
     -> resident_transparency_output {
+    retire_pending_visibility_work();
     if (p.device == nullptr || p.cache_x <= 0 || p.cache_y <= 0 || p.z_count <= 0) { return {}; }
     auto const z_idx = z_to_resident_index(p.zlev);
     if (z_idx < 0 || z_idx >= p.z_count) { return {}; }
@@ -2475,6 +2498,7 @@ auto lighting_transparency_level_is_valid(int const zlev) -> bool {
 }
 
 auto invalidate_lighting_transparency_levels(std::vector<int> const& levels) -> void {
+    retire_pending_visibility_work();
     auto& inputs = s_lighting_resources.inputs;
     for (auto const z : levels) {
         auto const idx = z_to_resident_index(z);
@@ -2505,6 +2529,7 @@ auto shift_lighting_resident_inputs(shift_lighting_residency_params const& p) ->
     ZoneScopedN("gpu_lm_shift_resident_inputs");
 
     if (p.device == nullptr || p.cache_x <= 0 || p.cache_y <= 0 || p.z_count <= 0) { return false; }
+    retire_pending_visibility_work();
 
     auto const shift_x_tiles = p.shift_x_submaps * SEEX;
     auto const shift_y_tiles = p.shift_y_submaps * SEEY;
@@ -2749,12 +2774,7 @@ auto begin_gpu_lighting(SDL_GPUDevice* const device, run_gpu_lighting_params con
                "lighting work is pending";
         return {};
     }
-    if (s_pending_visibility_work.active) {
-        DebugLog(DL::Error, DC::Main)
-            << "SDL_GPU: lm: lighting begin requested while visibility "
-               "work is pending";
-        return {};
-    }
+    retire_pending_visibility_work();
     if (s_pending_sight_pairs_work.active) {
         DebugLog(DL::Error, DC::Main)
             << "SDL_GPU: lm: lighting begin requested while sight-pair "
@@ -3300,6 +3320,8 @@ auto begin_gpu_lighting(SDL_GPUDevice* const device, run_gpu_lighting_params con
                         .num_sources = bucket.source_count,
                         .max_radius = bucket.max_radius,
                         .source_offset = bucket.source_offset,
+                        .trigdist = trigdist ? 1u : 0u,
+                        ._pad = {},
                     };
                     SDL_PushGPUComputeUniformData(cmd, 0, &raytrace_push, sizeof(raytrace_push));
                     SDL_DispatchGPUCompute(
@@ -3336,6 +3358,8 @@ auto begin_gpu_lighting(SDL_GPUDevice* const device, run_gpu_lighting_params con
                         .num_sources = bucket.source_count,
                         .max_radius = bucket.max_radius,
                         .source_offset = bucket.source_offset,
+                        .trigdist = trigdist ? 1u : 0u,
+                        ._pad = {},
                     };
                     SDL_PushGPUComputeUniformData(cmd, 0, &raytrace_push, sizeof(raytrace_push));
                     SDL_DispatchGPUCompute(
@@ -3806,12 +3830,7 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
     ZoneScopedN("begin_gpu_visibility");
 
     if (p.m == nullptr) { return {}; }
-    if (s_pending_visibility_work.active) {
-        DebugLog(DL::Error, DC::Main)
-            << "SDL_GPU: lm: visibility begin requested while previous "
-               "visibility work is pending";
-        return {};
-    }
+    retire_pending_visibility_work();
     if (s_pending_lighting_work.active) {
         DebugLog(DL::Error, DC::Main)
             << "SDL_GPU: lm: visibility begin requested while lighting "
@@ -3846,23 +3865,14 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
     auto const source_bytes = static_cast<Uint32>(sizeof(GpuLightSource));
     reset_input_residency_for_shape(cache_x, cache_y, z_count);
     auto const all_levels = make_all_levels(z_count);
-    auto visibility_download_levels = make_visibility_download_levels(p, all_levels);
-    auto const visibility_dispatch =
-        make_visibility_dispatch_plan(visibility_download_levels, cache_xy, z_count);
+    auto inputs = make_visibility_inputs(p);
+    auto const& vehicle_optics = inputs.vehicle_optics;
     auto const rebuild_seen =
-        p.rebuild_seen_cache
-        || !seen_levels_valid(visibility_download_levels, p.player_x, p.player_y);
+        p.rebuild_seen_cache || !seen_levels_valid(all_levels, p.player_x, p.player_y);
     if (rebuild_seen && !ensure_seen_pipelines(device)) { return {}; }
     auto const visibility_download_bytes =
-        static_cast<Uint32>(visibility_download_levels.size()) * uint_level_bytes;
+        static_cast<Uint32>(all_levels.size()) * uint_level_bytes;
     auto const visibility_download_total_bytes = visibility_download_bytes;
-    auto veh_optic_pos = tripoint_bub_ms{p.player_x, p.player_y, p.player_zlev};
-    bool requires_camera = true;
-    if (const auto remote_vehicle = g->remoteveh()) {
-        veh_optic_pos = remote_vehicle->bub_ms_location();
-        requires_camera = false;
-    }
-    auto vehicle_optics = collect_vehicle_optics(*p.m, veh_optic_pos, p.zlev, requires_camera);
     if (!vehicle_optics.empty() && !ensure_vehicle_optics_pipeline(device)) { return {}; }
     auto camera_zero = make_camera_zero_plan(all_levels, p.zlev, !vehicle_optics.empty());
     auto const camera_clear_ranges = make_z_level_ranges(camera_zero.upload_levels);
@@ -3905,13 +3915,9 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
         return {};
     }
     TracyPlot("GPU Visibility Rebuild Seen", rebuild_seen ? int64_t{1} : int64_t{0});
-    TracyPlot("GPU Visibility Download Levels",
-              static_cast<int64_t>(visibility_download_levels.size()));
-    TracyPlot("GPU Visibility Dispatch Levels", static_cast<int64_t>(visibility_dispatch.z_count));
-    TracyPlot("GPU Visibility Dispatch Selected",
-              visibility_dispatch.selected_range ? int64_t{1} : int64_t{0});
+    TracyPlot("GPU Visibility Download Levels", static_cast<int64_t>(all_levels.size()));
     TracyPlot("GPU Visibility Seen Dispatch Levels",
-              rebuild_seen ? static_cast<int64_t>(visibility_dispatch.z_count) : int64_t{0});
+              rebuild_seen ? static_cast<int64_t>(z_count) : int64_t{0});
     TracyPlot("GPU Visibility Camera Clear Levels",
               static_cast<int64_t>(camera_zero.upload_levels.size()));
     TracyPlot("GPU Visibility Camera Clear Ranges",
@@ -4032,8 +4038,8 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
                 .cache_y = cache_y,
                 .cache_xy = cache_xy,
                 .z_count = z_count,
-                .z_start_idx = visibility_dispatch.z_start_idx,
-                .dispatch_z_count = visibility_dispatch.z_count,
+                .z_start_idx = 0,
+                .dispatch_z_count = z_count,
                 .vision_block_mask = p.vision_block_mask,
             });
         }
@@ -4097,19 +4103,19 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
                 .visibility_scale_factor = p.visibility_scale_factor,
                 .visible_threshold = g_visible_threshold,
                 .detail_range = p.detail_range,
-                .z_start_idx = visibility_dispatch.z_start_idx,
-                .dispatch_z_count = visibility_dispatch.z_count,
+                .z_start_idx = 0,
+                .dispatch_z_count = z_count,
                 ._pad = {},
             };
             SDL_PushGPUComputeUniformData(cmd, 0, &visibility_push, sizeof(visibility_push));
-            SDL_DispatchGPUCompute(cp, (visibility_dispatch.tiles + 63) / 64, 1, 1);
+            SDL_DispatchGPUCompute(cp, (volume_tiles + 63) / 64, 1, 1);
             SDL_EndGPUComputePass(cp);
         }
         {
             ZoneScopedN("gpu_visibility_record_download");
             auto* const cp = SDL_BeginGPUCopyPass(cmd);
             auto visibility_download_offset = Uint32{0};
-            for (auto const z : visibility_download_levels) {
+            for (auto const z : all_levels) {
                 auto const zi = z + OVERMAP_DEPTH;
                 auto const src_visibility = SDL_GPUBufferRegion{
                     .buffer = visibility_buf,
@@ -4141,18 +4147,23 @@ auto begin_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params
         .id = work_id,
         .device = device,
         .fence = fence,
-        .m = p.m,
-        .visibility_download_levels = std::move(visibility_download_levels),
+        .inputs = std::move(inputs),
         .camera_nonzero_levels_after_dispatch = std::move(
             camera_zero.nonzero_levels_after_dispatch),
         .cache_xy = cache_xy,
-        .player_x = p.player_x,
-        .player_y = p.player_y,
         .rebuild_seen = rebuild_seen,
-        .force_seen_invalidate = p.rebuild_seen_cache,
     };
     TracyPlot("GPU Visibility Pending Work", int64_t{1});
     return gpu_visibility_work{.id = work_id};
+}
+
+auto adopt_gpu_visibility(SDL_GPUDevice* const device, run_gpu_visibility_params const& p)
+    -> gpu_visibility_work {
+    ZoneScopedN("adopt_gpu_visibility");
+    auto const& pending = s_pending_visibility_work;
+    if (p.m == nullptr || !pending.active || pending.device != device) { return {}; }
+    if (pending.inputs != make_visibility_inputs(p)) { return {}; }
+    return gpu_visibility_work{.id = pending.id};
 }
 
 auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work const& work) -> bool {
@@ -4172,26 +4183,10 @@ auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work cons
         return false;
     }
 
-    auto pending = std::move(s_pending_visibility_work);
+    if (!settle_pending_visibility_work()) { return false; }
+    auto const pending = std::move(s_pending_visibility_work);
     s_pending_visibility_work = {};
-    if (pending.fence == nullptr) {
-        DebugLog(DL::Error, DC::Main)
-            << "SDL_GPU: lm: visibility finish requested without a GPU "
-               "fence";
-        return false;
-    }
-    auto wait_succeeded = true;
-    {
-        ZoneScopedN("gpu_visibility_fence_wait");
-        wait_succeeded = SDL_WaitForGPUFences(device, true, &pending.fence, 1);
-    }
-    SDL_ReleaseGPUFence(device, pending.fence);
-    pending.fence = nullptr;
-    if (!wait_succeeded) {
-        DebugLog(DL::Error, DC::Main)
-            << "SDL_GPU: lm: visibility fence wait failed: " << SDL_GetError();
-        return false;
-    }
+    TracyPlot("GPU Visibility Pending Work", int64_t{0});
 
     auto* const visibility_dl_tbuf = s_lighting_resources.visibility_download.buffer;
 
@@ -4207,8 +4202,8 @@ auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work cons
         }
 
         auto visibility_level_index = std::size_t{0};
-        for (auto const z : pending.visibility_download_levels) {
-            auto& lc = const_cast<level_cache&>(pending.m->get_cache_ref(z));
+        for (auto const z : make_all_levels(OVERMAP_LAYERS)) {
+            auto& lc = const_cast<level_cache&>(pending.inputs.params.m->get_cache_ref(z));
             auto const sz = static_cast<std::size_t>(pending.cache_xy);
             auto const* src = visibility_mapped + visibility_level_index * pending.cache_xy;
             std::ranges::transform(
@@ -4221,14 +4216,6 @@ auto finish_gpu_visibility(SDL_GPUDevice* const device, gpu_visibility_work cons
         SDL_UnmapGPUTransferBuffer(device, visibility_dl_tbuf);
     }
 
-    if (pending.rebuild_seen) {
-        mark_seen_rebuild_success(
-            pending.visibility_download_levels, pending.player_x, pending.player_y,
-            pending.force_seen_invalidate);
-    }
-    s_lighting_resources.camera_valid = true;
-    s_lighting_resources.camera_nonzero_levels = pending.camera_nonzero_levels_after_dispatch;
-    TracyPlot("GPU Visibility Pending Work", int64_t{0});
     return true;
 }
 
@@ -4284,8 +4271,8 @@ auto begin_gpu_sight_pairs(SDL_GPUDevice* const device, begin_gpu_sight_pairs_pa
 
     if (p.m == nullptr || p.pairs == nullptr) { return {}; }
     if (p.pairs->empty()) { return {}; }
-    if (s_pending_lighting_work.active || s_pending_visibility_work.active
-        || s_pending_sight_pairs_work.active) {
+    retire_pending_visibility_work();
+    if (s_pending_lighting_work.active || s_pending_sight_pairs_work.active) {
         DebugLog(DL::Error, DC::Main)
             << "SDL_GPU: lm: sight pair batch requested while other lm "
                "GPU work is pending";

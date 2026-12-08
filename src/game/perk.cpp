@@ -1,15 +1,15 @@
-#include "perk.h"
+#include "game/perk.h"
 
-#include "assign.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "monster.h"
 #include "mtype.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <optional>
@@ -18,12 +18,12 @@
 #include <vector>
 
 namespace {
-generic_factory<perk> all_perks("Perks");
+generic_factory<perk> all_perks("Perks", "perk");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(perk, all_perks);
 
-void perk::load(const JsonObject& jo, const std::string& src) {
+void perk::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "name", name);
     mandatory(jo, was_loaded, "description", description);
     mandatory(jo, was_loaded, "category", category);
@@ -57,7 +57,7 @@ auto perk::get_description() const -> std::string {
     oss << "\n" << _("Effects:") << "\n";
     bool added_string = false;
     for (const enchantment& ench : enchantments) {
-        for (const std::string str : ench.get_effect_string(false)) {
+        for (const std::string& str : ench.get_effect_string(false)) {
             oss << "  " << str << "\n";
             added_string = true;
         }
@@ -67,13 +67,6 @@ auto perk::get_description() const -> std::string {
 
 auto perk::get_category() const -> std::string { return category.translated(); }
 
-void perk::load_perks(const JsonObject& jo, const std::string& src) { all_perks.load(jo, src); }
-
-void perk::finalize_all() {
-    all_perks.finalize();
-    for (const perk& bd : all_perks.get_all()) { const_cast<perk&>(bd).finalize(); }
-}
-
 void perk::finalize() {
     for (enchantment& ench : enchantments) { ench.finalize(); }
 }
@@ -81,9 +74,5 @@ void perk::finalize() {
 void perk::check() const {
     for (const enchantment& ench : enchantments) { ench.check(); }
 }
-
-void perk::check_consistency() { all_perks.check(); }
-
-void perk::reset() { all_perks.reset(); }
 
 auto perk::get_all() -> std::vector<perk> { return all_perks.get_all(); }

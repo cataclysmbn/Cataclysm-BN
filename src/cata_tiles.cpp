@@ -15,7 +15,7 @@
 #    include "cursesdef.h"
 #    include "cursesport.h"
 #    include "debug.h"
-#    include "dynamic_atlas.h"
+#    include "sdl/dynamic_atlas.h"
 #    include "enchantments/enchantment_vision.h"
 #    include "filesystem.h"
 #    include "flag.h"
@@ -29,7 +29,7 @@
 #    include "item_factory.h"
 #    include "itype.h"
 #    include "json.h"
-#    include "line.h"
+#    include "math/line.h"
 #    include "make_static.h"
 #    include "map/field.h"
 #    include "map/field_type.h"
@@ -47,35 +47,40 @@
 #    include "npc.h"
 #    include "options.h"
 #    include "output.h"
-#    include "overlay_ordering.h"
+#    include "sdl/overlay_ordering.h"
 #    include "overmap/omdata.h"
 #    include "overmap/overmap.h"
 #    include "overmap/overmap_location.h"
 #    include "overmap/overmapbuffer.h"
-#    include "path_info.h"
+#    include "utils/path_info.h"
 #    include "pixel_minimap.h"
 #    include "player.h"
 #    include "profile.h"
 #    include "rect_range.h"
 #    include "scent_map.h"
+#    include "sdl/temperature_heatmap.h"
 #    include "sdl_utils.h"
-#    include "sdl_wrappers.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "sounds.h"
-#    include "string_formatter.h"
-#    include "string_id.h"
-#    include "string_utils.h"
-#    include "tileray.h"
+#    include "utils/string_formatter.h"
+#    include "utils/string_id.h"
+#    include "utils/string_utils.h"
+#    include "thread_pool.h"
+#    include "math/tileray.h"
+#    include "tileset_loading.h"
 #    include "translations.h"
 #    include "trap.h"
 #    include "travel/travel_destination.h"
 #    include "type_id.h"
+#    include "utils/memory_stream.h"
 #    include "vehicle/veh_type.h"
 #    include "vehicle/vehicle.h"
 #    include "vehicle/vehicle_part.h"
 #    include "vehicle/vpart_position.h"
 #    include "weather/weather.h"
 #    include "weighted_list.h"
+#    include "worldfactory.h"
 
 #    include <algorithm>
 #    include <array>
@@ -85,6 +90,7 @@
 #    include <cstddef>
 #    include <cstdint>
 #    include <fstream>
+#    include <future>
 #    include <iterator>
 #    include <limits>
 #    include <optional>
@@ -93,7 +99,10 @@
 #    include <stdexcept>
 #    include <string_view>
 #    include <tuple>
+#    include <unordered_map>
 #    include <unordered_set>
+#    include <utility>
+#    include <vector>
 
 #define dbg(x) DebugLogFL((x),DC::SDL)
 
@@ -582,12 +591,12 @@ static size_t get_surface_hash( SDL_Surface *surf, const SDL_Rect *rect )
     const int dx = rect->w;
     const int dy = rect->h;
 
+    // Hash whole rows at a time: hashing pixel by pixel dominated tileset loading.
     for( int y = 0; y < dy; ++y ) {
         const auto offset = static_cast<uint32_t>( ( ( y + rect->y ) * surf->w ) + rect->x );
-        auto pData = static_cast<uint32_t *>( surf->pixels ) + offset;
-        for( int x = 0; x < dx; ++x, ++pData ) {
-            cata::hash_combine( hash, *pData );
-        }
+        const auto *const row = reinterpret_cast<const char *>(
+                                    static_cast<const uint32_t *>( surf->pixels ) + offset );
+        cata::hash_combine( hash, std::string_view( row, static_cast<size_t>( dx ) * sizeof( uint32_t ) ) );
     }
 
     if( SDL_MUSTLOCK( surf ) ) {
@@ -1187,11 +1196,14 @@ bool tileset_loader::copy_surface_to_dynamic_atlas(
             this->offset + ( pos.x / sprite_width ) +
             ( pos.y / sprite_height ) * ( tile_atlas_width / sprite_width );
 
-        SDL_FillSurfaceRect( st_surf, nullptr, SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
-                             nullptr, 255, 255, 255, 0 ) );
+        // The staging surface only ever grows, so stick to the part this sprite uses: after a
+        // sheet of big sprites, clearing and hashing all of it costs many times the sprite.
+        SDL_FillSurfaceRect( st_surf, &st_sub_rect,
+                             SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
+                                          nullptr, 255, 255, 255, 0 ) );
         SDL_BlitSurface( surf.get(), &src_rect, st_surf, &st_sub_rect );
 
-        const auto surf_hash = get_surface_hash( st_surf, nullptr );
+        const auto surf_hash = get_surface_hash( st_surf, &st_sub_rect );
 
         auto atl_tex = ts.tileset_atlas->get_or_create_sprite( sprite_width, sprite_height,
         surf_hash, [&]( SDL_Surface * dstSurf, const SDL_Rect * dstRect ) {
@@ -1488,9 +1500,6 @@ texture_result tileset::get_or_default( const int sprite_index,
     {
         ZoneScoped;
 
-        const auto &r = get_sdl_renderer();
-        const auto rp = r.get();
-
         const texture &base_tex = base_tex_it->second.tex;
         const texture *mask_tex = ( mask_tex_it != tile_lookup.end() ) ? &mask_tex_it->second.tex : nullptr;
 
@@ -1587,29 +1596,21 @@ texture_result tileset::get_or_default( const int sprite_index,
         const auto st_sub_rect_warped = SDL_Rect{ st_sub_rect.x + 0, st_sub_rect.y + spr_h * 2, out_w, out_h };
         const auto st_sub_rect_final = SDL_Rect{ st_sub_rect.x + 0, st_sub_rect.y + spr_h * 2 + out_h, out_w, out_h };
 
-        const auto state = sdl_save_render_state( rp );
-
-        SDL_SetRenderTarget( rp, st_tex );
-        SetRenderDrawColor( r, 255, 0, 255, 255 );
-        SDL_RenderClear( rp );
-
-        base_tex.set_blend_mode( SDL_BLENDMODE_NONE );
-        base_tex.render_copy( r, &st_sub_rect_source );
-        base_tex.set_blend_mode( SDL_BLENDMODE_BLEND );
-
-        if( mask_tex ) {
-            mask_tex->set_blend_mode( SDL_BLENDMODE_NONE );
-            mask_tex->render_copy( r, &st_sub_rect_mask );
-            mask_tex->set_blend_mode( SDL_BLENDMODE_BLEND );
-        }
-
-        {
-            SDL_Surface *readback = SDL_RenderReadPixels( rp, nullptr );
-            if( readback ) {
-                SDL_SetSurfaceBlendMode( readback, SDL_BLENDMODE_NONE );
-                SDL_BlitSurface( readback, nullptr, st_surf, nullptr );
-                SDL_DestroySurface( readback );
+        // Copy the sprites from the atlas's CPU copy. A GPU readback waits for every queued draw.
+        // Pixels a sprite does not cover stay magenta, and a mask stretches to the sprite size.
+        SDL_FillSurfaceRect( st_surf, &st_sub_rect,
+                             SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
+                                          nullptr, 255, 0, 255, 255 ) );
+        const auto copy_sprite = [&]( const texture & tex, SDL_Rect dst ) {
+            const auto [found, sheet_surf, src] = tileset_atlas->readback_find( tex );
+            if( found && sheet_surf != nullptr ) {
+                SDL_SetSurfaceBlendMode( sheet_surf, SDL_BLENDMODE_NONE );
+                SDL_BlitSurfaceScaled( sheet_surf, &src, st_surf, &dst, SDL_SCALEMODE_NEAREST );
             }
+        };
+        copy_sprite( base_tex, st_sub_rect_source );
+        if( mask_tex ) {
+            copy_sprite( *mask_tex, st_sub_rect_mask );
         }
 
         if( !tint.has_value() ) {
@@ -1708,7 +1709,6 @@ texture_result tileset::get_or_default( const int sprite_index,
             SDL_BlitSurface( st_surf, &srcRect, dstSurf, dstRect );
         } );
 
-        sdl_restore_render_state( rp, state );
         auto &[at_tex, at_rect] = atl_tex;
         auto [entry, ok] = tile_lookup.emplace( mod_tex_key,
                                                 tile_lookup_entry{ texture( std::move( at_tex ), at_rect ), warp_output_offset } );
@@ -1756,17 +1756,7 @@ std::tuple<bool, SDL_Surface *, SDL_Rect> tileset::get_sprite_surface( int sprit
         return std::make_tuple( false, nullptr, SDL_Rect{} );
     }
 
-    // Note: Caller must ensure readback_load() has been called on the atlas
-    // before calling this function. This is done once per character in
-    // draw_entity_with_overlays to avoid repeated GPU->CPU transfers.
     return tileset_atlas->readback_find( tex_it->second.tex );
-}
-
-void tileset::ensure_readback_loaded() const
-{
-    if( tileset_atlas ) {
-        tileset_atlas->readback_load();
-    }
 }
 
 size_t tileset::register_warp_surface( SDL_Surface_Ptr surface, const point offset,
@@ -1852,9 +1842,62 @@ static void extend_vector_by( std::vector<T> &vec, const size_t additional_size 
     vec.resize( vec.size() + additional_size );
 }
 
+namespace
+{
+
+/// Tilesheet images being decoded on worker threads ahead of their use, by path.
+using pending_image_map = std::unordered_map<std::string, std::future<SDL_Surface_Ptr>>;
+
+auto pending_images() -> pending_image_map & // *NOPAD*
+{
+    static auto images = pending_image_map{};
+    return images;
+}
+
+/// Starts decoding the images at `paths` on worker threads, for @ref take_image to pick up.
+/// Decoding is a large part of loading a tileset and does not need the main thread.
+auto decode_images_ahead( const std::vector<std::string> &paths ) -> void
+{
+    auto &pool = get_thread_pool();
+    if( pool.num_workers() == 0 ) {
+        return;
+    }
+    for( const auto &path : paths ) {
+        if( !pending_images().contains( path ) ) {
+            pending_images().emplace( path, pool.submit_returning( [path]() { return load_image( path.c_str() ); } ) );
+        }
+    }
+}
+
+/// Paths of the tilesheet images that the "tiles-new" entries of a tile config refer to.
+auto tilesheet_image_paths( const JsonObject &config,
+                            const std::string &tileset_root ) -> std::vector<std::string>
+{
+    auto paths = std::vector<std::string> {};
+    for( const JsonObject &tile_part_def : config.get_array( "tiles-new" ) ) {
+        tile_part_def.allow_omitted_members();
+        auto path = tileset_root + '/' + tile_part_def.get_string( "file" );
+        if( file_exist( path ) ) {
+            paths.push_back( std::move( path ) );
+        }
+    }
+    return paths;
+}
+
+/// The decoded image at `path`, either from @ref decode_images_ahead or decoded right now.
+auto take_image( const std::string &path ) -> SDL_Surface_Ptr
+{
+    if( auto pending = pending_images().extract( path ) ) {
+        return pending.mapped().get();
+    }
+    return load_image( path.c_str() );
+}
+
+} // namespace
+
 void tileset_loader::load_tileset( const std::string &img_path, const bool pump_events )
 {
-    const SDL_Surface_Ptr tile_atlas = load_image( img_path.c_str() );
+    const SDL_Surface_Ptr tile_atlas = take_image( img_path );
     assert( tile_atlas );
     tile_atlas_width = tile_atlas->w;
 
@@ -2218,11 +2261,11 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     std::string img_path = tileset_root + '/' + tileset_path;
 
     dbg( DL::Info ) << "Attempting to Load JSON file " << json_path;
-    std::ifstream config_file( json_path.c_str(), std::ifstream::in | std::ifstream::binary );
-
-    if( !config_file.good() ) {
+    if( !file_exist( json_path ) ) {
         throw std::runtime_error( std::string( "Failed to open tile info json: " ) + json_path );
     }
+    // Tile configs are big; reading from memory lets the JSON parser scan them directly.
+    memory_istream config_file( read_entire_file( json_path ) );
 
     JsonIn config_json( config_file );
     JsonObject config = config_json.get_object();
@@ -2269,11 +2312,10 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
             continue;
         }
         dbg( DL::Info ) << "Attempting to Load JSON file " << json_path;
-        std::ifstream mod_config_file( json_path.c_str(), std::ifstream::in | std::ifstream::binary );
-
-        if( !mod_config_file.good() ) {
+        if( !file_exist( json_path ) ) {
             throw std::runtime_error( std::string( "Failed to open tile info json: " ) + json_path );
         }
+        memory_istream mod_config_file( read_entire_file( json_path ) );
 
         JsonIn mod_config_json( mod_config_file );
 
@@ -2332,14 +2374,94 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     ts.tileset_id = tileset_id;
 #if defined(DYNAMIC_ATLAS)
     ts.tileset_atlas->end_batch();
-    ts.tileset_atlas->readback_load();
 #endif
+}
+
+namespace
+{
+
+/// Starts decoding the images of tileset `tileset_id`, unless `context` has it loaded already.
+auto decode_tileset_images_ahead( const cata_tiles *const context,
+                                  const std::string &tileset_id ) -> void
+{
+    const auto *const current = context == nullptr ? nullptr : context->current_tileset();
+    if( current != nullptr && current->get_tileset_id() == tileset_id ) {
+        // Loaded already. Should it get reloaded anyway, the images are decoded then.
+        return;
+    }
+    const auto tset_iter = TILESETS.find( tileset_id );
+    if( tset_iter == TILESETS.end() ) {
+        return;
+    }
+    const auto &tileset_root = tset_iter->second;
+    auto json_conf = std::string{};
+    auto tileset_path = std::string{};
+    get_tile_information( tileset_root + '/' + PATH_INFO::tileset_conf(), json_conf, tileset_path );
+    const auto json_path = tileset_root + '/' + json_conf;
+    if( !file_exist( json_path ) ) {
+        return;
+    }
+    try {
+        memory_istream config_file( read_entire_file( json_path ) );
+        JsonIn config_json( config_file );
+        const auto config = config_json.get_object();
+        config.allow_omitted_members();
+        if( config.has_array( "tiles-new" ) ) {
+            ::decode_images_ahead( tilesheet_image_paths( config, tileset_root ) );
+        }
+    } catch( const JsonError & ) {
+        // Loading the tileset reports what is wrong with its config.
+    }
+}
+
+} // namespace
+
+auto tileset_loading::decode_images_ahead() -> void
+{
+    if( !tilecontext || !use_tiles ) {
+        return;
+    }
+    const auto tileset_id = get_option<std::string>( "TILES" );
+    decode_tileset_images_ahead( tilecontext.get(), tileset_id );
+    const auto overmap_tileset_id = get_option<std::string>( "OVERMAP_TILES" );
+    if( use_tiles_overmap && overmap_tileset_id != tileset_id ) {
+        decode_tileset_images_ahead( overmap_tilecontext.get(), overmap_tileset_id );
+    }
+}
+
+auto tileset_loading::discard_images_decoded_ahead() -> void
+{
+    pending_images().clear();
+}
+
+auto tileset_loading::load_for_active_world() -> void
+{
+    if( !tilecontext || !use_tiles ) {
+        return;
+    }
+    tilecontext->load_tileset(
+        get_option<std::string>( "TILES" ),
+        world_generator->active_world->info->active_mod_order,
+        /*precheck=*/false,
+        /*force=*/false,
+        /*pump_events=*/true
+    );
 }
 
 void tileset_loader::load_internal( const JsonObject &config, const std::string &tileset_root,
                                     const std::string &img_path, const bool pump_events )
 {
+    const auto image_paths = config.has_array( "tiles-new" ) ?
+                             tilesheet_image_paths( config, tileset_root ) : std::vector<std::string> {};
+    // Images of this config not used after all (a tile definition failed to load) are dropped
+    // here. Images decoded ahead for another tileset stay.
+    const auto drop_pending_images = on_out_of_scope( [&image_paths]() {
+        for( const auto &path : image_paths ) {
+            pending_images().erase( path );
+        }
+    } );
     if( config.has_array( "tiles-new" ) ) {
+        decode_images_ahead( image_paths );
         // new system, several entries
         // When loading multiple tileset images this defines where
         // the tiles from the most recently loaded image start from.
@@ -3376,30 +3498,20 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
 
                 // Add temperature value to the overlay_strings list for every visible tile when displaying temperature
                 if( g->display_overlay_state( ACTION_DISPLAY_TEMPERATURE ) && !invis ) {
-                    const auto temp = get_weather().get_temperature( tripoint_abs_omt{temp_x, temp_y, center.z()} );
-                    short color;
-                    const short bold = 8;
-                    if( temp > 40_c ) {
-                        color = catacurses::red;
-                    } else if( temp > 25_c ) {
-                        color = catacurses::yellow + bold;
-                    } else if( temp > 10_c ) {
-                        color = catacurses::green + bold;
-                    } else if( temp > 0_c ) {
-                        color = catacurses::white + bold;
-                    } else if( temp > -10_c ) {
-                        color = catacurses::cyan + bold;
-                    } else {
-                        color = catacurses::blue + bold;
-                    }
+                    const auto tile_pos = point_bub_ms( temp_x, temp_y );
+                    const auto temp = get_weather().get_temperature( map_local_to_abs( here,
+                                      tripoint_bub_ms( tile_pos, center.z() ) ) );
+                    auto block_color = temperature_heatmap_color( temp );
+                    block_color.a = 100;
+                    color_blocks.first = SDL_BLENDMODE_BLEND;
+                    color_blocks.second.emplace( player_to_screen( tile_pos ), block_color );
                     const auto display_option = get_option<std::string>( "USE_CELSIUS" );
                     const int temp_value = display_option == "kelvin" ? units::to_kelvins( temp )
                                            : display_option == "fahrenheit" ? units::to_fahrenheit( temp )
                                            : units::to_celsius( temp );
 
-                    overlay_strings.emplace( player_to_screen( point_bub_ms( temp_x, temp_y ) ) + point( tile_width / 2,
-                                             0 ),
-                                             formatted_text( std::to_string( temp_value ), color,
+                    overlay_strings.emplace( player_to_screen( tile_pos ) + point( tile_width / 2, 0 ),
+                                             formatted_text( std::to_string( temp_value ), catacurses::white + 8,
                                                      direction::NORTH ) );
                 }
 
@@ -3909,6 +4021,38 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
         }
     };
 
+    const auto memorize_live_field = [&]( const tripoint_bub_ms & p,
+    const bool( &invisible )[5] ) {
+        ZoneScopedN( "memorize_live_field" );
+        if( invisible[0] ) {
+            return;
+        }
+        auto field_at = [&]( const tripoint_bub_ms & q, const bool invis ) -> field_type_id {
+            std::optional<mapbuffer_abs_tile_view> tile = here.get_tile_view_at( q );
+            if( !tile ) { return fd_null; }
+            return tile.value().get_field().displayed_field_type();
+        };
+
+        const auto &fld = field_at( p, invisible[0] );
+        if( !fld->display_field ) {
+            return;
+        }
+        const int neighborhood[4] = {
+            static_cast<int>( field_at( p + point_south, invisible[1] ) ),
+            static_cast<int>( field_at( p + point_east, invisible[2] ) ),
+            static_cast<int>( field_at( p + point_west, invisible[3] ) ),
+            static_cast<int>( field_at( p + point_north, invisible[4] ) )
+        };
+
+        int subtile = 0;
+        int rotation = 0;
+        get_tile_values( fld.to_i(), neighborhood, subtile, rotation );
+
+        if( here.check_seen_cache( p ) ) {
+            g->u.memorize_tile( bub_to_abs( p ), fld.id().str(), subtile, rotation );
+        }
+    };
+
     const auto memorize_live_trap = [&]( const tripoint_bub_ms & p,
     const bool( &invisible )[5] ) {
         ZoneScopedN( "memorize_live_trap" );
@@ -4070,6 +4214,7 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
                 memorize_live_furniture( p, invisible );
                 memorize_live_trap( p, invisible );
                 memorize_live_vehicle( p, invisible );
+                memorize_live_field( p, invisible );
                 here.check_and_set_seen_cache( p );
             }
         };
@@ -4209,7 +4354,7 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
         half_open_rectangle<point> maprect( mappos.raw(), mappos.raw() + point( mapsize,
                                             mapsize ) );
 
-        const auto is_map = [mappos, maprect]( const tripoint & p ) {
+        const auto is_map = [maprect]( const tripoint & p ) {
             if( !maprect.contains( p.xy() ) ) {
                 return false;
             }
@@ -4681,8 +4826,8 @@ bool cata_tiles::draw_from_id_string(
             }
             // NPC
             if( found_id.starts_with( "npc_" ) ) {
-                if( npc *const guy = g->critter_at<npc>( tripoint_bub_ms( pos ) ) ) {
-                    seed = guy->getID().get_value();
+                if( npc *const npc_ = g->critter_at<npc>( tripoint_bub_ms( pos ) ) ) {
+                    seed = npc_->getID().get_value();
                     break;
                 }
             }
@@ -5215,6 +5360,13 @@ std::optional<memorized_terrain_tile>
     return get_map_memory_of_at<trap>( p );
 }
 
+auto cata_tiles::get_field_memory_at( const tripoint_bub_ms &p ) ->
+std::optional<memorized_terrain_tile>
+{
+    ZoneScoped;
+    return get_map_memory_of_at<field_type>( p );
+}
+
 auto cata_tiles::get_vpart_memory_at( const tripoint_bub_ms &p ) ->
 std::optional<memorized_terrain_tile>
 {
@@ -5621,7 +5773,22 @@ bool cata_tiles::draw_field_or_item( const tripoint_bub_ms &p, const lit_level l
         ret_draw_field = draw_from_id_string(
                              tile, p, bgCol, fgCol,
                              lit, nv, z_drop, false );
+        if( here.check_seen_cache( p ) ) {
+            g->u.memorize_tile( bub_to_abs( p ), tile.id, subtile, rotation );
+        }
+    } else if( invisible[0] ) {
+        // try drawing memory if invisible and not overridden
+        const auto ret = get_field_memory_at( p );
+        if( ret.has_value() ) {
+            const auto& [tile_id, subtile, rotation] = ret.value();
+            const tile_search_params tile { tile_id, C_FIELD, empty_string, subtile, rotation };
+            const auto [bgCol, fgCol] = get_field_color( here.field_at( p ), here, p );
+            return draw_from_id_string(
+                       tile, p, bgCol, fgCol,
+                       lit_level::MEMORIZED, true, z_drop, false, height_3d );
+        }
     }
+
     if( fld.obj().display_items ) {
         const auto it_override = item_override.find( p );
         const bool it_overridden = it_override != item_override.end();
@@ -5937,7 +6104,7 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
                                   const bool ( &invisible )[5], int z_drop )
 {
     ZoneScoped;
-    bool result;
+    bool result = false;
     bool is_player;
     bool sees_player;
     Attitude attitude;
@@ -6117,18 +6284,11 @@ bool cata_tiles::draw_zombie_revival_indicators( const tripoint_bub_ms &pos, con
     if( tileset_ptr->find_tile_type( ZOMBIE_REVIVAL_INDICATOR ) && !invisible[0] &&
         !item_override.contains( pos ) && here.could_see_items( tripoint_bub_ms( pos ), g->u ) ) {
 
-        const auto i_at = [&]( const tripoint_bub_ms & p ) -> const location_vector<item>& { // *NOPAD*
-            std::optional<mapbuffer_abs_tile_view> tile = here.get_tile_view_at( p );
-            if( !tile )
-            {
-                return {};
-            } else
-            {
-                return tile->get_items();
-            }
-        };
-
-        for( auto &i : i_at( pos ) ) {
+        const auto tile = here.get_tile_view_at( pos );
+        if( !tile ) {
+            return false;
+        }
+        for( auto &i : tile->get_items() ) {
             if( i->is_corpse() ) {
                 if( i->can_revive() || ( i->get_mtype()->zombify_into && !i->has_flag( flag_PULPED ) ) ) {
                     const tile_search_params tile { ZOMBIE_REVIVAL_INDICATOR, C_NONE, empty_string, 0, 0 };
@@ -6352,8 +6512,6 @@ void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_
 
     if( use_state_modifiers ) {
 #if defined(DYNAMIC_ATLAS)
-        tileset_ptr->ensure_readback_loaded();
-
         // Check if any groups apply to the base sprite
         bool any_base_groups = false;
         for( bool applies : base_signature ) {
@@ -7464,9 +7622,9 @@ void cata_tiles::do_tile_loading_report( const std::function<void( std::string )
     }
     tile_loading_report( items, C_ITEM, out, "" );
 
-    auto mtypes = MonsterGenerator::generator().get_all_mtypes();
-    lr_generic( mtypes.begin(), mtypes.end(), []( const std::vector<mtype>::iterator & m ) {
-        return ( *m ).id.str();
+    const auto &mtypes = MonsterGenerator::generator().get_all_mtypes();
+    lr_generic( mtypes.begin(), mtypes.end(), []( const auto & m ) {
+        return m->id.str();
     }, C_MONSTER, out, "" );
     tile_loading_report<vpart_info>( vpart_info::get_all().size(), C_VEHICLE_PART, out, "vp_" );
     tile_loading_report<trap>( trap::count(), C_TRAP, out, "" );
@@ -7500,12 +7658,12 @@ void cata_tiles::lr_generic( Iter begin, Iter end, Func id_func, TILE_CATEGORY c
     for( ; begin != end; ++begin ) {
         const std::string id_string = id_func( begin );
 
-        if( !tileset_ptr->find_tile_type( prefix + id_string ) &&
-            !find_tile_looks_like( id_string, category ) ) {
-            missing_list.append( id_string + " " );
-        } else if( !tileset_ptr->find_tile_type( prefix + id_string ) ) {
-            missing_with_looks_like_list.append( id_string + " " );
+        if( tileset_ptr->find_tile_type( prefix + id_string ) ) {
+            continue;
         }
+        auto &list = find_tile_looks_like( id_string, category ) ? missing_with_looks_like_list :
+                     missing_list;
+        list.append( id_string + " " );
     }
     out( "Missing " + TILE_CATEGORY_IDS[category] + ": " + missing_list );
     out( "Missing " + TILE_CATEGORY_IDS[category] + " (but looks_like tile exists): " +

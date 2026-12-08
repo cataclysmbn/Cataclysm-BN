@@ -1,18 +1,18 @@
 #include "catch/catch.hpp"
 #include "character.h"
+#include "craft/recipe_dictionary.h"
 #include "item.h"
+#include "item/stomach.h"
 #include "itype.h"
 #include "make_static.h"
 #include "output.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "requirements.h"
 #include "state_helpers.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "test_statistics.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "value_ptr.h"
 
 #include <algorithm>
@@ -91,7 +91,7 @@ static auto byproduct_calories(const recipe& recipe_obj) -> int {
     return kcal;
 }
 
-static auto food_or_food_container(item& it) -> item& { // *NOPAD*
+static auto food_or_food_container(item& it) -> item& {
     return it.is_food_container() ? it.contents.front() : it;
 }
 

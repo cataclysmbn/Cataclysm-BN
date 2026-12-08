@@ -3,8 +3,9 @@
 #include "activity_type.h"
 #include "auto_pickup.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
+#include "catalua/consume_callbacks.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
 #include "catalua_sol.h"
@@ -14,7 +15,7 @@
 #include "character_id.h"
 #include "clzones.h"
 #include "color.h"
-#include "condition.h"
+#include "game/condition.h"
 #include "creature.h"
 #include "debug.h"
 #include "dialogue.h" // IWYU pragma: associated
@@ -31,15 +32,15 @@
 #include "item_contents.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "make_static.h"
 #include "map/map.h"
 #include "mapgen/mapgen_functions.h"
 #include "martialarts.h"
-#include "message_types.h"
+#include "game/message_types.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
@@ -50,23 +51,23 @@
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -265,7 +266,7 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
     if( npc_list.empty() ) {
         return;
     }
-    npc *guy = npc_list.front();
+    npc *npc_ = npc_list.front();
 
     bool done = false;
     uilist nmenu;
@@ -273,12 +274,12 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
     while( !done ) {
         int override_count = 0;
         std::string output_string = string_format( _( "%s currently has these temporary orders:" ),
-                                    guy->name );
+                                    npc_->name );
         for( const auto &rule : ally_rule_strs ) {
-            if( guy->rules.has_override_enable( rule.second.rule ) ) {
+            if( npc_->rules.has_override_enable( rule.second.rule ) ) {
                 override_count++;
                 output_string += "\n  ";
-                output_string += ( guy->rules.has_override( rule.second.rule ) ? rule.second.rule_true_text :
+                output_string += ( npc_->rules.has_override( rule.second.rule ) ? rule.second.rule_true_text :
                                    rule.second.rule_false_text );
             }
         }
@@ -292,26 +293,27 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
         nmenu.reset();
         nmenu.text = _( "Issue what temporary order?" );
         nmenu.desc_enabled = true;
-        parse_tags( output_string, get_avatar(), *guy );
+        parse_tags( output_string, get_avatar(), *npc_ );
         nmenu.footer_text = output_string;
         nmenu.addentry( NPC_CHAT_DONE, true, 'd', _( "Done issuing orders" ) );
         nmenu.addentry( NPC_CHAT_FORBID_ENGAGE, true, 'f',
-                        guy->rules.has_override_enable( ally_rule::forbid_engage ) ?
+                        npc_->rules.has_override_enable( ally_rule::forbid_engage ) ?
                         _( "Go back to your usual engagement habits" ) : _( "Don't engage hostiles for the time being" ) );
-        nmenu.addentry( NPC_CHAT_NO_GUNS, true, 'g', guy->rules.has_override_enable( ally_rule::use_guns ) ?
+        nmenu.addentry( NPC_CHAT_NO_GUNS, true, 'g',
+                        npc_->rules.has_override_enable( ally_rule::use_guns ) ?
                         _( "Use whatever weapon you normally would" ) : _( "Don't use ranged weapons for a while" ) );
-        nmenu.addentry( NPC_CHAT_PULP, true, 'p', guy->rules.has_override_enable( ally_rule::allow_pulp ) ?
+        nmenu.addentry( NPC_CHAT_PULP, true, 'p', npc_->rules.has_override_enable( ally_rule::allow_pulp ) ?
                         _( "Pulp zombies if you like" ) : _( "Hold off on pulping zombies for a while" ) );
         nmenu.addentry( NPC_CHAT_FOLLOW_CLOSE, true, 'c',
-                        guy->rules.has_override_enable( ally_rule::follow_close ) &&
-                        guy->rules.has_override( ally_rule::follow_close ) ?
+                        npc_->rules.has_override_enable( ally_rule::follow_close ) &&
+                        npc_->rules.has_override( ally_rule::follow_close ) ?
                         _( "Go back to keeping your usual distance" ) : _( "Stick close to me for now" ) );
         nmenu.addentry( NPC_CHAT_MOVE_FREELY, true, 'm',
-                        guy->rules.has_override_enable( ally_rule::follow_close ) &&
-                        !guy->rules.has_override( ally_rule::follow_close ) ?
+                        npc_->rules.has_override_enable( ally_rule::follow_close ) &&
+                        !npc_->rules.has_override( ally_rule::follow_close ) ?
                         _( "Go back to keeping your usual distance" ) : _( "Move farther from me if you need to" ) );
         nmenu.addentry( NPC_CHAT_SLEEP, true, 's',
-                        guy->rules.has_override_enable( ally_rule::allow_sleep ) ?
+                        npc_->rules.has_override_enable( ally_rule::allow_sleep ) ?
                         _( "Go back to your usual sleeping habits" ) : _( "Take a nap if you need it" ) );
         nmenu.addentry( NPC_CHAT_CLEAR_OVERRIDES, true, 'o', _( "Let's go back to your usual behaviors" ) );
         nmenu.query();
@@ -429,19 +431,19 @@ void game::chat()
 {
     int volume = u.get_shout_volume();
 
-    const std::vector<npc *> available = get_npcs_if( [&]( const npc & guy ) {
+    const std::vector<npc *> available = get_npcs_if( [&]( const npc & npc_ ) {
         // TODO: Get rid of the z-level check when z-level vision gets "better"
-        return u.bub_pos().z() == guy.bub_pos().z() && u.sees( guy.bub_pos() ) &&
-               rl_dist( u.bub_pos(), guy.bub_pos() ) <= SEEX * 2;
+        return u.bub_pos().z() == npc_.bub_pos().z() && u.sees( npc_.bub_pos() ) &&
+               rl_dist( u.bub_pos(), npc_.bub_pos() ) <= SEEX * 2;
     } );
     const int available_count = available.size();
-    const std::vector<npc *> followers = get_npcs_if( [&]( const npc & guy ) {
-        return guy.is_player_ally() && guy.is_following() && guy.can_hear( u.bub_pos(), volume );
+    const std::vector<npc *> followers = get_npcs_if( [&]( const npc & npc_ ) {
+        return npc_.is_player_ally() && npc_.is_following() && npc_.can_hear( u.bub_pos(), volume );
     } );
     const int follower_count = followers.size();
-    const std::vector<npc *> guards = get_npcs_if( [&]( const npc & guy ) {
-        return guy.mission == NPC_MISSION_GUARD_ALLY &&
-               guy.can_hear( u.bub_pos(), volume );
+    const std::vector<npc *> guards = get_npcs_if( [&]( const npc & npc_ ) {
+        return npc_.mission == NPC_MISSION_GUARD_ALLY &&
+               npc_.can_hear( u.bub_pos(), volume );
     } );
     const int guard_count = guards.size();
 
@@ -871,7 +873,6 @@ void npc::handle_sound( const short heard_vol, sound_event sound )
 
     // Remember that our heard volume is in milli-decibels spl
     // Only sounds that are marked as being from a monster/npc/the player are passed to handle_sound, so we have a source creature.
-    map &here = get_map();
     const auto &spos = sound.origin;
 
     // What entity is the source of the sound? We effectively have two logic cases, source is a monster or source is a "player" i.e., the player character or an npc.
@@ -1240,6 +1241,16 @@ void npc::talk_to_u( bool radio_contact, bool enforce_first_topic )
             }
         }
         talk_topic next = d.opt( d_win, name, d.topic_stack.back() );
+
+        // Per-topic callbacks run before the general hook so the hook observes any redirect.
+        const auto callback_result = cata::run_dialogue_callback( next.id, [ &, this ]( auto & params ) {
+            params["npc"] = this;
+            params["next_topic"] = next.id;
+        } );
+        if( callback_result && !callback_result->empty() &&
+            *callback_result != d.topic_stack.back().id ) {
+            next = talk_topic( *callback_result );
+        }
 
         const auto hook_results = cata::run_hooks( "on_dialogue_option", [ &, this]( auto & params ) {
             params["npc"] = this;
@@ -2004,6 +2015,10 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
         // Special, dynamic tags go here
         else if( tag == "<yrwp>" ) {
             phrase.replace( fa, l, remove_color_tags( u.primary_weapon().tname() ) );
+        } else if( tag == "<u_name>" ) {
+            phrase.replace( fa, l, u.get_name() );
+        } else if( tag == "<npc_name>" ) {
+            phrase.replace( fa, l, me.get_name() );
         } else if( tag == "<mywp>" ) {
             if( !me.is_armed() ) {
                 phrase.replace( fa, l, _( "fists" ) );
@@ -2018,9 +2033,9 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
             }
         } else if( tag == "<current_activity>" ) {
             std::string activity_name;
-            const npc *guy = dynamic_cast<const npc *>( &me );
-            if( guy->current_activity_id ) {
-                activity_name = guy->current_activity_id.obj().verb().translated();
+            const npc *npc_ = dynamic_cast<const npc *>( &me );
+            if( npc_->current_activity_id ) {
+                activity_name = npc_->current_activity_id.obj().verb().translated();
             } else {
                 activity_name = _( "doing this and that" );
             }
@@ -2054,14 +2069,14 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
             tmp->charges = u.charges_of( item_type );
             phrase.replace( fa, l, format_money( tmp->price( true ) ) );
         } else if( tag == "<interval>" ) {
-            npc *guy = const_cast<npc *>( me.as_npc() ); // remove const-ness from pointer
-            time_duration const restock_remaining = guy->restock - calendar::turn;
+            npc *npc_ = const_cast<npc *>( me.as_npc() ); // remove const-ness from pointer
+            time_duration const restock_remaining = npc_->restock - calendar::turn;
             // reset if the restock rate is higher than the possible max, or null (setting has changed or not oponed shop yet)
             if( restock_remaining < -1_seconds ||
                 restock_remaining > 3_days * get_option<float>( "RESTOCK_DELAY_MULT" ) ) {
-                guy->restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
+                npc_->restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
             }
-            phrase.replace( fa, l, guy->get_restock_interval() );
+            phrase.replace( fa, l, npc_->get_restock_interval() );
         } else if( !tag.empty() ) {
             debugmsg( "Bad tag.  '%s' (%d - %d)", tag.c_str(), fa, fb );
             phrase.replace( fa, fb - fa + 1, "????" );
@@ -2773,7 +2788,7 @@ void talk_effect_fun_t::set_mapgen_update( const JsonObject &jo, const std::stri
 
     function = [target_params, update_ids]( const dialogue & d ) {
         mission_target_params update_params = target_params;
-        update_params.guy = d.beta;
+        update_params.npc_ = d.beta;
         const tripoint_abs_omt omt_pos = mission_util::get_om_terrain_pos( update_params );
         for( const std::string &mapgen_update_id : update_ids ) {
             run_mapgen_update_func( mapgen_update_id, omt_pos, d.beta->chatbin.mission_selected );
@@ -3761,6 +3776,11 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, that hit the spot." );
         }
     } else if( to_eat.is_medication() || to_eat.get_contained().is_medication() ) {
+        const auto try_result = run_try_consume_callbacks( p, to_eat );
+        if( !try_result ) {
+            reason = _( "It doesn't look like a good idea to consume this…" );
+            return REFUSED;
+        }
         if( comest->tool ) {
             bool has = p.has_amount( comest->tool, 1 );
             if( item::count_by_charges( comest->tool ) ) {
@@ -3783,9 +3803,11 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, I used it." );
         }
 
+        const auto applied = consumed_med_values( p, to_eat, *try_result );
         to_eat.charges -= amount_used;
-        p.consume_effects( to_eat );
+        p.consume_effects( to_eat, *try_result );
         p.moves -= 250;
+        run_consume_callbacks( p, to_eat, applied );
     } else {
         debugmsg( "Unknown comestible type of item: %s\n", to_eat.tname() );
     }

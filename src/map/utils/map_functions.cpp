@@ -2,11 +2,11 @@
 
 #include "character.h"
 #include "game.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map_iterator.h"
+#include "math/line.h"
 #include "messages.h"
 #include "monster.h"
 #include "sounds.h"
@@ -14,7 +14,7 @@
 #include "vehicle/vpart_position.h"
 
 #include <algorithm>
-#include <cstdlib>
+#include <utility>
 
 static const mtype_id mon_mi_go_myrmidon("mon_mi_go_myrmidon");
 
@@ -122,10 +122,13 @@ auto physical_clear_path(const physical_clear_path_opts& opts) -> bool {
 
 auto physical_floor_between(const map& m, const tripoint_bub_ms& from, const tripoint_bub_ms& to)
     -> bool {
-    const auto z_delta = std::abs(from.z() - to.z());
-    if (z_delta == 0) { return false; }
-    if (z_delta > 1) { return true; }
-    return m.floor_between(from, to) || vehicle_vertical_barrier_between(m, from, to);
+    if (from.z() == to.z()) { return false; }
+    auto prev = from;
+    return std::ranges::any_of(line_to(from, to), [&](const auto& p) {
+        const auto step_from = std::exchange(prev, p);
+        return step_from.z() != p.z()
+            && (m.floor_between(step_from, p) || vehicle_vertical_barrier_between(m, step_from, p));
+    });
 }
 
 auto climbing_cost(mapbuffer& buffer, const tripoint_abs_ms& from, const tripoint_abs_ms& to)
@@ -146,6 +149,10 @@ auto climbing_cost(const map& m, const tripoint_bub_ms& from, const tripoint_bub
     return climbing_cost(
         MAPBUFFER_REGISTRY.get(m.get_bound_dimension()), map_local_to_abs(m, from),
         map_local_to_abs(m, to));
+}
+
+auto can_climb_over(const map& m, const tripoint_bub_ms& p) -> bool {
+    return m.has_flag("CLIMBABLE", p) && !m.has_floor(p + tripoint_rel_ms::above());
 }
 
 auto migo_nerve_cage_removal(mapbuffer& buffer, const tripoint_abs_ms& p, const bool spawn_damaged)

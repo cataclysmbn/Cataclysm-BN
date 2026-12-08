@@ -9,8 +9,8 @@
 #    include "map/mapbuffer.h"
 #    include "map/mapdata.h"
 #    include "map/submap.h"
-#    include "path_info.h"
 #    include "profile.h"
+#    include "utils/path_info.h"
 
 #    include <SDL3/SDL_gpu.h>
 #    include <algorithm>

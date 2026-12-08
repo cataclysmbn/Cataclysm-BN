@@ -3,7 +3,6 @@
 #include "avatar.h"
 #include "cached_options.h"
 #include "calendar.h"
-#include "cata_unreachable.h"
 #include "cata_utility.h"
 #include "character.h"
 #include "coordinates.h"
@@ -15,27 +14,27 @@
 #include "hsv_color.h"
 #include "int_id.h"
 #include "item.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "itype.h"
-#include "line.h"
 #include "map.h"
 #include "map_iterator.h"
 #include "mapbuffer.h"
 #include "mapdata.h"
+#include "math/line.h"
+#include "math/point.h"
+#include "math/shadowcasting.h" // IWYU pragma: associated
+#include "math/tileray.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
 #include "player.h"
-#include "point.h"
 #include "profile.h"
-#include "shadowcasting.h" // IWYU pragma: associated
-#include "string_formatter.h"
 #include "submap.h"
 #include "thread_pool.h"
-#include "tileray.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_lighting.h"
@@ -1144,6 +1143,7 @@ void map::build_sunlight_cache(int pzlev) {
     // when fully below ground: fully_outside=false, fully_inside=true  (fast fill)
 
     update_solar_params();
+    auto daylight_seeds = std::vector<std::vector<float>>(OVERMAP_LAYERS);
 
     // Iterate top to bottom because sunlight cache needs to construct in that order.
     for (int zlev = zlev_max; zlev >= -OVERMAP_DEPTH; zlev--) {
@@ -1249,26 +1249,46 @@ void map::build_sunlight_cache(int pzlev) {
             }
         }
 
+        if (!m_solar.direct_active) { continue; }
         // Override direct-sun tiles to full outside_light_level.
-        if (angled_sunlight_shadows && m_solar.direct_active) {
-            const auto max_shadow_light =
-                static_cast<float>(default_daylight_level()) * SOLAR_SHADOW_SCATTER;
-            const auto shadow_light_level =
-                std::max(inside_light_level, std::min(outside_light_level, max_shadow_light));
-            std::ranges::
-                for_each(std::views::iota(0, map_cache.cache_x * map_cache.cache_y), [&](int i) {
-                    const auto idx = static_cast<size_t>(i);
-                    const auto x = i / map_cache.cache_y;
-                    const auto y = i % map_cache.cache_y;
-                    const auto sun_state = direct_sunlight_state_at(point_bub_ms(x, y), zlev);
-                    if (sun_state == direct_sunlight_state::direct) {
-                        lm[idx] = outside_light_level;
-                        fully_inside = false;
-                    } else if (sun_state == direct_sunlight_state::shadow) {
-                        lm[idx] = shadow_light_level;
-                        fully_inside = false;
+        const auto shadow_light = std::max(
+            inside_light_level,
+            std::min<float>(outside_light_level, default_daylight_level() * SOLAR_SHADOW_SCATTER));
+        const auto cy = map_cache.cache_y;
+        auto& seeds = daylight_seeds[zlev + OVERMAP_DEPTH] = std::vector<float>(lm.size(), 0.0f);
+        for (const auto i : std::views::iota(0, map_cache.cache_x * cy)) {
+            const auto sun = direct_sunlight_state_at(point_bub_ms(i / cy, i % cy), zlev);
+            if (sun != direct_sunlight_state::none && angled_sunlight_shadows) {
+                lm[i] = sun == direct_sunlight_state::direct ? outside_light_level : shadow_light;
+                fully_inside = false;
+            }
+            seeds[i] = sun == direct_sunlight_state::none ? 0.0f : lm[i];
+        }
+    }
+    // After the cascade, spread daylight into covered tiles above ground, as the GPU does.
+    for (const auto z : std::views::iota(0, OVERMAP_HEIGHT + 1)) {
+        const auto& seeds = daylight_seeds[z + OVERMAP_DEPTH];
+        if (std::ranges::none_of(seeds, [](auto v) { return v > 0.0f; })) { continue; }
+        auto& map_cache = get_cache(z);
+        const auto cy = map_cache.cache_y;
+        const auto& transparency = map_cache.transparency_cache;
+        const auto tiles = static_cast<int>(seeds.size());
+        auto daylight = seeds;
+        for (const auto p : std::views::iota(0, 16)) {
+            const auto decay = std::max(p, 1) * std::exp(-LIGHT_TRANSPARENCY_OPEN_AIR) / (p + 1);
+            auto next = daylight;
+            for (const auto i : std::views::iota(0, tiles)) {
+                if (seeds[i] > 0.0f || transparency[i] <= LIGHT_TRANSPARENCY_SOLID) { continue; }
+                const auto y = i % cy;
+                for (const auto n : {y > 0 ? i - 1 : -1, y + 1 < cy ? i + 1 : -1, i - cy, i + cy}) {
+                    if (n >= 0 && n < tiles && transparency[n] > LIGHT_TRANSPARENCY_SOLID
+                        && daylight[n] > LIGHT_AMBIENT_LOW) {
+                        next[i] = std::max(next[i], daylight[n] * decay);
                     }
-                });
+                }
+                map_cache.lm[i] = std::max(map_cache.lm[i], next[i]);
+            }
+            daylight = std::move(next);
         }
     }
 }
@@ -1292,7 +1312,7 @@ void map::generate_lightmap(const int zlev) {
     build_sunlight_cache(zlev);
 
     apply_character_light(get_player_character());
-    for (npc& guy : g->all_npcs()) { apply_character_light(guy); }
+    for (npc& npc_ : g->all_npcs()) { apply_character_light(npc_); }
     for (monster& critter : g->all_monsters()) {
         if (critter.is_hallucination()) { continue; }
         const auto& mp = critter.bub_pos();
@@ -1950,8 +1970,11 @@ auto map::apparent_light_helper(
             point_north_west,
         }};
 
+        // Skip neighbours behind the tile, because the player cannot see the faces next to them.
+        const auto to_player = get_player_character().bub_pos().xy() - p.xy();
         auto visible_surface_light = 0.0f;
         for (const point& offset : adjacent_offsets) {
+            if (offset.x * to_player.x() + offset.y * to_player.y() < 0) { continue; }
             const auto neighbour = p.xy() + offset;
 
             if (neighbour.x() < 0 || neighbour.y() < 0 || neighbour.x() >= map_cache.cache_x
@@ -2543,7 +2566,6 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
             blocked_restore_cache);
     }
 
-    const auto remote_vehicle = g->remoteveh();
     tripoint_bub_ms cam_pos = new_origin;
     bool requires_camera = true;
     if (const auto remote_vehicle = g->remoteveh()) {

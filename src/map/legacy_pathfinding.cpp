@@ -5,13 +5,14 @@
 #include "coordinates.h"
 #include "debug.h"
 #include "game_constants.h"
-#include "line.h"
+#include "hanging_rope.h"
 #include "map.h"
 #include "mapbuffer.h"
 #include "mapbuffer_registry.h"
 #include "mapdata.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "options.h"
-#include "point.h"
 #include "submap.h"
 #include "trap.h"
 #include "type_id.h"
@@ -166,6 +167,27 @@ auto vertical_move_destination(const map& m, tripoint_abs_ms& t) -> bool {
     return false;
 }
 
+namespace {
+/// Returns the far end of a vehicle rope ladder at `p`: the vehicle from the ground, or the ground
+/// from the vehicle.
+auto rope_ladder_destination(const map& m, const tripoint_abs_ms& p)
+    -> std::optional<tripoint_abs_ms> {
+    const auto pos = abs_to_map_local(m, p);
+    if (!m.has_rope_at(pos)) { return std::nullopt; }
+    const auto veh_z = m.get_rope_at(pos).first->bub_ms_location().z();
+    if (pos.z() < veh_z) {
+        if (m.has_flag_ter(TFLAG_NO_FLOOR, pos) || !is_hanging_rope_visible(m, pos)) {
+            return std::nullopt;
+        }
+        return map_local_to_abs(m, tripoint_bub_ms(pos.xy(), veh_z));
+    }
+    auto ground = pos + tripoint_rel_ms::below();
+    while (m.has_flag_ter(TFLAG_NO_FLOOR, ground)) { ground.z()--; }
+    if (!is_hanging_rope_visible(m, ground)) { return std::nullopt; }
+    return map_local_to_abs(m, ground);
+}
+} // namespace
+
 template <class Set1, class Set2> auto is_disjoint(const Set1& set1, const Set2& set2) -> bool {
     if (set1.empty() || set2.empty()) { return true; }
 
@@ -245,7 +267,9 @@ auto get_pf_special_from_tile(const legacy_pathfinding_tile& tile) -> pf_special
         cur_value |= PF_UPDOWN;
     }
 
-    if (terrain.has_flag(TFLAG_SHARP)) { cur_value |= PF_SHARP; }
+    if (terrain.has_flag(TFLAG_SHARP) || tile.furniture.obj().has_flag(TFLAG_SHARP)) {
+        cur_value |= PF_SHARP;
+    }
 
     return cur_value;
 }
@@ -486,7 +510,8 @@ auto map::route(
                     }
                 }
 
-                if (trapavoid && p_special & PF_TRAP) {
+                const auto flies_over = settings.can_fly && terrain.has_flag(TFLAG_NO_FLOOR);
+                if (trapavoid && !flies_over && p_special & PF_TRAP) {
                     const auto& ter_trp = terrain.trap.obj();
                     const auto& trp = ter_trp.is_benign() ? p_tile->trap.obj() : ter_trp;
                     if (!trp.is_benign()) {
@@ -529,6 +554,12 @@ auto map::route(
             if (layer.state[index] == ASL_NONE || newg < layer.gscore[index]) {
                 pf.add_point(newg, newg + 2 * rl_dist(p, t), cur, p);
             }
+        }
+
+        if (const auto dest = rope_ladder_destination(*this, cur);
+            dest && settings.allow_climb_stairs && dest->z() >= min.z() && dest->z() <= max.z()) {
+            const auto newg = layer.gscore[parent_index] + 2;
+            pf.add_point(newg, newg + 2 * rl_dist(*dest, t), cur, *dest);
         }
 
         if (!(cur_special & PF_UPDOWN) || !settings.allow_climb_stairs) {
@@ -602,9 +633,9 @@ auto map::route(
             if (cur == f) { break; }
 
             ret.push_back(cur);
-            // Jumps are acceptable on 1 z-level changes
-            // This is because stairs teleport the player too
-            if (rl_dist(cur, par) > 1 && std::abs(cur.z() - par.z()) != 1) {
+            // Jumps are acceptable on z-level changes
+            // This is because stairs and rope ladders teleport the player too
+            if (rl_dist(cur, par) > 1 && cur.z() == par.z()) {
                 debugmsg("Jump in our route!  %d:%d:%d->%d:%d:%d", cur.x(), cur.y(), cur.z(),
                          par.x(), par.y(), par.z());
                 return ret;

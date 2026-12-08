@@ -1,25 +1,22 @@
 #include "overmap.h" // IWYU pragma: associated
 
 #include "all_enum_values.h"
-#include "assign.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "character_id.h"
 #include "cube_direction.h" // IWYU pragma: associated
 #include "debug.h"
 #include "distribution.h"
-#include "enum_conversions.h"
 #include "flood_fill.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/world_type.h"
 #include "init.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
@@ -27,6 +24,7 @@
 #include "mapgen/mapgen.h"
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/line.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -48,18 +46,20 @@
 #include "overmapbuffer_registry.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "sets_intersect.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "weighted_list.h"
 #include "world.h"
-#include "world_type.h"
 
 #include <algorithm>
 #include <cassert>
@@ -69,11 +69,11 @@
 #include <cstring>
 #include <exception>
 #include <map/submap.h>
+#include <math/point.h>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <ostream>
-#include <point.h>
 #include <ranges>
 #include <set>
 #include <tuple>
@@ -425,12 +425,32 @@ static auto from_dir(om_direction::type dir) -> size_t {
 // const regional_settings default_region_settings;
 t_regional_settings_map region_settings_map;
 
-namespace {
+static void set_oter_ids();
 
-generic_factory<overmap_land_use_code> land_use_codes("overmap land use codes");
-generic_factory<oter_type_t> terrain_types("overmap terrain type");
-generic_factory<oter_t> terrains("overmap terrain");
-generic_factory<overmap_special> specials("overmap special");
+namespace {
+// HACK: method to force regional settings to be finalized last
+// TODO: add priority system so that when regional settings is generic this is possible
+class oter_type_t_factory: public generic_factory<oter_type_t> {
+public:
+    using generic_factory<oter_type_t>::generic_factory;
+    // This finalize function will be called multiple times
+    // This is the one issue I have found with this setup
+    virtual void finalize() override {
+        if (!is_finalized()) {
+            generic_factory<oter_type_t>::finalize();
+
+            for (auto& elem : region_settings_map) { elem.second.finalize(); }
+
+            set_oter_ids();
+        }
+    }
+};
+generic_factory<overmap_land_use_code> land_use_codes(
+    "Overmap land use codes", "overmap_land_use_code");
+oter_type_t_factory terrain_types("Overmap Terrain", "overmap_terrain");
+// This is used to store types, you should never load this
+generic_factory<oter_t> terrains("overmap terrain", "overmap_terrain_DONTUSE");
+generic_factory<overmap_special> specials("Overmap Specials", "overmap_special");
 
 } // namespace
 IMPLEMENT_STRING_AND_INT_IDS(overmap_land_use_code, land_use_codes);
@@ -493,20 +513,6 @@ void overmap_land_use_code::load(const JsonObject& jo, const std::string& src) {
 void overmap_land_use_code::finalize() {}
 
 void overmap_land_use_code::check() const {}
-
-void overmap_land_use_codes::load(const JsonObject& jo, const std::string& src) {
-    land_use_codes.load(jo, src);
-}
-
-void overmap_land_use_codes::finalize() {
-    for (const auto& elem : land_use_codes.get_all()) {
-        const_cast<overmap_land_use_code&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void overmap_land_use_codes::check_consistency() { land_use_codes.check(); }
-
-void overmap_land_use_codes::reset() { land_use_codes.reset(); }
 
 auto overmap_land_use_codes::get_all() -> const std::vector<overmap_land_use_code>& {
     return land_use_codes.get_all();
@@ -591,31 +597,10 @@ void overmap_special_spawns::deserialize(const JsonObject& jo) {
     jo.read("radius", radius);
 }
 
-void overmap_specials::load(const JsonObject& jo, const std::string& src) {
-    specials.load(jo, src);
-}
-
 void city_buildings::load(const JsonObject& jo, const std::string& src) {
     // Just an alias
-    overmap_specials::load(jo, src);
+    specials.load(jo, src);
 }
-
-void overmap_specials::finalize() {
-    for (const auto& elem : specials.get_all()) {
-        const_cast<overmap_special&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void overmap_specials::finalize_mapgen_parameters() {
-    for (const auto& elem : specials.get_all()) {
-        // This cast is ugly, but safe.
-        const_cast<overmap_special&>(elem).finalize_mapgen_parameters();
-    }
-}
-
-void overmap_specials::check_consistency() { specials.check(); }
-
-void overmap_specials::reset() { specials.reset(); }
 
 auto overmap_specials::get_all() -> const std::vector<overmap_special>& {
     return specials.get_all();
@@ -775,7 +760,12 @@ void oter_type_t::load(const JsonObject& jo, const std::string& src) {
     }
 }
 
-void oter_type_t::check() const {}
+void oter_type_t::check() const {
+    if (static_spawns.group && !static_spawns.group.is_valid()) {
+        debugmsg("Invalid monster group \"%s\" in spawns of \"%s\".", static_spawns.group.c_str(),
+                 id.c_str());
+    }
+}
 
 void oter_type_t::finalize() {
     directional_peers.clear(); // In case of a second finalization.
@@ -928,19 +918,7 @@ auto oter_t::is_hardcoded() const -> bool {
     return hardcoded_mapgen.contains(get_mapgen_id());
 }
 
-void overmap_terrains::load(const JsonObject& jo, const std::string& src) {
-    terrain_types.load(jo, src);
-}
-
 void overmap_terrains::check_consistency() {
-    for (const auto& elem : terrain_types.get_all()) {
-        elem.check();
-        if (elem.static_spawns.group && !elem.static_spawns.group.is_valid()) {
-            debugmsg("Invalid monster group \"%s\" in spawns of \"%s\".",
-                     elem.static_spawns.group.c_str(), elem.id.c_str());
-        }
-    }
-
     for (const auto& elem : terrains.get_all()) {
         const std::string mid = elem.get_mapgen_id();
 
@@ -961,28 +939,15 @@ void overmap_terrains::check_consistency() {
 }
 
 void overmap_terrains::finalize() {
-    terrain_types.finalize();
-
-    for (const auto& elem : terrain_types.get_all()) {
-        const_cast<oter_type_t&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-
     if (!region_settings_map.contains("default")) {
         debugmsg(
             "ERROR: can't find default overmap settings (region_map_settings 'default'), "
             "cataclysm pending.  And not the fun kind.");
     }
-
-    for (auto& elem : region_settings_map) { elem.second.finalize(); }
-
-    set_oter_ids();
+    terrain_types.finalize();
 }
 
-void overmap_terrains::reset() {
-    terrain_types.reset();
-    terrains.reset();
-    overmap_labels::reset();
-}
+void overmap_terrains::reset() { overmap_labels::reset(); }
 
 auto overmap_terrains::get_all() -> const std::vector<oter_t>& { return terrains.get_all(); }
 
@@ -2636,11 +2601,6 @@ void overmap_special::finalize() {
         .finalize("overmap special " + id.str(), default_locations_);
 
     for (auto& elem : connections) { elem.finalize(); }
-}
-
-void overmap_special::finalize_mapgen_parameters() {
-    // Extract all the map_special-scoped params from the constituent terrains
-    // and put them here
     std::string context = string_format("overmap_special %s", id.str());
     for (oter_str_id& t : all_terrains()) {
         std::string mapgen_id = t->get_mapgen_id();
@@ -2747,6 +2707,7 @@ auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enable
     try {
         open(dim_id, enabled_specials);
     } catch (const std::exception& err) {
+        load_failed = true;
         debugmsg("overmap %s failed to load: %s", loc.to_string(), err.what());
     }
 }
@@ -5925,6 +5886,7 @@ auto overmap::place_special(
     auto* fluid_connections = fluid_grid_enabled ? &fluid_grid::connections_for(*this) : nullptr;
 
     special_placement_result result = special.place(*this, p, dir);
+    joins_used.insert(result.joins_used.begin(), result.joins_used.end());
 
     // Combine fixed connections with mutable
     for (const overmap_special_connection& elem : special.connections) {
@@ -6573,6 +6535,7 @@ auto overmap::open(const dimension_id& dim_id, overmap_special_batch& enabled_sp
 
 // Note: this may throw io errors from std::ofstream
 auto overmap::save(const dimension_id& dim_id) const -> void {
+    if (load_failed) { return; }
     g->get_active_world()
         ->write_overmap_player_visibility(dim_id.str(), loc, [&](std::ostream& stream) {
             serialize_view(stream);
@@ -6655,16 +6618,16 @@ void overmap::add_mon_group(const mongroup& group) {
 }
 
 void overmap::for_each_npc(const std::function<void(npc&)>& callback) {
-    for (auto& guy : npcs) { callback(*guy); }
+    for (auto& npc_ : npcs) { callback(*npc_); }
 }
 
 void overmap::for_each_npc(const std::function<void(const npc&)>& callback) const {
-    for (auto& guy : npcs) { callback(*guy); }
+    for (auto& npc_ : npcs) { callback(*npc_); }
 }
 
 auto overmap::find_npc(const character_id& id) const -> shared_ptr_fast<npc> {
-    for (const auto& guy : npcs) {
-        if (guy->getID() == id) { return guy; }
+    for (const auto& npc_ : npcs) {
+        if (npc_->getID() == id) { return npc_; }
     }
     return nullptr;
 }

@@ -11,20 +11,20 @@
 #include "color.h"
 #include "coordinates.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "game_constants.h"
 #include "int_id.h"
 #include "item.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "map/field.h"
 #include "map/lightmap.h"
@@ -41,13 +41,13 @@
 #include "output.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "rng.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "utils/string_to_int.h"
 #include "value_ptr.h"
@@ -307,7 +307,11 @@ void Creature::process_turn()
         reset_bonuses();
         reset_stats();
     }
-    process_effects();
+    // Roll effects once per calendar turn, so their chances do not depend on the tick length
+    action_time_scale::for_each_calendar_turn_this_tick( [this] {
+        process_effects();
+        return !is_dead_state();
+    } );
 
     // add an appropriate number of moves
     if( !has_effect( effect_ridden ) ) {
@@ -1649,14 +1653,14 @@ bool Creature::remove_effect( const efftype_id &eff_id, const bodypart_str_id &b
         for( auto &it : ( *effects )[eff_id] ) {
             auto &e = it.second;
             if( !e.is_removed() ) {
-                on_effect_int_change( e.get_id(), 0, e.get_bp() );
                 e.set_removed();
+                on_effect_int_change( e.get_id(), 0, e.get_bp() );
             }
         }
     } else {
         effect &e = get_effect( eff_id, bp );
-        on_effect_int_change( e.get_id(), 0, e.get_bp() );
         e.set_removed();
+        on_effect_int_change( e.get_id(), 0, e.get_bp() );
     }
     // Sleep is a special case, since it affects max sight range and other effects
     // Must be below the set_removed above or we'll get an infinite loop

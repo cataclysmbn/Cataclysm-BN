@@ -1,15 +1,14 @@
 #include "enchanter.h"
 
 #include "activity_actor_definitions.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "cursesdef.h"
 #include "flag.h"
 #include "game.h"
 #include "game_inventory.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "iexamine.h"
 #include "input.h"
@@ -18,21 +17,22 @@
 #include "itype.h"
 #include "json.h"
 #include "map/mapdata.h"
+#include "math/point.h"
 #include "messages.h"
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
 #include "relic.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "uistate.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 
 #include <algorithm>
 #include <numeric>
@@ -156,7 +156,6 @@ auto enchantment_selector_menu(std::vector<enchant_info> options, Character& use
     auto crafting_inv = user.crafting_inventory(true);
     int width = 0;
     int height = 0;
-    int item_info_width = 0;
     catacurses::window w_ench;
     catacurses::window w_info;
     ui_adaptor ui;
@@ -214,7 +213,6 @@ auto enchantment_selector_menu(std::vector<enchant_info> options, Character& use
             info_lines = total_lines;
             info_scroll_max = std::min(total_lines, info_scroll + height);
             for (int i = info_scroll; i < info_scroll_max; ++i) {
-                auto dummy = c_white;
                 trim_and_print(w_info, point(2, i - info_scroll + 1), width, c_white, info[i]);
             }
 
@@ -367,13 +365,12 @@ void iexamine::enchanter(player& p, const tripoint_bub_ms& pos) {
     int index = enchanter::enchantment_selector_menu(infos, p, *to_ench);
     if (index != -1) {
         auto info = infos[index];
-        int moves =
+        const auto moves =
             to_moves<int>(info.time_to_enchant)
             * std::max(
                 1,
                 (info.volume_time_effect ? int(to_ench->base_volume() / info.volume_per_time) : 1));
-        p.assign_activity(
-            std::make_unique<player_activity>(std::make_unique<enchant_activity_actor>(
-                *to_ench, furn_id.id(), info.id, to_moves<int>(info.time_to_enchant))));
+        p.assign_activity(std::make_unique<player_activity>(
+            std::make_unique<enchant_activity_actor>(*to_ench, furn_id.id(), info.id, moves)));
     }
 }

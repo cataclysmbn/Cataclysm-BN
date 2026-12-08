@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "cata_variant.h"
+#include "utils/cata_variant.h"
 
 struct event_field_transformation {
     using function_type = std::vector<cata_variant>( * )( const cata_variant & );

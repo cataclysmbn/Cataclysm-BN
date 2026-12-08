@@ -5,39 +5,35 @@
 #include "auto_note.h"
 #include "calendar.h"
 #include "cata_utility.h"
-#include "cellular_automata.h"
 #include "character_id.h"
 #include "coordinates.h"
 #include "debug.h"
-#include "enum_conversions.h"
 #include "enums.h"
 #include "fungal_effects.h"
 #include "game.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "int_id.h"
 #include "item.h"
 #include "item_group.h"
 #include "json.h"
-#include "line.h"
 #include "map/field_type.h"
 #include "map/mapdata.h"
 #include "map/submap_fields.h"
 #include "map_iterator.h"
 #include "mapgen.h"
+#include "mapgen/cellular_automata.h"
 #include "mapgen_async.h"
 #include "mapgen_constructor.h"
 #include "mapgen_functions.h"
 #include "mapgendata.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "mongroup.h"
 #include "options.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "point.h"
 #include "point_float.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
 #include "translations.h"
@@ -46,6 +42,10 @@
 #include "type_id_implement.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_group.h"
@@ -133,8 +133,6 @@ static const mongroup_id GROUP_WASP_QUEEN("GROUP_WASP_QUEEN");
 static const mtype_id mon_dispatch("mon_dispatch");
 static const mtype_id mon_dermatik("mon_dermatik");
 static const mtype_id mon_fleshy_shambler("mon_fleshy_shambler");
-static const mtype_id mon_marloss_zealot_f("mon_marloss_zealot_f");
-static const mtype_id mon_marloss_zealot_m("mon_marloss_zealot_m");
 static const mtype_id mon_shia("mon_shia");
 static const mtype_id mon_spider_cellar_giant("mon_spider_cellar_giant");
 static const mtype_id mon_spider_web("mon_spider_web");
@@ -183,7 +181,7 @@ template <> auto enum_to_string<map_extra_method>(map_extra_method data) -> std:
 
 namespace {
 
-generic_factory<map_extra> extras("map extra");
+generic_factory<map_extra> extras("Map extras", "map_extra");
 
 } // namespace
 
@@ -272,7 +270,7 @@ void clear_tile(mapgen_constructor& m, const point_omt_ms& p) {
     if (optional_vpart_position vp = m.veh_at(p)) { m.destroy_vehicle(&vp->vehicle()); }
 }
 } // namespace
-static auto mx_house_wasp(mapgen_constructor& m, const tripoint_abs_omt& loc) -> bool {
+static auto mx_house_wasp(mapgen_constructor& m, const tripoint_abs_omt& /*loc*/) -> bool {
     std::ranges::for_each(overmap_terrain_tiles(), [&](const point_omt_ms p) {
         if (m.ter(p) == t_door_c || m.ter(p) == t_door_locked) {
             clear_tile(m, p);
@@ -312,7 +310,7 @@ static auto mx_house_wasp(mapgen_constructor& m, const tripoint_abs_omt& loc) ->
     return true;
 }
 
-static auto mx_house_spider(mapgen_constructor& m, const tripoint_abs_omt& loc) -> bool {
+static auto mx_house_spider(mapgen_constructor& m, const tripoint_abs_omt& /*loc*/) -> bool {
     auto spider_type = mon_spider_widow_giant;
     auto egg_type = f_egg_sackbw;
     if (one_in(2)) {
@@ -345,7 +343,7 @@ static auto mx_house_spider(mapgen_constructor& m, const tripoint_abs_omt& loc) 
     return true;
 }
 
-static auto mx_helicopter(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_helicopter(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     point_omt_ms c{rng(6, SEEX * 2 - 7), rng(6, SEEY * 2 - 7)};
 
     std::ranges::for_each(overmap_terrain_tiles(), [&](const point_omt_ms p) {
@@ -424,7 +422,7 @@ static auto mx_helicopter(mapgen_constructor& m, const tripoint_abs_omt& abs_off
     if (!wreckage) { debugmsg("Map extra helicopter failed to spawn at ( %s, %s ).", x1, y1); }
 
     // During mapgen, m is the constructor surface while vpart_position::pos() uses get_map().
-    const auto local_part_pos = [&m](const vehicle& wreckage, const vpart_reference& vp) {
+    const auto local_part_pos = [](const vehicle& wreckage, const vpart_reference& vp) {
         return project_remain<coords::omt>(wreckage.abs_part_location(vp.part())).remainder;
     };
 
@@ -527,7 +525,7 @@ static auto mx_helicopter(mapgen_constructor& m, const tripoint_abs_omt& abs_off
     return true;
 }
 
-static auto mx_aircraft(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_aircraft(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     point_omt_ms c{rng(6, SEEX * 2 - 7), rng(6, SEEY * 2 - 7)};
 
     std::ranges::for_each(overmap_terrain_tiles(), [&](const point_omt_ms pos) {
@@ -604,7 +602,7 @@ static auto mx_aircraft(mapgen_constructor& m, const tripoint_abs_omt& abs_offse
     if (!wreckage) { debugmsg("Map extra aircraft failed to spawn at ( %s, %s ).", x1, y1); }
 
     // During mapgen, m is the constructor surface while vpart_position::pos() uses get_map().
-    const auto local_part_pos = [&m](const vehicle& wreckage, const vpart_reference& vp) {
+    const auto local_part_pos = [](const vehicle& wreckage, const vpart_reference& vp) {
         return project_remain<coords::omt>(wreckage.abs_part_location(vp.part())).remainder;
     };
 
@@ -866,24 +864,6 @@ static auto mx_roadblock(mapgen_constructor& m, const tripoint_abs_omt& abs_offs
     return true;
 }
 
-static auto mx_marloss_pilgrimage(mapgen_constructor& m, const tripoint_abs_omt& abs_offset)
-    -> bool {
-    const point_omt_ms leader_pos(rng(4, 19), rng(4, 19));
-    const int max_followers = rng(3, 12);
-    const int rad = 3;
-    const auto spawnzone = m.points_in_radius(leader_pos, rad);
-
-    m.place_npc(leader_pos, string_id<npc_template>("marloss_voice"));
-    for (int spawned = 0; spawned <= max_followers; spawned++) {
-        if (const std::optional<point_omt_ms> where_ =
-                random_point(spawnzone, [&](const point_omt_ms& p) { return m.passable(p); })) {
-            m.add_spawn(one_in(2) ? mon_marloss_zealot_f : mon_marloss_zealot_m, 1, *where_);
-        }
-    }
-
-    return true;
-}
-
 static auto mx_bandits_block(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
     auto& omb = get_overmapbuffer(m.get_bound_dimension());
     const oter_id& north = omb.ter(abs_offset + point_north);
@@ -954,7 +934,7 @@ static auto mx_supplydrop(mapgen_constructor& m, const tripoint_abs_omt& /*abs_s
     return true;
 }
 
-static auto mx_portal(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_portal(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // All points except the borders are valid--we need the 1 square buffer so that we can do a 1
     // unit radius around our chosen portal point without clipping against the edge of the map.
     const auto points = m.points_in_rectangle({1, 1}, {SEEX * 2 - 2, SEEY * 2 - 2});
@@ -1489,7 +1469,7 @@ static auto mx_minefield(mapgen_constructor& m_orig, const tripoint_abs_omt& abs
     return false;
 }
 
-static auto mx_crater(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_crater(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     int size = rng(5, 8);
     int size_squared = size * size;
     int size_center = rng(1, 3);
@@ -1664,7 +1644,7 @@ static auto mx_portal_in(mapgen_constructor& m, const tripoint_abs_omt& abs_offs
     return true;
 }
 
-static auto mx_shia(mapgen_constructor& m, const tripoint_abs_omt& loc) -> bool {
+static auto mx_shia(mapgen_constructor& m, const tripoint_abs_omt& /*loc*/) -> bool {
     // A rare chance to spawn Shia. This was extracted from the hardcoded forest mapgen
     // and moved into a map extra, but it still has a one_in chance of spawning because
     // otherwise the extreme rarity of this event wildly skewed the values for all of the
@@ -1677,7 +1657,7 @@ static auto mx_shia(mapgen_constructor& m, const tripoint_abs_omt& loc) -> bool 
     return false;
 }
 
-static auto mx_spider(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_spider(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // This was extracted from the hardcoded forest mapgen and slightly altered so
     // that it used flags rather than specific terrain types in determining where to
     // place webs.
@@ -1703,14 +1683,14 @@ static auto mx_spider(mapgen_constructor& m, const tripoint_abs_omt& abs_offset)
     return true;
 }
 
-static auto mx_jabberwock(mapgen_constructor& m, const tripoint_abs_omt& loc) -> bool {
+static auto mx_jabberwock(mapgen_constructor& m, const tripoint_abs_omt& /*loc*/) -> bool {
     // A rare chance to spawn a fleshy shambler, which can then evolve into a flesh
     // golem/jabberwock.
     m.add_spawn(mon_fleshy_shambler, 1, {SEEX, SEEY});
     return true;
 }
 
-static auto mx_grove(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_grove(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // From wikipedia - The main meaning of "grove" is a group of trees that grow close together,
     // generally without many bushes or other plants underneath.
 
@@ -1744,7 +1724,7 @@ static auto mx_grove(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) 
     return true;
 }
 
-static auto mx_shrubbery(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_shrubbery(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // This map extra finds the first shrub in the area, and then converts all trees, young trees,
     // and shrubs in the area into that type of shrub.
 
@@ -1775,7 +1755,7 @@ static auto mx_shrubbery(mapgen_constructor& m, const tripoint_abs_omt& abs_offs
     return true;
 }
 
-static auto mx_clearcut(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_clearcut(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // From wikipedia - Clearcutting, clearfelling or clearcut logging is a forestry/logging
     // practice in which most or all trees in an area are uniformly cut down.
 
@@ -1798,7 +1778,7 @@ static auto mx_clearcut(mapgen_constructor& m, const tripoint_abs_omt& abs_offse
     return did_something;
 }
 
-static auto mx_pond(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_pond(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // This map extra creates small ponds using a simple cellular automaton.
 
     constexpr int width = SEEX * 2;
@@ -1846,7 +1826,7 @@ static auto mx_pond(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -
     return true;
 }
 
-static auto mx_clay_deposit(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_clay_deposit(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // This map extra creates small clay deposits using a simple cellular automaton.
 
     constexpr int width = SEEX * 2;
@@ -1886,7 +1866,8 @@ static auto mx_clay_deposit(mapgen_constructor& m, const tripoint_abs_omt& abs_o
     return false;
 }
 
-static auto mx_dead_vegetation(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_dead_vegetation(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/)
+    -> bool {
     // This map extra kills all plant life, creating area of desolation.
     // Possible result of acid rain / radiation / etc.,
     // but reason is not exposed (no rads, acid pools, etc.)
@@ -1898,7 +1879,7 @@ static auto mx_dead_vegetation(mapgen_constructor& m, const tripoint_abs_omt& ab
     return true;
 }
 
-static auto mx_point_dead_vegetation(mapgen_constructor& m, const tripoint_abs_omt& abs_offset)
+static auto mx_point_dead_vegetation(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/)
     -> bool {
     // This map extra creates patch of dead vegetation using a simple cellular automaton.
     // Lesser version of mx_dead_vegetation
@@ -2009,7 +1990,7 @@ static void burned_ground_parser(mapgen_constructor& m, const point_omt_ms& loc)
     }
 }
 
-static auto mx_point_burned_ground(mapgen_constructor& m, const tripoint_abs_omt& abs_offset)
+static auto mx_point_burned_ground(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/)
     -> bool {
     // This map extra creates patch of burned ground using a simple cellular automaton.
     // Lesser version of mx_burned_ground
@@ -2025,7 +2006,8 @@ static auto mx_point_burned_ground(mapgen_constructor& m, const tripoint_abs_omt
     return true;
 }
 
-static auto mx_burned_ground(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_burned_ground(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/)
+    -> bool {
     // This map extra simulates effects of extensive past fire event; it destroys most vegetation,
     // and flamable objects, swaps vehicles with wreckage, levels houses, scatters ash etc.
 
@@ -2354,7 +2336,7 @@ static auto mx_roadworks(mapgen_constructor& m, const tripoint_abs_omt& abs_offs
     return true;
 }
 
-static auto mx_mayhem(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_mayhem(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     switch (rng(1, 3)) {
         // Car accident resulted in a shootout with two victims
         case 1: {
@@ -2397,10 +2379,10 @@ static auto mx_mayhem(mapgen_constructor& m, const tripoint_abs_omt& abs_offset)
             m.spawn_item({16, 16}, itype_wheel, 1, 0, calendar::start_of_cataclysm, 4);
             m.spawn_item({16, 16}, itype_wrench);
 
-            if (one_in(2)) { // Unknown people killed and robbed the poor guy
+            if (one_in(2)) { // Unknown people killed and robbed the poor soul
                 m.put_items_from_loc(item_group_id("everyday_corpse"), {16, 15});
                 m.spawn_item({21, 15}, itype_id("shot_hull"));
-            } else { // Wolves charged to the poor guy...
+            } else { // Wolves charged to the poor soul...
                 m.add_corpse({16, 15});
                 m.add_splatter_trail(fd_gibs_flesh, {16, 13}, {16, 16});
                 m.add_field({15, 15}, fd_gibs_flesh, rng(1, 3));
@@ -2433,7 +2415,7 @@ static auto mx_mayhem(mapgen_constructor& m, const tripoint_abs_omt& abs_offset)
     return true;
 }
 
-static auto mx_casings(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_casings(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     const std::vector<detached_ptr<item>> items =
         item_group::items_from(item_group_id("ammo_casings"), calendar::turn);
 
@@ -2585,7 +2567,7 @@ static auto mx_casings(mapgen_constructor& m, const tripoint_abs_omt& abs_offset
     return true;
 }
 
-static auto mx_looters(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_looters(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     const point_omt_ms center(rng(5, SEEX * 2 - 5), rng(5, SEEY * 2 - 5));
     // 25% chance to spawn a corpse with some blood around it
     if (one_in(4) && m.passable(center)) {
@@ -2609,7 +2591,7 @@ static auto mx_looters(mapgen_constructor& m, const tripoint_abs_omt& abs_offset
     return true;
 }
 
-static auto mx_corpses(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_corpses(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     const int num_corpses = rng(1, 5);
     // Spawn up to 5 human corpses in random places
     for (int i = 0; i < num_corpses; i++) {
@@ -2644,7 +2626,7 @@ static auto mx_corpses(mapgen_constructor& m, const tripoint_abs_omt& abs_offset
     return true;
 }
 
-static auto mx_grave(mapgen_constructor& m, const tripoint_abs_omt& abs_offset) -> bool {
+static auto mx_grave(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offset*/) -> bool {
     // 95% chance to spawn a grave with common people/pets
     if (!one_in(20)) {
         const auto corpse_location = point_omt_ms{rng(1, SEEX * 2 - 1), rng(1, SEEY * 2 - 2)};
@@ -2781,7 +2763,6 @@ FunctionMap builtin_functions = {
     {"mx_point_dead_vegetation", mx_point_dead_vegetation},
     {"mx_burned_ground", mx_burned_ground},
     {"mx_point_burned_ground", mx_point_burned_ground},
-    {"mx_marloss_pilgrimage", mx_marloss_pilgrimage},
     {"mx_casings", mx_casings},
     {"mx_looters", mx_looters},
     {"mx_corpses", mx_corpses},
@@ -2868,14 +2849,7 @@ void apply_function(
 
 auto all_functions() -> FunctionMap { return builtin_functions; }
 
-void load(const JsonObject& jo, const std::string& src) { extras.load(jo, src); }
-
-void check_consistency() { extras.check(); }
-
-void reset() {
-    extras.reset();
-    all_function_names.clear();
-}
+void reset() { all_function_names.clear(); }
 
 void debug_spawn_test() {
     uilist mx_menu;
@@ -2959,10 +2933,11 @@ void map_extra::check() const {
                          id.str());
                 break;
             }
-            MapExtras::all_function_names.push_back(generator_id);
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::mapgen: {
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::update_mapgen: {
@@ -2972,7 +2947,7 @@ void map_extra::check() const {
                          generator_id, id.str());
                 break;
             }
-            MapExtras::all_function_names.push_back(generator_id);
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::null:

@@ -1,9 +1,9 @@
 #if defined(TILES)
 
-#    include "sdl_wrappers.h"
+#    include "sdl/sdl_wrappers.h"
 
 #    include "debug.h"
-#    include "point.h"
+#    include "math/point.h"
 #    include "sdl_utils.h"
 
 #    include <cassert>

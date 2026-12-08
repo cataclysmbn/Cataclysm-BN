@@ -2,14 +2,13 @@
 #include "../src/map/mapdata.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
 #include "catalua_serde.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
@@ -27,6 +26,7 @@
 #include "flag.h"
 #include "fstream_utils.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
 #include "init.h"
@@ -47,15 +47,15 @@
 #include "scenario.h"
 #include "sqlite3.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
 #include "stringmaker.h"
 #include "type_id.h"
+#include "units/units_utility.h"
 #include "units_angle.h"
 #include "units_energy.h"
 #include "units_mass.h"
 #include "units_temperature.h"
-#include "units_utility.h"
 #include "units_volume.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -460,22 +460,6 @@ TEST_CASE("lua_scenario_binding", "[lua]") {
     // round-trips with "Tried to use non-existent scenario '(null)'".
     const auto scen_cleanup = on_out_of_scope([]() { set_scenario(scenario::generic()); });
 
-    // Use a dedicated test scenario so the checks below do not depend on the
-    // point balance of real scenarios such as "hunted_start".
-    const auto test_scenario_json = std::string(R"({
-        "id": "test_lua_binding",
-        "name": "Test Scenario",
-        "points": -3,
-        "description": "Scenario used to test the Lua scenario bindings.",
-        "start_name": "Test Start",
-        "allowed_locs": [ "sloc_house" ],
-        "forced_traits": [ "HAS_NEMESIS" ],
-        "flags": [ "LONE_START" ]
-    })");
-    auto stream = std::istringstream(test_scenario_json);
-    auto jsin = JsonIn(stream);
-    scenario::load_scenario(jsin.get_object(), "test");
-
     set_scenario(&string_id<scenario>("test_lua_binding").obj());
     run_lua_test_script(lua, "scenario_binding_test.lua");
     CHECK(test_data.get<bool>("has_scenario"));
@@ -763,9 +747,16 @@ TEST_CASE(
 
 TEST_CASE("lua_activity_bindings", "[lua]") {
     clear_all_state();
-    auto& state = *DynamicDataLoader::get_instance().lua;
-    cata::init_global_state_tables(state, {});
-    sol::state& lua = state.lua;
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    // Register into the live tables. init_global_state_tables() with no mods would drop the mod
+    // storage, and every later save in the same test run would then fail.
+    auto activities = lua.globals()["game"]["activity_functions"].get<sol::table>();
+    const auto cleanup = on_out_of_scope([&]() {
+        activities["TEST_TURN"] = sol::lua_nil;
+        activities["TEST_CALLBACK"] = sol::lua_nil;
+        lua.globals()["test_data"] = sol::lua_nil;
+        clear_all_state();
+    });
 
     auto test_data = lua.create_table();
     lua.globals()["test_data"] = test_data;
@@ -1741,6 +1732,27 @@ TEST_CASE("failed dimension deletion preserves saved metadata", "[lua]") {
 }
 #endif
 
+/// A player who made a new character after a session in a pocket dimension started inside that
+/// pocket, at overworld coordinates outside the pocket bounds. The active dimension of the last
+/// session was still set when the new game started.
+///
+/// Enter a pocket and call `game::setup`, the step before each new game and each load. Check that
+/// the overworld is the active dimension. Then load the save made before the pocket, to restore
+/// the factions and the reality bubble size for later tests.
+TEST_CASE("resets the active dimension to the overworld in game setup", "[dimension]") {
+    clear_all_state();
+    initialize_dimension_test_storage();
+    const auto dim = dimension_id("test_setup_reset");
+    const auto cleanup = dimension_test_cleanup({dim});
+    REQUIRE(g->save(false));
+    enter_test_pocket(dim, tripoint_abs_omt(24, 24, 0));
+
+    g->setup(false);
+
+    CHECK(g->get_current_dimension_id().is_empty());
+    REQUIRE(g->load(save_t::from_save_id(get_avatar().get_save_id())));
+}
+
 TEST_CASE("lua_dimension_cleanup_preserves_portal_load_requests", "[lua]") {
     clear_all_state();
     initialize_dimension_test_storage();
@@ -2370,6 +2382,12 @@ auto check_tile_vars_test_results(const sol::table& test_data) -> void {
     CHECK(test_data.get<std::string>("ter_default").empty());
     CHECK(test_data.get<bool>("ter_set_ok"));
     CHECK(test_data.get<std::string>("ter_value") == "ter_value");
+
+    const sol::table furn_table = test_data["furn_table"];
+    CHECK(furn_table.get<std::string>("cpp_key") == "cpp_value");
+    CHECK(furn_table.get<std::string>("lua_key") == "furn_value");
+    const sol::table ter_table = test_data["ter_table"];
+    CHECK(ter_table.get<std::string>("lua_key") == "ter_value");
 
     CHECK(test_data.get<bool>("ter_erase_ok"));
     CHECK_FALSE(test_data.get<bool>("ter_erase_again"));
@@ -3557,4 +3575,29 @@ TEST_CASE("lua_hook_wiring_mon_effect_removed", "[lua]") {
 
     CHECK(*cre_ptr == static_cast<Creature*>(&mon));
     CHECK(*eff_ptr != nullptr);
+}
+
+TEST_CASE("lua_trait_tick_cache_follows_mutation_changes", "[lua][morale]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& you = get_avatar();
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    const auto call = [&lua](const std::string& fn) -> bool {
+        // Other tests may replace game.mod_runtime and the hook lists; the module stays loaded.
+        const auto res = lua.safe_script(
+            "local mod = {} package.loaded['lua/traits/lua_traits'].register(mod) return mod." + fn
+                + "()",
+            sol::script_pass_on_error);
+        REQUIRE(res.valid());
+        return res.get_type() == sol::type::boolean && res.get<bool>();
+    };
+    call("forget_trait_tick");
+
+    CHECK_FALSE(call("needs_trait_tick"));
+    you.set_mutation(trait_id("AGORAPHOBIA"));
+    CHECK(call("needs_trait_tick"));
+    you.unset_mutation(trait_id("AGORAPHOBIA"));
+    CHECK_FALSE(call("needs_trait_tick"));
+    you.add_effect(efftype_id("depressants"), 10_turns);
+    CHECK(call("needs_trait_tick"));
 }

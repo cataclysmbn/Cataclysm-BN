@@ -1,7 +1,7 @@
 #include "string_editor_window.h"
 
 #if defined(TILES)
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #endif
 
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include "sdltiles.h"
 #endif
 
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 #include "ui_manager.h"
 
 static bool is_linebreak( const uint32_t uc )

@@ -274,11 +274,7 @@ local fmt_enum_entries = function(typename, entries)
 end
 
 doc_gen_func.impl = function()
-  local ret = [[---
-edit: false
----
-
-# Lua API reference
+  local ret = [[# Lua API reference
 
 > [!NOTE]
 >
