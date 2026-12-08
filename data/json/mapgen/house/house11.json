@@ -26,19 +26,17 @@
         "$.#||| || ff  |>|qqqq#.$",
         "$.#1   6| hh  ########.$",
         "$.o5   A|     *------..$",
-        "$.o3    ##!!!##------..$",
+        "$.o3    ##:::##------..$",
         "$.#74O2F#^.....-GKG--..$",
         "$.###oo##......------..$",
         "$......................$",
         "$$$$$$$$$$$$$$$$$$$$$$$$"
       ],
-      "palettes": [ "standard_domestic_palette" ],
+      "palettes": [ "standard_domestic_palette", "standard_domestic_landscaping_palette" ],
       "terrain": {
-        "%": [ "t_region_shrub", "t_region_shrub_fruit", "t_region_shrub_decorative" ],
         "=": "t_door_metal_locked",
-        "!": "t_wall_glass",
-        "_": "t_pavement",
-        "&": "t_gates_control_brick",
+        ":": "t_wall_glass",
+        "&": "t_gates_mech_control",
         "$": "t_fence",
         "G": "t_sidewalk",
         "K": "t_sidewalk",
@@ -126,7 +124,7 @@
       "nested": {
         "1": {
           "chunks": [
-            [ "null", 60 ],
+            [ "null", 30 ],
             [ "room_7x7_wine_cellar_S", 10 ],
             [ "room_7x7_recroom_S", 30 ],
             [ "7x7_tent_indoors", 5 ],
@@ -134,7 +132,7 @@
             [ "6x6_electronics_open", 10 ]
           ]
         },
-        "2": { "chunks": [ [ "null", 80 ], [ "room_9x9_cellar_E", 20 ], [ "room_9x9_weed_E", 5 ], [ "room_9x9_recroom_E", 20 ] ] }
+        "2": { "chunks": [ [ "null", 20 ], [ "room_9x9_cellar_E", 20 ], [ "room_9x9_weed_E", 5 ], [ "room_9x9_recroom_E", 20 ] ] }
       }
     }
   }

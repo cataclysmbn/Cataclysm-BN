@@ -2,7 +2,7 @@
 
 #include "catalua_sol.h"
 #include "debug.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <atomic>
 #include <memory>

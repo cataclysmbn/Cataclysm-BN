@@ -6,13 +6,13 @@
 
 #include "activity_actor.h"
 #include "activity_handlers.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "debug.h"
 #include "flag.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "json.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "game.h"
@@ -56,6 +56,7 @@ std::string enum_to_string<activity_bubble_effect>( activity_bubble_effect data 
         // *INDENT-ON*
     }
     debugmsg( "Invalid activity_bubble_effect", data );
+    return "none";
 }
 } // namespace io
 
@@ -76,8 +77,12 @@ void activity_type::load( const JsonObject &jo )
     assign( jo, "auto_needs", result.auto_needs, false );
     assign( jo, "morale_blocked", result.morale_blocked_, false );
     assign( jo, "verbose_tooltip", result.verbose_tooltip_, false );
+    assign( jo, "rest_amount", result.rest_amount_, false );
+    assign( jo, "suppress_comfort_lines", result.suppress_comfort_lines_, false );
     result.bubble_effect_ = jo.get_enum_value<activity_bubble_effect>( "bubble_size_effect",
                             activity_bubble_effect::none );
+    result.time_skip_ = jo.get_bool( "time_skip",
+                                     result.bubble_effect_ == activity_bubble_effect::idle );
     if( jo.has_member( "complex_moves" ) ) {
         result.complex_moves_ = true;
         auto c_moves = jo.get_object( "complex_moves" );

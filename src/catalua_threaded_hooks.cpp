@@ -1,10 +1,10 @@
 #include "catalua_threaded_hooks.h"
 
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "catalua_worker.h"
 #include "debug.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <atomic>
 #include <cstddef>

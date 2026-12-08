@@ -3,6 +3,7 @@
 #include <set>
 #include <string>
 
+#include "color.h"
 #include "catalua_type_operators.h"
 #include "translations.h"
 #include "type_id.h"
@@ -81,6 +82,7 @@ extern const flag_id flag_DANGEROUS;
 extern const flag_id flag_DARK_IMMUNE;
 extern const flag_id flag_DEAF;
 extern const flag_id flag_DESTROY_ON_DECHARGE;
+extern const flag_id flag_DESTROY_ON_DROP;
 extern const flag_id flag_DIAMOND;
 extern const flag_id flag_DIG_TOOL;
 extern const flag_id flag_DIMENSIONAL_ANCHOR;
@@ -116,6 +118,7 @@ extern const flag_id flag_ELECTRIC_IMMUNE;
 extern const flag_id flag_ETHEREAL_ITEM;
 extern const flag_id flag_EXPLOSION_SMASHED;
 extern const flag_id flag_EXPLOSION_PROPELLED;
+extern const flag_id flag_DRONE_CAM;
 extern const flag_id flag_FAKE_MILL;
 extern const flag_id flag_FAKE_CLONING_VAT;
 extern const flag_id flag_FAKE_SMOKE;
@@ -152,6 +155,7 @@ extern const flag_id flag_GAS_DISCOUNT;
 extern const flag_id flag_GAS_PROOF;
 extern const flag_id flag_GIBBED;
 extern const flag_id flag_GNV_EFFECT;
+extern const flag_id flag_GNVE_EFFECT;
 extern const flag_id flag_HEATS_FOOD;
 extern const flag_id flag_HEATS_FOOD_IS_CONSUMED;
 extern const flag_id flag_HEATS_FOOD_USING_CHARGES;
@@ -205,6 +209,8 @@ extern const flag_id flag_MOUNTED_GUN;
 extern const flag_id flag_MYCUS_OK;
 extern const flag_id flag_NANOFAB_TEMPLATE;
 extern const flag_id flag_NAT_UPS;
+extern const flag_id flag_NATURE_CAMO;
+extern const flag_id flag_URBAN_CAMO;
 extern const flag_id flag_NEEDS_NO_LUBE;
 extern const flag_id flag_NEEDS_UNFOLD;
 extern const flag_id flag_NEGATIVE_MONOTONY_OK;
@@ -224,6 +230,7 @@ extern const flag_id flag_NO_RECOVER_AMMO;
 extern const flag_id flag_NO_RELOAD;
 extern const flag_id flag_NO_REPAIR;
 extern const flag_id flag_NO_SALVAGE;
+extern const flag_id flag_BUTCHERY_ROPE;
 extern const flag_id flag_NO_STERILE;
 extern const flag_id flag_NO_TAKEOFF;
 extern const flag_id flag_NO_UNLOAD;
@@ -250,7 +257,10 @@ extern const flag_id flag_POLEARM;
 extern const flag_id flag_POWERARMOR_COMPATIBLE;
 extern const flag_id flag_POWERARMOR_EXO;
 extern const flag_id flag_POWERARMOR_EXTERNAL;
+extern const flag_id flag_POWERARMOR_PLATING;
 extern const flag_id flag_POWERARMOR_MOD;
+extern const flag_id flag_PLATE_CARRIER;
+extern const flag_id flag_ARMOR_PLATE;
 extern const flag_id flag_POWERED;
 extern const flag_id flag_PRIMITIVE_RANGED_WEAPON;
 extern const flag_id flag_PROCESSING;
@@ -302,6 +312,7 @@ extern const flag_id flag_ROLLER_ONE;
 extern const flag_id flag_ROLLER_QUAD;
 extern const flag_id flag_SAFECRACK;
 extern const flag_id flag_SEMITANGIBLE;
+extern const flag_id flag_SECRET_ENCHANTMENTS;
 extern const flag_id flag_SHATTERS;
 extern const flag_id flag_SHOCKING;
 extern const flag_id flag_ACIDIC;
@@ -431,14 +442,34 @@ class json_flag
             return craft_inherit_;
         }
 
+        /** Is flag inherited by disassembled item's results? */
+        bool disassemble_inherit() const {
+            return disassemble_inherit_;
+        }
+
+        /// Is an item with this flag excluded from crafting components?
+        bool blocks_craft() const {
+            return blocks_craft_;
+        }
+
         /** Requires this flag to be installed on vehicle */
         std::string requires_flag() const {
             return requires_flag_;
         }
 
+        /** The tag to be displayed on the item's display name when it has this flag */
+        auto tag() const -> const translation & { return tag_; } // *NOPAD*
+
+        auto tag_color() const -> nc_color { return tag_color_; }
+
         /** The flag's modifier on the fun value of comestibles */
         int taste_mod() const {
             return taste_mod_;
+        }
+
+        /** The use method this flag injects when present on a mod but not the base item */
+        std::string use_method() const {
+            return use_method_;
         }
 
         /** Is this a valid (non-null) flag */
@@ -459,21 +490,14 @@ class json_flag
         std::set<std::string> conflicts_;
         bool inherit_ = true;
         bool craft_inherit_ = false;
+        bool disassemble_inherit_ = false;
+        bool blocks_craft_ = false;
         std::string requires_flag_;
+        nc_color tag_color_ = c_light_gray;
+        translation tag_;
         int taste_mod_ = 0;
+        std::string use_method_;
 
         /** Load flag definition from JSON */
         void load( const JsonObject &jo, const std::string &src );
-
-        /** Load all flags from JSON */
-        static void load_all( const JsonObject &jo, const std::string &src );
-
-        /** finalize */
-        static void finalize_all( );
-
-        /** Check consistency of all loaded flags */
-        static void check_consistency();
-
-        /** Clear all loaded flags (invalidating any pointers) */
-        static void reset();
 };

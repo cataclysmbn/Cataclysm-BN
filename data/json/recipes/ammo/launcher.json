@@ -14,12 +14,7 @@
     "reversible": true,
     "using": [ [ "bullet_forming", 2 ], [ "ammo_bullet", 16 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
-    "components": [
-      [ [ "paper", 1 ], [ "wax", 1 ] ],
-      [ [ "gunpowder", 35 ] ],
-      [ [ "40x53mm_m169_casing", 1 ] ],
-      [ [ "lgrifle_primer", 1 ] ]
-    ]
+    "components": [ [ [ "paper", 1 ], [ "wax", 1 ] ], [ [ "gunpowder", 35 ] ], [ [ "40x53mm_casing", 1 ] ], [ [ "lgrifle_primer", 1 ] ] ]
   },
   {
     "result": "40x53mm_slug_m169",
@@ -36,12 +31,7 @@
     "reversible": true,
     "using": [ [ "bullet_forming", 2 ], [ "ammo_bullet", 16 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
-    "components": [
-      [ [ "paper", 1 ], [ "wax", 1 ] ],
-      [ [ "gunpowder", 35 ] ],
-      [ [ "40x53mm_m169_casing", 1 ] ],
-      [ [ "lgrifle_primer", 1 ] ]
-    ]
+    "components": [ [ [ "paper", 1 ], [ "wax", 1 ] ], [ [ "gunpowder", 35 ] ], [ [ "40x53mm_casing", 1 ] ], [ [ "lgrifle_primer", 1 ] ] ]
   },
   {
     "result": "40x53mm_m1001",
@@ -60,29 +50,32 @@
       [ [ "paper", 1 ], [ "wax", 1 ] ],
       [ [ "combatnail", 100 ] ],
       [ [ "gunpowder", 35 ] ],
-      [ [ "40x53mm_m169_casing", 1 ] ],
+      [ [ "40x53mm_casing", 1 ] ],
       [ [ "lgrifle_primer", 1 ] ]
     ]
   },
   {
-    "result": "40x46mm_buckshot_m118",
+    "result": "40x53mm_makeshift_he",
     "type": "recipe",
     "category": "CC_AMMO",
     "subcategory": "CSC_AMMO_LAUNCHER",
     "skill_used": "fabrication",
-    "difficulty": 4,
+    "difficulty": 5,
     "skills_required": [ "launcher", 2 ],
-    "time": "5 m",
+    "time": "10 m",
     "batch_time_factors": [ 60, 5 ],
-    "book_learn": [ [ "recipe_bullets", 3 ], [ "manual_shotgun", 3 ], [ "textbook_launcher", 3 ] ],
+    "book_learn": [ [ "recipe_bullets", 4 ], [ "manual_shotgun", 4 ], [ "textbook_launcher", 4 ] ],
     "charges": 1,
-    "using": [ [ "bullet_forming", 2 ], [ "ammo_bullet", 12 ] ],
+    "reversible": true,
+    "using": [ [ "bullet_forming", 2 ], [ "ammo_bullet", 16 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
     "components": [
       [ [ "paper", 1 ], [ "wax", 1 ] ],
-      [ [ "gunpowder", 30 ] ],
-      [ [ "40x46mm_m118_casing", 1 ] ],
-      [ [ "smpistol_primer", 1 ] ]
+      [ [ "military_explosive", 4, "LIST" ], [ "stable_explosive", 4, "LIST" ] ],
+      [ [ "gunpowder", 35 ] ],
+      [ [ "impact_fuze", 1 ] ],
+      [ [ "40x53mm_casing", 1 ] ],
+      [ [ "lgrifle_primer", 1 ] ]
     ]
   },
   {
@@ -103,12 +96,12 @@
     "components": [
       [ [ "paper", 1 ], [ "wax", 1 ] ],
       [ [ "gunpowder", 30 ] ],
-      [ [ "40x46mm_m199_casing", 1 ] ],
-      [ [ "lgpistol_primer", 1 ] ]
+      [ [ "40x46mm_casing", 1 ] ],
+      [ [ "smpistol_primer", 1 ], [ "lgpistol_primer", 1 ] ]
     ]
   },
   {
-    "result": "40x46mm_slug_m118",
+    "result": "40x46mm_slug",
     "type": "recipe",
     "category": "CC_AMMO",
     "subcategory": "CSC_AMMO_LAUNCHER",
@@ -125,12 +118,12 @@
     "components": [
       [ [ "paper", 1 ], [ "wax", 1 ] ],
       [ [ "gunpowder", 30 ] ],
-      [ [ "40x46mm_m118_casing", 1 ] ],
-      [ [ "smpistol_primer", 1 ] ]
+      [ [ "40x46mm_casing", 1 ] ],
+      [ [ "smpistol_primer", 1 ], [ "lgpistol_primer", 1 ] ]
     ]
   },
   {
-    "result": "40x46mm_slug_m199",
+    "result": "40x46mm_flechette",
     "type": "recipe",
     "category": "CC_AMMO",
     "subcategory": "CSC_AMMO_LAUNCHER",
@@ -140,59 +133,39 @@
     "time": "5 m",
     "batch_time_factors": [ 60, 5 ],
     "book_learn": [ [ "recipe_bullets", 3 ], [ "manual_shotgun", 3 ], [ "textbook_launcher", 3 ] ],
+    "charges": 1,
+    "reversible": true,
+    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
+    "components": [
+      [ [ "paper", 1 ], [ "wax", 1 ] ],
+      [ [ "combatnail", 70 ] ],
+      [ [ "gunpowder", 30 ] ],
+      [ [ "40x46mm_casing", 1 ] ],
+      [ [ "smpistol_primer", 1 ], [ "lgpistol_primer", 1 ] ]
+    ]
+  },
+  {
+    "result": "40x46mm_makeshift_he",
+    "type": "recipe",
+    "category": "CC_AMMO",
+    "subcategory": "CSC_AMMO_LAUNCHER",
+    "skill_used": "fabrication",
+    "difficulty": 5,
+    "skills_required": [ "launcher", 2 ],
+    "time": "10 m",
+    "batch_time_factors": [ 60, 5 ],
+    "book_learn": [ [ "recipe_bullets", 4 ], [ "manual_shotgun", 4 ], [ "textbook_launcher", 4 ] ],
     "charges": 1,
     "reversible": true,
     "using": [ [ "bullet_forming", 2 ], [ "ammo_bullet", 12 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
     "components": [
       [ [ "paper", 1 ], [ "wax", 1 ] ],
+      [ [ "military_explosive", 3, "LIST" ], [ "stable_explosive", 3, "LIST" ] ],
       [ [ "gunpowder", 30 ] ],
-      [ [ "40x46mm_m199_casing", 1 ] ],
-      [ [ "lgpistol_primer", 1 ] ]
-    ]
-  },
-  {
-    "result": "40x46mm_flechette_m118",
-    "type": "recipe",
-    "category": "CC_AMMO",
-    "subcategory": "CSC_AMMO_LAUNCHER",
-    "skill_used": "fabrication",
-    "difficulty": 4,
-    "skills_required": [ "launcher", 2 ],
-    "time": "5 m",
-    "batch_time_factors": [ 60, 5 ],
-    "book_learn": [ [ "recipe_bullets", 3 ], [ "manual_shotgun", 3 ], [ "textbook_launcher", 3 ] ],
-    "charges": 1,
-    "reversible": true,
-    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
-    "components": [
-      [ [ "paper", 1 ], [ "wax", 1 ] ],
-      [ [ "combatnail", 70 ] ],
-      [ [ "gunpowder", 30 ] ],
-      [ [ "40x46mm_m118_casing", 1 ] ],
+      [ [ "impact_fuze", 1 ] ],
+      [ [ "40x46mm_casing", 1 ] ],
       [ [ "smpistol_primer", 1 ] ]
-    ]
-  },
-  {
-    "result": "40x46mm_flechette_m199",
-    "type": "recipe",
-    "category": "CC_AMMO",
-    "subcategory": "CSC_AMMO_LAUNCHER",
-    "skill_used": "fabrication",
-    "difficulty": 4,
-    "skills_required": [ "launcher", 2 ],
-    "time": "5 m",
-    "batch_time_factors": [ 60, 5 ],
-    "book_learn": [ [ "recipe_bullets", 3 ], [ "manual_shotgun", 3 ], [ "textbook_launcher", 3 ] ],
-    "charges": 1,
-    "reversible": true,
-    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
-    "components": [
-      [ [ "paper", 1 ], [ "wax", 1 ] ],
-      [ [ "combatnail", 70 ] ],
-      [ [ "gunpowder", 30 ] ],
-      [ [ "40x46mm_m199_casing", 1 ] ],
-      [ [ "lgpistol_primer", 1 ] ]
     ]
   },
   {
@@ -413,6 +386,19 @@
     "qualities": [ { "id": "CHEM", "level": 1 } ],
     "tools": [ [ [ "surface_heat", 5, "LIST" ] ] ],
     "components": [ [ [ "oxy_powder", 100 ] ], [ [ "lye_powder", 100 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "foamcrete_slurry",
+    "category": "CC_AMMO",
+    "subcategory": "CSC_AMMO_LAUNCHER",
+    "skill_used": "cooking",
+    "skills_required": [ "survival", 2 ],
+    "difficulty": 4,
+    "time": "20 m",
+    "autolearn": true,
+    "qualities": [ { "id": "CHEM", "level": 1 } ],
+    "components": [ [ [ "concrete", 1 ] ], [ [ "plastic_chunk", 2 ] ], [ [ "water", 2 ], [ "water_clean", 2 ] ] ]
   },
   {
     "result": "cannon_explosive_shell",
@@ -658,7 +644,7 @@
     "reversible": true,
     "using": [ [ "bullet_forming", 15 ], [ "ammo_bullet", 2000 ] ],
     "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "105mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "gunpowder", 6000 ] ] ]
+    "components": [ [ [ "105mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "gunpowder", 5500 ] ] ]
   },
   {
     "type": "recipe",
@@ -674,7 +660,7 @@
     "reversible": true,
     "using": [ [ "bullet_forming", 15 ], [ "ammo_bullet", 2000 ] ],
     "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "105mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "chem_black_powder", 6000 ] ] ]
+    "components": [ [ [ "105mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "chem_black_powder", 5500 ] ] ]
   },
   {
     "type": "recipe",
@@ -692,7 +678,7 @@
     "components": [
       [ [ "105mm_casing", 1 ] ],
       [ [ "electric_primer_120mm", 1 ] ],
-      [ [ "gunpowder", 6000 ] ],
+      [ [ "gunpowder", 5500 ] ],
       [ [ "military_explosive", 100, "LIST" ], [ "stable_explosive", 100, "LIST" ] ],
       [ [ "impact_fuze", 1 ] ]
     ]
@@ -713,7 +699,7 @@
     "components": [
       [ [ "105mm_casing", 1 ] ],
       [ [ "electric_primer_120mm", 1 ] ],
-      [ [ "chem_black_powder", 6000 ] ],
+      [ [ "chem_black_powder", 5500 ] ],
       [ [ "military_explosive", 100, "LIST" ], [ "stable_explosive", 100, "LIST" ] ],
       [ [ "impact_fuze", 1 ] ]
     ]
@@ -735,7 +721,7 @@
     "components": [
       [ [ "120mm_casing", 1 ] ],
       [ [ "electric_primer_120mm", 1 ] ],
-      [ [ "gunpowder", 8000 ] ],
+      [ [ "gunpowder", 7000 ] ],
       [ [ "paper", 5 ], [ "wax", 5 ] ]
     ]
   },
@@ -756,7 +742,7 @@
     "components": [
       [ [ "120mm_casing", 1 ] ],
       [ [ "electric_primer_120mm", 1 ] ],
-      [ [ "chem_black_powder", 8000 ] ],
+      [ [ "chem_black_powder", 7000 ] ],
       [ [ "paper", 5 ], [ "wax", 5 ] ]
     ]
   },
@@ -774,7 +760,7 @@
     "reversible": true,
     "using": [ [ "bullet_forming", 30 ], [ "ammo_bullet", 3000 ] ],
     "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "120mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "gunpowder", 8000 ] ] ]
+    "components": [ [ [ "120mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "gunpowder", 7000 ] ] ]
   },
   {
     "type": "recipe",
@@ -790,7 +776,7 @@
     "reversible": true,
     "using": [ [ "bullet_forming", 30 ], [ "ammo_bullet", 3000 ] ],
     "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "120mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "chem_black_powder", 8000 ] ] ]
+    "components": [ [ [ "120mm_casing", 1 ] ], [ [ "electric_primer_120mm", 1 ] ], [ [ "chem_black_powder", 7000 ] ] ]
   },
   {
     "type": "recipe",
@@ -808,7 +794,7 @@
     "components": [
       [ [ "120mm_casing", 1 ] ],
       [ [ "electric_primer_120mm", 1 ] ],
-      [ [ "gunpowder", 8000 ] ],
+      [ [ "gunpowder", 7000 ] ],
       [ [ "military_explosive", 125, "LIST" ], [ "stable_explosive", 125, "LIST" ] ],
       [ [ "impact_fuze", 1 ] ]
     ]
@@ -829,7 +815,7 @@
     "components": [
       [ [ "120mm_casing", 1 ] ],
       [ [ "electric_primer_120mm", 1 ] ],
-      [ [ "chem_black_powder", 8000 ] ],
+      [ [ "chem_black_powder", 7000 ] ],
       [ [ "military_explosive", 125, "LIST" ], [ "stable_explosive", 125, "LIST" ] ],
       [ [ "impact_fuze", 1 ] ]
     ]
@@ -847,8 +833,8 @@
     "book_learn": [ [ "textbook_launcher", 5 ], [ "textbook_anarch", 6 ] ],
     "reversible": true,
     "using": [ [ "bullet_forming", 50 ], [ "ammo_bullet", 7000 ] ],
-    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "gunpowder", 12000 ] ], [ [ "paper", 10 ], [ "wax", 10 ] ] ]
+    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 }, { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "gunpowder", 6000 ] ], [ [ "rag", 20 ] ] ]
   },
   {
     "type": "recipe",
@@ -863,8 +849,8 @@
     "book_learn": [ [ "textbook_launcher", 5 ], [ "textbook_anarch", 6 ] ],
     "reversible": true,
     "using": [ [ "bullet_forming", 50 ], [ "ammo_bullet", 7000 ] ],
-    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "chem_black_powder", 12000 ] ], [ [ "paper", 10 ], [ "wax", 10 ] ] ]
+    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 }, { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "chem_black_powder", 6000 ] ], [ [ "rag", 20 ] ] ]
   },
   {
     "type": "recipe",
@@ -879,8 +865,8 @@
     "book_learn": [ [ "textbook_launcher", 6 ], [ "textbook_anarch", 8 ] ],
     "reversible": true,
     "using": [ [ "bullet_forming", 50 ], [ "ammo_bullet", 7000 ] ],
-    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "gunpowder", 12000 ] ] ]
+    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 }, { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "gunpowder", 6000 ] ], [ [ "rag", 20 ] ] ]
   },
   {
     "type": "recipe",
@@ -895,8 +881,8 @@
     "book_learn": [ [ "textbook_launcher", 6 ], [ "textbook_anarch", 8 ] ],
     "reversible": true,
     "using": [ [ "bullet_forming", 50 ], [ "ammo_bullet", 7000 ] ],
-    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 } ],
-    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "chem_black_powder", 12000 ] ] ]
+    "qualities": [ { "id": "GRIP_HOT", "level": 1 }, { "id": "CONTAIN_HOT", "level": 1 }, { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "primer_155mm", 1 ] ], [ [ "chem_black_powder", 6000 ] ], [ [ "rag", 20 ] ] ]
   },
   {
     "type": "recipe",
@@ -910,12 +896,13 @@
     "book_learn": [ [ "textbook_launcher", 7 ], [ "textbook_anarch", 9 ] ],
     "reversible": true,
     "using": [ [ "welding_standard", 40 ], [ "steel_standard", 4 ] ],
-    "qualities": [ { "id": "CASING_PRESSING", "level": 2 } ],
+    "qualities": [ { "id": "CASING_PRESSING", "level": 2 }, { "id": "CUT", "level": 1 } ],
     "components": [
       [ [ "primer_155mm", 1 ] ],
-      [ [ "gunpowder", 12000 ] ],
+      [ [ "gunpowder", 6000 ] ],
       [ [ "military_explosive", 250, "LIST" ], [ "stable_explosive", 250, "LIST" ] ],
-      [ [ "impact_fuze", 1 ] ]
+      [ [ "impact_fuze", 1 ] ],
+      [ [ "rag", 20 ] ]
     ]
   },
   {
@@ -930,12 +917,13 @@
     "book_learn": [ [ "textbook_launcher", 7 ], [ "textbook_anarch", 9 ] ],
     "reversible": true,
     "using": [ [ "welding_standard", 40 ], [ "steel_standard", 4 ] ],
-    "qualities": [ { "id": "CASING_PRESSING", "level": 2 } ],
+    "qualities": [ { "id": "CASING_PRESSING", "level": 2 }, { "id": "CUT", "level": 1 } ],
     "components": [
       [ [ "primer_155mm", 1 ] ],
-      [ [ "chem_black_powder", 12000 ] ],
+      [ [ "chem_black_powder", 6000 ] ],
       [ [ "military_explosive", 250, "LIST" ], [ "stable_explosive", 250, "LIST" ] ],
-      [ [ "impact_fuze", 1 ] ]
+      [ [ "impact_fuze", 1 ] ],
+      [ [ "rag", 20 ] ]
     ]
   },
   {
@@ -951,7 +939,18 @@
     "book_learn": [ [ "textbook_atomic_lab", 7 ] ],
     "reversible": true,
     "using": [ [ "welding_standard", 25 ] ],
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "CASING_PRESSING", "level": 2 } ],
-    "components": [ [ [ "mininuke", 1 ] ], [ [ "primer_155mm", 1 ] ], [ [ "gunpowder", 12000 ] ] ]
+    "qualities": [
+      { "id": "SAW_M", "level": 1 },
+      { "id": "SCREW_FINE", "level": 1 },
+      { "id": "CASING_PRESSING", "level": 2 },
+      { "id": "CUT", "level": 1 }
+    ],
+    "components": [
+      [ [ "mininuke", 1 ] ],
+      [ [ "impact_fuze", 1 ] ],
+      [ [ "primer_155mm", 1 ] ],
+      [ [ "gunpowder", 6000 ] ],
+      [ [ "rag", 20 ] ]
+    ]
   }
 ]
