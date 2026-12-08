@@ -1,5 +1,25 @@
 # JSON Flags
 
+## Example
+
+```json
+{
+  "type": "json_flag", // Required type
+  "id": "GENERIC_FLAG", // Flag ID
+  "context": [], // Fluff field that does nothing but is required to exist
+  "craft_inherit": true, // Items made with it will keep this flag
+  "disassemble_inherit": true, // Items salvaged/deconstructed from it will keep this flag
+  "blocks_crafting": true, // Blocks crafting with this item when given dynamically
+  "requires_flag": true, // Used by vehicle part flags, requires another part with this ID on the tile
+  "inherit": true, // Item mods will pass this flag down to the item
+  "use_method": "USE_METHOD_ID", // This flag gives the connected item this use method if it doesn't already have it
+  "tag": "string", // Translatable string appended to the item's UI display name, if the item has this flag
+  "dynamic_color": "c_brown" // Curses color string to use in inventory when this flag is dynamically applied to an item
+}
+```
+
+-
+
 ## Notes
 
 - Some flags (items, effects, vehicle parts) have to be defined in `flags.json` or `vp_flags.json`
@@ -7,6 +27,7 @@
 - Many of the flags intended for one category or item type, can be used in other categories or item
   types. Experiment to see where else flags can be used.
 - Offensive and defensive flags can be used on any item type that can be wielded.
+- `use_method` needs to be on the item, so if it's on a mod flag, that flag also needs to set inherit to true.
 
 ## Inheritance
 
@@ -29,8 +50,8 @@ override flag inheritance, but will not delete flags that are part of the item t
 
 These are handled through `ammo_types.json`. You can tag a weapon with these to have it chamber
 existing ammo, or make your own ammo there. The first column in this list is the tag's "id", the
-internal identifier DDA uses to track the tag, and the second is a brief description of the ammo
-tagged. Use the id to search for ammo listings, as ids are constant throughout DDA's code. Happy
+internal identifier BN uses to track the tag, and the second is a brief description of the ammo
+tagged. Use the id to search for ammo listings, as ids are constant throughout BN's code. Happy
 chambering! :-)
 
 - `120mm` 120mm HEAT
@@ -109,60 +130,6 @@ The following ammo types are (or will soon be) available in in-repo mods
 - `545x39` 5.45x39mm
 - `270win` .270 winchester
 
-### Effects
-
-- `ACIDBOMB` Leaves a pool of acid on detonation.
-- `BEANBAG` Stuns the target.
-- `BLACKPOWDER` May clog up the gun with blackpowder fouling, which will also cause rust.
-- `BLINDS_EYES` Blinds the target if it hits the head (ranged projectiles can't actually hit the
-  eyes at the moment).
-- `BOUNCE` Inflicts target with `bounced` effect and rebounds to a nearby target without this
-  effect.
-- `COOKOFF` Explodes when lit on fire.
-- `CUSTOM_EXPLOSION` Explosion as specified in `"explosion"` field of used ammo. See `JSON_INFO.md`.
-- `DRAW_AS_LINE` Doesn't go through regular bullet animation, instead draws a line and the bullet on
-  its end for one frame.
-- `EXPLOSIVE_BIG` Large explosion without any shrapnel.
-- `EXPLOSIVE_HUGE` Huge explosion without any shrapnel.
-- `EXPLOSIVE` Explodes without any shrapnel.
-- `FLAME` Very small explosion that lights fires.
-- `FLARE` Lights the target on fire.
-- `FLASHBANG` Blinds and deafens nearby targets.
-- `FRAG` Small explosion that spreads shrapnel.
-- `INCENDIARY` Lights target on fire.
-- `LARGE_BEANBAG` Heavily stuns the target.
-- `LASER` Creates a trail of laser (the field type)
-- `LIGHTNING` Creates a trail of lightning.
-- `MININUKE_MOD` Small thermo-nuclear detonation that leaves behind radioactive fallout.
-- `MUZZLE_SMOKE` Generate a small cloud of smoke at the source.
-- `NAPALM` Explosion that spreads fire.
-- `NEVER_MISFIRES` Firing ammo without this flag may trigger a misfiring, this is independent of the
-  weapon flags.
-- `NOGIB` Prevents overkill damage on the target (target won't explode into gibs, see also the
-  monster flag NO_GIBS).
-- `NO_PENETRATE_OBSTACLES` Prevents a projectile from going through a tile with obstacles, such as
-  chainlink fences or dressers.
-- `TANGLE` When this projectile hits a target, it has a chance to tangle them up and immobilise
-  them.
-- `NO_EMBED` When an item would be spawned from the projectile, it will always be spawned on the
-  ground rather than in monster's inventory. Implied for active thrown items. Doesn't do anything on
-  projectiles that do not drop items.
-- `NO_ITEM_DAMAGE` Will not damage items on the map even when it otherwise would try to.
-- `PLASMA` Creates a trail of superheated plasma.
-- `RECOVER_[X]` Has a (X-1/X) chance to create a single charge of the used ammo at the point of
-  impact.
-- `RECYCLED` (For handmade ammo) causes the gun to misfire sometimes, this independent of the weapon
-  flags.
-- `SHOT` Multiple smaller pellets; less effective against armor but increases chance to hit and no
-  point-blank penalty
-- `SMOKE_BIG` Generates a large cloud of smoke at the target.
-- `SMOKE` Generates a cloud of smoke at the target.
-- `STREAM_BIG` Leaves a trail of intense fire fields.
-- `STREAM` Leaves a trail of fire fields.
-- `TRAIL` Creates a trail of smoke.
-- `WIDE` Prevents `HARDTOSHOOT` monster flag from having any effect. Implied by `SHOT` or liquid
-  ammo.
-
 ## Armor
 
 ### Covers
@@ -205,6 +172,7 @@ to find which flags work elsewhere.
   cooler depending on ambient and bodily temperature.
 - `COLLAR` This piece of clothing has a wide collar that can keep your mouth warm.
 - `DEAF` Makes the player deaf.
+- `DRONE_CAM` Allows you to see targets marked by friendly drones such as eyebots.
 - `ELECTRIC_IMMUNE` This gear completely protects you from electric discharges.
 - `FANCY` Wearing this clothing gives a morale bonus if the player doesn't have the
   `Fashion Deficient` trait.
@@ -231,10 +199,13 @@ to find which flags work elsewhere.
 - `POWERARMOR_EXO` Marks the item as the main exoskeleton for power armor.
 - `POWERARMOR_EXTERNAL` Marks the item as external pieces that cover body parts the exoskeleton
   doesn't.
+- `POWERARMOR_PLATING` Marks the item as external armor plates that are worn over the exoskeleton.
 - `POWERARMOR_MOD` Marks the item as a power armour mod that is worn onto an exoskeleton/external
   piece.
 - `POWERARMOR_COMPATIBLE` Makes item compatible with power armor despite other parameters causing
   failure.
+- `PLATE_CARRIER` Marks the item as a plate carrier which allows armor plates to be worn.
+- `ARMOR_PLATE` Marks the item as a set of armor plates, which can only be worn when the player is wearing an item with the PLATE_CARRIER flag. One set of armor plates can be worn per plate carrier.
 - `PSYSHIELD_PARTIAL` 25% chance to protect against fear_paralyze monster attack when worn.
 - `RAD_PROOF` This piece of clothing completely protects you from radiation.
 - `RAD_RESIST` This piece of clothing partially protects you from radiation.
@@ -267,6 +238,7 @@ to find which flags work elsewhere.
 - `WATERPROOF` Prevents the covered body-part(s) from getting wet in any circumstance.
 - `WATER_FRIENDLY` Prevents the item from making the body part count as unfriendly to water and thus
   causing negative morale from being wet.
+- `WORN_GUN` Allows the gun to be fired while worn as armor.
 - `ALLOWS_FLIGHT` While active, drains UPS to provide flight.
 - `ALWAYS_ALLOWS_FLIGHT` Always allow flight.
 
@@ -308,6 +280,7 @@ to find which flags work elsewhere.
 - `BOLTCUTTERS` Use your town key to gain access anywhere.
 - `BREAK_STICK` Breaks long stick into two.
 - `C4` Arm the C4.
+- 'C4_BREACHING' Arm the C4 breaching charge.
 - `CABLE_ATTACH` This item is a cable spool. Use it to try to attach to a vehicle.
 - `CAN_GOO` Release a little blob buddy.
 - `CAPTURE_MONSTER_ACT` Capture and encapsulate a monster. The associated action is also used for
@@ -537,10 +510,13 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `BARRICADABLE_DOOR` Door that can be barricaded.
 - `BARRICADABLE_WINDOW_CURTAINS`
 - `BARRICADABLE_WINDOW` Window that can be barricaded.
+- `BASH_TRANSFORM` If this furniture possesses the `transform` examine action, bashing has a chance
+  to trigger (e.g. flipping tables).
 - `BASHABLE` Players + Monsters can bash this.
 - `BLOCK_WIND` This terrain will block the effects of wind.
 - `BURROWABLE` Burrowing monsters can travel under this terrain, while most others can't (e.g.
   graboid will traverse under the chain link fence, while ordinary zombie will be stopped by it).
+- `BUTCHER_EQ` Butcher's equipment - required for full butchery of corpses.
 - `CAN_SIT` Furniture the player can sit on. Player sitting near furniture with the "FLAT_SURF" tag
   will get mood bonus for eating.
 - `CHIP` Used in construction menu to determine if wall can have paint chipped off.
@@ -591,6 +567,8 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `LIQUID` Blocks movement, but isn't a wall (lava, water, etc.)
 - `MINEABLE` Can be mined with a pickaxe/jackhammer.
 - `MOUNTABLE` Suitable for guns with the `MOUNTED_GUN` flag.
+- `NANOFAB_BODY` A terrain/furniture with this flag is required within range 1 for nanofab use action to work
+- `NANOFORGE_BODY` A terrain/furniture with this flag is required within range 1 for nanoforge use action to work
 - `NOCOLLIDE` Feature that simply doesn't collide with vehicles at all.
 - `NOITEM` Items cannot be added here but may overflow to adjacent tiles. See also `DESTROY_ITEM`
 - `NO_FLOOR` Things should fall when placed on this tile
@@ -718,12 +696,14 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
   it's active.
 - `BIONIC_GUN` ... This bionic is a gun bionic and activating it will fire it. Prevents all other
   activation effects.
+- `CRAFT_WITH_FULL_MAG` ... This item crafts with a full set of ammo
 - `COMBAT_NPC_ON` ... The "on" state for Items that NPCs will use in combat
 - `COMBAT_NPC_USE` ... Items and CBMs that NPCs will activate when in combat
 - `CORPSE` ... Flag used to spawn various human corpses during the mapgen.
 - `DANGEROUS` ... NPCs will not accept this item. Explosion iuse actor implies this flag. Implies
   "NPC_THROW_NOW".
 - `DESTROY_ON_DECHARGE` ... This item should be destroyed if loses charges.
+- `DESTROY_ON_DROP` ... When dropped on the ground, it will be destroyed.
 - `DURABLE_MELEE` ... Item is made to hit stuff and it does it well, so it's considered to be a lot
   tougher than other weapons made of the same materials.
 - `FAKE_MILL` ... Item is a fake item, to denote a partially milled product by @ref
@@ -732,6 +712,8 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
   item::process_fake_smoke, where conditions for its removal are set.
 - `FIREWOOD` ... This item can serve as a firewood. Items with this flag are sorted out to "Loot:
   Wood" zone
+- `FLY_STRAIGHT` ... This thrown item flies straight without rotating in the air, maintaining its
+  aerodynamic orientation. Typically used for javelins, spears, and darts.
 - `FRAGILE_MELEE` ... Fragile items that fall apart easily when used as a weapon due to poor
   construction quality and will break into components when broken.
 - `GAS_DISCOUNT` ... Discount cards for the automated gas stations.
@@ -740,6 +722,7 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `LEAK_DAM` ... Leaks when damaged (may be combined with "RADIOACTIVE").
 - `NEEDS_UNFOLD` ... Has an additional time penalty upon wielding. For melee weapons and guns this
   is offset by the relevant skill. Stacks with "SLOW_WIELD".
+- `MISSION_ITEM` ... will always spawn as loot regardless item spawn rate settings.
 - `NO_PACKED` ... This item is not protected against contamination and won't stay sterile. Only
   applies to CBMs.
 - `NO_REPAIR` ... Prevents repairing of this item even if otherwise suitable tools exist.
@@ -770,6 +753,7 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `SLEEP_IGNORE` ... This item is not shown as before-sleep warning.
 - `SLOW_WIELD` ... Has an additional time penalty upon wielding. For melee weapons and guns this is
   offset by the relevant skill. Stacks with "NEEDS_UNFOLD".
+- `SECRET_ENCHANTMENTS` ... Enchantments on this item aren't shown in item info.
 - `TACK` ... Item can be used as tack for a mount.
 - `TIE_UP` ... Item can be used to tie up a creature.
 - `TINDER` ... This item can be used as tinder for lighting a fire with a REQUIRES_TINDER flagged
@@ -789,8 +773,10 @@ List of known flags, used in both `terrain.json` and `furniture.json`.
 - `BIPOD` Handling bonus only applies on MOUNTABLE map/vehicle tiles. Does not include wield time
   penalty (see SLOW_WIELD).
 - `CHARGE` Has to be charged to fire. Higher charges do more damage.
-- `COLLAPSIBLE_STOCK` Reduces weapon volume proportional to the base size of the gun (excluding any
-  mods). Does not include wield time penalty (see NEEDS_UNFOLD).
+- `COLLAPSIBLE_STOCK` **DEPRECATED**: Use `volume_multiplier` in gunmod definitions instead.
+  Previously reduced weapon volume proportional to the base size of the gun (excluding any
+  mods). `volume_multiplier: 0.67` replicates the old behavior. Does not include wield time
+  penalty (see NEEDS_UNFOLD).
 - `CONSUMABLE` Makes a gunpart have a chance to get damaged depending on ammo fired, and definable
   fields 'consume_chance' and 'consume_divisor'.
 - `CROSSBOW` Counts as a crossbow for the purpose of gunmod compatibility. Default behavior is to
@@ -1040,6 +1026,7 @@ Multiple death functions can be used. Not all combinations make sense.
 - `BILE_BLOOD` Makes monster bleed bile.
 - `BIOPROOF` Makes monster immune to Bio damage (A damage type mostly used by magic mods)
 - `COLDPROOF` Makes monster immune to Cold damage (A damage type mostly used by magic mods)
+- `COMBAT_MOUNT` Makes pet able to approach combat without becoming immobile nor knocking the player off
 - `DARKPROOF` Makes monster immune to Dark damage (A damage type completely used by magic mods)
 - `LIGHTPROOF` Makes monster immune to Light damage (A damage type completely used by magic mods)
 - `PSIPROOF` Makes monster immune to Psionic damage (A damage type mostly used by magic mods)
@@ -1051,6 +1038,7 @@ Multiple death functions can be used. Not all combinations make sense.
 - `CAN_DIG` Can dig _and_ walk.
 - `CAN_OPEN_DOORS` Can open doors on its path.
 - `CANPLAY` This creature can be played with if it's a pet.
+- `CANT_TRAIN` This creature cannot be trained for combat
 - `CATFOOD` Becomes friendly / tamed with cat food.
 - `CATTLEFODDER` Becomes friendly / tamed with cattle fodder.
 - `CBM_CIV` May produce a common CBM a power CBM when butchered.
@@ -1083,17 +1071,22 @@ Multiple death functions can be used. Not all combinations make sense.
 - `GROUP_BASH` Gets help from monsters around it when bashing.
 - `GROUP_MORALE` More courageous when near friends.
 - `GUILT` You feel guilty for killing it.
-- `HARDTOSHOOT` It's one size smaller for ranged attacks, no less then MS_TINY
+- `HARDTOSHOOT` It's one size smaller for ranged attacks, no less then MS_TINY. Ammo with the `WIDE`,
+  `SHOT`, or `BOUNCE` ammo effects will negate this.
 - `HEARS` It can hear you.
 - `HIT_AND_RUN` Flee for several turns after a melee attack.
 - `HUMAN` It's a live human, as long as it's alive.
 - `MF_CARD_OVERRIDE` Not a mech, but can be converted to friendly using an ID card in the same way
   that mechs can.
 - `CONSOLE_DESPAWN` Despawns when a nearby console is properly hacked.
-- `IMMOBILE` Doesn't move (e.g. turrets)
+- `IMMOBILE` Doesn't move & doesn't use non-special attacks (e.g. turrets)
+- `STATIONARY` Stationary, but will fight back (e.g. training dummies )
 - `ID_CARD_DESPAWN` Despawns when a science ID card is used on a nearby console
 - `INTERIOR_AMMO` Monster contains ammo inside itself, no need to load on launch. Prevents ammo from
   being dropped on disable.
+- `IRRADIATED` Melee attacks from the monster will irradiate targets. Scales with how much damage the
+  attack would deal before armor. Radiation-resistant gear only protects against this if the attack
+  dealt zero damage, otherwise bypasses protection outright.
 - `KEENNOSE` Keen sense of smell.
 - `LARVA` Creature is a larva. Currently used for gib and blood handling.
 - `LEATHER` May produce leather when butchered.
@@ -1106,17 +1099,28 @@ Multiple death functions can be used. Not all combinations make sense.
 - `MILKABLE` Produces milk when milked.
 - `NIGHT_INVISIBILITY` Monster becomes invisible if it's more than one tile away and the lighting on
   its tile is LL_LOW or less. Visibility is not affected by night vision.
+- `CAMOUFLAGE` Monster becomes invisible at a range greater than the player's current perception + half of survival skill rounded down.
+- `UNCANNY_DODGE` Monster is able to uncanny dodge.
 - `NOGIB` Does not leave gibs / meat chunks when killed with huge damage.
 - `NOHEAD` Headshots not allowed!
 - `NO_BREATHE` Creature can't drown and is unharmed by gas, smoke or poison.
 - `NO_BREED` Creature doesn't reproduce even though it has reproduction data - useful when using
   copy-from to make child versions of adult creatures
 - `NO_FUNG_DMG` Creature is immune to fungal spores and can't be fungalized.
+- `NO_VEHICLE_COLLISION` Vehicles pass through the monster without hitting or damaging it.
 - `PAY_BOT` Creature can be turned into a pet for a limited time in exchange of e-money.
 - `PET_MOUNTABLE` Creature can be ridden or attached to an harness.
 - `PET_HARNESSABLE`Creature can be attached to an harness.
+- `POLICE_EYEBOT` Changes the behavior of the `PHOTOGRAPH` special attack. Without it, the attack will only
+  do anything if the user is friendly, with it non-friendly bots can summon reinforcements.
+- `MOUNTABLE_STAIRS` Player can go up/down stairs while riding this creature.
+- `MOUNTABLE_LADDER` Player can go up/down stairs that have the difficult_z flag while riding this creature.
+- `MOUNTABLE_OBSTACLES` Player can travel over fences/doors while riding this creature.
+- `MOUNTABLE_DOORS` Player can open/close doors while riding this creature.
+- `MOUNTABLE_LEDGE` Player can jump down ledges while riding this creature.
 - `NULL` Source use only.
 - `PACIFIST` That monster will never do melee attacks.
+- `KEEP_DISTANCE` Monster will try to keep `tracking_distance` number of tiles between it and its current target.
 - `PARALYZE` Attack may paralyze the player with venom.
 - `PLASTIC` Reduces Bashing damage taken by 50%, 66% or 75%. Randomly selected with each hit.
 - `POISON` Poisonous to eat.
@@ -1137,6 +1141,8 @@ Multiple death functions can be used. Not all combinations make sense.
 - `VERMIN` Obsolete flag for inconsequential monsters, now prevents loading.
 - `VOLATILE` Hitting this with fire damage always ignites it and has a high chance to deal massive damage,
   bullet and electric damage also have a chance to deal increased damage and set this monster on fire.
+- `FACTION_MEMORY` Calculate anger against factions separately, so that anger against one faction (e.g zombie)
+  doesn't spill into another (e.g player). In other words, truly neutral towards players until attacked. Use case: making extremely dangerous monsters spawned in streets to prevent crushing newbie players into pulp.
 - `WARM` Warm blooded.
 - `WEBWALK` Doesn't destroy webs.
 - `WOOL` May produce wool when butchered.
@@ -1224,7 +1230,8 @@ example, impale and scratch.
 - `PARROT_AT_DANGER` Performs the same function as PARROT, but only if the creature sees an angry
   monster from a hostile faction.
 - `PAID_BOT` For creature with PAY_BOT flag, removes the ally status when the pet effect runs out.
-- `PHOTOGRAPH` Photograph the player. Causes a robot attack?
+- `PHOTOGRAPH` If friendly, scans the surrounding area to mark targets for the player. If non-friendly,
+  photographs the player and summons reinforcements if user has the `POLICE_EYEBOT` flag, otherwise no effect.
 - `PLANT` Fungal spores take seed and grow into a fungaloid.
 - `PULL_METAL_WEAPON` Pull weapon that's made of iron or steel from the player's hand.
 - `RANGED_PULL` Pull targets towards attacker.
@@ -1344,6 +1351,8 @@ These branches are also the valid entries for the categories of `dreams` in `dre
 - `TRIFFID` Location is related to triffids. Used to classify location.
 - `LAKE` Location is is placed on a lake and will be ignored for placement if the overmap doesn't
   contain any lake terrain.
+- `RIVER` Location is is placed on a lake and will be ignored for placement if the overmap doesn't
+  contain any lake terrain.
 - `UNIQUE` Location is unique and will only occur once per overmap. `occurrences` is overridden to
   define a percent chance (e.g. `"occurrences" : [75, 100]` is 75%)
 - `ENDGAME` Location will have highest priority during special placement, and won't be affected by
@@ -1398,6 +1407,12 @@ These branches are also the valid entries for the categories of `dreams` in `dre
   usually a house.
 - `IS_BRIDGE` Will be expanded to a bridge in mapgen, terrains with the id of this object followed by _under, _road, head_ground and head_ramp must be defined, and _center_under may also be defined.
 
+## Mapgen
+
+#### Flags
+
+- `ERASE_ALL_BEFORE_PLACING_TERRAIN` In the name, removes vehicles fields furniture and items before placing terrain down
+
 ## Recipes
 
 ### Categories
@@ -1438,6 +1453,7 @@ These branches are also the valid entries for the categories of `dreams` in `dre
 - `LONE_START` If starting NPC spawn option is switched to "Scenario-based", this scenario won't
   spawn a fellow NPC on game start.
 - `SCEN_ONLY` Profession can be chosen only as part of the appropriate scenario.
+- `VEH_GROUNDED` Profession vehicle is forced to be on the ground even if it can float
 
 #### Season Flags
 
@@ -1576,6 +1592,7 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `SPAWN_FRIENDLY` Applied to eggs laid by pets and to pet bots reverted to items. Any monster that
   hatches from said egg will also spawn friendly, and deployable bots flagged with this will skip
   checking for player skills since it's already been configured correctly once already.
+- `SPAWN_HOSTILE` `place_monster` items with this flag will always deploy a monster that's always hostile, such as for a target dummy; Inverse of SPAWN_FRIENDLY
 - `USE_UPS` The tool has the UPS mod and is charged from an UPS.
 - `WARM` A hidden flag used to track an item's journey to/from hot, buffers between HOT and cold.
 - `WET` Item is wet and will slowly dry off (e.g. towel).
@@ -1589,6 +1606,7 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `VEHICLE_UNLOCKED` Marks a vehicle to always spawn unlocked, but possibly requiring hotwiring
 - `VEHICLE_LOCKED` Marks a vehicle to always spawn locked, and possibly requiring hotwiring
 - `VEHICLE_NO_LOCKS` Marks a vehicle to not get locks installed automatically
+- `VEHICLE_ALWAYS_ENABLED_LIGHTS` Marks a vehicle to always have lights enabled on spawn
 
 ## Vehicle Parts
 
@@ -1638,6 +1656,7 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `DIFFICULTY_REMOVE`
 - `DOME_LIGHT`
 - `DOOR_MOTOR` Can only be installed on a part with `OPENABLE` flag.
+- `DROPPER` Allows cargo to be dropped out of the adjacent cargo space
 - `E_ALTERNATOR` Is an engine that can power an alternator.
 - `E_COLD_START` Is an engine that starts much slower in cold weather.
 - `E_COMBUSTION` Is an engine that burns its fuel and can backfire or explode when damaged.
@@ -1653,7 +1672,7 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `EVENTURN` Only on during even turns.
 - `EXTENDABLE` A protusion which can attach to other extendable protusions
 - `EXTENDS_VISION` Extends player vision (cameras, mirrors, etc.)
-- `EXTRA_DRAG` tells the vehicle that the part exerts engine power reduction.
+- `EXTRA_DRAG` tells the vehicle that the part exerts engine `power` reduction if the part is enabled. The part needs to be set to permanently enabled in C++ or made able to be switched on in C++.
 - `FAUCET`
 - `FLAT_SURF` Part with a flat hard surface (e.g. table).
 - `FLOATS` Provide buoyancy to boats
@@ -1687,12 +1706,17 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `NEEDS_WHEEL_MOUNT_MEDIUM` Can only be installed on a part with `WHEEL_MOUNT_MEDIUM` flag.
 - `NEEDS_WINDOW` Can only be installed on a part with `WINDOW` flag.
 - `NO_JACK`
+- `NOCOLLIDE`
+- `NOCOLLIDEABOVE` Feature that simply doesn't collide when going up a z-level, or something goes down onto it, requires NOCOLLIDE.
+- `NOCOLLIDEBELOW` Feature that simply doesn't collide when going down a z-level, or something goes up onto it, requires NOCOLLIDE.
+- `NOSMASH`
 - `NOINSTALL` Cannot be installed.
 - `NOFIELDS` Prevents fields ( smoke radiation etc ) from affecting anything on the same tile
 - `NOREMOVE_SECURITY` Cannot be uninstalled if the vehicle has a working security system.
 - `NOREMOVE_OPEN` Cannot be uninstalled if there's an open `OPENABLE` part in the same tile.
 - `NOREMOVE_CLOSED` Cannot be uninstalled if there's a closed `OPENABLE` part in the same tile.
 - `NOREMOVE_INSIDE` Cannot be uninstalled from inside the vehicle.
+- `NOREMOVE_LOCKED` Cannot be uninstalled if there's an enabled `DOOR_LOCKING` part on the same tile.
 - `NOREMOVE_OUTSIDE` Cannot be uninstalled from outside the vehicle.
 - `OBSTACLE` Cannot walk through part, unless the part is also `OPENABLE`.
 - `ODDTURN` Only on during odd turns.
@@ -1707,6 +1731,7 @@ Those flags are added by the game code to specific items (that specific welder, 
   It is damaged by running it over non-`DIGGABLE` surfaces.
 - `PLOW` Tills the soil underneath the part while active. Takes damage from unsuitable terrain at a
   level proportional to the speed of the vehicle.
+- `POWERED_BY_ENGINE` tells the vehicle that the part exerts engine `power` reduction. Does not require the part to be enabled in C++.
 - `POWER_TRANSFER` Transmits power to and from an attached thingy (probably a vehicle).
 - `PROPELLER` Part that is a propeller rotor, needs propeller_diameter field
 - `PROTRUSION` Part sticks out so no other parts can be installed over it.
@@ -1754,6 +1779,8 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `UNMOUNT_ON_MOVE` Dismount this part when the vehicle moves. Doesn't drop the part, unless you
   give it special handling.
 - `VARIABLE_SIZE` Has 'bigness' for power, wheel radius, etc.
+- `VEHICLEPART_NO_LOCKS` Doors with this flag won't generate with locks installed on spawn.
+  Players can still manually add locks to these parts during gameplay.
 - `VISION`
 - `WATER_WHEEL` Recharges vehicle batteries when in flowing water.
 - `WELDRIG` Gives the welding repair action

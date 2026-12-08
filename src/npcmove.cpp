@@ -1,4 +1,80 @@
+#include "action_time_scale.h"
+#include "item/active_item_cache.h"
+#include "activity_handlers.h"
+#include "avatar.h"
+#include "bionics.h"
+#include "game/bodypart.h"
+#include "calendar.h"
+#include "catalua.h"
+#include "catalua/catalua_coord.h"
+#include "catalua_hooks.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_sol.h"
+#include "character.h"
+#include "character_functions.h"
+#include "character_id.h"
+#include "character_turn.h"
+#include "clzones.h"
+#include "creature_tracker.h"
+#include "game/damage.h"
+#include "debug.h"
+#include "dispersion.h"
+#include "effect.h"
+#include "enums.h"
+#include "explosion.h"
+#include "flag.h"
+#include "game.h"
+#include "game_constants.h"
+#include "gates.h"
+#include "gun_mode.h"
+#include "init.h"
+#include "item.h"
+#include "item_contents.h"
+#include "item_functions.h"
+#include "itype.h"
+#include "iuse.h"
+#include "iuse_actor.h"
+#include "math/line.h"
+#include "map/field.h"
+#include "map/field_type.h"
+#include "map/map.h"
+#include "map/mapdata.h"
+#include "map/utils/map_functions.h"
+#include "map_iterator.h"
+#include "messages.h"
+#include "game/mission.h"
+#include "monster.h"
+#include "mtype.h"
 #include "npc.h" // IWYU pragma: associated
+#include "npc_class.h"
+#include "npctalk.h"
+#include "options.h"
+#include "overmap/overmap.h"
+#include "overmap/overmap_location.h"
+#include "overmap/overmapbuffer.h"
+#include "overmap/overmapbuffer_registry.h"
+#include "player_activity.h"
+#include "pldata.h"
+#include "profile.h"
+#include "projectile.h"
+#include "ranged.h"
+#include "reload/reload.h"
+#include "reload/reload_selection.h"
+#include "ret_val.h"
+#include "rng.h"
+#include "sounds.h"
+#include "item/stomach.h"
+#include "translations.h"
+#include "type_id.h"
+#include "units.h"
+#include "utils/algo.h"
+#include "value_ptr.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+#include "vehicle/vpart_range.h"
+#include "visitable.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -10,67 +86,78 @@
 #include <numeric>
 #include <ostream>
 #include <tuple>
+#include <unordered_map>
+#include <unordered_set>
 
-#include "active_item_cache.h"
-#include "activity_handlers.h"
-#include "bionics.h"
-#include "bodypart.h"
-#include "cata_algo.h"
-#include "character.h"
-#include "character_functions.h"
-#include "character_turn.h"
-#include "character_id.h"
-#include "clzones.h"
-#include "coordinate_conversions.h"
-#include "damage.h"
-#include "debug.h"
-#include "dispersion.h"
-#include "effect.h"
-#include "enums.h"
-#include "explosion.h"
-#include "field.h"
-#include "field_type.h"
-#include "flag.h"
-#include "game.h"
-#include "game_constants.h"
-#include "gates.h"
-#include "gun_mode.h"
-#include "item.h"
-#include "item_contents.h"
-#include "item_functions.h"
-#include "itype.h"
-#include "iuse.h"
-#include "iuse_actor.h"
-#include "line.h"
-#include "map.h"
-#include "map_iterator.h"
-#include "mapdata.h"
-#include "messages.h"
-#include "mission.h"
-#include "monster.h"
-#include "mtype.h"
-#include "npctalk.h"
-#include "options.h"
-#include "overmap.h"
-#include "overmap_location.h"
-#include "overmapbuffer.h"
-#include "player_activity.h"
-#include "pldata.h"
-#include "projectile.h"
-#include "ranged.h"
-#include "ret_val.h"
-#include "rng.h"
-#include "sounds.h"
-#include "stomach.h"
-#include "translations.h"
-#include "units.h"
-#include "value_ptr.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "visitable.h"
-#include "vpart_position.h"
-#include "vpart_range.h"
+namespace
+{
+
+auto report_missing_lua_npc_ai( const std::string &method ) -> void
+{
+    static auto warned = std::unordered_set<std::string> {};
+    if( !warned.insert( method ).second ) {
+        return;
+    }
+    debugmsg( "Lua NPC AI function '%s' is not defined", method );
+}
+
+auto report_invalid_lua_npc_ai_return( const std::string &method, const sol::object &value,
+                                       sol::state &lua ) -> void
+{
+    static auto warned = std::unordered_set<std::string> {};
+    if( !warned.insert( method ).second ) {
+        return;
+    }
+    const auto type_name = get_luna_type( value );
+    const auto raw_name = type_name.value_or(
+                              std::string( sol::type_name( lua, value.get_type() ) ) );
+    debugmsg( "Lua NPC AI function '%s' returned %s, expected boolean or nil",
+              method, raw_name );
+}
+
+auto run_lua_npc_ai( npc &who ) -> bool
+{
+    if( !who.myclass.is_valid() ) {
+        return false;
+    }
+
+    const auto &lua_method = who.myclass.obj().lua_ai;
+    if( !lua_method ) {
+        return false;
+    }
+
+    auto *lua_state = DynamicDataLoader::get_instance().lua.get();
+    if( lua_state == nullptr ) {
+        return false;
+    }
+
+    sol::state &lua = lua_state->lua;
+    sol::object ref = lua.globals()["game"]["npc_ai_functions"][*lua_method];
+    if( ref.get_type() != sol::type::function ) {
+        report_missing_lua_npc_ai( *lua_method );
+        return false;
+    }
+
+    auto func = ref.as<sol::protected_function>();
+    sol::protected_function_result res = func( &who );
+    check_func_result( res );
+    if( !res.valid() ) {
+        return false;
+    }
+
+    const auto value = res.get<sol::object>();
+    if( value.get_type() == sol::type::lua_nil ) {
+        return false;
+    }
+    if( value.get_type() != sol::type::boolean ) {
+        report_invalid_lua_npc_ai_return( *lua_method, value, lua );
+        return false;
+    }
+
+    return value.as<bool>();
+}
+
+} // namespace
 
 static const activity_id ACT_PULP( "ACT_PULP" );
 
@@ -83,10 +170,8 @@ static const bionic_id bio_furnace( "bio_furnace" );
 static const bionic_id bio_heat_absorb( "bio_heat_absorb" );
 static const bionic_id bio_heatsink( "bio_heatsink" );
 static const bionic_id bio_hydraulics( "bio_hydraulics" );
-static const bionic_id bio_infolink( "bio_infolink" );
 static const bionic_id bio_leukocyte( "bio_leukocyte" );
 static const bionic_id bio_nanobots( "bio_nanobots" );
-static const bionic_id bio_ods( "bio_ods" );
 static const bionic_id bio_painkiller( "bio_painkiller" );
 static const bionic_id bio_plutfilter( "bio_plutfilter" );
 static const bionic_id bio_radscrubber( "bio_radscrubber" );
@@ -112,6 +197,21 @@ static const efftype_id effect_npc_player_looking( "npc_player_still_looking" );
 static const efftype_id effect_npc_run_away( "npc_run_away" );
 static const efftype_id effect_onfire( "onfire" );
 static const efftype_id effect_stunned( "stunned" );
+static const efftype_id effect_attention( "attention" );
+static const efftype_id effect_feral_infighting_punishment( "feral_infighting_punishment" );
+
+static const trait_id trait_ANIMALDISCORD( "ANIMALDISCORD" );
+static const trait_id trait_ANIMALDISCORD2( "ANIMALDISCORD2" );
+static const trait_id trait_ANIMALEMPATH( "ANIMALEMPATH" );
+static const trait_id trait_ANIMALEMPATH2( "ANIMALEMPATH2" );
+static const trait_id trait_BEE( "BEE" );
+static const trait_id trait_FLOWERS( "FLOWERS" );
+static const trait_id trait_MYCUS_FRIEND( "MYCUS_FRIEND" );
+static const trait_id trait_PHEROMONE_INSECT( "PHEROMONE_INSECT" );
+static const trait_id trait_PHEROMONE_MAMMAL( "PHEROMONE_MAMMAL" );
+static const trait_id trait_PROF_FERAL( "PROF_FERAL" );
+static const trait_id trait_TERRIFYING( "TERRIFYING" );
+static const trait_id trait_THRESH_MYCUS( "THRESH_MYCUS" );
 
 static const itype_id itype_battery( "battery" );
 static const itype_id itype_chem_ethanol( "chem_ethanol" );
@@ -152,6 +252,34 @@ enum npc_action : int {
     num_npc_actions
 };
 
+static const std::unordered_map<std::string, npc_action> npc_action_map = {
+    {"npc_pause", npc_pause},
+    {"npc_reload", npc_reload},
+    {"npc_sleep", npc_sleep},
+    {"npc_pickup", npc_pickup},
+    {"npc_heal", npc_heal},
+    {"npc_use_painkiller", npc_use_painkiller},
+    {"npc_drop_items", npc_drop_items},
+    {"npc_flee", npc_flee},
+    {"npc_melee", npc_melee},
+    {"npc_shoot", npc_shoot},
+    {"npc_look_for_player",  npc_look_for_player},
+    {"npc_heal_player",  npc_heal_player},
+    {"npc_follow_player",  npc_follow_player},
+    {"npc_follow_embarked", npc_follow_embarked},
+    {"npc_talk_to_player",  npc_talk_to_player},
+    {"npc_mug_player", npc_mug_player},
+    {"npc_goto_to_this_pos", npc_goto_to_this_pos},
+    {"npc_goto_destination", npc_goto_destination},
+    {"npc_avoid_friendly_fire", npc_avoid_friendly_fire},
+    {"npc_escape_explosion", npc_escape_explosion},
+    {"npc_reach_attack", npc_reach_attack},
+    {"npc_aim", npc_aim},
+    {"npc_investigate_sound", npc_investigate_sound},
+    {"npc_return_to_guard_pos", npc_return_to_guard_pos},
+    {"npc_player_activity", npc_player_activity},
+};
+
 namespace
 {
 const std::vector<bionic_id> power_cbms = { {
@@ -185,20 +313,22 @@ bool compare_sound_alert( const dangerous_sound &sound_a, const dangerous_sound 
     return sound_a.volume < sound_b.volume;
 }
 
-static bool clear_shot_reach( const tripoint &from, const tripoint &to, bool check_ally = true )
+static bool clear_shot_reach( const tripoint_bub_ms &from, const tripoint_bub_ms &to,
+                              bool check_ally = true )
 {
-    std::vector<tripoint> path = line_to( from, to );
-    tripoint target_point = path.back();
+    ZoneScopedN( "clear_shot_reach" );
+    std::vector<tripoint_bub_ms> path = line_to( from, to );
+    tripoint_bub_ms target_point = path.back();
     path.pop_back();
     if( path.empty() ) {
         return true;
     }
-    tripoint &last_point = path[0];
-    for( const tripoint &p : path ) {
+    tripoint_bub_ms &last_point = path[0];
+    for( const tripoint_bub_ms &p : path ) {
         Creature *inter = g->critter_at( p );
         if( check_ally && inter != nullptr ) {
             return false;
-        } else if( get_map().impassable( p ) ) {
+        } else if( get_map().impassable( p ) && !get_map().has_flag( "MOUNTABLE", p ) ) {
             return false;
         } else if( get_map().obstructed_by_vehicle_rotation( last_point, p ) ) {
             return false;
@@ -209,26 +339,25 @@ static bool clear_shot_reach( const tripoint &from, const tripoint &to, bool che
     return !get_map().obstructed_by_vehicle_rotation( last_point, target_point );
 }
 
-tripoint npc::good_escape_direction( bool include_pos )
+tripoint_bub_ms npc::good_escape_direction( bool include_pos )
 {
     map &here = get_map();
     if( path.empty() ) {
         zone_type_id retreat_zone = zone_type_id( "NPC_RETREAT" );
-        const tripoint &abs_pos = global_square_location();
         const zone_manager &mgr = zone_manager::get_manager();
-        std::optional<tripoint> retreat_target = mgr.get_nearest( retreat_zone, abs_pos, 60,
+        std::optional<tripoint_abs_ms> retreat_target = mgr.get_nearest( retreat_zone, abs_pos(), 60,
                 fac_id );
-        if( retreat_target && *retreat_target != abs_pos ) {
-            update_path( here.getlocal( *retreat_target ) );
+        if( retreat_target && *retreat_target != abs_pos() ) {
+            update_path( abs_to_bub( tripoint_abs_ms( *retreat_target ) ) );
             if( !path.empty() ) {
                 return path[0];
             }
         }
     }
 
-    std::vector<tripoint> candidates;
+    std::vector<tripoint_bub_ms> candidates;
 
-    const auto rate_pt = [&]( const tripoint & pt, const float threat_val ) {
+    const auto rate_pt = [&]( const tripoint_bub_ms & pt, const float threat_val ) {
         if( !can_move_to( pt, !rules.has_flag( ally_rule::allow_bash ) ) ) {
             return MAX_FLOAT;
         }
@@ -242,31 +371,29 @@ tripoint npc::good_escape_direction( bool include_pos )
         return rating;
     };
 
-    float best_rating = include_pos ? rate_pt( pos(), 0.0f ) : FLT_MAX;
-    candidates.emplace_back( pos() );
+    float best_rating = include_pos ? rate_pt( bub_pos(), 0.0f ) : FLT_MAX;
+    candidates.emplace_back( bub_pos() );
 
-    std::map<direction, float> adj_map;
     for( direction pt_dir : npc_threat_dir ) {
-        const tripoint &pt = pos() + displace_XY( pt_dir );
-        float cur_rating = rate_pt( pt, ai_cache.threat_map[ pt_dir ] );
-        adj_map[pt_dir] = cur_rating;
+        const tripoint_bub_ms &pt = bub_pos() + displace_XY( pt_dir );
+        float cur_rating = rate_pt( pt, ai_cache.threat_map[std::to_underlying( pt_dir )] );
         if( cur_rating == best_rating ) {
-            candidates.emplace_back( pos() + displace_XY( pt_dir ) );
+            candidates.emplace_back( bub_pos() + displace_XY( pt_dir ) );
         } else if( cur_rating < best_rating ) {
             candidates.clear();
-            candidates.emplace_back( pos() + displace_XY( pt_dir ) );
+            candidates.emplace_back( bub_pos() + displace_XY( pt_dir ) );
             best_rating = cur_rating;
         }
     }
     return random_entry( candidates );
 }
 
-bool npc::sees_dangerous_field( const tripoint &p ) const
+bool npc::sees_dangerous_field( const tripoint_bub_ms &p ) const
 {
     return is_dangerous_fields( get_map().field_at( p ) );
 }
 
-bool npc::could_move_onto( const tripoint &p ) const
+bool npc::could_move_onto( const tripoint_bub_ms &p ) const
 {
     map &here = get_map();
     if( !here.passable( p ) ) {
@@ -277,7 +404,7 @@ bool npc::could_move_onto( const tripoint &p ) const
         return true;
     }
 
-    const auto fields_here = here.field_at( pos() );
+    const auto fields_here = here.field_at( bub_pos() );
     for( const auto &e : here.field_at( p ) ) {
         if( !is_dangerous_field( e.second ) ) {
             continue;
@@ -296,7 +423,7 @@ std::vector<sphere> npc::find_dangerous_explosives() const
 {
     std::vector<sphere> result;
 
-    const auto active_items = get_map().get_active_items_in_radius( pos(), MAX_VIEW_DISTANCE,
+    const auto active_items = get_map().get_active_items_in_radius( bub_pos(), g_max_view_distance,
                               special_item_type::explosive );
 
     for( const auto &elem : active_items ) {
@@ -306,14 +433,14 @@ std::vector<sphere> npc::find_dangerous_explosives() const
             continue;
         }
 
-        if( !sees( elem->position() ) ) {
+        if( !sees( elem->bub_pos() ) ) {
             continue;   // We can't worry about what we can't see.
         }
 
         const explosion_iuse *actor = dynamic_cast<const explosion_iuse *>( use->get_actor_ptr() );
         const int safe_range = actor->explosion.safe_range();
 
-        if( rl_dist( pos(), elem->position() ) >= safe_range ) {
+        if( rl_dist( abs_pos(), elem->abs_pos() ) >= safe_range ) {
             continue;   // Far enough.
         }
 
@@ -323,7 +450,7 @@ std::vector<sphere> npc::find_dangerous_explosives() const
             continue;   // Consider only imminent dangers.
         }
 
-        result.emplace_back( elem->position(), safe_range );
+        result.emplace_back( elem->bub_pos().raw(), safe_range );
     }
 
     return result;
@@ -331,6 +458,7 @@ std::vector<sphere> npc::find_dangerous_explosives() const
 
 float npc::evaluate_enemy( const Creature &target ) const
 {
+    ZoneScopedN( "evaluate_enemy" );
     if( target.is_monster() ) {
         const monster &mon = dynamic_cast<const monster &>( target );
         float diff = static_cast<float>( mon.type->difficulty );
@@ -343,13 +471,36 @@ float npc::evaluate_enemy( const Creature &target ) const
     }
 }
 
-static bool too_close( const tripoint &critter_pos, const tripoint &ally_pos, const int def_radius )
+static bool too_close( const tripoint_bub_ms &critter_pos, const tripoint_bub_ms &ally_pos,
+                       const int def_radius )
 {
     return rl_dist( critter_pos, ally_pos ) <= def_radius;
 }
 
 void npc::assess_danger()
 {
+    ZoneScoped;
+    auto has_mutation_attitude_rules = false;
+    for( const trait_id &mut : get_mutations() ) {
+        const auto &mutation = mut.obj();
+        if( !mutation.anger_relations.empty() || !mutation.ignored_by.empty() ) {
+            has_mutation_attitude_rules = true;
+            break;
+        }
+    }
+    // True if this NPC has traits/effects that cause monster::attitude() to return a
+    // result different from what a generic NPC would get.  When false, we can use each
+    // monster's per-npcmove-pass cached attitude instead of recomputing it.
+    const auto has_special_attitude_traits = guaranteed_hostile() || is_hallucination() ||
+            has_mutation_attitude_rules ||
+            has_trait( trait_ANIMALEMPATH ) || has_trait( trait_ANIMALEMPATH2 ) ||
+            has_trait( trait_ANIMALDISCORD ) || has_trait( trait_ANIMALDISCORD2 ) ||
+            has_trait( trait_PROF_FERAL ) || has_trait( trait_BEE ) ||
+            has_trait( trait_FLOWERS ) || has_trait( trait_THRESH_MYCUS ) ||
+            has_trait( trait_MYCUS_FRIEND ) || has_trait( trait_PHEROMONE_MAMMAL ) ||
+            has_trait( trait_PHEROMONE_INSECT ) || has_trait( trait_TERRIFYING ) ||
+            has_effect( effect_attention ) || has_effect( effect_feral_infighting_punishment );
+
     float assessment = 0.0f;
     float highest_priority = 1.0f;
     int def_radius = rules.has_flag( ally_rule::follow_close ) ? follow_distance() : 6;
@@ -372,7 +523,7 @@ void npc::assess_danger()
     // Companion NPCs will additionally break off to return to the player when in trouble if not already ordered to.
     const bool must_retreat = is_walking_with() && ( emergency() ||
                               rules.has_flag( ally_rule::follow_close ) ) &&
-                              !too_close( pos(), player_character.pos(), follow_distance() );
+                              !too_close( bub_pos(), player_character.bub_pos(), follow_distance() );
 
     // Set this for non-companion NPCs too so all NPCs will switch to self-defense if low on stamina or wounded.
     if( rules.engagement == combat_engagement::FREE_FIRE ) {
@@ -396,7 +547,7 @@ void npc::assess_danger()
             case combat_engagement::CLOSE:
                 // Either close to player or close enough that we can reach it and close to us
                 return ( dist <= max_range && scaled_dist <= def_radius * 0.5 ) ||
-                       too_close( c.pos(), player_character.pos(), def_radius );
+                       too_close( c.bub_pos(), player_character.bub_pos(), def_radius );
             case combat_engagement::WEAK:
                 return c.get_hp() <= average_damage_dealt();
             case combat_engagement::HIT:
@@ -411,22 +562,25 @@ void npc::assess_danger()
 
         return true;
     };
-    std::map<direction, float> cur_threat_map;
+    std::array<float, 27> cur_threat_map{};
     // start with a decayed version of last turn's map
     for( direction threat_dir : npc_threat_dir ) {
-        cur_threat_map[ threat_dir ] = 0.25f * ai_cache.threat_map[ threat_dir ];
+        cur_threat_map[std::to_underlying( threat_dir )] = 0.25f * ai_cache.threat_map[std::to_underlying(
+                    threat_dir )];
     }
     map &here = get_map();
     // cache string_id -> int_id conversion before hot loop
     const field_type_id fd_fire = ::fd_fire;
     // first, check if we're about to be consumed by fire
-    // `map::get_field` uses `field_cache`, so in general case (no fire) it provides an early exit
-    for( const tripoint &pt : here.points_in_radius( pos(), 6 ) ) {
-        if( pt == pos() || !here.get_field( pt, fd_fire ) || here.has_flag( TFLAG_FIRE_CONTAINER,  pt ) ) {
+    // `map::get_field` checks field_count first, so in general case (no fire) it provides an early exit
+    for( const tripoint_bub_ms &pt : here.points_in_radius( bub_pos(), 6 ) ) {
+        if( pt == bub_pos() || !here.get_field( pt, fd_fire ) ||
+            here.has_flag( TFLAG_FIRE_CONTAINER,  pt ) ) {
             continue;
         }
-        const int dist = rl_dist( pos(), pt );
-        cur_threat_map[direction_from( pos(), pt )] += 2.0f * ( NPC_DANGER_MAX - dist );
+        const int dist = rl_dist( bub_pos(), pt );
+        cur_threat_map[std::to_underlying( direction_from( bub_pos(),
+                                           pt ) )] += 2.0f * ( NPC_DANGER_MAX - dist );
         if( dist < 3 && !has_effect( effect_npc_fire_bad ) ) {
             warn_about( "fire_bad", 1_minutes );
             add_effect( effect_npc_fire_bad, 5_turns );
@@ -434,103 +588,157 @@ void npc::assess_danger()
         }
     }
 
-    // find our Character friends and enemies
-    std::vector<weak_ptr_fast<Creature>> hostile_guys;
-    for( const npc &guy : g->all_npcs() ) {
-        if( &guy == this ) {
-            continue;
+    // Find our Character friends and enemies.
+    // NPC friends are cached across turns; only rebuild when faction membership or active NPC
+    // list changes (tracked via g_npc_friends_dirty_version).
+    std::vector<weak_ptr_fast<Creature>> hostiles;
+    auto friend_positions = std::vector<tripoint_bub_ms> {};
+    const auto remember_friend_position = [&]( const weak_ptr_fast<Creature> &npc_ ) {
+        if( auto ally = npc_.lock() ) {
+            friend_positions.push_back( ally->bub_pos() );
         }
-
-        if( has_faction_relationship( guy, npc_factions::watch_your_back ) ) {
-            ai_cache.friends.emplace_back( g->shared_from( guy ) );
-        } else if( attitude_to( guy ) != Attitude::A_NEUTRAL && sees( guy.pos() ) ) {
-            hostile_guys.emplace_back( g->shared_from( guy ) );
+    };
+    {
+        ZoneScopedN( "npc_friend_enemy_scan" );
+        const uint32_t current_version = g_npc_friends_dirty_version.load( std::memory_order_relaxed );
+        const bool friends_dirty = ( ai_cache.npc_friends_version != current_version );
+        if( friends_dirty ) {
+            ai_cache.cached_npc_friends.clear();
+        }
+        for( const shared_ptr_fast<npc> &npc_ptr : g->raw_npcs() ) {
+            const npc &npc_ = *npc_ptr;
+            if( &npc_ == this || npc_.is_dead() ) {
+                continue;
+            }
+            if( has_faction_relationship( npc_, npc_factions::watch_your_back ) ) {
+                if( friends_dirty ) {
+                    ai_cache.cached_npc_friends.emplace_back( g->shared_from( npc_ ) );
+                }
+            } else if( attitude_to( npc_ ) != Attitude::A_NEUTRAL && sees( npc_ ) ) {
+                hostiles.emplace_back( g->shared_from( npc_ ) );
+            }
+        }
+        if( friends_dirty ) {
+            ai_cache.npc_friends_version = current_version;
+        }
+        for( const weak_ptr_fast<Creature> &npc_ : ai_cache.cached_npc_friends ) {
+            ai_cache.friends.emplace_back( npc_ );
+            remember_friend_position( npc_ );
         }
     }
-    if( sees( player_character.pos() ) ) {
+    // Followers must keep an invisible player in their friendly-fire checks.
+    const auto sees_player = is_enemy() ? sees( player_character ) :
+                             sees( player_character.bub_pos() );
+    if( sees_player ) {
         if( is_enemy() ) {
-            hostile_guys.emplace_back( g->shared_from( player_character ) );
+            hostiles.emplace_back( g->shared_from( player_character ) );
         } else if( is_friendly( player_character ) ) {
-            ai_cache.friends.emplace_back( g->shared_from( player_character ) );
+            auto player_ref = g->shared_from( player_character );
+            friend_positions.push_back( player_character.bub_pos() );
+            ai_cache.friends.emplace_back( player_ref );
         }
     }
 
-    for( const monster &critter : g->all_monsters() ) {
-        auto att = critter.attitude_to( *this );
-        if( att == Attitude::A_FRIENDLY ) {
-            ai_cache.friends.emplace_back( g->shared_from( critter ) );
-            continue;
-        }
-        if( att != Attitude::A_HOSTILE && ( critter.friendly || !is_enemy() ) ) {
-            continue;
-        }
-        if( !sees( critter ) ) {
-            continue;
-        }
-        float critter_threat = evaluate_enemy( critter );
-        // warn and consider the odds for distant enemies
-        int dist = rl_dist( pos(), critter.pos() );
-        if( ( is_enemy() || !critter.friendly ) ) {
-            assessment += critter_threat;
-            if( critter_threat > ( 8.0f + personality.bravery + rng( 0, 5 ) ) ) {
-                warn_about( "monster", 10_minutes, critter.type->nname(), dist, critter.pos() );
+    const auto npc_monster_faction = get_monster_faction();
+    {
+        ZoneScopedN( "assess_all_monsters" );
+        for( const shared_ptr_fast<monster> &mon_ptr : g->critter_tracker->get_monsters_list() ) {
+            if( mon_ptr->is_dead() ) {
+                continue;
+            }
+            monster &critter = *mon_ptr;
+            const auto dist = rl_dist_fast( bub_pos(), critter.bub_pos() );
+            if( dist > default_daylight_level() ) {
+                continue;
+            }
+            Attitude att;
+            if( !has_special_attitude_traits &&
+                critter.cached_npc_attitude_epoch == g_npcmove_attitude_epoch &&
+                critter.cached_npc_attitude_faction == npc_monster_faction ) {
+                ZoneScopedN( "npc_monster_attitude_cache_hit" );
+                att = critter.cached_npc_attitude;
+            } else {
+                ZoneScopedN( "npc_monster_attitude_cache_miss" );
+                att = has_special_attitude_traits ? critter.attitude_to( *this ) :
+                      critter.generic_npc_attitude_to( npc_monster_faction );
+                if( !has_special_attitude_traits ) {
+                    critter.cached_npc_attitude_epoch = g_npcmove_attitude_epoch;
+                    critter.cached_npc_attitude_faction = npc_monster_faction;
+                    critter.cached_npc_attitude = att;
+                }
+            }
+            if( att == Attitude::A_FRIENDLY ) {
+                ai_cache.friends.emplace_back( g->shared_from( critter ) );
+                friend_positions.push_back( critter.bub_pos() );
+                continue;
+            }
+            // Skip non-hostile monsters entirely — includes MATT_IGNORE, MATT_FLEE, and
+            // MATT_FOLLOW (tracking but not yet attacking; take neutral attitude at face value).
+            if( att != Attitude::A_HOSTILE ) {
+                continue;
+            }
+            // Character::sees() includes short-range special senses; do not replace it
+            // with a terrain-only LOS cache here.
+            if( !sees( critter ) ) {
+                continue;
+            }
+            float critter_threat = evaluate_enemy( critter );
+            // warn and consider the odds for distant enemies
+            if( ( is_enemy() || !critter.friendly ) ) {
+                assessment += critter_threat;
+                if( critter_threat > ( 8.0f + personality.bravery + rng( 0, 5 ) ) ) {
+                    warn_about( "monster", 10_minutes, critter.type->nname(), dist, critter.bub_pos() );
+                }
+            }
+            if( must_retreat || no_fighting ) {
+                continue;
+            }
+            // ignore targets behind glass even if we can see them
+            if( !clear_shot_reach( bub_pos(), critter.bub_pos(), false ) ) {
+                continue;
+            }
+
+            float scaled_distance = std::max( 1.0f, dist / critter.speed_rating() );
+            float hp_percent = 1.0f - static_cast<float>( critter.get_hp() ) / critter.get_hp_max();
+            float critter_danger = std::max( critter_threat * ( hp_percent * 0.5f + 0.5f ),
+                                             NPC_DANGER_VERY_LOW );
+            ai_cache.total_danger += critter_danger / scaled_distance;
+
+            // don't ignore monsters that are too close or too close to an ally if we can move
+            bool is_too_close = dist <= def_radius;
+            for( const tripoint_bub_ms &ally_pos : friend_positions ) {
+                if( is_too_close || self_defense_only ) {
+                    break;
+                }
+                is_too_close |= too_close( critter.bub_pos(), ally_pos, def_radius );
+            }
+            // ignore distant monsters that our rules prevent us from attacking
+            if( !is_too_close && is_player_ally() && !ok_by_rules( critter, dist, scaled_distance ) ) {
+                continue;
+            }
+            // prioritize the biggest, nearest threats, or the biggest threats that are threatening
+            // us or an ally
+            // critter danger is always at least NPC_DANGER_VERY_LOW
+            float priority = std::max( critter_danger - 2.0f * ( scaled_distance - 1.0f ),
+                                       is_too_close ? critter_danger : 0.0f );
+            cur_threat_map[std::to_underlying( direction_from( bub_pos(), critter.bub_pos() ) )] += priority;
+            if( priority > highest_priority ) {
+                highest_priority = priority;
+                ai_cache.target = g->shared_from( critter );
+                ai_cache.danger = critter_danger;
             }
         }
-        if( must_retreat || no_fighting ) {
-            continue;
-        }
-        // ignore targets behind glass even if we can see them
-        if( !clear_shot_reach( pos(), critter.pos(), false ) ) {
-            continue;
-        }
+    } // assess_all_monsters
 
-        float scaled_distance = std::max( 1.0f, dist / critter.speed_rating() );
-        float hp_percent = 1.0f - static_cast<float>( critter.get_hp() ) / critter.get_hp_max();
-        float critter_danger = std::max( critter_threat * ( hp_percent * 0.5f + 0.5f ),
-                                         NPC_DANGER_VERY_LOW );
-        ai_cache.total_danger += critter_danger / scaled_distance;
-
-        // don't ignore monsters that are too close or too close to an ally if we can move
-        bool is_too_close = dist <= def_radius;
-        for( const weak_ptr_fast<Creature> &guy : ai_cache.friends ) {
-            if( is_too_close || self_defense_only ) {
-                break;
-            }
-            // HACK: Bit of a dirty hack - sometimes shared_from, returns nullptr or bad weak_ptr for
-            // friendly NPC when the NPC is riding a creature - I don't know why.
-            // so this skips the bad weak_ptrs, but this doesn't functionally change the AI Priority
-            // because the horse the NPC is riding is still in the ai_cache.friends vector,
-            // so either one would count as a friendly for this purpose.
-            if( guy.lock() ) {
-                is_too_close |= too_close( critter.pos(), guy.lock()->pos(), def_radius );
-            }
-        }
-        // ignore distant monsters that our rules prevent us from attacking
-        if( !is_too_close && is_player_ally() && !ok_by_rules( critter, dist, scaled_distance ) ) {
-            continue;
-        }
-        // prioritize the biggest, nearest threats, or the biggest threats that are threatening
-        // us or an ally
-        // critter danger is always at least NPC_DANGER_VERY_LOW
-        float priority = std::max( critter_danger - 2.0f * ( scaled_distance - 1.0f ),
-                                   is_too_close ? critter_danger : 0.0f );
-        cur_threat_map[direction_from( pos(), critter.pos() )] += priority;
-        if( priority > highest_priority ) {
-            highest_priority = priority;
-            ai_cache.target = g->shared_from( critter );
-            ai_cache.danger = critter_danger;
-        }
-    }
-
-    if( assessment == 0.0 && hostile_guys.empty() ) {
+    if( assessment == 0.0 && hostiles.empty() ) {
         ai_cache.danger_assessment = assessment;
         return;
     }
     const auto handle_hostile = [&]( const Character & foe, float foe_threat,
     const std::string & bogey, const std::string & warning ) {
-        int dist = rl_dist( pos(), foe.pos() );
+        int dist = rl_dist( bub_pos(), foe.bub_pos() );
         if( foe_threat > ( 8.0f + personality.bravery + rng( 0, 5 ) ) ) {
-            warn_about( "monster", 10_minutes, bogey, dist, foe.pos() );
+            warn_about( "monster", 10_minutes, bogey, dist, foe.bub_pos() );
         }
 
         int scaled_distance = std::max( 1, ( 100 * dist ) / foe.get_speed() );
@@ -539,17 +747,19 @@ void npc::assess_danger()
             return 0.0f;
         }
         // ignore targets behind glass even if we can see them
-        if( !clear_shot_reach( pos(), foe.pos(), false ) ) {
+        if( !clear_shot_reach( bub_pos(), foe.bub_pos(), false ) ) {
             return 0.0f;
         }
         bool is_too_close = dist <= def_radius;
-        for( const weak_ptr_fast<Creature> &guy : ai_cache.friends ) {
+        for( const weak_ptr_fast<Creature> &npc_ : ai_cache.friends ) {
             if( self_defense_only ) {
                 break;
             }
-            is_too_close |= too_close( foe.pos(), guy.lock()->pos(), def_radius );
-            if( is_too_close ) {
-                break;
+            if( auto ally = npc_.lock() ) {
+                is_too_close |= too_close( foe.bub_pos(), ally->bub_pos(), def_radius );
+                if( is_too_close ) {
+                    break;
+                }
             }
         }
 
@@ -557,7 +767,7 @@ void npc::assess_danger()
             float priority = std::max( foe_threat - 2.0f * ( scaled_distance - 1 ),
                                        is_too_close ? std::max( foe_threat, NPC_DANGER_VERY_LOW ) :
                                        0.0f );
-            cur_threat_map[direction_from( pos(), foe.pos() )] += priority;
+            cur_threat_map[std::to_underlying( direction_from( bub_pos(), foe.bub_pos() ) )] += priority;
             if( priority > highest_priority ) {
                 warn_about( warning, 1_minutes );
                 highest_priority = priority;
@@ -568,24 +778,24 @@ void npc::assess_danger()
         return foe_threat;
     };
 
-    for( const weak_ptr_fast<Creature> &guy : hostile_guys ) {
-        player *foe = dynamic_cast<player *>( guy.lock().get() );
+    for( const weak_ptr_fast<Creature> &npc_ : hostiles ) {
+        player *foe = dynamic_cast<player *>( npc_.lock().get() );
         if( foe && foe->is_npc() ) {
             assessment += handle_hostile( *foe, evaluate_enemy( *foe ), "bandit", "kill_npc" );
         }
     }
 
-    for( const weak_ptr_fast<Creature> &guy : ai_cache.friends ) {
-        player *ally = dynamic_cast<player *>( guy.lock().get() );
+    for( const weak_ptr_fast<Creature> &npc_ : ai_cache.friends ) {
+        player *ally = dynamic_cast<player *>( npc_.lock().get() );
         if( !( ally && ally->is_npc() ) ) {
             continue;
         }
-        float guy_threat = evaluate_enemy( *ally );
+        float ally_threat = evaluate_enemy( *ally );
         float min_danger = assessment >= NPC_DANGER_VERY_LOW ? NPC_DANGER_VERY_LOW : -10.0f;
-        assessment = std::max( min_danger, assessment - guy_threat * 0.5f );
+        assessment = std::max( min_danger, assessment - ally_threat * 0.5f );
     }
 
-    if( sees( player_character.pos() ) ) {
+    if( sees_player ) {
         // Mod for the player
         // cap player difficulty at 150
         float player_diff = evaluate_enemy( player_character );
@@ -612,8 +822,10 @@ void npc::assess_danger()
         direction threat_dir = npc_threat_dir[i];
         direction dir_right = npc_threat_dir[( i + 1 ) % 8];
         direction dir_left = npc_threat_dir[( i + 7 ) % 8 ];
-        ai_cache.threat_map[threat_dir] = cur_threat_map[threat_dir] + 0.1f *
-                                          ( cur_threat_map[dir_right] + cur_threat_map[dir_left] );
+        ai_cache.threat_map[std::to_underlying( threat_dir )] =
+            cur_threat_map[std::to_underlying( threat_dir )] + 0.1f *
+            ( cur_threat_map[std::to_underlying( dir_right )] + cur_threat_map[std::to_underlying(
+                        dir_left )] );
     }
     if( assessment <= 2.0f ) {
         assessment = -10.0f + 5.0f * assessment; // Low danger if no monsters around
@@ -633,7 +845,8 @@ float npc::character_danger( const Character &u ) const
     }
     ret += u_weap_val;
 
-    ret += hp_percentage() * get_hp_max( bodypart_id( "torso" ) ) / 100.0 / my_weap_val;
+    static const bodypart_id torso_id( "torso" );
+    ret += hp_percentage() * get_hp_max( torso_id ) / 100.0 / my_weap_val;
 
     ret += my_gun ? u.get_dodge() / 2 : u.get_dodge();
 
@@ -645,10 +858,10 @@ float npc::character_danger( const Character &u ) const
 
 void npc::regen_ai_cache()
 {
-    map &here = get_map();
+    ZoneScoped;
     auto i = std::begin( ai_cache.sound_alerts );
     while( i != std::end( ai_cache.sound_alerts ) ) {
-        if( sees( here.getlocal( i->abs_pos ) ) ) {
+        if( sees( abs_to_bub( i->abs_pos ) ) ) {
             i = ai_cache.sound_alerts.erase( i );
             if( ai_cache.sound_alerts.size() == 1 ) {
                 path.clear();
@@ -666,6 +879,7 @@ void npc::regen_ai_cache()
     ai_cache.total_danger = 0.0f;
     ai_cache.my_weapon_value = npc_ai::wielded_value( *this );
     ai_cache.dangerous_explosives = find_dangerous_explosives();
+    ai_cache.warn_about_queue.clear();
 
     assess_danger();
     if( old_assessment > NPC_DANGER_VERY_LOW && ai_cache.danger_assessment <= 0 ) {
@@ -685,8 +899,8 @@ void npc::regen_ai_cache()
                     has_effect( effect_npc_player_looking ) ) {
                     continue;
                 }
-                if( global_omt_location() != player_character.global_omt_location() ) {
-                    goal = player_character.global_omt_location();
+                if( abs_omt_pos() != player_character.abs_omt_pos() ) {
+                    goal = player_character.abs_omt_pos();
                 }
                 set_attitude( NPCATT_TALK );
                 break;
@@ -697,6 +911,7 @@ void npc::regen_ai_cache()
 
 void npc::move()
 {
+    ZoneScoped;
     // don't just return from this function without doing something
     // that will eventually subtract moves, or change the NPC to a different type of action.
     // because this will result in an infinite loop
@@ -705,11 +920,35 @@ void npc::move()
     } else if( attitude == NPCATT_FLEE_TEMP && !has_effect( effect_npc_flee_player ) ) {
         set_attitude( NPCATT_NULL );
     }
-    regen_ai_cache();
+    if( !ai_cache.warn_about_queue.empty() ) {
+        // Sound off about sound warnings right before we regenerate the AI cache, but after we apply sounds to NPC AIs.
+        for( auto &warning_sound : ai_cache.warn_about_queue ) {
+            warn_about( warning_sound.type, warning_sound.duration, warning_sound.name, warning_sound.range,
+                        warning_sound.danger_pos );
+        }
+    }
+    // Calm NPCs reassess danger every 5 turns inside activity skip windows.
+    const auto calm = ai_cache.danger_assessment <= 0.0f && ai_cache.sound_alerts.empty() &&
+                      ai_cache.target.expired() && ai_cache.dangerous_explosives.empty();
+    if( calm && get_avatar().in_skip_state &&
+        !action_time_scale::once_every_this_tick( 5_turns ) &&
+        get_option<bool>( "ACTIVITY_SKIP_NPC_AI_CADENCE" ) ) {
+        ai_cache.warn_about_queue.clear();
+    } else {
+        regen_ai_cache();
+    }
     adjust_power_cbms();
     // NPCs under operation should just stay still
     if( activity->id() == activity_id( "ACT_OPERATION" ) ) {
         execute_action( npc_player_activity );
+        return;
+    }
+
+    const auto starting_moves = get_moves();
+    if( run_lua_npc_ai( *this ) ) {
+        if( get_moves() == starting_moves ) {
+            set_moves( 0 );
+        }
         return;
     }
 
@@ -743,12 +982,12 @@ void npc::move()
      * them from inadvertently getting themselves run over and/or cause vehicle related errors.
      * NPCs flee from uncontained fires within 3 tiles
      */
-    if( !in_vehicle && ( sees_dangerous_field( pos() ) || has_effect( effect_npc_fire_bad ) ) ) {
-        if( sees_dangerous_field( pos() ) ) {
+    if( !in_vehicle && ( sees_dangerous_field( bub_pos() ) || has_effect( effect_npc_fire_bad ) ) ) {
+        if( sees_dangerous_field( bub_pos() ) ) {
             path.clear();
         }
-        const tripoint escape_dir = good_escape_direction( sees_dangerous_field( pos() ) );
-        if( escape_dir != pos() ) {
+        const auto escape_dir = good_escape_direction( sees_dangerous_field( bub_pos() ) );
+        if( escape_dir != bub_pos() ) {
             move_to( escape_dir );
             return;
         }
@@ -765,23 +1004,27 @@ void npc::move()
         ai_cache.target = g->shared_from( player_character );
     }
 
-    map &here = get_map();
     if( !ai_cache.dangerous_explosives.empty() ) {
+        ZoneScopedN( "npc_escape_explode_selector" );
         action = npc_escape_explosion;
     } else if( target == &player_character && attitude == NPCATT_FLEE_TEMP ) {
+        ZoneScopedN( "npc_fleeing_selector" );
         action = method_of_fleeing();
     } else if( has_effect( effect_npc_run_away ) ) {
+        ZoneScopedN( "npc_fleeing_selector" );
         action = method_of_fleeing();
     } else if( has_effect( effect_asthma ) && ( has_charges( itype_inhaler, 1 ) ||
                has_charges( itype_oxygen_tank, 1 ) ||
                has_charges( itype_smoxygen_tank, 1 ) ) ) {
         action = npc_heal;
     } else if( target != nullptr && ai_cache.danger > 0 ) {
+        ZoneScopedN( "npc_attack_selector" );
         action = method_of_attack();
     } else if( !ai_cache.sound_alerts.empty() && !is_walking_with() ) {
-        tripoint cur_s_abs_pos = ai_cache.s_abs_pos;
+        ZoneScopedN( "npc_investigate_sound_selector" );
+        auto cur_s_abs_pos = ai_cache.s_abs_pos;
         if( !ai_cache.guard_pos ) {
-            ai_cache.guard_pos = here.getabs( pos() );
+            ai_cache.guard_pos = abs_pos();
         }
         if( ai_cache.sound_alerts.size() > 1 ) {
             std::sort( ai_cache.sound_alerts.begin(), ai_cache.sound_alerts.end(),
@@ -805,30 +1048,40 @@ void npc::move()
         }
         if( action == npc_investigate_sound ) {
             add_msg( m_debug, "NPC %s: investigating sound at x(%d) y(%d)", name,
-                     ai_cache.s_abs_pos.x, ai_cache.s_abs_pos.y );
+                     ai_cache.s_abs_pos.x(), ai_cache.s_abs_pos.y() );
         }
     } else {
+        ZoneScopedN( "npc_idle_selector" );
+        if( sleep_at_this_pos.has_value() ) {
+            action = npc_sleep;
+        }
         // No present danger
         deactivate_combat_cbms();
 
         // Deactivate Armor & Weapons
         for( auto &elem : worn ) {
+            ZoneScopedN( "npc_disable_combat_selector" );
             // The is_active() part was taken from is_wearing_active_power_armor
             if( elem->has_flag( flag_COMBAT_NPC_USE ) && elem->has_flag( flag_COMBAT_NPC_ON ) ) {
                 if( elem->get_use( "transform" ) ) {
                     invoke_item( elem, "transform" );
+                    recalculate_enchantment_cache();
                 } else if( elem->get_use( "set_transform" ) ) {
                     invoke_item( elem, "set_transform" );
+                    recalculate_enchantment_cache();
                 }
             }
         }
         item &weapon = primary_weapon();
         if( !weapon.is_null() && weapon.has_flag( flag_COMBAT_NPC_USE ) &&
             weapon.has_flag( flag_COMBAT_NPC_ON ) ) {
+            ZoneScopedN( "npc_disable_weapon_selector" );
             if( weapon.get_use( "transform" ) ) {
                 invoke_item( &weapon, "transform" );
+                recalculate_enchantment_cache();
             } else if( weapon.get_use( "fireweapon_on" ) ) {
                 invoke_item( &weapon, "fireweapon_on" );
+                recalculate_enchantment_cache();
             }
         }
 
@@ -841,11 +1094,15 @@ void npc::move()
             print_action( "address_player %s", action );
         }
         if( ai_cache.sound_alerts.empty() && ai_cache.guard_pos ) {
-            tripoint return_guard_pos = *ai_cache.guard_pos;
+            auto return_guard_pos = *ai_cache.guard_pos;
             add_msg( m_debug, "NPC %s: returning to guard spot at x(%d) y(%d)", name,
-                     return_guard_pos.x, return_guard_pos.y );
+                     return_guard_pos.x(), return_guard_pos.y() );
             action = npc_return_to_guard_pos;
         }
+    }
+
+    if( action == npc_undecided && sleep_at_this_pos.has_value() ) {
+        action = npc_sleep;
     }
 
     if( action == npc_undecided && is_walking_with() && goto_to_this_pos ) {
@@ -858,7 +1115,7 @@ void npc::move()
     }
 
     if( action == npc_undecided && is_walking_with() && rules.has_flag( ally_rule::follow_close ) &&
-        rl_dist( pos(), player_character.pos() ) > follow_distance() ) {
+        rl_dist( bub_pos(), player_character.bub_pos() ) > follow_distance() ) {
         action = npc_follow_player;
     }
 
@@ -873,11 +1130,11 @@ void npc::move()
             }
             return;
         }
-        std::vector<tripoint> activity_route = get_auto_move_route();
+        std::vector<tripoint_bub_ms> activity_route = get_auto_move_route();
         if( !activity_route.empty() && !has_destination_activity() ) {
-            tripoint final_destination;
+            tripoint_bub_ms final_destination;
             if( destination_point ) {
-                final_destination = here.getlocal( *destination_point );
+                final_destination = abs_to_bub( *destination_point );
             } else {
                 final_destination = activity_route.back();
             }
@@ -908,9 +1165,9 @@ void npc::move()
             // if we're in a vehicle, stay in the vehicle
             if( in_vehicle ) {
                 action = npc_pause;
-                goal = global_omt_location();
+                goal = abs_omt_pos();
             } else {
-                action = goal == global_omt_location() ?  npc_pause : npc_goto_destination;
+                action = goal == abs_omt_pos() ?  npc_pause : npc_goto_destination;
             }
         } else if( has_new_items ) {
             scan_new_items();
@@ -950,391 +1207,118 @@ void npc::move()
         (
             ( action == npc_follow_embarked && in_vehicle ) ||
             ( action == npc_follow_player &&
-              ( rl_dist( pos(), player_character.pos() ) <= follow_distance() ||
-                posz() != player_character.posz() ) )
+              ( rl_dist( bub_pos(), player_character.bub_pos() ) <= follow_distance() ||
+                bub_pos().z() != player_character.bub_pos().z() ) )
         ) ) {
         action = method_of_attack();
     }
 
     add_msg( m_debug, "%s chose action %s.", name, npc_action_name( action ) );
-    execute_action( action );
+    {
+        ZoneScopedN( "npc_execute_action" );
+        execute_action( action );
+    }
+}
+
+void npc::execute_action( const std::string &action_str )
+{
+    if( const auto _act = npc_action_map.find( action_str ); _act != npc_action_map.end() ) {
+        this->execute_action( _act->second );
+    } else {
+        debugmsg( "Unknown npc action %s", action_str );
+    }
 }
 
 void npc::execute_action( npc_action action )
 {
-    int oldmoves = moves;
-    tripoint tar = pos();
-    Creature *cur = current_target();
-    if( action == npc_flee ) {
-        tar = good_escape_direction( false );
-    } else if( cur != nullptr ) {
-        tar = cur->pos();
-    }
-    /*
-      debugmsg("%s ran execute_action() with target = %d! Action %s",
-               name, target, npc_action_name(action));
-    */
-
-    Character &player_character = get_player_character();
-    map &here = get_map();
+    ZoneScoped;
+    const auto oldmoves = moves;
     switch( action ) {
         case npc_pause:
-            move_pause();
+            act_pause();
             break;
-        case npc_reload: {
-            do_reload( primary_weapon() );
-        }
-        break;
-
-        case npc_investigate_sound: {
-            tripoint cur_pos = pos();
-            update_path( here.getlocal( ai_cache.s_abs_pos ) );
-            move_to_next();
-            if( pos() == cur_pos ) {
-                ai_cache.stuck += 1;
-            }
-        }
-        break;
-
-        case npc_return_to_guard_pos: {
-            const tripoint local_guard_pos = here.getlocal( *ai_cache.guard_pos );
-            update_path( local_guard_pos );
-            if( pos() == local_guard_pos || path.empty() ) {
-                move_pause();
-                ai_cache.guard_pos = std::nullopt;
-                path.clear();
-            } else {
-                move_to_next();
-            }
-        }
-        break;
-
-        case npc_sleep: {
-            // TODO: Allow stims when not too tired
-            // Find a nice spot to sleep
-            int best_sleepy = character_funcs::rate_sleep_spot( *this, pos() );
-            tripoint best_spot = pos();
-            for( const tripoint &p : closest_points_first( pos(), 6 ) ) {
-                if( !could_move_onto( p ) || !g->is_empty( p ) ) {
-                    continue;
-                }
-
-                // TODO: Blankets when it's cold
-                const int sleepy = character_funcs::rate_sleep_spot( *this, p );
-                if( sleepy > best_sleepy ) {
-                    best_sleepy = sleepy;
-                    best_spot = p;
-                }
-            }
-            if( is_walking_with() ) {
-                complain_about( "napping", 30_minutes, _( "<warn_sleep>" ) );
-            }
-            update_path( best_spot );
-            // TODO: Handle empty path better
-            if( best_spot == pos() || path.empty() ) {
-                move_pause();
-                if( !has_effect( effect_lying_down ) ) {
-                    activate_bionic_by_id( bio_soporific );
-                    add_effect( effect_lying_down, 30_minutes, bodypart_str_id::NULL_ID(), 1 );
-                    if( player_character.sees( *this ) && !player_character.in_sleep_state() ) {
-                        add_msg( _( "%s lies down to sleep." ), name );
-                    }
-                }
-            } else {
-                move_to_next();
-            }
-        }
-        break;
-
+        case npc_reload:
+            act_reload();
+            break;
+        case npc_investigate_sound:
+            act_investigate_sound();
+            break;
+        case npc_return_to_guard_pos:
+            act_return_to_guard_pos();
+            break;
+        case npc_sleep:
+            act_sleep();
+            break;
         case npc_pickup:
-            pick_up_item();
+            act_pickup();
             break;
-
         case npc_heal:
-            heal_self();
+            act_heal();
             break;
-
         case npc_use_painkiller:
-            use_painkiller();
+            act_use_painkiller();
             break;
-
         case npc_drop_items:
-            /* NPCs can't choose this action anymore, but at least it works */
-            drop_invalid_inventory();
-            /* drop_items is still broken
-             * drop_items( weight_carried() - weight_capacity(),
-             *             volume_carried() - volume_capacity() );
-             */
-            move_pause();
+            act_drop_items();
             break;
-
         case npc_flee:
-            if( path.empty() ) {
-                move_to( tar );
-            } else {
-                move_to_next();
-            }
+            act_flee();
             break;
-
         case npc_reach_attack:
-            if( can_use_offensive_cbm() ) {
-                activate_bionic_by_id( bio_hydraulics );
-            }
-            reach_attack( tar );
+            act_reach_attack();
             break;
         case npc_melee:
-            update_path( tar );
-            if( path.size() > 1 ) {
-                move_to_next();
-            } else if( path.size() == 1 ) {
-                if( cur != nullptr ) {
-                    if( can_use_offensive_cbm() ) {
-                        activate_bionic_by_id( bio_hydraulics );
-                    }
-                    melee_attack( *cur, true );
-                }
-            } else {
-                look_for_player( player_character );
-            }
+            act_melee();
             break;
-
-        case npc_aim: {
-            gun_mode mode = cbm_active.is_null() ? primary_weapon().gun_current_mode() :
-                            cbm_fake_active->gun_current_mode();
-            if( !mode ) {
-                std::string error_weapon = cbm_active.is_null() ? primary_weapon().tname() :
-                                           cbm_fake_active->tname();
-                debugmsg( "NPC tried to aim %s without valid mode.", error_weapon );
-            }
-
-            bool did_aim = aim();
-            if( !did_aim ) {
-                debugmsg( "%s is trying to aim, but failing repeatedly", disp_name().c_str() );
-                set_moves( 0 );
-            }
-        }
-        break;
-
-        case npc_shoot: {
-            gun_mode mode = cbm_active.is_null() ? primary_weapon().gun_current_mode() :
-                            cbm_fake_active->gun_current_mode();
-            if( !mode ) {
-                std::string error_weapon = cbm_active.is_null() ? primary_weapon().tname() :
-                                           cbm_fake_active->tname();
-                debugmsg( "NPC tried to shoot %s without valid mode.", error_weapon );
-            }
-
-            aim();
-            if( is_hallucination() ) {
-                pretend_fire( this, mode.qty, *mode );
-            } else {
-                add_msg( m_debug, "%s recoil on firing: %s", name, recoil );
-                ranged::fire_gun( *this, tar, mode.qty, *mode, nullptr );
-                // Clear the ranged cbm entry and item so next turn a new comparison is made.
-                if( !cbm_active.is_null() ) {
-                    discharge_cbm_weapon();
-                }
-            }
-            // Important, once they've fired their gun, wield calculations have to be redone
-            // else they'll fail to realize when they run out of ammo.
-            clear_npc_ai_info_cache( npc_ai_info::range );
+        case npc_aim:
+            act_aim();
             break;
-        }
-
+        case npc_shoot:
+            act_shoot();
+            break;
         case npc_look_for_player:
-            if( saw_player_recently() && last_player_seen_pos && sees( *last_player_seen_pos ) ) {
-                update_path( *last_player_seen_pos );
-                move_to_next();
-            } else {
-                look_for_player( player_character );
-            }
+            act_look_for_player();
             break;
-
-        case npc_heal_player: {
-            player *patient = dynamic_cast<player *>( current_ally() );
-            if( patient ) {
-                update_path( patient->pos() );
-                if( path.size() == 1 ) { // We're adjacent to u, and thus can heal u
-                    heal_player( *patient );
-                } else if( !path.empty() ) {
-                    say( _( "Hold still %s, I'm coming to help you." ), patient->disp_name() );
-                    move_to_next();
-                } else {
-                    move_pause();
-                }
-            }
+        case npc_heal_player:
+            act_heal_player();
             break;
-        }
         case npc_follow_player:
-            update_path( player_character.pos() );
-            if( static_cast<int>( path.size() ) <= follow_distance() &&
-                player_character.posz() == posz() ) { // We're close enough to u.
-                move_pause();
-            } else if( !path.empty() ) {
-                move_to_next();
-            } else {
-                move_pause();
-            }
-            // TODO: Make it only happen when it's safe
-            complain();
+            act_follow_player();
             break;
-
-        case npc_follow_embarked: {
-            const optional_vpart_position vp = here.veh_at( player_character.pos() );
-
-            if( !vp ) {
-                debugmsg( "Following an embarked player with no vehicle at their location?" );
-                // TODO: change to wait? - for now pause
-                move_pause();
-                break;
-            }
-            vehicle *const veh = &vp->vehicle();
-
-            // Try to find the last destination
-            // This is mount point, not actual position
-            point last_dest( INT_MIN, INT_MIN );
-            if( !path.empty() && veh_pointer_or_null( here.veh_at( path[path.size() - 1] ) ) == veh ) {
-                last_dest = vp->mount();
-            }
-
-            // Prioritize last found path, then seats
-            // Don't change spots if ours is nice
-            int my_spot = -1;
-            std::vector<std::pair<int, int> > seats;
-            for( const vpart_reference &vp : veh->get_avail_parts( VPFLAG_BOARDABLE ) ) {
-                const player *passenger = veh->get_passenger( vp.part_index() );
-                if( passenger != this && passenger != nullptr ) {
-                    continue;
-                }
-
-                // a seat is available if either unassigned or assigned to us
-                auto available_seat = [&]( const vehicle_part & pt ) {
-                    if( !pt.is_seat() ) {
-                        return false;
-                    }
-                    const npc *who = pt.crew();
-                    return !who || who->getID() == getID();
-                };
-
-                const vehicle_part &pt = vp.part();
-
-                int priority = 0;
-
-                if( vp.mount() == last_dest ) {
-                    // Shares mount point with last known path
-                    // We probably wanted to go there in the last turn
-                    priority = 4;
-
-                } else if( available_seat( pt ) ) {
-                    // Assuming player "owns" a sensible vehicle seats should be in good spots to occupy
-                    // Prefer our assigned seat if we have one
-                    const npc *who = pt.crew();
-                    priority = who && who->getID() == getID() ? 3 : 2;
-
-                } else if( vp.is_inside() ) {
-                    priority = 1;
-                }
-
-                if( passenger == this ) {
-                    my_spot = priority;
-                }
-
-                seats.emplace_back( priority, static_cast<int>( vp.part_index() ) );
-            }
-
-            if( my_spot >= 3 ) {
-                // We won't get any better, so don't try
-                move_pause();
-                break;
-            }
-
-            std::sort( seats.begin(), seats.end(),
-            []( const std::pair<int, int> &l, const std::pair<int, int> &r ) {
-                return l.first > r.first;
-            } );
-
-            if( seats.empty() ) {
-                // TODO: be angry at player, switch to wait or leave - for now pause
-                move_pause();
-                break;
-            }
-
-            // Only check few best seats - pathfinding can get expensive
-            const size_t try_max = std::min<size_t>( 4, seats.size() );
-            for( size_t i = 0; i < try_max; i++ ) {
-                if( seats[i].first <= my_spot ) {
-                    // We have a nicer spot than this
-                    // Note: this will make NPCs steal player's seat...
-                    break;
-                }
-
-                const int cur_part = seats[i].second;
-
-                tripoint pp = veh->global_part_pos3( cur_part );
-                update_path( pp, true );
-                if( !path.empty() ) {
-                    // All is fine
-                    move_to_next();
-                    break;
-                }
-            }
-
-            // TODO: Check the rest
-            move_pause();
-        }
-
-        break;
+        case npc_follow_embarked:
+            act_follow_embarked();
+            break;
         case npc_talk_to_player:
-            talk_to_u();
-            moves = 0;
+            act_talk_to_player();
             break;
-
         case npc_mug_player:
-            mug_player( player_character );
+            act_mug_player();
             break;
-
-        case npc_goto_to_this_pos: {
-            if( !goto_to_this_pos.has_value() ) {
-                debugmsg( "npc_goto_to_this_pos set to true, but no target set" );
-                break;
-            }
-            update_path( get_map().getlocal( goto_to_this_pos.value() ) );
-            move_to_next();
-
-            if( get_map().getglobal( pos() ) == goto_to_this_pos.value() ) {
-                add_msg( m_debug, "%s reached target", disp_name() );
-                goto_to_this_pos = std::nullopt;
-            }
+        case npc_goto_to_this_pos:
+            act_goto_to_this_pos();
             break;
+        case npc_goto_destination:
+            act_goto_destination();
+            break;
+        case npc_avoid_friendly_fire:
+            act_avoid_friendly_fire();
+            break;
+        case npc_escape_explosion:
+            act_escape_explosion();
+            break;
+        case npc_player_activity:
+            act_player_activity();
+            break;
+        case npc_undecided:
+            act_undecided();
+            break;
+        case npc_noop:
+            act_noop();
+            return;
+        default: {
+            debugmsg( "Unknown NPC action (%d)", action );
         }
 
-        case npc_goto_destination:
-            go_to_omt_destination();
-            break;
-
-        case npc_avoid_friendly_fire:
-            avoid_friendly_fire();
-            break;
-
-        case npc_escape_explosion:
-            escape_explosion();
-            break;
-
-        case npc_player_activity:
-            do_player_activity();
-            break;
-
-        case npc_undecided:
-            complain();
-            move_pause();
-            break;
-
-        case npc_noop:
-            add_msg( m_debug, "%s skips turn (noop)", disp_name() );
-            return;
-
-        default:
-            debugmsg( "Unknown NPC action (%d)", action );
     }
 
     if( oldmoves == moves ) {
@@ -1342,6 +1326,462 @@ void npc::execute_action( npc_action action )
                  npc_action_name( action ), action );
     }
 }
+
+void npc::act_pause()
+{
+    ZoneScoped;
+    move_pause();
+    return;
+}
+
+void npc::act_reload()
+{
+    ZoneScoped;
+    do_reload( primary_weapon() );
+}
+
+void npc::act_investigate_sound()
+{
+    ZoneScoped;
+    auto cur_pos = bub_pos();
+    update_path( abs_to_bub( ai_cache.s_abs_pos ) );
+    move_to_next();
+    if( bub_pos() == cur_pos ) {
+        ai_cache.stuck += 1;
+    }
+}
+
+void npc::act_return_to_guard_pos()
+{
+    ZoneScoped;
+    const auto local_guard_pos = abs_to_bub( *ai_cache.guard_pos );
+    update_path( local_guard_pos );
+    if( bub_pos() == local_guard_pos || path.empty() ) {
+        move_pause();
+        ai_cache.guard_pos = std::nullopt;
+        path.clear();
+    } else {
+        move_to_next();
+    }
+}
+
+void npc::act_sleep()
+{
+    ZoneScoped;
+    Character &player_character = get_player_character();
+    // TODO: Allow stims when not too tired
+    auto sleep_or_move = [this, &player_character]( tripoint_abs_ms target_pos ) {
+        // TODO: Handle empty path better
+        if( target_pos == abs_pos() || path.empty() ) {
+            sleep_at_this_pos = std::nullopt;
+            move_pause();
+            if( !has_effect( effect_lying_down ) ) {
+                activate_bionic_by_id( bio_soporific );
+                add_effect( effect_lying_down, 30_minutes, bodypart_str_id::NULL_ID(), 1 );
+                if( player_character.sees( *this ) && !player_character.in_sleep_state() ) {
+                    add_msg( _( "%s lies down to sleep." ), name );
+                }
+            }
+        } else {
+            move_to_next();
+        }
+    };
+
+    if( sleep_at_this_pos.has_value() ) {
+        sleep_or_move( *sleep_at_this_pos );
+        return;
+    }
+
+    // Find a nice spot to sleep
+    int best_sleepy = character_funcs::rate_sleep_spot( *this, bub_pos() );
+    auto best_spot = bub_pos();
+    for( const auto &p : closest_points_first( bub_pos(), 6 ) ) {
+        if( !could_move_onto( p ) || !g->is_empty( p ) ) {
+            continue;
+        }
+
+        // TODO: Blankets when it's cold
+        const int sleepy = character_funcs::rate_sleep_spot( *this, p );
+        if( sleepy > best_sleepy ) {
+            best_sleepy = sleepy;
+            best_spot = p;
+        }
+    }
+    if( is_walking_with() ) {
+        complain_about( "napping", 30_minutes, _( "<warn_sleep>" ) );
+    }
+    sleep_at_this_pos = bub_to_abs( best_spot );
+    update_path( best_spot );
+    sleep_or_move( *sleep_at_this_pos );
+}
+
+void npc::act_pickup()
+{
+    ZoneScoped;
+    pick_up_item();
+    return;
+}
+
+void npc::act_heal()
+{
+    ZoneScoped;
+    heal_self();
+    return;
+}
+
+void npc::act_use_painkiller()
+{
+    ZoneScoped;
+    use_painkiller();
+    return;
+}
+
+void npc::act_drop_items()
+{
+    ZoneScoped;
+    /* NPCs can't choose this action anymore, but at least it works */
+    drop_invalid_inventory();
+    /* drop_items is still broken
+     * drop_items( weight_carried() - weight_capacity(),
+     *             volume_carried() - volume_capacity() );
+     */
+    move_pause();
+    return;
+}
+
+void npc::act_flee()
+{
+    ZoneScoped;
+    auto tar = good_escape_direction( false );
+    if( path.empty() ) {
+        move_to( tar );
+    } else {
+        move_to_next();
+    }
+    return;
+}
+
+void npc::act_reach_attack()
+{
+    ZoneScoped;
+    auto *cur = current_target();
+    auto tar = cur != nullptr ? cur->bub_pos() : bub_pos();
+    if( can_use_offensive_cbm() ) {
+        activate_bionic_by_id( bio_hydraulics );
+    }
+    reach_attack( tar );
+    return;
+}
+
+void npc::act_melee()
+{
+    ZoneScoped;
+    auto *cur = current_target();
+    auto tar = cur != nullptr ? cur->bub_pos() : bub_pos();
+    Character &player_character = get_player_character();
+    update_path( tar );
+    if( path.size() > 1 ) {
+        move_to_next();
+    } else if( path.size() == 1 ) {
+        if( cur != nullptr ) {
+            if( can_use_offensive_cbm() ) {
+                activate_bionic_by_id( bio_hydraulics );
+            }
+            melee_attack( *cur, true );
+        }
+    } else {
+        look_for_player( player_character );
+    }
+    return;
+}
+
+void npc::act_aim()
+{
+    ZoneScoped;
+    gun_mode mode = cbm_active.is_null() ? primary_weapon().gun_current_mode() :
+                    cbm_fake_active->gun_current_mode();
+    if( !mode ) {
+        std::string error_weapon = cbm_active.is_null() ? primary_weapon().tname() :
+                                   cbm_fake_active->tname();
+        debugmsg( "NPC tried to aim %s without valid mode.", error_weapon );
+    }
+
+    bool did_aim = aim();
+    if( !did_aim ) {
+        debugmsg( "%s is trying to aim, but failing repeatedly", disp_name().c_str() );
+        set_moves( 0 );
+    }
+}
+
+void npc::act_shoot()
+{
+    ZoneScoped;
+    auto *cur = current_target();
+    auto tar = cur != nullptr ? cur->bub_pos() : bub_pos();
+    gun_mode mode = cbm_active.is_null() ? primary_weapon().gun_current_mode() :
+                    cbm_fake_active->gun_current_mode();
+    if( !mode ) {
+        std::string error_weapon = cbm_active.is_null() ? primary_weapon().tname() :
+                                   cbm_fake_active->tname();
+        debugmsg( "NPC tried to shoot %s without valid mode.", error_weapon );
+    }
+
+    aim();
+    if( is_hallucination() ) {
+        pretend_fire( this, mode.qty, *mode );
+    } else {
+        add_msg( m_debug, "%s recoil on firing: %s", name, recoil );
+        ranged::fire_gun( *this, tar, mode.qty, *mode, nullptr );
+        // Clear the ranged cbm entry and item so next turn a new comparison is made.
+        if( !cbm_active.is_null() ) {
+            discharge_cbm_weapon();
+        }
+    }
+    // Important, once they've fired their gun, wield calculations have to be redone
+    // else they'll fail to realize when they run out of ammo.
+    clear_npc_ai_info_cache( npc_ai_info::range );
+    return;
+}
+
+void npc::act_look_for_player()
+{
+    ZoneScoped;
+    Character &player_character = get_player_character();
+    if( saw_player_recently() && last_player_seen_pos && sees( *last_player_seen_pos ) ) {
+        update_path( *last_player_seen_pos );
+        move_to_next();
+    } else {
+        look_for_player( player_character );
+    }
+    return;
+}
+
+void npc::act_heal_player()
+{
+    ZoneScoped;
+    player *patient = dynamic_cast<player *>( current_ally() );
+    if( patient ) {
+        update_path( patient->bub_pos() );
+        if( path.size() == 1 ) { // We're adjacent to u, and thus can heal u
+            heal_player( *patient );
+        } else if( !path.empty() ) {
+            say( _( "Hold still %s, I'm coming to help you." ), patient->disp_name() );
+            move_to_next();
+        } else {
+            move_pause();
+        }
+    }
+    return;
+}
+
+void npc::act_follow_player()
+{
+    ZoneScoped;
+    Character &player_character = get_player_character();
+    update_path( player_character.bub_pos() );
+    move_mode = rules.has_flag( ally_rule::move_own_pace ) ?
+                ( ( static_cast<int>( path.size() ) > follow_distance() * 4 ) ? CMM_RUN : CMM_WALK ) :
+                player_character.get_movement_mode();
+    if( static_cast<int>( path.size() ) <= follow_distance() &&
+        player_character.bub_pos().z() == bub_pos().z() ) { // We're close enough to u.
+        move_pause();
+    } else if( !path.empty() ) {
+        move_to_next();
+    } else {
+        move_pause();
+    }
+    // TODO: Make it only happen when it's safe
+    complain();
+    return;
+}
+
+void npc::act_follow_embarked()
+{
+    ZoneScoped;
+    Character &player_character = get_player_character();
+    map &here = get_map();
+    move_mode = rules.has_flag( ally_rule::move_own_pace ) ?
+                ( ( static_cast<int>( path.size() ) > follow_distance() * 4 ) ? CMM_RUN : CMM_WALK ) :
+                player_character.get_movement_mode();
+    const optional_vpart_position vp = here.veh_at( player_character.bub_pos() );
+
+    if( !vp ) {
+        debugmsg( "Following an embarked player with no vehicle at their location?" );
+        // TODO: change to wait? - for now pause
+        move_pause();
+        return;
+    }
+    vehicle *const veh = &vp->vehicle();
+
+    // Try to find the last destination
+    // This is mount point, not actual position
+    point last_dest( INT_MIN, INT_MIN );
+    if( !path.empty() && veh_pointer_or_null( here.veh_at( path[path.size() - 1] ) ) == veh ) {
+        last_dest = vp->mount().xy().raw();
+    }
+
+    // Prioritize last found path, then seats
+    // Don't change spots if ours is nice
+    int my_spot = -1;
+    std::vector<std::pair<int, int> > seats;
+    for( const vpart_reference &vp : veh->get_avail_parts( VPFLAG_BOARDABLE ) ) {
+        const player *passenger = veh->get_passenger( vp.part_index() );
+        if( passenger != this && passenger != nullptr ) {
+            continue;
+        }
+
+        // a seat is available if either unassigned or assigned to us
+        auto available_seat = [&]( const vehicle_part & pt ) {
+            if( !pt.is_seat() ) {
+                return false;
+            }
+            const npc *who = pt.crew();
+            return !who || who->getID() == getID();
+        };
+
+        const vehicle_part &pt = vp.part();
+
+        int priority = 0;
+
+        if( vp.mount().xy().raw() == last_dest ) {
+            // Shares mount point with last known path
+            // We probably wanted to go there in the last turn
+            priority = 4;
+
+        } else if( available_seat( pt ) ) {
+            // Assuming player "owns" a sensible vehicle seats should be in good spots to occupy
+            // Prefer our assigned seat if we have one
+            const npc *who = pt.crew();
+            priority = who && who->getID() == getID() ? 3 : 2;
+
+        } else if( vp.is_inside() ) {
+            priority = 1;
+        }
+
+        if( passenger == this ) {
+            my_spot = priority;
+        }
+
+        seats.emplace_back( priority, static_cast<int>( vp.part_index() ) );
+    }
+
+    if( my_spot >= 3 ) {
+        // We won't get any better, so don't try
+        move_pause();
+        return;
+    }
+
+    std::sort( seats.begin(), seats.end(),
+    []( const std::pair<int, int> &l, const std::pair<int, int> &r ) {
+        return l.first > r.first;
+    } );
+
+    if( seats.empty() ) {
+        // TODO: be angry at player, switch to wait or leave - for now pause
+        move_pause();
+        return;
+    }
+
+    // Only check few best seats - pathfinding can get expensive
+    const size_t try_max = std::min<size_t>( 4, seats.size() );
+    for( size_t i = 0; i < try_max; i++ ) {
+        if( seats[i].first <= my_spot ) {
+            // We have a nicer spot than this
+            // Note: this will make NPCs steal player's seat...
+            break;
+        }
+
+        const int cur_part = seats[i].second;
+
+        tripoint_bub_ms pp = veh->bub_part_location( cur_part );
+        update_path( pp, true );
+        if( !path.empty() ) {
+            // All is fine
+            move_to_next();
+            break;
+        }
+    }
+
+    // TODO: Check the rest
+    move_pause();
+}
+
+void npc::act_talk_to_player()
+{
+    ZoneScoped;
+    talk_to_u();
+    moves = 0;
+    return;
+}
+
+void npc::act_mug_player()
+{
+    ZoneScoped;
+    Character &player_character = get_player_character();
+    mug_player( player_character );
+    return;
+}
+
+void npc::act_goto_to_this_pos()
+{
+    ZoneScoped;
+    if( !goto_to_this_pos.has_value() ) {
+        debugmsg( "npc_goto_to_this_pos set to true, but no target set" );
+        return;
+    }
+    update_path( abs_to_bub( goto_to_this_pos.value() ) );
+    move_to_next();
+
+    if( abs_pos() == goto_to_this_pos.value() ) {
+        add_msg( m_debug, "%s reached target", disp_name() );
+        goto_to_this_pos = std::nullopt;
+    }
+    return;
+}
+
+void npc::act_goto_destination()
+{
+    ZoneScoped;
+    go_to_omt_destination();
+    return;
+}
+
+void npc::act_avoid_friendly_fire()
+{
+    ZoneScoped;
+    avoid_friendly_fire();
+    return;
+}
+
+void npc::act_escape_explosion()
+{
+    ZoneScoped;
+    escape_explosion();
+    return;
+}
+
+void npc::act_player_activity()
+{
+    ZoneScoped;
+    do_player_activity();
+    return;
+}
+
+void npc::act_undecided()
+{
+    ZoneScoped;
+    complain();
+    move_pause();
+    return;
+}
+
+void npc::act_noop()
+{
+    ZoneScoped;
+    add_msg( m_debug, "%s skips turn (noop)", disp_name() );
+    return;
+}
+
 
 npc_action npc::method_of_fleeing()
 {
@@ -1361,10 +1801,10 @@ npc_action npc::method_of_attack()
         return npc_pause;
     }
 
-    tripoint tar = critter->pos();
-    int dist = rl_dist( pos(), tar );
-    const bool has_los = clear_shot_reach( pos(), tar, false );
-    const bool same_z = tar.z == pos().z;
+    auto tar = critter->bub_pos();
+    int dist = rl_dist( bub_pos(), tar );
+    const bool has_los = clear_shot_reach( bub_pos(), tar, false );
+    const bool same_z = tar.z() == bub_pos().z();
     const int cur_recoil = ranged::recoil_total( *this );
 
     // TODO: Change the in_vehicle check to actual "are we driving" check
@@ -1418,7 +1858,7 @@ npc_action npc::method_of_attack()
 
     gun_mode g_mode = cbm_active.is_null() ? primary_weapon().gun_current_mode() :
                       cbm_fake_active->gun_current_mode();
-    if( !can_use_gun || dist <= 1 ||
+    if( !can_use_gun || dist == 0 ||
         ( g_mode && ( ( use_silent && !g_mode->is_silent() ) ||
                       ( item_funcs::shots_remaining( *this, *g_mode ) < g_mode.qty ) ) ) ) {
         g_mode = gun_mode();
@@ -1426,7 +1866,7 @@ npc_action npc::method_of_attack()
 
     // reach attacks are silent and consume no ammo so prefer these if available
     int reach_range = primary_weapon().reach_range( *this );
-    if( reach_range > 1 && reach_range >= dist && clear_shot_reach( pos(), tar ) ) {
+    if( reach_range > 1 && reach_range >= dist && clear_shot_reach( bub_pos(), tar ) ) {
         add_msg( m_debug, "%s is trying a reach attack", disp_name() );
         return npc_reach_attack;
     }
@@ -1516,7 +1956,7 @@ void npc::check_or_reload_cbm()
     if( !checklist.empty() ) {
         for( auto& [bid, itm] : checklist ) {
             bionic &bio = get_bionic_state( bid );
-            const item *it_loc = character_funcs::select_ammo( *this, *itm ).ammo;
+            const item *it_loc = reload_selection::prepare( *this, *itm ).selected.ammo;
             if( it_loc && wants_to_reload_with( *itm, *it_loc, ai_cache.danger > 0 ) ) {
                 do_reload( *itm );
                 bio.ammo_loaded =
@@ -1548,7 +1988,7 @@ item &npc::find_reloadable()
         if( !wants_to_reload( *this, *node ) ) {
             return VisitResponse::NEXT;
         }
-        const auto it_loc = character_funcs::select_ammo( *this, *node ).ammo;
+        const auto it_loc = reload_selection::prepare( *this, *node ).selected.ammo;
         if( it_loc && wants_to_reload_with( *node, *it_loc, ai_cache.danger > 0 ) ) {
             reloadable = node;
             return VisitResponse::ABORT;
@@ -1585,7 +2025,7 @@ item *npc::find_usable_ammo( item &weap )
         return nullptr;
     }
 
-    auto loc = character_funcs::select_ammo( *this, weap ).ammo;
+    auto loc = reload_selection::prepare( *this, weap ).selected.ammo;
     if( !loc || !wants_to_reload_with( weap, *loc, ai_cache.danger > 0 ) ) {
         return nullptr;
     }
@@ -1824,12 +2264,14 @@ healing_options npc::patient_assessment( const Character &c )
 
 npc_action npc::address_needs( float danger )
 {
+    ZoneScoped;
     Character &player_character = get_player_character();
     // rng because NPCs are not meant to be hypervigilant hawks that notice everything
     // and swing into action with alarming alacrity.
     // no sometimes they are just looking the other way, sometimes they hestitate.
     // ( also we can get huge performance boosts )
     if( one_in( 3 ) ) {
+        ZoneScopedN( "npc_address_needs_try_to_heal" );
         healing_options try_to_fix_me = patient_assessment( *this );
         if( try_to_fix_me.any_true() ) {
             if( !use_bionic_by_id( bio_nanobots ) ) {
@@ -1852,15 +2294,16 @@ npc_action npc::address_needs( float danger )
                     }
                 }
             }
-            for( const npc &guy : g->all_npcs() ) {
-                if( &guy == this || !guy.is_ally( *this ) || guy.posz() != posz() || !sees( guy ) ) {
+            for( const npc &npc_ : g->all_npcs() ) {
+                if( &npc_ == this || !npc_.is_ally( *this ) || npc_.bub_pos().z() != bub_pos().z() ||
+                    !sees( npc_ ) ) {
                     continue;
                 }
-                healing_options try_to_fix_other = patient_assessment( guy );
+                healing_options try_to_fix_other = patient_assessment( npc_ );
                 if( try_to_fix_other.any_true() ) {
                     ai_cache.can_heal = has_healing_options( try_to_fix_other );
                     if( ai_cache.can_heal.any_true() ) {
-                        ai_cache.ally = g->shared_from( guy );
+                        ai_cache.ally = g->shared_from( npc_ );
                         return npc_heal_player;
                     }
                 }
@@ -1869,6 +2312,7 @@ npc_action npc::address_needs( float danger )
     }
 
     if( one_in( 3 ) ) {
+        ZoneScopedN( "npc_address_needs_bio_painkiller" );
         if( get_perceived_pain() >= 15 ) {
             if( !activate_bionic_by_id( bio_painkiller ) && has_painkiller() && !took_painkiller() ) {
                 return npc_use_painkiller;
@@ -1879,10 +2323,14 @@ npc_action npc::address_needs( float danger )
     }
 
     if( one_in( 3 ) && can_reload_current() ) {
+        ZoneScopedN( "npc_address_needs_reload_gun" );
         return npc_reload;
     }
 
-    check_or_reload_cbm();
+    {
+        ZoneScopedN( "npc_address_needs_reload_cbm" );
+        check_or_reload_cbm();
+    }
 
     item &reloadable = find_reloadable();
     if( !reloadable.is_null() ) {
@@ -1893,12 +2341,14 @@ npc_action npc::address_needs( float danger )
     // Extreme thirst or hunger, bypass safety check.
     if( get_thirst() > thirst_levels::dehydrated ||
         get_stored_kcal() + stomach.get_calories() < max_stored_kcal() * 0.75 ) {
+        ZoneScopedN( "npc_address_needs_food" );
         if( consume_food() ) {
             return npc_noop;
         }
     }
     //Does the hallucination needs to disappear ?
     if( is_hallucination() && player_character.sees( *this ) ) {
+        ZoneScopedN( "npc_address_needs_hallu" );
         if( !player_character.has_effect( effect_hallu ) ) {
             die( nullptr );
         }
@@ -1910,6 +2360,7 @@ npc_action npc::address_needs( float danger )
 
     if( one_in( 3 ) && ( get_thirst() > thirst_levels::thirsty ||
                          get_stored_kcal() + stomach.get_calories() < max_stored_kcal() * 0.95 ) ) {
+        ZoneScopedN( "npc_address_needs_food" );
         if( consume_food() ) {
             return npc_noop;
         }
@@ -1970,7 +2421,7 @@ npc_action npc::address_player()
             // Leave sleeping characters alone.
             return npc_undecided;
         }
-        if( rl_dist( pos(), player_character.pos() ) <= 6 ) {
+        if( rl_dist( bub_pos(), player_character.bub_pos() ) <= 6 ) {
             return npc_talk_to_player;    // Close enough to talk to you
         } else {
             if( one_in( 10 ) ) {
@@ -2002,7 +2453,7 @@ npc_action npc::address_player()
     }
 
     if( attitude == NPCATT_LEAD ) {
-        if( rl_dist( pos(), player_character.pos() ) >= 12 || !sees( player_character ) ) {
+        if( rl_dist( bub_pos(), player_character.bub_pos() ) >= 12 || !sees( player_character ) ) {
             int intense = get_effect_int( effect_catch_up );
             if( intense < 10 ) {
                 say( "<keep_up>" );
@@ -2168,7 +2619,7 @@ auto item::ideal_ranged_dps( const Character &who, std::optional<gun_mode> &mode
 }
 
 // Index defaults to -1, i.e., wielded weapon
-bool npc::wont_hit_friend( const tripoint &tar, const item &it, bool throwing ) const
+bool npc::wont_hit_friend( const tripoint_bub_ms &tar, const item &it, bool throwing ) const
 {
     // TODO: Get actual dispersion instead of extracting it (badly) from confident range
     int confident = throwing ?
@@ -2180,11 +2631,11 @@ bool npc::wont_hit_friend( const tripoint &tar, const item &it, bool throwing ) 
         return true;
     }
 
-    if( rl_dist( pos(), tar ) == 1 ) {
+    if( rl_dist( bub_pos(), tar ) == 1 ) {
         return true;    // If we're *really* sure that our aim is dead-on
     }
 
-    units::angle target_angle = coord_to_angle( pos(), tar );
+    units::angle target_angle = coord_to_angle( bub_pos(), tar );
 
     // TODO: Base on dispersion
     units::angle safe_angle = 30_degrees;
@@ -2198,12 +2649,16 @@ bool npc::wont_hit_friend( const tripoint &tar, const item &it, bool throwing ) 
 
         // TODO: Extract common functions with turret target selection
         units::angle safe_angle_ally = safe_angle;
-        int ally_dist = rl_dist( pos(), ally.pos() );
+        int ally_dist = rl_dist( bub_pos(), ally.bub_pos() );
+        // Skip adjacent allies - ballistics code now protects them
+        if( ally_dist <= 1 ) {
+            continue;
+        }
         if( ally_dist < 3 ) {
             safe_angle_ally += ( 3 - ally_dist ) * 30_degrees;
         }
 
-        units::angle ally_angle = coord_to_angle( pos(), ally.pos() );
+        units::angle ally_angle = coord_to_angle( bub_pos(), ally.bub_pos() );
         units::angle angle_diff = units::fabs( ally_angle - target_angle );
         angle_diff = std::min( 360_degrees - angle_diff, angle_diff );
         if( angle_diff < safe_angle_ally ) {
@@ -2227,13 +2682,14 @@ bool npc::enough_time_to_reload( const item &gun ) const
         return true;
     }
 
-    const auto distance = rl_dist( pos(), target->pos() );
+    const auto distance = rl_dist( bub_pos(), target->bub_pos() );
     const float target_speed = target->speed_rating();
     const float turns_til_reached = distance / target_speed;
     if( target->is_player() || target->is_npc() ) {
         auto &c = dynamic_cast<const Character &>( *target );
         if( sees( c ) && c.primary_weapon().is_gun() && rltime > 200 &&
-            c.primary_weapon().gun_range( true ) > distance + turns_til_reloaded / target_speed ) {
+            c.primary_weapon().gun_range( true ) >
+            distance + turns_til_reloaded / target_speed ) {
             // Don't take longer than 2 turns if player has a gun
             return false;
         }
@@ -2266,38 +2722,46 @@ bool npc::aim()
     return did_aim;
 }
 
-bool npc::update_path( const tripoint &p, const bool no_bashing, bool force )
+bool npc::update_path( const tripoint_bub_ms &p, const bool no_bashing, bool force )
 {
-    if( p == pos() ) {
+    ZoneScopedN( "npc_update_path" );
+    ZoneValue( rl_dist( bub_pos(), p ) );
+
+    if( p == bub_pos() ) {
         path.clear();
         return true;
     }
 
-    while( !path.empty() && path[0] == pos() ) {
+    while( !path.empty() && path[0] == bub_pos() ) {
         path.erase( path.begin() );
     }
 
     if( !path.empty() ) {
-        const tripoint &last = path[path.size() - 1];
-        if( last == p && ( path[0].z != posz() || rl_dist( path[0], pos() ) <= 1 ) ) {
+        const auto &last = path[path.size() - 1];
+        if( last == p && ( path[0].z() != bub_pos().z()
+                           || rl_dist( path[0], bub_pos() ) <= 1 ) ) {
             // Our path already leads to that point, no need to recalculate
             return true;
         }
     }
 
-    auto new_path = get_map().route( pos(), p, get_legacy_pathfinding_settings( no_bashing ),
-                                     get_legacy_path_avoid() );
+    auto new_path = [&]() {
+        ZoneScopedN( "npc_update_path_route" );
+        return get_map().route( bub_pos(), p, get_legacy_pathfinding_settings( no_bashing ),
+                                get_legacy_path_avoid() );
+    }
+    ();
     if( new_path.empty() ) {
         if( !ai_cache.sound_alerts.empty() ) {
             ai_cache.sound_alerts.erase( ai_cache.sound_alerts.begin() );
             add_msg( m_debug, "failed to path to sound alert %d,%d,%d->%d,%d,%d",
-                     posx(), posy(), posz(), p.x, p.y, p.z );
+                     bub_pos().x(), bub_pos().y(), bub_pos().z(), p.x(), p.y(), p.z() );
         }
         add_msg( m_debug, "Failed to path %d,%d,%d->%d,%d,%d",
-                 posx(), posy(), posz(), p.x, p.y, p.z );
+                 bub_pos().x(), bub_pos().y(), bub_pos().z(), p.x(), p.y(), p.z() );
     }
 
-    while( !new_path.empty() && new_path[0] == pos() ) {
+    while( !new_path.empty() && new_path[0] == bub_pos() ) {
         new_path.erase( new_path.begin() );
     }
 
@@ -2309,34 +2773,71 @@ bool npc::update_path( const tripoint &p, const bool no_bashing, bool force )
     return false;
 }
 
-bool npc::can_open_door( const tripoint &p, const bool inside ) const
+bool npc::can_open_door( const tripoint_bub_ms &p, const bool inside ) const
 {
     return !rules.has_flag( ally_rule::avoid_doors ) && get_map().can_open_door( this, p, inside );
 }
 
-bool npc::can_move_to( const tripoint &p, bool no_bashing ) const
+bool npc::can_move_to( const tripoint_bub_ms &p, bool no_bashing ) const
 {
     map &here = get_map();
     // Allow moving into any bashable spots, but penalize them during pathing
     // Doors are not passable for hallucinations
-    return( rl_dist( pos(), p ) <= 1 && here.has_floor( p ) && !g->is_dangerous_tile( p ) &&
-            ( here.passable( p ) || ( can_open_door( p, !here.is_outside( pos() ) ) && !is_hallucination() ) ||
+    return( rl_dist( bub_pos(), p ) <= 1 && here.has_floor( p ) && !g->is_dangerous_tile( p ) &&
+            ( here.passable( p ) || ( can_open_door( p, !here.is_outside( bub_pos() ) ) &&
+                                      !is_hallucination() ) ||
               ( !no_bashing && here.bash_rating( smash_ability(), p ) > 0 ) )
           );
 }
 
-void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomove )
+void npc::move_to( const tripoint_bub_ms &pt, bool no_bashing, std::set<tripoint_bub_ms> *nomove )
 {
-    tripoint p = pt;
+    auto p = pt;
+
+    const auto hook_results = cata::run_hooks(
+                                  "on_npc_try_move",
+    [ &, this]( sol::table & params ) {
+        params["npc"] = this;
+        params["from"] = cata::detail::lua_coords::to_lua( bub_pos() );
+        params["to"] = cata::detail::lua_coords::to_lua( p );
+        params["movement_mode"] = get_movement_mode();
+        params["via_ramp"] = false;
+        if( is_mounted() ) {
+            params["mounted"] = true;
+            params["mount"] = mounted_creature.get();
+        } else {
+            params["mounted"] = false;
+        }
+    } );
+
+    const auto char_hook_results = cata::run_hooks(
+                                       "on_character_try_move",
+    [ &, this]( sol::table & params ) {
+        params["char"] = static_cast<Character *>( this );
+        params["from"] = cata::detail::lua_coords::to_lua( bub_pos() );
+        params["to"] = cata::detail::lua_coords::to_lua( p );
+        params["movement_mode"] = get_movement_mode();
+        params["via_ramp"] = false;
+        if( is_mounted() ) {
+            params["mounted"] = true;
+            params["mount"] = mounted_creature.get();
+        } else {
+            params["mounted"] = false;
+        }
+    } );
+
+    if( !hook_results.get_or( "allowed", true ) ||
+        !char_hook_results.get_or( "allowed", true ) ) {
+        return;
+    }
+
     map &here = get_map();
-    bool ceiling_blocking_climb = !here.has_floor_or_support( pos() ) ||
-                                  here.has_floor_or_support( p + tripoint_above );
     if( sees_dangerous_field( p )
         || ( nomove != nullptr && nomove->contains( p ) ) ) {
         // Move to a neighbor field instead, if possible.
         // Maybe this code already exists somewhere?
-        auto other_points = here.get_dir_circle( pos(), p );
-        for( const tripoint &ot : other_points ) {
+        auto other_points = here.get_dir_circle( bub_pos(), p );
+        for( const tripoint_bub_ms &ot : other_points ) {
             if( could_move_onto( ot )
                 && ( nomove == nullptr || !nomove->contains( ot ) ) ) {
 
@@ -2349,26 +2850,26 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
     recoil = MAX_RECOIL;
 
     if( has_effect( effect_stunned ) ) {
-        p.x = rng( posx() - 1, posx() + 1 );
-        p.y = rng( posy() - 1, posy() + 1 );
-        p.z = posz();
+        p.x() = rng( bub_pos().x() - 1, bub_pos().x() + 1 );
+        p.y() = rng( bub_pos().y() - 1, bub_pos().y() + 1 );
+        p.z() = bub_pos().z();
     }
 
     // nomove is used to resolve recursive invocation, so reset destination no
     // matter it was changed by stunned effect or not.
     if( nomove != nullptr && nomove->contains( p ) ) {
-        p = pos();
+        p = bub_pos();
     }
 
     // "Long steps" are allowed when crossing z-levels
     // Stairs teleport the player too
-    if( rl_dist( pos(), p ) > 1 && p.z == posz() ) {
+    if( rl_dist( bub_pos(), p ) > 1 && p.z() == bub_pos().z() ) {
         // On the same level? Not so much. Something weird happened
         path.clear();
         move_pause();
     }
 
-    if( here.obstructed_by_vehicle_rotation( pos(), p ) ) {
+    if( here.obstructed_by_vehicle_rotation( bub_pos(), p ) ) {
         move_pause();
         return;
     }
@@ -2407,31 +2908,31 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
         // Let NPCs push each other when non-hostile
         // TODO: Have them attack each other when hostile
         npc *np = dynamic_cast<npc *>( critter );
-        if( np != nullptr && !np->in_sleep_state() ) {
-            std::unique_ptr<std::set<tripoint>> newnomove;
-            std::set<tripoint> *realnomove;
+        if( !is_hallucination() && np != nullptr && !np->in_sleep_state() ) {
+            std::unique_ptr<std::set<tripoint_bub_ms>> newnomove;
+            std::set<tripoint_bub_ms> *realnomove;
             if( nomove != nullptr ) {
                 realnomove = nomove;
             } else {
                 // create the no-move list
-                newnomove = std::make_unique<std::set<tripoint>>();
+                newnomove = std::make_unique<std::set<tripoint_bub_ms>>();
                 realnomove = newnomove.get();
             }
             // other npcs should not try to move into this npc anymore,
             // so infinite loop can be avoided.
-            realnomove->insert( pos() );
+            realnomove->insert( bub_pos() );
             // Don't spam player with messages over followers blunder into each other.
             if( !np->is_following() ) {
                 say( "<let_me_pass>" );
             }
-            np->move_away_from( pos(), true, realnomove );
+            np->move_away_from( bub_pos(), true, realnomove );
             // if we moved NPC, readjust their path, so NPCs don't jostle each other out of their activity paths.
             if( np->attitude == NPCATT_ACTIVITY ) {
-                std::vector<tripoint> activity_route = np->get_auto_move_route();
+                std::vector<tripoint_bub_ms> activity_route = np->get_auto_move_route();
                 if( !activity_route.empty() && !np->has_destination_activity() ) {
-                    tripoint final_destination;
+                    tripoint_bub_ms final_destination;
                     if( destination_point ) {
-                        final_destination = here.getlocal( *destination_point );
+                        final_destination = abs_to_bub( *destination_point );
                     } else {
                         final_destination = activity_route.back();
                     }
@@ -2440,7 +2941,7 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
             }
         }
 
-        if( critter->pos() == p ) {
+        if( critter->bub_pos() == p ) {
             move_pause();
             return;
         }
@@ -2448,7 +2949,7 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
 
     // Boarding moving vehicles is fine, unboarding isn't
     bool moved = false;
-    if( const optional_vpart_position vp = here.veh_at( pos() ) ) {
+    if( const optional_vpart_position vp = here.veh_at( bub_pos() ) ) {
         const optional_vpart_position ovp = here.veh_at( p );
         if( vp->vehicle().is_moving() &&
             ( veh_pointer_or_null( ovp ) != veh_pointer_or_null( vp ) ||
@@ -2458,7 +2959,7 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
         }
     }
 
-    if( p.z != posz() ) {
+    if( p.z() != bub_pos().z() ) {
         // Z-level move
         // For now just teleport to the destination
         // TODO: Make it properly find the tile to move to
@@ -2469,9 +2970,9 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
         moves -= 100;
         moved = true;
     } else if( here.passable( p ) && !here.has_flag( "DOOR", p ) ) {
-        bool diag = trigdist && posx() != p.x && posy() != p.y;
+        bool diag = trigdist && bub_pos().x() != p.x() && bub_pos().y() != p.y();
         if( is_mounted() ) {
-            const double base_moves = run_cost( here.combined_movecost( pos(), p ),
+            const double base_moves = run_cost( here.combined_movecost( bub_pos(), p ),
                                                 diag ) * 100.0 / mounted_creature->get_speed();
             const double encumb_moves = get_weight() / 4800.0_gram;
             moves -= static_cast<int>( std::ceil( base_moves + encumb_moves ) );
@@ -2479,19 +2980,19 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
                 mounted_creature->use_mech_power( -1 );
             }
         } else {
-            moves -= run_cost( here.combined_movecost( pos(), p ), diag );
+            moves -= run_cost( here.combined_movecost( bub_pos(), p ), diag );
         }
         moved = true;
-    } else if( here.can_open_door( this, p, !here.is_outside( pos() ) ) ) {
+    } else if( here.can_open_door( this, p, !here.is_outside( bub_pos() ) ) ) {
         if( !is_hallucination() ) { // hallucinations don't open doors
-            here.open_door( this, p, !here.is_outside( pos() ) );
+            here.open_door( this, p, !here.is_outside( bub_pos() ) );
             moves -= 100;
         } else { // hallucinations teleport through doors
             moves -= 100;
             moved = true;
         }
-    } else if( get_dex() > 1 && here.has_flag_ter_or_furn( "CLIMBABLE", p ) &&
-               !ceiling_blocking_climb ) {
+    } else if( get_dex() > 1 && here.has_floor_or_support( bub_pos() ) &&
+               map_funcs::can_climb_over( here, p ) ) {
         ///\EFFECT_DEX_NPC increases chance to climb CLIMBABLE furniture or terrain
         int climb = get_dex();
         if( one_in( climb ) ) {
@@ -2505,7 +3006,7 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
         }
     } else if( !no_bashing && smash_ability() > 0 && here.is_bashable( p ) &&
                here.bash_rating( smash_ability(), p ) > 0 ) {
-        moves -= !is_armed() ? 80 : primary_weapon().attack_cost() * 0.8;
+        moves -= !is_armed() ? 80 : attack_cost( primary_weapon() ) * 0.8;
         here.bash( p, smash_ability() );
     } else {
         if( attitude == NPCATT_MUG ||
@@ -2518,30 +3019,33 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
     }
 
     if( moved ) {
-        const tripoint old_pos = pos();
-        setpos( p );
+        const auto old_pos = bub_pos();
+        setpos_preserving_movement_state( p );
         set_underwater( g->m.is_divable( p ) );
-        if( old_pos.x - p.x < 0 ) {
+        if( old_pos.x() - p.x() < 0 ) {
             facing = FD_RIGHT;
         } else {
             facing = FD_LEFT;
         }
+        if( is_hallucination() ) {
+            return;
+        }
         if( is_mounted() ) {
-            if( mounted_creature->pos() != pos() ) {
-                mounted_creature->setpos( pos() );
+            if( mounted_creature->bub_pos() != bub_pos() ) {
+                mounted_creature->setpos( bub_pos() );
                 mounted_creature->facing = facing;
                 mounted_creature->process_triggers();
                 here.creature_in_field( *mounted_creature );
                 here.creature_on_trap( *mounted_creature );
             }
         }
-        if( here.has_flag( "UNSTABLE", pos() ) ) {
+        if( here.has_flag( "UNSTABLE", bub_pos() ) ) {
             add_effect( effect_bouldering, 1_turns, bodypart_str_id::NULL_ID() );
         } else if( has_effect( effect_bouldering ) ) {
             remove_effect( effect_bouldering );
         }
 
-        if( here.has_flag_ter_or_furn( TFLAG_NO_SIGHT, pos() ) ) {
+        if( here.has_flag_ter_or_furn( TFLAG_NO_SIGHT, bub_pos() ) ) {
             add_effect( effect_no_sight, 1_turns, bodypart_str_id::NULL_ID() );
         } else if( has_effect( effect_no_sight ) ) {
             remove_effect( effect_no_sight );
@@ -2552,7 +3056,8 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
         }
 
         // Close doors behind self (if you can)
-        if( ( rules.has_flag( ally_rule::close_doors ) && is_player_ally() ) && !is_hallucination() ) {
+        if( ( rules.has_flag( ally_rule::close_doors ) &&
+              is_player_ally() ) && !is_hallucination() ) {
             doors::close_door( here, *this, old_pos );
         }
 
@@ -2561,13 +3066,14 @@ void npc::move_to( const tripoint &pt, bool no_bashing, std::set<tripoint> *nomo
         }
 
         here.creature_on_trap( *this );
+        here.creature_in_field( *this, /*movement_only=*/true );
         here.creature_in_field( *this );
     }
 }
 
 void npc::move_to_next()
 {
-    while( !path.empty() && pos() == path[0] ) {
+    while( !path.empty() && bub_pos() == path[0] ) {
         path.erase( path.begin() );
     }
 
@@ -2579,7 +3085,7 @@ void npc::move_to_next()
     }
 
     move_to( path[0] );
-    if( !path.empty() && pos() == path[0] ) { // Move was successful
+    if( !path.empty() && bub_pos() == path[0] ) { // Move was successful
         path.erase( path.begin() );
     }
 }
@@ -2587,24 +3093,24 @@ void npc::move_to_next()
 void npc::avoid_friendly_fire()
 {
     // TODO: To parameter
-    const tripoint &tar = current_target()->pos();
+    const tripoint_bub_ms &tar = current_target()->bub_pos();
     // Calculate center of weight of friends and move away from that
-    tripoint center;
+    tripoint_bub_ms center;
     for( const auto &fr : ai_cache.friends ) {
         if( shared_ptr_fast<Creature> fr_p = fr.lock() ) {
-            center += fr_p->pos();
+            center += fr_p->bub_pos().raw();
         }
     }
 
     float friend_count = ai_cache.friends.size();
-    center.x = std::round( center.x / friend_count );
-    center.y = std::round( center.y / friend_count );
-    center.z = std::round( center.z / friend_count );
+    center.x() = std::round( center.x() / friend_count );
+    center.y() = std::round( center.y() / friend_count );
+    center.z() = std::round( center.z() / friend_count );
 
-    std::vector<tripoint> candidates = closest_points_first( pos(), 1 );
+    std::vector<tripoint_bub_ms> candidates = closest_points_first( bub_pos(), 1 );
     candidates.erase( candidates.begin() );
     std::sort( candidates.begin(), candidates.end(),
-    [&tar, &center]( const tripoint & l, const tripoint & r ) {
+    [&tar, &center]( const tripoint_bub_ms & l, const tripoint_bub_ms & r ) {
         return ( rl_dist( l, tar ) - rl_dist( l, center ) ) <
                ( rl_dist( r, tar ) - rl_dist( r, center ) );
     } );
@@ -2639,31 +3145,33 @@ void npc::escape_explosion()
     move_away_from( ai_cache.dangerous_explosives, true );
 }
 
-void npc::move_away_from( const tripoint &pt, bool no_bash_atk, std::set<tripoint> *nomove )
+void npc::move_away_from( const tripoint_bub_ms &pt, bool no_bash_atk,
+                          std::set<tripoint_bub_ms> *nomove )
 {
-    tripoint best_pos = pos();
+    auto best_pos = bub_pos();
     int best = -1;
     int chance = 2;
     map &here = get_map();
-    for( const tripoint &p : here.points_in_radius( pos(), 1 ) ) {
+    for( const tripoint_bub_ms &p : here.points_in_radius( bub_pos(), 1 ) ) {
         if( nomove != nullptr && nomove->contains( p ) ) {
             continue;
         }
 
-        if( p == pos() ) {
+        if( p == bub_pos() ) {
             continue;
         }
 
-        if( p == get_player_character().pos() ) {
+        if( p == get_player_character().bub_pos() ) {
             continue;
         }
 
-        const int cost = here.combined_movecost( pos(), p );
+        const int cost = here.combined_movecost( bub_pos(), p );
         if( cost <= 0 ) {
             continue;
         }
 
-        const int dst = std::abs( p.x - pt.x ) + std::abs( p.y - pt.y ) + std::abs( p.z - pt.z );
+        const int dst = std::abs( p.x() - pt.x() ) + std::abs( p.y() - pt.y() ) + std::abs(
+                            p.z() - pt.z() );
         const int val = dst * 1000 / cost;
         if( val > best && can_move_to( p, no_bash_atk ) ) {
             best_pos = p;
@@ -2686,7 +3194,7 @@ void npc::move_pause()
     if( has_new_items ) {
         scan_new_items();
     }
-    if( calendar::once_every( 1_hours ) ) {
+    if( action_time_scale::once_every_this_tick( 1_hours ) ) {
         deactivate_bionic_by_id( bio_soporific );
         for( const bionic_id &bio_id : health_cbms ) {
             activate_bionic_by_id( bio_id );
@@ -2708,7 +3216,8 @@ void npc::move_pause()
     }
 }
 
-static std::optional<tripoint> nearest_passable( const tripoint &p, const tripoint &closest_to )
+static std::optional<tripoint_bub_ms> nearest_passable( const tripoint_bub_ms &p,
+        const tripoint_bub_ms &closest_to )
 {
     map &here = get_map();
     if( here.passable( p ) ) {
@@ -2717,12 +3226,13 @@ static std::optional<tripoint> nearest_passable( const tripoint &p, const tripoi
 
     // We need to path to adjacent tile, not the exact one
     // Let's pick the closest one to us that is passable
-    std::vector<tripoint> candidates = closest_points_first( p, 1 );
-    std::sort( candidates.begin(), candidates.end(), [ closest_to ]( const tripoint & l,
-    const tripoint & r ) {
+    std::vector<tripoint_bub_ms> candidates = closest_points_first( p, 1 );
+    std::sort( candidates.begin(), candidates.end(), [ closest_to ]( const tripoint_bub_ms & l,
+    const tripoint_bub_ms & r ) {
         return rl_dist( closest_to, l ) < rl_dist( closest_to, r );
     } );
-    auto iter = std::find_if( candidates.begin(), candidates.end(), [&here, &p]( const tripoint & pt ) {
+    auto iter = std::find_if( candidates.begin(), candidates.end(), [&here,
+    &p]( const tripoint_bub_ms & pt ) {
         return here.passable( pt ) && !here.obstructed_by_vehicle_rotation( p, pt );
     } );
     if( iter != candidates.end() ) {
@@ -2738,33 +3248,34 @@ void npc::move_away_from( const std::vector<sphere> &spheres, bool no_bashing )
         return;
     }
 
-    tripoint minp( pos() );
-    tripoint maxp( pos() );
+    auto minp = bub_pos();
+    auto maxp = bub_pos();
 
     for( const auto &elem : spheres ) {
-        minp.x = std::min( minp.x, elem.center.x - elem.radius );
-        minp.y = std::min( minp.y, elem.center.y - elem.radius );
-        maxp.x = std::max( maxp.x, elem.center.x + elem.radius );
-        maxp.y = std::max( maxp.y, elem.center.y + elem.radius );
+        minp.x() = std::min( minp.x(), elem.center.x - elem.radius );
+        minp.y() = std::min( minp.y(), elem.center.y - elem.radius );
+        maxp.x() = std::max( maxp.x(), elem.center.x + elem.radius );
+        maxp.y() = std::max( maxp.y(), elem.center.y + elem.radius );
     }
 
-    const tripoint_range<tripoint> range( minp, maxp );
+    const tripoint_range<tripoint_bub_ms> range( minp, maxp );
 
-    std::vector<tripoint> escape_points;
+    std::vector<tripoint_bub_ms> escape_points;
 
     map &here = get_map();
     std::copy_if( range.begin(), range.end(), std::back_inserter( escape_points ),
-    [&here]( const tripoint & elem ) {
+    [&here]( const tripoint_bub_ms & elem ) {
         return here.passable( elem );
     } );
 
-    cata::sort_by_rating( escape_points.begin(), escape_points.end(), [&]( const tripoint & elem ) {
+    cata::sort_by_rating( escape_points.begin(),
+    escape_points.end(), [&]( const tripoint_bub_ms & elem ) {
         const int danger = std::accumulate( spheres.begin(), spheres.end(), 0,
         [&]( const int sum, const sphere & s ) {
-            return sum + std::max( s.radius - rl_dist( elem, s.center ), 0 );
+            return sum + std::max( s.radius - rl_dist( elem.raw(), s.center ), 0 );
         } );
 
-        const int distance = rl_dist( pos(), elem );
+        const int distance = rl_dist( bub_pos(), elem );
         const int move_cost = here.move_cost( elem );
 
         return std::make_tuple( danger, distance, move_cost );
@@ -2773,7 +3284,7 @@ void npc::move_away_from( const std::vector<sphere> &spheres, bool no_bashing )
     for( const auto &elem : escape_points ) {
         update_path( elem, no_bashing );
 
-        if( elem == pos() || !path.empty() ) {
+        if( elem == bub_pos() || !path.empty() ) {
             break;
         }
     }
@@ -2788,7 +3299,7 @@ void npc::move_away_from( const std::vector<sphere> &spheres, bool no_bashing )
 void npc::see_item_say_smth( const itype_id &object, const std::string &smth )
 {
     map &here = get_map();
-    for( const tripoint &p : closest_points_first( pos(), 6 ) ) {
+    for( const tripoint_bub_ms &p : closest_points_first( bub_pos(), 6 ) ) {
         if( here.sees_some_items( p, *this ) && sees( p ) ) {
             for( const item * const &it : here.i_at( p ) ) {
                 if( one_in( 100 ) && ( it->typeId() == object ) ) {
@@ -2819,7 +3330,7 @@ void npc::find_item()
     units::mass   weight_allowed = weight_capacity() - weight_carried();
     // For some reason range limiting by vision doesn't work properly
     const int range = 6;
-    //int range = sight_range( g->light_level( posz() ) );
+    //int range = sight_range( g->light_level( bub_pos().z() ) );
     //range = std::max( 1, std::min( 12, range ) );
 
     static const zone_type_id zone_type_no_npc_pickup( "NO_NPC_PICKUP" );
@@ -2834,14 +3345,14 @@ void npc::find_item()
 
     const auto consider_item =
         [&wanted, &best_value, whitelisting, volume_allowed, weight_allowed, this]
-    ( const item & it, const tripoint & p ) {
+    ( const item & it, const tripoint_bub_ms & p ) {
         if( it.made_of( LIQUID ) ) {
             // Don't even consider liquids.
             return;
         }
         std::vector<npc *> followers;
         for( auto &elem : g->get_follower_list() ) {
-            shared_ptr_fast<npc> npc_to_get = overmap_buffer.find_npc( elem );
+            shared_ptr_fast<npc> npc_to_get = get_overmapbuffer( get_dimension() ).find_npc( elem );
             if( !npc_to_get ) {
                 continue;
             }
@@ -2850,9 +3361,10 @@ void npc::find_item()
         }
         Character &player_character = get_player_character();
         for( auto &elem : followers ) {
-            if( !it.is_owned_by( *this, true ) && ( player_character.sees( this->pos() ) ||
+            if( !it.is_owned_by( *this, true ) && ( player_character.sees( bub_pos() ) ||
                                                     player_character.sees( wanted_item_pos ) ||
-                                                    elem->sees( this->pos() ) || elem->sees( wanted_item_pos ) ) ) {
+                                                    elem->sees( bub_pos() ) ||
+                                                    elem->sees( wanted_item_pos ) ) ) {
                 return;
             }
         }
@@ -2876,9 +3388,11 @@ void npc::find_item()
     // Harvest item doesn't exist, so we'll be checking by its name
     std::string wanted_name;
     const auto consider_terrain =
-    [ this, whitelisting, volume_allowed, &wanted, &wanted_name, &here ]( const tripoint & p ) {
+        [ this, whitelisting, volume_allowed, &wanted,
+          &wanted_name, &here ]( const tripoint_bub_ms & p ) {
         // We only want to pick plants when there are no items to pick
-        if( !whitelisting || wanted != nullptr || !wanted_name.empty() || volume_allowed < 250_ml ) {
+        if( !whitelisting || wanted != nullptr ||
+            !wanted_name.empty() || volume_allowed < 250_ml ) {
             return;
         }
 
@@ -2892,17 +3406,16 @@ void npc::find_item()
         }
     };
 
-    for( const tripoint &p : closest_points_first( pos(), range ) ) {
+    for( const tripoint_abs_ms &p : closest_points_first( abs_pos(), range ) ) {
         // TODO: Make this sight check not overdraw nearby tiles
         // TODO: Optimize that zone check
-        if( is_player_ally() && g->check_zone( zone_type_no_npc_pickup, p ) ) {
+        const auto eq_bub_pos = p - abs_pos() + bub_pos();
+        if( is_player_ally() && g->check_zone( zone_type_no_npc_pickup, eq_bub_pos ) ) {
             continue;
         }
-
-        const tripoint abs_p = global_square_location() - pos() + p;
-        const int prev_num_items = ai_cache.searched_tiles.get( abs_p, -1 );
+        const int prev_num_items = ai_cache.searched_tiles.get( p, -1 );
         // Prefetch the number of items present so we can bail out if we already checked here.
-        const map_stack m_stack = here.i_at( p );
+        const map_stack m_stack = here.i_at( eq_bub_pos );
         int num_items = m_stack.size();
         const optional_vpart_position vp = here.veh_at( p );
         if( vp ) {
@@ -2915,26 +3428,26 @@ void npc::find_item()
         if( prev_num_items == num_items ) {
             continue;
         }
-        auto cache_tile = [this, &abs_p, num_items, &wanted]() {
+        auto cache_tile = [this, &p, num_items, &wanted]() {
             if( wanted == nullptr ) {
-                ai_cache.searched_tiles.insert( 1000, abs_p, num_items );
+                ai_cache.searched_tiles.insert( 1000, p, num_items );
             }
         };
         bool can_see = false;
-        if( here.sees_some_items( p, *this ) && sees( p ) ) {
+        if( here.sees_some_items( eq_bub_pos, *this ) && sees( eq_bub_pos ) ) {
             can_see = true;
             for( const item * const &it : m_stack ) {
-                consider_item( *it, p );
+                consider_item( *it, eq_bub_pos );
             }
         }
 
         // Not cached because it gets checked once and isn't expected to change.
-        if( can_see || sees( p ) ) {
+        if( can_see || sees( eq_bub_pos ) ) {
             can_see = true;
-            consider_terrain( p );
+            consider_terrain( eq_bub_pos );
         }
 
-        if( !vp || vp->vehicle().is_moving() || !( can_see || sees( p ) ) ) {
+        if( !vp || vp->vehicle().is_moving() || !( can_see || sees( eq_bub_pos ) ) ) {
             cache_tile();
             continue;
         }
@@ -2953,7 +3466,7 @@ void npc::find_item()
         }
 
         for( const item * const &it : cargo->vehicle().get_items( cargo->part_index() ) ) {
-            consider_item( *it, p );
+            consider_item( *it, eq_bub_pos );
         }
         cache_tile();
     }
@@ -2970,8 +3483,8 @@ void npc::find_item()
 
     // TODO: Move that check above, make it multi-target pathing and use it
     // to limit tiles available for choice of items
-    const int dist_to_item = rl_dist( wanted_item_pos, pos() );
-    if( const std::optional<tripoint> dest = nearest_passable( wanted_item_pos, pos() ) ) {
+    const int dist_to_item = rl_dist( wanted_item_pos, bub_pos() );
+    if( const std::optional<tripoint_bub_ms> dest = nearest_passable( wanted_item_pos, bub_pos() ) ) {
         update_path( *dest );
     }
 
@@ -2980,7 +3493,7 @@ void npc::find_item()
         fetching_item = false;
     }
 
-    if( fetching_item && rl_dist( wanted_item_pos, pos() ) > 1 && is_walking_with() ) {
+    if( fetching_item && rl_dist( wanted_item_pos, bub_pos() ) > 1 && is_walking_with() ) {
         say( _( "Hold on, I want to pick up that %s." ), wanted_name );
     }
 }
@@ -3015,18 +3528,19 @@ void npc::pick_up_item()
     }
 
     add_msg( m_debug, "%s::pick_up_item(); [%d, %d, %d] => [%d, %d, %d]", name,
-             posx(), posy(), posz(), wanted_item_pos.x, wanted_item_pos.y, wanted_item_pos.z );
-    if( const std::optional<tripoint> dest = nearest_passable( wanted_item_pos, pos() ) ) {
+             bub_pos().x(), bub_pos().y(), bub_pos().z(), wanted_item_pos.x(), wanted_item_pos.y(),
+             wanted_item_pos.z() );
+    if( const std::optional<tripoint_bub_ms> dest = nearest_passable( wanted_item_pos, bub_pos() ) ) {
         update_path( *dest );
     }
 
-    const int dist_to_pickup = rl_dist( pos(), wanted_item_pos );
+    const int dist_to_pickup = rl_dist( bub_pos(), wanted_item_pos );
 
     bool cant_reach = dist_to_pickup > 1 ||
-                      get_map().obstructed_by_vehicle_rotation( pos(), wanted_item_pos );
+                      get_map().obstructed_by_vehicle_rotation( bub_pos(), wanted_item_pos );
     if( cant_reach && !path.empty() ) {
         add_msg( m_debug, "Moving; [%d, %d, %d] => [%d, %d, %d]",
-                 posx(), posy(), posz(), path[0].x, path[0].y, path[0].z );
+                 bub_pos().x(), bub_pos().y(), bub_pos().z(), path[0].x(), path[0].y(), path[0].z() );
 
         move_to_next();
         return;
@@ -3126,7 +3640,7 @@ std::vector<item *> npc_pickup_from_stack( npc &who, T &items )
     return picked_up;
 }
 
-std::vector<item *> npc::pick_up_item_map( const tripoint &where )
+std::vector<item *> npc::pick_up_item_map( const tripoint_bub_ms &where )
 {
     map_stack stack = get_map().i_at( where );
     return npc_pickup_from_stack( *this, stack );
@@ -3183,7 +3697,7 @@ void npc::drop_items( units::mass drop_weight, units::volume drop_volume, int mi
             }
         }
         if( !added_wgt ) {
-            rWgt.emplace_back( wgt_ratio, i );
+            rWgt.emplace_back( ratio_index( wgt_ratio, i ) );
         }
         for( size_t j = 0; j < rVol.size() && !added_vol; j++ ) {
             if( vol_ratio > rVol[j].ratio ) {
@@ -3192,7 +3706,7 @@ void npc::drop_items( units::mass drop_weight, units::volume drop_volume, int mi
             }
         }
         if( !added_vol ) {
-            rVol.emplace_back( vol_ratio, i );
+            rVol.emplace_back( ratio_index( vol_ratio, i ) );
         }
     }
 
@@ -3205,8 +3719,10 @@ void npc::drop_items( units::mass drop_weight, units::volume drop_volume, int mi
         // decreasing that variable is not important.
         int dWeight = units::to_gram<int>( drop_weight ) <= 0 ? -1 :
                       units::to_gram<int>( drop_weight - weight_dropped ) / 250;
-        int dVolume = units::to_milliliter<int>( drop_volume ) <= 0 ? -1 :
-                      units::to_milliliter<int>( drop_volume - volume_dropped ) / 250;
+        const auto d_volume = drop_volume <= 0_ml ? -1 : std::min(
+                                  units::to_milliliter( drop_volume - volume_dropped ) / 250,
+                                  static_cast<decltype( units::to_milliliter( drop_volume ) )>( INT_MAX ) );
+        const auto dVolume = static_cast<int>( d_volume );
         int index;
         // Which is more important, weight or volume?
         if( dWeight > dVolume ) {
@@ -3242,7 +3758,7 @@ void npc::drop_items( units::mass drop_weight, units::volume drop_volume, int mi
             item_name += _( " and " ) + dropped->tname();
         }
         if( !is_hallucination() ) { // hallucinations can't drop real items
-            here.add_item_or_charges( pos(), std::move( dropped ) );
+            here.add_item_or_charges( bub_pos(), std::move( dropped ) );
         }
     }
     // Finally, describe the action if u can see it
@@ -3269,7 +3785,7 @@ bool npc::find_corpse_to_pulp()
     map &here = get_map();
     // Pathing with overdraw can get expensive, limit it
     int path_counter = 4;
-    const auto check_tile = [this, &path_counter, &here]( const tripoint & p ) -> const item * {
+    const auto check_tile = [this, &path_counter, &here]( const tripoint_bub_ms & p ) -> const item * {
         if( !here.sees_some_items( p, *this ) || !sees( p ) )
         {
             return nullptr;
@@ -3306,7 +3822,7 @@ bool npc::find_corpse_to_pulp()
     const int range = 6;
 
     const item *corpse = nullptr;
-    if( pulp_location && square_dist( pos(), *pulp_location ) <= range ) {
+    if( pulp_location && square_dist( bub_pos(), *pulp_location ) <= range ) {
         corpse = check_tile( *pulp_location );
     }
 
@@ -3315,13 +3831,13 @@ bool npc::find_corpse_to_pulp()
 
     if( corpse == nullptr ) {
         // If we're following the player, don't wander off to pulp corpses
-        const tripoint &around = is_walking_with() ? player_character.pos() : pos();
+        const auto &around = is_walking_with() ? player_character.bub_pos() : bub_pos();
         for( item *&location : here.get_active_items_in_radius( around, range,
                 special_item_type::corpse ) ) {
-            corpse = check_tile( location->position() );
+            corpse = check_tile( location->bub_pos() );
 
             if( corpse != nullptr ) {
-                pulp_location.emplace( location->position() );
+                pulp_location.emplace( location->bub_pos() );
                 break;
             }
 
@@ -3344,20 +3860,22 @@ bool npc::do_pulp()
         return false;
     }
 
-    if( rl_dist( *pulp_location, pos() ) > 1 || pulp_location->z != posz() ) {
+    if( rl_dist( *pulp_location, bub_pos() ) > 1 || pulp_location->z() != bub_pos().z() ) {
         return false;
     }
     // TODO: Don't recreate the activity every time
     int old_moves = moves;
     assign_activity( ACT_PULP, calendar::INDEFINITELY_LONG, 0 );
-    activity->placement = get_map().getabs( *pulp_location );
+    activity->placement = bub_to_abs( *pulp_location );
     activity->do_turn( *this );
     return moves != old_moves;
 }
 
 bool npc::do_player_activity()
 {
-    int old_moves = moves;
+    ZoneScopedN( "npc_do_player_activity" );
+
+    const auto old_moves = moves;
     if( moves > 200 && activity && ( activity->is_multi_type() ||
                                      activity->id() == activity_id( "ACT_TIDY_UP" ) ) ) {
         // a huge backlog of a multi-activity type can forever loop
@@ -3376,13 +3894,20 @@ bool npc::do_player_activity()
     // ( even if other move-using things occur inbetween )
     // so here - if no moves are used in a multi-type activity do_turn(), then subtract a nominal amount
     // to satisfy the infinite loop counter.
-    const bool multi_type = activity ? activity->is_multi_type() : false;
-    const int moves_before = moves;
-    while( moves > 0 && activity && *activity ) {
-        activity->do_turn( *this );
-        if( !is_active() ) {
-            return true;
+    const auto multi_type = activity ? activity->is_multi_type() : false;
+    const auto moves_before = moves;
+    {
+        ZoneScopedN( "npc_do_player_activity_loop" );
+        [[maybe_unused]] auto activity_turns = 0;
+        while( moves > 0 && activity && *activity ) {
+            activity->do_turn( *this );
+            activity_turns++;
+            if( !is_active() ) {
+                ZoneValue( activity_turns );
+                return true;
+            }
         }
+        ZoneValue( activity_turns );
     }
     if( multi_type && moves == moves_before ) {
         moves -= 1;
@@ -3394,8 +3919,12 @@ bool npc::do_player_activity()
             backlog.pop_front();
             current_activity_id = activity->id();
         } else {
-            if( is_player_ally() ) {
-                add_msg( m_info, string_format( "%s completed the assigned task.", disp_name() ) );
+            const std::string failure_msg = consume_activity_failure_message();
+            const bool suppressed = consume_suppress_activity_complete_message();
+            if( !failure_msg.empty() ) {
+                add_msg( m_info, failure_msg );
+            } else if( is_player_ally() && !suppressed ) {
+                add_msg( m_info, string_format( _( "%s completed the assigned task." ), disp_name() ) );
             }
             current_activity_id = activity_id::NULL_ID();
             revert_after_activity();
@@ -3410,7 +3939,7 @@ bool npc::do_player_activity()
 bool npc::wield_better_weapon()
 {
     const Creature *critter = current_target();
-    const int dist = critter ? rl_dist( pos(), critter->pos() ) : - 1;
+    const int dist = critter ? rl_dist( bub_pos(), critter->bub_pos() ) : - 1;
 
     if( get_npc_ai_info_cache( npc_ai_info::range ) == dist ) {
         add_msg( m_debug, "Distance unchanged from last check, cancelling." );
@@ -3433,8 +3962,7 @@ bool npc::wield_better_weapon()
 
     const auto compare_weapon =
     [this, &best, &best_dps, can_use_gun, use_silent, dist, &mode_pairs ]( const item & it ) {
-        // If dist is 1 then we're in melee range, so disallow shooting guns.
-        bool gun_usable = can_use_gun && ( dist > 1 || dist == -1 ) && ( !use_silent || it.is_silent() );
+        bool gun_usable = can_use_gun && dist != 0 && ( !use_silent || it.is_silent() );
         double dps = 0.0f;
         auto [mode_id, mode_] = npc_ai::best_mode_for_range( *this, it, dist );
 
@@ -3524,7 +4052,7 @@ bool npc::wield_better_weapon()
             !primary_weapon().gun_set_mode( mode_pairs[primary_weapon().typeId()] ) ) {
             debugmsg( "Failed to set mode for %s", primary_weapon().tname() );
         }
-        if( get_player_character().sees( pos() ) ) {
+        if( get_player_character().sees( bub_pos() ) ) {
             add_msg( m_info, _( "%s activates their %s." ), disp_name(),
                      cbm_toggled->name );
         }
@@ -3559,7 +4087,7 @@ void npc::scan_new_items()
     // TODO: Armor?
 }
 
-static void npc_throw( npc &np, item &it, const tripoint &pos )
+static void npc_throw( npc &np, item &it, const tripoint_bub_ms &pos )
 {
     if( get_player_character().sees( np ) ) {
         add_msg( _( "%1$s throws a %2$s." ), np.name, it.tname() );
@@ -3587,9 +4115,9 @@ bool npc::alt_attack()
         return false;
     }
 
-    tripoint tar = critter->pos();
+    auto tar = critter->bub_pos();
 
-    const int dist = rl_dist( pos(), tar );
+    const int dist = rl_dist( bub_pos(), tar );
     item *used = nullptr;
     // Remember if we have an item that is dangerous to hold
     bool used_dangerous = false;
@@ -3674,9 +4202,9 @@ bool npc::alt_attack()
     map &here = get_map();
     // We need to throw this live (grenade, etc) NOW! Pick another target?
     for( int dist = 2; dist <= conf; dist++ ) {
-        for( const tripoint &pt : here.points_in_radius( pos(), dist ) ) {
+        for( const tripoint_bub_ms &pt : here.points_in_radius( bub_pos(), dist ) ) {
             const monster *const target_ptr = g->critter_at<monster>( pt );
-            int newdist = rl_dist( pos(), pt );
+            int newdist = rl_dist( bub_pos(), pt );
             // TODO: Change "newdist >= 2" to "newdist >= safe_distance(used)"
             if( newdist <= conf && newdist >= 2 && target_ptr &&
                 wont_hit_friend( pt, *used, true ) ) {
@@ -3698,8 +4226,8 @@ bool npc::alt_attack()
      */
     int best_dist = 0;
     for( int dist = 2; dist <= conf; dist++ ) {
-        for( const tripoint &pt : here.points_in_radius( pos(), dist ) ) {
-            int new_dist = rl_dist( pos(), pt );
+        for( const tripoint_bub_ms &pt : here.points_in_radius( bub_pos(), dist ) ) {
+            int new_dist = rl_dist( bub_pos(), pt );
             if( new_dist > best_dist && wont_hit_friend( pt, *used, true ) ) {
                 best_dist = new_dist;
                 tar = pt;
@@ -3716,10 +4244,14 @@ bool npc::alt_attack()
 
 void npc::activate_item( int item_index )
 {
+    if( is_hallucination() ) {
+        move_pause();
+        return;
+    }
     const int oldmoves = moves;
     item &it = i_at( item_index );
     if( it.is_tool() || it.is_food() ) {
-        it.type->invoke( *this, it, pos() );
+        it.type->invoke( *this, it, bub_pos() );
     }
 
     if( moves == oldmoves ) {
@@ -3731,11 +4263,11 @@ void npc::activate_item( int item_index )
 
 void npc::heal_player( Character &patient )
 {
-    int dist = rl_dist( pos(), patient.pos() );
+    int dist = rl_dist( bub_pos(), patient.bub_pos() );
 
     if( dist > 1 ) {
         // We need to move to the player
-        update_path( patient.pos() );
+        update_path( patient.bub_pos() );
         move_to_next();
         return;
     }
@@ -3753,7 +4285,7 @@ void npc::heal_player( Character &patient )
         return;
     }
     if( !is_hallucination() ) {
-        int charges_used = used.type->invoke( *this, used, patient.pos(), "heal" );
+        int charges_used = used.type->invoke( *this, used, patient.bub_pos(), "heal" );
         consume_charges( used, charges_used );
     } else {
         pretend_heal( patient, used );
@@ -3773,6 +4305,10 @@ void npc:: pretend_heal( Character &patient, item &used )
 
 void npc::heal_self()
 {
+    if( is_hallucination() ) {
+        move_pause();
+        return;
+    }
     if( has_effect( effect_asthma ) ) {
         item *treatment = &null_item_reference();
         std::string iusage = "OXYGEN_BOTTLE";
@@ -3785,7 +4321,7 @@ void npc::heal_self()
             treatment = &inv.find_item( inv.position_by_type( itype_smoxygen_tank ) );
         }
         if( !treatment->is_null() ) {
-            treatment->type->invoke( *this, *treatment, pos(), iusage );
+            treatment->type->invoke( *this, *treatment, bub_pos(), iusage );
             consume_charges( *treatment, 1 );
             return;
         }
@@ -3802,7 +4338,7 @@ void npc::heal_self()
     }
     warn_about( "heal_self", 1_turns );
 
-    int charges_used = used.type->invoke( *this, used, pos(), "heal" );
+    int charges_used = used.type->invoke( *this, used, bub_pos(), "heal" );
     if( used.is_medication() ) {
         consume_charges( used, charges_used );
     }
@@ -3810,6 +4346,10 @@ void npc::heal_self()
 
 void npc::use_painkiller()
 {
+    if( is_hallucination() ) {
+        move_pause();
+        return;
+    }
     // First, find the best painkiller for our pain level
     item *it = inv.most_appropriate_painkiller( get_pain() );
 
@@ -3914,6 +4454,10 @@ static float rate_food( const item &it, int want_nutr, int want_quench )
 
 bool npc::consume_food()
 {
+    if( is_hallucination() ) {
+        move_pause();
+        return false;
+    }
     float best_weight = 0.0f;
     int index = -1;
     int want_hunger = std::max<int>( 0, ( max_stored_kcal() - get_stored_kcal() ) / 10 );
@@ -3959,8 +4503,8 @@ void npc::mug_player( Character &mark )
         make_angry();
     }
 
-    if( rl_dist( pos(), mark.pos() ) > 1 ) { // We have to travel
-        update_path( mark.pos() );
+    if( rl_dist( bub_pos(), mark.bub_pos() ) > 1 ) { // We have to travel
+        update_path( mark.bub_pos() );
         move_to_next();
         return;
     }
@@ -4033,7 +4577,7 @@ void npc::mug_player( Character &mark )
 void npc::look_for_player( const Character &sought )
 {
     complain_about( "look_for_player", 5_minutes, "<wait>", false );
-    update_path( sought.pos() );
+    update_path( sought.bub_pos() );
     move_to_next();
     return;
     // The part below is not implemented properly
@@ -4044,7 +4588,7 @@ void npc::look_for_player( const Character &sought )
     }
 
     if (!path.empty()) {
-        const tripoint &dest = path[path.size() - 1];
+        const tripoint_bub_ms &dest = path[path.size() - 1];
         if( !sees( dest ) ) {
             move_to_next();
             return;
@@ -4052,8 +4596,8 @@ void npc::look_for_player( const Character &sought )
         path.clear();
     }
     std::vector<point> possibilities;
-    for (int x = 1; x < MAPSIZE_X; x += 11) { // 1, 12, 23, 34
-        for (int y = 1; y < MAPSIZE_Y; y += 11) {
+    for (int x = 1; x < g_mapsize_x; x += 11) { // 1, 12, 23, 34
+        for (int y = 1; y < g_mapsize_y; y += 11) {
             if( sees( x, y ) ) {
                 possibilities.push_back(point(x, y));
             }
@@ -4066,7 +4610,7 @@ void npc::look_for_player( const Character &sought )
         if (one_in(6)) {
             say("<wait>");
         }
-        update_path( tripoint( random_entry( possibilities ), posz() ) );
+        update_path( tripoint( random_entry( possibilities ), bub_pos().z() ) );
         move_to_next();
     }
     */
@@ -4088,17 +4632,18 @@ void npc::reach_omt_destination()
     if( !omt_path.empty() ) {
         omt_path.clear();
     }
-    map &here = get_map();
     if( is_travelling() ) {
-        guard_pos = here.getabs( pos() );
+        guard_pos = abs_pos();
         goal = no_goal_point;
         if( is_player_ally() ) {
             Character &player_character = get_player_character();
             talk_function::assign_guard( *this );
-            if( rl_dist( player_character.pos(), pos() ) > SEEX * 2 || !player_character.sees( pos() ) ) {
+            if( rl_dist( player_character.bub_pos(), bub_pos() ) > SEEX * 2 ||
+                !player_character.sees( bub_pos() ) ) {
                 if( ( player_character.has_item_with_flag( flag_TWO_WAY_RADIO, true ) ||
-                      player_character.has_bionic( bio_infolink ) ) &&
-                    ( has_item_with_flag( flag_TWO_WAY_RADIO, true ) || has_bionic( bio_infolink ) ) ) {
+                      player_character.has_enchantment_flag( enchantment_flag_id( "RADIO" ) ) ) &&
+                    ( has_item_with_flag( flag_TWO_WAY_RADIO, true ) ||
+                      has_enchantment_flag( enchantment_flag_id( "RADIO" ) ) ) ) {
                     add_msg( m_info, _( "From your two-way radio you hear %s reporting in, "
                                         "'I've arrived, boss!'" ), disp_name() );
                 }
@@ -4111,7 +4656,7 @@ void npc::reach_omt_destination()
             set_mission( NPC_MISSION_GUARD );
             if( !needs.empty() && needs[0] == need_safety ) {
                 // we found our base.
-                base_location = global_omt_location();
+                base_location = abs_omt_pos();
             }
         }
         return;
@@ -4123,8 +4668,8 @@ void npc::reach_omt_destination()
         return;
     }
     // If we are guarding, remember our position in case we get forcibly moved
-    goal = global_omt_location();
-    if( guard_pos == here.getabs( pos() ) ) {
+    goal = abs_omt_pos();
+    if( guard_pos == abs_pos() ) {
         // This is the specific point
         return;
     }
@@ -4132,11 +4677,11 @@ void npc::reach_omt_destination()
     if( path.size() > 1 ) {
         // No point recalculating the path to get home
         move_to_next();
-    } else if( guard_pos != tripoint_min ) {
-        update_path( here.getlocal( guard_pos ) );
+    } else if( guard_pos != tripoint_abs_ms::min() ) {
+        update_path( abs_to_bub( guard_pos ) );
         move_to_next();
     } else {
-        guard_pos = here.getabs( pos() );
+        guard_pos = abs_pos();
     }
 }
 
@@ -4158,14 +4703,7 @@ void npc::set_omt_destination()
         return;
     }
 
-    // all of the following luxuries are at ground level.
-    // so please wallow in hunger & fear if below ground.
-    if( posz() != 0 && !get_map().has_zlevels() ) {
-        goal = no_goal_point;
-        return;
-    }
-
-    tripoint_abs_omt surface_omt_loc = global_omt_location();
+    tripoint_abs_omt surface_omt_loc = abs_omt_pos();
     // We need that, otherwise find_closest won't work properly
     surface_omt_loc.z() = 0;
 
@@ -4198,14 +4736,16 @@ void npc::set_omt_destination()
             find_params.search_range = { 0, 75 };
             find_params.search_layers = omt_find_all_layers;
 
-            goal = overmap_buffer.find_closest( surface_omt_loc, find_params );
+            auto &dim_ob = get_overmapbuffer( get_dimension() );
+            goal = dim_ob.find_closest( surface_omt_loc, find_params );
             npc_need_goal_cache &cache = goal_cache[fulfill];
             cache.goal = goal;
             cache.omt_loc = surface_omt_loc;
         }
         omt_path.clear();
         if( goal != overmap::invalid_tripoint ) {
-            omt_path = overmap_buffer.get_travel_path( surface_omt_loc, goal, overmap_path_params::for_npc() );
+            omt_path = get_overmapbuffer( get_dimension() ).get_travel_path( surface_omt_loc, goal,
+                       overmap_path_params::for_npc() );
         }
         if( !omt_path.empty() ) {
             break;
@@ -4214,12 +4754,13 @@ void npc::set_omt_destination()
 
     // couldn't find any places to go, so go somewhere.
     if( goal == overmap::invalid_tripoint || omt_path.empty() ) {
+        auto &dim_ob = get_overmapbuffer( get_dimension() );
         goal = surface_omt_loc + point( rng( -90, 90 ), rng( -90, 90 ) );
-        omt_path = overmap_buffer.get_travel_path( surface_omt_loc, goal, overmap_path_params::for_npc() );
+        omt_path = dim_ob.get_travel_path( surface_omt_loc, goal, overmap_path_params::for_npc() );
         // try one more time
         if( omt_path.empty() ) {
             goal = surface_omt_loc + point( rng( -90, 90 ), rng( -90, 90 ) );
-            omt_path = overmap_buffer.get_travel_path( surface_omt_loc, goal, overmap_path_params::for_npc() );
+            omt_path = dim_ob.get_travel_path( surface_omt_loc, goal, overmap_path_params::for_npc() );
         }
         if( omt_path.empty() ) {
             goal = no_goal_point;
@@ -4234,9 +4775,11 @@ void npc::set_omt_destination()
 
 void npc::go_to_omt_destination()
 {
+    ZoneScopedN( "npc_go_to_omt_destination" );
+
     map &here = get_map();
     if( ai_cache.guard_pos ) {
-        if( here.getabs( pos() ) == *ai_cache.guard_pos ) {
+        if( abs_pos() == *ai_cache.guard_pos ) {
             path.clear();
             ai_cache.guard_pos = std::nullopt;
             move_pause();
@@ -4249,7 +4792,7 @@ void npc::go_to_omt_destination()
         reach_omt_destination();
         return;
     }
-    const tripoint_abs_omt omt_pos = global_omt_location();
+    const tripoint_abs_omt omt_pos = abs_omt_pos();
     if( goal == omt_pos ) {
         // We're at our desired map square!  Pause to keep the NPC infinite loop counter happy
         move_pause();
@@ -4279,9 +4822,10 @@ void npc::go_to_omt_destination()
         }
     }
     // TODO: fix point types
-    tripoint sm_tri =
-        here.getlocal( project_to<coords::ms>( omt_path.back() ).raw() );
-    tripoint centre_sub = sm_tri + point( SEEX, SEEY );
+    auto sm_tri =
+        abs_to_bub( project_to<coords::ms>( omt_path.back() ) );
+    auto centre_sub = sm_tri + point( SEEX, SEEY );
+    here.clip_to_bounds( centre_sub );
     if( !here.passable( centre_sub ) ) {
         auto candidates = here.points_in_radius( centre_sub, 2 );
         for( const auto &elem : candidates ) {
@@ -4291,7 +4835,14 @@ void npc::go_to_omt_destination()
             }
         }
     }
-    path = here.route( pos(), centre_sub, get_legacy_pathfinding_settings(), get_legacy_path_avoid() );
+    {
+        ZoneScopedN( "npc_goto_destination_route" );
+        path = here.route( bub_pos(), centre_sub, get_legacy_pathfinding_settings(),
+                           get_legacy_path_avoid() );
+    }
+    while( !path.empty() && path.front() == bub_pos() ) {
+        path.erase( path.begin() );
+    }
     add_msg( m_debug, "%s going %s->%s", name, omt_pos.to_string(), goal.to_string() );
 
     if( !path.empty() ) {
@@ -4303,8 +4854,8 @@ void npc::go_to_omt_destination()
 
 void npc::guard_current_pos()
 {
-    goal = global_omt_location();
-    guard_pos = get_map().getabs( pos() );
+    goal = abs_omt_pos();
+    guard_pos = abs_pos();
 }
 
 std::string npc_action_name( npc_action action )
@@ -4429,8 +4980,9 @@ static std::string distance_string( int range )
     }
 }
 
+// This should really be in npctalk.cpp, along with complain_about and complain
 void npc::warn_about( const std::string &type, const time_duration &d, const std::string &name,
-                      int range, const tripoint &danger_pos )
+                      int range, const tripoint_bub_ms &danger_pos )
 {
     std::string snip;
     sounds::sound_t spriority = sounds::sound_t::alert;
@@ -4475,7 +5027,7 @@ void npc::warn_about( const std::string &type, const time_duration &d, const std
     } else {
         const std::string range_str = range < 1 ? "<punc>" :
                                       string_format( _( " %s, %s" ),
-                                              direction_name( direction_from( pos(), danger_pos ) ),
+                                              direction_name( direction_from( bub_pos(), danger_pos ) ),
                                               distance_string( range ) );
         const std::string speech = string_format( _( "%s %s%s" ), snip, name, range_str );
         complain_about( warning_name, d, speech, is_enemy(), spriority );
@@ -4600,7 +5152,11 @@ bool npc::complain()
 
 void npc::do_reload( item &it )
 {
-    item_reload_option reload_opt = character_funcs::select_ammo( *this, it );
+    if( is_hallucination() ) {
+        move_pause();
+        return;
+    }
+    auto reload_opt = reload_selection::prepare( *this, it ).selected;
 
     if( !reload_opt ) {
         debugmsg( "do_reload failed: no usable ammo for %s", it.tname() );
@@ -4631,8 +5187,8 @@ void npc::do_reload( item &it )
 
     if( get_player_character().sees( *this ) ) {
         add_msg( _( "%1$s reloads their %2$s." ), name, it.tname() );
-        sfx::play_variant_sound( "reload", it.typeId().str(), sfx::get_heard_volume( pos() ),
-                                 sfx::get_heard_angle( pos() ) );
+        sfx::play_variant_sound( "reload", it.typeId().str(), sfx::get_heard_volume( bub_pos(), 60 ),
+                                 sfx::get_heard_angle( bub_pos() ) );
     }
 
     // Otherwise the NPC may not equip the weapon until they see danger

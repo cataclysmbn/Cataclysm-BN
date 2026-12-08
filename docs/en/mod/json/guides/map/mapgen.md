@@ -3,7 +3,7 @@
 This guide will cover the basics of mapgen, which files you need to edit, the tags in each file and
 the differences in creating specials or regular city buildings.
 
-[For full technical information about mapgen entries, visit here](../../reference/map/mapgen)
+[For full technical information about mapgen entries, visit here](../../reference/map/mapgen.md)
 
 First, lets cover some basic concepts and the files you'll add or edit.
 
@@ -32,14 +32,14 @@ ground floor mapgen, so it is good practice to include dedicated downstairs if y
 ## The Files & their purpose:
 
 1. You will add a new mapgen file in:
-   [data/json/mapgen](https://github.com/cataclysmbnteam/Cataclysm-BN/tree/main/data/json/mapgen) or
+   [data/json/mapgen](https://github.com/cataclysmbn/Cataclysm-BN/tree/main/data/json/mapgen) or
    one of its sub-folders. If you are using an existing foundation shape for the building, you may
    append it to that building's file.
    - This is the blueprint for the building. It can also hold all the building’s data for adding
      furniture and loot (see palette for an alternative).
 
 2. You will add entries for each z level you create in the appropriate overmap_terrain file
-   ([data/json/overmap/overmap_terrain](https://github.com/cataclysmbnteam/Cataclysm-BN/tree/main/data/json/overmap/overmap_terrain)).
+   ([data/json/overmap/overmap_terrain](https://github.com/cataclysmbn/Cataclysm-BN/tree/main/data/json/overmap/overmap_terrain)).
    - These entries will define what your building looks like in the overmap, its symbol, color, and
      spawn requirements like adding sidewalks, it will also control flags for some mapgen functions.
 
@@ -84,7 +84,7 @@ Before beginning you’ll want to make some decisions:
 ## The mapgen map:
 
 This covers the mapgen file map flags and what they do in layman’s terms. You can get more extensive
-information from [MAPGEN](../../reference/map/mapgen).
+information from [MAPGEN](../../reference/map/mapgen.md).
 
 the mapgen file has some meta data tags and the `"object"` data which defines everything to make the
 map.
@@ -287,7 +287,7 @@ can put any item_group into the machines, like those bullet ones_.
 
 6. Item spawns: There are many ways to place items. This tutorial will only cover explicit symbol
    placement which is the easiest. There is documentation all about loot spawns you can read for
-   further information. See: [ITEM_SPAWN.md](../../reference/items/item_spawn).
+   further information. See: [ITEM_SPAWN.md](../../reference/items/item_spawn.md).
 
 our sample uses "items": for its tag. others include: "place_item", "place_items", "place_loot".
 Some of these allow for individual item placement and others groups, or both. This will be covered
@@ -497,7 +497,7 @@ I have a separate roof document at: [JSON_ROOF_MAPGEN](../json_roof_mapgen.md).
 ## Linking various mapgen maps using multitile_city_buildings.json
 
 This file is found at:
-[data/json/overmap/multitile_city_buildings.json](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/data/json/overmap/multitile_city_buildings.json).
+[data/json/overmap/multitile_city_buildings.json](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/json/overmap/multitile_city_buildings.json).
 
 _Remember this file is for city buildings only, not specials_
 
@@ -535,7 +535,7 @@ A standard entry:
 
 ## Setting overmap spawns using regional_map_settings.json
 
-[data/json/regional_map_settings.json](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/data/json/regional_map_settings.json)
+[data/json/regional_map_settings.json](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/json/regional_map_settings.json)
 
 1. For city buildings and houses you'll scroll down to the `"city":` flag.
 2. Find your appropriate subtag, `"houses"` or `"shops"` usually.
@@ -546,7 +546,7 @@ A standard entry:
 ## Linking and spawning specials:
 
 Put the entry in:
-[data/json/overmap/overmap_special/specials.json](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/data/json/overmap/overmap_special/specials.json).
+[data/json/overmap/overmap_special/specials.json](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/json/overmap/overmap_special/specials.json).
 
 This entry does the job of both the regional_map_settings and multitile_city_buildings plus other
 fun overmap stuff.
@@ -601,7 +601,7 @@ Read: [OVERMAP](../../reference/map/overmap.md) for more details.
 ## Overmap_terrain entries:
 
 Choose a file for your building type at:
-[data/json/overmap/overmap_terrain](https://github.com/cataclysmbnteam/Cataclysm-BN/tree/main/data/json/overmap/overmap_terrain).
+[data/json/overmap/overmap_terrain](https://github.com/cataclysmbn/Cataclysm-BN/tree/main/data/json/overmap/overmap_terrain).
 
 This set of entries defines how your building will look on the overmap. It supports copy-from.
 Example:
@@ -642,7 +642,7 @@ You need one entry per mapgen ID:
    appropriate for your location. Others further define the mapgen, like having sidewalks generate.
 
 For further information see:
-[Overmap Terrain section of OVERMAP](../../reference/map/overmap#overmap-terrain).
+[Overmap Terrain section of OVERMAP](../../reference/map/overmap.md#overmap-terrain).
 
 ## Palettes:
 
@@ -725,13 +725,13 @@ Everything else will look like a series of object entries, for example the roof_
 ```
 
 If you want to look at more complex palettes, the standard_domestic_palette in
-[data/json/mapgen_palettes/house_general_palette.json](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/data/json/mapgen_palettes/house_general_palette.json)
+[data/json/mapgen_palettes/house_general_palette.json](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/json/mapgen_palettes/house_general_palette.json)
 is a good look at a palette designed to work across all CDDA houses. It includes the loot spawns and
 accounts for most furniture that will be used in a house. I also left a list of symbols open to be
 used in the mapgen file for specific location needs.
 
 Finally, the series of house_w palettes at
-[data/json/mapgen_palettes/house_w_palette.json](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/data/json/mapgen_palettes/house_w_palette.json)
+[data/json/mapgen_palettes/house_w_palette.json](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/json/mapgen_palettes/house_w_palette.json)
 are designed to work together for houses using nested mapgen. There is a palette devoted to the
 foundation, another for the nests, and finally another one I've designed for domestic outdoor nested
 chunks.

@@ -1,8 +1,4 @@
----
-title: NPCs
-tableOfContents:
-  maxHeadingLevel: 4
----
+# NPCs
 
 ## Writing Dialogues
 
@@ -15,7 +11,30 @@ talk topic. This goes on until the dialogue is finished, or the NPC turns hostil
 Note that it is perfectly fine to have a response that switches the topic back to itself.
 
 NPC missions are controlled by a separate but related JSON structure and are documented in
-[the missions docs](./missions_json.md).
+[the missions docs](missions_json.md).
+
+## NPC classes
+
+NPC classes are defined as `"type": "npc_class"` entries (see `data/json/npcs/classes.json`).
+
+### "lua_ai"
+
+(string, optional)
+
+If set, runs a Lua function from `game.npc_ai_functions` each NPC turn. The function
+is called with `(npc)` and should return a boolean: `true` means Lua handled the turn and
+the default C++ AI is skipped, `false` or `nil` falls back to the default AI.
+
+```json
+"lua_ai": "my_npc_ai"
+```
+
+```lua
+game.npc_ai_functions["my_npc_ai"] = function(npc)
+  npc:set_moves(0)
+  return true
+end
+```
 
 Two topics are special:
 
@@ -489,6 +508,78 @@ included in the list of possible responses. For possible content see Dialogue Co
 
 ---
 
+## Talk Tags
+
+Talk tags are special strings held between '<' and '>' characters that get dynamically replaced. There are three kinds:
+
+### Special
+
+These are hard-coded to be dynamically filled in.
+
+|
+|----------------------------------------------------------------| ---------------------------------------------------------------------------------------------------------------- |
+| '<yrwp>' | Name of your primary weapon, with 'none' as default if none found. |
+| '<mywp>' | Name of the npcs' primary weapon, with 'fists' as default if none found. |
+| '<ammo>' | Name of your primary weapons' ammo, with 'BADAMMO' as default if not a gun. |
+| '<current_activity>' | Npcs' current activity as a verb, with 'doing this and that' if not doing anything. |
+| '<mypronoun>' | Npcs' pronoun, uppercase. eg. 'He' / 'She' |
+| '<topic_item>' | Item from a repeat response. |
+| '<topic_item_price>' | Price of item from a repeat response. |
+| '<topic_item_my_total_price>' | Price of all items of this type from a repeat response, using the npcs' inventory. |
+| '<topic_item_your_total_price>' | Price of all items of this type from a repeat response, using the players' inventory. |
+| '<interval>' | The time until this npc restocks their item shop |
+
+### Snippets
+
+These are lists of phrases that can be chosen at random. Examples of these are in talk_tags.json
+
+Here's an example taken from that file:
+
+```json
+{
+	"type": "snippet",
+	"category": "<lets_talk>",
+	"//": "NPCs shout these things while approaching the avatar for the first time",
+	"text": [
+		"Wait up, let's talk!",
+		"Hey, I <really> want to talk to you!",
+		"Come on, talk to me!",
+		"Hey <name_g>, let's talk!",
+		"<name_g>, we <really> need to talk!",
+		"Hey, we should talk, <okay>?",
+		"Hey, can we talk for a bit?",
+		"<name_g>!  Wait up!",
+		"Wait up, <okay>?",
+		"Let's talk, <name_g>!",
+		"Look, <name_g><punc> let's talk!",
+		"Hey, what's the rush?  Let's chat a tad."
+	]
+},
+```
+
+As can be seen, it can even reverence other talk tags, since the function loops over the string until no tags remain. Ensure you do not create loops!
+
+### Talk Variables
+
+These are defined either by using lua, or by setting variables via the dialogue system itself.
+Remember that for the purposes of lua, you'll need to have 'npctalk_var_' prepend the key for compatibility.
+In dialogue, all one must do is call the set_var functions as applicable.
+
+Here's an example:
+
+```json
+{
+	"effect": [
+		{ "u_add_var": "player_val", "value": "testing string" },
+		{ "npc_add_var": "npc_test_var", "value": "npc testing string" },
+	],
+},
+```
+
+You could display those later using '<utalk_var_player_val>' and '<npctalk_var_npc_test_var>', displaying 'testing string' and 'npc testing string' respectively.
+
+---
+
 ## Repeat Responses
 
 Repeat responses are responses that should be added to the response list multiple times, once for
@@ -636,8 +727,8 @@ effects should be arranged in a list and are processed in the order listed.
 (optional `assign_mission_target` parameters) | With no other parameters, updates the overmap tile
 at the player's current location with the changes described in `mapgen_update_id` (or for each
 `mapgen_update_id` in the list). The `assign_mission_target` parameters can be used to change the
-location of the overmap tile that gets updated. See [the missions docs](missions_json) for
-`assign_mission_target` parameters and [the mapgen docs](../map/mapgen) for `mapgen_update`.
+location of the overmap tile that gets updated. See [the missions docs](missions_json.md) for
+`assign_mission_target` parameters and [the mapgen docs](../map/mapgen.md) for `mapgen_update`.
 
 ### Deprecated
 
@@ -716,7 +807,7 @@ These conditions can be tested for the player using the `"u_"` form, and for the
 | `"u_has_perception"`<br/> `"npc_has_perception"`       | int           | `true` if the player character's or NPC's perception is at least the value of `u_has_perception` or `npc_has_perception`.                                                                                                                                                                                                                                                                                           |
 | `"u_has_item"`<br/> `"npc_has_item"`                   | string        | `true` if the player character or NPC has something with `u_has_item`'s or `npc_has_item`'s `item_id` in their inventory.                                                                                                                                                                                                                                                                                           |
 | `"u_has_items"`<br/> `"npc_has_item"`                  | dictionary    | `u_has_items` or `npc_has_items` must be a dictionary with an `item` string and a `count` int.<br/> `true` if the player character or NPC has at least `count` charges or counts of `item` in their inventory.                                                                                                                                                                                                      |
-| `"u_has_item_category"`<br/> `"npc_has_item_category"` | string        | `"count": item_count` is an optional field that must be in the same dictionary and defaults to 1 if not specified. `true` if the player or NPC has `item_count` items with the same category as `u_has_item_category` or `npc_has_item_category`.                                                                                                                                                                   |
+| `"u_has_item_category"`<br/> `"npc_has_item_category"` | string        | `"count": item_count` is an optional field that must be in the same dictionary and defaults to 1 if not specified. `true` if the player or NPC has at least `item_count` items with the same category as `u_has_item_category` or `npc_has_item_category`. A stack counts as its number of charges, such as rounds of ammo.                                                                                         |
 | `"u_has_bionics"`<br/> `"npc_has_bionics"`             | string        | `true` if the player or NPC has an installed bionic with an `bionic_id` matching `"u_has_bionics"` or `"npc_has_bionics"`. The special string "ANY" returns true if the player or NPC has any installed bionics.                                                                                                                                                                                                    |
 | `"u_has_effect"`<br/> `"npc_has_effect"`               | string        | `true` if the player character or NPC is under the effect with `u_has_effect` or `npc_has_effect`'s `effect_id`.                                                                                                                                                                                                                                                                                                    |
 | `"u_can_stow_weapon"`<br/> `"npc_can_stow_weapon"`     | simple string | `true` if the player character or NPC is wielding a weapon and has enough space to put it away.                                                                                                                                                                                                                                                                                                                     |

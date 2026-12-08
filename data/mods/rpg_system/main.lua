@@ -1,7 +1,58 @@
 gdebug.log_info("RPG System: Main")
 
+---@class RpgMutationsModule
+---@field Mutation { new: fun(config: RpgMutationConfig): Mutation }
+---@field MUTATIONS table<string, Mutation?>
+---@field ALL_CLASS_IDS MutationBranchId[]
+---@field ALL_TRAIT_IDS MutationBranchId[]
+---@field BASE_CLASS_IDS MutationBranchId[]
+---@field PRESTIGE_CLASS_IDS MutationBranchId[]
+---@field STAT_BONUS_IDS MutationBranchId[]
+---@field PERIODIC_BONUS_IDS MutationBranchId[]
+---@field KILL_MONSTER_BONUS_IDS MutationBranchId[]
+---@field register_mutation fun(mutation: Mutation)
+
+---@class RpgMainMenuItem
+---@field text string
+---@field action string
+
+---@class RpgClassOption
+---@field text string
+---@field desc string
+---@field id MutationBranchId?
+---@field mutation Mutation?
+---@field remove_first MutationBranchId?
+---@field can_select boolean
+---@field index integer
+---@field action string?
+
+---@class RpgTraitOption
+---@field id MutationBranchId?
+---@field name string
+---@field desc string
+---@field can_select boolean
+---@field index integer
+---@field action string?
+
+---@class RpgStatOption
+---@field name string
+---@field desc string
+---@field stat string
+
+---@class RpgHelpOption
+---@field name string
+---@field desc string
+---@field action string
+
+---@class RpgScalingOption
+---@field name string
+---@field desc string
+---@field value integer?
+
+---@type ModRpgSystem
 local mod = game.mod_runtime[game.current_mod]
 local storage = game.mod_storage[game.current_mod]
+---@type RpgMutationsModule
 local mutations = require("rpg_mutations")
 local Mutation = mutations.Mutation
 local MUTATIONS = mutations.MUTATIONS
@@ -28,7 +79,7 @@ local function color_info(text) return color_text(text, "light_cyan") end
 local function color_highlight(text) return color_text(text, "white") end
 
 local function create_progress_bar(current, max, width)
-  width = width or 20
+  width = math.floor(width or 20)
   local filled = math.floor((current / max) * width)
   local empty = width - filled
   local bar = color_good(string.rep("█", filled)) .. color_text(string.rep("░", empty), "dark_gray")
@@ -72,13 +123,14 @@ local LEVELS_PER_TRAIT_SLOT = 5
 -- Function to register a new mutation with the RPG system (can be called by other mods)
 -- config: table with mutation properties (id, type, symbol, requirements, stat_bonuses, etc.)
 -- See rpg_mutations.lua Mutation class for full structure
+---@param config RpgMutationConfig?
 mod.add_mutation = function(config)
   if not config or not config.id then
     gdebug.log_error("RPG System: add_mutation called without valid config or id")
     return false
   end
 
-  if MUTATIONS[config.id] then
+  if MUTATIONS[config.id] ~= nil then
     -- If it's already there, just ignore.
     return false
   end
@@ -109,6 +161,43 @@ end
 
 local function set_char_value(char, key, value) char:set_value(key, tostring(value)) end
 
+local SYSTEM_INTERFACE_ITEM_ID = ItypeId.new("system_interface")
+
+---@param char Character
+local function give_system_interface(char)
+  if char:has_item_with_id(SYSTEM_INTERFACE_ITEM_ID, true) then return end
+
+  char:add_item_with_id(SYSTEM_INTERFACE_ITEM_ID, 1)
+end
+
+local function get_core_stats(character)
+  local level = get_char_value(character, "rpg_level", 0)
+  local level_scaling = get_char_value(character, "rpg_level_scaling", 100) / 100.0
+  local core_str = character:get_str_base() + get_char_value(character, "rpg_assigned_str", 0)
+  local core_dex = character:get_dex_base() + get_char_value(character, "rpg_assigned_dex", 0)
+  local core_int = character:get_int_base() + get_char_value(character, "rpg_assigned_int", 0)
+  local core_per = character:get_per_base() + get_char_value(character, "rpg_assigned_per", 0)
+  for _, mutation_id in ipairs(STAT_BONUS_IDS) do
+    if character:has_trait(mutation_id) then
+      local mutation = MUTATIONS[mutation_id:str()]
+      if not mutation then
+        goto continue_stat_bonus
+      end
+      local bonuses = mutation.stat_bonuses
+      if not bonuses then
+        goto continue_stat_bonus
+      end
+
+      if bonuses.str then core_str = core_str + (math.floor(level * bonuses.str * level_scaling)) end
+      if bonuses.dex then core_dex = core_dex + (math.floor(level * bonuses.dex * level_scaling)) end
+      if bonuses.int then core_int = core_int + (math.floor(level * bonuses.int * level_scaling)) end
+      if bonuses.per then core_per = core_per + (math.floor(level * bonuses.per * level_scaling)) end
+    end
+    ::continue_stat_bonus::
+  end
+  return { str = core_str, dex = core_dex, int = core_int, per = core_per }
+end
+
 -- Common requirement checking and formatting
 local function check_requirements(player, mutation, current_level)
   local reqs = mutation.requirements
@@ -123,11 +212,12 @@ local function check_requirements(player, mutation, current_level)
 
   -- Check stat requirements
   if reqs.stats then
+    local core_stats = get_core_stats(player)
     local stats_map = {
-      STR = player:get_str(),
-      DEX = player:get_dex(),
-      INT = player:get_int(),
-      PER = player:get_per(),
+      STR = math.max(player:get_str(), core_stats.str),
+      DEX = math.max(player:get_dex(), core_stats.dex),
+      INT = math.max(player:get_int(), core_stats.int),
+      PER = math.max(player:get_per(), core_stats.per),
     }
     for stat, required in pairs(reqs.stats) do
       local current = stats_map[stat]
@@ -212,7 +302,7 @@ mod.on_game_started = function()
   set_char_value(player, "rpg_assigned_per", 0)
   set_char_value(player, "rpg_level_scaling", 100)
 
-  player:add_item_with_id(ItypeId.new("system_interface"), 1)
+  give_system_interface(player)
 
   gapi.add_msg(
     MsgType.mixed,
@@ -243,7 +333,7 @@ mod.on_game_load = function()
     set_char_value(player, "rpg_assigned_per", 0)
     set_char_value(player, "rpg_level_scaling", 100)
 
-    player:add_item_with_id(ItypeId.new("system_interface"), 1)
+    give_system_interface(player)
 
     gapi.add_msg(
       MsgType.mixed,
@@ -262,21 +352,24 @@ mod.on_game_load = function()
   gdebug.log_info("RPG System: Loaded character at level " .. level)
 end
 
-mod.on_monster_killed = function(params)
-  local killer = params.killer
-  local monster = params.mon
+---@param params { npc: Npc }
+mod.on_dialogue_end = function(params)
+  local npc = params.npc
+  if not npc then return end
+  if not npc:is_player_ally() then return end
 
-  if not killer or not monster then return end
-  if not killer:is_avatar() then return end
+  give_system_interface(npc)
+end
 
-  local player = killer:as_character()
-  if not player then return end
-
+---@param player Character
+---@param monster_hp integer
+---@param xp_gain number
+local function level_up(player, monster_hp, xp_gain)
   local exp = get_char_value(player, "rpg_exp", 0)
   local old_level = get_char_value(player, "rpg_level", 0)
+  -- only show messages if killer is player-controlled
+  local show_messages = player:is_avatar()
 
-  local monster_hp = monster:get_hp_max()
-  local xp_gain = math.max(1, math.floor(monster_hp / 10))
   exp = exp + xp_gain
   set_char_value(player, "rpg_exp", exp)
 
@@ -289,21 +382,24 @@ mod.on_monster_killed = function(params)
       .. color_good(" ★")
       .. " "
       .. string.format(gettext("You are now %s!"), color_info(gettext("Level") .. " " .. new_level))
-    gapi.add_msg(MsgType.good, level_msg)
 
     -- Calculate trait slots
     local old_max_traits = 1 + math.floor(old_level / LEVELS_PER_TRAIT_SLOT)
     local new_max_traits = 1 + math.floor(new_level / LEVELS_PER_TRAIT_SLOT)
     set_char_value(player, "rpg_max_traits", new_max_traits)
 
-    if new_max_traits > old_max_traits then
-      local traits_gained = new_max_traits - old_max_traits
-      gapi.add_msg(
-        MsgType.good,
-        color_good(vgettext("New trait slot unlocked!", "New trait slots unlocked!", traits_gained))
-          .. " "
-          .. string.format(gettext("You now have %s trait slots."), color_highlight(new_max_traits))
-      )
+    if show_messages then
+      gapi.add_msg(MsgType.good, level_msg)
+
+      if new_max_traits > old_max_traits then
+        local traits_gained = new_max_traits - old_max_traits
+        gapi.add_msg(
+          MsgType.good,
+          color_good(vgettext("New trait slot unlocked!", "New trait slots unlocked!", traits_gained))
+            .. " "
+            .. string.format(gettext("You now have %s trait slots."), color_highlight(new_max_traits))
+        )
+      end
     end
 
     -- Calculate stat points earned by iterating through levels crossed
@@ -316,27 +412,34 @@ mod.on_monster_killed = function(params)
       local stat_points = get_char_value(player, "rpg_stat_points", 0)
       stat_points = stat_points + stat_points_earned
       set_char_value(player, "rpg_stat_points", stat_points)
-      gapi.add_msg(
-        MsgType.good,
-        color_good(
-          string.format(
-            vgettext("✦ %d stat point earned!", "✦ %d stat points earned!", stat_points_earned),
-            stat_points_earned
+
+      if show_messages then
+        gapi.add_msg(
+          MsgType.good,
+          color_good(
+            string.format(
+              vgettext("✦ %d stat point earned!", "✦ %d stat points earned!", stat_points_earned),
+              stat_points_earned
+            )
           )
+            .. " "
+            .. string.format(
+              vgettext("You have %s unassigned stat point.", "You have %s unassigned stat points.", stat_points),
+              color_highlight(stat_points)
+            )
         )
-          .. " "
-          .. string.format(
-            vgettext("You have %s unassigned stat point.", "You have %s unassigned stat points.", stat_points),
-            color_highlight(stat_points)
-          )
-      )
+      end
     end
   end
 
   local xp_needed = rpg_xp_needed(new_level + 1)
   local xp_to_next = xp_needed - exp
   set_char_value(player, "rpg_xp_to_next_level", xp_to_next)
+end
 
+---@param player Character
+---@param monster_hp integer
+local function apply_kill_monster_bonuses(player, monster_hp)
   -- Apply kill monster bonuses (e.g., healing on kill)
   local level = get_char_value(player, "rpg_level", 0)
   local level_scaling = get_char_value(player, "rpg_level_scaling", 100) / 100.0
@@ -344,14 +447,66 @@ mod.on_monster_killed = function(params)
   for _, mutation_id in ipairs(KILL_MONSTER_BONUS_IDS) do
     if player:has_trait(mutation_id) then
       local mutation = MUTATIONS[mutation_id:str()]
+      if not mutation then
+        goto continue_kill_bonus
+      end
       local bonuses = mutation.kill_monster_bonuses
+      if not bonuses then
+        goto continue_kill_bonus
+      end
 
       if bonuses.heal_percent then
         local heal_amount = math.max(1, math.floor(monster_hp * (bonuses.heal_percent * level * level_scaling / 100)))
         player:healall(heal_amount)
       end
     end
+    ::continue_kill_bonus::
   end
+end
+
+---@param killer Creature
+---@param monster_hp integer
+---@param xp_gain number
+local function level_up_allies(killer, monster_hp, xp_gain)
+  local avatar = gapi.get_avatar()
+  if not avatar then return end
+
+  local half_xp_gain = xp_gain / 2
+  if killer:is_avatar() then
+    for _, npc in ipairs(gapi.get_all_npcs()) do
+      if npc:is_player_ally() then level_up(npc, monster_hp, half_xp_gain) end
+    end
+    return
+  end
+
+  if not killer:is_npc() then return end
+
+  local killer_npc = killer:as_npc()
+  if not killer_npc:is_player_ally() then return end
+
+  level_up(avatar, monster_hp, half_xp_gain)
+
+  local killer_id = killer_npc:getID()
+  for _, npc in ipairs(gapi.get_all_npcs()) do
+    if npc:is_player_ally() and npc:getID() ~= killer_id then level_up(npc, monster_hp, half_xp_gain) end
+  end
+end
+
+mod.on_monster_killed = function(params)
+  local killer = params.killer
+  local monster = params.mon
+
+  if not killer or not monster then return end
+
+  local player = killer:as_character()
+  if not player then return end
+
+  local monster_hp = monster:get_hp_max()
+  local xp_gain = math.max(1, math.floor(monster_hp / 10))
+
+  level_up(player, monster_hp, xp_gain)
+  apply_kill_monster_bonuses(player, monster_hp)
+  level_up_allies(killer, monster_hp, xp_gain)
 end
 
 mod.on_character_reset_stats = function(params)
@@ -377,7 +532,13 @@ mod.on_character_reset_stats = function(params)
   for _, mutation_id in ipairs(STAT_BONUS_IDS) do
     if character:has_trait(mutation_id) then
       local mutation = MUTATIONS[mutation_id:str()]
+      if not mutation then
+        goto continue_stat_bonus
+      end
       local bonuses = mutation.stat_bonuses
+      if not bonuses then
+        goto continue_stat_bonus
+      end
 
       if bonuses.str then character:mod_str_bonus(math.floor(level * bonuses.str * level_scaling)) end
       if bonuses.dex then character:mod_dex_bonus(math.floor(level * bonuses.dex * level_scaling)) end
@@ -385,6 +546,7 @@ mod.on_character_reset_stats = function(params)
       if bonuses.per then character:mod_per_bonus(math.floor(level * bonuses.per * level_scaling)) end
       if bonuses.speed then character:mod_speed_bonus(math.floor(level * bonuses.speed * level_scaling)) end
     end
+    ::continue_stat_bonus::
   end
 end
 
@@ -401,7 +563,13 @@ mod.on_every_5_minutes = function()
   for _, mutation_id in ipairs(PERIODIC_BONUS_IDS) do
     if player:has_trait(mutation_id) then
       local mutation = MUTATIONS[mutation_id:str()]
+      if not mutation then
+        goto continue_periodic_bonus
+      end
       local bonuses = mutation.periodic_bonuses
+      if not bonuses then
+        goto continue_periodic_bonus
+      end
 
       if bonuses.fatigue then player:mod_fatigue(math.floor(level * bonuses.fatigue * level_scaling)) end
       if bonuses.stamina then player:mod_stamina(math.floor(level * bonuses.stamina * level_scaling)) end
@@ -415,10 +583,14 @@ mod.on_every_5_minutes = function()
         player:mod_power_level(power_regen)
       end
     end
+    ::continue_periodic_bonus::
   end
 end
 
-mod.open_rpg_menu = function(who, item, pos)
+mod.open_rpg_menu = function(params)
+  local who = params.user
+  local item = params.item
+  local pos = params.pos
   if not who:is_avatar() then return 0 end
 
   local player = who
@@ -483,13 +655,13 @@ mod.open_rpg_menu = function(who, item, pos)
     info_text = info_text
       .. string.format(
         "  %s %s  %s %s  %s %s  %s %s\n",
-        color_text("STR:", "light_gray"),
+        color_text(gettext("STR:"), "light_gray"),
         color_good(str_val),
-        color_text("DEX:", "light_gray"),
+        color_text(gettext("DEX:"), "light_gray"),
         color_good(dex_val),
-        color_text("INT:", "light_gray"),
+        color_text(gettext("INT:"), "light_gray"),
         color_good(int_val),
-        color_text("PER:", "light_gray"),
+        color_text(gettext("PER:"), "light_gray"),
         color_good(per_val)
       )
     if stat_points > 0 then
@@ -507,34 +679,34 @@ mod.open_rpg_menu = function(who, item, pos)
     end
 
     local all_skills = {
-      { name = "Dodge", skill = "dodge" },
-      { name = "Melee", skill = "melee" },
-      { name = "Unarmed", skill = "unarmed" },
-      { name = "Bashing", skill = "bashing" },
-      { name = "Cutting", skill = "cutting" },
-      { name = "Piercing", skill = "stabbing" },
-      { name = "Archery", skill = "archery" },
-      { name = "Marksmanship", skill = "gun" },
-      { name = "Handguns", skill = "pistol" },
-      { name = "Rifles", skill = "rifle" },
-      { name = "Shotguns", skill = "shotgun" },
-      { name = "SMGs", skill = "smg" },
-      { name = "Launchers", skill = "launcher" },
-      { name = "Throwing", skill = "throw" },
-      { name = "Cooking", skill = "cooking" },
-      { name = "Tailoring", skill = "tailor" },
-      { name = "Mechanics", skill = "mechanics" },
-      { name = "Electronics", skill = "electronics" },
-      { name = "Fabrication", skill = "fabrication" },
-      { name = "First Aid", skill = "firstaid" },
-      { name = "Computers", skill = "computer" },
-      { name = "Survival", skill = "survival" },
-      { name = "Trapping", skill = "traps" },
-      { name = "Athletics", skill = "swimming" },
-      { name = "Driving", skill = "driving" },
-      { name = "Bartering", skill = "barter" },
-      { name = "Speech", skill = "speech" },
-      { name = "Spellcraft", skill = "spellcraft" },
+      { name = gettext("Dodge"), skill = "dodge" },
+      { name = gettext("Melee"), skill = "melee" },
+      { name = gettext("Unarmed"), skill = "unarmed" },
+      { name = gettext("Bashing"), skill = "bashing" },
+      { name = gettext("Cutting"), skill = "cutting" },
+      { name = gettext("Piercing"), skill = "stabbing" },
+      { name = gettext("Archery"), skill = "archery" },
+      { name = gettext("Marksmanship"), skill = "gun" },
+      { name = gettext("Handguns"), skill = "pistol" },
+      { name = gettext("Rifles"), skill = "rifle" },
+      { name = gettext("Shotguns"), skill = "shotgun" },
+      { name = gettext("SMGs"), skill = "smg" },
+      { name = gettext("Launchers"), skill = "launcher" },
+      { name = gettext("Throwing"), skill = "throw" },
+      { name = gettext("Cooking"), skill = "cooking" },
+      { name = gettext("Tailoring"), skill = "tailor" },
+      { name = gettext("Mechanics"), skill = "mechanics" },
+      { name = gettext("Electronics"), skill = "electronics" },
+      { name = gettext("Fabrication"), skill = "fabrication" },
+      { name = gettext("First Aid"), skill = "firstaid" },
+      { name = gettext("Computers"), skill = "computer" },
+      { name = gettext("Survival"), skill = "survival" },
+      { name = gettext("Trapping"), skill = "traps" },
+      { name = gettext("Athletics"), skill = "swimming" },
+      { name = gettext("Driving"), skill = "driving" },
+      { name = gettext("Bartering"), skill = "barter" },
+      { name = gettext("Speech"), skill = "speech" },
+      { name = gettext("Spellcraft"), skill = "spellcraft" },
     }
 
     info_text = info_text .. color_highlight(gettext("Skills:")) .. "\n"
@@ -617,6 +789,7 @@ mod.open_rpg_menu = function(who, item, pos)
 
     ui:text(info_text)
 
+    ---@type RpgMainMenuItem[]
     local menu_items = {}
     table.insert(menu_items, { text = gettext("Manage Class"), action = "class" })
 
@@ -648,9 +821,11 @@ mod.open_rpg_menu = function(who, item, pos)
     local choice_index = ui:query()
 
     if choice_index > 0 and choice_index <= #menu_items then
+      ---@type RpgMainMenuItem?
       local chosen = menu_items[choice_index]
-
-      if chosen.action == "class" then
+      if not chosen then
+        keep_open = false
+      elseif chosen.action == "class" then
         mod.manage_class_menu(player)
       elseif chosen.action == "stats" then
         mod.assign_stats_menu(player)
@@ -676,12 +851,16 @@ mod.manage_class_menu = function(player)
   ui:title(gettext("=== Select Class ==="))
   ui:desc_enabled(true)
 
+  ---@type RpgClassOption[]
   local options = {}
   local index = 1
 
   -- Show base classes if player doesn't have a class
   if not has_class(player) then
-    for id, mutation in pairs(MUTATIONS) do
+    for _id, mutation in pairs(MUTATIONS) do
+      if not mutation then
+        goto continue_base_class
+      end
       if mutation.type == "class" and not mutation.is_prestige then
         local mutation_id = mutation:get_mutation_id()
         local class_obj = mutation_id:obj()
@@ -706,40 +885,51 @@ mod.manage_class_menu = function(player)
         })
         index = index + 1
       end
+      ::continue_base_class::
     end
   end
 
   -- Show prestige classes if player has the appropriate base class
-  for id, mutation in pairs(MUTATIONS) do
+  for _id, mutation in pairs(MUTATIONS) do
+    if not mutation then
+      goto continue_prestige_class
+    end
     if mutation.type == "class" and mutation.is_prestige then
-      local base_class_id = MUTATIONS[mutation.base_class]:get_mutation_id()
-      if player:has_trait(base_class_id) then
-        local mutation_id = mutation:get_mutation_id()
-        local class_obj = mutation_id:obj()
-        local can_select, unmet = check_requirements(player, mutation, level)
-
-        local display_text
-        if can_select then
-          display_text = color_good(mutation.symbol .. " [" .. class_obj:name() .. "]")
-            .. color_text(" (Prestige)", "yellow")
-        else
-          display_text = color_text(mutation.symbol .. " [" .. class_obj:name() .. "]", "dark_gray")
-            .. " - "
-            .. format_requirements_list(unmet, true)
+      if mutation.base_class then
+        local base_mutation = MUTATIONS[mutation.base_class]
+        if not base_mutation then
+          goto continue_prestige_class
         end
+        local base_class_id = base_mutation:get_mutation_id()
+        if player:has_trait(base_class_id) then
+          local mutation_id = mutation:get_mutation_id()
+          local class_obj = mutation_id:obj()
+          local can_select, unmet = check_requirements(player, mutation, level)
 
-        table.insert(options, {
-          text = display_text,
-          desc = class_obj:desc(),
-          id = mutation_id,
-          mutation = mutation,
-          remove_first = base_class_id,
-          can_select = can_select,
-          index = index,
-        })
-        index = index + 1
+          local display_text
+          if can_select then
+            display_text = color_good(mutation.symbol .. " [" .. class_obj:name() .. "]")
+              .. color_text(" (Prestige)", "yellow")
+          else
+            display_text = color_text(mutation.symbol .. " [" .. class_obj:name() .. "]", "dark_gray")
+              .. " - "
+              .. format_requirements_list(unmet, true)
+          end
+
+          table.insert(options, {
+            text = display_text,
+            desc = class_obj:desc(),
+            id = mutation_id,
+            mutation = mutation,
+            remove_first = base_class_id,
+            can_select = can_select,
+            index = index,
+          })
+          index = index + 1
+        end
       end
     end
+    ::continue_prestige_class::
   end
 
   -- Show abandon option if player has a class
@@ -773,7 +963,9 @@ mod.manage_class_menu = function(player)
   local choice_index = ui:query()
 
   if choice_index > 0 and choice_index <= #options then
+    ---@type RpgClassOption?
     local chosen = options[choice_index]
+    if not chosen then return end
 
     if not chosen.can_select then
       gapi.add_msg(MsgType.warning, color_warning(gettext("You don't meet the requirements for this class.")))
@@ -817,11 +1009,15 @@ mod.manage_traits_menu = function(player)
   ui:title(string.format(gettext("=== Select Trait (%d/%d) ==="), num_traits, max_traits))
   ui:desc_enabled(true)
 
+  ---@type RpgTraitOption[]
   local traits = {}
   local index = 1
 
   -- Loop through all trait mutations
-  for id, mutation in pairs(MUTATIONS) do
+  for _id, mutation in pairs(MUTATIONS) do
+    if not mutation then
+      goto continue_trait
+    end
     if mutation.type == "trait" then
       local trait_id = mutation:get_mutation_id()
       local already_has = player:has_trait(trait_id)
@@ -855,6 +1051,7 @@ mod.manage_traits_menu = function(player)
       })
       index = index + 1
     end
+    ::continue_trait::
   end
 
   -- Reset Traits option
@@ -896,10 +1093,12 @@ mod.manage_traits_menu = function(player)
   local choice_index = ui:query()
 
   if choice_index > 0 and choice_index <= #traits then
+    ---@type RpgTraitOption?
     local chosen = traits[choice_index]
+    if not chosen then return end
 
     if not chosen.can_select then
-      if chosen.id and player:has_trait(chosen.id) then
+      if chosen.id ~= nil and player:has_trait(chosen.id) then
         gapi.add_msg(MsgType.warning, color_warning(gettext("You already have this trait.")))
       else
         gapi.add_msg(MsgType.warning, color_warning(gettext("You don't meet the requirements for this trait.")))
@@ -951,6 +1150,7 @@ mod.assign_stats_menu = function(player)
   local int_val = player:get_int()
   local per_val = player:get_per()
 
+  ---@type RpgStatOption[]
   local options = {
     {
       name = string.format(gettext("Strength (Current: %d)"), str_val),
@@ -994,11 +1194,13 @@ mod.assign_stats_menu = function(player)
   local choice_index = ui:query()
 
   if choice_index > 0 and choice_index <= #options then
+    ---@type RpgStatOption?
     local chosen = options[choice_index]
+    if not chosen then return end
 
     if chosen.stat == "BACK" then
       return
-    elseif chosen.stat then
+    else
       local key = "rpg_assigned_" .. chosen.stat:lower()
       local current = get_char_value(player, key, 0)
       set_char_value(player, key, current + 1)
@@ -1015,6 +1217,7 @@ mod.show_help_menu = function(player)
   ui:title(gettext("=== [System] Information ==="))
   ui:desc_enabled(true)
 
+  ---@type RpgHelpOption[]
   local options = {
     {
       name = gettext("About the System"),
@@ -1040,7 +1243,9 @@ mod.show_help_menu = function(player)
   local choice_index = ui:query()
 
   if choice_index > 0 and choice_index <= #options then
+    ---@type RpgHelpOption?
     local chosen = options[choice_index]
+    if not chosen then return end
 
     if chosen.action == "back" then
       return
@@ -1057,7 +1262,7 @@ mod.show_about_screen = function(player)
   ui:title(gettext("=== [System] Database Entry ==="))
 
   local help_text = ""
-  help_text = help_text .. color_info("[System]") .. " Protocol IB-73758-R\n"
+  help_text = help_text .. color_info(gettext("[System]")) .. " " .. gettext("Protocol IB-73758-R") .. "\n"
   help_text = help_text
     .. color_text(
       "─────────────────────────────────────────",
@@ -1065,29 +1270,38 @@ mod.show_about_screen = function(player)
     )
     .. "\n\n"
 
-  help_text = help_text .. "Welcome to the " .. color_info("[System]") .. "! You, among\n"
-  help_text = help_text .. "all inhabitants of world IB-73758-R, have\n"
-  help_text = help_text .. "been blessed with a chance at greatness\n"
-  help_text = help_text .. "for your great deeds doing " .. color_warning("[REASON NOT FOUND]") .. ".\n"
-  help_text = help_text .. "Admire below the power made available:\n\n"
+  help_text = help_text
+    .. string.format(
+      gettext(
+        "Welcome to the %s! You, among all inhabitants of world IB-73758-R, have been blessed with a chance at greatness for your great deeds doing %s."
+      ),
+      color_info(gettext("[System]")),
+      color_warning(gettext("[REASON NOT FOUND]"))
+    )
+    .. "\n"
+  help_text = help_text .. gettext("Admire below the power made available:") .. "\n\n"
 
-  help_text = help_text .. color_highlight("PROGRESSION") .. "\n"
-  help_text = help_text .. "• Level 10: Prestige Class unlocks\n"
-  help_text = help_text .. string.format("• +1 stat point per %d levels\n", LEVELS_PER_STAT_POINT)
-  help_text = help_text .. string.format("• +1 trait slot per %d levels\n\n", LEVELS_PER_TRAIT_SLOT)
+  help_text = help_text .. color_highlight(gettext("PROGRESSION")) .. "\n"
+  help_text = help_text .. string.format(gettext("• Level 10: Prestige Class unlocks")) .. "\n"
+  help_text = help_text .. string.format(gettext("• +1 stat point per %d levels"), LEVELS_PER_STAT_POINT) .. "\n"
+  help_text = help_text .. string.format(gettext("• +1 trait slot per %d levels"), LEVELS_PER_TRAIT_SLOT) .. "\n\n"
 
-  help_text = help_text .. color_highlight("BALANCE") .. "\n"
-  help_text = help_text .. "~25 point value (much less early, more late)\n"
-  help_text = help_text .. color_warning("⚠") .. " Not meant to be used with Stats through Kills\n\n"
+  help_text = help_text .. color_highlight(gettext("BALANCE")) .. "\n"
+  help_text = help_text .. gettext("~25 point value (much less early, more late)") .. "\n"
+  help_text = help_text
+    .. color_warning("⚠")
+    .. " "
+    .. gettext("Not meant to be used with Stats through Kills")
+    .. "\n\n"
 
-  help_text = help_text .. color_highlight("PRESTIGE PATHS") .. "\n"
-  help_text = help_text .. "Warrior → Berserker / Guardian\n"
-  help_text = help_text .. "Mage → Mystic / Scholar\n"
-  help_text = help_text .. "Rogue → Acrobat / Assassin\n"
-  help_text = help_text .. "Scout → Ranger / Craftsman\n"
+  help_text = help_text .. color_highlight(gettext("PRESTIGE PATHS")) .. "\n"
+  help_text = help_text .. gettext("Warrior") .. " → " .. gettext("Berserker") .. " / " .. gettext("Guardian") .. "\n"
+  help_text = help_text .. gettext("Mage") .. " → " .. gettext("Mystic") .. " / " .. gettext("Scholar") .. "\n"
+  help_text = help_text .. gettext("Rogue") .. " → " .. gettext("Acrobat") .. " / " .. gettext("Assassin") .. "\n"
+  help_text = help_text .. gettext("Scout") .. " → " .. gettext("Ranger") .. " / " .. gettext("Craftsman") .. "\n"
 
   ui:text(help_text)
-  ui:add(1, color_text("← Back", "light_gray"))
+  ui:add(1, color_text(gettext("← Back"), "light_gray"))
 
   ui:query()
 end
@@ -1111,6 +1325,7 @@ mod.adjust_level_scaling = function(player)
 
   ui:text(info_text)
 
+  ---@type RpgScalingOption[]
   local options = {
     {
       name = gettext("0% (Disable scaling)"),
@@ -1143,7 +1358,9 @@ mod.adjust_level_scaling = function(player)
   local choice_index = ui:query()
 
   if choice_index > 0 and choice_index <= #options then
+    ---@type RpgScalingOption?
     local chosen = options[choice_index]
+    if not chosen then return end
 
     if chosen.value ~= nil then
       set_char_value(player, "rpg_level_scaling", chosen.value)

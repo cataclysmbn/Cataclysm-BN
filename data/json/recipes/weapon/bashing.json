@@ -101,6 +101,32 @@
   },
   {
     "type": "recipe",
+    "result": "bat",
+    "byproducts": [ [ "splinter", 30 ] ],
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_BASHING",
+    "skill_used": "fabrication",
+    "difficulty": 3,
+    "time": "1h",
+    "autolearn": true,
+    "book_learn": [ [ "recipe_melee", 2 ] ],
+    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SANDING", "level": 1 } ],
+    "components": [ [ [ "log", 1 ] ], [ [ "varnish", 2, "LIST" ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "bat_metal",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_BASHING",
+    "skill_used": "fabrication",
+    "difficulty": 3,
+    "time": "1 h 45 m",
+    "book_learn": [ [ "recipe_melee", 3 ] ],
+    "using": [ [ "blacksmithing_intermediate", 2 ] ],
+    "components": [ [ [ "material_aluminium_ingot", 3 ] ] ]
+  },
+  {
+    "type": "recipe",
     "result": "nailbat",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_BASHING",
@@ -120,6 +146,18 @@
     "reversible": true,
     "autolearn": true,
     "components": [ [ [ "bat", 1 ] ], [ [ "wire_barbed", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "bat_metal_bolted",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_BASHING",
+    "skill_used": "fabrication",
+    "difficulty": 2,
+    "time": "15 m",
+    "autolearn": true,
+    "qualities": [ { "id": "DRILL", "level": 1 }, { "id": "WRENCH", "level": 1 } ],
+    "components": [ [ [ "bat_metal", 1 ] ], [ [ "scrap", 4 ] ] ]
   },
   {
     "type": "recipe",
@@ -281,9 +319,10 @@
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_BASHING",
     "skill_used": "fabrication",
-    "difficulty": 7,
+    "difficulty": 4,
     "time": "5 h 40 m",
-    "book_learn": [ [ "textbook_weapeast", 6 ] ],
+    "book_learn": [ [ "textbook_weapeast", 3 ] ],
+    "autolearn": true,
     "qualities": [ { "id": "SAW_W", "level": 1 }, { "id": "CUT", "level": 1 }, { "id": "SANDING", "level": 1 } ],
     "//": "Bokken is a single piece of wood, and the heavy stick just isn't large enough.",
     "components": [

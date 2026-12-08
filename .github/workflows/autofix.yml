@@ -13,38 +13,40 @@ on:
         "**.ts",
         "**.lua",
       ]
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
 
 permissions:
   contents: read
 
 env:
-  DENO_DIR: /home/runner/.cache/deno
+  CLANG_FORMAT_VERSION: "22.1.8"
 
 jobs:
   autofix:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-slim
     permissions:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - run: sudo apt-get install astyle ninja-build gettext
+      - env: { DEBIAN_FRONTEND: noninteractive }
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends astyle gettext cmake ninja-build g++-14 pipx
+          pipx install clang-format==${{ env.CLANG_FORMAT_VERSION }}
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+      - name: Show clang-format version
+        run: clang-format --version
 
       - uses: denoland/setup-deno@v2
-        with: { cache: true }
-
-      - name: cache deno dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.DENO_DIR }}
-          key: deno-${{ hashFiles('deno.lock') }}
-
-      - name: configure cmake for formatting
-        run: cmake --preset lint
 
       - name: format C++ files
-        run: cmake --build build --target astyle
+        run: build-scripts/format-cpp.sh
 
       - name: format Markdown and TypeScript files
         run: deno fmt
@@ -53,7 +55,7 @@ jobs:
         run: deno task dprint fmt
 
       - name: format JSON
-        run: cmake --build build --target style-json-parallel
+        run: build-scripts/format-json.sh
 
       # autofix.ci cannot edit .github directory due to security reasons
       - name: unstage .github
@@ -89,5 +91,85 @@ jobs:
       - name: lint and test typescript files
         run: |
           # deno lint
-          deno test --allow-read
+          test_tmp="$(mktemp -d)"
+          trap 'rm -rf "$test_tmp"' EXIT
+          TMPDIR="$test_tmp" deno test --allow-read --allow-write="$test_tmp" --allow-run --allow-env=npm_package_config_libvips,TILESET_PYTHON --allow-ffi
+
+      - name: check generated semantic PR config
+        run: |
           deno run --allow-read --allow-write scripts/semantic.ts
+          git diff --exit-code -- .github/semantic.yml
+
+  lint:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - if: >-
+          github.event.action == 'opened' ||
+          github.event.action == 'edited' ||
+          github.event.action == 'reopened'
+        uses: scarf005/conventional-prs@v0.5.1
+
+      - name: Comment and close pull request
+        if: >-
+          always() &&
+          ( github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize' ) &&
+          github.event.pull_request.head.ref == github.event.repository.default_branch
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          body="$(cat <<\BODY
+          <!-- reject-main-branch-pr -->
+          This pull request was opened from `main`, which can cause conflicts when updating your fork's `main` branch later. Please open a new pull request from a [feature branch](https://docs.cataclysmbn.org/contribute/contributing/#make-your-changes) instead.
+
+          <details>
+          <summary>How to open a new PR from a branch</summary>
+
+          If your changes are already committed on `main`, create a branch at the same commit and push it:
+
+          ```sh
+          git switch main
+          git switch -c your-branch-name
+          git push -u origin your-branch-name
+          ```
+
+          Then open a new pull request from `your-branch-name` and close this one.
+
+          If `main` should go back to the upstream branch after that, update it separately after confirming your work is safely on the new branch.
+          </details>
+          BODY
+          )"
+          gh pr close "${{ github.event.pull_request.number }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --comment "$body"
+          exit 1
+
+      - uses: actions/labeler@v6
+        if: >-
+          always() &&
+          ( github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize' )
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # label PRs that tick the AI checkbox or have an Assisted-by trailer, and assign them to the reviewer
+      - name: Label AI-assisted PR
+        if: >-
+          always() &&
+          ( github.event.action == 'opened' || github.event.action == 'edited' || github.event.action == 'reopened' || github.event.action == 'synchronize' )
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          REVIEWER: scarf005
+        run: |
+          body_ai="$(gh api "repos/$REPO/pulls/$PR" --jq '(.body // "") | test("(^|\n)\\s*- \\[[xX]\\] This PR used AI assistance")')"
+          commit_ai="$(gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq 'any(.[]; .commit.message | test("(^|\n)Assisted-by:"; "i"))')"
+          case "$body_ai $commit_ai" in *true*) ;; *) exit 0 ;; esac
+          gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=AI" --silent
+          if [ "$AUTHOR" != "$REVIEWER" ]; then
+            gh api "repos/$REPO/issues/$PR/assignees" -f "assignees[]=$REVIEWER" --silent
+          fi

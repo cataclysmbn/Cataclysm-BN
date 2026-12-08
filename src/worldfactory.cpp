@@ -26,12 +26,12 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "name.h"
@@ -161,6 +161,7 @@ void worldfactory::set_active_world( WORLDINFO *new_world )
         active_world = std::make_unique<world>( new_world );
     } else {
         get_options().set_world_options( nullptr );
+        get_options().external_overrides.clear();
         active_world = nullptr;
     }
 }
@@ -180,7 +181,8 @@ void worldfactory::init()
     // create worlds
     for( const auto &world_dir : get_directories_with( qualifiers, PATH_INFO::savedir(), true ) ) {
         // get the save files
-        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false );
+        // Match only the extension. A crash can leave "*.sav.<pid>.temp" files next to the saves.
+        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false, true );
         // split the save file names between the directory and the extension
         for( auto &world_sav_file : world_sav_files ) {
             size_t save_index = world_sav_file.find( SAVE_EXTENSION );
@@ -1318,18 +1320,18 @@ int worldfactory::show_worldgen_tab_confirm( const catacurses::window &win, WORL
                         ctxt.get_desc( "PICK_RANDOM_WORLDNAME" ) );
 
         if( world->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-            mvwprintz( w_confirmation, point( 2, 6 ), c_cyan,
-                       _( "Save Format: Experimental V2 save format" ) );
-        } else {
             mvwprintz( w_confirmation, point( 2, 6 ), c_white,
-                       _( "Save Format: Standard (V1) save format" ) );
+                       _( "Save Format: V2 (Current)" ) );
+        } else {
+            mvwprintz( w_confirmation, point( 2, 6 ), c_light_gray,
+                       _( "Save Format: V1 (Legacy)" ) );
         }
 
         fold_and_print( w_confirmation, point( 2, 8 ), getmaxx( w_confirmation ) - 2, c_light_gray,
-                        _( "<color_cyan>[Experimental]</color> Press [<color_yellow>%s</color>] to toggle save format.\n"
-                           "<color_light_blue>The new format shrinks save files and reduces save corruption, at the cost of "
-                           "slightly slower saves. You can opt into this later by converting an existing world to V2"
-                           " from the main menu. V2 worlds cannot currently be converted back to V1.</color>" ),
+                        _( "Press [<color_yellow>%s</color>] to toggle save format.\n"
+                           "<color_light_blue>V2 format shrinks save files and reduces save corruption. "
+                           "V1 is the legacy format. You can convert existing V1 worlds to V2 from the main menu. "
+                           "V2 worlds cannot currently be converted back to V1.</color>" ),
                         ctxt.get_desc( "TOGGLE_V2_SAVE_FORMAT" ) );
 
         fold_and_print( w_confirmation, point( 2, TERMY / 2 - 2 ), getmaxx( w_confirmation ) - 2,
@@ -1591,7 +1593,12 @@ void worldfactory::delete_world( const std::string &worldname, const bool delete
         remove_directory( worldpath );
         remove_world( worldname );
     } else {
-        get_world( worldname )->world_saves.clear();
+        auto *world = get_world( worldname );
+        world->world_saves.clear();
+        // Recreate the empty database that identifies V2 worlds after removing old data.
+        if( !world->save() ) {
+            debugmsg( "Failed to save world metadata after resetting %s", worldname );
+        }
     }
 }
 

@@ -102,15 +102,14 @@
     "skill_used": "fabrication",
     "time": "10 s",
     "components": [ [ [ "bag_canvas", 1 ] ], [ [ "material_sand", 3000 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "spatula",
     "type": "uncraft",
     "skill_used": "fabrication",
     "time": "2 m",
-    "components": [ [ [ "chunk_rubber", 2 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "components": [ [ [ "chunk_rubber", 2 ] ] ]
   },
   {
     "result": "rubber_slug",
@@ -126,7 +125,7 @@
     "skill_used": "fabrication",
     "time": "10 s",
     "components": [ [ [ "bag_canvas", 1 ] ], [ [ "material_soil", 3 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "bead_bracelet",
@@ -253,6 +252,13 @@
     "time": "30 s",
     "qualities": [ { "id": "HAMMER", "level": 1 } ],
     "components": [ [ [ "gold_small", 3 ] ] ]
+  },
+  {
+    "result": "gold_chain",
+    "type": "uncraft",
+    "time": "30 s",
+    "qualities": [ { "id": "HAMMER", "level": 1 } ],
+    "components": [ [ [ "gold_small", 1 ] ] ]
   },
   {
     "result": "silver_watch",
@@ -489,8 +495,7 @@
     "result": "bindle",
     "type": "uncraft",
     "time": "6 s",
-    "components": [ [ [ "rag", 4 ] ], [ [ "stick", 1 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "components": [ [ [ "rag", 4 ] ], [ [ "stick", 1 ] ] ]
   },
   {
     "result": "binoculars",
@@ -511,14 +516,14 @@
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "paper", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "matches",
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "cardboard", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "broken_EMP_hack",
@@ -573,7 +578,7 @@
       [ [ "targeting_module", 1 ] ],
       [ [ "identification_module", 1 ] ],
       [ [ "omni_wheel", 1 ] ],
-      [ [ "copbot_chassis", 1 ] ],
+      [ [ "policebot_chassis", 1 ] ],
       [ [ "android_arms", 1 ] ],
       [ [ "power_supply", 4 ] ],
       [ [ "solar_cell", 2 ] ],
@@ -747,7 +752,7 @@
       [ [ "targeting_module", 1 ] ],
       [ [ "identification_module", 1 ] ],
       [ [ "omni_wheel", 1 ] ],
-      [ [ "copbot_chassis", 1 ] ],
+      [ [ "policebot_chassis", 1 ] ],
       [ [ "android_arms", 1 ] ],
       [ [ "power_supply", 4 ] ],
       [ [ "solar_cell", 2 ] ],
@@ -803,6 +808,54 @@
     ]
   },
   {
+    "result": "broken_talon_m249",
+    "type": "uncraft",
+    "skill_used": "electronics",
+    "difficulty": 6,
+    "time": "2 h",
+    "using": [ [ "soldering_standard", 20 ], [ "welding_standard", 5 ] ],
+    "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "SAW_M", "level": 1 } ],
+    "components": [
+      [ [ "ai_module", 1 ] ],
+      [ [ "sensor_module", 1 ] ],
+      [ [ "memory_module", 1 ] ],
+      [ [ "pathfinding_module", 1 ] ],
+      [ [ "targeting_module", 1 ] ],
+      [ [ "identification_module", 1 ] ],
+      [ [ "omni_wheel", 1 ] ],
+      [ [ "copbot_chassis", 1 ] ],
+      [ [ "gun_module", 1 ] ],
+      [ [ "power_supply", 4 ] ],
+      [ [ "solar_cell", 2 ] ],
+      [ [ "m249", 1 ] ],
+      [ [ "canister_empty", 1 ] ]
+    ]
+  },
+  {
+    "result": "broken_talon_m2hb",
+    "type": "uncraft",
+    "skill_used": "electronics",
+    "difficulty": 6,
+    "time": "2 h",
+    "using": [ [ "soldering_standard", 20 ], [ "welding_standard", 5 ] ],
+    "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "SAW_M", "level": 1 } ],
+    "components": [
+      [ [ "ai_module", 1 ] ],
+      [ [ "sensor_module", 1 ] ],
+      [ [ "memory_module", 1 ] ],
+      [ [ "pathfinding_module", 1 ] ],
+      [ [ "targeting_module", 1 ] ],
+      [ [ "identification_module", 1 ] ],
+      [ [ "omni_wheel", 1 ] ],
+      [ [ "copbot_chassis", 1 ] ],
+      [ [ "gun_module", 1 ] ],
+      [ [ "power_supply", 4 ] ],
+      [ [ "solar_cell", 2 ] ],
+      [ [ "m2browning", 1 ] ],
+      [ [ "canister_empty", 1 ] ]
+    ]
+  },
+  {
     "result": "broken_skitterbot",
     "type": "uncraft",
     "skill_used": "electronics",
@@ -822,6 +875,34 @@
       [ [ "identification_module", 1 ] ],
       [ [ "power_supply", 1 ] ],
       [ [ "tazer", 2 ] ]
+    ]
+  },
+  {
+    "result": "broken_tankbot",
+    "type": "uncraft",
+    "skill_used": "electronics",
+    "difficulty": 8,
+    "time": "10 h",
+    "using": [ [ "soldering_standard", 30 ], [ "welding_standard", 20 ] ],
+    "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "WRENCH", "level": 1 }, { "id": "SAW_M", "level": 1 } ],
+    "components": [
+      [ [ "ai_module", 1 ] ],
+      [ [ "self_monitoring_module", 1 ] ],
+      [ [ "sensor_module", 1 ] ],
+      [ [ "memory_module", 1 ] ],
+      [ [ "pathfinding_module", 1 ] ],
+      [ [ "identification_module", 1 ] ],
+      [ [ "tank_tread", 1 ] ],
+      [ [ "tankbot_chassis", 1 ] ],
+      [ [ "targeting_module", 1 ] ],
+      [ [ "gun_module", 3 ] ],
+      [ [ "flamethrower", 1 ] ],
+      [ [ "tazer", 1 ] ],
+      [ [ "m4a1", 1 ] ],
+      [ [ "power_supply", 20 ] ],
+      [ [ "storage_battery", 1 ] ],
+      [ [ "plut_cell", 4 ] ],
+      [ [ "mil_plate", 2 ] ]
     ]
   },
   {
@@ -845,7 +926,7 @@
       [ [ "antenna", 1 ] ],
       [ [ "robot_controls", 1 ] ],
       [ [ "omni_wheel", 1 ] ],
-      [ [ "copbot_chassis", 1 ] ]
+      [ [ "policebot_chassis", 1 ] ]
     ]
   },
   {
@@ -869,6 +950,25 @@
       [ [ "power_supply", 1 ] ],
       [ [ "robot_controls", 1 ] ],
       [ [ "turret_chassis", 1 ] ]
+    ]
+  },
+  {
+    "result": "cerberus_laser",
+    "type": "uncraft",
+    "skill_used": "electronics",
+    "difficulty": 6,
+    "time": "45 m",
+    "using": [ [ "soldering_standard", 25 ] ],
+    "qualities": [ { "id": "SCREW", "level": 1 } ],
+    "components": [
+      [ [ "laser_source", 3 ] ],
+      [ [ "amplifier", 6 ] ],
+      [ [ "power_supply", 1 ] ],
+      [ [ "cable", 100 ] ],
+      [ [ "e_scrap", 1 ] ],
+      [ [ "lens", 3 ] ],
+      [ [ "plastic_chunk", 12 ] ],
+      [ [ "scrap", 6 ] ]
     ]
   },
   {
@@ -1450,6 +1550,15 @@
     "components": [ [ [ "alloy_sheet", 10 ] ], [ [ "scrap", 60 ] ], [ [ "steel_chunk", 20 ] ] ]
   },
   {
+    "result": "policebot_chassis",
+    "type": "uncraft",
+    "skill_used": "mechanics",
+    "difficulty": 4,
+    "time": "1 h",
+    "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "SAW_M", "level": 1 } ],
+    "components": [ [ [ "sheet_metal_small", 20 ] ], [ [ "scrap", 60 ] ], [ [ "steel_chunk", 20 ] ] ]
+  },
+  {
     "result": "android_chassis",
     "type": "uncraft",
     "skill_used": "mechanics",
@@ -1517,8 +1626,7 @@
     "type": "uncraft",
     "time": "5 m",
     "qualities": [ { "id": "CUT", "level": 1 } ],
-    "components": [ [ [ "weed", 20 ] ], [ [ "plant_fibre", 100 ] ], [ [ "withered", 1 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "components": [ [ [ "weed", 20 ] ], [ [ "plant_fibre", 100 ] ], [ [ "withered", 1 ] ] ]
   },
   {
     "result": "cantilever_small",
@@ -1889,6 +1997,13 @@
     "flags": [ "BLIND_EASY" ]
   },
   {
+    "result": "aviators",
+    "type": "uncraft",
+    "time": "6 s",
+    "components": [ [ [ "glass_tinted", 1 ] ] ],
+    "flags": [ "BLIND_EASY" ]
+  },
+  {
     "result": "felt_patch",
     "type": "uncraft",
     "time": "6 m",
@@ -1900,7 +2015,7 @@
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "paper", 3 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "fitover_sunglasses",
@@ -1914,21 +2029,21 @@
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "paper", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "evac_pamphlet",
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "paper", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "scorecard",
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "paper", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "foon",
@@ -1982,7 +2097,7 @@
     "components": [ [ [ "glass_shard", 18 ] ] ]
   },
   {
-    "result": "reinforced_glass_pane",
+    "result": "reinforced_glass_sheet",
     "type": "uncraft",
     "time": "2 m",
     "components": [ [ [ "glass_shard", 18 ] ], [ [ "wire", 8 ] ] ]
@@ -2428,14 +2543,14 @@
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "sheet", 1 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "flags": [ "BLIND_EASY" ]
   },
   {
     "result": "many_years_old_newspaper",
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "material_shrd_limestone",
@@ -2482,33 +2597,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
-  },
-  {
-    "result": "mininuke",
-    "type": "uncraft",
-    "time": "3 h",
-    "skill_used": "electronics",
-    "difficulty": 8,
-    "skills_required": [ [ "fabrication", 4 ], [ "mechanics", 6 ] ],
-    "using": [ [ "soldering_standard", 150 ], [ "welding_standard", 6 ] ],
-    "qualities": [
-      { "id": "SCREW", "level": 1 },
-      { "id": "SCREW_FINE", "level": 1 },
-      { "id": "WRENCH", "level": 2 },
-      { "id": "WRENCH_FINE", "level": 1 },
-      { "id": "SAW_M", "level": 2 },
-      { "id": "SAW_M_FINE", "level": 1 }
-    ],
-    "components": [
-      [ [ "cable", 12 ] ],
-      [ [ "chem_rdx", 20 ] ],
-      [ [ "circuit", 6 ] ],
-      [ [ "plut_cell", 6 ] ],
-      [ [ "power_supply", 1 ] ],
-      [ [ "scrap", 200 ] ],
-      [ [ "small_storage_battery", 2 ] ]
-    ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "money_bundle",
@@ -2516,7 +2605,7 @@
     "time": "30 s",
     "//": "18 grams of paper, item is 20 grams",
     "components": [ [ [ "paper", 6 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "coin_quarter",
@@ -2532,7 +2621,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "motor",
@@ -2591,14 +2680,14 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "one_year_old_newspaper",
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "oxy_torch",
@@ -2643,7 +2732,7 @@
     "components": [ [ [ "plastic_chunk", 8 ] ], [ [ "motor_small", 1 ] ], [ [ "scrap", 4 ] ] ]
   },
   {
-    "result": "power_armor_basic",
+    "result": "power_armor_exo_2",
     "type": "uncraft",
     "skill_used": "fabrication",
     "difficulty": 7,
@@ -2656,14 +2745,28 @@
       { "id": "CUT_M", "level": 2 }
     ],
     "components": [
-      [ [ "depowered_armor", 1 ] ],
-      [ [ "steel_armor", 8 ] ],
+      [ [ "depowered_exo", 1 ] ],
       [ [ "power_supply", 6 ] ],
       [ [ "element", 2 ] ],
       [ [ "cable", 12 ] ],
       [ [ "circuit", 6 ] ],
       [ [ "transponder", 1 ] ]
     ]
+  },
+  {
+    "result": "power_armor_plating_2",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "difficulty": 7,
+    "skills_required": [ "electronics", 5 ],
+    "time": "1 h 20 m",
+    "qualities": [
+      { "id": "SAW_M", "level": 1 },
+      { "id": "SCREW", "level": 1 },
+      { "id": "WRENCH", "level": 1 },
+      { "id": "CUT_M", "level": 2 }
+    ],
+    "components": [ [ [ "depowered_plating", 1 ] ], [ [ "steel_armor", 8 ] ] ]
   },
   {
     "result": "power_armor_helmet_basic",
@@ -2689,7 +2792,7 @@
     ]
   },
   {
-    "result": "power_armor_light",
+    "result": "power_armor_exo_3",
     "type": "uncraft",
     "skill_used": "fabrication",
     "difficulty": 6,
@@ -2702,14 +2805,28 @@
       { "id": "CUT_M", "level": 2 }
     ],
     "components": [
-      [ [ "depowered_armor", 1 ] ],
-      [ [ "alloy_sheet", 5 ] ],
+      [ [ "depowered_exo", 1 ] ],
       [ [ "power_supply", 4 ] ],
       [ [ "element", 2 ] ],
       [ [ "cable", 12 ] ],
       [ [ "circuit", 6 ] ],
       [ [ "transponder", 1 ] ]
     ]
+  },
+  {
+    "result": "power_armor_plating_3",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "difficulty": 6,
+    "skills_required": [ "electronics", 4 ],
+    "time": "1 h",
+    "qualities": [
+      { "id": "SAW_M", "level": 1 },
+      { "id": "SCREW", "level": 1 },
+      { "id": "WRENCH", "level": 1 },
+      { "id": "CUT_M", "level": 2 }
+    ],
+    "components": [ [ [ "depowered_plating", 1 ] ], [ [ "alloy_sheet", 5 ] ] ]
   },
   {
     "result": "power_armor_helmet_light",
@@ -2733,7 +2850,7 @@
     ]
   },
   {
-    "result": "power_armor_heavy",
+    "result": "power_armor_exo_1",
     "type": "uncraft",
     "skill_used": "fabrication",
     "difficulty": 8,
@@ -2746,15 +2863,28 @@
       { "id": "CUT_M", "level": 2 }
     ],
     "components": [
-      [ [ "depowered_armor", 1 ] ],
-      [ [ "hard_steel_armor", 12 ] ],
-      [ [ "steel_armor", 6 ] ],
+      [ [ "depowered_exo", 1 ] ],
       [ [ "power_supply", 9 ] ],
       [ [ "element", 2 ] ],
       [ [ "cable", 12 ] ],
       [ [ "circuit", 6 ] ],
       [ [ "transponder", 1 ] ]
     ]
+  },
+  {
+    "result": "power_armor_plating_1",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "difficulty": 8,
+    "skills_required": [ "electronics", 6 ],
+    "time": "1 h 40 m",
+    "qualities": [
+      { "id": "SAW_M", "level": 1 },
+      { "id": "SCREW", "level": 1 },
+      { "id": "WRENCH", "level": 1 },
+      { "id": "CUT_M", "level": 2 }
+    ],
+    "components": [ [ [ "depowered_plating", 1 ] ], [ [ "hard_steel_armor", 12 ] ], [ [ "steel_armor", 6 ] ] ]
   },
   {
     "result": "power_armor_helmet_heavy",
@@ -2884,7 +3014,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "gold_ring",
@@ -2996,7 +3126,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "vehicle_controls",
@@ -3293,21 +3423,20 @@
     "type": "uncraft",
     "time": "10 s",
     "components": [ [ [ "stick", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "straw_doll",
     "type": "uncraft",
     "time": "1 m",
     "components": [ [ [ "straw_pile", 1 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "flags": [ "BLIND_EASY" ]
   },
   {
     "result": "sunglasses",
     "type": "uncraft",
     "time": "6 s",
-    "components": [ [ [ "glass_tinted", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "components": [ [ [ "glass_tinted", 1 ] ] ]
   },
   {
     "result": "eclipse_glasses",
@@ -3321,14 +3450,14 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "survnote",
     "type": "uncraft",
     "time": "6 s",
     "components": [ [ [ "paper", 1 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "talking_doll",
@@ -3380,14 +3509,22 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "usb_drive",
     "type": "uncraft",
     "time": "30 s",
     "qualities": [ { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "RAM", 1 ] ] ]
+    "components": [ [ [ "RAM", 1 ] ], [ [ "e_scrap", 1 ] ], [ [ "plastic_chunk", 1 ] ], [ [ "cable", 1 ] ] ]
+  },
+  {
+    "result": "sd_memory_card",
+    "type": "uncraft",
+    "skill_used": "electronics",
+    "time": "1 m",
+    "qualities": [ { "id": "SCREW_FINE", "level": 1 } ],
+    "components": [ [ [ "processor", 1 ] ], [ [ "RAM", 1 ] ], [ [ "plastic_chunk", 1 ] ] ]
   },
   {
     "result": "vac_sealer",
@@ -3420,7 +3557,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "hinge",
@@ -3527,7 +3664,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "wristwatch",
@@ -3541,7 +3678,7 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 2 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "food_processor",
@@ -3566,6 +3703,13 @@
     "time": "4 m",
     "qualities": [ { "id": "CUT", "level": 1 } ],
     "components": [ [ [ "cardboard", 85 ] ] ]
+  },
+  {
+    "result": "box_huge",
+    "type": "uncraft",
+    "time": "30 m",
+    "qualities": [ { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "cardboard", 1000 ] ] ]
   },
   {
     "result": "box_large",
@@ -3619,7 +3763,7 @@
     "time": "1 s",
     "qualities": [ { "id": "CUT", "level": 1 } ],
     "components": [ [ [ "rag", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "bundle_leather",
@@ -3628,7 +3772,7 @@
     "time": "1 s",
     "qualities": [ { "id": "CUT", "level": 1 } ],
     "components": [ [ [ "leather", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "bundle_wool",
@@ -3637,25 +3781,7 @@
     "time": "1 s",
     "qualities": [ { "id": "CUT", "level": 1 } ],
     "components": [ [ [ "felt_patch", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
-  },
-  {
-    "result": "1st_aid",
-    "type": "uncraft",
-    "time": "6 s",
-    "components": [
-      [ [ "medical_tape", 20 ] ],
-      [ [ "aspirin", 10 ] ],
-      [ [ "disinfectant", 10 ] ],
-      [ [ "saline", 5 ] ],
-      [ [ "bandages", 6 ] ],
-      [ [ "medical_gauze", 6 ] ],
-      [ [ "gloves_medical", 1 ] ],
-      [ [ "mask_dust", 1 ] ],
-      [ [ "scissors", 1 ] ],
-      [ [ "booklet_firstaid", 1 ] ]
-    ],
-    "flags": [ "BLIND_EASY", "UNCRAFT_LIQUIDS_CONTAINED" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "survival_kit",
@@ -3673,7 +3799,7 @@
       [ [ "pocket_survival", 1 ] ],
       [ [ "survival_kit_box", 1 ] ]
     ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "garlic",
@@ -3710,28 +3836,63 @@
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "regionaltransportmap",
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "subwaymap",
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "waterwaymap",
     "type": "uncraft",
     "time": "30 s",
     "components": [ [ [ "paper", 10 ] ] ],
-    "flags": [ "BLIND_EASY" ]
+    "flags": [ "BLIND_NO_EFFECT" ]
+  },
+  {
+    "result": "urbexmap",
+    "type": "uncraft",
+    "time": "30 s",
+    "components": [ [ [ "paper", 10 ] ] ],
+    "flags": [ "BLIND_NO_EFFECT" ]
+  },
+  {
+    "result": "satellitemap",
+    "type": "uncraft",
+    "time": "30 s",
+    "components": [ [ [ "paper", 10 ] ] ],
+    "flags": [ "BLIND_NO_EFFECT" ]
+  },
+  {
+    "result": "labmap",
+    "type": "uncraft",
+    "time": "30 s",
+    "components": [ [ [ "paper", 10 ] ] ],
+    "flags": [ "BLIND_NO_EFFECT" ]
+  },
+  {
+    "result": "sewermap",
+    "type": "uncraft",
+    "time": "30 s",
+    "components": [ [ [ "paper", 10 ] ] ],
+    "flags": [ "BLIND_NO_EFFECT" ]
+  },
+  {
+    "result": "cavemap",
+    "type": "uncraft",
+    "time": "30 s",
+    "components": [ [ [ "paper", 10 ] ] ],
+    "flags": [ "BLIND_NO_EFFECT" ]
   },
   {
     "result": "spectrophotometer",
@@ -5832,5 +5993,168 @@
       [ [ "scrap", 2 ] ],
       [ [ "plut_cell", 1 ] ]
     ]
+  },
+  {
+    "result": "weightbench",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "WRENCH", "level": 1 } ],
+    "components": [ [ [ "pipe", 1 ] ], [ [ "steel_chunk", 1 ] ], [ [ "scrap", 6 ] ], [ [ "lead", 2000 ] ] ]
+  },
+  {
+    "result": "ballmachine",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "WRENCH", "level": 1 } ],
+    "components": [ [ [ "scrap", 10 ] ], [ [ "steel_chunk", 1 ] ], [ [ "pipe", 1 ] ] ]
+  },
+  {
+    "result": "table_pool",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "PRY", "level": 1 } ],
+    "components": [ [ [ "2x4", 4 ] ], [ [ "felt_patch", 4 ] ], [ [ "wood_panel", 1 ] ], [ [ "nail", 10 ] ] ]
+  },
+  {
+    "result": "arcade",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "SCREW", "level": 1 } ],
+    "components": [
+      [ [ "television", 1 ] ],
+      [ [ "plastic_chunk", 6 ] ],
+      [ [ "circuit", 6 ] ],
+      [ [ "2x4", 8 ] ],
+      [ [ "nail", 16 ] ],
+      [ [ "cable", 20 ] ],
+      [ [ "power_supply", 2 ] ],
+      [ [ "RAM", 4 ] ]
+    ]
+  },
+  {
+    "result": "pinball",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "SCREW", "level": 1 } ],
+    "components": [
+      [ [ "scrap", 6 ] ],
+      [ [ "plastic_chunk", 5 ] ],
+      [ [ "circuit", 1 ] ],
+      [ [ "2x4", 4 ] ],
+      [ [ "nail", 12 ] ],
+      [ [ "cable", 15 ] ],
+      [ [ "power_supply", 1 ] ],
+      [ [ "RAM", 1 ] ],
+      [ [ "pipe", 2 ] ],
+      [ [ "glass_sheet", 1 ] ],
+      [ [ "bearing", 16 ] ]
+    ]
+  },
+  {
+    "result": "ergometer",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "WRENCH", "level": 1 } ],
+    "components": [
+      [ [ "foot_crank", 1 ] ],
+      [ [ "plastic_chunk", 10 ] ],
+      [ [ "scrap", 4 ] ],
+      [ [ "chain", 1 ] ],
+      [ [ "pipe", 5 ] ],
+      [ [ "saddle", 1 ] ],
+      [ [ "wheel_small", 1 ] ],
+      [ [ "small_lcd_screen", 1 ] ],
+      [ [ "processor", 1 ] ],
+      [ [ "RAM", 1 ] ]
+    ]
+  },
+  {
+    "result": "treadmill",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "WRENCH", "level": 1 } ],
+    "components": [
+      [ [ "plastic_chunk", 14 ] ],
+      [ [ "chunk_rubber", 20 ] ],
+      [ [ "scrap", 5 ] ],
+      [ [ "pipe", 4 ] ],
+      [ [ "small_lcd_screen", 1 ] ],
+      [ [ "RAM", 1 ] ]
+    ]
+  },
+  {
+    "result": "heavybag",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "chain", 3 ] ], [ [ "leather", 15 ] ], [ [ "rag", 20 ] ], [ [ "material_sand", 2000 ] ] ]
+  },
+  {
+    "result": "strippole",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "WRENCH", "level": 1 } ],
+    "components": [ [ [ "scrap", 2 ] ], [ [ "nail", 8 ] ], [ [ "pipe", 2 ] ] ]
+  },
+  {
+    "result": "table_roul",
+    "type": "uncraft",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "PRY", "level": 1 } ],
+    "components": [ [ [ "2x4", 4 ] ], [ [ "felt_patch", 4 ] ], [ [ "wood_panel", 1 ] ], [ [ "nail", 10 ] ], [ [ "scrap", 2 ] ] ]
+  },
+  {
+    "result": "broken_uafv_xm246e1",
+    "type": "uncraft",
+    "skill_used": "electronics",
+    "difficulty": 7,
+    "time": "2 h",
+    "using": [ [ "soldering_standard", 40 ], [ "welding_standard", 10 ] ],
+    "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "SAW_M", "level": 1 } ],
+    "components": [
+      [ [ "ai_module", 1 ] ],
+      [ [ "sensor_module", 1 ] ],
+      [ [ "memory_module", 1 ] ],
+      [ [ "pathfinding_module", 1 ] ],
+      [ [ "identification_module", 1 ] ],
+      [ [ "tread3", 4 ] ],
+      [ [ "hdframe", 4 ] ],
+      [ [ "motor_super", 1 ] ],
+      [ [ "storage_battery", 1 ] ],
+      [ [ "power_supply", 4 ] ],
+      [ [ "solar_panel", 2 ] ],
+      [ [ "turret_chassis", 1 ] ],
+      [ [ "gun_module", 1 ] ],
+      [ [ "tank_gun_auto", 1 ] ]
+    ]
+  },
+  {
+    "result": "wooden_plane_kit",
+    "type": "uncraft",
+    "time": "10 m",
+    "//": "Contains enough raw material to make and install 1 propeller, 1 wooden frame, 10 light wooden frames, and 10 wooden aerofoils.  Just needs sheets for the aerofoils, since not all kits include covering and that'd inflate the item size even more.",
+    "components": [
+      [ [ "2x4", 80 ] ],
+      [ [ "nail", 500 ] ],
+      [ [ "rope_30", 4 ] ],
+      [ [ "chain", 1 ] ],
+      [ [ "steel_chunk", 2 ] ],
+      [ [ "glass_sheet", 1 ] ],
+      [ [ "wheel_mount_light", 3 ] ],
+      [ [ "wheel_small", 3 ] ],
+      [ [ "reference_aircraft", 1 ] ],
+      [ [ "box_large", 6 ] ]
+    ],
+    "flags": [ "BLIND_NO_EFFECT" ]
   }
 ]

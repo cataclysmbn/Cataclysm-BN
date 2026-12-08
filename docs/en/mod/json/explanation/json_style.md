@@ -1,10 +1,4 @@
----
-title: JSON Style Guide
-sidebar:
-  badge:
-    text: Unstable
-    variant: caution
----
+# JSON Style Guide (Unstable)
 
 Like in [C++ Code Style](../../../dev/explanation/code_style.md), the JSON styling policy is to
 update JSON as it is added or edited, and in relatively small chunks otherwise in order to prevent
@@ -16,7 +10,7 @@ DDA wrote their own JSON parser. It lives in `tools/format/format.cpp` and it le
 `src/json.cpp`to parse and emit JSON.
 
 This isn't optimal solution as it makes using existing JSON formatters (e.g `deno fmt`) impossible,
-but [last attempt](https://github.com/cataclysmbnteam/Cataclysm-BN/pull/3118) proved that the
+but [last attempt](https://github.com/cataclysmbn/Cataclysm-BN/pull/3118) proved that the
 disadvantages outweighed possible benefits.
 
 ## JSON Example
@@ -59,8 +53,8 @@ or entries.
 
 ## Formatting tool
 
-The formatting tool can be invoked via the Makefile, directly as `tools/format/json_formatter.cgi`
-(built via `make style-json`), or via cgi at http://dev.narc.ro/cataclysm/format.html
+The formatting tool can be invoked through the CMake `style-json` target, directly as
+`tools/format/json_formatter.cgi`, or via cgi at http://dev.narc.ro/cataclysm/format.html
 
 If you're using the Visual Studio solution, you can configure Visual Studio with commands to format
 all of the JSON in the project.
@@ -90,4 +84,5 @@ drag&drop: drag the json file onto the `json_formatter` icon, then wait a few se
 
 ### On *nix
 
-Run `make style-json` in main repo directory.
+Run `just fmt-json` in the main repo directory. If `just` is unavailable, run
+`build-scripts/format-json.sh` instead.

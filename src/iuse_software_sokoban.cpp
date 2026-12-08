@@ -13,8 +13,8 @@
 #include "fstream_utils.h"
 #include "input.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
+#include "utils/path_info.h"
+#include "math/point.h"
 #include "translations.h"
 #include "ui_manager.h"
 
@@ -301,8 +301,8 @@ int sokoban_game::start_game()
         }
 
         bMoved = false;
-        if( const std::optional<tripoint> vec = ctxt.get_direction( action ) ) {
-            dir = vec->xy();
+        if( const std::optional<tripoint_rel_ms> vec = ctxt.get_direction( action ) ) {
+            dir = vec->xy().raw();
             bMoved = true;
         } else if( action == "QUIT" ) {
             return iScore;

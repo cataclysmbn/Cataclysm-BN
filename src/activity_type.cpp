@@ -6,15 +6,18 @@
 
 #include "activity_actor.h"
 #include "activity_handlers.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "flag.h"
+#include "utils/enum_conversions.h"
 #include "json.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
-
+#include "game.h"
+#include "player_activity.h"
+#include "item.h"
 // activity_type functions
 static std::map< activity_id, activity_type > activity_type_all;
 
@@ -39,6 +42,25 @@ bool string_id<activity_type>::is_valid() const
     return found != activity_type_all.end();
 }
 
+namespace io
+{
+template<>
+std::string enum_to_string<activity_bubble_effect>( activity_bubble_effect data )
+{
+    switch( data ) {
+        // *INDENT-OFF*
+        case activity_bubble_effect::none:   return "none";
+        case activity_bubble_effect::mobile: return "mobile";
+        case activity_bubble_effect::idle:   return "idle";
+        case activity_bubble_effect::last:   break;
+        // *INDENT-ON*
+    }
+    debugmsg( "Invalid activity_bubble_effect", data );
+    return "none";
+}
+} // namespace io
+
+
 
 void activity_type::load( const JsonObject &jo )
 {
@@ -55,6 +77,12 @@ void activity_type::load( const JsonObject &jo )
     assign( jo, "auto_needs", result.auto_needs, false );
     assign( jo, "morale_blocked", result.morale_blocked_, false );
     assign( jo, "verbose_tooltip", result.verbose_tooltip_, false );
+    assign( jo, "rest_amount", result.rest_amount_, false );
+    assign( jo, "suppress_comfort_lines", result.suppress_comfort_lines_, false );
+    result.bubble_effect_ = jo.get_enum_value<activity_bubble_effect>( "bubble_size_effect",
+                            activity_bubble_effect::none );
+    result.time_skip_ = jo.get_bool( "time_skip",
+                                     result.bubble_effect_ == activity_bubble_effect::idle );
     if( jo.has_member( "complex_moves" ) ) {
         result.complex_moves_ = true;
         auto c_moves = jo.get_object( "complex_moves" );
@@ -200,6 +228,12 @@ bool activity_type::call_finish( player_activity *act, player *p ) const
         pair->second( act, p );
         // kill activity sounds at finish
         sfx::end_activity_sounds();
+        if( !act->get_tools().empty() ) {
+            auto &tool = *act->get_tools().front();
+            if( tool.has_flag( flag_TEMPORARY_ITEM ) ) {
+                g->remove_fake_item( &tool );
+            }
+        }
         return true;
     }
     return false;

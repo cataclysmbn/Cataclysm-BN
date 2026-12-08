@@ -157,6 +157,18 @@
     "seals": true
   },
   {
+    "id": "bag_zipper_small",
+    "copy-from": "bag_zipper",
+    "type": "CONTAINER",
+    "category": "container",
+    "name": { "str": "small resealable plastic bag" },
+    "looks_like": "bag_plastic",
+    "description": "A small plastic bag with a zipper closure that lets it be resealed.  Essentially trash, though could carry liquids in a pinch.",
+    "watertight": true,
+    "seals": true,
+    "contains": "1 L"
+  },
+  {
     "id": "bag_body_bag",
     "type": "CONTAINER",
     "category": "container",
@@ -173,6 +185,7 @@
     "symbol": ")",
     "color": "dark_gray",
     "contains": "100 L",
+    "seals": true,
     "flags": [ "TRADER_AVOID" ]
   },
   {
@@ -310,6 +323,26 @@
     "watertight": true
   },
   {
+    "id": "squeeze_tube",
+    "type": "CONTAINER",
+    "category": "container",
+    "name": { "str": "squeeze tube" },
+    "description": "A resealable squeeze tube, holds 250 ml of liquid.",
+    "weight": "8 g",
+    "volume": "100 ml",
+    "price": "0 cent",
+    "price_postapoc": "0 cent",
+    "to_hit": 1,
+    "material": "plastic",
+    "symbol": "t",
+    "color": "white",
+    "contains": "250 ml",
+    "seals": true,
+    "watertight": true,
+    "rigid": false,
+    "looks_like": "superglue"
+  },
+  {
     "id": "bowl_clay",
     "type": "CONTAINER",
     "category": "container",
@@ -342,7 +375,8 @@
     "material": "paper",
     "symbol": ")",
     "color": "white",
-    "contains": "84 ml"
+    "contains": "84 ml",
+    "seals": true
   },
   {
     "id": "box_small",
@@ -357,7 +391,8 @@
     "material": "cardboard",
     "symbol": ")",
     "color": "brown",
-    "contains": "1 L"
+    "contains": "1 L",
+    "seals": true
   },
   {
     "id": "box_medium",
@@ -373,7 +408,26 @@
     "material": "cardboard",
     "symbol": ")",
     "color": "brown",
-    "contains": "3 L"
+    "contains": "3 L",
+    "seals": true
+  },
+  {
+    "id": "box_huge",
+    "type": "CONTAINER",
+    "category": "container",
+    "name": { "str": "huge cardboard box", "str_pl": "huge cardboard boxes" },
+    "description": "A very large cardboard box, the sort you could find storing cargo for transport.",
+    "weight": "5 kg",
+    "volume": "30 L",
+    "//": "Volume is much lower than the actual volume of a box this size because presumably if it's in your pack, it isn't empty and full of air; and if it's in your hands, it's irrelevant what the volume is.",
+    "price": "0 cent",
+    "price_postapoc": "10 cent",
+    "material": "cardboard",
+    "symbol": ")",
+    "color": "brown",
+    "contains": "40 L",
+    "seals": true,
+    "flags": [ "ALLOWS_REMOTE_USE" ]
   },
   {
     "id": "box_large",
@@ -390,6 +444,7 @@
     "symbol": ")",
     "color": "brown",
     "contains": "5 L",
+    "seals": true,
     "flags": [ "ALLOWS_REMOTE_USE" ],
     "use_action": { "type": "deploy_furn", "furn_type": "f_cardboard_box" }
   },
@@ -910,6 +965,24 @@
     "watertight": true
   },
   {
+    "id": "jerrycan_carbon",
+    "type": "CONTAINER",
+    "category": "container",
+    "name": { "str": "carbon fiber jerrycan" },
+    "description": "A well-made carbon fiber jerrycan, meant to carry fuel, but can carry other liquids in a pinch.",
+    "weight": "587 g",
+    "volume": "10L",
+    "price": "1250 cent",
+    "price_postapoc": "50 cent",
+    "to_hit": -2,
+    "material": "carbon_fiber",
+    "symbol": ")",
+    "color": "green",
+    "contains": "10L",
+    "seals": true,
+    "watertight": true
+  },
+  {
     "id": "jerrycan_big",
     "type": "CONTAINER",
     "category": "container",
@@ -1385,5 +1458,21 @@
     "qualities": [ [ "CONTAIN", 1 ] ],
     "flags": [ "ALLOWS_REMOTE_USE" ],
     "use_action": { "type": "deploy_furn", "furn_type": "f_trashcan" }
+  },
+  {
+    "id": "dehydrator_tray",
+    "type": "CONTAINER",
+    "category": "container",
+    "name": { "str": "dehydrator tray" },
+    "description": "A flat metal tray for dehydrating meat. Intended for use in a dehydrator in stacks.",
+    "weight": "400 g",
+    "volume": "500 ml",
+    "price": "0 cent",
+    "price_postapoc": "0 cent",
+    "material": "steel",
+    "symbol": ")",
+    "color": "white",
+    "contains": "2 L",
+    "//": "Pseudo-container in order to make the hack work."
   }
 ]

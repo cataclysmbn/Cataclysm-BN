@@ -3,7 +3,7 @@ name: Clang-tidy (tiles)
 on:
   # push:
   #   branches: [main]
-  #   paths: [ "**.cpp", "**.h", "**.c", "**/CMakeLists.txt", "**/Makefile", "**.hpp", "**.cmake", "build-scripts/**","tools/clang-tidy-plugin/**", ".github/workflows/clang-tidy.yml", "**/.clang-tidy" ]
+  #   paths: [ "**.cpp", "**.h", "**.c", "**/CMakeLists.txt", "**.hpp", "**.cmake", "build-scripts/**","tools/clang-tidy-plugin/**", ".github/workflows/clang-tidy.yml", "**/.clang-tidy" ]
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -13,7 +13,6 @@ on:
         "**.h",
         "**.c",
         "**/CMakeLists.txt",
-        "**/Makefile",
         "**.hpp",
         "**.cmake",
         "build-scripts/**",
@@ -30,10 +29,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
       CMAKE: 1
-      CLANG: /usr/bin/clang++-20
-      COMPILER: /usr/bin/clang++-20
+      LLVM_VERSION: "22"
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      CLANG: clang++
+      COMPILER: clang++
       TILES: 1
       SOUND: 1
       BUILD_PATH: "build"
@@ -41,29 +45,27 @@ jobs:
 
     steps:
       - name: checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+        with: { fetch-depth: 2 }
 
-      - name: install dependencies
+      - name: Show LLVM tool versions
         run: |
-          sudo apt-get update
-          sudo apt-get install \
-            cmake gettext ninja-build mold ccache jq \
-            libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libsdl2-mixer-dev libpulse-dev libflac-dev \
-            sqlite3 libsqlite3-dev zlib1g-dev
-
-          VERSION=20
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x ./llvm.sh
-          sudo ./llvm.sh $VERSION all
-          for bin in clang clang++ clang-format clang-tidy run-clang-tidy llvm-config; do
-            sudo update-alternatives --install /usr/bin/$bin $bin /usr/bin/$bin-$VERSION 200
-          done
+          clang++ --version
+          clang-format --version
+          clang-tidy --version
+          llvm-config --version
 
       - name: Setup ccache
-        uses: Chocobo1/setup-ccache-action@v1
+        uses: hendrikmuhs/ccache-action@v1.2
         with:
-          install_ccache: false
-          update_packager_index: false
+          key: clang-tidy-${{ github.ref_name }}
+          restore-keys: |
+            clang-tidy-${{ github.ref_name }}
+            clang-tidy-main
+            clang-tidy-
+          max-size: 500M
+          verbose: 2
+          save: ${{ github.event_name != 'pull_request' }}
 
       - name: add problem matcher
         run: |
@@ -72,15 +74,8 @@ jobs:
           echo "::add-matcher::build-scripts/problem-matchers/catch2.json"
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
 
-      - uses: ammaraskar/gcc-problem-matcher@master
-
-      - uses: denoland/setup-deno@v2
-        with: { cache: true }
-
       - name: build clang-tidy plugin
-        run: |
-          pip install --break-system-packages lit
-          bash ./build-scripts/build-clang-tidy-plugin.sh
+        run: bash ./build-scripts/build-clang-tidy-plugin.sh
 
       # - name: test clang-tidy plugin
       #   run: |
@@ -88,7 +83,11 @@ jobs:
       #     clang-tidy --version
 
       - name: gather affected files
-        run: deno task affected-files ${{ github.event.pull_request.number }} --output "$AFFECTED_FILES"
+        run: |
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
+          ref=refs/remotes/pull/${{ github.event.pull_request.number }}/merge
+          git fetch --no-tags --filter=blob:none --depth=2 origin "+refs/pull/${{ github.event.pull_request.number }}/merge:$ref"
+          deno task affected-files --base "$ref^1" --head "$ref" --output "$AFFECTED_FILES"
 
       - name: run clang-tidy
         run: bash ./build-scripts/run-clang-tidy-plugin.sh

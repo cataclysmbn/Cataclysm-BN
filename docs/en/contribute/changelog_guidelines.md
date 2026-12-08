@@ -105,7 +105,7 @@ Changes to the Lua API, such as:
 
 - [adding new bindings](../mod/lua/guides/binding.md)
 - improving lua documentation/API generation
-- [migrating hardcoded C++ features to lua](https://github.com/cataclysmbnteam/Cataclysm-BN/pull/6901)
+- [migrating hardcoded C++ features to lua](https://github.com/cataclysmbn/Cataclysm-BN/pull/6901)
 
 Example PR title:
 
@@ -160,7 +160,9 @@ Example PR title:
 feat(balance): Give moose pelts instead of hides
 ```
 
-### `port`: Ports from DDA or other forks
+### `port`: Ports someone else's contribution
+
+For example, from DDA or other forks.
 
 Example PR title:
 

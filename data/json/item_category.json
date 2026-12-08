@@ -297,5 +297,11 @@
     "type": "ITEM_CATEGORY",
     "name": { "str": "WEAPON HELD" },
     "sort_rank": -200
+  },
+  {
+    "id": "MISC_USABLES",
+    "type": "ITEM_CATEGORY",
+    "name": { "str": "USABLE THINGS" },
+    "sort_rank": 0
   }
 ]

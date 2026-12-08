@@ -132,7 +132,7 @@
     "name": { "str": "Technomancer toolbar" },
     "copy-from": "crowbar_plus_one",
     "//": "Combat stats based off crowbar +1, techniques off Halligan bar(closest non-magical substitute), weight based on 75% of hammer & wrench(since their handles aren't included) + 100% crowbar with benefit from +1 enchantment",
-    "description": "This staff incorporates a sturdy cresent wrench on top of a prybar and a hammer on the other in a convienent package.  There is a Technomancer rune embedded in the hammerhead.",
+    "description": "This staff incorporates a sturdy crescent wrench on top of a prybar and a hammer on the other in a convenient package.  There is a Technomancer rune embedded in the hammerhead.",
     "weight": "1536 g",
     "volume": "1750 ml",
     "price": "39 USD",
@@ -170,7 +170,7 @@
     "description": "A sword with an undulating blade, reminiscent of a flame.  There is a Kelvinist rune embedded in the pommel.",
     "weight": "1530 g",
     "volume": "1250 ml",
-    "price": 3900,
+    "price": "39 USD",
     "material": [ "wood", "steel" ],
     "symbol": "/",
     "color": "light_gray",
@@ -189,7 +189,7 @@
     "description": "A forged copper axe with silver trimmings and a wooden handle.  There is a Stormshaper rune embedded in the eye.",
     "weight": "3330 g",
     "volume": "2 L",
-    "price": 3900,
+    "price": "39 USD",
     "material": [ "wood", "copper", "silver" ],
     "symbol": "/",
     "color": "brown",
@@ -226,7 +226,7 @@
     "storage": "1 L",
     "symbol": "[",
     "description": "A custom-built leather utility belt that instantly creates any tool that you reach for.  Activate to sheathe/draw a weapon.",
-    "price": 500000,
+    "price": "5000 USD",
     "material": [ "leather", "steel" ],
     "volume": "4 L",
     "flags": [ "VARSIZE", "WATER_FRIENDLY", "STURDY", "WAIST", "OVERSIZE" ],
@@ -241,8 +241,7 @@
         "min_volume": "250 ml",
         "max_volume": "1 L",
         "flags": [ "SHEATH_KNIFE", "SHEATH_SWORD" ]
-      },
-      "CROWBAR"
+      }
     ],
     "qualities": [
       [ "HAMMER", 3 ],
@@ -287,6 +286,6 @@
     "to_hit": 2,
     "qualities": [ [ "HAMMER", 1 ] ],
     "techniques": [ "WBLOCK_1", "BRUTAL" ],
-    "flags": [ "UNARMED_WEAPON", "DURABLE_MELEE", "TRADER_AVOID", "MAGIC_FOCUS" ]
+    "flags": [ "UNARMED_WEAPON", "DURABLE_MELEE", "TRADER_AVOID", "MAGIC_FOCUS", "BELT_CLIP" ]
   }
 ]

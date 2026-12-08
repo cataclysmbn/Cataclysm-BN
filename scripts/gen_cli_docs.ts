@@ -36,15 +36,11 @@ const toMarkdown = (text: string): string => {
   const sections = text.trim().split("\n\n").map(parseSection).map(sectionToMarkdown).join("\n")
 
   return /*md*/ `\
----
-edit: false
----
-
 # CLI Options
 
 > [!NOTE]
 >
-> This page is auto-generated from \`tools/gen_cli_docs.ts\` and should not be edited directly.
+> This page is auto-generated from \`scripts/gen_cli_docs.ts\` and should not be edited directly.
 
 The game executable can not only run your favorite roguelike,
 but also provides a number of command line options to help modders and developers.
@@ -62,7 +58,9 @@ if (import.meta.main) {
     .option("-o, --output <output:string>", "Output file path", { required: true })
     .parse(Deno.args)
 
-  const command = new Deno.Command("./cataclysm-bn-tiles", { args: ["--help"] })
+  const command = new Deno.Command(Deno.env.get("CATA_EXE") ?? "./cataclysm-bn-tiles", {
+    args: ["--help"],
+  })
   const { stdout } = await command.output()
 
   const text = new TextDecoder().decode(stdout)

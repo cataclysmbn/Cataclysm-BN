@@ -1,44 +1,82 @@
 # Developer Tooling
 
-## Code style (astyle)
+## Playtesting pull requests
 
-Automatic formatting of the source code is performed by
-[Artistic Style](http://astyle.sourceforge.net/), or `astyle` for short.
-
-There are multiple ways to invoke it on the codebase, depending on your system or personal
-preferences.
-
-### Invoking astyle directly
-
-If you only have `astyle` installed, use:
+From the repository root, download and launch a PR's tiles build without compiling locally:
 
 ```sh
-astyle --options=.astylerc --recursive src/*.cpp,*.h tests/*.cpp,*.h tools/*.cpp,*.h
+gh auth login
+just playtest 10443
+just playtest https://github.com/cataclysmbn/Cataclysm-BN/pull/10443
+just playtest --os linux https://github.com/cataclysmbn/Cataclysm-BN/pull/10443
+just playtest "Exact PR title"
+just playtest branch-name
 ```
 
-### Invoking astyle through make
+The first argument accepts a PR number, URL, branch, or exact title. Titles must match exactly one PR;
+quote titles containing spaces. The optional `--os` is `linux`, `windows`, `macos`, or `android`, and defaults
+to the host OS. Desktop builds must run on their matching OS. Linux builds require x86_64; macOS selects
+Intel or ARM according to the host architecture.
 
-If you have both `make` and `astyle` installed, use:
+Install [just](https://just.systems/), [Deno](https://deno.com/), and the
+[GitHub CLI](https://cli.github.com/). The repository's justfile also requires Bash, including on Windows.
+Linux extraction requires GNU tar; macOS uses the built-in `hdiutil`, `ditto`, and `open` tools.
+The downloaded game still needs its platform's runtime libraries.
+
+For Android, connect an ARM64 device with USB debugging enabled and ensure `adb devices` shows one
+authorized target, then run `just playtest --os android https://github.com/cataclysmbn/Cataclysm-BN/pull/10443`. This installs or updates the experimental app
+with `adb install -r` and launches it. An existing app signed with a different key cannot be updated
+this way.
+
+> [!WARNING]
+> Only playtest PRs you trust: their artifacts execute code on your computer or Android device.
+
+The command selects the newest unexpired artifact matching the PR's current head SHA. If none exists,
+check the PR's `matrix` workflow: the build may be pending, skipped, failed, or expired. Older commits
+are not used as a fallback.
+
+Desktop downloads are cached under
+`/tmp/cataclysm-bn/artifacts/PR-<number>-<SHA>/<os>/build-<artifact-id>/`.
+On Windows, the root is `%TEMP%\cataclysm-bn\artifacts` (the repository directory is used if `TEMP` is unset).
+Repeated launches reuse the same artifact directory and preserve its saves and configuration;
+a new SHA or artifact ID gets a separate directory. Temporary-directory cleanup can remove these files,
+so copy any saves you want to keep elsewhere. Android saves remain on the device.
+
+## Code style (C++)
+
+C++ formatting uses [Artistic Style](http://astyle.sourceforge.net/) only for top-level
+`src/*.cpp` and `src/*.h`. Most other C++ files use
+[clang-format](https://clang.llvm.org/docs/ClangFormat.html). Formatter-sensitive fixtures such as
+`tools/clang-tidy-plugin/test/` are left unchanged. Use the repository helpers so each file goes
+through the right formatter.
+
+### Invoking C++ formatting
 
 ```sh
-make astyle
+just fmt
+# or, for C++ only
+just fmt-cpp
 ```
 
-### Invoking astyle via pre-commit hook
+### Invoking C++ formatting through CMake
 
-If you have all the relevant tools installed, you can have git automatically check the style of code
-and json by adding these commands to your git pre-commit hook (typically at
-`.git/hooks/pre-commit`):
+If you have configured a CMake build tree with `bash` available, this target calls the same C++ helper:
 
 ```sh
-git diff --cached --name-only -z HEAD | grep -z 'data/.*\.json' | \
-    xargs -r -0 -L 1 ./tools/format/json_formatter.[ce]* || exit 1
+cmake --build <build-dir> --target format
+```
 
-make astyle-check || exit 1
+### Invoking formatting via pre-commit hook
+
+Install the optional hook with:
+
+```sh
+just hooks-setup
 ```
 
 ### Astyle extensions for Visual Studio
 
+Use these only for top-level `src/*.cpp` and `src/*.h`; use `just fmt-cpp` for repository style.
 There are astyle extensions in the Visual Studio Marketplace, but none of them have been confirmed
 (yet) to correctly work for our purposes on VS2019 or VS2022.
 
@@ -80,7 +118,7 @@ manager and then configure it the same way.
 1. Go to `Tools` - `Options` - `AStyle Formatter` - `General`.
 
 2. Import
-   `https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/msvc-full-features/AStyleExtension-Cataclysm-BN.cfg`
+   `https://github.com/cataclysmbn/Cataclysm-BN/blob/main/msvc-full-features/AStyleExtension-Cataclysm-BN.cfg`
    on `Export/Import` tab using `Import` button:
 
 ![image](./img/VS_Astyle_Step_1.png)
@@ -101,7 +139,7 @@ _Note:_ You can also configure keybindings for aforementioned commands in `Tools
 
 ## JSON style
 
-See the [JSON style guide](../../mod/json/explanation/json_style).
+See the [JSON style guide](../../mod/json/explanation/json_style.md).
 
 ## ctags
 
@@ -109,15 +147,14 @@ In addition to the usual means of creating a `tags` file via e.g.
 [`ctags`](http://ctags.sourceforge.net/), we provide `tools/json_tools/cddatags.py` to augment a
 `tags` file with locations of definitions taken from CDDA JSON data. `cddatags.py` is designed to
 safely update a tags file containing source code tags, so if you want both types of tag in your
-`tags` file then you can run `ctags -R . && tools/json_tools/cddatags.py`. Alternatively, there is a
-rule in the `Makefile` to do this for you; just run `make ctags` or `make etags`.
+`tags` file then you can run `ctags -R . && tools/json_tools/cddatags.py`.
 
 ## clang-tidy
 
 Cataclysm has a
-[clang-tidy configuration file](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/.clang-tidy)
+[clang-tidy configuration file](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/.clang-tidy)
 and if you have `clang-tidy` available you can run it to perform static analysis of the codebase. We
-test with `clang-tidy` from LLVM 18 with CI, so for the most consistent results, you might want to
+test with `clang-tidy` from LLVM 22 with CI, so for the most consistent results, you might want to
 use that version.
 
 To run it, you have a few options.
@@ -142,25 +179,25 @@ command-line.
 ## Custom clang-tidy plugin
 
 We have written our own clang-tidy checks in a custom plugin. refer to
-[clang-tidy.yml](https://github.com/cataclysmbnteam/Cataclysm-BN/blob/main/.github/workflows/clang-tidy.yml)
+[clang-tidy.yml](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/.github/workflows/clang-tidy.yml)
 for the exact steps to build the plugin on ubuntu 24.04.
 
 ### Build plugin on Ubuntu 24.04
 
-Follow exact steps in [cmake guide](../../dev/guides/building/cmake.md) with following changes:
+Follow exact steps in [cmake guide](../guides/building/cmake.md) with following changes:
 
 Also install these additional dependencies:
 
 ```sh
 sudo apt-get install \
-  clang-18 libclang-18-dev llvm-18 llvm-18-dev clang-tidy-18
+  clang-22 libclang-22-dev llvm-22 llvm-22-dev clang-tidy-22
 ```
 
 add `CATA_CLANG_TIDY_PLUGIN=ON` to cmake flags when configuring the build.
 
 ### Build plugin on Fedora 40
 
-Follow exact steps in [atomic cmake guide](../../dev/guides/building/atomic_cmake.md) with following
+Follow exact steps in [atomic cmake guide](../guides/building/atomic_cmake.md) with following
 changes:
 
 Also install these additional dependencies:
@@ -176,7 +213,7 @@ add `CATA_CLANG_TIDY_PLUGIN=ON` to cmake flags when configuring the build.
 To run the plugin on a single file, run following command on project root:
 
 ```sh
-$ ./build-scripts/clang-tidy-wrapper.sh -fix src/achievement.cpp
+$ ./build-scripts/clang-tidy-wrapper.sh -fix src/event/achievement.cpp
 ```
 
 To run the plugin on multiple files, use [GNU parallel](https://www.gnu.org/software/parallel/):

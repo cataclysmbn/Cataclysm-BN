@@ -1,23 +1,16 @@
 #include "clzones.h"
 
-#include <algorithm>
-#include <climits>
-#include <iosfwd>
-#include <iterator>
-#include <string>
-#include <tuple>
-#include <utility>
-
 #include "avatar.h"
 #include "cata_utility.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
+#include "coordinates.h"
 #include "cursesdef.h"
 #include "debug.h"
 #include "faction.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "item.h"
@@ -25,22 +18,35 @@
 #include "item_search.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "make_static.h"
-#include "map.h"
+#include "map/map.h"
 #include "map_iterator.h"
 #include "memory_fast.h"
 #include "output.h"
 #include "player.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "translations.h"
+#include "type_id_implement.h"
 #include "ui.h"
 #include "value_ptr.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
 #include "world.h"
+
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <iosfwd>
+#include <iterator>
+#include <mutex>
+#include <ranges>
+#include <string>
+#include <tuple>
+#include <utility>
 
 static const item_category_id itcat_food( "food" );
 
@@ -59,48 +65,33 @@ static const zone_type_id zone_LOOT_DUMP( "LOOT_DUMP" );
 static const zone_type_id zone_LOOT_WOOD( "LOOT_WOOD" );
 static const zone_type_id zone_NO_AUTO_PICKUP( "NO_AUTO_PICKUP" );
 static const zone_type_id zone_NO_NPC_PICKUP( "NO_NPC_PICKUP" );
+static const zone_type_id zone_CONSTRUCTION_IGNORE( "CONSTRUCTION_IGNORE" );
+
+namespace
+{
+
+auto current_dimension() -> const dimension_id & // *NOPAD*
+{
+    return get_map().get_bound_dimension();
+}
+
+auto current_dimension_zone_hash( const zone_type_id &type, const faction_id &fac ) -> std::string
+{
+    return zone_data::make_type_hash( type, fac, current_dimension() );
+}
+
+auto is_in_current_dimension( const zone_data &zone ) -> bool
+{
+    return zone.get_dimension() == current_dimension();
+}
+
+} // namespace
 
 zone_manager::zone_manager()
 {
     for( const zone_type &zone : zone_type::get_all() ) {
         types.emplace( zone.id, zone );
     }
-
-    types.emplace( zone_type_id( "SOURCE_FIREWOOD" ),
-                   zone_type( translate_marker( "Source: Firewood" ),
-                              translate_marker( "Source for firewood or other flammable materials in this zone may be used to automatically refuel fires.  "
-                                      "This will be done to maintain light during long-running tasks such as crafting, reading or waiting." ) ) );
-    types.emplace( zone_CONSTRUCTION_BLUEPRINT,
-                   zone_type( translate_marker( "Construction: Blueprint" ),
-                              translate_marker( "Designate a blueprint zone for construction." ) ) );
-    types.emplace( zone_FARM_PLOT,
-                   zone_type( translate_marker( "Farm: Plot" ),
-                              translate_marker( "Designate a farm plot for tilling and planting." ) ) );
-    types.emplace( zone_type_id( "CHOP_TREES" ),
-                   zone_type( translate_marker( "Chop Trees" ),
-                              translate_marker( "Designate an area to chop down trees." ) ) );
-    types.emplace( zone_type_id( "FISHING_SPOT" ),
-                   zone_type( translate_marker( "Fishing Spot" ),
-                              translate_marker( "Designate an area to fish from." ) ) );
-    types.emplace( zone_type_id( "MINING" ),
-                   zone_type( translate_marker( "Mine Terrain" ),
-                              translate_marker( "Designate an area to mine." ) ) );
-    types.emplace( zone_type_id( "VEHICLE_DECONSTRUCT" ),
-                   zone_type( translate_marker( "Vehicle Deconstruct Zone" ),
-                              translate_marker( "Any vehicles in this area are marked for deconstruction." ) ) );
-    types.emplace( zone_type_id( "VEHICLE_REPAIR" ),
-                   zone_type( translate_marker( "Vehicle Repair Zone" ),
-                              translate_marker( "Any vehicles in this area are marked for repair work." ) ) );
-    types.emplace( zone_type_id( "VEHICLE_PATROL" ),
-                   zone_type( translate_marker( "Vehicle Patrol Zone" ),
-                              translate_marker( "Vehicles with an autopilot will patrol in this zone." ) ) );
-    types.emplace( zone_type_id( "AUTO_EAT" ),
-                   zone_type( translate_marker( "Auto Eat" ),
-                              translate_marker( "Items in this zone will be automatically eaten during a long activity if you get hungry." ) ) );
-    types.emplace( zone_type_id( "AUTO_DRINK" ),
-                   zone_type( translate_marker( "Auto Drink" ),
-                              translate_marker( "Items in this zone will be automatically consumed during a long activity if you get thirsty." ) ) );
-
 }
 
 zone_manager &zone_manager::get_manager()
@@ -124,36 +115,50 @@ std::string zone_type::desc() const
     return _( desc_ );
 }
 
+auto zone_type::color() const -> nc_color { return color_; }
+
 namespace
 {
-generic_factory<zone_type> zone_type_factory( "zone_type" );
+generic_factory<zone_type> zone_type_factory( "zone_type", "LOOT_ZONE" );
+
+struct zone_bounds {
+    tripoint_abs_ms min;
+    tripoint_abs_ms max;
+};
+
+auto make_zone_bounds( const tripoint_abs_ms &first, const tripoint_abs_ms &second ) -> zone_bounds
+{
+    return zone_bounds{
+        tripoint_abs_ms( std::min( first.x(), second.x() ), std::min( first.y(), second.y() ),
+                         std::min( first.z(), second.z() ) ),
+        tripoint_abs_ms( std::max( first.x(), second.x() ), std::max( first.y(), second.y() ),
+                         std::max( first.z(), second.z() ) )
+    };
+}
+
+auto rectangle_points( const zone_bounds &bounds ) -> std::vector<tripoint_abs_ms>
+{
+    auto points = std::vector<tripoint_abs_ms>();
+    const auto x_span = bounds.max.x() - bounds.min.x() + 1;
+    const auto y_span = bounds.max.y() - bounds.min.y() + 1;
+    const auto z_span = bounds.max.z() - bounds.min.z() + 1;
+    points.reserve( static_cast<size_t>( x_span * y_span * z_span ) );
+    for( auto z = bounds.min.z(); z <= bounds.max.z(); ++z ) {
+        for( auto y = bounds.min.y(); y <= bounds.max.y(); ++y ) {
+            for( auto x = bounds.min.x(); x <= bounds.max.x(); ++x ) {
+                points.emplace_back( x, y, z );
+            }
+        }
+    }
+    return points;
+}
 } // namespace
 
-template<>
-const zone_type &string_id<zone_type>::obj() const
-{
-    return zone_type_factory.obj( *this );
-}
-
-template<>
-bool string_id<zone_type>::is_valid() const
-{
-    return zone_type_factory.is_valid( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( zone_type, zone_type_factory );
 
 const std::vector<zone_type> &zone_type::get_all()
 {
     return zone_type_factory.get_all();
-}
-
-void zone_type::load_zones( const JsonObject &jo, const std::string &src )
-{
-    zone_type_factory.load( jo, src );
-}
-
-void zone_type::reset_zones()
-{
-    zone_type_factory.reset();
 }
 
 void zone_type::load( const JsonObject &jo, const std::string & )
@@ -161,7 +166,8 @@ void zone_type::load( const JsonObject &jo, const std::string & )
     mandatory( jo, was_loaded, "name", name_ );
     mandatory( jo, was_loaded, "id", id );
     optional( jo, was_loaded, "description", desc_, "" );
-    optional(jo, was_loaded, "can_be_personal", can_be_personal);
+    optional( jo, was_loaded, "color", color_, c_white );
+    optional( jo, was_loaded, "can_be_personal", can_be_personal );
 }
 
 shared_ptr_fast<zone_options> zone_options::create( const zone_type_id &type )
@@ -191,6 +197,85 @@ bool zone_options::is_valid( const zone_type_id &type, const zone_options &optio
     return !options.has_options();
 }
 
+namespace
+{
+auto blueprint_layout_to_string( const blueprint_options::blueprint_layout layout ) -> std::string
+{
+    switch( layout ) {
+        case blueprint_options::blueprint_layout::rectangle_fill:
+            return "rectangle_fill";
+        case blueprint_options::blueprint_layout::rectangle_border:
+            return "rectangle_border";
+        case blueprint_options::blueprint_layout::circle_fill:
+            return "circle_fill";
+        case blueprint_options::blueprint_layout::circle_border:
+            return "circle_border";
+    }
+    debugmsg( "Unhandled blueprint layout" );
+    return "rectangle_fill";
+}
+
+auto blueprint_layout_from_string( const std::string &value ) -> blueprint_options::blueprint_layout
+{
+    if( value == "rectangle_border" ) {
+        return blueprint_options::blueprint_layout::rectangle_border;
+    }
+    if( value == "circle_fill" ) {
+        return blueprint_options::blueprint_layout::circle_fill;
+    }
+    if( value == "circle_border" ) {
+        return blueprint_options::blueprint_layout::circle_border;
+    }
+    return blueprint_options::blueprint_layout::rectangle_fill;
+}
+
+auto blueprint_layout_description( const blueprint_options::blueprint_layout layout ) -> std::string
+{
+    switch( layout ) {
+        case blueprint_options::blueprint_layout::rectangle_fill:
+            return _( "Filled rectangle" );
+        case blueprint_options::blueprint_layout::rectangle_border:
+            return _( "Rectangle border" );
+        case blueprint_options::blueprint_layout::circle_fill:
+            return _( "Filled circle" );
+        case blueprint_options::blueprint_layout::circle_border:
+            return _( "Circle border" );
+    }
+    debugmsg( "Unhandled blueprint layout in description" );
+    return _( "Filled rectangle" );
+}
+
+struct circle_shape {
+    double center_x = 0.0;
+    double center_y = 0.0;
+    double outer_sq = 0.0;
+    double inner_sq = 0.0;
+};
+
+auto make_circle_shape( const zone_bounds &bounds, const bool border_only ) -> circle_shape
+{
+    const double center_x = static_cast<double>( bounds.min.x() + bounds.max.x() ) / 2.0;
+    const double center_y = static_cast<double>( bounds.min.y() + bounds.max.y() ) / 2.0;
+    const double radius = static_cast<double>( std::max( bounds.max.x() - bounds.min.x(),
+                          bounds.max.y() - bounds.min.y() ) ) / 2.0;
+    const double outer_radius = radius + 1.0;
+    const double inner_radius = border_only ? std::max( radius - 1.0, 0.0 ) : 0.0;
+
+    return circle_shape{
+        center_x, center_y, outer_radius * outer_radius, inner_radius *inner_radius
+    };
+}
+
+auto point_in_circle( const circle_shape &shape, const tripoint_abs_ms &candidate ) -> bool
+{
+    const double dx = static_cast<double>( candidate.x() ) - shape.center_x;
+    const double dy = static_cast<double>( candidate.y() ) - shape.center_y;
+    const double dist_sq = dx * dx + dy * dy;
+    return dist_sq <= shape.outer_sq && dist_sq >= shape.inner_sq;
+}
+
+} // namespace
+
 construction_id blueprint_options::get_final_construction(
     const std::vector<construction_id> &list_constructions,
     const construction_id &id,
@@ -216,7 +301,135 @@ construction_id blueprint_options::get_final_construction(
     return id;
 }
 
-blueprint_options::query_con_result blueprint_options::query_con()
+auto blueprint_options::get_covered_points( const tripoint_abs_ms &start,
+        const tripoint_abs_ms &end ) const -> std::vector<tripoint_abs_ms>
+{
+    const auto bounds = make_zone_bounds( start, end );
+    const auto circle_layout = layout == blueprint_layout::circle_fill ||
+                               layout == blueprint_layout::circle_border;
+    const auto border_only = layout == blueprint_layout::rectangle_border ||
+                             layout == blueprint_layout::circle_border;
+
+    if( !circle_layout && !border_only ) {
+        return rectangle_points( bounds );
+    }
+
+    if( !circle_layout && border_only ) {
+        auto points = std::vector<tripoint_abs_ms>();
+        const auto x_span = bounds.max.x() - bounds.min.x() + 1;
+        const auto y_span = bounds.max.y() - bounds.min.y() + 1;
+        const auto z_span = bounds.max.z() - bounds.min.z() + 1;
+        points.reserve( static_cast<size_t>( x_span * y_span * z_span ) );
+        for( auto z = bounds.min.z(); z <= bounds.max.z(); ++z ) {
+            for( auto y = bounds.min.y(); y <= bounds.max.y(); ++y ) {
+                for( auto x = bounds.min.x(); x <= bounds.max.x(); ++x ) {
+                    if( x == bounds.min.x() || x == bounds.max.x() ||
+                        y == bounds.min.y() || y == bounds.max.y() ) {
+                        points.emplace_back( x, y, z );
+                    }
+                }
+            }
+        }
+        return points;
+    }
+
+    const auto shape = make_circle_shape( bounds, border_only );
+    if( circle_layout && border_only ) {
+        auto fill_set = std::unordered_set<tripoint_abs_ms>();
+        const auto circle_fill = make_circle_shape( bounds, false );
+        for( auto z = bounds.min.z(); z <= bounds.max.z(); ++z ) {
+            for( auto y = bounds.min.y(); y <= bounds.max.y(); ++y ) {
+                for( auto x = bounds.min.x(); x <= bounds.max.x(); ++x ) {
+                    const tripoint_abs_ms pt( x, y, z );
+                    if( point_in_circle( circle_fill, pt ) ) {
+                        fill_set.insert( pt );
+                    }
+                }
+            }
+        }
+        auto border_set = std::unordered_set<tripoint_abs_ms>();
+        const auto neighbors = std::array<point, 8> {
+            point_east, point_west, point_north, point_south,
+            point_east + point_north, point_east + point_south,
+            point_west + point_north, point_west + point_south
+        };
+        std::ranges::for_each( fill_set, [&]( const tripoint_abs_ms & pt ) {
+            const bool at_edge = std::ranges::any_of( neighbors, [&]( const point & dir ) {
+                const tripoint_abs_ms neigh( pt.xy() + dir, pt.z() );
+                return !fill_set.contains( neigh );
+            } );
+            if( at_edge ) {
+                border_set.insert( pt );
+            }
+        } );
+        return std::vector<tripoint_abs_ms>( border_set.begin(), border_set.end() );
+    }
+
+    auto points = std::vector<tripoint_abs_ms>();
+    const auto x_span = bounds.max.x() - bounds.min.x() + 1;
+    const auto y_span = bounds.max.y() - bounds.min.y() + 1;
+    const auto z_span = bounds.max.z() - bounds.min.z() + 1;
+    points.reserve( static_cast<size_t>( x_span * y_span * z_span ) );
+    for( auto z = bounds.min.z(); z <= bounds.max.z(); ++z ) {
+        for( auto y = bounds.min.y(); y <= bounds.max.y(); ++y ) {
+            for( auto x = bounds.min.x(); x <= bounds.max.x(); ++x ) {
+                const tripoint_abs_ms point( x, y, z );
+                if( point_in_circle( shape, point ) ) {
+                    points.push_back( point );
+                }
+            }
+        }
+    }
+    return points;
+}
+
+auto blueprint_options::has_inside( const tripoint_abs_ms &start, const tripoint_abs_ms &end,
+                                    const tripoint_abs_ms &candidate ) const -> bool
+{
+    const auto bounds = make_zone_bounds( start, end );
+    if( candidate.z() < bounds.min.z() || candidate.z() > bounds.max.z() ) {
+        return false;
+    }
+    const auto circle_layout = layout == blueprint_layout::circle_fill ||
+                               layout == blueprint_layout::circle_border;
+    if( circle_layout && layout == blueprint_layout::circle_border ) {
+        const auto shape = make_circle_shape( bounds, false );
+        if( !point_in_circle( shape, candidate ) ) {
+            return false;
+        }
+        const auto neighbors = std::array<point, 8> {
+            point_east, point_west, point_north, point_south,
+            point_east + point_north, point_east + point_south,
+            point_west + point_north, point_west + point_south
+        };
+        return std::ranges::any_of( neighbors, [&]( const point & dir ) {
+            const tripoint_abs_ms neigh( candidate.xy() + dir, candidate.z() );
+            return !point_in_circle( shape, neigh );
+        } );
+    }
+    const auto border_only = layout == blueprint_layout::rectangle_border ||
+                             layout == blueprint_layout::circle_border;
+    if( !circle_layout ) {
+        const bool in_bounds = candidate.x() >= bounds.min.x() && candidate.x() <= bounds.max.x() &&
+                               candidate.y() >= bounds.min.y() && candidate.y() <= bounds.max.y();
+        if( !in_bounds ) {
+            return false;
+        }
+        if( !border_only ) {
+            return true;
+        }
+        return candidate.x() == bounds.min.x() || candidate.x() == bounds.max.x() ||
+               candidate.y() == bounds.min.y() || candidate.y() == bounds.max.y();
+    }
+    if( candidate.x() < bounds.min.x() || candidate.x() > bounds.max.x() ||
+        candidate.y() < bounds.min.y() || candidate.y() > bounds.max.y() ) {
+        return false;
+    }
+    const auto shape = make_circle_shape( bounds, border_only );
+    return point_in_circle( shape, candidate );
+}
+
+auto blueprint_options::query_con() -> query_con_result
 {
     std::optional<construction_id> con_index = construction_menu( true );
     if( !con_index ) {
@@ -242,18 +455,46 @@ blueprint_options::query_con_result blueprint_options::query_con()
     }
 }
 
+auto blueprint_options::query_layout() -> query_layout_result
+{
+    static const auto layouts = std::to_array<blueprint_layout>( {
+        blueprint_layout::rectangle_fill, blueprint_layout::rectangle_border,
+        blueprint_layout::circle_fill, blueprint_layout::circle_border
+    } );
+
+    uilist layout_menu;
+    layout_menu.text = _( "Select placement layout" );
+    layout_menu.desc_enabled = false;
+    auto index = 0;
+    std::ranges::for_each( layouts, [&]( const blueprint_layout & candidate ) {
+        layout_menu.addentry( index, true, MENU_AUTOASSIGN,
+                              blueprint_layout_description( candidate ) );
+        if( candidate == layout ) {
+            layout_menu.selected = index;
+        }
+        index++;
+    } );
+
+    layout_menu.query();
+    if( layout_menu.ret < 0 || layout_menu.ret >= static_cast<int>( layouts.size() ) ) {
+        return query_layout_result::canceled;
+    }
+
+    const blueprint_layout chosen = layouts[layout_menu.ret];
+    if( chosen == layout ) {
+        return query_layout_result::successful;
+    }
+
+    layout = chosen;
+    return query_layout_result::changed;
+}
+
 loot_options::query_loot_result loot_options::query_loot()
 {
-    int w_height = TERMY / 2;
-
-    const int w_width = TERMX / 2;
-    const int w_y0 = ( TERMY > w_height ) ? ( TERMY - w_height ) / 4 : 0;
-    const int w_x0 = ( TERMX > w_width ) ? ( TERMX - w_width ) / 2 : 0;
-
-    catacurses::window w_con = catacurses::newwin( w_height, w_width, point( w_x0, w_y0 ) );
-    draw_item_filter_rules( w_con, 1, w_height - 1, item_filter_type::FILTER );
+    // Show the filter syntax inside the popup itself, so it stays visible while typing.
     string_input_popup()
     .title( _( "Filter:" ) )
+    .description( item_filter_rules_text( item_filter_type::FILTER ) )
     .width( 55 )
     .identifier( "item_filter" )
     .max_length( 256 )
@@ -270,10 +511,10 @@ plot_options::query_seed_result plot_options::query_seed()
         return itm.is_seed();
     } );
     auto &mgr = zone_manager::get_manager();
-    const std::unordered_set<tripoint> &zone_src_set = mgr.get_near( zone_LOOT_SEEDS,
-            here.getabs( p.pos() ), 60 );
-    for( const tripoint &elem : zone_src_set ) {
-        tripoint elem_loc = here.getlocal( elem );
+    const std::unordered_set<tripoint_abs_ms> &zone_src_set = mgr.get_near( zone_LOOT_SEEDS,
+            p.abs_pos(), 60 );
+    for( const tripoint_abs_ms &elem : zone_src_set ) {
+        auto elem_loc = abs_to_bub( elem );
         for( item * const &it : here.i_at( elem_loc ) ) {
             if( it->is_seed() ) {
                 seed_inv.push_back( it );
@@ -283,7 +524,7 @@ plot_options::query_seed_result plot_options::query_seed()
     std::vector<seed_tuple> seed_entries = iexamine::get_seed_entries( seed_inv );
     seed_entries.emplace( seed_entries.begin(), itype_id( "null" ), _( "No seed" ), 0 );
 
-    int seed_index = iexamine::query_seed( seed_entries );
+    int seed_index = iexamine::query_seed( seed_entries, 0 );
 
     if( seed_index > 0 && seed_index < static_cast<int>( seed_entries.size() ) ) {
         const auto &seed_entry = seed_entries[seed_index];
@@ -356,7 +597,10 @@ void loot_options::deserialize( const JsonObject &jo_zone )
 
 bool blueprint_options::query_at_creation()
 {
-    return query_con() != canceled;
+    if( query_con() == canceled ) {
+        return false;
+    }
+    return query_layout() != query_layout_result::canceled;
 }
 
 bool plot_options::query_at_creation()
@@ -366,7 +610,20 @@ bool plot_options::query_at_creation()
 
 bool blueprint_options::query()
 {
-    return query_con() == changed;
+    uilist menu;
+    menu.text = _( "Edit blueprint options" );
+    menu.addentry( 0, true, 'c', _( "Change construction" ) );
+    menu.addentry( 1, true, 'l', _( "Change placement layout" ) );
+    menu.query();
+
+    switch( menu.ret ) {
+        case 0:
+            return query_con() == changed;
+        case 1:
+            return query_layout() == query_layout_result::changed;
+        default:
+            return false;
+    }
 }
 
 bool plot_options::query()
@@ -399,10 +656,9 @@ std::string plot_options::get_zone_name_suggestion() const
 
 std::vector<std::pair<std::string, std::string>> blueprint_options::get_descriptions() const
 {
-    std::vector<std::pair<std::string, std::string>> options =
-                std::vector<std::pair<std::string, std::string>>();
-    options.emplace_back( _( "Construct: " ),
-                          group ? group->name() : _( "No Construction" ) );
+    auto options = std::vector<std::pair<std::string, std::string>>();
+    options.emplace_back( _( "Construct: " ), group ? group->name() : _( "No Construction" ) );
+    options.emplace_back( _( "Layout: " ), blueprint_layout_description( layout ) );
 
     return options;
 }
@@ -422,6 +678,7 @@ void blueprint_options::serialize( JsonOut &json ) const
     json.member( "mark", mark );
     json.member( "group", group );
     json.member( "index", index.id() );
+    json.member( "layout", blueprint_layout_to_string( layout ) );
 }
 
 void blueprint_options::deserialize( const JsonObject &jo_zone )
@@ -433,6 +690,12 @@ void blueprint_options::deserialize( const JsonObject &jo_zone )
         index = construction_id( jo_zone.get_int( "index" ) );
     } else {
         index = construction_str_id( jo_zone.get_string( "index" ) ).id();
+    }
+    auto layout_name = std::string();
+    if( jo_zone.read( "layout", layout_name ) ) {
+        layout = blueprint_layout_from_string( layout_name );
+    } else {
+        layout = blueprint_layout::rectangle_fill;
     }
 }
 
@@ -446,6 +709,18 @@ void plot_options::deserialize( const JsonObject &jo_zone )
 {
     jo_zone.read( "mark", mark );
     jo_zone.read( "seed", seed );
+}
+
+auto get_zone_covered_points( const zone_data &zone ) -> std::vector<tripoint_abs_ms>
+{
+    const auto bounds = make_zone_bounds( zone.get_start_point(), zone.get_end_point() );
+    if( zone.get_type() == zone_CONSTRUCTION_BLUEPRINT ) {
+        const auto *bp_options = dynamic_cast<const blueprint_options *>( &zone.get_options() );
+        if( bp_options != nullptr ) {
+            return bp_options->get_covered_points( bounds.min, bounds.max );
+        }
+    }
+    return rectangle_points( bounds );
 }
 
 std::optional<std::string> zone_manager::query_name( const std::string &default_name ) const
@@ -463,20 +738,19 @@ std::optional<std::string> zone_manager::query_name( const std::string &default_
     }
 }
 
-std::optional<zone_type_id> zone_manager::query_type(bool personal) const
+std::optional<zone_type_id> zone_manager::query_type( bool personal ) const
 {
     const auto &types = get_manager().get_types();
     std::vector<std::pair<zone_type_id, zone_type>> types_vec;
-    if (personal) {
-        for (auto& tmp : types) {
-            if (tmp.second.can_be_personal) {
-                types_vec.emplace_back(tmp);
+    if( personal ) {
+        for( const auto &tmp : types ) {
+            if( tmp.second.can_be_personal ) {
+                types_vec.emplace_back( tmp );
             }
         }
-    }
-    else {
-        std::copy(types.begin(), types.end(),
-            std::back_inserter<std::vector<std::pair<zone_type_id, zone_type>>>(types_vec));
+    } else {
+        std::copy( types.begin(), types.end(),
+                   std::back_inserter<std::vector<std::pair<zone_type_id, zone_type>>>( types_vec ) );
     }
     std::sort( types_vec.begin(), types_vec.end(),
     []( const std::pair<zone_type_id, zone_type> &lhs, const std::pair<zone_type_id, zone_type> &rhs ) {
@@ -525,7 +799,7 @@ bool zone_data::set_name()
 
 bool zone_data::set_type()
 {
-    const auto maybe_type = zone_manager::get_manager().query_type(is_personal);
+    const auto maybe_type = zone_manager::get_manager().query_type( is_personal );
     if( maybe_type.has_value() && maybe_type.value() != type ) {
         auto new_options = zone_options::create( maybe_type.value() );
         if( new_options->query_at_creation() ) {
@@ -539,24 +813,46 @@ bool zone_data::set_type()
     return false;
 }
 
-void zone_data::set_position(const std::pair<tripoint, tripoint>& position,
-    const bool manual, bool update_avatar)
+void zone_data::set_position( const std::pair<tripoint_abs_ms, tripoint_abs_ms> &position,
+                              const bool manual, bool update_avatar )
 {
-    if (is_vehicle && manual) {
-        debugmsg("Tried moving a lootzone bound to a vehicle part");
+    if( is_vehicle && manual ) {
+        debugmsg( "Tried moving a lootzone bound to a vehicle part" );
         return;
     }
     start = position.first;
     end = position.second;
 
-    zone_manager::get_manager().cache_data(update_avatar);
+    zone_manager::get_manager().cache_data( update_avatar );
 }
 
-void zone_data::set_temporary_disabled(bool enabled_arg)
+void zone_data::set_temporary_disabled( bool enabled_arg )
 {
     temporarily_disabled = enabled_arg;
 }
 
+auto zone_data::get_start_point( bool cached ) const -> tripoint_abs_ms
+{
+    if( is_personal ) {
+        const auto shift = cached ? cached_shift : get_avatar().abs_pos();
+        return shift + tripoint_rel_ms( start.raw() );
+    }
+    return start;
+}
+
+auto zone_data::get_end_point( bool cached ) const -> tripoint_abs_ms
+{
+    if( is_personal ) {
+        const auto shift = cached ? cached_shift : get_avatar().abs_pos();
+        return shift + tripoint_rel_ms( end.raw() );
+    }
+    return end;
+}
+
+void zone_data::update_cached_shift()
+{
+    cached_shift = get_avatar().abs_pos();
+}
 
 void zone_data::set_enabled( const bool enabled_arg )
 {
@@ -569,11 +865,32 @@ void zone_data::set_is_vehicle( const bool is_vehicle_arg )
     is_vehicle = is_vehicle_arg;
 }
 
-tripoint zone_data::get_center_point() const
+tripoint_abs_ms zone_data::get_center_point() const
 {
-    return tripoint((get_start_point().x + get_end_point().x) / 2,
-        (get_start_point().y + get_end_point().y) / 2,
-        (get_start_point().z + get_end_point().z) / 2);
+    const auto abs_start = get_start_point();
+    const auto abs_end = get_end_point();
+    return tripoint_abs_ms( ( abs_start.x() + abs_end.x() ) / 2, ( abs_start.y() + abs_end.y() ) / 2,
+                            ( abs_start.z() + abs_end.z() ) / 2 );
+}
+
+auto zone_data::has_inside( const tripoint_abs_ms &p ) const -> bool
+{
+    // For a personal zone, start and end are offsets from the player.
+    const auto bounds = make_zone_bounds( get_start_point(), get_end_point() );
+    if( p.x() < bounds.min.x() || p.x() > bounds.max.x() ||
+        p.y() < bounds.min.y() || p.y() > bounds.max.y() ||
+        p.z() < bounds.min.z() || p.z() > bounds.max.z() ) {
+        return false;
+    }
+
+    if( type == zone_CONSTRUCTION_BLUEPRINT ) {
+        const auto *bp_options = dynamic_cast<const blueprint_options *>( options.get() );
+        if( bp_options != nullptr ) {
+            return bp_options->has_inside( bounds.min, bounds.max, p );
+        }
+    }
+
+    return true;
 }
 
 std::string zone_manager::get_name_from_type( const zone_type_id &type ) const
@@ -593,79 +910,58 @@ bool zone_manager::has_type( const zone_type_id &type ) const
 
 bool zone_manager::has_defined( const zone_type_id &type, const faction_id &fac ) const
 {
-    const auto &type_iter = area_cache.find( zone_data::make_type_hash( type, fac ) );
+    const auto &type_iter = area_cache.find( current_dimension_zone_hash( type, fac ) );
     return type_iter != area_cache.end();
 }
 
-void zone_manager::cache_data(bool update_avatar)
+void zone_manager::cache_data( bool update_avatar )
 {
     area_cache.clear();
 
-    avatar& player_character = get_avatar();
-    tripoint cached_shift = get_map().getabs(player_character.pos());
-
-    // iterate non-const so we can update cached_shift for personal zones
-    for (zone_data& elem : zones) {
-        if (!elem.get_enabled()) {
-            continue;
+    std::ranges::for_each( zones, [&]( zone_data & elem ) {
+        if( !elem.get_enabled() ) {
+            return;
         }
 
         // update the current cached locations for each personal zone if requested
-        if (elem.get_is_personal()) {
-            if (update_avatar) {
-                elem.update_cached_shift();
-            }
+        if( elem.get_is_personal() && update_avatar ) {
+            elem.update_cached_shift();
         }
 
-        const std::string& type_hash = elem.get_type_hash();
-        auto& cache = area_cache[type_hash];
-
-        // Determine absolute start/end. For personal zones use cached coords so
-        // zones remain stable during activities; update_avatar controls whether we refreshed the cache.
-        tripoint abs_start;
-        tripoint abs_end;
-        if (elem.get_is_personal()) {
-            // Use cached shift intentionally (do not follow live avatar unless update_avatar was requested
-            // and update_cached_shift already set it above).
-            abs_start = elem.get_start_point(true);
-            abs_end = elem.get_end_point(true);
-        } else {
-            abs_start = elem.get_start_point();
-            abs_end = elem.get_end_point();
-        }
-
-        // Draw marked area
-        for (const tripoint& p :
-            tripoint_range<tripoint>(abs_start, abs_end)) {
-            cache.insert(p);
-        }
-    }
+        auto &cache = area_cache[elem.get_type_hash()];
+        // For personal zones use cached coords so zones remain stable during activities;
+        // update_avatar controls whether we refreshed the cache.
+        const auto points = elem.get_is_personal()
+                            ? rectangle_points( make_zone_bounds( elem.get_start_point( true ),
+                                                elem.get_end_point( true ) ) )
+                            : get_zone_covered_points( elem );
+        std::ranges::for_each( points, [&]( const tripoint_abs_ms & point ) {
+            cache.insert( point );
+        } );
+    } );
 }
 
 void zone_manager::reset_disabled()
 {
     bool changed = false;
-    for (zone_data& elem : zones) {
-        if (elem.get_temporarily_disabled()) {
-            elem.set_enabled(true);
-            elem.set_temporary_disabled(false);
+    for( zone_data &elem : zones ) {
+        if( elem.get_temporarily_disabled() ) {
+            elem.set_enabled( true );
+            elem.set_temporary_disabled( false );
             changed = true;
         }
     }
 
-    if (changed) {
+    if( changed ) {
         cache_data();
     }
 }
 
 void zone_manager::cache_avatar_location()
 {
-    avatar& player_character = get_avatar();
-    tripoint cached_shift = get_map().getabs(player_character.pos());
-
-    for (zone_data& elem : zones) {
+    for( zone_data &elem : zones ) {
         // update the current cached locations for each personal zone
-        if (elem.get_is_personal()) {
+        if( elem.get_is_personal() ) {
             elem.update_cached_shift();
         }
     }
@@ -675,73 +971,69 @@ void zone_manager::cache_vzones()
 {
     vzone_cache.clear();
     auto vzones = get_map().get_vehicle_zones( g->get_levz() );
-    for( auto elem : vzones ) {
-        if( !elem->get_enabled() ) {
-            continue;
+    std::ranges::for_each( vzones, [&]( zone_data * elem ) {
+        if( elem == nullptr || !elem->get_enabled() ) {
+            return;
         }
 
-        const std::string &type_hash = elem->get_type_hash();
-        auto &cache = vzone_cache[type_hash];
-
-        // TODO: looks very similar to the above cache_data - maybe merge it?
-
-        // Draw marked area
-        for( const tripoint &p : tripoint_range<tripoint>( elem->get_start_point(),
-                elem->get_end_point() ) ) {
-            cache.insert( p );
-        }
-    }
+        auto &cache = vzone_cache[current_dimension_zone_hash( elem->get_type(), elem->get_faction() )];
+        const auto points = get_zone_covered_points( *elem );
+        std::ranges::for_each( points, [&]( const tripoint_abs_ms & point ) {
+            cache.insert( point );
+        } );
+    } );
 }
 
-std::unordered_set<tripoint> zone_manager::get_point_set( const zone_type_id &type,
+std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set( const zone_type_id &type,
         const faction_id &fac ) const
 {
-    const auto &type_iter = area_cache.find( zone_data::make_type_hash( type, fac ) );
+    const auto &type_iter = area_cache.find( current_dimension_zone_hash( type, fac ) );
     if( type_iter == area_cache.end() ) {
-        return std::unordered_set<tripoint>();
+        return std::unordered_set<tripoint_abs_ms>();
     }
 
     return type_iter->second;
 }
 
-std::unordered_set<tripoint> zone_manager::get_point_set_loot( const tripoint &where,
+std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set_loot( const tripoint_abs_ms &where,
         int radius, const faction_id &fac ) const
 {
     return get_point_set_loot( where, radius, false, fac );
 }
 
-std::unordered_set<tripoint> zone_manager::get_point_set_loot( const tripoint &where,
+std::unordered_set<tripoint_abs_ms> zone_manager::get_point_set_loot( const tripoint_abs_ms &where,
         int radius, bool npc_search, const faction_id &/*fac*/ ) const
 {
-    std::unordered_set<tripoint> res;
+    std::unordered_set<tripoint_abs_ms> res;
     map &here = get_map();
-    for( const tripoint elem : here.points_in_radius( here.getlocal( where ), radius ) ) {
-        const zone_data *zone = get_zone_at( here.getabs( elem ) );
+    for( const tripoint_bub_ms elem : here.points_in_radius( abs_to_bub( where ), radius ) ) {
+        const auto abs_pos = bub_to_abs( elem );
+        const zone_data *zone = get_zone_at( abs_pos );
         // if not a LOOT zone
         if( ( !zone ) || ( zone->get_type().str().substr( 0, 4 ) != "LOOT" ) ) {
             continue;
         }
-        if( npc_search && ( has( zone_NO_NPC_PICKUP, elem ) ) ) {
+        if( npc_search && ( has( zone_NO_NPC_PICKUP, abs_pos ) ) ) {
             continue;
         }
-        res.insert( elem );
+        res.insert( abs_pos );
     }
     return res;
 }
 
-std::unordered_set<tripoint> zone_manager::get_vzone_set( const zone_type_id &type,
+std::unordered_set<tripoint_abs_ms> zone_manager::get_vzone_set( const zone_type_id &type,
         const faction_id &fac ) const
 {
     //Only regenerate the vehicle zone cache if any vehicles have moved
-    const auto &type_iter = vzone_cache.find( zone_data::make_type_hash( type, fac ) );
+    const auto &type_iter = vzone_cache.find( current_dimension_zone_hash( type, fac ) );
     if( type_iter == vzone_cache.end() ) {
-        return std::unordered_set<tripoint>();
+        return std::unordered_set<tripoint_abs_ms>();
     }
 
     return type_iter->second;
 }
 
-bool zone_manager::has( const zone_type_id &type, const tripoint &where,
+bool zone_manager::has( const zone_type_id &type, const tripoint_abs_ms &where,
                         const faction_id &fac ) const
 {
     const auto &point_set = get_point_set( type, fac );
@@ -749,12 +1041,12 @@ bool zone_manager::has( const zone_type_id &type, const tripoint &where,
     return point_set.contains( where ) || vzone_set.contains( where );
 }
 
-bool zone_manager::has_near( const zone_type_id &type, const tripoint &where, int range,
+bool zone_manager::has_near( const zone_type_id &type, const tripoint_abs_ms &where, int range,
                              const faction_id &fac ) const
 {
     const auto &point_set = get_point_set( type, fac );
     for( auto &point : point_set ) {
-        if( point.z == where.z ) {
+        if( point.z() == where.z() ) {
             if( square_dist( point, where ) <= range ) {
                 return true;
             }
@@ -763,7 +1055,7 @@ bool zone_manager::has_near( const zone_type_id &type, const tripoint &where, in
 
     const auto &vzone_set = get_vzone_set( type, fac );
     for( auto &point : vzone_set ) {
-        if( point.z == where.z ) {
+        if( point.z() == where.z() ) {
             if( square_dist( point, where ) <= range ) {
                 return true;
             }
@@ -773,7 +1065,7 @@ bool zone_manager::has_near( const zone_type_id &type, const tripoint &where, in
     return false;
 }
 
-bool zone_manager::has_loot_dest_near( const tripoint &where ) const
+bool zone_manager::has_loot_dest_near( const tripoint_abs_ms &where ) const
 {
     for( const auto &ztype : get_manager().get_types() ) {
         const zone_type_id &type = ztype.first;
@@ -790,25 +1082,26 @@ bool zone_manager::has_loot_dest_near( const tripoint &where ) const
     return false;
 }
 
-const zone_data* zone_manager::get_zone_at(const tripoint& where, const zone_type_id& type) const
+const zone_data *zone_manager::get_zone_at( const tripoint_abs_ms &where,
+        const zone_type_id &type ) const
 {
-    for (const zone_data& zone : zones) {
-        if (zone.has_inside(where) && zone.get_type() == type) {
+    for( const zone_data &zone : zones ) {
+        if( is_in_current_dimension( zone ) && zone.has_inside( where ) && zone.get_type() == type ) {
             return &zone;
         }
     }
-    auto vzones = get_map().get_vehicle_zones(g->get_levz());
-    for (const zone_data* zone : vzones) {
-        if (zone->has_inside(where) && zone->get_type() == type) {
+    auto vzones = get_map().get_vehicle_zones( g->get_levz() );
+    for( const zone_data *zone : vzones ) {
+        if( zone->has_inside( where ) && zone->get_type() == type ) {
             return zone;
         }
     }
     return nullptr;
 }
 
-bool zone_manager::custom_loot_has( const tripoint &where, const item *it ) const
+bool zone_manager::custom_loot_has( const tripoint_abs_ms &where, const item *it ) const
 {
-    auto zone = get_zone_at( where, zone_LOOT_CUSTOM);
+    auto zone = get_zone_at( where, zone_LOOT_CUSTOM );
     if( !zone || !it ) {
         return false;
     }
@@ -819,14 +1112,14 @@ bool zone_manager::custom_loot_has( const tripoint &where, const item *it ) cons
     return z( *it );
 }
 
-std::unordered_set<tripoint> zone_manager::get_near( const zone_type_id &type,
-        const tripoint &where, int range, const item *it, const faction_id &fac ) const
+std::unordered_set<tripoint_abs_ms> zone_manager::get_near( const zone_type_id &type,
+        const tripoint_abs_ms &where, int range, const item *it, const faction_id &fac ) const
 {
     const auto &point_set = get_point_set( type, fac );
-    auto near_point_set = std::unordered_set<tripoint>();
+    auto near_point_set = std::unordered_set<tripoint_abs_ms>();
 
     for( auto &point : point_set ) {
-        if( point.z == where.z ) {
+        if( point.z() == where.z() ) {
             if( square_dist( point, where ) <= range ) {
                 if( it && has( zone_LOOT_CUSTOM, point ) ) {
                     if( custom_loot_has( point, it ) ) {
@@ -841,7 +1134,7 @@ std::unordered_set<tripoint> zone_manager::get_near( const zone_type_id &type,
 
     const auto &vzone_set = get_vzone_set( type, fac );
     for( auto &point : vzone_set ) {
-        if( point.z == where.z ) {
+        if( point.z() == where.z() ) {
             if( square_dist( point, where ) <= range ) {
                 if( it && has( zone_LOOT_CUSTOM, point ) ) {
                     if( custom_loot_has( point, it ) ) {
@@ -857,17 +1150,18 @@ std::unordered_set<tripoint> zone_manager::get_near( const zone_type_id &type,
     return near_point_set;
 }
 
-std::optional<tripoint> zone_manager::get_nearest( const zone_type_id &type, const tripoint &where,
+std::optional<tripoint_abs_ms> zone_manager::get_nearest( const zone_type_id &type,
+        const tripoint_abs_ms &where,
         int range, const faction_id &fac ) const
 {
     if( range < 0 ) {
         return std::nullopt;
     }
 
-    tripoint nearest_pos = tripoint( INT_MIN, INT_MIN, INT_MIN );
+    tripoint_abs_ms nearest_pos = tripoint_abs_ms( INT_MIN, INT_MIN, INT_MIN );
     int nearest_dist = range + 1;
-    const std::unordered_set<tripoint> &point_set = get_point_set( type, fac );
-    for( const tripoint &p : point_set ) {
+    const std::unordered_set<tripoint_abs_ms> &point_set = get_point_set( type, fac );
+    for( const tripoint_abs_ms &p : point_set ) {
         int cur_dist = square_dist( p, where );
         if( cur_dist < nearest_dist ) {
             nearest_dist = cur_dist;
@@ -878,8 +1172,8 @@ std::optional<tripoint> zone_manager::get_nearest( const zone_type_id &type, con
         }
     }
 
-    const std::unordered_set<tripoint> &vzone_set = get_vzone_set( type, fac );
-    for( const tripoint &p : vzone_set ) {
+    const std::unordered_set<tripoint_abs_ms> &vzone_set = get_vzone_set( type, fac );
+    for( const tripoint_abs_ms &p : vzone_set ) {
         int cur_dist = square_dist( p, where );
         if( cur_dist < nearest_dist ) {
             nearest_dist = cur_dist;
@@ -896,7 +1190,7 @@ std::optional<tripoint> zone_manager::get_nearest( const zone_type_id &type, con
 }
 
 zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
-        const tripoint &where, int range ) const
+        const tripoint_abs_ms &where, int range ) const
 {
     const item_category &cat = it.get_category();
 
@@ -956,12 +1250,12 @@ zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
 }
 
 std::vector<zone_data> zone_manager::get_zones( const zone_type_id &type,
-        const tripoint &where, const faction_id &fac ) const
+        const tripoint_abs_ms &where, const faction_id &fac ) const
 {
     auto zones = std::vector<zone_data>();
 
     for( const auto &zone : this->zones ) {
-        if( zone.get_type() == type && zone.get_faction() == fac ) {
+        if( is_in_current_dimension( zone ) && zone.get_type() == type && zone.get_faction() == fac ) {
             if( zone.has_inside( where ) ) {
                 zones.emplace_back( zone );
             }
@@ -971,24 +1265,24 @@ std::vector<zone_data> zone_manager::get_zones( const zone_type_id &type,
     return zones;
 }
 
-const zone_data *zone_manager::get_zone_at( const tripoint &where ) const
+const zone_data *zone_manager::get_zone_at( const tripoint_abs_ms &where ) const
 {
     for( auto it = zones.rbegin(); it != zones.rend(); ++it ) {
         const auto &zone = *it;
 
-        if( zone.has_inside( where ) ) {
+        if( is_in_current_dimension( zone ) && zone.has_inside( where ) ) {
             return &zone;
         }
     }
     return nullptr;
 }
 
-const zone_data *zone_manager::get_bottom_zone( const tripoint &where,
+const zone_data *zone_manager::get_bottom_zone( const tripoint_abs_ms &where,
         const faction_id &fac ) const
 {
     for( auto it = zones.rbegin(); it != zones.rend(); ++it ) {
         const auto &zone = *it;
-        if( zone.get_faction() != fac ) {
+        if( zone.get_faction() != fac || !is_in_current_dimension( zone ) ) {
             continue;
         }
 
@@ -1015,7 +1309,7 @@ const zone_data *zone_manager::get_bottom_zone( const tripoint &where,
 // which constructor of the key-value pair we use which depends on new_zone being an rvalue or lvalue and constness.
 // If you are passing new_zone from a non-const iterator, be prepared for a move! This
 // may break some iterators like map iterators if you are less specific!
-void zone_manager::create_vehicle_loot_zone( vehicle &vehicle, point mount_point,
+void zone_manager::create_vehicle_loot_zone( vehicle &vehicle, tripoint_mnt_veh mount_point,
         zone_data &new_zone )
 {
     //create a vehicle loot zone
@@ -1027,35 +1321,71 @@ void zone_manager::create_vehicle_loot_zone( vehicle &vehicle, point mount_point
     cache_vzones();
 }
 
-void zone_manager::add(const std::string& name, const zone_type_id& type, const faction_id& fac,
-    const bool invert, const bool enabled, const tripoint& start,
-    const tripoint& end, shared_ptr_fast<zone_options> options, const bool personal)
+namespace
 {
-    zone_data new_zone = zone_data(name, type, fac, invert, enabled, start, end,
-        std::move(options), personal );
+struct deferred_zone {
+    std::string         name;
+    zone_type_id        type;
+    faction_id          fac;
+    bool                invert;
+    bool                enabled;
+    tripoint_abs_ms     start;
+    tripoint_abs_ms     end;
+};
+std::mutex                 g_deferred_zones_mutex;
+std::vector<deferred_zone> g_deferred_zones;
+} // namespace
 
-    if (!personal) {
+void defer_zone_add( const std::string &name, const zone_type_id &type,
+                     const faction_id &fac, bool invert, bool enabled,
+                     const tripoint_abs_ms &start, const tripoint_abs_ms &end )
+{
+    auto lock = std::lock_guard( g_deferred_zones_mutex );
+    g_deferred_zones.push_back( { name, type, fac, invert, enabled, start, end } );
+}
+
+void flush_deferred_zones()
+{
+    std::vector<deferred_zone> pending;
+    {
+        auto lock = std::lock_guard( g_deferred_zones_mutex );
+        pending.swap( g_deferred_zones );
+    }
+    auto &mgr = zone_manager::get_manager();
+    std::ranges::for_each( pending, [&]( const deferred_zone & z ) {
+        mgr.add( z.name, z.type, z.fac, z.invert, z.enabled, z.start, z.end );
+    } );
+}
+
+void zone_manager::add( const std::string &name, const zone_type_id &type, const faction_id &fac,
+                        const bool invert, const bool enabled, const tripoint_abs_ms &start,
+                        const tripoint_abs_ms &end, shared_ptr_fast<zone_options> options, const bool personal )
+{
+    zone_data new_zone = zone_data( name, type, fac, invert, enabled, start, end,
+                                    std::move( options ), personal );
+    map &here = get_map();
+    new_zone.set_dimension( here.get_bound_dimension() );
+    if( !personal ) {
         //the start is a vehicle tile with cargo space
-        map& here = get_map();
-        if (const std::optional<vpart_reference> vp = here.veh_at(here.getlocal(
-            start)).part_with_feature("CARGO", false)) {
+        if( const std::optional<vpart_reference> vp = here.veh_at( abs_to_bub(
+                    start ) ).part_with_feature( "CARGO", false ) ) {
             // TODO:Allow for loot zones on vehicles to be larger than 1x1
-            if (start == end && query_yn(_("Bind this zone to the cargo part here?"))) {
+            if( start == end && query_yn( _( "Bind this zone to the cargo part here?" ) ) ) {
                 // TODO: refactor zone options for proper validation code
-                if (type == zone_FARM_PLOT || type == zone_CONSTRUCTION_BLUEPRINT) {
-                    popup(_("You cannot add that type of zone to a vehicle."), PF_NONE);
+                if( type == zone_FARM_PLOT || type == zone_CONSTRUCTION_BLUEPRINT ) {
+                    popup( _( "You cannot add that type of zone to a vehicle." ), PF_NONE );
                     return;
                 }
 
-                create_vehicle_loot_zone(vp->vehicle(), vp->mount(), new_zone);
+                create_vehicle_loot_zone( vp->vehicle(), vp->mount(), new_zone );
                 return;
             }
         }
     }
 
     //Create a regular zone (or personal zone stored as offsets)
-    zones.push_back(new_zone);
-    if (personal) {
+    zones.push_back( new_zone );
+    if( personal ) {
         num_personal_zones++;
     }
     cache_data();
@@ -1066,7 +1396,7 @@ bool zone_manager::remove( zone_data &zone )
     for( auto it = zones.begin(); it != zones.end(); ++it ) {
         if( &zone == &*it ) {
             // if removing a personal zone reduce the number of counted personal zones
-            if (it->get_is_personal()) {
+            if( it->get_is_personal() ) {
                 num_personal_zones--;
             }
             zones.erase( it );
@@ -1105,6 +1435,32 @@ bool zone_manager::remove( zone_data &zone )
     return true;
 }
 
+auto zone_manager::remove_dimension_zones( const dimension_id &dim_id ) -> bool
+{
+    if( dim_id.is_empty() ) {
+        return false;
+    }
+
+    namespace ranges = std::ranges;
+    using namespace std::views;
+    auto remaining = zones |
+    filter( [&]( const auto & zone ) { return zone.get_dimension() != dim_id; } ) |
+    ranges::to<std::vector>();
+    if( remaining.size() == zones.size() ) {
+        return true;
+    }
+
+    auto restore = on_out_of_scope( [&]() { zones.swap( remaining ); } );
+    zones.swap( remaining );
+    if( !save_zones() ) {
+        return false;
+    }
+    restore.cancel();
+    num_personal_zones = static_cast<int>( ranges::count_if( zones, &zone_data::get_is_personal ) );
+    cache_data();
+    return true;
+}
+
 void zone_manager::swap( zone_data &a, zone_data &b )
 {
     if( a.get_is_vehicle() || b.get_is_vehicle() ) {
@@ -1121,35 +1477,40 @@ void zone_manager::rotate_zones( map &target_map, const int turns )
     if( turns == 0 ) {
         return;
     }
-    const tripoint a_start = target_map.getabs( tripoint_zero );
-    const tripoint a_end = target_map.getabs( tripoint( 23, 23, 0 ) );
+    const auto origin = project_to<coords::ms>( target_map.get_abs_sub() );
+    const auto a_start = map_local_to_abs( target_map, tripoint_bub_ms( 0, 0, 0 ) );
+    const auto a_end = map_local_to_abs( target_map, tripoint_bub_ms( 23, 23, 0 ) );
     const point dim( 24, 24 );
     for( zone_data &zone : zones ) {
-        if (!zone.get_is_personal()) {
+        if( !zone.get_is_personal() ) {
             continue;
         }
-        const tripoint z_start = zone.get_start_point();
-        const tripoint z_end = zone.get_end_point();
-        if( ( a_start.x <= z_start.x && a_start.y <= z_start.y ) &&
-            ( a_end.x > z_start.x && a_end.y >= z_start.y ) &&
-            ( a_start.x <= z_end.x && a_start.y <= z_end.y ) &&
-            ( a_end.x >= z_end.x && a_end.y >= z_end.y ) &&
-            ( a_start.z == z_start.z )
+        if( zone.get_dimension() != target_map.get_bound_dimension() ) {
+            continue;
+        }
+        const auto z_start = zone.get_start_point();
+        const auto z_end = zone.get_end_point();
+        if( ( a_start.x() <= z_start.x() && a_start.y() <= z_start.y() ) &&
+            ( a_end.x() > z_start.x() && a_end.y() >= z_start.y() ) &&
+            ( a_start.x() <= z_end.x() && a_start.y() <= z_end.y() ) &&
+            ( a_end.x() >= z_end.x() && a_end.y() >= z_end.y() ) &&
+            ( a_start.z() == z_start.z() )
           ) {
-            tripoint z_l_start3 = target_map.getlocal( z_start );
-            tripoint z_l_end3 = target_map.getlocal( z_end );
+            const auto z_l_start3 = abs_to_map_local( target_map, z_start );
+            const auto z_l_end3 = abs_to_map_local( target_map, z_end );
             // don't rotate centered squares
-            if( z_l_start3.x == z_l_start3.y && z_l_end3.x == z_l_end3.y && z_l_start3.x + z_l_end3.x == 23 ) {
+            if( z_l_start3.x() == z_l_start3.y() && z_l_end3.x() == z_l_end3.y() &&
+                z_l_start3.x() + z_l_end3.x() == 23 ) {
                 continue;
             }
-            point z_l_start = z_l_start3.xy().rotate( turns, dim );
-            point z_l_end = z_l_end3.xy().rotate( turns, dim );
-            point new_z_start = target_map.getabs( z_l_start );
-            point new_z_end = target_map.getabs( z_l_end );
-            tripoint first = tripoint( std::min( new_z_start.x, new_z_end.x ),
-                                       std::min( new_z_start.y, new_z_end.y ), a_start.z );
-            tripoint second = tripoint( std::max( new_z_start.x, new_z_end.x ),
-                                        std::max( new_z_start.y, new_z_end.y ), a_end.z );
+            auto z_l_start = z_l_start3.xy().rotate( turns, dim );
+            auto z_l_end = z_l_end3.xy().rotate( turns, dim );
+            auto new_z_start = origin + z_l_start.reinterpret_as<point_rel_ms>();
+            auto new_z_end = origin + z_l_end.reinterpret_as<point_rel_ms>();
+            auto first = tripoint_abs_ms( std::min( new_z_start.x(), new_z_end.x() ),
+                                          std::min( new_z_start.y(), new_z_end.y() ), a_start.z() );
+            auto second = tripoint_abs_ms( std::max( new_z_start.x(), new_z_end.x() ),
+                                           std::max( new_z_start.y(), new_z_end.y() ), a_end.z() );
             zone.set_position( std::make_pair( first, second ), false );
         }
     }
@@ -1160,7 +1521,7 @@ std::vector<zone_manager::ref_zone_data> zone_manager::get_zones( const faction_
     auto zones = std::vector<ref_zone_data>();
 
     for( auto &zone : this->zones ) {
-        if( zone.get_faction() == fac ) {
+        if( is_in_current_dimension( zone ) && zone.get_faction() == fac ) {
             zones.emplace_back( zone );
         }
     }
@@ -1182,7 +1543,7 @@ std::vector<zone_manager::ref_const_zone_data> zone_manager::get_zones(
     auto zones = std::vector<ref_const_zone_data>();
 
     for( auto &zone : this->zones ) {
-        if( zone.get_faction() == fac ) {
+        if( is_in_current_dimension( zone ) && zone.get_faction() == fac ) {
             zones.emplace_back( zone );
         }
     }
@@ -1198,54 +1559,55 @@ std::vector<zone_manager::ref_const_zone_data> zone_manager::get_zones(
     return zones;
 }
 
+void zone_manager::serialize( JsonOut &json ) const
+{
+    json.write( zones );
+}
+
+void zone_manager::deserialize( JsonIn &jsin )
+{
+    jsin.read( zones );
+    zones.erase( std::remove_if( zones.begin(), zones.end(),
+    [this]( const zone_data & it ) -> bool {
+        const zone_type_id zone_type = it.get_type();
+        const bool is_valid = has_type( zone_type );
+
+        if( !is_valid ) debugmsg( "Invalid zone type: %s", zone_type.c_str() );
+
+        return !is_valid;
+    } ),
+    zones.end() );
+
+    // Recalculate number of personal zones after loading
+    num_personal_zones = 0;
+    for( const auto &z : zones ) {
+        if( z.get_is_personal() ) {
+            num_personal_zones++;
+        }
+    }
+}
+
 bool zone_manager::has_personal_zones() const
 {
     // if there are more than 0 personal zones
     return num_personal_zones > 0;
 }
 
-void zone_manager::serialize( JsonOut &json ) const
-{
-    json.write( zones );
-}
-
-void zone_manager::deserialize(JsonIn& jsin)
-{
-    jsin.read(zones);
-    zones.erase(std::remove_if(zones.begin(), zones.end(),
-        [this](const zone_data& it) -> bool {
-            const zone_type_id zone_type = it.get_type();
-            const bool is_valid = has_type(zone_type);
-
-            if (!is_valid) debugmsg("Invalid zone type: %s", zone_type.c_str());
-
-            return !is_valid;
-        }),
-        zones.end());
-
-    // Recalculate number of personal zones after loading
-    num_personal_zones = 0;
-    for (const auto& z : zones) {
-        if (z.get_is_personal()) {
-            num_personal_zones++;
-        }
-    }
-}
-
-void zone_data::serialize(JsonOut& json) const
+void zone_data::serialize( JsonOut &json ) const
 {
     json.start_object();
-    json.member("name", name);
-    json.member("type", type);
-    json.member("faction", faction);
-    json.member("invert", invert);
-    json.member("enabled", enabled);
-    json.member("is_vehicle", is_vehicle);
-    json.member("is_personal", is_personal);
-    json.member("cached_shift", cached_shift);
-    json.member("start", start);
-    json.member("end", end);
-    options->serialize(json);
+    json.member( "name", name );
+    json.member( "type", type );
+    json.member( "faction", faction );
+    json.member( "invert", invert );
+    json.member( "enabled", enabled );
+    json.member( "is_vehicle", is_vehicle );
+    json.member( "is_personal", is_personal );
+    json.member( "cached_shift", cached_shift );
+    json.member( "dimension", dim_id.str() );
+    json.member( "start", start );
+    json.member( "end", end );
+    get_options().serialize( json );
     json.end_object();
 }
 
@@ -1262,30 +1624,32 @@ void zone_data::deserialize( JsonIn &jsin )
     }
     data.read( "invert", invert );
     data.read( "enabled", enabled );
+    auto raw_dim_id = std::string{};
+    data.read( "dimension", raw_dim_id );
+    dim_id = dimension_id( raw_dim_id );
     //Legacy support
     if( data.has_member( "is_vehicle" ) ) {
         data.read( "is_vehicle", is_vehicle );
     } else {
         is_vehicle = false;
     }
-    if (data.has_member("is_personal")) {
-        data.read("is_personal", is_personal);
-        data.read("cached_shift", cached_shift);
-    }
-    else {
+    if( data.has_member( "is_personal" ) ) {
+        data.read( "is_personal", is_personal );
+        data.read( "cached_shift", cached_shift );
+    } else {
         is_personal = false;
-        cached_shift = tripoint_zero;
+        cached_shift = tripoint_abs_ms::zero();
     }
     //Legacy support
     if( data.has_member( "start_x" ) ) {
-        tripoint s;
-        tripoint e;
-        data.read( "start_x", s.x );
-        data.read( "start_y", s.y );
-        data.read( "start_z", s.z );
-        data.read( "end_x", e.x );
-        data.read( "end_y", e.y );
-        data.read( "end_z", e.z );
+        tripoint_abs_ms s;
+        tripoint_abs_ms e;
+        data.read( "start_x", s.x() );
+        data.read( "start_y", s.y() );
+        data.read( "start_z", s.z() );
+        data.read( "end_x", e.x() );
+        data.read( "end_y", e.y() );
+        data.read( "end_z", e.z() );
         start = s;
         end = e;
     } else {
@@ -1299,13 +1663,18 @@ void zone_data::deserialize( JsonIn &jsin )
 
 bool zone_manager::save_zones()
 {
+    const auto saved = g->get_active_world()->write_to_player_file( ".zones.json",
+    [&]( std::ostream & fout ) {
+        auto jsout = JsonOut( fout );
+        serialize( jsout );
+    }, _( "zones date" ) );
+    if( !saved ) {
+        return false;
+    }
     added_vzones.clear();
     changed_vzones.clear();
     removed_vzones.clear();
-    return g->get_active_world()->write_to_player_file( ".zones.json", [&]( std::ostream & fout ) {
-        JsonOut jsout( fout );
-        serialize( jsout );
-    }, _( "zones date" ) );
+    return true;
 }
 
 void zone_manager::load_zones()
@@ -1342,7 +1711,7 @@ void zone_manager::revert_vzones()
     map &here = get_map();
     for( auto zone : removed_vzones ) {
         //Code is copied from add() to avoid yn query
-        if( const std::optional<vpart_reference> vp = here.veh_at( here.getlocal(
+        if( const std::optional<vpart_reference> vp = here.veh_at( abs_to_bub(
                     zone.get_start_point() ) ).part_with_feature( "CARGO", false ) ) {
             zone.set_is_vehicle( true );
             vp->vehicle().loot_zones.emplace( vp->mount(), zone );

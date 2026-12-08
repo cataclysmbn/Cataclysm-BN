@@ -1,22 +1,22 @@
 #include "teleport.h"
 
-#include <memory>
-
 #include "avatar.h"
 #include "calendar.h"
 #include "creature.h"
 #include "debug.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "game.h"
-#include "map.h"
+#include "map/map.h"
 #include "messages.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "translations.h"
 #include "type_id.h"
+
+#include <memory>
 
 static const flag_id json_flag_DIMENSIONAL_ANCHOR( "DIMENSIONAL_ANCHOR" );
 
@@ -33,8 +33,8 @@ bool teleport::teleport( Creature &critter, int min_distance, int max_distance, 
     player *const p = critter.as_player();
     const bool c_is_u = p != nullptr && p->is_avatar();
     int tries = 0;
-    tripoint origin = critter.pos();
-    tripoint new_pos = origin;
+    auto origin = critter.bub_pos();
+    auto new_pos = origin;
     map &here = get_map();
     //The teleportee is dimensionally anchored so nothing happens
     if( p && ( p->worn_with_flag( json_flag_DIMENSIONAL_ANCHOR ) ||
@@ -45,8 +45,8 @@ bool teleport::teleport( Creature &critter, int min_distance, int max_distance, 
     do {
         int rangle = rng( 0, 360 );
         int rdistance = rng( min_distance, max_distance );
-        new_pos.x = origin.x + rdistance * std::cos( rangle );
-        new_pos.y = origin.y + rdistance * std::sin( rangle );
+        new_pos.x() = origin.x() + rdistance * std::cos( rangle );
+        new_pos.y() = origin.y() + rdistance * std::sin( rangle );
         tries++;
     } while( here.impassable( new_pos ) && tries < 20 );
     //handles teleporting into solids.
@@ -101,15 +101,15 @@ bool teleport::teleport( Creature &critter, int min_distance, int max_distance, 
         }
     }
 
+    if( p && p->in_vehicle ) {
+        get_map().unboard_vehicle( p->bub_pos() );
+    }
     critter.setpos( new_pos );
     //player and npc exclusive teleporting effects
     if( p ) {
         if( add_teleglow ) {
             p->add_effect( effect_teleglow, 30_minutes );
         }
-    }
-    if( c_is_u ) {
-        g->update_map( *p );
     }
     critter.remove_effect( effect_grabbed );
     here.creature_on_trap( critter );

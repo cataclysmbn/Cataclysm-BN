@@ -12,7 +12,7 @@ includes professions, monsters, npcs, and more. Just modify the pertinent files 
 see your changes.
 
 The majority of modding is done by editing JSON files. An in-depth review of all json files and
-their appropriate fields is available in [JSON_INFO](./../reference/json_info.md).
+their appropriate fields is available in [JSON_INFO](../reference/json_info.md).
 
 ## The basics
 
@@ -67,10 +67,10 @@ document was written. Pick whichever one applies best to your mod when writing y
 
 The `dependencies` attribute is used to tell Cataclysm that your mod is dependent on something
 present in another mod. If you have no dependencies outside of the core game, then just including
-`dda` in the list is good enough. If your mod depends on another one to work properly, adding that
+`bn` in the list is good enough. If your mod depends on another one to work properly, adding that
 mod's `id` attribute to the array causes Cataclysm to force that mod to load before yours.
 
-For more details on `MOD_INFO` object, see [JSON_INFO.md](./../reference/mod_info).
+For more details on `MOD_INFO` object, see [JSON_INFO.md](../reference/mod_info.md).
 
 ## Actually adding things to your mod
 
@@ -84,7 +84,7 @@ otherwise, there are no restrictions on what you can put where.
 
 ### JSON_INFO.md
 
-It's worth reading [JSON_INFO.md](./../reference/json_info) to get a comprehensive list of everything
+It's worth reading [JSON_INFO.md](../reference/json_info.md) to get a comprehensive list of everything
 you can do with these mods. The rest of this document will have a few examples to copy and paste,
 but it is by no means comprehensive. The base game's data is also defined in the same way as any mod
 you write, so taking a look through the game's json files (in `data/json`) can also teach you a lot.
@@ -175,7 +175,7 @@ Police Officer profession:
 
 ### Adding an item
 
-Items are where you really want to read the [JSON_INFO](./../reference/json_info) file, just because
+Items are where you really want to read the [JSON_INFO](../reference/json_info.md) file, just because
 there's so much that you can do with them, and every category of item is a little bit different.
 
 <!--I chose this one because it's about as basic an item as I could find. Everything else does something.-->
@@ -267,6 +267,59 @@ spawning, though.
   }
 ]
 ```
+
+### Changing regional weather
+
+Region overlays can also patch weather by switching the target region to a different
+`base_weather` definition. This is the preferred modern approach for weather mods because it keeps
+the weather generator reusable and lets the overlay stay small.
+
+```json
+[
+  {
+    "type": "weather_pattern",
+    "id": "storm_front",
+    "multiplier": 4.0,
+    "humidity_mod": 6.0,
+    "pressure_mod": -10.0,
+    "windpower_mod": 8.0
+  },
+  {
+    "type": "base_weather",
+    "id": "my_stormy_weather",
+    "copy-from": "default",
+    "base_humidity": 75,
+    "base_pressure": 1008,
+    "base_wind": 14,
+    "base_wind_distrib_peaks": 120,
+    "extend": {
+      "weather_patterns": ["storm_front"]
+    },
+    "delete": {
+      "weather_types": [
+        "sunny",
+        "light_drizzle",
+        "acid_drizzle",
+        "acid_rain",
+        "light_flurries",
+        "flurries",
+        "snowing",
+        "snowstorm"
+      ]
+    }
+  },
+  {
+    "type": "region_overlay",
+    "regions": ["default"],
+    "base_weather": "my_stormy_weather"
+  }
+]
+```
+
+The older `"weather"` field is still accepted for compatibility, but new content should use
+`"base_weather": "id"`.
+When you are starting from an existing weather setup, prefer `"copy-from"` with `"extend"` and
+`"delete"` over duplicating the whole `base_weather` object.
 
 ### Disabling certain scenarios
 
