@@ -1030,6 +1030,7 @@ This works for the player, NPCs and monsters, and is saved with them.
   sprite.
 - Special senses such as infrared, the minimap, the character preview and the text-only build still
   show the original creature.
+
 ## Monster Evolution
 
 ### Speeding up evolution
