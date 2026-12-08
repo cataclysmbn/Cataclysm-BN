@@ -15,6 +15,7 @@
 #include "distribution_grid.h"
 #include "event/event.h"
 #include "event/event_bus.h"
+#include "event/kill_tracker.h"
 #include "game.h"
 #include "iexamine.h"
 #include "init.h"
@@ -1028,6 +1029,32 @@ void cata::detail::reg_game_api( sol::state &lua )
     bool controlled ) {
         g->fling_creature( &c, dir, force, controlled );
     } );
+
+    DOC( "Gets the kill count from the `kill_tracker`, this has the same limits as tracked STK kills" );
+    DOC( "Takes a table with: " );
+    DOC( "* `who` (character): NPC/Avatar to get kills for, currently there is only one global pool, may change eventually." );
+    DOC( "* `mon_ids` (mtype_id[], optional): Monster ids to sum up" );
+    DOC( "* `species_ids` (species_id[], optional): Species ids to sum up" );
+    DOC( "Returns the sum of both lists. A kill that is in both lists is counted twice." );
+    luna::set_fx( lib, "get_kill_count", []( sol::table opts ) -> int {
+        // Require `who` so scripts already pass it once each character has its own kill tracker.
+        if( opts.get<Character *>( "who" ) == nullptr )
+        {
+            throw std::runtime_error( "get_kill_count needs `who`" );
+        }
+        const auto &kill_tracker = g->get_kill_tracker();
+        auto result = 0;
+        for( const auto &id : opts.get_or( "mon_ids", std::vector<mtype_id>() ) )
+        {
+            result += kill_tracker.kill_count( id );
+        }
+        for( const auto &id : opts.get_or( "species_ids", std::vector<species_id>() ) )
+        {
+            result += kill_tracker.kill_count( id );
+        }
+        return result;
+    } );
+
     DOC( "Opens an item selection menu listing the player's inventory and nearby items that pass a filter, and returns the chosen item or nil.  " );
     DOC( "Takes a table with keys:  " );
     DOC( "* `title` (string): Menu title.  " );

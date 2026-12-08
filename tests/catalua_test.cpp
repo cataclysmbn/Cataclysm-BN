@@ -21,6 +21,7 @@
 #include "debug_log_capture.h"
 #include "dimension_info.h"
 #include "effect.h"
+#include "event/kill_tracker.h"
 #include "faction.h"
 #include "filesystem.h"
 #include "flag.h"
@@ -918,6 +919,39 @@ TEST_CASE("lua_gapi_get_items_if_filters_map_items", "[lua][item][map]") {
 
     here.i_clear(pos);
     here.i_clear(far_pos);
+}
+
+/// Checks the sums that gapi.get_kill_count returns from the kill tracker.
+/// The tracker gets 2 mon_zombie, 1 mon_zombie_fat and 1 mon_dog kills.
+/// The script asks by monster id, by species, by both lists at once, and once without `who`,
+/// which must raise an error.
+TEST_CASE("lua_gapi_get_kill_count_sums_kills", "[lua]") {
+    clear_all_state();
+    auto& tracker = g->get_kill_tracker();
+    const auto cleanup = on_out_of_scope([&tracker]() {
+        tracker.clear();
+        clear_all_state();
+    });
+    auto lua = make_lua_state();
+
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+
+    tracker.clear();
+    tracker.add_monster(mtype_id("mon_zombie"));
+    tracker.add_monster(mtype_id("mon_zombie"));
+    tracker.add_monster(mtype_id("mon_zombie_fat"));
+    tracker.add_monster(mtype_id("mon_dog"));
+
+    run_lua_test_script(lua, "gapi_get_kill_count_test.lua");
+
+    CHECK(test_data.get<int>("zombie") == 2);
+    CHECK(test_data.get<int>("zombie_and_dog") == 3);
+    CHECK(test_data.get<int>("zombie_species") == 3);
+    // 2 kills from mon_ids plus 3 from the ZOMBIE species: each mon_zombie kill is counted twice.
+    CHECK(test_data.get<int>("zombie_both_lists") == 5);
+    CHECK(test_data.get<int>("no_ids") == 0);
+    CHECK_FALSE(test_data.get<bool>("ok_without_who"));
 }
 
 TEST_CASE("lua_get_items_if_addiction_type_and_material_filters", "[lua][item]") {
