@@ -1,17 +1,5 @@
 #include "main_menu.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <exception>
-#include <functional>
-#include <istream>
-#include <memory>
-#include <ctime>
-#include <optional>
-
 #include "auto_pickup.h"
 #include "avatar.h"
 #include "cata_utility.h"
@@ -25,32 +13,44 @@
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "gamemode.h"
+#include "game_info.h"
+#include "game/gamemode.h"
 #include "get_version.h"
 #include "help.h"
 #include "loading_ui.h"
-#include "mapbuffer.h"
-#include "mapsharing.h"
+#include "map/mapbuffer.h"
+#include "utils/mapsharing.h"
 #include "messages.h"
 #include "newcharacter.h"
 #include "options.h"
 #include "output.h"
-#include "overmapbuffer.h"
-#include "path_info.h"
+#include "overmap/overmapbuffer.h"
+#include "utils/path_info.h"
 #include "pldata.h"
 #include "popup.h"
 #include "safemode_ui.h"
 #include "scenario.h"
 #include "sdlsound.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "text_snippets.h"
 #include "translations.h"
-#include "ui_manager.h"
 #include "ui.h"
-#include "wcwidth.h"
+#include "ui_manager.h"
+#include "utils/wcwidth.h"
 #include "worldfactory.h"
-#include "game_info.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <exception>
+#include <functional>
+#include <istream>
+#include <memory>
+#include <optional>
 enum class main_menu_opts : int {
     MOTD = 0,
     NEWCHAR = 1,
@@ -996,7 +996,7 @@ bool main_menu::new_character_tab()
     if( !pc.create( play_type, selected_template ) ) {
         load_char_templates();
         MAPBUFFER.clear();
-        overmap_buffer.clear();
+        get_primary_overmapbuffer().clear();
         return false;
     }
 
@@ -1099,7 +1099,7 @@ void main_menu::world_tab( const std::string &worldname )
         world_generator->delete_world( worldname, do_delete );
         savegames.clear();
         MAPBUFFER.clear();
-        overmap_buffer.clear();
+        get_primary_overmapbuffer().clear();
         if( do_delete ) {
             sel2 = 0; // reset to create world selection
         }
@@ -1109,7 +1109,7 @@ void main_menu::world_tab( const std::string &worldname )
         world_generator->set_active_world( nullptr );
         savegames.clear();
         MAPBUFFER.clear();
-        overmap_buffer.clear();
+        get_primary_overmapbuffer().clear();
         world_generator->convert_to_v2( worldname );
     };
 
@@ -1155,7 +1155,7 @@ void main_menu::world_tab( const std::string &worldname )
                 pc.character_to_template( pc.name );
                 pc = avatar();
                 MAPBUFFER.clear();
-                overmap_buffer.clear();
+                get_primary_overmapbuffer().clear();
                 load_char_templates();
             }
             break;

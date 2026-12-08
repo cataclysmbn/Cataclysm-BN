@@ -1,0 +1,19 @@
+[book]
+title = "Cataclysm: Bright Nights Docs"
+src = "en"
+language = "en"
+
+[build]
+build-dir = "_site"
+
+[output.html]
+site-url = "/"
+git-repository-url = "https://github.com/cataclysmbn/Cataclysm-BN"
+edit-url-template = "https://github.com/cataclysmbn/Cataclysm-BN/edit/main/docs/{path}"
+additional-js = ["redirect.js"]
+additional-css = ["nav.css"]
+no-section-label = true
+
+[output.html.fold]
+enable = true
+level = 0

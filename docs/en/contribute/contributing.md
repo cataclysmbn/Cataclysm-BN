@@ -51,13 +51,13 @@ There are a couple of guidelines we suggest sticking to:
 
 ### C++
 
-Code style is enforced across the codebase by `astyle`. See
-[CODE_STYLE](./../dev/explanation/code_style.md) for details.
+C++ style is enforced by the repository formatter helpers. Run `just fmt` before committing; see
+[CODE_STYLE](../dev/explanation/code_style.md) for details.
 
 ### JSON
 
 JSON files are formatted using custom formatter available in `tools/format`. Visit
-[JSON Style Guide](./../mod/json/explanation/json_style.md) for details.
+[JSON Style Guide](../mod/json/explanation/json_style.md) for details.
 
 ### Markdown
 
@@ -79,7 +79,7 @@ VSCode, you can set following configuration to auto-format markdown files on sav
 
 Lua files are formatted using [`dprint`](https://dprint.dev)'s built-in formatter. Run
 [`deno task dprint fmt`](https://github.com/RubixDev/dprint-plugin-stylua) anywhere to format Lua files. For details,
-see [Lua Style Guide](./../mod/lua/explanation/lua_style.md).
+see [Lua Style Guide](../mod/lua/explanation/lua_style.md).
 
 ## Translations
 
@@ -89,9 +89,9 @@ list of supported languages.
 
 For more information:
 
-- [For translators](./../i18n/tutorial/transifex)
-- [For developers](./../i18n/reference/translation)
-- [For maintainers](./../i18n/guides/maintain)
+- [For translators](../i18n/tutorial/transifex.md)
+- [For developers](../i18n/reference/translation.md)
+- [For maintainers](../i18n/guides/maintain.md)
 
 ## Documentation
 
@@ -271,6 +271,27 @@ for it, and will prevent anything that isn't completely ready from being merged 
 It is not required to solve or reference an open issue to file a PR, however, if you do so, you need
 to explain the problem your PR is solving in full detail.
 
+### AI-assisted pull requests
+
+> [!CAUTION]
+> PR summary must be written by a human. PRs with AI-generated summary will be closed without warning. This is because
+>
+> 1. those summaries are almost always of low quality, and hard to read for reviewers
+> 2. it usually indicates that the PR author vibe-coded the PR and doesn't understand what the PR does.
+
+If AI coding assistants contributed to a PR, the PR description must disclose the use of AI.
+
+Each commit that was written, generated, or substantively revised with AI assistance must include an
+`Assisted-by:` trailer in the Linux kernel format described in
+[AI Coding Assistants](https://docs.kernel.org/7.2/process/coding-assistants.html) and
+[Submitting patches](https://docs.kernel.org/7.2/process/submitting-patches.html#using-assisted-by).
+
+Example:
+
+```text
+Assisted-by: Claude:claude-3-opus coccinelle sparse
+```
+
 ### Closing issues using keywords
 
 One more thing: when marking your PR as closing, fixing, or resolving issues, please include this
@@ -308,7 +329,7 @@ See https://help.github.com/articles/closing-issues-using-keywords for more.
 ## Tooling support
 
 Various tools are available to help you keep your contributions conforming to the appropriate style.
-See [DEVELOPER_TOOLING](./../dev/reference/tooling) for more details.
+See [DEVELOPER_TOOLING](../dev/reference/tooling.md) for more details.
 
 ## Advanced Techniques
 
@@ -371,16 +392,17 @@ xxxx..xxxx  new_feature -> new_feature
 
 ## Unit tests
 
-There is a suite of tests built into the source tree at tests/ You should run the test suite after
-ANY change to the game source. An ordinary invocation of `make` will build the test executable at
-tests/cata_test, and it can be invoked like any ordinary executable, or via `make check`. With no
-arguments it will run the entire test suite. With `--help` it will print a number of invocation
-options you can use to adjust its operation.
+There is a suite of tests built into the source tree at tests/. You should run the test suite after
+ANY change to the game source. CMake builds the test executable under the selected build preset's
+`tests/` directory. With no arguments it will run the entire test suite. With `--help` it will print
+a number of invocation options you can use to adjust its operation.
 
 ```sh
-$ make
+$ cmake --preset linux-slim
+... configuration details ...
+$ cmake --build --preset linux-slim --target cata_test-tiles
 ... compilation details ...
-$ tests/cata_test
+$ ./out/build/linux-slim/tests/cata_test-tiles
 Starting the actual test at Fri Nov  9 04:37:03 2018
 ===============================================================================
 All tests passed (1324684 assertions in 94 test cases)
@@ -388,7 +410,7 @@ Ended test at Fri Nov  9 04:37:45 2018
 The test took 41.772 seconds
 ```
 
-I recommend habitually invoking make like `make YOUR BUILD OPTIONS && make check`.
+I recommend habitually invoking CMake build and test commands for your selected preset.
 
 ## In-game testing, test environment and the debug menu
 
@@ -449,4 +471,4 @@ $ git pull --ff-only upstream main
 $ git checkout new_branch
 ```
 
-For more frequently asked questions, see the [developer FAQ](./../dev/reference/faq.md).
+For more frequently asked questions, see the [developer FAQ](../dev/reference/faq.md).

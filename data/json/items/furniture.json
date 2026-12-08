@@ -44,6 +44,21 @@
     "category": "scrap_electronics"
   },
   {
+    "id": "freezer_industrial",
+    "type": "TOOL",
+    "looks_like": "f_fridge",
+    "name": "industrial freezer",
+    "description": "An industrial freezer, the freezer's imposing big brother. It stops just short of being a commercial walk-in freezer, but has nearly as much capacity.",
+    "weight": "160 kg",
+    "volume": "420000 ml",
+    "price": "5000 USD",
+    "price_postapoc": "50 USD",
+    "material": "steel",
+    "symbol": "{",
+    "color": "blue",
+    "category": "scrap_electronics"
+  },
+  {
     "id": "glass_fridge",
     "type": "TOOL",
     "looks_like": "f_glass_fridge",
@@ -258,5 +273,18 @@
     "material": "wood",
     "symbol": "{",
     "color": "light_cyan"
+  },
+  {
+    "id": "billybass",
+    "type": "GENERIC",
+    "name": "big mouth billy bass",
+    "description": "A classic home decoration piece that projects an air of class and sophistication across the room, and for only 4 dollars a pound.  Mount it to a wall to experience its true glory.",
+    "weight": "450 g",
+    "volume": "16 L",
+    "price": "40 USD",
+    "price_postapoc": "5 USD",
+    "material": [ "wood", "plastic" ],
+    "symbol": "B",
+    "color": "green"
   }
 ]

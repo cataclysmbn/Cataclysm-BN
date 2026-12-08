@@ -5,7 +5,7 @@
 #include <unordered_set>
 
 #include "enums.h"
-#include "point.h"
+#include "math/point.h"
 
 namespace ff
 {

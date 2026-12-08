@@ -19,10 +19,10 @@
 #include "input.h"
 #include "json.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "ui_manager.h"
@@ -190,7 +190,10 @@ void help::display_help()
                             size_t pos2 = line_proc.find( ">", pos, 1 );
 
                             std::string action = line_proc.substr( pos + 7, pos2 - pos - 7 );
-                            auto replace = "<color_light_blue>" + press_x( look_up_action( action ), "", "" ) + "</color>";
+                            // Keep legacy help tokens working in existing translations.
+                            const auto help_action = action == "construction" ? ACTION_CONSTRUCT :
+                                                     action == "reload" ? ACTION_RELOAD_ITEM : look_up_action( action );
+                            auto replace = "<color_light_blue>" + press_x( help_action, "", "" ) + "</color>";
 
                             if( replace.empty() ) {
                                 debugmsg( "Help json: Unknown action: %s", action );

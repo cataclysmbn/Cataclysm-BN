@@ -74,7 +74,7 @@
   {
     "type": "ammunition_type",
     "id": "shot",
-    "name": "shot",
+    "name": "12 gauge shot",
     "default": "shot_00"
   },
   {
@@ -191,6 +191,12 @@
     "id": "308",
     "name": "7.62x51mm",
     "default": "762_51"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "277",
+    "name": "6.8x51mm",
+    "default": "277_fmj"
   },
   {
     "type": "ammunition_type",
@@ -416,6 +422,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "bola",
+    "name": "bola",
+    "default": "bolas"
+  },
+  {
+    "type": "ammunition_type",
     "id": "ampoule",
     "name": "chemical ampoule",
     "default": "ampoule"
@@ -536,6 +548,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "hellfire",
+    "name": "Hellfire missile",
+    "default": "hellfire_heat"
+  },
+  {
+    "type": "ammunition_type",
     "id": "unfinished_char",
     "name": "semi-charred fuel",
     "default": "unfinished_charcoal"
@@ -563,6 +581,12 @@
     "id": "milk_raw",
     "name": "raw milk",
     "default": "milk_raw"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "fungus_milk_raw",
+    "name": "raw fungal milk",
+    "default": "fungus_milk_raw"
   },
   {
     "type": "ammunition_type",
@@ -619,6 +643,18 @@
     "default": "acid"
   },
   {
+    "id": "lubricant",
+    "type": "ammunition_type",
+    "name": "lubricant",
+    "default": "industrial_lubricant"
+  },
+  {
+    "id": "glue",
+    "type": "ammunition_type",
+    "name": "glue",
+    "default": "superglue"
+  },
+  {
     "type": "ammunition_type",
     "id": "mininuke_mod",
     "name": "modified mininuke",
@@ -629,5 +665,41 @@
     "id": "pitch_wood",
     "name": "pitch",
     "default": "pitch_wood"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "bola_launcher",
+    "name": "bola cartridge",
+    "default": "bola_cartridge"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "105mm",
+    "name": "105mm shell",
+    "default": "105mm_heat"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "120mm_usable",
+    "name": "120mm shell",
+    "default": "120mm_usable_heat"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "155mm",
+    "name": "155mm shell",
+    "default": "155mm_frag"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "25mm",
+    "name": "25x137mm",
+    "default": "25mm_hei"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "spray_paint",
+    "name": "Spray Paint",
+    "default": "spray_paint"
   }
 ]

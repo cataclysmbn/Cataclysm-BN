@@ -21,6 +21,15 @@
     "fun": 4
   },
   {
+    "type": "COMESTIBLE",
+    "copy-from": "donut_holes",
+    "id": "churros",
+    "name": { "str_sp": "churros" },
+    "description": "Crisp strips of fried dough coated in cinnamon sugar.  A popular sweet street food across Latin America and Spain.",
+    "calories": 240,
+    "fun": 6
+  },
+  {
     "id": "sourdough_young_uncovered",
     "type": "COMESTIBLE",
     "category": "food",
@@ -96,7 +105,7 @@
   {
     "type": "COMESTIBLE",
     "id": "sourdough_bread",
-    "name": "sourdough bread",
+    "name": { "str_sp": "sourdough bread" },
     "weight": "56 g",
     "color": "brown",
     "spoils_in": "8 days",
@@ -119,7 +128,7 @@
   {
     "type": "COMESTIBLE",
     "id": "flatbread",
-    "name": "flatbread",
+    "name": { "str_sp": "flatbread" },
     "weight": "85 g",
     "color": "brown",
     "spoils_in": "11 days 16 hours",
@@ -138,7 +147,7 @@
   {
     "type": "COMESTIBLE",
     "id": "bread",
-    "name": "bread",
+    "name": { "str_sp": "bread" },
     "weight": "60 g",
     "color": "brown",
     "spoils_in": "10 days",
@@ -184,7 +193,7 @@
   {
     "type": "COMESTIBLE",
     "id": "cornbread",
-    "name": "cornbread",
+    "name": { "str_sp": "cornbread" },
     "weight": "60 g",
     "color": "yellow",
     "spoils_in": "30 days",
@@ -345,7 +354,7 @@
     "quench": -3,
     "healthy": -1,
     "calories": 80,
-    "description": "Flour is a commodity these days and to deal with that, most survivors resort to mix it with leftovers of other ingredients and bake it all into bread.  It's filling, and that's what matters.",
+    "description": "Flour is a commodity these days and to deal with that, most survivors resort to mixing it with leftovers of other ingredients and baking it all into bread.  It's filling, and that's what matters.",
     "price": "4 USD",
     "price_postapoc": "50 cent",
     "material": [ "junk", "wheat" ],
