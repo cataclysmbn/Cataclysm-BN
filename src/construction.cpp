@@ -1667,10 +1667,10 @@ void complete_construction( Character &who, tripoint_abs_ms &where )
             here.remove_trap( local );
         }
         if( who.is_npc() ) {
-            npc *guy = who.as_npc();
-            guy->current_activity_id = activity_id::NULL_ID();
-            guy->revert_after_activity();
-            guy->set_moves( 0 );
+            npc *you = who.as_npc();
+            you->current_activity_id = activity_id::NULL_ID();
+            you->revert_after_activity();
+            you->set_moves( 0 );
         }
         return;
     }

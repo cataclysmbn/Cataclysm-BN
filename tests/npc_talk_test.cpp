@@ -329,7 +329,7 @@ TEST_CASE("npc_talk_allies", "[npc_talk]") {
     dialogue d;
     npc& talker_npc = prep_test(d);
 
-    for (npc* guy : g->allies()) { talk_function::leave(*guy); }
+    for (npc* you : g->allies()) { talk_function::leave(*you); }
     talk_function::follow(talker_npc);
     d.add_topic("TALK_TEST_NPC_ALLIES");
     gen_response_lines(d, 2);

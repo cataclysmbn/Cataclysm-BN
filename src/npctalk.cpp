@@ -266,7 +266,7 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
     if( npc_list.empty() ) {
         return;
     }
-    npc *guy = npc_list.front();
+    npc *you = npc_list.front();
 
     bool done = false;
     uilist nmenu;
@@ -274,12 +274,12 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
     while( !done ) {
         int override_count = 0;
         std::string output_string = string_format( _( "%s currently has these temporary orders:" ),
-                                    guy->name );
+                                    you->name );
         for( const auto &rule : ally_rule_strs ) {
-            if( guy->rules.has_override_enable( rule.second.rule ) ) {
+            if( you->rules.has_override_enable( rule.second.rule ) ) {
                 override_count++;
                 output_string += "\n  ";
-                output_string += ( guy->rules.has_override( rule.second.rule ) ? rule.second.rule_true_text :
+                output_string += ( you->rules.has_override( rule.second.rule ) ? rule.second.rule_true_text :
                                    rule.second.rule_false_text );
             }
         }
@@ -293,26 +293,26 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
         nmenu.reset();
         nmenu.text = _( "Issue what temporary order?" );
         nmenu.desc_enabled = true;
-        parse_tags( output_string, get_avatar(), *guy );
+        parse_tags( output_string, get_avatar(), *you );
         nmenu.footer_text = output_string;
         nmenu.addentry( NPC_CHAT_DONE, true, 'd', _( "Done issuing orders" ) );
         nmenu.addentry( NPC_CHAT_FORBID_ENGAGE, true, 'f',
-                        guy->rules.has_override_enable( ally_rule::forbid_engage ) ?
+                        you->rules.has_override_enable( ally_rule::forbid_engage ) ?
                         _( "Go back to your usual engagement habits" ) : _( "Don't engage hostiles for the time being" ) );
-        nmenu.addentry( NPC_CHAT_NO_GUNS, true, 'g', guy->rules.has_override_enable( ally_rule::use_guns ) ?
+        nmenu.addentry( NPC_CHAT_NO_GUNS, true, 'g', you->rules.has_override_enable( ally_rule::use_guns ) ?
                         _( "Use whatever weapon you normally would" ) : _( "Don't use ranged weapons for a while" ) );
-        nmenu.addentry( NPC_CHAT_PULP, true, 'p', guy->rules.has_override_enable( ally_rule::allow_pulp ) ?
+        nmenu.addentry( NPC_CHAT_PULP, true, 'p', you->rules.has_override_enable( ally_rule::allow_pulp ) ?
                         _( "Pulp zombies if you like" ) : _( "Hold off on pulping zombies for a while" ) );
         nmenu.addentry( NPC_CHAT_FOLLOW_CLOSE, true, 'c',
-                        guy->rules.has_override_enable( ally_rule::follow_close ) &&
-                        guy->rules.has_override( ally_rule::follow_close ) ?
+                        you->rules.has_override_enable( ally_rule::follow_close ) &&
+                        you->rules.has_override( ally_rule::follow_close ) ?
                         _( "Go back to keeping your usual distance" ) : _( "Stick close to me for now" ) );
         nmenu.addentry( NPC_CHAT_MOVE_FREELY, true, 'm',
-                        guy->rules.has_override_enable( ally_rule::follow_close ) &&
-                        !guy->rules.has_override( ally_rule::follow_close ) ?
+                        you->rules.has_override_enable( ally_rule::follow_close ) &&
+                        !you->rules.has_override( ally_rule::follow_close ) ?
                         _( "Go back to keeping your usual distance" ) : _( "Move farther from me if you need to" ) );
         nmenu.addentry( NPC_CHAT_SLEEP, true, 's',
-                        guy->rules.has_override_enable( ally_rule::allow_sleep ) ?
+                        you->rules.has_override_enable( ally_rule::allow_sleep ) ?
                         _( "Go back to your usual sleeping habits" ) : _( "Take a nap if you need it" ) );
         nmenu.addentry( NPC_CHAT_CLEAR_OVERRIDES, true, 'o', _( "Let's go back to your usual behaviors" ) );
         nmenu.query();
@@ -430,19 +430,19 @@ void game::chat()
 {
     int volume = u.get_shout_volume();
 
-    const std::vector<npc *> available = get_npcs_if( [&]( const npc & guy ) {
+    const std::vector<npc *> available = get_npcs_if( [&]( const npc & you ) {
         // TODO: Get rid of the z-level check when z-level vision gets "better"
-        return u.bub_pos().z() == guy.bub_pos().z() && u.sees( guy.bub_pos() ) &&
-               rl_dist( u.bub_pos(), guy.bub_pos() ) <= SEEX * 2;
+        return u.bub_pos().z() == you.bub_pos().z() && u.sees( you.bub_pos() ) &&
+               rl_dist( u.bub_pos(), you.bub_pos() ) <= SEEX * 2;
     } );
     const int available_count = available.size();
-    const std::vector<npc *> followers = get_npcs_if( [&]( const npc & guy ) {
-        return guy.is_player_ally() && guy.is_following() && guy.can_hear( u.bub_pos(), volume );
+    const std::vector<npc *> followers = get_npcs_if( [&]( const npc & you ) {
+        return you.is_player_ally() && you.is_following() && you.can_hear( u.bub_pos(), volume );
     } );
     const int follower_count = followers.size();
-    const std::vector<npc *> guards = get_npcs_if( [&]( const npc & guy ) {
-        return guy.mission == NPC_MISSION_GUARD_ALLY &&
-               guy.can_hear( u.bub_pos(), volume );
+    const std::vector<npc *> guards = get_npcs_if( [&]( const npc & you ) {
+        return you.mission == NPC_MISSION_GUARD_ALLY &&
+               you.can_hear( u.bub_pos(), volume );
     } );
     const int guard_count = guards.size();
 
@@ -2032,9 +2032,9 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
             }
         } else if( tag == "<current_activity>" ) {
             std::string activity_name;
-            const npc *guy = dynamic_cast<const npc *>( &me );
-            if( guy->current_activity_id ) {
-                activity_name = guy->current_activity_id.obj().verb().translated();
+            const npc *you = dynamic_cast<const npc *>( &me );
+            if( you->current_activity_id ) {
+                activity_name = you->current_activity_id.obj().verb().translated();
             } else {
                 activity_name = _( "doing this and that" );
             }
@@ -2068,14 +2068,14 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
             tmp->charges = u.charges_of( item_type );
             phrase.replace( fa, l, format_money( tmp->price( true ) ) );
         } else if( tag == "<interval>" ) {
-            npc *guy = const_cast<npc *>( me.as_npc() ); // remove const-ness from pointer
-            time_duration const restock_remaining = guy->restock - calendar::turn;
+            npc *you = const_cast<npc *>( me.as_npc() ); // remove const-ness from pointer
+            time_duration const restock_remaining = you->restock - calendar::turn;
             // reset if the restock rate is higher than the possible max, or null (setting has changed or not oponed shop yet)
             if( restock_remaining < -1_seconds ||
                 restock_remaining > 3_days * get_option<float>( "RESTOCK_DELAY_MULT" ) ) {
-                guy->restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
+                you->restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
             }
-            phrase.replace( fa, l, guy->get_restock_interval() );
+            phrase.replace( fa, l, you->get_restock_interval() );
         } else if( !tag.empty() ) {
             debugmsg( "Bad tag.  '%s' (%d - %d)", tag.c_str(), fa, fb );
             phrase.replace( fa, fb - fa + 1, "????" );
@@ -2787,7 +2787,7 @@ void talk_effect_fun_t::set_mapgen_update( const JsonObject &jo, const std::stri
 
     function = [target_params, update_ids]( const dialogue & d ) {
         mission_target_params update_params = target_params;
-        update_params.guy = d.beta;
+        update_params.you = d.beta;
         const tripoint_abs_omt omt_pos = mission_util::get_om_terrain_pos( update_params );
         for( const std::string &mapgen_update_id : update_ids ) {
             run_mapgen_update_func( mapgen_update_id, omt_pos, d.beta->chatbin.mission_selected );

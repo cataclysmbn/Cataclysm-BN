@@ -782,7 +782,7 @@ TEST_CASE("door_lock_removal_rules", "[vehicle]") {
 
     auto& door_part = veh_ptr->part(door_idx);
     auto& lock_part = veh_ptr->part(lock_idx);
-    // DOORS CAN SPAWN OPEN GUYS
+    // DOORS CAN SPAWN OPEN
     if (door_part.open) { door_part.open = false; }
     REQUIRE_FALSE(door_part.open);
 

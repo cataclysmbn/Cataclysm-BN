@@ -555,9 +555,9 @@ static Character &pick_character( Character &preselected )
     int charnum = 0;
     charmenu.addentry( charnum++, true, MENU_AUTOASSIGN, "%s", _( "You" ) );
     locations.emplace_back( g->u.bub_pos() );
-    for( const npc &guy : g->all_npcs() ) {
-        charmenu.addentry( charnum++, true, MENU_AUTOASSIGN, guy.name );
-        locations.emplace_back( guy.bub_pos() );
+    for( const npc &you : g->all_npcs() ) {
+        charmenu.addentry( charnum++, true, MENU_AUTOASSIGN, you.name );
+        locations.emplace_back( you.bub_pos() );
     }
     avatar &u = get_avatar();
     u.view_offset = u.bub_pos() - preselected.bub_pos();
@@ -1611,10 +1611,10 @@ void debug()
                 get_option<bool>( "RANDOM_NPC" ) ? _( "NPCs are going to spawn." ) :
                 _( "NPCs are NOT going to spawn." ),
                 g->num_creatures() );
-            for( const npc &guy : g->all_npcs() ) {
-                auto t = guy.abs_sm_pos();
-                add_msg( m_info, _( "%s: map ( %d:%d ) pos ( %d:%d )" ), guy.name, t.x(),
-                         t.y(), guy.bub_pos().x(), guy.bub_pos().y() );
+            for( const npc &you : g->all_npcs() ) {
+                auto t = you.abs_sm_pos();
+                add_msg( m_info, _( "%s: map ( %d:%d ) pos ( %d:%d )" ), you.name, t.x(),
+                         t.y(), you.bub_pos().x(), you.bub_pos().y() );
             }
 
             add_msg( m_info, _( "(you: %d:%d)" ), u.bub_pos().x(), u.bub_pos().y() );
@@ -1682,9 +1682,9 @@ void debug()
         }
         break;
         case DEBUG_KILL_NPCS:
-            for( npc &guy : g->all_npcs() ) {
-                add_msg( _( "%s's head implodes!" ), guy.name );
-                guy.set_part_hp_cur( bodypart_id( "head" ), 0 );
+            for( npc &you : g->all_npcs() ) {
+                add_msg( _( "%s's head implodes!" ), you.name );
+                you.set_part_hp_cur( bodypart_id( "head" ), 0 );
             }
             break;
 
@@ -2185,13 +2185,13 @@ void debug()
             break;
         }
         case DEBUG_PRINT_NPC_MAGIC: {
-            for( npc &guy : g->all_npcs() ) {
-                const std::vector<spell_id> spells = guy.magic->spells();
+            for( npc &you : g->all_npcs() ) {
+                const std::vector<spell_id> spells = you.magic->spells();
                 if( spells.empty() ) {
-                    std::cout << guy.disp_name() << " does not know any spells." << '\n';
+                    std::cout << you.disp_name() << " does not know any spells." << '\n';
                     continue;
                 }
-                std::cout << guy.disp_name() << "knows : ";
+                std::cout << you.disp_name() << "knows : ";
                 int counter = 1;
                 for( const spell_id &sp : spells ) {
                     std::cout << sp->name.translated() << " ";

@@ -4826,8 +4826,8 @@ bool cata_tiles::draw_from_id_string(
             }
             // NPC
             if( found_id.starts_with( "npc_" ) ) {
-                if( npc *const guy = g->critter_at<npc>( tripoint_bub_ms( pos ) ) ) {
-                    seed = guy->getID().get_value();
+                if( npc *const you = g->critter_at<npc>( tripoint_bub_ms( pos ) ) ) {
+                    seed = you->getID().get_value();
                     break;
                 }
             }

@@ -2091,8 +2091,8 @@ void activity_handlers::pulp_do_turn( player_activity *act, player *p )
 void activity_handlers::pulp_finish( player_activity *act, player *p )
 {
     if( p->is_npc() ) {
-        npc *guy = dynamic_cast<npc *>( p );
-        guy->revert_after_activity();
+        npc *you = dynamic_cast<npc *>( p );
+        you->revert_after_activity();
     } else {
         act->set_to_null();
     }
@@ -2318,9 +2318,9 @@ void activity_handlers::vehicle_finish( player_activity *act, player *p )
     // was completely dismantled, otherwise the vehicle still exist and
     // is to be examined again.
     if( act->is_null() ) {
-        if( npc *guy = dynamic_cast<npc *>( p ) ) {
-            guy->revert_after_activity();
-            guy->set_moves( 0 );
+        if( npc *you = dynamic_cast<npc *>( p ) ) {
+            you->revert_after_activity();
+            you->set_moves( 0 );
         }
         return;
     }
@@ -3474,8 +3474,8 @@ void activity_handlers::read_finish( player_activity *act, player *p )
         return;
     }
     if( p->is_npc() ) {
-        npc *guy = dynamic_cast<npc *>( p );
-        guy->finish_read( &*act->targets.front() );
+        npc *you = dynamic_cast<npc *>( p );
+        you->finish_read( &*act->targets.front() );
     } else {
         if( avatar *u = dynamic_cast<avatar *>( p ) ) {
             u->do_read( &*act->targets.front() );
@@ -3507,32 +3507,32 @@ void activity_handlers::find_mount_do_turn( player_activity *act, player *p )
         act->set_to_null();
         return;
     }
-    npc &guy = dynamic_cast<npc &>( *p );
-    monster *mon = guy.chosen_mount.lock().get();
+    npc &you = dynamic_cast<npc &>( *p );
+    monster *mon = you.chosen_mount.lock().get();
     if( !mon ) {
         act->set_to_null();
-        guy.revert_after_activity();
+        you.revert_after_activity();
         return;
     }
-    if( rl_dist( guy.bub_pos(), mon->bub_pos() ) <= 1 ) {
+    if( rl_dist( you.bub_pos(), mon->bub_pos() ) <= 1 ) {
         if( mon->has_effect( effect_ai_waiting ) ) {
             mon->remove_effect( effect_ai_waiting );
         }
         if( p->can_mount( *mon ) ) {
             act->set_to_null();
-            guy.revert_after_activity();
-            guy.chosen_mount = weak_ptr_fast<monster>();
+            you.revert_after_activity();
+            you.chosen_mount = weak_ptr_fast<monster>();
             p->mount_creature( *mon );
         } else {
             act->set_to_null();
-            guy.revert_after_activity();
+            you.revert_after_activity();
             return;
         }
     } else {
-        const auto route = route_adjacent( *p, guy.chosen_mount.lock()->bub_pos() );
+        const auto route = route_adjacent( *p, you.chosen_mount.lock()->bub_pos() );
         if( route.empty() ) {
             act->set_to_null();
-            guy.revert_after_activity();
+            you.revert_after_activity();
             mon->remove_effect( effect_ai_waiting );
             return;
         } else {

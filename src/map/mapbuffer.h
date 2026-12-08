@@ -435,9 +435,9 @@ public:
     auto make_abs_tile_reader(mapbuffer_lookup_options options = {}) -> mapbuffer_abs_tile_reader;
     auto creature_tracker() -> Creature_tracker&;
     auto creature_tracker() const -> const Creature_tracker&;
-    auto add_active_npc(const shared_ptr_fast<npc>& guy) -> bool;
-    auto update_active_npc_pos(const npc& guy, const tripoint_abs_ms& new_pos) -> bool;
-    auto remove_active_npc(const npc& guy) -> void;
+    auto add_active_npc(const shared_ptr_fast<npc>& you) -> bool;
+    auto update_active_npc_pos(const npc& you, const tripoint_abs_ms& new_pos) -> bool;
+    auto remove_active_npc(const npc& you) -> void;
     auto find_active_npc(const tripoint_abs_ms& p) const -> shared_ptr_fast<npc>;
     auto creature_at(const tripoint_abs_ms& p, bool allow_hallucination = false) const
         -> const Creature*;
@@ -778,7 +778,7 @@ private:
     auto unindex_vehicle_footprint_unlocked(const vehicle* veh) -> void;
     auto indexed_vehicle_part_at_unlocked(const tripoint_abs_ms& p) -> optional_vpart_position;
     auto vehicle_part_at_loaded_tile(const tripoint_abs_ms& p) -> optional_vpart_position;
-    auto remove_active_npc_from_location_map(const npc& guy) -> void;
+    auto remove_active_npc_from_location_map(const npc& you) -> void;
     auto run_omt_pillar_post_pass_if_complete(const point_abs_omt& omt_pos) -> bool;
 
     /// Guards all accesses to `submaps` that may overlap with background

@@ -1324,8 +1324,8 @@ void iexamine::cardreader_foodplace( player &p, const tripoint_bub_ms &examp )
 
 void iexamine::intercom( player &p, const tripoint_bub_ms &examp )
 {
-    const std::vector<npc *> intercom_npcs = g->get_npcs_if( [examp]( const npc & guy ) {
-        return guy.myclass == npc_class_id( "NC_ROBOFAC_INTERCOM" ) && rl_dist( guy.bub_pos(), examp ) < 10;
+    const std::vector<npc *> intercom_npcs = g->get_npcs_if( [examp]( const npc & you ) {
+        return you.myclass == npc_class_id( "NC_ROBOFAC_INTERCOM" ) && rl_dist( you.bub_pos(), examp ) < 10;
     } );
     if( intercom_npcs.empty() ) {
         p.add_msg_if_player( m_info, _( "No one responds." ) );

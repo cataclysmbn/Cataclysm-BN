@@ -1588,18 +1588,18 @@ static const double hits_by_accuracy[41] = {
     9993, 9997, 9998, 9999, 10000 // 16 to 20
 };
 
-double item::effective_dps( const player &guy, const monster &mon ) const
+double item::effective_dps( const player &you, const monster &mon ) const
 {
-    return effective_dps( guy, mon, melee::default_attack( *this ) );
+    return effective_dps( you, mon, melee::default_attack( *this ) );
 }
 
-double item::effective_dps( const player &guy, const monster &mon,
+double item::effective_dps( const player &you, const monster &mon,
                             const attack_statblock &attack ) const
 {
     const float mon_dodge = mon.get_dodge();
     // TODO: Handle multiple attacks
-    float base_hit = guy.get_dex() / 4.0f + guy.get_hit_weapon( *this, attack );
-    base_hit *= std::max( 0.25f, 1.0f - guy.encumb( body_part_torso ) / 100.0f );
+    float base_hit = you.get_dex() / 4.0f + you.get_hit_weapon( *this, attack );
+    base_hit *= std::max( 0.25f, 1.0f - you.encumb( body_part_torso ) / 100.0f );
     float mon_defense = mon_dodge + mon.size_melee_penalty() / 5.0;
     constexpr double hit_trials = 10000.0;
     const int rng_mean = std::max( std::min( static_cast<int>( base_hit - mon_defense ), 20 ),
@@ -1615,11 +1615,11 @@ double item::effective_dps( const player &guy, const monster &mon,
     const int rng_high_mean = std::max( std::min( static_cast<int>( base_hit - 1.5 * mon_dodge ),
                                         20 ), -20 ) + 20;
     double num_high_hits = hits_by_accuracy[ rng_high_mean ] * num_all_hits / hit_trials;
-    double double_crit_chance = guy.crit_chance( 4, 0, *this, attack );
-    double crit_chance = guy.crit_chance( 0, 0, *this, attack );
+    double double_crit_chance = you.crit_chance( 4, 0, *this, attack );
+    double crit_chance = you.crit_chance( 0, 0, *this, attack );
     double num_low_hits = std::max( 0.0, num_all_hits - num_high_hits );
 
-    double moves_per_attack = guy.attack_cost( *this );
+    double moves_per_attack = you.attack_cost( *this );
     // attacks that miss do no damage but take time
     double total_moves = ( hit_trials - num_all_hits ) * moves_per_attack;
     double total_damage = 0.0;
@@ -1632,11 +1632,11 @@ double item::effective_dps( const player &guy, const monster &mon,
     // @todo Update for attack_statblock
     const attack_statblock default_attack = melee::default_attack( *this );
     const auto calc_effective_damage = [ &, moves_per_attack]( const double num_strikes,
-    const bool crit, const player & guy, const monster & mon ) {
+    const bool crit, const player & you, const monster & mon ) {
         monster temp_mon( mon );
         double subtotal_damage = 0;
         damage_instance base_damage;
-        melee::roll_all_damage( guy, crit, base_damage, true, *this, default_attack );
+        melee::roll_all_damage( you, crit, base_damage, true, *this, default_attack );
         damage_instance dealt_damage = base_damage;
         temp_mon.absorb_hit( bodypart_id( "torso" ), dealt_damage );
         dealt_damage_instance dealt_dams;
@@ -1655,7 +1655,7 @@ double item::effective_dps( const player &guy, const monster &mon,
         if( has_technique( rapid_strike ) ) {
             monster temp_rs_mon( mon );
             damage_instance rs_base_damage;
-            melee::roll_all_damage( guy, crit, rs_base_damage, true, *this, default_attack );
+            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, default_attack );
             damage_instance dealt_rs_damage = rs_base_damage;
             for( damage_unit &dmg_unit : dealt_rs_damage.damage_units ) {
                 dmg_unit.damage_multiplier *= 0.66;
@@ -1678,10 +1678,10 @@ double item::effective_dps( const player &guy, const monster &mon,
         }
         return std::make_pair( subtotal_moves, subtotal_damage );
     };
-    std::pair<double, double> crit_summary = calc_effective_damage( num_crits, true, guy, mon );
+    std::pair<double, double> crit_summary = calc_effective_damage( num_crits, true, you, mon );
     total_moves += crit_summary.first;
     total_damage += crit_summary.second;
-    std::pair<double, double> summary = calc_effective_damage( num_hits, false, guy, mon );
+    std::pair<double, double> summary = calc_effective_damage( num_hits, false, you, mon );
     total_moves += summary.first;
     total_damage += summary.second;
     return total_damage * to_moves<double>( 1_seconds ) / total_moves;
@@ -1701,7 +1701,7 @@ static const std::vector<std::pair<translation, dps_comp_data>> dps_comp_monster
 };
 
 std::map<std::string, double> item::dps( const bool for_display, const bool for_calc,
-        const player &guy, const attack_statblock &attack ) const
+        const player &you, const attack_statblock &attack ) const
 {
     std::map<std::string, double> results;
     for( const std::pair<translation, dps_comp_data> &comp_mon : dps_comp_monsters ) {
@@ -1710,7 +1710,7 @@ std::map<std::string, double> item::dps( const bool for_display, const bool for_
             continue;
         }
         monster test_mon = monster( comp_mon.second.mon_id );
-        results[ comp_mon.first.translated() ] = effective_dps( guy, test_mon, attack );
+        results[ comp_mon.first.translated() ] = effective_dps( you, test_mon, attack );
     }
     return results;
 }
@@ -1721,9 +1721,9 @@ std::map<std::string, double> item::dps( const bool for_display, const bool for_
     return dps( for_display, for_calc, get_avatar(), attack );
 }
 
-double item::average_dps( const player &guy, const attack_statblock &attack ) const
+double item::average_dps( const player &you, const attack_statblock &attack ) const
 {
-    const auto &dps_data = dps( false, true, guy, attack );
+    const auto &dps_data = dps( false, true, you, attack );
     const double sum = std::transform_reduce( dps_data.begin(), dps_data.end(),
                        0.0, std::plus{},
                        []( const auto & entry ) -> double { return entry.second; } );
@@ -5152,9 +5152,9 @@ void item::handle_pickup_ownership( Character &c )
             if( !witnesses.empty() ) {
                 set_old_owner( get_owner() );
                 // Make sure there is only one witness
-                for( npc &guy : g->all_npcs() ) {
-                    if( guy.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                        guy.set_attitude( NPCATT_NULL );
+                for( npc &person : g->all_npcs() ) {
+                    if( person.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                        person.set_attitude( NPCATT_NULL );
                     }
                 }
                 random_entry( witnesses )->set_attitude( NPCATT_RECOVER_GOODS );
@@ -6187,7 +6187,7 @@ damage_instance item::base_damage_thrown() const
     return type->thrown_damage;
 }
 
-int item::reach_range( const Character &guy ) const
+int item::reach_range( const Character &you ) const
 {
     int res = 1 + ( has_flag( flag_REACH_ATTACK ) ? has_flag( flag_REACH3 ) ? 2 : 1 : 0 );
 
@@ -6195,7 +6195,7 @@ int item::reach_range( const Character &guy ) const
     // for guns consider any attached gunmods
     if( is_gun() && !is_gunmod() ) {
         for( const std::pair<const gun_mode_id, gun_mode> &m : gun_all_modes() ) {
-            if( guy.is_npc() && m.second.flags.contains( "NPC_AVOID" ) ) {
+            if( you.is_npc() && m.second.flags.contains( "NPC_AVOID" ) ) {
                 continue;
             }
             if( m.second.melee() ) {
@@ -6204,7 +6204,7 @@ int item::reach_range( const Character &guy ) const
         }
     }
 
-    res += guy.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED, true );
+    res += you.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED, true );
 
     return std::max( 1, res );
 }
@@ -7296,17 +7296,17 @@ int item::damage_resist( damage_type dt, bool to_self ) const
     return 0;
 }
 
-bool item::is_two_handed( const Character &guy ) const
+bool item::is_two_handed( const Character &you ) const
 {
     // Big weapons are always two-handed if you're Medium or smaller.
-    if( has_flag( flag_ALWAYS_TWOHAND ) && guy.get_size() <= creature_size::medium ) {
+    if( has_flag( flag_ALWAYS_TWOHAND ) && you.get_size() <= creature_size::medium ) {
         return true;
     }
     // Large characters get a penalty when trying to wield two-handed weapons, Huge characters treat them like normal.
     const float str_factor = has_flag( flag_ALWAYS_TWOHAND ) &&
-                             guy.get_size() != creature_size::huge ?  2.0f : 4.0f;
+                             you.get_size() != creature_size::huge ?  2.0f : 4.0f;
     ///\EFFECT_STR determines which weapons can be wielded with one hand
-    return ( ( weight() / 113_gram ) > guy.str_cur * str_factor );
+    return ( ( weight() / 113_gram ) > you.str_cur * str_factor );
 }
 
 const std::vector<material_id> &item::made_of() const
@@ -10210,7 +10210,7 @@ void item::process_artifact( player *carrier )
     }
 }
 
-std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
+std::vector<trait_id> item::mutations_from_wearing( const Character &you ) const
 {
     if( !is_relic() ) {
         return std::vector<trait_id> {};
@@ -10218,7 +10218,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
     std::vector<trait_id> muts;
 
     for( const enchantment &ench : get_enchantments( true ) ) {
-        if( ench.is_active( guy, *this ) ) {
+        if( ench.is_active( you, *this ) ) {
             for( const trait_id &mut : ench.get_mutations() ) {
                 // this may not be perfectly accurate due to conditions
                 muts.push_back( trait_id( mut.str() ) );
@@ -10226,7 +10226,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
         }
     }
     for( const enchantment &ench : get_enchantments( false ) ) {
-        if( ench.is_active( guy, *this ) ) {
+        if( ench.is_active( you, *this ) ) {
             for( const trait_id &mut : ench.get_mutations() ) {
                 // this may not be perfectly accurate due to conditions
                 muts.push_back( trait_id( mut.str() ) );
@@ -10234,7 +10234,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
         }
     }
 
-    for( const trait_id &char_mut : guy.get_mutations() ) {
+    for( const trait_id &char_mut : you.get_mutations() ) {
         for( auto iter = muts.begin(); iter != muts.end(); ) {
             if( char_mut == *iter ) {
                 iter = muts.erase( iter );

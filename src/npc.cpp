@@ -234,10 +234,10 @@ npc &npc::operator=( npc && ) noexcept = default;
 void npc_template::load( const JsonObject &jsobj )
 {
     npc_template tem;
-    tem.guy = std::make_unique<npc>();
-    npc &guy = *tem.guy;
-    guy.idz = jsobj.get_string( "id" );
-    guy.name.clear();
+    tem.you = std::make_unique<npc>();
+    npc &you = *tem.you;
+    you.idz = jsobj.get_string( "id" );
+    you.name.clear();
     jsobj.read( "name_unique", tem.name_unique );
     jsobj.read( "name_suffix", tem.name_suffix );
     if( jsobj.has_string( "gender" ) ) {
@@ -250,26 +250,26 @@ void npc_template::load( const JsonObject &jsobj )
         tem.gender_override = gender::random;
     }
     if( jsobj.has_string( "faction" ) ) {
-        guy.set_fac_id( jsobj.get_string( "faction" ) );
+        you.set_fac_id( jsobj.get_string( "faction" ) );
     }
 
     if( jsobj.has_int( "class" ) ) {
-        guy.myclass = npc_class::from_legacy_int( jsobj.get_int( "class" ) );
+        you.myclass = npc_class::from_legacy_int( jsobj.get_int( "class" ) );
     } else if( jsobj.has_string( "class" ) ) {
-        guy.myclass = npc_class_id( jsobj.get_string( "class" ) );
+        you.myclass = npc_class_id( jsobj.get_string( "class" ) );
     }
 
-    guy.set_attitude( static_cast<npc_attitude>( jsobj.get_int( "attitude" ) ) );
-    guy.mission = static_cast<npc_mission>( jsobj.get_int( "mission" ) );
-    guy.chatbin.first_topic = jsobj.get_string( "chat" );
+    you.set_attitude( static_cast<npc_attitude>( jsobj.get_int( "attitude" ) ) );
+    you.mission = static_cast<npc_mission>( jsobj.get_int( "mission" ) );
+    you.chatbin.first_topic = jsobj.get_string( "chat" );
     if( jsobj.has_string( "mission_offered" ) ) {
-        guy.miss_ids.emplace_back( jsobj.get_string( "mission_offered" ) );
+        you.miss_ids.emplace_back( jsobj.get_string( "mission_offered" ) );
     } else if( jsobj.has_array( "mission_offered" ) ) {
         for( const std::string line : jsobj.get_array( "mission_offered" ) ) {
-            guy.miss_ids.emplace_back( line );
+            you.miss_ids.emplace_back( line );
         }
     }
-    npc_templates.emplace( string_id<npc_template>( guy.idz ), std::move( tem ) );
+    npc_templates.emplace( string_id<npc_template>( you.idz ), std::move( tem ) );
 }
 
 void npc_template::reset()
@@ -280,9 +280,9 @@ void npc_template::reset()
 void npc_template::check_consistency()
 {
     for( const auto &e : npc_templates ) {
-        const auto &guy = e.second.guy;
-        if( !guy->myclass.is_valid() ) {
-            debugmsg( "Invalid NPC class %s", guy->myclass.c_str() );
+        const auto &you = e.second.you;
+        if( !you->myclass.is_valid() ) {
+            debugmsg( "Invalid NPC class %s", you->myclass.c_str() );
         }
     }
 }
@@ -313,10 +313,10 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
         return;
     }
     const npc_template &tem = found->second;
-    const npc &tguy = *tem.guy;
+    const npc &tnpc = *tem.you;
 
-    idz = tguy.idz;
-    myclass = npc_class_id( tguy.myclass );
+    idz = tnpc.idz;
+    myclass = npc_class_id( tnpc.myclass );
     randomize( myclass );
     if( !tem.name_unique.empty() ) {
         name = tem.name_unique.translated();
@@ -328,10 +328,10 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
     if( tem.gender_override != npc_template::gender::random ) {
         male = tem.gender_override == npc_template::gender::male;
     }
-    fac_id = tguy.fac_id;
+    fac_id = tnpc.fac_id;
     set_fac( fac_id );
-    attitude = tguy.attitude;
-    mission = tguy.mission;
+    attitude = tnpc.attitude;
+    mission = tnpc.mission;
     // If we're a shopkeeper force spawn of shopkeeper items here
     if( is_shopkeeper() ) {
         const item_group_id &from = myclass->get_shopkeeper_items();
@@ -342,8 +342,8 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
             }
         }
     }
-    chatbin.first_topic = tguy.chatbin.first_topic;
-    for( const mission_type_id &miss_id : tguy.miss_ids ) {
+    chatbin.first_topic = tnpc.chatbin.first_topic;
+    for( const mission_type_id &miss_id : tnpc.miss_ids ) {
         add_new_mission( mission::reserve_new( miss_id, getID() ) );
     }
 }
@@ -2254,15 +2254,15 @@ bool npc::is_ally( const Character &p ) const
             }
         }
     } else {
-        const npc &guy = dynamic_cast<const npc &>( p );
-        if( my_fac && guy.get_faction() && my_fac->id == guy.get_faction()->id ) {
+        const npc &you = dynamic_cast<const npc &>( p );
+        if( my_fac && you.get_faction() && my_fac->id == you.get_faction()->id ) {
             return true;
         }
         if( faction_api_version < 2 ) {
-            if( is_ally( g->u ) && guy.is_ally( g->u ) ) {
+            if( is_ally( g->u ) && you.is_ally( g->u ) ) {
                 return true;
             } else if( get_attitude_group( get_attitude() ) ==
-                       guy.get_attitude_group( guy.get_attitude() ) ) {
+                       you.get_attitude_group( you.get_attitude() ) ) {
                 return true;
             }
         }
@@ -2348,11 +2348,11 @@ bool npc::is_travelling() const
 Attitude npc::attitude_to( const Creature &other ) const
 {
     if( other.is_npc() || other.is_player() ) {
-        const player &guy = dynamic_cast<const player &>( other );
+        const player &you = dynamic_cast<const player &>( other );
         // check faction relationships first
-        const auto *guy_fac = guy.get_faction();
-        if( my_fac != nullptr && guy_fac != nullptr ) {
-            const auto rel_data = my_fac->relationship_flags_with( guy_fac->id );
+        const auto *other_fac = you.get_faction();
+        if( my_fac != nullptr && other_fac != nullptr ) {
+            const auto rel_data = my_fac->relationship_flags_with( other_fac->id );
             if( rel_data != nullptr ) {
                 if( rel_data->test( npc_factions::kill_on_sight ) ) {
                     return Attitude::A_HOSTILE;
@@ -2477,8 +2477,8 @@ bool npc::emergency( float danger ) const
 //Active npcs are the npcs near the player that are actively simulated.
 bool npc::is_active() const
 {
-    return std::ranges::any_of( g->raw_npcs(), [&]( const shared_ptr_fast<npc> &guy ) {
-        return guy.get() == this;
+    return std::ranges::any_of( g->raw_npcs(), [&]( const shared_ptr_fast<npc> &you ) {
+        return you.get() == this;
     } );
 }
 
@@ -3685,7 +3685,7 @@ npc_attitude npc::get_attitude() const
     return attitude;
 }
 
-auto visible_attitude_change( const npc &guy,
+auto visible_attitude_change( const npc &you,
                               const attitude_change &change ) -> std::optional<attitude_group_change>
 {
     if( change.to == NPCATT_ACTIVITY ) {
@@ -3693,8 +3693,8 @@ auto visible_attitude_change( const npc &guy,
     }
     const auto from = change.from == NPCATT_ACTIVITY ? change.before_activity : change.from;
     const auto groups = attitude_group_change{
-        .from = guy.get_attitude_group( from ),
-        .to = guy.get_attitude_group( change.to ),
+        .from = you.get_attitude_group( from ),
+        .to = you.get_attitude_group( change.to ),
     };
     if( groups.from == groups.to ) {
         return std::nullopt;

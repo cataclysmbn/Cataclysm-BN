@@ -1196,8 +1196,8 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
         }
         bool its_a_pet = false;
         if (g->critter_at(tripoint_bub_ms(elem, abs_sm_pos.z()))) {
-            npc* guy = g->critter_at<npc>(tripoint_bub_ms(elem, abs_sm_pos.z()));
-            if (guy && !guy->in_vehicle) {
+            npc* you = g->critter_at<npc>(tripoint_bub_ms(elem, abs_sm_pos.z()));
+            if (you && !you->in_vehicle) {
                 stop = true;
                 break;
             }

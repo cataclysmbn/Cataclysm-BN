@@ -1392,8 +1392,8 @@ void Character::mount_creature( monster &z )
         }
         g->place_player( pnt );
     } else {
-        npc &guy = dynamic_cast<npc &>( *this );
-        guy.setpos( pnt );
+        npc &you = dynamic_cast<npc &>( *this );
+        you.setpos( pnt );
     }
     z.facing = facing;
     // Make sure something didn't interrupt this process and knock the player off partway through!
@@ -9686,19 +9686,19 @@ static void destroyed_armor_msg( Character &who, const std::string &pre_damage_n
 }
 
 static void item_armor_enchantment_adjust(
-    const Character &guy, damage_unit &du, const item &armor
+    const Character &you, damage_unit &du, const item &armor
 )
 {
-    du.amount += armor.bonus_from_enchantments( guy, du.amount,
+    du.amount += armor.bonus_from_enchantments( you, du.amount,
                  enchantment_value_id( "ITEM_ARMOR_" + du.get_internal_name() ) );
     du.amount = std::max( 0.0f, du.amount );
 }
 
 // adjusts damage unit depending on type by enchantments.
 // the ITEM_ enchantments only affect the damage resistance for that one item, while the others affect all of them
-static void armor_enchantment_adjust( const Character &guy, damage_unit &du )
+static void armor_enchantment_adjust( const Character &you, damage_unit &du )
 {
-    du.amount += guy.bonus_from_enchantments( du.amount,
+    du.amount += you.bonus_from_enchantments( du.amount,
                  enchantment_value_id( "ARMOR_" + du.get_internal_name() ) );
     du.amount = std::max( 0.0f, du.amount );
 }
@@ -11049,11 +11049,11 @@ void Character::assign_activity( std::unique_ptr<player_activity> act, bool allo
 
     if( is_npc() ) {
         cancel_stashed_activity();
-        npc *guy = dynamic_cast<npc *>( this );
-        guy->current_activity_id = activity->id();
+        npc *you = dynamic_cast<npc *>( this );
+        you->current_activity_id = activity->id();
         if( activity->id() != ACT_ASSIST ) {
-            guy->set_attitude( NPCATT_ACTIVITY );
-            guy->set_mission( NPC_MISSION_ACTIVITY );
+            you->set_attitude( NPCATT_ACTIVITY );
+            you->set_mission( NPC_MISSION_ACTIVITY );
         }
     }
 }
@@ -11979,9 +11979,9 @@ int Character::adjust_for_focus( int amount ) const
 std::set<tripoint_bub_ms> Character::get_legacy_path_avoid() const
 {
     std::set<tripoint_bub_ms> ret;
-    for( npc &guy : g->all_npcs() ) {
-        if( sees( guy ) ) {
-            ret.insert( guy.bub_pos() );
+    for( npc &you : g->all_npcs() ) {
+        if( sees( you ) ) {
+            ret.insert( you.bub_pos() );
         }
     }
 
