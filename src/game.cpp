@@ -117,6 +117,7 @@
 #include "game/monfaction.h"
 #include "monster.h"
 #include "monster_action.h"
+#include "monster_evolution/monster_evolution.h"
 #include "game/monster_hallucination.h"
 #include "monster_plan.h"
 #include "monstergenerator.h"
@@ -774,6 +775,8 @@ void game::setup( bool load_world_modfiles )
     remoteveh_cache = nullptr;
 
     token_provider_ptr->clear();
+    // The loaded world sets its own value in unserialize_master.
+    monster_evolution::set_day_offset( 0 );
     // back to menu for save loading, new game etc
 }
 

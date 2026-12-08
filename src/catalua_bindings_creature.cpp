@@ -456,6 +456,10 @@ void cata::detail::reg_monster( sol::state &lua )
         SET_FX_T( hasten_upgrade, void() );
         SET_FX_T( get_upgrade_time, int() const );
         SET_FX_T( try_upgrade, void( bool ) );
+        DOC( "Sets the day on which the next upgrade is due, as counted by `gapi.get_evolution_day`. Types with `age_grow` count calendar days instead. A negative day rolls a new date counted from today." );
+        SET_FX_T( set_upgrade_time, void( int ) );
+        DOC( "Freezes (false) or unfreezes (true) upgrades of this monster. Types without an upgrade path stay frozen." );
+        SET_FX_T( set_upgrades_enabled, void( bool ) );
         SET_FX_T( try_reproduce, void() );
         SET_FX_T( refill_udders, void() );
         DOC( "Whether this monster's current type and runtime state contain the exact attack ID." );
