@@ -27,7 +27,7 @@
     "volume": "443 ml",
     "price_postapoc": "2250 cent",
     "ammo": "357sig",
-    "magazines": [ [ "357sig", [ "glock40mag", "glock40bigmag", "glock40drum50rd" ] ] ]
+    "magazines": [ [ "357sig", [ "glock40mag", "glock40bigmag", "glock40drum50rd", "kriss_mag" ] ] ]
   },
   {
     "id": "p320_357sig",
@@ -57,7 +57,7 @@
     "description": "A semi-automatic rifle using .357 SIG rounds, also known as Moriarti MA-357Sig-16.  It is also compatible with Glock 31 magazines.",
     "weight": "3000 g",
     "volume": "2 L",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "1000 USD",
     "price_postapoc": "40 USD",
     "material": [ "steel", "plastic" ],
@@ -67,7 +67,9 @@
     "ranged_damage": { "damage_type": "bullet", "amount": 2 },
     "dispersion": 170,
     "durability": 10,
+    "handling": 30,
     "min_cycle_recoil": 400,
+    "magazine_well": "150 ml",
     "magazines": [ [ "357sig", [ "glock40mag", "glock40bigmag", "glock40drum50rd" ] ] ]
   }
 ]

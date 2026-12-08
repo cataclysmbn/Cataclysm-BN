@@ -1,19 +1,20 @@
-#include "mission.h" // IWYU pragma: associated
+#include "game/mission.h" // IWYU pragma: associated
 
 #include <algorithm>
 #include <cstdlib>
 #include <set>
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "calendar.h"
-#include "condition.h"
+#include "game/condition.h"
 #include "debug.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
 #include "init.h"
 #include "item.h"
 #include "json.h"
 #include "npc.h"
+#include "type_id_implement.h"
 #include "rng.h"
 
 enum legacy_mission_type_id {
@@ -104,22 +105,11 @@ static const std::map<std::string, std::function<void( mission * )>> mission_fun
         { "place_dog", mission_start::place_dog },
         { "place_zombie_mom", mission_start::place_zombie_mom },
         { "kill_horde_master", mission_start::kill_horde_master },
+        { "kill_nemesis", mission_start::kill_nemesis },
         { "place_npc_software", mission_start::place_npc_software },
         { "place_priest_diary", mission_start::place_priest_diary },
         { "place_deposit_box", mission_start::place_deposit_box },
         { "find_safety", mission_start::find_safety },
-        { "ranch_nurse_1", mission_start::ranch_nurse_1 },
-        { "ranch_nurse_2", mission_start::ranch_nurse_2 },
-        { "ranch_nurse_3", mission_start::ranch_nurse_3 },
-        { "ranch_nurse_4", mission_start::ranch_nurse_4 },
-        { "ranch_nurse_5", mission_start::ranch_nurse_5 },
-        { "ranch_nurse_6", mission_start::ranch_nurse_6 },
-        { "ranch_nurse_7", mission_start::ranch_nurse_7 },
-        { "ranch_nurse_8", mission_start::ranch_nurse_8 },
-        { "ranch_nurse_9", mission_start::ranch_nurse_9 },
-        { "ranch_scavenger_1", mission_start::ranch_scavenger_1 },
-        { "ranch_scavenger_2", mission_start::ranch_scavenger_2 },
-        { "ranch_scavenger_3", mission_start::ranch_scavenger_3 },
         { "place_book", mission_start::place_book },
         { "reveal_refugee_center", mission_start::reveal_refugee_center },
         { "create_lab_console", mission_start::create_lab_console },
@@ -178,11 +168,13 @@ std::string enum_to_string<mission_goal>( mission_goal data )
         case MGOAL_KILL_MONSTER: return "MGOAL_KILL_MONSTER";
         case MGOAL_KILL_MONSTER_TYPE: return "MGOAL_KILL_MONSTER_TYPE";
         case MGOAL_KILL_MONSTER_SPEC: return "MGOAL_KILL_MONSTER_SPEC";
+        case MGOAL_KILL_NEMESIS: return "MGOAL_KILL_NEMESIS";
         case MGOAL_RECRUIT_NPC: return "MGOAL_RECRUIT_NPC";
         case MGOAL_RECRUIT_NPC_CLASS: return "MGOAL_RECRUIT_NPC_CLASS";
         case MGOAL_COMPUTER_TOGGLE: return "MGOAL_COMPUTER_TOGGLE";
         case MGOAL_TALK_TO_NPC: return "MGOAL_TALK_TO_NPC";
         case MGOAL_CONDITION: return "MGOAL_CONDITION";
+        case MGOAL_KILL_MONSTERS: return "MGOAL_KILL_MONSTERS";
         // *INDENT-ON*
         case mission_goal::NUM_MGOAL:
             break;
@@ -192,31 +184,13 @@ std::string enum_to_string<mission_goal>( mission_goal data )
 }
 } // namespace io
 
-generic_factory<mission_type> mission_type_factory( "mission_type" );
+generic_factory<mission_type> mission_type_factory( "Missions", "mission_definition" );
 static DynamicDataLoader::deferred_json deferred;
 
-/** @relates string_id */
-template<>
-const mission_type &string_id<mission_type>::obj() const
-{
-    return mission_type_factory.obj( *this );
-}
-
-/** @relates string_id */
-template<>
-bool string_id<mission_type>::is_valid() const
-{
-    return mission_type_factory.is_valid( *this );
-}
-
-void mission_type::load_mission_type( const JsonObject &jo, const std::string &src )
-{
-    mission_type_factory.load( jo, src );
-}
+IMPLEMENT_STRING_AND_INT_IDS( mission_type, mission_type_factory );
 
 void mission_type::reset()
 {
-    mission_type_factory.reset();
     deferred.clear();
 }
 
@@ -250,7 +224,7 @@ void mission_type::load( const JsonObject &jo, const std::string &src )
         }
     }
 
-    if( std::any_of( origins.begin(), origins.end(), []( mission_origin origin ) {
+    if( std::ranges::any_of( origins, []( mission_origin origin ) {
     return origin == ORIGIN_ANY_NPC || origin == ORIGIN_OPENER_NPC || origin == ORIGIN_SECONDARY;
 } ) ) {
         auto djo = jo.get_object( "dialogue" );
@@ -330,24 +304,22 @@ bool mission_type::test_goal_condition( const mission_goal_condition_context &d 
     return true;
 }
 
-void mission_type::finalize()
+void mission_type::finalize_all()
 {
     DynamicDataLoader::get_instance().load_deferred( deferred );
 }
 
-void mission_type::check_consistency()
+void mission_type::check() const
 {
-    for( const auto &m : get_all() ) {
-        if( !m.item_id.is_empty() && !m.item_id.is_valid() ) {
-            debugmsg( "Mission %s has undefined item id %s", m.id.c_str(), m.item_id.c_str() );
-        }
-        // 40 is an arbitrary limit, but it's enough to convey the meaning.
-        // Any extra details and such belong in the 'description' field.
-        if( json_report_strict && m.name.debug_get_raw().length() > 40 ) {
-            debugmsg( "Mission %s has name that exceeds recommended width of 40 characters (\"%s\").  "
-                      "Consider moving the details into 'description' field.",
-                      m.id, m.name.debug_get_raw() );
-        }
+    if( !item_id.is_empty() && !item_id.is_valid() ) {
+        debugmsg( "Mission %s has undefined item id %s", id.c_str(), item_id.c_str() );
+    }
+    // 40 is an arbitrary limit, but it's enough to convey the meaning.
+    // Any extra details and such belong in the 'description' field.
+    if( json_report_strict && name.debug_get_raw().length() > 40 ) {
+        debugmsg( "Mission %s has name that exceeds recommended width of 40 characters (\"%s\").  "
+                  "Consider moving the details into 'description' field.",
+                  id, name.debug_get_raw() );
     }
 }
 
@@ -464,7 +436,7 @@ mission_type_id mission_type::get_random_id( const mission_origin origin,
 {
     std::vector<mission_type_id> valid;
     for( auto &t : get_all() ) {
-        if( std::find( t.origins.begin(), t.origins.end(), origin ) == t.origins.end() ) {
+        if( !std::ranges::contains( t.origins, origin ) ) {
             continue;
         }
         if( t.place( p ) ) {

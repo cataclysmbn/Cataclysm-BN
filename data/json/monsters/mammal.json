@@ -1,37 +1,68 @@
 [
   {
-    "id": "mon_bat",
+    "id": "mon_bat_pup",
     "type": "MONSTER",
-    "name": { "str": "bat" },
-    "description": "One of the vesper bats, a family of winged insect-eating mammals.  It roosts in caves and other hollows, and uses a form of echolocation to aerially navigate through tricky terrain at rapid speeds.",
+    "name": { "str": "bat pup" },
+    "description": "One of the vesper bats, a family of winged insect-eating mammals.  This one seems very young.",
     "default_faction": "small_animal",
     "bodytype": "bird",
     "categories": [ "WILDLIFE" ],
     "species": [ "MAMMAL" ],
-    "volume": "750 ml",
-    "weight": "1 kg",
-    "hp": 10,
-    "speed": 230,
+    "volume": "375 ml",
+    "weight": "500 g",
+    "hp": 1,
+    "speed": 100,
     "material": [ "flesh" ],
+    "diet": [ "iflesh", "fruit" ],
     "symbol": "w",
     "color": "brown",
-    "aggression": -25,
-    "morale": 5,
-    "melee_skill": 4,
+    "aggression": -99,
+    "morale": -8,
+    "melee_skill": 1,
     "melee_dice": 1,
     "melee_dice_sides": 1,
     "melee_cut": 1,
-    "dodge": 8,
+    "dodge": 4,
     "harvest": "mammal_tiny",
     "vision_day": 20,
     "vision_night": 20,
     "special_attacks": [ { "type": "bite", "cooldown": 15 } ],
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "death_function": [ "NORMAL" ],
-    "flags": [ "SEES", "SMELLS", "HEARS", "GOODHEARING", "WARM", "FLIES", "ANIMAL", "PATH_AVOID_DANGER_1" ]
+    "flags": [ "SEES", "SMELLS", "HEARS", "GOODHEARING", "WARM", "FLIES", "ANIMAL", "PATH_AVOID_DANGER_1" ],
+    "petfood": {
+      "food": [ "BATFOOD" ],
+      "feed": "The %s seems to like you!",
+      "pet": "The %s flies around you, screeching a song of friendship."
+    }
+  },
+  {
+    "id": "mon_bat",
+    "type": "MONSTER",
+    "name": { "str": "bat" },
+    "description": "One of the vesper bats, a family of winged insect-eating mammals.  It roosts in caves and other hollows, and uses a form of echolocation to aerially navigate through tricky terrain at rapid speeds.",
+    "copy-from": "mon_bat_pup",
+    "volume": "750 ml",
+    "weight": "1 kg",
+    "hp": 10,
+    "speed": 230,
+    "aggression": -25,
+    "morale": 5,
+    "melee_skill": 4,
+    "dodge": 8
+  },
+  {
+    "id": "mon_bat_vampire",
+    "type": "MONSTER",
+    "name": { "str": "vampire bat" },
+    "description": "One of the Desmodontinae bats, a family of winged blood-eating mammals.  It roosts in caves and other hollows, and uses a form of echolocation to aerially navigate through tricky terrain at rapid speeds.",
+    "copy-from": "mon_bat",
+    "aggression": 1,
+    "delete": { "petfood": "food" }
   },
   {
     "id": "mon_bear_cub",
+    "diet": [ "flesh", "egg", "fruit", "nut", "honey", "veggy" ],
     "type": "MONSTER",
     "copy-from": "mon_bear",
     "name": { "str": "black bear cub" },
@@ -48,8 +79,15 @@
     "melee_cut": 2,
     "dodge": 2,
     "harvest": "mammal_fur",
-    "special_attacks": [ [ "EAT_FOOD", 60 ] ],
-    "upgrades": { "age_grow": 480, "into": "mon_bear" }
+    "special_attacks": [ [ "EAT_FOOD", 7200 ] ],
+    "upgrades": { "age_grow": 480, "into": "mon_bear" },
+    "delete": { "flags": [ "PET_MOUNTABLE" ] },
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s seems to like you!",
+      "pet": "The %s looks at you with big puppy eyes.",
+      "tamer_traits": [ [ "ANIMALEMPATH", "THRESH_URSINE" ] ]
+    }
   },
   {
     "id": "mon_bear",
@@ -65,6 +103,7 @@
     "hp": 100,
     "speed": 140,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "fruit", "nut", "honey", "veggy" ],
     "symbol": "B",
     "color": "dark_gray",
     "aggro_character": false,
@@ -75,6 +114,7 @@
     "melee_dice_sides": 6,
     "melee_cut": 4,
     "dodge": 3,
+    "mountable_pixels_up": 17,
     "armor_bash": 2,
     "vision_day": 30,
     "vision_night": 10,
@@ -88,8 +128,15 @@
     "reproduction": { "baby_monster": "mon_bear_cub", "baby_count": 1, "baby_timer": 700 },
     "//": "220 days gestation period, the mother and cubs remain together for 16-17 months.",
     "baby_flags": [ "SPRING" ],
-    "special_attacks": [ [ "EAT_FOOD", 20 ] ],
-    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "BLEED", "BASHES", "ATTACKMON" ],
+    "special_attacks": [ [ "EAT_FOOD", 2400 ] ],
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s seems to like you!",
+      "pet": "The %s looks at you with big puppy eyes.",
+      "tamer_traits": [ [ "THRESH_URSINE" ] ]
+    },
+    "pet_training": { "hp_mult": 1.3, "melee_mult": 1.25, "dodge_mult": 1.1, "max_level": 5, "min_skill": 6 },
+    "flags": [ "SEES", "HEARS", "SMELLS", "PET_MOUNTABLE", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "BLEED", "BASHES", "ATTACKMON" ],
     "upgrades": { "half_life": 42, "into": "mon_bear_armored" }
   },
   {
@@ -106,6 +153,7 @@
     "hp": 16,
     "speed": 90,
     "material": [ "flesh" ],
+    "diet": [ "veggy" ],
     "symbol": "r",
     "color": "brown",
     "aggro_character": false,
@@ -135,6 +183,7 @@
     "hp": 6,
     "speed": 100,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "r",
     "color": "dark_gray",
     "aggro_character": false,
@@ -152,7 +201,14 @@
     "anger_triggers": [ "PLAYER_WEAK" ],
     "fear_triggers": [ "PLAYER_CLOSE" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 120 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 14400 ] ],
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s sniffs the food, then nibbles it cautiously.",
+      "pet": "The %s chatters at you, no longer afraid.",
+      "tamer_traits": [ [ "THRESH_RAT" ] ]
+    },
+    "pet_training": { "hp_mult": 1.05, "melee_mult": 1.05, "dodge_mult": 1.2, "max_level": 1 },
     "flags": [ "SEES", "SMELLS", "HEARS", "WARM", "SWIMS", "ANIMAL", "STUMBLES", "PATH_AVOID_DANGER_1" ]
   },
   {
@@ -169,6 +225,7 @@
     "hp": 5,
     "speed": 90,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "b",
     "color": "brown",
     "looks_like": "mon_pig_piglet",
@@ -186,8 +243,9 @@
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
     "upgrades": { "age_grow": 38, "into": "mon_boar_wild" },
-    "special_attacks": [ [ "EAT_FOOD", 40 ] ],
-    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ]
+    "special_attacks": [ [ "EAT_FOOD", 4800 ] ],
+    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ],
+    "petfood": { "food": [ "DOGFOOD" ], "feed": "The %s seems to like you!", "pet": "The %s squeals happily at you." }
   },
   {
     "id": "mon_boar_wild",
@@ -204,6 +262,7 @@
     "hp": 60,
     "speed": 110,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "b",
     "color": "brown",
     "aggro_character": false,
@@ -225,8 +284,22 @@
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 20 ] ],
-    "flags": [ "SEES", "HEARS", "SMELLS", "PET_MOUNTABLE", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ]
+    "special_attacks": [ [ "EAT_FOOD", 2400 ] ],
+    "flags": [
+      "SEES",
+      "HEARS",
+      "SMELLS",
+      "PET_MOUNTABLE",
+      "MOUNTABLE_DOORS",
+      "MOUNTABLE_OBSTACLES",
+      "ANIMAL",
+      "PATH_AVOID_DANGER_1",
+      "WARM",
+      "KEENNOSE",
+      "BLEED"
+    ],
+    "petfood": { "food": [ "DOGFOOD" ], "feed": "The %s seems to like you!", "pet": "The %s squeals happily at you." },
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.25, "dodge_mult": 1.1, "max_level": 3 }
   },
   {
     "id": "mon_bobcat",
@@ -242,6 +315,7 @@
     "hp": 16,
     "speed": 150,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg" ],
     "symbol": "c",
     "color": "brown",
     "aggro_character": false,
@@ -257,6 +331,13 @@
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
     "harvest": "mammal_small_fur",
+    "petfood": {
+      "food": [ "CATFOOD" ],
+      "feed": "The %s sniffs the food, then eats it daintily.",
+      "pet": "The %s purrs as you pet it.",
+      "tamer_traits": [ [ "THRESH_FELINE" ] ]
+    },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.2, "dodge_mult": 1.25, "max_level": 3 },
     "flags": [ "SEES", "HEARS", "GOODHEARING", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "HIT_AND_RUN" ]
   },
   {
@@ -306,6 +387,7 @@
     "hp": 12,
     "speed": 150,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg" ],
     "symbol": "c",
     "color": "light_gray",
     "aggression": -99,
@@ -323,12 +405,14 @@
     "placate_triggers": [ "MEAT", "PLAYER_WEAK" ],
     "death_function": [ "NORMAL" ],
     "harvest": "mammal_tiny",
+    "fungalize_into": "mon_fungal_cat",
     "reproduction": { "baby_monster": "mon_cat_kitten", "baby_count": 4, "baby_timer": 60 },
     "petfood": {
       "food": [ "CATFOOD" ],
       "feed": "The %s seems to like you!  Or maybe it just tolerates your presence better.  It's hard to tell with felines.",
       "pet": "The %s sofly purrs as you pet it.  It demands more."
     },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.15, "dodge_mult": 1.25, "max_level": 2 },
     "flags": [
       "SEES",
       "HEARS",
@@ -339,7 +423,8 @@
       "CLIMBS",
       "PATH_AVOID_DANGER_1",
       "WARM",
-      "HIT_AND_RUN"
+      "HIT_AND_RUN",
+      "NO_SLIP"
     ]
   },
   {
@@ -388,7 +473,7 @@
     "type": "MONSTER",
     "copy-from": "mon_cat",
     "name": "Siamese cat",
-    "description": "This cat has the distinctive dark extremeties of a Siamese, first native to Asia but a common domestic breed in North America.",
+    "description": "This cat has the distinctive dark extremities of a Siamese, first native to Asia but a common domestic breed in North America.",
     "reproduction": { "baby_monster": "mon_cat_siamese_kitten", "baby_count": 4, "baby_timer": 60 }
   },
   {
@@ -477,7 +562,8 @@
     "copy-from": "mon_cat",
     "name": "tabby cat",
     "description": "Marked with the characteristic 'M' on its forehead and decorated with swirling stripes, the tabby's markings provide excellent camouflage.",
-    "reproduction": { "baby_monster": "mon_cat_tabby_kitten", "baby_count": 4, "baby_timer": 60 }
+    "reproduction": { "baby_monster": "mon_cat_tabby_kitten", "baby_count": 4, "baby_timer": 60 },
+    "extend": { "flags": [ "CAMOUFLAGE" ] }
   },
   {
     "id": "mon_cat_tabby_kitten",
@@ -556,6 +642,7 @@
     "hp": 4,
     "speed": 110,
     "material": [ "flesh" ],
+    "diet": [ "nut", "fruit", "wheat", "veggy", "bean" ],
     "symbol": ".",
     "color": "brown",
     "aggression": -90,
@@ -584,6 +671,7 @@
     "hp": 60,
     "speed": 180,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg" ],
     "symbol": "C",
     "color": "brown",
     "morale": 40,
@@ -601,6 +689,14 @@
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
     "harvest": "mammal_fur",
+    "petfood": {
+      "food": [ "CATFOOD" ],
+      "feed": "The %s regards you with golden eyes, then accepts the food.",
+      "pet": "The %s allows you to stroke its fur.",
+      "tamer_traits": [ [ "THRESH_FELINE" ] ]
+    },
+    "fungalize_into": "mon_fungal_cougar",
+    "pet_training": { "hp_mult": 1.25, "melee_mult": 1.25, "dodge_mult": 1.2, "max_level": 4, "min_skill": 4 },
     "flags": [
       "SEES",
       "HEARS",
@@ -628,6 +724,7 @@
     "hp": 40,
     "speed": 120,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "C",
     "color": "light_gray",
     "looks_like": "mon_cow",
@@ -647,7 +744,7 @@
     "death_function": [ "NORMAL" ],
     "harvest": "mammal_large_leather",
     "upgrades": { "age_grow": 180, "into": "mon_cow" },
-    "special_attacks": [ [ "EAT_CROP", 60 ] ],
+    "special_attacks": [ [ "EAT_CROP", 7200 ] ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "PET_WONT_FOLLOW" ]
   },
@@ -665,6 +762,7 @@
     "hp": 100,
     "speed": 130,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "C",
     "color": "light_gray",
     "aggro_character": false,
@@ -673,6 +771,7 @@
     "melee_skill": 6,
     "melee_dice": 2,
     "melee_dice_sides": 10,
+    "mountable_pixels_up": 17,
     "melee_cut": 6,
     "dodge": 2,
     "armor_bash": 2,
@@ -681,13 +780,15 @@
     "anger_triggers": [ "HURT" ],
     "fear_triggers": [ "PLAYER_CLOSE" ],
     "placate_triggers": [ "PLAYER_WEAK" ],
+    "fungalize_into": "mon_fungal_cow",
     "death_drops": { "subtype": "collection", "groups": [ [ "cow", 25 ] ], "//": "25% chance of an item from group cow" },
     "death_function": [ "NORMAL" ],
     "harvest": "mammal_large_leather",
     "reproduction": { "baby_monster": "mon_cow_calf", "baby_count": 1, "baby_timer": 343 },
     "baby_flags": [ "SPRING", "SUMMER", "AUTUMN" ],
-    "special_attacks": [ [ "EAT_CROP", 40 ] ],
+    "special_attacks": [ [ "EAT_CROP", 4800 ] ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
+    "pet_training": { "hp_mult": 1.25, "melee_mult": 1.15, "dodge_mult": 1.05, "max_level": 3 },
     "flags": [ "SEES", "HEARS", "SMELLS", "PET_MOUNTABLE", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "PET_WONT_FOLLOW", "MILKABLE" ]
   },
   {
@@ -704,6 +805,7 @@
     "hp": 22,
     "speed": 155,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "brown",
     "morale": 20,
@@ -720,11 +822,13 @@
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
     "harvest": "mammal_fur",
+    "fungalize_into": "mon_fungal_coyote",
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.15, "dodge_mult": 1.2, "max_level": 3 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "CANPLAY", "PATH_AVOID_DANGER_1", "WARM", "HIT_AND_RUN", "KEENNOSE", "BLEED" ]
   },
   {
@@ -741,6 +845,7 @@
     "hp": 20,
     "speed": 155,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "brown",
     "morale": 12,
@@ -757,6 +862,13 @@
     "fear_triggers": [ "SOUND" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s eyes you warily, then cautiously accepts the food.",
+      "pet": "The %s allows you to touch it, watching you intently.",
+      "tamer_traits": [ [ "THRESH_LUPINE" ] ]
+    },
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.2, "dodge_mult": 1.15, "max_level": 4, "min_skill": 4 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ]
   },
   {
@@ -773,6 +885,7 @@
     "hp": 20,
     "speed": 200,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "D",
     "color": "brown",
     "looks_like": "mon_deer",
@@ -789,7 +902,12 @@
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "death_function": [ "NORMAL" ],
     "upgrades": { "age_grow": 330, "into": "mon_deer" },
-    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ]
+    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ],
+    "petfood": {
+      "food": [ "CATTLEFOOD" ],
+      "feed": "The %s seems to like you!",
+      "pet": "The %s kicks its leg happily as you scratch it."
+    }
   },
   {
     "id": "mon_deer",
@@ -805,6 +923,7 @@
     "hp": 60,
     "speed": 300,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "D",
     "color": "brown",
     "aggression": -99,
@@ -822,8 +941,14 @@
     "reproduction": { "baby_monster": "mon_deer_fawn", "baby_count": 1, "baby_timer": 330 },
     "//": " 201 days gestation period. The fawn will stay with its mother for approximately one year, suckling for three to four months.",
     "baby_flags": [ "SPRING", "SUMMER" ],
-    "special_attacks": [ [ "EAT_CROP", 60 ] ],
-    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ]
+    "special_attacks": [ [ "EAT_CROP", 7200 ] ],
+    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ],
+    "petfood": {
+      "food": [ "CATTLEFOOD" ],
+      "feed": "The %s seems to like you!",
+      "pet": "The %s kicks its leg happily as you scratch it."
+    },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.1, "dodge_mult": 1.2, "max_level": 2 }
   },
   {
     "id": "mon_dog",
@@ -840,6 +965,7 @@
     "hp": 30,
     "speed": 150,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggro_character": false,
@@ -858,11 +984,14 @@
     "anger_triggers": [ "HURT", "FRIEND_ATTACKED", "FRIEND_DIED" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
+    "death_drops": "mon_dog_death_drops",
+    "fungalize_into": "mon_fungal_dog",
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.15, "dodge_mult": 1.15, "max_level": 3 },
     "special_attacks": [ [ "EAT_FOOD", 100 ], [ "PARROT_AT_DANGER", 0 ] ],
     "flags": [
       "ANIMAL",
@@ -870,13 +999,17 @@
       "GROUP_MORALE",
       "HEARS",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HIT_AND_RUN",
       "KEENNOSE",
       "PATH_AVOID_DANGER_1",
       "SEES",
       "SMELLS",
       "SWARMS",
-      "WARM"
+      "WARM",
+      "DOG_WHISTLE"
     ]
   },
   {
@@ -919,10 +1052,14 @@
     "harvest": "mammal_small_leather",
     "reproduction": { "baby_monster": "mon_dog_bull_pup", "baby_count": 7, "baby_timer": 300 },
     "//": "7 puppies and 300-320 days per-litter for size medium canines",
+    "pet_training": { "hp_mult": 1.25, "melee_mult": 1.2, "dodge_mult": 1.1, "max_level": 3 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -946,6 +1083,7 @@
     "hp": 12,
     "speed": 88,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -11,
@@ -959,7 +1097,7 @@
     "path_settings": { "max_dist": 10 },
     "upgrades": { "age_grow": 42, "into": "mon_dog_bull" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -969,6 +1107,7 @@
   },
   {
     "id": "mon_dog_pitbullmix",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "pit bull mix", "str_pl": "pit bull mixes" },
@@ -990,10 +1129,14 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.25, "dodge_mult": 1.15, "max_level": 4 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -1018,6 +1161,7 @@
     "hp": 7,
     "speed": 88,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1032,7 +1176,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_pitbullmix" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1042,6 +1186,7 @@
   },
   {
     "id": "mon_dog_beagle",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "beagle" },
@@ -1062,12 +1207,16 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.1, "dodge_mult": 1.15, "max_level": 2 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
       "GROUP_MORALE",
       "HARDTOSHOOT",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -1092,6 +1241,7 @@
     "hp": 4,
     "speed": 88,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -13,
@@ -1107,7 +1257,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_beagle" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1117,6 +1267,7 @@
   },
   {
     "id": "mon_dog_bcollie",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "border collie" },
@@ -1136,11 +1287,15 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.1, "dodge_mult": 1.25, "max_level": 3 },
     "flags": [
       "ANIMAL",
       "CLIMBS",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -1164,6 +1319,7 @@
     "hp": 5,
     "speed": 130,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1179,7 +1335,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_bcollie" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1204,7 +1360,8 @@
     "fear_triggers": [ "HURT" ],
     "special_attacks": [ [ "LUNGE", 5 ] ],
     "reproduction": { "baby_monster": "mon_dog_boxer_pup", "baby_count": 4, "baby_timer": 270 },
-    "//": "1-4 puppies & 270 days per-litter for size small canines"
+    "//": "1-4 puppies & 270 days per-litter for size small canines",
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.25, "dodge_mult": 1.15, "max_level": 4 }
   },
   {
     "id": "mon_dog_boxer_pup",
@@ -1221,6 +1378,7 @@
     "hp": 7,
     "speed": 98,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1236,7 +1394,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_boxer" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1246,6 +1404,9 @@
       "ANIMAL",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "GROUP_MORALE",
       "HEARS",
       "KEENNOSE",
@@ -1258,6 +1419,7 @@
   },
   {
     "id": "mon_dog_chihuahua",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "Chihuahua" },
@@ -1281,6 +1443,7 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.05, "melee_mult": 1.1, "dodge_mult": 1.15, "max_level": 2 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
@@ -1308,6 +1471,7 @@
     "hp": 2,
     "speed": 88,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -11,
@@ -1323,7 +1487,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_chihuahua" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1333,6 +1497,7 @@
   },
   {
     "id": "mon_dog_dachshund",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "dachshund" },
@@ -1354,12 +1519,16 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.1, "dodge_mult": 1.15, "max_level": 2 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
       "HARDTOSHOOT",
       "HEARS",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HIT_AND_RUN",
       "KEENNOSE",
       "PATH_AVOID_DANGER_1",
@@ -1383,6 +1552,7 @@
     "hp": 3,
     "speed": 88,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1398,7 +1568,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_dachshund" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1408,6 +1578,7 @@
   },
   {
     "id": "mon_dog_gshepherd",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "German shepherd" },
@@ -1427,7 +1598,21 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
-    "flags": [ "ANIMAL", "CANPLAY", "PET_MOUNTABLE", "HEARS", "KEENNOSE", "PATH_AVOID_DANGER_1", "SEES", "SMELLS", "WARM" ]
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.2, "dodge_mult": 1.2, "max_level": 5 },
+    "flags": [
+      "ANIMAL",
+      "CANPLAY",
+      "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
+      "HEARS",
+      "KEENNOSE",
+      "PATH_AVOID_DANGER_1",
+      "SEES",
+      "SMELLS",
+      "WARM"
+    ]
   },
   {
     "id": "mon_dog_gshepherd_pup",
@@ -1443,6 +1628,7 @@
     "hp": 9,
     "speed": 98,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1458,7 +1644,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_gshepherd" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1468,6 +1654,7 @@
   },
   {
     "id": "mon_dog_gpyrenees",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str_sp": "Great Pyrenees" },
@@ -1492,10 +1679,14 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.25, "melee_mult": 1.15, "dodge_mult": 1.1, "max_level": 3 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -1519,6 +1710,7 @@
     "hp": 10,
     "speed": 65,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1534,7 +1726,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_gpyrenees" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1544,6 +1736,7 @@
   },
   {
     "id": "mon_dog_rottweiler",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "rottweiler" },
@@ -1568,10 +1761,14 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.25, "melee_mult": 1.2, "dodge_mult": 1.15, "max_level": 4 },
     "flags": [
       "ANIMAL",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -1595,6 +1792,7 @@
     "hp": 11,
     "speed": 88,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -11,
@@ -1610,7 +1808,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_rottweiler" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1620,6 +1818,7 @@
   },
   {
     "id": "mon_dog_auscattle",
+    "diet": [ "flesh", "bone", "egg" ],
     "copy-from": "mon_dog",
     "type": "MONSTER",
     "name": { "str": "cattle dog" },
@@ -1641,11 +1840,15 @@
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
       "pet": "The %s happily wags its tail while you pat their head."
     },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.15, "dodge_mult": 1.2, "max_level": 3 },
     "flags": [
       "ANIMAL",
       "CLIMBS",
       "CANPLAY",
       "PET_MOUNTABLE",
+      "MOUNTABLE_STAIRS",
+      "MOUNTABLE_OBSTACLES",
+      "MOUNTABLE_DOORS",
       "HEARS",
       "HIT_AND_RUN",
       "KEENNOSE",
@@ -1669,6 +1872,7 @@
     "hp": 5,
     "speed": 130,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "d",
     "color": "light_gray",
     "aggression": -12,
@@ -1684,7 +1888,7 @@
     "upgrades": { "age_grow": 42, "into": "mon_dog_auscattle" },
     "fear_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 100 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 12000 ] ],
     "petfood": {
       "food": [ "DOGFOOD" ],
       "feed": "The %s seems to like you!  It lets you pat its head and seems friendly.",
@@ -1706,6 +1910,7 @@
     "hp": 20,
     "speed": 130,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "fruit" ],
     "symbol": "d",
     "color": "light_gray",
     "aggro_character": false,
@@ -1722,6 +1927,12 @@
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s eyes you warily, then accepts the food.",
+      "pet": "The %s allows you to touch it, watching you intently."
+    },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.15, "dodge_mult": 1.2, "max_level": 3 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "HIT_AND_RUN", "KEENNOSE", "BLEED" ]
   },
   {
@@ -1738,6 +1949,7 @@
     "hp": 30,
     "speed": 145,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "fruit" ],
     "symbol": "d",
     "color": "red",
     "aggro_character": false,
@@ -1749,11 +1961,13 @@
     "melee_cut": 2,
     "dodge": 6,
     "vision_night": 5,
-    "harvest": "mammal_tiny",
+    "harvest": "mammal_small_fur",
     "anger_triggers": [ "FRIEND_ATTACKED", "FRIEND_DIED" ],
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
+    "petfood": { "food": [ "DOGFOOD" ], "feed": "The %s takes the food with a wily grin.", "pet": "The %s rubs against your leg." },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.2, "dodge_mult": 1.2, "max_level": 3 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "HIT_AND_RUN", "KEENNOSE", "BLEED" ]
   },
   {
@@ -1770,6 +1984,7 @@
     "hp": 12,
     "speed": 140,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit" ],
     "symbol": "r",
     "color": "light_gray",
     "aggression": -99,
@@ -1797,6 +2012,7 @@
     "hp": 10,
     "speed": 170,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit" ],
     "symbol": "r",
     "color": "brown",
     "aggression": -99,
@@ -1824,6 +2040,7 @@
     "speed": 260,
     "attack_cost": 230,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "H",
     "color": "brown",
     "aggression": -10,
@@ -1839,7 +2056,7 @@
     "placate_triggers": [ "PLAYER_WEAK" ],
     "harvest": "mammal_large_leather",
     "upgrades": { "age_grow": 450, "into": "mon_horse" },
-    "special_attacks": [ [ "EAT_CROP", 100 ] ],
+    "special_attacks": [ [ "EAT_CROP", 12000 ] ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PET_WONT_FOLLOW", "PATH_AVOID_DANGER_1", "WARM", "NO_BREED" ]
   },
@@ -1857,6 +2074,7 @@
     "hp": 90,
     "speed": 300,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "H",
     "color": "brown",
     "aggro_character": false,
@@ -1865,6 +2083,7 @@
     "melee_dice_sides": 12,
     "melee_cut": 0,
     "dodge": 2,
+    "mountable_pixels_up": 14,
     "armor_bash": 2,
     "anger_triggers": [ "FRIEND_ATTACKED" ],
     "fear_triggers": [ "PLAYER_CLOSE" ],
@@ -1873,8 +2092,19 @@
     "harvest": "mammal_large_leather",
     "reproduction": { "baby_monster": "mon_horse_foal", "baby_count": 1, "baby_timer": 360 },
     "baby_flags": [ "SPRING", "SUMMER", "AUTUMN" ],
-    "special_attacks": [ [ "EAT_CROP", 60 ] ],
-    "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
+    "special_attacks": [ [ "EAT_CROP", 7200 ] ],
+    "petfood": {
+      "food": [ "CATTLEFOOD" ],
+      "feed": "The %s seems to like you! It lets you pat its head and seems friendly.",
+      "pet": "The %s nuzzles you affectionately."
+    },
+    "pet_training": {
+      "hp_mult": 1.2,
+      "melee_mult": 1.15,
+      "dodge_mult": 1.15,
+      "max_level": 3,
+      "level_flags": [ { "level": 1, "flags": [ "COMBAT_MOUNT" ] } ]
+    },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PET_WONT_FOLLOW", "PET_MOUNTABLE", "PATH_AVOID_DANGER_1", "WARM" ]
   },
   {
@@ -1891,6 +2121,7 @@
     "hp": 4,
     "speed": 90,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit" ],
     "symbol": ".",
     "color": "light_gray",
     "aggression": -50,
@@ -1917,6 +2148,7 @@
     "hp": 30,
     "speed": 130,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg" ],
     "symbol": "m",
     "color": "dark_gray",
     "aggression": 10,
@@ -1947,6 +2179,7 @@
     "hp": 120,
     "speed": 200,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "M",
     "color": "brown",
     "aggro_character": false,
@@ -1958,6 +2191,7 @@
     "melee_cut": 0,
     "dodge": 1,
     "armor_bash": 4,
+    "mountable_pixels_up": 23,
     "armor_cut": 1,
     "armor_bullet": 1,
     "vision_night": 7,
@@ -1967,8 +2201,33 @@
     "baby_flags": [ "AUTUMN" ],
     "//": "Baby moose don't actually exist (yet), but autumn is their mating season so baby_flags is defined so that they get angry then",
     "harvest": "mammal_large_fur",
-    "special_attacks": [ [ "EAT_CROP", 60 ] ],
-    "flags": [ "SEES", "HEARS", "SMELLS", "PET_MOUNTABLE", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "BLEED", "ATTACKMON" ]
+    "special_attacks": [ [ "EAT_CROP", 7200 ] ],
+    "petfood": {
+      "food": [ "CATTLEFOOD" ],
+      "feed": "The %s lowers its great head and accepts the food.",
+      "pet": "The %s nudges you gently with its muzzle.",
+      "tamer_traits": [ [ "ANIMALEMPATH" ] ]
+    },
+    "pet_training": {
+      "hp_mult": 1.3,
+      "melee_mult": 1.2,
+      "dodge_mult": 1.05,
+      "max_level": 4,
+      "min_skill": 4,
+      "level_flags": [ { "level": 1, "flags": [ "COMBAT_MOUNT" ] } ]
+    },
+    "flags": [
+      "SEES",
+      "HEARS",
+      "SMELLS",
+      "PET_MOUNTABLE",
+      "ANIMAL",
+      "PET_WONT_FOLLOW",
+      "PATH_AVOID_DANGER_1",
+      "WARM",
+      "BLEED",
+      "ATTACKMON"
+    ]
   },
   {
     "id": "mon_muskrat",
@@ -1984,6 +2243,7 @@
     "hp": 10,
     "speed": 100,
     "material": [ "flesh" ],
+    "diet": [ "veggy" ],
     "symbol": "r",
     "color": "brown",
     "aggression": -45,
@@ -2052,6 +2312,7 @@
     "hp": 12,
     "speed": 110,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "p",
     "color": "white",
     "aggression": -99,
@@ -2081,6 +2342,7 @@
     "hp": 12,
     "speed": 110,
     "material": [ "flesh" ],
+    "diet": [ "flesh" ],
     "symbol": "m",
     "color": "brown",
     "aggression": -10,
@@ -2108,6 +2370,7 @@
     "hp": 5,
     "speed": 80,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "p",
     "color": "pink",
     "looks_like": "mon_pig",
@@ -2124,7 +2387,7 @@
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
     "upgrades": { "age_grow": 38, "into": "mon_pig" },
-    "special_attacks": [ [ "EAT_FOOD", 40 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 4800 ] ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "PET_WONT_FOLLOW", "WARM", "KEENNOSE", "BLEED" ]
   },
@@ -2142,6 +2405,7 @@
     "hp": 50,
     "speed": 100,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "p",
     "color": "pink",
     "aggro_character": false,
@@ -2161,9 +2425,22 @@
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_FOOD", 20 ] ],
+    "special_attacks": [ [ "EAT_FOOD", 2400 ] ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
-    "flags": [ "SEES", "HEARS", "SMELLS", "PET_MOUNTABLE", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ]
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.15, "dodge_mult": 1.1, "max_level": 2 },
+    "flags": [
+      "SEES",
+      "HEARS",
+      "SMELLS",
+      "PET_MOUNTABLE",
+      "MOUNTABLE_DOORS",
+      "MOUNTABLE_OBSTACLES",
+      "ANIMAL",
+      "PATH_AVOID_DANGER_1",
+      "WARM",
+      "KEENNOSE",
+      "BLEED"
+    ]
   },
   {
     "id": "mon_rabbit",
@@ -2179,6 +2456,7 @@
     "hp": 8,
     "speed": 160,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit" ],
     "symbol": "r",
     "color": "brown",
     "aggression": -99,
@@ -2190,6 +2468,7 @@
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE" ],
     "death_function": [ "NORMAL" ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
+    "pet_training": { "hp_mult": 1.05, "melee_mult": 1.05, "dodge_mult": 1.2, "max_level": 1 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "CANPLAY", "PET_WONT_FOLLOW", "WARM" ]
   },
   {
@@ -2206,6 +2485,7 @@
     "hp": 14,
     "speed": 100,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "r",
     "color": "light_gray",
     "aggression": -10,
@@ -2219,7 +2499,9 @@
     "vision_night": 5,
     "anger_triggers": [ "FRIEND_ATTACKED", "HURT" ],
     "death_function": [ "NORMAL" ],
-    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "CLIMBS", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ]
+    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "CLIMBS", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ],
+    "petfood": { "food": [ "CATFOOD", "DOGFOOD" ], "feed": "The %s seems to like you!", "pet": "The %s looks at you lovingly." },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.1, "dodge_mult": 1.15, "max_level": 2 }
   },
   {
     "id": "mon_rat_king",
@@ -2260,6 +2542,7 @@
     "hp": 10,
     "speed": 100,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean" ],
     "symbol": "r",
     "color": "light_gray",
     "aggro_character": false,
@@ -2276,6 +2559,13 @@
     "path_settings": { "max_dist": 10 },
     "anger_triggers": [ "PLAYER_WEAK", "FRIEND_ATTACKED", "FRIEND_DIED" ],
     "death_function": [ "NORMAL" ],
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s hesitates, then takes the food.",
+      "pet": "The %s squeaks softly at you.",
+      "tamer_traits": [ [ "THRESH_RAT" ] ]
+    },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.1, "dodge_mult": 1.15, "max_level": 2 },
     "flags": [ "SEES", "SMELLS", "HEARS", "WARM", "SWIMS", "ANIMAL", "PATH_AVOID_DANGER_1", "STUMBLES" ]
   },
   {
@@ -2292,6 +2582,7 @@
     "hp": 20,
     "speed": 90,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "s",
     "color": "white",
     "looks_like": "mon_sheep",
@@ -2307,7 +2598,8 @@
     "death_function": [ "NORMAL" ],
     "upgrades": { "age_grow": 240, "into": "mon_sheep" },
     "//": "Puberty reached in 6-9 months.",
-    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ]
+    "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ],
+    "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." }
   },
   {
     "id": "mon_sheep",
@@ -2323,6 +2615,7 @@
     "hp": 90,
     "speed": 90,
     "material": [ "flesh" ],
+    "diet": [ "veggy", "fruit", "wheat" ],
     "symbol": "s",
     "color": "white",
     "melee_skill": 3,
@@ -2339,8 +2632,9 @@
     "fear_triggers": [ "SOUND", "PLAYER_CLOSE", "FRIEND_ATTACKED" ],
     "placate_triggers": [ "PLAYER_WEAK" ],
     "death_function": [ "NORMAL" ],
-    "special_attacks": [ [ "EAT_CROP", 120 ] ],
+    "special_attacks": [ [ "EAT_CROP", 14400 ] ],
     "petfood": { "food": [ "CATTLEFOOD" ], "feed": "The %s seems to like you! It lets you pat its head and seems friendly." },
+    "pet_training": { "hp_mult": 1.15, "melee_mult": 1.05, "dodge_mult": 1.05, "max_level": 2 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "SHEARABLE", "PATH_AVOID_DANGER_1", "WARM", "PET_WONT_FOLLOW", "MILKABLE" ]
   },
   {
@@ -2357,6 +2651,7 @@
     "hp": 6,
     "speed": 140,
     "material": [ "flesh" ],
+    "diet": [ "nut", "fruit", "wheat", "veggy", "bean" ],
     "symbol": "r",
     "color": "light_gray",
     "aggression": -89,
@@ -2384,6 +2679,7 @@
     "hp": 6,
     "speed": 130,
     "material": [ "flesh" ],
+    "diet": [ "nut", "fruit", "wheat", "veggy", "bean" ],
     "symbol": "r",
     "color": "brown",
     "aggression": -99,
@@ -2411,6 +2707,7 @@
     "hp": 20,
     "speed": 110,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg" ],
     "symbol": "m",
     "color": "brown",
     "morale": 40,
@@ -2438,6 +2735,7 @@
     "hp": 40,
     "speed": 165,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "bone", "egg" ],
     "symbol": "w",
     "color": "light_gray",
     "aggro_character": false,
@@ -2454,6 +2752,14 @@
     "anger_triggers": [ "STALK", "FRIEND_ATTACKED", "FRIEND_DIED", "PLAYER_WEAK", "PLAYER_CLOSE" ],
     "placate_triggers": [ "MEAT" ],
     "death_function": [ "NORMAL" ],
+    "fungalize_into": "mon_fungal_wolf",
+    "petfood": {
+      "food": [ "DOGFOOD" ],
+      "feed": "The %s eyes you warily, then cautiously accepts the food.",
+      "pet": "The %s allows you to touch it, watching you intently.",
+      "tamer_traits": [ [ "THRESH_LUPINE" ] ]
+    },
+    "pet_training": { "hp_mult": 1.2, "melee_mult": 1.2, "dodge_mult": 1.2, "max_level": 5, "min_skill": 5 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM", "KEENNOSE", "BLEED" ]
   }
 ]

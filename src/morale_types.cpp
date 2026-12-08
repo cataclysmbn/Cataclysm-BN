@@ -4,11 +4,13 @@
 #include <set>
 #include <vector>
 
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "itype.h"
 #include "json.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "debug.h"
+#include "type_id.h"
+#include "type_id_implement.h"
 
 // Legacy crap
 const morale_type MORALE_NULL( "morale_null" );
@@ -79,7 +81,6 @@ const morale_type MORALE_PYROMANIA_NEARFIRE( "morale_pyromania_nearfire" );
 const morale_type MORALE_PYROMANIA_NOFIRE( "morale_pyromania_nofire" );
 const morale_type MORALE_KILLER_HAS_KILLED( "morale_killer_has_killed" );
 const morale_type MORALE_KILLER_NEED_TO_KILL( "morale_killer_need_to_kill" );
-const morale_type MORALE_PERM_FILTHY( "morale_perm_filthy" );
 const morale_type MORALE_PERM_DEBUG( "morale_perm_debug" );
 const morale_type MORALE_BUTCHER( "morale_butcher" );
 const morale_type MORALE_GRAVEDIGGER( "morale_gravedigger" );
@@ -91,37 +92,11 @@ const morale_type MORALE_FAILURE( "morale_failure" );
 namespace
 {
 
-generic_factory<morale_type_data> morale_data( "morale type" );
+generic_factory<morale_type_data> morale_data( "Morale Types", "morale_type" );
 
 } // namespace
 
-template<>
-const morale_type_data &morale_type::obj() const
-{
-    return morale_data.obj( *this );
-}
-
-/** @relates string_id */
-template<>
-bool morale_type::is_valid() const
-{
-    return morale_data.is_valid( *this );
-}
-
-void morale_type_data::load_type( const JsonObject &jo, const std::string &src )
-{
-    morale_data.load( jo, src );
-}
-
-void morale_type_data::check_all()
-{
-    morale_data.check();
-}
-
-void morale_type_data::reset()
-{
-    morale_data.reset();
-}
+IMPLEMENT_STRING_AND_INT_IDS( morale_type_data, morale_data );
 
 void morale_type_data::load( const JsonObject &jo, const std::string & )
 {

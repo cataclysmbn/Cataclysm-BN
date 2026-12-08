@@ -1,31 +1,65 @@
 #include "item_contents.h"
 
-#include <limits>
-#include <algorithm>
-#include <memory>
-
 #include "character.h"
 #include "enums.h"
 #include "handle_liquid.h"
 #include "item.h"
 #include "itype.h"
 #include "locations.h"
-#include "map.h"
+#include "map/map.h"
+
+#include <algorithm>
+#include <limits>
+#include <memory>
 
 struct tripoint;
 
-item_contents::item_contents( item *container ) : items( new contents_item_location(
-                container ) ) {}
+item_contents::item_contents( item *container ) : owner( container ),
+    items( new contents_item_location(
+               container ) ) {}
 /** used to aid migration */
 item_contents::item_contents( item *container,
-                              std::vector<detached_ptr<item>> &items ) : items( new contents_item_location( container ),
-                                          items ) {}
+                              std::vector<detached_ptr<item>> &items ) : owner( container ),
+    items( new contents_item_location( container ),
+           items ) {}
 
 item_contents::~item_contents() = default;
 
 bool item_contents::empty() const
 {
     return items.empty();
+}
+
+auto item_contents::has_processing_items() const -> bool
+{
+    update_processing_cache();
+    return !cached_processing_items.empty();
+}
+
+auto item_contents::processing_items() const -> const std::vector<item *> & // *NOPAD*
+{
+    update_processing_cache();
+    return cached_processing_items;
+}
+
+auto item_contents::invalidate_processing_cache() const -> void
+{
+    processing_cache_dirty = true;
+}
+
+auto item_contents::update_processing_cache() const -> void
+{
+    if( !processing_cache_dirty ) {
+        return;
+    }
+
+    cached_processing_items.clear();
+    for( item * const &contained_item : items ) {
+        if( contained_item->needs_processing() ) {
+            cached_processing_items.push_back( contained_item );
+        }
+    }
+    processing_cache_dirty = false;
 }
 
 ret_val<bool> item_contents::insert_item( detached_ptr<item> &&it )
@@ -46,6 +80,11 @@ ret_val<bool> item_contents::insert_item( detached_ptr<item> &&it )
         items.push_back( std::move( it ) );
     }
 
+    if( owner != nullptr ) {
+        owner->invalidate_processing_cache_upwards();
+    } else {
+        invalidate_processing_cache();
+    }
     return ret_val<bool>::make_success();
 }
 
@@ -54,16 +93,17 @@ size_t item_contents::num_item_stacks() const
     return items.size();
 }
 
-bool item_contents::spill_contents( const tripoint &pos )
+bool item_contents::spill_contents( const tripoint_bub_ms &pos )
 {
-    for( detached_ptr<item> &it : items.clear() ) {
+    for( detached_ptr<item> &it : clear_items() ) {
         get_map().add_item_or_charges( pos, std::move( it ) );
     }
     return true;
 }
 
-void item_contents::handle_liquid_or_spill( Character &guy )
+void item_contents::handle_liquid_or_spill( Character &you )
 {
+    const bool had_items = !items.empty();
     for( auto iter = items.begin(); iter != items.end(); ) {
         if( ( *iter )->made_of( LIQUID ) ) {
             detached_ptr<item> det;
@@ -72,7 +112,14 @@ void item_contents::handle_liquid_or_spill( Character &guy )
         } else {
             detached_ptr<item> det;
             iter = items.erase( iter, &det );
-            guy.i_add_or_drop( std::move( det ) );
+            you.i_add_or_drop( std::move( det ) );
+        }
+    }
+    if( had_items ) {
+        if( owner != nullptr ) {
+            owner->invalidate_processing_cache_upwards();
+        } else {
+            invalidate_processing_cache();
         }
     }
 }
@@ -81,8 +128,10 @@ void item_contents::casings_handle( const std::function < detached_ptr<item>
                                     ( detached_ptr<item> && ) > &func )
 {
     static const flag_id json_flag_CASING( "CASING" );
-    items.remove_with( [&func]( detached_ptr<item> &&it ) {
+    auto changed = false;
+    items.remove_with( [&func, &changed]( detached_ptr<item> &&it ) {
         if( it->has_flag( json_flag_CASING ) ) {
+            changed = true;
             it->unset_flag( json_flag_CASING );
             it = func( std::move( it ) );
             if( it ) {
@@ -91,11 +140,24 @@ void item_contents::casings_handle( const std::function < detached_ptr<item>
         }
         return std::move( it );
     } );
+    if( changed ) {
+        if( owner != nullptr ) {
+            owner->invalidate_processing_cache_upwards();
+        } else {
+            invalidate_processing_cache();
+        }
+    }
 }
 
 std::vector<detached_ptr<item>> item_contents::clear_items()
 {
-    return items.clear();
+    auto ret = items.clear();
+    if( owner != nullptr ) {
+        owner->invalidate_processing_cache_upwards();
+    } else {
+        invalidate_processing_cache();
+    }
+    return ret;
 }
 
 void item_contents::on_destroy()
@@ -121,7 +183,7 @@ void item_contents::set_item_defaults()
 void item_contents::migrate_item( item &obj, const std::set<itype_id> &migrations )
 {
     for( const itype_id &c : migrations ) {
-        if( std::none_of( items.begin(), items.end(), [&]( const item * const & e ) {
+        if( std::ranges::none_of( items, [&]( const item * const & e ) {
         return e->typeId() == c;
         } ) ) {
             obj.put_in( item::spawn( c, obj.birthday() ) );
@@ -131,7 +193,7 @@ void item_contents::migrate_item( item &obj, const std::set<itype_id> &migration
 
 bool item_contents::has_any_with( const std::function<bool( const item &it )> &filter ) const
 {
-    return std::any_of( items.begin(), items.end(), [&filter]( const item * const & it ) -> bool{ return filter( *it );} );
+    return std::ranges::any_of( items, [&filter]( const item * const & it ) -> bool{ return filter( *it );} );
 }
 
 bool item_contents::stacks_with( const item_contents &rhs ) const
@@ -144,8 +206,8 @@ bool item_contents::stacks_with( const item_contents &rhs ) const
 
 item *item_contents::get_item_with( const std::function<bool( const item &it )> &filter )
 {
-    auto bomb_it = std::find_if( items.begin(),
-                                 items.end(), [&filter]( const item * const & it ) -> bool{ return filter( *it );} );
+    auto bomb_it = std::ranges::find_if( items,
+                                         [&filter]( const item * const & it ) -> bool{ return filter( *it );} );
     if( bomb_it == items.end() ) {
         return nullptr;
     } else {
@@ -160,19 +222,30 @@ const std::vector<item *> &item_contents::all_items_top() const
 
 detached_ptr<item> item_contents::remove_top( item *it )
 {
-    auto iter = std::find_if( items.begin(),
-    items.end(), [&it]( item *&against ) {
+    auto iter = std::ranges::find_if( items,
+    [&it]( item *&against ) {
         return against == it;
     } );
     detached_ptr<item> ret;
     items.erase( iter, &ret );
+    if( owner != nullptr ) {
+        owner->invalidate_processing_cache_upwards();
+    } else {
+        invalidate_processing_cache();
+    }
     return ret;
 }
 
 location_vector<item>::iterator item_contents::remove_top( location_vector<item>::iterator &it,
         detached_ptr<item> *removed )
 {
-    return items.erase( it, removed );
+    const auto ret = items.erase( it, removed );
+    if( owner != nullptr ) {
+        owner->invalidate_processing_cache_upwards();
+    } else {
+        invalidate_processing_cache();
+    }
+    return ret;
 }
 
 std::vector<item *> item_contents::all_items_ptr()

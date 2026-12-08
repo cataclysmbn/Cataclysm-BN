@@ -16,8 +16,9 @@
     "dispersion": 150,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 4 ] ],
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "built_in_mods": [ "folding_stock" ],
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -49,7 +50,7 @@
     "description": "This ubiquitous rifle is the forefather of M16 rifle series.  It is lightweight and accurate, but will malfunction if not properly maintained.  This one is a semi-automatic civilian version.",
     "weight": "3500 g",
     "volume": "2 L",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "1250 USD",
     "price_postapoc": "40 USD",
     "material": [ "steel", "plastic" ],
@@ -58,6 +59,7 @@
     "dispersion": 150,
     "durability": 7,
     "min_cycle_recoil": 1350,
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -91,6 +93,7 @@
     "volume": "1758 ml",
     "price": "914 USD",
     "price_postapoc": "35 USD",
+    "handling": 15,
     "to_hit": -2,
     "bashing": 9,
     "material": [ "steel", "aluminum" ],
@@ -101,6 +104,8 @@
     "dispersion": 380,
     "durability": 6,
     "min_cycle_recoil": 1350,
+    "loudness": 4,
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -127,11 +132,11 @@
     "id": "famas",
     "copy-from": "rifle_auto",
     "type": "GUN",
-    "name": { "str_sp": "MAS 223" },
-    "description": "A bullpup assault rifle that was used by French armed forces only until recently.  While the FAMAS was famous for its high fire rate, the MAS .223 is a semi-auto only variation imported to the US in the late eighties.  It retains the integral bipod, though.",
+    "name": { "str_sp": "FAMAS G2" },
+    "description": "A select fire bullpup assault rifle that was used by French armed forces until recently.  While the FAMAS was famous for its high fire rate and futuristic look, the failure of the disposable magazine design principle and lack of rails necessitated the invention of the G2 variant.  It can not utilize oversized STANAG snail and drum mags but it retains the integral bipod and blistering rate of fire.",
     "weight": "3800 g",
-    "volume": "4162 ml",
-    "barrel_length": "250 ml",
+    "volume": "1500 ml",
+    "barrel_volume": "250 ml",
     "price": "28 kUSD",
     "material": [ "steel", "plastic" ],
     "color": "dark_gray",
@@ -139,6 +144,7 @@
     "ranged_damage": { "damage_type": "bullet", "amount": -2 },
     "dispersion": 180,
     "min_cycle_recoil": 1350,
+    "modes": [ [ "DEFAULT", "semi", 1 ], [ "BURST", "burst", 3 ], [ "AUTO", "auto", 5 ] ],
     "built_in_mods": [ "bipod" ],
     "valid_mod_locations": [
       [ "accessories", 4 ],
@@ -151,10 +157,26 @@
       [ "muzzle", 1 ],
       [ "sights", 1 ],
       [ "sling", 1 ],
-      [ "underbarrel", 1 ],
       [ "underbarrel", 1 ]
     ],
-    "magazines": [ [ "223", [ "famasmag" ] ] ]
+    "magazine_well": "150 ml",
+    "magazines": [
+      [
+        "223",
+        [
+          "stanag30",
+          "stanag5",
+          "stanag10",
+          "stanag20",
+          "stanag40",
+          "stanag50",
+          "stanag60",
+          "stanag60drum",
+          "carbonmag_223",
+          "survivor223mag"
+        ]
+      ]
+    ]
   },
   {
     "id": "h&k416a5",
@@ -165,7 +187,7 @@
     "description": "Designed to replace the M4A1, the Heckler and Koch 416A5 features most of the former's strengths, while being considerably more durable.",
     "weight": "3490 g",
     "volume": "1750 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "5400 USD",
     "price_postapoc": "2250 cent",
     "material": [ "steel", "plastic" ],
@@ -175,6 +197,7 @@
     "dispersion": 180,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 4 ] ],
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -205,7 +228,7 @@
     "description": "Designed as a replacement for the early H&K G3 battle rifle, the G36 is more accurate, and uses the much-lighter 5.56x45mm round, allowing for a higher ammo capacity.",
     "weight": "3630 g",
     "volume": "2500 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "2100 USD",
     "price_postapoc": "60 USD",
     "material": [ "steel", "plastic" ],
@@ -214,6 +237,7 @@
     "dispersion": 150,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 4 ] ],
+    "magazine_well": "150 ml",
     "magazines": [ [ "223", [ "g36mag_30rd", "g36mag_100rd" ] ] ]
   },
   {
@@ -222,9 +246,10 @@
     "type": "GUN",
     "name": { "str": "M249" },
     "description": "The M249 is a mountable machine gun used by the US military and SWAT teams.  Quite inaccurate and difficult to control, the M249 is designed to fire many rounds very quickly.",
+    "//": "Has a STANAG magwell to accept 5.56 STANAG magazines for emergency use that does not fit snail or very large 150rnd drum mags.",
     "weight": "7330 g",
     "volume": "3 L",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "7500 USD",
     "price_postapoc": "80 USD",
     "ascii_picture": "m249_saw",
@@ -236,6 +261,7 @@
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "burst", 4 ] ],
     "built_in_mods": [ "bipod" ],
+    "magazine_well": "25 ml",
     "valid_mod_locations": [
       [ "accessories", 4 ],
       [ "barrel", 1 ],
@@ -262,10 +288,8 @@
           "stanag50",
           "stanag60",
           "stanag60drum",
-          "stanag90",
           "stanag100",
           "stanag100drum",
-          "stanag150",
           "carbonmag_223",
           "survivor223mag"
         ]
@@ -312,7 +336,7 @@
     "description": "A popular carbine, long used by the US military.  Though accurate, small, and lightweight, it is infamous for its unreliability when not properly maintained.",
     "weight": "3160 g",
     "volume": "1750 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "2400 USD",
     "price_postapoc": "50 USD",
     "ascii_picture": "m4a1",
@@ -324,6 +348,7 @@
     "durability": 6,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 4 ] ],
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -354,7 +379,7 @@
     "description": "The M16 is a very common assault rifle descended from the AR-15, used by militaries across the world for over 50 years.  It is a gas operated, rotating bolt rifle known for its accuracy and controllable recoil.",
     "weight": "3510 g",
     "volume": "1750 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "2400 USD",
     "price_postapoc": "50 USD",
     "material": [ "steel", "plastic" ],
@@ -364,6 +389,7 @@
     "durability": 7,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "BURST", "burst", 3 ] ],
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -407,6 +433,7 @@
     "volume": "1400 ml",
     "price": "1250 USD",
     "price_postapoc": "55 USD",
+    "handling": 15,
     "to_hit": -2,
     "bashing": 9,
     "material": [ "steel", "aluminum" ],
@@ -417,6 +444,7 @@
     "dispersion": 380,
     "durability": 6,
     "min_cycle_recoil": 1350,
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -440,22 +468,6 @@
     ]
   },
   {
-    "id": "rifle_223",
-    "copy-from": "rifle_home_made",
-    "type": "GUN",
-    "name": { "str": "pipe rifle: 5.56x45mm", "str_pl": "pipe rifles: 5.56x45mm" },
-    "description": "A home-made rifle.  It is simply a pipe attached to a stock, with a hammer to strike the single round it holds.",
-    "weight": "4080 g",
-    "volume": "3 L",
-    "price": "1100 USD",
-    "price_postapoc": "5 USD",
-    "material": [ "steel", "wood" ],
-    "color": "brown",
-    "ammo": "223",
-    "ranged_damage": { "damage_type": "bullet", "amount": -2 },
-    "barrel_length": "1000 ml"
-  },
-  {
     "id": "ruger_mini",
     "copy-from": "rifle_semi",
     "type": "GUN",
@@ -472,7 +484,7 @@
     "ranged_damage": { "damage_type": "bullet", "amount": 1 },
     "dispersion": 100,
     "min_cycle_recoil": 1350,
-    "barrel_length": "500 ml",
+    "barrel_volume": "500 ml",
     "valid_mod_locations": [
       [ "accessories", 4 ],
       [ "barrel", 1 ],
@@ -487,6 +499,7 @@
       [ "stock", 1 ],
       [ "underbarrel", 1 ]
     ],
+    "magazine_well": "100 ml",
     "magazines": [ [ "223", [ "ruger20", "ruger5", "ruger10", "ruger30", "ruger90", "ruger100", "ruger_makeshiftmag" ] ] ]
   },
   {
@@ -497,7 +510,7 @@
     "description": "A highly accurate and modular assault rifle specially designed for the United States Special Operations Command.  The 'L' in its name stands for light, as it uses the lightweight 5.56x45mm round.",
     "weight": "3300 g",
     "volume": "2250 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "2800 USD",
     "price_postapoc": "60 USD",
     "ascii_picture": "scar-L",
@@ -508,6 +521,7 @@
     "dispersion": 150,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 4 ] ],
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",
@@ -534,11 +548,11 @@
     "id": "sig552",
     "copy-from": "rifle_auto",
     "type": "GUN",
-    "name": { "str": "SIG 552" },
-    "description": "A compact selective fire automatic rifle designed for the Swiss military.  It features a three-round burst mode and an integrated folding stock.",
+    "name": { "str": "SIG 552 SWAT" },
+    "description": "A select fire rifle originally made for the Swiss military and redesigned for American specifications.  This is the shortened version, made with SWAT teams and vehicle crewmen in mind.  Unlike the European original it features a STANAG magwell.",
     "weight": "3000 g",
     "volume": "1750 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "3200 USD",
     "price_postapoc": "60 USD",
     "bashing": 10,
@@ -549,6 +563,7 @@
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "BURST", "burst", 3 ], [ "AUTO", "auto", 4 ] ],
     "built_in_mods": [ "folding_stock" ],
+    "magazine_well": "100 ml",
     "magazines": [
       [
         "223",
@@ -579,7 +594,7 @@
     "description": "The Steyr AUG is an Austrian assault rifle that uses a bullpup design.  It is used in the armed forces and police forces of many nations, and enjoys low recoil and high accuracy.",
     "weight": "3500 g",
     "volume": "1500 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "4900 USD",
     "price_postapoc": "60 USD",
     "material": [ "steel", "plastic" ],
@@ -603,62 +618,8 @@
       [ "sling", 1 ],
       [ "underbarrel", 1 ]
     ],
+    "magazine_well": "150 ml",
     "magazines": [ [ "223", [ "augmag_30rd", "augmag_10rd", "augmag_42rd", "augmag_100rd" ] ] ]
-  },
-  {
-    "id": "surv_carbine_223",
-    "copy-from": "rifle_manual",
-    "type": "GUN",
-    "name": { "str": "handmade carbine" },
-    "//": "It's smaller than an M4A1, plus it's a homemade firearm.",
-    "description": "A well-designed improvised lever-action carbine with a shortened barrel.  Accepting crude detachable magazines or STANAG magazines, this is one of the better homemade weapons.",
-    "weight": "1950 g",
-    "volume": "1500 ml",
-    "barrel_length": "250 ml",
-    "price": "100 USD",
-    "price_postapoc": "2750 cent",
-    "bashing": 6,
-    "material": [ "steel", "wood" ],
-    "color": "brown",
-    "ammo": "223",
-    "ranged_damage": { "damage_type": "bullet", "amount": -4 },
-    "dispersion": 550,
-    "durability": 6,
-    "loudness": 25,
-    "reload": 200,
-    "valid_mod_locations": [
-      [ "accessories", 2 ],
-      [ "barrel", 1 ],
-      [ "brass catcher", 1 ],
-      [ "muzzle", 1 ],
-      [ "sling", 1 ],
-      [ "stock", 1 ],
-      [ "underbarrel", 1 ],
-      [ "grip", 1 ],
-      [ "rail", 1 ],
-      [ "sights", 1 ]
-    ],
-    "magazines": [
-      [
-        "223",
-        [
-          "survivor223mag",
-          "carbonmag_223",
-          "stanag30",
-          "stanag5",
-          "stanag10",
-          "stanag20",
-          "stanag40",
-          "stanag50",
-          "stanag60",
-          "stanag60drum",
-          "stanag90",
-          "stanag100",
-          "stanag100drum",
-          "stanag150"
-        ]
-      ]
-    ]
   },
   {
     "id": "carbon_rifle",
@@ -666,17 +627,18 @@
     "looks_like": "ar15",
     "type": "GUN",
     "name": { "str": "carbon fiber assault rifle" },
-    "description": "This assault rifle was made using a 3D printer, resulting in a very lightweight weapon.",
+    "description": "This assault rifle was made using a 3D printer with no metal parts except the barrel, resulting in a very lightweight weapon.",
     "weight": "1590 g",
     "volume": "2 L",
     "price": "2343 USD",
     "price_postapoc": "60 USD",
-    "material": [ "carbon_fiber" ],
+    "material": [ "carbon_fiber", "steel" ],
     "color": "dark_gray",
     "ammo": "223",
     "dispersion": 150,
     "min_cycle_recoil": 1350,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 3 ] ],
+    "magazine_well": "150 ml",
     "magazines": [
       [
         "223",

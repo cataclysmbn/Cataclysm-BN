@@ -238,6 +238,27 @@
     "copy-from": "schematics_generic"
   },
   {
+    "id": "schematics_chickenbot",
+    "type": "BOOK",
+    "name": { "str_sp": "chicken walker schematics" },
+    "description": "Bearing the logo of Northrop, those are assembly plans, design specs, and technical drawings for the chicken walker.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
+    "copy-from": "schematics_generic"
+  },
+  {
+    "id": "schematics_tankbot",
+    "type": "BOOK",
+    "name": { "str_sp": "tank drone schematics" },
+    "description": "Bearing the logo of Northrop, those are assembly plans, design specs, and technical drawings for the tank drone.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
+    "copy-from": "schematics_generic"
+  },
+  {
+    "id": "schematics_tripod",
+    "type": "BOOK",
+    "name": { "str_sp": "tripod schematics" },
+    "description": "Bearing the logo of Honda, those are assembly plans, design specs, and technical drawings for the tripod.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
+    "copy-from": "schematics_generic"
+  },
+  {
     "id": "schematics_eyebot",
     "type": "BOOK",
     "name": { "str_sp": "eyebot schematics" },
@@ -247,8 +268,8 @@
   {
     "id": "schematics_secubot",
     "type": "BOOK",
-    "name": { "str_sp": "security bot schematics" },
-    "description": "Assembly plans, design specs, and technical drawings for the security bot.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
+    "name": { "str_sp": "TALON schematics" },
+    "description": "Assembly plans, design specs, and technical drawings for TALON UGVs.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
     "copy-from": "schematics_generic"
   },
   {
@@ -303,8 +324,8 @@
   {
     "id": "schematics_antimateriel",
     "type": "BOOK",
-    "name": { "str_sp": "anti-materiel turret schematics" },
-    "description": "Assembly plans, design specs, and technical drawings for the anti-materiel turret.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
+    "name": { "str_sp": "support turret schematics" },
+    "description": "Assembly plans, design specs, and technical drawings for several types of specialized turrets.  Most of this is useless to you, but you could use the assembly plans to re-assemble the robot from salvaged parts.",
     "copy-from": "schematics_generic"
   },
   {

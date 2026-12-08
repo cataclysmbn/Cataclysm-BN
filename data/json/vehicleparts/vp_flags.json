@@ -55,6 +55,12 @@
     "info": "With a seat or saddle, you drive from here.  You can 'e'xamine the tile to access the controls, or use the vehicle control key (default '^')."
   },
   {
+    "id": "CONTROL_WITHOUT_HANDS",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Allows you to fire two-handed weapons while driving."
+  },
+  {
     "id": "COVERED",
     "type": "json_flag",
     "context": [ "vehicle_part" ],
@@ -170,10 +176,22 @@
     "requires_flag": "TURRET"
   },
   {
+    "id": "LASER_DESIGNATOR",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "requires_flag": "TURRET"
+  },
+  {
     "id": "WHEEL",
     "type": "json_flag",
     "context": [ "vehicle_part" ],
     "info": "If the center of balance of your vehicle is between all the wheels, the vehicle will be able to move, provided it has an active engine or motor with enough power to move the vehicle."
+  },
+  {
+    "id": "TRAP_PROOF",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "This wheel <info>hovers</info> and will <good>not set off traps</good> such as deep pits or landmines."
   },
   {
     "id": "FLAT_SURF",
@@ -236,6 +254,12 @@
     "requires_flag": "LOCKABLE_CARGO"
   },
   {
+    "id": "DOOR_LOCKING",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "requires_flag": "OPENABLE"
+  },
+  {
     "id": "DOOR_MOTOR",
     "type": "json_flag",
     "context": [ "vehicle_part" ],
@@ -272,5 +296,53 @@
     "id": "SHOCK_RESISTANT",
     "context": [ "vehicle_part" ],
     "type": "json_flag"
+  },
+  {
+    "id": "POWER_DRAW_LINKED_PORTAL",
+    "context": [ "vehicle_part" ],
+    "type": "json_flag",
+    "info": "This part can siphon power from a linked dimensional portal into the vehicle's battery system.  Must be linked by examining a compatible portal while the vehicle is nearby."
+  },
+  {
+    "id": "VEHICLEPART_NO_LOCKS",
+    "//": "Vehiclepart won't generate with locks during vehicle creation, but player can manually install one during gameplay.",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ]
+  },
+  {
+    "id": "NOREMOVE_SECURITY",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Cannot be uninstalled if the vehicle's security system is still active."
+  },
+  {
+    "id": "NOREMOVE_OPEN",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Cannot be uninstalled if the door is open."
+  },
+  {
+    "id": "NOREMOVE_CLOSED",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Cannot be uninstalled if the door is closed."
+  },
+  {
+    "id": "NOREMOVE_LOCKED",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Cannot be uninstalled if the door is locked."
+  },
+  {
+    "id": "NOREMOVE_INSIDE",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Cannot be uninstalled from inside the vehicle."
+  },
+  {
+    "id": "NOREMOVE_OUTSIDE",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ],
+    "info": "Cannot be uninstalled from outside the vehicle."
   }
 ]

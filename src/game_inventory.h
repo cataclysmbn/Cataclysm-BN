@@ -6,7 +6,9 @@
 #include <utility>
 #include <optional>
 
+#include "coordinates.h"
 #include "item_handling_util.h"
+#include "pickup_token.h"
 
 struct tripoint;
 
@@ -14,7 +16,6 @@ class avatar;
 class item;
 class player;
 class repair_item_actor;
-class salvage_actor;
 class Character;
 
 using item_filter = std::function<bool( const item & )>;
@@ -29,7 +30,7 @@ item *titled_menu( avatar &you, const std::string &title,
                    const std::string &none_message = "" );
 // item selector for items in @you's inventory with a filter
 item *titled_filter_menu( const item_filter &filter, avatar &you,
-                          const std::string &title, const std::string &none_message = "" );
+                          const std::string &title, const std::string &none_message = "", int radius = -1 );
 
 /**
 * @name Customized inventory menus
@@ -43,7 +44,7 @@ item *titled_filter_menu( const item_filter &filter, avatar &you,
 /*@{*/
 
 void common( avatar &you );
-void compare( player &p, const std::optional<tripoint> &offset );
+void compare( player &p, const std::optional<tripoint_rel_ms> &offset );
 void compare( const item &left, const item &right );
 /** Assign (or reassign from existing) letter to item in character's inventory. */
 void reassign_letter( Character &who, item &it, int invlet );
@@ -56,16 +57,9 @@ void swap_letters( player &p );
  * @return A list of pairs of item_location, quantity.
  */
 drop_locations multidrop( player &p );
-
-/**
- * Select items to wash.
- * @param water Available water
- * @param cleanser Available cleanser
- * @param do_soft Whether to allow soft items
- * @param do_hard Whether to allow hard items
- * @return A list of selected item_locations with quantities.
- */
-iuse_locations multiwash( Character &ch, int water, int cleanser, bool do_soft, bool do_hard );
+std::vector<pickup::pick_drop_selection> pickup_from_tile( player &p,
+        const tripoint_bub_ms &target );
+std::vector<pickup::pick_drop_selection> pickup_nearby( player &p );
 
 /** Consuming an item. */
 item *consume( player &p );
@@ -100,7 +94,7 @@ item *wear( player &p );
 /** Choose item to take off. */
 item *take_off( avatar &you );
 /** Item cut up menu. */
-item *salvage( player &p, const salvage_actor *actor );
+item *salvage( player &p );
 /** Repair menu. */
 item *repair( player &p, const repair_item_actor *actor, const item *main_tool );
 /** Bionic install menu. */

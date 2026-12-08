@@ -1,5 +1,53 @@
 [
   {
+    "id": [ "mobile_memory_card_used", "mobile_memory_card_data" ],
+    "type": "MIGRATION",
+    "replace": "sd_memory_card",
+    "flags": [ "MC_USED" ]
+  },
+  {
+    "id": "mobile_memory_card",
+    "type": "MIGRATION",
+    "replace": "sd_memory_card",
+    "flags": [ "MC_RANDOM_STUFF", "MC_MAY_BE_ENCRYPTED" ]
+  },
+  {
+    "id": "mobile_memory_card_encrypted",
+    "type": "MIGRATION",
+    "replace": "sd_memory_card",
+    "flags": [ "MC_ENCRYPTED", "MC_RANDOM_STUFF" ]
+  },
+  {
+    "id": "mobile_memory_card_science",
+    "type": "MIGRATION",
+    "replace": "sd_memory_card",
+    "flags": [ "MC_ENCRYPTED", "MC_SCIENCE_STUFF" ]
+  },
+  {
+    "id": "rifle_308",
+    "type": "MIGRATION",
+    "replace": "handmade_carbine",
+    "contents": [ "retool_hc_308" ]
+  },
+  {
+    "id": "surv_carbine_223",
+    "type": "MIGRATION",
+    "replace": "handmade_carbine",
+    "contents": [ "retool_hc_223" ]
+  },
+  {
+    "id": "surv_six_shooter",
+    "type": "MIGRATION",
+    "replace": "handmade_revolver",
+    "contents": [ "retool_hmr_40" ]
+  },
+  {
+    "id": "surv_hand_cannon",
+    "type": "MIGRATION",
+    "replace": "handmade_revolver",
+    "contents": [ "retool_hmr_45" ]
+  },
+  {
     "id": "arrow_fire_hardened",
     "type": "MIGRATION",
     "replace": "arrow_fire_hardened_fletched"
@@ -182,11 +230,6 @@
     "flags": [ "HIDDEN_HALLU" ]
   },
   {
-    "id": "hk_ucp",
-    "type": "MIGRATION",
-    "replace": "hk_mp7"
-  },
-  {
     "id": "10mm",
     "type": "MIGRATION",
     "replace": "10mm_fmj"
@@ -220,16 +263,6 @@
     "id": "skinny_tie",
     "type": "MIGRATION",
     "replace": "tie_skinny"
-  },
-  {
-    "id": "270",
-    "type": "MIGRATION",
-    "replace": "270win_jsp"
-  },
-  {
-    "id": "reloaded_270",
-    "type": "MIGRATION",
-    "replace": "270win_jsp"
   },
   {
     "id": "afs_rolling_pin",
@@ -284,7 +317,8 @@
   {
     "id": "smg_38",
     "type": "MIGRATION",
-    "replace": "smg_45"
+    "replace": "smg_luty",
+    "contents": [ "retool_luty_45" ]
   },
   {
     "id": "smg_38_mag",
@@ -294,7 +328,7 @@
   {
     "id": "smg_22",
     "type": "MIGRATION",
-    "replace": "smg_9mm"
+    "replace": "smg_luty"
   },
   {
     "id": "smg_22_mag",
@@ -394,167 +428,27 @@
   {
     "id": "40mm_casing",
     "type": "MIGRATION",
-    "replace": "40x46mm_m118_casing"
+    "replace": "40x46mm_casing"
   },
   {
-    "id": [ "360_200_mag", "360_400_mag" ],
+    "id": "40x46mm_m118_casing",
     "type": "MIGRATION",
-    "replace": "a180mag"
+    "replace": "40x46mm_casing"
   },
   {
-    "id": "rm360_carbine",
+    "id": "40x46mm_m195_casing",
     "type": "MIGRATION",
-    "replace": "american_180"
+    "replace": "40x46mm_casing"
   },
   {
-    "id": "lead_stabilizer",
+    "id": "40x46mm_m199_casing",
     "type": "MIGRATION",
-    "replace": "stabilizer"
+    "replace": "40x46mm_casing"
   },
   {
-    "id": "lead_barrel_small",
+    "id": "40x46mm_m212_casing",
     "type": "MIGRATION",
-    "replace": "barrel_small"
-  },
-  {
-    "id": "lead_red_dot_sight",
-    "type": "MIGRATION",
-    "replace": "red_dot_sight"
-  },
-  {
-    "id": "lead_rifle_scope",
-    "type": "MIGRATION",
-    "replace": "rifle_scope"
-  },
-  {
-    "id": "lead_acog_scope",
-    "type": "MIGRATION",
-    "replace": "acog_scope"
-  },
-  {
-    "id": "lead_holo_sight",
-    "type": "MIGRATION",
-    "replace": "holo_sight"
-  },
-  {
-    "id": "lead_laser_sight",
-    "type": "MIGRATION",
-    "replace": "rail_laser_sight"
-  },
-  {
-    "id": "lead_grip",
-    "type": "MIGRATION",
-    "replace": "offset_sight_rail"
-  },
-  {
-    "id": "lead_bipod",
-    "type": "MIGRATION",
-    "replace": "bipod"
-  },
-  {
-    "id": "lead_u_shotgun",
-    "type": "MIGRATION",
-    "replace": "masterkey"
-  },
-  {
-    "id": "lead_glm",
-    "type": "MIGRATION",
-    "replace": "m320_mod"
-  },
-  {
-    "id": "l_sp_9mm",
-    "type": "MIGRATION",
-    "replace": "glock_17"
-  },
-  {
-    "id": "l_mp_9mm",
-    "type": "MIGRATION",
-    "replace": "glock_18c"
-  },
-  {
-    "id": "lw21mag",
-    "type": "MIGRATION",
-    "replace": "glockbigmag"
-  },
-  {
-    "id": "l_lookout_9mm",
-    "type": "MIGRATION",
-    "replace": "sw_619"
-  },
-  {
-    "id": "9mm_speedloader7",
-    "type": "MIGRATION",
-    "replace": "38_speedloader"
-  },
-  {
-    "id": [ "l_HFPack", "l_long_45" ],
-    "type": "MIGRATION",
-    "replace": "colt_lightning"
-  },
-  {
-    "id": [ "l_sp_45", "l_mp_45" ],
-    "type": "MIGRATION",
-    "replace": "m1911-460"
-  },
-  {
-    "id": "l_enforcer_45",
-    "type": "MIGRATION",
-    "replace": "sw629"
-  },
-  {
-    "id": "460_speedloader6",
-    "type": "MIGRATION",
-    "replace": "44_speedloader6"
-  },
-  {
-    "id": "l_enforcer_45",
-    "type": "MIGRATION",
-    "replace": "sw629"
-  },
-  {
-    "id": [ "mosin91_30_ebr", "mn_ebr_kit", "mn_classic_kit" ],
-    "type": "MIGRATION",
-    "replace": "mosin91_30"
-  },
-  {
-    "id": "mosin44_ebr",
-    "type": "MIGRATION",
-    "replace": "mosin44"
-  },
-  {
-    "id": [ "l_base_223", "l_car_223", "l_car_223_kit", "l_mbr_223", "l_mbr_223_kit" ],
-    "type": "MIGRATION",
-    "replace": "h&k416a5"
-  },
-  {
-    "id": [ "l_lmg_223", "l_lmg_223_kit" ],
-    "type": "MIGRATION",
-    "replace": "m249"
-  },
-  {
-    "id": [ "l_dsr_223", "l_dsr_223_kit" ],
-    "type": "MIGRATION",
-    "replace": "m16a4"
-  },
-  {
-    "id": "lw223bigmag",
-    "type": "MIGRATION",
-    "replace": "stanag50"
-  },
-  {
-    "id": "lw223mag",
-    "type": "MIGRATION",
-    "replace": "stanag30"
-  },
-  {
-    "id": "lw12mag",
-    "type": "MIGRATION",
-    "replace": "m1911mag"
-  },
-  {
-    "id": "solar_panel_v3",
-    "type": "MIGRATION",
-    "replace": "solar_panel_v2"
+    "replace": "40x46mm_casing"
   },
   {
     "id": "q_solarpack",
@@ -615,11 +509,6 @@
     "id": "ballistic_vest_empty",
     "type": "MIGRATION",
     "replace": "modularvest"
-  },
-  {
-    "id": "ballistic_vest_esapi",
-    "type": "MIGRATION",
-    "replace": "modularvestceramic"
   },
   {
     "id": "esapi_plate",
@@ -888,5 +777,195 @@
     "id": "22_cb",
     "type": "MIGRATION",
     "replace": "22_cphp"
+  },
+  {
+    "id": "smartphone_music",
+    "type": "MIGRATION",
+    "replace": "smart_phone_music"
+  },
+  {
+    "id": "multi_cooker_filled",
+    "type": "MIGRATION",
+    "replace": "multi_cooker"
+  },
+  {
+    "id": "40x53mm_m169_casing",
+    "type": "MIGRATION",
+    "replace": "40x53mm_casing"
+  },
+  {
+    "id": "40x46mm_buckshot_m118",
+    "type": "MIGRATION",
+    "replace": "40x46mm_m576"
+  },
+  {
+    "id": "40x46mm_slug_m118",
+    "type": "MIGRATION",
+    "replace": "40x46mm_slug"
+  },
+  {
+    "id": "40x46mm_slug_m199",
+    "type": "MIGRATION",
+    "replace": "40x46mm_slug"
+  },
+  {
+    "id": "40x46mm_flechette_m118",
+    "type": "MIGRATION",
+    "replace": "40x46mm_flechette"
+  },
+  {
+    "id": "40x46mm_flechette_m199",
+    "type": "MIGRATION",
+    "replace": "40x46mm_flechette"
+  },
+  {
+    "id": "40x46mm_makeshift_he_m199",
+    "type": "MIGRATION",
+    "replace": "40x46mm_makeshift_he"
+  },
+  {
+    "id": "rifle_22",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_22" ]
+  },
+  {
+    "id": "rifle_38",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_38" ]
+  },
+  {
+    "id": "rifle_40",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_40" ]
+  },
+  {
+    "id": "rifle_44",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_44" ]
+  },
+  {
+    "id": "rifle_45",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_45" ]
+  },
+  {
+    "id": "rifle_9mm",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_9mm" ]
+  },
+  {
+    "id": "rifle_223",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_223" ]
+  },
+  {
+    "id": "rifle_3006",
+    "type": "MIGRATION",
+    "replace": "pipe_rifle",
+    "contents": [ "retool_pipe_3006" ]
+  },
+  {
+    "id": "smg_9mm",
+    "type": "MIGRATION",
+    "replace": "smg_luty"
+  },
+  {
+    "id": "smg_40",
+    "type": "MIGRATION",
+    "replace": "smg_luty",
+    "contents": [ "retool_luty_40" ]
+  },
+  {
+    "id": "smg_45",
+    "type": "MIGRATION",
+    "replace": "smg_luty",
+    "contents": [ "retool_luty_45" ]
+  },
+  {
+    "id": "modularvest",
+    "type": "MIGRATION",
+    "replace": "ballistic_vest_esapi"
+  },
+  {
+    "id": "modularvestceramic",
+    "type": "MIGRATION",
+    "replace": "ceramic_ballistic_plate"
+  },
+  {
+    "id": "modularvesthard",
+    "type": "MIGRATION",
+    "replace": "hard_ballistic_plate"
+  },
+  {
+    "id": "modularveststeel",
+    "type": "MIGRATION",
+    "replace": "steel_ballistic_plate"
+  },
+  {
+    "id": "modularvestsuper",
+    "type": "MIGRATION",
+    "replace": "super_ballistic_plate"
+  },
+  {
+    "id": "oldguard_armor_ceramic",
+    "type": "MIGRATION",
+    "replace": "oldguard_armor"
+  },
+  {
+    "id": "oldguard_armor_hardsteel",
+    "type": "MIGRATION",
+    "replace": "oldguard_armor"
+  },
+  {
+    "id": "oldguard_armor_steel",
+    "type": "MIGRATION",
+    "replace": "oldguard_armor"
+  },
+  {
+    "id": "oldguard_armor_superalloy",
+    "type": "MIGRATION",
+    "replace": "oldguard_armor"
+  },
+  {
+    "id": "dragonskinempty",
+    "type": "MIGRATION",
+    "replace": "dragonskin"
+  },
+  {
+    "id": "ballistic_vest_empty",
+    "type": "MIGRATION",
+    "replace": "ballistic_vest_esapi"
+  },
+  {
+    "id": "esapi_plate",
+    "type": "MIGRATION",
+    "replace": "ceramic_ballistic_plate"
+  },
+  {
+    "id": "esbi_plate",
+    "type": "MIGRATION",
+    "replace": "ceramic_ballistic_plate"
+  },
+  {
+    "id": "ceramicdisks",
+    "type": "MIGRATION",
+    "replace": "dragonskin"
+  },
+  {
+    "id": "digital_genome_sample_black_rat",
+    "type": "MIGRATION",
+    "replace": "digital_genome_sample"
+  },
+  {
+    "id": "digital_genome_sample_wolf_mutant_huge",
+    "type": "MIGRATION",
+    "replace": "digital_genome_sample"
   }
 ]

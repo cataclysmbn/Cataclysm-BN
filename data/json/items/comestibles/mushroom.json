@@ -32,7 +32,7 @@
     "volume": "250 ml",
     "fun": 1,
     "charges": 6,
-    "flags": [ "SMOKABLE", "UNSAFE_CONSUME" ],
+    "flags": [ "SMOKABLE", "UNSAFE_CONSUME", "NO_COOKING_BUFF" ],
     "smoking_result": "dry_mushroom",
     "vitamins": [ [ "calcium", 2 ], [ "iron", 52 ], [ "veggy_allergen", 1 ] ]
   },
@@ -44,8 +44,8 @@
     "use_action": [  ],
     "spoils_in": "3 day",
     "description": "A tasty cooked morel mushroom.",
-    "price": 1500,
-    "price_postapoc": 50,
+    "price": "15 USD",
+    "price_postapoc": "50 cent",
     "fun": 4,
     "charges": 1,
     "vitamins": [ [ "calcium", 2 ], [ "iron", 52 ] ],
@@ -59,8 +59,8 @@
     "use_action": [  ],
     "spoils_in": "1 day 12 hours",
     "description": "A delicious serving of fried morsels of morel mushroom.",
-    "price": 1500,
-    "price_postapoc": 50,
+    "price": "15 USD",
+    "price_postapoc": "50 cent",
     "charges": 2,
     "fun": 12,
     "flags": [ "EATEN_HOT" ]
@@ -76,7 +76,7 @@
     "quench": -1,
     "healthy": 1,
     "calories": 50,
-    "description": "Dried mushrooms are a tasty and healthy addition to many meals.",
+    "description": "Dried mushrooms are a tasty addition to many meals.  Drying preserves any poisonous or hallucinogenic properties of the original mushrooms.",
     "price": "180 cent",
     "price_postapoc": "1 USD",
     "material": [ "mushroom" ],
@@ -103,7 +103,7 @@
     "volume": "250 ml",
     "fun": -3,
     "charges": 10,
-    "flags": [ "SMOKABLE", "FORAGE_POISON", "FORAGE_HALLU", "RAW" ],
+    "flags": [ "SMOKABLE", "FORAGE_POISON", "FORAGE_HALLU", "RAW", "NO_COOKING_BUFF" ],
     "smoking_result": "dry_mushroom",
     "vitamins": [ [ "vitC", 2 ], [ "iron", 2 ], [ "veggy_allergen", 1 ] ]
   }

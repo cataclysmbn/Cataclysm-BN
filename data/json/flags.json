@@ -1,9 +1,113 @@
 [
   {
+    "id": "DIGITAL_MUSIC",
+    "type": "json_flag",
+    "context": [ "GENERIC" ]
+  },
+  {
+    "id": "DIGITAL",
+    "type": "json_flag",
+    "context": [ "GENERIC", "BOOK", "TOOL" ],
+    "info": "This is a <info>digital file</info>.  Install it on a powered reader to use it."
+  },
+  {
+    "id": "DIGITAL_STORAGE",
+    "type": "json_flag",
+    "context": [ "GENERIC", "TOOL" ],
+    "info": "This device can store <info>digital files</info>."
+  },
+  {
+    "id": "DIGITAL_READER",
+    "type": "json_flag",
+    "context": [ "TOOL" ],
+    "info": "This device can read installed <info>digital files</info> while powered."
+  },
+  {
+    "id": "GRAB",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "GRAB_FILTER",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "NO_GRAB",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
     "id": "ACTIVE_CLOAKING",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
     "info": "This gear has <info>cloaking tech</info> that will <good>make you invisible</good> when active, at the cost of <info>power from a UPS</info>."
+  },
+  {
+    "id": "ALLOWS_FLIGHT",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This gear <info>allows flight</info> when active, at the cost of <info>power from a UPS</info>."
+  },
+  {
+    "id": "ALWAYS_ALLOWS_FLIGHT",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This gear <info>allows flight</info>."
+  },
+  {
+    "id": "BODY_CLEANSER",
+    "type": "json_flag",
+    "context": [ "AMMO", "COMESTIBLE", "GENERIC", "TOOL" ],
+    "info": "Safe to use as a body cleanser while bathing."
+  },
+  {
+    "id": "ALLOWS_TAIL_SNAKE",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>serpentine bodies</info>."
+  },
+  {
+    "id": "ALLOWS_CLAWS",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>clawed fingers</info>."
+  },
+  {
+    "id": "ALLOWS_CLAWS_FOOT",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>toe claws</info>."
+  },
+  {
+    "id": "ALLOWS_HOOVES",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>hooves, foot-paws, or otherwise altered feet</info>."
+  },
+  {
+    "id": "ALLOWS_HORNS",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>horns on their head</info>."
+  },
+  {
+    "id": "ALLOWS_TAIL",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>a tail</info>."
+  },
+  {
+    "id": "ALLOWS_WINGS",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>wings</info>."
+  },
+  {
+    "id": "ALLOWS_MUZZLE",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This clothing is <good>uniquely compatible</good> with mutants possessing <info>a snout, beak, or mandibles</info>."
   },
   {
     "id": "EFFECT_INVISIBLE",
@@ -63,6 +167,12 @@
     "info": "This item <info>provides</info> instructions and other required data for several bionics, allowing installation of them with <good>minimal failure chance</good>."
   },
   {
+    "id": "GENOME_DRIVE",
+    "type": "json_flag",
+    "context": [ "GENERIC" ],
+    "info": "This item stores <info>genetic data</info> for a genome workstation."
+  },
+  {
     "id": "BIONIC_NPC_USABLE",
     "type": "json_flag",
     "context": [ "BIONIC_ITEM" ],
@@ -74,6 +184,42 @@
     "context": [ "ARMOR", "TOOL_ARMOR" ],
     "//": "Blinds the wearer while worn, and provides nominal protection vs flashbang flashes.",
     "info": "This gear <bad>prevents</bad> you from <info>seeing</info> anything."
+  },
+  {
+    "id": "BLINDS_EYES_ON_HIT",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "When thrown and it hits a creature's head, it can <bad>blind</bad> them."
+  },
+  {
+    "id": "BLIND_NO_EFFECT",
+    "context": [  ],
+    "type": "json_flag",
+    "info": "Light levels have no effect."
+  },
+  {
+    "id": "BLIND_EASY",
+    "context": [  ],
+    "type": "json_flag",
+    "info": "This is easy to do in the dark."
+  },
+  {
+    "id": "BLIND_HARD",
+    "context": [  ],
+    "type": "json_flag",
+    "info": "This is difficult to do in the dark."
+  },
+  {
+    "id": "BLIND_NEARLY_IMPOSSIBLE",
+    "context": [  ],
+    "type": "json_flag",
+    "info": "This is incredibly difficult to do in the dark, and impossible if you cannot see."
+  },
+  {
+    "id": "BLIND_IMPOSSIBLE",
+    "context": [  ],
+    "type": "json_flag",
+    "info": "This is cannot be done if you cannot see."
   },
   {
     "id": "EFFECT_NIGHT_VISION",
@@ -118,6 +264,11 @@
   },
   {
     "id": "DESTROY_ON_DECHARGE",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "DESTROY_ON_DROP",
     "type": "json_flag",
     "context": [  ]
   },
@@ -256,6 +407,24 @@
     "info": "This gear <good>completely protects</good> you from <info>low temperatures</info>."
   },
   {
+    "id": "DARK_IMMUNE",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "type": "json_flag",
+    "info": "This gear <good>completely protects</good> you from <info>dark damage</info>."
+  },
+  {
+    "id": "LIGHT_IMMUNE",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "type": "json_flag",
+    "info": "This gear <good>completely protects</good> you from <info>light damage</info>."
+  },
+  {
+    "id": "PSI_IMMUNE",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "type": "json_flag",
+    "info": "This gear <good>completely protects</good> you from <info>psionic damage</info>."
+  },
+  {
     "id": "ACID",
     "context": [ "COMESTIBLE" ],
     "type": "json_flag"
@@ -310,14 +479,6 @@
     "info": "This gear <good>corrects nearsightedness</good>."
   },
   {
-    "id": "FILTHY",
-    "type": "json_flag",
-    "context": [ "ARMOR", "TOOL_ARMOR" ],
-    "//": "Zombie-dropped clothing giving various penalties if Filthy mod is active.  Also CBMs harvested from zombies.",
-    "craft_inherit": true,
-    "info": "This item is <bad>filthy</bad>."
-  },
-  {
     "id": "FLAMMABLE",
     "type": "json_flag",
     "context": [ "GENERIC" ]
@@ -326,7 +487,8 @@
     "id": "FLASH_PROTECTION",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
-    "//": "Used for eyes protection from flashbang."
+    "//": "Used for eyes protection from flashbang.",
+    "info": "This clothing will <good>partially protect from a flash from a flashbang</good>."
   },
   {
     "id": "FLOTATION",
@@ -400,13 +562,13 @@
     "id": "HYGROMETER",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
-    "info": "This gear is equipped with an accurate hygrometer (which is used to measure humidity)."
+    "info": "This gear is equipped with an accurate hygrometer (which is used to <info>measure humidity</info>)."
   },
   {
     "id": "BRASS_CATCHER",
     "type": "json_flag",
     "context": [ "GUNMOD" ],
-    "info": "This gun mod catches ejected casings."
+    "info": "This gun mod <info>catches ejected casings</info>."
   },
   {
     "id": "IRREMOVABLE",
@@ -419,6 +581,18 @@
     "id": "MUSHROOM_PLANTABLE",
     "context": [  ],
     "type": "json_flag"
+  },
+  {
+    "id": "NATURE_CAMO",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This gear <good>greatly reduces your detection range</good> when worn in <info>natural environments</info>."
+  },
+  {
+    "id": "URBAN_CAMO",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This gear <good>greatly reduces your detection range</good> when worn in <info>urban and rocky environments</info>."
   },
   {
     "id": "NO_CVD",
@@ -444,6 +618,12 @@
     "type": "json_flag",
     "context": [ "COMESTIBLE" ],
     "//": "forces calories and vitamins to be the ones defined in the json, instead of inheriting from ingredients"
+  },
+  {
+    "id": "NO_COOKING_BUFF",
+    "type": "json_flag",
+    "context": [ "COMESTIBLE" ],
+    "//": "prevents cooking from increasing calories of this food based on cooking skill"
   },
   {
     "id": "PLANTABLE_SEED",
@@ -480,7 +660,15 @@
     "id": "resized_large",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
-    "info": "This gear has been modified to accommodate <info>abnormally large mutated anatomy</info> with some <bad>increase to encumbrance</bad>."
+    "info": "This gear has been modified to accommodate <info>abnormally large mutated anatomy</info> with some <bad>increase to encumbrance</bad>.",
+    "tag": "(XL)"
+  },
+  {
+    "id": "resized_small",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This gear has been modified to accommodate <info>abnormally small mutants</info> with some <bad>increase to encumbrance</bad>.",
+    "tag": "(XS)"
   },
   {
     "id": "UNDERSIZE",
@@ -514,14 +702,23 @@
     "id": "POLEARM",
     "type": "json_flag",
     "context": [ "GENERIC", "TOOL" ],
-    "info": "As a weapon, this item needs considerable space to use properly and does 70% of its normal damage to adjacent enemies."
+    "info": "As a weapon, this item <info>needs considerable space to use</info> properly and <bad>does 70% of its normal damage to adjacent enemies</bad>."
   },
   {
     "id": "SPAWN_FRIENDLY",
     "type": "json_flag",
     "context": [ "GENERIC" ],
     "//": "This item will spawn friendly. Used for pets and such.",
-    "info": "Any creature spawned from this item will <info>always</info> emerge <good>friendly to you</good>."
+    "info": "Any creature spawned from this item will <info>always</info> emerge <good>friendly to you</good>.",
+    "tag": "(friendly)"
+  },
+  {
+    "id": "SPAWN_HOSTILE",
+    "type": "json_flag",
+    "context": [ "GENERIC" ],
+    "//": "This item will spawn mean. Used for target dummies and such.",
+    "info": "Any creature spawned from this item will <info>always</info> emerge <bad>against you</good>.",
+    "tag": "(hostile)"
   },
   {
     "id": "STAB",
@@ -549,27 +746,30 @@
     "context": [ "GENERIC" ]
   },
   {
-    "id": "RADIOSIGNAL_1",
+    "id": "RADIO_MOD",
     "type": "json_flag",
     "context": [ "TOOL", "TOOL_ARMOR" ]
+  },
+  {
+    "id": "RADIOSIGNAL_1",
+    "type": "json_flag",
+    "context": [ "TOOL", "TOOL_ARMOR" ],
+    "tag": "(radio: R)"
   },
   {
     "id": "RADIOSIGNAL_2",
     "type": "json_flag",
-    "context": [ "TOOL", "TOOL_ARMOR" ]
+    "context": [ "TOOL", "TOOL_ARMOR" ],
+    "tag": "(radio: B)"
   },
   {
     "id": "RADIOSIGNAL_3",
     "type": "json_flag",
-    "context": [ "TOOL", "TOOL_ARMOR" ]
+    "context": [ "TOOL", "TOOL_ARMOR" ],
+    "tag": "(radio: G)"
   },
   {
     "id": "RADIO_ACTIVATION",
-    "type": "json_flag",
-    "context": [ "TOOL", "TOOL_ARMOR" ]
-  },
-  {
-    "id": "RADIO_MOD",
     "type": "json_flag",
     "context": [ "TOOL", "TOOL_ARMOR" ]
   },
@@ -606,6 +806,7 @@
   {
     "id": "MC_SCIENCE_STUFF",
     "type": "json_flag",
+    "tag": "(XEDRA)",
     "context": [ "TOOL", "TOOL_ARMOR" ]
   },
   {
@@ -626,6 +827,7 @@
   {
     "id": "MC_ENCRYPTED",
     "type": "json_flag",
+    "tag": "(encrypted)",
     "context": [ "TOOL", "TOOL_ARMOR" ]
   },
   {
@@ -704,6 +906,12 @@
     "info": "This item can be used to <info>pick locks</info> with <good>zero effort</good>."
   },
   {
+    "id": "DURABLE_LOCKPICK",
+    "type": "json_flag",
+    "context": [  ],
+    "//": "takes no damage from normal use"
+  },
+  {
     "id": "RAINPROOF",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
@@ -766,12 +974,6 @@
     "//": "Undergarment layer.",
     "info": "This clothing <info>lies close</info> to the skin.",
     "conflicts": [ "BELTED", "OUTER", "WAIST", "PERSONAL", "AURA" ]
-  },
-  {
-    "id": "SLEEP_AID",
-    "type": "json_flag",
-    "context": [ "GENERIC" ],
-    "info": "This item provides comfort during sleep."
   },
   {
     "id": "REVIVE_SPECIAL",
@@ -847,6 +1049,13 @@
     "info": "This gear allows to see <info>actual time</info>."
   },
   {
+    "id": "NOSLIP",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "//": "Provides traction that prevents slipping on slippery fields that would knock the wearer down.",
+    "info": "This clothing provides <info>non-slip footing</info> on slippery surfaces."
+  },
+  {
     "id": "WATERPROOF",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
@@ -863,21 +1072,29 @@
   {
     "id": "WET",
     "type": "json_flag",
-    "context": [ "GENERIC", "ARMOR", "TOOL_ARMOR" ]
+    "context": [ "GENERIC", "ARMOR", "TOOL_ARMOR" ],
+    "tag": "(wet)"
   },
   {
     "id": "POWERARMOR_EXO",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
     "//": "Defines the main exo that all other parts attach to.",
-    "info": "This is a suit of power armor."
+    "info": "This is a power armor exoskeleton."
   },
   {
     "id": "POWERARMOR_EXTERNAL",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
     "//": "Defines the other parts that activate simultaneously with the exo.",
-    "info": "This is a piece of power armor."
+    "info": "This integrates with a power armor exoskeleton."
+  },
+  {
+    "id": "POWERARMOR_PLATING",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "//": "Defines the plating that can be worn simultaneously with the exo.",
+    "info": "This is a set of armor plating for a power armor exoskeleton."
   },
   {
     "id": "POWERARMOR_MOD",
@@ -892,6 +1109,20 @@
     "context": [ "ARMOR", "TOOL_ARMOR" ],
     "//": "Allows power armor to be worn with compatible armors like ear plugs and mouthpieces.",
     "info": "This item can be worn simultaneously with power armor."
+  },
+  {
+    "id": "PLATE_CARRIER",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "//": "Defines a plate carrier that will allow armor plates to be worn.",
+    "info": "This item is a <info>plate carrier</info> with specialized inserts for armor plates, <good>allowing armor plates to be worn</good>."
+  },
+  {
+    "id": "ARMOR_PLATE",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "//": "Defines an armor plate that can be worn with clothing with the PLATE_CARRIER flag. One set of armor plates can be worn per plate carrier.",
+    "info": "This item is a <info>set of armor plates</info>, meant to be inserted into a plate carrier, and <bad>can only be worn with a plate carrier</bad>."
   },
   {
     "id": "ZERO_WEIGHT",
@@ -917,6 +1148,12 @@
     "info": "This gear has Kevlar inserted into strategic locations to <good>increase protection</good> with some <bad>increase to encumbrance</bad>."
   },
   {
+    "id": "carbon_fiber_padded",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This gear has been permeated with carbon fiber to <good>increase protection</good> with some <bad>increase to encumbrance</bad>."
+  },
+  {
     "id": "leather_padded",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
@@ -933,6 +1170,12 @@
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
     "info": "This gear has certain parts padded with steel to <good>increase protection</good> with moderate <bad>increase to encumbrance</bad>."
+  },
+  {
+    "id": "hard_steel_padded",
+    "type": "json_flag",
+    "context": [ "ARMOR", "TOOL_ARMOR" ],
+    "info": "This gear has certain parts padded with steel to greatly <good>increase protection</good> with a high <bad>increase to encumbrance</bad>."
   },
   {
     "id": "alloy_padded",
@@ -972,10 +1215,22 @@
     "info": "This item contains a nanofabricator recipe."
   },
   {
+    "id": "SECRET_ENCHANTMENTS",
+    "type": "json_flag",
+    "context": [ "generic" ],
+    "//": "Hides enchantments from info menu"
+  },
+  {
     "id": "BIONIC_FAULTY",
     "type": "json_flag",
     "context": [ "BIONIC" ],
     "info": "This bionic is <bad>faulty</bad>."
+  },
+  {
+    "id": "BIONIC_FLIGHT",
+    "type": "json_flag",
+    "context": [ "BIONIC" ],
+    "info": "This bionic allows flight."
   },
   {
     "id": "BIONIC_POWER_SOURCE",
@@ -1172,6 +1427,21 @@
   },
   {
     "id": "EFFECT_COLD_IMMUNE",
+    "context": [  ],
+    "type": "json_flag"
+  },
+  {
+    "id": "EFFECT_DARK_IMMUNE",
+    "context": [  ],
+    "type": "json_flag"
+  },
+  {
+    "id": "EFFECT_LIGHT_IMMUNE",
+    "context": [  ],
+    "type": "json_flag"
+  },
+  {
+    "id": "EFFECT_PSI_IMMUNE",
     "context": [  ],
     "type": "json_flag"
   },
@@ -1437,7 +1707,18 @@
     "context": [  ]
   },
   {
+    "id": "DRONE_CAM",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This item <good>allows you to view</good> the position of enemies <info>marked by friendly drones</info>."
+  },
+  {
     "id": "FAKE_MILL",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "FAKE_CLONING_VAT",
     "type": "json_flag",
     "context": [  ]
   },
@@ -1509,7 +1790,20 @@
   {
     "id": "GNV_EFFECT",
     "type": "json_flag",
-    "context": [  ]
+    "context": [  ],
+    "info": "This gear <good>enhances your vision</good> when worn, and <info>tints your field of view</info>."
+  },
+  {
+    "id": "GNVE_EFFECT",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This gear <good>greatly enhances your vision</good> when worn, and <info>tints your field of view</info>."
+  },
+  {
+    "id": "RECON_VISION",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This gear <good>enhances your vision</good> when worn."
   },
   {
     "id": "HELMET_COMPAT",
@@ -1559,7 +1853,8 @@
   {
     "id": "IR_EFFECT",
     "type": "json_flag",
-    "context": [  ]
+    "context": [  ],
+    "info": "This gear allows you to <good>see heat signatures</good> when worn."
   },
   {
     "id": "IS_ARMOR",
@@ -1580,6 +1875,13 @@
     "id": "IS_PET_ARMOR",
     "type": "json_flag",
     "context": [  ]
+  },
+  {
+    "id": "ADD_UPS_TOGGLE",
+    "type": "json_flag",
+    "context": [  ],
+    "inherit": true,
+    "use_method": "TOGGLE_UPS_CHARGING"
   },
   {
     "id": "IS_UPS",
@@ -1640,7 +1942,7 @@
     "id": "MOUNTED_GUN",
     "type": "json_flag",
     "context": [  ],
-    "info": "This weapon <bad>can only be fired if mounted</bad> on a vehicle or furniture (window, table, mound of dirt, etc.) to fire, <info>Large or Huge</info> mutants or those with active <info>Power Armor</info> can fire from the hip with <bad>reduced accuracy.</bad>"
+    "info": "This weapon <bad>can only be fired if mounted</bad> on a vehicle or furniture (window, table, mound of dirt, etc.) to fire, <info>Large or Huge</info> mutants or those with active <info>Power Armor</info> can fire from the hip with <bad>reduced accuracy</bad>."
   },
   {
     "id": "MYCUS_OK",
@@ -1724,6 +2026,12 @@
     "context": [  ]
   },
   {
+    "id": "BUTCHERY_ROPE",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This item can be used as a <good>butchery rope</good>"
+  },
+  {
     "id": "NO_STERILE",
     "type": "json_flag",
     "context": [  ]
@@ -1740,6 +2048,16 @@
   },
   {
     "id": "NO_UNWIELD",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "COMBAT_NPC_USE",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "COMBAT_NPC_ON",
     "type": "json_flag",
     "context": [  ]
   },
@@ -1785,6 +2103,11 @@
   },
   {
     "id": "POWERED",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "COMPONENT",
     "type": "json_flag",
     "context": [  ]
   },
@@ -1959,7 +2282,8 @@
   {
     "id": "STR_RELOAD",
     "type": "json_flag",
-    "context": [  ]
+    "context": [  ],
+    "info": "This weapon's <info>reload speed</info> is <good>increased by strength</good>."
   },
   {
     "id": "TACK",
@@ -1970,6 +2294,12 @@
     "id": "TANGLE",
     "type": "json_flag",
     "context": [  ]
+  },
+  {
+    "id": "NET_TANGLE",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "Thrown nets apply the NET_TANGLE ammo effect to nearby creatures."
   },
   {
     "id": "TARDIS",
@@ -1989,6 +2319,11 @@
   },
   {
     "id": "TOBACCO",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "MARIJUANA",
     "type": "json_flag",
     "context": [  ]
   },
@@ -2020,7 +2355,8 @@
   {
     "id": "UNDERWATER_GUN",
     "type": "json_flag",
-    "context": [  ]
+    "context": [  ],
+    "info": "This weapon is inherently <good>designed to work underwater</good>."
   },
   {
     "id": "UNRECOVERABLE",
@@ -2084,6 +2420,12 @@
     "context": [  ]
   },
   {
+    "id": "WORN_GUN",
+    "type": "json_flag",
+    "context": [  ],
+    "info": "This gun can be fired while <good>worn</good>."
+  },
+  {
     "id": "WRITE_MESSAGE",
     "type": "json_flag",
     "context": [ "TOOL" ]
@@ -2120,11 +2462,6 @@
     "context": [  ]
   },
   {
-    "id": "DETERGENT",
-    "type": "json_flag",
-    "context": [  ]
-  },
-  {
     "id": "FIRE_100",
     "type": "json_flag",
     "context": [  ]
@@ -2148,7 +2485,7 @@
     "id": "HEAVY_WEAPON_SUPPORT",
     "type": "json_flag",
     "context": [  ],
-    "info": "This equipment <good>allows you to fire</good> unwieldy weapons without requiring support from mountable terrain, as a <info>Large or Huge</info> mutant could, at the expense of <bad>reduced accuracy.</bad>"
+    "info": "This equipment <good>allows you to fire</good> unwieldy weapons without requiring support from mountable terrain, as a <info>Large or Huge</info> mutant could, at the expense of <bad>reduced accuracy</bad>."
   },
   {
     "id": "FIRE_TWOHAND",
@@ -2164,6 +2501,12 @@
     "id": "JAVELIN",
     "type": "json_flag",
     "context": [  ]
+  },
+  {
+    "id": "FLY_STRAIGHT",
+    "type": "json_flag",
+    "context": [ "GENERIC" ],
+    "info": "This thrown item <info>flies straight</info> without rotating in the air, maintaining its aerodynamic orientation."
   },
   {
     "id": "LEAK_ALWAYS",
@@ -2203,7 +2546,8 @@
   {
     "id": "WATERPROOF_GUN",
     "type": "json_flag",
-    "context": [  ]
+    "context": [  ],
+    "info": "This weapon <good>can shoot underwater</good>, but <info>unless it was specifically designed to do so</info>, it <bad>will suffer from accuracy penalty</bad>."
   },
   {
     "id": "no_auto_equip",
@@ -2254,17 +2598,134 @@
     "id": "WEATHER_FORECAST",
     "type": "json_flag",
     "context": [ "ARMOR", "TOOL_ARMOR" ],
-    "info": "It can show the automated weather forcast."
+    "info": "This item can show the <info>automated weather forecast</info>."
   },
   {
     "id": "WINDMETER",
     "type": "json_flag",
-    "context": [  ]
+    "context": [  ],
+    "info": "This item can show the <info>current heading and speed of the wind</info> as well as <info>perceived temperature</info>."
   },
   {
     "id": "HIDDEN",
     "type": "json_flag",
     "info": "You have marked this article to not display a sprite when worn.",
     "context": [ "ARMOR", "TOOL_ARMOR" ]
+  },
+  {
+    "id": "INITIALLY_ACTIVATE",
+    "type": "json_flag",
+    "//": "Used on bionics, sets them to be active once installed",
+    "context": [  ]
+  },
+  {
+    "id": "BIONIC_TOOLS",
+    "type": "json_flag",
+    "//": "Used on bionics and fake bionic items, invalidates crafting inventory on activate or makes them usable with bionic power",
+    "context": [  ]
+  },
+  {
+    "id": "ENCHANTMENT_TOOLS",
+    "type": "json_flag",
+    "//": "Used on fake enchantment items",
+    "context": [  ]
+  },
+  {
+    "id": "MULTIINSTALL",
+    "type": "json_flag",
+    "//": "Lets you install multiple copies of this bionic",
+    "context": [  ]
+  },
+  {
+    "id": "TEMPORARY_ITEM",
+    "type": "json_flag",
+    "//": "Set in game on fake items for their special processing",
+    "context": [  ]
+  },
+  {
+    "id": "TINT_NO_FG",
+    "type": "json_flag",
+    "//": "Do not apply tint to background",
+    "context": [  ]
+  },
+  {
+    "id": "TINT_NO_BG",
+    "type": "json_flag",
+    "//": "Do not apply tint to foreground",
+    "context": [  ]
+  },
+  {
+    "id": "TINT_NONE",
+    "type": "json_flag",
+    "//": "Do not apply tint",
+    "context": [  ]
+  },
+  {
+    "id": "VEHICLE_UNLOCKED",
+    "type": "json_flag",
+    "//": "Marks a vehicle to always spawn unlocked, but possibly requiring hotwiring",
+    "context": [  ]
+  },
+  {
+    "id": "VEHICLE_LOCKED",
+    "type": "json_flag",
+    "//": "Marks a vehicle to always spawn locked, and possibly requiring hotwiring",
+    "context": [  ]
+  },
+  {
+    "id": "VEHICLE_NO_LOCKS",
+    "type": "json_flag",
+    "//": "Marks a vehicle to not get locks installed automatically",
+    "context": [  ]
+  },
+  {
+    "id": "VEHICLE_HOTWIRE",
+    "type": "json_flag",
+    "//": "Marks a vehicle to always requiring hotwiring controls",
+    "context": [  ]
+  },
+  {
+    "id": "VEHICLE_NO_HOTWIRE",
+    "type": "json_flag",
+    "//": "Marks a vehicle to never require hotwiring controls (e.g bycicles)",
+    "context": [  ]
+  },
+  {
+    "id": "EFFECT_LUA_ON_ADDED",
+    "type": "json_flag",
+    "//": "",
+    "context": [  ]
+  },
+  {
+    "id": "EFFECT_LUA_ON_TICK",
+    "type": "json_flag",
+    "//": "",
+    "context": [  ]
+  },
+  {
+    "id": "EFFECT_LUA_ON_REMOVED",
+    "type": "json_flag",
+    "//": "",
+    "context": [  ]
+  },
+  {
+    "id": "TRACKED",
+    "type": "json_flag",
+    "context": [ "vehicle_part" ]
+  },
+  {
+    "id": "NO_PAINT",
+    "type": "json_flag",
+    "context": [  ]
+  },
+  {
+    "id": "ERASE_ALL_BEFORE_PLACING_TERRAIN",
+    "type": "json_flag",
+    "context": [ "mapgen" ]
+  },
+  {
+    "id": "CRAFT_WITH_FULL_MAG",
+    "type": "json_flag",
+    "context": [ "GENERIC" ]
   }
 ]

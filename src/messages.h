@@ -6,7 +6,8 @@
 #include <vector>
 
 #include "cached_options.h"
-#include "string_formatter.h"
+#include "game/message_types.h"
+#include "utils/string_formatter.h"
 #include "enums.h"
 #include "debug.h"
 

@@ -8,14 +8,14 @@
 #include "item.h"
 #include "item_category.h"
 #include "item_search.h"
-#include "line.h"
+#include "math/line.h"
 
-map_item_stack::item_group::item_group() : count( 0 )
+map_item_stack::item_group::item_group() : count( 0 ), example( nullptr )
 {
 }
 
-map_item_stack::item_group::item_group( const tripoint &p, const int arg_count ) : pos( p ),
-    count( arg_count )
+map_item_stack::item_group::item_group( const tripoint_rel_ms &p, int arg_count,
+                                        const item *it ) : pos( p ), count( arg_count ), example( it )
 {
 }
 
@@ -24,19 +24,19 @@ map_item_stack::map_item_stack() : example( nullptr ), totalcount( 0 )
     vIG.emplace_back( );
 }
 
-map_item_stack::map_item_stack( const item *const it, const tripoint &pos ) : example( it ),
+map_item_stack::map_item_stack( const item *const it, const tripoint_rel_ms &pos ) : example( it ),
     totalcount( it->count() )
 {
-    vIG.emplace_back( pos, totalcount );
+    vIG.emplace_back( pos, totalcount, it );
     example_item_pos = pos;
 }
 
-void map_item_stack::add_at_pos( const item *const it, const tripoint &pos )
+void map_item_stack::add_at_pos( const item *const it, const tripoint_rel_ms &pos )
 {
     const int amount = it->count();
 
     if( vIG.empty() || vIG.back().pos != pos ) {
-        vIG.emplace_back( pos, amount );
+        vIG.emplace_back( pos, amount, it );
     } else {
         vIG.back().count += amount;
     }
@@ -47,8 +47,8 @@ void map_item_stack::add_at_pos( const item *const it, const tripoint &pos )
 bool map_item_stack::map_item_stack_sort( const map_item_stack &lhs, const map_item_stack &rhs )
 {
     if( lhs.example->get_category() == rhs.example->get_category() ) {
-        return square_dist( tripoint_zero, lhs.vIG[0].pos ) <
-               square_dist( tripoint_zero, rhs.vIG[0].pos );
+        return square_dist( tripoint_rel_ms::zero(), lhs.vIG[0].pos ) <
+               square_dist( tripoint_rel_ms::zero(), rhs.vIG[0].pos );
     }
 
     return lhs.example->get_category() < rhs.example->get_category();
@@ -60,7 +60,7 @@ std::vector<map_item_stack> filter_item_stacks( const std::vector<map_item_stack
     std::vector<map_item_stack> ret;
 
     auto z = item_filter_from_string( filter );
-    std::copy_if( stack.begin(), stack.end(),
+    std::ranges::copy_if( stack,
     std::back_inserter( ret ), [z]( const map_item_stack & a ) {
         if( a.example != nullptr ) {
             return z( *a.example );

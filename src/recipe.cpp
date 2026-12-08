@@ -1,18 +1,9 @@
 #include "recipe.h"
 
-#include <algorithm>
-#include <cmath>
-#include <iterator>
-#include <numeric>
-#include <optional>
-#include <sstream>
-
-#include "assign.h"
+#include "utils/assign.h"
 #include "cached_options.h"
 #include "calendar.h"
-#include "cata_utility.h"
 #include "character.h"
-#include "construction.h"
 #include "debug.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -20,20 +11,24 @@
 #include "item.h"
 #include "itype.h"
 #include "json.h"
-#include "mapgen_functions.h"
+#include "mapgen/mapgen_functions.h"
 #include "output.h"
-#include "player.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_id_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "uistate.h"
 #include "units.h"
-#include "value_ptr.h"
 
-static const std::string flag_ALLOW_FILTHY( "ALLOW_FILTHY" );
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <numeric>
+#include <optional>
+#include <sstream>
+
 
 static const itype_id itype_hotplate( "hotplate" );
 static const itype_id itype_dehydrator( "dehydrator" );
@@ -101,9 +96,15 @@ void recipe::load( const JsonObject &jo, const std::string &src )
     const bool strict = is_strict_enabled( src );
 
     abstract = jo.has_string( "abstract" );
+    const std::string type = jo.get_string( "type" );
 
     if( abstract ) {
         ident_ = recipe_id( jo.get_string( "abstract" ) );
+    } else if( type == "nested_category" ) {
+        ident_ = recipe_id( jo.get_string( "id" ) );
+        if( jo.has_member( "result" ) ) {
+            jo.throw_error( "nested category should not have result" );
+        }
     } else {
         jo.read( "result", result_, true );
         ident_ = recipe_id( result_.str() );
@@ -122,6 +123,10 @@ void recipe::load( const JsonObject &jo, const std::string &src )
     }
     assign( jo, "difficulty", difficulty, strict, 0, MAX_SKILL );
     assign( jo, "flags", flags );
+
+    if( jo.has_string( "nested_name" ) ) {
+        assign( jo, "nested_name", nested_name );
+    }
 
     // automatically set contained if we specify as container
     assign( jo, "contained", contained, strict );
@@ -218,8 +223,6 @@ void recipe::load( const JsonObject &jo, const std::string &src )
         }
     }
 
-    const std::string type = jo.get_string( "type" );
-
     // inline requirements are always replaced (cannot be inherited)
     reqs_internal.clear();
 
@@ -248,6 +251,18 @@ void recipe::load( const JsonObject &jo, const std::string &src )
         }
     } else if( type == "uncraft" ) {
         reversible = true;
+    } else if( type == "nested_category" ) {
+        assign( jo, "nested_name", nested_name );
+        assign( jo, "category", category );
+        assign( jo, "subcategory", subcategory );
+        assign( jo, "description", description, strict );
+        assign( jo, "nested_category_data", nested_category_data );
+        // Nested categories autolearn by default, so characters in existing saves learn new
+        // categories. A copy keeps the autolearn value of its parent.
+        if( !jo.has_member( "autolearn" ) && !jo.has_member( "copy-from" ) && !never_learn &&
+            !has_flag( "SECRET" ) ) {
+            autolearn = true;
+        }
     } else {
         jo.throw_error( "unknown recipe type", "type" );
     }
@@ -343,7 +358,7 @@ std::string recipe::get_consistency_error() const
         return !elem.first.is_valid();
     };
 
-    if( std::any_of( byproducts.begin(), byproducts.end(), is_invalid_bp ) ) {
+    if( std::ranges::any_of( byproducts, is_invalid_bp ) ) {
         return "defines invalid byproducts";
     }
 
@@ -360,7 +375,7 @@ std::string recipe::get_consistency_error() const
     };
 
     if( ( skill_used && !skill_used.is_valid() ) ||
-        std::any_of( required_skills.begin(), required_skills.end(), is_invalid_skill ) ) {
+        std::ranges::any_of( required_skills, is_invalid_skill ) ) {
         return "uses invalid skill";
     }
 
@@ -368,7 +383,7 @@ std::string recipe::get_consistency_error() const
         return !elem.first->book;
     };
 
-    if( std::any_of( booksets.begin(), booksets.end(), is_invalid_book ) ) {
+    if( std::ranges::any_of( booksets, is_invalid_book ) ) {
         return "defines invalid book";
     }
 
@@ -530,10 +545,10 @@ std::string recipe::batch_savings_string() const
            : _( "none" );
 }
 
-std::string recipe::result_name() const
+auto recipe::result_name( const bool decorated ) const -> std::string
 {
-    std::string name = item::nname( result_ );
-    if( uistate.favorite_recipes.find( this->ident() ) != uistate.favorite_recipes.end() ) {
+    auto name = nested_name.empty() ? item::nname( result_ ) : nested_name;
+    if( decorated && uistate.favorite_recipes.contains( this->ident() ) ) {
         name = "* " + name;
     }
 
@@ -551,7 +566,7 @@ bool recipe::will_be_blacklisted() const
             return req.first->is_blacklisted();
         };
 
-        return std::any_of( reqs.begin(), reqs.end(), req_is_blacklisted );
+        return std::ranges::any_of( reqs, req_is_blacklisted );
     };
 
     return any_is_blacklisted( reqs_internal ) || any_is_blacklisted( reqs_external );
@@ -585,20 +600,11 @@ std::function<bool( const item & )> recipe::get_component_filter(
         };
     }
 
-    // Filter out filthy components here instead of with is_crafting_component
-    // Make an exception for recipes with the ALLOW_FILTHY flag
-    std::function<bool( const item & )> filthy_filter = return_true<item>;
-    if( !has_flag( flag_ALLOW_FILTHY ) ) {
-        filthy_filter = []( const item & component ) {
-            return !component.is_filthy();
-        };
-    }
 
-    return [ rotten_filter, magazine_filter, filthy_filter ]( const item & component ) {
-        return is_crafting_component_allow_filthy( component ) &&
+    return [ rotten_filter, magazine_filter ]( const item & component ) {
+        return is_crafting_component( component ) &&
                rotten_filter( component ) &&
-               magazine_filter( component ) &&
-               filthy_filter( component );
+               magazine_filter( component );
     };
 }
 
@@ -702,4 +708,10 @@ int recipe::disassembly_batch_size() const
     } else {
         return result_->charges_default();
     }
+}
+
+
+bool recipe::is_nested() const
+{
+    return !nested_category_data.empty();
 }

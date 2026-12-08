@@ -297,6 +297,24 @@
   },
   {
     "type": "recipe",
+    "result": "tallow",
+    "id_suffix": "from_bone",
+    "byproducts": [ [ "meal_bone" ] ],
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_MEAT",
+    "skill_used": "cooking",
+    "skills_required": [ [ "survival", 1 ] ],
+    "difficulty": 2,
+    "time": "2 h",
+    "charges": 1,
+    "autolearn": true,
+    "batch_time_factors": [ 80, 5 ],
+    "qualities": [ { "id": "HAMMER", "level": 1 }, { "id": "COOK", "level": 2 } ],
+    "tools": [ [ [ "surface_heat", 12, "LIST" ] ] ],
+    "components": [ [ [ "bone", 4 ] ], [ [ "water", 1 ], [ "water_clean", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
     "result": "lard",
     "byproducts": [ [ "cracklins" ] ],
     "category": "CC_FOOD",
@@ -318,8 +336,9 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "time": "3 m",
+    "batch_time_factors": [ 80, 1 ],
     "autolearn": true,
-    "flags": [ "BLIND_HARD" ],
+    "flags": [ "BLIND_EASY" ],
     "qualities": [ { "id": "CONTAIN", "level": 1 } ],
     "components": [ [ [ "dry_meat", 1 ] ], [ [ "water_clean", 1 ] ] ]
   },
@@ -330,8 +349,9 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "time": "3 m",
+    "batch_time_factors": [ 80, 1 ],
     "autolearn": true,
-    "flags": [ "BLIND_HARD" ],
+    "flags": [ "BLIND_EASY" ],
     "qualities": [ { "id": "CONTAIN", "level": 1 } ],
     "components": [ [ [ "dry_fish", 1 ] ], [ [ "water_clean", 1 ] ] ]
   },
@@ -387,7 +407,7 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "difficulty": 3,
-    "book_learn": [ [ "cookbook_sushi", 3 ] ],
+    "book_learn": [ [ "cookbook_east_asian", 3 ], [ "cookbook_sushi", 3 ] ],
     "time": "6 m",
     "charges": 2,
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CONTAIN", "level": 1 } ],
@@ -403,6 +423,7 @@
         [ "burdock_cooked", 1 ],
         [ "veggy_wild_cooked", 1 ],
         [ "veggy_cooked", 1 ],
+        [ "lake_greens", 1 ],
         [ "spinach", 2 ],
         [ "grape_leaves", 2 ]
       ],
@@ -416,7 +437,7 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "difficulty": 3,
-    "book_learn": [ [ "cookbook_sushi", 3 ] ],
+    "book_learn": [ [ "cookbook_east_asian", 3 ], [ "cookbook_sushi", 3 ] ],
     "time": "6 m",
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CONTAIN", "level": 1 } ],
     "components": [
@@ -431,6 +452,7 @@
         [ "burdock_cooked", 2 ],
         [ "veggy_wild_cooked", 2 ],
         [ "veggy_cooked", 2 ],
+        [ "lake_greens", 2 ],
         [ "spinach", 2 ],
         [ "grape_leaves", 2 ]
       ],
@@ -444,7 +466,7 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "difficulty": 4,
-    "book_learn": [ [ "cookbook_sushi", 4 ], [ "cookbook_foodfashions", 4, "Low-Carb Sashimi Donburi" ] ],
+    "book_learn": [ [ "cookbook_east_asian", 4 ], [ "cookbook_sushi", 4 ], [ "cookbook_foodfashions", 4, "Low-Carb Sashimi Donburi" ] ],
     "time": "9 m",
     "charges": 2,
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "CONTAIN", "level": 1 } ],
@@ -589,6 +611,24 @@
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "COOK", "level": 2 } ],
     "tools": [ [ [ "surface_heat", 7, "LIST" ] ] ],
     "components": [ [ [ "human_fat", 3 ] ], [ [ "water", 1 ], [ "water_clean", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "human_tallow",
+    "id_suffix": "from_bone",
+    "byproducts": [ [ "meal_bone" ] ],
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_MEAT",
+    "skill_used": "cooking",
+    "skills_required": [ [ "survival", 1 ] ],
+    "difficulty": 2,
+    "time": "2 h",
+    "charges": 1,
+    "autolearn": true,
+    "batch_time_factors": [ 80, 5 ],
+    "qualities": [ { "id": "HAMMER", "level": 1 }, { "id": "COOK", "level": 2 } ],
+    "tools": [ [ [ "surface_heat", 12, "LIST" ] ] ],
+    "components": [ [ [ "bone_human", 4 ] ], [ [ "water", 1 ], [ "water_clean", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -797,6 +837,7 @@
         [ "pepper", 4 ],
         [ "garlic_clove", 2 ],
         [ "chili_pepper_roasted", 2 ],
+        [ "salsa", 2 ],
         [ "salt_water", 1 ],
         [ "salt", 4 ]
       ]
@@ -992,7 +1033,7 @@
     "time": "20 m",
     "charges": 2,
     "batch_time_factors": [ 80, 5 ],
-    "book_learn": [ [ "cookbook_italian", 2 ], [ "cookbook", 2 ], [ "family_cookbook", 2 ] ],
+    "book_learn": [ [ "cookbook_mexican", 2 ], [ "cookbook", 2 ], [ "family_cookbook", 2 ] ],
     "qualities": [ { "id": "COOK", "level": 2 } ],
     "tools": [ [ [ "surface_heat", 8, "LIST" ] ] ],
     "components": [
@@ -1022,6 +1063,30 @@
       ],
       [ [ "meat_red", 1, "LIST" ], [ "meat_red_cooked", 1, "LIST" ] ],
       [ [ "chilly-p", 2 ], [ "chili_pepper", 1 ] ]
+    ]
+  },
+  {
+    "type": "recipe",
+    "result": "birria",
+    "category": "CC_FOOD",
+    "subcategory": "CSC_FOOD_MEAT",
+    "skill_used": "cooking",
+    "difficulty": 4,
+    "charges": 2,
+    "time": "2 h",
+    "book_learn": [ [ "cookbook_mexican", 3 ] ],
+    "batch_time_factors": [ 50, 3 ],
+    "qualities": [ { "id": "CONTAIN", "level": 1 }, { "id": "COOK", "level": 3 } ],
+    "tools": [ [ [ "surface_heat", 10, "LIST" ] ] ],
+    "components": [
+      [ [ "meat_red", 2, "LIST" ] ],
+      [ [ "water", 2 ], [ "water_clean", 2 ], [ "broth", 2 ] ],
+      [ [ "chili_pepper_roasted", 2 ], [ "chili_pepper", 2 ], [ "chilly-p", 3 ] ],
+      [ [ "garlic_clove", 2 ] ],
+      [ [ "onion", 1 ], [ "irradiated_onion", 1 ] ],
+      [ [ "vinegar", 1 ] ],
+      [ [ "cinnamon", 1 ] ],
+      [ [ "seasoning_salt", 2 ], [ "wild_herbs", 2 ] ]
     ]
   },
   {
@@ -1260,6 +1325,7 @@
         [ "dandelion_cooked", 1 ],
         [ "burdock_cooked", 1 ],
         [ "chili_pepper_roasted", 1 ],
+        [ "lake_greens", 1 ],
         [ "spinach", 1 ],
         [ "grape_leaves", 1 ]
       ],
@@ -1304,6 +1370,7 @@
     "charges": 3,
     "time": "8 m",
     "autolearn": true,
+    "book_learn": [ [ "cookbook_mexican", 2 ] ],
     "batch_time_factors": [ 80, 5 ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "COOK", "level": 2 } ],
     "tools": [ [ [ "surface_heat", 10, "LIST" ] ] ],
@@ -1441,8 +1508,7 @@
       [ [ "hotdogs_frozen", 1 ], [ "hotdogs_cooked", 1 ], [ "bratwurst_sausage", 1 ], [ "sausage_wasteland", 1 ] ],
       [ [ "splinter", 1 ] ],
       [ [ "cornmeal", 1 ] ],
-      [ [ "cooking_oil", 1 ], [ "cooking_oil2", 1 ] ],
-      [ [ "bag_plastic", 1 ] ]
+      [ [ "cooking_oil", 1 ], [ "cooking_oil2", 1 ] ]
     ]
   },
   {
@@ -2008,8 +2074,8 @@
     "charges": 3,
     "time": "30 m",
     "autolearn": true,
+    "book_learn": [ [ "cookbook_mexican", 3 ] ],
     "batch_time_factors": [ 80, 5 ],
-    "//": "Someone should make a Mexican cookbook",
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "COOK", "level": 2 } ],
     "tools": [ [ [ "surface_heat", 10, "LIST" ] ] ],
     "components": [
@@ -2032,6 +2098,7 @@
         [ "veggy_wild_cooked", 2 ],
         [ "irradiated_cabbage", 2 ],
         [ "cabbage", 2 ],
+        [ "lake_greens", 2 ],
         [ "spinach", 2 ],
         [ "grape_leaves", 2 ]
       ],
@@ -2644,7 +2711,7 @@
       [ [ "milk_standard_raw", 1, "LIST" ], [ "con_milk", 1 ], [ "can_coconut", 1 ] ],
       [ [ "batter", 4, "LIST" ] ],
       [ [ "salt", 1 ] ],
-      [ [ "seasoning_mild", 1, "LIST" ], [ "chilly-p", 1 ], [ "curry_powder", 1 ] ]
+      [ [ "seasoning_mild", 1, "LIST" ] ]
     ]
   },
   {
@@ -3115,7 +3182,7 @@
     "skill_used": "cooking",
     "time": "15 s",
     "autolearn": true,
-    "components": [ [ [ "sausage_cooked", 1, "LIST" ] ], [ [ "condiment_lite", 1, "LIST" ] ] ]
+    "components": [ [ [ "sausage_cooked", 1, "LIST" ] ], [ [ "condiment", 1, "LIST" ] ] ]
   },
   {
     "type": "recipe",
@@ -3124,7 +3191,7 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "difficulty": 5,
-    "book_learn": [ [ "cookbook_sushi", 4 ] ],
+    "book_learn": [ [ "cookbook_east_asian", 4 ], [ "cookbook_sushi", 4 ] ],
     "time": "10 m",
     "autolearn": true,
     "charges": 2,
@@ -3153,7 +3220,7 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "difficulty": 3,
-    "book_learn": [ [ "cookbook_sushi", 2 ] ],
+    "book_learn": [ [ "cookbook_east_asian", 2 ], [ "cookbook_sushi", 2 ] ],
     "time": "10 m",
     "autolearn": true,
     "charges": 2,
@@ -3174,7 +3241,7 @@
     "subcategory": "CSC_FOOD_MEAT",
     "skill_used": "cooking",
     "difficulty": 5,
-    "book_learn": [ [ "cookbook_sushi", 4 ] ],
+    "book_learn": [ [ "cookbook_east_asian", 4 ], [ "cookbook_sushi", 4 ] ],
     "time": "30 m",
     "autolearn": true,
     "charges": 3,

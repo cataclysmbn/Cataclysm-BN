@@ -21,6 +21,11 @@
   },
   {
     "type": "item_action",
+    "id": "reveal_contents",
+    "name": { "str": "Unveil Contents" }
+  },
+  {
+    "type": "item_action",
     "id": "HAMMER",
     "name": { "str": "Pull out nails" }
   },
@@ -53,6 +58,11 @@
     "type": "item_action",
     "id": "PICKAXE",
     "name": { "str": "Dig through rock" }
+  },
+  {
+    "type": "item_action",
+    "id": "prospect_pick",
+    "name": { "str": "Analyze nearby minerals" }
   },
   {
     "type": "item_action",
@@ -146,11 +156,6 @@
   },
   {
     "type": "item_action",
-    "id": "salvage",
-    "name": { "str": "Cut up an item" }
-  },
-  {
-    "type": "item_action",
     "id": "inscribe",
     "name": { "str": "Write on an item" }
   },
@@ -177,7 +182,7 @@
   {
     "type": "item_action",
     "id": "transform",
-    "name": { "str": "Turn on" }
+    "name": { "str": "Transform" }
   },
   {
     "type": "item_action",
@@ -277,7 +282,7 @@
   {
     "type": "item_action",
     "id": "BELL",
-    "name": { "str": "Ring" }
+    "name": { "str": "Ring", "ctxt": "item action" }
   },
   {
     "type": "item_action",
@@ -292,6 +297,11 @@
   {
     "type": "item_action",
     "id": "C4",
+    "name": { "str": "Activate" }
+  },
+  {
+    "type": "item_action",
+    "id": "C4_BREACHING",
     "name": { "str": "Activate" }
   },
   {
@@ -323,11 +333,6 @@
     "type": "item_action",
     "id": "CAPTURE_MONSTER_VEH",
     "name": { "str": "Capture/place" }
-  },
-  {
-    "type": "item_action",
-    "id": "CHEW",
-    "name": { "str": "Chew" }
   },
   {
     "type": "item_action",
@@ -381,18 +386,13 @@
   },
   {
     "type": "item_action",
-    "id": "ECIG",
-    "name": { "ctxt": "ECIG", "str": "Smoke" }
-  },
-  {
-    "type": "item_action",
     "id": "EHANDCUFFS",
     "name": { "str": "Take off" }
   },
   {
     "type": "item_action",
     "id": "EINKTABLETPC",
-    "name": { "str": "Use" }
+    "name": { "str": "Access file system" }
   },
   {
     "type": "item_action",
@@ -432,7 +432,7 @@
   {
     "type": "item_action",
     "id": "FISH_ROD",
-    "name": { "str": "Fish" }
+    "name": { "ctxt": "fishing action", "str": "Fish" }
   },
   {
     "type": "item_action",
@@ -461,12 +461,12 @@
   },
   {
     "type": "item_action",
-    "id": "GRANADE",
+    "id": "DEBUG_GRENADE",
     "name": { "str": "Activate" }
   },
   {
     "type": "item_action",
-    "id": "GRANADE_ACT",
+    "id": "DEBUG_GRENADE_ACT",
     "name": { "str": "Activate" }
   },
   {
@@ -527,7 +527,7 @@
   {
     "type": "item_action",
     "id": "PLAY_GAME",
-    "name": { "str": "Play" }
+    "name": { "str": "Play game" }
   },
   {
     "type": "item_action",
@@ -571,11 +571,6 @@
   },
   {
     "type": "item_action",
-    "id": "MP3",
-    "name": { "str": "Play music" }
-  },
-  {
-    "type": "item_action",
     "id": "MP3_ON",
     "name": { "str": "Turn off music" }
   },
@@ -596,6 +591,16 @@
   },
   {
     "type": "item_action",
+    "id": "cloning_syringe",
+    "name": { "str": "Take specimen sample" }
+  },
+  {
+    "type": "item_action",
+    "id": "dna_editor",
+    "name": { "str": "Inspect genome samples" }
+  },
+  {
+    "type": "item_action",
     "id": "SOLARPACK",
     "name": { "str": "Unfold" }
   },
@@ -603,11 +608,6 @@
     "type": "item_action",
     "id": "SOLARPACK_OFF",
     "name": { "str": "Fold" }
-  },
-  {
-    "type": "item_action",
-    "id": "MULTICOOKER",
-    "name": { "str": "Cook" }
   },
   {
     "type": "item_action",
@@ -667,7 +667,7 @@
   {
     "type": "item_action",
     "id": "PORTABLE_GAME",
-    "name": { "ctxt": "PORTABLE_GAME", "str": "Play" }
+    "name": { "ctxt": "PORTABLE_GAME", "str": "Play game" }
   },
   {
     "type": "item_action",
@@ -766,11 +766,6 @@
   },
   {
     "type": "item_action",
-    "id": "SMOKING",
-    "name": { "ctxt": "SMOKING", "str": "Smoke" }
-  },
-  {
-    "type": "item_action",
     "id": "SPRAY_CAN",
     "name": { "str": "Write something" }
   },
@@ -816,8 +811,33 @@
   },
   {
     "type": "item_action",
+    "id": "REPORT_FLUID_GRID_CONNECTIONS",
+    "name": { "str": "Check fluid grid connections" }
+  },
+  {
+    "type": "item_action",
     "id": "MODIFY_GRID_CONNECTIONS",
     "name": { "str": "Modify grid connections" }
+  },
+  {
+    "type": "item_action",
+    "id": "MODIFY_FLUID_GRID_CONNECTIONS",
+    "name": { "str": "Modify fluid grid connections" }
+  },
+  {
+    "type": "item_action",
+    "id": "VOLTMETER",
+    "name": { "str": "Measure grid power" }
+  },
+  {
+    "type": "item_action",
+    "id": "ARTIFACT_ANALYZER",
+    "name": { "str": "Analyze artifact" }
+  },
+  {
+    "type": "item_action",
+    "id": "OBJ_VAR_VIEWER",
+    "name": { "str": "Inspect object variables" }
   },
   {
     "type": "item_action",
@@ -856,23 +876,13 @@
   },
   {
     "type": "item_action",
+    "id": "BULLET_VIBE_ON",
+    "name": { "str": "Turn off toy" }
+  },
+  {
+    "type": "item_action",
     "id": "VORTEX",
     "name": { "str": "Use" }
-  },
-  {
-    "type": "item_action",
-    "id": "WASH_SOFT_ITEMS",
-    "name": { "str": "Wash soft items" }
-  },
-  {
-    "type": "item_action",
-    "id": "WASH_HARD_ITEMS",
-    "name": { "str": "Wash hard items" }
-  },
-  {
-    "type": "item_action",
-    "id": "WASH_ALL_ITEMS",
-    "name": { "str": "Wash items" }
   },
   {
     "type": "item_action",
@@ -883,11 +893,6 @@
     "type": "item_action",
     "id": "WEATHER_TOOL",
     "name": { "str": "Check weather information" }
-  },
-  {
-    "type": "item_action",
-    "id": "WEED_CAKE",
-    "name": { "str": "Consume" }
   },
   {
     "type": "item_action",
@@ -941,6 +946,11 @@
   },
   {
     "type": "item_action",
+    "id": "passivenoise",
+    "name": { "str": "Make some noise" }
+  },
+  {
+    "type": "item_action",
     "id": "musical_instrument",
     "name": { "ctxt": "musical_instrument", "str": "Play" }
   },
@@ -963,6 +973,11 @@
     "type": "item_action",
     "id": "reveal_map",
     "name": { "str": "Read" }
+  },
+  {
+    "type": "item_action",
+    "id": "sonar_scan",
+    "name": { "str": "Scan with sonar" }
   },
   {
     "type": "item_action",
@@ -1016,6 +1031,11 @@
   },
   {
     "type": "item_action",
+    "id": "multicooker",
+    "name": { "str": "CRAFT" }
+  },
+  {
+    "type": "item_action",
     "id": "CRAFT",
     "name": { "str": "Work on craft" }
   },
@@ -1028,5 +1048,50 @@
     "type": "item_action",
     "id": "AMPUTATE",
     "name": { "str": "(Debug) Amputate body part" }
+  },
+  {
+    "type": "item_action",
+    "id": "sex_toy",
+    "name": { "str": "Relieve some tension" }
+  },
+  {
+    "type": "item_action",
+    "id": "train_skill",
+    "name": { "str": "Train skill" }
+  },
+  {
+    "type": "item_action",
+    "id": "music_player",
+    "name": { "str": "Listen to music" }
+  },
+  {
+    "type": "item_action",
+    "id": "flowerpot_plant",
+    "name": { "str": "Use the planter" }
+  },
+  {
+    "type": "item_action",
+    "id": "flowerpot_collect",
+    "name": { "str": "Collect a plant" }
+  },
+  {
+    "type": "item_action",
+    "id": "dimension_travel",
+    "name": { "str": "Travel to another dimension" }
+  },
+  {
+    "type": "item_action",
+    "id": "pocket_dimension",
+    "name": { "str": "Access a pocket dimension" }
+  },
+  {
+    "type": "item_action",
+    "id": "paint_stuff",
+    "name": { "str": "Paint something" }
+  },
+  {
+    "type": "item_action",
+    "id": "paint_stuff_cfg",
+    "name": { "str": "Configure Painter" }
   }
 ]

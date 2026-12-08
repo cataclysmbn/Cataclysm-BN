@@ -1,5 +1,65 @@
 #include "explosion.h" // IWYU pragma: associated
+
+#include "animation.h"
+#include "avatar.h"
+#include "ballistics.h"
+#include "game/bodypart.h"
+#include "calendar.h"
+#include "cata_utility.h"
+#include "catalua.h"
+#include "catalua/catalua_coord.h"
+#include "catalua_hooks.h"
+#include "catalua_sol.h"
+#include "character.h"
+#include "color.h"
+#include "creature.h"
+#include "game/damage.h"
+#include "debug.h"
+#include "enums.h"
+#include "explosion_queue.h"
+#include "flag.h"
+#include "flat_set.h"
 #include "fragment_cloud.h" // IWYU pragma: associated
+#include "game.h"
+#include "game_constants.h"
+#include "int_id.h"
+#include "item.h"
+#include "item_factory.h"
+#include "itype.h"
+#include "json.h"
+#include "math/line.h"
+#include "map/field_type.h"
+#include "map/map.h"
+#include "map/mapdata.h"
+#include "map_iterator.h"
+#include "item/material.h"
+#include "math_defines.h"
+#include "messages.h"
+#include "mongroup.h"
+#include "monster.h"
+#include "mtype.h"
+#include "npc.h"
+#include "options.h"
+#include "output.h"
+#include "player.h"
+#include "math/point.h"
+#include "utils/posix_time.h"
+#include "projectile.h"
+#include "rng.h"
+#include "math/shadowcasting.h"
+#include "sounds.h"
+#include "utils/string_formatter.h"
+#include "translations.h"
+#include "trap.h"
+#include "type_id.h"
+#include "ui_manager.h"
+#include "units.h"
+#include "units_mass.h"
+#include "units_volume.h"
+#include "utils/algo.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
 
 #include <algorithm>
 #include <array>
@@ -11,62 +71,11 @@
 #include <optional>
 #include <queue>
 #include <random>
+#include <ranges>
 #include <set>
 #include <utility>
 #include <variant>
 #include <vector>
-
-#include "animation.h"
-#include "avatar.h"
-#include "ballistics.h"
-#include "bodypart.h"
-#include "calendar.h"
-#include "cata_utility.h"
-#include "color.h"
-#include "creature.h"
-#include "damage.h"
-#include "debug.h"
-#include "enums.h"
-#include "explosion_queue.h"
-#include "field_type.h"
-#include "flat_set.h"
-#include "flag.h"
-#include "game.h"
-#include "game_constants.h"
-#include "int_id.h"
-#include "item.h"
-#include "item_factory.h"
-#include "itype.h"
-#include "json.h"
-#include "line.h"
-#include "map.h"
-#include "map_iterator.h"
-#include "mapdata.h"
-#include "material.h"
-#include "math_defines.h"
-#include "messages.h"
-#include "mongroup.h"
-#include "monster.h"
-#include "mtype.h"
-#include "npc.h"
-#include "options.h"
-#include "output.h"
-#include "player.h"
-#include "point.h"
-#include "posix_time.h"
-#include "projectile.h"
-#include "rng.h"
-#include "shadowcasting.h"
-#include "sounds.h"
-#include "string_formatter.h"
-#include "translations.h"
-#include "trap.h"
-#include "type_id.h"
-#include "units.h"
-#include "ui_manager.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
 
 static const ammo_effect_str_id ammo_effect_NULL_SOURCE( "NULL_SOURCE" );
 
@@ -79,17 +88,34 @@ static const efftype_id effect_teleglow( "teleglow" );
 static const species_id ROBOT( "ROBOT" );
 
 static const trait_id trait_LEG_TENT_BRACE( "LEG_TENT_BRACE" );
-static const trait_id trait_PER_SLIME( "PER_SLIME" );
-static const trait_id trait_PER_SLIME_OK( "PER_SLIME_OK" );
 
 static const mongroup_id GROUP_NETHER( "GROUP_NETHER" );
 
-static const bionic_id bio_ears( "bio_ears" );
-static const bionic_id bio_sunglasses( "bio_sunglasses" );
-
 static const itype_id itype_battery( "battery" );
 static const itype_id itype_e_handcuffs( "e_handcuffs" );
-static const itype_id itype_rm13_armor_on( "rm13_armor_on" );
+
+static const enchantment_value_id ench_val_FLASH_PROTECTION( "FLASH_PROTECTION" );
+
+namespace
+{
+
+const auto flag_CONSOLE = std::string( "CONSOLE" );
+
+auto is_dead_for_explosion( const Creature &critter ) -> bool
+{
+    if( const auto *const character = dynamic_cast<const Character *>( &critter ) ) {
+        return character->Character::is_dead_state();
+    }
+    return critter.is_dead_state();
+}
+
+auto is_emp_card_reader( const ter_id &terrain ) -> bool
+{
+    return terrain == t_card_science || terrain == t_card_military ||
+           terrain == t_card_industrial;
+}
+
+} // namespace
 
 static float obstacle_blast_percentage( float range, float distance )
 {
@@ -153,6 +179,26 @@ explosion_data load_explosion_data( const JsonObject &jo )
     }
 
     ret.fire = jo.get_bool( "fire", false );
+    std::vector<std::tuple<std::string, int, int, int>> frag_effect;
+
+    for( const JsonValue entry : jo.get_array( "fragment_effect" ) ) {
+        std::string effect;
+        int odds = 0;
+        int min_turns;
+        int max_turns;
+        if( entry.test_object() ) {
+            JsonObject jc = entry.get_object();
+            effect = jc.get_string( "effect", "" );
+            odds = jc.get_int( "odds", 0 );
+            min_turns = jc.get_int( "min_turns", 0 );
+            max_turns = jc.get_int( "max_turns", 0 );
+        }
+        if( effect != "" && odds > 0 && max_turns > 0 ) {
+            frag_effect.emplace_back( effect, odds, min_turns, max_turns );
+        }
+    }
+
+    ret.fragment_effect = frag_effect;
 
     return ret;
 }
@@ -242,7 +288,7 @@ class ExplosionEvent
 
             rl_vec2d position;
             float angle;
-            float velocity;
+            float velocity; //< more of a number of tiles it can fly
 
             float cur_relative_time;
         };
@@ -256,50 +302,50 @@ class ExplosionEvent
 
         enum class Kind { ITEM_MOVEMENT, MOB_MOVEMENT, BLAST, SHRAPNEL, FIELD_ADDITION, FIELD_REMOVAL } kind;
         target_types target;
-        tripoint position;
+        tripoint_bub_ms position;
 
-        static ExplosionEvent mob_movement( const tripoint position, Creature *mob, float angle,
+        static ExplosionEvent mob_movement( const tripoint_bub_ms position, Creature *mob, float angle,
                                             float velocity, float cur_relative_time ) {
             return ExplosionEvent( Kind::MOB_MOVEMENT, position,
             PropelledEntity{
                 mob,
-                rl_vec2d( position.x + 0.5, position.y + 0.5 ),
+                rl_vec2d( position.x() + 0.5, position.y() + 0.5 ),
                 angle,
                 velocity,
                 cur_relative_time
             } );
         }
-        static ExplosionEvent item_movement( const tripoint position, safe_reference<item> item,
+        static ExplosionEvent item_movement( const tripoint_bub_ms position, safe_reference<item> item,
                                              float angle, float velocity, float cur_relative_time ) {
             return ExplosionEvent( Kind::ITEM_MOVEMENT, position,
             PropelledEntity{
                 item,
-                rl_vec2d( position.x + 0.5, position.y + 0.5 ),
+                rl_vec2d( position.x() + 0.5, position.y() + 0.5 ),
                 angle,
                 velocity,
                 cur_relative_time
             } );
         }
-        static ExplosionEvent tile_blast( const tripoint position, const int distance ) {
+        static ExplosionEvent tile_blast( const tripoint_bub_ms position, const int distance ) {
             return ExplosionEvent( Kind::BLAST, position, distance );
         }
-        static ExplosionEvent tile_shrapnel( const tripoint position ) {
+        static ExplosionEvent tile_shrapnel( const tripoint_bub_ms position ) {
             return ExplosionEvent( Kind::SHRAPNEL, position );
         }
         static ExplosionEvent field_addition(
-            const tripoint position, field_type_id target,
+            const tripoint_bub_ms position, field_type_id target,
             const int intensity = INT_MAX, const bool hit_player = false
         ) {
             return ExplosionEvent( Kind::FIELD_ADDITION, position, FieldToAdd{target, intensity, hit_player} );
         }
-        static ExplosionEvent field_removal( const tripoint position, field_type_id target ) {
+        static ExplosionEvent field_removal( const tripoint_bub_ms position, field_type_id target ) {
             return ExplosionEvent( Kind::FIELD_REMOVAL, position, target );
         }
 
     private:
-        ExplosionEvent( Kind kind, const tripoint position ) :
+        ExplosionEvent( Kind kind, const tripoint_bub_ms position ) :
             kind( kind ), position( position ) {};
-        ExplosionEvent( Kind kind, const tripoint position, target_types target ) :
+        ExplosionEvent( Kind kind, const tripoint_bub_ms position, target_types target ) :
             kind( kind ), target( std::move( target ) ), position( position ) {};
 };
 
@@ -307,7 +353,7 @@ class ExplosionProcess
 {
     public:
         // Where did the explosion originate from?
-        const tripoint center;
+        const tripoint_bub_ms center;
 
         // Explosion damage.
         const int blast_power;
@@ -318,13 +364,16 @@ class ExplosionProcess
         // Is the fire created by the explosion actually left behind?
         const bool is_fiery;
 
+        //Effects shrapnel may influct, nullopt to disable
+        const std::optional<std::vector<std::tuple<std::string, int, int, int>>> fragment_effect;
+
         // Shrapnel data, nullopt to disable
         const std::optional<projectile> shrapnel;
 
         // Who do we attribute the explosion & shrapnel to? nullopt to disable
         const std::optional<Creature *> emitter;
     private:
-        using dist_point_pair = std::pair<float, tripoint>;
+        using dist_point_pair = std::pair<float, tripoint_bub_ms>;
         using time_event_pair = std::pair<float, ExplosionEvent>;
 
         std::vector<dist_point_pair> blast_map;
@@ -336,7 +385,7 @@ class ExplosionProcess
         std::map<const Creature *, int> mobs_blasted;
         std::map<const Creature *, int> mobs_shrapneled;
         std::set<const Creature *> flung_set;
-        std::vector<tripoint> recombination_targets;
+        std::vector<tripoint_bub_ms> recombination_targets;
 
         float cur_relative_time;
         long long last_update_ms;
@@ -352,16 +401,20 @@ class ExplosionProcess
         };
 
         ExplosionProcess(
-            const tripoint blast_center,
+            const tripoint_bub_ms blast_center,
             const int blast_power,
             const int blast_radius,
+            const std::optional<std::vector<std::tuple<std::string, int, int, int>>> &fragment_effect =
+                std::nullopt,
             const std::optional<projectile> &proj = std::nullopt,
             const bool is_fiery = false,
+
             const std::optional<Creature *> responsible = std::nullopt
         ) : center( blast_center ),
             blast_power( blast_power ),
             blast_radius( blast_radius ),
             is_fiery( is_fiery ),
+            fragment_effect( fragment_effect ),
             shrapnel( proj ),
             emitter( responsible ),
             player_flung( std::nullopt ),
@@ -399,23 +452,26 @@ class ExplosionProcess
 
         void fill_maps();
         void init_event_queue();
-        inline float generate_fling_angle( const tripoint from, const tripoint to );
-        inline bool is_occluded( const tripoint from, const tripoint to );
+        inline float generate_fling_angle( const tripoint_bub_ms from, const tripoint_bub_ms to );
+        inline bool is_occluded( const tripoint_bub_ms from, const tripoint_bub_ms to );
         void add_event( const float delay, const ExplosionEvent &event ) {
             assert( delay >= 0 );
             event_queue.emplace( cur_relative_time + delay + std::numeric_limits<float>::epsilon(), event );
         }
-        bool is_animated() {
-            return !test_mode && get_option<int>( "ANIMATION_DELAY" ) > 0;
+        auto is_animated() const -> bool {
+            if( test_mode || get_option<int>( "ANIMATION_DELAY" ) <= 0 ) { return false; }
+
+            const int skip_after = get_option<int>( "SKIP_EXPLOSION_ANIMATION_AFTER" );
+            return skip_after == 0 || get_explosion_queue().get_count() <= skip_after;
         }
 
         bool process_next();
-        void blast_tile( const tripoint position, const int rl_distance );
-        void project_shrapnel( const tripoint position );
-        void add_field( const tripoint position, const field_type_id field,
+        void blast_tile( const tripoint_bub_ms position, const int rl_distance );
+        void project_shrapnel( const tripoint_bub_ms position );
+        void add_field( const tripoint_bub_ms position, const field_type_id field,
                         const int intensity, const bool hit_player );
-        void remove_field( const tripoint position, const field_type_id target );
-        void move_entity( const tripoint position, const ExplosionEvent::PropelledEntity &datum,
+        void remove_field( const tripoint_bub_ms position, const field_type_id target );
+        void move_entity( const tripoint_bub_ms position, const ExplosionEvent::PropelledEntity &datum,
                           bool is_mob );
 
         // How long should it take for an entity to travel 1 unit of distance at `velocity`?
@@ -432,31 +488,31 @@ void ExplosionProcess::fill_maps()
     const int shrapnel_range = shrapnel.has_value() ? shrapnel.value().range : 0;
     const int aoe_radius = std::max( blast_radius, shrapnel_range );
     const int z_levels_affected = aoe_radius / ExplosionConstants::Z_LEVEL_DIST;
-    const tripoint_range<tripoint> affected_block(
-        center + tripoint( -aoe_radius, -aoe_radius, -z_levels_affected ),
-        center + tripoint( aoe_radius, aoe_radius, z_levels_affected )
+    const tripoint_range<tripoint_bub_ms> affected_block(
+        center + tripoint_rel_ms( -aoe_radius, -aoe_radius, -z_levels_affected ),
+        center + tripoint_rel_ms( aoe_radius, aoe_radius, z_levels_affected )
     );
 
-    for( const tripoint &target : affected_block ) {
+    for( const tripoint_bub_ms &target : affected_block ) {
         if( !here.inbounds( target ) ) {
             continue;
         }
 
-        // Uses this ternany check instead of rl_dist because it converts trig_dist's distance to int implicitly
+        // Uses this ternary check instead of rl_dist to keep the raw float for sorting.
+        // std::lround matches rl_dist's rounding behaviour (round-half-away-from-zero).
         const float distance = (
                                    trigdist ?
                                    trig_dist( center, target ) :
                                    square_dist( center, target )
                                );
-        const float z_distance = abs( target.z - center.z );
+        const float z_distance = abs( target.z() - center.z() );
         const float z_aware_distance = distance + ( ExplosionConstants::Z_LEVEL_DIST - 1 ) * z_distance;
-        // We static_cast<int> in order to keep parity with legacy blasts using rl_dist for distance
-        //   which, as stated above, converts trig_dist into int implicitly
-        if( blast_radius > 0 && static_cast<int>( z_aware_distance ) <= blast_radius ) {
+        if( blast_radius > 0 && static_cast<int>( std::lround( z_aware_distance ) ) <= blast_radius ) {
             blast_map.emplace_back( z_aware_distance, target );
         }
 
-        if( shrapnel && static_cast<int>( distance ) <= shrapnel_range && target.z == center.z &&
+        if( shrapnel && static_cast<int>( std::lround( distance ) ) <= shrapnel_range &&
+            target.z() == center.z() &&
             !is_occluded( center, target ) ) {
             shrapnel_map.emplace_back( distance, target );
         }
@@ -489,16 +545,16 @@ void ExplosionProcess::init_event_queue()
         add_event( time_taken, ExplosionEvent::tile_blast( position, static_cast<int>( distance ) ) );
     }
 }
-inline bool ExplosionProcess::is_occluded( const tripoint from, const tripoint to )
+inline bool ExplosionProcess::is_occluded( const tripoint_bub_ms from, const tripoint_bub_ms to )
 {
     if( from == to ) {
         return false;
     }
 
     map &here = get_map();
-    tripoint last_position = from;
+    auto last_position = from;
 
-    std::vector<tripoint> line_of_movement = line_to( from, to );
+    std::vector<tripoint_bub_ms> line_of_movement = line_to( from, to );
     // Annoyingly, line_to does not include the origin point
     //   so it has to be added manually
     line_of_movement.insert( line_of_movement.begin(), from );
@@ -518,15 +574,16 @@ inline bool ExplosionProcess::is_occluded( const tripoint from, const tripoint t
     return false;
 }
 
-inline float ExplosionProcess::generate_fling_angle( const tripoint from, const tripoint to )
+inline float ExplosionProcess::generate_fling_angle( const tripoint_bub_ms from,
+        const tripoint_bub_ms to )
 {
     if( from != to ) {
         // -+ 0.95 added to add a half-arc
         // It should be noted that this mathematically has a bias towards diagonal directions
         //   but this is the shortest way to get good enough results
         return units::atan2(
-                   to.y - from.y + rng_float( -0.95, 0.95 ),
-                   to.x - from.x + rng_float( -0.95, 0.95 )
+                   to.y() - from.y() + rng_float( -0.95, 0.95 ),
+                   to.x() - from.x() + rng_float( -0.95, 0.95 )
                ).value();
     } else {
         return rng_float( -M_PI, M_PI );
@@ -591,7 +648,7 @@ bool ExplosionProcess::process_next()
     return true;
 }
 
-void ExplosionProcess::project_shrapnel( const tripoint position )
+void ExplosionProcess::project_shrapnel( const tripoint_bub_ms position )
 {
     map &here = get_map();
 
@@ -605,7 +662,7 @@ void ExplosionProcess::project_shrapnel( const tripoint position )
     fragment.add_effect( ammo_effect_NULL_SOURCE );
 
     auto critter = g->critter_at( position );
-    if( critter && !critter->is_dead_state() ) {
+    if( critter && !is_dead_for_explosion( *critter ) ) {
         int damage_taken = 0;
         const auto bps = critter->get_all_body_parts( true );
         // Humans get hit in all body parts
@@ -630,6 +687,30 @@ void ExplosionProcess::project_shrapnel( const tripoint position )
             }
             critter->check_dead_state();
         }
+
+        if( fragment_effect != std::nullopt ) {
+            for( auto data : fragment_effect.value() ) {
+                const std::string effect = std::get<0>( data );
+                const int odds = std::get<1>( data );
+                const auto min_turns = time_duration::from_turns( std::get<2>( data ) );
+                const auto max_turns = time_duration::from_turns( std::get<3>( data ) );
+
+                if( effect == "onfire" ) {
+                    //onfire is hardcoded to check if the target is actually flamable
+                    if( critter->made_of( material_id( "veggy" ) ) ||
+                        critter->made_of_any( critter->cmat_flammable ) ) {
+                        critter->add_effect( efftype_id( effect ), rng( min_turns, max_turns ), bps[0]->id );
+                    } else if( critter->made_of_any( critter->cmat_flesh ) && one_in( odds ) ) {
+                        critter->add_effect( efftype_id( effect ), rng( min_turns, max_turns ), bps[0]->id );
+                    }
+                } else {
+                    if( one_in( odds ) ) {
+                        critter->add_effect( efftype_id( effect ), rng( min_turns, max_turns ), bps[0]->id );
+                    }
+                }
+            }
+        }
+
         mobs_shrapneled[critter] = damage_taken;
     }
 
@@ -644,14 +725,14 @@ void ExplosionProcess::project_shrapnel( const tripoint position )
     }
 
     if( is_animated() ) {
-        std::vector<tripoint> buf = line_to( position, center );
+        std::vector<tripoint_bub_ms> buf = line_to( position, center );
         buf.resize( 2 );
         g->draw_line( position, buf );
     }
     request_redraw |= true;
 }
 
-void ExplosionProcess::blast_tile( const tripoint position, const int rl_distance )
+void ExplosionProcess::blast_tile( const tripoint_bub_ms position, const int rl_distance )
 {
     assert( blast_radius > 0 );
     // Verify we have view of the center
@@ -678,13 +759,14 @@ void ExplosionProcess::blast_tile( const tripoint position, const int rl_distanc
         {
             Creature *critter = g->critter_at( position );
 
-            if( critter != nullptr && !mobs_blasted.contains( critter ) ) {
+            if( critter != nullptr && !is_dead_for_explosion( *critter ) &&
+                !mobs_blasted.contains( critter ) ) {
                 const int blast_damage = blast_power * critter_blast_percentage( critter, blast_radius,
                                          rl_distance );
                 const auto shockwave_dmg = damage_instance::physical( blast_damage, 0, 0, 0.4f );
 
-                player *player_ptr = critter->as_player();
-                if( player_ptr != nullptr ) {
+                if( critter->is_player() ) {
+                    player *player_ptr = critter->as_player();
                     player_ptr->add_msg_if_player( m_bad, _( "You're caught in the explosion!" ) );
 
                     struct blastable_part {
@@ -706,7 +788,6 @@ void ExplosionProcess::blast_tile( const tripoint position, const int rl_distanc
 
                     for( const auto &blast_part : blast_parts ) {
                         const int part_dam = rng( blast_damage * blast_part.low_mul, blast_damage * blast_part.high_mul );
-                        const std::string hit_part_name = body_part_name_accusative( blast_part.bp->token );
                         const auto dmg_instance = damage_instance( DT_BASH, part_dam, 0, blast_part.armor_mul );
                         const auto result = player_ptr->deal_damage( emitter.value_or( nullptr ), blast_part.bp,
                                             dmg_instance );
@@ -728,7 +809,7 @@ void ExplosionProcess::blast_tile( const tripoint position, const int rl_distanc
         {
             Creature *critter = g->critter_at( position );
 
-            if( critter != nullptr && !flung_set.contains( critter ) ) {
+            if( critter != nullptr && !is_dead_for_explosion( *critter ) && !flung_set.contains( critter ) ) {
                 const int push_strength = ( blast_radius - rl_distance ) * blast_power;
                 const float move_power = ExplosionConstants::MOB_FLING_FACTOR * push_strength;
 
@@ -740,9 +821,8 @@ void ExplosionProcess::blast_tile( const tripoint position, const int rl_distanc
                                        real_velocity;
 
                 if( velocity >= 1.0 ) {
-                    player *player_ptr = critter->as_player();
-
-                    if( player_ptr != nullptr ) {
+                    if( critter->is_player() ) {
+                        player *player_ptr = critter->as_player();
                         player_flung = std::make_optional( player_ptr );
                     }
 
@@ -780,7 +860,7 @@ void ExplosionProcess::blast_tile( const tripoint position, const int rl_distanc
                     false,
                     here.passable( position + tripoint_below ),
                     terrain_factor,
-                    center.z > position.z,
+                    center.z() > position.z(),
                     true
                 };
                 // Despite what you might expect, this is NOT the same as smash_items
@@ -878,27 +958,27 @@ void ExplosionProcess::blast_tile( const tripoint position, const int rl_distanc
             }
         }
     }
-    request_redraw |= position.z == g->u.posz();
+    request_redraw |= position.z() == g->u.bub_pos().z();
 }
 
-void ExplosionProcess::add_field( const tripoint position,
+void ExplosionProcess::add_field( const tripoint_bub_ms position,
                                   const field_type_id field,
                                   const int intensity,
                                   const bool hit_player )
 {
     map &here = get_map();
     here.add_field( position, field, intensity, 0_turns, hit_player );
-    request_redraw |= position.z == g->u.posz();
+    request_redraw |= position.z() == g->u.bub_pos().z();
 }
 
-void ExplosionProcess::remove_field( const tripoint position, field_type_id target )
+void ExplosionProcess::remove_field( const tripoint_bub_ms position, field_type_id target )
 {
     map &here = get_map();
     here.remove_field( position, target );
-    request_redraw |= position.z == g->u.posz();
+    request_redraw |= position.z() == g->u.bub_pos().z();
 }
 
-void ExplosionProcess::move_entity( const tripoint position,
+void ExplosionProcess::move_entity( const tripoint_bub_ms position,
                                     const ExplosionEvent::PropelledEntity &datum,
                                     const bool is_mob )
 {
@@ -911,6 +991,12 @@ void ExplosionProcess::move_entity( const tripoint position,
     if( !is_mob && !std::get<safe_reference<item>>( cur_target ) ) {
         return;
     }
+    if( is_mob ) {
+        auto *const target = std::get<Creature *>( cur_target );
+        if( target == nullptr || is_dead_for_explosion( *target ) || target->bub_pos() != position ) {
+            return;
+        }
+    }
 
     map &here = get_map();
 
@@ -919,7 +1005,7 @@ void ExplosionProcess::move_entity( const tripoint position,
     const float adjusted_delta = time_delta / ExplosionConstants::FLING_SLOWDOWN;
     const float distance_to_travel = std::min( datum.velocity * adjusted_delta, datum.velocity );
 
-    tripoint new_position = position;
+    auto new_position = position;
     float new_velocity = datum.velocity;
     float new_angle = datum.angle;
 
@@ -934,9 +1020,9 @@ void ExplosionProcess::move_entity( const tripoint position,
             const float cur_distance_travelled = distance_to_travel * progress;
             rl_vec2d new_position_vec = datum.position +
                                         rl_vec2d( cur_distance_travelled, 0.0 ).rotated( datum.angle );
-            tripoint maybe_new_position = tripoint( static_cast<int>( new_position_vec.x ),
-                                                    static_cast<int>( new_position_vec.y ),
-                                                    position.z );
+            auto maybe_new_position = tripoint_bub_ms( static_cast<int>( new_position_vec.x ),
+                                      static_cast<int>( new_position_vec.y ),
+                                      position.z() );
             if( !here.inbounds( maybe_new_position ) ||
                 here.impassable( maybe_new_position ) ||
                 ( is_mob && maybe_new_position != position && g->critter_at( maybe_new_position ) ) ||
@@ -963,6 +1049,116 @@ void ExplosionProcess::move_entity( const tripoint position,
         } else {
             item *target = &*std::get<safe_reference<item>>( cur_target );
 
+            if( get_option<bool>( "ITEM_DAMAGE_ON_FLYING_IMPACT" ) ) {
+                const auto weight = target->weight();
+                const auto vol = target->volume();
+                const auto total_vol_ml = units::to_milliliter( vol );
+                const auto unit_vol_ml =
+                    units::to_milliliter( vol ) / static_cast<double>( std::max( 1, target->count() ) );
+
+                const auto mass_kg = weight / 1000.0_gram;
+
+                const auto max_hardness = ( target->made_of()
+                | std::views::transform( []( const auto & x ) { return x.obj().bash_resist(); } )
+                | cata::ranges::max() ).value_or( 0 );
+
+                const auto acts_as_shrapnel = max_hardness >= 3 && unit_vol_ml < 50.0;
+                const auto effective_velocity_ms = new_velocity * ( acts_as_shrapnel ? 10.0 : 3.0 );
+                const auto kinetic_energy = 0.5 * mass_kg * std::pow( effective_velocity_ms, 2 );
+
+                // add_msg( "name: %s, ke: %.4f, vel: %.4f, mass: %.4fkg, vol: %dml, hard: %d, shrap: %d",
+                //          target->tname(), kinetic_energy, effective_velocity_ms,
+                //          mass_kg, units::to_milliliter( vol ),
+                //          max_hardness, static_cast<int>( acts_as_shrapnel ) );
+                damage_instance dmg;
+
+                const auto damage_per_joule = acts_as_shrapnel ? 0.15 : 0.1;
+                if( acts_as_shrapnel ) {
+                    const auto penetration_factor = 1.0 + ( 15.0 / ( total_vol_ml + 1.0 ) );
+                    const auto hardness_factor = 1.0 + ( max_hardness * 0.1 );
+
+                    const auto base_damage = kinetic_energy * penetration_factor * hardness_factor * damage_per_joule;
+                    const auto velocity_damage = effective_velocity_ms * 0.05;
+
+                    auto final_damage = static_cast<int>( base_damage + velocity_damage );
+                    if( effective_velocity_ms > 20 && final_damage < 1 ) { final_damage = 1; }
+
+                    // add_msg( m_debug, "SHRAPNEL: %s | KE: %.1f | Base: %.1f | VelDmg: %.1f | Final: %d",
+                    //          target->tname(), kinetic_energy, base_damage, velocity_damage, final_damage );
+
+                    const auto ap_val = static_cast<int>( final_damage * 0.8 );
+
+                    const damage_instance &thrown_dmg = target->base_damage_thrown();
+                    auto dt = DT_BASH;
+                    auto max_dmg = 0.0f;
+                    for( const damage_unit &du : thrown_dmg.damage_units ) {
+                        if( du.amount > max_dmg ) {
+                            max_dmg = du.amount;
+                            dt = du.type;
+                        }
+                    }
+                    dmg.add_damage( dt, final_damage, ap_val );
+                } else {
+                    auto dispersion =
+                        vol > 500_ml ? 500.0 / units::to_milliliter( vol ) : 1.0;
+                    if( max_hardness < 2 ) { dispersion *= 0.1; }
+
+                    const auto base_damage = kinetic_energy * dispersion * damage_per_joule;
+                    const auto momentum_damage = mass_kg * effective_velocity_ms * 0.5;
+                    const auto bash_damage = base_damage + momentum_damage;
+                    // add_msg( "BLUNT: %s | Mass: %.1f | Vel: %.1f | KE: %.1f | Mom: %.1f | Dmg: %f",
+                    //          target->tname(), mass_kg, effective_velocity_ms, kinetic_energy,
+                    //          momentum_damage, bash_damage );
+                    dmg.add_damage( DT_BASH, bash_damage, 0.0f, 3.0f );
+                }
+
+                if( !target->base_damage_thrown().empty() && new_velocity > 15 ) {
+                    dmg.add( target->base_damage_thrown() );
+                }
+
+                const auto to_next = [&] {
+                    new_velocity *= ExplosionConstants::RESTITUTION_COEFF;
+                    do_next = new_velocity >= 1;
+                };
+                const auto total_dmg = dmg.total_damage();
+                auto *hit_creature = g->critter_at( new_position );
+                if( total_dmg >= 1 && hit_creature ) {
+                    auto hit_part = bodypart_id( "torso" );
+                    if( one_in( 3 ) ) {
+                        hit_part = bodypart_id( "head" );
+                    } else if( one_in( 4 ) ) {
+                        hit_part = one_in( 2 ) ? bodypart_id( "arm_l" ) : bodypart_id( "arm_r" );
+                    } else if( one_in( 4 ) ) {
+                        hit_part = one_in( 2 ) ? bodypart_id( "leg_l" ) : bodypart_id( "leg_r" );
+                    }
+
+                    auto *attacker = emitter.has_value() ? emitter.value() : nullptr;
+                    auto dealt_damage = hit_creature->deal_damage( attacker, hit_part, dmg ).total_damage();
+
+                    if( get_avatar().sees( *hit_creature ) ) {
+                        if( dealt_damage > 0 ) {
+                            //~ %1$s: entity dealing damage, %2$s: target creature name, %3$d: damage value
+                            add_msg( _( "%1$s flies and hits %2$s for %3$d damage!" ),
+                                     target->tname(), hit_creature->disp_name(), dealt_damage );
+                        } else {
+                            //~ %1$s: entity dealing damage, %2$s: target creature name
+                            add_msg( _( "%1$s flies and hits %2$s but deals no damage." ),
+                                     target->tname(), hit_creature->disp_name() );
+                        }
+                    }
+                    to_next();
+                } else if( total_dmg >= 1 ) {
+                    const auto bash_str = static_cast<int>( std::lerp( std::sqrt( total_dmg ), total_dmg, 0.6 ) );
+                    const auto bash_result = here.bash( new_position, bash_str );
+
+                    if( bash_result.did_bash && bash_result.success && get_avatar().sees( new_position ) ) {
+                        //~ %1$s: item name
+                        add_msg( _( "%1$s flies and smashes into something!" ), target->tname() );
+                    }
+                    if( bash_result.did_bash ) { to_next(); }
+                }
+            }
+
             detached_ptr<item> detached = target->detach();
 
             here.add_item( new_position, std::move( detached ) );
@@ -970,8 +1166,8 @@ void ExplosionProcess::move_entity( const tripoint position,
             recombination_targets.push_back( position );
             recombination_targets.push_back( new_position );
         }
-        request_redraw |= position.z == g->u.posz();
-        request_redraw |= new_position.z == g->u.posz();
+        request_redraw |= position.z() == g->u.bub_pos().z();
+        request_redraw |= new_position.z() == g->u.bub_pos().z();
     }
 
     if( do_next ) {
@@ -1025,11 +1221,6 @@ void ExplosionProcess::run()
         }
     }
 
-    // Make sure the map is centered around the player
-    if( player_flung.has_value() ) {
-        g->update_map( *player_flung.value() );
-    }
-
     // Finally, recombine thrown items into full stacks again
     std::sort( recombination_targets.begin(), recombination_targets.end() );
     auto end = std::unique( recombination_targets.begin(), recombination_targets.end() );
@@ -1042,7 +1233,7 @@ void ExplosionProcess::run()
     }
 }
 
-void explosion( const tripoint &p, Creature *source, float power, float factor, bool fire,
+void explosion( const tripoint_bub_ms &p, Creature *source, float power, float factor, bool fire,
                 int legacy_casing_mass,
                 float )
 {
@@ -1059,14 +1250,14 @@ void explosion( const tripoint &p, Creature *source, float power, float factor, 
     explosion( p, data, source );
 }
 
-void explosion( const tripoint &p, const explosion_data &ex, Creature *source )
+void explosion( const tripoint_bub_ms &p, const explosion_data &ex, Creature *source )
 {
     queued_explosion qe( p, ExplosionType::Regular, source );
     qe.exp_data = ex;
     get_explosion_queue().add( std::move( qe ) );
 }
 
-static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
+static std::map<const Creature *, int> legacy_shrapnel( const tripoint_bub_ms &src,
         const projectile &fragment,
         Creature *source )
 {
@@ -1075,41 +1266,46 @@ static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
     projectile proj = fragment;
     proj.add_effect( ammo_effect_NULL_SOURCE );
 
-    float obstacle_cache[MAPSIZE_X][MAPSIZE_Y] = {};
-    float visited_cache[MAPSIZE_X][MAPSIZE_Y] = {};
-
     map &here = get_map();
 
-    diagonal_blocks( &blocked_cache )[MAPSIZE_X][MAPSIZE_Y] = here.access_cache(
-                src.z ).vehicle_obstructed_cache;
+    auto &_exp_cache = here.access_cache( src.z() );
+    const int exp_sx = _exp_cache.cache_x;
+    const int exp_sy = _exp_cache.cache_y;
+    auto obstacle_cache = std::vector<float>( static_cast<size_t>( exp_sx ) * exp_sy, 0.0f );
+    auto visited_cache  = std::vector<float>( static_cast<size_t>( exp_sx ) * exp_sy, 0.0f );
 
     // TODO: Calculate range based on max effective range for projectiles.
     // Basically bisect between 0 and map diameter using shrapnel_calc().
     // Need to update shadowcasting to support limiting range without adjusting initial distance.
-    const tripoint_range<tripoint> area = here.points_on_zlevel( src.z );
+    const tripoint_range<tripoint_bub_ms> area = here.points_on_zlevel( src.z() );
 
-    here.build_obstacle_cache( area.min(), area.max() + tripoint_south_east, obstacle_cache );
+    here.build_obstacle_cache( area.min(), area.max() + tripoint_south_east,
+                               obstacle_cache.data(), exp_sy );
 
     // Shadowcasting normally ignores the origin square,
     // so apply it manually to catch monsters standing on the explosive.
     // This "blocks" some fragments, but does not apply deceleration.
-    visited_cache[src.x][src.y] = 1.0f;
+    visited_cache[src.x() * exp_sy + src.y()] = 1.0f;
 
     // This is used to limit radius
     // By default, the radius is 60, so negative values can be helpful here
     const int offset_distance = 60 - 1 - fragment.range;
-    castLightAll<float, float, shrapnel_calc, shrapnel_check,
-                 update_fragment_cloud, accumulate_fragment_cloud>
-                 ( visited_cache, obstacle_cache, blocked_cache, src.xy(),
-                   offset_distance, fragment.range + 1.0f );
+    static const light_model k_shrapnel_model = {
+        shrapnel_calc, shrapnel_check, update_fragment_cloud, nullptr, nullptr,
+        accumulate_fragment_cloud
+    };
+    castLightAll( visited_cache.data(), obstacle_cache.data(),
+                  _exp_cache.vehicle_obstructed_cache.data(), exp_sx, exp_sy,
+                  src.xy(), offset_distance, fragment.range + 1.0f, k_shrapnel_model );
 
     // Now visited_caches are populated with density and velocity of fragments.
-    for( const tripoint &target : area ) {
-        if( visited_cache[target.x][target.y] <= 0.0f || rl_dist( src, target ) > fragment.range ) {
+    for( const tripoint_bub_ms &target : area ) {
+        if( visited_cache[target.x() * exp_sy + target.y()] <= 0.0f ||
+            rl_dist( src, target ) > fragment.range ) {
             continue;
         }
         auto critter = g->critter_at( target );
-        if( critter && !critter->is_dead_state() ) {
+        if( critter && !is_dead_for_explosion( *critter ) ) {
             // dealt_dag->m.total_damage() == 0 means armor block
             // dealt_dag->m.total_damage() > 0 means took damage
             // Need to diffentiate target among player, npc, and monster
@@ -1146,24 +1342,29 @@ static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
         }
     }
 
-    const tripoint &blast_center = src;
+    const auto &blast_center = src;
     const float raw_blast_radius = fragment.range;
 
-    using dist_point_pair = std::pair<float, tripoint>;
+    using dist_point_pair = std::pair<float, tripoint_bub_ms>;
+    // Z levels are canonically 1.8x larger than x and y, so this is over twice the size
+    // If this is means to account for gravity, it should only apply to positive z.
     const int Z_LEVEL_DIST = 4;
 
     const int z_levels_affected = raw_blast_radius / Z_LEVEL_DIST;
-    const tripoint_range<tripoint> affected_block(
-        blast_center + tripoint( -raw_blast_radius, -raw_blast_radius, -z_levels_affected ),
-        blast_center + tripoint( raw_blast_radius, raw_blast_radius, z_levels_affected )
+    const auto raw_blast_radius_ms = static_cast<int>( raw_blast_radius );
+    const tripoint_range<tripoint_bub_ms> affected_block(
+        blast_center + tripoint_rel_ms( -raw_blast_radius_ms, -raw_blast_radius_ms,
+                                        -z_levels_affected ),
+        blast_center + tripoint_rel_ms( raw_blast_radius_ms, raw_blast_radius_ms,
+                                        z_levels_affected )
     );
 
-    static std::vector<dist_point_pair> blast_map( MAPSIZE_X * MAPSIZE_Y );
-    static std::map<tripoint, nc_color> explosion_colors;
+    static std::vector<dist_point_pair> blast_map;
+    static std::map<tripoint_bub_ms, nc_color> explosion_colors;
     blast_map.clear();
     explosion_colors.clear();
 
-    for( const tripoint &target : affected_block ) {
+    for( const tripoint_bub_ms &target : affected_block ) {
         if( !get_map().inbounds( target ) ) {
             continue;
         }
@@ -1174,7 +1375,7 @@ static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
                                    trig_dist( blast_center, target ) :
                                    square_dist( blast_center, target )
                                );
-        const float z_distance = abs( target.z - blast_center.z );
+        const float z_distance = abs( target.z() - blast_center.z() );
         const float z_aware_distance = distance + ( Z_LEVEL_DIST - 1 ) * z_distance;
         if( z_aware_distance <= raw_blast_radius ) {
             blast_map.emplace_back( z_aware_distance, target );
@@ -1192,13 +1393,13 @@ static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
     int i = 0;
     for( const dist_point_pair &pair : blast_map ) {
         float distance;
-        tripoint position;
-        tripoint last_position = blast_center;
+        tripoint_bub_ms position;
+        auto last_position = blast_center;
         std::tie( distance, position ) = pair;
 
-        const std::vector<tripoint> line_of_movement = line_to( blast_center, position );
+        const std::vector<tripoint_bub_ms> line_of_movement = line_to( blast_center, position );
         const bool has_obstacles = std::any_of( line_of_movement.begin(),
-        line_of_movement.end(), [position, &last_position]( tripoint ray_position ) {
+        line_of_movement.end(), [position, &last_position]( tripoint_bub_ms ray_position ) {
             if( get_map().obstructed_by_vehicle_rotation( last_position, ray_position ) ) {
                 return true;
             }
@@ -1207,7 +1408,7 @@ static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
         } );
 
         // Don't bother animating explosions that are on other levels
-        const bool to_animate = get_player_character().posz() == position.z;
+        const bool to_animate = get_player_character().bub_pos().z() == position.z();
 
         // Animate the explosion by drawing the shock wave rather than the whole explosion
         if( to_animate && distance > animated_explosion_range ) {
@@ -1236,7 +1437,7 @@ static std::map<const Creature *, int> legacy_shrapnel( const tripoint &src,
 }
 
 // (C1001) Compiler Internal Error on Visual Studio 2015 with Update 2
-static std::map<const Creature *, int> legacy_blast( const tripoint &p, const float power,
+static std::map<const Creature *, int> legacy_blast( const tripoint_bub_ms &p, const float power,
         const float radius, const bool fire, Creature *source )
 {
     std::map<const Creature *, int> blasted;
@@ -1256,20 +1457,20 @@ static std::map<const Creature *, int> legacy_blast( const tripoint &p, const fl
     static const int y_offset[10] = { 0, 0, -1, 1, -1,  1, -1, 1, 0, 0 };
     static const int z_offset[10] = { 0, 0,  0, 0,  0,  0,  0, 0, 1, -1 };
     map &here = get_map();
-    const size_t max_index = here.has_zlevels() ? 10 : 8;
+    const size_t max_index = 10;
 
     here.bash( p, fire ? power : ( 2 * power ), true, false, false );
 
-    std::priority_queue< std::pair<float, tripoint>, std::vector< std::pair<float, tripoint> >, pair_greater_cmp_first >
-    open;
-    std::set<tripoint> closed;
-    std::map<tripoint, float> dist_map;
+    std::priority_queue< std::pair<float, tripoint_bub_ms>, std::vector<std::pair<float, tripoint_bub_ms>>, pair_greater_cmp_first >
+            open;
+    std::set<tripoint_bub_ms> closed;
+    std::map<tripoint_bub_ms, float> dist_map;
     open.emplace( 0.0f, p );
     dist_map[p] = 0.0f;
     // Find all points to blast
     while( !open.empty() ) {
         const float distance = open.top().first;
-        const tripoint pt = open.top().second;
+        const auto pt = open.top().second;
         open.pop();
 
         if( closed.contains( pt ) ) {
@@ -1290,7 +1491,7 @@ static std::map<const Creature *, int> legacy_blast( const tripoint &p, const fl
 
         // Iterate over all neighbors. Bash all of them, propagate to some
         for( size_t i = 0; i < max_index; i++ ) {
-            tripoint dest( pt + tripoint( x_offset[i], y_offset[i], z_offset[i] ) );
+            tripoint_bub_ms dest( pt + tripoint( x_offset[i], y_offset[i], z_offset[i] ) );
             if( closed.contains( dest ) || !here.inbounds( dest ) ||
                 here.obstructed_by_vehicle_rotation( pt, dest ) ) {
                 continue;
@@ -1326,7 +1527,7 @@ static std::map<const Creature *, int> legacy_blast( const tripoint &p, const fl
     }
 
     // Draw the explosion
-    std::map<tripoint, nc_color> explosion_colors;
+    std::map<tripoint_bub_ms, nc_color> explosion_colors;
     for( auto &pt : closed ) {
         if( here.impassable( pt ) ) {
             continue;
@@ -1344,9 +1545,9 @@ static std::map<const Creature *, int> legacy_blast( const tripoint &p, const fl
         }
     }
 
-    draw_custom_explosion( g->u.pos(), explosion_colors, "explosion" );
+    draw_custom_explosion( g->u.bub_pos(), explosion_colors, "explosion" );
 
-    for( const tripoint &pt : closed ) {
+    for( const tripoint_bub_ms &pt : closed ) {
         const float force = power * obstacle_blast_percentage( radius, dist_map.at( pt ) );
         if( force < 1.0f ) {
             // Too weak to matter
@@ -1357,12 +1558,6 @@ static std::map<const Creature *, int> legacy_blast( const tripoint &p, const fl
 
         if( fire ) {
             int intensity = 1 + ( force > 10.0f ) + ( force > 30.0f );
-
-            if( !here.has_zlevels() && here.is_outside( pt ) && intensity == 2 ) {
-                // In 3D mode, it would have fire fields above, which would then fall
-                // and fuel the fire on this tile
-                intensity++;
-            }
 
             here.add_field( pt, fd_fire, intensity );
         }
@@ -1427,24 +1622,46 @@ static std::map<const Creature *, int> legacy_blast( const tripoint &p, const fl
 
 void explosion_funcs::regular( const queued_explosion &qe )
 {
-    const tripoint &p = qe.pos;
+    const tripoint_bub_ms &p = qe.pos;
     const explosion_data &ex = qe.exp_data;
     auto &shr = ex.fragment;
 
-    int base_noise = ex.damage;
-    if( shr ) {
-        base_noise = shr.value().impact.total_damage();
-    }
+    cata::run_hooks( "on_explosion_start", [&]( sol::table & params ) {
+        params["pos"] = cata::detail::lua_coords::to_lua( p );
+        params["damage"] = ex.damage;
+        params["radius"] = static_cast<int>( ex.radius );
+        params["fire"] = ex.fire;
+    } );
 
-    const int noise = base_noise / explosion_handler::power_to_dmg_mult * ( ex.fire ? 2 : 10 );
-    if( noise >= 30 ) {
-        sounds::sound( p, noise, sounds::sound_t::combat, _( "a huge explosion!" ), false, "explosion",
-                       "huge" );
-    } else if( noise >= 4 ) {
-        sounds::sound( p, noise, sounds::sound_t::combat, _( "an explosion!" ), false, "explosion",
-                       "default" );
+    // Explosions are very, very loud. A *small* landmine going off is about 155dB 1m away.
+    // An antipersonel grenade/flashbang going off 1m away is about 170-180dB.
+    // Large explosions that generate a blast wave will always be ~191dB after the blast waves ceases being supersonic.
+    int base_noise = ( shr ) ? std::max( ex.damage * 1.0f,
+                                         shr.value().impact.total_damage() ) : ex.damage;
+    // Incendiaries are not as loud.
+    // This puts landmines and standard grenades at 170 dB (90 + 80)
+    // Cap the max volume to 191dB
+    const int noise = std::min( ( base_noise + ( ex.fire ? 70 : 90 ) ), 191 );
+    sound_event se;
+    se.origin = p;
+    se.volume = noise;
+    se.category = sounds::sound_t::combat;
+
+    if( noise >= 180 ) {
+        se.description = _( "a huge explosion!" );
+        se.id = "explosion";
+        se.variant = "huge";
+        sounds::sound( se );
+    } else if( noise >= 120 ) {
+        se.description = _( "an explosion!" );
+        se.id = "explosion";
+        se.variant = "default";
+        sounds::sound( se );
     } else if( noise > 0 ) {
-        sounds::sound( p, 3, sounds::sound_t::combat, _( "a loud pop!" ), false, "explosion", "small" );
+        se.description = _( "a loud pop!" );
+        se.id = "explosion";
+        se.variant = "small";
+        sounds::sound( se );
     }
 
     std::map<const Creature *, int> damaged_by_blast;
@@ -1456,7 +1673,8 @@ void explosion_funcs::regular( const queued_explosion &qe )
         }
         damaged_by_blast = legacy_blast( p, ex.damage, ex.radius, ex.fire, qe.source );
     } else {
-        ExplosionProcess process( p, ex.damage, ex.radius, shr, ex.fire, std::make_optional( qe.source ) );
+        ExplosionProcess process( p, ex.damage, ex.radius, ex.fragment_effect, shr, ex.fire,
+                                  std::make_optional( qe.source ) );
         process.run();
         damaged_by_blast = process.get_blasted();
         damaged_by_shrapnel = process.get_shrapneled();
@@ -1475,14 +1693,14 @@ void explosion_funcs::regular( const queued_explosion &qe )
     const std::function<bool( const Creature & )> &predicate ) {
         if( predicate( *pr.first ) && g->u.sees( *pr.first ) ) {
             const Creature *critter = pr.first;
-            bool blasted = damaged_by_blast.find( critter ) != damaged_by_blast.end();
-            bool shredded = damaged_by_shrapnel.find( critter ) != damaged_by_shrapnel.end();
+            bool blasted = damaged_by_blast.contains( critter );
+            bool shredded = damaged_by_shrapnel.contains( critter );
             std::string cause_description = ( blasted && shredded ) ? _( "the explosion and shrapnel" ) :
                                             blasted ? _( "the explosion" ) :
                                             _( "the shrapnel" );
             std::string damage_description = ( pr.second > 0 ) ?
                                              string_format( _( "taking %d damage" ), pr.second ) :
-                                             _( "but takes no damage" );
+                                             critter->is_player() ? _( "but take no damage" ) : _( "but takes no damage" );
             if( critter->is_player() ) {
                 add_msg( _( "You are hit by %s, %s." ),
                          cause_description, damage_description );
@@ -1516,7 +1734,7 @@ void explosion_funcs::regular( const queued_explosion &qe )
     }
 }
 
-void flashbang( const tripoint &p, bool player_immune, const std::string &exp_name )
+void flashbang( const tripoint_bub_ms &p, bool player_immune, const std::string &exp_name )
 {
     // flashbangs cannot kill, so skip the source
     queued_explosion qe( p, ExplosionType::Flashbang, nullptr );
@@ -1527,29 +1745,19 @@ void flashbang( const tripoint &p, bool player_immune, const std::string &exp_na
 
 void explosion_funcs::flashbang( const queued_explosion &qe )
 {
-    const tripoint &p = qe.pos;
+    const tripoint_bub_ms &p = qe.pos;
     map &here = get_map();
 
     draw_explosion( p, 8, c_white, qe.graphics_name );
-    int dist = rl_dist( g->u.pos(), p );
+    int dist = rl_dist( g->u.bub_pos(), p );
     if( dist <= 8 && qe.affects_player ) {
-        if( !g->u.has_bionic( bio_ears ) && !g->u.is_wearing( itype_rm13_armor_on ) ) {
-            g->u.add_effect( effect_deaf, time_duration::from_turns( 40 - dist * 4 ) );
-        }
-        if( here.sees( g->u.pos(), p, 8 ) ) {
+        // Deafening is now handled by the sound code.
+        if( here.sees( g->u.bub_pos(), p, 8 ) ) {
             int flash_mod = 0;
-            if( g->u.has_trait( trait_PER_SLIME ) ) {
-                if( one_in( 2 ) ) {
-                    flash_mod = 3; // Yay, you weren't looking!
-                }
-            } else if( g->u.has_trait( trait_PER_SLIME_OK ) ) {
-                flash_mod = 8; // Just retract those and extrude fresh eyes
-            } else if( g->u.has_bionic( bio_sunglasses ) ||
-                       g->u.is_wearing( itype_rm13_armor_on ) ) {
-                flash_mod = 6;
-            } else if( g->u.worn_with_flag( flag_BLIND ) ||
-                       g->u.worn_with_flag( flag_FLASH_PROTECTION ) ) {
-                flash_mod = 3; // Not really proper flash protection, but better than nothing
+            flash_mod = g->u.bonus_from_enchantments( 0, ench_val_FLASH_PROTECTION );
+            if( g->u.worn_with_flag( flag_BLIND ) ||  g->u.worn_with_flag( flag_FLASH_PROTECTION ) ) {
+                // Not really proper flash protection, but better than nothing
+                flash_mod = std::max( flash_mod, 3 );
             }
             g->u.add_env_effect( effect_blind, body_part_eyes, ( 12 - flash_mod - dist ) / 2,
                                  time_duration::from_turns( 10 - dist ) );
@@ -1560,12 +1768,12 @@ void explosion_funcs::flashbang( const queued_explosion &qe )
             continue;
         }
         // TODO: can the following code be called for all types of creatures
-        dist = rl_dist( critter.pos(), p );
+        dist = rl_dist( critter.bub_pos(), p );
         if( dist <= 8 ) {
             if( dist <= 4 ) {
                 critter.add_effect( effect_stunned, time_duration::from_turns( 10 - dist ) );
             }
-            if( critter.has_flag( MF_SEES ) && here.sees( critter.pos(), p, 8 ) ) {
+            if( critter.has_flag( MF_SEES ) && here.sees( critter.bub_pos(), p, 8 ) ) {
                 critter.add_effect( effect_blind, time_duration::from_turns( 18 - dist ) );
             }
             if( critter.has_flag( MF_HEARS ) ) {
@@ -1573,11 +1781,18 @@ void explosion_funcs::flashbang( const queued_explosion &qe )
             }
         }
     }
-    sounds::sound( p, 12, sounds::sound_t::combat, _( "a huge boom!" ), false, "misc", "flashbang" );
-    // TODO: Blind/deafen NPC
+    sound_event se;
+    se.origin = p;
+    se.volume = 180;
+    se.category = sounds::sound_t::combat;
+    se.description = _( "a huge boom!" );
+    se.id = "misc";
+    se.variant = "flashbang";
+    sounds::sound( se );
+    // TODO: Blind NPC. Deafening should be handled by NPC sound react.
 }
 
-void shockwave( const tripoint &p, const shockwave_data &sw, const std::string &exp_name,
+void shockwave( const tripoint_bub_ms &p, const shockwave_data &sw, const std::string &exp_name,
                 Creature *source )
 {
     queued_explosion qe( p, ExplosionType::Shockwave, source );
@@ -1588,43 +1803,48 @@ void shockwave( const tripoint &p, const shockwave_data &sw, const std::string &
 
 void explosion_funcs::shockwave( const queued_explosion &qe )
 {
-    const tripoint &p = qe.pos;
+    const tripoint_bub_ms &p = qe.pos;
     const shockwave_data &sw = qe.swave_data;
 
     draw_explosion( p, sw.radius, c_blue, qe.graphics_name );
 
-    sounds::sound( p, sw.force * sw.force * sw.dam_mult / 2, sounds::sound_t::combat, _( "Crack!" ),
-                   false,
-                   "misc", "shockwave" );
+    sound_event se;
+    se.origin = p;
+    se.volume = sw.force * sw.force * ( sw.dam_mult / 2 );
+    se.category = sounds::sound_t::combat;
+    se.description = _( "Crack!" );
+    se.id = "misc";
+    se.variant = "shockwave";
+    sounds::sound( se );
 
     for( monster &critter : g->all_monsters() ) {
-        if( critter.posz() != p.z ) {
+        if( critter.bub_pos().z() != p.z() ) {
             continue;
         }
-        if( rl_dist( critter.pos(), p ) <= sw.radius ) {
+        if( rl_dist( critter.bub_pos(), p ) <= sw.radius ) {
             add_msg( _( "%s is caught in the shockwave!" ), critter.name() );
-            g->knockback( p, critter.pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
+            g->knockback( p, critter.bub_pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
         }
     }
     // TODO: combine the two loops and the case for g->u using all_creatures()
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.posz() != p.z ) {
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.bub_pos().z() != p.z() ) {
             continue;
         }
-        if( rl_dist( guy.pos(), p ) <= sw.radius ) {
-            add_msg( _( "%s is caught in the shockwave!" ), guy.name );
-            g->knockback( p, guy.pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
+        if( rl_dist( npc_.bub_pos(), p ) <= sw.radius ) {
+            add_msg( _( "%s is caught in the shockwave!" ), npc_.name );
+            g->knockback( p, npc_.bub_pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
         }
     }
-    if( rl_dist( g->u.pos(), p ) <= sw.radius && sw.affects_player &&
+    if( rl_dist( g->u.bub_pos(), p ) <= sw.radius && sw.affects_player &&
         ( !g->u.has_trait( trait_LEG_TENT_BRACE ) || g->u.footwear_factor() == 1 ||
           ( g->u.footwear_factor() == .5 && one_in( 2 ) ) ) ) {
         add_msg( m_bad, _( "You're caught in the shockwave!" ) );
-        g->knockback( p, g->u.pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
+        g->knockback( p, g->u.bub_pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
     }
 }
 
-void scrambler_blast( const tripoint &p )
+void scrambler_blast( const tripoint_bub_ms &p )
 {
     if( monster *const mon_ptr = g->critter_at<monster>( p ) ) {
         monster &critter = *mon_ptr;
@@ -1636,12 +1856,25 @@ void scrambler_blast( const tripoint &p )
     }
 }
 
-void emp_blast( const tripoint &p )
+void emp_blast( const tripoint_bub_ms &p )
 {
     map &here = get_map();
     Character &u = get_player_character();
-    const bool sight = u.sees( p );
-    if( here.has_flag( "CONSOLE", p ) ) {
+    const auto terrain = here.ter( p );
+    const auto console = here.has_flag( flag_CONSOLE, p );
+    const auto card_reader = is_emp_card_reader( terrain );
+    auto *const mon_ptr = g->critter_at<monster>( p );
+    const auto player_here = u.bub_pos() == p;
+    const auto has_items = here.has_items( p );
+
+    if( !console && !card_reader && mon_ptr == nullptr && !player_here && !has_items ) {
+        return;
+    }
+
+    const auto needs_sight = console || card_reader || mon_ptr != nullptr;
+    const bool sight = needs_sight && u.sees( p );
+
+    if( console ) {
         if( sight ) {
             add_msg( _( "The %s is rendered non-functional!" ), here.tername( p ) );
         }
@@ -1649,9 +1882,8 @@ void emp_blast( const tripoint &p )
         return;
     }
     // TODO: More terrain effects.
-    if( here.ter( p ) == t_card_science || here.ter( p ) == t_card_military ||
-        here.ter( p ) == t_card_industrial ) {
-        int rn = rng( 1, 100 );
+    if( card_reader ) {
+        const int rn = rng( 1, 100 );
         if( rn > 92 || rn < 40 ) {
             if( sight ) {
                 add_msg( _( "The card reader is rendered non-functional." ) );
@@ -1662,9 +1894,10 @@ void emp_blast( const tripoint &p )
             if( sight ) {
                 add_msg( _( "The nearby doors slide open!" ) );
             }
-            for( int i = -3; i <= 3; i++ ) {
-                for( int j = -3; j <= 3; j++ ) {
-                    tripoint p2 = p + tripoint( i, j, 0 );
+            using namespace std::views;
+            for( const int i : iota( -3, 4 ) ) {
+                for( const int j : iota( -3, 4 ) ) {
+                    const auto p2 = p + tripoint( i, j, 0 );
                     if( here.ter( p2 ) == t_door_metal_locked ) {
                         here.ter_set( p2, t_floor );
                     }
@@ -1677,7 +1910,7 @@ void emp_blast( const tripoint &p )
             }
         }
     }
-    if( monster *const mon_ptr = g->critter_at<monster>( p ) ) {
+    if( mon_ptr != nullptr ) {
         monster &critter = *mon_ptr;
         if( critter.has_flag( MF_ELECTRONIC ) ) {
             int deact_chance = 0;
@@ -1737,7 +1970,7 @@ void emp_blast( const tripoint &p )
             add_msg( _( "The %s is unaffected by the EMP blast." ), critter.name() );
         }
     }
-    if( u.pos() == p ) {
+    if( u.bub_pos() == p ) {
         if( u.get_power_level() > 0_kJ ) {
             add_msg( m_bad, _( "The EMP blast drains your power." ) );
             int max_drain = ( u.get_power_level() > 1000_kJ ? 1000 : units::to_kilojoule(
@@ -1756,15 +1989,17 @@ void emp_blast( const tripoint &p )
         }
     }
     // Drain any items of their battery charge
-    for( auto &it : here.i_at( p ) ) {
-        if( it->is_tool() && it->ammo_current() == itype_battery ) {
-            it->charges = 0;
+    if( here.has_items( p ) ) {
+        for( auto &it : here.i_at( p ) ) {
+            if( it->is_tool() && it->ammo_current() == itype_battery ) {
+                it->charges = 0;
+            }
         }
     }
     // TODO: Drain NPC energy reserves
 }
 
-void resonance_cascade( const tripoint &p )
+void resonance_cascade( const tripoint_bub_ms &p )
 {
     get_explosion_queue().add( queued_explosion( p, ExplosionType::ResonanceCascade, nullptr ) );
 }
@@ -1772,26 +2007,28 @@ void resonance_cascade( const tripoint &p )
 void explosion_funcs::resonance_cascade( const queued_explosion &qe )
 {
     map &here = get_map();
-    const tripoint &p = qe.pos;
+    const tripoint_bub_ms &p = qe.pos;
 
-    const time_duration maxglow = time_duration::from_turns( 100 - 5 * trig_dist( p, g->u.pos() ) );
+    const time_duration maxglow = time_duration::from_turns( 100 - 5 * trig_dist( p, g->u.bub_pos() ) );
     if( maxglow > 0_turns ) {
         const time_duration minglow = std::max( 0_turns, time_duration::from_turns( 60 - 5 * trig_dist( p,
-                                                g->u.pos() ) ) );
+                                                g->u.bub_pos() ) ) );
         g->u.add_effect( effect_teleglow, rng( minglow, maxglow ) * 100 );
     }
 
-    constexpr half_open_rectangle<point> map_bounds( point_zero, point( MAPSIZE_X, MAPSIZE_Y ) );
-    constexpr point cascade_reach( 8, 8 );
+    const auto &qe_cache = get_map().access_cache( p.z() );
+    const half_open_rectangle<point_bub_ms> map_bounds( point_bub_ms::zero(),
+            point_bub_ms( qe_cache.cache_x, qe_cache.cache_y ) );
+    constexpr point_rel_ms cascade_reach( 8, 8 );
 
-    point start = clamp( p.xy() - cascade_reach, map_bounds );
-    point end = clamp( p.xy() + cascade_reach, map_bounds );
+    auto start = clamp( p.xy() - cascade_reach, map_bounds );
+    auto end = clamp( p.xy() + cascade_reach, map_bounds );
 
     std::vector<int> rolls;
 
-    tripoint dest = p;
-    for( dest.y = start.y; dest.y < end.y; dest.y++ ) {
-        for( dest.x = start.x; dest.x < end.x; dest.x++ ) {
+    auto dest = p;
+    for( dest.y() = start.y(); dest.y() < end.y(); dest.y()++ ) {
+        for( dest.x() = start.x(); dest.x() < end.x(); dest.x()++ ) {
             switch( rng( 0, 80 ) ) {
                 case 1:
                 case 2:
@@ -1842,8 +2079,10 @@ void explosion_funcs::resonance_cascade( const queued_explosion &qe )
                 case 13:
                 case 14:
                 case 15: {
-                    MonsterGroupResult spawn_details = MonsterGroupManager::GetResultFromGroup( GROUP_NETHER );
-                    g->place_critter_at( spawn_details.name, dest );
+                    auto spawn_details_vec = MonsterGroupManager::GetResultFromGroup( GROUP_NETHER );
+                    for( auto spawn_details : spawn_details_vec ) {
+                        g->place_critter_at( spawn_details.name, dest );
+                    }
                     break;
                 }
                 case 16:
@@ -1893,9 +2132,25 @@ explosion_queue &get_explosion_queue()
 
 void explosion_queue::execute()
 {
-    while( !elems.empty() ) {
+    // Drain deferral (issue #9696) -- the primary fix. An item being processed can
+    // be detached but still in the map stack; a re-entrant drain (e.g. an EMP
+    // bomb's blast killing a searchlight) would re-detonate it forever. Defer to
+    // the turn-loop drain, which runs after processing (same turn).
+    if( drains_deferred() ) {
+        deferred_drain_requested = true;
+        return;
+    }
+    // Any real drain satisfies a pending suppressed request.
+    deferred_drain_requested = false;
+
+    // Per-drain backstop (not the #9696 fix): cap one runaway drain that re-feeds
+    // its own queue. Per drain, not per turn, so it never drops a later,
+    // independently-queued explosion.
+    explosion_count = 0;
+    while( !elems.empty() && explosion_count < max_pending_explosions ) {
         queued_explosion exp = std::move( elems.front() );
         elems.pop_front();
+        explosion_count++;
         switch( exp.type ) {
             case ExplosionType::Regular:
                 explosion_funcs::regular( exp );
@@ -1913,6 +2168,14 @@ void explosion_queue::execute()
                 debugmsg( "Explosion type not implemented." );
                 break;
         }
+    }
+    if( !elems.empty() ) {
+        // Leftovers mean the loop stopped at the per-drain cap (a runaway): drop
+        // them to avoid an OOM/hang and report once.
+        const auto dropped = static_cast<int>( elems.size() );
+        elems.clear();
+        debugmsg( "Explosion queue exceeded the per-drain cap of %d; dropped %d "
+                  "queued explosions to avoid a hang.", max_pending_explosions, dropped );
     }
 }
 

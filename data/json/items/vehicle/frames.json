@@ -101,7 +101,7 @@
     "type": "GENERIC",
     "id": "frame_plastic",
     "name": { "str": "plastic frame" },
-    "description": "A large frame made of plastic.  Useful for cheap and lightweight vehicles.",
+    "description": "A large  foldable frame made of plastic.  Useful for cheap and lightweight vehicles.",
     "weight": "2500 g",
     "color": "brown",
     "material": [ "plastic" ],
@@ -113,7 +113,7 @@
     "type": "GENERIC",
     "id": "frame_carbon",
     "name": { "str": "carbon fiber frame" },
-    "description": "A large frame made of plastic.  Useful for lightweight yet sturdy vehicles.",
+    "description": "A large foldable frame made from sheets of carbon fiber.  Useful for lightweight yet sturdy vehicles.",
     "weight": "1500 g",
     "color": "brown",
     "material": [ "carbon_fiber" ],
@@ -132,8 +132,8 @@
     "color": "brown",
     "material": [ "wood" ],
     "volume": "8750 ml",
-    "price": 1000,
-    "price_postapoc": 50,
+    "price": "10 USD",
+    "price_postapoc": "50 cent",
     "copy-from": "foldframe"
   }
 ]

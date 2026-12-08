@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "enums.h"
 
 struct layer_details {

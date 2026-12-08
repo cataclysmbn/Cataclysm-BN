@@ -18,7 +18,17 @@
             "prob": 20
           },
           { "item": "cigar", "prob": 5, "charges": [ 1, 1 ] },
-          { "item": "joint", "prob": 5 }
+          { "item": "joint", "prob": 5 },
+          { "item": "blunt", "prob": 5 },
+          {
+            "collection": [
+              { "item": "weed", "charges-min": 1, "charges-max": 20 },
+              {
+                "distribution": [ { "item": "rolling_paper", "prob": 70, "charges-min": 1, "charges-max": 30 }, { "item": "pipe_glass", "prob": 30 } ]
+              }
+            ],
+            "prob": 20
+          }
         ]
       },
       { "distribution": [ { "item": "lighter" }, { "item": "matches", "charges-min": 1, "charges-max": 20 } ] }
@@ -27,8 +37,14 @@
   {
     "id": "stoner",
     "type": "item_group",
-    "//": "Processed weed and weed accessories",
-    "items": [ [ "joint", 100 ], [ "joint_roach", 20 ], [ "pipe_glass", 10 ] ]
+    "//": "Processed weed and weed accessories found on bodies",
+    "items": [
+      [ "joint_roach", 50 ],
+      [ "blunt_roach", 50 ],
+      { "item": "chem_butane", "prob": 50, "container-item": "bottle_plastic" },
+      { "group": "weed_accessories", "prob": 200 },
+      { "group": "dispensary", "prob": 200 }
+    ]
   },
   {
     "id": "silverware",
@@ -148,9 +164,9 @@
     "entries": [
       { "item": "copper", "charges": [ 800, 3200 ], "prob": 70 },
       { "item": "lead", "charges": [ 800, 3200 ], "prob": 10 },
-      { "item": "tin", "charges": [ 800, 3200 ], "prob": 10 },
+      { "item": "tin", "charges": [ 400, 1600 ], "prob": 10 },
       { "item": "silver_small", "charges": [ 400, 1600 ], "prob": 5 },
-      { "item": "gold_small", "charges": [ 400, 1600 ], "prob": 5 }
+      { "item": "gold_small", "charges": [ 200, 800 ], "prob": 5 }
     ]
   },
   {
@@ -173,16 +189,17 @@
       { "group": "elecsto_stor", "count": [ 1, 2 ], "prob": 30 },
       { "item": "money_bundle", "count": [ 1, 10 ], "prob": 20 },
       { "item": "survnote", "prob": 10 },
+      { "item": "survivormap", "prob": 1 },
       { "item": "flyer", "count": [ 1, 10 ], "prob": 30 },
       { "item": "character_sheet", "count": [ 1, 2 ], "prob": 5 },
       { "item": "phonebook", "prob": 10 },
       { "item": "magic_8_ball", "prob": 5 },
       { "item": "family_photo", "prob": 5 },
       { "item": "coin_quarter", "prob": 5 },
-      { "item": "mobile_memory_card_used", "count": [ 1, 4 ], "prob": 15 },
+      { "group": "digital_storage_media", "count": [ 1, 4 ], "prob": 15 },
       { "item": "RPG_die", "prob": 5 },
       { "item": "metal_RPG_die", "prob": 1 },
-      { "item": "mobile_memory_card_encrypted", "count": [ 1, 2 ], "prob": 15 }
+      { "group": "digital_storage_media_encrypted", "count": [ 1, 2 ], "prob": 15 }
     ]
   },
   {
@@ -220,10 +237,10 @@
       { "item": "light_plus_battery_cell", "charges": 150 },
       { "item": "light_plus_battery_cell", "charges": 150, "container-item": "flashlight" },
       { "item": "light_plus_battery_cell", "charges": 150, "container-item": "radio" },
-      { "item": "lighter", "charges": 100 },
+      { "item": "lighter", "charges": 25 },
       { "item": "pockknife" },
       { "item": "multitool" },
-      { "item": "1st_aid" },
+      { "item": "1st_aid_ifak" },
       { "item": "rollmat" },
       { "item": "sleeping_bag_roll" },
       { "item": "ear_plugs" },
@@ -231,6 +248,47 @@
       { "item": "mre_macaronimarinara_box" },
       { "item": "mre_meatball_box" },
       { "item": "water_clean", "count": 2, "charges": 2, "container-item": "bottle_plastic" }
+    ]
+  },
+  {
+    "id": "individual_first_aid_kit",
+    "type": "item_group",
+    "subtype": "collection",
+    "items": [
+      { "item": "medical_tape", "charges": 20 },
+      { "item": "bfipowder", "charges": 4, "container-item": "bag_zipper_small" },
+      { "item": "quikclot", "charges": 3, "container-item": "bag_zipper_small" },
+      { "item": "bandages", "charges": 3 },
+      { "item": "medical_gauze", "charges": 3 }
+    ]
+  },
+  {
+    "id": "pocket_first_aid_kit",
+    "type": "item_group",
+    "subtype": "collection",
+    "items": [
+      { "item": "medical_tape", "charges": 20 },
+      { "item": "disinfectant", "charges": 10, "container-item": "bottle_plastic_small" },
+      { "item": "bandages", "charges": 6 },
+      { "item": "medical_gauze", "charges": 6 },
+      { "item": "booklet_firstaid" }
+    ]
+  },
+  {
+    "id": "deluxe_first_aid_kit",
+    "type": "item_group",
+    "subtype": "collection",
+    "items": [
+      { "item": "medical_tape", "charges": 20 },
+      { "item": "aspirin", "charges": 10 },
+      { "item": "disinfectant", "charges": 10, "container-item": "bottle_plastic_small" },
+      { "item": "saline", "charges": 5 },
+      { "item": "bandages", "charges": 6 },
+      { "item": "medical_gauze", "charges": 6 },
+      { "item": "gloves_medical" },
+      { "item": "mask_dust" },
+      { "item": "scissors" },
+      { "item": "booklet_firstaid" }
     ]
   },
   {
@@ -262,10 +320,11 @@
     "type": "item_group",
     "id": "maps",
     "items": [
-      { "item": "roadmap", "prob": 25 },
-      { "item": "touristmap", "prob": 25 },
-      { "item": "regionaltransportmap", "prob": 25 },
-      { "item": "survivormap", "prob": 25 }
+      { "item": "roadmap", "prob": 30 },
+      { "item": "touristmap", "prob": 30 },
+      { "item": "regionaltransportmap", "prob": 30 },
+      { "item": "survivormap", "prob": 10 },
+      { "item": "cavemap", "prob": 10 }
     ]
   },
   {
@@ -330,6 +389,33 @@
       { "item": "beer", "prob": 80 },
       { "item": "fruit_wine", "prob": 40 },
       { "item": "brandy", "prob": 20 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "geode_contents",
+    "//": "Ah yes, geodes, natures gacha ball.",
+    "subtype": "distribution",
+    "entries": [
+      { "item": "gold_ore", "prob": 10, "count": [ 1, 3 ] },
+      { "item": "silver_ore", "prob": 10, "count": [ 1, 3 ] },
+      { "item": "lead_ore", "prob": 15, "count": [ 3, 5 ] },
+      { "item": "tin_ore", "prob": 15, "count": [ 3, 6 ] },
+      { "item": "copper_ore", "prob": 15, "count": [ 3, 6 ] },
+      { "item": "iron_ore", "prob": 15, "count": [ 3, 6 ] },
+      { "item": "citrine", "prob": 1, "count": 1 },
+      { "item": "diamond", "prob": 1, "count": 1 },
+      { "item": "emerald", "prob": 1, "count": 1 },
+      { "item": "peridot", "prob": 1, "count": 1 },
+      { "item": "amethyst", "prob": 1, "count": 1 },
+      { "item": "sapphire", "prob": 1, "count": 1 },
+      { "item": "aquamarine", "prob": 1, "count": 1 },
+      { "item": "blue_topaz", "prob": 1, "count": 1 },
+      { "item": "tourmaline", "prob": 1, "count": 1 },
+      { "item": "alexandrite", "prob": 1, "count": 1 },
+      { "item": "opal", "prob": 1, "count": 1 },
+      { "item": "ruby", "prob": 1, "count": 1 },
+      { "item": "garnet", "prob": 1, "count": 1 }
     ]
   }
 ]

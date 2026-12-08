@@ -1,5 +1,6 @@
 #include "npc_class.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <list>
 #include <algorithm>
@@ -8,13 +9,15 @@
 #include <set>
 #include <utility>
 
+#include "utils/assign.h"
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item_group.h"
 #include "mutation.h"
 #include "rng.h"
 #include "skill.h"
 #include "trait_group.h"
+#include "type_id_implement.h"
 #include "json.h"
 
 static const std::array<npc_class_id, 19> legacy_ids = {{
@@ -60,34 +63,12 @@ npc_class_id NC_BARTENDER( "NC_BARTENDER" );
 npc_class_id NC_JUNK_SHOPKEEP( "NC_JUNK_SHOPKEEP" );
 npc_class_id NC_HALLU( "NC_HALLU" );
 
-generic_factory<npc_class> npc_class_factory( "npc_class" );
+generic_factory<npc_class> npc_class_factory( "NPC classes", "npc_class" );
 
-/** @relates string_id */
-template<>
-const npc_class &string_id<npc_class>::obj() const
-{
-    return npc_class_factory.obj( *this );
-}
-
-/** @relates string_id */
-template<>
-bool string_id<npc_class>::is_valid() const
-{
-    return npc_class_factory.is_valid( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( npc_class, npc_class_factory );
 
 npc_class::npc_class() : id( NC_NONE )
 {
-}
-
-void npc_class::load_npc_class( const JsonObject &jo, const std::string &src )
-{
-    npc_class_factory.load( jo, src );
-}
-
-void npc_class::reset_npc_classes()
-{
-    npc_class_factory.reset();
 }
 
 // Copies the value under the key "ALL" to all unassigned skills
@@ -110,19 +91,44 @@ void apply_all_to_unassigned( T &skills )
     }
 }
 
-void npc_class::finalize_all()
+void npc_class::check() const
 {
-    for( auto &cl_const : npc_class_factory.get_all() ) {
-        auto &cl = const_cast<npc_class &>( cl_const );
-        apply_all_to_unassigned( cl.skills );
-        apply_all_to_unassigned( cl.bonus_skills );
+    if( !item_group::group_is_defined( shopkeeper_item_group ) ) {
+        debugmsg( "Missing shopkeeper item group %s", shopkeeper_item_group.c_str() );
+    }
 
-        for( const auto &pr : cl.bonus_skills ) {
-            if( !cl.skills.contains( pr.first ) ) {
-                cl.skills[ pr.first ] = pr.second;
-            } else {
-                cl.skills[ pr.first ] = cl.skills[ pr.first ] + pr.second;
-            }
+    if( worn_override && !item_group::group_is_defined( worn_override ) ) {
+        debugmsg( "Missing worn override item group %s", worn_override.c_str() );
+    }
+
+    if( carry_override && !item_group::group_is_defined( carry_override ) ) {
+        debugmsg( "Missing carry override item group %s", carry_override.c_str() );
+    }
+
+    if( weapon_override && !item_group::group_is_defined( weapon_override ) ) {
+        debugmsg( "Missing weapon override item group %s", weapon_override.c_str() );
+    }
+
+    for( const auto &pr : skills ) {
+        if( !pr.first.is_valid() ) {
+            debugmsg( "Invalid skill %s", pr.first.c_str() );
+        }
+    }
+
+    if( !traits.is_valid() ) {
+        debugmsg( "Trait group %s is undefined", traits.c_str() );
+    }
+}
+void npc_class::finalize()
+{
+    apply_all_to_unassigned( skills );
+    apply_all_to_unassigned( bonus_skills );
+
+    for( const auto &pr : bonus_skills ) {
+        if( !skills.contains( pr.first ) ) {
+            skills[ pr.first ] = pr.second;
+        } else {
+            skills[ pr.first ] = skills[ pr.first ] + pr.second;
         }
     }
 }
@@ -132,34 +138,6 @@ void npc_class::check_consistency()
     for( const auto &legacy : legacy_ids ) {
         if( !npc_class_factory.is_valid( legacy ) ) {
             debugmsg( "Missing legacy npc class %s", legacy.c_str() );
-        }
-    }
-
-    for( auto &cl : npc_class_factory.get_all() ) {
-        if( !item_group::group_is_defined( cl.shopkeeper_item_group ) ) {
-            debugmsg( "Missing shopkeeper item group %s", cl.shopkeeper_item_group.c_str() );
-        }
-
-        if( cl.worn_override && !item_group::group_is_defined( cl.worn_override ) ) {
-            debugmsg( "Missing worn override item group %s", cl.worn_override.c_str() );
-        }
-
-        if( cl.carry_override && !item_group::group_is_defined( cl.carry_override ) ) {
-            debugmsg( "Missing carry override item group %s", cl.carry_override.c_str() );
-        }
-
-        if( cl.weapon_override && !item_group::group_is_defined( cl.weapon_override ) ) {
-            debugmsg( "Missing weapon override item group %s", cl.weapon_override.c_str() );
-        }
-
-        for( const auto &pr : cl.skills ) {
-            if( !pr.first.is_valid() ) {
-                debugmsg( "Invalid skill %s", pr.first.c_str() );
-            }
-        }
-
-        if( !cl.traits.is_valid() ) {
-            debugmsg( "Trait group %s is undefined", cl.traits.c_str() );
         }
     }
 }
@@ -247,6 +225,7 @@ void npc_class::load( const JsonObject &jo, const std::string & )
     optional( jo, was_loaded, "worn_override", worn_override );
     optional( jo, was_loaded, "carry_override", carry_override );
     optional( jo, was_loaded, "weapon_override", weapon_override );
+    assign( jo, "lua_ai", lua_ai );
 
     if( jo.has_member( "traits" ) ) {
         traits = trait_group::load_trait_group( jo.get_member( "traits" ), "collection" );
@@ -275,8 +254,8 @@ void npc_class::load( const JsonObject &jo, const std::string & )
             &p ) {
                 return p.second.id == mutation;
             };
-            if( std::find_if( mutation_categories.begin(), mutation_categories.end(),
-                              category_match ) == mutation_categories.end() ) {
+            if( std::ranges::find_if( mutation_categories,
+                                      category_match ) == mutation_categories.end() ) {
                 debugmsg( "Unrecognized mutation category %s", mutation.str() );
                 continue;
             }

@@ -6,8 +6,8 @@
     "name": { "str": "tube 40mm launcher" },
     "description": "A simple, home-made grenade launcher.  Basically a tube with a pin firing mechanism to activate the grenade.",
     "weight": "2267 g",
-    "volume": "1250 ml",
-    "barrel_length": "250 ml",
+    "volume": "1500 ml",
+    "barrel_volume": "250 ml",
     "price": "400 USD",
     "price_postapoc": "750 cent",
     "material": [ "steel", "wood" ],
@@ -43,6 +43,7 @@
     "dispersion": 270,
     "durability": 9,
     "clip_size": 1,
+    "loudness": 12,
     "reload": 150
   },
   {
@@ -53,8 +54,8 @@
     "name": { "str": "M79 launcher" },
     "description": "A widely-used grenade launcher that first saw use by American forces in the Vietnam War.  Though mostly replaced by more modern launchers, the M79 still sees use with many units worldwide.",
     "weight": "2930 g",
-    "volume": "1 L",
-    "barrel_length": "250 ml",
+    "volume": "1300 ml",
+    "barrel_volume": "250 ml",
     "price": "4 kUSD",
     "price_postapoc": "25 USD",
     "material": [ "steel", "wood" ],
@@ -66,6 +67,7 @@
     "valid_mod_locations": [
       [ "accessories", 2 ],
       [ "barrel", 1 ],
+      [ "bore", 1 ],
       [ "sights", 1 ],
       [ "sling", 1 ],
       [ "grip", 1 ],
@@ -82,7 +84,7 @@
     "description": "The Milkor Multi-Grenade Launcher is designed to compensate for the drawback of single-shot grenade launchers by allowing sustained heavy firepower.  However, it is still slow to reload and must be used with careful planning.",
     "weight": "5300 g",
     "volume": "2250 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "10400 USD",
     "price_postapoc": "50 USD",
     "material": "steel",
@@ -93,13 +95,15 @@
     "valid_mod_locations": [
       [ "accessories", 2 ],
       [ "barrel", 1 ],
+      [ "bore", 1 ],
       [ "sights", 1 ],
       [ "sling", 1 ],
       [ "grip", 1 ],
       [ "rail", 1 ],
       [ "stock", 1 ],
       [ "underbarrel", 1 ]
-    ]
+    ],
+    "default_mods": [ "folding_stock" ]
   },
   {
     "id": "rm802",
@@ -107,7 +111,7 @@
     "type": "GUN",
     "name": { "str": "RM802 grenade launcher" },
     "//": "Either Rivtech or milspec would make it Expensive.  Combined, you could buy a half-decent car for the price.",
-    "description": "The Rivtech RM802 pump-action 40mm grenade launcher was designed to be a step ahead of single-shot grenade launchers by allowing sustained heavy firepower.  However, its capacity is fairly limited so it must be used with careful planning.",
+    "description": "The Rivtech RM802 pump-action 40mm grenade launcher was designed to be a step ahead of single-shot grenade launchers by allowing sustained heavy firepower, and its durable alloy receiver allows it to even fire high-velocity 40x53mm shells in a pinch.  However, its capacity is fairly limited so it must be used with careful planning.",
     "weight": "3120 g",
     "volume": "1500 ml",
     "price": "29200 USD",
@@ -115,10 +119,11 @@
     "to_hit": -1,
     "bashing": 8,
     "material": [ "superalloy", "ceramic" ],
-    "ammo": "40x46mm",
+    "ammo": [ "40x46mm", "40x53mm" ],
     "dispersion": 140,
     "durability": 9,
     "clip_size": 4,
+    "loudness": -20,
     "valid_mod_locations": [
       [ "accessories", 4 ],
       [ "brass catcher", 1 ],
@@ -142,7 +147,7 @@
     "price_postapoc": "1750 cent",
     "modes": [ [ "DEFAULT", "single", 1, "NPC_AVOID" ], [ "MULTI", "multi", 3, [ "NPC_AVOID", "SIMULTANEOUS" ] ] ],
     "proportional": { "weight": 1.5, "volume": 1.8, "price": 2 },
-    "barrel_length": "500 ml"
+    "barrel_volume": "500 ml"
   },
   {
     "id": "pseudo_m203",
@@ -173,7 +178,7 @@
     "copy-from": "launcher_base",
     "type": "GUN",
     "name": { "str": "deployed grenade launcher" },
-    "description": "A grenade launcher mounted onto your right-hand wrist.  It contains integrated ballistic calculator and quick load mechanism.  Adaptive caliber allow to load most types grenades.",
+    "description": "A grenade launcher mounted onto your right-hand wrist.  It contains an integrated ballistic calculator and a quick load mechanism.  Its adaptive caliber allows most types of grenades to be loaded.",
     "volume": "2250 ml",
     "price": "0 cent",
     "to_hit": -2,
@@ -186,6 +191,7 @@
     "durability": 6,
     "clip_size": 3,
     "reload": 150,
+    "loudness": -20,
     "flags": [ "NEVER_JAMS", "NO_UNWIELD", "TRADER_AVOID", "RELOAD_ONE" ]
   }
 ]

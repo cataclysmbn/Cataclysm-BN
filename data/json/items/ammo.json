@@ -8,8 +8,8 @@
     "name": { "str": "battery", "str_pl": "batteries" },
     "symbol": "=",
     "color": "yellow",
-    "description": "Some free-floating battery charge.  This can be reloaded into rechargable battery cells, but can never be unloaded.",
-    "flags": [ "TRADER_AVOID" ],
+    "description": "Some free-floating battery charge.  Can't be unloaded.",
+    "flags": [ "TRADER_AVOID", "NO_DROP" ],
     "material": "iron",
     "effects": [ "COOKOFF" ],
     "volume": "100 ml",
@@ -148,6 +148,7 @@
     "description": "A cleansing agent made into bars.",
     "volume": "250 ml",
     "weight": "90 g",
+    "flags": [ "BODY_CLEANSER" ],
     "ammo_type": "soap",
     "count": 10,
     "stack_size": 10
@@ -192,7 +193,7 @@
     "id": "cable",
     "category": "scrap_electronics",
     "price": "20 USD",
-    "price_postapoc": "1 USD",
+    "price_postapoc": "4 USD",
     "name": { "str": "copper wire" },
     "symbol": "=",
     "color": "dark_gray",
@@ -232,6 +233,7 @@
     "symbol": "=",
     "color": "green",
     "description": "Highly radioactive slurry.  It is probably best to get far away from this.",
+    "spill_field": "fd_plutonium_slurry",
     "flags": [ "LEAK_ALWAYS", "RADIOACTIVE" ],
     "volume": "250 ml",
     "weight": "25500 mg",
@@ -250,6 +252,7 @@
     "symbol": "=",
     "color": "green",
     "description": "Highly radioactive slurry.  It is probably best to get far away from this.",
+    "spill_field": "fd_plutonium_slurry",
     "flags": [ "LEAK_ALWAYS", "RADIOACTIVE" ],
     "volume": "250 ml",
     "weight": "25500 mg",
@@ -276,6 +279,7 @@
     "range": 10,
     "dispersion": 14,
     "loudness": 0,
+    "speed": 20,
     "to_hit": -1,
     "qualities": [ [ "HAMMER", 1 ], [ "SANDING", 1 ] ],
     "dont_recover_one_in": 80,
@@ -299,6 +303,7 @@
     "range": 10,
     "dispersion": 14,
     "loudness": 0,
+    "speed": 36,
     "count": 10,
     "effects": [ "NEVER_MISFIRES", "NON_FOULING" ]
   },
@@ -320,6 +325,7 @@
     "range": 20,
     "dispersion": 12,
     "loudness": 0,
+    "speed": 36,
     "count": 40,
     "flags": [ "SHATTERS" ],
     "effects": [ "NEVER_MISFIRES" ]
@@ -343,6 +349,7 @@
     "range": 18,
     "dispersion": 12,
     "loudness": 0,
+    "speed": 36,
     "count": 20,
     "effects": [ "NEVER_MISFIRES" ]
   },
@@ -365,6 +372,7 @@
     "range": 15,
     "dispersion": 14,
     "loudness": 0,
+    "speed": 36,
     "count": 50,
     "dont_recover_one_in": 1000,
     "effects": [ "NEVER_MISFIRES", "NON_FOULING" ]
@@ -388,6 +396,7 @@
     "count": 500,
     "stack_size": 200,
     "loudness": 0,
+    "speed": 200,
     "effects": [ "NOGIB", "NEVER_MISFIRES", "NON_FOULING" ]
   },
   {
@@ -443,6 +452,8 @@
     "range": 80,
     "dispersion": 5,
     "recoil": 30,
+    "speed": 1600,
+    "loudness": 188,
     "effects": [ "EXPLOSIVE_HUGE", "TRAIL" ]
   },
   {
@@ -459,10 +470,11 @@
     "//": "A good chunk of this mass is the canister.  Would have to be 100 kg per cubic meter for the below energy density to make sense, IRL density tends to top out at 86 kg per cubic meter.",
     "weight": "183 g",
     "ammo_type": "plasma",
-    "damage": { "damage_type": "heat", "amount": 35, "armor_penetration": 8 },
-    "range": 12,
+    "damage": { "damage_type": "heat", "amount": 40, "armor_penetration": 10 },
+    "range": 20,
     "count": 25,
     "loudness": 60,
+    "speed": 300,
     "effects": [ "INCENDIARY" ],
     "flags": [ "UNRECOVERABLE" ],
     "fuel": {
@@ -485,9 +497,11 @@
     "symbol": "=",
     "color": "white",
     "container": "metal_tank_little",
-    "damage": { "damage_type": "heat", "amount": 9, "armor_penetration": 2 },
-    "range": 6,
+    "damage": { "damage_type": "heat", "amount": 10 },
+    "range": 5,
     "dispersion": 120,
+    "speed": 300,
+    "loudness": 120,
     "phase": "liquid",
     "ammo_type": "c_hydrogen",
     "fuel": {
@@ -496,7 +510,7 @@
       "explosion_data": { "chance_hot": 2, "chance_cold": 2, "factor": 0.5, "fiery": true, "size_factor": 0.1 }
     },
     "effects": [ "INCENDIARY" ],
-    "flags": [ "NO_DROP", "IRREMOVABLE" ]
+    "flags": [ "DESTROY_ON_DROP", "IRREMOVABLE" ]
   },
   {
     "type": "AMMO",
@@ -656,6 +670,7 @@
     "range": 10,
     "dispersion": 7,
     "loudness": 0,
+    "speed": 15,
     "dont_recover_one_in": 2,
     "effects": [ "BEANBAG", "NEVER_MISFIRES", "NON_FOULING" ]
   },
@@ -688,6 +703,7 @@
     "volume": "250 ml",
     "weight": "2 g",
     "ammo_type": "components",
+    "flags": [ "NO_SALVAGE" ],
     "count": 200
   },
   {
@@ -704,7 +720,8 @@
     "volume": "250 ml",
     "weight": "3 g",
     "ammo_type": "tape",
-    "count": 35
+    "count": 35,
+    "flags": [ "UNRECOVERABLE" ]
   },
   {
     "type": "AMMO",
@@ -735,7 +752,7 @@
     "ammo_type": "charcoal",
     "count": 50,
     "stack_size": 10,
-    "fuel": { "energy": 1.6 },
+    "fuel": { "energy": 13 },
     "flags": [ "TINDER" ]
   },
   {
@@ -786,7 +803,7 @@
     "name": { "str": "RA21E medical ampoule" },
     "symbol": "=",
     "color": "cyan",
-    "description": "A tiny glass vial filled with advanced fast-healing chemicals which can only be activated by a Rivtech jet injector device.  The packaged instructions describe its efficacy in dealing with infections, wounds, intoxications, envenomations, and general tiredness in enthusiastic detail.  A short safety section at the end warn - in much smaller typeface - against using more than two doses per hour.",
+    "description": "A tiny glass vial filled with advanced fast-healing chemicals which can only be activated by a Rivtech jet injector device.  The packaged instructions describe its efficacy in dealing with infections, wounds, intoxications, envenomations, and general tiredness in enthusiastic detail.  A short safety section at the end warns - in much smaller typeface - against using more than two doses per hour.",
     "material": "glass",
     "volume": "250 ml",
     "weight": "1 g",
@@ -890,6 +907,60 @@
     "count": 50
   },
   {
+    "type": "AMMO",
+    "id": "thc_liquid_unrefined",
+    "category": "drugs",
+    "price": "40 USD",
+    "looks_like": "cola",
+    "price_postapoc": "10 USD",
+    "name": { "str": "crude cannabis extract" },
+    "symbol": "=",
+    "color": "brown",
+    "description": "An unrefined cannabis extract.  This slurry consists of butane, terpenes, and THC and is commonly referred to as BHO or butane hash oil.  This hasn't been properly purged yet, and can't be safely consumed.",
+    "container": "bottle_plastic_small",
+    "phase": "liquid",
+    "volume": "250 ml",
+    "weight": "2 g",
+    "ammo_type": "components",
+    "count": 50
+  },
+  {
+    "type": "AMMO",
+    "id": "thc_liquid",
+    "category": "drugs",
+    "price": "40 USD",
+    "looks_like": "honey_gold",
+    "price_postapoc": "10 USD",
+    "name": { "str": "thc distillate" },
+    "symbol": "=",
+    "color": "light_green",
+    "description": "A thick golden-amber colored liquid distillate containing cannabis terpenes and 90-99% THCA.  Perfect for vaping with a dab pen.",
+    "container": "bottle_plastic_small",
+    "phase": "liquid",
+    "volume": "250 ml",
+    "weight": "2 g",
+    "ammo_type": "components",
+    "count": 50
+  },
+  {
+    "type": "AMMO",
+    "id": "thc_wax",
+    "category": "drugs",
+    "price": "40 USD",
+    "looks_like": "honey_gold",
+    "price_postapoc": "10 USD",
+    "name": { "str": "thc wax" },
+    "symbol": "=",
+    "color": "light_green",
+    "description": "An opaque, semi-solid cannabis concentrate, with wax-like consistency.  Its texture can vary from creamy (budder) to crumbly (honeycomb), making it suitable for dabbing.  This extract can generally reach 60-90% THCA.",
+    "container": "bottle_plastic_small",
+    "phase": "liquid",
+    "volume": "250 ml",
+    "weight": "2 g",
+    "ammo_type": "components",
+    "count": 50
+  },
+  {
     "id": "fish_bait",
     "type": "AMMO",
     "category": "other",
@@ -921,6 +992,7 @@
     "dispersion": 180,
     "recoil": 130,
     "loudness": 60,
+    "speed": 250,
     "effects": [ "COOKOFF", "TRAIL" ]
   },
   {
@@ -941,6 +1013,7 @@
     "dispersion": 170,
     "recoil": 130,
     "loudness": 60,
+    "speed": 250,
     "effects": [ "COOKOFF", "TRAIL", "EXPLOSIVE" ]
   },
   {
@@ -961,6 +1034,7 @@
     "dispersion": 200,
     "recoil": 130,
     "loudness": 60,
+    "speed": 250,
     "effects": [ "COOKOFF", "TRAIL", "NAPALM" ]
   },
   {
@@ -1062,6 +1136,7 @@
     "range": 20,
     "dispersion": 15,
     "loudness": 0,
+    "speed": 36,
     "count": 7,
     "effects": [ "NEVER_MISFIRES" ],
     "use_action": "RPGDIE"
@@ -1084,6 +1159,7 @@
     "range": 15,
     "dispersion": 10,
     "loudness": 0,
+    "speed": 36,
     "count": 7,
     "effects": [ "NEVER_MISFIRES" ],
     "use_action": "RPGDIE"
@@ -1123,6 +1199,7 @@
     "range": 14,
     "dispersion": 10,
     "loudness": 0,
+    "speed": 36,
     "to_hit": -1,
     "dont_recover_one_in": 1000,
     "effects": [ "NEVER_MISFIRES", "NON_FOULING" ]
@@ -1146,5 +1223,77 @@
     "count": 30,
     "dont_recover_one_in": 1000,
     "effects": [ "NEVER_MISFIRES", "NON_FOULING" ]
+  },
+  {
+    "id": "atlatl_dart_wood",
+    "looks_like": "javelin",
+    "type": "AMMO",
+    "name": { "str": "wooden atlatl dart" },
+    "description": "A long, flexible dart for a spear-thrower, with a fire-hardened sharpened point.  Too thin and light to be very effective if thrown by hand.",
+    "weight": "70 g",
+    "volume": "100 ml",
+    "color": "brown",
+    "cutting": 6,
+    "symbol": "/",
+    "count": 1,
+    "ammo_type": "atlatl",
+    "range": 15,
+    "speed": 20,
+    "damage": { "damage_type": "stab", "amount": 10, "armor_penetration": 1 },
+    "dispersion": 80,
+    "loudness": 0,
+    "dont_recover_one_in": 25,
+    "flags": [ "STAB" ],
+    "price": "10 USD",
+    "price_postapoc": "75 cent",
+    "qualities": [ [ "COOK", 1 ] ]
+  },
+  {
+    "id": "atlatl_dart_iron",
+    "copy-from": "atlatl_dart_wood",
+    "looks_like": "javelin_iron",
+    "type": "AMMO",
+    "name": { "str": "iron atlatl dart" },
+    "description": "A long, flexible dart for a spear-thrower, with an iron spear point.  Too thin and light to be very effective if thrown by hand.",
+    "weight": "170 g",
+    "color": "light_gray",
+    "bashing": 2,
+    "cutting": 9,
+    "damage": { "damage_type": "stab", "amount": 19, "armor_penetration": 5 },
+    "price": "25 USD",
+    "price_postapoc": "1 USD",
+    "dont_recover_one_in": 40
+  },
+  {
+    "id": "atlatl_dart_stone",
+    "copy-from": "atlatl_dart_wood",
+    "looks_like": "javelin_stone",
+    "type": "AMMO",
+    "name": { "str": "stone atlatl dart" },
+    "description": "A long, flexible dart for a spear-thrower, with a small stone spearhead.  Too thin and light to be very effective if thrown by hand.",
+    "weight": "150 g",
+    "color": "light_gray",
+    "bashing": 1,
+    "cutting": 7,
+    "damage": { "damage_type": "stab", "amount": 12, "armor_penetration": 3 },
+    "price": "15 USD",
+    "price_postapoc": "80 cent",
+    "dont_recover_one_in": 30
+  },
+  {
+    "id": "atlatl_dart_copper",
+    "copy-from": "atlatl_dart_wood",
+    "looks_like": "javelin_copper",
+    "type": "AMMO",
+    "name": { "str": "copper atlatl dart" },
+    "description": "A long, flexible dart for a spear-thrower, with a copper spear point.  Too thin and light to be very effective if thrown by hand.",
+    "weight": "200 g",
+    "color": "light_red",
+    "bashing": 3,
+    "cutting": 8,
+    "damage": { "damage_type": "stab", "amount": 16, "armor_penetration": 3 },
+    "price": "20 USD",
+    "price_postapoc": "90 cent",
+    "dont_recover_one_in": 35
   }
 ]

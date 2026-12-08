@@ -115,7 +115,7 @@
     "autolearn": true,
     "book_learn": [ [ "manual_archery", 2 ], [ "recipe_bows", 1 ], [ "book_archery", 3 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "stick_long", 1 ], [ "2x4", 1 ] ], [ [ "varnish", 2, "LIST" ] ], [ [ "cordage_superior", 2, "LIST" ] ] ]
+    "components": [ [ [ "stick_long", 1 ], [ "2x4", 1 ] ], [ [ "cordage_superior", 2, "LIST" ] ] ]
   },
   {
     "type": "recipe",
@@ -143,7 +143,7 @@
     "autolearn": true,
     "book_learn": [ [ "recipe_bows", 1 ], [ "manual_archery", 2 ], [ "book_archery", 2 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "stick", 1 ], [ "2x4", 1 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "cordage_superior", 2, "LIST" ] ] ]
+    "components": [ [ [ "stick", 1 ], [ "2x4", 1 ] ], [ [ "cordage_superior", 2, "LIST" ] ] ]
   },
   {
     "type": "recipe",
@@ -159,7 +159,6 @@
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SANDING", "level": 1 } ],
     "components": [
       [ [ "stick", 3 ], [ "2x4", 2 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "bone_sturdy", 3, "LIST" ], [ "bone_heavy", 2 ] ],
       [ [ "adhesive_proper", 5, "LIST" ] ],
       [ [ "cordage_superior", 2, "LIST" ] ]
@@ -179,7 +178,6 @@
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SANDING", "level": 1 } ],
     "components": [
       [ [ "stick_long", 1 ], [ "2x4", 3 ] ],
-      [ [ "varnish", 2, "LIST" ] ],
       [ [ "bone_sturdy", 4, "LIST" ], [ "bone_heavy", 2 ] ],
       [ [ "adhesive_proper", 5, "LIST" ] ],
       [ [ "cordage_superior", 2, "LIST" ] ]
@@ -248,33 +246,46 @@
   },
   {
     "type": "recipe",
-    "result": "surv_six_shooter",
+    "result": "handmade_revolver",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "mechanics",
     "skills_required": [ [ "gun", 3 ] ],
-    "difficulty": 4,
-    "time": "1 h 30 m",
+    "difficulty": 5,
+    "time": "1 h 45 m",
     "autolearn": true,
-    "book_learn": [ [ "manual_pistol", 3 ] ],
+    "book_learn": [ [ "manual_pistol", 4 ] ],
     "qualities": [ { "id": "SAW_M_FINE", "level": 1 } ],
     "using": [ [ "welding_standard", 3 ] ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "spring", 1 ] ], [ [ "steel_chunk", 2 ] ], [ [ "scrap", 2 ] ] ]
+    "components": [ [ [ "pipe", 1 ] ], [ [ "spring", 1 ] ], [ [ "steel_chunk", 3 ] ], [ [ "scrap", 3 ] ] ]
   },
   {
     "type": "recipe",
-    "result": "surv_hand_cannon",
+    "result": "atlatl",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "mechanics",
-    "skills_required": [ [ "gun", 4 ] ],
-    "difficulty": 5,
-    "time": "2 h",
+    "skill_used": "fabrication",
+    "skills_required": [ [ "survival", 2 ], [ "throw", 2 ] ],
+    "difficulty": 3,
+    "time": "10 m",
     "autolearn": true,
-    "book_learn": [ [ "manual_pistol", 5 ] ],
-    "qualities": [ { "id": "SAW_M_FINE", "level": 1 } ],
-    "using": [ [ "welding_standard", 3 ] ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "spring", 1 ] ], [ [ "steel_chunk", 2 ] ], [ [ "scrap", 2 ] ] ]
+    "qualities": [ { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "stick", 1 ], [ "broom", 1 ], [ "mop", 1 ], [ "2x4", 1 ], [ "pool_cue", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "crossbow_makeshift",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ "survival", 1 ],
+    "difficulty": 2,
+    "time": "15 m",
+    "reversible": true,
+    "autolearn": true,
+    "qualities": [ { "id": "CUT", "level": 1 } ],
+    "using": [ [ "cordage", 3 ] ],
+    "components": [ [ [ "2x4", 2 ], [ "stick", 4 ] ], [ [ "splinter", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -296,7 +307,6 @@
     ],
     "components": [
       [ [ "2x4", 2 ], [ "stick", 3 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "cordage_superior_short", 1, "LIST" ] ],
       [ [ "spring", 1 ] ],
       [ [ "scrap", 4 ] ],
@@ -322,12 +332,7 @@
       [ "textbook_armschina", 5 ]
     ],
     "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "SAW_W", "level": 1 } ],
-    "components": [
-      [ [ "2x4", 2 ], [ "stick", 4 ] ],
-      [ [ "varnish", 2, "LIST" ] ],
-      [ [ "scrap", 1 ] ],
-      [ [ "cordage_superior", 3, "LIST" ] ]
-    ]
+    "components": [ [ [ "2x4", 2 ], [ "stick", 4 ] ], [ [ "scrap", 1 ] ], [ [ "cordage_superior", 3, "LIST" ] ] ]
   },
   {
     "type": "recipe",
@@ -353,7 +358,6 @@
     ],
     "components": [
       [ [ "stick", 5 ], [ "2x4", 3 ] ],
-      [ [ "varnish", 2, "LIST" ] ],
       [ [ "bone_sturdy", 3, "LIST" ], [ "bone_heavy", 2 ] ],
       [ [ "adhesive_proper", 5, "LIST" ] ],
       [ [ "cordage_superior", 1, "LIST" ] ]
@@ -371,13 +375,7 @@
     "decomp_learn": 2,
     "book_learn": [ [ "recipe_bows", 1 ], [ "manual_archery", 3 ], [ "book_archery", 2 ] ],
     "qualities": [ { "id": "SCREW", "level": 1 }, { "id": "SAW_W", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [
-      [ [ "2x4", 2 ], [ "stick", 4 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
-      [ [ "scrap", 1 ] ],
-      [ [ "cordage_superior", 3, "LIST" ] ],
-      [ [ "leather", 1 ] ]
-    ]
+    "components": [ [ [ "2x4", 2 ], [ "stick", 4 ] ], [ [ "scrap", 1 ] ], [ [ "cordage_superior", 3, "LIST" ] ], [ [ "leather", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -390,11 +388,24 @@
     "reversible": true,
     "autolearn": true,
     "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "scrap", 1 ] ], [ [ "duct_tape", 50 ] ] ]
+    "components": [ [ [ "pipe", 2 ] ], [ [ "scrap", 1 ] ], [ [ "duct_tape", 50 ] ] ]
   },
   {
     "type": "recipe",
-    "result": "rifle_22",
+    "result": "pipe_pistol",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "mechanics",
+    "difficulty": 1,
+    "time": "10 m",
+    "reversible": true,
+    "autolearn": true,
+    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
+    "components": [ [ [ "pipe", 1 ] ], [ [ "scrap", 1 ] ], [ [ "duct_tape", 25 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "pipe_rifle",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
@@ -417,7 +428,7 @@
     "time": "12 m",
     "autolearn": true,
     "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "scrap", 2 ] ], [ [ "pilot_light", 1 ] ] ]
+    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 2 ] ], [ [ "pilot_light", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -463,41 +474,14 @@
   },
   {
     "type": "recipe",
-    "result": "rifle_9mm",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 1 ],
-    "difficulty": 2,
-    "time": "14 m",
-    "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "scrap", 2 ] ], [ [ "2x4", 1 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "rifle_308",
+    "result": "handmade_carbine",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "mechanics",
     "skills_required": [ "gun", 3 ],
     "difficulty": 7,
-    "time": "30 m",
+    "time": "1 h",
     "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "WRENCH", "level": 1 } ],
-    "components": [ [ [ "pipe", 2 ] ], [ [ "spring", 1 ] ], [ [ "steel_chunk", 3 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 3 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "surv_carbine_223",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "mechanics",
-    "skills_required": [ "gun", 3 ],
-    "difficulty": 7,
-    "time": "2 h",
     "autolearn": true,
     "qualities": [
       { "id": "SAW_M_FINE", "level": 1 },
@@ -505,28 +489,24 @@
       { "id": "WRENCH", "level": 1 },
       { "id": "SANDING", "level": 1 }
     ],
-    "components": [
-      [ [ "pipe", 2 ] ],
-      [ [ "spring", 1 ] ],
-      [ [ "steel_chunk", 3 ] ],
-      [ [ "2x4", 1 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
-      [ [ "scrap", 3 ] ]
-    ]
+    "components": [ [ [ "pipe", 2 ] ], [ [ "spring", 1 ] ], [ [ "steel_chunk", 3 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 3 ] ] ]
   },
   {
     "type": "recipe",
-    "result": "rifle_3006",
+    "result": "aux_flamer",
     "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 2 ],
-    "difficulty": 6,
-    "time": "4 h",
+    "subcategory": "CSC_WEAPON_MODS",
+    "skill_used": "mechanics",
+    "skills_required": [ "fabrication", 6 ],
+    "difficulty": 8,
+    "time": "2 h",
+    "reversible": true,
+    "decomp_learn": 5,
     "autolearn": true,
+    "book_learn": [ [ "book_icef", 4 ], [ "textbook_mechanics", 3 ] ],
     "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "WRENCH_FINE", "level": 1 } ],
     "using": [ [ "welding_standard", 15 ] ],
-    "components": [ [ [ "pipe", 3 ] ], [ [ "spring", 2 ] ], [ [ "steel_chunk", 3 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 3 ] ] ]
+    "components": [ [ [ "pilot_light", 1 ] ], [ [ "pipe", 1 ] ], [ [ "scrap", 3 ] ], [ [ "hose", 2 ] ] ]
   },
   {
     "type": "recipe",
@@ -685,7 +665,6 @@
     ],
     "components": [
       [ [ "2x4", 8 ], [ "stick", 16 ] ],
-      [ [ "varnish", 2, "LIST" ] ],
       [ [ "rope_superior_short", 2, "LIST" ] ],
       [ [ "foot_crank", 1 ] ],
       [ [ "spring", 4 ] ],
@@ -712,7 +691,6 @@
     ],
     "components": [
       [ [ "2x4", 4 ], [ "stick", 8 ] ],
-      [ [ "varnish", 2, "LIST" ] ],
       [ [ "spring", 1 ] ],
       [ [ "cordage_superior", 1, "LIST" ] ],
       [ [ "nail_glue", 20, "LIST" ] ]
@@ -772,7 +750,26 @@
     "autolearn": true,
     "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SANDING", "level": 1 } ],
     "using": [ [ "welding_standard", 3 ] ],
-    "components": [ [ [ "m2browning", 1 ] ], [ [ "2x4", 1 ] ] ]
+    "components": [ [ [ "m2browning", 1 ] ], [ [ "wood_structural_small", 1, "LIST" ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "m1919browning_stinger",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "mechanics",
+    "skills_required": [ "gun", 4 ],
+    "difficulty": 7,
+    "time": "3 h",
+    "autolearn": true,
+    "qualities": [
+      { "id": "HAMMER_FINE", "level": 1 },
+      { "id": "SAW_M_FINE", "level": 1 },
+      { "id": "SCREW_FINE", "level": 1 },
+      { "id": "SANDING", "level": 1 }
+    ],
+    "using": [ [ "welding_standard", 4 ], [ "steel_tiny", 1 ] ],
+    "components": [ [ [ "m1919browning", 1 ] ], [ [ "wood_structural_small", 1, "LIST" ] ] ]
   },
   {
     "type": "recipe",
@@ -835,88 +832,18 @@
   },
   {
     "type": "recipe",
-    "result": "rifle_223",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 1 ],
-    "difficulty": 2,
-    "time": "14 m",
-    "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 2 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "rifle_38",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 1 ],
-    "difficulty": 2,
-    "time": "14 m",
-    "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 2 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "rifle_40",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 1 ],
-    "difficulty": 2,
-    "time": "14 m",
-    "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 2 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "rifle_44",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 1 ],
-    "difficulty": 2,
-    "time": "14 m",
-    "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 2 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "rifle_45",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "fabrication",
-    "skills_required": [ "mechanics", 1 ],
-    "difficulty": 2,
-    "time": "14 m",
-    "reversible": true,
-    "autolearn": true,
-    "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
-    "components": [ [ [ "pipe", 1 ] ], [ [ "2x4", 1 ] ], [ [ "scrap", 2 ] ] ]
-  },
-  {
-    "type": "recipe",
     "result": "rifle_flintlock",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
-    "skills_required": [ "rifle", 4 ],
-    "difficulty": 8,
+    "skills_required": [ "mechanics", 3 ],
+    "difficulty": 4,
     "time": "240 m",
     "autolearn": true,
-    "book_learn": [ [ "manual_rifle", 5 ], [ "mag_rifle", 6 ] ],
+    "book_learn": [ [ "manual_rifle", 3 ], [ "mag_rifle", 4 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SANDING", "level": 1 } ],
     "using": [ [ "blacksmithing_advanced", 4 ], [ "steel_standard", 3 ] ],
-    "components": [ [ [ "2x4", 2 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
+    "components": [ [ [ "2x4", 2 ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -924,14 +851,14 @@
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
-    "skills_required": [ "rifle", 4 ],
-    "difficulty": 9,
+    "skills_required": [ "mechanics", 3 ],
+    "difficulty": 4,
     "time": "360 m",
     "autolearn": true,
-    "book_learn": [ [ "manual_rifle", 5 ], [ "mag_rifle", 6 ] ],
+    "book_learn": [ [ "manual_rifle", 3 ], [ "mag_rifle", 4 ] ],
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
     "using": [ [ "blacksmithing_advanced", 6 ], [ "steel_standard", 3 ] ],
-    "components": [ [ [ "2x4", 2 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
+    "components": [ [ [ "2x4", 2 ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -939,14 +866,14 @@
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
-    "skills_required": [ "rifle", 4 ],
-    "difficulty": 7,
+    "skills_required": [ "mechanics", 1 ],
+    "difficulty": 3,
     "time": "240 m",
     "autolearn": true,
-    "book_learn": [ [ "manual_rifle", 5 ], [ "mag_rifle", 6 ] ],
-    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SANDING", "level": 1 } ],
+    "book_learn": [ [ "manual_rifle", 3 ], [ "mag_rifle", 4 ] ],
+    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
     "using": [ [ "blacksmithing_advanced", 3 ], [ "steel_standard", 3 ] ],
-    "components": [ [ [ "2x4", 2 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
+    "components": [ [ [ "2x4", 2 ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -954,14 +881,14 @@
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
-    "skills_required": [ "pistol", 4 ],
-    "difficulty": 8,
+    "skills_required": [ "mechanics", 1 ],
+    "difficulty": 3,
     "time": "80 m",
     "autolearn": true,
-    "book_learn": [ [ "manual_pistol", 5 ], [ "mag_pistol", 6 ] ],
-    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SANDING", "level": 1 } ],
+    "book_learn": [ [ "manual_pistol", 2 ], [ "mag_pistol", 3 ] ],
+    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
     "using": [ [ "blacksmithing_advanced", 2 ], [ "steel_standard", 3 ] ],
-    "components": [ [ [ "2x4", 1 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
+    "components": [ [ [ "2x4", 1 ] ], [ [ "pipe", 1 ] ], [ [ "sharp_rock", 1 ] ] ]
   },
   {
     "result": "carbine_flintlock_double",
@@ -970,18 +897,13 @@
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
     "difficulty": 5,
-    "skills_required": [ "rifle", 3 ],
+    "skills_required": [ "mechanics", 3 ],
     "time": "30 m",
     "autolearn": true,
     "book_learn": [ [ "manual_rifle", 3 ], [ "mag_rifle", 4 ] ],
-    "qualities": [
-      { "id": "HAMMER", "level": 2 },
-      { "id": "SAW_M_FINE", "level": 1 },
-      { "id": "SCREW", "level": 1 },
-      { "id": "SANDING", "level": 1 }
-    ],
+    "qualities": [ { "id": "HAMMER", "level": 2 }, { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW", "level": 1 } ],
     "using": [ [ "forging_standard", 2 ], [ "steel_standard", 1 ] ],
-    "components": [ [ [ "2x4", 2 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "pipe", 2 ] ], [ [ "sharp_rock", 2 ] ] ]
+    "components": [ [ [ "2x4", 2 ] ], [ [ "pipe", 2 ] ], [ [ "sharp_rock", 2 ] ] ]
   },
   {
     "result": "carbine_flintlock_double",
@@ -990,8 +912,8 @@
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "fabrication",
-    "difficulty": 4,
-    "skills_required": [ "rifle", 1 ],
+    "difficulty": 3,
+    "skills_required": [ "mechanics", 1 ],
     "time": "30 m",
     "autolearn": true,
     "book_learn": [ [ "manual_rifle", 2 ], [ "mag_rifle", 3 ] ],
@@ -1009,7 +931,7 @@
     "time": "60 m",
     "autolearn": true,
     "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "2x4", 2 ], [ "stick", 2 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "hose", 4 ] ], [ [ "scrap", 4 ] ] ]
+    "components": [ [ [ "2x4", 2 ], [ "stick", 2 ] ], [ [ "hose", 4 ] ], [ [ "scrap", 4 ] ] ]
   },
   {
     "type": "recipe",
@@ -1022,7 +944,7 @@
     "time": "90 m",
     "autolearn": true,
     "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "2x4", 3 ], [ "stick", 3 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "hose", 8 ] ], [ [ "scrap", 6 ] ] ]
+    "components": [ [ [ "2x4", 3 ], [ "stick", 3 ] ], [ [ "hose", 8 ] ], [ [ "scrap", 6 ] ] ]
   },
   {
     "type": "recipe",
@@ -1035,7 +957,7 @@
     "time": "45 m",
     "autolearn": true,
     "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "2x4", 1 ], [ "stick", 1 ] ], [ [ "varnish", 1, "LIST" ] ], [ [ "hose", 2 ] ], [ [ "scrap", 3 ] ] ]
+    "components": [ [ [ "2x4", 1 ], [ "stick", 1 ] ], [ [ "hose", 2 ] ], [ [ "scrap", 3 ] ] ]
   },
   {
     "result": "helsing",
@@ -1058,7 +980,6 @@
       [ [ "pipe", 8 ] ],
       [ [ "adhesive", 1, "LIST" ] ],
       [ [ "2x4", 1 ], [ "stick", 1 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "metal_tank_little", 1 ] ],
       [ [ "steel_chunk", 3 ], [ "scrap", 9 ] ]
     ]
@@ -1084,7 +1005,6 @@
       [ [ "pipe", 4 ] ],
       [ [ "adhesive", 1, "LIST" ] ],
       [ [ "2x4", 1 ], [ "stick", 1 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "metal_tank_little", 1 ] ],
       [ [ "steel_chunk", 3 ], [ "scrap", 9 ] ]
     ]
@@ -1107,10 +1027,10 @@
       { "id": "SANDING", "level": 1 }
     ],
     "components": [
+      [ [ "hand_pump", 1 ] ],
       [ [ "pipe", 3 ] ],
       [ [ "adhesive", 1, "LIST" ] ],
       [ [ "2x4", 1 ], [ "stick", 1 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "metal_tank_little", 1 ] ],
       [ [ "steel_chunk", 4 ], [ "scrap", 12 ] ]
     ]
@@ -1136,7 +1056,6 @@
       [ [ "pipe", 2 ], [ "rebar", 2 ] ],
       [ [ "duct_tape", 200 ] ],
       [ [ "2x4", 2 ], [ "stick", 2 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "spring", 2 ] ],
       [ [ "steel_chunk", 3 ], [ "scrap", 9 ] ]
     ]
@@ -1162,7 +1081,6 @@
     "components": [
       [ [ "cable", 140 ] ],
       [ [ "2x4", 1 ], [ "stick", 1 ] ],
-      [ [ "varnish", 1, "LIST" ] ],
       [ [ "power_supply", 2 ] ],
       [ [ "steel_chunk", 3 ], [ "scrap", 18 ] ],
       [ [ "rebar", 1 ], [ "pipe", 1 ] ],
@@ -1191,9 +1109,10 @@
       { "id": "SAW_M", "level": 1 },
       { "id": "SAW_M_FINE", "level": 1 },
       { "id": "SCREW_FINE", "level": 1 },
-      { "id": "WRENCH_FINE", "level": 1 }
+      { "id": "WRENCH_FINE", "level": 1 },
+      { "id": "CONTAIN_HOT", "level": 1 }
     ],
-    "tools": [ [ [ "crucible", -1 ], [ "crucible_clay", -1 ] ], [ [ "mold_plastic", -1 ] ] ],
+    "tools": [ [ [ "mold_plastic", -1 ] ] ],
     "components": [
       [ [ "plastic_chunk", 20 ] ],
       [ [ "sheet_metal", 1 ] ],
@@ -1245,10 +1164,10 @@
       { "id": "WRENCH", "level": 1 },
       { "id": "HAMMER", "level": 3 },
       { "id": "ANVIL", "level": 2 },
-      { "id": "SAW_M_FINE", "level": 1 }
+      { "id": "SAW_M_FINE", "level": 1 },
+      { "id": "GRIP_HOT", "level": 2 }
     ],
     "using": [ [ "soldering_standard", 60 ], [ "surface_heat", 200 ] ],
-    "tools": [ [ [ "tongs", -1 ] ] ],
     "components": [
       [ [ "copper_scrap_equivalent", 80, "LIST" ] ],
       [ [ "cu_pipe", 2 ] ],
@@ -1259,35 +1178,7 @@
   },
   {
     "type": "recipe",
-    "result": "smg_9mm",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "mechanics",
-    "skills_required": [ "gun", 4 ],
-    "difficulty": 6,
-    "time": "60 m",
-    "autolearn": true,
-    "book_learn": [ [ "manual_luty", 4 ] ],
-    "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "pipe", 2 ] ], [ [ "scrap", 3 ] ], [ [ "spring", 1 ] ], [ [ "2x4", 2 ] ], [ [ "sheet_metal", 1 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "smg_40",
-    "category": "CC_WEAPON",
-    "subcategory": "CSC_WEAPON_RANGED",
-    "skill_used": "mechanics",
-    "skills_required": [ "gun", 4 ],
-    "difficulty": 6,
-    "time": "60 m",
-    "autolearn": true,
-    "book_learn": [ [ "manual_luty", 4 ] ],
-    "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SANDING", "level": 1 } ],
-    "components": [ [ [ "pipe", 2 ] ], [ [ "scrap", 3 ] ], [ [ "spring", 1 ] ], [ [ "2x4", 2 ] ], [ [ "sheet_metal", 1 ] ] ]
-  },
-  {
-    "type": "recipe",
-    "result": "smg_45",
+    "result": "smg_luty",
     "category": "CC_WEAPON",
     "subcategory": "CSC_WEAPON_RANGED",
     "skill_used": "mechanics",
@@ -1366,6 +1257,7 @@
     "difficulty": 6,
     "time": "3 h",
     "autolearn": true,
+    "book_learn": [ [ "manual_launcher", 5 ], [ "textbook_launcher", 5 ] ],
     "using": [ [ "blacksmithing_intermediate", 40 ], [ "steel_standard", 10 ], [ "wood_structural", 5 ] ],
     "qualities": [ { "id": "SAW_W", "level": 1 }, { "id": "DRILL", "level": 1 } ],
     "components": [ [ [ "log", 2 ] ] ]
@@ -1412,5 +1304,259 @@
     "using": [ [ "3d_printing_standard", 20 ] ],
     "qualities": [ { "id": "SAW_M", "level": 1 }, { "id": "SCREW", "level": 1 } ],
     "components": [ [ [ "carbon_fiber_filament", 200 ] ], [ [ "pipe", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "flamethrower_simple",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "mechanics",
+    "skills_required": [ [ "fabrication", 4 ] ],
+    "difficulty": 4,
+    "time": "1 h",
+    "reversible": true,
+    "autolearn": true,
+    "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
+    "book_learn": [ [ "book_icef", 4 ], [ "textbook_mechanics", 3 ] ],
+    "using": [ [ "welding_standard", 3 ] ],
+    "components": [ [ [ "pilot_light", 2 ] ], [ [ "scrap", 6 ] ], [ [ "pipe", 1 ] ], [ [ "hose", 2 ] ], [ [ "metal_tank_little", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "flamethrower_crude",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "mechanics",
+    "skills_required": [ [ "fabrication", 2 ] ],
+    "difficulty": 2,
+    "time": "30 m",
+    "reversible": true,
+    "autolearn": true,
+    "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
+    "components": [
+      [ [ "adhesive_proper", 3, "LIST" ] ],
+      [ [ "pilot_light", 1 ] ],
+      [ [ "pipe", 1 ] ],
+      [ [ "hose", 2 ] ],
+      [ [ "bottle_glass", 4 ], [ "bottle_plastic", 6 ], [ "bottle_plastic_small", 12 ] ]
+    ]
+  },
+  {
+    "type": "recipe",
+    "result": "colt_navy",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ "mechanics", 5 ],
+    "difficulty": 6,
+    "time": "1 h 30 m",
+    "autolearn": true,
+    "book_learn": [ [ "manual_pistol", 4 ], [ "mag_pistol", 5 ] ],
+    "qualities": [
+      { "id": "CUT", "level": 1 },
+      { "id": "SCREW_FINE", "level": 1 },
+      { "id": "SAW_M_FINE", "level": 1 },
+      { "id": "DRILL", "level": 2 },
+      { "id": "HAMMER_FINE", "level": 1 }
+    ],
+    "using": [ [ "blacksmithing_advanced", 2 ], [ "steel_standard", 4 ] ],
+    "components": [ [ [ "wood_structural_small", 1, "LIST" ] ], [ [ "pipe", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "colt_army",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ "mechanics", 5 ],
+    "difficulty": 6,
+    "time": "1 h 30 m",
+    "autolearn": true,
+    "book_learn": [ [ "manual_pistol", 4 ], [ "mag_pistol", 5 ] ],
+    "qualities": [
+      { "id": "CUT", "level": 1 },
+      { "id": "SCREW_FINE", "level": 1 },
+      { "id": "SAW_M_FINE", "level": 1 },
+      { "id": "DRILL", "level": 2 },
+      { "id": "HAMMER_FINE", "level": 1 }
+    ],
+    "using": [ [ "blacksmithing_advanced", 2 ], [ "steel_standard", 4 ] ],
+    "components": [ [ [ "wood_structural_small", 1, "LIST" ] ], [ [ "pipe", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "colt_ring_36",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ "mechanics", 6 ],
+    "difficulty": 7,
+    "time": "2 h 30 m",
+    "autolearn": true,
+    "book_learn": [ [ "manual_rifle", 5 ], [ "mag_rifle", 6 ] ],
+    "qualities": [
+      { "id": "CUT", "level": 1 },
+      { "id": "SCREW_FINE", "level": 1 },
+      { "id": "SAW_M_FINE", "level": 1 },
+      { "id": "DRILL", "level": 2 },
+      { "id": "HAMMER_FINE", "level": 1 }
+    ],
+    "using": [ [ "blacksmithing_advanced", 2 ], [ "steel_standard", 4 ] ],
+    "components": [ [ [ "wood_structural_small", 1, "LIST" ] ], [ [ "pipe", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "colt_ring",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ "mechanics", 6 ],
+    "difficulty": 7,
+    "time": "2 h 30 m",
+    "autolearn": true,
+    "book_learn": [ [ "manual_rifle", 5 ], [ "mag_rifle", 6 ] ],
+    "qualities": [
+      { "id": "CUT", "level": 1 },
+      { "id": "SCREW_FINE", "level": 1 },
+      { "id": "SAW_M_FINE", "level": 1 },
+      { "id": "DRILL", "level": 2 },
+      { "id": "HAMMER_FINE", "level": 1 }
+    ],
+    "using": [ [ "blacksmithing_advanced", 2 ], [ "steel_standard", 4 ] ],
+    "components": [ [ [ "wood_structural_small", 1, "LIST" ] ], [ [ "pipe", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "launcher_ballista",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "difficulty": 7,
+    "time": "1 h",
+    "book_learn": [ [ "recipe_bows", 6 ], [ "textbook_weapwest", 6 ] ],
+    "qualities": [ { "id": "CUT", "level": 1 }, { "id": "SAW_W", "level": 1 }, { "id": "SANDING", "level": 1 } ],
+    "tools": [ [ [ "blacksmithing_intermediate", 1, "LIST" ] ] ],
+    "components": [
+      [ [ "wood_structural", 10, "LIST" ] ],
+      [ [ "rope_superior_short", 3, "LIST" ] ],
+      [ [ "foot_crank", 1 ] ],
+      [ [ "fabric_hides_proper", 4, "LIST" ] ],
+      [ [ "steel_standard", 2, "LIST" ] ],
+      [ [ "nail_glue", 80, "LIST" ] ]
+    ]
+  },
+  {
+    "result": "25mm_autocannon_sawn",
+    "type": "recipe",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ [ "mechanics", 2 ], [ "gun", 5 ] ],
+    "difficulty": 7,
+    "time": "3 h",
+    "book_learn": [ [ "textbook_launcher", 5 ], [ "textbook_anarch", 7 ] ],
+    "qualities": [ { "id": "SAW_M_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 } ],
+    "tools": [ [ [ "small_repairkit", 300 ], [ "large_repairkit", 60 ] ] ],
+    "using": [ [ "welding_standard", 6 ] ],
+    "components": [ [ [ "25mm_autocannon", 1 ] ], [ [ "2x4", 1 ] ] ]
+  },
+  {
+    "result": "25mm_cannon_crude",
+    "type": "recipe",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ [ "mechanics", 4 ], [ "gun", 1 ] ],
+    "difficulty": 6,
+    "time": "30 h",
+    "book_learn": [ [ "textbook_launcher", 4 ], [ "textbook_anarch", 6 ] ],
+    "qualities": [ { "id": "SAW_M", "level": 2 }, { "id": "WRENCH", "level": 2 } ],
+    "tools": [ [ [ "25mm_casing", -1 ] ], [ [ "cordless_drill", 100 ] ] ],
+    "using": [ [ "blacksmithing_standard", 10 ], [ "welding_standard", 5 ], [ "steel_standard", 10 ] ],
+    "components": [ [ [ "frame", 1 ] ], [ [ "hard_plate", 1 ] ], [ [ "spring", 1 ] ] ]
+  },
+  {
+    "result": "tank_gun_crude",
+    "type": "recipe",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ [ "mechanics", 4 ], [ "gun", 1 ] ],
+    "difficulty": 8,
+    "time": "50 h",
+    "book_learn": [ [ "textbook_launcher", 8 ], [ "textbook_anarch", 10 ] ],
+    "qualities": [ { "id": "SAW_M", "level": 2 }, { "id": "WRENCH", "level": 2 } ],
+    "tools": [ [ [ "120mm_casing", -1 ] ], [ [ "cordless_drill", 200 ] ] ],
+    "using": [ [ "blacksmithing_standard", 900 ], [ "welding_standard", 25 ], [ "steel_standard", 900 ] ],
+    "components": [ [ [ "frame", 2 ] ], [ [ "hard_plate", 2 ] ], [ [ "cable", 5 ] ] ]
+  },
+  {
+    "result": "tank_gun_crude_105mm",
+    "type": "recipe",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ [ "mechanics", 4 ], [ "gun", 1 ] ],
+    "difficulty": 8,
+    "time": "40 h",
+    "book_learn": [ [ "textbook_launcher", 8 ], [ "textbook_anarch", 10 ] ],
+    "qualities": [ { "id": "SAW_M", "level": 2 }, { "id": "WRENCH", "level": 2 } ],
+    "tools": [ [ [ "105mm_casing", -1 ] ], [ [ "cordless_drill", 200 ] ] ],
+    "using": [ [ "blacksmithing_standard", 650 ], [ "welding_standard", 50 ], [ "steel_standard", 650 ] ],
+    "components": [ [ [ "frame", 2 ] ], [ [ "hard_plate", 2 ] ], [ [ "cable", 5 ] ] ]
+  },
+  {
+    "result": "howitzer_gun_crude",
+    "type": "recipe",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "skills_required": [ [ "mechanics", 3 ], [ "gun", 1 ] ],
+    "difficulty": 6,
+    "time": "60 h",
+    "book_learn": [ [ "textbook_launcher", 6 ], [ "textbook_anarch", 8 ] ],
+    "qualities": [ { "id": "SAW_M", "level": 2 }, { "id": "WRENCH", "level": 2 } ],
+    "tools": [ [ [ "cordless_drill", 300 ] ] ],
+    "using": [ [ "blacksmithing_standard", 1350 ], [ "welding_standard", 75 ], [ "steel_standard", 1350 ] ],
+    "components": [ [ [ "frame", 3 ] ], [ [ "hard_plate", 3 ] ], [ [ "spring", 1 ] ] ]
+  },
+  {
+    "result": "oldguard_rifle",
+    "type": "recipe",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "fabrication",
+    "difficulty": 3,
+    "skills_required": [ [ "mechanics", 2 ], [ "rifle", 3 ] ],
+    "time": "2 h 30 m",
+    "book_learn": [ [ "recipe_oldguard", 3 ] ],
+    "qualities": [
+      { "id": "CUT_M", "level": 1 },
+      { "id": "SCREW", "level": 1 },
+      { "id": "HAMMER_FINE", "level": 1 },
+      { "id": "DRILL", "level": 1 }
+    ],
+    "components": [ [ [ "m4a1", 1 ] ], [ [ "pipe", 1 ] ], [ [ "scrap", 5 ] ] ],
+    "flags": [ "SECRET" ]
+  },
+  {
+    "type": "recipe",
+    "result": "unbio_blaster_gun",
+    "category": "CC_WEAPON",
+    "subcategory": "CSC_WEAPON_RANGED",
+    "skill_used": "electronics",
+    "skills_required": [ [ "fabrication", 4 ], [ "gun", 2 ] ],
+    "difficulty": 6,
+    "time": "30 m",
+    "book_learn": [ [ "recipe_lab_elec", 5 ] ],
+    "qualities": [ { "id": "SCREW_FINE", "level": 1 } ],
+    "tools": [ [ [ "soldering_standard", 20, "LIST" ], [ "small_repairkit", 20 ], [ "large_repairkit", 10 ] ] ],
+    "components": [
+      [ [ "bio_blaster", 1 ] ],
+      [ [ "power_supply", 1 ] ],
+      [ [ "wood_structural_small", 1, "LIST" ] ],
+      [ [ "cable", 3 ] ],
+      [ [ "plastic_chunk", 3 ] ]
+    ]
   }
 ]

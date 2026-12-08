@@ -87,7 +87,6 @@
     "id": "clothing",
     "type": "ITEM_CATEGORY",
     "name": { "str": "CLOTHING" },
-    "priority_zones": [ { "id": "LOOT_FCLOTHING", "filthy": true } ],
     "zone": "LOOT_CLOTHING",
     "sort_rank": -6
   },
@@ -298,5 +297,11 @@
     "type": "ITEM_CATEGORY",
     "name": { "str": "WEAPON HELD" },
     "sort_rank": -200
+  },
+  {
+    "id": "MISC_USABLES",
+    "type": "ITEM_CATEGORY",
+    "name": { "str": "USABLE THINGS" },
+    "sort_rank": 0
   }
 ]

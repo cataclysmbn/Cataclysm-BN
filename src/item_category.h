@@ -16,7 +16,6 @@ class item;
 struct zone_priority_data {
     bool was_loaded = false;
     zone_type_id id;
-    bool filthy = false;
     cata::flat_set<flag_id> flags;
 
     void deserialize( JsonIn &jsin );
@@ -75,7 +74,6 @@ class item_category
         // generic_factory stuff
         bool was_loaded = false;
 
-        static void load_item_cat( const JsonObject &jo, const std::string &src );
         void load( const JsonObject &jo, const std::string & );
 };
 

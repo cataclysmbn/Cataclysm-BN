@@ -68,7 +68,10 @@
       { "type": "COMPONENT_ID", "condition": "ketchup", "name": "sausage with ketchup" },
       { "type": "COMPONENT_ID", "condition": "mayonnaise", "name": "sausage with mayonnaise" },
       { "type": "COMPONENT_ID", "condition": "mustard", "name": "sausage with mustard" },
-      { "type": "COMPONENT_ID", "condition": "horseradish", "name": "sausage with horseradish" }
+      { "type": "COMPONENT_ID", "condition": "horseradish", "name": "sausage with horseradish" },
+      { "type": "COMPONENT_ID", "condition": "butter", "name": "%s with butter" },
+      { "type": "COMPONENT_ID", "condition": "sauerkraut", "name": "%s with sauerkraut" },
+      { "type": "COMPONENT_ID", "condition": "soysauce", "name": "%s with soy sauce" }
     ],
     "copy-from": "sausage_cooked",
     "fun": 8,
@@ -280,7 +283,7 @@
     "material": [ "flesh" ],
     "volume": "250 ml",
     "charges": 4,
-    "flags": [ "EATEN_HOT" ],
+    "flags": [ "EATEN_HOT", "NO_COOKING_BUFF" ],
     "fun": 4,
     "vitamins": [ [ "meat_allergen", 1 ] ]
   },
@@ -378,6 +381,7 @@
     "description": "Dehydrated fish flakes.  With proper storage, this dried food will remain edible for an incredibly long time.",
     "price": "5 USD",
     "price_postapoc": "250 cent",
+    "delete": { "flags": [ "SMOKABLE" ] },
     "volume": "125 ml"
   },
   {
@@ -700,6 +704,19 @@
     "fun": 5,
     "charges": 2,
     "vitamins": [ [ "vitA", 14 ], [ "vitC", 7 ], [ "calcium", 6 ], [ "iron", 27 ], [ "meat_allergen", 1 ], [ "veggy_allergen", 1 ] ]
+  },
+  {
+    "type": "COMESTIBLE",
+    "copy-from": "chili",
+    "id": "birria",
+    "name": { "str_sp": "birria" },
+    "conditional_names": [  ],
+    "color": "brown",
+    "calories": 360,
+    "description": "A rich Mexican stew of tender meat braised in a chile broth with garlic and warm spices.  Often served with tortillas and its savory broth for dipping.",
+    "material": [ "flesh", "veggy" ],
+    "quench": 3,
+    "fun": 9
   },
   {
     "type": "COMESTIBLE",
@@ -1049,7 +1066,7 @@
     "description": "Low-sodium preserved meat.  It was boiled and canned.  Contains most of the nutrition, but little of the savor of cooked meat.",
     "price": "250 cent",
     "price_postapoc": "250 cent",
-    "flags": [ "EATEN_HOT" ],
+    "flags": [ "EATEN_HOT", "NO_COOKING_BUFF" ],
     "fun": 2
   },
   {
@@ -1287,7 +1304,8 @@
     "description": "Dehydrated meat flakes.  With proper storage, this dried food will remain edible for an incredibly long time.",
     "price": "9 USD",
     "price_postapoc": "3 USD",
-    "delete": { "flags": [ "NUTRIENT_OVERRIDE" ] },
+    "delete": { "flags": [ "NUTRIENT_OVERRIDE", "SMOKABLE" ] },
+    "extend": { "flags": [ "SMOKED" ] },
     "material": [ "flesh" ],
     "primary_material": "cured_meat",
     "volume": "125 ml",
@@ -1413,7 +1431,8 @@
     "material": [ "flesh" ],
     "volume": "125 ml",
     "fun": -4,
-    "delete": { "flags": [ "RAW" ] },
+    "delete": { "flags": [ "RAW", "SMOKABLE" ] },
+    "extend": { "flags": [ "SMOKED" ] },
     "vitamins": [ [ "meat_allergen", 1 ] ]
   },
   {
@@ -1471,7 +1490,7 @@
     "spoils_in": "3 day",
     "calories": 206,
     "vitamins": [ [ "vitC", 0 ], [ "calcium", 1 ], [ "iron", 100 ], [ "vitB", 0 ] ],
-    "flags": [ "EATEN_HOT", "NUTRIENT_OVERRIDE" ]
+    "flags": [ "EATEN_HOT", "NUTRIENT_OVERRIDE", "NO_COOKING_BUFF" ]
   },
   {
     "id": "bibimbap",
@@ -1612,5 +1631,25 @@
     "fun": 5,
     "looks_like": "meat_cooked",
     "vitamins": [ [ "meat_allergen", 1 ] ]
+  },
+  {
+    "id": "assorted_bugs_fried",
+    "type": "COMESTIBLE",
+    "copy-from": "assorted_bugs",
+    "name": { "str_sp": "fried bugs" },
+    "description": "A crispy, crunchy mix of fried bugs.  Roasted and seasoned, they almost taste like a snack food if you can get over what you're eating.",
+    "calories": 45,
+    "fun": 1,
+    "flags": [ "EATEN_HOT" ]
+  },
+  {
+    "id": "clam_fried",
+    "type": "COMESTIBLE",
+    "copy-from": "clam",
+    "name": { "str_sp": "fried clam" },
+    "description": "Crispy fried clam strips, golden-brown and delicious.  A New England specialty.",
+    "calories": 55,
+    "fun": 8,
+    "flags": [ "EATEN_HOT" ]
   }
 ]

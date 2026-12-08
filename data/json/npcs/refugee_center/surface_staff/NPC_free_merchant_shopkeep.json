@@ -165,8 +165,7 @@
       [ "machete", 25 ],
       [ "ax", 25 ],
       [ "spear_knife", 30 ],
-      [ "rifle_9mm", 20 ],
-      [ "rifle_22", 20 ],
+      [ "pipe_rifle", 20 ],
       [ "uzi", 10 ],
       [ "mac_10", 10 ],
       [ "crossbow", 15 ],
@@ -258,6 +257,7 @@
       },
       { "text": "Can I do anything for the center?", "topic": "TALK_MISSION_LIST" },
       { "text": "Let's trade then.", "effect": "start_trade", "topic": "TALK_EVAC_MERCHANT" },
+      { "text": "When will you have new stuff in stock?", "topic": "TALK_EVAC_MERCHANT_ASKED_RESTOCK" },
       {
         "text": "What's with these 'free merchant certified notes'?",
         "topic": "TALK_EVAC_MERCHANT_MERCH",
@@ -266,6 +266,18 @@
       { "text": "What's your story?", "topic": "TALK_EVAC_MERCHANT_BACKGROUND" },
       { "text": "What was it you were saying before?", "topic": "TALK_NONE" },
       { "text": "Well, I'd better be going.  Bye.", "topic": "TALK_DONE" }
+    ]
+  },
+  {
+    "id": "TALK_EVAC_MERCHANT_ASKED_RESTOCK",
+    "type": "talk_topic",
+    "dynamic_line": [
+      "Next shipment should arrive in around <interval>.",
+      "Stick around for <interval>, there will surely be something you'd like."
+    ],
+    "responses": [
+      { "text": "Actually, I wanted to ask…", "topic": "TALK_EVAC_MERCHANT" },
+      { "text": "Thanks, I will make sure to check back.  Farewell.", "topic": "TALK_DONE" }
     ]
   },
   {
@@ -435,9 +447,38 @@
   {
     "id": "TALK_EVAC_MERCHANT_BEGGARS2_Reward",
     "type": "talk_topic",
-    "dynamic_line": "And so we did.  You didn't do the full job, but we're fair people here.  Here's five merch a head for the folks you found a new home for.",
-    "speaker_effect": { "effect": { "u_buy_item": "FMCNote", "count": 20 } },
+    "dynamic_line": "And so we did...",
+    "responses": [
+      {
+        "text": "...",
+        "topic": "TALK_EVAC_MERCHANT_BEGGARS2_Reward2",
+        "condition": { "not": { "npc_has_var": "beggars_reward_collected", "type": "general", "context": "recruit", "value": "yes" } }
+      },
+      {
+        "text": "...",
+        "topic": "TALK_EVAC_MERCHANT_BEGGARS2_RewardNo",
+        "condition": { "npc_has_var": "beggars_reward_collected", "type": "general", "context": "recruit", "value": "yes" }
+      },
+      { "text": "Nevermind.", "topic": "TALK_EVAC_MERCHANT" }
+    ]
+  },
+  {
+    "id": "TALK_EVAC_MERCHANT_BEGGARS2_Reward2",
+    "type": "talk_topic",
+    "dynamic_line": "You didn't do the full job, but we're fair people here.  Here's five merch a head for the folks you found a new home for.",
+    "speaker_effect": {
+      "effect": [
+        { "u_buy_item": "FMCNote", "count": 20 },
+        { "npc_add_var": "beggars_reward_collected", "type": "general", "context": "recruit", "value": "yes" }
+      ]
+    },
     "responses": [ { "text": "Thanks.", "topic": "TALK_EVAC_MERCHANT" } ]
+  },
+  {
+    "id": "TALK_EVAC_MERCHANT_BEGGARS2_RewardNo",
+    "type": "talk_topic",
+    "dynamic_line": "Did you hit your head?  I already paid you.",
+    "responses": [ { "text": "Oh, my bad.", "topic": "TALK_EVAC_MERCHANT" } ]
   },
   {
     "id": "TALK_EVAC_MERCHANT_RANCH",
@@ -496,15 +537,15 @@
     "type": "mission_definition",
     "name": { "str": "Clear Back Bay" },
     "description": "Clear out the barricaded back area in the refugee center and lay the former leader of the Free Merchants to rest, in exchange for the local currency: Free Merchant certified notes.",
-    "goal": "MGOAL_KILL_MONSTER",
+    "goal": "MGOAL_KILL_MONSTERS",
     "difficulty": 2,
     "value": 50000,
     "start": {
       "assign_mission_target": { "om_terrain": "evac_center_9", "reveal_radius": 1 },
       "update_mapgen": {
         "om_terrain": "evac_center_9",
-        "place_monster": [ { "group": "GROUP_REFUGEE_BOSS_ZOMBIE", "x": 10, "y": 10, "target": true } ],
-        "place_monsters": [ { "monster": "GROUP_REFUGEE_CENTER_BACK_ROOM", "x": [ 2, 15 ], "y": [ 4, 20 ], "density": 0.6 } ]
+        "place_monster": [ { "group": "GROUP_REFUGEE_BOSS_ZOMBIE", "x": [ 10, 10 ], "y": [ 10, 10 ], "target": true } ],
+        "place_monsters": [ { "monster": "GROUP_REFUGEE_CENTER_BACK_ROOM", "x": [ 2, 15 ], "y": [ 4, 20 ], "density": 0.6, "target": true } ]
       }
     },
     "end": {
@@ -631,7 +672,7 @@
       "assign_mission_target": { "om_terrain": "ranch_camp_67", "om_special": "ranch_camp", "reveal_radius": 1 },
       "update_mapgen": {
         "place_npcs": [
-          { "class": "ranch_foreman", "x": 16, "y": 15, "target": true, "add_trait": "NPC_MISSION_LEV_1" },
+          { "class": "ranch_foreman", "x": 17, "y": 14, "target": true, "add_trait": "NPC_MISSION_LEV_1" },
           { "class": "ranch_construction_1", "x": 9, "y": 17 }
         ]
       },

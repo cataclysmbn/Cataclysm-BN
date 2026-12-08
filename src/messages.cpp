@@ -1,4 +1,5 @@
 #include "messages.h"
+#include "game/message_types.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "color.h"
@@ -10,17 +11,18 @@
 #include "input.h"
 #include "json.h"
 #include "output.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "sdl/sdl_wrappers.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "uistate.h"
 
 #if defined(__ANDROID__)
 #include <optional>
-#include <SDL_keyboard.h>
+#include <SDL3/SDL.h>
 #endif
 #include "options.h"
 
@@ -28,6 +30,10 @@
 #include <deque>
 #include <iterator>
 #include <memory>
+#include <ranges>
+#include <map>
+#include <set>
+
 namespace
 {
 
@@ -141,7 +147,7 @@ class messages_impl
             }
 
             // update the cooldown message timer due to coalescing
-            const auto cooldown_it = std::find_if( cooldown_templates.begin(), cooldown_templates.end(),
+            const auto cooldown_it = std::ranges::find_if( cooldown_templates,
             [&m]( game_message & am ) -> bool {
                 return m.message == am.message;
             } );
@@ -209,7 +215,7 @@ class messages_impl
 
             // We look for **exactly the same** message string in the cooldown templates
             // If there is one, this means the same message was already displayed.
-            const auto cooldown_it = std::find_if( cooldown_templates.begin(), cooldown_templates.end(),
+            const auto cooldown_it = std::ranges::find_if( cooldown_templates,
             [&message]( game_message & m_cooldown ) -> bool {
                 return m_cooldown.message == message.message;
             } );
@@ -288,8 +294,8 @@ class messages_impl
 
             // Is the message string already in the cooldown queue?
             // If it's not we must put it in the cooldown queue now, otherwise just increment the number of times we have seen it.
-            const auto cooldown_message_it = std::find_if( cooldown_templates.begin(),
-            cooldown_templates.end(), [&message]( game_message & cooldown_message ) -> bool {
+            const auto cooldown_message_it = std::ranges::find_if( cooldown_templates,
+            [&message]( game_message & cooldown_message ) -> bool {
                 return cooldown_message.message == message.message;
             } );
             if( cooldown_message_it == cooldown_templates.end() ) {
@@ -368,34 +374,6 @@ bool Messages::has_undisplayed_messages()
 {
     return player_messages.has_undisplayed_messages();
 }
-
-// Returns pairs of message log type id and untranslated name
-static const std::vector<std::pair<game_message_type, const char *>> &msg_type_and_names()
-{
-    static const std::vector<std::pair<game_message_type, const char *>> type_n_names = {
-        { m_good, translate_marker_context( "message type", "good" ) },
-        { m_bad, translate_marker_context( "message type", "bad" ) },
-        { m_mixed, translate_marker_context( "message type", "mixed" ) },
-        { m_warning, translate_marker_context( "message type", "warning" ) },
-        { m_info, translate_marker_context( "message type", "info" ) },
-        { m_neutral, translate_marker_context( "message type", "neutral" ) },
-        { m_debug, translate_marker_context( "message type", "debug" ) },
-    };
-    return type_n_names;
-}
-
-// Get message type from translated name, returns true if name is a valid translated name
-static bool msg_type_from_name( game_message_type &type, const std::string &name )
-{
-    for( const auto &p : msg_type_and_names() ) {
-        if( name == pgettext( "message type", p.second ) ) {
-            type = p.first;
-            return true;
-        }
-    }
-    return false;
-}
-
 namespace Messages
 {
 
@@ -495,7 +473,8 @@ void Messages::dialog::init_first_time()
 
     static auto actionnames = {
         "PAGE_UP", "PAGE_DOWN", "FILTER", "RESET_FILTER",
-        "QUIT", "HELP_KEYBINDINGS", "TOGGLE_WIDE_DISPLAY", "TOGGLE_FULL_HEIGHT_DISPLAY"
+        "QUIT", "HELP_KEYBINDINGS", "TOGGLE_WIDE_DISPLAY", "TOGGLE_FULL_HEIGHT_DISPLAY",
+        "COPY_MESSAGE", "ERASE_HISTORY"
     };
     for( const auto &actionname : actionnames ) {
         ctxt.register_action( actionname );
@@ -652,9 +631,10 @@ void Messages::dialog::show()
     } else {
         if( filter_str.empty() ) {
             mvwprintz( w, point( border_width, w_height - 1 ), border_color,
-                       _( "< Press %s to filter, %s to reset, %s or %s to adjust size >" ),
+                       _( "< %s to filter, %s to reset, %s/%s to adjust size, %s to copy, %s to erase >" ),
                        ctxt.get_desc( "FILTER" ), ctxt.get_desc( "RESET_FILTER" ),
-                       ctxt.get_desc( "TOGGLE_WIDE_DISPLAY" ), ctxt.get_desc( "TOGGLE_FULL_HEIGHT_DISPLAY" )
+                       ctxt.get_desc( "TOGGLE_WIDE_DISPLAY" ), ctxt.get_desc( "TOGGLE_FULL_HEIGHT_DISPLAY" ),
+                       ctxt.get_desc( "COPY_MESSAGE" ), ctxt.get_desc( "ERASE_HISTORY" )
                      );
         } else {
             mvwprintz( w, point( border_width, w_height - 1 ), border_color, "< %s >", filter_str );
@@ -756,6 +736,46 @@ void Messages::dialog::input( const ui_adaptor &ui )
             filter_str.clear();
             filter.text( filter_str );
             do_filter( filter_str );
+        } else if( action == "COPY_MESSAGE" ) {
+            const auto type_names = msg_type_and_names() | std::ranges::to<std::map>();
+
+            auto format_as_logfmt = [&]( const size_t msg_ind ) {
+                const auto &msg = player_messages.history( msg_ind );
+                const auto msg_time = msg.timestamp_in_turns;
+
+                const auto it = type_names.find( msg.type );
+                const auto &type_name = ( it != type_names.end() ) ? it->second : "unknown";
+
+                const auto escaped_message = replace_all( remove_color_tags( msg.get_with_count() ), "\"", "\\\"" );
+                return string_format( "turn=%-9d time=\"%s\" type=%-8s message=\"%s\"\n",
+                                      to_turn<int>( msg_time ),
+                                      to_string_clipped( calendar::turn - msg_time, clipped_align::right ),
+                                      type_name,
+                                      escaped_message );
+            };
+
+            const auto lines = folded_filtered
+            | std::views::transform( [&]( const size_t idx ) { return folded_all[idx].first; } )
+            | std::ranges::to<std::set>()
+            | std::views::reverse
+            | std::views::transform( format_as_logfmt );
+
+            const auto clipboard_text = std::ranges::fold_left( lines, std::string{}, std::plus<> {} );
+
+            DebugLog( DL::Info, DC::Main ) << " MESSAGE LOG COPY:\n" << clipboard_text;
+            std::string popup_msg = _( "Messages written to debug.log" );
+
+#if defined(TILES)
+            // Also copy to clipboard in tiles mode
+            const int clipboard_result = SDL_SetClipboardText( clipboard_text.c_str() );
+            if( clipboard_result == 0 ) {
+                popup_msg = _( "Messages written to debug.log and copied to clipboard" );
+            }
+#endif
+            popup( popup_msg );
+        } else if( action == "ERASE_HISTORY" ) {
+            clear_messages();
+            canceled = true;
         } else if( action == "QUIT" ) {
             canceled = true;
         } else if( action == "TOGGLE_WIDE_DISPLAY" || action == "TOGGLE_FULL_HEIGHT_DISPLAY" ) {

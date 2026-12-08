@@ -8,7 +8,7 @@
     "color": "cyan",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -32,7 +32,7 @@
     "looks_like": "t_wall_y",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -56,14 +56,14 @@
     "move_cost": 2,
     "light_emitted": 120,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "FLAT", "ROAD", "LOCAL_LIGHT" ],
     "bash": {
       "str_min": 4,
       "str_max": 12,
       "sound": "glass breaking!",
       "sound_fail": "whack!",
-      "sound_vol": 16,
-      "sound_fail_vol": 10,
+      "sound_vol": "90 dB",
+      "sound_fail_vol": "75 dB",
       "ter_set": "t_thconc_floor",
       "items": [ { "item": "glass_shard", "count": [ 0, 2 ] } ]
     }
@@ -79,7 +79,7 @@
     "light_emitted": 120,
     "roof": "t_flat_roof",
     "looks_like": "t_floor",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD", "LOCAL_LIGHT" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -103,7 +103,7 @@
     "move_cost": 2,
     "light_emitted": 120,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAT", "ROAD", "LOCAL_LIGHT" ],
     "bash": {
       "sound": "thump",
       "ter_set": "t_null",
@@ -146,7 +146,7 @@
     "color": "cyan",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -186,7 +186,7 @@
     "symbol": ".",
     "color": "cyan",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -209,7 +209,7 @@
     "color": "light_gray",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "INDOORS", "COLLAPSES", "SUPPORTS_ROOF", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "COLLAPSES", "SUPPORTS_ROOF", "FLAT", "ROAD" ],
     "bash": { "ter_set": "t_null", "str_min": 75, "str_max": 400, "str_min_supported": 100, "bash_below": true }
   },
   {
@@ -221,10 +221,34 @@
     "color": "light_cyan",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAT", "ROAD" ],
     "bash": {
       "sound": "thump",
       "ter_set": "t_null",
+      "str_min": 200,
+      "str_max": 500,
+      "str_min_supported": 200,
+      "items": [
+        { "item": "steel_lump", "count": [ 1, 4 ] },
+        { "item": "steel_chunk", "count": [ 3, 12 ] },
+        { "item": "scrap", "count": [ 9, 36 ] }
+      ]
+    }
+  },
+  {
+    "type": "terrain",
+    "id": "t_metal_floor_underwater",
+    "looks_like": "t_metal_floor",
+    "name": "underwater metal floor",
+    "description": "High-quality and tough checkered flooring, with a matching roof.  Designed to reduce risk of slips and falls, but definitely needs a \"wet floor\" sign now.",
+    "symbol": ".",
+    "color": "light_cyan",
+    "move_cost": 2,
+    "roof": "t_flat_roof",
+    "flags": [ "TRANSPARENT", "LIQUID", "SWIMMABLE", "DEEP_WATER", "WATER_CUBE" ],
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_water_cube",
       "str_min": 200,
       "str_max": 500,
       "str_min_supported": 200,
@@ -244,7 +268,7 @@
     "color": "cyan",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -263,7 +287,7 @@
     "color": "brown",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -286,7 +310,7 @@
     "color": "cyan",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "str_min": 50,
       "str_max": 400,
@@ -305,7 +329,7 @@
     "color": "light_red",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -324,7 +348,8 @@
     "color": "brown",
     "move_cost": 2,
     "roof": "t_shingle_flat_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "DIGGABLE" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -343,7 +368,8 @@
     "color": "brown",
     "move_cost": 2,
     "roof": "t_thatch_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "DIGGABLE" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -368,15 +394,15 @@
     "id": "t_utility_light",
     "name": "utility light",
     "description": "An industrial flood light set up to illuminate the surroundings.  It could be salvaged to install elsewhere, but will require grid power once taken down.  Examine it to switch it off.",
-    "symbol": ".",
-    "color": "white",
+    "symbol": "T",
+    "color": "yellow",
     "coverage": 30,
     "move_cost": 4,
     "roof": "t_flat_roof",
     "light_emitted": 240,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "INDOORS", "FLAT", "MINEABLE" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "FLAT", "MINEABLE" ],
     "deconstruct": {
-      "ter_set": "t_floor",
+      "ter_set": "t_concrete",
       "items": [
         { "item": "cable", "charges": 4 },
         { "item": "power_supply", "count": 1 },
@@ -389,7 +415,7 @@
     "bash": {
       "sound": "metal screeching!",
       "sound_fail": "clang!",
-      "ter_set": "t_floor",
+      "ter_set": "t_concrete",
       "str_min": 20,
       "str_max": 70,
       "//": "Some extra wire and scrap metal from smash results matching vehicle floodlights",
@@ -416,11 +442,11 @@
     "looks_like": "t_utility_light",
     "name": "utility light (off)",
     "description": "An industrial flood light, which could be turned on to illuminate your surroundings.  It could also be salvaged if you're willing to provide it more than emergency power.  Examine it to switch it back on.",
-    "symbol": ".",
+    "symbol": "T",
     "color": "white",
     "move_cost": 4,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "INDOORS", "FLAT", "MINEABLE" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "FLAT", "MINEABLE" ],
     "examine_action": "transform",
     "transforms_into": "t_utility_light",
     "prompt": "Switch on the utility light",
@@ -453,7 +479,7 @@
     "color": "magenta",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "INDOORS", "TRANSPARENT", "FLAT", "ELEVATOR", "ROAD" ]
+    "flags": [ "TRANSPARENT", "FLAT", "ELEVATOR", "ROAD" ]
   },
   {
     "type": "terrain",
@@ -463,7 +489,7 @@
     "symbol": ".",
     "color": "red",
     "move_cost": 2,
-    "flags": [ "INDOORS", "TRANSPARENT", "FLAT" ]
+    "flags": [ "TRANSPARENT", "FLAT" ]
   },
   {
     "type": "terrain",
@@ -473,7 +499,7 @@
     "symbol": ".",
     "color": "green",
     "move_cost": 2,
-    "flags": [ "INDOORS", "TRANSPARENT", "FLAT" ]
+    "flags": [ "TRANSPARENT", "FLAT" ]
   },
   {
     "type": "terrain",
@@ -483,7 +509,7 @@
     "symbol": ".",
     "color": "blue",
     "move_cost": 2,
-    "flags": [ "INDOORS", "TRANSPARENT", "FLAT" ]
+    "flags": [ "TRANSPARENT", "FLAT" ]
   },
   {
     "type": "terrain",
@@ -494,7 +520,7 @@
     "color": "red",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "EASY_DECONSTRUCT" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "EASY_DECONSTRUCT" ],
     "deconstruct": { "ter_set": "t_floor", "items": [ { "item": "r_carpet", "charges": 1 }, { "item": "nail", "charges": 4 } ] },
     "bash": {
       "sound": "rrrrip!",
@@ -581,7 +607,7 @@
     "color": "white",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -600,7 +626,7 @@
     "symbol": ".",
     "color": "light_gray",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_null",
@@ -627,14 +653,14 @@
       "sound": "SMASH!",
       "items": [ { "item": "wax", "count": [ 1, 3 ] } ]
     },
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT" ]
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ]
   },
   {
     "type": "terrain",
     "id": "t_rad_platform",
     "looks_like": "t_blue_floor",
     "name": "radiation platform",
-    "description": "A dual purpose platform that serves as a containment, and as a device that exposes items places on in to the radioactive source, by temporarily hoisting the radioactive material stored within.  Operated from external console.",
+    "description": "A dual-purpose platform that exposes items placed on it to a radioactive source by temporarily hoisting the radioactive material stored within, while also safely containing all objects to avoid contaminating its surroundings.  Operated from an external console.",
     "symbol": "0",
     "color": "light_blue",
     "move_cost": 100,
@@ -670,17 +696,18 @@
     "roof": "t_flat_roof",
     "looks_like": "t_scrap_floor",
     "description": "A simple roof and floor of rusty scrap metal bolted and wire-tied to a makeshift frame.  Very fashionable in post-apocalyptic shantytowns.  Hope you like the sound of rain on corrugated metal.",
-    "symbol": "LINE_OXOX",
+    "symbol": "`",
     "color": "dark_gray",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT" ],
     "bash": {
       "str_min": 30,
       "str_max": 200,
       "sound": "metal screeching!",
       "sound_fail": "clang!",
-      "ter_set": "t_dirt",
-      "items": [ { "item": "pipe", "count": [ 1, 2 ] }, { "item": "scrap", "count": [ 1, 40 ] } ]
+      "ter_set": "t_null",
+      "str_min_supported": 60,
+      "items": [ { "item": "steel_chunk", "count": [ 1, 2 ] }, { "item": "scrap", "count": [ 1, 40 ] } ]
     }
   },
   {
@@ -694,7 +721,8 @@
     "move_cost": 2,
     "looks_like": "t_dirt",
     "roof": "t_rock_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD", "PLOWABLE", "DIGGABLE" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true }
   },
   {
@@ -708,8 +736,8 @@
     "looks_like": "t_sand",
     "move_cost": 2,
     "roof": "t_rock_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "INDOORS", "FLAT", "DIGGABLE" ],
-    "digging_result": "digging_sand_200L",
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "FLAT" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60, "items": "digging_sand_200L" },
     "bash": {
       "sound": "thump",
       "ter_set": "t_pit_shallow",
@@ -730,7 +758,8 @@
     "color": "brown",
     "move_cost": 3,
     "roof": "t_rock_roof",
-    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "INDOORS", "FLAT", "DIGGABLE" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "FLAT" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true }
   },
   {
@@ -744,7 +773,8 @@
     "symbol": ".",
     "color": "light_green",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "SUPPORTS_ROOF", "INDOORS" ],
+    "flags": [ "TRANSPARENT", "FLAT", "SUPPORTS_ROOF" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 40, "str_max": 100, "str_min_supported": 100, "bash_below": true }
   },
   {
@@ -757,8 +787,8 @@
     "color": "light_red",
     "move_cost": 2,
     "roof": "t_rock_roof",
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "SUPPORTS_ROOF", "INDOORS" ],
-    "digging_result": "digging_clay_200L",
+    "flags": [ "TRANSPARENT", "FLAT", "SUPPORTS_ROOF" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60, "items": "digging_clay_200L" },
     "bash": {
       "sound": "thump",
       "ter_set": "t_pit_shallow",
@@ -778,8 +808,8 @@
     "color": "brown",
     "move_cost": 5,
     "roof": "t_rock_roof",
-    "flags": [ "TRANSPARENT", "BURROWABLE", "DIGGABLE", "SUPPORTS_ROOF", "INDOORS" ],
-    "digging_result": "digging_clay_mound_200L",
+    "flags": [ "TRANSPARENT", "BURROWABLE", "SUPPORTS_ROOF" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60, "items": "digging_clay_mound_200L" },
     "bash": {
       "sound": "thump",
       "sound_fail": "thump!",
@@ -799,14 +829,14 @@
     "color": "white",
     "move_cost": 2,
     "roof": "t_roof_paper",
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "str_min": 1,
       "str_max": 6,
       "sound": "rrrrip!",
       "sound_fail": "slap!",
-      "sound_vol": 8,
-      "sound_fail_vol": 4,
+      "sound_vol": "60 dB",
+      "sound_fail_vol": "50 dB",
       "ter_set": "t_null"
     }
   },
@@ -819,14 +849,14 @@
     "looks_like": "t_dirt",
     "color": "white",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "FLAT", "ROAD" ],
     "bash": {
       "str_min": 1,
       "str_max": 6,
       "sound": "rrrrip!",
       "sound_fail": "slap!",
-      "sound_vol": 8,
-      "sound_fail_vol": 4,
+      "sound_vol": "60 dB",
+      "sound_fail_vol": "50 dB",
       "ter_set": "t_null"
     }
   },
@@ -839,15 +869,15 @@
     "looks_like": "t_floor_paper",
     "color": "light_gray",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "INDOORS", "FLAT" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "FLAT" ],
     "bash": {
       "str_min": 15,
       "str_max": 150,
       "str_min_supported": 30,
       "sound": "rrrrip!",
       "sound_fail": "slap!",
-      "sound_vol": 10,
-      "sound_fail_vol": 6,
+      "sound_vol": "75 dB",
+      "sound_fail_vol": "60 dB",
       "ter_set": "t_null"
     }
   },
@@ -855,19 +885,19 @@
     "type": "terrain",
     "id": "t_floor_brood_wasp",
     "name": "paper brood cap",
-    "description": "A thin paper floor, protecting the pupatig wasp larva until it's ready to emerge.",
+    "description": "A thin paper floor, protecting the pupating wasp larva until it's ready to emerge.",
     "looks_like": "t_floor_paper",
     "symbol": ".",
     "color": "white",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "INDOORS", "NO_FLOOR" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "NO_FLOOR" ],
     "bash": {
       "str_min": 1,
       "str_max": 6,
       "sound": "rrrrip!",
       "sound_fail": "slap!",
-      "sound_vol": 8,
-      "sound_fail_vol": 4,
+      "sound_vol": "60 dB",
+      "sound_fail_vol": "50 dB",
       "ter_set": "t_null"
     }
   },
@@ -887,6 +917,64 @@
   },
   {
     "type": "terrain",
+    "id": "t_real_fake_air",
+    "name": "quarry hole air",
+    "description": "This is effectively open air, with a frame bracing to ensure anything around it doesn't collapse into it. Blocks roofs, but deconstructing the bracing would be rather easy.",
+    "symbol": " ",
+    "looks_like": "t_open_air",
+    "color": "i_cyan",
+    "move_cost": 2,
+    "trap": "tr_ledge",
+    "flags": [ "TRANSPARENT", "NO_FLOOR", "EASY_DECONSTRUCT" ],
+    "deconstruct": { "ter_set": "t_null", "items": [ { "item": "2x4", "count": 24 } ] },
+    "examine_action": "ledge"
+  },
+  {
+    "type": "terrain",
+    "id": "t_airbridge_wood",
+    "name": "crude plank bridge",
+    "description": "A gathering of planks over a large hole or air. Not very sturdy.",
+    "looks_like": "t_grate",
+    "symbol": "#",
+    "color": "brown",
+    "move_cost": 2,
+    "flags": [ "TRANSPARENT", "FLAT" ],
+    "deconstruct": { "ter_set": "t_real_fake_air", "items": [ { "item": "2x4", "count": 12 } ] },
+    "bash": {
+      "str_min": 8,
+      "str_max": 80,
+      "sound": "smash!",
+      "sound_fail": "whump!",
+      "ter_set": "t_real_fake_air",
+      "items": [ { "item": "2x4", "count": 2, "prob": 25 }, { "item": "splinter", "count": [ 2, 4 ] } ]
+    }
+  },
+  {
+    "type": "terrain",
+    "id": "t_airbridge_metal",
+    "name": "metal bridge",
+    "description": "Some sturdy metal sheets welded into a makeshift bridge. Surprisingly sturdy.",
+    "looks_like": "t_grate",
+    "symbol": "#",
+    "color": "dark_gray",
+    "move_cost": 2,
+    "flags": [ "TRANSPARENT", "FLAT" ],
+    "deconstruct": { "ter_set": "t_airbridge_wood", "items": [ { "item": "sheet_metal", "count": 2 } ] },
+    "bash": {
+      "str_min": 90,
+      "str_max": 400,
+      "sound": "SMASH!",
+      "sound_fail": "clang!",
+      "ter_set": "t_airbridge_wood",
+      "items": [
+        { "item": "2x4", "count": [ 4, 8 ], "prob": 25 },
+        { "item": "splinter", "count": [ 2, 4 ] },
+        { "item": "sheet_metal", "count": [ 1, 2 ] }
+      ]
+    }
+  },
+  {
+    "type": "terrain",
     "id": "t_grate_indoor",
     "name": "metal grate",
     "looks_like": "t_grate",
@@ -895,6 +983,26 @@
     "color": "dark_gray",
     "move_cost": 2,
     "roof": "t_flat_roof",
-    "flags": [ "TRANSPARENT", "INDOORS" ]
+    "flags": [ "TRANSPARENT" ]
+  },
+  {
+    "type": "terrain",
+    "id": "t_adobe_brick_floor",
+    "name": "adobe floor",
+    "description": "Adobe bricks and mortar smoothed out to make a clean fireproof floor, with a matching roof of adobe.",
+    "symbol": ".",
+    "color": "brown",
+    "looks_like": "t_thconc_floor",
+    "move_cost": 2,
+    "roof": "t_flat_roof",
+    "flags": [ "TRANSPARENT", "FLAT", "ROAD", "SUPPORTS_ROOF", "COLLAPSES" ],
+    "bash": {
+      "sound": "SMASH!",
+      "ter_set": "t_null",
+      "str_min": 90,
+      "str_max": 400,
+      "str_min_supported": 100,
+      "items": [ { "item": "material_soil", "count": [ 8, 20 ] }, { "item": "adobe_brick", "count": [ 2, 6 ] } ]
+    }
   }
 ]

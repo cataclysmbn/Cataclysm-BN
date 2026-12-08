@@ -7,7 +7,7 @@
     "description": "A heavy, tripod-mounted belt-fed grenade launcher used by the US Military since the start of the Cold War all the way to the cataclysm, and if you can find some 40mm grenades, maybe even beyond.",
     "weight": "35200 g",
     "volume": "4 L",
-    "barrel_length": "500 ml",
+    "barrel_volume": "500 ml",
     "price": "16500 USD",
     "price_postapoc": "50 USD",
     "to_hit": -1,
@@ -18,6 +18,7 @@
     "ranged_damage": { "damage_type": "bullet", "amount": 1 },
     "dispersion": 180,
     "reload": 400,
+    "loudness": -20,
     "valid_mod_locations": [
       [ "accessories", 2 ],
       [ "barrel", 1 ],
@@ -28,7 +29,18 @@
       [ "underbarrel", 1 ]
     ],
     "modes": [ [ "DEFAULT", "semi", 1, "NPC_AVOID" ], [ "AUTO", "auto", 2, "NPC_AVOID" ] ],
+    "magazine_well": "75 ml",
     "magazines": [ [ "40x53mm", [ "belt40mm" ] ] ],
     "flags": [ "MOUNTED_GUN" ]
+  },
+  {
+    "id": "mark19_turret_fake",
+    "copy-from": "mark19",
+    "type": "GUN",
+    "name": { "str_sp": "Mark 19 grenade launcher" },
+    "description": "If you see it - it is bug!",
+    "clip_size": 20,
+    "dispersion": 900,
+    "magazines": [  ]
   }
 ]

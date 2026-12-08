@@ -30,10 +30,6 @@ class morale_type_data
         void load( const JsonObject &jo, const std::string &src );
         void check() const;
 
-        static void load_type( const JsonObject &jo, const std::string &src );
-        static void check_all();
-        static void reset();
-
         LUA_TYPE_OPS( morale_type_data, id );
 };
 
@@ -106,7 +102,6 @@ extern const morale_type MORALE_PYROMANIA_NEARFIRE;
 extern const morale_type MORALE_PYROMANIA_NOFIRE;
 extern const morale_type MORALE_KILLER_HAS_KILLED;
 extern const morale_type MORALE_KILLER_NEED_TO_KILL;
-extern const morale_type MORALE_PERM_FILTHY;
 extern const morale_type MORALE_PERM_DEBUG;
 extern const morale_type MORALE_BUTCHER;
 extern const morale_type MORALE_GRAVEDIGGER;

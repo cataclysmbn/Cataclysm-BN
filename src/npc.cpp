@@ -1,30 +1,25 @@
 #include "npc.h"
 
-#include <algorithm>
-#include <cassert>
-#include <climits>
-#include <cmath>
-#include <cstdlib>
-#include <functional>
-#include <limits>
-#include <memory>
-
+#include "action_time_scale.h"
 #include "auto_pickup.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
+#include "cached_options.h"
+#include "calendar.h"
+#include "catalua_hooks.h"
+#include "catalua_sol.h"
 #include "character.h"
-#include "character_id.h"
 #include "character_functions.h"
+#include "character_id.h"
 #include "character_martial_arts.h"
 #include "clzones.h"
-#include "coordinate_conversions.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "faction.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -40,23 +35,27 @@
 #include "iuse_actor.h"
 #include "json.h"
 #include "locations.h"
-#include "magic.h"
-#include "map.h"
+#include "magic/magic.h"
+#include "map/legacy_pathfinding.h"
+#include "map/map.h"
+#include "map/map_selector.h"
+#include "map/mapbuffer.h"
+#include "map/mapdata.h"
 #include "map_iterator.h"
-#include "map_selector.h"
-#include "mapdata.h"
 #include "math_defines.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale_types.h"
 #include "mtype.h"
 #include "mutation.h"
+#include "npc_attitude_message.h"
 #include "npc_class.h"
+#include "options.h"
 #include "output.h"
-#include "overmap.h"
-#include "overmapbuffer.h"
-#include "legacy_pathfinding.h"
+#include "overmap/overmap.h"
+#include "overmap/overmapbuffer.h"
+#include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
 #include "pldata.h"
 #include "ranged.h"
@@ -64,22 +63,32 @@
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "trait_group.h"
 #include "translations.h"
 #include "units.h"
 #include "value_ptr.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+#include "vehicle/vpart_range.h"
 #include "visitable.h"
-#include "vpart_position.h"
-#include "vpart_range.h"
+
+#include <algorithm>
+#include <cassert>
+#include <climits>
+#include <cmath>
+#include <cstdlib>
+#include <functional>
+#include <limits>
+#include <memory>
 
 static const activity_id ACT_READ( "ACT_READ" );
+static const activity_id ACT_CRAFT( "ACT_CRAFT" );
 
 static const efftype_id effect_ai_waiting( "ai_waiting" );
 static const efftype_id effect_bouldering( "bouldering" );
@@ -96,7 +105,7 @@ static const efftype_id effect_pkill3( "pkill3" );
 static const efftype_id effect_ridden( "ridden" );
 static const efftype_id effect_riding( "riding" );
 
-static const itype_id itype_UPS_off( "UPS_off" );
+static const itype_id itype_UPS( "UPS" );
 
 static const skill_id skill_archery( "archery" );
 static const skill_id skill_barter( "barter" );
@@ -128,6 +137,8 @@ static const trait_id trait_PSYCHOPATH( "PSYCHOPATH" );
 static const trait_id trait_SAPIOVORE( "SAPIOVORE" );
 static const trait_id trait_SCHIZOPHRENIC( "SCHIZOPHRENIC" );
 static const trait_id trait_TERRIFYING( "TERRIFYING" );
+static const trait_id trait_INATTENTIVE( "INATTENTIVE" );
+
 
 class monfaction;
 
@@ -143,14 +154,11 @@ npc::npc()
     , cbm_fake_active( new fake_item_location( ) )
     , cbm_fake_toggled( new fake_item_location( ) )
 {
-    submap_coords = point_zero;
-    position.x = -1;
-    position.y = -1;
-    position.z = 500;
+    position = tripoint_abs_ms::zero();
     last_player_seen_pos = std::nullopt;
     last_seen_player_turn = 999;
-    wanted_item_pos = tripoint_min;
-    guard_pos = tripoint_min;
+    wanted_item_pos = tripoint_bub_ms::min();
+    guard_pos = tripoint_abs_ms::min();
     goal = tripoint_abs_omt( tripoint_min );
     fetching_item = false;
     has_new_items = true;
@@ -172,9 +180,7 @@ npc::npc()
     attitude = NPCATT_NULL;
 
     *path_settings = pathfinding_settings( 0, 1000, 1000, 10, true, true, true, false, true );
-    for( direction threat_dir : npc_threat_dir ) {
-        ai_cache.threat_map[ threat_dir ] = 0.0f;
-    }
+    ai_cache.threat_map.fill( 0.0f );
 
     // This should be in Character constructor, but because global avatar
     // gets instantiated on game launch and not after data loading stage
@@ -183,12 +189,16 @@ npc::npc()
     character_funcs::normalize( *this );
 }
 
-standard_npc::standard_npc( const std::string &name, const tripoint &pos,
+standard_npc::standard_npc( const std::string &name, const tripoint_bub_ms &pos,
                             const std::vector<std::string> &clothing,
                             int sk_lvl, int s_str, int s_dex, int s_int, int s_per )
 {
     this->name = name;
-    position = pos;
+    // Resolve tripoint_min sentinel to the runtime bubble center.
+    const auto map_local_pos = ( pos == tripoint_bub_ms::min() )
+                               ? tripoint_bub_ms( g_half_mapsize_x, g_half_mapsize_y, 0 )
+                               : pos;
+    position = map_local_to_abs( get_map(), map_local_pos );
 
     str_cur = std::max( s_str, 0 );
     str_max = std::max( s_str, 0 );
@@ -219,13 +229,15 @@ standard_npc::standard_npc( const std::string &name, const tripoint &pos,
 
 static std::map<string_id<npc_template>, npc_template> npc_templates;
 
+npc &npc::operator=( npc && ) noexcept = default;
+
 void npc_template::load( const JsonObject &jsobj )
 {
     npc_template tem;
-    tem.guy = std::make_unique<npc>();
-    npc &guy = *tem.guy;
-    guy.idz = jsobj.get_string( "id" );
-    guy.name.clear();
+    tem.npc_ = std::make_unique<npc>();
+    npc &npc_ = *tem.npc_;
+    npc_.idz = jsobj.get_string( "id" );
+    npc_.name.clear();
     jsobj.read( "name_unique", tem.name_unique );
     jsobj.read( "name_suffix", tem.name_suffix );
     if( jsobj.has_string( "gender" ) ) {
@@ -238,26 +250,26 @@ void npc_template::load( const JsonObject &jsobj )
         tem.gender_override = gender::random;
     }
     if( jsobj.has_string( "faction" ) ) {
-        guy.set_fac_id( jsobj.get_string( "faction" ) );
+        npc_.set_fac_id( jsobj.get_string( "faction" ) );
     }
 
     if( jsobj.has_int( "class" ) ) {
-        guy.myclass = npc_class::from_legacy_int( jsobj.get_int( "class" ) );
+        npc_.myclass = npc_class::from_legacy_int( jsobj.get_int( "class" ) );
     } else if( jsobj.has_string( "class" ) ) {
-        guy.myclass = npc_class_id( jsobj.get_string( "class" ) );
+        npc_.myclass = npc_class_id( jsobj.get_string( "class" ) );
     }
 
-    guy.set_attitude( static_cast<npc_attitude>( jsobj.get_int( "attitude" ) ) );
-    guy.mission = static_cast<npc_mission>( jsobj.get_int( "mission" ) );
-    guy.chatbin.first_topic = jsobj.get_string( "chat" );
+    npc_.set_attitude( static_cast<npc_attitude>( jsobj.get_int( "attitude" ) ) );
+    npc_.mission = static_cast<npc_mission>( jsobj.get_int( "mission" ) );
+    npc_.chatbin.first_topic = jsobj.get_string( "chat" );
     if( jsobj.has_string( "mission_offered" ) ) {
-        guy.miss_ids.emplace_back( jsobj.get_string( "mission_offered" ) );
+        npc_.miss_ids.emplace_back( jsobj.get_string( "mission_offered" ) );
     } else if( jsobj.has_array( "mission_offered" ) ) {
         for( const std::string line : jsobj.get_array( "mission_offered" ) ) {
-            guy.miss_ids.emplace_back( line );
+            npc_.miss_ids.emplace_back( line );
         }
     }
-    npc_templates.emplace( string_id<npc_template>( guy.idz ), std::move( tem ) );
+    npc_templates.emplace( string_id<npc_template>( npc_.idz ), std::move( tem ) );
 }
 
 void npc_template::reset()
@@ -268,9 +280,9 @@ void npc_template::reset()
 void npc_template::check_consistency()
 {
     for( const auto &e : npc_templates ) {
-        const auto &guy = e.second.guy;
-        if( !guy->myclass.is_valid() ) {
-            debugmsg( "Invalid NPC class %s", guy->myclass.c_str() );
+        const auto &npc_ = e.second.npc_;
+        if( !npc_->myclass.is_valid() ) {
+            debugmsg( "Invalid NPC class %s", npc_->myclass.c_str() );
         }
     }
 }
@@ -301,10 +313,10 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
         return;
     }
     const npc_template &tem = found->second;
-    const npc &tguy = *tem.guy;
+    const npc &tnpc = *tem.npc_;
 
-    idz = tguy.idz;
-    myclass = npc_class_id( tguy.myclass );
+    idz = tnpc.idz;
+    myclass = npc_class_id( tnpc.myclass );
     randomize( myclass );
     if( !tem.name_unique.empty() ) {
         name = tem.name_unique.translated();
@@ -316,12 +328,12 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
     if( tem.gender_override != npc_template::gender::random ) {
         male = tem.gender_override == npc_template::gender::male;
     }
-    fac_id = tguy.fac_id;
+    fac_id = tnpc.fac_id;
     set_fac( fac_id );
-    attitude = tguy.attitude;
-    mission = tguy.mission;
+    attitude = tnpc.attitude;
+    mission = tnpc.mission;
     // If we're a shopkeeper force spawn of shopkeeper items here
-    if( mission == NPC_MISSION_SHOPKEEP ) {
+    if( is_shopkeeper() ) {
         const item_group_id &from = myclass->get_shopkeeper_items();
         if( from != item_group_id( "EMPTY_GROUP" ) ) {
             inv_clear();
@@ -330,8 +342,8 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
             }
         }
     }
-    chatbin.first_topic = tguy.chatbin.first_topic;
-    for( const mission_type_id &miss_id : tguy.miss_ids ) {
+    chatbin.first_topic = tnpc.chatbin.first_topic;
+    for( const mission_type_id &miss_id : tnpc.miss_ids ) {
         add_new_mission( mission::reserve_new( miss_id, getID() ) );
     }
 }
@@ -445,7 +457,7 @@ void npc::randomize( const npc_class_id &type )
     clear_mutations();
 
     // Add fixed traits
-    for( const trait_id &tid : trait_group::traits_from( myclass->traits ) ) {
+    for( const trait_id &tid : trait_group::traits_from( myclass->traits, male ) ) {
         if( !has_trait( tid ) ) {
             toggle_trait( tid );
         }
@@ -502,6 +514,7 @@ void npc::set_fac( const faction_id &id )
         return;
     }
     apply_ownership_to_inv();
+    ++g_npc_friends_dirty_version;
 }
 
 void npc::apply_ownership_to_inv()
@@ -684,6 +697,35 @@ void npc::revert_after_activity()
     backlog.clear();
 }
 
+void npc::set_suppress_activity_complete_message( const bool value )
+{
+    suppress_activity_complete_message = value;
+}
+
+bool npc::consume_suppress_activity_complete_message()
+{
+    const bool suppressed = suppress_activity_complete_message;
+    suppress_activity_complete_message = false;
+    return suppressed;
+}
+
+void npc::set_activity_failure_message( const std::string &msg )
+{
+    activity_failure_message = msg;
+}
+
+std::string npc::consume_activity_failure_message()
+{
+    std::string msg = activity_failure_message;
+    activity_failure_message.clear();
+    return msg;
+}
+
+std::string npc::peek_activity_failure_message() const
+{
+    return activity_failure_message;
+}
+
 npc_mission npc::get_previous_mission()
 {
     return previous_mission;
@@ -707,17 +749,42 @@ void npc::set_known_to_u( bool known )
     }
 }
 
-void npc::setpos( const tripoint &pos )
+auto npc::setpos( const tripoint_bub_ms &pos ) -> void
 {
-    position = pos;
-    const point_abs_om pos_om_old( sm_to_om_copy( submap_coords ) );
-    submap_coords.x = g->get_levx() + pos.x / SEEX;
-    submap_coords.y = g->get_levy() + pos.y / SEEY;
-    // TODO: fix point types
-    const point_abs_om pos_om_new( sm_to_om_copy( submap_coords ) );
+    setpos( map_local_to_abs( get_map(), pos ) );
+}
+
+auto npc::setpos( const tripoint_abs_ms &new_pos ) -> void
+{
+    setpos_impl( new_pos, false );
+}
+
+auto npc::setpos_preserving_movement_state( const tripoint_bub_ms &pos ) -> void
+{
+    setpos_preserving_movement_state( map_local_to_abs( get_map(), pos ) );
+}
+
+auto npc::setpos_preserving_movement_state( const tripoint_abs_ms &new_pos ) -> void
+{
+    setpos_impl( new_pos, true );
+}
+
+auto npc::setpos_impl( const tripoint_abs_ms &new_pos, const bool preserve_movement_state ) -> void
+{
+    const auto old_pos = position;
+    const auto pos_om_old = project_to<coords::om>( project_to<coords::sm>( position ).xy() );
+    const auto pos_om_new = project_to<coords::om>( project_to<coords::sm>( new_pos ).xy() );
+    if( is_active() ) {
+        get_mapbuffer().update_active_npc_pos( *this, new_pos );
+    }
+    Character::setpos( new_pos );
+    if( old_pos != new_pos && !preserve_movement_state ) {
+        clear_transient_movement_state_after_reposition();
+    }
     if( !is_fake() && pos_om_old != pos_om_new ) {
-        overmap &om_old = overmap_buffer.get( pos_om_old );
-        overmap &om_new = overmap_buffer.get( pos_om_new );
+        auto &dim_ob = get_overmapbuffer( get_dimension() );
+        overmap &om_old = dim_ob.get( pos_om_old );
+        overmap &om_new = dim_ob.get( pos_om_new );
         if( const auto ptr = om_old.erase_npc( getID() ) ) {
             om_new.insert_npc( ptr );
         } else {
@@ -728,71 +795,78 @@ void npc::setpos( const tripoint &pos )
     }
 }
 
-void npc::travel_overmap( const tripoint &pos )
+auto npc::clear_transient_movement_state_after_reposition() -> void
 {
-    // TODO: fix point types
-    const point_abs_om pos_om_old( sm_to_om_copy( submap_coords ) );
+    path.clear();
+    omt_path.clear();
+    clear_destination();
+    last_player_seen_pos = std::nullopt;
+    last_seen_player_turn = 999;
+    goto_to_this_pos = std::nullopt;
+    sleep_at_this_pos = std::nullopt;
+    wanted_item_pos = tripoint_bub_ms::min();
+    guard_pos = tripoint_abs_ms::min();
+    goal = no_goal_point;
+    pulp_location = std::nullopt;
+    fetching_item = false;
+    ai_cache.sound_alerts.clear();
+    ai_cache.s_abs_pos = tripoint_abs_ms::zero();
+    ai_cache.stuck = 0;
+    ai_cache.guard_pos = std::nullopt;
+    ai_cache.dangerous_explosives.clear();
+    ai_cache.searched_tiles.clear();
+}
+
+void npc::travel_overmap( const tripoint_abs_sm &pos )
+{
+    const auto pos_om_old = project_to<coords::om>( project_to<coords::sm>( position ).xy() );
     spawn_at_sm( pos );
-    const point_abs_om pos_om_new( sm_to_om_copy( submap_coords ) );
-    if( global_omt_location() == goal ) {
+    if( abs_omt_pos() == goal ) {
         reach_omt_destination();
     }
+    const auto pos_om_new = project_to<coords::om>( project_to<coords::sm>( position ).xy() );
     if( !is_fake() && pos_om_old != pos_om_new ) {
-        overmap &om_old = overmap_buffer.get( pos_om_old );
-        overmap &om_new = overmap_buffer.get( pos_om_new );
+        auto &dim_ob = get_overmapbuffer( get_dimension() );
+        overmap &om_old = dim_ob.get( pos_om_old );
+        overmap &om_new = dim_ob.get( pos_om_new );
         if( const auto ptr = om_old.erase_npc( getID() ) ) {
             om_new.insert_npc( ptr );
         } else {
-            // Don't move the npc pointer around to avoid having two overmaps
-            // with the same npc pointer
             debugmsg( "could not find npc %s on its old overmap", name );
         }
     }
 }
 
-void npc::spawn_at_sm( const tripoint &p )
+void npc::spawn_at_sm( const tripoint_abs_sm &p )
 {
-    spawn_at_precise( p.xy(), tripoint( rng( 0, SEEX - 1 ), rng( 0, SEEY - 1 ), p.z ) );
+    spawn_at_precise( p.xy(), tripoint_sm_ms( rng( 0, SEEX - 1 ), rng( 0, SEEY - 1 ), p.z() ) );
 }
 
-void npc::spawn_at_precise( point submap_offset, const tripoint &square )
+void npc::spawn_at_precise( const point_abs_sm &submap_offset, const tripoint_sm_ms &square )
 {
-    submap_coords = submap_offset;
-    submap_coords.x += square.x / SEEX;
-    submap_coords.y += square.y / SEEY;
-    position.x = square.x % SEEX;
-    position.y = square.y % SEEY;
-    position.z = square.z;
-}
-
-tripoint npc::global_square_location() const
-{
-    return sm_to_ms_copy( submap_coords ) + tripoint( posx() % SEEX, posy() % SEEY, position.z );
+    // position is tripoint_abs_ms; combine submap origin with within-submap offset directly.
+    position = project_combine( submap_offset, square );
 }
 
 void npc::place_on_map()
 {
-    // The global absolute position (in map squares) of the npc is *always*
-    // "submap_coords.x * SEEX + posx() % SEEX" (analog for y).
-    // The main map assumes that pos is in its own (local to the main map)
-    // coordinate system. We have to change pos to match that assumption
-    const point dm( submap_coords + point( -g->get_levx(), -g->get_levy() ) );
-    const point offset( position.x % SEEX, position.y % SEEY );
-    // value of "submap_coords.x * SEEX + posx()" is unchanged
-    setpos( tripoint( offset.x + dm.x * SEEX, offset.y + dm.y * SEEY, posz() ) );
+    map &here = get_map();
+    // Find an empty tile near the NPC's intended location.
+    const auto initial = abs_to_map_local( here, position );
 
-    if( g->is_empty( pos() ) || is_mounted() ) {
+    if( g->is_empty( initial ) || is_mounted() ) {
         return;
     }
 
-    for( const tripoint &p : closest_points_first( pos(), SEEX + 1 ) ) {
+    for( const tripoint_bub_ms &p : closest_points_first( initial, SEEX + 1 ) ) {
         if( g->is_empty( p ) ) {
-            setpos( p );
+            setpos( map_local_to_abs( here, p ) );
             return;
         }
     }
 
-    debugmsg( "Failed to place NPC in a valid location near (%d,%d,%d)", posx(), posy(), posz() );
+    debugmsg( "Failed to place NPC in a valid location near (%d,%d,%d)", initial.x(), initial.y(),
+              initial.z() );
 }
 
 skill_id npc::best_skill() const
@@ -827,6 +901,15 @@ int npc::best_skill_level() const
     }
 
     return highest_level;
+}
+
+void npc::wake_up()
+{
+    Character::wake_up();  // Call the base implementation first
+
+    if( sleep_at_this_pos.has_value() ) {
+        sleep_at_this_pos = std::nullopt;
+    }
 }
 
 namespace
@@ -910,7 +993,7 @@ bool npc::can_read( const item &book, std::vector<std::string> &fail_reasons )
     return true;
 }
 
-int npc::time_to_read( const item &book, const player &reader ) const
+int npc::time_to_read( const item &book, const Character &reader ) const
 {
     const auto &type = book.type->book;
     const skill_id &skill = type->skill;
@@ -948,7 +1031,8 @@ void npc::finish_read( item *it )
     const skill_id &skill = reading->skill;
     // NPCs don't need to identify the book or learn recipes yet.
     // NPCs don't read to other NPCs yet.
-    const bool display_messages = my_fac->id == faction_id( "your_followers" ) && g->u.sees( pos() );
+    const bool display_messages = my_fac->id == faction_id( "your_followers" ) &&
+                                  g->u.sees( bub_pos() );
     bool continuous = false; //whether to continue reading or not
 
     int book_fun_for = character_funcs::get_book_fun_for( *this, book );
@@ -994,12 +1078,15 @@ void npc::finish_read( item *it )
 
         if( skill_level != originalSkillLevel ) {
             g->events().send<event_type::gains_skill_level>( getID(), skill, skill_level.level() );
-            if( display_messages ) {
-                add_msg( m_good, _( "%s increases their %s level." ), disp_name(), skill_name );
-                // NPC reads until they gain a level, then stop.
+            // NPC continue reading until they can no longer learn from the book.
+            if( skill_level == reading->level ) {
                 revert_after_activity();
                 return;
             }
+            if( display_messages ) {
+                add_msg( m_good, _( "%s increases their %s level." ), disp_name(), skill_name );
+            }
+            continuous = true;
         } else {
             continuous = true;
             if( display_messages ) {
@@ -1036,7 +1123,7 @@ void npc::finish_read( item *it )
     revert_after_activity();
 }
 
-void npc::start_read( item &it, player *pl )
+void npc::start_read( item &it, Character *pl )
 {
     item &chosen = it;
     const int time_taken = time_to_read( chosen, *pl );
@@ -1069,7 +1156,7 @@ void npc::do_npc_read()
             return;
         }
         if( can_read( *loc, fail_reasons ) ) {
-            if( g->u.sees( pos() ) ) {
+            if( g->u.sees( bub_pos() ) ) {
                 add_msg( m_info, _( "%s starts reading." ), disp_name() );
             }
             start_read( *loc, pl );
@@ -1080,6 +1167,79 @@ void npc::do_npc_read()
         }
     } else {
         add_msg( _( "Never mind." ) );
+    }
+}
+
+
+void npc::do_npc_craft( const std::optional<tripoint> & )
+{
+    uilist menu;
+    menu.text = _( "Craft what?" );
+    menu.addentry( 0, true, MENU_AUTOASSIGN, _( "Craft new item" ) );
+    menu.addentry( 1, true, MENU_AUTOASSIGN, _( "Resume a craft" ) );
+    menu.query();
+
+    if( menu.ret == 0 ) {
+        craft( tripoint_bub_ms::zero() );
+    } else if( menu.ret == 1 ) {
+        struct resume_entry {
+            item *it;
+            tripoint pos;
+            bool in_inventory;
+        };
+        std::vector<resume_entry> found;
+
+        visit_items( [&]( item * node ) {
+            if( node->is_craft() ) {
+                found.push_back( { node, bub_pos().raw(), true } );
+            }
+            return VisitResponse::NEXT;
+        } );
+
+        map &here = get_map();
+        for( const auto &adj : here.points_in_radius( bub_pos(), PICKUP_RANGE ) ) {
+            if( !here.inbounds( adj ) || here.dangerous_field_at( adj ) ) {
+                continue;
+            }
+            for( item *itm : here.i_at( adj ) ) {
+                if( itm->is_craft() ) {
+                    found.push_back( { itm, adj.raw(), false } );
+                }
+            }
+        }
+
+        if( found.empty() ) {
+            add_msg( m_info, _( "No in-progress crafts within reach." ) );
+            return;
+        }
+
+        uilist pick;
+        pick.text = _( "Resume which craft?" );
+        for( size_t i = 0; i < found.size(); ++i ) {
+            const std::string where = found[i].in_inventory
+                                      ? _( "inventory" )
+                                      : _( "ground" );
+            pick.addentry( static_cast<int>( i ), true, MENU_AUTOASSIGN,
+                           "%s (%s)", found[i].it->tname(), where );
+        }
+        pick.query();
+        if( pick.ret >= 0 && pick.ret < static_cast<int>( found.size() ) ) {
+            const resume_entry &sel = found[pick.ret];
+            item *target = sel.it;
+            auto target_pos = tripoint_bub_ms( sel.pos );
+
+            if( !sel.in_inventory && can_pick_volume( *sel.it ) &&
+                can_pick_weight( *sel.it, false ) ) {
+                detached_ptr<item> det = here.i_rem( target_pos, sel.it );
+                if( det ) {
+                    add_msg( _( "%1$s picks up the %2$s." ), name, det->tname() );
+                    target = &i_add( std::move( det ) );
+                    target_pos = bub_pos();
+                }
+            }
+
+            iuse::craft( this, target, false, target_pos );
+        }
     }
 }
 
@@ -1127,7 +1287,7 @@ detached_ptr<item> npc::wear_if_wanted( detached_ptr<item> &&it, std::string &re
                 continue;
             }
             // Find an item that covers the same body part as the new item
-            auto iter = std::find_if( worn.begin(), worn.end(), [bp]( const item * const & armor ) {
+            auto iter = std::ranges::find_if( worn, [bp]( const item * const & armor ) {
                 return armor->covers( bp );
             } );
             if( iter != worn.end() && !( is_limb_broken( bp ) && ( *iter )->has_flag( flag_SPLINT ) ) ) {
@@ -1158,7 +1318,7 @@ void npc::stow_weapon( )
     detached = wear_item( std::move( detached ), false );
     if( !detached ) {
         // Wearing the item was successful, remove weapon and post message.
-        if( g->u.sees( pos() ) ) {
+        if( g->u.sees( bub_pos() ) ) {
             add_msg_if_npc( m_info, _( "<npcname> wears the %s." ), weapon.tname() );
         }
         moves -= 15;
@@ -1169,7 +1329,7 @@ void npc::stow_weapon( )
 
     for( auto &e : worn ) {
         if( e->can_holster( weapon ) ) {
-            if( g->u.sees( pos() ) ) {
+            if( g->u.sees( bub_pos() ) ) {
                 //~ %1$s: weapon name, %2$s: holster name
                 add_msg_if_npc( m_info, _( "<npcname> puts away the %1$s in the %2$s." ),
                                 weapon.tname(), e->tname() );
@@ -1181,16 +1341,16 @@ void npc::stow_weapon( )
         }
     }
     if( volume_carried() + weapon.volume() <= volume_capacity() ) {
-        if( g->u.sees( pos() ) ) {
+        if( g->u.sees( bub_pos() ) ) {
             add_msg_if_npc( m_info, _( "<npcname> puts away the %s." ), weapon.tname() );
         }
         i_add( std::move( detached ) );
         moves -= 15;
     } else { // No room for weapon, so we drop it
-        if( g->u.sees( pos() ) ) {
+        if( g->u.sees( bub_pos() ) ) {
             add_msg_if_npc( m_info, _( "<npcname> drops the %s." ), weapon.tname() );
         }
-        g->m.add_item_or_charges( pos(), std::move( detached ) );
+        g->m.add_item_or_charges( bub_pos(), std::move( detached ) );
     }
 }
 
@@ -1209,7 +1369,7 @@ bool npc::wield( item &it )
     moves -= 15;
     set_primary_weapon( it.detach() );
 
-    if( g->u.sees( pos() ) ) {
+    if( g->u.sees( bub_pos() ) ) {
         add_msg_if_npc( m_info, _( "<npcname> wields a %s." ),  primary_weapon().tname() );
     }
     invalidate_range_cache();
@@ -1245,7 +1405,7 @@ detached_ptr<item> npc::wield( detached_ptr<item> &&target )
     return detached_ptr<item>();
 }
 
-void npc::drop( const drop_locations &what, const tripoint &target,
+void npc::drop( const drop_locations &what, const tripoint_bub_ms &target,
                 bool stash )
 {
     Character::drop( what, target, stash );
@@ -1265,7 +1425,7 @@ void npc::invalidate_range_cache()
     }
 }
 
-void npc::form_opinion( const player &u )
+void npc::form_opinion( const Character &u )
 {
     // FEAR
     if( u.primary_weapon().is_gun() ) {
@@ -1398,7 +1558,7 @@ void npc::mutiny()
     if( !my_fac || !is_player_ally() ) {
         return;
     }
-    const bool seen = g->u.sees( pos() );
+    const bool seen = g->u.sees( bub_pos() );
     if( seen ) {
         add_msg( m_bad, _( "%s is tired of your incompetent leadership and abuse!" ), disp_name() );
     }
@@ -1423,8 +1583,8 @@ void npc::mutiny()
 
 float npc::vehicle_danger( int radius ) const
 {
-    const tripoint from( posx() - radius, posy() - radius, posz() );
-    const tripoint to( posx() + radius, posy() + radius, posz() );
+    const tripoint_bub_sm from( bub_pos().x() - radius, bub_pos().y() - radius, bub_pos().z() );
+    const tripoint_bub_sm to( bub_pos().x() + radius, bub_pos().y() + radius, bub_pos().z() );
     VehicleList vehicles = g->m.get_vehicles( from, to );
 
     int danger = 0;
@@ -1436,7 +1596,7 @@ float npc::vehicle_danger( int radius ) const
             // FIXME: this can't be the right way to do this
             units::angle facing = wrapped_veh.v->face.dir();
 
-            point a( wrapped_veh.v->global_pos3().xy() );
+            point a( wrapped_veh.v->bub_ms_location().xy().raw() );
             point b( static_cast<int>( a.x + units::cos( facing ) * radius ),
                      static_cast<int>( a.y + units::sin( facing ) * radius ) );
 
@@ -1449,11 +1609,12 @@ float npc::vehicle_danger( int radius ) const
             for( const vpart_reference &vpr : wrapped_veh.v->get_all_parts() ) {
                 last_part = &vpr.part();
             }
-            int size = std::max( last_part->mount.x, last_part->mount.y );
+            int size = std::max( last_part->mount.x(), last_part->mount.y() );
 
             double normal = std::sqrt( static_cast<float>( ( b.x - a.x ) * ( b.x - a.x ) + ( b.y - a.y ) *
                                        ( b.y - a.y ) ) );
-            int closest = static_cast<int>( std::abs( ( posx() - a.x ) * ( b.y - a.y ) - ( posy() - a.y ) *
+            int closest = static_cast<int>( std::abs( ( bub_pos().x() - a.x ) * ( b.y - a.y ) -
+                                            ( bub_pos().y() - a.y ) *
                                             ( b.x - a.x ) ) / normal );
 
             if( size > closest ) {
@@ -1503,8 +1664,20 @@ void npc::on_attacked( const Creature &attacker )
         die( nullptr );
     }
     if( attacker.is_player() && !is_enemy() ) {
+        const auto attacked_faction = get_monster_faction();
         make_angry();
         hit_by_player = true;
+
+        static const auto player_faction = mfaction_id( "player" );
+        for( monster &critter : g->all_monsters() ) {
+            if( !critter.type->has_anger_trigger( mon_trigger::FRIEND_ATTACKED ) ) {
+                continue;
+            }
+            if( critter.generic_npc_attitude_to( attacked_faction ) != Attitude::A_FRIENDLY ) {
+                continue;
+            }
+            critter.add_faction_anger( player_faction, 15 );
+        }
     }
 }
 
@@ -1517,7 +1690,7 @@ int npc::assigned_missions_value()
     return ret;
 }
 
-std::vector<skill_id> npc::skills_offered_to( const player &p ) const
+std::vector<skill_id> npc::skills_offered_to( const Character &p ) const
 {
     std::vector<skill_id> ret;
     for( const auto &pair : *_skills ) {
@@ -1529,7 +1702,7 @@ std::vector<skill_id> npc::skills_offered_to( const player &p ) const
     return ret;
 }
 
-std::vector<matype_id> npc::styles_offered_to( const player &p ) const
+std::vector<matype_id> npc::styles_offered_to( const Character &p ) const
 {
     return p.martial_arts_data->get_unknown_styles( *martial_arts_data );
 }
@@ -1543,8 +1716,7 @@ void npc::decide_needs()
     if( primary_weapon().is_gun() ) {
         int ups_drain = primary_weapon().get_gun_ups_drain();
         if( ups_drain > 0 ) {
-            int ups_charges = charges_of( itype_UPS_off, ups_drain ) +
-                              charges_of( itype_UPS_off, ups_drain );
+            int ups_charges = charges_of( itype_UPS );
             needrank[need_ammo] = static_cast<double>( ups_charges ) / ups_drain;
         } else {
             needrank[need_ammo] = character_funcs::get_ammo_items(
@@ -1614,11 +1786,31 @@ void npc::say( const std::string &line, const sounds::sound_t spriority ) const
     }
     // Sound happens even if we can't hear it
     if( spriority == sounds::sound_t::order || spriority == sounds::sound_t::alert ) {
-        sounds::sound( pos(), get_shout_volume(), spriority, sound, false, "speech",
-                       male ? "NPC_m" : "NPC_f" );
+        sound_event se;
+        se.origin = bub_pos();
+        se.volume = get_shout_volume();
+        se.category = spriority;
+        se.description = sound;
+        se.from_npc = true;
+        se.faction = get_fac_id();
+        se.monfaction = get_faction()->mon_faction;
+        se.id = "speech";
+        se.variant = male ? "NPC_m" : "NPC_f";
+
+        sounds::sound( se );
     } else {
-        sounds::sound( pos(), 16, sounds::sound_t::speech, sound, false, "speech",
-                       male ? "NPC_m_loud" : "NPC_f_loud" );
+        sound_event se;
+        se.origin = bub_pos();
+        se.volume = 80;
+        se.category = sounds::sound_t::speech;
+        se.description = sound;
+        se.from_npc = true;
+        se.faction = get_fac_id();
+        se.monfaction = get_faction()->mon_faction;
+        se.id = "speech";
+        se.variant = male ? "NPC_m_loud" : "NPC_f_loud";
+
+        sounds::sound( se );
     }
 }
 
@@ -1717,21 +1909,22 @@ int npc::max_willing_to_owe() const
 
 void npc::shop_restock()
 {
-    if( ( restock != calendar::turn_zero ) && ( ( calendar::turn - restock ) < 3_days ) ) {
+    if( ( restock != calendar::turn_zero ) && ( calendar::turn < restock ) ) {
         return;
     }
 
-    restock = calendar::turn + 3_days;
+    restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
     if( is_player_ally() ) {
         return;
     }
+
     const item_group_id &from = myclass->get_shopkeeper_items();
     if( from == item_group_id( "EMPTY_GROUP" ) ) {
         return;
     }
 
     units::volume total_space = volume_capacity();
-    if( mission == NPC_MISSION_SHOPKEEP ) {
+    if( is_shopkeeper() ) {
         total_space = units::from_liter( 5000 );
     }
 
@@ -1739,7 +1932,7 @@ void npc::shop_restock()
     int shop_value = 75000;
     if( my_fac ) {
         shop_value = my_fac->wealth * 0.0075;
-        if( mission == NPC_MISSION_SHOPKEEP && !my_fac->currency.is_empty() ) {
+        if( is_shopkeeper() && !my_fac->currency.is_empty() ) {
             item *my_currency = item::spawn_temporary( my_fac->currency );
             if( !my_currency->is_null() ) {
                 my_currency->set_owner( *this );
@@ -1771,7 +1964,7 @@ void npc::shop_restock()
     if( !ret.empty() ) {
         // Pick up nearby items as a free action since we'll be immediately deleting these items
         auto old_moves = moves;
-        for( map_cursor &cursor : map_selector( pos(), 0 ) ) {
+        for( map_cursor &cursor : map_selector( bub_pos(), 0 ) ) {
             cursor.remove_top_items_with( [this]( detached_ptr<item> &&it ) {
                 if( it->is_owned_by( *this ) ) {
                     inv.add_item( std::move( it ), false );
@@ -1788,6 +1981,19 @@ void npc::shop_restock()
         inv.clear();
         inv.add_items( ret, false );
     }
+}
+
+std::string npc::get_restock_interval() const
+{
+    time_duration const restock_remaining = restock - calendar::turn;
+    std::string restock_rem = to_string( restock_remaining );
+    return restock_rem;
+}
+
+bool npc::is_shopkeeper() const
+{
+    const item_group_id &from = myclass->get_shopkeeper_items();
+    return mission == NPC_MISSION_SHOPKEEP || from != item_group_id( "EMPTY_GROUP" );
 }
 
 int npc::minimum_item_value() const
@@ -2018,7 +2224,7 @@ void npc::set_faction_ver( int new_version )
     faction_api_version = new_version;
 }
 
-bool npc::has_faction_relationship( const player &p,
+bool npc::has_faction_relationship( const Character &p,
                                     const npc_factions::relationship flag ) const
 {
     faction *p_fac = p.get_faction();
@@ -2048,15 +2254,15 @@ bool npc::is_ally( const Character &p ) const
             }
         }
     } else {
-        const npc &guy = dynamic_cast<const npc &>( p );
-        if( my_fac && guy.get_faction() && my_fac->id == guy.get_faction()->id ) {
+        const npc &npc_ = dynamic_cast<const npc &>( p );
+        if( my_fac && npc_.get_faction() && my_fac->id == npc_.get_faction()->id ) {
             return true;
         }
         if( faction_api_version < 2 ) {
-            if( is_ally( g->u ) && guy.is_ally( g->u ) ) {
+            if( is_ally( g->u ) && npc_.is_ally( g->u ) ) {
                 return true;
             } else if( get_attitude_group( get_attitude() ) ==
-                       guy.get_attitude_group( guy.get_attitude() ) ) {
+                       npc_.get_attitude_group( npc_.get_attitude() ) ) {
                 return true;
             }
         }
@@ -2142,12 +2348,18 @@ bool npc::is_travelling() const
 Attitude npc::attitude_to( const Creature &other ) const
 {
     if( other.is_npc() || other.is_player() ) {
-        const player &guy = dynamic_cast<const player &>( other );
+        const player &you = dynamic_cast<const player &>( other );
         // check faction relationships first
-        if( has_faction_relationship( guy, npc_factions::kill_on_sight ) ) {
-            return Attitude::A_HOSTILE;
-        } else if( has_faction_relationship( guy, npc_factions::watch_your_back ) ) {
-            return Attitude::A_FRIENDLY;
+        const auto *other_fac = you.get_faction();
+        if( my_fac != nullptr && other_fac != nullptr ) {
+            const auto rel_data = my_fac->relationship_flags_with( other_fac->id );
+            if( rel_data != nullptr ) {
+                if( rel_data->test( npc_factions::kill_on_sight ) ) {
+                    return Attitude::A_HOSTILE;
+                } else if( rel_data->test( npc_factions::watch_your_back ) ) {
+                    return Attitude::A_FRIENDLY;
+                }
+            }
         }
     }
 
@@ -2182,6 +2394,7 @@ Attitude npc::attitude_to( const Creature &other ) const
         case MATT_ATTACK:
             return Attitude::A_HOSTILE;
         case MATT_NULL:
+        case MATT_UNKNOWN:
         case NUM_MONSTER_ATTITUDES:
             break;
     }
@@ -2196,8 +2409,8 @@ void npc::npc_dismount()
                  disp_name() );
         return;
     }
-    std::optional<tripoint> pnt;
-    for( const auto &elem : g->m.points_in_radius( pos(), 1 ) ) {
+    std::optional<tripoint_bub_ms> pnt;
+    for( const auto &elem : g->m.points_in_radius( bub_pos(), 1 ) ) {
         if( g->is_empty( elem ) ) {
             pnt = elem;
             break;
@@ -2252,6 +2465,11 @@ bool npc::emergency() const
 
 bool npc::emergency( float danger ) const
 {
+    const int stamina_percent = static_cast<float>( get_stamina() ) / get_stamina_max() * 100;
+    // Quit early if we're below 20% stamina, plus or minus bravery and threat modifiers.
+    if( 20 + std::max( danger, 0.0f ) > stamina_percent + personality.bravery ) {
+        return true;
+    }
     return ( danger > ( personality.bravery * 3 * hp_percentage() ) / 100.0 );
 }
 
@@ -2259,7 +2477,9 @@ bool npc::emergency( float danger ) const
 //Active npcs are the npcs near the player that are actively simulated.
 bool npc::is_active() const
 {
-    return g->critter_at<npc>( pos() ) == this;
+    return std::ranges::any_of( g->raw_npcs(), [&]( const shared_ptr_fast<npc> &npc_ ) {
+        return npc_.get() == this;
+    } );
 }
 
 int npc::follow_distance() const
@@ -2267,8 +2487,8 @@ int npc::follow_distance() const
     // HACK: If the player is standing on stairs, follow closely
     // This makes the stair hack less painful to use
     if( is_walking_with() &&
-        ( g->m.has_flag( TFLAG_GOES_DOWN, g->u.pos() ) ||
-          g->m.has_flag( TFLAG_GOES_UP, g->u.pos() ) ) ) {
+        ( g->m.has_flag( TFLAG_GOES_DOWN, g->u.bub_pos() ) ||
+          g->m.has_flag( TFLAG_GOES_UP, g->u.bub_pos() ) ) ) {
         return 1;
     }
     // Uses ally_rule follow_distance_2 to determine if should follow by 2 or 4 tiles
@@ -2284,69 +2504,101 @@ int npc::follow_distance() const
 
 nc_color npc::basic_symbol_color() const
 {
-    if( attitude == NPCATT_KILL ) {
-        return c_red;
-    } else if( attitude == NPCATT_FLEE || attitude == NPCATT_FLEE_TEMP ) {
-        return c_light_red;
-    } else if( is_player_ally() ) {
-        return c_green;
-    } else if( is_walking_with() ) {
-        return c_light_green;
-    } else if( guaranteed_hostile() ) {
-        return c_red;
+    const avatar &ply = get_avatar();
+    if( !ply.has_trait( trait_INATTENTIVE ) ) {
+        if( attitude == NPCATT_KILL ) {
+            return c_red;
+        } else if( attitude == NPCATT_FLEE || attitude == NPCATT_FLEE_TEMP ) {
+            return c_light_red;
+        } else if( is_player_ally() ) {
+            return c_green;
+        } else if( is_walking_with() ) {
+            return c_light_green;
+        } else if( guaranteed_hostile() ) {
+            return c_red;
+        }
     }
     return c_pink;
 }
 
-int npc::print_info( const catacurses::window &w, int line, int vLines, int column ) const
+auto npc::print_info( const catacurses::window &w, int line, int vLines, int column ) const -> int
 {
     const int last_line = line + vLines;
     const int iWidth = getmaxx( w ) - 2;
-    // First line of w is the border; the next 4 are terrain info, and after that
-    // is a blank line. w is 13 characters tall, and we can't use the last one
-    // because it's a border as well; so we have lines 6 through 11.
-    // w is also 48 characters wide - 2 characters for border = 46 characters for us
-    mvwprintz( w, point( column, line++ ), c_white, _( "NPC: " ) );
-    wprintz( w, basic_symbol_color(), name );
 
-    if( display_object_ids ) {
-        mvwprintz( w, point( column, line++ ), c_light_blue, string_format( "[%s]", myclass ) );
+    const auto bar = get_hp_bar( hp_percentage(), 100 );
+    mvwprintz( w, point( column, line ), bar.second, bar.first );
+    constexpr auto bar_max_width = 5;
+    const auto bar_width = utf8_width( bar.first );
+    for( int i = 0; i < bar_max_width - bar_width; ++i ) {
+        mvwprintz( w, point( column + bar_max_width - 1 - i, line ), c_white, "." );
+    }
+    const auto name_column = column + bar_max_width + 1;
+    mvwprintz( w, point( name_column, line ), basic_symbol_color(), name );
+    const std::string att_goal = npc_attitude_name( get_attitude() );
+    if( !att_goal.empty() ) {
+        const auto info_width = getmaxx( w ) - column - 1;
+        const auto name_width = utf8_width( name );
+        const auto name_end = name_column + name_width;
+        const auto available_for_goal = column + info_width - ( name_end + 1 );
+        if( available_for_goal > 0 ) {
+            const auto goal_text = utf8_truncate( att_goal, static_cast<size_t>( available_for_goal ) );
+            if( !goal_text.empty() ) {
+                const auto goal_width = utf8_width( goal_text );
+                const auto right_align_offset = std::max( 0, info_width - goal_width );
+                auto goal_column = column + right_align_offset;
+                goal_column = std::max( goal_column, name_end + 1 );
+                mvwprintz( w, point( goal_column, line ), basic_symbol_color(), goal_text );
+            }
+        }
     }
 
-    if( sees( g->u ) ) {
-        mvwprintz( w, point( column, line++ ), c_yellow, _( "Aware of your presence!" ) );
+    Attitude att = attitude_to( g->u );
+    const std::pair<translation, nc_color> res = Creature::get_attitude_ui_data( att );
+
+    const std::string senses_str = sees( g->u ) ? _( "Aware of your presence" ) :
+                                   _( "Unaware of you" );
+    line = line + 1;
+    mvwprintz( w, point( column, line ), sees( g->u ) ? c_yellow : c_green, senses_str );
+    const auto info_width = getmaxx( w ) - column - 1;
+    const auto senses_end = column + utf8_width( senses_str );
+    const auto info_end = column + info_width;
+    const int available_for_att = std::max( 0, info_end - ( senses_end + 1 ) );
+    if( available_for_att > 0 ) {
+        const auto att_text = utf8_truncate( res.first.translated(),
+                                             static_cast<size_t>( available_for_att ) );
+        if( !att_text.empty() ) {
+            const int att_width = utf8_width( att_text );
+            const int att_column = info_end - att_width;
+            mvwprintz( w, point( att_column, line ), res.second, att_text );
+        }
     }
 
-    if( is_armed() ) {
-        trim_and_print( w, point( column, line++ ), iWidth, c_red, _( "Wielding a %s" ),
+    if( display_object_ids && line < last_line ) {
+        mvwprintz( w, point( column, ++line ), c_light_blue, string_format( "[%s]", myclass ) );
+    }
+
+    if( is_armed() && line < last_line ) {
+        mvwprintz( w, point( column, ++line ), c_light_gray, _( "Wielding: " ) );
+        trim_and_print( w, point( column + utf8_width( _( "Wielding: " ) ), line ), iWidth, c_red,
                         primary_weapon().tname() );
     }
-
-    const auto enumerate_print = [ w, last_line, column, iWidth, &line ]( const std::string & str_in,
-    nc_color color ) {
-        const std::vector<std::string> folded = foldstring( str_in, iWidth );
-        for( auto it = folded.begin(); it < folded.end() && line < last_line; ++it, ++line ) {
-            trim_and_print( w, point( column, line ), iWidth, color, *it );
-        }
-    };
 
     const std::string worn_str = enumerate_as_string( worn.begin(),
     worn.end(), []( const item * const & it ) {
         return it->tname();
     } );
     if( !worn_str.empty() ) {
-        const std::string wearing = _( "Wearing: " ) + worn_str;
-        enumerate_print( wearing, c_light_blue );
+        std::vector<std::string> worn_lines = foldstring( _( "Wearing: " ) + worn_str, iWidth );
+        int worn_numlines = worn_lines.size();
+        // keeps the light gray color intact; changing this breaks the colorization again
+        for( int i = 0; i < worn_numlines && line < last_line; i++ ) {
+            trim_and_print( w, point( column, ++line ), iWidth, c_light_gray, worn_lines[i] );
+        }
     }
 
-    // as of now, visibility of mutations is between 0 and 10
-    // 10 perception and 10 distance would see all mutations - cap 0
-    // 10 perception and 30 distance - cap 5, some mutations visible
-    // 3 perception and 3 distance would see all mutations - cap 0
-    // 3 perception and 15 distance - cap 5, some mutations visible
-    // 3 perception and 20 distance would be barely able to discern huge antlers on a person - cap 10
     const int per = g->u.get_per();
-    const int dist = rl_dist( g->u.pos(), pos() );
+    const int dist = rl_dist( g->u.bub_pos(), bub_pos() );
     int visibility_cap;
     if( per <= 1 ) {
         visibility_cap = INT_MAX;
@@ -2354,10 +2606,13 @@ int npc::print_info( const catacurses::window &w, int line, int vLines, int colu
         visibility_cap = std::round( dist * dist / 20.0 / ( per - 1 ) );
     }
 
-    const auto trait_str = visible_mutations( visibility_cap );
+    const std::string trait_str = visible_mutations( visibility_cap );
     if( !trait_str.empty() ) {
-        const std::string mutations = _( "Traits: " ) + trait_str;
-        enumerate_print( mutations, c_green );
+        std::vector<std::string> trait_lines = foldstring( _( "Traits: " ) + trait_str, iWidth );
+        int trait_numlines = trait_lines.size();
+        for( int i = 0; i < trait_numlines && line < last_line; i++ ) {
+            trim_and_print( w, point( column, ++line ), iWidth, c_light_gray, trait_lines[i] );
+        }
     }
 
     return line;
@@ -2441,29 +2696,29 @@ std::string npc::opinion_text() const
     return ret;
 }
 
-static void maybe_shift( std::optional<tripoint> &pos, point d )
+static void maybe_shift( std::optional<tripoint_bub_ms> &pos, point_rel_ms d )
 {
     if( pos ) {
-        *pos += d;
+        *pos = *pos + d;
     }
 }
 
-static void maybe_shift( tripoint &pos, point d )
+static void maybe_shift( tripoint_bub_ms &pos, point_rel_ms d )
 {
-    if( pos != tripoint_min ) {
-        pos += d;
+    if( pos != tripoint_bub_ms::min() ) {
+        pos = pos + d;
     }
 }
 
-void npc::shift( point s )
+void npc::shift( point_rel_sm s )
 {
-    const point shift = sm_to_ms_copy( s );
+    const auto shift = project_to<coords::ms>( s );
 
-    setpos( pos() - shift );
-
-    maybe_shift( wanted_item_pos, point( -shift.x, -shift.y ) );
-    maybe_shift( last_player_seen_pos, point( -shift.x, -shift.y ) );
-    maybe_shift( pulp_location, point( -shift.x, -shift.y ) );
+    // position is absolute and doesn't need adjustment when the bubble shifts.
+    // Bubble-space cached fields still need offsetting.
+    maybe_shift( wanted_item_pos, point_rel_ms( -shift.x(), -shift.y() ) );
+    maybe_shift( last_player_seen_pos, point_rel_ms( -shift.x(), -shift.y() ) );
+    maybe_shift( pulp_location, point_rel_ms( -shift.x(), -shift.y() ) );
     path.clear();
 }
 
@@ -2483,8 +2738,8 @@ void npc::reboot()
     path.clear();
     last_player_seen_pos = std::nullopt;
     last_seen_player_turn = 999;
-    wanted_item_pos = tripoint_min;
-    guard_pos = tripoint_min;
+    wanted_item_pos = tripoint_bub_ms::min();
+    guard_pos = tripoint_abs_ms::min();
     goal = no_goal_point;
     fetching_item = false;
     has_new_items = true;
@@ -2498,13 +2753,15 @@ void npc::reboot()
     ai_cache.ally.reset();
     ai_cache.can_heal.clear_all();
     ai_cache.sound_alerts.clear();
-    ai_cache.s_abs_pos = tripoint_zero;
+    ai_cache.s_abs_pos = tripoint_abs_ms::zero();
     ai_cache.stuck = 0;
     ai_cache.guard_pos = std::nullopt;
     ai_cache.my_weapon_value = 0;
     ai_cache.friends.clear();
+    ai_cache.cached_npc_friends.clear();
+    ai_cache.npc_friends_version = 0;
     ai_cache.dangerous_explosives.clear();
-    ai_cache.threat_map.clear();
+    ai_cache.threat_map.fill( 0.0f );
     ai_cache.searched_tiles.clear();
     activity = std::make_unique<player_activity>();
     clear_destination();
@@ -2521,7 +2778,7 @@ void npc::die( Creature *nkiller )
     // Need to unboard from vehicle before dying, otherwise
     // the vehicle code cannot find us
     if( in_vehicle ) {
-        g->m.unboard_vehicle( pos(), true );
+        g->m.unboard_vehicle( bub_pos(), true );
     }
     if( is_mounted() ) {
         monster *critter = mounted_creature.get();
@@ -2587,6 +2844,49 @@ void npc::die( Creature *nkiller )
     place_corpse();
 }
 
+bool npc::is_simulated() const
+{
+    return submap_loader.is_simulated( get_dimension(),
+                                       tripoint_abs_sm( abs_sm_pos() ) );
+}
+
+void npc::erase()
+{
+    if( dead ) {
+        return;
+    }
+    if( in_vehicle ) {
+        g->m.unboard_vehicle( bub_pos(), true );
+    }
+    if( is_mounted() ) {
+        monster *critter = mounted_creature.get();
+        critter->remove_effect( effect_ridden );
+        critter->mounted_player = nullptr;
+        critter->mounted_player_id = character_id();
+    }
+    if( my_fac ) {
+        if( !is_fake() && !is_hallucination() ) {
+            if( my_fac->members.size() == 1 ) {
+                for( auto elem : inv_dump() ) {
+                    elem->remove_owner();
+                    elem->remove_old_owner();
+                }
+            }
+            my_fac->remove_member( getID() );
+        }
+    }
+    manually_erased_ = true;
+    dead = true;
+    on_unload();
+    g->remove_npc_follower( getID() );
+    get_overmapbuffer( get_dimension() ).remove_npc( getID() );
+    if( g->is_processing_npcs() ) {
+        // Deferred: cleanup_dead() at the end of npcmove() will remove from active_npc.
+        return;
+    }
+    g->erase_npc( getID() );
+}
+
 std::string npc_attitude_id( npc_attitude att )
 {
     static const std::map<npc_attitude, std::string> npc_attitude_ids = {
@@ -2631,53 +2931,57 @@ std::string io::enum_to_string<npc_attitude>( npc_attitude att )
 
 std::string npc_attitude_name( npc_attitude att )
 {
-    switch( att ) {
-        // Don't care/ignoring player
-        case NPCATT_NULL:
-            return _( "Ignoring" );
-        // Move to and talk to player
-        case NPCATT_TALK:
-            return _( "Wants to talk" );
-        // Follow the player
-        case NPCATT_FOLLOW:
-            return _( "Following" );
-        // Lead the player, wait for them if they're behind
-        case NPCATT_LEAD:
-            return _( "Leading" );
-        // Waiting for the player
-        case NPCATT_WAIT:
-            return _( "Waiting for you" );
-        // Mug the player
-        case NPCATT_MUG:
-            return _( "Mugging you" );
-        // Attack the player if our patience runs out
-        case NPCATT_WAIT_FOR_LEAVE:
-            return _( "Waiting for you to leave" );
-        // Kill the player
-        case NPCATT_KILL:
-            return _( "Attacking to kill" );
-        // Get away from the player
-        case NPCATT_FLEE:
-        case NPCATT_FLEE_TEMP:
-            return _( "Fleeing" );
-        // Get to the player and heal them
-        case NPCATT_HEAL:
-            return _( "Healing you" );
-        case NPCATT_ACTIVITY:
-            return _( "Performing a task" );
-        case NPCATT_RECOVER_GOODS:
-            return _( "Trying to recover stolen goods" );
-        case NPCATT_LEGACY_1:
-        case NPCATT_LEGACY_2:
-        case NPCATT_LEGACY_3:
-        case NPCATT_LEGACY_4:
-        case NPCATT_LEGACY_5:
-        case NPCATT_LEGACY_6:
-            return _( "NPC Legacy Attitude" );
-        default:
-            break;
+    const avatar &ply = get_avatar();
+    if( ply.has_trait( trait_INATTENTIVE ) ) {
+        return _( "" );
+    } else {
+        switch( att ) {
+            // Don't care/ignoring player
+            case NPCATT_NULL:
+                return _( "Ignoring" );
+            // Move to and talk to player
+            case NPCATT_TALK:
+                return _( "Wants to talk" );
+            // Follow the player
+            case NPCATT_FOLLOW:
+                return _( "Following" );
+            // Lead the player, wait for them if they're behind
+            case NPCATT_LEAD:
+                return _( "Leading" );
+            // Waiting for the player
+            case NPCATT_WAIT:
+                return _( "Waiting for you" );
+            // Mug the player
+            case NPCATT_MUG:
+                return _( "Mugging you" );
+            // Attack the player if our patience runs out
+            case NPCATT_WAIT_FOR_LEAVE:
+                return _( "Waiting for you to leave" );
+            // Kill the player
+            case NPCATT_KILL:
+                return _( "Attacking to kill" );
+            // Get away from the player
+            case NPCATT_FLEE:
+            case NPCATT_FLEE_TEMP:
+                return _( "Fleeing" );
+            // Get to the player and heal them
+            case NPCATT_HEAL:
+                return _( "Healing you" );
+            case NPCATT_ACTIVITY:
+                return _( "Performing a task" );
+            case NPCATT_RECOVER_GOODS:
+                return _( "Trying to recover stolen goods" );
+            case NPCATT_LEGACY_1:
+            case NPCATT_LEGACY_2:
+            case NPCATT_LEGACY_3:
+            case NPCATT_LEGACY_4:
+            case NPCATT_LEGACY_5:
+            case NPCATT_LEGACY_6:
+                return _( "NPC Legacy Attitude" );
+            default:
+                break;
+        }
     }
-
     debugmsg( "Invalid attitude: %d", att );
     return _( "Unknown attitude" );
 }
@@ -2731,78 +3035,63 @@ void npc::add_new_mission( class mission *miss )
 
 void npc::on_unload()
 {
+    last_updated = calendar::turn;
 }
 
 // A throtled version of player::update_body since npc's don't need to-the-turn updates.
 void npc::npc_update_body()
 {
-    if( calendar::once_every( 10_seconds ) ) {
-        update_body( last_updated, calendar::turn );
+    const auto elapsed = calendar::turn - last_updated;
+    if( elapsed <= 0_turns ) {
+        return;
+    }
+    if( elapsed >= 10_seconds || action_time_scale::once_every_this_tick( 10_seconds ) ) {
+        update_body( elapsed );
         last_updated = calendar::turn;
     }
 }
 
 void npc::on_load()
 {
-    const auto advance_effects = [&]( const time_duration & elapsed_dur ) {
-        for( auto &elem : *effects ) {
-            for( auto &_effect_it : elem.second ) {
-                effect &e = _effect_it.second;
-                const time_duration &time_left = e.get_duration();
-                if( time_left > 1_turns ) {
-                    if( time_left < elapsed_dur ) {
-                        e.set_duration( 1_turns );
-                    } else {
-                        e.set_duration( time_left - elapsed_dur );
-                    }
-                }
-            }
-        }
-    };
-    // Cap at some reasonable number, say 2 days
-    const time_duration dt = std::min( calendar::turn - last_updated, 2_days );
-    // TODO: Sleeping, healing etc.
+    batch_turns( to_turns<int>( calendar::turn - last_updated ) );
+
     last_updated = calendar::turn;
-    time_point cur = calendar::turn - dt;
-    add_msg( m_debug, "on_load() by %s, %d turns", name, to_turns<int>( dt ) );
-    // First update with 30 minute granularity, then 5 minutes, then turns
-    for( ; cur < calendar::turn - 30_minutes; cur += 30_minutes + 1_turns ) {
-        update_body( cur, cur + 30_minutes );
-        advance_effects( 30_minutes );
-    }
-    for( ; cur < calendar::turn - 5_minutes; cur += 5_minutes + 1_turns ) {
-        update_body( cur, cur + 5_minutes );
-        advance_effects( 5_minutes );
-    }
-    for( ; cur < calendar::turn; cur += 1_turns ) {
-        update_body( cur, cur + 1_turns );
-        process_effects();
-    }
 
-    if( dt > 0_turns ) {
-        // This ensures food is properly rotten at load
-        // Otherwise NPCs try to eat rotten food and fail
-        process_items();
-        // give NPCs that are doing activities a pile of moves
-        if( has_destination() || activity ) {
-            mod_moves( to_moves<int>( dt ) );
-        }
-    }
-
-    // Not necessarily true, but it's not a bad idea to set this
-    has_new_items = true;
+    auto &buffer = get_mapbuffer();
+    const auto pos = abs_pos();
+    const auto tile = buffer.get_abs_tile( pos );
+    const auto unstable = tile && ( tile->get_ter_t().has_flag( "UNSTABLE" ) ||
+                                    tile->get_furn_t().has_flag( "UNSTABLE" ) );
 
     // for spawned npcs
-    if( g->m.has_flag( "UNSTABLE", pos() ) ) {
+    if( unstable ) {
         add_effect( effect_bouldering, 1_turns, bodypart_str_id::NULL_ID() );
     } else if( has_effect( effect_bouldering ) ) {
         remove_effect( effect_bouldering );
     }
-    if( g->m.veh_at( pos() ).part_with_feature( VPFLAG_BOARDABLE, true ) && !in_vehicle ) {
-        g->m.board_vehicle( pos(), this );
+    if( !in_vehicle ) {
+        const auto player_bubble_pos = abs_to_bub( pos );
+        if( get_dimension() == g->m.get_bound_dimension() &&
+            is_in_reality_bubble_bounds( player_bubble_pos ) ) {
+            if( g->m.veh_at( player_bubble_pos ).part_with_feature( VPFLAG_BOARDABLE, true ) ) {
+                g->m.board_vehicle( player_bubble_pos, this );
+            }
+        } else if( const auto vp = buffer.veh_at( pos ).part_with_feature( VPFLAG_BOARDABLE, true ) ) {
+            if( vp->part().has_flag( vehicle_part::passenger_flag ) ) {
+                player *psg = vp->vehicle().get_passenger( vp->part_index() );
+                debugmsg( "npc::on_load: vehicle passenger (%s) is already there",
+                          psg ? psg->name : "<null>" );
+            } else {
+                vp->part().set_flag( vehicle_part::passenger_flag );
+                vp->part().passenger_id = getID();
+                vp->vehicle().invalidate_mass();
+                setpos( pos );
+                in_vehicle = true;
+            }
+        }
     }
     if( has_effect( effect_riding ) && !mounted_creature ) {
-        if( const monster *const mon = g->critter_at<monster>( pos() ) ) {
+        if( const monster *const mon = g->critter_at<monster>( pos ) ) {
             mounted_creature = g->shared_from( *mon );
         } else {
             add_msg( m_debug, "NPC is meant to be riding, though the mount is not found when %s is loaded",
@@ -2812,6 +3101,13 @@ void npc::on_load()
     if( has_trait( trait_HALLUCINATION ) ) {
         hallucination = true;
     }
+
+    cata::run_hooks( "on_creature_loaded", [this]( sol::table & params ) {
+        params["creature"] = this;
+    } );
+    cata::run_hooks( "on_npc_loaded", [this]( sol::table & params ) {
+        params["npc"] = this;
+    } );
 }
 
 void npc_chatbin::add_new_mission( mission *miss )
@@ -2854,7 +3150,7 @@ bool npc::dispose_item( item &obj, const std::string & )
                 item_store_cost( obj, *e, false, ptr->draw_cost ),
                 [this, ptr, &e, &obj]{
                     detached_ptr<item> failed = ptr->store( *this, *e, obj.detach() );
-                    g->m.add_item_or_charges( pos(), std::move( failed ) );
+                    g->m.add_item_or_charges( bub_pos(), std::move( failed ) );
                 }
             } );
         }
@@ -2873,11 +3169,11 @@ bool npc::dispose_item( item &obj, const std::string & )
 
     if( opts.empty() ) {
         // Drop it
-        g->m.add_item_or_charges( pos(), obj.detach() );
+        g->m.add_item_or_charges( bub_pos(), obj.detach() );
         return true;
     }
 
-    const auto mn = std::min_element( opts.begin(), opts.end(),
+    const auto mn = std::ranges::min_element( opts,
     []( const dispose_option & lop, const dispose_option & rop ) {
         return lop.moves < rop.moves;
     } );
@@ -2890,12 +3186,7 @@ void npc::process_turn()
 {
     player::process_turn();
 
-    // NPCs shouldn't be using stamina, but if they have, set it back to max
-    if( calendar::once_every( 1_minutes ) && get_stamina() < get_stamina_max() ) {
-        set_stamina( get_stamina_max() );
-    }
-
-    if( is_player_ally() && calendar::once_every( 1_hours ) &&
+    if( is_player_ally() && action_time_scale::once_every_this_tick( 1_hours ) &&
         get_kcal_percent() > 0.95 && get_thirst() < thirst_levels::very_thirsty && op_of_u.trust < 5 ) {
         // Friends who are well fed will like you more
         // 24 checks per day, best case chance at trust 0 is 1 in 48 for +1 trust per 2 days
@@ -2919,7 +3210,86 @@ void npc::process_turn()
     // TODO: Make NPCs leave the player if there's a path out of map and player is sleeping/unseen/etc.
 }
 
-bool npc::invoke_item( item *used, const tripoint &pt )
+auto npc::action_move_factor() const -> int
+{
+    return action_time_scale::npc_tick_action_factor();
+}
+
+void npc::batch_turns( int n )
+{
+    if( n <= 0 || is_dead_state() ) {
+        return;
+    }
+
+    const auto advance_effects = [&]( const time_duration & elapsed_dur ) {
+        for( auto &elem : *effects ) {
+            for( auto &_effect_it : elem.second ) {
+                effect &e = _effect_it.second;
+                const time_duration &time_left = e.get_duration();
+                if( time_left > 1_turns ) {
+                    if( time_left < elapsed_dur ) {
+                        e.set_duration( 1_turns );
+                    } else {
+                        e.set_duration( time_left - elapsed_dur );
+                    }
+                }
+            }
+        }
+    };
+    auto dt = time_duration::from_turns<int>( n );
+    // TODO: Sleeping, healing etc.
+    // First update with 30 minute granularity, then 5 minutes, then turns
+    for( ; dt >= 31_minutes; dt -= 30_minutes ) {
+        update_body( 30_minutes );
+        update_morale( 30_minutes );
+        advance_effects( 30_minutes );
+    }
+    for( ; dt >= 6_minutes; dt -= 5_minutes ) {
+        update_body( 5_minutes );
+        update_morale( 5_minutes );
+        advance_effects( 5_minutes );
+    }
+    for( ; dt >= 1_turns; dt -= 1_turns ) {
+        update_body( 1_turns );
+        update_morale( 1_turns );
+        process_effects();
+    }
+    // This ensures food is properly rotten at load
+    // Otherwise NPCs try to eat rotten food and fail
+    process_items();
+
+    // Not necessarily true, but it's not a bad idea to set this
+    has_new_items = true;
+
+    moves = 0;
+
+    // Fast-forward any ongoing activity.
+    advance_job_progress( n );
+}
+
+void npc::advance_job_progress( int n )
+{
+    if( n <= 0 ) {
+        return;
+    }
+    if( activity && *activity ) {
+        // Directly reduce moves_left by n turns' worth of scaled activity progress.
+        // The mod_moves() approach is wrong here: activity->do_turn() unconditionally
+        // sets p.moves = 0 after each step, so any extra moves granted via mod_moves()
+        // are zeroed on the very first step and the catchup never happens.
+        const auto progress = activity_uses_calendar_duration_progress( activity->id() ) ?
+                              action_time_scale::calendar_progress_for_turns( n ) :
+                              action_time_scale::activity_progress_for_turns( n );
+        activity->moves_left = std::max( 0, activity->moves_left - progress );
+    } else if( has_destination() ) {
+        // Destination movement: grant extra moves so the NPC takes additional path
+        // steps toward its goal.  mod_moves() is correct here because path-following
+        // does consume moves one step at a time without zeroing the full pool.
+        mod_moves( to_moves<int>( time_duration::from_turns( n ) ) );
+    }
+}
+
+bool npc::invoke_item( item *used, const tripoint_bub_ms &pt )
 {
     const auto &use_methods = used->type->use_methods;
 
@@ -3042,22 +3412,22 @@ const pathfinding_settings &npc::get_legacy_pathfinding_settings( bool no_bashin
     return *path_settings;
 }
 
-std::set<tripoint> npc::get_legacy_path_avoid() const
+std::set<tripoint_bub_ms> npc::get_legacy_path_avoid() const
 {
-    std::set<tripoint> ret;
+    std::set<tripoint_bub_ms> ret;
     for( Creature &critter : g->all_creatures() ) {
         // TODO: Cache this somewhere
-        ret.insert( critter.pos() );
+        ret.insert( critter.bub_pos() );
     }
     if( rules.has_flag( ally_rule::avoid_doors ) ) {
-        for( const tripoint &p : g->m.points_in_radius( pos(), 30 ) ) {
-            if( g->m.open_door( p, true, true ) ) {
+        for( const tripoint_bub_ms &p : g->m.points_in_radius( bub_pos(), 30 ) ) {
+            if( g->m.can_open_door( this, p, true ) ) {
                 ret.insert( p );
             }
         }
     }
     if( rules.has_flag( ally_rule::hold_the_line ) ) {
-        for( const tripoint &p : g->m.points_in_radius( g->u.pos(), 1 ) ) {
+        for( const tripoint_bub_ms &p : g->m.points_in_radius( g->u.bub_pos(), 1 ) ) {
             if( g->m.close_door( p, true, true ) || g->m.move_cost( p ) > 2 ) {
                 ret.insert( p );
             }
@@ -3075,10 +3445,11 @@ const
 std::pair<PathfindingSettings, RouteSettings> npc::get_pathfinding_pair(
     bool no_bashing ) const
 {
-    PathfindingSettings path_settings;
+    auto path_settings = PathfindingSettings();
 
     path_settings.door_open_cost = rules.has_flag( ally_rule::avoid_doors ) ? INFINITY : 2.0;
-    path_settings.mob_presence_penalty = 16.0;
+    path_settings.mob_presence_penalty =
+        get_option<float>( "PATHFINDING_MOB_PRESENCE_PENALTY_NPC_DEFAULT" );
     path_settings.rough_terrain_cost = 0.0;
     path_settings.sharp_terrain_cost = INFINITY;
     path_settings.trap_cost = INFINITY;
@@ -3094,16 +3465,24 @@ std::pair<PathfindingSettings, RouteSettings> npc::get_pathfinding_pair(
         path_settings.climb_cost = 5 / climb_success_prob;
     }
 
-    RouteSettings route_settings;
+    auto route_settings = RouteSettings();
     // TODO: Make it assign a stockfish preset instead
-    route_settings.alpha = 1.0;
-    route_settings.h_coeff = 1.0;
+    route_settings.alpha = get_option<float>( "PATHFINDING_ALPHA_DEFAULT" );
+    route_settings.h_coeff = get_option<float>( "PATHFINDING_H_COEFF_DEFAULT" );
     route_settings.max_dist = INFINITY;
-    route_settings.max_f_coeff = INFINITY;
+    route_settings.max_f_coeff = get_option<float>( "PATHFINDING_MAX_F_COEFF_DEFAULT" );
     route_settings.max_s_coeff = INFINITY;
     route_settings.f_limit_based_on_max_dist = false;
-    route_settings.search_cone_angle = 180.0;
-    route_settings.search_radius_coeff = INFINITY;
+    route_settings.search_cone_angle =
+        get_option<float>( "PATHFINDING_SEARCH_CONE_ANGLE_DEFAULT" );
+    route_settings.search_radius_coeff =
+        get_option<float>( "PATHFINDING_SEARCH_RADIUS_COEFF_DEFAULT" );
+    if( route_settings.max_f_coeff < 0.0f ) {
+        route_settings.max_f_coeff = INFINITY;
+    }
+    if( route_settings.search_radius_coeff < 0.0f ) {
+        route_settings.search_radius_coeff = INFINITY;
+    }
 
     return { path_settings, route_settings };
 }
@@ -3134,24 +3513,30 @@ mfaction_id npc::get_monster_faction() const
 std::string npc::extended_description() const
 {
     std::string ss;
+    const avatar &ply = get_avatar();
+
     // For some reason setting it using str or constructor doesn't work
     ss += Character::extended_description();
 
     ss += "\n--\n";
-    if( attitude == NPCATT_KILL ) {
-        ss += _( "Is trying to kill you." );
-    } else if( attitude == NPCATT_FLEE || attitude == NPCATT_FLEE_TEMP ) {
-        ss += _( "Is trying to flee from you." );
-    } else if( is_player_ally() ) {
-        ss += _( "Is your friend." );
-    } else if( is_following() ) {
-        ss += _( "Is following you." );
-    } else if( is_leader() ) {
-        ss += _( "Is guiding you." );
-    } else if( guaranteed_hostile() ) {
-        ss += _( "Will try to kill you or flee from you if you reveal yourself." );
+    if( !ply.has_trait( trait_INATTENTIVE ) ) {
+        if( attitude == NPCATT_KILL ) {
+            ss += _( "Is trying to kill you." );
+        } else if( attitude == NPCATT_FLEE || attitude == NPCATT_FLEE_TEMP ) {
+            ss += _( "Is trying to flee from you." );
+        } else if( is_player_ally() ) {
+            ss += _( "Is your friend." );
+        } else if( is_following() ) {
+            ss += _( "Is following you." );
+        } else if( is_leader() ) {
+            ss += _( "Is guiding you." );
+        } else if( guaranteed_hostile() ) {
+            ss += _( "Will try to kill you or flee from you if you reveal yourself." );
+        } else {
+            ss += _( "Is neutral." );
+        }
     } else {
-        ss += _( "Is neutral." );
+        ss += _( "It is a person." );
     }
 
     if( display_object_ids ) {
@@ -3177,7 +3562,7 @@ std::string npc::get_epilogue() const
 
 void npc::set_companion_mission( npc &p, const std::string &mission_id )
 {
-    const tripoint_abs_omt omt_pos = p.global_omt_location();
+    const tripoint_abs_omt omt_pos = p.abs_omt_pos();
     set_companion_mission( omt_pos, p.companion_mission_role_id, mission_id );
 }
 
@@ -3300,11 +3685,29 @@ npc_attitude npc::get_attitude() const
     return attitude;
 }
 
+auto visible_attitude_change( const npc &npc_,
+                              const attitude_change &change ) -> std::optional<attitude_group_change>
+{
+    if( change.to == NPCATT_ACTIVITY ) {
+        return std::nullopt;
+    }
+    const auto from = change.from == NPCATT_ACTIVITY ? change.before_activity : change.from;
+    const auto groups = attitude_group_change{
+        .from = npc_.get_attitude_group( from ),
+        .to = npc_.get_attitude_group( change.to ),
+    };
+    if( groups.from == groups.to ) {
+        return std::nullopt;
+    }
+    return groups;
+}
+
 void npc::set_attitude( npc_attitude new_attitude )
 {
     if( new_attitude == attitude ) {
         return;
     }
+    const auto before_activity = previous_attitude;
     previous_attitude = attitude;
     if( new_attitude == NPCATT_FLEE ) {
         new_attitude = NPCATT_FLEE_TEMP;
@@ -3315,10 +3718,13 @@ void npc::set_attitude( npc_attitude new_attitude )
 
     add_msg( m_debug, "%s changes attitude from %s to %s",
              name, npc_attitude_id( attitude ), npc_attitude_id( new_attitude ) );
-    attitude_group new_group = get_attitude_group( new_attitude );
-    attitude_group old_group = get_attitude_group( attitude );
-    if( new_group != old_group && !is_fake() && g->u.sees( *this ) ) {
-        switch( new_group ) {
+    const auto change = visible_attitude_change( *this, {
+        .from = attitude,
+        .to = new_attitude,
+        .before_activity = before_activity,
+    } );
+    if( change && !is_fake() && g->u.sees( *this ) ) {
+        switch( change->to ) {
             case attitude_group::hostile:
                 add_msg_if_npc( m_bad, _( "<npcname> gets angry!" ) );
                 break;
@@ -3326,9 +3732,9 @@ void npc::set_attitude( npc_attitude new_attitude )
                 add_msg_if_npc( m_warning, _( "<npcname> gets scared!" ) );
                 break;
             default:
-                if( old_group == attitude_group::hostile ) {
+                if( change->from == attitude_group::hostile ) {
                     add_msg_if_npc( m_good, _( "<npcname> calms down." ) );
-                } else if( old_group == attitude_group::fearful ) {
+                } else if( change->from == attitude_group::fearful ) {
                     add_msg_if_npc( _( "<npcname> is no longer afraid." ) );
                 }
                 break;

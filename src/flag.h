@@ -3,6 +3,7 @@
 #include <set>
 #include <string>
 
+#include "color.h"
 #include "catalua_type_operators.h"
 #include "translations.h"
 #include "type_id.h"
@@ -16,6 +17,7 @@ extern const flag_id flag_ACID_IMMUNE;
 extern const flag_id flag_ACTIVE_CLOAKING;
 extern const flag_id flag_ACT_IN_FIRE;
 extern const flag_id flag_ACT_ON_RANGED_HIT;
+extern const flag_id flag_ADD_UPS_TOGGLE;
 extern const flag_id flag_ALARMCLOCK;
 extern const flag_id flag_ALLERGEN_EGG;
 extern const flag_id flag_ALLERGEN_FRUIT;
@@ -41,6 +43,7 @@ extern const flag_id flag_BIO_IMMUNE;
 extern const flag_id flag_BIPOD;
 extern const flag_id flag_BIRD;
 extern const flag_id flag_BLIND;
+extern const flag_id flag_BLINDS_EYES_ON_HIT;
 extern const flag_id flag_BLOCK_WHILE_WORN;
 extern const flag_id flag_BOMB;
 extern const flag_id flag_BOOK_CANNIBAL;
@@ -66,6 +69,8 @@ extern const flag_id flag_COLD;
 extern const flag_id flag_COLD_IMMUNE;
 extern const flag_id flag_COLLAPSIBLE_STOCK;
 extern const flag_id flag_COLLAR;
+extern const flag_id flag_COMBAT_NPC_USE;
+extern const flag_id flag_COMBAT_NPC_ON;
 extern const flag_id flag_COMPACT;
 extern const flag_id flag_CONDUCTIVE;
 extern const flag_id flag_CONSUMABLE;
@@ -74,8 +79,10 @@ extern const flag_id flag_CORPSE;
 extern const flag_id flag_CUSTOM_EXPLOSION;
 extern const flag_id flag_CUT_IMMUNE;
 extern const flag_id flag_DANGEROUS;
+extern const flag_id flag_DARK_IMMUNE;
 extern const flag_id flag_DEAF;
 extern const flag_id flag_DESTROY_ON_DECHARGE;
+extern const flag_id flag_DESTROY_ON_DROP;
 extern const flag_id flag_DIAMOND;
 extern const flag_id flag_DIG_TOOL;
 extern const flag_id flag_DIMENSIONAL_ANCHOR;
@@ -93,26 +100,33 @@ extern const flag_id flag_EFFECT_CLAIRVOYANCE;
 extern const flag_id flag_EFFECT_CLAIRVOYANCE_PLUS;
 extern const flag_id flag_EFFECT_COLD_IMMUNE;
 extern const flag_id flag_EFFECT_CUT_IMMUNE;
+extern const flag_id flag_EFFECT_DARK_IMMUNE;
 extern const flag_id flag_EFFECT_ELECTRIC_IMMUNE;
 extern const flag_id flag_EFFECT_FEATHER_FALL;
 extern const flag_id flag_EFFECT_HEAT_IMMUNE;
 extern const flag_id flag_EFFECT_IMPEDING;
 extern const flag_id flag_EFFECT_INVISIBLE;
+extern const flag_id flag_EFFECT_LIGHT_IMMUNE;
+extern const flag_id flag_EFFECT_LUA_ON_ADDED;
+extern const flag_id flag_EFFECT_LUA_ON_TICK;
+extern const flag_id flag_EFFECT_LUA_ON_REMOVED;
 extern const flag_id flag_EFFECT_NIGHT_VISION;
+extern const flag_id flag_EFFECT_PSI_IMMUNE;
 extern const flag_id flag_EFFECT_STAB_IMMUNE;
 extern const flag_id flag_EFFECT_SUPER_CLAIRVOYANCE;
 extern const flag_id flag_ELECTRIC_IMMUNE;
 extern const flag_id flag_ETHEREAL_ITEM;
 extern const flag_id flag_EXPLOSION_SMASHED;
 extern const flag_id flag_EXPLOSION_PROPELLED;
+extern const flag_id flag_DRONE_CAM;
 extern const flag_id flag_FAKE_MILL;
+extern const flag_id flag_FAKE_CLONING_VAT;
 extern const flag_id flag_FAKE_SMOKE;
 extern const flag_id flag_FANCY;
 extern const flag_id flag_FELINE;
 extern const flag_id flag_FERTILIZER;
 extern const flag_id flag_FIELD_DRESS;
 extern const flag_id flag_FIELD_DRESS_FAILED;
-extern const flag_id flag_FILTHY;
 extern const flag_id flag_FIN;
 extern const flag_id flag_FIRE;
 extern const flag_id flag_FIRESTARTER;
@@ -141,6 +155,7 @@ extern const flag_id flag_GAS_DISCOUNT;
 extern const flag_id flag_GAS_PROOF;
 extern const flag_id flag_GIBBED;
 extern const flag_id flag_GNV_EFFECT;
+extern const flag_id flag_GNVE_EFFECT;
 extern const flag_id flag_HEATS_FOOD;
 extern const flag_id flag_HEATS_FOOD_IS_CONSUMED;
 extern const flag_id flag_HEATS_FOOD_USING_CHARGES;
@@ -168,6 +183,7 @@ extern const flag_id flag_IS_PET_ARMOR;
 extern const flag_id flag_IS_UPS;
 extern const flag_id flag_LEAK_ALWAYS;
 extern const flag_id flag_LEAK_DAM;
+extern const flag_id flag_LIGHT_IMMUNE;
 extern const flag_id flag_LITCIG;
 extern const flag_id flag_LUPINE;
 extern const flag_id flag_MAGIC_FOCUS;
@@ -193,6 +209,8 @@ extern const flag_id flag_MOUNTED_GUN;
 extern const flag_id flag_MYCUS_OK;
 extern const flag_id flag_NANOFAB_TEMPLATE;
 extern const flag_id flag_NAT_UPS;
+extern const flag_id flag_NATURE_CAMO;
+extern const flag_id flag_URBAN_CAMO;
 extern const flag_id flag_NEEDS_NO_LUBE;
 extern const flag_id flag_NEEDS_UNFOLD;
 extern const flag_id flag_NEGATIVE_MONOTONY_OK;
@@ -212,6 +230,7 @@ extern const flag_id flag_NO_RECOVER_AMMO;
 extern const flag_id flag_NO_RELOAD;
 extern const flag_id flag_NO_REPAIR;
 extern const flag_id flag_NO_SALVAGE;
+extern const flag_id flag_BUTCHERY_ROPE;
 extern const flag_id flag_NO_STERILE;
 extern const flag_id flag_NO_TAKEOFF;
 extern const flag_id flag_NO_UNLOAD;
@@ -229,6 +248,7 @@ extern const flag_id flag_OUTER;
 extern const flag_id flag_OVERSIZE;
 extern const flag_id flag_PARTIAL_DEAF;
 extern const flag_id flag_PERFECT_LOCKPICK;
+extern const flag_id flag_DURABLE_LOCKPICK;
 extern const flag_id flag_PERPETUAL;
 extern const flag_id flag_PERSONAL;
 extern const flag_id flag_PLACE_RANDOMLY;
@@ -237,12 +257,16 @@ extern const flag_id flag_POLEARM;
 extern const flag_id flag_POWERARMOR_COMPATIBLE;
 extern const flag_id flag_POWERARMOR_EXO;
 extern const flag_id flag_POWERARMOR_EXTERNAL;
+extern const flag_id flag_POWERARMOR_PLATING;
 extern const flag_id flag_POWERARMOR_MOD;
+extern const flag_id flag_PLATE_CARRIER;
+extern const flag_id flag_ARMOR_PLATE;
 extern const flag_id flag_POWERED;
 extern const flag_id flag_PRIMITIVE_RANGED_WEAPON;
 extern const flag_id flag_PROCESSING;
 extern const flag_id flag_PROCESSING_RESULT;
 extern const flag_id flag_PSEUDO;
+extern const flag_id flag_PSI_IMMUNE;
 extern const flag_id flag_PSYSHIELD_PARTIAL;
 extern const flag_id flag_PULPED;
 extern const flag_id flag_PUMP_ACTION;
@@ -271,12 +295,14 @@ extern const flag_id flag_REACH;
 extern const flag_id flag_REACH_ATTACK;
 extern const flag_id flag_REBREATHER;
 extern const flag_id flag_RECHARGE;
+extern const flag_id flag_RECON_VISION;
 extern const flag_id flag_REDUCED_BASHING;
 extern const flag_id flag_REDUCED_WEIGHT;
 extern const flag_id flag_RELOAD_AND_SHOOT;
 extern const flag_id flag_RELOAD_EJECT;
 extern const flag_id flag_RELOAD_ONE;
 extern const flag_id flag_resized_large;
+extern const flag_id flag_resized_small;
 extern const flag_id flag_REQUIRES_BALANCE;
 extern const flag_id flag_REQUIRES_TINDER;
 extern const flag_id flag_RESTRICT_HANDS;
@@ -286,6 +312,7 @@ extern const flag_id flag_ROLLER_ONE;
 extern const flag_id flag_ROLLER_QUAD;
 extern const flag_id flag_SAFECRACK;
 extern const flag_id flag_SEMITANGIBLE;
+extern const flag_id flag_SECRET_ENCHANTMENTS;
 extern const flag_id flag_SHATTERS;
 extern const flag_id flag_SHOCKING;
 extern const flag_id flag_ACIDIC;
@@ -303,6 +330,7 @@ extern const flag_id flag_SNIPPET_NEEDS_LITERACY;
 extern const flag_id flag_SOLARPACK;
 extern const flag_id flag_SOLARPACK_ON;
 extern const flag_id flag_SPAWN_FRIENDLY;
+extern const flag_id flag_SPAWN_HOSTILE;
 extern const flag_id flag_SPEAR;
 extern const flag_id flag_SPEEDLOADER;
 extern const flag_id flag_SPLINT;
@@ -315,6 +343,7 @@ extern const flag_id flag_SUN_GLASSES;
 extern const flag_id flag_SUPER_FANCY;
 extern const flag_id flag_SWIM_GOGGLES;
 extern const flag_id flag_TACK;
+extern const flag_id flag_NET_TANGLE;
 extern const flag_id flag_TANGLE;
 extern const flag_id flag_TARDIS;
 extern const flag_id flag_THERMOMETER;
@@ -354,6 +383,7 @@ extern const flag_id flag_WATER_DISABLE;
 extern const flag_id flag_WET;
 extern const flag_id flag_WHIP;
 extern const flag_id flag_WIND_EXTINGUISH;
+extern const flag_id flag_WORN_GUN;
 extern const flag_id flag_WRITE_MESSAGE;
 extern const flag_id flag_ZERO_WEIGHT;
 extern const flag_id flag_ZOOM;
@@ -362,7 +392,10 @@ extern const flag_id flag_MUTE;
 extern const flag_id flag_NOT_FOOTWEAR;
 extern const flag_id flag_WEATHER_FORECAST;
 extern const flag_id flag_WINDMETER;
-
+extern const flag_id flag_INITIALLY_ACTIVATE;
+extern const flag_id flag_MULTIINSTALL;
+extern const flag_id flag_BIONIC_TOOLS;
+extern const flag_id flag_TEMPORARY_ITEM;
 /**
  * Flags: json entity with "type": "json_flag", defined in flags.json, vp_flags.json
  * Currently used by:
@@ -409,14 +442,34 @@ class json_flag
             return craft_inherit_;
         }
 
+        /** Is flag inherited by disassembled item's results? */
+        bool disassemble_inherit() const {
+            return disassemble_inherit_;
+        }
+
+        /// Is an item with this flag excluded from crafting components?
+        bool blocks_craft() const {
+            return blocks_craft_;
+        }
+
         /** Requires this flag to be installed on vehicle */
         std::string requires_flag() const {
             return requires_flag_;
         }
 
+        /** The tag to be displayed on the item's display name when it has this flag */
+        auto tag() const -> const translation & { return tag_; } // *NOPAD*
+
+        auto tag_color() const -> nc_color { return tag_color_; }
+
         /** The flag's modifier on the fun value of comestibles */
         int taste_mod() const {
             return taste_mod_;
+        }
+
+        /** The use method this flag injects when present on a mod but not the base item */
+        std::string use_method() const {
+            return use_method_;
         }
 
         /** Is this a valid (non-null) flag */
@@ -437,23 +490,14 @@ class json_flag
         std::set<std::string> conflicts_;
         bool inherit_ = true;
         bool craft_inherit_ = false;
+        bool disassemble_inherit_ = false;
+        bool blocks_craft_ = false;
         std::string requires_flag_;
+        nc_color tag_color_ = c_light_gray;
+        translation tag_;
         int taste_mod_ = 0;
+        std::string use_method_;
 
         /** Load flag definition from JSON */
         void load( const JsonObject &jo, const std::string &src );
-
-        /** Load all flags from JSON */
-        static void load_all( const JsonObject &jo, const std::string &src );
-
-        /** finalize */
-        static void finalize_all( );
-
-        /** Check consistency of all loaded flags */
-        static void check_consistency();
-
-        /** Clear all loaded flags (invalidating any pointers) */
-        static void reset();
 };
-
-

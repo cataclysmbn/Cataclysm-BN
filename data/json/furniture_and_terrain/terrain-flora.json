@@ -16,9 +16,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "autumn" ],
-        "entries": [ { "drop": "walnut", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "walnut", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -61,7 +67,7 @@
     "looks_like": "t_tree",
     "description": "A deciduous tree of the genus 'Quercus', with bark cracked into rectangular black plates split by narrow orange fissures.  You could peel off the bark sections if you examined the tree more closely.  You could cut it down with the right tools.",
     "symbol": "7",
-    "color": "brown",
+    "color": [ "green", "green", "brown_green", "brown" ],
     "move_cost": 0,
     "coverage": 80,
     "roof": "t_treetop",
@@ -71,7 +77,10 @@
     "harvest_by_season": [
       {
         "seasons": [ "spring", "summer", "autumn", "winter" ],
-        "entries": [ { "drop": "tanbark", "base_num": [ 2, 8 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "tanbark", "base_num": [ 2, 8 ], "no_auto_pickup": true },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       }
     ],
     "bash": {
@@ -91,7 +100,7 @@
     "description": "A deciduous tree of the genus 'Quercus', with bark cracked into rectangular black plates split by narrow orange fissures.  All usable bark has been stripped off.  You could cut it down with the right tools.",
     "name": "blackjack oak",
     "symbol": "7",
-    "color": "green",
+    "color": "brown",
     "move_cost": 0,
     "coverage": 80,
     "roof": "t_treetop",
@@ -126,10 +135,13 @@
         "seasons": [ "autumn" ],
         "entries": [
           { "drop": "chestnut", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -183,10 +195,13 @@
         "seasons": [ "autumn" ],
         "entries": [
           { "drop": "beech_nuts", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -241,10 +256,13 @@
         "seasons": [ "autumn" ],
         "entries": [
           { "drop": "hazelnut", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -296,9 +314,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "autumn" ],
-        "entries": [ { "drop": "acorns", "base_num": [ 1, 3 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "acorns", "base_num": [ 1, 3 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -439,9 +463,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "autumn" ],
-        "entries": [ { "drop": "apple", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "apple", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -496,9 +526,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "autumn" ],
-        "entries": [ { "drop": "pear", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "pear", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -556,10 +592,13 @@
         "entries": [
           { "drop": "coffee_pod", "base_num": [ 4, 10 ], "scale_num": [ 0, 0.5 ] },
           { "drop": "tea_raw", "base_num": [ 1, 3 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -616,10 +655,13 @@
         "seasons": [ "spring" ],
         "entries": [
           { "drop": "cherries", "base_num": [ 6, 18 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "summer", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "summer", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -676,10 +718,13 @@
         "seasons": [ "autumn", "winter" ],
         "entries": [
           { "drop": "juniper", "base_num": [ 12, 24 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -734,9 +779,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "summer" ],
-        "entries": [ { "drop": "peach", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "peach", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -791,9 +842,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "summer" ],
-        "entries": [ { "drop": "apricot", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "apricot", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -848,9 +905,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "summer" ],
-        "entries": [ { "drop": "plums", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "plums", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -907,11 +970,14 @@
         "seasons": [ "summer" ],
         "entries": [
           { "drop": "mulberries", "base_num": [ 8, 20 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true },
           { "drop": "seed_mulberries", "base_num": [ 3, 5 ], "scale_num": [ 0, 0.25 ] }
         ]
       },
-      { "seasons": [ "spring", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -968,11 +1034,14 @@
         "seasons": [ "summer" ],
         "entries": [
           { "drop": "elderberries", "base_num": [ 8, 20 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true },
           { "drop": "seed_elderberries", "base_num": [ 3, 5 ], "scale_num": [ 0, 0.25 ] }
         ]
       },
-      { "seasons": [ "spring", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,
@@ -1027,9 +1096,9 @@
       {
         "seasons": [ "spring", "summer", "autumn", "winter" ],
         "entries": [
-          { "drop": "pine_bough", "base_num": [ 2, 8 ] },
+          { "drop": "pine_bough", "base_num": [ 2, 8 ], "no_auto_pickup": true },
           { "drop": "pinecone", "base_num": [ 1, 4 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       }
     ],
@@ -1061,7 +1130,7 @@
     "id": "t_tree_deadpine",
     "name": "dead pine tree",
     "looks_like": "t_tree_dead",
-    "description": "A towering coniferous tree that belongs to the 'Pinus' genus, with the New England species varying from 'P. strobus', 'P. resinosa' and 'P. rigida'.  This trees branches are bare, and it appears to be dead.  You could cut it down with the right tools.",
+    "description": "A towering coniferous tree that belongs to the 'Pinus' genus, with the New England species varying from 'P. strobus', 'P. resinosa' and 'P. rigida'.  This tree's branches are bare, and it appears to be dead.  You could cut it down with the right tools.",
     "symbol": "4",
     "color": "brown",
     "move_cost": 0,
@@ -1096,7 +1165,10 @@
     "harvest_by_season": [
       {
         "seasons": [ "spring", "summer", "autumn", "winter" ],
-        "entries": [ { "drop": "birchbark", "base_num": [ 2, 8 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "birchbark", "base_num": [ 2, 8 ], "no_auto_pickup": true },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       }
     ],
     "bash": {
@@ -1116,7 +1188,7 @@
     "looks_like": "t_tree_harvested",
     "description": "A tall deciduous tree of the 'Betula' genus, with the characteristic peeling bark.  Species like 'B. alleghaniensis', 'B. papyrifera', and 'B. populifolia' are the most common in the New England region.  Looks like there isn't enough rhytidome to peel off yet.  You could cut it down with the right tools.",
     "symbol": "7",
-    "color": "green",
+    "color": "brown",
     "move_cost": 0,
     "coverage": 80,
     "roof": "t_treetop",
@@ -1149,7 +1221,10 @@
     "harvest_by_season": [
       {
         "seasons": [ "spring", "summer", "autumn", "winter" ],
-        "entries": [ { "drop": "willowbark", "base_num": [ 2, 8 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "willowbark", "base_num": [ 2, 8 ], "no_auto_pickup": true },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       }
     ],
     "bash": {
@@ -1249,10 +1324,13 @@
         "seasons": [ "autumn" ],
         "entries": [
           { "drop": "hickory_nut", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "transforms_into": "t_tree_hickory_harvested",
     "bash": {
@@ -1309,10 +1387,13 @@
         "seasons": [ "autumn" ],
         "entries": [
           { "drop": "pistachio", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "transforms_into": "t_tree_pistachio_harvested",
     "bash": {
@@ -1366,9 +1447,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "autumn" ],
-        "entries": [ { "drop": "almond", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "almond", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "transforms_into": "t_tree_almond_harvested",
     "bash": {
@@ -1422,9 +1509,15 @@
     "harvest_by_season": [
       {
         "seasons": [ "autumn" ],
-        "entries": [ { "drop": "pecan", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] }, { "drop": "stick_long", "base_num": [ 1, 2 ] } ]
+        "entries": [
+          { "drop": "pecan", "base_num": [ 5, 12 ], "scale_num": [ 0, 0.5 ] },
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
+        ]
       },
-      { "seasons": [ "spring", "summer", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "summer", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "transforms_into": "t_tree_pecan_harvested",
     "bash": {
@@ -1494,7 +1587,8 @@
     "color": "light_green",
     "move_cost": 6,
     "coverage": 40,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "CONTAINER", "FLAMMABLE_ASH", "THIN_OBSTACLE", "PLACE_ITEM", "SHRUB", "SHORT" ],
+    "flags": [ "TRANSPARENT", "CONTAINER", "FLAMMABLE_ASH", "THIN_OBSTACLE", "PLACE_ITEM", "SHRUB", "SHORT" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "examine_action": "shrub_wildveggies",
     "bash": {
       "str_min": 4,
@@ -1515,17 +1609,8 @@
     "color": "green",
     "move_cost": 6,
     "coverage": 40,
-    "flags": [
-      "TRANSPARENT",
-      "DIGGABLE",
-      "CONTAINER",
-      "FLAMMABLE_ASH",
-      "THIN_OBSTACLE",
-      "PLACE_ITEM",
-      "SHRUB",
-      "SHORT",
-      "HARVESTED"
-    ],
+    "flags": [ "TRANSPARENT", "CONTAINER", "FLAMMABLE_ASH", "THIN_OBSTACLE", "PLACE_ITEM", "SHRUB", "SHORT", "HARVESTED" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "transforms_into": "t_underbrush",
     "bash": {
       "str_min": 4,
@@ -1546,17 +1631,8 @@
     "color": "green",
     "move_cost": 6,
     "coverage": 40,
-    "flags": [
-      "TRANSPARENT",
-      "DIGGABLE",
-      "CONTAINER",
-      "FLAMMABLE_ASH",
-      "THIN_OBSTACLE",
-      "PLACE_ITEM",
-      "SHRUB",
-      "SHORT",
-      "HARVESTED"
-    ],
+    "flags": [ "TRANSPARENT", "CONTAINER", "FLAMMABLE_ASH", "THIN_OBSTACLE", "PLACE_ITEM", "SHRUB", "SHORT", "HARVESTED" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "transforms_into": "t_underbrush",
     "bash": {
       "str_min": 4,
@@ -1577,17 +1653,8 @@
     "color": "green",
     "move_cost": 6,
     "coverage": 40,
-    "flags": [
-      "TRANSPARENT",
-      "DIGGABLE",
-      "CONTAINER",
-      "FLAMMABLE_ASH",
-      "THIN_OBSTACLE",
-      "PLACE_ITEM",
-      "SHRUB",
-      "SHORT",
-      "HARVESTED"
-    ],
+    "flags": [ "TRANSPARENT", "CONTAINER", "FLAMMABLE_ASH", "THIN_OBSTACLE", "PLACE_ITEM", "SHRUB", "SHORT", "HARVESTED" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "transforms_into": "t_underbrush",
     "bash": {
       "str_min": 4,
@@ -1608,17 +1675,8 @@
     "color": "green",
     "move_cost": 6,
     "coverage": 40,
-    "flags": [
-      "TRANSPARENT",
-      "DIGGABLE",
-      "CONTAINER",
-      "FLAMMABLE_ASH",
-      "THIN_OBSTACLE",
-      "PLACE_ITEM",
-      "SHRUB",
-      "SHORT",
-      "HARVESTED"
-    ],
+    "flags": [ "TRANSPARENT", "CONTAINER", "FLAMMABLE_ASH", "THIN_OBSTACLE", "PLACE_ITEM", "SHRUB", "SHORT", "HARVESTED" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "transforms_into": "t_underbrush",
     "bash": {
       "str_min": 4,
@@ -2069,7 +2127,7 @@
     "type": "terrain",
     "id": "t_shrub_hydrangea",
     "name": "hydrangea bush",
-    "description": "A fat, bush of fragrant blue hydrangeas.",
+    "description": "A fat bush of fragrant blue hydrangeas.",
     "symbol": "#",
     "color": "light_blue",
     "move_cost": 8,
@@ -2114,7 +2172,7 @@
     "type": "terrain",
     "id": "t_shrub_lilac",
     "name": "lilac bush",
-    "description": "A wide, bush of bright pinkish purple lilacs.",
+    "description": "A wide bush of bright pinkish purple lilacs.",
     "symbol": "#",
     "color": "magenta",
     "move_cost": 8,
@@ -2164,13 +2222,47 @@
     "color": "brown",
     "move_cost": 4,
     "coverage": 50,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "DIGGABLE", "REDUCE_SCENT", "MOUNTABLE", "SHORT", "MUSHROOM_PLANTABLE" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "REDUCE_SCENT", "MOUNTABLE", "SHORT", "MUSHROOM_PLANTABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": {
       "str_min": 80,
       "str_max": 180,
       "sound": "crunch!",
       "sound_fail": "whack!",
       "ter_set": "t_dirt",
+      "items": [ { "item": "splinter", "count": [ 5, 15 ] } ],
+      "ranged": { "reduction": [ 80, 80 ], "destroy_threshold": 180, "block_unaimed_chance": "50%" }
+    }
+  },
+  {
+    "type": "terrain",
+    "id": "t_lake_trunk",
+    "name": "sunken tree trunk",
+    "looks_like": "t_trunk",
+    "description": "A section of trunk from a tree that has fallen from the shallows above and ended up down here at some point. It's waterlogged and seems to be partially eaten by worms.",
+    "symbol": "1",
+    "color": "brown",
+    "move_cost": 4,
+    "coverage": 50,
+    "flags": [
+      "TRANSPARENT",
+      "LIQUID",
+      "SWIMMABLE",
+      "DEEP_WATER",
+      "WATER_CUBE",
+      "GOES_UP",
+      "DIGGABLE",
+      "MOUNTABLE",
+      "SHORT",
+      "MUSHROOM_PLANTABLE",
+      "WATER"
+    ],
+    "bash": {
+      "str_min": 80,
+      "str_max": 180,
+      "sound": "glub.",
+      "sound_fail": "swish.",
+      "ter_set": "t_lake_bed",
       "items": [ { "item": "splinter", "count": [ 5, 15 ] } ],
       "ranged": { "reduction": [ 80, 80 ], "destroy_threshold": 180, "block_unaimed_chance": "50%" }
     }
@@ -2185,7 +2277,8 @@
     "looks_like": "t_trunk",
     "move_cost": 3,
     "coverage": 35,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "DIGGABLE", "REDUCE_SCENT", "MOUNTABLE", "SHORT", "FLAT_SURF", "MUSHROOM_PLANTABLE" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "REDUCE_SCENT", "MOUNTABLE", "SHORT", "FLAT_SURF", "MUSHROOM_PLANTABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": {
       "str_min": 80,
       "str_max": 180,
@@ -2205,7 +2298,8 @@
     "symbol": ".",
     "color": "brown",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2217,7 +2311,8 @@
     "symbol": ".",
     "color": "light_green",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2228,7 +2323,8 @@
     "symbol": ".",
     "color": "green",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2240,7 +2336,8 @@
     "symbol": ".",
     "color": "white",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2252,7 +2349,8 @@
     "symbol": ",",
     "color": "green",
     "move_cost": 3,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE", "VEH_TREAT_AS_BASH_BELOW" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE", "VEH_TREAT_AS_BASH_BELOW" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2265,7 +2363,8 @@
     "color": "green",
     "move_cost": 5,
     "coverage": 50,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "PLOWABLE", "VEH_TREAT_AS_BASH_BELOW" ],
+    "flags": [ "TRANSPARENT", "PLOWABLE", "VEH_TREAT_AS_BASH_BELOW", "HIDE_PLACE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "sound": "thump", "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2277,7 +2376,8 @@
     "symbol": ".",
     "color": "brown",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 100, "str_min_supported": 100 }
   },
   {
@@ -2289,7 +2389,8 @@
     "symbol": ".",
     "color": "light_green",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 400, "str_min_supported": 100 }
   },
   {
@@ -2301,7 +2402,8 @@
     "symbol": "o",
     "color": "white",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "DIGGABLE", "FLAT", "PLOWABLE" ],
+    "flags": [ "TRANSPARENT", "FLAT", "PLOWABLE" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "bash": { "ter_set": "t_pit_shallow", "str_min": 50, "str_max": 400, "str_min_supported": 100 }
   },
   {
@@ -2314,7 +2416,8 @@
     "color": [ "brown_green", "green", "green", "green" ],
     "move_cost": 3,
     "coverage": 20,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "DIGGABLE", "FLAT", "THIN_OBSTACLE", "SHRUB", "VEH_TREAT_AS_BASH_BELOW" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "FLAT", "THIN_OBSTACLE", "SHRUB", "VEH_TREAT_AS_BASH_BELOW" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "examine_action": "harvest_ter_nectar",
     "harvest_by_season": [ { "seasons": [ "spring" ], "entries": [ { "drop": "fiddlehead_raw", "base_num": [ 1, 4 ] } ] } ],
     "transforms_into": "t_fern_harvested",
@@ -2331,13 +2434,14 @@
     "type": "terrain",
     "id": "t_fern_harvested",
     "name": "fern",
-    "description": "A short plant with thousands leaves which grow in a fractal pattern, without any curled shoots.",
+    "description": "A short plant with thousands of leaves which grow in a fractal pattern, without any curled shoots.",
     "symbol": ",",
     "looks_like": "t_grass_long",
     "color": "green",
     "move_cost": 3,
     "coverage": 20,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "DIGGABLE", "FLAT", "THIN_OBSTACLE", "SHRUB", "HARVESTED", "VEH_TREAT_AS_BASH_BELOW" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_ASH", "FLAT", "THIN_OBSTACLE", "SHRUB", "HARVESTED", "VEH_TREAT_AS_BASH_BELOW" ],
+    "digging_results": { "digging_min": 1, "result_ter": "t_pit_shallow", "num_minutes": 60 },
     "examine_action": "harvested_plant",
     "transforms_into": "t_fern",
     "bash": {
@@ -2367,10 +2471,13 @@
         "seasons": [ "summer" ],
         "entries": [
           { "drop": "cacao_pod", "base_num": [ 2, 5 ], "scale_num": [ 0, 0.5 ] },
-          { "drop": "stick_long", "base_num": [ 1, 2 ] }
+          { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true }
         ]
       },
-      { "seasons": [ "spring", "autumn", "winter" ], "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ] } ] }
+      {
+        "seasons": [ "spring", "autumn", "winter" ],
+        "entries": [ { "drop": "stick_long", "base_num": [ 1, 2 ], "no_auto_pickup": true } ]
+      }
     ],
     "bash": {
       "str_min": 80,

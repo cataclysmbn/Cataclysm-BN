@@ -10,17 +10,21 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <unordered_set>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <optional>
+#include <iomanip>
 
-#include "enum_conversions.h"
-#include "json_source_location.h"
+#include "utils/enum_conversions.h"
+#include "utils/json_source_location.h"
 #include "memory_fast.h"
-#include "string_id.h"
-#include "detached_ptr.h"
+#include "utils/string_id.h"
+#include "utils/detached_ptr.h"
 #include "safe_reference.h"
 #include "cata_arena.h"
+#include "cata_utility.h"
 
 /* Cataclysm-DDA homegrown JSON tools
  * copyright CC-BY-SA-3.0 2013 CleverRaven
@@ -76,11 +80,13 @@ struct key_from_json_string<Enum, std::enable_if_t<std::is_enum_v<Enum>>> {
 };
 
 struct number_sci_notation {
+    uint64_t integral = 0;
+    uint64_t fract = 0;
+
+    int16_t integral_exp = 0;
+    int16_t fract_exp = 0;
+
     bool negative = false;
-    // AKA the significand
-    uint64_t number = 0;
-    // AKA the order of magnitude
-    int64_t exp = 0;
 };
 
 /* JsonIn
@@ -166,9 +172,18 @@ struct number_sci_notation {
 class JsonIn
 {
     private:
+        /// Where an already skipped object or array ends.
+        struct skipped_value {
+            int end = 0;
+            bool ate_separator = false;
+        };
+
         std::istream *stream;
         shared_ptr_fast<std::string> path;
         bool ate_separator = false;
+        /// Objects and arrays skipped so far, keyed by start offset. Indexing a nested JsonObject
+        /// skips values its parent already skipped, so this avoids rescanning them.
+        std::unordered_map<int, skipped_value> skipped_values;
 
         void skip_separator();
         void skip_pair_separator();
@@ -281,6 +296,13 @@ class JsonIn
         template<size_t N>
         bool read( std::bitset<N> &b, bool throw_on_error = false );
         bool read( JsonDeserializer &j, bool throw_on_error = false );
+
+#if defined(_MSC_VER)
+        // in MSVC, long is neither int32_t, nor int64_t...
+        bool read( long &i, bool throw_on_error = false );
+        bool read( unsigned long &u, bool throw_on_error = false );
+#endif
+
         // This is for the string_id type
         template <typename T>
         auto read( T &thing, bool throw_on_error = false ) -> decltype( thing.str(), true ) {
@@ -573,6 +595,7 @@ class JsonIn
 
         // error messages
         std::string line_number( int offset_modifier = 0 ); // for occasional use only
+        void warn( const std::string &message, int offset = 0, bool debug = false ); // ditto
         [[noreturn]] void error( const std::string &message, int offset = 0 ); // ditto
         // if the next element is a string, throw error after the `offset`th unicode
         // character in the parsed string. if `offset` is 0, throw error right after
@@ -664,6 +687,16 @@ class JsonOut
         void write( T val ) requires std::is_fundamental_v<T> {
             if( need_separator ) {
                 write_separator();
+            }
+            if constexpr( std::is_floating_point_v<T> ) {
+                constexpr auto max_digits = std::numeric_limits<T>::digits10;
+                constexpr auto max_repr = pow10<double, max_digits>();
+                *stream << std::setprecision( max_digits );
+                if( val >= max_repr ) {
+                    *stream << std::scientific ;
+                } else {
+                    *stream << std::fixed ;
+                }
             }
             *stream << val;
             need_separator = true;
@@ -903,20 +936,31 @@ class JsonOut
  * the JsonObject is destroyed.  Calling str() also suppresses it (on the basis
  * that you may be intending to re-parse that string later).
  */
+/// Name and stream offset of a JSON object member value.
+struct json_member_position {
+    std::string name;
+    int offset = 0;
+};
+
 class JsonObject
 {
     private:
-        std::map<std::string, int> positions;
+        /// Members sorted by name, matching the iteration order of the former std::map.
+        std::vector<json_member_position> positions;
         int start;
         int end_;
         bool final_separator = false;
 #ifndef CATA_IN_TOOL
-        mutable std::set<std::string> visited_members;
+        /// Parallel to `positions`.
+        mutable std::vector<bool> visited_members;
         mutable bool report_unvisited_members = true;
         mutable bool reported_unvisited_members = false;
 #endif
         void mark_visited( const std::string &name ) const;
+        void mark_visited_at( size_t index ) const;
         void report_unvisited() const;
+        auto find_member( const std::string &name ) const ->
+        std::vector<json_member_position>::const_iterator;
 
         JsonIn *jsin;
         int verify_position( const std::string &name,
@@ -949,12 +993,15 @@ class JsonObject
         std::string str() const; // copy object json as string
         [[noreturn]] void throw_error( const std::string &err ) const;
         [[noreturn]] void throw_error( const std::string &err, const std::string &name ) const;
-        void show_warning( const std::string &err ) const;
-        void show_warning( const std::string &err, const std::string &name ) const;
+        void show_warning( const std::string &err, const bool debug = false ) const;
+        void show_warning( const std::string &err, const std::string &name,
+                           const bool debug = false ) const;
         // seek to a value and return a pointer to the JsonIn (member must exist)
         JsonIn *get_raw( const std::string &name ) const;
         JsonValue get_member( const std::string &name ) const;
         json_source_location get_source_location() const;
+        /// Location of a member value without indexing it. The member must exist.
+        auto get_member_source_location( const std::string &name ) const -> json_source_location;
 
         // values by name
         // variants with no fallback throw an error if the name is not found.
@@ -1144,8 +1191,8 @@ class JsonArray
         [[noreturn]] void throw_error( const std::string &err, int idx );
         // See JsonIn::string_error
         [[noreturn]] void string_error( const std::string &err, int idx, int offset );
-        void show_warning( const std::string &err );
-        void show_warning( const std::string &err, int idx );
+        void show_warning( const std::string &err, const bool debug = false );
+        void show_warning( const std::string &err, int idx, const bool debug = false );
 
         // iterative access
         JsonValue next();
@@ -1273,13 +1320,16 @@ class JsonValue
         [[noreturn]] void throw_error( const std::string &err ) const {
             seek().error( err );
         }
-        void show_warning( const std::string &err ) const;
+        void show_warning( const std::string &err, const bool debug = false ) const;
 
         std::string get_string() const {
             return seek().get_string();
         }
         int get_int() const {
             return seek().get_int();
+        }
+        unsigned int get_uint() const {
+            return seek().get_uint();
         }
         int64_t get_int64() const {
             return seek().get_int64();
@@ -1383,8 +1433,8 @@ class JsonObject::const_iterator
             return *this;
         }
         JsonMember operator*() const {
-            object_.mark_visited( iter_->first );
-            return JsonMember( iter_->first, JsonValue( *object_.jsin, iter_->second ) );
+            object_.mark_visited_at( static_cast<size_t>( iter_ - object_.positions.begin() ) );
+            return JsonMember( iter_->name, JsonValue( *object_.jsin, iter_->offset ) );
         }
 
         friend bool operator==( const const_iterator &lhs, const const_iterator &rhs ) {
@@ -1455,7 +1505,8 @@ Res JsonObject::get_tags( const std::string &name ) const
  * Get an array member from json with name name.  For each element of that
  * array (which should be a string) add it to the given set.
  */
-void add_array_to_set( std::set<std::string> &, const JsonObject &json, const std::string &name );
+void add_array_to_set( std::unordered_set<std::string> &, const JsonObject &json,
+                       const std::string &name );
 
 /* JsonSerializer
  * ==============

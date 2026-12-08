@@ -32,6 +32,8 @@
       { "type": "firestarter", "moves": 20 },
       { "type": "transform", "msg": "You dim the flame.", "target": "finger_firelighter_off" }
     ],
+    "//": "Roughly +25% fire damage",
+    "attacks": [ { "id": "BASH", "to_hit": 0, "damage": { "values": [ { "damage_type": "heat", "amount": 1 } ] } } ],
     "flags": [ "TRADER_AVOID", "FIRESTARTER", "LIGHT_8", "FLAMING", "WATER_EXTINGUISH" ]
   },
   {
@@ -44,7 +46,7 @@
       { "type": "firestarter", "moves": 20 },
       { "type": "transform", "msg": "You brighten the flame.", "target": "finger_firelighter" }
     ],
-    "flags": [ "TRADER_AVOID", "FIRESTARTER", "FLAMING", "WATER_EXTINGUISH" ]
+    "flags": [ "TRADER_AVOID", "FIRESTARTER", "WATER_EXTINGUISH" ]
   },
   {
     "id": "magic_lamp",
@@ -150,8 +152,17 @@
     "warmth": 30,
     "material_thickness": 1,
     "environmental_protection": 2,
-    "relic_data": { "passive_effects": [ { "has": "WORN", "condition": "ALWAYS", "values": [ { "value": "MOVE_COST", "add": -5 } ] } ] },
-    "flags": [ "WATERPROOF", "ROLLER_QUAD", "BELTED", "POWERARMOR_COMPATIBLE", "UNBREAKABLE" ]
+    "relic_data": { "passive_effects": [ { "conditions": [ "WORN" ], "values": [ { "value": "MOVE_COST", "add": -5 } ] } ] },
+    "flags": [
+      "WATERPROOF",
+      "ROLLER_QUAD",
+      "BELTED",
+      "POWERARMOR_COMPATIBLE",
+      "UNBREAKABLE",
+      "ALLOWS_TAIL_SNAKE",
+      "ALLOWS_HOOVES",
+      "ALLOWS_CLAWS_FOOT"
+    ]
   },
   {
     "type": "GENERIC",
@@ -164,7 +175,7 @@
     "color": "brown",
     "symbol": "/",
     "material": [ "superalloy" ],
-    "techniques": [ "WBLOCK_2", "BRUTAL", "SWEEP" ],
+    "techniques": [ "WBLOCK_1", "BRUTAL" ],
     "flags": [
       "NONCONDUCTIVE",
       "BELT_CLIP",
@@ -176,8 +187,13 @@
       "MAGIC_FOCUS"
     ],
     "volume": "1250 ml",
-    "bashing": 30,
-    "//electric": 15,
+    "attacks": [
+      {
+        "id": "BASH",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 25 }, { "damage_type": "electric", "amount": 15 } ] }
+      }
+    ],
     "price": "0 cent",
     "qualities": [ [ "HAMMER", 1 ] ]
   },
@@ -212,8 +228,13 @@
     "material": [ "superalloy" ],
     "volume": "250 ml",
     "weight": "1 g",
-    "bashing": 10,
-    "//electric": 15,
+    "attacks": [
+      {
+        "id": "BASH",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "electric", "amount": 15 } ] }
+      }
+    ],
     "price": "0 cent",
     "flags": [
       "UNARMED_WEAPON",
@@ -239,7 +260,7 @@
     "volume": "1500 ml",
     "price": "0 cent",
     "material": [ "iron", "leather" ],
-    "techniques": [ "PRECISE", "RAPID", "WBLOCK_2" ],
+    "techniques": [ "PRECISE", "RAPID" ],
     "flags": [
       "REACH_ATTACK",
       "REACH3",
@@ -276,12 +297,13 @@
       "COMPACT",
       "TRADER_AVOID",
       "WATERPROOF",
-      "NO_UNWIELD",
+      "NO_TAKEOFF",
       "ONLY_ONE",
       "NO_REPAIR",
       "NO_SALVAGE",
       "POWERARMOR_COMPATIBLE",
-      "UNBREAKABLE"
+      "UNBREAKABLE",
+      "ALLOWS_WINGS"
     ]
   },
   {
@@ -305,7 +327,7 @@
       "NO_SALVAGE",
       "MAGIC_FOCUS"
     ],
-    "techniques": [ "WBLOCK_2", "WIDE", "SWEEP", "BRUTAL" ],
+    "techniques": [ "WBLOCK_1", "WIDE", "SWEEP", "BRUTAL" ],
     "weight": "2175 g",
     "volume": "2500 ml",
     "price": "0 cent",
@@ -334,7 +356,8 @@
       "ONLY_ONE",
       "NO_REPAIR",
       "NO_SALVAGE",
-      "NO_UNLOAD"
+      "NO_UNLOAD",
+      "MAGIC_FOCUS"
     ],
     "skill": "archery",
     "min_strength": 9,
@@ -342,8 +365,8 @@
     "price": "0 cent",
     "bashing": 12,
     "to_hit": 1,
-    "reload_noise_volume": 3,
-    "loudness": 6,
+    "reload_noise_volume": "29 dB",
+    "loudness": 45,
     "ranged_damage": { "damage_type": "stab", "amount": 29 },
     "range": 12,
     "dispersion": 950,
@@ -405,7 +428,7 @@
       "NONCONDUCTIVE",
       "POWERARMOR_COMPATIBLE"
     ],
-    "relic_data": { "passive_effects": [ { "has": "WORN", "condition": "ALWAYS", "values": [ { "value": "BONUS_DODGE", "add": 2 } ] } ] }
+    "relic_data": { "passive_effects": [ { "conditions": [ "WORN" ], "values": [ { "value": "BONUS_DODGE", "add": 2 } ] } ] }
   },
   {
     "id": "acid_res_aura",
@@ -429,9 +452,7 @@
       "NONCONDUCTIVE",
       "POWERARMOR_COMPATIBLE"
     ],
-    "relic_data": {
-      "passive_effects": [ { "has": "WORN", "condition": "ALWAYS", "values": [ { "value": "ARMOR_ACID", "multiply": -0.25 } ] } ]
-    }
+    "relic_data": { "passive_effects": [ { "conditions": [ "WORN" ], "values": [ { "value": "ARMOR_ACID", "multiply": -0.25 } ] } ] }
   },
   {
     "id": "acid_res_aura_greater",
@@ -455,9 +476,7 @@
       "NONCONDUCTIVE",
       "POWERARMOR_COMPATIBLE"
     ],
-    "relic_data": {
-      "passive_effects": [ { "has": "WORN", "condition": "ALWAYS", "values": [ { "value": "ARMOR_ACID", "multiply": -0.6 } ] } ]
-    }
+    "relic_data": { "passive_effects": [ { "conditions": [ "WORN" ], "values": [ { "value": "ARMOR_ACID", "multiply": -0.6 } ] } ] }
   },
   {
     "id": "armor_frost",
@@ -477,7 +496,16 @@
     "warmth": 0,
     "material_thickness": 2,
     "environmental_protection": 2,
-    "flags": [ "ONLY_ONE", "OVERSIZE", "PERSONAL", "POWERARMOR_COMPATIBLE", "UNBREAKABLE" ]
+    "flags": [
+      "ONLY_ONE",
+      "OVERSIZE",
+      "PERSONAL",
+      "POWERARMOR_COMPATIBLE",
+      "UNBREAKABLE",
+      "ALLOWS_HOOVES",
+      "ALLOWS_TAIL_SNAKE",
+      "ALLOWS_NATURAL_ATTACKS"
+    ]
   },
   {
     "id": "aura_stoneskin",
@@ -497,12 +525,22 @@
     "warmth": 5,
     "material_thickness": 2,
     "environmental_protection": 2,
-    "flags": [ "ONLY_ONE", "OVERSIZE", "PERSONAL", "POWERARMOR_COMPATIBLE", "UNBREAKABLE" ]
+    "flags": [
+      "ONLY_ONE",
+      "OVERSIZE",
+      "PERSONAL",
+      "POWERARMOR_COMPATIBLE",
+      "UNBREAKABLE",
+      "ALLOWS_HOOVES",
+      "ALLOWS_TAIL_SNAKE",
+      "ALLOWS_NATURAL_ATTACKS"
+    ]
   },
   {
     "id": "overcharge_burn_scar",
     "type": "ARMOR",
     "name": { "str": "overcharge burn" },
+    "material": "concentrated_mana",
     "description": "Ouch, this really smarts!  It'll go away soon, maybe?",
     "weight": "1 g",
     "volume": "1 ml",
@@ -511,7 +549,7 @@
     "covers": [ "eyes", "mouth" ],
     "encumbrance": 18,
     "relic_data": { "passive_effects": [ { "id": "ench_overcharge_burn_scar" } ] },
-    "flags": [ "NO_TAKEOFF", "TRADER_AVOID", "BLIND", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "NO_TAKEOFF", "TRADER_AVOID", "BLIND", "POWERARMOR_COMPATIBLE", "SEMITANGIBLE" ]
   },
   {
     "id": "protect_env",
@@ -547,18 +585,24 @@
     "description": "This wooden sword is ablaze!  It seems to be safe-ish to hold, but will burn up soon.",
     "material": [ "wood" ],
     "price": "0 cent",
-    "flags": [ "UNBREAKABLE_MELEE", "NONCONDUCTIVE", "NO_REPAIR", "NO_SALVAGE", "MAGIC_FOCUS", "LIGHT_10", "FIRESTARTER", "FIRE" ],
+    "flags": [ "UNBREAKABLE_MELEE", "NONCONDUCTIVE", "NO_REPAIR", "NO_SALVAGE", "LIGHT_10", "FIRESTARTER", "FIRE" ],
     "techniques": [ "WBLOCK_1", "WIDE", "BRUTAL" ],
     "weight": "1 kg",
     "volume": "1 L",
-    "bashing": 12,
-    "cutting": 2,
-    "to_hit": 2,
     "use_action": { "type": "firestarter", "moves": 50 },
-    "relic_data": {
-      "passive_effects": [ { "has": "WIELD", "condition": "ALWAYS", "values": [ { "value": "ITEM_DAMAGE_CUT", "add": 8 } ] } ]
-    },
-    "//": "ITEM_DAMAGE_HEAT is not implemented yet, so ITEM_DAMAGE_CUT instead"
+    "attacks": [
+      {
+        "id": "SLASH",
+        "to_hit": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 12 },
+            { "damage_type": "cut", "amount": 2 },
+            { "damage_type": "heat", "amount": 8 }
+          ]
+        }
+      }
+    ]
   },
   {
     "id": "decaying_boneclub",
@@ -570,26 +614,18 @@
     "description": "A pulsating club made of bone, stained with an ever-moving blood coating eager to absorb the living.",
     "material": [ "bone", "flesh" ],
     "weapon_category": [ "BATONS" ],
-    "flags": [
-      "UNBREAKABLE_MELEE",
-      "NONCONDUCTIVE",
-      "ONLY_ONE",
-      "NO_REPAIR",
-      "NO_SALVAGE",
-      "MAGIC_FOCUS",
-      "BELT_CLIP",
-      "TRADER_AVOID"
-    ],
+    "flags": [ "UNBREAKABLE_MELEE", "NONCONDUCTIVE", "ONLY_ONE", "NO_REPAIR", "NO_SALVAGE", "BELT_CLIP", "TRADER_AVOID" ],
     "techniques": [ "WBLOCK_2", "RAPID", "PRECISE" ],
     "weight": "700 g",
     "volume": "800 ml",
     "price": "0 cent",
-    "to_hit": 3,
-    "relic_data": {
-      "passive_effects": [ { "has": "WIELD", "condition": "ALWAYS", "values": [ { "value": "ITEM_DAMAGE_BASH", "add": 8 } ] } ]
-    },
-    "//": "ITEM_DAMAGE_BIO is not implemented yet, so ITEM_DAMAGE_BASH instead",
-    "bashing": 12
+    "attacks": [
+      {
+        "id": "BASH",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 12 }, { "damage_type": "biological", "amount": 8 } ] }
+      }
+    ]
   },
   {
     "id": "windrunning_aura",
@@ -624,8 +660,61 @@
     "price": "0 cent",
     "color": "white",
     "material": "concentrated_mana",
-    "bashing": 0,
-    "cutting": 40,
-    "extend": { "flags": [ "LIGHT_10" ] }
+    "attacks": [
+      {
+        "id": "SLASH",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "cut", "amount": 25 }, { "damage_type": "light", "amount": 15 } ] }
+      }
+    ],
+    "extend": { "flags": [ "LIGHT_10", "MAGIC_FOCUS" ] }
+  },
+  {
+    "id": "spirit_armor",
+    "type": "ARMOR",
+    "name": { "str": "Spirit Armor" },
+    "description": "A magical barrier made of the user's conviction, will, and faith. Feels like a super light, permeable bubble around you and your equipment that hardens on impact. Most of its power comes from draining inertia from anything that could harm the user.",
+    "weight": "1 g",
+    "volume": "1 ml",
+    "price": "0 USD",
+    "price_postapoc": "0 USD",
+    "material": [ "concentrated_mana" ],
+    "symbol": "[",
+    "color": "light_red",
+    "covers": [ "head", "eyes", "mouth", "torso", "legs", "arms", "hands", "feet" ],
+    "coverage": 100,
+    "encumbrance": 0,
+    "warmth": 0,
+    "material_thickness": 1,
+    "environmental_protection": 9,
+    "relic_data": {
+      "passive_effects": [
+        {
+          "has": "WORN",
+          "condition": "ALWAYS",
+          "values": [
+            { "value": "ARMOR_HEAT", "add": -2, "multiply": -0.5 },
+            { "value": "ARMOR_COLD", "add": -2, "multiply": -0.5 },
+            { "value": "ARMOR_LIGHT", "add": -2, "multiply": -0.5 },
+            { "value": "ARMOR_DARK", "add": -2, "multiply": -0.5 },
+            { "value": "ARMOR_ELECTRIC", "add": -2, "multiply": -0.5 }
+          ]
+        }
+      ]
+    },
+    "flags": [
+      "RAINPROOF",
+      "OVERSIZE",
+      "STURDY",
+      "RAD_RESIST",
+      "AURA",
+      "POWERARMOR_COMPATIBLE",
+      "NO_SALVAGE",
+      "ONLY_ONE",
+      "PSYSHIELD_PARTIAL",
+      "ALLOWS_HOOVES",
+      "ALLOWS_TAIL_SNAKE",
+      "ALLOWS_NATURAL_ATTACKS"
+    ]
   }
 ]

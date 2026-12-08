@@ -492,30 +492,6 @@
     ]
   },
   {
-    "id": "everyday_m1911a1_38super",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "m1911a1_38super", "ammo-group": "on_hand_38super", "charges": [ 0, 9 ] },
-      { "item": "m1911mag_10rd_38super", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_38super" },
-      { "item": "m1911mag_10rd_38super", "charges-min": 0, "ammo-group": "on_hand_38super", "prob": 50 },
-      { "group": "on_hand_38super", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_fn57",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "fn57", "ammo-group": "on_hand_57", "charges": [ 0, 20 ] },
-      { "item": "fn57mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_57" },
-      { "item": "fn57mag", "charges-min": 0, "ammo-group": "on_hand_57", "prob": 50 },
-      { "group": "on_hand_57", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
     "id": "everyday_sig_40",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -612,18 +588,6 @@
     ]
   },
   {
-    "id": "everyday_tokarev",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "tokarev", "ammo-group": "on_hand_762x25" },
-      { "item": "tokarevmag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_762x25" },
-      { "item": "tokarevmag", "charges-min": 0, "ammo-group": "on_hand_762x25", "prob": 50 },
-      { "group": "on_hand_762x25", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
     "id": "everyday_walther_ppk",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -648,42 +612,6 @@
     ]
   },
   {
-    "id": "everyday_af2011a1_38super",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "af2011a1_38super", "ammo-group": "on_hand_38super" },
-      { "item": "af2011a1mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_38super" },
-      { "item": "af2011a1mag", "charges-min": 0, "ammo-group": "on_hand_38super", "prob": 50 },
-      { "group": "on_hand_38super", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_m1911-460",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "m1911-460", "ammo-group": "on_hand_460", "charges": [ 0, 7 ] },
-      { "group": "nested_m1911_mag_460", "charges-min": 0, "prob": 80 },
-      { "group": "nested_m1911_mag_460", "charges-min": 0, "prob": 50 },
-      { "group": "on_hand_460", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_makarov",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "makarov", "ammo-group": "on_hand_9x18", "charges": [ 0, 8 ] },
-      { "item": "makarovmag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_9x18" },
-      { "item": "makarovmag", "charges-min": 0, "ammo-group": "on_hand_9x18", "prob": 50 },
-      { "group": "on_hand_9x18", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
     "id": "everyday_hk_mp5_semi_pistol",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -705,18 +633,6 @@
       { "item": "calicomag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_9mm" },
       { "item": "calicomag", "charges-min": 0, "ammo-group": "on_hand_9mm", "prob": 50 },
       { "group": "on_hand_9mm", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_fn_p90",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "fn_p90", "ammo-group": "on_hand_57", "charges": [ 0, 50 ] },
-      { "item": "fnp90mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_57" },
-      { "item": "fnp90mag", "charges-min": 0, "ammo-group": "on_hand_57", "prob": 50 },
-      { "group": "on_hand_57", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -773,7 +689,7 @@
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
-      { "item": "hk_mp5", "ammo-group": "on_hand_9mm", "charges": [ 0, 30 ] },
+      { "item": "hk_mp5sd", "ammo-group": "on_hand_9mm", "charges": [ 0, 30 ] },
       { "group": "nested_mp5_mag", "charges-min": 0, "prob": 80 },
       { "group": "nested_mp5_mag", "charges-min": 0, "prob": 50 },
       { "group": "on_hand_9mm", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
@@ -789,6 +705,30 @@
       { "item": "ump45mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_45" },
       { "item": "ump45mag", "charges-min": 0, "ammo-group": "on_hand_45", "prob": 50 },
       { "group": "on_hand_45", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_hk_ump45_retool_40",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "hk_ump45_retool_40", "ammo-group": "on_hand_40", "charges": [ 0, 30 ] },
+      { "item": "ump40mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_40" },
+      { "item": "ump40mag", "charges-min": 0, "ammo-group": "on_hand_40", "prob": 50 },
+      { "group": "on_hand_40", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_hk_ump45_retool_9mm",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "hk_ump45_retool_9mm", "ammo-group": "on_hand_9mm", "charges": [ 0, 30 ] },
+      { "item": "ump9mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_9mm" },
+      { "item": "ump9mag", "charges-min": 0, "ammo-group": "on_hand_9mm", "prob": 50 },
+      { "group": "on_hand_9mm", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -834,9 +774,21 @@
     "subtype": "collection",
     "entries": [
       { "item": "kriss_vector", "ammo-group": "on_hand_40", "charges": [ 0, 30 ] },
-      { "group": "nested_kriss_vector_mag", "charges-min": 0, "prob": 80 },
-      { "group": "nested_kriss_vector_mag", "charges-min": 0, "prob": 50 },
+      { "group": "nested_kriss_vector_mag", "ammo-group": "on_hand_40", "charges-min": 0, "prob": 80 },
+      { "group": "nested_kriss_vector_mag", "ammo-group": "on_hand_40", "charges-min": 0, "prob": 50 },
       { "group": "on_hand_40", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_kriss_vector_9mm",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "kriss_vector_9mm", "ammo-group": "on_hand_9mm", "charges": [ 0, 30 ] },
+      { "group": "nested_kriss_vector_9mm_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_kriss_vector_9mm_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_9mm", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -873,18 +825,6 @@
       { "item": "tec9mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_9mm" },
       { "item": "tec9mag", "charges-min": 0, "ammo-group": "on_hand_9mm", "prob": 50 },
       { "group": "on_hand_9mm", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_hk_mp7",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "hk_mp7", "ammo-group": "on_hand_46", "charges": [ 0, 20 ] },
-      { "group": "nested_hk_mp7_mag", "charges-min": 0, "prob": 80 },
-      { "group": "nested_hk_mp7_mag", "charges-min": 0, "prob": 50 },
-      { "group": "on_hand_46", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -1145,6 +1085,18 @@
     ]
   },
   {
+    "id": "everyday_m4a1_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Military standard attachments variant",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m4a1", "ammo-group": "on_hand_223", "charges": [ 0, 30 ], "contents-group": "military_accessories_standard" },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_223", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
     "id": "everyday_m1918",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -1154,6 +1106,21 @@
       { "group": "nested_m1918_mag", "charges-min": 0, "prob": 80 },
       { "group": "nested_m1918_mag", "charges-min": 0, "prob": 50 },
       { "group": "on_hand_3006", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_m1919browning",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m1919browning", "ammo-group": "on_hand_3006", "charges": [ 0, 100 ] },
+      {
+        "distribution": [
+          { "item": "belt3006", "ammo-group": "on_hand_3006", "charges": [ 1, 100 ], "prob": 50 },
+          { "group": "on_hand_3006", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+        ]
+      }
     ]
   },
   {
@@ -1169,14 +1136,31 @@
     ]
   },
   {
+    "id": "everyday_hk417_13_grenadier",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Grenadier variant",
+    "subtype": "collection",
+    "entries": [
+      {
+        "item": "hk417_13",
+        "ammo-group": "on_hand_308",
+        "charges": [ 0, 30 ],
+        "contents-group": "military_accessories_grenadier"
+      },
+      { "group": "nested_hk417_13_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_hk417_13_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_308", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
     "id": "everyday_iwi_tavor_x95_300blk",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
       { "item": "iwi_tavor_x95_300blk", "ammo-group": "on_hand_300BLK", "charges": [ 0, 30 ] },
-      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 80 },
-      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 50 },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_300BLK" },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "ammo-group": "on_hand_300BLK", "prob": 50 },
       { "group": "on_hand_300BLK", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
@@ -1203,6 +1187,23 @@
         "ammo-group": "on_hand_223",
         "charges": [ 0, 30 ],
         "contents-group": "military_accessories_grenadier"
+      },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_223", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_h&k416a5_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Military standard attachments variant",
+    "subtype": "collection",
+    "entries": [
+      {
+        "item": "h&k416a5",
+        "ammo-group": "on_hand_223",
+        "charges": [ 0, 30 ],
+        "contents-group": "military_accessories_standard"
       },
       { "group": "nested_stanag_mag", "charges-min": 0, "prob": 80 },
       { "group": "nested_stanag_mag", "charges-min": 0, "prob": 50 },
@@ -1244,6 +1245,23 @@
         "ammo-group": "on_hand_223",
         "charges": [ 0, 30 ],
         "contents-group": "military_accessories_grenadier"
+      },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_223", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_m27iar_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Military standard attachments variant",
+    "subtype": "collection",
+    "entries": [
+      {
+        "item": "m27iar",
+        "ammo-group": "on_hand_223",
+        "charges": [ 0, 30 ],
+        "contents-group": "military_accessories_standard"
       },
       { "group": "nested_stanag_mag", "charges-min": 0, "prob": 80 },
       { "group": "nested_stanag_mag", "charges-min": 0, "prob": 50 },
@@ -1293,6 +1311,18 @@
     "subtype": "collection",
     "entries": [
       { "item": "m2010", "ammo-group": "on_hand_300", "charges": [ 0, 5 ] },
+      { "item": "m2010mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_300" },
+      { "item": "m2010mag", "charges-min": 0, "ammo-group": "on_hand_300", "prob": 50 },
+      { "group": "on_hand_300", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_m2010_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m2010", "ammo-group": "on_hand_300", "charges": [ 0, 5 ], "contents-group": "military_accessories_sniper" },
       { "item": "m2010mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_300" },
       { "item": "m2010mag", "charges-min": 0, "ammo-group": "on_hand_300", "prob": 50 },
       { "group": "on_hand_300", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
@@ -1383,6 +1413,30 @@
     ]
   },
   {
+    "id": "everyday_m7",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m7", "ammo-group": "on_hand_277", "charges": [ 0, 20 ] },
+      { "group": "nested_m7_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_m7_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_277", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_m7_grenadier",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Grenadier variant",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m7", "ammo-group": "on_hand_277", "charges": [ 0, 30 ], "contents-group": "military_accessories_grenadier" },
+      { "group": "nested_m7_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_m7_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_277", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
     "id": "everyday_scar_h_grenadier",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Grenadier variant",
@@ -1393,6 +1447,23 @@
         "ammo-group": "on_hand_308",
         "charges": [ 0, 20 ],
         "contents-group": "military_accessories_grenadier"
+      },
+      { "group": "nested_scar_h_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_scar_h_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_308", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_scar_h_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack.  Military standard attachments variant",
+    "subtype": "collection",
+    "entries": [
+      {
+        "item": "scar_h",
+        "ammo-group": "on_hand_308",
+        "charges": [ 0, 20 ],
+        "contents-group": "military_accessories_standard"
       },
       { "group": "nested_scar_h_mag", "charges-min": 0, "prob": 80 },
       { "group": "nested_scar_h_mag", "charges-min": 0, "prob": 50 },
@@ -1417,9 +1488,33 @@
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
-      { "item": "acr_300blk", "charges": [ 0, 30 ] },
-      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 80 },
-      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 50 },
+      { "item": "acr_300blk", "ammo-group": "on_hand_300BLK", "charges": [ 0, 30 ] },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_300BLK" },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "ammo-group": "on_hand_300BLK", "prob": 50 },
+      { "group": "on_hand_300BLK", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_sig_mcx",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "sig_mcx", "ammo-group": "on_hand_300BLK", "charges": [ 0, 30 ] },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_300BLK" },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "ammo-group": "on_hand_300BLK", "prob": 50 },
+      { "group": "on_hand_300BLK", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_sig_mcx_swat",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "sig_mcx", "ammo-group": "on_hand_300BLK", "charges": [ 0, 30 ], "contents-group": "swat_accessories" },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_300BLK" },
+      { "group": "nested_stanag_mag_300", "charges-min": 0, "ammo-group": "on_hand_300BLK", "prob": 50 },
       { "group": "on_hand_300BLK", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
@@ -1436,15 +1531,15 @@
     ]
   },
   {
-    "id": "everyday_ak74",
+    "id": "everyday_SVD",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
-      { "item": "ak74", "ammo-group": "on_hand_545x39", "charges": [ 0, 30 ] },
-      { "group": "nested_ak74_mag", "charges-min": 0, "prob": 80 },
-      { "group": "nested_ak74_mag", "charges-min": 0, "prob": 50 },
-      { "group": "on_hand_545x39", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+      { "item": "SVD", "ammo-group": "on_hand_762R", "charges": [ 0, 10 ] },
+      { "item": "SVDmag", "ammo-group": "on_hand_762R", "charges-min": 0, "prob": 80 },
+      { "item": "SVDmag", "ammo-group": "on_hand_762R", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_762R", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -1454,8 +1549,8 @@
     "subtype": "collection",
     "entries": [
       { "item": "famas", "ammo-group": "on_hand_223", "charges": [ 0, 25 ] },
-      { "item": "famasmag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_223" },
-      { "item": "famasmag", "charges-min": 0, "ammo-group": "on_hand_223", "prob": 50 },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_stanag_mag", "charges-min": 0, "prob": 50 },
       { "group": "on_hand_223", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
@@ -1514,6 +1609,18 @@
     "subtype": "collection",
     "entries": [
       { "item": "saiga_12", "ammo-group": "on_hand_shot", "charges": [ 0, 10 ] },
+      { "group": "nested_saiga_12_mag", "charges-min": 0, "prob": 80 },
+      { "group": "nested_saiga_12_mag", "charges-min": 0, "prob": 50 },
+      { "group": "on_hand_shot", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "everyday_bp_12",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "BP_12", "ammo-group": "on_hand_shot", "charges": [ 0, 10 ] },
       { "group": "nested_saiga_12_mag", "charges-min": 0, "prob": 80 },
       { "group": "nested_saiga_12_mag", "charges-min": 0, "prob": 50 },
       { "group": "on_hand_shot", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
@@ -1699,27 +1806,6 @@
     ]
   },
   {
-    "id": "everyday_sw_500",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "sw_500", "ammo-group": "on_hand_500", "charges": [ 0, 5 ] },
-      {
-        "distribution": [
-          {
-            "collection": [
-              { "item": "500_speedloader5", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_500" },
-              { "item": "500_speedloader5", "charges-min": 0, "ammo-group": "on_hand_500", "prob": 50 }
-            ],
-            "prob": 50
-          },
-          { "group": "on_hand_500", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-        ]
-      }
-    ]
-  },
-  {
     "id": "everyday_sw629",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -1761,48 +1847,6 @@
     ]
   },
   {
-    "id": "everyday_raging_bull",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "raging_bull", "ammo-group": "on_hand_454_or_45colt", "charges": [ 0, 5 ] },
-      {
-        "distribution": [
-          {
-            "collection": [
-              { "item": "454_speedloader5", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_454_or_45colt" },
-              { "item": "454_speedloader5", "charges-min": 0, "ammo-group": "on_hand_454_or_45colt", "prob": 50 }
-            ],
-            "prob": 50
-          },
-          { "group": "on_hand_454_or_45colt", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "everyday_raging_judge",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "raging_judge", "ammo-group": "on_hand_454_mixed", "charges": [ 0, 6 ] },
-      {
-        "distribution": [
-          {
-            "collection": [
-              { "item": "454_speedloader6", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_454_mixed" },
-              { "item": "454_speedloader6", "charges-min": 0, "ammo-group": "on_hand_454_mixed", "prob": 50 }
-            ],
-            "prob": 50
-          },
-          { "group": "on_hand_454_mixed", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-        ]
-      }
-    ]
-  },
-  {
     "id": "everyday_cop_38",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -1840,6 +1884,26 @@
     "subtype": "collection",
     "entries": [
       { "item": "colt_navy", "ammo-group": "on_hand_36paper", "charges": [ 0, 6 ] },
+      { "group": "on_hand_36paper", "prob": 80, "charges": [ 5, 10 ], "count": [ 2, 3 ] }
+    ]
+  },
+  {
+    "id": "everyday_colt_ring",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "colt_ring", "ammo-group": "on_hand_44paper", "charges": [ 0, 8 ] },
+      { "group": "on_hand_44paper", "prob": 80, "charges": [ 5, 10 ], "count": [ 2, 3 ] }
+    ]
+  },
+  {
+    "id": "everyday_colt_ring_36",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "colt_ring_36", "ammo-group": "on_hand_36paper", "charges": [ 0, 8 ] },
       { "group": "on_hand_36paper", "prob": 80, "charges": [ 5, 10 ], "count": [ 2, 3 ] }
     ]
   },
@@ -1924,16 +1988,6 @@
           { "group": "on_hand_762R", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
         ]
       }
-    ]
-  },
-  {
-    "id": "everyday_remington700_270",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "remington700_270", "ammo-group": "on_hand_270win", "charges": [ 0, 4 ] },
-      { "group": "on_hand_270win", "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -2049,6 +2103,18 @@
     ]
   },
   {
+    "id": "everyday_combination_gun",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "ammo": 100,
+    "entries": [
+      { "item": "combination_gun", "ammo-group": "on_hand_3006", "charges": [ 0, 1 ] },
+      { "group": "on_hand_3006" },
+      { "group": "on_hand_shot" }
+    ]
+  },
+  {
     "id": "everyday_mosin44_ebr",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -2151,12 +2217,42 @@
     ]
   },
   {
+    "id": "everyday_m240_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m240", "ammo-group": "on_hand_308", "charges": [ 0, 100 ], "contents-group": "military_accessories_lmg" },
+      {
+        "distribution": [
+          { "item": "belt308", "ammo-group": "on_hand_308", "charges": [ 1, 100 ], "prob": 50 },
+          { "group": "on_hand_308", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+        ]
+      }
+    ]
+  },
+  {
     "id": "everyday_m249",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
       { "item": "m249", "ammo-group": "on_hand_223", "charges": [ 0, 100 ] },
+      {
+        "distribution": [
+          { "item": "belt223", "ammo-group": "on_hand_223", "charges": [ 1, 100 ], "prob": 50 },
+          { "group": "on_hand_223", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "everyday_m249_military",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "m249", "ammo-group": "on_hand_223", "charges": [ 0, 100 ], "contents-group": "military_accessories_lmg" },
       {
         "distribution": [
           { "item": "belt223", "ammo-group": "on_hand_223", "charges": [ 1, 100 ], "prob": 50 },
@@ -2181,6 +2277,21 @@
     ]
   },
   {
+    "id": "everyday_PKM",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "PKM", "ammo-group": "on_hand_762R", "charges": [ 0, 100 ] },
+      {
+        "distribution": [
+          { "item": "belt762R", "ammo-group": "on_hand_762R", "charges": [ 1, 100 ], "prob": 50 },
+          { "group": "on_hand_762R", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+        ]
+      }
+    ]
+  },
+  {
     "id": "everyday_m2browning",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -2196,13 +2307,18 @@
     ]
   },
   {
-    "id": "everyday_bh_m89",
+    "id": "everyday_m250",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
-      { "item": "bh_m89", "ammo-group": "on_hand_500", "charges": [ 0, 7 ] },
-      { "group": "on_hand_500", "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+      { "item": "m250", "ammo-group": "on_hand_277", "charges": [ 0, 100 ] },
+      {
+        "distribution": [
+          { "item": "belt277", "ammo-group": "on_hand_277", "charges": [ 1, 100 ], "prob": 50 },
+          { "group": "on_hand_277", "prob": 50, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+        ]
+      }
     ]
   },
   {
@@ -2241,18 +2357,8 @@
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
-      { "item": "longrifle_flintlock", "ammo-group": "on_hand_flintlock", "charges": [ 0, 1 ] },
-      { "group": "on_hand_flintlock", "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_trex_gun",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "trex_gun", "ammo-group": "on_hand_700nx", "charges": [ 0, 2 ] },
-      { "group": "on_hand_700nx", "charges": [ 10, 20 ], "count": [ 1, 2 ] }
+      { "item": "longrifle_flintlock", "ammo-group": "on_hand_longrifle_flintlock", "charges": [ 0, 1 ] },
+      { "group": "on_hand_longrifle_flintlock", "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -2406,6 +2512,16 @@
     ]
   },
   {
+    "id": "everyday_dp-12",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "entries": [
+      { "item": "dp-12", "ammo-group": "on_hand_shot", "charges": [ 0, 7 ] },
+      { "group": "on_hand_shot", "charges": [ 5, 10 ], "count": [ 2, 3 ] }
+    ]
+  },
+  {
     "id": "everyday_tavor_12",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -2478,18 +2594,6 @@
     ]
   },
   {
-    "id": "everyday_an94",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "an94", "ammo-group": "on_hand_545x39", "charges": [ 0, 30 ] },
-      { "group": "nested_ak74_mag", "charges-min": 0, "prob": 80 },
-      { "group": "nested_ak74_mag", "charges-min": 0, "prob": 50 },
-      { "group": "on_hand_545x39", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
     "id": "everyday_USAS_12",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -2531,7 +2635,7 @@
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
     "subtype": "collection",
     "entries": [
-      { "item": "rm99_pistol", "ammo-group": "on_hand_8x40", "charges": [ 0, 5 ] },
+      { "item": "rm99_pistol", "ammo-group": "on_hand_8x40", "charges": [ 0, 6 ] },
       {
         "distribution": [
           {
@@ -2547,18 +2651,6 @@
     ]
   },
   {
-    "id": "everyday_ppsh",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "ppsh", "ammo-group": "on_hand_762x25", "charges": [ 0, 35 ] },
-      { "group": "nested_ppsh_mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_762x25" },
-      { "group": "nested_ppsh_mag", "charges-min": 0, "ammo-group": "on_hand_762x25", "prob": 50 },
-      { "group": "on_hand_762x25", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
     "id": "everyday_skorpion_61",
     "type": "item_group",
     "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
@@ -2568,18 +2660,6 @@
       { "item": "skorpion61mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_32" },
       { "item": "skorpion61mag", "charges-min": 0, "ammo-group": "on_hand_32", "prob": 50 },
       { "group": "on_hand_32", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
-    ]
-  },
-  {
-    "id": "everyday_skorpion_82",
-    "type": "item_group",
-    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
-    "subtype": "collection",
-    "entries": [
-      { "item": "skorpion_82", "ammo-group": "on_hand_9x18", "charges": [ 0, 20 ] },
-      { "item": "skorpion82mag", "charges-min": 0, "prob": 80, "ammo-group": "on_hand_9x18" },
-      { "item": "skorpion82mag", "charges-min": 0, "ammo-group": "on_hand_9x18", "prob": 50 },
-      { "group": "on_hand_9x18", "prob": 25, "charges": [ 10, 20 ], "count": [ 1, 2 ] }
     ]
   },
   {
@@ -3308,6 +3388,18 @@
           { "group": "on_hand_pebbles", "prob": 50, "charges": [ 10, 20 ], "count": [ 2, 3 ] }
         ]
       }
+    ]
+  },
+  {
+    "id": "everyday_m6_asw",
+    "type": "item_group",
+    "//": "this is a distribution for the gun, reasonable number of backup mags, and some ammo to repack",
+    "subtype": "collection",
+    "ammo": 100,
+    "entries": [
+      { "item": "m6_asw", "ammo-group": "on_hand_22", "charges": [ 0, 1 ] },
+      { "group": "on_hand_22" },
+      { "group": "on_hand_410shot" }
     ]
   }
 ]

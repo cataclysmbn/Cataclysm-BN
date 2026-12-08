@@ -10,7 +10,8 @@
     "type": "item_group",
     "//": "Common healing items found almost everywhere",
     "items": [
-      [ "1st_aid", 5 ],
+      [ "1st_aid", 4 ],
+      [ "1st_aid_deluxe", 1 ],
       [ "aspirin", 50 ],
       [ "bandages", 50 ],
       { "item": "cotton_ball", "prob": 40, "container-item": "box_small", "charges": 20 },
@@ -40,7 +41,7 @@
     "id": "drugs_misc",
     "type": "item_group",
     "//": "Drugs not contained within any other category",
-    "items": [ [ "bfipowder", 100 ], [ "dayquil", 50 ], [ "nyquil", 50 ], [ "vaccine_shot", 50 ] ]
+    "items": [ [ "bfipowder", 100 ], [ "dayquil", 50 ], [ "nyquil", 50 ], [ "vaccine_shot", 50 ], [ "lactaid", 50 ] ]
   },
   {
     "id": "drugs_pharmacy",
@@ -80,7 +81,11 @@
       [ "inj_iron", 100 ],
       [ "prozac", 100 ],
       [ "thorazine", 100 ],
-      [ "xanax", 100 ]
+      [ "ghb", 100 ],
+      [ "xanax", 100 ],
+      [ "purifier", 3 ],
+      [ "iv_purifier", 1 ],
+      [ "purifier_smart_shot", 1 ]
     ]
   },
   {
@@ -89,13 +94,23 @@
     "subtype": "distribution",
     "//": "Healing items appropriate for soldiers and other paramilitary forces",
     "entries": [
-      { "item": "1st_aid", "prob": 50 },
+      { "item": "1st_aid_ifak", "prob": 40 },
+      { "item": "1st_aid_deluxe", "prob": 10 },
       { "item": "antibiotics", "prob": 20 },
       { "item": "bandages", "prob": 100 },
       { "item": "morphine", "prob": 20 },
       { "item": "quikclot", "prob": 20 },
       { "item": "smoxygen_tank", "prob": 20 },
-      { "item": "tramadol", "prob": 20 }
+      { "item": "tramadol", "prob": 20 },
+      {
+        "distribution": [
+          { "item": "rx12_injector", "charges": [ 0, 2 ], "prob": 10 },
+          { "item": "ampoule", "charges": 2, "prob": 40 },
+          { "item": "rx11_stimpack", "charges": [ 0, 5 ], "prob": 10 },
+          { "item": "stimpack_ammo", "charges": 5, "prob": 40 }
+        ],
+        "prob": 5
+      }
     ]
   },
   {
@@ -103,7 +118,36 @@
     "type": "item_group",
     "//": "For sale display appropriate packaging",
     "subtype": "distribution",
-    "items": [ [ "jar_3l_glass", 100 ], { "item": "weed", "charges": [ 10, 420 ], "prob": 100, "container-item": "jar_3l_glass" } ]
+    "items": [
+      { "item": "weed", "charges": [ 4, 7 ], "prob": 200, "container-item": "jar_glass" },
+      { "item": "weed", "charges": [ 28, 112 ], "prob": 100, "container-item": "jar_3l_glass" }
+    ]
+  },
+  {
+    "id": "weed_accessories",
+    "type": "item_group",
+    "//": "Processed weed and weed accessories",
+    "items": [
+      [ "pipe_glass", 50 ],
+      [ "pipe_glass_bong", 50 ],
+      { "item": "rolling_paper", "prob": 70, "charges": 32 },
+      { "item": "light_battery_cell", "charges": 100, "container-item": "dab_pen", "prob": 20 },
+      [ "nectar_collector", 10 ]
+    ]
+  },
+  {
+    "id": "dispensary",
+    "type": "item_group",
+    "//": "Processed weed ONLY",
+    "items": [
+      [ "joint", 50 ],
+      [ "thc_liquid", 20 ],
+      [ "thc_wax", 20 ],
+      { "item": "light_battery_cell", "charges": 100, "container-item": "dab_pen", "prob": 20 },
+      [ "dab_pen_disposable", 30 ],
+      [ "candy3_weed", 20 ],
+      { "group": "jar_weed", "prob": 100 }
+    ]
   },
   {
     "type": "item_group",
@@ -111,7 +155,8 @@
     "items": [
       [ "bandages", 50 ],
       { "item": "cotton_ball", "prob": 50, "container-item": "box_small", "charges-min": 1, "charges-max": 20 },
-      [ "1st_aid", 35 ],
+      [ "1st_aid", 28 ],
+      [ "1st_aid_deluxe", 7 ],
       [ "saline", 25 ],
       [ "contacts", 10 ],
       [ "vitamins", 75 ],
@@ -124,6 +169,7 @@
       [ "prussian_blue", 5 ],
       [ "dayquil", 70 ],
       [ "nyquil", 70 ],
+      [ "lactaid", 35 ],
       [ "disinfectant", 35 ],
       [ "vaccine_shot", 10 ],
       {
@@ -177,10 +223,12 @@
       [ "coke", 8 ],
       [ "meth", 2 ],
       [ "heroin", 1 ],
+      [ "ghb", 2 ],
       [ "sizzurp", 4 ],
       [ "syringe", 8 ],
       [ "crack", 8 ],
-      [ "lsd", 10 ]
+      [ "lsd", 10 ],
+      { "item": "dry_mushroom", "prob": 10, "count": [ 2, 5 ], "custom-flags": [ "HIDDEN_HALLU" ] }
     ]
   },
   {
@@ -196,7 +244,10 @@
       [ "seed_tobacco", 5 ],
       [ "cigar", 10 ],
       [ "handrolled_cig", 10 ],
+      { "item": "dry_mushroom", "prob": 3, "custom-flags": [ "HIDDEN_HALLU" ] },
       [ "ecig", 20 ],
+      [ "dab_pen_disposable", 20 ],
+      { "item": "light_battery_cell", "charges": 100, "container-item": "dab_pen", "prob": 20 },
       [ "advanced_ecig", 10 ]
     ]
   },

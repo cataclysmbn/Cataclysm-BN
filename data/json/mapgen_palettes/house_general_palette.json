@@ -2,29 +2,13 @@
   {
     "type": "palette",
     "id": "standard_domestic_palette",
-    "//": "Intended as a palette for non-nested houses.  Symbols still open for use: 0 ! $ % & _ = ~ ? / , ` and some symbols that conflict with json (like brackets).",
-    "parameters": {
-      "interior_wall_type": {
-        "type": "ter_str_id",
-        "default": {
-          "distribution": [
-            [ "t_wall_b", 1 ],
-            [ "t_wall_g", 1 ],
-            [ "t_wall_p", 1 ],
-            [ "t_wall_P", 1 ],
-            [ "t_wall_r", 1 ],
-            [ "t_wall_w", 6 ],
-            [ "t_wall_y", 1 ]
-          ]
-        }
-      }
-    },
+    "//": "Intended as a palette for non-nested houses.  Symbols still open for use: 0 ! $ % & _ = ? / , ` and some symbols that conflict with json (like brackets).",
     "toilets": { "t": {  } },
     "furniture": {
       "a": "f_fireplace",
       "b": "f_bigmirror",
       "c": "f_statue",
-      "d": "f_dresser",
+      "d": { "furn": "f_dresser", "palette": "wooden_furniture_palette" },
       "e": "f_pool_table",
       "f": "f_table",
       "g": "f_water_heater",
@@ -47,7 +31,7 @@
       "A": "f_stool",
       "B": "f_bathtub",
       "C": "f_cupboard",
-      "D": "f_wardrobe",
+      "D": { "furn": "f_wardrobe", "palette": "wooden_furniture_palette" },
       "E": "f_armchair",
       "F": "f_fridge",
       "G": "f_camp_chair",
@@ -97,7 +81,7 @@
       "+": [ [ "t_door_c", 5 ], [ "t_door_o", 5 ], [ "t_door_locked_interior", 1 ] ],
       "*": [ [ "t_door_locked_peep", 2 ], "t_door_locked_alarm", [ "t_door_locked", 10 ], "t_door_c" ],
       "^": "t_gutter_downspout",
-      "|": { "param": "interior_wall_type", "fallback": "t_wall_w" },
+      "|": { "ter": "t_wall_paintable", "palette": "plaster_wall_palette" },
       "#": "t_brick_wall",
       "¶": "t_door_glass_c",
       ":": "t_wall_glass",
@@ -110,7 +94,8 @@
         [ "t_curtains", 5 ]
       ],
       "<": "t_wood_stairs_up",
-      ">": "t_wood_stairs_down"
+      ">": "t_wood_stairs_down",
+      "ɱ": "t_console_broken"
     },
     "liquids": { "g": { "liquid": "water", "amount": [ 0, 100 ] } },
     "items": {
@@ -185,13 +170,17 @@
       ],
       "V": { "item": "home_display_case", "chance": 50 },
       "Y": { "item": "trash", "chance": 30, "repeat": [ 1, 4 ] },
-      "1": [ { "item": "SUS_dishes", "chance": 100 }, { "item": "SUS_silverware", "chance": 100 } ],
+      "1": [ { "item": "SUS_dishes", "chance": 100 }, { "item": "SUS_kitchen_misc", "chance": 100 } ],
       "2": { "item": "SUS_cookware", "chance": 100 },
-      "3": [ { "item": "SUS_utensils", "chance": 50 }, { "item": "SUS_knife_drawer", "chance": 50 } ],
+      "3": [ { "item": "SUS_kitchen_misc", "chance": 50 }, { "item": "SUS_knife_drawer", "chance": 50 } ],
       "4": { "item": "SUS_junk_drawer", "chance": 100 },
       "5": { "item": "SUS_kitchen_sink", "chance": 100 },
       "6": [ { "item": "SUS_pantry", "chance": 25 }, { "item": "cannedfood", "chance": 20, "repeat": [ 1, 2 ] } ],
-      "7": [ { "item": "SUS_breakfast_cupboard", "chance": 30 }, { "item": "SUS_coffee_cupboard", "chance": 50 } ],
+      "7": [
+        { "item": "SUS_breakfast_cupboard", "chance": 40 },
+        { "item": "SUS_coffee_cupboard", "chance": 50 },
+        { "item": "SUS_appliances_cupboard", "chance": 50 }
+      ],
       "8": [
         { "item": "SUS_hair_drawer", "chance": 50 },
         { "item": "SUS_bathroom_cabinet", "chance": 50 },
@@ -214,14 +203,14 @@
     },
     "nested": {
       "ɸ": { "chunks": [ "NC_res_personal_items_1X1" ] },
-      "o": { "chunks": [ [ "null", 95 ], [ "house_place_air_conditioner", 5 ] ] },
+      "o": { "chunks": [ [ "null", 195 ], [ "house_place_air_conditioner", 5 ] ] },
       "v": { "chunks": [ [ "house_chunk_spawn_firesafe", 50 ], [ "house_chunk_spawn_gunsafe", 50 ] ] }
     }
   },
   {
     "type": "palette",
     "id": "standard_domestic_basement_palette",
-    "//": "Intended to be used in conjunction with standard_domestic_palette. Load the domestic palette first, then this one to overwrite certain common symbols with ones more appropriate for basements.  Symbols still open for use: ! $ % & _ = ~ - ? / , and more",
+    "//": "Intended to be used in conjunction with standard_domestic_palette. Load the domestic palette first, then this one to overwrite certain common symbols with ones more appropriate for basements.  Symbols still open for use: ! $ % & _ = - ? / , and more",
     "terrain": {
       "^": "t_rock",
       "#": "t_concrete_wall",
@@ -230,7 +219,7 @@
       "u": "t_thconc_floor",
       "X": "t_thconc_floor"
     },
-    "furniture": { "c": "f_exercise", "u": "f_ergometer", "X": "f_punching_bag" },
+    "furniture": { "c": "f_exercise", "u": "f_ergometer", "X": "f_punching_bag", "â": "f_home_furnace", "g": "f_water_heater" },
     "monsters": {
       "!": [ { "monster": "GROUP_ROACH", "chance": 70 }, { "monster": "GROUP_ZOMBIE", "chance": 100 } ],
       ".": [ { "monster": "GROUP_ROACH", "chance": 80 }, { "monster": "GROUP_ZOMBIE", "chance": 60 } ]
@@ -240,6 +229,9 @@
     "type": "palette",
     "id": "standard_domestic_lino_kitchen",
     "//": "Intended to be used in conjunction with standard_domestic_palette. Load the domestic palette first, then this one to add gray linoleum flooring under kitchen furniture",
+    "parameters": {
+      "linoleum_color_kitchen": { "type": "ter_str_id", "default": { "distribution": [ [ "t_linoleum_gray", 1 ], [ "t_linoleum_white", 1 ] ] } }
+    },
     "terrain": {
       "O": "t_linoleum_gray",
       "F": "t_linoleum_gray",
@@ -259,6 +251,9 @@
     "type": "palette",
     "id": "standard_domestic_lino_bathroom",
     "//": "Intended to be used in conjunction with standard_domestic_palette. Load the domestic palette first, then this one to add gray linoleum flooring under bathroom furniture",
+    "parameters": {
+      "linoleum_color_bathroom": { "type": "ter_str_id", "default": { "distribution": [ [ "t_linoleum_gray", 1 ], [ "t_linoleum_white", 1 ] ] } }
+    },
     "terrain": {
       "B": "t_linoleum_gray",
       "9": "t_linoleum_gray",
@@ -266,7 +261,51 @@
       "S": "t_linoleum_gray",
       "8": "t_linoleum_gray",
       "Q": "t_linoleum_gray",
-      "w": "t_linoleum_gray"
+      "w": "t_linoleum_gray",
+      "~": "t_linoleum_gray"
+    }
+  },
+  {
+    "type": "palette",
+    "id": "parameterized_linoleum_color_kitchen",
+    "//1": "Intended to be used in conjunction with standard_domestic_palette.",
+    "//2": "Load the domestic palette first, then this one to add white or gray linoleum flooring under kitchen furniture.",
+    "parameters": {
+      "linoleum_color_kitchen": { "type": "ter_str_id", "default": { "distribution": [ [ "t_linoleum_white", 1 ], [ "t_linoleum_gray", 1 ] ] } }
+    },
+    "terrain": {
+      "O": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "F": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "m": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "5": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "n": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "J": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "1": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "2": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "3": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "4": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "6": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "7": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" },
+      "˙": { "param": "linoleum_color_kitchen", "fallback": "t_linoleum_white" }
+    }
+  },
+  {
+    "type": "palette",
+    "id": "parameterized_linoleum_color_bathroom",
+    "//1": "Intended to be used in conjunction with standard_domestic_palette.",
+    "//2": "Load the domestic palette first, then this one to add white or gray linoleum flooring under bathroom furniture.",
+    "parameters": {
+      "linoleum_color_bathroom": { "type": "ter_str_id", "default": { "distribution": [ [ "t_linoleum_white", 1 ], [ "t_linoleum_gray", 1 ] ] } }
+    },
+    "terrain": {
+      "B": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "9": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "t": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "S": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "8": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "Q": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "w": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" },
+      "¨": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_white" }
     }
   },
   {

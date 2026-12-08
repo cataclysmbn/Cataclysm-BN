@@ -156,7 +156,11 @@
       { "item": "slingshot", "prob": 10 },
       { "item": "wristrocket", "prob": 5 },
       { "item": "powered_earmuffs", "prob": 80 },
-      { "item": "bandolier_wrist", "prob": 100 }
+      { "item": "bandolier_wrist", "prob": 100 },
+      { "item": "bb", "prob": 8 },
+      { "item": "bbgun", "prob": 10 },
+      { "item": "paintball", "prob": 4 },
+      { "item": "paintballgun", "prob": 5 }
     ]
   },
   {
@@ -169,7 +173,8 @@
       [ "rope_30", 35 ],
       [ "hatchet", 10 ],
       [ "misc_repairkit", 5 ],
-      [ "mess_kit", 10 ],
+      [ "gasoline_cooker", 5 ],
+      [ "mess_kit", 5 ],
       [ "pot", 20 ],
       [ "inflatable_boat", 25 ],
       [ "hand_pump", 5 ],
@@ -182,10 +187,12 @@
       [ "hotplate", 10 ],
       [ "popcan_stove", 10 ],
       [ "coffeemaker", 5 ],
+      [ "folding_wagon", 5 ],
       { "group": "tinware", "prob": 10 },
       [ "kukri", 4 ],
       [ "knife_hunting", 18 ],
       [ "gps_device", 5 ],
+      [ "scouter", 4 ],
       [ "knife_heat", 10 ],
       [ "knife_rambo", 20 ],
       [ "machete", 5 ],
@@ -199,11 +206,13 @@
       [ "cowboy_hat", 4 ],
       [ "10gal_hat", 4 ],
       [ "bb", 8 ],
+      [ "paintball", 4 ],
       [ "bolt_steel", 7 ],
       [ "bolt_cf", 5 ],
       [ "bolt_steel_target", 5 ],
       [ "bolt_steel_bodkin", 5 ],
       [ "bbgun", 10 ],
+      [ "paintballgun", 5 ],
       [ "crossbow", 2 ],
       [ "compcrossbow", 2 ],
       [ "mag_survival", 40 ],
@@ -318,7 +327,8 @@
       [ "straw_hat", 5 ],
       [ "l-stick", 1 ],
       [ "tourist_table", 30 ],
-      [ "trailmap", 5 ],
+      [ "trailmap", 4 ],
+      [ "waterwaymap", 1 ],
       [ "chem_hexamine", 5 ],
       [ "flint_steel", 10 ],
       [ "bottle_metal", 5 ],
@@ -332,7 +342,9 @@
       [ "mess_tin", 10 ],
       [ "survival_kit", 30 ],
       [ "premium_survival_kit", 3 ],
-      [ "wire_saw", 10 ]
+      [ "wire_saw", 10 ],
+      { "item": "chem_butane", "prob": 20, "container-item": "bottle_plastic" },
+      { "item": "chem_butane", "prob": 15, "container-item": "metal_tank_little" }
     ]
   },
   {
@@ -356,7 +368,8 @@
       [ "character_sheet", 20 ],
       [ "scorecard", 10 ],
       [ "dnd_handbook", 5 ],
-      [ "portable_game", 5 ]
+      [ "portable_game", 5 ],
+      [ "game_watch", 5 ]
     ]
   }
 ]

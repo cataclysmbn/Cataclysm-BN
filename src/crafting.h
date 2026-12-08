@@ -1,77 +1,32 @@
 #pragma once
 
 #include <list>
+#include <optional>
 #include <set>
 #include <vector>
 
-#include "point.h"
-#include "mapdata.h"
+#include "math/point.h"
 #include "ret_val.h"
 #include "type_id.h"
-#include "veh_type.h"
+#include "activity_speed_adapters.h"
 
 class avatar;
 class Character;
 class inventory;
 class item;
-class player;
 class recipe;
 struct iuse_location;
 struct tool_comp;
 
-using metric = std::pair<units::mass, units::volume>;
-
 enum class cost_adjustment : int;
 
-enum class bench_type : int {
-    ground = 0,
-    hands,
-    furniture,
-    vehicle
-};
-
 struct bench_location {
-    explicit bench_location( bench_type type, tripoint position )
+    explicit bench_location( bench_type type, tripoint_abs_ms position )
         : type( type ), position( position )
     {}
     bench_type type;
-    tripoint position;
+    tripoint_abs_ms position;
 };
-
-struct workbench_info_wrapper {
-    // Base multiplier applied for crafting here
-    float multiplier = 1.0f;
-    float multiplier_adjusted = multiplier;
-    // Mass/volume allowed before a crafting speed penalty is applied
-    units::mass allowed_mass = 0_gram;
-    units::volume allowed_volume = 0_ml;
-    bench_type type = bench_type::ground;
-    workbench_info_wrapper( furn_workbench_info f_info ) : multiplier( f_info.multiplier ),
-        allowed_mass( f_info.allowed_mass ),
-        allowed_volume( f_info.allowed_volume ), type( bench_type::furniture ) {
-    }
-    workbench_info_wrapper( vpslot_workbench v_info ) : multiplier( v_info.multiplier ),
-        allowed_mass( v_info.allowed_mass ),
-        allowed_volume( v_info.allowed_volume ), type( bench_type::vehicle ) {
-    }
-    workbench_info_wrapper( float multiplier, const units::mass &allowed_mass,
-                            const units::volume &allowed_volume, const bench_type &type )
-        : multiplier( multiplier ), allowed_mass( allowed_mass ), allowed_volume( allowed_volume ),
-          type( type ) {
-    }
-
-    void adjust_multiplier( const std::pair<units::mass, units::volume> &metrics );
-};
-
-struct bench_loc {
-    workbench_info_wrapper wb_info;
-    tripoint position;
-
-    explicit bench_loc( workbench_info_wrapper info, tripoint position )
-        : wb_info( info ), position( position ) {
-    }
-};
-
 template<typename Type>
 struct comp_selection;
 
@@ -84,19 +39,24 @@ void remove_ammo( item &dis_item, Character &who );
  */
 void remove_ammo( std::vector<item *> &dis_items, Character &who );
 
-bench_location find_best_bench( const player &p, const item &craft );
+bench_location find_best_bench( const Character &who, const item &craft );
 
 float workbench_crafting_speed_multiplier( const item &craft, const bench_location &bench );
 float morale_crafting_speed_multiplier( const Character &who, const recipe &rec );
 float lighting_crafting_speed_multiplier( const Character &who, const recipe &rec );
-float crafting_speed_multiplier( const Character &who, const recipe &rec, bool in_progress );
+float crafting_speed_multiplier( const Character &who, const recipe &rec, bool );
 float crafting_speed_multiplier( const Character &who, const item &craft,
-                                 const bench_location &bench );
-void complete_craft( player &p, item &craft, const bench_location &bench );
+                                 const bench_location &bench,
+                                 std::optional<float> tools_multi_override = std::nullopt );
+auto highest_component_relative_rot( const std::vector<item *> &components ) -> double;
+void complete_craft( Character &who, item &craft );
+
+void set_components( item &of, const std::vector<item *> &used,
+                     const int batch_size, const size_t offset );
 
 namespace crafting
 {
-std::pair<bench_type, float> best_bench_here( const item &craft, const tripoint &loc,
+std::pair<bench_type, float> best_bench_here( const item &craft, const tripoint_bub_ms &loc,
         bool can_lift );
 /**
 * Returns the set of book types in crafting_inv that provide the
@@ -129,14 +89,14 @@ int charges_for_continuing( int full_charges );
  */
 comp_selection<tool_comp>
 select_tool_component( const std::vector<tool_comp> &tools, int batch, const inventory &map_inv,
-                       const Character *player_with_inv,
+                       Character *player_with_inv,
                        bool can_cancel,
                        const std::string &hotkeys,
                        cost_adjustment adjustment );
 
 comp_selection<tool_comp>
 select_tool_component( const std::vector<tool_comp> &tools, int batch, const inventory &map_inv,
-                       const Character *player_with_inv,
+                       Character *player_with_inv,
                        bool can_cancel = false );
 
 /** Check if character can disassemble an item using the given crafting inventory. */
@@ -160,6 +120,7 @@ bool disassemble_all( avatar &you, bool recursively );
 /**
  * Complete disassembly of target item.
  */
-void complete_disassemble( Character &who, const iuse_location &target, const tripoint &pos );
+void complete_disassemble( Character &who, const iuse_location &target,
+                           const tripoint_bub_ms &pos );
 
 } // namespace crafting

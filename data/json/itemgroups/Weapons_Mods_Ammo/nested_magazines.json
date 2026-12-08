@@ -81,17 +81,6 @@
     ]
   },
   {
-    "id": "nested_m1911_mag_460",
-    "type": "item_group",
-    "subtype": "distribution",
-    "//": "Used so the .460 1911 spawns with correct ammo.",
-    "ammo": 100,
-    "entries": [
-      { "item": "m1911mag", "ammo-group": "on_hand_460", "prob": 100 },
-      { "item": "m1911bigmag", "ammo-group": "on_hand_460", "prob": 5 }
-    ]
-  },
-  {
     "id": "nested_m9_mag",
     "type": "item_group",
     "subtype": "distribution",
@@ -234,13 +223,15 @@
     ]
   },
   {
-    "id": "nested_hk_mp7_mag",
+    "id": "nested_kriss_vector_9mm_mag",
     "type": "item_group",
     "subtype": "distribution",
     "ammo": 100,
     "entries": [
-      { "item": "hk46mag", "ammo-group": "on_hand_46", "prob": 100 },
-      { "item": "hk46bigmag", "ammo-group": "on_hand_46", "prob": 5 }
+      { "item": "kriss_vector_9mm_mag", "ammo-group": "on_hand_9mm", "prob": 100 },
+      { "item": "glockbigmag", "ammo-group": "on_hand_9mm", "prob": 5 },
+      { "item": "glock_drum_50rd", "ammo-group": "on_hand_9mm", "prob": 5 },
+      { "item": "glock_drum_100rd", "ammo-group": "on_hand_9mm", "prob": 5 }
     ]
   },
   {
@@ -418,14 +409,11 @@
     ]
   },
   {
-    "id": "nested_ak74_mag",
+    "id": "nested_m7_mag",
     "type": "item_group",
     "subtype": "distribution",
     "ammo": 100,
-    "entries": [
-      { "item": "ak74mag", "ammo-group": "on_hand_545x39", "prob": 100 },
-      { "item": "rpk74mag", "ammo-group": "on_hand_545x39", "prob": 5 }
-    ]
+    "entries": [ { "item": "ar10mag_20rd", "ammo-group": "on_hand_277", "prob": 100 } ]
   },
   {
     "id": "nested_steyr_aug_mag",
@@ -490,16 +478,6 @@
     ]
   },
   {
-    "id": "nested_ppsh_mag",
-    "type": "item_group",
-    "subtype": "distribution",
-    "ammo": 100,
-    "entries": [
-      { "item": "ppshmag", "ammo-group": "on_hand_762x25", "prob": 100 },
-      { "item": "ppshdrum", "ammo-group": "on_hand_762x25", "prob": 5 }
-    ]
-  },
-  {
     "id": "nested_USAS_12_mag",
     "type": "item_group",
     "subtype": "distribution",
@@ -508,5 +486,69 @@
       { "item": "USAS10mag", "ammo-group": "on_hand_shot", "prob": 100 },
       { "item": "USAS20mag", "ammo-group": "on_hand_shot", "prob": 5 }
     ]
+  },
+  {
+    "id": "display_hi_power_9mm_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "bhp9mag_13rd", "prob": 75 }, { "item": "bhp9mag_15rd", "prob": 25 } ]
+  },
+  {
+    "id": "display_m9_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "m9mag", "prob": 75 }, { "item": "m9bigmag", "prob": 25 } ]
+  },
+  {
+    "id": "display_m1911_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "m1911mag", "prob": 75 }, { "item": "m1911bigmag", "prob": 25 } ]
+  },
+  {
+    "id": "display_tommygun_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "items": [
+      { "item": "thompson_mag", "prob": 75 },
+      { "item": "thompson_bigmag", "prob": 10 },
+      { "item": "thompson_drum", "prob": 15 }
+    ]
+  },
+  {
+    "id": "display_fn_fal_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "falmag", "prob": 75 }, { "item": "falbigmag", "prob": 25 } ]
+  },
+  {
+    "id": "display_hk_g3_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "g3mag", "prob": 75 }, { "item": "g3bigmag", "prob": 25 } ]
+  },
+  {
+    "id": "display_m14_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "m14mag", "prob": 75 }, { "item": "m14smallmag", "prob": 25 } ]
+  },
+  {
+    "id": "display_ak47_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [
+      { "item": "akmag30", "prob": 75 },
+      { "item": "akmag10", "prob": 5 },
+      { "item": "akmag20", "prob": 10 },
+      { "item": "akmag40", "prob": 5 },
+      { "item": "akdrum75", "prob": 5 }
+    ]
+  },
+  {
+    "id": "display_m1918_mag",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [ { "item": "m1918mag", "prob": 75 }, { "item": "m1918bigmag", "prob": 25 } ]
   }
 ]

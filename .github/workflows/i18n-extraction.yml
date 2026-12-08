@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   check-extraction:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     steps:
       - name: Install dependencies
         run: |
@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install gettext python3-pip
           sudo pip3 install --break-system-packages polib luaparser
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check that translation template extraction works
         run: lang/update_pot.sh

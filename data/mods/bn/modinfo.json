@@ -6,6 +6,9 @@
     "description": "Core content for Cataclysm-BN",
     "category": "core",
     "core": true,
-    "path": "../../json"
+    "lua_api_version": 2,
+    "loading_images": [ "loading/" ],
+    "path": "../../json",
+    "conflicts": [ "Tankmod_Revived", "Heavy miners", "Mining_Mod", "NPP" ]
   }
 ]

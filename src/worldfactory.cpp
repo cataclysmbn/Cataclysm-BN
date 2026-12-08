@@ -26,12 +26,12 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "name.h"
@@ -161,6 +161,7 @@ void worldfactory::set_active_world( WORLDINFO *new_world )
         active_world = std::make_unique<world>( new_world );
     } else {
         get_options().set_world_options( nullptr );
+        get_options().external_overrides.clear();
         active_world = nullptr;
     }
 }
@@ -180,7 +181,8 @@ void worldfactory::init()
     // create worlds
     for( const auto &world_dir : get_directories_with( qualifiers, PATH_INFO::savedir(), true ) ) {
         // get the save files
-        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false );
+        // Match only the extension. A crash can leave "*.sav.<pid>.temp" files next to the saves.
+        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false, true );
         // split the save file names between the directory and the extension
         for( auto &world_sav_file : world_sav_files ) {
             size_t save_index = world_sav_file.find( SAVE_EXTENSION );
@@ -388,12 +390,6 @@ WORLDINFO *worldfactory::pick_world( bool show_prompt, bool empty_only )
 
             std::string text = string_format( "%s (%d)", world_name, saves_num );
             nc_color col = c_white;
-            if( world->needs_lua() && !cata::has_lua() ) {
-                col = c_light_red;
-                text += " - ";
-                //~ Marker for worlds that need Lua in game builds without Lua
-                text += _( "Needs Lua!" );
-            }
 
             if( i == sel ) {
                 wprintz( w_worlds, c_yellow, ">> " );
@@ -474,9 +470,7 @@ WORLDINFO *worldfactory::pick_world( bool show_prompt, bool empty_only )
             } while( world_pages[selpage].empty() );
         } else if( action == "CONFIRM" ) {
             WORLDINFO *world = get_world( world_pages[selpage][sel] );
-            if( !( world->needs_lua() && !cata::has_lua() ) ) {
-                return world;
-            }
+            return world;
         }
     }
 
@@ -632,11 +626,6 @@ void worldfactory::draw_mod_list( const catacurses::window &w, int &start, size_
                     if( mod_entry_id.is_valid() ) {
                         const MOD_INFORMATION &mod = *mod_entry_id;
                         mod_entry_name = mod.name() + mod_entry_name;
-                        if( mod.lua_api_version && !cata::has_lua() ) {
-                            mod_entry_color = c_light_red;
-                            //~ Tag for mods that use Lua in game builds without Lua.
-                            mod_entry_name = _( "(Needs Lua) " ) + remove_color_tags( mod_entry_name );
-                        }
                         if( mod.obsolete ) {
                             mod_entry_color = c_dark_gray;
                             mod_entry_name = remove_color_tags( mod_entry_name ) + "*";
@@ -956,7 +945,7 @@ int worldfactory::show_modselection_window( const catacurses::window &win,
                 if( !show_obsolete && mod->obsolete ) {
                     continue;
                 }
-                auto it = std::find( active_mod_order.begin(), active_mod_order.end(), mod );
+                auto it = std::ranges::find( active_mod_order, mod );
                 if( it != active_mod_order.end() ) {
                     continue;
                 }
@@ -1331,18 +1320,18 @@ int worldfactory::show_worldgen_tab_confirm( const catacurses::window &win, WORL
                         ctxt.get_desc( "PICK_RANDOM_WORLDNAME" ) );
 
         if( world->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-            mvwprintz( w_confirmation, point( 2, 6 ), c_cyan,
-                       _( "Save Format: Experimental V2 save format" ) );
-        } else {
             mvwprintz( w_confirmation, point( 2, 6 ), c_white,
-                       _( "Save Format: Standard (V1) save format" ) );
+                       _( "Save Format: V2 (Current)" ) );
+        } else {
+            mvwprintz( w_confirmation, point( 2, 6 ), c_light_gray,
+                       _( "Save Format: V1 (Legacy)" ) );
         }
 
         fold_and_print( w_confirmation, point( 2, 8 ), getmaxx( w_confirmation ) - 2, c_light_gray,
-                        _( "<color_cyan>[Experimental]</color> Press [<color_yellow>%s</color>] to toggle save format.\n"
-                           "<color_light_blue>The new format shrinks save files and reduces save corruption, at the cost of "
-                           "slightly slower saves. You can opt into this later by converting an existing world to V2"
-                           " from the main menu. V2 worlds cannot currently be converted back to V1.</color>" ),
+                        _( "Press [<color_yellow>%s</color>] to toggle save format.\n"
+                           "<color_light_blue>V2 format shrinks save files and reduces save corruption. "
+                           "V1 is the legacy format. You can convert existing V1 worlds to V2 from the main menu. "
+                           "V2 worlds cannot currently be converted back to V1.</color>" ),
                         ctxt.get_desc( "TOGGLE_V2_SAVE_FORMAT" ) );
 
         fold_and_print( w_confirmation, point( 2, TERMY / 2 - 2 ), getmaxx( w_confirmation ) - 2,
@@ -1492,8 +1481,8 @@ void worldfactory::draw_worldgen_tabs( const catacurses::window &w, size_t curre
     };
 
     std::vector<std::string> tab_strings_translated( tab_strings );
-    std::for_each( tab_strings_translated.begin(),
-                   tab_strings_translated.end(), []( std::string & str )->void { str = _( str ); } );
+    std::ranges::for_each( tab_strings_translated,
+                           []( std::string & str )->void { str = _( str ); } );
 
     draw_tabs( w, tab_strings_translated, current );
     draw_border_below_tabs( w );
@@ -1545,8 +1534,8 @@ WORLDINFO *worldfactory::get_world( const std::string &name )
 size_t worldfactory::get_world_index( const std::string &name )
 {
     std::vector<std::string> worlds = all_worldnames();
-    size_t world_pos = std::find( worlds.begin(), worlds.end(),
-                                  name ) - worlds.begin();
+    size_t world_pos = std::ranges::find( worlds,
+                                          name ) - worlds.begin();
     if( world_pos >= worlds.size() ) {
         world_pos = 0;
     }
@@ -1572,11 +1561,11 @@ void worldfactory::delete_world( const std::string &worldname, const bool delete
 
     auto file_paths = get_files_from_path( "", worldpath, true, true );
     if( !delete_folder ) {
-        std::vector<std::string>::iterator forbidden = find_if( file_paths.begin(), file_paths.end(),
+        std::vector<std::string>::iterator forbidden = std::ranges::find_if( file_paths,
                 isForbidden );
         while( forbidden != file_paths.end() ) {
             file_paths.erase( forbidden );
-            forbidden = find_if( file_paths.begin(), file_paths.end(), isForbidden );
+            forbidden = std::ranges::find_if( file_paths, isForbidden );
         }
     }
     for( auto &file_path : file_paths ) {
@@ -1604,7 +1593,12 @@ void worldfactory::delete_world( const std::string &worldname, const bool delete
         remove_directory( worldpath );
         remove_world( worldname );
     } else {
-        get_world( worldname )->world_saves.clear();
+        auto *world = get_world( worldname );
+        world->world_saves.clear();
+        // Recreate the empty database that identifies V2 worlds after removing old data.
+        if( !world->save() ) {
+            debugmsg( "Failed to save world metadata after resetting %s", worldname );
+        }
     }
 }
 
