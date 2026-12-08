@@ -595,13 +595,13 @@ bool avatar_action::move( const tripoint_rel_ms &d )
         // Successful displacing is handled (much) later
     }
     // Shifting grabbed furniture sideways keeps you in place, so an NPC there is not in the way.
-    const auto move_dir = tripoint_rel_ms( ( dest_loc - you.bub_pos() ).xy(), 0 );
+    const auto move_dir = tripoint_rel_ms( ( dest_loc - you.abs_pos() ).xy(), 0 );
     const auto grab_dir = tripoint_rel_ms( you.grab_point.xy(), 0 );
     const auto shifting_furniture = you.get_grab_type() == OBJECT_FURNITURE &&
                                     move_dir != grab_dir && move_dir != -grab_dir &&
-                                    dest_loc.z() == you.bub_pos().z() &&
-                                    m.has_furn( you.bub_pos() + you.grab_point ) &&
-                                    !( m.has_flag( flag_SWIMMABLE, dest_loc ) && m.has_flag( TFLAG_DEEP_WATER, dest_loc ) );
+                                    dest_loc.z() == you.abs_pos().z() &&
+                                    m.has_furn( abs_to_bub( you.abs_pos() + you.grab_point ) ) &&
+                                    !( here.has_flag( flag_SWIMMABLE, dest_loc ) && here.has_flag( TFLAG_DEEP_WATER, dest_loc ) );
     // If not a monster, maybe there's an NPC there
     if( npc *const np_ = g->critter_at<npc>( dest_loc ); np_ && !shifting_furniture ) {
         npc &np = *np_;
