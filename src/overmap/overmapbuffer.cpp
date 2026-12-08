@@ -1463,8 +1463,8 @@ auto overmapbuffer::get_overmaps_near(const point_abs_sm& p, const int radius)
 auto overmapbuffer::get_companion_mission_npcs(int range) -> std::vector<shared_ptr_fast<npc>> {
     std::vector<shared_ptr_fast<npc>> available;
     // TODO: this is an arbitrary radius, replace with something sane.
-    for (const auto& you : get_npcs_near_player(range)) {
-        if (you->has_companion_mission()) { available.push_back(you); }
+    for (const auto& npc_ : get_npcs_near_player(range)) {
+        if (npc_->has_companion_mission()) { available.push_back(npc_); }
     }
     return available;
 }
@@ -1478,10 +1478,10 @@ auto overmapbuffer::get_npcs_near(const tripoint_abs_sm& p, int radius)
     std::lock_guard<std::mutex> lk(npc_mutex_);
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& it : nearby) {
-        auto temp = it->get_npcs([&](const npc& you) {
+        auto temp = it->get_npcs([&](const npc& npc_) {
             // Global position of NPC, in submap coordinates
             // TODO: fix point types
-            const tripoint_abs_sm pos(you.abs_sm_pos());
+            const tripoint_abs_sm pos(npc_.abs_sm_pos());
             if (p.z() != INT_MIN && pos.z() != p.z()) { return false; }
             return square_dist(p.xy(), pos.xy()) <= radius;
         });
@@ -1497,9 +1497,9 @@ auto overmapbuffer::get_npcs_near_omt(const tripoint_abs_omt& p, int radius)
     std::lock_guard<std::mutex> lk(npc_mutex_);
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& it : nearby) {
-        auto temp = it->get_npcs([&](const npc& you) {
+        auto temp = it->get_npcs([&](const npc& npc_) {
             // Global position of NPC, in submap coordinates
-            tripoint_abs_omt pos = you.abs_omt_pos();
+            tripoint_abs_omt pos = npc_.abs_omt_pos();
             if (p.z() != INT_MIN && pos.z() != p.z()) { return false; }
             return square_dist(p.xy(), pos.xy()) <= radius;
         });
@@ -1548,7 +1548,7 @@ auto overmapbuffer::get_overmap_npcs() -> std::vector<shared_ptr_fast<npc>> {
     std::vector<shared_ptr_fast<npc>> result;
     for (auto& om : overmaps) {
         const overmap& overmap = *om.second;
-        for (auto& you : overmap.npcs) { result.push_back(you); }
+        for (auto& npc_ : overmap.npcs) { result.push_back(npc_); }
     }
     return result;
 }

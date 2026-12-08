@@ -291,9 +291,9 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
                 case 'B':
                 case 'C':
                     tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                    npc* you = g->critter_at<npc>(p);
-                    REQUIRE(you != nullptr);
-                    you->move();
+                    npc* npc_ = g->critter_at<npc>(p);
+                    REQUIRE(npc_ != nullptr);
+                    npc_->move();
                     break;
             }
         }
@@ -304,9 +304,9 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
         for (int x = 0; x < width; ++x) {
             if (setup[y][x] == 'A') {
                 tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                npc* you = g->critter_at<npc>(p);
-                REQUIRE(you != nullptr);
-                CHECK(!you->has_effect(effect_bouldering));
+                npc* npc_ = g->critter_at<npc>(p);
+                REQUIRE(npc_ != nullptr);
+                CHECK(!npc_->has_effect(effect_bouldering));
             }
         }
     }
@@ -316,9 +316,9 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
         for (int x = 0; x < width; ++x) {
             if (setup[y][x] == 'R') {
                 tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                npc* you = g->critter_at<npc>(p);
-                REQUIRE(you != nullptr);
-                CHECK(you->has_effect(effect_bouldering));
+                npc* npc_ = g->critter_at<npc>(p);
+                REQUIRE(npc_ != nullptr);
+                CHECK(npc_->has_effect(effect_bouldering));
             }
         }
     }
@@ -331,8 +331,8 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
                 case 'M':
                     CAPTURE(setup[y][x]);
                     tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                    npc* you = g->critter_at<npc>(p);
-                    CHECK(you != nullptr);
+                    npc* npc_ = g->critter_at<npc>(p);
+                    CHECK(npc_ != nullptr);
                     break;
             }
         }
@@ -345,8 +345,8 @@ static void check_npc_movement(const tripoint_bub_ms& origin) {
                 case 'B':
                 case 'C':
                     tripoint_bub_ms p = origin + point_rel_ms(x, y);
-                    npc* you = g->critter_at<npc>(p);
-                    CHECK(you == nullptr);
+                    npc* npc_ = g->critter_at<npc>(p);
+                    CHECK(npc_ == nullptr);
                     break;
             }
         }
@@ -403,24 +403,24 @@ TEST_CASE("npc-movement") {
             if (type == 'A' || type == 'R' || type == 'W' || type == 'M' || type == 'B'
                 || type == 'C') {
 
-                shared_ptr_fast<npc> you = make_shared_fast<npc>();
+                shared_ptr_fast<npc> npc_ = make_shared_fast<npc>();
                 do {
-                    you->randomize();
+                    npc_->randomize();
                     // Repeat until we get an NPC vulnerable to acid
-                } while (you->is_immune_field(fd_acid));
+                } while (npc_->is_immune_field(fd_acid));
                 const auto remain = project_remain<coords::sm>(map_local_to_abs(here, p));
-                you->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
+                npc_->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
                 // Set the shopkeep mission; this means that
                 // the NPC deems themselves to be guarding and stops them
                 // wandering off in search of distant ammo caches, etc.
-                you->mission = NPC_MISSION_SHOPKEEP;
+                npc_->mission = NPC_MISSION_SHOPKEEP;
                 // This prevents npcs occasionally teleporting away
-                you->assign_activity(activity_id("ACT_MEDITATE"));
+                npc_->assign_activity(activity_id("ACT_MEDITATE"));
                 // Sometimes they spawn with sledge hammers and bash down the walls
-                you->remove_primary_weapon();
-                ACTIVE_OVERMAP_BUFFER.insert_npc(you);
+                npc_->remove_primary_weapon();
+                ACTIVE_OVERMAP_BUFFER.insert_npc(npc_);
                 g->load_npcs();
-                you->set_attitude((type == 'M' || type == 'C') ? NPCATT_NULL : NPCATT_FOLLOW);
+                npc_->set_attitude((type == 'M' || type == 'C') ? NPCATT_NULL : NPCATT_FOLLOW);
             }
         }
     }
@@ -445,14 +445,14 @@ TEST_CASE("npc-movement") {
             } else {
                 REQUIRE(!here.veh_at(p).part_with_feature(VPFLAG_BOARDABLE, true).has_value());
             }
-            npc* you = g->critter_at<npc>(p);
+            npc* npc_ = g->critter_at<npc>(p);
             if (type == 'A' || type == 'R' || type == 'W' || type == 'M' || type == 'B'
                 || type == 'C') {
 
-                REQUIRE(you != nullptr);
-                REQUIRE(you->is_dangerous_fields(here.field_at(p)));
+                REQUIRE(npc_ != nullptr);
+                REQUIRE(npc_->is_dangerous_fields(here.field_at(p)));
             } else {
-                REQUIRE(you == nullptr);
+                REQUIRE(npc_ == nullptr);
             }
         }
     }
@@ -564,15 +564,15 @@ TEST_CASE("npc_move_through_vehicle_holes") {
 
     tripoint_bub_ms mon_origin = origin + tripoint_rel_ms(-2, 1, 0);
 
-    shared_ptr_fast<npc> you = make_shared_fast<npc>();
-    you->randomize();
+    shared_ptr_fast<npc> npc_ = make_shared_fast<npc>();
+    npc_->randomize();
     const auto remain = project_remain<coords::sm>(map_local_to_abs(here, mon_origin));
-    you->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
+    npc_->spawn_at_precise(remain.quotient, remain.remainder_tripoint);
 
-    ACTIVE_OVERMAP_BUFFER.insert_npc(you);
+    ACTIVE_OVERMAP_BUFFER.insert_npc(npc_);
     g->load_npcs();
 
-    you->move_to(mon_origin + tripoint_north_west, true, nullptr);
+    npc_->move_to(mon_origin + tripoint_north_west, true, nullptr);
 
     const npc* m = g->critter_at<npc>(mon_origin);
     CHECK(m != nullptr);
@@ -594,10 +594,10 @@ TEST_CASE("random npc spawn chance") {
 }
 
 TEST_CASE("shows_no_attitude_change_for_npc_activity", "[npc][attitude]") {
-    const auto you = npc();
+    const auto npc_ = npc();
     const auto change = [&](npc_attitude from, npc_attitude to, npc_attitude before_activity) {
         return visible_attitude_change(
-            you, {.from = from, .to = to, .before_activity = before_activity});
+            npc_, {.from = from, .to = to, .before_activity = before_activity});
     };
 
     SECTION("hostile NPC starts and stops an activity") {
@@ -629,20 +629,20 @@ TEST_CASE("calm_npc_reassesses_danger_every_5_turns_in_activity_skip", "[npc]") 
     auto& you = get_avatar();
     g->place_player(tripoint_bub_ms(60, 60, 0));
     set_time(calendar::turn_zero + 12_hours + 1_turns);
-    auto& person = spawn_npc(you.bub_pos() + point(5, 0), "test_talker");
-    person.set_attitude(NPCATT_NULL);
-    person.regen_ai_cache();
-    REQUIRE(person.current_target() == nullptr);
+    auto& npc_ = spawn_npc(you.bub_pos() + point(5, 0), "test_talker");
+    npc_.set_attitude(NPCATT_NULL);
+    npc_.regen_ai_cache();
+    REQUIRE(npc_.current_target() == nullptr);
 
     const auto skip_state = restore_on_out_of_scope<bool>(you.in_skip_state);
     you.in_skip_state = true;
-    auto& zombie = spawn_test_monster("mon_zombie", person.bub_pos() + point(2, 0));
-    person.move();
-    CHECK(person.current_target() == nullptr);
+    auto& zombie = spawn_test_monster("mon_zombie", npc_.bub_pos() + point(2, 0));
+    npc_.move();
+    CHECK(npc_.current_target() == nullptr);
 
     set_time(calendar::turn_zero + 12_hours + 5_turns);
-    person.move();
-    CHECK(person.current_target() == static_cast<Creature*>(&zombie));
+    npc_.move();
+    CHECK(npc_.current_target() == static_cast<Creature*>(&zombie));
 }
 
 /// Checks that a calm NPC still reassesses danger in a 10-turn tick (TIME_ACTION_SCALE below 100%).
@@ -657,18 +657,18 @@ TEST_CASE("calm_npc_reassesses_danger_in_a_multi_turn_tick_in_activity_skip", "[
     auto& you = get_avatar();
     g->place_player(tripoint_bub_ms(60, 60, 0));
     set_time(calendar::turn_zero + 12_hours + 3_turns);
-    auto& person = spawn_npc(you.bub_pos() + point(5, 0), "test_talker");
-    person.set_attitude(NPCATT_NULL);
-    person.regen_ai_cache();
-    REQUIRE(person.current_target() == nullptr);
+    auto& npc_ = spawn_npc(you.bub_pos() + point(5, 0), "test_talker");
+    npc_.set_attitude(NPCATT_NULL);
+    npc_.regen_ai_cache();
+    REQUIRE(npc_.current_target() == nullptr);
 
     const auto skip_state = restore_on_out_of_scope<bool>(you.in_skip_state);
     you.in_skip_state = true;
-    auto& zombie = spawn_test_monster("mon_zombie", person.bub_pos() + point(2, 0));
+    auto& zombie = spawn_test_monster("mon_zombie", npc_.bub_pos() + point(2, 0));
     const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(10);
     set_time(calendar::turn_zero + 12_hours + 13_turns);
-    person.move();
-    CHECK(person.current_target() == static_cast<Creature*>(&zombie));
+    npc_.move();
+    CHECK(npc_.current_target() == static_cast<Creature*>(&zombie));
 }
 
 /// A chain link fence has no roof, so NPC followers must be able to climb it. The climb
@@ -685,12 +685,12 @@ TEST_CASE("npc_climbs_fence_without_roof", "[npc]") {
     if (roofed) { here.ter_set(fence + tripoint_above, ter_id("t_strong_roof")); }
     here.build_map_cache(0);
 
-    auto& you = spawn_npc(fence + tripoint_west, "test_talker");
-    you.dex_max = 12;
-    you.reset_stats();
-    for (int i = 0; i < 20 && you.bub_pos() != fence; i++) {
-        you.set_moves(100);
-        you.move_to(fence, true, nullptr);
+    auto& npc_ = spawn_npc(fence + tripoint_west, "test_talker");
+    npc_.dex_max = 12;
+    npc_.reset_stats();
+    for (int i = 0; i < 20 && npc_.bub_pos() != fence; i++) {
+        npc_.set_moves(100);
+        npc_.move_to(fence, true, nullptr);
     }
-    CHECK((you.bub_pos() == fence) == !roofed);
+    CHECK((npc_.bub_pos() == fence) == !roofed);
 }

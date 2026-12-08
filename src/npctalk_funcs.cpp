@@ -534,9 +534,9 @@ void talk_function::give_all_aid( npc &p )
     Character &u = get_player_character();
 
     give_aid_to( get_player_character() );
-    for( npc &you : g->all_npcs() ) {
-        if( you.is_walking_with() && rl_dist( you.bub_pos(), u.bub_pos() ) < PICKUP_RANGE ) {
-            give_aid_to( you );
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.is_walking_with() && rl_dist( npc_.bub_pos(), u.bub_pos() ) < PICKUP_RANGE ) {
+            give_aid_to( npc_ );
         }
     }
 
@@ -937,10 +937,10 @@ npc *pick_follower()
     std::vector<npc *> followers;
     std::vector<tripoint_bub_ms> locations;
 
-    for( npc &you : g->all_npcs() ) {
-        if( you.is_player_ally() && g->u.sees( you ) ) {
-            followers.push_back( &you );
-            locations.push_back( you.bub_pos() );
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.is_player_ally() && g->u.sees( npc_ ) ) {
+            followers.push_back( &npc_ );
+            locations.push_back( npc_.bub_pos() );
         }
     }
 
@@ -979,9 +979,9 @@ void talk_function::set_npc_pickup( npc &p )
 void talk_function::npc_die( npc &p )
 {
     p.die( nullptr );
-    const shared_ptr_fast<npc> you = get_overmapbuffer( p.get_dimension() ).find_npc( p.getID() );
-    if( you && !you->is_dead() ) {
-        you->marked_for_death = true;
+    const shared_ptr_fast<npc> npc_ = get_overmapbuffer( p.get_dimension() ).find_npc( p.getID() );
+    if( npc_ && !npc_->is_dead() ) {
+        npc_->marked_for_death = true;
     }
 }
 

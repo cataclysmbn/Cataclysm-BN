@@ -1392,8 +1392,8 @@ void Character::mount_creature( monster &z )
         }
         g->place_player( pnt );
     } else {
-        npc &you = dynamic_cast<npc &>( *this );
-        you.setpos( pnt );
+        npc &npc_ = dynamic_cast<npc &>( *this );
+        npc_.setpos( pnt );
     }
     z.facing = facing;
     // Make sure something didn't interrupt this process and knock the player off partway through!
@@ -11049,11 +11049,11 @@ void Character::assign_activity( std::unique_ptr<player_activity> act, bool allo
 
     if( is_npc() ) {
         cancel_stashed_activity();
-        npc *you = dynamic_cast<npc *>( this );
-        you->current_activity_id = activity->id();
+        npc *npc_ = dynamic_cast<npc *>( this );
+        npc_->current_activity_id = activity->id();
         if( activity->id() != ACT_ASSIST ) {
-            you->set_attitude( NPCATT_ACTIVITY );
-            you->set_mission( NPC_MISSION_ACTIVITY );
+            npc_->set_attitude( NPCATT_ACTIVITY );
+            npc_->set_mission( NPC_MISSION_ACTIVITY );
         }
     }
 }
@@ -11979,9 +11979,9 @@ int Character::adjust_for_focus( int amount ) const
 std::set<tripoint_bub_ms> Character::get_legacy_path_avoid() const
 {
     std::set<tripoint_bub_ms> ret;
-    for( npc &you : g->all_npcs() ) {
-        if( sees( you ) ) {
-            ret.insert( you.bub_pos() );
+    for( npc &npc_ : g->all_npcs() ) {
+        if( sees( npc_ ) ) {
+            ret.insert( npc_.bub_pos() );
         }
     }
 

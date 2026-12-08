@@ -187,8 +187,8 @@ static overmapbuffer &get_omb_for_params( const mission_target_params &params )
     if( params.mission_pointer ) {
         return get_overmapbuffer( params.mission_pointer->get_dimension() );
     }
-    if( params.you ) {
-        return get_overmapbuffer( params.you->get_dimension() );
+    if( params.npc_ ) {
+        return get_overmapbuffer( params.npc_->get_dimension() );
     }
     return get_overmapbuffer( get_avatar().get_dimension() );
 }
@@ -291,15 +291,15 @@ static tripoint_abs_omt get_mission_om_origin( const mission_target_params &para
     // use the player or NPC's current position, adjust for the z value if any
     tripoint_abs_omt origin_pos = get_player_character().abs_omt_pos();
     if( !params.origin_u ) {
-        npc *you = nullptr;
+        npc *npc_ = nullptr;
 
-        if( params.you ) {
-            you = params.you;
+        if( params.npc_ ) {
+            npc_ = params.npc_;
         } else if( params.mission_pointer ) {
-            you = g->find_npc( params.mission_pointer->get_npc_id() );
+            npc_ = g->find_npc( params.mission_pointer->get_npc_id() );
         }
-        if( you ) {
-            origin_pos = you->abs_omt_pos();
+        if( npc_ ) {
+            origin_pos = npc_->abs_omt_pos();
         }
     }
     if( params.z ) {

@@ -4540,13 +4540,13 @@ void target_ui::on_target_accepted( bool harmful )
 {
     // TODO: all of this should be moved into on-hit code
     const auto lt_ptr = you->last_target.lock();
-    if( npc *const person = dynamic_cast<npc *>( lt_ptr.get() ) ) {
+    if( npc *const npc_ = dynamic_cast<npc *>( lt_ptr.get() ) ) {
         if( harmful ) {
-            if( !person->guaranteed_hostile() ) {
+            if( !npc_->guaranteed_hostile() ) {
                 // TODO: get rid of this. Or combine it with effect_hit_by_player
-                person->hit_by_player = true; // used for morale penalty
+                npc_->hit_by_player = true; // used for morale penalty
             }
-            person->make_angry();
+            npc_->make_angry();
         }
     } else if( monster *const mon = dynamic_cast<monster *>( lt_ptr.get() ) ) {
         mon->add_effect( effect_hit_by_player, 10_minutes );

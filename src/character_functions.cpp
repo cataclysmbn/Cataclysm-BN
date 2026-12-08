@@ -804,14 +804,14 @@ std::vector<npc *> get_crafting_helpers( const Character &who, int max )
         return {};
     }
     int n = 0;
-    return g->get_npcs_if( [&]( const npc & you ) {
+    return g->get_npcs_if( [&]( const npc & npc_ ) {
         // NPCs can help craft if awake, taking orders, within pickup range and have clear path
         if( max > 0 && n >= max ) {
             return false;
         }
-        bool ok = !you.in_sleep_state() && you.is_obeying( who ) &&
-                  rl_dist( you.bub_pos(), who.bub_pos() ) < PICKUP_RANGE &&
-                  get_map().clear_path( who.bub_pos(), you.bub_pos(), PICKUP_RANGE, 1, 100 );
+        bool ok = !npc_.in_sleep_state() && npc_.is_obeying( who ) &&
+                  rl_dist( npc_.bub_pos(), who.bub_pos() ) < PICKUP_RANGE &&
+                  get_map().clear_path( who.bub_pos(), npc_.bub_pos(), PICKUP_RANGE, 1, 100 );
         if( ok ) {
             n += 1;
         }

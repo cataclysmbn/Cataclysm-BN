@@ -6618,16 +6618,16 @@ void overmap::add_mon_group(const mongroup& group) {
 }
 
 void overmap::for_each_npc(const std::function<void(npc&)>& callback) {
-    for (auto& you : npcs) { callback(*you); }
+    for (auto& npc_ : npcs) { callback(*npc_); }
 }
 
 void overmap::for_each_npc(const std::function<void(const npc&)>& callback) const {
-    for (auto& you : npcs) { callback(*you); }
+    for (auto& npc_ : npcs) { callback(*npc_); }
 }
 
 auto overmap::find_npc(const character_id& id) const -> shared_ptr_fast<npc> {
-    for (const auto& you : npcs) {
-        if (you->getID() == id) { return you; }
+    for (const auto& npc_ : npcs) {
+        if (npc_->getID() == id) { return npc_; }
     }
     return nullptr;
 }
