@@ -921,10 +921,12 @@ TEST_CASE("lua_gapi_get_items_if_filters_map_items", "[lua][item][map]") {
     here.i_clear(far_pos);
 }
 
-/// Checks the sums that gapi.get_kill_count returns from the kill tracker.
-/// The tracker gets 2 mon_zombie, 1 mon_zombie_fat and 1 mon_dog kills.
-/// The script asks by monster id, by species, by both lists at once, and once without `who`,
-/// which must raise an error.
+/// Runs the examples from the gapi.get_kill_count documentation and checks the documented results.
+/// Setup: 2 mon_zombie kills (species ZOMBIE and HUMAN) and 1 mon_dog kill.
+/// Sums: { zombie } gives 2, and { ZOMBIE, HUMAN } gives 4 because each zombie kill matches both
+/// species. A missing or non-Character `who` and a `mon_ids` or `species_ids` value that is not a
+/// list of ids give a Lua error with the key name. A misspelled key (`mon_id`) adds nothing and
+/// gives a debug message.
 TEST_CASE("lua_gapi_get_kill_count_sums_kills", "[lua]") {
     clear_all_state();
     auto& tracker = g->get_kill_tracker();
@@ -940,18 +942,30 @@ TEST_CASE("lua_gapi_get_kill_count_sums_kills", "[lua]") {
     tracker.clear();
     tracker.add_monster(mtype_id("mon_zombie"));
     tracker.add_monster(mtype_id("mon_zombie"));
-    tracker.add_monster(mtype_id("mon_zombie_fat"));
     tracker.add_monster(mtype_id("mon_dog"));
 
-    run_lua_test_script(lua, "gapi_get_kill_count_test.lua");
+    const auto dmsg = capture_debugmsg_during([&]() {
+        run_lua_test_script(lua, "gapi_get_kill_count_test.lua");
+    });
+    CHECK_THAT(dmsg, Catch::Contains("unknown key mon_id"));
 
     CHECK(test_data.get<int>("zombie") == 2);
     CHECK(test_data.get<int>("zombie_and_dog") == 3);
-    CHECK(test_data.get<int>("zombie_species") == 3);
-    // 2 kills from mon_ids plus 3 from the ZOMBIE species: each mon_zombie kill is counted twice.
-    CHECK(test_data.get<int>("zombie_both_lists") == 5);
+    CHECK(test_data.get<int>("zombie_species") == 2);
+    CHECK(test_data.get<int>("zombie_and_human_species") == 4);
+    CHECK(test_data.get<int>("zombie_both_lists") == 4);
+    CHECK(test_data.get<int>("zombie_listed_twice") == 4);
     CHECK(test_data.get<int>("no_ids") == 0);
-    CHECK_FALSE(test_data.get<bool>("ok_without_who"));
+    CHECK(test_data.get<int>("misspelled_key") == 0);
+    const auto who_error = "`who` must be a Character";
+    CHECK_THAT(test_data.get<std::string>("error_without_who"), Catch::Contains(who_error));
+    CHECK_THAT(test_data.get<std::string>("error_with_number_who"), Catch::Contains(who_error));
+    CHECK_THAT(test_data.get<std::string>("error_with_single_id"),
+               Catch::Contains("`mon_ids` must be a list of ids"));
+    CHECK_THAT(test_data.get<std::string>("error_with_number_ids"),
+               Catch::Contains("`species_ids` must be a list of ids"));
+    CHECK_THAT(test_data.get<std::string>("error_with_string_ids"),
+               Catch::Contains("`mon_ids` must be a list of ids"));
 }
 
 TEST_CASE("lua_get_items_if_addiction_type_and_material_filters", "[lua][item]") {

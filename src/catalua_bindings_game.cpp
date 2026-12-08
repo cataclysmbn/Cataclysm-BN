@@ -117,6 +117,25 @@ auto read_optional( const sol::table &opts, const char *key ) -> std::optional<T
     return value ? std::optional<T>( *value ) : std::nullopt;
 }
 
+/// Reads a list of ids from a Lua value, or raises a Lua error that names `key`.
+template<typename Id>
+auto read_kill_ids( const sol::object &value, const std::string &key ) -> std::vector<Id>
+{
+    const auto error = std::runtime_error( string_format( "get_kill_count: `%s` must be a list of ids",
+                                           key ) );
+    if( value.get_type() != sol::type::table ) {
+        throw error;
+    }
+    auto ids = std::vector<Id> {};
+    for( const auto &[_, id] : value.as<sol::table>() ) {
+        if( !id.is<Id>() ) {
+            throw error;
+        }
+        ids.push_back( id.as<Id>() );
+    }
+    return ids;
+}
+
 auto is_dense_lua_array( const sol::table &table ) -> bool
 {
     const auto length = static_cast<int>( table.size() );
@@ -1030,27 +1049,49 @@ void cata::detail::reg_game_api( sol::state &lua )
         g->fling_creature( &c, dir, force, controlled );
     } );
 
-    DOC( "Gets the kill count from the `kill_tracker`, this has the same limits as tracked STK kills" );
-    DOC( "Takes a table with: " );
-    DOC( "* `who` (character): NPC/Avatar to get kills for, currently there is only one global pool, may change eventually." );
-    DOC( "* `mon_ids` (mtype_id[], optional): Monster ids to sum up" );
-    DOC( "* `species_ids` (species_id[], optional): Species ids to sum up" );
-    DOC( "Returns the sum of both lists. A kill that is in both lists is counted twice." );
+    DOC( "Counts monster kills by monster type and by species.  " );
+    DOC( "Takes a table with these keys. The game shows a debug message for any other key.  " );
+    DOC( "* `who` (Character): Whose kills to count. Required. The game records only the avatar's kills, so every `who` gets the avatar's count.  " );
+    DOC( "* `mon_ids` (MonsterTypeId[], optional): Adds the kills of each monster type.  " );
+    DOC( "* `species_ids` (SpeciesTypeId[], optional): Adds the kills of each species.  " );
+    DOC( "The result is the sum of the counts of all entries. A kill that matches two entries counts twice.  " );
+    DOC( "Examples after the avatar kills 2 `mon_zombie` (species `ZOMBIE` and `HUMAN`) and 1 `mon_dog`:" );
+    DOC( "```lua" );
+    DOC( "local you = gapi.get_avatar()" );
+    DOC( "local zombie, dog = MonsterTypeId.new(\"mon_zombie\"), MonsterTypeId.new(\"mon_dog\")" );
+    DOC( "local ZOMBIE, HUMAN = SpeciesTypeId.new(\"ZOMBIE\"), SpeciesTypeId.new(\"HUMAN\")" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie } }) -- 2" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie, dog } }) -- 3" );
+    DOC( "gapi.get_kill_count({ who = you, species_ids = { ZOMBIE } }) -- 2" );
+    DOC( "gapi.get_kill_count({ who = you, species_ids = { ZOMBIE, HUMAN } }) -- 4, each zombie is in both species" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie }, species_ids = { ZOMBIE } }) -- 4" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie, zombie } }) -- 4" );
+    DOC( "gapi.get_kill_count({ who = you }) -- 0" );
+    DOC( "gapi.get_kill_count({ mon_ids = { zombie } }) -- error: `who` must be a Character" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = zombie }) -- error: `mon_ids` must be a list of ids" );
+    DOC( "```" );
     luna::set_fx( lib, "get_kill_count", []( sol::table opts ) -> int {
         // Require `who` so scripts already pass it once each character has its own kill tracker.
-        if( opts.get<Character *>( "who" ) == nullptr )
+        if( !opts.get<sol::object>( "who" ).is<Character>() )
         {
-            throw std::runtime_error( "get_kill_count needs `who`" );
+            throw std::runtime_error( "get_kill_count: `who` must be a Character" );
         }
         const auto &kill_tracker = g->get_kill_tracker();
         auto result = 0;
-        for( const auto &id : opts.get_or( "mon_ids", std::vector<mtype_id>() ) )
+        for( auto &&[key, value] : opts )
         {
-            result += kill_tracker.kill_count( id );
-        }
-        for( const auto &id : opts.get_or( "species_ids", std::vector<species_id>() ) )
-        {
-            result += kill_tracker.kill_count( id );
+            const auto name = key.is<std::string>() ? key.as<std::string>() : std::string( "<non-string>" );
+            if( name == "mon_ids" ) {
+                for( const auto &id : read_kill_ids<mtype_id>( value, name ) ) {
+                    result += kill_tracker.kill_count( id );
+                }
+            } else if( name == "species_ids" ) {
+                for( const auto &id : read_kill_ids<species_id>( value, name ) ) {
+                    result += kill_tracker.kill_count( id );
+                }
+            } else if( name != "who" ) {
+                debugmsg( "get_kill_count: unknown key %s", name );
+            }
         }
         return result;
     } );
