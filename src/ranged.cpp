@@ -2944,8 +2944,9 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
         auto prev_point = shooter_pos;
         for( const tripoint_bub_ms &point : path )
         {
-            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ) {
-                //Blocked by a rotated vehicle's walls
+            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ||
+                map_funcs::physical_floor_between( here, prev_point, point ) ) {
+                //Blocked by a rotated vehicle's walls or a floor
                 return false;
             }
 
@@ -2967,12 +2968,6 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
                 // TODO: Handle armored glass
                 return false;
             }
-        }
-
-        // Check if there's a floor in the way
-        if( map_funcs::physical_floor_between( here, shooter_pos, critter_pos ) )
-        {
-            return false;
         }
 
         return true;
@@ -4545,13 +4540,13 @@ void target_ui::on_target_accepted( bool harmful )
 {
     // TODO: all of this should be moved into on-hit code
     const auto lt_ptr = you->last_target.lock();
-    if( npc *const guy = dynamic_cast<npc *>( lt_ptr.get() ) ) {
+    if( npc *const npc_ = dynamic_cast<npc *>( lt_ptr.get() ) ) {
         if( harmful ) {
-            if( !guy->guaranteed_hostile() ) {
+            if( !npc_->guaranteed_hostile() ) {
                 // TODO: get rid of this. Or combine it with effect_hit_by_player
-                guy->hit_by_player = true; // used for morale penalty
+                npc_->hit_by_player = true; // used for morale penalty
             }
-            guy->make_angry();
+            npc_->make_angry();
         }
     } else if( monster *const mon = dynamic_cast<monster *>( lt_ptr.get() ) ) {
         mon->add_effect( effect_hit_by_player, 10_minutes );

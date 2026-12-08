@@ -1196,8 +1196,8 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
         }
         bool its_a_pet = false;
         if (g->critter_at(tripoint_bub_ms(elem, abs_sm_pos.z()))) {
-            npc* guy = g->critter_at<npc>(tripoint_bub_ms(elem, abs_sm_pos.z()));
-            if (guy && !guy->in_vehicle) {
+            npc* npc_ = g->critter_at<npc>(tripoint_bub_ms(elem, abs_sm_pos.z()));
+            if (npc_ && !npc_->in_vehicle) {
                 stop = true;
                 break;
             }
@@ -5379,6 +5379,14 @@ void vehicle::power_parts(int turns) {
     } else if (epower < 0) {
         // draw epower deficit from battery
         battery_deficit = discharge_battery(std::abs(delta_energy_bat));
+        // A draw under one battery unit per turn often rounds to zero, so check for empty storage.
+        // A running reactor covers the draw without storage.
+        const auto reactor_on = std::ranges::any_of(reactors, [this](const int p) {
+            return is_part_on(p);
+        });
+        if (battery_deficit == 0 && !reactor_on && fuel_left(fuel_type_battery, true) == 0) {
+            battery_deficit = 1;
+        }
     }
 
     if (battery_deficit != 0) {

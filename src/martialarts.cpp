@@ -699,9 +699,9 @@ int ma_buff::speed_bonus( const Character &u ) const
 {
     return bonuses.get_flat( u, affected_stat::SPEED );
 }
-int ma_buff::armor_bonus( const Character &guy, damage_type dt ) const
+int ma_buff::armor_bonus( const Character &you, damage_type dt ) const
 {
-    return bonuses.get_flat( guy, affected_stat::ARMOR, dt );
+    return bonuses.get_flat( you, affected_stat::ARMOR, dt );
 }
 float ma_buff::damage_bonus( const Character &u, damage_type dt ) const
 {

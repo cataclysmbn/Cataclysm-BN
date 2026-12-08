@@ -24,35 +24,35 @@ static const auto act_socialize = activity_id("ACT_SOCIALIZE");
 static const auto act_try_sleep = activity_id("ACT_TRY_SLEEP");
 static const auto act_wait = activity_id("ACT_WAIT");
 
-static void advance_turn(Character& guy) {
-    guy.process_turn();
-    guy.process_items();
+static void advance_turn(Character& you) {
+    you.process_turn();
+    you.process_items();
     calendar::turn += 1_turns;
 }
 
 static auto prepare_player() -> player& {
-    auto& guy = *get_player_character().as_player();
-    clear_character(*guy.as_player(), true);
-    guy.set_moves(0);
+    auto& you = *get_player_character().as_player();
+    clear_character(*you.as_player(), true);
+    you.set_moves(0);
 
-    advance_turn(guy);
+    advance_turn(you);
 
-    REQUIRE(guy.get_speed_base() == 100);
-    REQUIRE(guy.get_speed() == 100);
-    REQUIRE(guy.get_moves() == 100);
+    REQUIRE(you.get_speed_base() == 100);
+    REQUIRE(you.get_speed() == 100);
+    REQUIRE(you.get_moves() == 100);
 
-    guy.set_moves(0);
+    you.set_moves(0);
 
-    return guy;
+    return you;
 }
 
 TEST_CASE("Character regains moves each turn", "[speed]") {
     clear_all_state();
-    player& guy = prepare_player();
+    player& you = prepare_player();
 
-    advance_turn(guy);
+    advance_turn(you);
 
-    CHECK(guy.get_moves() == 100);
+    CHECK(you.get_moves() == 100);
 }
 
 TEST_CASE("Player action scale modifies move gain", "[speed]") {
@@ -60,14 +60,14 @@ TEST_CASE("Player action scale modifies move gain", "[speed]") {
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto player_scale = override_option("PLAYER_ACTION_SCALE", "50");
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.set_moves(0);
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.set_moves(0);
 
-    advance_turn(guy);
+    advance_turn(you);
 
-    CHECK(guy.get_speed() == 100);
-    CHECK(guy.get_moves() == 50);
+    CHECK(you.get_speed() == 100);
+    CHECK(you.get_moves() == 50);
 }
 
 TEST_CASE("NPC action scale modifies move gain", "[speed][npc]") {
@@ -75,13 +75,13 @@ TEST_CASE("NPC action scale modifies move gain", "[speed][npc]") {
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto npc_scale = override_option("NPC_ACTION_SCALE", "50");
 
-    auto guy = standard_npc("action scale npc");
-    guy.set_moves(0);
+    auto npc_ = standard_npc("action scale npc");
+    npc_.set_moves(0);
 
-    advance_turn(guy);
+    advance_turn(npc_);
 
-    CHECK(guy.get_speed() == 100);
-    CHECK(guy.get_moves() == 50);
+    CHECK(npc_.get_speed() == 100);
+    CHECK(npc_.get_moves() == 50);
 }
 
 TEST_CASE("Activity progress scale modifies non-complex activity progress", "[speed][activity]") {
@@ -89,18 +89,18 @@ TEST_CASE("Activity progress scale modifies non-complex activity progress", "[sp
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.set_moves(100);
-    guy.assign_activity(act_socialize, 1000);
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.set_moves(100);
+    you.assign_activity(act_socialize, 1000);
 
-    REQUIRE(guy.activity);
-    REQUIRE(guy.activity->get_moves_left() == 1000);
+    REQUIRE(you.activity);
+    REQUIRE(you.activity->get_moves_left() == 1000);
 
-    guy.activity->do_turn(guy);
+    you.activity->do_turn(you);
 
-    CHECK(guy.activity->get_moves_left() == 950);
-    CHECK(guy.get_moves() == 0);
+    CHECK(you.activity->get_moves_left() == 950);
+    CHECK(you.get_moves() == 0);
 }
 
 TEST_CASE("Activity progress scale modifies complex activity base progress", "[speed][activity]") {
@@ -120,38 +120,38 @@ TEST_CASE("Activity progress scale modifies complex activity base progress", "[s
 TEST_CASE("Calendar wait progress consumes elapsed tick duration", "[speed][activity][wait]") {
     clear_all_state();
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.set_moves(100);
-    guy.assign_activity(act_wait, to_moves<int>(1_minutes));
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.set_moves(100);
+    you.assign_activity(act_wait, to_moves<int>(1_minutes));
     const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(10);
 
-    REQUIRE(guy.activity);
-    REQUIRE(guy.activity->get_moves_left() == to_moves<int>(1_minutes));
+    REQUIRE(you.activity);
+    REQUIRE(you.activity->get_moves_left() == to_moves<int>(1_minutes));
 
-    guy.activity->do_turn(guy);
+    you.activity->do_turn(you);
 
-    CHECK(guy.activity->get_moves_left() == to_moves<int>(50_seconds));
-    CHECK(guy.get_moves() == 0);
+    CHECK(you.activity->get_moves_left() == to_moves<int>(50_seconds));
+    CHECK(you.get_moves() == 0);
 }
 
 TEST_CASE("Trying to sleep progress consumes elapsed tick duration", "[speed][activity][sleep]") {
     clear_all_state();
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.add_effect(effect_sleep, 1_minutes);
-    guy.set_moves(100);
-    guy.assign_activity(act_try_sleep, to_moves<int>(1_minutes));
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.add_effect(effect_sleep, 1_minutes);
+    you.set_moves(100);
+    you.assign_activity(act_try_sleep, to_moves<int>(1_minutes));
     const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(10);
 
-    REQUIRE(guy.activity);
-    REQUIRE(guy.activity->get_moves_left() == to_moves<int>(1_minutes));
+    REQUIRE(you.activity);
+    REQUIRE(you.activity->get_moves_left() == to_moves<int>(1_minutes));
 
-    guy.activity->do_turn(guy);
+    you.activity->do_turn(you);
 
-    CHECK(guy.activity->get_moves_left() == to_moves<int>(50_seconds));
-    CHECK(guy.get_moves() == 0);
+    CHECK(you.activity->get_moves_left() == to_moves<int>(50_seconds));
+    CHECK(you.get_moves() == 0);
 }
 
 TEST_CASE("Activity progress scale modifies progress time estimates", "[speed][activity]") {
@@ -232,31 +232,31 @@ TEST_CASE("Body updates consume scaled calendar tick duration", "[speed][needs]"
     clear_all_state();
     const auto global_scale = override_option("TIME_ACTION_SCALE", "17");
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.set_thirst(0);
-    guy.set_fatigue(0);
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.set_thirst(0);
+    you.set_fatigue(0);
     calendar::turn = calendar::turn_zero + 5_minutes;
     const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(
         to_turns<int>(5_minutes));
 
-    guy.update_body(action_time_scale::calendar_duration_this_tick());
+    you.update_body(action_time_scale::calendar_duration_this_tick());
 
-    CHECK(guy.get_thirst() > 0);
-    CHECK(guy.get_fatigue() > 0);
+    CHECK(you.get_thirst() > 0);
+    CHECK(you.get_fatigue() > 0);
 }
 
 TEST_CASE("Effect decay consumes elapsed calendar turns", "[speed][effect]") {
     clear_all_state();
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.add_effect(effect_debug_clairvoyance, 1_minutes);
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.add_effect(effect_debug_clairvoyance, 1_minutes);
     const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(10);
 
-    guy.process_effects();
+    you.process_effects();
 
-    CHECK(to_turns<int>(guy.get_effect_dur(effect_debug_clairvoyance)) == 50);
+    CHECK(to_turns<int>(you.get_effect_dur(effect_debug_clairvoyance)) == 50);
 }
 
 TEST_CASE("Repair item progress uses activity scale", "[speed][activity][repair]") {
@@ -265,18 +265,18 @@ TEST_CASE("Repair item progress uses activity scale", "[speed][activity][repair]
     const auto player_scale = override_option("PLAYER_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "100");
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.add_effect(effect_debug_clairvoyance, 1_minutes);
-    REQUIRE(character_funcs::fine_detail_vision_mod(guy) == Approx(1.0f));
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.add_effect(effect_debug_clairvoyance, 1_minutes);
+    REQUIRE(character_funcs::fine_detail_vision_mod(you) == Approx(1.0f));
 
-    guy.set_moves(25);
+    you.set_moves(25);
     auto repair_activity = player_activity(act_repair_item, 100);
 
-    activity_handlers::repair_item_do_turn(&repair_activity, &guy);
+    activity_handlers::repair_item_do_turn(&repair_activity, &you);
 
     CHECK(repair_activity.get_moves_left() == 50);
-    CHECK(guy.get_moves() == 0);
+    CHECK(you.get_moves() == 0);
 }
 
 TEST_CASE(
@@ -288,18 +288,18 @@ TEST_CASE(
     const auto player_scale = override_option("PLAYER_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "100");
 
-    auto& guy = *get_player_character().as_player();
-    clear_character(guy, true);
-    guy.add_effect(effect_debug_clairvoyance, 1_minutes);
-    REQUIRE(character_funcs::fine_detail_vision_mod(guy) == Approx(1.0f));
+    auto& you = *get_player_character().as_player();
+    clear_character(you, true);
+    you.add_effect(effect_debug_clairvoyance, 1_minutes);
+    REQUIRE(character_funcs::fine_detail_vision_mod(you) == Approx(1.0f));
 
-    guy.set_moves(25);
+    you.set_moves(25);
     auto repair_activity = player_activity(act_repair_item, 25);
 
-    activity_handlers::repair_item_do_turn(&repair_activity, &guy);
+    activity_handlers::repair_item_do_turn(&repair_activity, &you);
 
     CHECK(repair_activity.get_moves_left() == 0);
-    CHECK(guy.get_moves() == 12);
+    CHECK(you.get_moves() == 12);
 }
 
 TEST_CASE("Overmap horde scale modifies horde speed", "[speed][monster][horde]") {
@@ -316,15 +316,15 @@ TEST_CASE("NPC activity catch-up uses activity progress scale", "[speed][activit
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
 
-    auto guy = standard_npc("activity catch-up npc");
-    guy.assign_activity(act_socialize, 1000);
+    auto npc_ = standard_npc("activity catch-up npc");
+    npc_.assign_activity(act_socialize, 1000);
 
-    REQUIRE(guy.activity);
-    REQUIRE(guy.activity->get_moves_left() == 1000);
+    REQUIRE(npc_.activity);
+    REQUIRE(npc_.activity->get_moves_left() == 1000);
 
-    guy.advance_job_progress(10);
+    npc_.advance_job_progress(10);
 
-    CHECK(guy.activity->get_moves_left() == 750);
+    CHECK(npc_.activity->get_moves_left() == 750);
 }
 
 TEST_CASE("NPC calendar wait catch-up uses elapsed turns", "[speed][activity][npc][wait]") {
@@ -332,64 +332,64 @@ TEST_CASE("NPC calendar wait catch-up uses elapsed turns", "[speed][activity][np
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
 
-    auto guy = standard_npc("calendar wait catch-up npc");
-    guy.assign_activity(act_wait, to_moves<int>(10_seconds));
+    auto npc_ = standard_npc("calendar wait catch-up npc");
+    npc_.assign_activity(act_wait, to_moves<int>(10_seconds));
 
-    REQUIRE(guy.activity);
-    REQUIRE(guy.activity->get_moves_left() == to_moves<int>(10_seconds));
+    REQUIRE(npc_.activity);
+    REQUIRE(npc_.activity->get_moves_left() == to_moves<int>(10_seconds));
 
-    guy.advance_job_progress(10);
+    npc_.advance_job_progress(10);
 
-    CHECK(guy.activity->get_moves_left() == 0);
+    CHECK(npc_.activity->get_moves_left() == 0);
 }
 
-static void pain_penalty_test(player& guy, int pain, int speed_exp) {
+static void pain_penalty_test(player& you, int pain, int speed_exp) {
     int penalty = 100 - speed_exp;
 
-    guy.set_pain(pain);
-    REQUIRE(guy.get_pain() == pain);
-    guy.set_painkiller(0);
-    REQUIRE(guy.get_painkiller() == 0);
-    REQUIRE(guy.get_perceived_pain() == pain);
-    REQUIRE(character_effects::get_pain_penalty(guy).speed == penalty);
+    you.set_pain(pain);
+    REQUIRE(you.get_pain() == pain);
+    you.set_painkiller(0);
+    REQUIRE(you.get_painkiller() == 0);
+    REQUIRE(you.get_perceived_pain() == pain);
+    REQUIRE(character_effects::get_pain_penalty(you).speed == penalty);
 
-    advance_turn(guy);
+    advance_turn(you);
 
-    CHECK(guy.get_speed_bonus() == -penalty);
-    CHECK(guy.get_speed() == speed_exp);
-    CHECK(guy.get_moves() == speed_exp);
+    CHECK(you.get_speed_bonus() == -penalty);
+    CHECK(you.get_speed() == speed_exp);
+    CHECK(you.get_moves() == speed_exp);
 }
 
 TEST_CASE("Character is slowed down by pain", "[speed][pain]") {
     clear_all_state();
-    player& guy = prepare_player();
+    player& you = prepare_player();
 
-    WHEN("10 pain") { pain_penalty_test(guy, 10, 95); }
-    WHEN("100 pain") { pain_penalty_test(guy, 100, 75); }
-    WHEN("300 pain") { pain_penalty_test(guy, 300, 70); }
+    WHEN("10 pain") { pain_penalty_test(you, 10, 95); }
+    WHEN("100 pain") { pain_penalty_test(you, 100, 75); }
+    WHEN("300 pain") { pain_penalty_test(you, 300, 70); }
 }
 
-static void carry_weight_test(Character& guy, int load_kg, int speed_exp) {
+static void carry_weight_test(Character& you, int load_kg, int speed_exp) {
     item& item_1kg = *item::spawn_temporary("test_1kg_cube");
     REQUIRE(item_1kg.weight() == 1_kilogram);
     REQUIRE(item_1kg.volume() == 10_ml);
 
     CAPTURE(load_kg, speed_exp);
     WHEN("Character carries specified weight") {
-        for (int i = 0; i < load_kg; i++) { guy.i_add(item::spawn(item_1kg)); }
+        for (int i = 0; i < load_kg; i++) { you.i_add(item::spawn(item_1kg)); }
         THEN("No effect on speed") {
-            CHECK(guy.get_speed() == 100);
+            CHECK(you.get_speed() == 100);
             AND_WHEN("Turn passes") {
-                advance_turn(guy);
-                REQUIRE(guy.weight_carried() == 1_kilogram * load_kg + 633_gram);
-                REQUIRE(guy.weight_capacity() == 45_kilogram);
-                THEN("Speed matches expected value") { CHECK(guy.get_speed() == speed_exp); }
+                advance_turn(you);
+                REQUIRE(you.weight_carried() == 1_kilogram * load_kg + 633_gram);
+                REQUIRE(you.weight_capacity() == 45_kilogram);
+                THEN("Speed matches expected value") { CHECK(you.get_speed() == speed_exp); }
             }
         }
     }
 }
 
-static auto equip_carried_weight(Character& guy) -> units::mass {
+static auto equip_carried_weight(Character& you) -> units::mass {
     auto backpack = item::spawn("test_backpack");
     auto inventory_item = item::spawn("test_1kg_cube");
     auto wielded_item = item::spawn("test_1kg_cube");
@@ -397,66 +397,66 @@ static auto equip_carried_weight(Character& guy) -> units::mass {
     const auto carried_weight =
         backpack->weight() + inventory_item->weight() + wielded_item->weight();
 
-    guy.wear_item(std::move(backpack), false);
-    guy.i_add(std::move(inventory_item));
-    guy.wield(std::move(wielded_item));
+    you.wear_item(std::move(backpack), false);
+    you.i_add(std::move(inventory_item));
+    you.wield(std::move(wielded_item));
 
     return carried_weight;
 }
 
 TEST_CASE("Character is slowed down while overburdened", "[speed]") {
     clear_all_state();
-    player& guy = prepare_player();
+    player& you = prepare_player();
 
     detached_ptr<item> backpack = item::spawn("test_backpack");
     REQUIRE(backpack->get_storage() == 15_liter);
     REQUIRE(backpack->weight() == 633_gram);
 
-    guy.clear_mutations();
-    guy.wear_item(std::move(backpack), false);
-    REQUIRE(guy.weight_capacity() == 45_kilogram);
-    REQUIRE(guy.volume_capacity() == 15_liter);
+    you.clear_mutations();
+    you.wear_item(std::move(backpack), false);
+    REQUIRE(you.weight_capacity() == 45_kilogram);
+    REQUIRE(you.volume_capacity() == 15_liter);
 
     SECTION("Carry weight under carry capacity") {
         // 94%, no penalty
-        carry_weight_test(guy, 42, 100);
+        carry_weight_test(you, 42, 100);
     }
     SECTION("Carry weight over carry capacity") {
         // 148% gives -12 speed (25 * 0.48)
-        carry_weight_test(guy, 66, 88);
+        carry_weight_test(you, 66, 88);
     }
     SECTION("Carry weight significantly over carry capacity") {
         // 228% gives -32 speed (25 * 1.28)
-        carry_weight_test(guy, 102, 68);
+        carry_weight_test(you, 102, 68);
     }
 }
 
 TEST_CASE("Debug weightlessness ignores carried item weight", "[speed][debug]") {
     clear_all_state();
-    player& guy = *get_player_character().as_player();
+    player& you = *get_player_character().as_player();
 
     SECTION("Normal carrying adds to character weight") {
-        clear_character(guy, false);
-        const auto base_weight = guy.get_weight();
-        const auto carried_weight = equip_carried_weight(guy);
+        clear_character(you, false);
+        const auto base_weight = you.get_weight();
+        const auto carried_weight = equip_carried_weight(you);
 
-        CHECK(guy.get_weight() - base_weight == carried_weight);
+        CHECK(you.get_weight() - base_weight == carried_weight);
     }
 
     SECTION("Debug carrying capacity still adds to character weight") {
-        clear_character(guy, true);
-        const auto base_weight = guy.get_weight();
-        const auto carried_weight = equip_carried_weight(guy);
+        clear_character(you, true);
+        const auto base_weight = you.get_weight();
+        const auto carried_weight = equip_carried_weight(you);
 
-        CHECK(guy.get_weight() - base_weight == carried_weight);
+        CHECK(you.get_weight() - base_weight == carried_weight);
     }
 
     SECTION("Debug weightlessness zeroes character weight") {
-        clear_character(guy, true);
-        guy.set_mutation(trait_DEBUG_WEIGHTLESSNESS);
-        const auto carried_weight = equip_carried_weight(guy);
+        clear_character(you, true);
+        you.set_mutation(trait_DEBUG_WEIGHTLESSNESS);
+        const auto carried_weight = equip_carried_weight(you);
         CAPTURE(carried_weight);
 
-        CHECK(guy.get_weight() == 0_gram);
+        CHECK(you.get_weight() == 0_gram);
     }
 }

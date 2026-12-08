@@ -1,13 +1,16 @@
 #include "avatar.h"
+#include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "construction.h"
+#include "event/stats_tracker.h"
 #include "game.h"
 #include "init.h"
 #include "item/clothing_mod.h"
 #include "loading_ui.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
+#include "map/submap_load_manager.h"
 #include "overmap/overmapbuffer.h"
 #include "state_helpers.h"
 #include "utils/generic_factory.h"
@@ -424,8 +427,15 @@ TEST_CASE("string_and_int_ids_benchmark", "[.][generic_factory][int_id][string_i
 /// Populates both caches, runs DynamicDataLoader::unload_data(), checks that
 /// clothing_mods::get_all_with() is empty while unloaded, then reloads the
 /// active world and checks that both caches match their pre-reload state.
+/// Also checks that the reload keeps the new map simulated. place_player_overmap() with the
+/// pre-load border on makes the load requests that an earlier test can leave. A pre-load border
+/// request that stays after the reload stopped item processing on the new map, so a later test
+/// got no mill output.
 TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_reload]") {
     clear_all_state();
+    const auto restore_lazy_border = restore_on_out_of_scope(lazy_border_enabled);
+    lazy_border_enabled = true;
+    g->place_player_overmap(tripoint_abs_omt::zero());
 
     const auto mods_before = clothing_mods::get_all_with(clothing_mod_type_warmth).size();
     REQUIRE(mods_before > 0);
@@ -438,6 +448,7 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
         get_active_overmapbuffer().clear();
         g->u = avatar();
         g->u.create(character_type::NOW);
+        g->release_active_load_regions();
         g->m = map();
         g->m.load(g->m.get_abs_sub(), false);
         clear_all_state();
@@ -448,9 +459,11 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
         if (!reloaded) { reload_world(); }
     });
 
-    // Clear every cached submap and overmap before unload_data() frees itypes.
+    // Clear every cached submap and overmap before unload_data() frees itypes, and stats that
+    // point to event transformations.
     MAPBUFFER.clear();
     get_active_overmapbuffer().clear();
+    g->stats().clear();
     DynamicDataLoader::get_instance().unload_data();
     CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).empty());
 
@@ -459,4 +472,5 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
 
     CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).size() == mods_before);
     CHECK(constructions::get_all_sorted() == constructions_before);
+    CHECK(submap_loader.is_simulated(g->m.get_bound_dimension(), g->m.get_abs_sub()));
 }

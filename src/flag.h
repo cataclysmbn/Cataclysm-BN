@@ -447,7 +447,7 @@ class json_flag
             return disassemble_inherit_;
         }
 
-        /** Is flag inherited by disassembled item's results? */
+        /// Is an item with this flag excluded from crafting components?
         bool blocks_craft() const {
             return blocks_craft_;
         }

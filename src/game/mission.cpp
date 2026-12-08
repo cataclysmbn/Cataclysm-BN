@@ -148,18 +148,18 @@ void mission::on_creature_death(Creature& poor_dead_dude) {
         // Technically, the active missions could be moved to the failed mission section.
         return;
     }
-    const auto dead_guys_id = p->getID();
+    const auto dead_npc_id = p->getID();
     for (auto& e : world_missions) {
         mission& i = e.second;
         if (!i.in_progress()) { continue; }
         // complete the mission if you needed killing
-        if (i.type->goal == MGOAL_ASSASSINATE && i.target_npc_id == dead_guys_id) {
+        if (i.type->goal == MGOAL_ASSASSINATE && i.target_npc_id == dead_npc_id) {
             i.step_complete(1);
         }
         // fail the mission if the mission giver dies
-        if (i.npc_id == dead_guys_id) { i.fail(); }
+        if (i.npc_id == dead_npc_id) { i.fail(); }
         // fail the mission if recruit target dies
-        if (i.type->goal == MGOAL_RECRUIT_NPC && i.target_npc_id == dead_guys_id) { i.fail(); }
+        if (i.type->goal == MGOAL_RECRUIT_NPC && i.target_npc_id == dead_npc_id) { i.fail(); }
     }
 }
 

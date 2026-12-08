@@ -376,9 +376,9 @@ private:
     // minimum duration including levels (moves)
     auto min_leveled_duration() const -> int;
     // get the sum of the deltas of relevant stats away from 8
-    auto get_stats_deltas(const Character& guy) const -> int;
+    auto get_stats_deltas(const Character& you) const -> int;
     // get the multiplier to spell stats from character stats
-    auto get_stat_mult(bool decrease, const Character& guy) const -> double;
+    auto get_stat_mult(bool decrease, const Character& you) const -> double;
 
 public:
     spell() = default;
@@ -397,9 +397,9 @@ public:
     void gain_exp(int nxp);
     void set_exp(int nxp);
     // how much xp you get if you successfully cast the spell
-    auto casting_exp(const Character& guy) const -> int;
+    auto casting_exp(const Character& you) const -> int;
     // modifier for gaining exp
-    auto exp_modifier(const Character& guy) const -> float;
+    auto exp_modifier(const Character& you) const -> float;
     // level up!
     void gain_level();
     // gains a number of levels, or until max. 0 or less just returns early.
@@ -419,9 +419,9 @@ public:
     auto get_dealt_damage_instance() const -> dealt_damage_instance;
     auto get_damage_instance() const -> damage_instance;
     // damage with character stats taken into account
-    auto damage_as_character(const Character& guy) const -> int;
-    auto get_dealt_damage_instance(const Character& guy) const -> dealt_damage_instance;
-    auto get_damage_instance(const Character& guy) const -> damage_instance;
+    auto damage_as_character(const Character& you) const -> int;
+    auto get_dealt_damage_instance(const Character& you) const -> dealt_damage_instance;
+    auto get_damage_instance(const Character& you) const -> damage_instance;
     // how big is the spell's radius
     auto aoe() const -> int;
     // "accuracy" of spells (used for determining body part hit)
@@ -429,7 +429,7 @@ public:
     // distance spell can be cast
     auto range() const -> int;
     // how much energy does the spell cost
-    auto energy_cost(const Character& guy) const -> int;
+    auto energy_cost(const Character& you) const -> int;
     // how long does this spell's effect last
     auto duration() const -> int;
     auto duration_turns() const -> time_duration;
@@ -437,17 +437,17 @@ public:
     auto volume() const -> short;
     // how often does the spell fail
     // based on difficulty, level of spell, spellcraft skill, intelligence
-    auto spell_fail(const Character& guy) const -> float;
-    auto colorized_fail_percent(const Character& guy) const -> std::string;
+    auto spell_fail(const Character& you) const -> float;
+    auto colorized_fail_percent(const Character& you) const -> std::string;
     // how long does it take to cast the spell
-    auto casting_time(const Character& guy) const -> int;
+    auto casting_time(const Character& you) const -> int;
     // the requirement data for spell components. includes tools, items, and qualities.
     auto components() const -> const requirement_data&;
     auto has_components() const -> bool;
     // can the Character cast this spell?
-    auto can_cast(Character& guy) const -> bool;
+    auto can_cast(Character& you) const -> bool;
     // can the Character learn this spell?
-    auto can_learn(const Character& guy) const -> bool;
+    auto can_learn(const Character& you) const -> bool;
     // is this spell valid
     auto is_valid() const -> bool;
     // is the bodypart affected by the effect
@@ -480,16 +480,16 @@ public:
     // energy source as a string (translated)
     auto energy_string() const -> std::string;
     // energy cost returned as a string
-    auto energy_cost_string(const Character& guy) const -> std::string;
+    auto energy_cost_string(const Character& you) const -> std::string;
     // current energy the Character has available as a string
-    auto energy_cur_string(const Character& guy) const -> std::string;
+    auto energy_cur_string(const Character& you) const -> std::string;
     // prints out a list of valid targets separated by commas
     auto enumerate_targets() const -> std::string;
     // returns the name string of all list of all targeted monster id
     // if targeted_monster_ids is empty, it returns an empty string
     auto list_targeted_monster_names() const -> std::string;
 
-    auto damage_string(const Character& guy) const -> std::string;
+    auto damage_string(const Character& you) const -> std::string;
     auto aoe_string() const -> std::string;
     auto duration_string() const -> std::string;
 
@@ -559,15 +559,15 @@ public:
 
     known_magic();
 
-    void learn_spell(const std::string& sp, Character& guy, bool force = false);
-    void learn_spell(const spell_id& sp, Character& guy, bool force = false);
-    void learn_spell(const spell_type* sp, Character& guy, bool force = false);
+    void learn_spell(const std::string& sp, Character& you, bool force = false);
+    void learn_spell(const spell_id& sp, Character& you, bool force = false);
+    void learn_spell(const spell_type* sp, Character& you, bool force = false);
     void forget_spell(const std::string& sp);
     void forget_spell(const spell_id& sp);
     // time in moves for the Character to memorize the spell
-    auto time_to_learn_spell(const Character& guy, const spell_id& sp) const -> int;
-    auto time_to_learn_spell(const Character& guy, const std::string& str) const -> int;
-    auto can_learn_spell(const Character& guy, const spell_id& sp) const -> bool;
+    auto time_to_learn_spell(const Character& you, const spell_id& sp) const -> int;
+    auto time_to_learn_spell(const Character& you, const std::string& str) const -> int;
+    auto can_learn_spell(const Character& you, const spell_id& sp) const -> bool;
     auto knows_spell(const std::string& sp) const -> bool;
     auto knows_spell(const spell_id& sp) const -> bool;
     // does the Character know a spell?
@@ -581,23 +581,23 @@ public:
     auto toggle_favorite_spell(const spell_id& sp) -> bool;
     // opens up a ui that the Character can choose a spell from
     // returns the index of the spell in the vector of spells
-    auto select_spell(Character& guy) -> int;
+    auto select_spell(Character& you) -> int;
     // get all known spells
     auto get_spells() -> std::vector<spell*>;
     // how much mana is available to use to cast spells
     auto available_mana() const -> int;
     // max mana vailable
-    auto max_mana(const Character& guy) const -> int;
-    void mod_mana(const Character& guy, int add_mana);
+    auto max_mana(const Character& you) const -> int;
+    void mod_mana(const Character& you, int add_mana);
     void set_mana(int new_mana);
     /** Mana regeneration rate (units per turn). */
-    auto mana_regen_rate(const Character& guy) const -> double;
-    void update_mana(const Character& guy, double turns);
+    auto mana_regen_rate(const Character& you) const -> double;
+    void update_mana(const Character& you, double turns);
     // does the Character have enough energy to cast this spell?
     // not specific to mana
-    auto has_enough_energy(const Character& guy, spell& sp) const -> bool;
+    auto has_enough_energy(const Character& you, spell& sp) const -> bool;
 
-    void on_mutation_gain(const trait_id& mid, Character& guy);
+    void on_mutation_gain(const trait_id& mid, Character& you);
     void on_mutation_loss(const trait_id& mid);
 
     void serialize(JsonOut& json) const;

@@ -180,6 +180,16 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_MEMB_RO( melee_damage );
         DOC( "Intensity of the grabbed effect this monster type applies." );
         SET_MEMB_RO( grab_strength );
+        DOC( "Whether this type has an upgrade path." );
+        SET_MEMB_RO( upgrades );
+        DOC( "Base days between upgrades, before world options. -1 if not used." );
+        SET_MEMB_RO( half_life );
+        DOC( "Days until this type grows up. -1 if not used." );
+        SET_MEMB_RO( age_grow );
+        DOC( "Type this one upgrades into. Null id if it uses `upgrade_group` or does not upgrade." );
+        SET_MEMB_RO( upgrade_into );
+        DOC( "Group an upgrade is picked from. Null id if it uses `upgrade_into` or does not upgrade." );
+        SET_MEMB_RO( upgrade_group );
         SET_FX_T( nname, std::string( unsigned int ) const );
     }
 #undef UT_CLASS

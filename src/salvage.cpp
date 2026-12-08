@@ -6,6 +6,7 @@
 #include "flag.h"
 #include "game_inventory.h"
 #include "item.h"
+#include "item_factory.h"
 #include "itype.h"
 #include "json.h"
 #include "map/map.h"
@@ -259,7 +260,10 @@ void complete_salvage( Character &who, item &cut, tripoint_abs_ms pos )
             add_msg( m_good, vgettext( "Salvaged %1$i %2$s.", "Salvaged %1$i %2$s.", amount ),
                      amount, salvaged_item_id->nname( amount ) );
             // Done this way so that items with charges > 1 or no support for charges work correctly
-            here.spawn_an_item( pos_here, std::move( salvaged_item ), amount, 1 );
+            const auto spawn_count = item_is_blacklisted( salvaged_item_id ) ? 0 : amount;
+            for( auto i = 0; i < spawn_count; i++ ) {
+                here.spawn_an_item( pos_here, item::spawn( *salvaged_item ), 1, 0 );
+            }
         } else {
             add_msg( m_bad, _( "Could not salvage a %s." ), salvaged_item_id->nname( 1 ) );
         }

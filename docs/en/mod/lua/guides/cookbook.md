@@ -1030,3 +1030,62 @@ This works for the player, NPCs and monsters, and is saved with them.
   sprite.
 - Special senses such as infrared, the minimap, the character preview and the text-only build still
   show the original creature.
+## Monster Evolution
+
+### Speeding up evolution
+
+`gapi.set_evolution_day_offset( days )` moves monster evolution ahead of the
+calendar (or behind it, with a negative value), by at most 3650 days. It is saved
+with the world. The calendar, food rot, weather and growing animals do not change.
+A monster that is already loaded reacts the next time the game loads it.
+
+Set it from a game hook. A value set while your mod's scripts load is replaced by
+the value of the world.
+
+The call replaces the previous value, so add to the current one. Other mods can
+change the same value.
+
+```lua
+-- Every killed brute moves evolution one day ahead.
+table.insert( game.hooks.on_mon_death, function( params )
+    if params.mon:get_type() == MonsterTypeId.new( "mon_zombie_brute" ) then
+        gapi.set_evolution_day_offset( gapi.get_evolution_day_offset() + 1 )
+    end
+end )
+```
+
+The offset changes nothing when the world option "Monster evolution scaling
+factor" is 0.
+
+### Denying or redirecting an evolution
+
+The `on_monster_try_evolve` hook runs before each upgrade step of a monster.
+`params` has `monster`, `from` and `into`. Return `false` to deny the step, or a
+table with `into` to pick another type.
+
+```lua
+table.insert( game.hooks.on_monster_try_evolve, function( params )
+    -- Pets stay as they are.
+    if params.monster.friendly ~= 0 then return false end
+    -- Plain zombies always become tough zombies.
+    if params.from == MonsterTypeId.new( "mon_zombie" ) then
+        return { into = MonsterTypeId.new( "mon_zombie_tough" ) }
+    end
+end )
+```
+
+A denied upgrade stays due, so the game asks again later (for pets, every turn).
+To stop the questions, call `params.monster:set_upgrades_enabled( false )` or
+move the date with `params.monster:set_upgrade_time( day )`.
+
+Monster groups can also spawn monsters that are already evolved. The hook does
+not run for those, but the offset affects them.
+
+### Reading upgrade data
+
+```lua
+local mtype = MonsterTypeId.new( "mon_zombie" ):obj()
+if mtype.upgrades and not mtype.upgrade_group:is_null() then
+    gdebug.log_info( "upgrades into group " .. mtype.upgrade_group:str() )
+end
+```

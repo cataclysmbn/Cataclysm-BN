@@ -49,22 +49,22 @@ public:
     auto calc_bonus(enchantment_value_id value, double base, bool round = false) const -> double;
 
     // this enchantment has a valid condition and is in the right location
-    auto is_active(const Character& guy, const item& parent) const -> bool;
+    auto is_active(const Character& you, const item& parent) const -> bool;
 
     // this enchantment has a valid condition and is in the right location
     auto is_active(const item& parent) const -> bool;
 
     // @active means the container for the enchantment is active, for comparison to active flag.
-    auto is_active(const Character& guy, bool active) const -> bool;
+    auto is_active(const Character& you, bool active) const -> bool;
 
     // modifies character stats, or does other passive effects
-    void activate_passive(Character& guy) const;
+    void activate_passive(Character& you) const;
 
     // activates effects
-    void activate_effects(Character& guy) const;
+    void activate_effects(Character& you) const;
 
     // deactivate effects
-    void deactivate_removed_effects(Character& guy, const enchantment& other) const;
+    void deactivate_removed_effects(Character& you, const enchantment& other) const;
 
     enchantment_id id;
 

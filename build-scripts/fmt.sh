@@ -105,6 +105,17 @@ append_stage_file() {
     stage_files+=( "$file" )
 }
 
+# Print staged files. In a merge, skip files that match a parent.
+staged_files() {
+    if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+        git diff --cached --name-only --diff-filter=ACMR -z
+        return
+    fi
+    comm -z -12 \
+        <(git diff --cached --name-only --diff-filter=ACMR -z | sort -z) \
+        <(git diff --cached --name-only --diff-filter=ACMR -z MERGE_HEAD | sort -z)
+}
+
 if [[ "$mode" == staged ]]; then
     while IFS= read -r -d '' file; do
         file="${file#./}"
@@ -127,7 +138,7 @@ if [[ "$mode" == staged ]]; then
                 append_stage_file "$file"
                 ;;
         esac
-    done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+    done < <(staged_files)
 fi
 
 deno fmt
