@@ -13,8 +13,6 @@
 #include "utils/enum_conversions.h"
 #include "enums.h"
 #include "game.h"
-#include "hsv_color.h"
-#include "map/decal.h"
 #include "map/field.h"
 #include "map/map.h"
 #include "map_iterator.h"
@@ -26,7 +24,6 @@
 #include "sounds.h"
 #include "trap.h"
 #include "type_id.h"
-#include "utils/string_formatter.h"
 #include "units_angle.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -34,12 +31,8 @@
 #include "weather/weather.h"
 
 #include <algorithm>
-#include <array>
-#include <cctype>
 #include <cmath>
-#include <expected>
 #include <iterator>
-#include <variant>
 
 LUNA_VAL( wrapped_vehicle, "WrappedVehicle" )
 
@@ -336,92 +329,6 @@ item *item_stack_lua_index( item_stack &stk, int i )
     auto it = stk.begin();
     std::advance( it, i );
     return *it;
-}
-
-} // namespace
-
-namespace
-{
-
-/// Returns nothing when the key is absent, and an error when it is not a finite number.
-auto read_decal_number( const sol::table &options, const char *key )
--> std::expected<std::optional<double>, std::monostate>
-{
-    const sol::object value = options[key];
-    if( !value.valid() || value.is<sol::lua_nil_t>() ) { return std::nullopt; }
-    if( value.get_type() != sol::type::number || !std::isfinite( value.as<double>() ) ) {
-        return std::unexpected( std::monostate{} );
-    }
-    return value.as<double>();
-}
-
-/// `RGBColor::try_parse` returns a blank color for bad hex and a random one for `!` patterns, so
-/// both are checked here first.
-auto parse_decal_tint( const std::string &text ) -> std::optional<RGBColor>
-{
-    if( text.starts_with( "!" ) ) { return std::nullopt; }
-    if( text.starts_with( "#" ) ) {
-        const auto digits = std::string_view( text ).substr( 1 );
-        const auto size_ok = digits.size() == 3 || digits.size() == 4 || digits.size() == 6 ||
-                             digits.size() == 8;
-        const auto is_hex = []( const unsigned char c ) { return std::isxdigit( c ) != 0; };
-        if( !size_ok || !std::ranges::all_of( digits, is_hex ) ) { return std::nullopt; }
-    }
-    return RGBColor::try_parse( text );
-}
-
-/// Returns nothing if the value is not one of the `DecalLayer` values.
-auto read_decal_layer( const sol::object &value ) -> std::optional<decal_layer>
-{
-    if( value.get_type() != sol::type::number ) { return std::nullopt; }
-    const auto number = value.as<double>();
-    constexpr auto end = static_cast<double>( decal_layer::num_layers );
-    if( !( number >= 0 && number < end ) || number != std::floor( number ) ) { return std::nullopt; }
-    return static_cast<decal_layer>( static_cast<int>( number ) );
-}
-
-/// Reads the optional layer of the removal functions. No argument selects all layers. A nil is
-/// rejected, because a misspelled `DecalLayer` name is nil and must not remove every layer.
-auto read_removal_layer( const sol::variadic_args &args, decal_filter &filter ) -> bool
-{
-    if( args.size() == 0 ) { return true; }
-    if( args.size() > 1 ) { return false; }
-    filter.layer = read_decal_layer( args.get<sol::object>( 0 ) );
-    return filter.layer.has_value();
-}
-
-/// Copies the `add_decal_at` options into `out`. Returns false if an option is not valid.
-auto read_decal_options( const sol::table &options, decal &out ) -> bool
-{
-    constexpr auto known_keys = std::array<std::string_view, 4> { "offset_x", "offset_y", "rotation", "tint" };
-    for( const auto &[key, value] : options ) {
-        if( key.get_type() != sol::type::string ||
-            !std::ranges::contains( known_keys, key.as<std::string_view>() ) ) {
-            return false;
-        }
-    }
-    constexpr auto limit = static_cast<double>( decals::max_offset );
-    const auto x = read_decal_number( options, "offset_x" );
-    const auto y = read_decal_number( options, "offset_y" );
-    const auto rotation = read_decal_number( options, "rotation" );
-    if( !x || !y || !rotation ) { return false; }
-    const auto offset_x = x->value_or( 0.0 );
-    const auto offset_y = y->value_or( 0.0 );
-    if( std::abs( offset_x ) > limit || std::abs( offset_y ) > limit ) { return false; }
-    out.offset = point( std::lround( offset_x ), std::lround( offset_y ) );
-
-    // Any full turns are dropped, so -90 means 270.
-    const auto degrees = std::fmod( rotation->value_or( 0.0 ), 360.0 );
-    if( std::fmod( degrees, 45.0 ) != 0.0 ) { return false; }
-    out.rotation = ( static_cast<int>( degrees ) + 360 ) % 360;
-
-    const sol::object tint = options["tint"];
-    if( tint.valid() && !tint.is<sol::lua_nil_t>() ) {
-        if( tint.get_type() != sol::type::string ) { return false; }
-        out.tint = parse_decal_tint( tint.as<std::string>() );
-        if( !out.tint ) { return false; }
-    }
-    return true;
 }
 
 } // namespace
@@ -802,63 +709,6 @@ void cata::detail::reg_map( sol::state &lua )
             field_entry *fe = m.get_field( p, fid );
             return fe ? fe->name() : std::string();
         } );
-        DOC( "Adds a cosmetic sprite to a tile. `tile_id` is a tile in the active tileset, usually added with `mod_tileset`.  " );
-        DOC( "Optional arguments: a `DecalLayer` (nil means `GROUND`), then a table with `offset_x` and `offset_y` (tileset pixels), `rotation` (clockwise degrees, a multiple of 45), `tint` (color name or `#rrggbb`).  " );
-        DOC( "Returns false if the tile is not loaded, an argument or option is not valid, or an identical decal is already there." );
-        luna::set_fx( ut, "add_decal_at", []( map & m, const tripoint_bub_ms & p,
-                                              const std::string & tile_id,
-        sol::variadic_args args ) -> bool {
-            if( args.size() > 2 ) { return false; }
-            auto new_decal = decal{ .tile_id = tile_id };
-            if( args.size() > 0 && args.get_type( 0 ) != sol::type::lua_nil )
-            {
-                const auto layer = read_decal_layer( args.get<sol::object>( 0 ) );
-                if( !layer ) { return false; }
-                new_decal.layer = *layer;
-            }
-            if( args.size() > 1 && args.get_type( 1 ) != sol::type::lua_nil )
-            {
-                if( args.get_type( 1 ) != sol::type::table ||
-                    !read_decal_options( args.get<sol::table>( 1 ), new_decal ) ) { return false; }
-            }
-            return decals::add( m, p, new_decal );
-        } );
-        DOC( "Removes the decals with this tile id from a tile. Give a `DecalLayer` to limit it to one layer.  " );
-        DOC( "Returns the number removed. A nil or invalid layer removes nothing." );
-        luna::set_fx( ut, "remove_decal_at", []( map & m, const tripoint_bub_ms & p,
-                      const std::string & tile_id,
-        sol::variadic_args args ) -> int {
-            auto filter = decal_filter{ .tile_id = tile_id };
-            if( !read_removal_layer( args, filter ) ) { return 0; }
-            return decals::remove( m, p, filter );
-        } );
-        DOC( "Removes all decals from a tile. Give a `DecalLayer` to limit it to one layer.  " );
-        DOC( "Returns the number removed. A nil or invalid layer removes nothing." );
-        luna::set_fx( ut, "clear_decals_at", []( map & m, const tripoint_bub_ms & p,
-        sol::variadic_args args ) -> int {
-            auto filter = decal_filter{};
-            if( !read_removal_layer( args, filter ) ) { return 0; }
-            return decals::remove( m, p, filter );
-        } );
-        DOC( "Returns the decals on a tile, bottom first, as an array of `{ tile_id, layer, offset_x, offset_y, rotation, tint }`. `tint` is `#rrggbbaa` or nil." );
-        luna::set_fx( ut, "get_decals_at", []( const map & m, const tripoint_bub_ms & p,
-        sol::this_state state ) -> sol::table {
-            auto lua = sol::state_view( state );
-            auto result = lua.create_table();
-            for( const auto &d : decals::at( m, p ) )
-            {
-                auto entry = lua.create_table_with( "tile_id", d.tile_id, "layer", d.layer,
-                                                    "offset_x", d.offset.x, "offset_y", d.offset.y,
-                                                    "rotation", d.rotation );
-                if( d.tint ) {
-                    entry["tint"] = string_format( "#%02x%02x%02x%02x", d.tint->r, d.tint->g,
-                                                   d.tint->b, d.tint->a );
-                }
-                result.add( entry );
-            }
-            return result;
-        } );
-
         luna::set_fx( ut, "get_trap_at", []( map & m, const tripoint_bub_ms & p ) -> trap_id { return m.tr_at( p ).loadid; } );
         DOC( "Set a trap at a position on the map. It can also replace existing trap, even with `trap_null`." );
         luna::set_fx( ut, "set_trap_at", &map::trap_set );

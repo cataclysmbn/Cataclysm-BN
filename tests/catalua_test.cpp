@@ -1,4 +1,3 @@
-#include "../src/map/decal.h"
 #include "../src/map/map.h"
 #include "../src/map/mapdata.h"
 #include "avatar.h"
@@ -2442,59 +2441,6 @@ TEST_CASE("lua_creature_sprite_override", "[lua][sprite_override]") {
     CHECK(test_data.get<bool>("none_after_clear"));
     CHECK(test_data.get<bool>("none_after_empty"));
     CHECK(you.get_value("sprite_override").empty());
-}
-
-/// Drives the decal functions and the DecalLayer enum from a real Lua script on the real map,
-/// then reads the result back from C++.
-TEST_CASE("lua_map_decals", "[lua][map][decal]") {
-    clear_all_state();
-
-    auto& here = get_map();
-    const auto pos = tripoint_bub_ms{50, 50, 0};
-    decals::remove(here, pos, {});
-
-    auto lua = make_lua_state();
-    auto test_data = lua.create_table();
-    test_data["target"] = &here;
-    test_data["pos"] = pos;
-    lua.globals()["test_data"] = test_data;
-
-    run_lua_test_script(lua, "decal_test.lua");
-
-    CHECK(test_data.get<bool>("added_default"));
-    CHECK(test_data.get<bool>("added_top"));
-    CHECK_FALSE(test_data.get<bool>("added_again"));
-    CHECK(test_data.get<int>("count") == 2);
-    CHECK(test_data.get<std::string>("first_id") == "lua_ground");
-    CHECK(test_data.get<bool>("first_is_ground"));
-    CHECK(test_data.get<std::string>("second_id") == "lua_top");
-    CHECK(test_data.get<bool>("second_is_top"));
-    CHECK(test_data.get<bool>("added_options"));
-    CHECK(test_data.get<int>("options_x") == 5);
-    CHECK(test_data.get<int>("options_y") == -3);
-    CHECK(test_data.get<int>("options_rotation") == 270);
-    CHECK(test_data.get<std::string>("options_tint") == "#ff0000ff");
-    CHECK_FALSE(test_data.get<bool>("bad_rotation"));
-    CHECK_FALSE(test_data.get<bool>("bad_offset"));
-    CHECK_FALSE(test_data.get<bool>("huge_offset"));
-    CHECK_FALSE(test_data.get<bool>("bad_tint"));
-    CHECK_FALSE(test_data.get<bool>("bad_hex"));
-    CHECK_FALSE(test_data.get<bool>("short_hex"));
-    CHECK_FALSE(test_data.get<bool>("random_tint"));
-    CHECK_FALSE(test_data.get<bool>("unknown_option"));
-    CHECK_FALSE(test_data.get<bool>("options_as_layer"));
-    CHECK_FALSE(test_data.get<bool>("bad_layer"));
-    CHECK(test_data.get<int>("cleared_misspelled") == 0);
-    CHECK(test_data.get<int>("removed_misspelled") == 0);
-    CHECK(test_data.get<int>("count_after_bad") == 3);
-    CHECK(test_data.get<int>("removed_wrong_layer") == 0);
-    CHECK(test_data.get<int>("removed_top") == 1);
-    CHECK(test_data.get<int>("cleared_items") == 1);
-    CHECK(test_data.get<int>("cleared_rest") == 1);
-    CHECK(test_data.get<int>("count_after_clear") == 0);
-    const auto kept = decals::on_layer(here, pos, decal_layer::above_vehicles);
-    REQUIRE(kept.size() == 1);
-    CHECK(kept.front().tile_id == "lua_kept");
 }
 
 TEST_CASE("lua_mapgen_tile_vars", "[lua][mapgen]") {

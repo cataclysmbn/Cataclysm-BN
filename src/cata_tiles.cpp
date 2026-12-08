@@ -31,7 +31,6 @@
 #    include "json.h"
 #    include "math/line.h"
 #    include "make_static.h"
-#    include "map/decal.h"
 #    include "map/field.h"
 #    include "map/field_type.h"
 #    include "map/hanging_rope.h"
@@ -3825,18 +3824,13 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
         decltype( &cata_tiles::draw_furniture ) function;
     };
     const auto base_drawing_layers = std::array{
-        &cata_tiles::draw_decals<decal_layer::ground>,
-        &cata_tiles::draw_furniture, &cata_tiles::draw_graffiti, &cata_tiles::draw_trap,
-        &cata_tiles::draw_decals<decal_layer::above_furniture>
+        &cata_tiles::draw_furniture, &cata_tiles::draw_graffiti, &cata_tiles::draw_trap
     };
     const auto zlevel_drawing_layers = std::array{
         zlevel_layer{ true, &cata_tiles::draw_field_or_item },
-        zlevel_layer{ true, &cata_tiles::draw_decals<decal_layer::above_items> },
         zlevel_layer{ false, &cata_tiles::draw_vpart },
-        zlevel_layer{ true, &cata_tiles::draw_decals<decal_layer::above_vehicles> },
         zlevel_layer{ true, &cata_tiles::draw_critter_at }
     };
-    const auto top_decal_layer = zlevel_layer{ true, &cata_tiles::draw_decals<decal_layer::above_all> };
     const auto final_drawing_layers = std::array{
         &cata_tiles::draw_zone_mark, &cata_tiles::draw_zombie_revival_indicators
     };
@@ -3881,22 +3875,6 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
         }
     };
 
-    // Draws one layer of level `z` in the column of a queued point at or below that level.
-    const auto draw_zlevel_layer = [&]( const zlevel_layer & f, tile_render_info & p, const int z ) {
-        if( here.inbounds( p.pos ) && z != p.pos.z() ) {
-            const auto &ch = here.access_cache( z );
-            const auto z_ll = ch.inbounds( { p.pos.x(), p.pos.y() } )
-                              ? ch.visibility_cache[ch.idx( p.pos.x(), p.pos.y() )]
-                              : lit_level::BLANK;
-            if( !f.hide_unseen || z_ll != lit_level::BLANK ) {
-                const bool ( invis )[5] = {false, false, false, false, false};
-                ( this->*( f.function ) )( { p.pos.xy(), z}, z_ll, p.height_3d, invis, center.z() - z );
-            }
-        } else {
-            ( this->*( f.function ) )( { p.pos.xy(), z}, p.ll, p.height_3d, p.invisible, center.z() - z );
-        }
-    };
-
     {
         ZoneScopedN( "cata_tiles_draw_queued_points" );
         if( !draw_points.empty() ) {
@@ -3922,12 +3900,23 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
                             }
                         }
                     }
+                    const auto &ch = here.access_cache( z );
                     for( tile_render_info &p : row_points ) {
                         if( p.pos.z() > z ) {
                             continue;
                         }
                         for( const zlevel_layer &f : zlevel_drawing_layers ) {
-                            draw_zlevel_layer( f, p, z );
+                            if( here.inbounds( p.pos ) && z != p.pos.z() ) {
+                                const auto z_ll = ch.inbounds( { p.pos.x(), p.pos.y() } )
+                                                  ? ch.visibility_cache[ch.idx( p.pos.x(), p.pos.y() )]
+                                                  : lit_level::BLANK;
+                                if( !f.hide_unseen || z_ll != lit_level::BLANK ) {
+                                    const bool ( invis )[5] = {false, false, false, false, false};
+                                    ( this->*( f.function ) )( { p.pos.xy(), z}, z_ll, p.height_3d, invis, center.z() - z );
+                                }
+                            } else {
+                                ( this->*( f.function ) )( { p.pos.xy(), z}, p.ll, p.height_3d, p.invisible, center.z() - z );
+                            }
                         }
                     }
                     row_begin = row_end;
@@ -3938,11 +3927,6 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
 
     {
         ZoneScopedN( "cata_tiles_draw_final_layers" );
-        for( tile_render_info &p : draw_points ) {
-            for( const auto z : std::views::iota( p.pos.z(), center.z() + 1 ) ) {
-                draw_zlevel_layer( top_decal_layer, p, z );
-            }
-        }
         for( tile_render_info &p : draw_points ) {
             for( const auto f : final_drawing_layers ) {
                 ( this->*f )( p.pos, p.ll, p.height_3d, p.invisible, 0 );
@@ -5742,36 +5726,6 @@ bool cata_tiles::draw_graffiti( const tripoint_bub_ms &p, const lit_level ll, in
     return draw_from_id_string(
                tile, p,  bgCol, fgCol,
                lit, false, z_drop, false, height_3d );
-}
-
-template<decal_layer Layer>
-bool cata_tiles::draw_decals( const tripoint_bub_ms &p, const lit_level ll, int &height_3d,
-                              const bool ( &invisible )[5], int z_drop )
-{
-    ZoneScoped;
-    if( invisible[0] ) {
-        return false;
-    }
-    auto drawn = false;
-    for( const auto &d : decals::on_layer( get_map(), p, Layer ) ) {
-        // Skip ids without a sprite: the tileset may not support the mod, or the mod was removed.
-        if( !find_tile_looks_like( d.tile_id, C_NONE ) ) {
-            continue;
-        }
-        // Sprite rotation codes for 0, 45, 90, ... 315 degrees clockwise.
-        constexpr auto rotation_codes = std::array{ 0, 5, 3, 8, 2, 7, 1, 6 };
-        const tile_search_params tile { d.tile_id, C_NONE, empty_string, 0, rotation_codes[d.rotation / 45] };
-        const auto tint = d.tint ? tint_config( *d.tint ) : tint_config();
-        // A decal must not raise the sprites drawn after it.
-        auto decal_height_3d = height_3d;
-        // Move the screen origin for this sprite only. Scaled like a tileset sprite offset.
-        const auto old_op = op;
-        op += point( divide_round_down( d.offset.x * tile_width, tileset_ptr->get_tile_width() ),
-                     divide_round_down( d.offset.y * tile_width, tileset_ptr->get_tile_width() ) );
-        drawn |= draw_from_id_string( tile, p, tint, tint, ll, true, z_drop, false, decal_height_3d );
-        op = old_op;
-    }
-    return drawn;
 }
 
 bool cata_tiles::draw_field_or_item( const tripoint_bub_ms &p, const lit_level ll, int &height_3d,

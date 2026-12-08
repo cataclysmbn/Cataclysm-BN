@@ -676,7 +676,6 @@ class idle_animation_manager
 using color_block_overlay_container = std::pair<SDL_BlendMode, std::multimap<point, SDL_Color>>;
 
 struct tile_render_info;
-enum class decal_layer : int;
 class Creature;
 
 struct tile_search_result {
@@ -941,10 +940,6 @@ class cata_tiles
                              const bool ( &invisible )[5], int z_drop );
         bool draw_graffiti( const tripoint_bub_ms &p, lit_level ll, int &height_3d,
                             const bool ( &invisible )[5], int z_drop );
-        /// Draws the cosmetic decals of one layer. Does not change `height_3d`.
-        template<decal_layer Layer>
-        bool draw_decals( const tripoint_bub_ms &p, lit_level ll, int &height_3d,
-                          const bool ( &invisible )[5], int z_drop );
         bool draw_trap( const tripoint_bub_ms &p, lit_level ll, int &height_3d,
                         const bool ( &invisible )[5], int z_drop );
         bool draw_field_or_item( const tripoint_bub_ms &p, lit_level ll, int &height_3d,
