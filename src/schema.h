@@ -35,7 +35,7 @@
  */
 
 #include "data_reader.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 
 /**
  * Begin a schema field definition block for a type.

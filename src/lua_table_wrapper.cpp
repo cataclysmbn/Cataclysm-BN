@@ -5,11 +5,11 @@
 #include <sstream>
 
 #include "calendar.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "debug.h"
 #include "json.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "units.h"
 #include "units_serde.h"
 

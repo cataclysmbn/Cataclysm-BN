@@ -24,6 +24,28 @@ something that takes more than just one turn.
    newly constructed activity can then be assigned to the character and started using
    `Character::assign_activity`.
 
+## Lua-backed activities
+
+Lua scripts can assign any activity with Lua callbacks in `game.activity_functions[id]`:
+
+```lua
+game.activity_functions["MY_ACTIVITY_FINISH"] = function(params)
+  -- params.user, params.activity, params.name, params.pos, params.data
+end
+
+who:assign_lua_activity({
+  type = ActivityTypeId.new("ACT_WASH_SELF"),
+  duration = TimeDuration.from_minutes(5),
+  on_finish = "MY_ACTIVITY_FINISH",
+  on_turn = "MY_ACTIVITY_TURN", -- optional
+  pos = target_pos,
+  data = { mode = "example" },
+})
+```
+
+Use `data` for serializable Lua state. `pos` is supplied in bubble coordinates when assigning and
+is reported to callbacks as absolute map-square coordinates.
+
 ## JSON Properties
 
 - verb: A descriptive term to describe the activity to be used in the query to stop the activity,
@@ -86,11 +108,28 @@ something that takes more than just one turn.
 - multi_activity(false): This activity will repeat until it cannot do any more work, used for NPC
   and avatar zone activities.
 
+- bubble_size_effect( none ): The size of the reality bubble during this activity: `none` for the
+  normal size, `mobile` for the "Mobile Activity Bubble Size" option (zone activities,
+  travelling), or `idle` for the "Idle Activity Bubble Size" option (sleeping, reading, waiting).
+  With `idle`, `time_skip` is true by default.
+
+- time_skip( true if `bubble_size_effect` is `idle` ): If true, the game can run this activity in
+  skip windows. In a skip window, the game runs the activity, stamina recovery, monsters, NPCs and
+  fires every turn, but processes hunger, thirst, fatigue, healing and item aging once, at the end
+  of the window. If false, the game runs this activity one turn at a time.
+
 - refuel_fires( false ): If true, the character will automatically refuel fires during the long
   activity.
 
 - auto_needs( false ) : If true, the character will automatically eat and drink from specific
   auto_consume zones during long activities.
+
+- rest_amount( 0.0 ) : How restful the activity is with respects to HP recovery. A rest_amount
+  of 0.2 gives 20% of the HP recovery sleeping would give while the activity is being performed.
+
+- suppress_comfort_lines( false ) : If false, lines regarding how comfortable the player is will
+  display while performing an activity with rest_amount greater than zero. True will suppress
+  these lines.
 
 ## Termination
 

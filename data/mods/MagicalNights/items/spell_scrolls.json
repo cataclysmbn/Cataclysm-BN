@@ -268,7 +268,7 @@
     "id": "spell_scroll_recover_fatigue",
     "//": "Druid spell",
     "name": { "str": "Scroll of Nature's Trance", "str_pl": "Scrolls of Nature's Trance" },
-    "description": "Your connection to living things allows you to go into a magical trance.  This allows you to recover fatige quickly in exchange for mana.",
+    "description": "Your connection to living things allows you to go into a magical trance.  This allows you to recover fatigue quickly in exchange for mana.",
     "use_action": { "type": "learn_spell", "spells": [ "recover_fatigue" ] }
   },
   {
@@ -776,7 +776,7 @@
     "id": "spell_scroll_druidic_healing",
     "//": "Druid spell",
     "name": { "str": "Scroll of Sacrificial Healing", "str_pl": "Scrolls of Sacrificial Healing" },
-    "description": "Channels some of the user's own life force into healing energy, for the sake of ones allies.",
+    "description": "Channels some of the user's own life force into healing energy, for the sake of one's allies.",
     "use_action": { "type": "learn_spell", "spells": [ "druidic_healing" ] }
   },
   {
@@ -812,7 +812,7 @@
     "id": "spell_scroll_biomancer_visceral_projection",
     "//": "Biomancer spell",
     "name": { "str": "Scroll of Visceral Projection", "str_pl": "Scrolls of Visceral Projection" },
-    "description": "Projects a spray of acrid blood and gore all around you, growing to ensnare your prey in in a field of twitching poisonous tendrils.",
+    "description": "Projects a spray of acrid blood and gore all around you, growing to ensnare your prey in a field of twitching poisonous tendrils.",
     "use_action": { "type": "learn_spell", "spells": [ "biomancer_visceral_projection" ] }
   },
   {
@@ -994,5 +994,50 @@
     "name": { "str": "Scroll of Electric Ward", "str_pl": "Scrolls of Electric Ward" },
     "description": "With this spell, you will no-longer be thunderstruck by pesky bolts of electricity.",
     "use_action": { "type": "learn_spell", "spells": [ "electric_ward" ] }
+  },
+  {
+    "type": "GENERIC",
+    "copy-from": "spell_scroll",
+    "id": "spell_scroll_magus_slow",
+    "//": "Magus spell",
+    "name": { "str": "Scroll of Slow", "str_pl": "Scrolls of Slow" },
+    "description": "This spell slows timeflow around your target, resulting in a decrease of speed lasting a short period of time.",
+    "use_action": { "type": "learn_spell", "spells": [ "magus_slow" ] }
+  },
+  {
+    "type": "GENERIC",
+    "copy-from": "spell_scroll",
+    "id": "spell_scroll_force_push",
+    "//": "Magus spell",
+    "name": { "str": "Scroll of Force Push", "str_pl": "Scrolls of Force Push" },
+    "description": "Pushes nearby creature away from you.",
+    "use_action": { "type": "learn_spell", "spells": [ "force_push" ] }
+  },
+  {
+    "type": "GENERIC",
+    "copy-from": "spell_scroll",
+    "id": "spell_scroll_force_pull",
+    "//": "Magus spell",
+    "name": { "str": "Scroll of Force Pull", "str_pl": "Scrolls of Force Pull" },
+    "description": "Pulls nearby creature towards you.",
+    "use_action": { "type": "learn_spell", "spells": [ "force_pull" ] }
+  },
+  {
+    "type": "GENERIC",
+    "copy-from": "spell_scroll",
+    "id": "spell_scroll_mana_bomb",
+    "//": "Magus spell",
+    "name": { "str": "Scroll of Mana Bomb", "str_pl": "Scrolls of Mana Bomb" },
+    "description": "As if normal nukes weren't enough.",
+    "use_action": { "type": "learn_spell", "spells": [ "mana_bomb" ] }
+  },
+  {
+    "type": "GENERIC",
+    "copy-from": "spell_scroll",
+    "id": "spell_scroll_phase_jump",
+    "//": "Magus spell",
+    "name": { "str": "Scroll of Phase Jump", "str_pl": "Scrolls of Phase Jump" },
+    "description": "Teleports you a short distance in the chosen direction.",
+    "use_action": { "type": "learn_spell", "spells": [ "phase_jump" ] }
   }
 ]

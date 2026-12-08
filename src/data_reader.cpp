@@ -3,7 +3,7 @@
 #include "debug.h"
 #include "init.h"
 #include "json.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 std::string data_source_location::to_string() const
 {

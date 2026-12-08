@@ -1,4 +1,44 @@
+#include "auto_pickup.h"
+#include "avatar.h"
+#include "bionics.h"
+#include "game/bodypart.h"
+#include "calendar.h"
+#include "cata_utility.h"
+#include "character_display.h"
+#include "character_id.h"
+#include "character_martial_arts.h"
+#include "debug.h"
+#include "enums.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "faction.h"
+#include "game.h"
+#include "game_constants.h"
+#include "game_inventory.h"
+#include "item.h"
+#include "math/line.h"
+#include "magic/magic.h"
+#include "map/map.h"
+#include "messages.h"
+#include "game/mission.h"
+#include "monster.h"
+#include "morale_types.h"
+#include "mutation.h"
+#include "npc.h"
 #include "npctalk.h" // IWYU pragma: associated
+#include "npctrade.h"
+#include "output.h"
+#include "overmap/overmap.h"
+#include "overmap/overmapbuffer.h"
+#include "pimpl.h"
+#include "player.h"
+#include "player_activity.h"
+#include "pldata.h"
+#include "math/point.h"
+#include "rng.h"
+#include "utils/string_id.h"
+#include "translations.h"
+#include "ui.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -8,50 +48,10 @@
 #include <string>
 #include <vector>
 
-#include "auto_pickup.h"
-#include "avatar.h"
-#include "bionics.h"
-#include "bodypart.h"
-#include "calendar.h"
-#include "cata_utility.h"
-#include "character_id.h"
-#include "character_display.h"
-#include "character_martial_arts.h"
-#include "debug.h"
-#include "enums.h"
-#include "event.h"
-#include "event_bus.h"
-#include "faction.h"
-#include "game.h"
-#include "game_constants.h"
-#include "game_inventory.h"
-#include "item.h"
-#include "line.h"
-#include "magic.h"
-#include "map.h"
-#include "messages.h"
-#include "mission.h"
-#include "monster.h"
-#include "morale_types.h"
-#include "mutation.h"
-#include "npc.h"
-#include "npctrade.h"
-#include "output.h"
-#include "overmap.h"
-#include "overmapbuffer.h"
-#include "pimpl.h"
-#include "player.h"
-#include "player_activity.h"
-#include "pldata.h"
-#include "point.h"
-#include "rng.h"
-#include "string_id.h"
-#include "translations.h"
-#include "ui.h"
-
 static const activity_id ACT_FIND_MOUNT( "ACT_FIND_MOUNT" );
 static const activity_id ACT_MOVE_LOOT( "ACT_MOVE_LOOT" );
 static const activity_id ACT_MULTIPLE_BUTCHER( "ACT_MULTIPLE_BUTCHER" );
+static const activity_id ACT_MULTIPLE_DISSECT( "ACT_MULTIPLE_DISSECT" );
 static const activity_id ACT_MULTIPLE_CHOP_PLANKS( "ACT_MULTIPLE_CHOP_PLANKS" );
 static const activity_id ACT_MULTIPLE_CHOP_TREES( "ACT_MULTIPLE_CHOP_TREES" );
 static const activity_id ACT_MULTIPLE_CONSTRUCTION( "ACT_MULTIPLE_CONSTRUCTION" );
@@ -84,6 +84,9 @@ static const flag_id flag_BIONIC_WEAPON( "BIONIC_WEAPON" );
 static const mtype_id mon_chicken( "mon_chicken" );
 static const mtype_id mon_cow( "mon_cow" );
 static const mtype_id mon_horse( "mon_horse" );
+
+static const trait_id trait_NPC_STATIC_NPC( "NPC_STATIC_NPC" );
+static const trait_id trait_NPC_STARTING_NPC( "NPC_STARTING_NPC" );
 
 struct itype;
 
@@ -195,7 +198,7 @@ void talk_function::buy_cow( npc &p )
 
 void spawn_animal( npc &p, const mtype_id &mon )
 {
-    if( monster *const mon_ptr = g->place_critter_around( mon, p.pos(), 1 ) ) {
+    if( monster *const mon_ptr = g->place_critter_around( mon, p.bub_pos(), 1 ) ) {
         mon_ptr->friendly = -1;
         mon_ptr->add_effect( effect_pet, 1_turns, bodypart_str_id::NULL_ID() );
     } else {
@@ -257,6 +260,11 @@ void talk_function::do_butcher( npc &p )
     p.assign_activity( ACT_MULTIPLE_BUTCHER );
 }
 
+void talk_function::do_dissect( npc &p )
+{
+    p.assign_activity( ACT_MULTIPLE_DISSECT );
+}
+
 void talk_function::do_chop_plank( npc &p )
 {
     p.assign_activity( ACT_MULTIPLE_CHOP_PLANKS );
@@ -292,6 +300,11 @@ void talk_function::revert_activity( npc &p )
     p.revert_after_activity();
 }
 
+void talk_function::do_craft( npc &p )
+{
+    p.do_npc_craft();
+}
+
 void talk_function::goto_location( npc &p )
 {
     int i = 0;
@@ -308,11 +321,11 @@ void talk_function::goto_location( npc &p )
         return;
     }
     if( index == 1 ) {
-        destination = g->u.global_omt_location();
+        destination = g->u.abs_omt_pos();
     }
     p.goal = destination;
-    p.omt_path = overmap_buffer.get_travel_path( p.global_omt_location(), p.goal,
-                 overmap_path_params::for_npc() );
+    p.omt_path = get_overmapbuffer( p.get_dimension() ).get_travel_path(
+                     p.abs_omt_pos(), p.goal, overmap_path_params::for_npc() );
     if( destination == tripoint_abs_omt() || destination == overmap::invalid_tripoint ||
         p.omt_path.empty() ) {
         p.goal = npc::no_goal_point;
@@ -322,7 +335,7 @@ void talk_function::goto_location( npc &p )
     }
     p.set_mission( NPC_MISSION_TRAVELLING );
     p.chatbin.first_topic = "TALK_FRIEND_GUARD";
-    p.guard_pos = tripoint_min;
+    p.guard_pos = tripoint_abs_ms::min();
     p.set_attitude( NPCATT_NULL );
 }
 
@@ -347,7 +360,10 @@ void talk_function::stop_guard( npc &p )
 {
     if( !p.is_player_ally() ) {
         p.set_attitude( NPCATT_NULL );
-        p.set_mission( NPC_MISSION_NULL );
+        // Don't let static NPCs start acting like dynamic NPCs.
+        if( !p.has_trait( trait_NPC_STARTING_NPC ) && !p.has_trait( trait_NPC_STATIC_NPC ) ) {
+            p.set_mission( NPC_MISSION_NULL );
+        }
         return;
     }
     p.set_attitude( NPCATT_FOLLOW );
@@ -358,7 +374,7 @@ void talk_function::stop_guard( npc &p )
     }
     p.chatbin.first_topic = "TALK_FRIEND";
     p.goal = npc::no_goal_point;
-    p.guard_pos = tripoint_min;
+    p.guard_pos = tripoint_abs_ms::min();
 }
 
 void talk_function::wake_up( npc &p )
@@ -369,6 +385,7 @@ void talk_function::wake_up( npc &p )
     p.remove_effect( effect_lying_down );
     p.remove_effect( effect_npc_suspend );
     p.remove_effect( effect_sleep );
+    p.sleep_at_this_pos = std::nullopt;
     // TODO: Get mad at player for waking us up unless we're in danger
 }
 
@@ -428,7 +445,7 @@ void talk_function::bionic_remove( npc &p )
     std::vector<itype_id> bionic_types;
     std::vector<std::string> bionic_names;
     for( const bionic &bio : all_bio ) {
-        if( std::ranges::find( bionic_types, bio.info().itype() ) == bionic_types.end() ) {
+        if( !std::ranges::contains( bionic_types, bio.info().itype() ) ) {
             bionic_types.push_back( bio.info().itype() );
             if( bio.info().itype().is_valid() ) {
                 item *tmp = item::spawn_temporary( bio.id.str(), calendar::start_of_cataclysm );
@@ -483,19 +500,19 @@ void talk_function::give_equipment( npc &p )
     p.add_effect( effect_asked_for_item, 3_hours );
 }
 
-static void give_aid_to( Character &guy )
+static void give_aid_to( Character &you )
 {
-    for( const bodypart_id &bp : guy.get_all_body_parts() ) {
+    for( const bodypart_id &bp : you.get_all_body_parts() ) {
         bodypart_str_id bp_healed = bp->main_part;
-        guy.heal( bp_healed, 5 * rng( 2, 5 ) );
-        if( guy.has_effect( effect_bite, bp_healed ) ) {
-            guy.remove_effect( effect_bite, bp_healed );
+        you.heal( bp_healed, 5 * rng( 2, 5 ) );
+        if( you.has_effect( effect_bite, bp_healed ) ) {
+            you.remove_effect( effect_bite, bp_healed );
         }
-        if( guy.has_effect( effect_bleed, bp_healed ) ) {
-            guy.remove_effect( effect_bleed, bp_healed );
+        if( you.has_effect( effect_bleed, bp_healed ) ) {
+            you.remove_effect( effect_bleed, bp_healed );
         }
-        if( guy.has_effect( effect_infected, bp_healed ) ) {
-            guy.remove_effect( effect_infected, bp_healed );
+        if( you.has_effect( effect_infected, bp_healed ) ) {
+            you.remove_effect( effect_infected, bp_healed );
         }
     }
 }
@@ -517,9 +534,9 @@ void talk_function::give_all_aid( npc &p )
     Character &u = get_player_character();
 
     give_aid_to( get_player_character() );
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.is_walking_with() && rl_dist( guy.pos(), u.pos() ) < PICKUP_RANGE ) {
-            give_aid_to( guy );
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.is_walking_with() && rl_dist( npc_.bub_pos(), u.bub_pos() ) < PICKUP_RANGE ) {
+            give_aid_to( npc_ );
         }
     }
 
@@ -611,8 +628,9 @@ void talk_function::buy_10_logs( npc &p )
     find_params.search_range = { 0, 1 };
     find_params.search_layers = { 0, 0 };
 
-    std::vector<tripoint_abs_omt> places = overmap_buffer.find_all(
-            get_player_character().global_omt_location(), find_params );
+    std::vector<tripoint_abs_omt> places = get_overmapbuffer(
+            get_player_character().get_dimension() ).find_all(
+                    get_player_character().abs_omt_pos(), find_params );
     if( places.empty() ) {
         debugmsg( "Couldn't find %s", "ranch_camp_67" );
         return;
@@ -620,16 +638,16 @@ void talk_function::buy_10_logs( npc &p )
     const auto &cur_om = g->get_cur_om();
     std::vector<tripoint_abs_omt> places_om;
     for( const tripoint_abs_omt &i : places ) {
-        if( &cur_om == overmap_buffer.get_existing_om_global( i ).om ) {
+        if( &cur_om == get_overmapbuffer( get_player_character().get_dimension() ).get_existing_om_global(
+                i ).om ) {
             places_om.push_back( i );
         }
     }
 
     const tripoint_abs_omt site = random_entry( places_om );
-    tinymap bay;
-    bay.load( project_to<coords::sm>( site ), false );
-    bay.spawn_item( point( 7, 15 ), "log", 10 );
-    bay.save();
+    map bay( 2 );
+    bay.load( project_to<coords::sm>( site.xy() ), false );
+    bay.spawn_item( tripoint_bub_ms( 7, 15, site.z() ), "log", 10 );
 
     p.add_effect( effect_currently_busy, 1_days );
     add_msg( m_good, _( "%s drops the logs off in the garage…" ), p.name );
@@ -643,7 +661,8 @@ void talk_function::buy_100_logs( npc &p )
     find_params.search_layers = { 0, 0 };
 
     std::vector<tripoint_abs_omt> places =
-        overmap_buffer.find_all( get_player_character().global_omt_location(), find_params );
+        get_overmapbuffer( get_player_character().get_dimension() ).find_all(
+            get_player_character().abs_omt_pos(), find_params );
     if( places.empty() ) {
         debugmsg( "Couldn't find %s", "ranch_camp_67" );
         return;
@@ -651,16 +670,16 @@ void talk_function::buy_100_logs( npc &p )
     const auto &cur_om = g->get_cur_om();
     std::vector<tripoint_abs_omt> places_om;
     for( auto &i : places ) {
-        if( &cur_om == overmap_buffer.get_existing_om_global( i ).om ) {
+        if( &cur_om == get_overmapbuffer( get_player_character().get_dimension() ).get_existing_om_global(
+                i ).om ) {
             places_om.push_back( i );
         }
     }
 
     const tripoint_abs_omt site = random_entry( places_om );
-    tinymap bay;
-    bay.load( project_to<coords::sm>( site ), false );
-    bay.spawn_item( point( 7, 15 ), "log", 100 );
-    bay.save();
+    map bay( 2 );
+    bay.load( project_to<coords::sm>( site.xy() ), false );
+    bay.spawn_item( tripoint_bub_ms( 7, 15, site.z() ), "log", 100 );
 
     p.add_effect( effect_currently_busy, 7_days );
     add_msg( m_good, _( "%s drops the logs off in the garage…" ), p.name );
@@ -738,10 +757,15 @@ void talk_function::leave( npc &p )
     if( new_solo_fac ) {
         new_solo_fac->known_by_u = true;
     }
-    p.chatbin.first_topic = "TALK_STRANGER_NEUTRAL";
+    p.chatbin.first_topic = "TALK_STRANGER_FRIENDLY";
     p.set_attitude( NPCATT_NULL );
-    p.mission = NPC_MISSION_NULL;
-    p.long_term_goal_action();
+    // Static NPCs should resume remaining static, dynanic NPCs resume acting dynamic.
+    if( p.has_trait( trait_NPC_STARTING_NPC ) || p.has_trait( trait_NPC_STATIC_NPC ) ) {
+        p.mission = NPC_MISSION_GUARD;
+    } else {
+        p.mission = NPC_MISSION_NULL;
+        p.long_term_goal_action();
+    }
 }
 
 void talk_function::stop_following( npc &p )
@@ -772,7 +796,7 @@ void talk_function::drop_stolen_item( npc &p )
             detached_ptr<item> to_drop = elem->detach( );
             to_drop->remove_old_owner();
             to_drop->set_owner( p );
-            here.add_item_or_charges( g->u.pos(), std::move( to_drop ) );
+            here.add_item_or_charges( g->u.bub_pos(), std::move( to_drop ) );
         }
     }
     if( g->u.is_hauling() ) {
@@ -803,7 +827,7 @@ void talk_function::drop_weapon( npc &p )
     if( p.is_hallucination() ) {
         return;
     }
-    get_map().add_item_or_charges( p.pos(), p.remove_primary_weapon() );
+    get_map().add_item_or_charges( p.bub_pos(), p.remove_primary_weapon() );
 }
 
 void talk_function::player_weapon_away( npc &/*p*/ )
@@ -816,7 +840,7 @@ void talk_function::player_weapon_drop( npc &/*p*/ )
     for( item *weapon : g->u.wielded_items() ) {
         const auto ret = g->u.can_unwield( *weapon );
         if( ret.success() ) {
-            get_map().add_item_or_charges( g->u.pos(), g->u.remove_primary_weapon() );
+            get_map().add_item_or_charges( g->u.bub_pos(), g->u.remove_primary_weapon() );
         }
     }
 
@@ -911,12 +935,12 @@ void talk_function::start_training( npc &p )
 npc *pick_follower()
 {
     std::vector<npc *> followers;
-    std::vector<tripoint> locations;
+    std::vector<tripoint_bub_ms> locations;
 
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.is_player_ally() && g->u.sees( guy ) ) {
-            followers.push_back( &guy );
-            locations.push_back( guy.pos() );
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.is_player_ally() && g->u.sees( npc_ ) ) {
+            followers.push_back( &npc_ );
+            locations.push_back( npc_.bub_pos() );
         }
     }
 
@@ -955,9 +979,9 @@ void talk_function::set_npc_pickup( npc &p )
 void talk_function::npc_die( npc &p )
 {
     p.die( nullptr );
-    const shared_ptr_fast<npc> guy = overmap_buffer.find_npc( p.getID() );
-    if( guy && !guy->is_dead() ) {
-        guy->marked_for_death = true;
+    const shared_ptr_fast<npc> npc_ = get_overmapbuffer( p.get_dimension() ).find_npc( p.getID() );
+    if( npc_ && !npc_->is_dead() ) {
+        npc_->marked_for_death = true;
     }
 }
 
@@ -978,4 +1002,9 @@ void talk_function::npc_thankful( npc &p )
 void talk_function::clear_overrides( npc &p )
 {
     p.rules.clear_overrides();
+}
+
+void talk_function::go_to_sleep( npc &p )
+{
+    p.execute_action( "npc_sleep" );
 }

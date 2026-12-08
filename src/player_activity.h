@@ -12,7 +12,7 @@
 #include "activity_speed.h"
 #include "enums.h"
 #include "memory_fast.h"
-#include "point.h"
+#include "math/point.h"
 #include "safe_reference.h"
 #include "type_id.h"
 
@@ -25,6 +25,8 @@ class player;
 class translation;
 class activity_ptr;
 class npc;
+
+auto activity_uses_calendar_duration_progress( const activity_id &id ) -> bool;
 
 class player_activity
 {
@@ -41,7 +43,7 @@ class player_activity
         /** Unlocks the activity, or deletes it if it's already gone. */
         void resolve_active();
 
-        std::vector<npc *> assistants_;
+        std::vector<weak_ptr_fast<npc>> assistants_;
         //Cuz game code is borked
         std::set<int> assistants_ids_;
 
@@ -67,10 +69,10 @@ class player_activity
         std::vector<safe_reference<item>> targets;
         std::vector<int> values;
         std::vector<std::string> str_values;
-        std::vector<tripoint> coords;
-        std::unordered_set<tripoint> coord_set;
+        std::vector<tripoint_abs_ms> coords;
+        std::unordered_set<tripoint_abs_ms> coord_set;
         std::vector<weak_ptr_fast<monster>> monsters;
-        tripoint placement;
+        tripoint_abs_ms placement;
 
         bool no_drink_nearby_for_auto_consume = false;
         bool no_food_nearby_for_auto_consume = false;
@@ -116,7 +118,7 @@ class player_activity
             return moves_left <= 0;
         }
         //Wrapper func to return assistants array properly
-        inline std::vector<npc *> &assistants();
+        std::vector<weak_ptr_fast<npc>> &assistants();
         /*
         * Members to work with activity_actor.
         */
@@ -144,6 +146,12 @@ class player_activity
         bool rooted() const {
             return type != activity_id::NULL_ID() && type->rooted();
         }
+        auto time_skip() const -> bool {
+            return type != activity_id::NULL_ID() && type->time_skip();
+        }
+        auto light_affected() const -> bool {
+            return type != activity_id::NULL_ID() && type->light_affected();
+        }
 
         // Question to ask when the activity is to be stopped,
         // e.g. "Stop doing something?", already translated.
@@ -153,6 +161,14 @@ class player_activity
 
         const translation &get_verb() const {
             return type->verb();
+        }
+
+        float get_rest_amount() const {
+            return type->rest_amount();
+        }
+
+        bool get_suppress_comfort() const {
+            return type->suppress_comfort();
         }
 
         int get_value( size_t index, int def = 0 ) const;
@@ -172,7 +188,7 @@ class player_activity
 
         //Fills assistant vector with applicable assistants
         void get_assistants( const Character &who );
-        static std::vector<npc *> get_assistants( const Character &who, unsigned short max );
+        static std::vector<weak_ptr_fast<npc>> get_assistants( const Character &who, unsigned short max );
 
         /**
          * Helper that returns an activity specific progress message.
@@ -222,5 +238,3 @@ class player_activity
     private:
         std::vector<safe_reference<item>> tools_;
 };
-
-

@@ -41,6 +41,10 @@ units::angle random_direction()
 
 double normal_roll( double mean, double stddev )
 {
+    // std::normal_distribution requires stddev > 0
+    if( stddev <= 0.0 ) {
+        return mean;
+    }
     static std::normal_distribution<double> rng_normal_dist;
     return rng_normal_dist( rng_get_engine(), std::normal_distribution<>::param_type( mean, stddev ) );
 }
@@ -126,14 +130,12 @@ double rng_normal( double lo, double hi )
     }
 
     const double stddev = ( hi - lo ) / 4;
-    if( stddev == 0.0 ) {
-        return hi;
-    }
     double val = normal_roll( ( hi + lo ) / 2, stddev );
     return clamp( val, lo, hi );
 }
 
-cata_default_random_engine &rng_get_engine()
+// Main-thread global engine (default, time-seeded).
+static cata_default_random_engine &main_rng_engine()
 {
     // NOLINTNEXTLINE(cata-determinism)
     static cata_default_random_engine eng(
@@ -141,11 +143,31 @@ cata_default_random_engine &rng_get_engine()
     return eng;
 }
 
+// Per-worker-thread engine.  Inactive (flag=false) on the main thread.
+// NOLINTNEXTLINE(cata-determinism)
+static thread_local bool tl_is_worker = false;
+// NOLINTNEXTLINE(cata-determinism)
+static thread_local cata_default_random_engine tl_worker_engine;
+
+cata_default_random_engine &rng_get_engine()
+{
+    if( tl_is_worker ) {
+        return tl_worker_engine;
+    }
+    return main_rng_engine();
+}
+
 void rng_set_engine_seed( unsigned int seed )
 {
     if( seed != 0 ) {
-        rng_get_engine().seed( seed );
+        main_rng_engine().seed( seed );
     }
+}
+
+void rng_set_worker_seed( unsigned int seed )
+{
+    tl_is_worker = true;
+    tl_worker_engine.seed( seed );
 }
 
 namespace weighted_list_detail

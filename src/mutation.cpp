@@ -1,48 +1,48 @@
 #include "mutation.h"
 
-#include <algorithm>
-#include <cmath>
-#include <algorithm>
-#include <cstdlib>
-#include <iterator>
-#include <memory>
-#include <numeric>
-#include <unordered_set>
-
 #include "avatar_action.h"
 #include "bionics.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "color.h"
 #include "creature.h"
 #include "debug.h"
 #include "effect.h"
+#include "enchantments/enchantment.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
-#include "field_type.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "game.h"
 #include "handle_liquid.h"
 #include "item.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "make_static.h"
-#include "magic_enchantment.h"
-#include "map.h"
+#include "map/field_type.h"
+#include "map/map.h"
+#include "map/mapdata.h"
 #include "map_iterator.h"
-#include "mapdata.h"
 #include "math_defines.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "monster.h"
-#include "omdata.h"
 #include "options.h"
 #include "output.h"
-#include "overmapbuffer.h"
+#include "overmap/omdata.h"
+#include "overmap/overmapbuffer.h"
 #include "player_activity.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "units.h"
 #include "weighted_list.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iterator>
+#include <memory>
+#include <numeric>
+#include <unordered_set>
 
 using TraitSet = std::set<trait_id>;
 
@@ -51,13 +51,9 @@ static const activity_id ACT_TREE_COMMUNION( "ACT_TREE_COMMUNION" );
 static const efftype_id effect_accumulated_mutagen( "accumulated_mutagen" );
 static const efftype_id effect_stunned( "stunned" );
 
-static const trait_id trait_BURROW( "BURROW" );
 static const trait_id trait_CARNIVORE( "CARNIVORE" );
 static const trait_id trait_CHAOTIC_BAD( "CHAOTIC_BAD" );
-static const trait_id trait_DEX_ALPHA( "DEX_ALPHA" );
 static const trait_id trait_GLASSJAW( "GLASSJAW" );
-static const trait_id trait_INT_ALPHA( "INT_ALPHA" );
-static const trait_id trait_INT_SLIME( "INT_SLIME" );
 static const trait_id trait_M_BLOOM( "M_BLOOM" );
 static const trait_id trait_M_BLOSSOMS( "M_BLOSSOMS" );
 static const trait_id trait_M_FERTILE( "M_FERTILE" );
@@ -66,12 +62,15 @@ static const trait_id trait_M_SPORES( "M_SPORES" );
 static const trait_id trait_MUTAGEN_AVOID( "MUTAGEN_AVOID" );
 static const trait_id trait_NAUSEA( "NAUSEA" );
 static const trait_id trait_NOPAIN( "NOPAIN" );
-static const trait_id trait_PER_ALPHA( "PER_ALPHA" );
 static const trait_id trait_ROBUST( "ROBUST" );
 static const trait_id trait_ROOTS2( "ROOTS2" );
 static const trait_id trait_ROOTS3( "ROOTS3" );
 static const trait_id trait_SLIMESPAWNER( "SLIMESPAWNER" );
-static const trait_id trait_STR_ALPHA( "STR_ALPHA" );
+
+static const trait_flag_str_id flag_MALE_EXCLUSIVE( "MALE_EXCLUSIVE" );
+static const trait_flag_str_id flag_FEMALE_EXCLUSIVE( "FEMALE_EXCLUSIVE" );
+static const trait_flag_str_id flag_MALE_PREFERRED( "MALE_PREFERRED" );
+static const trait_flag_str_id flag_FEMALE_PREFERRED( "FEMALE_PREFERRED" );
 static const trait_id trait_THRESH_MARLOSS( "THRESH_MARLOSS" );
 static const trait_id trait_THRESH_MYCUS( "THRESH_MYCUS" );
 static const trait_id trait_TREE_COMMUNION( "TREE_COMMUNION" );
@@ -101,6 +100,26 @@ std::string enum_to_string<mutagen_technique>( mutagen_technique data )
 
 } // namespace io
 
+namespace
+{
+
+auto get_threshold_mutation_for_tier( const mutation_category_id &category_id,
+                                      const size_t tier ) -> trait_id
+{
+    if( !category_id.is_valid() ) {
+        return trait_id::NULL_ID();
+    }
+
+    const auto &threshold_muts = category_id->threshold_muts;
+    if( tier >= threshold_muts.size() ) {
+        return trait_id::NULL_ID();
+    }
+
+    return threshold_muts[tier];
+}
+
+} // namespace
+
 bool Character::has_trait( const trait_id &b ) const
 {
     return my_mutations.contains( b ) || enchantment_cache->get_mutations().contains( b );
@@ -121,6 +140,14 @@ bool Character::has_trait_flag( const trait_flag_str_id &b ) const
     return std::ranges::any_of( cached_mutations,
     [&b]( const mutation_branch * mut ) -> bool {
         return mut->flags.contains( b );
+    } );
+}
+
+bool Character::has_trait_type( const std::string &mut_type ) const
+{
+    return std::ranges::any_of( cached_mutations,
+    [&mut_type]( const mutation_branch * mut ) -> bool {
+        return mut->types.contains( mut_type );
     } );
 }
 
@@ -280,31 +307,6 @@ void Character::mutation_effect( const trait_id &mut )
 {
     if( mut == trait_GLASSJAW ) {
         recalc_hp();
-
-    } else if( mut == trait_STR_ALPHA ) {
-        if( str_max < 16 ) {
-            str_max = 8 + str_max / 2;
-        }
-        apply_mods( mut, true );
-        recalc_hp();
-    } else if( mut == trait_DEX_ALPHA ) {
-        if( dex_max < 16 ) {
-            dex_max = 8 + dex_max / 2;
-        }
-        apply_mods( mut, true );
-    } else if( mut == trait_INT_ALPHA ) {
-        if( int_max < 16 ) {
-            int_max = 8 + int_max / 2;
-        }
-        apply_mods( mut, true );
-    } else if( mut == trait_INT_SLIME ) {
-        int_max *= 2; // Now, can you keep it? :-)
-
-    } else if( mut == trait_PER_ALPHA ) {
-        if( per_max < 16 ) {
-            per_max = 8 + per_max / 2;
-        }
-        apply_mods( mut, true );
     } else {
         apply_mods( mut, true );
     }
@@ -341,10 +343,10 @@ void Character::mutation_effect( const trait_id &mut )
 
                 it->on_takeoff( *this );
                 detached_ptr<item> det = worn.remove( it );
-                get_map().add_item_or_charges( pos(), std::move( det ) );
+                get_map().add_item_or_charges( bub_pos(), std::move( det ) );
             }
 
-            get_map().add_item_or_charges( pos(), std::move( armor ) );
+            get_map().add_item_or_charges( bub_pos(), std::move( armor ) );
         }
         return detached_ptr<item>();
     } );
@@ -354,37 +356,16 @@ void Character::mutation_effect( const trait_id &mut )
     }
 
     on_mutation_gain( mut );
+
+    if( const auto *lcb = mut.obj().lua_callbacks ) {
+        lcb->call_on_gain( *this, mut );
+    }
 }
 
 void Character::mutation_loss_effect( const trait_id &mut )
 {
     if( mut == trait_GLASSJAW ) {
         recalc_hp();
-
-    } else if( mut == trait_STR_ALPHA ) {
-        apply_mods( mut, false );
-        if( str_max < 16 ) {
-            str_max = 2 * ( str_max - 8 );
-        }
-        recalc_hp();
-    } else if( mut == trait_DEX_ALPHA ) {
-        apply_mods( mut, false );
-        if( dex_max < 16 ) {
-            dex_max = 2 * ( dex_max - 8 );
-        }
-    } else if( mut == trait_INT_ALPHA ) {
-        apply_mods( mut, false );
-        if( int_max < 16 ) {
-            int_max = 2 * ( int_max - 8 );
-        }
-    } else if( mut == trait_INT_SLIME ) {
-        int_max /= 2; // In case you have a freak accident with the debug menu ;-)
-
-    } else if( mut == trait_PER_ALPHA ) {
-        apply_mods( mut, false );
-        if( per_max < 16 ) {
-            per_max = 2 * ( per_max - 8 );
-        }
     } else {
         apply_mods( mut, false );
     }
@@ -398,6 +379,10 @@ void Character::mutation_loss_effect( const trait_id &mut )
     }
 
     on_mutation_loss( mut );
+
+    if( const auto *lcb = mut.obj().lua_callbacks ) {
+        lcb->call_on_loss( *this, mut );
+    }
 }
 
 bool Character::has_active_mutation( const trait_id &b ) const
@@ -520,9 +505,14 @@ void Character::activate_mutation( const trait_id &mut )
     mutation_spend_resources( mut );
     tdata.powered = true;
 
+    if( const auto *lcb = mdata.lua_callbacks ) {
+        lcb->call_on_activate( *this, mut );
+    }
+
     if( !mut->enchantments.empty() ) {
         recalculate_enchantment_cache();
     }
+    get_map().invalidate_lightmap_caches();
 
     if( mdata.transform ) {
         const cata::value_ptr<mut_transform> trans = mdata.transform;
@@ -532,15 +522,10 @@ void Character::activate_mutation( const trait_id &mut )
     }
 
     if( mut == trait_WEB_WEAVER ) {
-        g->m.add_field( pos(), fd_web, 1 );
+        g->m.add_field( bub_pos(), fd_web, 1 );
         add_msg_if_player( _( "You start spinning web with your spinnerets!" ) );
-    } else if( mut == trait_BURROW ) {
-        tdata.powered = false;
-        item *burrowing_item = item::spawn_temporary( itype_id( "fake_burrowing" ) );
-        invoke_item( burrowing_item );
-        return;  // handled when the activity finishes
     } else if( mut == trait_SLIMESPAWNER ) {
-        monster *const slime = g->place_critter_around( mtype_id( "mon_player_blob" ), pos(), 1 );
+        monster *const slime = g->place_critter_around( mtype_id( "mon_player_blob" ), bub_pos(), 1 );
         if( !slime ) {
             // Oops, no room to divide!
             add_msg_if_player( m_bad, _( "You focus, but are too hemmed in to birth a new slimespring!" ) );
@@ -582,13 +567,13 @@ void Character::activate_mutation( const trait_id &mut )
         return;
     } else if( mut == trait_TREE_COMMUNION ) {
         tdata.powered = false;
-        if( !overmap_buffer.ter( global_omt_location() ).obj().is_wooded() ) {
+        if( !get_overmapbuffer( get_dimension() ).ter( abs_omt_pos() ).obj().is_wooded() ) {
             add_msg_if_player( m_info, _( "You can only do that in a wooded area." ) );
             return;
         }
         // Check for adjacent trees.
         bool adjacent_tree = false;
-        for( const tripoint &p2 : g->m.points_in_radius( pos(), 1 ) ) {
+        for( const auto &p2 : g->m.points_in_radius( bub_pos(), 1 ) ) {
             if( g->m.has_flag( "TREE", p2 ) ) {
                 adjacent_tree = true;
             }
@@ -648,6 +633,7 @@ void Character::deactivate_mutation( const trait_id &mut )
     // Handle stat changes from deactivation
     apply_mods( mut, false );
     recalc_sight_limits();
+    get_map().invalidate_lightmap_caches();
     const mutation_branch &mdata = mut.obj();
     if( mdata.transform ) {
         const cata::value_ptr<mut_transform> trans = mdata.transform;
@@ -658,6 +644,10 @@ void Character::deactivate_mutation( const trait_id &mut )
     if( !mut->enchantments.empty() ) {
         recalculate_enchantment_cache();
     }
+
+    if( const auto *lcb = mut.obj().lua_callbacks ) {
+        lcb->call_on_deactivate( *this, mut );
+    }
 }
 
 bool Character::mutation_ok( const trait_id &mutation, bool force_good, bool force_bad ) const
@@ -667,6 +657,17 @@ bool Character::mutation_ok( const trait_id &mutation, bool force_good, bool for
     }
     if( mutation_branch::trait_is_blacklisted( mutation ) ) {
         return false;
+    }
+    if( male ) {
+        if( mutation->flags.contains( flag_FEMALE_EXCLUSIVE ) ||
+            mutation->flags.contains( flag_FEMALE_PREFERRED ) ) {
+            return false;
+        }
+    } else {
+        if( mutation->flags.contains( flag_MALE_EXCLUSIVE ) ||
+            mutation->flags.contains( flag_MALE_PREFERRED ) ) {
+            return false;
+        }
     }
     if( has_trait( mutation ) || has_child_flag( mutation ) ) {
         // We already have this mutation or something that replaces it.
@@ -1074,6 +1075,18 @@ void Character::old_mutate()
     }
 }
 
+void Character::mutate_category( const mutation_category_id &cat, const bool cross_thresh )
+{
+    if( !cross_thresh ) {mutate_category( cat ); return;}
+
+    mutate_category( cat );
+    const auto cat_obj = &cat.obj();
+    if( !cat_obj->threshold_muts.empty() ) {
+        const auto max_tier = cat_obj->threshold_muts.size() - 1;
+        test_crossing_threshold( *this, *cat_obj, max_tier );
+    }
+}
+
 void Character::mutate_category( const mutation_category_id &cat )
 {
     // Hacky ID comparison is better than separate hardcoded branch used before
@@ -1163,7 +1176,7 @@ bool Character::mutate_towards( const trait_id &mut )
 
     // Check mutations of the same type - except for the ones we might need for pre-reqs
     for( const auto &consider : same_type ) {
-        if( std::ranges::find( all_prereqs, consider ) == all_prereqs.end() ) {
+        if( !std::ranges::contains( all_prereqs, consider ) ) {
             cancel.push_back( consider );
         }
     }
@@ -1232,10 +1245,23 @@ bool Character::mutate_towards( const trait_id &mut )
         // Profession picks fail silently
         return false;
     }
+    if( male ) {
+        if( mdata.flags.contains( flag_FEMALE_EXCLUSIVE ) ||
+            mdata.flags.contains( flag_FEMALE_PREFERRED ) ) {
+            return false;
+        }
+    } else {
+        if( mdata.flags.contains( flag_MALE_EXCLUSIVE ) ||
+            mdata.flags.contains( flag_MALE_PREFERRED ) ) {
+            return false;
+        }
+    }
 
-    for( auto cat : mdata.category ) {
-        if( has_trait( cat->threshold_muts[tierreq] ) ) {
+    for( const auto &cat : mdata.category ) {
+        const auto threshold_mut = get_threshold_mutation_for_tier( cat, tierreq );
+        if( threshold_mut && has_trait( threshold_mut ) ) {
             has_threshreq = true;
+            break;
         }
     }
 
@@ -1540,10 +1566,10 @@ void Character::remove_child_flag( const trait_id &flag )
     }
 }
 
-static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, bool strong )
+static mutagen_rejection try_reject_mutagen( Character &you, const item &it, bool strong )
 {
-    if( guy.has_trait( trait_MUTAGEN_AVOID ) ) {
-        guy.add_msg_if_player( m_warning,
+    if( you.has_trait( trait_MUTAGEN_AVOID ) ) {
+        you.add_msg_if_player( m_warning,
                                //~ "Uh-uh" is a sound used for "nope", "no", etc.
                                _( "After what happened that last time?  uh-uh.  You're not drinking that chemical stuff." ) );
         return mutagen_rejection::rejected;
@@ -1559,44 +1585,44 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
         return mutagen_rejection::accepted;
     }
 
-    if( guy.has_trait( trait_THRESH_MYCUS ) ) {
-        guy.add_msg_if_player( m_info, _( "This is a contaminant.  We reject it from the Mycus." ) );
-        if( guy.has_trait( trait_M_SPORES ) || guy.has_trait( trait_M_FERTILE ) ||
-            guy.has_trait( trait_M_BLOSSOMS ) || guy.has_trait( trait_M_BLOOM ) ) {
-            guy.add_msg_if_player( m_good, _( "We decontaminate it with spores." ) );
-            g->m.ter_set( guy.pos(), t_fungus );
-            if( guy.is_avatar() ) {
+    if( you.has_trait( trait_THRESH_MYCUS ) ) {
+        you.add_msg_if_player( m_info, _( "This is a contaminant.  We reject it from the Mycus." ) );
+        if( you.has_trait( trait_M_SPORES ) || you.has_trait( trait_M_FERTILE ) ||
+            you.has_trait( trait_M_BLOSSOMS ) || you.has_trait( trait_M_BLOOM ) ) {
+            you.add_msg_if_player( m_good, _( "We decontaminate it with spores." ) );
+            g->m.ter_set( you.bub_pos(), t_fungus );
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male", "Destroyed a harmful invader." ),
                     pgettext( "memorial_female", "Destroyed a harmful invader." ) );
             }
             return mutagen_rejection::destroyed;
         } else {
-            guy.add_msg_if_player( m_bad,
+            you.add_msg_if_player( m_bad,
                                    _( "We must eliminate this contaminant at the earliest opportunity." ) );
             return mutagen_rejection::rejected;
         }
     }
 
-    if( guy.has_trait( trait_THRESH_MARLOSS ) ) {
-        guy.add_msg_player_or_npc( m_warning,
+    if( you.has_trait( trait_THRESH_MARLOSS ) ) {
+        you.add_msg_player_or_npc( m_warning,
                                    _( "The %s sears your insides white-hot, and you collapse to the ground!" ),
                                    _( "<npcname> writhes in agony and collapses to the ground!" ),
                                    it.tname() );
-        guy.vomit();
-        guy.mod_pain( 35 + ( strong ? 20 : 0 ) );
+        you.vomit();
+        you.mod_pain( 35 + ( strong ? 20 : 0 ) );
         // Lose a significant amount of HP, probably about 25-33%
-        guy.hurtall( rng( 20, 35 ) + ( strong ? 10 : 0 ), nullptr );
+        you.hurtall( rng( 20, 35 ) + ( strong ? 10 : 0 ), nullptr );
         // Hope you were eating someplace safe.  Mycus v. Goo in your guts is no joke.
-        guy.fall_asleep( 5_hours - 1_minutes * ( guy.int_cur + ( strong ? 100 : 0 ) ) );
-        guy.set_mutation( trait_MUTAGEN_AVOID );
+        you.fall_asleep( 5_hours - 1_minutes * ( you.int_cur + ( strong ? 100 : 0 ) ) );
+        you.set_mutation( trait_MUTAGEN_AVOID );
         // Injected mutagen purges marloss, ingested doesn't
         if( strong ) {
-            guy.unset_mutation( trait_THRESH_MARLOSS );
-            guy.add_msg_if_player( m_warning,
+            you.unset_mutation( trait_THRESH_MARLOSS );
+            you.add_msg_if_player( m_warning,
                                    _( "It was probably that marloss -- how did you know to call it \"marloss\" anyway?" ) );
-            guy.add_msg_if_player( m_warning, _( "Best to stay clear of that alien crap in future." ) );
-            if( guy.is_avatar() ) {
+            you.add_msg_if_player( m_warning, _( "Best to stay clear of that alien crap in future." ) );
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male",
                               "Burned out a particularly nasty fungal infestation." ),
@@ -1604,10 +1630,10 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
                               "Burned out a particularly nasty fungal infestation." ) );
             }
         } else {
-            guy.add_msg_if_player( m_warning,
+            you.add_msg_if_player( m_warning,
                                    _( "That was some toxic %s!  Let's stick with Marloss next time, that's safe." ),
                                    it.tname() );
-            if( guy.is_avatar() ) {
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male", "Suffered a toxic marloss/mutagen reaction." ),
                     pgettext( "memorial_female", "Suffered a toxic marloss/mutagen reaction." ) );
@@ -1620,11 +1646,11 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
     return mutagen_rejection::accepted;
 }
 
-mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool strong,
+mutagen_attempt mutagen_common_checks( Character &you, const item &it, bool strong,
                                        const mutagen_technique technique )
 {
-    g->events().send<event_type::administers_mutagen>( guy.getID(), technique );
-    mutagen_rejection status = try_reject_mutagen( guy, it, strong );
+    g->events().send<event_type::administers_mutagen>( you.getID(), technique );
+    mutagen_rejection status = try_reject_mutagen( you, it, strong );
     if( status == mutagen_rejection::rejected ) {
         return mutagen_attempt( false, 0 );
     }
@@ -1635,39 +1661,57 @@ mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool stro
     return mutagen_attempt( true, 0 );
 }
 
-void test_crossing_threshold( Character &guy, const mutation_category_trait &m_category,
+void test_crossing_threshold( Character &you, const mutation_category_trait &m_category,
                               const unsigned short tier )
 {
     // Can't cross the same tier threshold multiple times
-    if( guy.thresh_tier >= tier ) {
-        return;
+    if( you.thresh_tier >= tier ) {
+        // Check for the incredibly stupid scenario where the player somehow has a tier but not any actual thresholds
+        // Mostly an issue with debug quit and similar scenarios
+        if( you.crossed_threshold() ) {
+            return;
+        } else {
+            // The character does not have a threshold mutation but has a tier greater than 0
+            // This must be a bug, reset their threshold information
+            you.thresh_tier = 0;
+            you.thresh_category = mutation_category_id::NULL_ID();
+        }
     }
 
     // No skipping tiers
-    if( guy.thresh_tier < tier - 1 ) {
-        test_crossing_threshold( guy, m_category, tier - 1 );
+    if( you.thresh_tier < tier - 1 ) {
+        test_crossing_threshold( you, m_category, tier - 1 );
         return;
     }
 
     // If there is no threshold for this category at this tier, don't check it
     const std::vector<trait_id> &mutation_thresh = m_category.threshold_muts;
-    if( mutation_thresh.size() < tier + 1 ) {
+    if( mutation_thresh.size() <= static_cast<std::vector<trait_id>::size_type>( tier ) ) {
         return;
     }
 
     mutation_category_id mutation_category = m_category.id;
     // If you've already passed a threshold, you can't get a different tree's threshold
-    if( ( guy.thresh_tier > 0 ) && ( guy.thresh_category != mutation_category ) ) {
-        return;
+    if( ( you.thresh_tier > 0 ) && ( you.thresh_category != mutation_category ) ) {
+        // Check for the incredibly stupid scenario where the player somehow has a tier but not any actual thresholds
+        // Mostly an issue with debug quit and similar scenarios
+        if( you.crossed_threshold() ) {
+            return;
+        } else {
+            // The character does not have a threshold mutation but has a tier greater than 0
+            // This must be a bug, reset their threshold information
+            you.thresh_tier = 0;
+            you.thresh_category = mutation_category_id::NULL_ID();
+        }
     }
 
     int total = 0;
     for( const auto &iter : mutation_category_trait::get_all() ) {
-        total += guy.mutation_category_level[ iter.first ];
+        total += you.mutation_category_level[ iter.first ];
     }
     // Threshold-breaching
-    const mutation_category_id &primary = guy.get_highest_category();
-    int breach_power = guy.mutation_category_level[primary];
+    const mutation_category_id &primary = you.get_highest_category();
+    int breach_power = you.mutation_category_level[primary];
     // Only if you were pushing for more in your primary category.
     // You wanted to be more like it and less human.
     // That said, you're required to have hit third-stage dreams first.
@@ -1683,36 +1727,36 @@ void test_crossing_threshold( Character &guy, const mutation_category_trait &m_c
         }
         int breacher = breach_power + booster;
         if( x_in_y( breacher, total ) ) {
-            guy.add_msg_if_player( m_good,
+            you.add_msg_if_player( m_good,
                                    _( "Something strains mightily for a moment… and then… you're… FREE!" ) );
-            guy.set_mutation( mutation_thresh[tier] );
-            g->events().send<event_type::crosses_mutation_threshold>( guy.getID(), m_category.id );
-            guy.thresh_category = mutation_category; // Set the mutation category for the character
-            guy.thresh_tier++; // Increment mutation tier, since this should always be + 1 tier
+            you.set_mutation( mutation_thresh[tier] );
+            g->events().send<event_type::crosses_mutation_threshold>( you.getID(), m_category.id );
+            you.thresh_category = mutation_category; // Set the mutation category for the character
+            you.thresh_tier++; // Increment mutation tier, since this should always be + 1 tier
             // Manually removing Carnivore, since it tends to creep in
             // This is because carnivore is a prerequisite for the
             // predator-style post-threshold mutations.
             if( mutation_category == mutation_category_id( "URSINE" ) &&
-                guy.has_trait( trait_CARNIVORE ) ) {
-                guy.unset_mutation( trait_CARNIVORE );
-                guy.add_msg_if_player( _( "Your appetite for blood fades." ) );
+                you.has_trait( trait_CARNIVORE ) ) {
+                you.unset_mutation( trait_CARNIVORE );
+                you.add_msg_if_player( _( "Your appetite for blood fades." ) );
             }
         }
-    } else if( guy.has_trait( trait_NOPAIN ) ) {
+    } else if( you.has_trait( trait_NOPAIN ) ) {
         // With additional tiers of threshold, this is now possible to actually hit
-        guy.add_msg_if_player( m_bad, _( "You feel extremely disappointed as nothing happens." ) );
+        you.add_msg_if_player( m_bad, _( "You feel extremely disappointed as nothing happens." ) );
     } else if( breach_power > 100 ) {
-        guy.add_msg_if_player( m_bad, _( "You stagger with a piercing headache!" ) );
-        guy.mod_pain_noresist( 8 );
-        guy.add_effect( effect_stunned, rng( 3_turns, 5_turns ) );
+        you.add_msg_if_player( m_bad, _( "You stagger with a piercing headache!" ) );
+        you.mod_pain_noresist( 8 );
+        you.add_effect( effect_stunned, rng( 3_turns, 5_turns ) );
     } else if( breach_power > 80 ) {
-        guy.add_msg_if_player( m_bad,
+        you.add_msg_if_player( m_bad,
                                _( "Your head throbs with memories of your life, before all this…" ) );
-        guy.mod_pain_noresist( 6 );
-        guy.add_effect( effect_stunned, rng( 2_turns, 4_turns ) );
+        you.mod_pain_noresist( 6 );
+        you.add_effect( effect_stunned, rng( 2_turns, 4_turns ) );
     } else if( breach_power > 60 ) {
-        guy.add_msg_if_player( m_bad, _( "Images of your past life flash before you." ) );
-        guy.add_effect( effect_stunned, rng( 2_turns, 3_turns ) );
+        you.add_msg_if_player( m_bad, _( "Images of your past life flash before you." ) );
+        you.add_effect( effect_stunned, rng( 2_turns, 3_turns ) );
     }
 }
 
@@ -1744,7 +1788,7 @@ bool are_same_type_traits( const trait_id &trait_a, const trait_id &trait_b )
 
 bool contains_trait( std::vector<string_id<mutation_branch>> traits, const trait_id &trait )
 {
-    return std::ranges::find( traits, trait ) != traits.end();
+    return std::ranges::contains( traits, trait );
 }
 
 bool can_use_mutation( const trait_id &mut, const Character &character )
@@ -1838,4 +1882,13 @@ std::string Character::visible_mutations( const int visibility_cap ) const
         return std::string();
     } );
     return trait_str;
+}
+
+std::vector<trait_id> mutation_category_trait::get_mutations( ) const
+{
+    auto it = mutations_category.find( id );
+    if( it != mutations_category.end() ) {
+        return it->second;
+    }
+    return std::vector<trait_id>();
 }

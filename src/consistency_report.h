@@ -3,7 +3,7 @@
 #include <vector>
 #include <string>
 
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 /**
  * Helper class for aggregating warnings reported during

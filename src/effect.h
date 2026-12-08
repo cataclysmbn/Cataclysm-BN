@@ -3,11 +3,12 @@
 #include <set>
 #include <string>
 #include <tuple>
+#include <unordered_set>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua_sol_fwd.h"
 #include "catalua_type_operators.h"
@@ -64,8 +65,6 @@ struct caused_effect {
         bodypart_str_id bp = bodypart_str_id::NULL_ID();
         bool inherit_body_part = true;
 
-        void load_decay( const JsonObject &jo );
-
         auto tie() const {
             return std::tie( type, intensity_requirement, allow_on_decay, allow_on_remove,
                              duration, inherit_duration, intensity, inherit_intensity );
@@ -74,7 +73,6 @@ struct caused_effect {
         bool operator==( const caused_effect &rhs ) const {
             return tie() == rhs.tie();
         }
-    private:
         void load( const JsonObject &jo );
 };
 
@@ -91,8 +89,6 @@ class effect_type
         effect_type() = default;
 
         efftype_id id;
-
-        /** For generic_factory compatibility */
         bool was_loaded = false;
 
         /**
@@ -154,16 +150,12 @@ class effect_type
 
         /** Loading helper functions */
         bool load_mod_data( const JsonObject &jo, const std::string &member );
-        bool load_miss_msgs( const JsonObject &jo, const std::string &member );
-        bool load_decay_msgs( const JsonObject &jo, const std::string &member );
 
         /** Registers the effect in the global map */
         static void register_ma_buff_effect( const effect_type &eff );
 
         /** Check if the effect type has the specified flag */
         bool has_flag( const flag_id &flag ) const;
-
-        static void check_consistency();
 
         LUA_TYPE_OPS( effect_type, id );
 
@@ -229,8 +221,18 @@ class effect_type
         std::vector<caused_effect> effects_on_remove;
 
         /** Key tuple order is:("base_mods"/"scaling_mods", reduced: bool, type of mod: "STR", desired argument: "tick") */
+        std::unordered_set<std::string> mod_data_types;
         std::unordered_map <
         std::tuple<std::string, bool, std::string, std::string>, double, cata::tuple_hash > mod_data;
+
+        std::vector<enchantment> base_enchantments;
+        std::vector<enchantment> scaling_enchantments;
+    public:
+        void load( const JsonObject &jo, const std::string &src );
+
+        void check() const;
+
+        static auto get_all() -> const std::vector<effect_type> &;
 };
 
 class effect
@@ -382,6 +384,7 @@ class effect
         /** Create a set of effects that should replace this one when it is removed prematurely. */
         std::vector<effect> create_removal_effects() const;
 
+        std::vector<enchantment> get_enchantments() const;
         /** Returns the effect's matching effect_type id. */
         const efftype_id &get_id() const {
             return eff_type->id;

@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "json.h"
 #include "lua_table_wrapper.h"
 

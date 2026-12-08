@@ -111,7 +111,7 @@
     "id": "map_extra_drugdeal",
     "entries": [
       { "distribution": [ { "group": "baddrugs", "prob": 75 }, { "group": "meth_ingredients", "prob": 25 } ], "prob": 50 },
-      { "group": "drugdealer", "prob": 100 },
+      { "group": "drugdealer", "prob": 75 },
       { "group": "default_zombie_clothes" },
       {
         "distribution": [ { "item": "bandana", "damage": [ 1, 4 ], "prob": 50 }, { "item": "bandana_head", "damage": [ 1, 4 ], "prob": 25 } ],
@@ -153,12 +153,29 @@
     "type": "item_group",
     "subtype": "distribution",
     "id": "map_extra_casings",
-    "entries": [ { "item": "rag_bloody" }, { "item": "cigar_butt" }, { "item": "cig_butt" }, { "item": "can_drink_unsealed" } ]
+    "entries": [
+      { "item": "rag_bloody", "prob": 25 },
+      { "item": "cigar_butt", "prob": 25 },
+      { "item": "cig_butt", "prob": 25 },
+      { "item": "can_drink_unsealed", "prob": 25 },
+      { "item": "105mm_casing", "prob": 2 },
+      { "item": "120mm_case_base", "prob": 3 }
+    ]
   },
   {
     "type": "item_group",
     "id": "mass_grave_casings",
-    "items": [ [ "223_casing", 60 ], [ "308_casing", 20 ], [ "shot_hull", 20 ] ]
+    "items": [ [ "9mm_casing", 10 ], [ "223_casing", 50 ], [ "308_casing", 20 ], [ "shot_hull", 20 ] ]
+  },
+  {
+    "type": "item_group",
+    "id": "drug_deal_gang_casings",
+    "items": [ [ "9mm_casing", 50 ], [ "22_casing", 20 ], [ "shot_hull", 10 ] ]
+  },
+  {
+    "type": "item_group",
+    "id": "drug_deal_cop_casings",
+    "items": [ [ "9mm_casing", 50 ], [ "223_casing", 40 ], [ "45_casing", 20 ], [ "shot_hull", 20 ] ]
   },
   {
     "type": "item_group",

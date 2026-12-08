@@ -11,18 +11,18 @@
 #include <set>
 #include <vector>
 
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "cata_utility.h"
 #include "color.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "fstream_utils.h"
 #include "item_factory.h"
 #include "iuse.h"
 #include "json.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
@@ -577,10 +577,26 @@ static const std::array<artifact_armor_form_datum, NUM_ARMORMODS> artifact_armor
     }
 };
 static const std::array<std::string, 20> artifact_adj = { {
-        translate_marker( "Forbidden" ), translate_marker( "Unknowable" ), translate_marker( "Forgotten" ), translate_marker( "Hideous" ), translate_marker( "Eldritch" ),
-        translate_marker( "Gelatinous" ), translate_marker( "Ancient" ), translate_marker( "Cursed" ), translate_marker( "Bloody" ), translate_marker( "Undying" ),
-        translate_marker( "Shadowy" ), translate_marker( "Silent" ), translate_marker( "Cyclopean" ), translate_marker( "Fungal" ), translate_marker( "Unspeakable" ),
-        translate_marker( "Antediluvian" ), translate_marker( "Frigid" ), translate_marker( "Shattered" ), translate_marker( "Sleeping" ), translate_marker( "Repellent" )
+        translate_marker_context( "artifact adjective", "Forbidden" ),
+        translate_marker_context( "artifact adjective", "Unknowable" ),
+        translate_marker_context( "artifact adjective", "Forgotten" ),
+        translate_marker_context( "artifact adjective", "Hideous" ),
+        translate_marker_context( "artifact adjective", "Eldritch" ),
+        translate_marker_context( "artifact adjective", "Gelatinous" ),
+        translate_marker_context( "artifact adjective", "Ancient" ),
+        translate_marker_context( "artifact adjective", "Cursed" ),
+        translate_marker_context( "artifact adjective", "Bloody" ),
+        translate_marker_context( "artifact adjective", "Undying" ),
+        translate_marker_context( "artifact adjective", "Shadowy" ),
+        translate_marker_context( "artifact adjective", "Silent" ),
+        translate_marker_context( "artifact adjective", "Cyclopean" ),
+        translate_marker_context( "artifact adjective", "Fungal" ),
+        translate_marker_context( "artifact adjective", "Unspeakable" ),
+        translate_marker_context( "artifact adjective", "Antediluvian" ),
+        translate_marker_context( "artifact adjective", "Frigid" ),
+        translate_marker_context( "artifact adjective", "Shattered" ),
+        translate_marker_context( "artifact adjective", "Sleeping" ),
+        translate_marker_context( "artifact adjective", "Repellent" )
     }
 };
 static const std::array<std::string, 20> artifact_noun = { {
@@ -1097,7 +1113,7 @@ std::vector<art_effect_active> fill_bad_active()
 std::string artifact_name( const std::string &type )
 {
     const std::string noun = _( random_entry_ref( artifact_noun ) );
-    const std::string adj = _( random_entry_ref( artifact_adj ) );
+    const auto adj = pgettext( "artifact adjective", random_entry_ref( artifact_adj ).c_str() );
     std::string ret = string_format( noun, adj );
     ret = string_format( pgettext( "artifact name (type, noun)", "%1$s of %2$s" ), type, ret );
     return ret;
@@ -1152,8 +1168,8 @@ void it_artifact_tool::deserialize( const JsonObject &jo )
             materials.emplace_back( id );
         }
     }
-    volume = jo.get_int( "volume" ) * units::legacy_volume_factor;
-    weight = units::from_gram<std::int64_t>( jo.get_int( "weight" ) );
+    assign( jo, "volume", volume, false );
+    assign( jo, "weight", weight, false );
     melee[DT_BASH] = jo.get_int( "melee_dam" );
     melee[DT_CUT] = jo.get_int( "melee_cut" );
     m_to_hit = jo.get_int( "m_to_hit" );
@@ -1262,8 +1278,8 @@ void it_artifact_armor::deserialize( const JsonObject &jo )
             materials.emplace_back( id );
         }
     }
-    volume = jo.get_int( "volume" ) * units::legacy_volume_factor;
-    weight = units::from_gram<std::int64_t>( jo.get_int( "weight" ) );
+    assign( jo, "volume", volume, false );
+    assign( jo, "weight", weight, false );
     melee[DT_BASH] = jo.get_int( "melee_dam" );
     melee[DT_CUT] = jo.get_int( "melee_cut" );
     m_to_hit = jo.get_int( "m_to_hit" );
@@ -1278,7 +1294,7 @@ void it_artifact_armor::deserialize( const JsonObject &jo )
     armor->thickness = jo.get_int( "material_thickness" );
     armor->env_resist = jo.get_int( "env_resist" );
     armor->warmth = jo.get_int( "warmth" );
-    armor->storage = jo.get_int( "storage" ) * units::legacy_volume_factor;
+    assign( jo, "storage", armor->storage, false );
 
     for( const int entry : jo.get_array( "effects_worn" ) ) {
         artifact->effects_worn.push_back( static_cast<art_effect_passive>( entry ) );
@@ -1333,15 +1349,15 @@ void it_artifact_tool::serialize( JsonOut &json ) const
     json.member( "description", description.translated() );
     json.member( "sym", sym );
     json.member( "color", color );
-    json.member( "price", units::to_cent( price ) );
+    json.member( "price", price );
     json.member( "materials" );
     json.start_array();
     for( const material_id &mat : materials ) {
         json.write( mat );
     }
     json.end_array();
-    json.member( "volume", volume / units::legacy_volume_factor );
-    json.member( "weight", to_gram( weight ) );
+    json.member( "volume", volume );
+    json.member( "weight", weight );
 
     json.member( "melee_dam", melee[DT_BASH] );
     json.member( "melee_cut", melee[DT_CUT] );
@@ -1390,15 +1406,15 @@ void it_artifact_armor::serialize( JsonOut &json ) const
     json.member( "description", description.translated() );
     json.member( "sym", sym );
     json.member( "color", color );
-    json.member( "price", units::to_cent( price ) );
+    json.member( "price", price );
     json.member( "materials" );
     json.start_array();
     for( const material_id &mat : materials ) {
         json.write( mat );
     }
     json.end_array();
-    json.member( "volume", volume / units::legacy_volume_factor );
-    json.member( "weight", to_gram( weight ) );
+    json.member( "volume", volume );
+    json.member( "weight", weight );
 
     json.member( "melee_dam", melee[DT_BASH] );
     json.member( "melee_cut", melee[DT_CUT] );
@@ -1419,7 +1435,7 @@ void it_artifact_armor::serialize( JsonOut &json ) const
     json.member( "material_thickness", armor->thickness );
     json.member( "env_resist", armor->env_resist );
     json.member( "warmth", armor->warmth );
-    json.member( "storage", armor->storage / units::legacy_volume_factor );
+    json.member( "storage", armor->storage );
 
     // artifact data
     serialize_enum_vector_as_int( json, "effects_worn", artifact->effects_worn );

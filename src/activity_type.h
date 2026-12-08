@@ -4,7 +4,8 @@
 #include <optional>
 
 #include "catalua_type_operators.h"
-#include "string_id.h"
+#include "enum_traits.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "character_stat.h"
 #include "type_id.h"
@@ -13,12 +14,25 @@ class JsonObject;
 class activity_type;
 class player;
 class player_activity;
-
 using activity_id = string_id<activity_type>;
 
 /** @relates string_id */
 template<>
 const activity_type &string_id<activity_type>::obj() const;
+
+/** Controls which (if any) performance-bubble shrink applies while this activity is running. */
+enum class activity_bubble_effect : int {
+    none,      ///< No bubble resize (default).
+    mobile,    ///< Shrink to ACTIVITY_MOBILE_BUBBLE_SIZE (player is moving/working).
+    idle,      ///< Shrink to ACTIVITY_IDLE_BUBBLE_SIZE (player is stationary/waiting).
+    last,
+};
+
+template<>
+struct enum_traits<activity_bubble_effect> {
+    static constexpr activity_bubble_effect last = activity_bubble_effect::last;
+};
+
 
 
 template<typename T>
@@ -68,6 +82,7 @@ class activity_type
         bool refuel_fires = false;
         bool auto_needs = false;
         bool special_ = false;
+        bool time_skip_ = false;
         bool complex_moves_ = false;
         bool bench_affected_ = false;
         bool light_affected_ = false;
@@ -79,6 +94,9 @@ class activity_type
         bool morale_blocked_ = false;
         bool verbose_tooltip_ = true;
         unsigned short max_assistants_ = 0;
+        float rest_amount_ = 0.0f;
+        bool suppress_comfort_lines_ = false;
+        activity_bubble_effect bubble_effect_ = activity_bubble_effect::none;
 
     public:
         std::vector<activity_req<character_stat>> stats;
@@ -112,6 +130,10 @@ class activity_type
         inline bool special() const {
             return special_;
         }
+        /// Whether a skip window may run this activity, see game::can_activity_fixed_window_skip.
+        auto time_skip() const -> bool {
+            return time_skip_;
+        }
         inline bool complex_moves() const {
             return complex_moves_;
         }
@@ -144,6 +166,15 @@ class activity_type
         }
         inline bool verbose_tooltip() const {
             return verbose_tooltip_;
+        }
+        inline float rest_amount() const {
+            return rest_amount_;
+        }
+        inline bool suppress_comfort() const {
+            return suppress_comfort_lines_;
+        }
+        inline activity_bubble_effect bubble_effect() const {
+            return bubble_effect_;
         }
 
         inline unsigned short max_assistants() const {

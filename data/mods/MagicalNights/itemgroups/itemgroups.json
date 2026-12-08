@@ -60,9 +60,19 @@
       { "group": "spellbook_loot_1", "prob": 60 },
       { "group": "spell_scroll_tier_0", "prob": 80 },
       { "group": "spell_scroll_tier_1", "prob": 60 },
-      { "group": "spell_scroll_tier_2", "prob": 30 },
       { "group": "magic_recipe_basic", "prob": 50 },
-      { "group": "magic_recipe_advanced", "prob": 15 }
+      { "group": "magic_recipe_advanced", "prob": 10 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "magic_shop_rare_books",
+    "items": [
+      { "group": "spellbook_loot_2", "prob": 60 },
+      { "group": "spell_scroll_tier_2", "prob": 60 },
+      { "group": "spell_scroll_tier_3", "prob": 20 },
+      { "group": "magic_recipe_advanced", "prob": 50 },
+      { "group": "dragon_books", "prob": 20 }
     ]
   },
   {
@@ -1012,5 +1022,42 @@
     "type": "item_group",
     "id": "forest_tomb_spellbook",
     "items": [ [ "summon_undead_spellbook", 100 ] ]
+  },
+  {
+    "type": "item_group",
+    "id": "NC_BANDIT_LEADER_bashing",
+    "subtype": "distribution",
+    "ammo": 100,
+    "entries": [
+      { "item": "warhammer_plus_one", "prob": 1 },
+      { "item": "warhammer_plus_two", "prob": 1 },
+      { "item": "mace_plus_one", "prob": 1 },
+      { "item": "mace_plus_two", "prob": 1 },
+      { "item": "morningstar_plus_one", "prob": 1 },
+      { "item": "morningstar_plus_two", "prob": 1 },
+      { "item": "lucerne_plus_one", "prob": 1 },
+      { "item": "lucerne_plus_two", "prob": 1 },
+      { "item": "mjolnir", "prob": 1 },
+      { "item": "gaul_maraz", "prob": 1 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "NC_BANDIT_LEADER_cutting",
+    "subtype": "distribution",
+    "ammo": 100,
+    "entries": [
+      { "item": "nodachi_plus_one", "prob": 2 },
+      { "item": "nodachi_plus_two", "prob": 3 },
+      { "item": "zweihander_plus_one", "prob": 2 },
+      { "item": "zweihander_plus_two", "prob": 3 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "NC_BANDIT_LEADER_stabbing",
+    "subtype": "distribution",
+    "ammo": 100,
+    "entries": [ { "item": "estoc_plus_one", "prob": 2 }, { "item": "estoc_plus_two", "prob": 3 } ]
   }
 ]

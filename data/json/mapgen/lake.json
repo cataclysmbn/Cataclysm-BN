@@ -33,6 +33,21 @@
   {
     "type": "mapgen",
     "method": "json",
+    "om_terrain": [ "cargo_ship_surface" ],
+    "object": {
+      "fill_ter": "t_water_dp",
+      "place_nested": [ { "chunks": [ [ "null", 25 ], [ "lakesurface_debris", 25 ], [ "lakesurface_buoy_spawn", 50 ] ], "x": 0, "y": 0 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "om_terrain": [ "lake_lab_surface" ],
+    "object": { "fill_ter": "t_water_dp", "place_nested": [ { "chunks": [ [ "lakesurface_buoy_spawn", 100 ] ], "x": 0, "y": 0 } ] }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
     "om_terrain": [ "river_center" ],
     "//": "not lake stuff, but seemed like this would be the best spot for this definition",
     "object": {
@@ -89,7 +104,8 @@
             [ "lakebed_12x12_hot_spring", 1 ],
             [ "lakebed_12x12_debris", 1 ],
             [ "lakebed_12x12_toxic_waste_dump", 1 ],
-            [ "lakebed_12x12_safes", 1 ]
+            [ "lakebed_12x12_safes", 1 ],
+            [ "lakebed_12x12_sunken_corpses", 1 ]
           ],
           "x": [ 1, 11 ],
           "y": [ 1, 11 ]
@@ -181,6 +197,17 @@
   {
     "type": "mapgen",
     "method": "json",
+    "nested_mapgen_id": "lakesurface_buoy_spawn",
+    "//": "Spawns specifically a navigational buoy, for sunken cargo ships and underwater labs.",
+    "object": {
+      "mapgensize": [ 24, 24 ],
+      "rotation": [ 0, 3 ],
+      "place_vehicles": [ { "vehicle": "buoy_navigation", "x": [ 11, 12 ], "y": [ 11, 12 ], "rotation": [ 0, 90, 180, 270 ], "chance": 100 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
     "nested_mapgen_id": "lakebed_12x12_pests",
     "//": "A group of underwater enemies",
     "object": {
@@ -203,6 +230,17 @@
         { "chunks": [ "null", "lakebed_1x1_safe" ], "x": [ 0, 11 ], "y": [ 0, 11 ] },
         { "chunks": [ "null", "lakebed_1x1_safe" ], "x": [ 0, 11 ], "y": [ 0, 11 ] }
       ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "lakebed_12x12_sunken_corpses",
+    "//": "Weighted-down bodies dumped into the lake",
+    "object": {
+      "mapgensize": [ 12, 12 ],
+      "rotation": [ 0, 3 ],
+      "place_items": [ { "item": "lakebed_sunken_corpse", "x": [ 2, 11 ], "y": [ 2, 11 ], "chance": 75, "repeat": [ 2, 6 ] } ]
     }
   },
   {

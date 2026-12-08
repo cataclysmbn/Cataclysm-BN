@@ -6,22 +6,28 @@
 #include <memory>
 #include <unordered_set>
 
-#include "assign.h"
+#include "action_time_scale.h"
+#include "utils/assign.h"
 #include "color.h"
 #include "debug.h"
+#include "enchantments/enchantment.h"
+#include "enchantments/enchantment_reader.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
+#include "generic_readers.h"
 #include "json.h"
 #include "lua_table_wrapper.h"
 #include "messages.h"
 #include "output.h"
+#include "profile.h"
 #include "player.h"
 #include "rng.h"
 #include "schema.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "units.h"
 #include "units_serde.h"
+#include "type_id_implement.h"
 
 static const efftype_id effect_bandaged( "bandaged" );
 static const efftype_id effect_beartrap( "beartrap" );
@@ -44,36 +50,18 @@ static const trait_id trait_VEGETARIAN( "VEGETARIAN" );
 
 namespace
 {
-std::map<efftype_id, effect_type> effect_types;
+generic_factory<effect_type> all_effect_types( "Effect Types", "effect_type" );
 } // namespace
 
-/** @relates string_id */
-template<>
-const effect_type &string_id<effect_type>::obj() const
-{
-    const auto iter = effect_types.find( *this );
-    if( iter == effect_types.end() ) {
-        debugmsg( "invalid effect type id %s", c_str() );
-        static const effect_type dummy{};
-        return dummy;
-    }
-    return iter->second;
-}
-
-/** @relates string_id */
-template<>
-bool string_id<effect_type>::is_valid() const
-{
-    return effect_types.contains( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( effect_type, all_effect_types );
 
 std::vector<efftype_id> find_all_effect_types()
 {
     std::vector<efftype_id> all;
-    all.reserve( effect_types.size() );
-    std::ranges::transform( effect_types, std::back_inserter( all ),
-    []( const std::pair<efftype_id, effect_type> &pr ) {
-        return pr.first;
+    all.reserve( all_effect_types.size() );
+    std::ranges::transform( effect_type::get_all(), std::back_inserter( all ),
+    []( const effect_type & eff ) {
+        return eff.id;
     } );
     return all;
 }
@@ -230,12 +218,14 @@ static void extract_effect(
     const JsonObject &j,
     std::unordered_map<std::tuple<std::string, bool, std::string, std::string>, double,
     cata::tuple_hash> &data,
+    std::unordered_set<std::string> &data_cache,
     const std::string &mod_type, const std::string &data_key, const std::string &type_key,
     const std::string &arg_key )
 {
     double val = 0;
     double reduced_val = 0;
     if( j.has_member( mod_type ) ) {
+        data_cache.insert( type_key );
         JsonArray jsarr = j.get_array( mod_type );
         val = jsarr.get_float( 0 );
         // If a second value exists use it, else reduced_val = val.
@@ -260,159 +250,171 @@ bool effect_type::load_mod_data( const JsonObject &jo, const std::string &member
         JsonObject j = jo.get_object( member );
 
         // Stats first
-        //                          json field                  type key    arg key
-        extract_effect( j, mod_data, "str_mod",          member, "STR",      "min" );
-        extract_effect( j, mod_data, "dex_mod",          member, "DEX",      "min" );
-        extract_effect( j, mod_data, "per_mod",          member, "PER",      "min" );
-        extract_effect( j, mod_data, "int_mod",          member, "INT",      "min" );
-        extract_effect( j, mod_data, "speed_mod",        member, "SPEED",    "min" );
+        //                                           json field                  type key    arg key
+        extract_effect( j, mod_data, mod_data_types, "str_mod",          member, "STR",      "min" );
+        extract_effect( j, mod_data, mod_data_types, "dex_mod",          member, "DEX",      "min" );
+        extract_effect( j, mod_data, mod_data_types, "per_mod",          member, "PER",      "min" );
+        extract_effect( j, mod_data, mod_data_types, "int_mod",          member, "INT",      "min" );
+        extract_effect( j, mod_data, mod_data_types, "speed_mod",        member, "SPEED",    "min" );
 
         // Then pain
-        extract_effect( j, mod_data, "pain_amount",      member, "PAIN",     "amount" );
-        extract_effect( j, mod_data, "pain_min",         member, "PAIN",     "min" );
-        extract_effect( j, mod_data, "pain_max",         member, "PAIN",     "max" );
-        extract_effect( j, mod_data, "pain_max_val",     member, "PAIN",     "max_val" );
-        extract_effect( j, mod_data, "pain_chance",      member, "PAIN",     "chance_top" );
-        extract_effect( j, mod_data, "pain_chance_bot",  member, "PAIN",     "chance_bot" );
-        extract_effect( j, mod_data, "pain_tick",        member, "PAIN",     "tick" );
+        extract_effect( j, mod_data, mod_data_types, "pain_amount",      member, "PAIN",     "amount" );
+        extract_effect( j, mod_data, mod_data_types, "pain_min",         member, "PAIN",     "min" );
+        extract_effect( j, mod_data, mod_data_types, "pain_max",         member, "PAIN",     "max" );
+        extract_effect( j, mod_data, mod_data_types, "pain_max_val",     member, "PAIN",     "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "pain_chance",      member, "PAIN",     "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "pain_chance_bot",  member, "PAIN",     "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "pain_tick",        member, "PAIN",     "tick" );
 
         // Then hurt
-        extract_effect( j, mod_data, "hurt_amount",      member, "HURT",     "amount" );
-        extract_effect( j, mod_data, "hurt_min",         member, "HURT",     "min" );
-        extract_effect( j, mod_data, "hurt_max",         member, "HURT",     "max" );
-        extract_effect( j, mod_data, "hurt_chance",      member, "HURT",     "chance_top" );
-        extract_effect( j, mod_data, "hurt_chance_bot",  member, "HURT",     "chance_bot" );
-        extract_effect( j, mod_data, "hurt_tick",        member, "HURT",     "tick" );
+        extract_effect( j, mod_data, mod_data_types, "hurt_amount",      member, "HURT",     "amount" );
+        extract_effect( j, mod_data, mod_data_types, "hurt_min",         member, "HURT",     "min" );
+        extract_effect( j, mod_data, mod_data_types, "hurt_max",         member, "HURT",     "max" );
+        extract_effect( j, mod_data, mod_data_types, "hurt_chance",      member, "HURT",     "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "hurt_chance_bot",  member, "HURT",     "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "hurt_tick",        member, "HURT",     "tick" );
 
         // Then sleep
-        extract_effect( j, mod_data, "sleep_amount",     member, "SLEEP",    "amount" );
-        extract_effect( j, mod_data, "sleep_min",        member, "SLEEP",    "min" );
-        extract_effect( j, mod_data, "sleep_max",        member, "SLEEP",    "max" );
-        extract_effect( j, mod_data, "sleep_chance",     member, "SLEEP",    "chance_top" );
-        extract_effect( j, mod_data, "sleep_chance_bot", member, "SLEEP",    "chance_bot" );
-        extract_effect( j, mod_data, "sleep_tick",       member, "SLEEP",    "tick" );
+        extract_effect( j, mod_data, mod_data_types, "sleep_amount",     member, "SLEEP",    "amount" );
+        extract_effect( j, mod_data, mod_data_types, "sleep_min",        member, "SLEEP",    "min" );
+        extract_effect( j, mod_data, mod_data_types, "sleep_max",        member, "SLEEP",    "max" );
+        extract_effect( j, mod_data, mod_data_types, "sleep_chance",     member, "SLEEP",    "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "sleep_chance_bot", member, "SLEEP",    "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "sleep_tick",       member, "SLEEP",    "tick" );
 
         // Then pkill
-        extract_effect( j, mod_data, "pkill_amount",     member, "PKILL",    "amount" );
-        extract_effect( j, mod_data, "pkill_min",        member, "PKILL",    "min" );
-        extract_effect( j, mod_data, "pkill_max",        member, "PKILL",    "max" );
-        extract_effect( j, mod_data, "pkill_max_val",    member, "PKILL",    "max_val" );
-        extract_effect( j, mod_data, "pkill_chance",     member, "PKILL",    "chance_top" );
-        extract_effect( j, mod_data, "pkill_chance_bot", member, "PKILL",    "chance_bot" );
-        extract_effect( j, mod_data, "pkill_tick",       member, "PKILL",    "tick" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_amount",     member, "PKILL",    "amount" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_min",        member, "PKILL",    "min" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_max",        member, "PKILL",    "max" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_max_val",    member, "PKILL",    "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_chance",     member, "PKILL",    "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_chance_bot", member, "PKILL",    "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "pkill_tick",       member, "PKILL",    "tick" );
 
         // Then stim
-        extract_effect( j, mod_data, "stim_amount",      member, "STIM",     "amount" );
-        extract_effect( j, mod_data, "stim_min",         member, "STIM",     "min" );
-        extract_effect( j, mod_data, "stim_max",         member, "STIM",     "max" );
-        extract_effect( j, mod_data, "stim_min_val",     member, "STIM",     "min_val" );
-        extract_effect( j, mod_data, "stim_max_val",     member, "STIM",     "max_val" );
-        extract_effect( j, mod_data, "stim_chance",      member, "STIM",     "chance_top" );
-        extract_effect( j, mod_data, "stim_chance_bot",  member, "STIM",     "chance_bot" );
-        extract_effect( j, mod_data, "stim_tick",        member, "STIM",     "tick" );
+        extract_effect( j, mod_data, mod_data_types, "stim_amount",      member, "STIM",     "amount" );
+        extract_effect( j, mod_data, mod_data_types, "stim_min",         member, "STIM",     "min" );
+        extract_effect( j, mod_data, mod_data_types, "stim_max",         member, "STIM",     "max" );
+        extract_effect( j, mod_data, mod_data_types, "stim_min_val",     member, "STIM",     "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "stim_max_val",     member, "STIM",     "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "stim_chance",      member, "STIM",     "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "stim_chance_bot",  member, "STIM",     "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "stim_tick",        member, "STIM",     "tick" );
 
         // Then health
-        extract_effect( j, mod_data, "health_amount",    member, "HEALTH",   "amount" );
-        extract_effect( j, mod_data, "health_min",       member, "HEALTH",   "min" );
-        extract_effect( j, mod_data, "health_max",       member, "HEALTH",   "max" );
-        extract_effect( j, mod_data, "health_min_val",   member, "HEALTH",   "min_val" );
-        extract_effect( j, mod_data, "health_max_val",   member, "HEALTH",   "max_val" );
-        extract_effect( j, mod_data, "health_chance",    member, "HEALTH",   "chance_top" );
-        extract_effect( j, mod_data, "health_chance_bot", member, "HEALTH",   "chance_bot" );
-        extract_effect( j, mod_data, "health_tick",      member, "HEALTH",   "tick" );
+        extract_effect( j, mod_data, mod_data_types, "health_amount",    member, "HEALTH",   "amount" );
+        extract_effect( j, mod_data, mod_data_types, "health_min",       member, "HEALTH",   "min" );
+        extract_effect( j, mod_data, mod_data_types, "health_max",       member, "HEALTH",   "max" );
+        extract_effect( j, mod_data, mod_data_types, "health_min_val",   member, "HEALTH",   "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "health_max_val",   member, "HEALTH",   "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "health_chance",    member, "HEALTH",   "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "health_chance_bot", member, "HEALTH",
+                        "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "health_tick",      member, "HEALTH",   "tick" );
 
         // Then health mod
-        extract_effect( j, mod_data, "h_mod_amount",     member, "H_MOD",    "amount" );
-        extract_effect( j, mod_data, "h_mod_min",        member, "H_MOD",    "min" );
-        extract_effect( j, mod_data, "h_mod_max",        member, "H_MOD",    "max" );
-        extract_effect( j, mod_data, "h_mod_min_val",    member, "H_MOD",    "min_val" );
-        extract_effect( j, mod_data, "h_mod_max_val",    member, "H_MOD",    "max_val" );
-        extract_effect( j, mod_data, "h_mod_chance",     member, "H_MOD",    "chance_top" );
-        extract_effect( j, mod_data, "h_mod_chance_bot", member, "H_MOD",    "chance_bot" );
-        extract_effect( j, mod_data, "h_mod_tick",       member, "H_MOD",    "tick" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_amount",     member, "H_MOD",    "amount" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_min",        member, "H_MOD",    "min" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_max",        member, "H_MOD",    "max" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_min_val",    member, "H_MOD",    "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_max_val",    member, "H_MOD",    "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_chance",     member, "H_MOD",    "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_chance_bot", member, "H_MOD",    "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "h_mod_tick",       member, "H_MOD",    "tick" );
 
         // Then radiation
-        extract_effect( j, mod_data, "rad_amount",       member, "RAD",      "amount" );
-        extract_effect( j, mod_data, "rad_min",          member, "RAD",      "min" );
-        extract_effect( j, mod_data, "rad_max",          member, "RAD",      "max" );
-        extract_effect( j, mod_data, "rad_max_val",      member, "RAD",      "max_val" );
-        extract_effect( j, mod_data, "rad_chance",       member, "RAD",      "chance_top" );
-        extract_effect( j, mod_data, "rad_chance_bot",   member, "RAD",      "chance_bot" );
-        extract_effect( j, mod_data, "rad_tick",         member, "RAD",      "tick" );
+        extract_effect( j, mod_data, mod_data_types, "rad_amount",       member, "RAD",      "amount" );
+        extract_effect( j, mod_data, mod_data_types, "rad_min",          member, "RAD",      "min" );
+        extract_effect( j, mod_data, mod_data_types, "rad_max",          member, "RAD",      "max" );
+        extract_effect( j, mod_data, mod_data_types, "rad_max_val",      member, "RAD",      "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "rad_chance",       member, "RAD",      "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "rad_chance_bot",   member, "RAD",      "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "rad_tick",         member, "RAD",      "tick" );
 
         // Then hunger
-        extract_effect( j, mod_data, "hunger_amount",    member, "HUNGER",   "amount" );
-        extract_effect( j, mod_data, "hunger_min",       member, "HUNGER",   "min" );
-        extract_effect( j, mod_data, "hunger_max",       member, "HUNGER",   "max" );
-        extract_effect( j, mod_data, "hunger_min_val",   member, "HUNGER",   "min_val" );
-        extract_effect( j, mod_data, "hunger_max_val",   member, "HUNGER",   "max_val" );
-        extract_effect( j, mod_data, "hunger_chance",    member, "HUNGER",   "chance_top" );
-        extract_effect( j, mod_data, "hunger_chance_bot", member, "HUNGER",   "chance_bot" );
-        extract_effect( j, mod_data, "hunger_tick",      member, "HUNGER",   "tick" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_amount",    member, "HUNGER",   "amount" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_min",       member, "HUNGER",   "min" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_max",       member, "HUNGER",   "max" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_min_val",   member, "HUNGER",   "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_max_val",   member, "HUNGER",   "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_chance",    member, "HUNGER",   "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_chance_bot", member, "HUNGER",
+                        "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "hunger_tick",      member, "HUNGER",   "tick" );
 
         // Then thirst
-        extract_effect( j, mod_data, "thirst_amount",    member, "THIRST",   "amount" );
-        extract_effect( j, mod_data, "thirst_min",       member, "THIRST",   "min" );
-        extract_effect( j, mod_data, "thirst_max",       member, "THIRST",   "max" );
-        extract_effect( j, mod_data, "thirst_min_val",   member, "THIRST",   "min_val" );
-        extract_effect( j, mod_data, "thirst_max_val",   member, "THIRST",   "max_val" );
-        extract_effect( j, mod_data, "thirst_chance",    member, "THIRST",   "chance_top" );
-        extract_effect( j, mod_data, "thirst_chance_bot", member, "THIRST",   "chance_bot" );
-        extract_effect( j, mod_data, "thirst_tick",      member, "THIRST",   "tick" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_amount",    member, "THIRST",   "amount" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_min",       member, "THIRST",   "min" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_max",       member, "THIRST",   "max" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_min_val",   member, "THIRST",   "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_max_val",   member, "THIRST",   "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_chance",    member, "THIRST",   "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_chance_bot", member, "THIRST",
+                        "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "thirst_tick",      member, "THIRST",   "tick" );
 
         // Then fatigue
-        extract_effect( j, mod_data, "fatigue_amount",    member, "FATIGUE",  "amount" );
-        extract_effect( j, mod_data, "fatigue_min",       member, "FATIGUE",  "min" );
-        extract_effect( j, mod_data, "fatigue_max",       member, "FATIGUE",  "max" );
-        extract_effect( j, mod_data, "fatigue_min_val",   member, "FATIGUE",  "min_val" );
-        extract_effect( j, mod_data, "fatigue_max_val",   member, "FATIGUE",  "max_val" );
-        extract_effect( j, mod_data, "fatigue_chance",    member, "FATIGUE",  "chance_top" );
-        extract_effect( j, mod_data, "fatigue_chance_bot", member, "FATIGUE",  "chance_bot" );
-        extract_effect( j, mod_data, "fatigue_tick",      member, "FATIGUE",  "tick" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_amount",    member, "FATIGUE",  "amount" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_min",       member, "FATIGUE",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_max",       member, "FATIGUE",  "max" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_min_val",   member, "FATIGUE",  "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_max_val",   member, "FATIGUE",  "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_chance",    member, "FATIGUE",
+                        "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_chance_bot", member, "FATIGUE",
+                        "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "fatigue_tick",      member, "FATIGUE",  "tick" );
 
         // Then sleep debt
-        extract_effect( j, mod_data, "sleepdebt_amount",    member, "SLEEPDEBT",   "amount" );
-        extract_effect( j, mod_data, "sleepdebt_min",       member, "SLEEPDEBT",   "min" );
-        extract_effect( j, mod_data, "sleepdebt_max",       member, "SLEEPDEBT",   "max" );
-        extract_effect( j, mod_data, "sleepdebt_min_val",   member, "SLEEPDEBT",   "min_val" );
-        extract_effect( j, mod_data, "sleepdebt_max_val",   member, "SLEEPDEBT",   "max_val" );
-        extract_effect( j, mod_data, "sleepdebt_chance",    member, "SLEEPDEBT",   "chance_top" );
-        extract_effect( j, mod_data, "sleepdebt_chance_bot", member, "SLEEPDEBT",   "chance_bot" );
-        extract_effect( j, mod_data, "sleepdebt_tick",      member, "SLEEPDEBT",   "tick" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_amount",    member, "SLEEPDEBT",
+                        "amount" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_min",       member, "SLEEPDEBT",   "min" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_max",       member, "SLEEPDEBT",   "max" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_min_val",   member, "SLEEPDEBT",
+                        "min_val" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_max_val",   member, "SLEEPDEBT",
+                        "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_chance",    member, "SLEEPDEBT",
+                        "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_chance_bot", member, "SLEEPDEBT",
+                        "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "sleepdebt_tick",      member, "SLEEPDEBT",   "tick" );
 
         // Then stamina
-        extract_effect( j, mod_data, "stamina_amount",    member, "STAMINA",  "amount" );
-        extract_effect( j, mod_data, "stamina_min",       member, "STAMINA",  "min" );
-        extract_effect( j, mod_data, "stamina_max",       member, "STAMINA",  "max" );
-        extract_effect( j, mod_data, "stamina_max_val",   member, "STAMINA",  "max_val" );
-        extract_effect( j, mod_data, "stamina_chance",    member, "STAMINA",  "chance_top" );
-        extract_effect( j, mod_data, "stamina_chance_bot", member, "STAMINA",  "chance_bot" );
-        extract_effect( j, mod_data, "stamina_tick",      member, "STAMINA",  "tick" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_amount",    member, "STAMINA",  "amount" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_min",       member, "STAMINA",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_max",       member, "STAMINA",  "max" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_max_val",   member, "STAMINA",  "max_val" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_chance",    member, "STAMINA",
+                        "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_chance_bot", member, "STAMINA",
+                        "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "stamina_tick",      member, "STAMINA",  "tick" );
 
         // Then coughing
-        extract_effect( j, mod_data, "cough_chance",     member, "COUGH",    "chance_top" );
-        extract_effect( j, mod_data, "cough_chance_bot", member, "COUGH",    "chance_bot" );
-        extract_effect( j, mod_data, "cough_tick",       member, "COUGH",    "tick" );
+        extract_effect( j, mod_data, mod_data_types, "cough_chance",     member, "COUGH",    "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "cough_chance_bot", member, "COUGH",    "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "cough_tick",       member, "COUGH",    "tick" );
 
         // Then vomiting
-        extract_effect( j, mod_data, "vomit_chance",     member, "VOMIT",    "chance_top" );
-        extract_effect( j, mod_data, "vomit_chance_bot", member, "VOMIT",    "chance_bot" );
-        extract_effect( j, mod_data, "vomit_tick",       member, "VOMIT",    "tick" );
+        extract_effect( j, mod_data, mod_data_types, "vomit_chance",     member, "VOMIT",    "chance_top" );
+        extract_effect( j, mod_data, mod_data_types, "vomit_chance_bot", member, "VOMIT",    "chance_bot" );
+        extract_effect( j, mod_data, mod_data_types, "vomit_tick",       member, "VOMIT",    "tick" );
 
         // Then healing effects
-        extract_effect( j, mod_data, "healing_rate",    member, "HEAL_RATE",  "amount" );
-        extract_effect( j, mod_data, "healing_head",    member, "HEAL_HEAD",  "amount" );
-        extract_effect( j, mod_data, "healing_torso",   member, "HEAL_TORSO", "amount" );
+        extract_effect( j, mod_data, mod_data_types, "healing_rate",    member, "HEAL_RATE",  "amount" );
+        extract_effect( j, mod_data, mod_data_types, "healing_head",    member, "HEAL_HEAD",  "amount" );
+        extract_effect( j, mod_data, mod_data_types, "healing_torso",   member, "HEAL_TORSO", "amount" );
 
         // Then morale
-        extract_effect( j, mod_data, "morale",          member, "MORALE",     "amount" );
+        extract_effect( j, mod_data, mod_data_types, "morale",          member, "MORALE",     "amount" );
 
         // creature stats mod
-        extract_effect( j, mod_data, "dodge_mod",    member, "DODGE",  "min" );
-        extract_effect( j, mod_data, "hit_mod",    member, "HIT",  "min" );
-        extract_effect( j, mod_data, "bash_mod",    member, "BASH",  "min" );
-        extract_effect( j, mod_data, "cut_mod",    member, "CUT",  "min" );
-        extract_effect( j, mod_data, "size_mod",    member, "SIZE",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "dodge_mod",    member, "DODGE",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "hit_mod",    member, "HIT",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "bash_mod",    member, "BASH",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "cut_mod",    member, "CUT",  "min" );
+        extract_effect( j, mod_data, mod_data_types, "size_mod",    member, "SIZE",  "min" );
 
         return true;
     } else {
@@ -526,49 +528,24 @@ morale_type effect_type::get_morale_type() const
 {
     return morale;
 }
-bool effect_type::load_miss_msgs( const JsonObject &jo, const std::string &member )
+
+void effect_type::check() const
 {
-    if( jo.has_array( member ) ) {
-        for( JsonArray inner : jo.get_array( member ) ) {
-            miss_msgs.emplace_back( inner.get_string( 0 ), inner.get_int( 1 ) );
-        }
-        return true;
+    std::set<enchantment_condition_type> incompatible_cond_types = {
+        enchantment_condition_type::ITEM,
+        enchantment_condition_type::ITEM_CHARACTER
+    };
+    if( get_morale_type() && !get_morale_type().is_valid() ) {
+        debugmsg( "Effect type %s has invalid morale type %s",
+                  id.str(), get_morale_type().str() );
     }
-    return false;
-}
-bool effect_type::load_decay_msgs( const JsonObject &jo, const std::string &member )
-{
-    if( jo.has_array( member ) ) {
-        for( JsonArray inner : jo.get_array( member ) ) {
-            std::string msg = inner.get_string( 0 );
-            std::string r = inner.get_string( 1 );
-            game_message_type rate = m_neutral;
-            if( r == "good" ) {
-                rate = m_good;
-            } else if( r == "neutral" ) {
-                rate = m_neutral;
-            } else if( r == "bad" ) {
-                rate = m_bad;
-            } else if( r == "mixed" ) {
-                rate = m_mixed;
-            } else {
-                rate = m_neutral;
-            }
-            decay_msgs.emplace_back( msg, rate );
-        }
-        return true;
+    for( const enchantment &ench : base_enchantments ) {
+        ench.check( incompatible_cond_types );
     }
-    return false;
-}
-void effect_type::check_consistency()
-{
-    for( const auto &pr : effect_types ) {
-        const effect_type &et = pr.second;
-        if( et.get_morale_type() && !et.get_morale_type().is_valid() ) {
-            debugmsg( "Effect type %s has invalid morale type %s",
-                      et.id.str(), et.get_morale_type().str() );
-        }
+    for( const enchantment &ench : scaling_enchantments ) {
+        ench.check( incompatible_cond_types );
     }
+
 }
 
 effect effect::null_effect;
@@ -798,7 +775,8 @@ bool effect::decay( const time_point &time, const bool player )
     // Decay intensity if supposed to do so
     // TODO: Remove effects that would decay to 0 intensity?
     if( intensity > 1 && eff_type->int_decay_tick != 0 &&
-        to_turn<int>( time ) % eff_type->int_decay_tick == 0 &&
+        action_time_scale::calendar_ticks_crossed_this_tick( time,
+                time_duration::from_turns( eff_type->int_decay_tick ) ) > 0 &&
         get_max_duration() > get_duration() ) {
         set_intensity( intensity + eff_type->int_decay_step, player );
     }
@@ -806,7 +784,7 @@ bool effect::decay( const time_point &time, const bool player )
     if( duration <= 0_turns ) {
         return true;
     } else if( !is_permanent() ) {
-        mod_duration( -1_turns, player );
+        mod_duration( -action_time_scale::calendar_duration_this_tick(), player );
     }
 
     return false;
@@ -930,28 +908,60 @@ std::vector<efftype_id> effect::get_blocks_effects() const
     return ret;
 }
 
+std::vector<enchantment> effect::get_enchantments() const
+{
+    std::vector<enchantment> result;
+    for( const enchantment &ench : eff_type->base_enchantments ) {
+        result.push_back( ench );
+    }
+    if( intensity > 1 ) {
+        for( const enchantment &ench : eff_type->scaling_enchantments ) {
+            enchantment final_ench = ench;
+            for( int i = 2; i < intensity; i++ ) {
+                final_ench.force_add( ench );
+            }
+            result.push_back( final_ench );
+        }
+    }
+    return result;
+}
+
 int effect::get_mod( const std::string &arg, bool reduced ) const
 {
+    ZoneScoped;
+    if( !eff_type->mod_data_types.contains( arg ) ) { return 0; }
     auto &mod_data = eff_type->mod_data;
     double min = 0;
     double max = 0;
     // Get the minimum total
-    auto found = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "min" ) );
-    if( found != mod_data.end() ) {
-        min += found->second;
+    {
+        ZoneScopedN( "find_base_mod_min" );
+        auto found = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "min" ) );
+        if( found != mod_data.end() ) {
+            min += found->second;
+        }
     }
-    found = mod_data.find( std::make_tuple( "scaling_mods", reduced, arg, "min" ) );
-    if( found != mod_data.end() ) {
-        min += found->second * ( intensity - 1 );
+    {
+        ZoneScopedN( "find_scaling_mod_min" );
+        auto found = mod_data.find( std::make_tuple( "scaling_mods", reduced, arg, "min" ) );
+        if( found != mod_data.end() ) {
+            min += found->second * ( intensity - 1 );
+        }
     }
     // Get the maximum total
-    found = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "max" ) );
-    if( found != mod_data.end() ) {
-        max += found->second;
+    {
+        ZoneScopedN( "find_base_mod_max" );
+        auto found = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "max" ) );
+        if( found != mod_data.end() ) {
+            max += found->second;
+        }
     }
-    found = mod_data.find( std::make_tuple( "scaling_mods", reduced, arg, "max" ) );
-    if( found != mod_data.end() ) {
-        max += found->second * ( intensity - 1 );
+    {
+        ZoneScopedN( "find_scaling_mod_max" );
+        auto found = mod_data.find( std::make_tuple( "scaling_mods", reduced, arg, "max" ) );
+        if( found != mod_data.end() ) {
+            max += found->second * ( intensity - 1 );
+        }
     }
     if( static_cast<int>( max ) != 0 ) {
         // Return a random value between [min, max]
@@ -964,6 +974,7 @@ int effect::get_mod( const std::string &arg, bool reduced ) const
 
 int effect::get_avg_mod( const std::string &arg, bool reduced ) const
 {
+    if( !eff_type->mod_data_types.contains( arg ) ) { return 0; }
     auto &mod_data = eff_type->mod_data;
     double min = 0;
     double max = 0;
@@ -996,6 +1007,8 @@ int effect::get_avg_mod( const std::string &arg, bool reduced ) const
 
 int effect::get_amount( const std::string &arg, bool reduced ) const
 {
+    ZoneScoped;
+    if( !eff_type->mod_data_types.contains( arg ) ) { return 0; }
     int intensity_capped = eff_type->max_effective_intensity > 0 ? std::min(
                                eff_type->max_effective_intensity, intensity ) : intensity;
     auto &mod_data = eff_type->mod_data;
@@ -1013,6 +1026,7 @@ int effect::get_amount( const std::string &arg, bool reduced ) const
 
 int effect::get_min_val( const std::string &arg, bool reduced ) const
 {
+    if( !eff_type->mod_data_types.contains( arg ) ) { return 0; }
     auto &mod_data = eff_type->mod_data;
     double ret = 0;
     auto found = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "min_val" ) );
@@ -1028,6 +1042,7 @@ int effect::get_min_val( const std::string &arg, bool reduced ) const
 
 int effect::get_max_val( const std::string &arg, bool reduced ) const
 {
+    if( !eff_type->mod_data_types.contains( arg ) ) { return 0; }
     auto &mod_data = eff_type->mod_data;
     double ret = 0;
     auto found = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "max_val" ) );
@@ -1053,6 +1068,7 @@ bool effect::get_sizing( const std::string &arg ) const
 
 double effect::get_percentage( const std::string &arg, int val, bool reduced ) const
 {
+    if( !eff_type->mod_data_types.contains( arg ) ) { return 0; }
     auto &mod_data = eff_type->mod_data;
     auto found_top_base = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "chance_top" ) );
     auto found_top_scale = mod_data.find( std::make_tuple( "scaling_mods", reduced, arg,
@@ -1107,7 +1123,7 @@ double effect::get_percentage( const std::string &arg, int val, bool reduced ) c
 
     double ret = 0;
     // If both bot values are zero the formula is one_in(top), else the formula is x_in_y(top, bot)
-    if( bot_base != 0 && bot_scale != 0 ) {
+    if( bot_base != 0 || bot_scale != 0 ) {
         if( bot_base + bot_scale == 0 ) {
             // Special crash avoidance case, in most effect fields 0 = "nothing happens"
             // so assume false here for consistency
@@ -1131,6 +1147,7 @@ double effect::get_percentage( const std::string &arg, int val, bool reduced ) c
 bool effect::activated( const time_point &when, const std::string &arg, int val, bool reduced,
                         double mod ) const
 {
+    if( val == 0 && !eff_type->mod_data_types.contains( arg ) ) { return false; }
     auto &mod_data = eff_type->mod_data;
     auto found_top_base = mod_data.find( std::make_tuple( "base_mods", reduced, arg, "chance_top" ) );
     auto found_top_scale = mod_data.find( std::make_tuple( "scaling_mods", reduced, arg,
@@ -1190,7 +1207,7 @@ bool effect::activated( const time_point &when, const std::string &arg, int val,
     // has to be an && here to avoid undefined behavior of turn % 0
     if( tick > 0 &&
         ( when - calendar::turn_zero ) % time_duration::from_turns( tick ) == 0_turns ) {
-        if( bot_base != 0 && bot_scale != 0 ) {
+        if( bot_base != 0 || bot_scale != 0 ) {
             if( bot_base + bot_scale == 0 ) {
                 // Special crash avoidance case, in most effect fields 0 = "nothing happens"
                 // so assume false here for consistency
@@ -1320,91 +1337,127 @@ SCHEMA_FIELDS_BEGIN( effect_type )
 template void effect_type::load_fields<JsonObject>( const JsonObject &, bool );
 template void effect_type::load_fields<LuaTableWrapper>( const LuaTableWrapper &, bool );
 
-void load_effect_type( const JsonObject &jo )
+namespace
 {
-    effect_type new_etype;
-    new_etype.id = efftype_id( jo.get_string( "id" ) );
 
-    new_etype.load_fields( jo, new_etype.was_loaded );
-
-    if( jo.has_member( "name" ) ) {
-        for( const JsonValue entry : jo.get_array( "name" ) ) {
-            translation name;
-            if( !entry.read( name ) ) {
-                entry.throw_error( "Error reading effect names" );
+class effect_rating_reader : public generic_typed_reader<effect_rating_reader>
+{
+    public:
+        effect_rating get_next( JsonIn &jin ) const {
+            std::string r = jin.get_string();
+            if( r == "good" ) {
+                return e_good;
+            } else if( r == "neutral" ) {
+                return e_neutral;
+            } else if( r == "bad" ) {
+                return e_bad;
+            } else if( r == "mixed" ) {
+                return e_mixed;
+            } else {
+                return e_neutral;
             }
-            new_etype.name.emplace_back( name );
         }
-    } else {
-        new_etype.name.emplace_back();
-    }
+};
 
-    // Description arrays with cross-reference defaults
-    if( jo.has_member( "desc" ) ) {
-        for( const std::string line : jo.get_array( "desc" ) ) {
-            new_etype.desc.push_back( line );
+class miss_message_reader : public generic_typed_reader<miss_message_reader>
+{
+    public:
+        std::pair<std::string, int> get_next( JsonIn &jin ) const {
+            JsonArray inner = jin.get_array();
+            return std::pair<std::string, int>( inner.get_string( 0 ), inner.get_int( 1 ) );
         }
-    } else {
-        new_etype.desc.emplace_back( "" );
-    }
-    if( jo.has_member( "reduced_desc" ) ) {
-        for( const std::string line : jo.get_array( "reduced_desc" ) ) {
-            new_etype.reduced_desc.push_back( line );
+};
+class decay_message_reader : public generic_typed_reader<decay_message_reader>
+{
+    public:
+        std::pair<std::string, game_message_type> get_next( JsonIn &jin ) const {
+            JsonArray inner = jin.get_array();
+            std::string msg = inner.get_string( 0 );
+            game_message_type rate = io::string_to_enum_fallback( inner.get_string( 1 ), m_neutral );
+            return std::pair<std::string, game_message_type>( msg, rate );
         }
-    } else {
-        new_etype.reduced_desc = new_etype.desc;
-    }
+};
 
-    if( jo.has_member( "rating" ) ) {
-        std::string r = jo.get_string( "rating" );
-        if( r == "good" ) {
-            new_etype.rating = e_good;
-        } else if( r == "neutral" ) {
-            new_etype.rating = e_neutral;
-        } else if( r == "bad" ) {
-            new_etype.rating = e_bad;
-        } else if( r == "mixed" ) {
-            new_etype.rating = e_mixed;
-        } else {
-            new_etype.rating = e_neutral;
+class decayed_effect_reader : public generic_typed_reader<decayed_effect_reader>
+{
+    public:
+        caused_effect get_next( JsonIn &jin ) const {
+            JsonObject jo = jin.get_object();
+            caused_effect eff {};
+            assign( jo, "allow_on_decay", eff.allow_on_decay );
+            assign( jo, "allow_on_remove", eff.allow_on_remove );
+            eff.load( jo );
+            return eff;
         }
-    } else {
-        new_etype.rating = e_neutral;
-    }
+};
+} // namespace
 
-    for( auto &&f : jo.get_string_array( "resist_traits" ) ) { // *NOPAD*
-        new_etype.resist_traits.emplace_back( f );
-    }
-    for( auto &&f : jo.get_string_array( "resist_effects" ) ) { // *NOPAD*
-        new_etype.resist_effects.emplace_back( f );
-    }
-    for( auto &&f : jo.get_string_array( "removes_effects" ) ) { // *NOPAD*
-        new_etype.removes_effects.emplace_back( f );
-    }
-    for( auto &&f : jo.get_string_array( "blocks_effects" ) ) { // *NOPAD*
-        new_etype.blocks_effects.emplace_back( f );
-    }
+void effect_type::load( const JsonObject &jo, const std::string &/*src*/ )
+{
+    // If it was loaded and they were the same -> continue copying desc
+    // This is to maintain copy from keeping it where expected, while desc copy staying where expected
+    bool reduced_desc_should_not_copy = was_loaded && ( desc != reduced_desc );
 
-    new_etype.load_miss_msgs( jo, "miss_messages" );
-    new_etype.load_decay_msgs( jo, "decay_messages" );
+    optional( jo, was_loaded, "name", name, { translation() } );
+    optional( jo, was_loaded, "speed_name", speed_mod_name );
+    optional( jo, was_loaded, "desc", desc, { "" } );
+    optional( jo, reduced_desc_should_not_copy, "reduced_desc", reduced_desc, desc );
+    optional( jo, was_loaded, "looks_like", looks_like );
+    optional( jo, was_loaded, "part_descs", part_descs, false );
+    optional( jo, was_loaded, "rating", rating, effect_rating_reader(), e_neutral );
 
-    new_etype.load_mod_data( jo, "base_mods" );
-    new_etype.load_mod_data( jo, "scaling_mods" );
+    optional( jo, was_loaded, "apply_message", apply_message, "" );
+    optional( jo, was_loaded, "remove_message", remove_message, "" );
+    optional( jo, was_loaded, "apply_memorial_log", apply_memorial_log, "" );
+    optional( jo, was_loaded, "remove_memorial_log", remove_memorial_log, "" );
+    optional( jo, was_loaded, "blood_analysis_description", blood_analysis_description, "" );
 
-    new_etype.impairs_movement = hardcoded_movement_impairing.contains( new_etype.id );
+    optional( jo, was_loaded, "resist_traits", resist_traits );
+    optional( jo, was_loaded, "resist_effects", resist_effects );
+    optional( jo, was_loaded, "removes_effects", removes_effects );
+    optional( jo, was_loaded, "blocks_effects", blocks_effects );
 
-    new_etype.flags = jo.get_tags<flag_id>( "flags" );
+    optional( jo, was_loaded, "max_duration", max_duration, time_reader(), 0_turns );
+    optional( jo, was_loaded, "int_dur_factor", int_dur_factor, time_reader(), 0_turns );
 
-    assign( jo, "morale", new_etype.morale );
+    optional( jo, was_loaded, "max_intensity", max_intensity, 1 );
+    optional( jo, was_loaded, "dur_add_perc", dur_add_perc, 100 );
+    optional( jo, was_loaded, "int_add_val", int_add_val, 0 );
+    optional( jo, was_loaded, "int_decay_step", int_decay_step, -1 );
+    optional( jo, was_loaded, "int_decay_tick", int_decay_tick, 0 );
 
-    const auto morale_effect = std::ranges::find_if( new_etype.mod_data,
-    []( decltype( *new_etype.mod_data.begin() ) & pr ) {
+    optional( jo, was_loaded, "miss_messages", miss_msgs, miss_message_reader() );
+    optional( jo, was_loaded, "decay_messages", decay_msgs, decay_message_reader() );
+
+    optional( jo, was_loaded, "main_parts_only", main_parts_only, false );
+    optional( jo, was_loaded, "show_in_info", show_in_info, false );
+    optional( jo, was_loaded, "permanent", permanent, false );
+    optional( jo, was_loaded, "pkill_addict_reduces", pkill_addict_reduces, false );
+
+    optional( jo, was_loaded, "pain_sizing", pain_sizing, false );
+    optional( jo, was_loaded, "hurt_sizing", hurt_sizing, false );
+    optional( jo, was_loaded, "harmful_cough", harmful_cough, false );
+
+    optional( jo, was_loaded, "max_effective_intensity", max_effective_intensity, 0 );
+
+    // TODO: make this cleaner too
+    load_mod_data( jo, "base_mods" );
+    load_mod_data( jo, "scaling_mods" );
+
+    impairs_movement = hardcoded_movement_impairing.contains( id );
+
+    optional( jo, was_loaded, "flags", flags, auto_flags_reader<flag_id>() );
+
+    optional( jo, was_loaded, "morale", morale );
+
+    const auto morale_effect = std::ranges::find_if( mod_data,
+    []( decltype( *mod_data.begin() ) & pr ) {
         return std::get<2>( pr.first ) == "MORALE";
     } );
-    bool has_morale_effect = morale_effect != new_etype.mod_data.end();
-    if( new_etype.morale && !has_morale_effect ) {
+    bool has_morale_effect = morale_effect != mod_data.end();
+    if( morale && !has_morale_effect ) {
         jo.throw_error( "Morale type set, but no MORALE base/scaling effect", "morale" );
-    } else if( !new_etype.morale && has_morale_effect ) {
+    } else if( !morale && has_morale_effect ) {
         jo.throw_error( "MORALE base/scaling effect present, but no morale type set",
                         std::get<0>( morale_effect->first ) );
     }
@@ -1417,11 +1470,11 @@ void load_effect_type( const JsonObject &jo )
     if( has_morale_effect ) {
         for( const std::string &cur_mod : mod_types ) {
             auto reduced_tuple = std::make_tuple( cur_mod, true, "MORALE", "amount" );
-            auto reduced = new_etype.mod_data.find( reduced_tuple );
+            auto reduced = mod_data.find( reduced_tuple );
             auto non_reduced_tuple = std::make_tuple( cur_mod, false, "MORALE", "amount" );
-            auto non_reduced = new_etype.mod_data.find( non_reduced_tuple );
-            bool has_reduced = reduced != new_etype.mod_data.end();
-            bool has_non_reduced = non_reduced != new_etype.mod_data.end();
+            auto non_reduced = mod_data.find( non_reduced_tuple );
+            bool has_reduced = reduced != mod_data.end();
+            bool has_non_reduced = non_reduced != mod_data.end();
             if( ( has_reduced && has_non_reduced && reduced->second != non_reduced->second )
                 || has_reduced != has_non_reduced ) {
                 jo.throw_error( "MORALE doesn't support different amounts for resisted effects yet",
@@ -1430,15 +1483,14 @@ void load_effect_type( const JsonObject &jo )
         }
     }
 
-    if( jo.has_array( "effects_on_remove" ) ) {
-        JsonArray jarr = jo.get_array( "effects_on_remove" );
-        for( JsonObject jo_decay : jarr ) {
-            new_etype.effects_on_remove.emplace_back();
-            new_etype.effects_on_remove.back().load_decay( jo_decay );
-        }
-    }
+    optional( jo, was_loaded, "effects_on_remove", effects_on_remove, decayed_effect_reader() );
+    optional( jo, was_loaded, "base_enchantments", base_enchantments, enchantment_reader() );
+    optional( jo, was_loaded, "scaling_enchantments", scaling_enchantments, enchantment_reader() );
+}
 
-    effect_types[new_etype.id] = new_etype;
+const std::vector<effect_type> &effect_type::get_all()
+{
+    return all_effect_types.get_all();
 }
 
 bool effect::has_flag( const flag_id &flag ) const
@@ -1446,14 +1498,9 @@ bool effect::has_flag( const flag_id &flag ) const
     return eff_type->has_flag( flag );
 }
 
-void reset_effect_types()
-{
-    effect_types.clear();
-}
-
 void register_lua_effect_type( effect_type eff )
 {
-    effect_types[eff.id] = std::move( eff );
+    all_effect_types.insert( eff );
 }
 
 void effect_type::register_ma_buff_effect( const effect_type &eff )
@@ -1463,7 +1510,7 @@ void effect_type::register_ma_buff_effect( const effect_type &eff )
                   eff.id.c_str() );
         return;
     }
-    effect_types.insert( std::make_pair( eff.id, eff ) );
+    all_effect_types.insert( eff );
 }
 
 void effect::serialize( JsonOut &json ) const
@@ -1543,13 +1590,6 @@ std::string texitify_healing_power( const int power )
         debugmsg( "Converted value out of bounds." );
     }
     return "";
-}
-
-void caused_effect::load_decay( const JsonObject &jo )
-{
-    assign( jo, "allow_on_decay", allow_on_decay );
-    assign( jo, "allow_on_remove", allow_on_remove );
-    load( jo );
 }
 
 void caused_effect::load( const JsonObject &jo )

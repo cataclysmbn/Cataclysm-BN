@@ -1,4 +1,5 @@
 #include "mutation_data.h" // IWYU pragma: associated
+#include "generic_readers.h"
 #include "mutation.h" // IWYU pragma: associated
 
 #include <array>
@@ -8,21 +9,22 @@
 #include <stdexcept>
 #include <vector>
 
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "color.h"
 #include "debug.h"
-#include "generic_factory.h"
+#include "enchantments/enchantment.h"
+#include "utils/generic_factory.h"
 #include "json.h"
 #include "lua_table_wrapper.h"
-#include "magic_enchantment.h"
 #include "memory_fast.h"
 #include "rng.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "schema.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "trait_group.h"
 #include "translations.h"
+#include "type_id_implement.h"
 
 using TraitGroupMap =
     std::map<trait_group::Trait_group_tag, shared_ptr_fast<Trait_group>>;
@@ -34,24 +36,14 @@ TraitGroupMap trait_groups;
 
 namespace
 {
-generic_factory<mutation_branch> trait_factory( "trait" );
+generic_factory<mutation_branch> trait_factory( "Mutations", "mutation" );
 } // namespace
+
+IMPLEMENT_STRING_AND_INT_IDS( mutation_branch, trait_factory );
 
 static std::vector<dream> all_dreams;
 std::map<mutation_category_id, std::vector<trait_id> > mutations_category;
 std::map<mutation_category_id, mutation_category_trait> mutation_category_traits;
-
-template<>
-const mutation_branch &string_id<mutation_branch>::obj() const
-{
-    return trait_factory.obj( *this );
-}
-
-template<>
-bool string_id<mutation_branch>::is_valid() const
-{
-    return trait_factory.is_valid( *this );
-}
 
 template<>
 bool string_id<Trait_group>::is_valid() const
@@ -274,11 +266,6 @@ static social_modifiers load_mutation_social_mods( const JsonObject &jo )
     return ret;
 }
 
-void mutation_branch::load_trait( const JsonObject &jo, const std::string &src )
-{
-    trait_factory.load( jo, src );
-}
-
 void mutation_branch::register_lua_mutation( mutation_branch mut )
 {
     trait_factory.insert( mut );
@@ -311,6 +298,7 @@ SCHEMA_FIELDS_BEGIN( mutation_branch )
     SCHEMA_FIELD_OPTIONAL( "visibility", visibility, 0 )
     SCHEMA_FIELD_OPTIONAL( "ugliness", ugliness, 0 )
     SCHEMA_FIELD_OPTIONAL( "starting_trait", startingtrait, false )
+    SCHEMA_FIELD_OPTIONAL( "random_starting_trait", randomstartingtrait, startingtrait )
     SCHEMA_FIELD_OPTIONAL( "mixed_effect", mixed_effect, false )
     SCHEMA_FIELD_OPTIONAL( "active", activated, false )
     SCHEMA_FIELD_OPTIONAL( "starts_active", starts_active, false )
@@ -328,7 +316,6 @@ SCHEMA_FIELDS_BEGIN( mutation_branch )
     SCHEMA_FIELD_OPTIONAL( "pain", pain, false )
     SCHEMA_FIELD_OPTIONAL( "valid", valid, true )
     SCHEMA_FIELD_OPTIONAL( "purifiable", purifiable, true )
-    SCHEMA_FIELD_OPTIONAL( "bodytemp_sleep", bodytemp_sleep, 0 )
     SCHEMA_FIELD_OPTIONAL( "threshold", threshold, false )
     SCHEMA_FIELD_OPTIONAL( "profession", profession, false )
     SCHEMA_FIELD_OPTIONAL( "debug", debug, false )
@@ -358,6 +345,7 @@ SCHEMA_FIELDS_BEGIN( mutation_branch )
     SCHEMA_FIELD_OPTIONAL( "noise_modifier", noise_modifier, 1.0f )
     SCHEMA_FIELD_OPTIONAL( "temperature_speed_modifier", temperature_speed_modifier, 0.0f )
     SCHEMA_FIELD_OPTIONAL( "metabolism_modifier", metabolism_modifier, 0.0f )
+    SCHEMA_FIELD_OPTIONAL( "kcal_scale", kcal_scale, 0.0f )
     SCHEMA_FIELD_OPTIONAL( "thirst_modifier", thirst_modifier, 0.0f )
     SCHEMA_FIELD_OPTIONAL( "fatigue_modifier", fatigue_modifier, 0.0f )
     SCHEMA_FIELD_OPTIONAL( "fatigue_regen_modifier", fatigue_regen_modifier, 0.0f )
@@ -365,6 +353,7 @@ SCHEMA_FIELDS_BEGIN( mutation_branch )
     SCHEMA_FIELD_OPTIONAL( "overmap_sight", overmap_sight, 0.0f )
     SCHEMA_FIELD_OPTIONAL( "overmap_multiplier", overmap_multiplier, 1.0f )
     SCHEMA_FIELD_OPTIONAL( "night_vision_range", night_vision_range, 0.0f )
+    SCHEMA_FIELD_OPTIONAL( "local_detail_sight", local_detail_sight, 0.0f )
     SCHEMA_FIELD_OPTIONAL( "reading_speed_multiplier", reading_speed_multiplier, 1.0f )
     SCHEMA_FIELD_OPTIONAL( "skill_rust_multiplier", skill_rust_multiplier, 1.0f )
     SCHEMA_FIELD_OPTIONAL( "packmule_modifier", packmule_modifier, 1.0f )
@@ -386,6 +375,7 @@ SCHEMA_FIELDS_BEGIN( mutation_branch )
     SCHEMA_FIELD_OPTIONAL( "weakness_to_water", weakness_to_water, 0 )
 
     // Optional fields (default-constructed)
+    SCHEMA_FIELD_OPTIONAL_NOVAL( "apperance_description", raw_apperance_desc )
     SCHEMA_FIELD_OPTIONAL_NOVAL( "scent_intensity", scent_intensity )
     SCHEMA_FIELD_OPTIONAL_NOVAL( "scent_mask", scent_mask )
     SCHEMA_FIELD_OPTIONAL_NOVAL( "scent_type", scent_typeid )
@@ -440,8 +430,8 @@ void mutation_branch::load( const JsonObject &jo, const std::string & )
     // Array with special two-element format [min, max]
     if( jo.has_array( "bodytemp_modifiers" ) ) {
         auto bodytemp_array = jo.get_array( "bodytemp_modifiers" );
-        bodytemp_min = bodytemp_array.get_int( 0 );
-        bodytemp_max = bodytemp_array.get_int( 1 );
+        bodytemp_min = units::from_legacy_bodypart_temp_delta( bodytemp_array.get_int( 0 ) );
+        bodytemp_max = units::from_legacy_bodypart_temp_delta( bodytemp_array.get_int( 1 ) );
         if( bodytemp_max < bodytemp_min ) {
             std::swap( bodytemp_min, bodytemp_max );
             jo.throw_error( _( "First temperature modifier can't be higher than the second" ),
@@ -449,6 +439,9 @@ void mutation_branch::load( const JsonObject &jo, const std::string & )
         }
     }
 
+    auto legacy_bodytemp_sleep = units::to_legacy_bodypart_temp_delta( bodytemp_sleep );
+    optional( jo, was_loaded, "bodytemp_sleep", legacy_bodytemp_sleep, 0 );
+    bodytemp_sleep = units::from_legacy_bodypart_temp_delta( legacy_bodytemp_sleep );
     // Conditional default based on other fields
     unsigned short tier_default;
     if( jo.has_array( "threshreq" ) ) {
@@ -496,6 +489,29 @@ void mutation_branch::load( const JsonObject &jo, const std::string & )
     // Custom loader function
     load_mutation_mods( jo, "passive_mods", mods );
 
+    optional( jo, was_loaded, "allowed_items", allowed_items, auto_flags_reader<flag_id> {} );
+    optional( jo, was_loaded, "restricts_gear", restricts_gear, bodypart_reader{} );
+    if( jo.has_array( "mut_enchantments" ) ) {
+        for( JsonObject jsobj : jo.get_array( "mut_enchantments" ) ) {
+            enchantment ench;
+            ench.load( jsobj );
+            if( !ench.id.is_empty() ) {
+                ench = ench.id.obj();
+            }
+            bool addable = false;
+            // If it can be combined with another one combine it
+            for( enchantment &oench : mut_enchantments ) {
+                if( oench.add( ench ) ) {
+                    addable = true;
+                    break;
+                }
+            }
+            if( !addable ) {
+                mut_enchantments.push_back( ench );
+            }
+        }
+    }
+
     // Array of [id, value] pairs
     for( JsonArray ja : jo.get_array( "spells_learned" ) ) {
         const spell_id sp( ja.next_string() );
@@ -542,14 +558,6 @@ void mutation_branch::load( const JsonObject &jo, const std::string & )
         std::string part_id = ec.next_string();
         int enc = ec.next_int();
         encumbrance_covered[get_body_part_token( part_id )] = enc;
-    }
-
-    for( const std::string line : jo.get_array( "restricts_gear" ) ) {
-        restricts_gear.insert( get_body_part_token( line ) );
-    }
-
-    for( const std::string line : jo.get_array( "allowed_items" ) ) {
-        allowed_items.insert( flag_id( line ) );
     }
 
     // Complex armor loading with special "ALL" handling
@@ -601,6 +609,11 @@ std::string mutation_branch::desc() const
     return raw_desc.translated();
 }
 
+std::string mutation_branch::apperance_desc() const
+{
+    return raw_apperance_desc.translated();
+}
+
 static void check_consistency( const std::vector<trait_id> &mvec, const trait_id &mid,
                                const std::string &what )
 {
@@ -611,49 +624,62 @@ static void check_consistency( const std::vector<trait_id> &mvec, const trait_id
     }
 }
 
+void mutation_branch::check() const
+{
+    const std::optional<scenttype_id> &s_id = scent_typeid;
+    const std::map<species_id, int> &an_id = anger_relations;
+    for( const auto &style : initial_ma_styles ) {
+        if( !style.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined martial art style %s", id.c_str(), style.c_str() );
+        }
+    }
+    for( const std::string &type : types ) {
+        if( !mutation_type_exists( type ) ) {
+            debugmsg( "mutation %s refers to undefined mutation type %s", id.c_str(), type );
+        }
+    }
+    if( transform ) {
+        const trait_id tid = transform->target;
+        if( !tid.is_valid() ) {
+            debugmsg( "mutation %s transform uses undefined target %s", id.c_str(), tid.c_str() );
+        }
+    }
+    for( const std::pair<species_id, int> elem : an_id ) {
+        if( !elem.first.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined species id %s", id.c_str(), elem.first.c_str() );
+        }
+    }
+    if( s_id && !s_id.value().is_valid() ) {
+        debugmsg( "mutation %s refers to undefined scent type %s", id.c_str(), s_id.value().c_str() );
+    }
+    for( const enchantment_id &ench : enchantments ) {
+        ench->check();
+    }
+    std::set<enchantment_condition_type> incompatible_cond_types = {
+        enchantment_condition_type::ITEM,
+        enchantment_condition_type::ITEM_CHARACTER
+    };
+    for( const auto &ench : mut_enchantments ) {
+        ench.check( incompatible_cond_types );
+    }
+    for( const auto &flag : flags ) {
+        if( !flag.is_valid() ) {
+            debugmsg( "mutation %s refers to undefined mutation flag %s", id, flag );
+        }
+    }
+    ::check_consistency( prereqs, id, "prereq" );
+    ::check_consistency( prereqs2, id, "prereqs2" );
+    ::check_consistency( cancels, id, "cancels" );
+    ::check_consistency( replacements, id, "replacements" );
+    ::check_consistency( additions, id, "additions" );
+}
+
 void mutation_branch::check_consistency()
 {
-    for( const auto &mdata : get_all() ) {
-        const auto &mid = mdata.id;
-        const std::optional<scenttype_id> &s_id = mdata.scent_typeid;
-        const std::map<species_id, int> &an_id = mdata.anger_relations;
-        for( const auto &style : mdata.initial_ma_styles ) {
-            if( !style.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined martial art style %s", mid.c_str(), style.c_str() );
-            }
-        }
-        for( const std::string &type : mdata.types ) {
-            if( !mutation_type_exists( type ) ) {
-                debugmsg( "mutation %s refers to undefined mutation type %s", mid.c_str(), type );
-            }
-        }
-        if( mid->transform ) {
-            const trait_id tid = mid->transform->target;
-            if( !tid.is_valid() ) {
-                debugmsg( "mutation %s transform uses undefined target %s", mid.c_str(), tid.c_str() );
-            }
-        }
-        for( const std::pair<species_id, int> elem : an_id ) {
-            if( !elem.first.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined species id %s", mid.c_str(), elem.first.c_str() );
-            }
-        }
-        if( s_id && !s_id.value().is_valid() ) {
-            debugmsg( "mutation %s refers to undefined scent type %s", mid.c_str(), s_id.value().c_str() );
-        }
-        for( const enchantment_id &ench : mdata.enchantments ) {
-            ench->check();
-        }
-        for( const auto &flag : mdata.flags ) {
-            if( !flag.is_valid() ) {
-                debugmsg( "mutation %s refers to undefined mutation flag %s", mid, flag );
-            }
-        }
-        ::check_consistency( mdata.prereqs, mid, "prereq" );
-        ::check_consistency( mdata.prereqs2, mid, "prereqs2" );
-        ::check_consistency( mdata.cancels, mid, "cancels" );
-        ::check_consistency( mdata.replacements, mid, "replacements" );
-        ::check_consistency( mdata.additions, mid, "additions" );
+    mutation_type_check_consistency();
+
+    for( const auto &[id, group_ptr] : trait_groups ) {
+        group_ptr->check_consistency( id.str() );
     }
 }
 
@@ -684,10 +710,20 @@ const std::vector<mutation_branch> &mutation_branch::get_all()
     return trait_factory.get_all();
 }
 
+void mutation_branch::resolve_lua_callbacks(
+    const std::map<std::string, std::unique_ptr<lua_mutation_callback_actor>> &actors )
+{
+    for( const mutation_branch &mb : trait_factory.get_all() ) {
+        auto it = actors.find( mb.id.str() );
+        if( it != actors.end() ) {
+            mb.lua_callbacks = it->second.get();
+        }
+    }
+}
+
 void mutation_branch::reset_all()
 {
     mutations_category.clear();
-    trait_factory.reset();
     trait_blacklist.clear();
     trait_groups.clear();
     trait_groups.emplace( trait_group::Trait_group_tag( "EMPTY_GROUP" ),
@@ -756,16 +792,18 @@ bool mutation_branch::trait_is_blacklisted( const trait_id &tid )
 
 void mutation_branch::finalize()
 {
+    for( const auto &ench : mut_enchantments ) {
+        const_cast<enchantment &>( ench ).finalize();
+    }
+}
+
+void mutation_branch::finalize_all()
+{
     for( const mutation_branch &branch : get_all() ) {
         for( const mutation_category_id &cat : branch.category ) {
             mutations_category[cat].emplace_back( branch.id );
         }
     }
-    finalize_trait_blacklist();
-}
-
-void mutation_branch::finalize_trait_blacklist()
-{
     for( auto &trait : trait_blacklist ) {
         if( !trait.is_valid() ) {
             debugmsg( "trait on blacklist %s does not exist", trait.c_str() );

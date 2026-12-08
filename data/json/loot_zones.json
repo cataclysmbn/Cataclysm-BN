@@ -367,7 +367,7 @@
     "id": "NO_NPC_PICKUP",
     "type": "LOOT_ZONE",
     "name": "No NPC Pickup",
-    "description": "Friendly NPCs don't pickup items inside the zone.",
+    "description": "Friendly NPCs don't pick up items inside the zone.",
     "color": "dark_gray"
   },
   {
@@ -413,10 +413,17 @@
     "color": "cyan"
   },
   {
+    "id": "CONSTRUCTION_IGNORE",
+    "type": "LOOT_ZONE",
+    "name": "Construction: Ignore",
+    "description": "NPCs will ignore construction orders inside this zone, useful for leaving openings such as doorways.",
+    "color": "dark_gray"
+  },
+  {
     "id": "FARM_PLOT",
     "type": "LOOT_ZONE",
     "name": "Farm: Plot",
-    "description": "Designate a farm plot for tilling and planting.",
+    "description": "Designate a farm plot for tilling, planting, fertilizing, and harvesting.",
     "color": "green"
   },
   {

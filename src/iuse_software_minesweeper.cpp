@@ -12,9 +12,9 @@
 #include "cursesdef.h"
 #include "input.h"
 #include "output.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "ui.h"
@@ -308,8 +308,8 @@ int minesweeper_game::start_game()
             action = ctxt.handle_input();
         }
 
-        if( const std::optional<tripoint> vec = ctxt.get_direction( action ) ) {
-            const point newp = pl + vec->xy();
+        if( const std::optional<tripoint_rel_ms> vec = ctxt.get_direction( action ) ) {
+            const point newp = pl + vec->xy().raw();
             if( half_open_rectangle<point>( point_zero, level ).contains( newp ) ) {
                 pl = newp;
             }

@@ -3,8 +3,14 @@
 #include <map>
 #include <vector>
 #include "data_reader.h"
+#include "game/bodypart.h"
+#include "calendar.h"
+#include "debug.h"
 #include "json.h"
+#include "reader_detail.h"
+#include "translations.h"
 #include "units.h"
+#include "units/speed.h"
 
 /*
  * Template vodoo:
@@ -35,86 +41,8 @@ template<typename T> concept SupportsRelative = supports_relative<T>::value;
 
 namespace reader_detail
 {
-template<typename T>
-struct handler {
-    static constexpr bool is_container = false;
-};
-
-template<typename T> concept Container = handler<T>::is_container;
-
 template<typename T> concept RelativeContainer = Container<T> &&SupportsRelative<T>;
-
-template<typename T>
-struct handler<std::set<T>> {
-    void clear( std::set<T> &container ) const {
-        container.clear();
-    }
-    void insert( std::set<T> &container, const T &data ) const {
-        container.insert( data );
-    }
-    void erase( std::set<T> &container, const T &data ) const {
-        container.erase( data );
-    }
-    static constexpr bool is_container = true;
 };
-
-template<size_t N>
-struct handler<std::bitset<N>> {
-    void clear( std::bitset<N> &container ) const {
-        container.reset();
-    }
-    template<typename T>
-    void insert( std::bitset<N> &container, const T &data ) const {
-        container.set( data );
-    }
-    template<typename T>
-    void erase( std::bitset<N> &container, const T &data ) const {
-        container.reset( data );
-    }
-    static constexpr bool is_container = true;
-};
-
-template<typename E>
-struct handler<enum_bitset<E>> {
-    void clear( enum_bitset<E> &container ) const {
-        container.clear_all();
-    }
-    template<typename T>
-    void insert( enum_bitset<E> &container, const T &data ) const {
-        container.set( data );
-    }
-    template<typename T>
-    void erase( enum_bitset<E> &container, const T &data ) const {
-        container.clear( data );
-    }
-    static constexpr bool is_container = true;
-};
-
-template<typename T>
-struct handler<std::vector<T>> {
-    void clear( std::vector<T> &container ) const {
-        container.clear();
-    }
-    void insert( std::vector<T> &container, const T &data ) const {
-        container.push_back( data );
-    }
-    template<typename E>
-    void erase( std::vector<T> &container, const E &data ) const {
-        erase_if( container, [&data]( const T & e ) {
-            return e == data;
-        } );
-    }
-    template<typename P>
-    void erase_if( std::vector<T> &container, const P &predicate ) const {
-        const auto iter = std::find_if( container.begin(), container.end(), predicate );
-        if( iter != container.end() ) {
-            container.erase( iter );
-        }
-    }
-    static constexpr bool is_container = true;
-};
-} // namespace reader_detail
-
 /**
  * Base class for reading generic objects from JSON.
  * It can load members being certain containers or being a single value.
@@ -200,6 +128,25 @@ class generic_typed_reader
             reader_detail::handler<C>().erase( container, derived.get_next( jin ) );
         }
 
+        template<typename C>
+        void replace_values_from( const JsonObject &jo, const std::string &member_name,
+                                  C &container ) const {
+            const Derived &derived = static_cast<const Derived &>( *this );
+            if( !jo.has_member( member_name ) ) {
+                return;
+            }
+            JsonObject obj = jo.get_object( member_name );
+            int index = obj.get_int( "idx" );
+            JsonIn &jin = *obj.get_raw( "val" );
+            derived.replace_next( jin, container, index );
+        }
+
+        template<typename C>
+        void replace_next( JsonIn &jin, C &container, int index ) const {
+            const Derived &derived = static_cast<const Derived &>( *this );
+            reader_detail::handler<C>().replace( container, derived.get_next( jin ), index );
+        }
+
         /**
          * Implements the reader interface, handles members that are containers of flags.
          * The functions forwards the actual changes to assign(), insert()
@@ -209,13 +156,16 @@ class generic_typed_reader
          */
         template<typename C>
         bool operator()( const JsonObject &jo, const std::string &member_name,
-                         C &container, bool was_loaded ) const requires reader_detail::handler<C>::is_container {
+                         C &container, bool was_loaded ) const requires( reader_detail::Container<C> &&
+                                 !reader_detail::IndexableContainer<C> ) {
             const Derived &derived = static_cast<const Derived &>( *this );
             // If you get an error about "incomplete type 'struct reader_detail::handler...",
             // you have to implement a specialization of your container type, so above for
             // existing specializations in namespace reader_detail.
             if( jo.has_member( member_name ) ) {
-                reader_detail::handler<C>().clear( container );
+                if( override_on_copy_from() ) {
+                    reader_detail::handler<C>().clear( container );
+                }
                 derived.insert_values_from( jo, member_name, container );
                 return true;
             } else if( !was_loaded ) {
@@ -230,6 +180,53 @@ class generic_typed_reader
                     JsonObject tmp = jo.get_object( "delete" );
                     tmp.allow_omitted_members();
                     derived.erase_values_from( tmp, member_name, container );
+                }
+                if( jo.has_object( "replace" ) ) {
+                    debugmsg( "This container does not support index based replacements" );
+                }
+                return true;
+            }
+        }
+
+        /**
+         * Identical to the above but with one exception
+         * Implements the reader interface, handles members that are containers of flags.
+         * The functions forwards the actual changes to assign(), insert()
+         * and erase(), which are specialized for various container types.
+         * The `enable_if` is here to prevent the compiler from considering it
+         * when called on a simple data member, the other `operator()` will be used.
+         */
+        template<typename C>
+        bool operator()( const JsonObject &jo, const std::string &member_name,
+                         C &container, bool was_loaded ) const requires( reader_detail::Container<C>
+                                 &&reader_detail::IndexableContainer<C> ) {
+            const Derived &derived = static_cast<const Derived &>( *this );
+            // If you get an error about "incomplete type 'struct reader_detail::handler...",
+            // you have to implement a specialization of your container type, so above for
+            // existing specializations in namespace reader_detail.
+            if( jo.has_member( member_name ) ) {
+                if( derived.override_on_copy_from() ) {
+                    reader_detail::handler<C>().clear( container );
+                }
+                derived.insert_values_from( jo, member_name, container );
+                return true;
+            } else if( !was_loaded ) {
+                return false;
+            } else {
+                if( jo.has_object( "extend" ) ) {
+                    JsonObject tmp = jo.get_object( "extend" );
+                    tmp.allow_omitted_members();
+                    derived.insert_values_from( tmp, member_name, container );
+                }
+                if( jo.has_object( "delete" ) ) {
+                    JsonObject tmp = jo.get_object( "delete" );
+                    tmp.allow_omitted_members();
+                    derived.erase_values_from( tmp, member_name, container );
+                }
+                if( jo.has_object( "replace" ) ) {
+                    JsonObject tmp = jo.get_object( "replace" );
+                    tmp.allow_omitted_members();
+                    derived.replace_values_from( tmp, member_name, container );
                 }
                 return true;
             }
@@ -301,7 +298,7 @@ class generic_typed_reader
          * Only enabled for types that are NOT JsonObject (to avoid ambiguity).
          */
         template<DataReader Reader, typename C>
-        requires( reader_detail::handler<C>::is_container && !std::is_same_v<Reader, JsonObject> )
+        requires( reader_detail::handler<C>::is_container&& !std::is_same_v<Reader, JsonObject> )
         bool operator()( const Reader &reader, const std::string &member_name,
                          C &container, bool was_loaded ) const {
             const Derived &derived = static_cast<const Derived &>( *this );
@@ -331,7 +328,7 @@ class generic_typed_reader
          * Only enabled for types that are NOT JsonObject (to avoid ambiguity).
          */
         template<DataReader Reader, typename C>
-        requires( !reader_detail::handler<C>::is_container && !std::is_same_v<Reader, JsonObject> )
+        requires( !reader_detail::handler<C>::is_container&& !std::is_same_v<Reader, JsonObject> )
         bool operator()( const Reader &reader, const std::string &member_name,
                          C &member, bool /*was_loaded*/ ) const {
             const Derived &derived = static_cast<const Derived &>( *this );
@@ -342,6 +339,8 @@ class generic_typed_reader
             }
             return false;
         }
+
+        bool override_on_copy_from() const { return true; }
 };
 
 /**
@@ -369,28 +368,36 @@ class auto_flags_reader : public generic_typed_reader<auto_flags_reader<FlagType
         }
 };
 
+class translation_reader : public generic_typed_reader<translation_reader>
+{
+    public:
+        translation get_next( JsonIn &jin ) const {
+            return to_translation( jin.get_string() );
+        }
+};
+
 using string_reader = auto_flags_reader<>;
 
-template <typename T>
-class unit_reader : generic_typed_reader<T>
+template <typename T, bool permits_legacy = units::quantity_details<typename T::unit_type>::common_zero_point::value>
+class unit_reader : public generic_typed_reader<unit_reader<T, permits_legacy>>
 {
     private:
         const std::vector<std::pair<std::string, T>> &type_units;
+        const T legacy_scale;
     protected:
-        unit_reader( const std::vector<std::pair<std::string, T>> &type_units )
-            : type_units( type_units )
+        unit_reader( const std::vector<std::pair<std::string, T>> &type_units, const T legacy_scale = T{} )
+            : type_units( type_units ), legacy_scale( legacy_scale )
         {}
     public:
-        bool operator()( const JsonObject &jo, const std::string &member_name,
-                         T &member, bool /* was_loaded */ ) const {
-            if( !jo.has_member( member_name ) ) {
-                return false;
+        T get_next( JsonIn &jin ) const {
+            if constexpr( permits_legacy ) {
+                if( legacy_scale != T{} && jin.test_int() ) {
+                    T ret = jin.get_int() * legacy_scale;
+                    jin.warn( "Legacy unit values used, support will be removed eventually.", 0, true );
+                    return ret;
+                }
             }
-            member = read_from_json_string<T>( *jo.get_raw( member_name ), type_units );
-            return true;
-        }
-        units::volume get_next( JsonIn &jin ) const {
-            return read_from_json_string<units::volume>( jin, type_units );
+            return read_from_json_string<T>( jin, type_units );
         }
 };
 
@@ -398,7 +405,17 @@ class volume_reader : public unit_reader<units::volume>
 {
     public:
         volume_reader()
-            : unit_reader( units::volume_units )
+            : unit_reader( units::volume_units, units::legacy_volume_factor )
+        {}
+};
+
+/// Read a speed from a string such as "16 km/h" or "10 m/s".
+/// Read a plain number as a legacy value in mph and show a warning, e.g. 10 gives 16.09 km/h.
+class speed_reader : public unit_reader<units::speed>
+{
+    public:
+        speed_reader()
+            : unit_reader( units::speed_units, units::legacy_speed_factor )
         {}
 };
 
@@ -410,12 +427,20 @@ class mass_reader : public unit_reader<units::mass>
         {}
 };
 
+template<>
+struct supports_relative<units::temperature> : std::false_type {};
 class temperature_reader : public unit_reader<units::temperature>
 {
     public:
         temperature_reader()
             : unit_reader( units::temperature_units )
         {}
+};
+
+class time_reader : public unit_reader<time_duration, true>
+{
+    public:
+        time_reader() : unit_reader( time_duration::units, 1_turns ) {};
 };
 
 /**
@@ -509,18 +534,14 @@ class string_id_reader : public generic_typed_reader<string_id_reader<T>>
 };
 
 /**
- * Reads a volume value from legacy format: JSON contains a integer which represents multiples
- * of `units::legacy_volume_factor` (250 ml).
+ * Loads string_id from JSON
  */
-inline bool legacy_volume_reader( const JsonObject &jo, const std::string &member_name,
-                                  units::volume &value, bool )
+class bodypart_reader : public generic_typed_reader<bodypart_reader>
 {
-    int legacy_value;
-    if( !jo.read( member_name, legacy_value ) ) {
-        return false;
-    }
-    value = legacy_value * units::legacy_volume_factor;
-    return true;
-}
+    public:
+        body_part get_next( JsonIn &jin ) const {
+            return get_body_part_token( jin.get_string() );
+        }
+};
 
 
