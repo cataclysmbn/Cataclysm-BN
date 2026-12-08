@@ -8438,7 +8438,7 @@ bool item::has_external_resource( const Character &ch, int qty ) const
 
 bool item::consume_external_resource( Character &ch, int qty )
 {
-    return type->resource_drained->drain_charges( ch, qty );
+    return uses_external_resource() && type->resource_drained->drain_charges( ch, qty );
 }
 
 units::energy item::energy_remaining() const
