@@ -3,14 +3,14 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "item.h"
+#include "item/material.h"
 #include "item_factory.h"
 #include "itype.h"
-#include "material.h"
 #include "player.h"
 #include "player_helpers.h"
 #include "salvage.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <memory>
 
@@ -27,7 +27,7 @@ auto cut_up_yields(const std::string& target) -> void {
     clear_avatar();
     // Nominal dex to avoid yield penalty.
     you.dex_cur = 12;
-    // guy.set_skill_level( skill_id( "fabrication" ), 10 );
+    // you.set_skill_level( skill_id( "fabrication" ), 10 );
     here.i_at(you.bub_pos()).clear();
 
     CAPTURE(target);
@@ -119,4 +119,67 @@ TEST_CASE("cut_up_yields_all", "[.]") {
         i++;
         SECTION(string_format("Item number %d", i)) { cut_up_yields(itp->get_id().str()); }
     }
+}
+
+/// Checks the count and damage of salvaged items. Cut up a minireactor (about 22 alloy sheets,
+/// which do not stack) and a cotton blanket (rags, which stack). Expect 2 or more units of the
+/// yield item on the tile, all with no damage. A past bug gave the yield count to spawn_an_item as
+/// charges and 1 as damage, and dropped 1 damaged alloy sheet.
+TEST_CASE("drops_full_undamaged_salvage_yield", "[salvage]") {
+    struct salvage_case {
+        const char* target;
+        const char* yield;
+    };
+    for (const auto& c :
+         {salvage_case{.target = "minireactor", .yield = "alloy_sheet"},
+          salvage_case{.target = "test_cotton_blanket", .yield = "rag"}}) {
+        CAPTURE(c.target);
+        clear_avatar();
+        auto& here = get_map();
+        auto& you = get_avatar();
+        you.dex_cur = 20;
+        here.i_at(you.bub_pos()).clear();
+        auto to_cut = item::spawn(c.target);
+        auto& cut = *to_cut;
+        here.add_item_or_charges(you.bub_pos(), std::move(to_cut));
+        salvage::complete_salvage(you, cut, you.abs_pos());
+
+        auto count = 0;
+        for (const auto* it : here.i_at(you.bub_pos())) {
+            CHECK(it->typeId() == itype_id(c.yield));
+            CHECK(it->damage() == 0);
+            count += it->count();
+        }
+        CHECK(count >= 2);
+    }
+}
+
+/// Checks that the player can salvage a tool with an installed UPS conversion mod and gets the mod
+/// back. Before the fix, try_salvage refused every item with contents, and a UPS mod counts as
+/// contents. complete_salvage gives removable contents back to the player before it destroys the
+/// item. A voltmeter with battery_ups must pass try_salvage, and the player must have the mod
+/// after salvage. A backpack that holds a rock must still fail.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8919
+TEST_CASE("salvages_a_tool_with_a_ups_mod", "[salvage]") {
+    clear_avatar();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    here.i_at(you.bub_pos()).clear();
+    auto q_cache = salvage::quality_cache{};
+    for (const auto& q : item::spawn_temporary("toolbox_workshop")->get_qualities()) {
+        q_cache[q.first][q.second] = 1;
+    }
+
+    auto filled = item::spawn("backpack");
+    filled->put_in(item::spawn("rock"));
+    CHECK_FALSE(salvage::try_salvage(*filled, q_cache).success());
+
+    auto modded = item::spawn("voltmeter");
+    modded->put_in(item::spawn("battery_ups"));
+    REQUIRE(salvage::try_salvage(*modded, q_cache).success());
+    auto& to_cut = *modded;
+    here.add_item_or_charges(you.bub_pos(), std::move(modded));
+    salvage::complete_salvage(you, to_cut, you.abs_pos());
+
+    CHECK(you.has_amount(itype_id("battery_ups"), 1));
 }

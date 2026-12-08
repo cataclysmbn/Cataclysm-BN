@@ -3,7 +3,7 @@
 #include "avatar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "compress.h"
+#include "utils/compress.h"
 #include "debug.h"
 #include "filesystem.h"
 #include "game.h"
@@ -12,7 +12,7 @@
 #include "mod_manager.h"
 #include "output.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "sqlite3.h"
 #include "sqlite_file_prefix.h"
 #include "worldfactory.h"
@@ -289,7 +289,7 @@ void load_external_option( const JsonObject &jo )
         auto sinfo = jo.get_string( "info" );
         opts.add_external( name, "external_options", stype, sinfo, sinfo );
     }
-    options_manager::cOpt &opt = opts.get_option( name );
+    auto &opt = opts.external_overrides.try_emplace( name, opts.get_option( name ) ).first->second;
     if( stype == "float" ) {
         opt.setValue( static_cast<float>( jo.get_float( "value" ) ) );
     } else if( stype == "int" ) {

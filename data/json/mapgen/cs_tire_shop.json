@@ -87,7 +87,6 @@
     "method": "json",
     "om_terrain": "cs_tire_shop_roof",
     "object": {
-      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "                        ",

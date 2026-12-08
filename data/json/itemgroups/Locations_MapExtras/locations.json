@@ -2911,5 +2911,28 @@
       [ "mask_filter", 30 ],
       [ "electric_lantern", 30 ]
     ]
+  },
+  {
+    "id": "lab_dissection_leftovers",
+    "type": "item_group",
+    "subtype": "collection",
+    "entries": [
+      { "item": "bone_human", "prob": 100, "count": [ 5, 10 ] },
+      { "item": "sinew", "prob": 25, "charges": [ 10, 20 ] },
+      { "item": "bag_body_bag", "prob": 25 },
+      { "item": "bone_human", "prob": 20, "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "lab_body_disposal",
+    "type": "item_group",
+    "subtype": "collection",
+    "entries": [
+      { "item": "ash", "prob": 100, "charges": [ 50, 250 ] },
+      {
+        "distribution": [ { "item": "bone_human", "count": [ 3, 5 ], "prob": 50 }, { "item": "meal_bone", "prob": 50 } ],
+        "prob": 25
+      }
+    ]
   }
 ]

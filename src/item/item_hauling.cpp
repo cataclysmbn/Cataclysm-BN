@@ -1,4 +1,4 @@
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 
 auto is_haulable(const item& item) -> bool { return !item.made_of(phase_id::LIQUID); }
 

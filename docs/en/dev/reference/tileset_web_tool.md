@@ -9,7 +9,7 @@ deno run -A scripts/tileset.ts --pack gfx/Retrodays
 deno run -A scripts/tileset.ts --unpack gfx/ChestHole16Tileset
 ```
 
-See [Tilesets](/mod/json/reference/graphics/tileset/#typescript-tileset-tool) for the full workflow.
+See [Tilesets](../../mod/json/reference/graphics/tileset.md#typescript-tileset-tool) for the full workflow.
 The TypeScript tool was added in [PR #8151](https://github.com/cataclysmbn/Cataclysm-BN/pull/8151).
 
 ## Input directory
@@ -22,6 +22,22 @@ For compose, select a folder that contains:
 - `tileset.txt`
 - `tile_info.json`
 - one or more `pngs_*` directories with sprite PNGs and `tile_entry` JSON files
+
+Name each sprite folder `pngs_<sheet name without .png>_<sprite width>x<sprite height>`. For the
+key `"normal.png"` with 32x32 sprites, the folder is `pngs_normal_32x32`:
+
+```
+MyTileset/              <- select this folder
+├── tileset.txt
+├── tile_info.json      <- [ { "width": 32, "height": 32 }, { "normal.png": {} } ]
+└── pngs_normal_32x32/
+    └── images0/
+        ├── t_grass.png
+        └── t_grass.json
+```
+
+If the folder you pick has `tile_info.json` and a `pngs_*` folder, Compose is selected. If not and
+it has `tile_config.json`, Decompose is selected.
 
 For decompose, select a folder that contains:
 

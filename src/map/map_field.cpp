@@ -1,11 +1,9 @@
 #include "../overmap/overmapbuffer.h"
 #include "action_time_scale.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "creature.h"
-#include "damage.h"
 #include "debug.h"
 #include "effect.h"
 #include "emit.h"
@@ -16,18 +14,22 @@
 #include "fire.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/material.h"
 #include "item_contents.h"
 #include "itype.h"
-#include "line.h"
 #include "make_static.h"
 #include "map.h"
+#include "map/scent_block.h"
 #include "map_iterator.h"
 #include "mapbuffer.h"
 #include "mapdata.h"
-#include "material.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -35,17 +37,15 @@
 #include "npc.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
 #include "profile.h"
 #include "rng.h"
-#include "scent_block.h"
-#include "string_id.h"
 #include "submap.h"
 #include "submap_fields.h"
 #include "teleport.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/string_id.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -111,7 +111,12 @@ void create_burnproducts(
             const auto id = bp.first;
             if (fuel.typeId() == id) { return; }
             const auto n = static_cast<int>(std::floor(bp.second * (by_weight / id->weight)));
-            if (n > 0) { out.push_back(item::spawn(id)); }
+            if (n <= 0) { return; }
+            if (id->count_by_charges()) {
+                out.push_back(item::spawn(id, calendar::turn, n));
+                return;
+            }
+            for (auto i = 0; i < n; i++) { out.push_back(item::spawn(id)); }
         });
     });
 }
@@ -1294,12 +1299,7 @@ auto process_fields_in_submap(
     // Newly-added entries are newborn (age 0) and skip all effects anyway, so processing
     // them next tick is correct behaviour.
     const auto field_positions = sm.field_cache;
-    auto processed_positions = std::bitset<SEEX * SEEY>{};
-    std::ranges::for_each(field_positions, [&](const point_sm_ms& local) {
-        // A tile can be cached once per field type. Process all its fields only once per tick.
-        const auto idx = static_cast<std::size_t>(local.x() + local.y() * SEEX);
-        if (processed_positions.test(idx)) { return; }
-        processed_positions.set(idx);
+    for_each_field_tile(field_positions, [&](const point_sm_ms& local) {
         auto& curfield = sm.get_field(local);
 
         bool dirty_transparency_cache = false;
@@ -1423,14 +1423,25 @@ auto process_fields_in_submap(
                             time_added += tick_duration * (5 - cur.get_field_intensity());
                             if (cur.get_field_intensity() > 1
                                 && one_in(200 - cur.get_field_intensity() * 50)) {
-                                sm.set_ter(local, t_dirt);
+                                // Burn the furniture first, keep the floor under it
+                                if (frn.is_basic_flammable()) {
+                                    mb.set_furn(project_combine(pos, local), f_null,
+                                                {.mode = mapbuffer_lookup_mode::resident_only});
+                                } else {
+                                    sm.set_ter(local, t_dirt);
+                                }
                             }
                         } else if ((ter.is_hard_flammable() || frn.is_hard_flammable())
                                    && one_in(3)) {
                             time_added += tick_duration * (4 - cur.get_field_intensity());
                             if (cur.get_field_intensity() > 1
                                 && one_in(200 - cur.get_field_intensity() * 50)) {
-                                sm.set_ter(local, t_dirt);
+                                if (frn.is_hard_flammable()) {
+                                    mb.set_furn(project_combine(pos, local), f_null,
+                                                {.mode = mapbuffer_lookup_mode::resident_only});
+                                } else {
+                                    sm.set_ter(local, t_dirt);
+                                }
                             }
                         } else if (ter.is_ash_flammable()) {
                             time_added += tick_duration * (5 - cur.get_field_intensity());
@@ -1615,11 +1626,10 @@ auto process_fields_in_submap(
             // ---- Gas spreading (simplified — no wind) --------------------
             if (!is_newborn && cur.gas_can_spread()) {
                 const auto gas_pct = cur_fd_type.percent_spread;
-                if (gas_pct > 0 && cur.get_field_intensity() > 1
-                    && !sm.floor_cache[local.x()][local.y()] && rng(1, 100) <= gas_pct) {
+                if (gas_pct > 0 && cur.get_field_intensity() > 1 && rng(1, 100) <= gas_pct) {
                     // Try to fall first.
                     auto spread_done = false;
-                    if (pos.z() > -OVERMAP_DEPTH) {
+                    if (pos.z() > -OVERMAP_DEPTH && !sm.floor_cache[local.x()][local.y()]) {
                         const tripoint_abs_sm below_pos(pos.raw() + tripoint{0, 0, -1});
                         auto* below_sm = mb.lookup_submap_in_memory(below_pos);
                         if (below_sm) {

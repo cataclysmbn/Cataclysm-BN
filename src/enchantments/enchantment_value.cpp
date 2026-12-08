@@ -1,12 +1,12 @@
 #include "enchantment_value.h"
 
-#include "assign.h"
 #include "debug.h"
 #include "enchantment_condition.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <optional>
@@ -14,14 +14,11 @@
 #include <vector>
 
 namespace {
-generic_factory<enchantment_value> all_enchantment_values("Enchantment Values");
+generic_factory<enchantment_value> all_enchantment_values(
+    "Enchantment Values", "enchantment_value");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment_value, all_enchantment_values);
-
-void enchantment_value::load_enchantment_values(const JsonObject& jo, const std::string& src) {
-    all_enchantment_values.load(jo, src);
-}
 
 // The result is the lowest nodes of the enchantment child tree
 auto enchantment_value::define_child_enchantments(
@@ -58,7 +55,7 @@ void enchantment_value::load(const JsonObject& jo, const std::string& /*src*/) {
              enum_flags_reader<enchantment_condition_type>("enchantment_condition_type"));
 
     mandatory(jo, was_loaded, "desc", desc);
-    optional(jo, false, "desc_insert", desc_insert);
+    optional(jo, was_loaded, "desc_insert", desc_insert);
     if (jo.has_array("suffixes")) {
         bool first = true;
         std::vector<enchantment_value_id> last_enchantment_id_set;
@@ -111,8 +108,6 @@ void enchantment_value::check() const {
     return;
 }
 
-void enchantment_value::check_consistency() { all_enchantment_values.check(); }
-
 auto enchantment_value::has_parent() const -> bool { return !parent_ids.empty(); }
 
 auto enchantment_value::get_parents() const -> std::vector<enchantment_value_id> {
@@ -125,5 +120,3 @@ auto enchantment_value::get_desc() const -> std::string {
 auto enchantment_value::get_all() -> std::vector<enchantment_value> {
     return all_enchantment_values.get_all();
 }
-
-void enchantment_value::reset() { all_enchantment_values.reset(); }

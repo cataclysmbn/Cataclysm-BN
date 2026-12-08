@@ -9,20 +9,22 @@
 #include "character_id.h"
 #include "consumption.h"
 #include "coordinates.h"
+#include "enums.h"
 #include "game.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/material.h"
+#include "item/stomach.h"
 #include "itype.h"
 #include "make_static.h"
 #include "map_helpers.h"
-#include "material.h"
 #include "npc.h"
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "stomach.h"
-#include "string_id.h"
+#include "skill.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <cstddef>
 #include <list>
@@ -82,6 +84,9 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.environmental_revert_effect();
 
     dummy.clear_skills();
+    // forget_all_recipes stamps an empty skill map, so an avatar with no skill entries does not
+    // relearn autolearn recipes. Add level 0 entries.
+    for (const auto& skill : Skill::skills) { dummy.set_skill_level(skill.ident(), 0); }
     dummy.clear_morale();
     // Replace the activity: set_to_null keeps index, values and targets for a continued read.
     dummy.activity = std::make_unique<player_activity>();
@@ -126,7 +131,10 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.invalidate_crafting_inventory();
 }
 
-void clear_avatar() { clear_character(g->u); }
+void clear_avatar() {
+    g->u.grab(OBJECT_NONE);
+    clear_character(g->u);
+}
 
 void process_activity(player& dummy) {
     do {
@@ -136,14 +144,14 @@ void process_activity(player& dummy) {
 }
 
 auto spawn_npc(const tripoint_bub_ms& p, const std::string& npc_class) -> npc& {
-    const string_id<npc_template> test_guy(npc_class);
-    const character_id model_id = g->m.place_npc(p, test_guy, true);
+    const string_id<npc_template> test_npc(npc_class);
+    const character_id model_id = g->m.place_npc(p, test_npc, true);
     g->load_npcs();
 
-    npc* guy = g->find_npc(model_id);
-    REQUIRE(guy != nullptr);
-    CHECK(!guy->in_vehicle);
-    return *guy;
+    npc* npc_ = g->find_npc(model_id);
+    REQUIRE(npc_ != nullptr);
+    CHECK(!npc_->in_vehicle);
+    return *npc_;
 }
 
 void give_and_activate_bionic(player& p, const bionic_id& bioid) {

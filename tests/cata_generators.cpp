@@ -1,6 +1,6 @@
 #include "cata_generators.h"
 
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 
 class RandomPointGenerator final: public Catch::Generators::IGenerator<point> {

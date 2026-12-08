@@ -65,7 +65,7 @@
     "symbol": "0",
     "color": "green",
     "looks_like": "steel_plate",
-    "flags": [ "ALLOWS_REMOTE_USE" ],
+    "flags": [ "ALLOWS_REMOTE_USE", "DESTROY_ON_DECHARGE" ],
     "use_action": { "type": "deploy_furn", "furn_type": "f_winter_wreath" },
     "category": "deployables"
   }

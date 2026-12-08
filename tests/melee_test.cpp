@@ -4,19 +4,19 @@
 #include "character_martial_arts.h"
 #include "coordinates.h"
 #include "creature.h"
-#include "damage.h"
 #include "game.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "item.h"
 #include "itype.h"
 #include "map_helpers.h"
 #include "martialarts.h"
+#include "math/point.h"
 #include "melee.h"
 #include "monattack.h"
 #include "monster.h"
 #include "npc.h"
 #include "player.h"
-#include "point.h"
 #include "state_helpers.h"
 #include "type_id.h"
 
@@ -227,6 +227,33 @@ TEST_CASE("manual technique prompt includes mutation attacks", "[melee]") {
     CHECK(std::ranges::any_of(mutation_attacks, [&fangs](const auto& entry) {
         return entry.name == fangs.obj().name() && entry.available;
     }));
+}
+
+/// Checks that a user of a force-unarmed style such as Taekwondo can pick a kick in the manual
+/// technique menu with a 2x4 in hand. These users kick with an item in hand, and the automatic
+/// pick uses these kicks. The test uses "test_style_kicks" and its "test_tec_kick". It asks for
+/// the reason the menu greys out the kick and expects an empty reason. It also expects the kick in
+/// the result of the automatic query.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10388
+TEST_CASE(
+    "offers_kicks_in_the_manual_technique_menu_while_holding_an_item", "[melee][martial_arts]") {
+    clear_all_state();
+    auto target = monster(mtype_id("mon_zombie"));
+    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    const auto style_kicks = matype_id("test_style_kicks");
+    const auto kick = matec_id("test_tec_kick");
+    dude.martial_arts_data->add_martialart(style_kicks);
+    dude.martial_arts_data->set_style(style_kicks);
+    dude.set_primary_weapon(item::spawn("2x4"));
+    REQUIRE(dude.is_armed());
+    const auto options = Character::technique_query_options{
+        .target = target,
+        .weapon = dude.primary_weapon(),
+        .use_weighting = false,
+    };
+
+    CHECK(melee::technique_unavailable_reason(dude, target, options, kick.obj()).empty());
+    CHECK(std::ranges::contains(dude.get_valid_techniques(options), kick));
 }
 
 TEST_CASE("stunning techniques stun regardless of knockback", "[melee][martial_arts]") {

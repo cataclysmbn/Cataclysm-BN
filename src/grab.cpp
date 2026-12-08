@@ -9,10 +9,10 @@
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "sounds.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "units.h"
 #include "vehicle/vehicle.h"
@@ -43,9 +43,10 @@ auto make_scraping_noise( const tripoint_bub_ms &pos, const int volume ) -> void
 }
 
 // vehicle movement: strength check. very strong humans can move about 2,000 kg in a wheelbarrow.
+// At least 1: with 0, a light vehicle needs less strength without wheels than with wheels.
 auto base_str_req( vehicle *veh )-> int
 {
-    return veh->total_mass() / 100_kilogram;
+    return std::max<int>( 1, veh->total_mass() / 100_kilogram );
 }
 
 // alternative strength check, for saner results with weights less than 100 kg

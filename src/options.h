@@ -226,6 +226,11 @@ class options_manager
         bool has_option( const std::string &name ) const;
 
         cOpt &get_option( const std::string &name );
+
+        /// EXTERNAL_OPTION values from core and mod data. For these names, get_option() returns the
+        /// value here instead of the player's value. A write through get_option() changes the value
+        /// here. Data unload and closing the world clear it.
+        options_container external_overrides;
 #if defined(__ANDROID__)
         bool android_get_default_setting( const char *settings_name, bool default_value );
 #endif

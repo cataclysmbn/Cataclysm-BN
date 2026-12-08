@@ -1,27 +1,27 @@
 #include "mapdata.h"
 
-#include "assign.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "color.h"
 #include "debug.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
-#include "harvest.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/harvest.h"
 #include "item_group.h"
 #include "json.h"
 #include "make_static.h"
 #include "output.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -39,8 +39,8 @@ namespace {
 
 const units::volume DEFAULT_MAX_VOLUME_IN_SQUARE = units::from_liter(1000);
 
-generic_factory<ter_t> terrain_data("terrain");
-generic_factory<furn_t> furniture_data("furniture");
+generic_factory<ter_t> terrain_data("Terrain", "terrain");
+generic_factory<furn_t> furniture_data("Furniture", "furniture");
 
 auto is_json_check_strict(const std::string& src) -> bool {
     return json_report_strict || is_strict_enabled(src);
@@ -559,18 +559,6 @@ auto map_data_common_t::get_harvest_names() const -> const std::set<std::string>
     static const std::set<std::string> null_names = {};
     const harvest_id& hid = get_harvest();
     return hid.is_null() ? null_names : hid->names();
-}
-
-void load_furniture(const JsonObject& jo, const std::string& src) {
-    if (furniture_data.empty()) { furniture_data.insert(null_furniture_t()); }
-    furniture_data.load(jo, src);
-}
-
-void load_terrain(const JsonObject& jo, const std::string& src) {
-    if (terrain_data.empty()) { // TODO: This shouldn't live here
-        terrain_data.insert(null_terrain_t());
-    }
-    terrain_data.load(jo, src);
 }
 
 void map_data_common_t::set_flag(const std::string& flag) {
@@ -1174,17 +1162,74 @@ template <> auto enum_to_string<season_type>(season_type data) -> std::string {
 }
 } // namespace io
 
+namespace {
+
+/// Auto-forage classes of the examine actions that AUTO_FORAGING harvested
+/// before `forage_class` existed.
+auto default_forage_class(const iexamine_function examine) -> forage_class {
+    const auto combine = [](forage_class a, forage_class b) {
+        return static_cast<forage_class>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b));
+    };
+    if (examine == &iexamine::shrub_marloss || examine == &iexamine::shrub_wildveggies) {
+        return forage_class::bushes;
+    }
+    if (examine == &iexamine::harvest_ter_nectar) {
+        return combine(forage_class::bushes, forage_class::trees);
+    }
+    if (examine == &iexamine::tree_marloss || examine == &iexamine::harvest_ter) {
+        return forage_class::trees;
+    }
+    if (examine == &iexamine::harvest_furn || examine == &iexamine::harvest_furn_nectar) {
+        return forage_class::flowers;
+    }
+    return forage_class::none;
+}
+
+} // namespace
+
 void map_data_common_t::load(const JsonObject& jo, const std::string& src) {
     const auto examine_action = jo.get_string("examine_action", "");
-    examine_action_id.clear();
-
+    // Keep the inherited Lua callback id unless this entry sets its own
+    // examine_action (copy-from keeps `examine`, so it must keep the id too).
     if (examine_action.rfind("lua:", 0) == 0) {
         examine_action_id = examine_action.substr(4);
         examine = iexamine_function_from_string("lua_examine");
     } else if (!examine_action.empty()) {
+        examine_action_id.clear();
         examine = iexamine_function_from_string(examine_action);
     } else if (!was_loaded) {
+        examine_action_id.clear();
         examine = iexamine_function_from_string("none");
+    }
+
+    if (jo.has_member("forage_class")) {
+        uint8_t forage_flags = 0;
+        const auto parse_forage_class = [&](const std::string& class_name) {
+            if (class_name == "bushes") {
+                forage_flags |= static_cast<uint8_t>(forage_class::bushes);
+            } else if (class_name == "trees") {
+                forage_flags |= static_cast<uint8_t>(forage_class::trees);
+            } else if (class_name == "flowers") {
+                forage_flags |= static_cast<uint8_t>(forage_class::flowers);
+            } else {
+                debugmsg("Invalid forage_class \"%s\"", class_name);
+            }
+        };
+        if (jo.has_array("forage_class")) {
+            for (const std::string& class_name : jo.get_tags("forage_class")) {
+                parse_forage_class(class_name);
+            }
+        } else {
+            parse_forage_class(jo.get_string("forage_class"));
+        }
+        forage_classes = static_cast<forage_class>(forage_flags);
+    } else if (!was_loaded || jo.has_member("examine_action")) {
+        // Without an explicit forage_class, eligibility follows the examine
+        // action: the legacy harvest actions keep their old auto-forage
+        // classes, so mods that predate forage_class keep working. An entry
+        // that replaces the inherited examine_action (copy-from or a mod
+        // override) gets the default of its own action, not the inherited one.
+        forage_classes = default_forage_class(examine);
     }
 
     if (jo.has_array("harvest_by_season")) {
@@ -1241,6 +1286,8 @@ auto ter_t::is_null() const -> bool { return id == ter_str_id::NULL_ID(); }
 auto ter_t::is_diggable() const -> bool { return !digging_results.result_ter->is_null(); }
 
 void ter_t::load(const JsonObject& jo, const std::string& src) {
+    // TODO: This shouldn't be here
+    if (terrain_data.empty()) { terrain_data.insert(null_terrain_t()); }
     connect_group = TERCONN_NONE;
     map_data_common_t::load(jo, src);
     mandatory(jo, was_loaded, "name", name_);
@@ -1438,6 +1485,8 @@ auto furn_t::count() -> size_t { return furniture_data.size(); }
 auto furn_t::is_movable() const -> bool { return move_str_req >= 0; }
 
 void furn_t::load(const JsonObject& jo, const std::string& src) {
+    // TODO: This shouldn't be here
+    if (furniture_data.empty()) { furniture_data.insert(null_furniture_t()); }
     map_data_common_t::load(jo, src);
     mandatory(jo, was_loaded, "name", name_);
     mandatory(jo, was_loaded, "move_cost_mod", movecost);
@@ -1591,6 +1640,11 @@ void map_data_common_t::check() const {
             debugmsg("Harvest data defined without examine function for %s", name_.c_str());
         }
     }
+    if (forage_classes != forage_class::none && examine == iexamine::none) {
+        debugmsg(
+            "Forage class defined for %s, but its examine action is \"none\", so it can never be foraged",
+            name_.c_str());
+    }
 }
 
 void furn_t::check() const {
@@ -1698,19 +1752,18 @@ auto fluid_grid_disconnected_variant(const furn_id& id) -> std::optional<furn_id
     return furn_id(iter->second);
 }
 
-void finalize_furn() {
-    set_furn_ids();
-    // Legacy
-    for (const furn_t& furn : furniture_data.get_all()) {
-        if (furn.examine == iexamine::workbench) {
-            furn_t& furn_mutable = const_cast<furn_t&>(furn);
-            if (furn_mutable.deployed_item.is_valid()) {
-                furn_mutable.examine = iexamine::deployed_furniture;
-            } else {
-                furn_mutable.examine = iexamine::none;
-            }
+void furn_t::finalize() {
+    if (examine == iexamine::workbench) {
+        if (deployed_item.is_valid()) {
+            examine = iexamine::deployed_furniture;
+        } else {
+            examine = iexamine::none;
         }
     }
+}
+
+void finalize_furn() {
+    set_furn_ids();
     build_fluid_grid_variant_maps();
 }
 
@@ -1755,9 +1808,4 @@ void activity_data_furn::load(const JsonObject& jo) {
     optional(jo, was_loaded, "result", result_, f_null.id());
     activity_data_common::load(jo);
     valid_ = true;
-}
-
-void check_furniture_and_terrain() {
-    terrain_data.check();
-    furniture_data.check();
 }

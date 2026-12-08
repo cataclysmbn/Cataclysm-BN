@@ -69,5 +69,10 @@
     "type": "effect_type",
     "id": "test_chance_bot_guaranteed",
     "base_mods": { "pain_chance": [ 10 ], "pain_chance_bot": [ 10 ] }
+  },
+  {
+    "type": "effect_type",
+    "id": "test_hurt_heal",
+    "base_mods": { "hurt_amount": [ -10 ] }
   }
 ]

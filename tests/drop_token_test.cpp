@@ -4,11 +4,13 @@
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "clothing_link.h"
-#include "drop_token.h"
 #include "item.h"
+#include "item/drop_token.h"
 #include "locations.h"
 #include "map/map_selector.h"
 #include "map_helpers.h"
+#include "options_helpers.h"
+#include "overmap/overmapbuffer.h"
 #include "pickup.h"
 #include "pickup_token.h"
 #include "player_helpers.h"
@@ -689,4 +691,42 @@ TEST_CASE("pickup_ui_stacking", "[activity][drop_token]") {
             THEN("All of those items stack") { CHECK(stacked.size() == 1); }
         }
     }
+}
+
+/// Checks that dropping a favorited item adds an overmap note only while "Auto notes" is on.
+/// The options menu shows "Auto notes (dropped favorites)" as a sub-option of "Auto notes".
+/// With "Auto notes" off and the sub-option on, the player must get no note.
+/// The test drops a favorited glass bottle and a backpack that holds a favorited plastic bottle.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8122
+TEST_CASE("adds_dropped_favorite_notes_only_while_auto_notes_is_on", "[activity][favorite]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& buffer = get_overmapbuffer(you.get_dimension());
+    const auto omt = you.abs_omt_pos();
+    const auto sub_option = override_option("AUTO_NOTES_DROPPED_FAVORITES", "true");
+    const auto drop_favorites = [&] {
+        auto bottle = item::spawn("bottle_glass");
+        bottle->set_favorite(true);
+        drop_on_map(you, item_drop_reason::deliberate, std::move(bottle), you.bub_pos());
+        auto inner = item::spawn("bottle_plastic");
+        inner->set_favorite(true);
+        auto bag = item::spawn("backpack");
+        bag->put_in(std::move(inner));
+        drop_on_map(you, item_drop_reason::deliberate, std::move(bag), you.bub_pos());
+    };
+    buffer.delete_note(omt);
+
+    SECTION("auto notes off") {
+        const auto auto_notes = override_option("AUTO_NOTES", "false");
+        drop_favorites();
+        CHECK_FALSE(buffer.has_note(omt));
+    }
+    SECTION("auto notes on") {
+        const auto auto_notes = override_option("AUTO_NOTES", "true");
+        drop_favorites();
+        REQUIRE(buffer.has_note(omt));
+        CHECK_THAT(buffer.note(omt), Catch::Contains(item::nname(itype_id("bottle_glass"))));
+        CHECK_THAT(buffer.note(omt), Catch::Contains(item::nname(itype_id("bottle_plastic"))));
+    }
+    buffer.delete_note(omt);
 }

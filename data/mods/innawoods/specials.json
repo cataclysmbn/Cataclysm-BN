@@ -205,8 +205,8 @@
   },
   {
     "type": "overmap_special",
-    "id": "FEMA Camp",
-    "copy-from": "FEMA Camp",
+    "id": "Military Camp",
+    "copy-from": "Military Camp",
     "occurrences": [ 0, 0 ]
   },
   {

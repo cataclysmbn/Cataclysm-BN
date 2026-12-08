@@ -1,30 +1,31 @@
 #include "trap.h"
 
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "character.h"
 #include "creature.h"
 #include "debug.h"
-#include "event.h"
-#include "event_bus.h"
-#include "generic_factory.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "int_id.h"
 #include "item.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map_iterator.h"
 #include "mapgen/mapgen_functions.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 
 #include <memory>
 #include <set>
 #include <vector>
+#include "type_id_implement.h"
 
 static const skill_id skill_traps( "traps" );
 
@@ -37,57 +38,11 @@ static const trait_id trait_PROF_POLICE( "PROF_POLICE" );
 namespace
 {
 
-generic_factory<trap> trap_factory( "trap" );
+generic_factory<trap> trap_factory( "Traps", "trap" );
 
 } // namespace
 
-/** @relates string_id */
-template<>
-bool int_id<trap>::is_valid() const
-{
-    return trap_factory.is_valid( *this );
-}
-
-/** @relates int_id */
-template<>
-const trap &int_id<trap>::obj() const
-{
-    return trap_factory.obj( *this );
-}
-
-/** @relates int_id */
-template<>
-const string_id<trap> &int_id<trap>::id() const
-{
-    return trap_factory.convert( *this );
-}
-
-/** @relates string_id */
-template<>
-int_id<trap> string_id<trap>::id() const
-{
-    return trap_factory.convert( *this, tr_null );
-}
-
-/** @relates string_id */
-template<>
-int_id<trap>::int_id( const string_id<trap> &id ) : _id( id.id() )
-{
-}
-
-/** @relates string_id */
-template<>
-const trap &string_id<trap>::obj() const
-{
-    return trap_factory.obj( *this );
-}
-
-/** @relates int_id */
-template<>
-bool string_id<trap>::is_valid() const
-{
-    return trap_factory.is_valid( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( trap, trap_factory );
 
 static std::vector<const trap *> funnel_traps;
 
@@ -110,11 +65,6 @@ void trap::resolve_lua_callbacks(
 size_t trap::count()
 {
     return trap_factory.size();
-}
-
-void trap::load_trap( const JsonObject &jo, const std::string &src )
-{
-    trap_factory.load( jo, src );
 }
 
 void trap::load( const JsonObject &jo, const std::string & )
@@ -228,7 +178,6 @@ std::string trap::map_regen_target() const
 void trap::reset()
 {
     funnel_traps.clear();
-    trap_factory.reset();
 }
 
 bool trap::detect_trap( const tripoint_bub_ms &pos, const Character &p ) const
@@ -374,11 +323,6 @@ tr_drain,
 tr_snake,
 tr_glass_pit;
 
-void trap::check_consistency()
-{
-    trap_factory.check();
-}
-
 void trap::check() const
 {
     for( auto &[ item_type, quantity, charges] : components ) {
@@ -420,14 +364,14 @@ void trap::check() const
 
 void trap::finalize()
 {
-    for( const trap &t_const : trap_factory.get_all() ) {
-        trap &t = const_cast<trap &>( t_const );
-        // We need to set int ids manually now
-        t.loadid = t.id.id();
-        if( t.is_funnel() ) {
-            funnel_traps.push_back( &t );
-        }
+    loadid = id.id();
+    if( is_funnel() ) {
+        funnel_traps.push_back( this );
     }
+}
+
+void trap::finalize_all()
+{
     const auto trapfind = []( const char *id ) {
         return trap_str_id( id ).id();
     };

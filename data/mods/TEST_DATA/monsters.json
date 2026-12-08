@@ -87,6 +87,14 @@
     "armor_stab": 1000
   },
   {
+    "id": "mon_test_glowing",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "glowing test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "luminance": 25
+  },
+  {
     "id": "mon_test_lua_upgrade_zombie",
     "copy-from": "debug_mon",
     "type": "MONSTER",
@@ -179,5 +187,24 @@
         "ranges": [ [ 0, 12, "DEFAULT" ] ]
       }
     ]
+  },
+  {
+    "id": "mon_test_nemesis",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "nemesis test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "vision_day": 50,
+    "vision_night": 8,
+    "flags": [ "SEES", "NEMESIS" ]
+  },
+  {
+    "id": "mon_test_attackmon",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "attack monster test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "delete": { "flags": [ "IMMOBILE" ] },
+    "extend": { "flags": [ "ATTACKMON" ] }
   }
 ]

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "coordinates.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 
 class pixel_minimap_projector {
 public:

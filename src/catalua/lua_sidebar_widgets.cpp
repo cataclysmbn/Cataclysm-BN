@@ -1,4 +1,4 @@
-#include "lua_sidebar_widgets.h"
+#include "catalua/lua_sidebar_widgets.h"
 
 #include "debug.h"
 

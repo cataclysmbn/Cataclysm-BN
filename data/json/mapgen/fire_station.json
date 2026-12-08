@@ -61,7 +61,6 @@
     "method": "json",
     "om_terrain": "fire_station_roof",
     "object": {
-      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "-----                   ",
@@ -194,7 +193,6 @@
     "method": "json",
     "om_terrain": "fire_station_roof_1",
     "object": {
-      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         " -------------------    ",

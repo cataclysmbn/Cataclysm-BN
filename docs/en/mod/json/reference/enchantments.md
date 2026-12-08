@@ -14,7 +14,7 @@ Enchantments make it possible to specify custom effects provided by item, bionic
 
 All conditions must pass for it to be valid, if there are no conditions it is automatically true
 
-For all basegame values see [here](#Basegame-Enchantment-Condition-ID-List)
+For all basegame values see [here](#basegame-enchantment-condition-id-list)
 
 #### emitter
 
@@ -162,19 +162,19 @@ being applied to the base value.
 Since there's no limit on number of enchantments the character can have at a time, the final
 calculated values have hardcoded bounds to prevent unintended behavior.
 
-For all basegame values see [here](#Basegame-Enchantment-Value-ID-List)
+For all basegame values see [here](#basegame-enchantment-value-id-list)
 
 #### Flags
 
 (array) of enchantment_flag_id values
 
-For all basegame values see [here](#Basegame-Enchantment-Flag-ID-List)
+For all basegame values see [here](#basegame-enchantment-flag-id-list)
 
 #### Flags
 
 (array) of enchantment_vision_id values
 
-For reference on how to make one see [here](#Enchantment-Vision)
+For reference on how to make one see [here](#enchantment-vision)
 
 #### Immune Effects
 
@@ -365,6 +365,20 @@ Used for all skill levels
 - `UNARMED`
 
 #### Damage Types
+
+- `BASH`
+- `CUT`
+- `DARK`
+- `LIGHT`
+- `PSI`
+- `STAB`
+- `BULLET`
+- `HEAT`
+- `COLD`
+- `ELECTRIC`
+- `ACID`
+- `BIOLOGICAL`
+- `TRUE`
 
 ### Basegame Enchantment Value ID List
 
@@ -769,6 +783,42 @@ positive `add` and greater than 1 `mul` will **increase** damage received by the
 | Set         | Values                                                 | Use                            |
 | ----------- | ------------------------------------------------------ | ------------------------------ |
 | Damage Type | See general damage type suffixes [here](#damage-types) | Damage Type that it applies to |
+
+##### RANGED_DISPERSION
+
+Character wide ranged dispersion modifier. Increasing it increases dispersion.
+
+##### RANGED_DAMAGE
+
+Character wide ranged damage modifier, children modify only certain damage types.
+
+| Set         | Values                                                 | Use                            |
+| ----------- | ------------------------------------------------------ | ------------------------------ |
+| Damage Type | See general damage type suffixes [here](#damage-types) | Damage Type that it applies to |
+
+##### RANGED_ARMOR_PENETRATION
+
+Character wide ranged armor penetration modifier. Children modify certain damage types.
+
+| Set         | Values                                                 | Use                            |
+| ----------- | ------------------------------------------------------ | ------------------------------ |
+| Damage Type | See general damage type suffixes [here](#damage-types) | Damage Type that it applies to |
+
+##### RANGED_RANGE
+
+Character wide ranged weapon range modifier. Increase means more range.
+
+##### RANGED_RECOIL
+
+Character wide ranged weapon recoil modifier. Increase means more recoil.
+
+##### RANGED_RELOAD_TIME
+
+Character wide ranged weapon reload time modifier. Increase means more reload time.
+
+##### RANGED_AIM_SPEED
+
+Character wide ranged weapon aim speed modifier. Increase increases aim speed.
 
 ##### SKILL_LEVEL
 

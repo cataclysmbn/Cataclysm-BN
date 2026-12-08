@@ -15,7 +15,7 @@
 #include "map/submap_load_manager.h"
 #include "memory_fast.h"
 #include "pimpl.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "zone_draw_options.h"
 
@@ -1371,6 +1371,11 @@ class game : public submap_load_listener
         // Avoid paying the fixed-window proof cost every turn when a long activity is
         // currently ineligible because of nearby simulation state.
         time_point next_activity_fixed_window_check_ = calendar::turn_zero;
+        /// Daylight in steps of 0.25 at the last lightmap build of a skip window boundary, or -1
+        /// after a normal turn.
+        int activity_skip_daylight_step_ = -1;
+        /// The activity whose refusal set next_activity_fixed_window_check_.
+        activity_id activity_fixed_window_refused_;
         bool activity_fixed_window_force_normal_turn_ = false;
 
         // Consecutive turns each dynamic condition has been continuously met.

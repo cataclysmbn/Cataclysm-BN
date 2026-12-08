@@ -41,7 +41,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 } // namespace
 ```
 
-- Collections: **MUST** use `std::ranges`/`std::views`/`ranges::to`/`cata_algo.h` with function-local `using namespace std::views;` and `namespace ranges = std::ranges;`. No manual `it++` loops unless mutation requires it; keep a plain `for` when index access, early break, mutation, or nesting is clearer (no `iota` + `for_each` to avoid loops).
+- Collections: **MUST** use `std::ranges`/`std::views`/`ranges::to`/`src/utils/algo.h` (`cata::ranges::flat_map`, `for_each`, `min_by`/`max_by`, `fold_left`) with function-local `using namespace std::views;` and `namespace ranges = std::ranges;`. No manual `it++` loops unless mutation requires it; keep a plain `for` when index access, early break, mutation, or nesting is clearer (no `iota` + `for_each` to avoid loops).
 - Modern C++23. Keep unused parameter names as comments: `bool /*is_avatar*/`.
 - Avoid modifying headers with >10 usages (SHOULD NOT); add a new header with pure functions.
 - New files go in a subdirectory so clang-format covers them.
@@ -59,16 +59,12 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 
 1. Issue link: fetch it with `gh`, then `git gtr new <type>/<issue-id>/<slug>` (`feat`, `fix`, `refactor`, `chore`, `build`, `ci`).
 2. Format touched files before building or testing (`just fmt-cpp <files>`, `just fmt-json <files>`, `deno fmt`, `deno task dprint fmt`). If only a broad target fits (`cmake --build build --target format` / `style-json-parallel`), revert unrelated formatter changes.
-3. Build the game together with tests:
-   ```sh
-   cmake --preset linux-full
-   cmake --build --preset linux-full --target cataclysm-bn-tiles cata_test-tiles
-   ```
+3. Build the game and tests: `just build [tiles|curses|all] [--no-sound]`. Run with `just run [tiles|curses] [game args...]` (builds if missing).
 4. Add/update Catch2 tests in `tests/` and run checks:
    ```sh
    ./out/build/linux-full/tests/cata_test-tiles "[optional-filter]"
    ./build-scripts/lint-json.sh
-   ./out/build/linux-full/cataclysm-bn-tiles --check-mods
+   just run tiles --check-mods
    deno task docs:gen  # when lua_annotations.lua or docs/en/mod/lua/reference/lua.md conflict
    ```
    UI regression tests follow the production refresh path; do not prepare layout or paging manually.

@@ -1,16 +1,23 @@
+#include "../src/map/map.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game.h"
+#include "generic_readers.h"
 #include "json.h"
 #include "map_helpers.h"
 #include "regional_settings.h"
+#include "rng.h"
 #include "state_helpers.h"
+#include "type_id.h"
+#include "utils/generic_factory.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
+#include "weather/wind_noise.h"
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <sstream>
 #include <vector>
@@ -307,12 +314,15 @@ TEST_CASE("weather realism", "[.]")
 TEST_CASE("windchill sanity check", "[wind_chill][slow]") {
     // Windchill function must be strictly monotonous with temperature
     // At all possible wind velocities and humidities
-    for (int humidity = 0; humidity <= 100; humidity++) {
-        for (int wind_mph = 0; wind_mph <= 100; wind_mph++) {
+    for (auto humidity = 0.0; humidity <= 100; humidity++) {
+        for (int wind_kmh = 0; wind_kmh <= 160; wind_kmh++) {
             int last_windchill = INT_MIN;
-            for (int temperature_f = -200; temperature_f <= 200; temperature_f++) {
-                int cur_windchill = get_local_windchill(temperature_f, humidity, wind_mph);
-                CAPTURE(temperature_f, humidity, wind_mph);
+            for (auto temperature_f = -200.0; temperature_f <= 200; temperature_f++) {
+                const auto cur_windchill = get_local_windchill(
+                    {.temperature_f = temperature_f,
+                     .humidity = humidity,
+                     .wind = units::from_kmh(wind_kmh)});
+                CAPTURE(temperature_f, humidity, wind_kmh);
                 CHECK(cur_windchill >= last_windchill);
                 last_windchill = cur_windchill;
             }
@@ -333,33 +343,41 @@ TEST_CASE("local wind chill calculation", "[weather][wind_chill]") {
 
     // CHECK expressions have the expected result on the left for readability.
 
-    double temp_f;
-    double humidity;
-    double wind_mph;
+    auto opts = windchill_options{};
+    const auto at_temperature = [&](const double temperature_f) {
+        return get_local_windchill(
+            {.temperature_f = temperature_f, .humidity = opts.humidity, .wind = opts.wind});
+    };
+    const auto at_humidity = [&](const double humidity) {
+        return get_local_windchill(
+            {.temperature_f = opts.temperature_f, .humidity = humidity, .wind = opts.wind});
+    };
+    const auto at_wind = [&](const units::speed wind) {
+        return get_local_windchill(
+            {.temperature_f = opts.temperature_f, .humidity = opts.humidity, .wind = wind});
+    };
 
     SECTION("below 50F - North American and UK wind chill index") {
 
         // "As the air temperature falls, the chilling effect of any wind that is present increases.
-        // For example, a 16 km/h (9.9 mph) wind will lower the apparent temperature by a wider
+        // For example, a 16 km/h wind will lower the apparent temperature by a wider
         // margin at an air temperature of −20C (−4F), than a wind of the same speed would if
         // the air temperature were −10C (14F)."
 
-        GIVEN("constant wind of 10mph") {
-            wind_mph = 10.0f;
+        GIVEN("constant wind of 16 km/h") {
+            opts.wind = units::from_kmh(16);
 
             WHEN("temperature is -10C (14F)") {
-                temp_f = 14.0f;
+                opts.temperature_f = 14.0f;
 
-                THEN("the wind chill effect is -12F") {
-                    CHECK(-12 == get_local_windchill(temp_f, 0.0f, wind_mph));
-                }
+                THEN("the wind chill effect is -12F") { CHECK(-12 == get_local_windchill(opts)); }
             }
 
             WHEN("temperature is -20C (-4F)") {
-                temp_f = -4.0f;
+                opts.temperature_f = -4.0f;
 
                 THEN("there is more wind chill, an effect of -12F") {
-                    CHECK(-12 == get_local_windchill(temp_f, 0.0f, wind_mph));
+                    CHECK(-12 == get_local_windchill(opts));
                 }
             }
         }
@@ -368,79 +386,185 @@ TEST_CASE("local wind chill calculation", "[weather][wind_chill]") {
 
     SECTION("50F and above - Australian apparent temperature") {
         GIVEN("constant temperature of 50F") {
-            temp_f = 50.0f;
+            opts.temperature_f = 50.0f;
 
-            WHEN("wind is steady at 10mph") {
-                wind_mph = 10.0f;
+            WHEN("wind is steady at 16 km/h") {
+                opts.wind = units::from_kmh(16);
 
                 THEN("apparent temp increases as humidity increases") {
-                    CHECK(-12 == get_local_windchill(temp_f, 0.0f, wind_mph));
-                    CHECK(-9 == get_local_windchill(temp_f, 20.0f, wind_mph));
-                    CHECK(-7 == get_local_windchill(temp_f, 40.0f, wind_mph));
-                    CHECK(-6 == get_local_windchill(temp_f, 60.0f, wind_mph));
-                    CHECK(-4 == get_local_windchill(temp_f, 80.0f, wind_mph));
-                    CHECK(-3 == get_local_windchill(temp_f, 100.0f, wind_mph));
+                    CHECK(-12 == get_local_windchill(opts));
+                    CHECK(-9 == at_humidity(20.0f));
+                    CHECK(-7 == at_humidity(40.0f));
+                    CHECK(-6 == at_humidity(60.0f));
+                    CHECK(-4 == at_humidity(80.0f));
+                    CHECK(-3 == at_humidity(100.0f));
                 }
             }
 
             WHEN("humidity is steady at 90%%") {
-                humidity = 90.0f;
+                opts.humidity = 90.0f;
 
                 THEN("apparent temp decreases as wind increases") {
-                    CHECK(2 == get_local_windchill(temp_f, humidity, 0.0f));
-                    CHECK(-4 == get_local_windchill(temp_f, humidity, 10.0f));
-                    CHECK(-8 == get_local_windchill(temp_f, humidity, 20.0f));
-                    CHECK(-12 == get_local_windchill(temp_f, humidity, 30.0f));
-                    CHECK(-16 == get_local_windchill(temp_f, humidity, 40.0f));
-                    CHECK(-22 == get_local_windchill(temp_f, humidity, 50.0f));
+                    CHECK(2 == at_wind(units::speed{}));
+                    CHECK(-4 == at_wind(units::from_kmh(16)));
+                    CHECK(-8 == at_wind(units::from_kmh(32)));
+                    CHECK(-12 == at_wind(units::from_kmh(48)));
+                    CHECK(-16 == at_wind(units::from_kmh(64)));
+                    CHECK(-21 == at_wind(units::from_kmh(80)));
                 }
             }
         }
 
         GIVEN("humidity is zero") {
-            humidity = 0.0f;
+            opts.humidity = 0.0f;
 
             THEN("apparent temp offset is only influenced by wind speed") {
                 // No wind still gets -7 for some reason
-                CHECK(-7 == get_local_windchill(50.0f, humidity, 0.0f));
-                CHECK(-7 == get_local_windchill(70.0f, humidity, 0.0f));
-                CHECK(-7 == get_local_windchill(90.0f, humidity, 0.0f));
+                CHECK(-7 == at_temperature(50.0f));
+                CHECK(-7 == at_temperature(70.0f));
+                CHECK(-7 == at_temperature(90.0f));
 
-                // 25mph wind == -21F to temperature
-                CHECK(-21 == get_local_windchill(50.0f, humidity, 25.0f));
-                CHECK(-21 == get_local_windchill(70.0f, humidity, 25.0f));
-                CHECK(-21 == get_local_windchill(90.0f, humidity, 25.0f));
+                // 40 km/h wind == -21F to temperature
+                opts.wind = units::from_kmh(40);
+                CHECK(-21 == at_temperature(50.0f));
+                CHECK(-21 == at_temperature(70.0f));
+                CHECK(-21 == at_temperature(90.0f));
             }
         }
 
         GIVEN("humidity is 50 percent") {
-            humidity = 50.0f;
+            opts.humidity = 50.0f;
 
             WHEN("there is no wind") {
-                wind_mph = 0.0f;
+                opts.wind = units::speed{};
 
                 THEN("apparent temp increases more as it gets hotter") {
-                    CHECK(-1 == get_local_windchill(50.0f, humidity, wind_mph));
-                    CHECK(0 == get_local_windchill(60.0f, humidity, wind_mph));
-                    CHECK(1 == get_local_windchill(70.0f, humidity, wind_mph));
-                    CHECK(4 == get_local_windchill(80.0f, humidity, wind_mph));
-                    CHECK(8 == get_local_windchill(90.0f, humidity, wind_mph));
-                    CHECK(13 == get_local_windchill(100.0f, humidity, wind_mph));
+                    CHECK(-1 == at_temperature(50.0f));
+                    CHECK(0 == at_temperature(60.0f));
+                    CHECK(1 == at_temperature(70.0f));
+                    CHECK(4 == at_temperature(80.0f));
+                    CHECK(8 == at_temperature(90.0f));
+                    CHECK(13 == at_temperature(100.0f));
                 }
             }
 
-            WHEN("wind is steady at 10mph") {
-                wind_mph = 10.0f;
+            WHEN("wind is steady at 16 km/h") {
+                opts.wind = units::from_kmh(16);
 
                 THEN("apparent temp is less but still increases more as it gets hotter") {
-                    CHECK(-7 == get_local_windchill(50.0f, humidity, wind_mph));
-                    CHECK(-6 == get_local_windchill(60.0f, humidity, wind_mph));
-                    CHECK(-5 == get_local_windchill(70.0f, humidity, wind_mph));
-                    CHECK(-2 == get_local_windchill(80.0f, humidity, wind_mph));
-                    CHECK(2 == get_local_windchill(90.0f, humidity, wind_mph));
-                    CHECK(7 == get_local_windchill(100.0f, humidity, wind_mph));
+                    CHECK(-7 == at_temperature(50.0f));
+                    CHECK(-6 == at_temperature(60.0f));
+                    CHECK(-5 == at_temperature(70.0f));
+                    CHECK(-2 == at_temperature(80.0f));
+                    CHECK(2 == at_temperature(90.0f));
+                    CHECK(7 == at_temperature(100.0f));
                 }
             }
         }
     }
+}
+
+/// Puts blood on dirt near the bubble corner and on a roofed floor tile across the bubble, then
+/// decays fields for 10 minutes. Rain reaches only the dirt tile, so only that blood ages, by 10
+/// minutes divided by the blood decay factor of 2.
+TEST_CASE("field_decay_ages_only_outdoor_fields", "[weather][field]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto fd_blood = field_type_id("fd_blood");
+    const auto outdoor = tripoint_bub_ms(10, 10, 0);
+    const auto indoor = tripoint_bub_ms(110, 110, 0);
+    here.ter_set(outdoor, ter_id("t_dirt"));
+    here.ter_set(indoor, ter_id("t_floor"));
+    for (const auto& roof : here.points_in_radius(indoor + tripoint_above, 1)) {
+        here.ter_set(roof, ter_id("t_flat_roof"));
+    }
+    REQUIRE(here.add_field(outdoor, fd_blood, 1));
+    REQUIRE(here.add_field(indoor, fd_blood, 1));
+    here.build_map_cache(0);
+    REQUIRE(here.is_outside(outdoor));
+    REQUIRE_FALSE(here.is_outside(indoor));
+
+    here.decay_fields_and_scent(10_minutes);
+
+    CHECK(here.get_field_age(outdoor, fd_blood) == 5_minutes);
+    CHECK(here.get_field_age(indoor, fd_blood) == 0_turns);
+}
+
+/// Checks that get_weather() returns the same windpower for the same seed, place and time, in any
+/// state of the global RNG. Other code uses the global RNG between weather updates, and the wind
+/// speed must not jump when it does.
+/// For each hour of 30 days, call get_weather() after rng_set_engine_seed(1) and again after
+/// rng_set_engine_seed(2). Expect the same windpower both times.
+TEST_CASE("wind_speed_repeats_for_same_seed_and_time", "[weather]") {
+    const auto& wgen = get_weather().get_cur_weather_gen();
+    const auto pos = tripoint_abs_ms::zero();
+    const auto seed = 317'024'741U;
+    for (auto t = calendar::turn_zero; t < calendar::turn_zero + 30_days; t += 1_hours) {
+        CAPTURE(to_hours<int>(t - calendar::turn_zero));
+        rng_set_engine_seed(1);
+        const auto first = wgen.get_weather(pos, t, seed).windpower;
+        rng_set_engine_seed(2);
+        CHECK(wgen.get_weather(pos, t, seed).windpower == first);
+    }
+}
+
+/// Checks that wind speed in JSON reads from a legacy mph number and from a metric unit string.
+/// Old mods give a plain number in mph, e.g. 10. New JSON can write "16 km/h" or "10 m/s".
+/// The test expects 10 * 1.609344 = 16.09 km/h,
+/// then 16 and 10 * 3.6 = 36 km/h, no value for a missing member, and an error for "10 mph"
+/// because strings take metric units only.
+TEST_CASE("reads wind speed from mph numbers and metric unit strings", "[weather]") {
+    const auto read = [](const std::string& json) -> std::optional<double> {
+        auto buffer = std::istringstream(json);
+        auto jsin = JsonIn(buffer);
+        auto speed = units::speed{};
+        if (!speed_reader()(jsin.get_object(), "wind", speed, false)) { return std::nullopt; }
+        return units::to_kmh(speed);
+    };
+    CHECK(*read(R"({"wind": 10})") == Approx(16.09344));
+    CHECK(*read(R"({"wind": "16 km/h"})") == Approx(16.0));
+    CHECK(*read(R"({"wind": "10 m/s"})") == Approx(36.0));
+    CHECK_FALSE(read("{}").has_value());
+    CHECK_THROWS(read(R"({"wind": "10 mph"})"));
+}
+
+/// Checks that "12 km/h" from JSON equals `units::from_kmh(12)` exactly.
+/// Weather requirements compare speeds with `<`, so a 1 ulp difference would move a wind of
+/// exactly 12 km/h to the other side of a "12 km/h" limit.
+TEST_CASE("reads km/h from JSON as the same speed as from_kmh", "[weather]") {
+    auto buffer = std::istringstream(R"({"wind": "12 km/h"})");
+    auto jsin = JsonIn(buffer);
+    auto speed = units::speed{};
+    REQUIRE(speed_reader()(jsin.get_object(), "wind", speed, false));
+    CHECK(units::to_meters_per_second(speed) == units::to_meters_per_second(units::from_kmh(12)));
+}
+
+/// Checks the wind description and color at each Beaufort force limit in km/h.
+/// The limits come from the Environment and Climate Change Canada table, e.g. force 1
+/// "Light Air" is 1-5 km/h and force 2 "Light Breeze" starts at 6 km/h. For each force, the test
+/// checks the first and the last km/h of that force.
+TEST_CASE("describes wind by Beaufort force in km/h", "[weather]") {
+    const auto first_kmh = std::array{0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118};
+    const auto descs = std::array{
+        "Calm Air",     "Light Air",     "Light Breeze",  "Gentle Breeze", "Moderate Breeze",
+        "Fresh Breeze", "Strong Breeze", "Moderate Gale", "Gale",          "Strong Gale",
+        "Whole Gale",   "Violent Storm", "Hurricane"};
+    const auto colors = std::array{
+        c_dark_gray,  c_dark_gray, c_light_gray, c_light_gray, c_blue,       c_blue, c_light_blue,
+        c_light_blue, c_cyan,      c_cyan,       c_light_cyan, c_light_cyan, c_white};
+    for (auto force = 0uz; force < descs.size(); force++) {
+        const auto last_kmh = force + 1 < descs.size() ? first_kmh[force + 1] - 1 : 200;
+        for (const auto kmh : {first_kmh[force], last_kmh}) {
+            CAPTURE(force, kmh);
+            CHECK(get_wind_desc(units::from_kmh(kmh)) == descs[force]);
+            CHECK(get_wind_color(units::from_kmh(kmh)) == colors[force]);
+        }
+    }
+}
+
+/// Checks the ambient wind noise: 2.24 dB for each m/s, capped at 150 dB.
+/// 36 km/h is 10 m/s and gives 22 dB. 360 km/h is 100 m/s and gives the 150 dB cap.
+TEST_CASE("gives wind noise of 2.24 dB per m/s up to 150 dB", "[weather]") {
+    CHECK(wind_noise_db(units::from_kmh(36)) == 22);
+    CHECK(wind_noise_db(units::from_kmh(360)) == 150);
 }

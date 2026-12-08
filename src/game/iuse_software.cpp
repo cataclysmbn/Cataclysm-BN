@@ -1,4 +1,4 @@
-#include "iuse_software.h"
+#include "game/iuse_software.h"
 
 #include "cursesdef.h"
 #include "iuse_software_kitten.h"
@@ -6,10 +6,10 @@
 #include "iuse_software_minesweeper.h"
 #include "iuse_software_snake.h"
 #include "iuse_software_sokoban.h"
+#include "math/point.h"
 #include "output.h"
-#include "point.h"
-#include "string_formatter.h"
 #include "translations.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <map>

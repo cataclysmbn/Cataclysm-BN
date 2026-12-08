@@ -2,7 +2,6 @@
 #ifndef CATA_TESTS_STRINGMAKER_H
 #    define CATA_TESTS_STRINGMAKER_H
 
-#    include "cata_variant.h"
 #    include "catch/catch.hpp"
 #    include "coordinates.h"
 #    include "cuboid_rectangle.h"
@@ -10,6 +9,7 @@
 #    include "distribution_grid.h"
 #    include "item.h"
 #    include "units_angle.h"
+#    include "utils/cata_variant.h"
 
 #    include <optional>
 #    include <utility>

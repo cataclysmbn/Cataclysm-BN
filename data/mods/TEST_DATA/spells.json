@@ -1,0 +1,40 @@
+[
+  {
+    "id": "test_line_spell",
+    "type": "SPELL",
+    "name": { "str": "Test Line Spell" },
+    "description": "Spews a line of magic",
+    "valid_targets": [ "ground" ],
+    "damage_type": "true",
+    "min_range": 5,
+    "max_range": 5,
+    "effect": "line_attack",
+    "min_aoe": 0,
+    "max_aoe": 0,
+    "flags": [ "VERBAL", "NO_HANDS", "NO_LEGS" ]
+  },
+  {
+    "id": "test_hostile_bolt_spell",
+    "type": "SPELL",
+    "name": { "str": "Test Hostile Bolt" },
+    "description": "Hits hostile creatures around the target.",
+    "valid_targets": [ "hostile" ],
+    "effect": "projectile_attack",
+    "min_range": 5,
+    "max_range": 5,
+    "min_aoe": 4,
+    "max_aoe": 4
+  },
+  {
+    "id": "test_self_blast_spell",
+    "type": "SPELL",
+    "name": { "str": "Test Self Blast" },
+    "description": "Hits everything around the target.",
+    "valid_targets": [ "self", "hostile" ],
+    "effect": "target_attack",
+    "min_range": 5,
+    "max_range": 5,
+    "min_aoe": 4,
+    "max_aoe": 4
+  }
+]

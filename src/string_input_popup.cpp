@@ -4,19 +4,19 @@
 #include <optional>
 
 #include "catacharset.h"
-#include "char_validity_check.h"
+#include "utils/char_validity_check.h"
 #include "ime.h"
 #include "input.h"
 #include "output.h"
-#include "point.h"
+#include "math/point.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
 #include "uistate.h"
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 
 #if defined(TILES)
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #endif
 
 #if defined(__ANDROID__)

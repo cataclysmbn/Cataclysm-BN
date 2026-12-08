@@ -6,23 +6,24 @@
 #include <utility>
 
 #include "action_time_scale.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "calendar.h"
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
 #include "mtype.h"
 #include "options.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id_implement.h"
 #include "flag.h"
 
 namespace
 {
 // Default id & alias name, legacy id name is `name`
-generic_factory<MonsterGroup> all_monster_groups( "Monster Groups", "id", "alias", "name" );
+generic_factory<MonsterGroup> all_monster_groups( "Monster Groups", "monstergroup", "id", "alias",
+        "name" );
 std::unordered_set<std::string> monster_blacklist;
 std::unordered_set<std::string> monster_whitelist;
 std::unordered_set<std::string> monster_categories_blacklist;
@@ -436,14 +437,8 @@ void MonsterGroup::load( const JsonObject &jo, const std::string & /*src*/ )
     }
 }
 
-void MonsterGroup::load_monster_groups( const JsonObject &jo, const std::string &src )
-{
-    all_monster_groups.load( jo, src );
-}
-
 void MonsterGroup::reset()
 {
-    all_monster_groups.reset();
     monster_blacklist.clear();
     monster_whitelist.clear();
     monster_whitelist_is_exclusive = false;
@@ -471,7 +466,6 @@ void MonsterGroup::finalize_all()
     null.id = mongroup_id::NULL_ID();
     null.defaultMonster = mtype_id::NULL_ID();
     all_monster_groups.insert( null );
-    all_monster_groups.finalize();
 }
 
 std::vector<MonsterGroup> MonsterGroup::get_all()
@@ -491,7 +485,6 @@ void MonsterGroup::check_consistency()
             debugmsg( "monster on blacklist %s does not exist", mtid.c_str() );
         }
     }
-    all_monster_groups.check();
 }
 
 void MonsterGroup::check() const

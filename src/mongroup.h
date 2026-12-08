@@ -10,7 +10,7 @@
 #include "coordinates.h"
 #include "io_tags.h"
 #include "monster.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 class JsonIn;
@@ -92,7 +92,6 @@ class MonsterGroup
         void load( const JsonObject &jo, const std::string &src );
         void finalize();
         void check() const;
-        static void load_monster_groups( const JsonObject &jo, const std::string &src );
         static void finalize_all();
         static void check_consistency();
         static void reset();

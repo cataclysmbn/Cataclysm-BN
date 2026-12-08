@@ -1,5 +1,5 @@
 #include "activity_handlers.h"
-#include "book_scanning.h"
+#include "item/book_scanning.h"
 
 #include <algorithm>
 #include <climits>
@@ -22,7 +22,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character.h"
 #include "character_functions.h"
@@ -34,37 +34,38 @@
 #include "coordinates.h"
 #include "craft_command.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "creature.h"
-#include "damage.h"
-#include "digital_media.h"
+#include "game/damage.h"
+#include "item/digital_media.h"
 #include "debug.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 // TODO (https://github.com/cataclysmbn/Cataclysm-BN/issues/1612):
 // Remove that include after implementing repair_activity_actor.
 #include "catalua_hooks.h"
 #include "distribution_grid.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
-#include "fault.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/item_charge.h"
 #include "item_contents.h"
 #include "item_group.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "magic/spell_targeting.h"
 #include "map/field_type.h"
@@ -72,7 +73,7 @@
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -84,7 +85,7 @@
 #include "overmap/overmapbuffer.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "ranged.h"
 #include "recipe.h"
 #include "requirements.h"
@@ -92,14 +93,15 @@
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/success_chance.h"
 #include "vehicle/veh_interact.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -1843,7 +1845,7 @@ void activity_handlers::hotwire_finish( player_activity *act, player *p )
                                            act->values[1],
                                            p->bub_pos().z() ) ) ) {
         vehicle *const veh = &vp->vehicle();
-        const int mech_skill = act->values[2];
+        const auto mech_skill = act->values[2];
         if( mech_skill > rng( 1, 6 ) ) {
             //success
             veh->is_locked = false;
@@ -2089,8 +2091,8 @@ void activity_handlers::pulp_do_turn( player_activity *act, player *p )
 void activity_handlers::pulp_finish( player_activity *act, player *p )
 {
     if( p->is_npc() ) {
-        npc *guy = dynamic_cast<npc *>( p );
-        guy->revert_after_activity();
+        npc *npc_ = dynamic_cast<npc *>( p );
+        npc_->revert_after_activity();
     } else {
         act->set_to_null();
     }
@@ -2316,9 +2318,9 @@ void activity_handlers::vehicle_finish( player_activity *act, player *p )
     // was completely dismantled, otherwise the vehicle still exist and
     // is to be examined again.
     if( act->is_null() ) {
-        if( npc *guy = dynamic_cast<npc *>( p ) ) {
-            guy->revert_after_activity();
-            guy->set_moves( 0 );
+        if( npc *npc_ = dynamic_cast<npc *>( p ) ) {
+            npc_->revert_after_activity();
+            npc_->set_moves( 0 );
         }
         return;
     }
@@ -2396,11 +2398,8 @@ void activity_handlers::hand_crank_do_turn( player_activity *act, player *p )
         p->mod_fatigue( fatigue_amount );
         p->mod_stamina( -fatigue_amount * 36 );
         if( hand_crank_item.ammo_capacity() > hand_crank_item.ammo_remaining() ) {
-            const auto current = hand_crank_item.ammo_remaining();
-            const auto capacity = hand_crank_item.ammo_capacity();
-            const auto next_charges = std::min( capacity, current + charge_amount );
-            hand_crank_item.ammo_set( ammo_type, next_charges );
-            if( next_charges >= capacity ) {
+            add_charges( hand_crank_item, { .qty = charge_amount, .fallback = ammo_type } );
+            if( hand_crank_item.ammo_remaining() >= hand_crank_item.ammo_capacity() ) {
                 act->moves_left = 0;
                 add_msg( m_info, _( fully_charged_message ) );
             }
@@ -3098,9 +3097,9 @@ void activity_handlers::mend_item_finish( player_activity *act, player *p )
 
     const auto mend = [&]( item * target ) -> void {
         target->faults.erase( *f );
-        if( method->turns_into )
+        if( const auto left = method->fault_left_on( *target ) )
         {
-            target->faults.emplace( *method->turns_into );
+            target->faults.emplace( *left );
         }
         // also_mends removes not just the fault picked to be mended, but this as well.
         if( method->also_mends )
@@ -3475,8 +3474,8 @@ void activity_handlers::read_finish( player_activity *act, player *p )
         return;
     }
     if( p->is_npc() ) {
-        npc *guy = dynamic_cast<npc *>( p );
-        guy->finish_read( &*act->targets.front() );
+        npc *npc_ = dynamic_cast<npc *>( p );
+        npc_->finish_read( &*act->targets.front() );
     } else {
         if( avatar *u = dynamic_cast<avatar *>( p ) ) {
             u->do_read( &*act->targets.front() );
@@ -3508,32 +3507,32 @@ void activity_handlers::find_mount_do_turn( player_activity *act, player *p )
         act->set_to_null();
         return;
     }
-    npc &guy = dynamic_cast<npc &>( *p );
-    monster *mon = guy.chosen_mount.lock().get();
+    npc &npc_ = dynamic_cast<npc &>( *p );
+    monster *mon = npc_.chosen_mount.lock().get();
     if( !mon ) {
         act->set_to_null();
-        guy.revert_after_activity();
+        npc_.revert_after_activity();
         return;
     }
-    if( rl_dist( guy.bub_pos(), mon->bub_pos() ) <= 1 ) {
+    if( rl_dist( npc_.bub_pos(), mon->bub_pos() ) <= 1 ) {
         if( mon->has_effect( effect_ai_waiting ) ) {
             mon->remove_effect( effect_ai_waiting );
         }
         if( p->can_mount( *mon ) ) {
             act->set_to_null();
-            guy.revert_after_activity();
-            guy.chosen_mount = weak_ptr_fast<monster>();
+            npc_.revert_after_activity();
+            npc_.chosen_mount = weak_ptr_fast<monster>();
             p->mount_creature( *mon );
         } else {
             act->set_to_null();
-            guy.revert_after_activity();
+            npc_.revert_after_activity();
             return;
         }
     } else {
-        const auto route = route_adjacent( *p, guy.chosen_mount.lock()->bub_pos() );
+        const auto route = route_adjacent( *p, npc_.chosen_mount.lock()->bub_pos() );
         if( route.empty() ) {
             act->set_to_null();
-            guy.revert_after_activity();
+            npc_.revert_after_activity();
             mon->remove_effect( effect_ai_waiting );
             return;
         } else {
@@ -4693,15 +4692,8 @@ void activity_handlers::robot_control_finish( player_activity *act, player *p )
 
     p->add_msg_if_player( _( "You unleash your override attack on the %s." ), z->name() );
 
-    /** @EFFECT_INT increases chance of successful robot reprogramming, vs difficulty */
-    /** @EFFECT_COMPUTER increases chance of successful robot reprogramming, vs difficulty */
-    const int computer_skill = p->get_skill_level( skill_id( "computer" ) );
-    const float randomized_skill = rng( 2, p->int_cur ) + computer_skill;
-    float success = computer_skill - 3 * z->type->difficulty / randomized_skill;
-    if( z->has_flag( MF_RIDEABLE_MECH ) ) {
-        success = randomized_skill - rng( 1, 11 );
-    }
-    // rideable mechs are not hostile, they have no AI, they do not resist control as much.
+    const auto success = success_chance::robot_override( { .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur },
+    { .difficulty = z->type->difficulty, .mech = z->has_flag( MF_RIDEABLE_MECH ) } );
     if( success >= 0 ) {
         p->add_msg_if_player( _( "You successfully override the %s's IFF protocols!" ),
                               z->name() );
