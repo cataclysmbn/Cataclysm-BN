@@ -81,13 +81,8 @@ public:
     static void reset();
 
     auto item_condition(const item& it) const -> bool;
-<<<<<<< HEAD
-    auto item_character_condition(const Character& who, const item& it) const -> bool;
-    auto character_condition(const Character& who, const bool active) const -> bool;
-=======
     auto item_character_condition(const Character& you, const item& it) const -> bool;
     auto character_condition(const Character& you, const bool active) const -> bool;
->>>>>>> upstream/main
     auto generic_condition(const bool active) const -> bool;
 
     // Generic Factory stuff
