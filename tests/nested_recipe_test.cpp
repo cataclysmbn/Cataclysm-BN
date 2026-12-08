@@ -44,3 +44,32 @@ TEST_CASE("nested_recipe_known_check", "[crafting][nested][recipe]") {
         }
     }
 }
+
+/// Checks a nested category that a mod or an update adds to an existing save.
+/// forget_all_recipes removes test_nested_sandwiches from the learned recipes, like that save.
+/// The character must know test_nested_sandwiches, or the crafting menu hides it.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/9901
+TEST_CASE("old_characters_know_new_nested_categories", "[crafting][nested][recipe]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_character(you);
+    you.forget_all_recipes();
+
+    CHECK(you.knows_recipe(&recipe_id("test_nested_sandwiches").obj()));
+}
+
+/// Checks nested categories that must not autolearn: one with "autolearn": false, a copy of
+/// it, and one with "never_learn": true. The character must not know any of them.
+TEST_CASE("nested_categories_without_autolearn_stay_unknown", "[crafting][nested][recipe]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_character(you);
+    you.forget_all_recipes();
+
+    for (const auto* id :
+         {"test_nested_sandwiches_manual", "test_nested_sandwiches_manual_copy",
+          "test_nested_sandwiches_npc"}) {
+        CAPTURE(id);
+        CHECK_FALSE(you.knows_recipe(&recipe_id(id).obj()));
+    }
+}

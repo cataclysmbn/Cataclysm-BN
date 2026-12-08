@@ -1,8 +1,7 @@
 #include "utils/string_formatter.h"
 
-#include "fmtlib_printf.h"
-
 #include <cassert>
+#include <cstdio>
 #include <exception>
 #include <iostream>
 #include <stdexcept>
@@ -25,7 +24,8 @@ auto cata::string_formatter::consume_next_input_if(const char c) -> bool {
 }
 
 void cata::string_formatter::read_flags() {
-    static const std::string flag_characters("#0 +'I-");
+    // Standard C flags only: MSVC's printf does not support glibc's ' and I flags.
+    static const auto flag_characters = std::string("#0 +-");
     while (flag_characters.find(get_current_input()) != std::string::npos) {
         current_format.push_back(consume_next_input());
     }
@@ -113,29 +113,38 @@ void cata::string_formatter::discard_oct_hex_sign_flag() {
         current_format.end());
 }
 
-namespace cata {
-void string_formatter::do_formating(int value) {
-    output.append(fmt::sprintf(current_format, value));
+namespace {
+template <typename T> auto c_format(const std::string& spec, const T value) -> std::string {
+    const auto size = std::snprintf(nullptr, 0, spec.c_str(), value);
+    if (size < 0) { throw std::runtime_error("invalid format specifier: " + spec); }
+    auto result = std::string(static_cast<size_t>(size), '\0');
+    // std::string keeps a writable terminator at data()[size()].
+    if (std::snprintf(result.data(), result.size() + 1, spec.c_str(), value) != size) {
+        throw std::runtime_error("inconsistent output for format specifier: " + spec);
+    }
+    return result;
 }
+} // namespace
+
+namespace cata {
+void string_formatter::do_formating(int value) { output.append(c_format(current_format, value)); }
 
 void string_formatter::do_formating(signed long long int value) {
-    output.append(fmt::sprintf(current_format, value));
+    output.append(c_format(current_format, value));
 }
 
 void string_formatter::do_formating(unsigned long long int value) {
-    output.append(fmt::sprintf(current_format, value));
+    output.append(c_format(current_format, value));
 }
 
 void string_formatter::do_formating(double value) {
-    output.append(fmt::sprintf(current_format, value));
+    output.append(c_format(current_format, value));
 }
 
-void string_formatter::do_formating(void* value) {
-    output.append(fmt::sprintf(current_format, value));
-}
+void string_formatter::do_formating(void* value) { output.append(c_format(current_format, value)); }
 
 void string_formatter::do_formating(std::string_view value) {
-    output.append(fmt::sprintf(current_format, value));
+    output.append(c_format(current_format, std::string(value).c_str()));
 }
 } // namespace cata
 

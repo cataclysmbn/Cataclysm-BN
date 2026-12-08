@@ -97,7 +97,6 @@ class profession
         //these three aren't meant for external use, but had to be made public regardless
         profession();
 
-        static void load_profession( const JsonObject &jo, const std::string &src );
         static void load_item_substitutions( const JsonObject &jo );
 
         // these should be the only ways used to get at professions
@@ -110,7 +109,7 @@ class profession
         /** calls @ref check_definition for each profession */
         static void check_definitions();
         /** Check that item/CBM/addiction/skill definitions are valid. */
-        void check_definition() const;
+        void check() const;
 
         const profession_id &ident() const;
         std::string gender_appropriate_name( bool male ) const;

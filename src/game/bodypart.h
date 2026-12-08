@@ -136,10 +136,6 @@ public:
 
     static void load_bp(const JsonObject& jo, const std::string& src);
 
-    // Clears all bps
-    static void reset();
-    // Post-load finalization
-    static void finalize_all();
     // Verifies that body parts make sense
     static void check_consistency();
 

@@ -19,24 +19,24 @@ namespace {
 /// game::advance_time_action_tick does, and calls `after_tick` after each process_turn().
 template <typename Fn>
 auto run_ticks(const int tick_length, const int turns, Fn&& after_tick) -> void {
-    auto& guy = get_avatar();
+    auto& you = get_avatar();
     const auto tick_scope = action_time_scale::scoped_calendar_turns_this_tick(tick_length);
     for (auto elapsed = 0; elapsed < turns; elapsed += tick_length) {
         calendar::turn += time_duration::from_turns(tick_length);
-        guy.process_turn();
-        guy.set_moves(0);
+        you.process_turn();
+        you.set_moves(0);
         after_tick();
     }
 }
 
 auto prepare_avatar() -> avatar& { // *NOPAD*
     clear_all_state();
-    auto& guy = get_avatar();
-    clear_character(guy, true);
+    auto& you = get_avatar();
+    clear_character(you, true);
     calendar::turn = calendar::turn_zero + 1_hours;
     // The rate tests check a 4 sigma bound, so a fixed seed keeps them from failing at random.
     rng_set_engine_seed(1);
-    return guy;
+    return you;
 }
 
 } // namespace
@@ -47,24 +47,24 @@ TEST_CASE(
     "Per-turn rolls keep their calendar rate in multi-turn ticks", "[effect][bionics][speed]") {
     const auto tick_length = GENERATE(1, 10);
     CAPTURE(tick_length);
-    auto& guy = prepare_avatar();
+    auto& you = prepare_avatar();
     auto procs = 0;
 
     SECTION("pblue removes 1 rad in 1 of 100 turns") {
         // 40 rad is below the 50 rad threshold of radiation vomiting.
-        guy.add_effect(effect_pblue, 1_days);
-        guy.set_rad(40);
+        you.add_effect(effect_pblue, 1_days);
+        you.set_rad(40);
         run_ticks(tick_length, 10000, [&] {
-            procs += 40 - guy.get_rad();
-            guy.set_rad(40);
+            procs += 40 - you.get_rad();
+            you.set_rad(40);
         });
     }
     SECTION("bio_leaky lowers the healthy mod by 1 in 1 of 360 turns") {
-        guy.add_bionic(bio_leaky);
-        guy.set_healthy_mod(0);
+        you.add_bionic(bio_leaky);
+        you.set_healthy_mod(0);
         run_ticks(tick_length, 36000, [&] {
-            procs += static_cast<int>(std::lround(-guy.get_healthy_mod()));
-            guy.set_healthy_mod(0);
+            procs += static_cast<int>(std::lround(-you.get_healthy_mod()));
+            you.set_healthy_mod(0);
         });
     }
 
@@ -75,16 +75,16 @@ TEST_CASE(
 TEST_CASE("Effect ends on the same calendar turn in multi-turn ticks", "[effect][speed]") {
     const auto tick_length = GENERATE(1, 10);
     CAPTURE(tick_length);
-    auto& guy = prepare_avatar();
+    auto& you = prepare_avatar();
     const auto start = calendar::turn;
-    guy.add_effect(effect_pblue, 99_turns);
+    you.add_effect(effect_pblue, 99_turns);
 
     run_ticks(tick_length, 10, [] {});
-    CHECK(guy.get_effect_dur(effect_pblue) == 89_turns);
+    CHECK(you.get_effect_dur(effect_pblue) == 89_turns);
 
     auto end_turn = std::optional<time_point>{};
     run_ticks(tick_length, 200, [&] {
-        if (!end_turn && !guy.has_effect(effect_pblue)) { end_turn = calendar::turn; }
+        if (!end_turn && !you.has_effect(effect_pblue)) { end_turn = calendar::turn; }
     });
 
     CHECK(end_turn == start + 100_turns);
@@ -95,11 +95,11 @@ TEST_CASE("Effect ends on the same calendar turn in multi-turn ticks", "[effect]
 TEST_CASE("Hourly suffer event happens once per hour in multi-turn ticks", "[mutations][speed]") {
     const auto tick_length = GENERATE(1, 10);
     CAPTURE(tick_length);
-    auto& guy = prepare_avatar();
+    auto& you = prepare_avatar();
     calendar::turn = calendar::turn_zero + 2_hours - 25_turns;
-    guy.remove_effect(effect_accumulated_mutagen);
+    you.remove_effect(effect_accumulated_mutagen);
 
     run_ticks(tick_length, 40, [] {});
 
-    CHECK(guy.get_effect_dur(effect_accumulated_mutagen) == 1_hours);
+    CHECK(you.get_effect_dur(effect_accumulated_mutagen) == 1_hours);
 }

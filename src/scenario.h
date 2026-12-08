@@ -66,7 +66,6 @@ class scenario
     public:
         //these three aren't meant for external use, but had to be made public regardless
         scenario();
-        static void load_scenario( const JsonObject &jo, const std::string &src );
 
         // these should be the only ways used to get at scenario
         static const scenario *generic(); // points to the generic, default profession
@@ -74,12 +73,10 @@ class scenario
         static const scenario *weighted_random();
         static const std::vector<scenario> &get_all();
 
-        // clear scenario map, every scenario pointer becomes invalid!
-        static void reset();
         /** calls @ref check_definition for each scenario */
         static void check_definitions();
         /** Check that item definitions are valid */
-        void check_definition() const;
+        void check() const;
 
         const string_id<scenario> &ident() const;
         std::string gender_appropriate_name( bool male ) const;

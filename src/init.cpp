@@ -1,58 +1,38 @@
 #include "init.h"
 
-#include "event/achievement.h"
 #include "activity_type.h"
 #include "addiction.h"
 #include "item/ammo.h"
-#include "item/ammo_effect.h"
 #include "anatomy.h"
-#include "game/ascii_art.h"
 #include "behavior/behavior.h"
 #include "bionics.h"
 #include "game/bodypart.h"
 #include "cata_utility.h"
 #include "catalua.h"
 #include "catalua/catalua_impl.h"
-#include "character_value.h"
-#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "construction.h"
-#include "craft/construction_category.h"
-#include "craft/construction_group.h"
 #include "crafting_gui.h"
 #include "creature.h"
 #include "cursesdef.h"
 #include "debug.h"
 #include "utils/dependency_tree.h"
 #include "dialogue.h"
-#include "game/disease.h"
-#include "effect.h"
-#include "enchantments/enchantment.h"
 #include "enchantments/enchantment_condition.h"
-#include "enchantments/enchantment_flag.h"
-#include "enchantments/enchantment_value.h"
-#include "enchantments/enchantment_vision.h"
-#include "event/event_statistics.h"
 #include "faction.h"
 #include "item/fault.h"
 #include "filesystem.h"
 #include "flag.h"
-#include "game/flag_trait.h"
 #include "fstream_utils.h"
-#include "gates.h"
 #include "item/harvest.h"
 #include "item/item_action.h"
-#include "item_category.h"
 #include "item_factory.h"
 #include "json.h"
 #include "language.h"
 #include "loading_ui.h"
 #include "utils/lru_cache.h"
 #include "catalua/lua_sidebar_widgets.h"
-#include "magic/magic.h"
-#include "magic/magic_ter_furn_transform.h"
 #include "map/emit.h"
-#include "map/field_type.h"
 #include "map/map_feature_descriptions.h"
 #include "map/mapbuffer.h"
 #include "map/mapdata.h"
@@ -61,7 +41,7 @@
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
-#include "item/material.h"
+#include "utils/generic_factory.h"
 #include "utils/json_files.h"
 #include "utils/memory_stream.h"
 #include "game/mission.h"
@@ -69,7 +49,6 @@
 #include "game/monfaction.h"
 #include "mongroup.h"
 #include "monstergenerator.h"
-#include "morale_types.h"
 #include "mutation.h"
 #include "mutation_data.h"
 #include "npc.h"
@@ -78,24 +57,17 @@
 #include "sdl/overlay_ordering.h"
 #include "overmap/omdata.h"
 #include "overmap/overmap.h"
-#include "overmap/overmap_connection.h"
-#include "overmap/overmap_location.h"
 #include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer.h"
 #include "panels.h"
-#include "game/perk.h"
 #include "profession.h"
 #include "craft/recipe_dictionary.h"
-#include "craft/recipe_groups.h"
-#include "relicgen.h"
 #include "regional_settings.h"
 #include "requirements.h"
 #include "sdl/rotatable_symbols.h"
 #include "scenario.h"
-#include "scent_map.h"
 #include "sdltiles.h"
 #include "skill.h"
-#include "game/skill_boost.h"
 #include "sounds.h"
 #include "speech.h"
 #include "start_location.h"
@@ -107,11 +79,7 @@
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle_group.h"
 #include "vehicle/vehicle_palette.h"
-#include "item/vitamin.h"
 #include "weather/weather.h"
-#include "weather/weather_gen.h"
-#include "weather/weather_type.h"
-#include "game/world_type.h"
 #include "worldfactory.h"
 
 #include <algorithm>
@@ -265,8 +233,9 @@ void DynamicDataLoader::add( const std::string &type,
                              f )
 {
     const auto pair = type_function_map.emplace( type, f );
+
     if( !pair.second ) {
-        debugmsg( "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() );
+        throw std::runtime_error( string_format( "tried to insert a second handler for %s", type ) );
     }
 }
 
@@ -279,7 +248,7 @@ void DynamicDataLoader::add( const std::string &type,
         f( obj, src );
     } );
     if( !pair.second ) {
-        debugmsg( "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() );
+        throw std::runtime_error( string_format( "tried to insert a second handler for %s", type ) );
     }
 }
 
@@ -291,7 +260,7 @@ void DynamicDataLoader::add( const std::string &type,
         f( obj );
     } );
     if( !pair.second ) {
-        debugmsg( "tried to insert a second handler for type %s into the DynamicDataLoader", type.c_str() );
+        throw std::runtime_error( string_format( "tried to insert a second handler for %s", type ) );
     }
 }
 
@@ -305,49 +274,21 @@ void DynamicDataLoader::initialize()
     add( "OPTION", &load_ignored_type );
     add( "OPTION_GROUP", &load_ignored_type );
     add( "OPTION_SPACE", &load_ignored_type );
-    add( "json_flag", &json_flag::load_all );
-    add( "mutation_flag", &json_trait_flag::load_all );
     add( "fault", &fault::load_fault );
-    add( "field_type", &field_types::load );
-    add( "weather_type", &weather_types::load );
-    add( "weather_pattern", &weather_patterns::load );
-    add( "base_weather", &base_weathers::load );
-    add( "world_type", &world_types::load );
-    add( "ammo_effect", &ammo_effects::load );
     add( "emit", &emit::load_emit );
     add( "activity_type", &activity_type::load );
-    add( "vitamin", &vitamin::load_vitamin );
-    add( "material", &materials::load );
-    add( "bionic", &bionic_data::load_bionic );
-    add( "profession", &profession::load_profession );
     add( "profession_item_substitutions", &profession::load_item_substitutions );
     add( "skill", &Skill::load_skill );
     add( "skill_display_type", &SkillDisplayType::load );
     add( "dream", &dreams::load );
     add( "mutation_category", &mutation_category_trait::load );
     add( "mutation_type", &load_mutation_type );
-    add( "mutation", &mutation_branch::load_trait );
-    add( "furniture", &load_furniture );
-    add( "terrain", &load_terrain );
-    add( "monstergroup", &MonsterGroup::load_monster_groups );
     add( "MONSTER_BLACKLIST", &MonsterGroupManager::LoadMonsterBlacklist );
     add( "MONSTER_WHITELIST", &MonsterGroupManager::LoadMonsterWhitelist );
     add( "speech", &load_speech );
     add( "ammunition_type", &ammunition_type::load_ammunition_type );
-    add( "start_location", &start_locations::load );
-    add( "scenario", &scenario::load_scenario );
     add( "SCENARIO_BLACKLIST", &scen_blacklist::load_scen_blacklist );
-    add( "skill_boost", &skill_boost::load_boost );
-    add( "enchantment", &enchantment::load_enchantment );
-    add( "enchantment_value", &enchantment_value::load_enchantment_values );
-    add( "enchantment_flag", &enchantment_flag::load_enchantment_flags );
-    add( "enchantment_condition", &enchantment_condition::load_enchantment_conditions );
-    add( "enchantment_vision", &enchantment_vision::load_enchantment_vision );
-    add( "character_value", &character_value::load_character_values );
     add( "hit_range", &Creature::load_hit_range );
-    add( "scent_type", &scent_type::load_scent_type );
-    add( "disease_type", &disease_type::load_disease_type );
-    add( "ascii_art", &ascii_art::load_ascii_art );
 
     // json/colors.json would be listed here, but it's loaded before the others (see init_colors())
     // Non Static Function Access
@@ -364,8 +305,6 @@ void DynamicDataLoader::initialize()
         item_action_generator::generator().load_item_action( jo );
     } );
 
-    add( "vehicle_part",  &vpart_info::load_vehicle_parts );
-    add( "vehicle_color_palette",  &VehiclePalette::load_palette );
     add( "vehicle",  &vehicle_prototype::load );
     add( "vehicle_group",  &VehicleGroup::load );
     add( "vehicle_placement",  &VehiclePlacement::load );
@@ -374,7 +313,6 @@ void DynamicDataLoader::initialize()
     add( "requirement", []( const JsonObject & jo ) {
         requirement_data::load_requirement( jo );
     } );
-    add( "trap", &trap::load_trap );
 
     add( "AMMO", []( const JsonObject & jo, const std::string & src ) {
         item_controller->load_ammo( jo, src );
@@ -431,8 +369,6 @@ void DynamicDataLoader::initialize()
         item_controller->load_bionic( jo, src );
     } );
 
-    add( "ITEM_CATEGORY", &item_category::load_item_cat );
-
     add( "MIGRATION", []( const JsonObject & jo ) {
         item_controller->load_migration( jo );
     } );
@@ -440,39 +376,14 @@ void DynamicDataLoader::initialize()
     add( "charge_removal_blacklist", charge_removal_blacklist::load );
     add( "to_cbc_migration", to_cbc_migration::load );
 
-    add( "MONSTER", []( const JsonObject & jo, const std::string & src ) {
-        MonsterGenerator::generator().load_monster( jo, src );
-    } );
-    add( "SPECIES", []( const JsonObject & jo, const std::string & src ) {
-        MonsterGenerator::generator().load_species( jo, src );
-    } );
-
-    add( "LOOT_ZONE", &zone_type::load_zones );
     add( "monster_adjustment", &load_monster_adjustment );
     add( "recipe_category", &load_recipe_category );
     add( "recipe",  &recipe_dictionary::load_recipe );
     add( "uncraft", &recipe_dictionary::load_uncraft );
     add( "nested_category", &recipe_dictionary::load_nested_category );
-    add( "recipe_group",  &recipe_group::load );
-
-    add( "tool_quality", &quality::load_static );
-    add( "technique", &load_technique );
-    add( "weapon_category", &weapon_category::load_weapon_categories );
-    add( "martial_art", &load_martial_art );
-    add( "effect_type", &effect_type::load_effect_types );
     add( "oter_id_migration", &overmap::load_oter_id_migration );
-    add( "overmap_terrain", &overmap_terrains::load );
-    add( "construction_category", &construction_categories::load );
-    add( "construction_group", &construction_groups::load );
-    add( "construction", &constructions::load );
-    add( "mapgen_color_palette",  &MapgenColorPalette::load_palette );
     add( "mapgen", &load_mapgen );
-    add( "overmap_land_use_code", &overmap_land_use_codes::load );
-    add( "overmap_connection", &overmap_connections::load );
-    add( "overmap_location", &overmap_locations::load );
-    add( "overmap_special", &overmap_specials::load );
     add( "city_building", &city_buildings::load );
-    add( "map_extra", &MapExtras::load );
     add( "map_feature_description", &map_feature_descriptions::load_map_feature_descriptions );
 
     add( "region_settings", &load_region_settings );
@@ -491,9 +402,7 @@ void DynamicDataLoader::initialize()
 
     add( "faction", &faction_template::load );
     add( "npc", &npc_template::load );
-    add( "npc_class", &npc_class::load_npc_class );
     add( "talk_topic", &load_talk_topic );
-    add( "behavior", &behavior::load_behavior );
 
     add( "MONSTER_FACTION", &monfactions::load_monster_faction );
 
@@ -501,11 +410,7 @@ void DynamicDataLoader::initialize()
     add( "sound_effect_preload", &sfx::load_sound_effect_preload );
     add( "playlist", &sfx::load_playlist );
 
-    add( "gate", &gates::load );
     add( "overlay_order", &load_overlay_ordering );
-    add( "mission_definition", []( const JsonObject & jo, const std::string & src ) {
-        mission_type::load_mission_type( jo, src );
-    } );
     add( "harvest", []( const JsonObject & jo, const std::string & src ) {
         harvest_list::load( jo, src );
     } );
@@ -515,20 +420,7 @@ void DynamicDataLoader::initialize()
     } );
     add( "palette", mapgen_palette::load );
     add( "rotatable_symbol", &rotatable_symbols::load );
-    add( "body_part", &body_part_type::load_bp );
-    add( "anatomy", &anatomy::load_anatomy );
-    add( "addiction_type", &addiction_type_data::load_type );
-    add( "morale_type", &morale_type_data::load_type );
-    add( "SPELL", &spell_type::load_spell );
-    add( "clothing_mod", &clothing_mods::load );
-    add( "ter_furn_transform", &ter_furn_transform::load_transform );
-    add( "event_transformation", &event_transformation::load_transformation );
-    add( "event_statistic", &event_statistic::load_statistic );
-    add( "score", &score::load_score );
-    add( "achievement", &achievement::load_achievement );
     add( "named_color", &RGBColor::load_named_color );
-    add( "perk", &perk::load_perks );
-    add( "relicgen", &relicgen::load_relicgens );
     add( "vehicle_blacklist", &vehicle_prototype::load_vehicle_blacklist );
 #if defined(TILES)
     add( "mod_tileset", &load_mod_tileset );
@@ -536,6 +428,9 @@ void DynamicDataLoader::initialize()
     // No TILES - no tilesets
     add( "mod_tileset", &load_ignored_type );
 #endif
+    for( const auto &[json_type, func] : generic_factory_base::get_all_loaders() ) {
+        add( json_type, func );
+    }
 }
 
 void DynamicDataLoader::load_data_from_path( const std::string &path, const std::string &src,
@@ -632,70 +527,37 @@ void DynamicDataLoader::unload_data()
     vehicle_prototype::reset();
     cleanup_arenas();
 
-    achievement::reset();
+    generic_factory_base::reset_all();
     activity_type::reset();
-    ammo_effects::reset();
     ammunition_type::reset();
-    anatomy::reset();
-    ascii_art::reset();
     behavior::reset();
     bionic_data::reset();
-    body_part_type::reset();
     charge_removal_blacklist::reset();
-    character_value::reset();
-    clear_techniques_and_martial_arts();
-    clothing_mods::reset();
-    construction_categories::reset();
-    construction_groups::reset();
-    constructions::reset();
     Creature::reset_hit_range();
-    disease_type::reset();
     dreams::clear();
     emit::reset();
-    enchantment::reset();
-    enchantment_value::reset();
-    enchantment_flag::reset();
     enchantment_condition::reset();
-    enchantment_vision::reset();
-    event_statistic::reset();
-    event_transformation::reset();
     faction_template::reset();
     fault::reset();
-    field_types::reset();
-    gates::reset();
     harvest_list::reset();
     item_action_generator::generator().reset();
     item_controller->reset();
-    json_flag::reset();
-    json_trait_flag::reset();
     MapExtras::reset();
     map_feature_descriptions::reset_map_feature_descriptions();
-    MapgenColorPalette::reset();
     mapgen_palette::reset();
-    materials::reset();
     mission_type::reset();
     monfactions::reset();
     MonsterGenerator::generator().reset();
     MonsterGroup::reset();
-    addiction_type_data::reset();
-    morale_type_data::reset();
     mutation_branch::reset_all();
     mutation_category_trait::reset();
     mutations_category.clear();
-    npc_class::reset_npc_classes();
     npc_template::reset();
-    overmap_connections::reset();
-    overmap_land_use_codes::reset();
-    overmap_locations::reset();
-    overmap_specials::reset();
     overmap_terrains::reset();
     overmap::reset_oter_id_migrations();
     profession::reset();
-    quality::reset();
     recipe_dictionary::reset();
-    recipe_group::reset();
     requirement_data::reset();
-    effect_type::reset();
     reset_furn_ter();
     reset_mapgens();
     reset_monster_adjustment();
@@ -706,35 +568,17 @@ void DynamicDataLoader::unload_data()
     reset_scenarios_blacklist();
     reset_speech();
     rotatable_symbols::reset();
-    scenario::reset();
-    scent_type::reset();
-    score::reset();
-    skill_boost::reset();
     Skill::reset();
     SkillDisplayType::reset();
     SNIPPET.clear_snippets();
-    spell_type::reset_all();
-    start_locations::reset();
-    ter_furn_transform::reset_all();
     to_cbc_migration::reset();
     trap::reset();
     unload_talk_topics();
     VehicleGroup::reset();
-    VehiclePalette::reset();
     VehiclePlacement::reset();
     VehicleSpawn::reset();
-    vitamin::reset();
-    vpart_info::reset();
-    weapon_category::reset();
-    weather_types::reset();
-    weather_patterns::reset();
-    base_weathers::reset();
-    world_types::reset();
-    zone_type::reset_zones();
     l10n_data::unload_mod_catalogues();
     RGBColor::unload_names();
-    perk::reset();
-    relicgen::reset();
 #if defined(TILES)
     reset_mod_tileset();
 #endif
@@ -760,16 +604,6 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 
     using named_entry = std::pair<std::string, std::function<void()>>;
     const std::vector<named_entry> entries = {{
-            { _( "Flags" ), &json_flag::finalize_all },
-            { _( "Mutation Flags" ), &json_trait_flag::finalize_all },
-            { _( "Body parts" ), &body_part_type::finalize_all },
-            { _( "Bionics" ), &bionic_data::finalize_all },
-            { _( "Weather types" ), &weather_types::finalize_all },
-            { _( "Weather patterns" ), &weather_patterns::finalize_all },
-            { _( "Base weather" ), &base_weathers::finalize_all },
-            { _( "World types" ), &world_types::finalize_all },
-            { _( "Field types" ), &field_types::finalize_all },
-            { _( "Ammo effects" ), &ammo_effects::finalize_all },
             { _( "Emissions" ), &emit::finalize },
             {
                 _( "Items" ), []()
@@ -783,17 +617,12 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
                     requirement_data::finalize();
                 }
             },
-            { _( "Vehicle parts" ), &vpart_info::finalize_all },
             { _( "Vehicle Groupss" ), &VehicleGroup::finalize },
-            { _( "Traps" ), &trap::finalize },
+            { _( "Field types" ), &field_types::finalize_all },
+            { _( "Traps" ), &trap::finalize_all },
             { _( "Terrain" ), &set_ter_ids },
             { _( "Furniture" ), &finalize_furn },
-            { _( "Overmap land use codes" ), &overmap_land_use_codes::finalize },
             { _( "Overmap terrain" ), &overmap_terrains::finalize },
-            { _( "Overmap connections" ), &overmap_connections::finalize },
-            { _( "Overmap specials" ), &overmap_specials::finalize },
-            { _( "Overmap locations" ), &overmap_locations::finalize },
-            { _( "Start locations" ), &start_locations::finalize_all },
             { _( "Zone manager" ), &zone_manager::reset_manager },
             { _( "Vehicle prototypes" ), &vehicle_prototype::finalize },
             {
@@ -808,32 +637,15 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 #endif
                 }
             },
-            { _( "Mapgen parameters" ), &overmap_specials::finalize_mapgen_parameters },
-            {
-                _( "Monster types" ), []()
-                {
-                    MonsterGenerator::generator().finalize_mtypes();
-                }
-            },
             { _( "Monster groups" ), &MonsterGroup::finalize_all },
             { _( "Monster factions" ), &monfactions::finalize },
             { _( "Factions" ), &npc_factions::finalize },
-            { _( "Constructions" ), &constructions::finalize },
             { _( "Crafting recipes" ), &recipe_dictionary::finalize },
-            { _( "Recipe groups" ), &recipe_group::check },
-            { _( "Martial arts" ), &finialize_martial_arts },
-            { _( "NPC classes" ), &npc_class::finalize_all },
-            { _( "Missions" ), &mission_type::finalize },
+            { _( "Missions" ), &mission_type::finalize_all },
             { _( "Behaviors" ), &behavior::finalize },
             { _( "Harvest lists" ), &harvest_list::finalize_all },
-            { _( "Anatomies" ), &anatomy::finalize_all },
-            { _( "Mutations" ), &mutation_branch::finalize },
-            { _( "Achievements" ), &achievement::finalize },
+            { _( "Mutations" ), &mutation_branch::finalize_all },
             { _( "Localization" ), &l10n_data::load_mod_catalogues },
-            { _( "Enchantments" ), &enchantment::finalize_all },
-            { _( "Perks" ), &perk::finalize_all },
-            { _( "Relicgen" ), &relicgen::finalize_all },
-            { _( "Effects" ), &effect_type::finalize_all },
 #if defined(TILES)
             { _( "Tileset" ), &load_tileset },
 #endif
@@ -843,10 +655,43 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
     for( const named_entry &e : entries ) {
         ui.add_entry( e.first );
     }
+    for( const auto &[name, func] : generic_factory_base::get_all_finalizers() ) {
+        ui.add_entry( name );
+    }
 
     ui.show();
     for( const named_entry &e : entries ) {
         e.second();
+        ui.proceed();
+    }
+    for( const auto &[name, func] : generic_factory_base::get_all_finalizers() ) {
+        func();
+        ui.proceed();
+    }
+    // Make sure every generic factory is finalized
+    generic_factory_base::assert_all_finalized();
+}
+
+void DynamicDataLoader::load_all_deferred( loading_ui &ui )
+{
+    assert( !finalized && "Can't finalize the data twice." );
+    assert( !stream_cache && "Expected stream cache to be null before finalization" );
+
+    on_out_of_scope reset_stream_cache( [this]() {
+        stream_cache.reset();
+    } );
+    stream_cache = std::make_unique<cached_streams>();
+
+    ui.new_context( _( "Loading Deferred" ) );
+
+    for( const auto &[name, func] : generic_factory_base::get_all_deferred_loaders() ) {
+        ui.add_entry( name );
+    }
+
+    ui.show();
+
+    for( const auto &[name, func] : generic_factory_base::get_all_deferred_loaders() ) {
+        func();
         ui.proceed();
     }
 }
@@ -857,22 +702,12 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
 
     using named_entry = std::pair<std::string, std::function<void()>>;
     const std::vector<named_entry> entries = {{
-            { _( "Flags" ), &json_flag::check_consistency },
-            { _( "Mutation Flags" ), &json_trait_flag::check_consistency },
             {
                 _( "Crafting requirements" ), []()
                 {
                     requirement_data::check_consistency();
                 }
             },
-            { _( "Addiction types" ), &addiction_type_data::check_all },
-            { _( "Vitamins" ), &vitamin::check_consistency },
-            { _( "Weather types" ), &weather_types::check_consistency },
-            { _( "Weather patterns" ), &weather_patterns::check_consistency },
-            { _( "Base weather" ), &base_weathers::check_consistency },
-            { _( "World types" ), &world_types::check_consistency },
-            { _( "Field types" ), &field_types::check_consistency },
-            { _( "Ammo effects" ), &ammo_effects::check_consistency },
             { _( "Emissions" ), &emit::check_consistency },
             { _( "Activities" ), &activity_type::check_consistency },
             {
@@ -881,13 +716,9 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
                     item_controller->check_definitions();
                 }
             },
-            { _( "Materials" ), &materials::check },
             { _( "Engine faults" ), &fault::check_consistency },
-            { _( "Vehicle parts" ), &vpart_info::check_consistency },
-            { _( "Vehicle palettes" ), &VehiclePalette::check_definitions },
             { _( "Vehicle groups" ), &VehicleGroup::check },
             { _( "Mapgen definitions" ), &check_mapgen_definitions },
-            { _( "Mapgen Color palettes" ), &MapgenColorPalette::check_definitions },
             { _( "Mapgen palettes" ), &mapgen_palette::check_definitions },
             {
                 _( "Monster types" ), []()
@@ -896,29 +727,14 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
                 }
             },
             { _( "Monster groups" ), &MonsterGroup::check_consistency },
-            { _( "Furniture and terrain" ), &check_furniture_and_terrain },
-            { _( "Constructions" ), &constructions::check_consistency },
-            { _( "Construction sequences" ), &constructions::check_consistency },
             { _( "Professions" ), &profession::check_definitions },
             { _( "Scenarios" ), &scenario::check_definitions },
-            { _( "Martial arts" ), &check_martialarts },
             { _( "Mutations" ), &mutation_branch::check_consistency },
             { _( "Mutation Categories" ), &mutation_category_trait::check_consistency },
-            { _( "Overmap land use codes" ), &overmap_land_use_codes::check_consistency },
-            { _( "Overmap connections" ), &overmap_connections::check_consistency },
             { _( "Overmap terrain" ), &overmap_terrains::check_consistency },
-            { _( "Overmap locations" ), &overmap_locations::check_consistency },
-            { _( "Overmap specials" ), &overmap_specials::check_consistency },
-            { _( "Map extras" ), &MapExtras::check_consistency },
-            { _( "Start locations" ), &start_locations::check_consistency },
             { _( "Regional settings" ), &check_regional_settings },
             { _( "Ammunition types" ), &ammunition_type::check_consistency },
-            { _( "Traps" ), &trap::check_consistency },
-            { _( "Bionics" ), &bionic_data::check_consistency },
-            { _( "Gates" ), &gates::check },
             { _( "NPC classes" ), &npc_class::check_consistency },
-            { _( "Behaviors" ), &behavior::check_consistency },
-            { _( "Mission types" ), &mission_type::check_consistency },
             {
                 _( "Item actions" ), []()
                 {
@@ -929,23 +745,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             { _( "NPC templates" ), &npc_template::check_consistency },
             { _( "Body parts" ), &body_part_type::check_consistency },
             { _( "Anatomies" ), &anatomy::check_consistency },
-            { _( "Spells" ), &spell_type::check_consistency },
-            { _( "Enchantments" ), &enchantment::check_consistency },
-            { _( "Enchantment Values" ), &enchantment_value::check_consistency },
-            { _( "Enchantment Flags" ), &enchantment_flag::check_consistency },
-            { _( "Enchantment Conditions" ), &enchantment_condition::check_consistency },
-            { _( "Enchantment Vision" ), &enchantment_vision::check_consistency },
-            { _( "Character Value" ), &character_value::check_consistency },
-            { _( "Transformations" ), &event_transformation::check_consistency },
-            { _( "Statistics" ), &event_statistic::check_consistency },
-            { _( "Scent types" ), &scent_type::check_scent_consistency },
-            { _( "Scores" ), &score::check_consistency },
-            { _( "Achievements" ), &achievement::check_consistency },
-            { _( "Disease types" ), &disease_type::check_disease_consistency },
             { _( "Factions" ), &faction_template::check_consistency },
-            { _( "Effects" ), &effect_type::check_consistency },
-            { _( "Perks" ), &perk::check_consistency },
-            { _( "Relicgen" ), &relicgen::check_consistency },
         }
     };
 
@@ -953,9 +753,17 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
         ui.add_entry( e.first );
     }
 
+    for( const auto &[name, func] : generic_factory_base::get_all_checkers() ) {
+        ui.add_entry( name );
+    }
+
     ui.show();
     for( const named_entry &e : entries ) {
         e.second();
+        ui.proceed();
+    }
+    for( const auto &[name, func] : generic_factory_base::get_all_checkers() ) {
+        func();
         ui.proceed();
     }
 
@@ -1034,6 +842,7 @@ static void load_and_finalize_packs( loading_ui &ui, const std::string &msg,
         ui.proceed();
     }
 
+    loader.load_all_deferred( ui );
     loader.finalize_loaded_data( ui );
 
     cata::resolve_extra_lua_callbacks();

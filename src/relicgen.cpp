@@ -24,7 +24,7 @@
 
 namespace
 {
-generic_factory<relicgen> all_relicgens( "relicgens" );
+auto all_relicgens = generic_factory<relicgen>( "Relicgen", "relicgen" );
 }
 
 IMPLEMENT_STRING_AND_INT_IDS( relicgen, all_relicgens );
@@ -177,19 +177,6 @@ void relicgen::load( const JsonObject &jo, const std::string &src )
     }
 }
 
-void relicgen::load_relicgens( const JsonObject &jo, const std::string &src )
-{
-    all_relicgens.load( jo, src );
-}
-
-void relicgen::finalize_all()
-{
-    all_relicgens.finalize();
-    for( const relicgen &bd : all_relicgens.get_all() ) {
-        const_cast<relicgen &>( bd ).finalize();
-    }
-}
-
 void relicgen_set::finalize()
 {
     for( const auto &[val, weight] : effects ) {
@@ -220,16 +207,6 @@ void relicgen::check() const
             debugmsg( "Invalid itype %s in relicgen %s", type, id );
         }
     }
-}
-
-void relicgen::check_consistency()
-{
-    all_relicgens.check();
-}
-
-void relicgen::reset()
-{
-    all_relicgens.reset();
 }
 
 std::vector<relicgen> relicgen::get_all()

@@ -22,15 +22,9 @@ class VehiclePalette {
 public:
     VehiclePalette() = default;
 
-    static void load_palette(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
 
     void check() const;
-
-    static void check_definitions();
-
-    static void reset();
 
     auto fuzzy_to_index(const vpart_id& id) const -> int;
 

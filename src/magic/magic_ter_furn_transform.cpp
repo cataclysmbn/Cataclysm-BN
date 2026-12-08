@@ -23,16 +23,11 @@ struct tripoint;
 template <typename T> struct weighted_int_list;
 
 namespace {
-generic_factory<ter_furn_transform> ter_furn_transform_factory("ter_furn_transform");
+generic_factory<ter_furn_transform> ter_furn_transform_factory(
+    "Terrain & Furniture Transforms", "ter_furn_transform");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(ter_furn_transform, ter_furn_transform_factory);
-
-void ter_furn_transform::load_transform(const JsonObject& jo, const std::string& src) {
-    ter_furn_transform_factory.load(jo, src);
-}
-
-void ter_furn_transform::reset_all() { ter_furn_transform_factory.reset(); }
 
 auto ter_furn_transform::is_valid() const -> bool {
     return ter_furn_transform_factory.is_valid(this->id);

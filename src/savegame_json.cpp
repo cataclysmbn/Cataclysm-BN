@@ -92,6 +92,7 @@
 #include "text_snippets.h"
 #include "math/tileray.h"
 #include "trait_group.h"
+#include "trap.h"
 #include "uistate.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -821,6 +822,10 @@ void Character::load( const JsonObject &data )
         pmap.allow_omitted_members();
         const tripoint p( pmap.get_int( "x" ), pmap.get_int( "y" ), pmap.get_int( "z" ) );
         const std::string t = pmap.get_string( "trap" );
+        // Skip always visible traps. Old saves hold one entry for each seen ledge.
+        if( const auto tid = trap_str_id( t ); tid.is_valid() && tid->get_visibility() < 0 ) {
+            continue;
+        }
         known_traps.insert( trap_map::value_type( p, t ) );
     }
 }
@@ -1002,8 +1007,8 @@ void player::store( JsonOut &json ) const
 
 
     if( const auto lt_ptr = last_target.lock() ) {
-        if( const npc *const guy = dynamic_cast<const npc *>( lt_ptr.get() ) ) {
-            json.member( "last_target", guy->getID() );
+        if( const npc *const npc_ = dynamic_cast<const npc *>( lt_ptr.get() ) ) {
+            json.member( "last_target", npc_->getID() );
             json.member( "last_target_type", +1 );
         } else if( const monster *const mon = dynamic_cast<const monster *>( lt_ptr.get() ) ) {
             // monsters don't have IDs, so get its index in the Creature_tracker instead

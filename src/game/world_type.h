@@ -67,20 +67,12 @@ public:
 
     void load(const JsonObject& jo, const std::string& src);
     void check() const;
+    void finalize();
 };
 
 namespace world_types {
 /** Get all currently loaded world types */
 auto get_all() -> const std::vector<world_type>&;
-/** Finalize all loaded world types */
-void finalize_all();
-/** Clear all loaded world types (invalidating any pointers) */
-void reset();
-/** Load world type from JSON definition */
-void load(const JsonObject& jo, const std::string& src);
-/** Checks all loaded from JSON are valid */
-void check_consistency();
-
 /** Get the default world type (base reality) */
 auto get_default() -> const world_type_id&;
 } // namespace world_types

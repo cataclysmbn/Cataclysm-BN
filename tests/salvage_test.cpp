@@ -27,7 +27,7 @@ auto cut_up_yields(const std::string& target) -> void {
     clear_avatar();
     // Nominal dex to avoid yield penalty.
     you.dex_cur = 12;
-    // guy.set_skill_level( skill_id( "fabrication" ), 10 );
+    // you.set_skill_level( skill_id( "fabrication" ), 10 );
     here.i_at(you.bub_pos()).clear();
 
     CAPTURE(target);
@@ -118,6 +118,39 @@ TEST_CASE("cut_up_yields_all", "[.]") {
     for (const itype* itp : item_controller->all()) {
         i++;
         SECTION(string_format("Item number %d", i)) { cut_up_yields(itp->get_id().str()); }
+    }
+}
+
+/// Checks the count and damage of salvaged items. Cut up a minireactor (about 22 alloy sheets,
+/// which do not stack) and a cotton blanket (rags, which stack). Expect 2 or more units of the
+/// yield item on the tile, all with no damage. A past bug gave the yield count to spawn_an_item as
+/// charges and 1 as damage, and dropped 1 damaged alloy sheet.
+TEST_CASE("drops_full_undamaged_salvage_yield", "[salvage]") {
+    struct salvage_case {
+        const char* target;
+        const char* yield;
+    };
+    for (const auto& c :
+         {salvage_case{.target = "minireactor", .yield = "alloy_sheet"},
+          salvage_case{.target = "test_cotton_blanket", .yield = "rag"}}) {
+        CAPTURE(c.target);
+        clear_avatar();
+        auto& here = get_map();
+        auto& you = get_avatar();
+        you.dex_cur = 20;
+        here.i_at(you.bub_pos()).clear();
+        auto to_cut = item::spawn(c.target);
+        auto& cut = *to_cut;
+        here.add_item_or_charges(you.bub_pos(), std::move(to_cut));
+        salvage::complete_salvage(you, cut, you.abs_pos());
+
+        auto count = 0;
+        for (const auto* it : here.i_at(you.bub_pos())) {
+            CHECK(it->typeId() == itype_id(c.yield));
+            CHECK(it->damage() == 0);
+            count += it->count();
+        }
+        CHECK(count >= 2);
     }
 }
 

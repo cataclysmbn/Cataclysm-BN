@@ -127,6 +127,7 @@ void mission::on_creature_death(Creature& poor_dead_dude) {
         }
         if (mon->mission_id == -1) { return; }
         const auto mission = mission::find(mon->mission_id);
+        if (!mission || !mission->in_progress()) { return; }
         const auto type = mission->type;
         if (type->goal == MGOAL_FIND_MONSTER) { mission->fail(); }
         if (type->goal == MGOAL_KILL_MONSTER) { mission->step_complete(1); }
@@ -147,18 +148,18 @@ void mission::on_creature_death(Creature& poor_dead_dude) {
         // Technically, the active missions could be moved to the failed mission section.
         return;
     }
-    const auto dead_guys_id = p->getID();
+    const auto dead_npc_id = p->getID();
     for (auto& e : world_missions) {
         mission& i = e.second;
         if (!i.in_progress()) { continue; }
         // complete the mission if you needed killing
-        if (i.type->goal == MGOAL_ASSASSINATE && i.target_npc_id == dead_guys_id) {
+        if (i.type->goal == MGOAL_ASSASSINATE && i.target_npc_id == dead_npc_id) {
             i.step_complete(1);
         }
         // fail the mission if the mission giver dies
-        if (i.npc_id == dead_guys_id) { i.fail(); }
+        if (i.npc_id == dead_npc_id) { i.fail(); }
         // fail the mission if recruit target dies
-        if (i.type->goal == MGOAL_RECRUIT_NPC && i.target_npc_id == dead_guys_id) { i.fail(); }
+        if (i.type->goal == MGOAL_RECRUIT_NPC && i.target_npc_id == dead_npc_id) { i.fail(); }
     }
 }
 
@@ -314,6 +315,9 @@ void mission::wrap_up() {
             // Suppress warnings
             break;
     }
+    // Rebuild the inventory cache, so a follow-up mission in the same dialogue counts only the
+    // remaining items.
+    u.invalidate_crafting_inventory();
 
     type->end(this);
     cata::run_hooks("on_mission_end", [&](auto& params) {

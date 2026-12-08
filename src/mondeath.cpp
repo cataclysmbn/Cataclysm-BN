@@ -39,6 +39,8 @@
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vpart_position.h"
 #include "value_ptr.h"
 #include "weighted_list.h"
 
@@ -94,6 +96,19 @@ static const trait_flag_str_id trait_flag_PRED3( "PRED3" );
 static const trait_flag_str_id trait_flag_PRED4( "PRED4" );
 
 static const enchantment_value_id ench_val_OVERKILL( "OVERKILL" );
+
+namespace
+{
+
+/// Whether an NBC-sealed vehicle part keeps bile off the creature, like it keeps fields out.
+auto sealed_from_bile( const Creature &critter ) -> bool
+{
+    const auto *const ch = critter.as_character();
+    const auto vp = g->m.veh_at( critter.bub_pos() );
+    return ch && ch->in_vehicle && vp && vp->part_with_feature( VPFLAG_NOFIELDS, true );
+}
+
+} // namespace
 
 void mdeath::normal( monster &z )
 {
@@ -304,7 +319,7 @@ void mdeath::boomer( monster &z )
         }
     }
 
-    if( rl_dist( z.bub_pos(), g->u.bub_pos() ) == 1 ) {
+    if( rl_dist( z.bub_pos(), g->u.bub_pos() ) == 1 && !sealed_from_bile( g->u ) ) {
         g->u.add_env_effect( effect_boomered, body_part_eyes, 2, 24_turns );
     }
 
@@ -331,7 +346,7 @@ void mdeath::boomer_glow( monster &z )
             target->stumble();
             target->moves -= 250;
         }
-        if( Creature *const critter = g->critter_at( dest ) ) {
+        if( Creature *const critter = g->critter_at( dest ); critter && !sealed_from_bile( *critter ) ) {
             critter->add_env_effect( effect_boomered, body_part_eyes, 5, 25_turns );
             for( int i = 0; i < rng( 2, 4 ); i++ ) {
                 const bodypart_str_id &bp = random_body_part();
