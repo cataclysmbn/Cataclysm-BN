@@ -191,6 +191,42 @@ TEST_CASE(
     CHECK(w->read_player_mm_omt(dim, dimension_save_mmr, read_empty_json));
 }
 
+/// Looks up an OMT that is not on disk, then saves the OMT. Expects the next lookup to read the
+/// saved OMT from disk.
+TEST_CASE("finds a saved OMT after an earlier lookup missed it", "[world][sqlite]") {
+    const auto evicted = GENERATE(false, true);
+    CAPTURE(evicted);
+    auto* const w = g->get_active_world();
+    REQUIRE(w != nullptr);
+    const auto dim = dimension_id("missing_omt_cache_" + get_pid_string());
+    const auto cleanup = on_out_of_scope([&]() {
+        MAPBUFFER_REGISTRY.unload_dimension(dim);
+        CHECK(w->delete_dimension_data(dim.str()));
+    });
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER_REGISTRY.get(dim);
+    const auto base = project_to<coords::sm>(dimension_save_omt);
+    REQUIRE(buffer.lookup_submap(base) == nullptr);
+
+    for (const auto offset : {point_zero, point_east, point_south, point_south_east}) {
+        auto sm = std::make_unique<submap>(base + offset, dim);
+        sm->set_all_ter(ter_id("t_floor"));
+        sm->set_ter(point_sm_ms::zero(), ter_id("t_rock"));
+        REQUIRE(buffer.add_submap(base + offset, sm));
+    }
+    if (evicted) { buffer.unload_omt(dimension_save_omt); }
+    w->start_save_tx();
+    buffer.save(false, false, false);
+    w->commit_save_tx();
+    if (!evicted) { buffer.unload_omt(dimension_save_omt, false); }
+    REQUIRE(buffer.lookup_submap_in_memory(base) == nullptr);
+
+    const auto* restored = buffer.lookup_submap(base);
+    REQUIRE(restored != nullptr);
+    CHECK(restored->get_ter(point_sm_ms::zero()) == ter_id("t_rock"));
+}
+
 TEST_CASE("sqlite partial save commits release transactions for retry", "[world][sqlite]") {
     auto* const w = g->get_active_world();
     REQUIRE(w != nullptr);

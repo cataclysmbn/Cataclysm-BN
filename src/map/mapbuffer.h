@@ -803,6 +803,10 @@ private:
     std::map<tripoint_abs_omt, std::string> pending_writes_;
     /// Evicted OMTs flushed by the current save, retained until its transaction finishes.
     std::map<tripoint_abs_omt, std::string> transaction_pending_writes_;
+    /// OMTs that lookup_submap() did not find in memory, in pending writes or on disk.
+    /// lookup_submap() returns nullptr for them without reading the disk again.
+    /// Guarded by @c pending_writes_mutex_. Cleared at the end of save().
+    std::set<tripoint_abs_omt> missing_omts_;
 
 public:
     auto begin() -> submap_map_t::iterator { return submaps.begin(); }
