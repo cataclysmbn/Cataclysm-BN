@@ -1,5 +1,6 @@
 #include "../src/map/map.h"
 #include "../src/map/mapdata.h"
+#include "../src/utils/sprite_override.h"
 #include "avatar.h"
 #include "bionics.h"
 #include "calendar.h"
@@ -2468,6 +2469,39 @@ TEST_CASE("lua_map_tile_vars", "[lua][map]") {
     CHECK(here.furn_vars(pos)->get("lua_key") == "furn_value");
     CHECK_FALSE(here.furn_vars(pos)->contains("cpp_key"));
     CHECK_FALSE(here.ter_vars(pos)->contains("lua_key"));
+}
+
+/// A tileset can have seasonal variants of a sprite, but a lookup only accepts the base name. An
+/// override must hand the base name to the renderer, or the variant is not found. Checks the helper
+/// that removes the suffix.
+TEST_CASE("sprite_override_season_suffix", "[sprite_override]") {
+    CHECK(without_season_suffix("mon_hare_season_spring") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_summer") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_autumn") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_winter") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare") == "mon_hare");
+    CHECK(without_season_suffix("mon_season_winter_wolf") == "mon_season_winter_wolf");
+}
+
+/// A sprite override only changes how a creature is drawn. Sets, reads and clears it from Lua on
+/// a real character, and checks that it is kept as a creature value, which is what gets saved.
+TEST_CASE("lua_creature_sprite_override", "[lua][sprite_override]") {
+    clear_all_state();
+    auto& you = get_avatar();
+
+    auto lua = make_lua_state();
+    auto test_data = lua.create_table();
+    test_data["target"] = static_cast<Creature*>(&you);
+    lua.globals()["test_data"] = test_data;
+
+    run_lua_test_script(lua, "sprite_override_test.lua");
+
+    CHECK(test_data.get<bool>("none_before"));
+    CHECK(test_data.get<std::string>("after_set") == "mon_zombie_dog");
+    CHECK(test_data.get<std::string>("value_after_set") == "mon_zombie_dog");
+    CHECK(test_data.get<bool>("none_after_clear"));
+    CHECK(test_data.get<bool>("none_after_empty"));
+    CHECK(you.get_value("sprite_override").empty());
 }
 
 TEST_CASE("lua_mapgen_tile_vars", "[lua][mapgen]") {
