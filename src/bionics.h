@@ -9,9 +9,10 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
+#include "enchantments/enchantment.h"
 #include "flat_set.h"
 #include "translations.h"
 #include "type_id.h"
@@ -115,6 +116,8 @@ struct bionic_data {
     std::vector<trait_id> canceled_mutations;
 
     /** bionic enchantments */
+    std::vector<enchantment> bio_enchantments;
+
     std::vector<enchantment_id> enchantments;
 
     /**
@@ -161,9 +164,6 @@ struct bionic_data {
      *  Mutable because it is wired post-construction through const factory references. */
     mutable const lua_bionic_callback_actor *lua_callbacks = nullptr;
 
-    static void load_bionic( const JsonObject &jo, const std::string &src );
-    static void check_consistency();
-    static void finalize_all();
     static std::vector<bionic_data> get_all();
     static void reset();
 
@@ -174,7 +174,7 @@ struct bionic_data {
     bool was_loaded = false;
     void load( const JsonObject &obj, const std::string & );
     void check() const;
-    void finalize() const;
+    void finalize();
 
     LUA_TYPE_OPS( bionic_data, id );
 };

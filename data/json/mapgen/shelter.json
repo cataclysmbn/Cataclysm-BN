@@ -58,18 +58,22 @@
         "    |..............|    ",
         "    |..............|    ",
         "    |||............|    ",
-        "    |*=...........6|    ",
+        "    |*+...........6|    ",
         "    |----:--+-:----|4   "
       ],
       "palettes": [ "shelter" ],
-      "place_nested": [ { "chunks": [ [ "shelter_nest_base", 100 ] ], "x": 0, "y": 0 } ]
+      "place_nested": [ { "chunks": [ [ "shelter_nest_base", 100 ] ], "x": 0, "y": 0 } ],
+      "place_vehicles": [
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 7, "y": 4, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 12, "y": 4, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 17, "y": 4, "rotation": 90 }
+      ]
     }
   },
   {
     "type": "mapgen",
     "method": "json",
     "om_terrain": "shelter_roof",
-    "weight": 100,
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [
@@ -81,35 +85,27 @@
         "                        ",
         "                        ",
         "                        ",
-        "    4444444444444444    ",
-        "    |............#.3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |.:............3    ",
-        "    |...........&..3    ",
-        "    |>.............3    ",
-        "    |--------------5    "
+        "    ----------------    ",
+        "    -............M.-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -.¥............-    ",
+        "    -...........&..-    ",
+        "    ->.............-    ",
+        "    ---------------5    "
       ],
-      "terrain": {
-        ",": "t_flat_roof",
-        " ": "t_open_air",
-        "-": "t_gutter_south",
-        "|": "t_gutter_west",
-        "3": "t_gutter_east",
-        "4": "t_gutter_north",
-        ">": "t_ladder_down",
-        "5": "t_gutter_drop"
-      },
-      "furniture": { ":": "f_standing_tank_plumbed", "#": "f_solar_unit", "&": "f_roof_turbine_vent" },
-      "liquids": { ":": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
+      "palettes": [ "roof_palette" ],
+      "terrain": { ">": "t_ladder_down" },
+      "furniture": { "¥": "f_standing_tank_plumbed" },
+      "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
       "place_items": [ { "item": "roof_trash", "x": [ 5, 17 ], "y": [ 9, 22 ], "chance": 50, "repeat": [ 1, 3 ] } ]
     }
   },
@@ -138,7 +134,7 @@
         "    |..............|    ",
         "    |..............|    ",
         "    |........|||...|    ",
-        "    |.-----..|*=...|    ",
+        "    |.-----..|*+...|    ",
         "    :........|||...:    ",
         "    |..........|-+-|    ",
         "    |..........|...|    ",
@@ -147,14 +143,18 @@
         "    |----:--+-:----|    "
       ],
       "palettes": [ "shelter" ],
-      "place_nested": [ { "chunks": [ [ "shelter_1_nest_base", 100 ] ], "x": 0, "y": 0 } ]
+      "place_nested": [ { "chunks": [ [ "shelter_1_nest_base", 100 ] ], "x": 0, "y": 0 } ],
+      "place_vehicles": [
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 7, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 12, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 17, "y": 3, "rotation": 90 }
+      ]
     }
   },
   {
     "type": "mapgen",
     "method": "json",
     "om_terrain": "shelter_roof_1",
-    "weight": 100,
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [
@@ -165,36 +165,28 @@
         "                        ",
         "                        ",
         "                        ",
-        "       4444444444       ",
-        "       |........3       ",
-        "    |44|........3       ",
-        "    |...........3443    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |........:.....3    ",
-        "    |.........>....3    ",
-        "    |..............3    ",
-        "    |.......&......3    ",
-        "    |..............3    ",
-        "    |..............3    ",
-        "    |............#.5    ",
-        "    |--------------3    "
+        "       ----------       ",
+        "       -........-       ",
+        "    ----........-       ",
+        "    -...........----    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -........¥.....-    ",
+        "    -.........>....-    ",
+        "    -..............-    ",
+        "    -.......&......-    ",
+        "    -..............-    ",
+        "    -..............-    ",
+        "    -............M.5    ",
+        "    ----------------    "
       ],
-      "terrain": {
-        ",": "t_flat_roof",
-        " ": "t_open_air",
-        "-": "t_gutter_south",
-        "|": "t_gutter_west",
-        "3": "t_gutter_east",
-        "4": "t_gutter_north",
-        ">": "t_ladder_down",
-        "5": "t_gutter_drop"
-      },
-      "furniture": { ":": "f_standing_tank_plumbed", "#": "f_solar_unit", "&": "f_roof_turbine_vent" },
-      "liquids": { ":": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
+      "palettes": [ "roof_palette" ],
+      "terrain": { ">": "t_ladder_down" },
+      "furniture": { "¥": "f_standing_tank_plumbed" },
+      "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
       "place_items": [ { "item": "roof_trash", "x": [ 5, 17 ], "y": [ 11, 22 ], "chance": 50, "repeat": [ 1, 3 ] } ]
     }
   },
@@ -211,11 +203,12 @@
         "    `!!!!`!!!!`!!!!`    ",
         "    `!!!!`!!!!`!!!!`    ",
         "    `!!!!`!!!!`!!!!`    ",
+        "    `!!!!`!!!!`!!!!`    ",
         "    &&&&&&&&&&&&&&&&    ",
         "           |-:-++-:-|   ",
         "   ||------|........|   ",
         "   |*|..............|   ",
-        "   |.=..............|   ",
+        "   |.+..............|   ",
         "  |--|.............--|  ",
         "  |..................|  ",
         "  :..................:  ",
@@ -228,8 +221,7 @@
         "  |..................|  ",
         "  |--..............--|  ",
         "   |................|4  ",
-        "   |--------|.......|   ",
-        "            |-:-+-:-|   "
+        "   |-:-+-:----------|   "
       ],
       "palettes": [ "shelter" ],
       "place_nested": [ { "chunks": [ [ "shelter_2_nest_base", 100 ] ], "x": 0, "y": 0 } ],
@@ -242,14 +234,18 @@
             { "name": "Contact Us", "action": "emerg_ref_center" }
           ]
         }
-      }
+      },
+      "place_vehicles": [
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 7, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 12, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 17, "y": 3, "rotation": 90 }
+      ]
     }
   },
   {
     "type": "mapgen",
     "method": "json",
     "om_terrain": "shelter_roof_2",
-    "weight": 100,
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [
@@ -259,37 +255,29 @@
         "                        ",
         "                        ",
         "                        ",
-        "           4444444443   ",
-        "   |4444444|........3   ",
-        "   |>.....#.........3   ",
-        "   |................3   ",
-        "  ||................33  ",
-        "  |..................3  ",
-        "  |..................3  ",
-        "  |..................3  ",
-        "  |..................3  ",
-        "  |..............:...3  ",
-        "  |..................3  ",
-        "  |..................3  ",
-        "  |.....&............3  ",
-        "  |..................3  ",
-        "  ||................33  ",
-        "   |................5   ",
-        "   |--------|.......3   ",
-        "            |-------3   "
+        "                        ",
+        "           ----------   ",
+        "   ---------........-   ",
+        "   ->.....M.........-   ",
+        "   -................-   ",
+        "  --................--  ",
+        "  -..................-  ",
+        "  -..................-  ",
+        "  -..................-  ",
+        "  -..................-  ",
+        "  -..............¥...-  ",
+        "  -..................-  ",
+        "  -..................-  ",
+        "  -.....&............-  ",
+        "  -..................-  ",
+        "  --................--  ",
+        "   -................5   ",
+        "   ------------------   "
       ],
-      "terrain": {
-        ".": "t_flat_roof",
-        " ": "t_open_air",
-        "-": "t_gutter_south",
-        "|": "t_gutter_west",
-        "3": "t_gutter_east",
-        "4": "t_gutter_north",
-        ">": "t_ladder_down",
-        "5": "t_gutter_drop"
-      },
-      "furniture": { ":": "f_standing_tank_plumbed", "#": "f_solar_unit", "&": "f_roof_turbine_vent" },
-      "liquids": { ":": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
+      "palettes": [ "roof_palette" ],
+      "terrain": { ">": "t_ladder_down" },
+      "furniture": { "¥": "f_standing_tank_plumbed" },
+      "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
       "place_items": [ { "item": "roof_trash", "x": [ 8, 15 ], "y": [ 7, 22 ], "chance": 50, "repeat": [ 1, 3 ] } ]
     }
   },
@@ -323,11 +311,16 @@
         "    |..............|    ",
         "    |..............|    ",
         "    |||............|    ",
-        "    |*=...........6|    ",
+        "    |*+...........6|    ",
         "    |----:--+-:----|4   "
       ],
       "palettes": [ "shelter" ],
-      "place_nested": [ { "chunks": [ [ "shelter_nest_vandal", 50 ], [ "shelter_nest_used", 50 ] ], "x": 0, "y": 0 } ]
+      "place_nested": [ { "chunks": [ [ "shelter_nest_vandal", 50 ], [ "shelter_nest_used", 50 ] ], "x": 0, "y": 0 } ],
+      "place_vehicles": [
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 7, "y": 4, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 12, "y": 4, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 17, "y": 4, "rotation": 90 }
+      ]
     }
   },
   {
@@ -355,7 +348,7 @@
         "    |..............|    ",
         "    |..............|    ",
         "    |........|||...|    ",
-        "    |.-----..|*=...|    ",
+        "    |.-----..|*+...|    ",
         "    :........|||...:    ",
         "    |..........|-+-|    ",
         "    |..........|...|    ",
@@ -364,7 +357,12 @@
         "    |----:--+-:----|    "
       ],
       "palettes": [ "shelter" ],
-      "place_nested": [ { "chunks": [ [ "shelter_1_nest_vandal", 50 ], [ "shelter_1_nest_used", 50 ] ], "x": 0, "y": 0 } ]
+      "place_nested": [ { "chunks": [ [ "shelter_1_nest_vandal", 50 ], [ "shelter_1_nest_used", 50 ] ], "x": 0, "y": 0 } ],
+      "place_vehicles": [
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 7, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 12, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 17, "y": 3, "rotation": 90 }
+      ]
     }
   },
   {
@@ -380,11 +378,12 @@
         "    `!!!!`!!!!`!!!!`    ",
         "    `!!!!`!!!!`!!!!`    ",
         "    `!!!!`!!!!`!!!!`    ",
+        "    `!!!!`!!!!`!!!!`    ",
         "    &&&&&&&&&&&&&&&&    ",
         "           |-:-++-:-|   ",
         "   ||------|........|   ",
         "   |*|..............|   ",
-        "   |.=..............|   ",
+        "   |.+..............|   ",
         "  |--|.............--|  ",
         "  |..................|  ",
         "  :..................:  ",
@@ -397,8 +396,7 @@
         "  |..................|  ",
         "  |--..............--|  ",
         "   |................|4  ",
-        "   |--------|.......|   ",
-        "            |-:-+-:-|   "
+        "   |-:-+-:----------|   "
       ],
       "palettes": [ "shelter" ],
       "place_nested": [ { "chunks": [ [ "shelter_2_nest_vandal", 50 ], [ "shelter_2_nest_used", 50 ] ], "x": 0, "y": 0 } ],
@@ -411,7 +409,12 @@
             { "name": "Contact Us", "action": "emerg_ref_center" }
           ]
         }
-      }
+      },
+      "place_vehicles": [
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 7, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 12, "y": 3, "rotation": 90 },
+        { "chance": 25, "status": 1, "vehicle": "suburban_home_compact", "x": 17, "y": 3, "rotation": 90 }
+      ]
     }
   },
   {
@@ -448,14 +451,57 @@
         "####;;;;;;;;;;;;;;;;####"
       ],
       "palettes": [ "shelter" ],
-      "items": { "_": { "item": "shelter_supplies", "chance": 1 } }
+      "items": { "_": [ { "item": "trash", "chance": 1 }, { "item": "shelter_supplies", "chance": 1 } ] }
     }
   },
   {
     "type": "mapgen",
     "method": "json",
-    "weight": 10,
-    "om_terrain": [ "shelter_under" ],
+    "weight": 100,
+    "om_terrain": [ "shelter_vandal_under" ],
+    "object": {
+      "fill_ter": "t_linoleum_white",
+      "rows": [
+        "########################",
+        "########################",
+        "########################",
+        "########################",
+        "########################",
+        "########################",
+        "########################",
+        "########################",
+        "####;;;;;;;;;;;;;;;;####",
+        "####;bbbbbbbbbbbbbb;####",
+        "####;b____________b;####",
+        "####;----_________b;####",
+        "####;$|T||bbbbb___b;####",
+        "####;____|----|___b;####",
+        "####;s%s_+____A___b;####",
+        "####;----|_<<_+___b;####",
+        "####;s%s_|_<<_+___b;####",
+        "####;____+____A___b;####",
+        "####;$|T||----|___b;####",
+        "####;---|%bbbbb___b;####",
+        "####;b____________b;####",
+        "####;b____________b;####",
+        "####;bbbbbbbbbbbbCB;####",
+        "####;;;;;;;;;;;;;;;;####"
+      ],
+      "palettes": [ "shelter" ],
+      "terrain": { "+": [ "t_door_c", "t_door_b" ] },
+      "furniture": { "b": [ [ "f_bench", 3 ], "f_bench_flipped", "f_null" ], "s": "f_sink", "%": "f_trashcan" },
+      "items": {
+        "_": [ { "item": "trash", "chance": 3 }, { "item": "shelter_supplies", "chance": 1 } ],
+        "%": { "item": "trash", "chance": 10, "repeat": 3 },
+        "s": { "item": "SUS_evac_shelter_sink_used", "chance": 70 }
+      }
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "weight": 50,
+    "om_terrain": [ "shelter_vandal_under" ],
     "object": {
       "fill_ter": "t_linoleum_white",
       "rows": [
@@ -474,8 +520,8 @@
         "####;$|T||bbbbb___b;####",
         "####;____|----|___b;####",
         "####;S%S_+____A___b;####",
-        "####;----|_<<_+___b;####",
-        "####;S%S_|_<<_+___b;####",
+        "####;----|_<<_X___b;####",
+        "####;S%S_|_<<_X___b;####",
         "####;____+____A___b;####",
         "####;$|T||----|___b;####",
         "####;---|%bbbbb___b;####",
@@ -485,11 +531,15 @@
         "####;;;;;;;;;;;;;;;;####"
       ],
       "palettes": [ "shelter" ],
+      "terrain": { "+": [ "t_door_c", "t_door_b" ], "X": "t_door_boarded" },
+      "furniture": { "b": [ [ "f_bench", 3 ], "f_bench_flipped", "f_null" ], "s": "f_sink", "%": "f_trashcan" },
       "items": {
-        "_": [ { "item": "trash", "chance": 1 }, { "item": "shelter_supplies", "chance": 7 } ],
-        "b": { "item": "shelter", "chance": 4 }
+        "_": [ { "item": "trash", "chance": 5 }, { "item": "shelter_supplies", "chance": 1 } ],
+        "%": { "item": "trash", "chance": 20, "repeat": 3 },
+        "b": { "item": "shelter", "chance": 10 },
+        "s": { "item": "SUS_evac_shelter_sink_used", "chance": 70 }
       },
-      "monsters": { "_": { "monster": "GROUP_ZOMBIE", "chance": 40 }, "b": { "monster": "GROUP_ZOMBIE", "chance": 10 } }
+      "place_monster": [ { "group": "GROUP_ZOMBIE", "x": [ 16, 18 ], "y": [ 10, 21 ], "repeat": [ 2, 4 ] } ]
     }
   }
 ]

@@ -1,8 +1,12 @@
 #include "catalua_bindings.h"
+
+#include <optional>
 #include "catalua_bindings_utils.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 
+#include "catalua/lua_sidebar_widgets.h"
+#include "panels.h"
 #include "ui.h"
 #include "popup.h"
 #include "string_input_popup.h"
@@ -131,5 +135,86 @@ void cata::detail::reg_ui_elements( sol::state &lua )
             sipop.only_digits( true );
             return sipop.query_int();
         } );
+    }
+
+    {
+        DOC( "Sidebar utility functions." );
+        luna::userlib lib = luna::begin_lib( lua, "sidebar" );
+        DOC( "Register a Lua sidebar widget.  " );
+        DOC( "Takes a table with keys:  " );
+        DOC( "* `id` (string): Unique widget id.  " );
+        DOC( "* `draw` (function): `draw(width, height)` returns an array of lines. Each line is a string or a table { text = string, color = Color|string }. `text` may include color tags like <color_red>text</color> for multi-color lines.  " );
+        DOC( "* `name` (string, optional): Name shown in the sidebar options. Defaults to `id`.  " );
+        DOC( "* `height` (integer, optional): Height in lines. Use -2 to fill the remaining space. Defaults to 1.  " );
+        DOC( "* `order` (integer, optional): 1-based position in the sidebar.  " );
+        DOC( "* `default_toggle` (boolean, optional): Whether the widget is enabled by default. Defaults to true.  " );
+        DOC( "* `redraw_every_frame` (boolean, optional): Redraw on every frame instead of only on sidebar refresh. Defaults to false.  " );
+        DOC( "* `panel_visible` (boolean or function, optional): Whether to show the widget. A function is called with no arguments and should return a boolean.  " );
+        DOC( "* `render` (function, optional): Visibility check used when `panel_visible` is not a function. Called with no arguments; return false to hide the widget." );
+        luna::set_fx( lib, "register_widget", []( const sol::table & opts ) {
+            auto get_opt_int = [&]( const char *key, const int fallback ) -> int {
+                auto obj = opts.get<sol::object>( key );
+                if( !obj.valid() || obj == sol::lua_nil )
+                {
+                    return fallback;
+                }
+                return obj.as<int>();
+            };
+            auto get_opt_bool = [&]( const char *key, const bool fallback ) -> bool {
+                auto obj = opts.get<sol::object>( key );
+                if( !obj.valid() || obj == sol::lua_nil )
+                {
+                    return fallback;
+                }
+                return obj.as<bool>();
+            };
+            auto get_opt_optional_int = [&]( const char *key ) -> std::optional<int> {
+                auto obj = opts.get<sol::object>( key );
+                if( !obj.valid() || obj == sol::lua_nil )
+                {
+                    return std::nullopt;
+                }
+                return obj.as<int>();
+            };
+            auto panel_visible_value = std::optional<bool> {};
+            auto panel_visible_fn = std::optional<sol::protected_function> {};
+            auto panel_visible_obj = opts.get<sol::object>( "panel_visible" );
+            if( panel_visible_obj.valid() && panel_visible_obj != sol::lua_nil ) {
+                if( panel_visible_obj.is<sol::function>() ) {
+                    panel_visible_fn = panel_visible_obj.as<sol::protected_function>();
+                } else if( panel_visible_obj.is<bool>() ) {
+                    panel_visible_value = panel_visible_obj.as<bool>();
+                }
+            }
+            auto draw_fn = opts.get_or<sol::protected_function>( "draw", sol::lua_nil );
+            auto render_fn = opts.get_or<sol::protected_function>( "render", sol::lua_nil );
+            auto render_opt = render_fn == sol::lua_nil ?
+                              std::optional<sol::protected_function> {} :
+                              std::optional<sol::protected_function> { render_fn };
+            auto widget_opts = cata::lua_sidebar_widgets::widget_options{
+                .id = opts.get_or<std::string>( "id", "" ),
+                .name = opts.get_or<std::string>( "name", "" ),
+                .height = get_opt_int( "height", 1 ),
+                .order = get_opt_optional_int( "order" ),
+                .default_toggle = get_opt_bool( "default_toggle", true ),
+                .redraw_every_frame = get_opt_bool( "redraw_every_frame", false ),
+                .panel_visible_value = panel_visible_value,
+                .panel_visible_fn = panel_visible_fn,
+                .draw = draw_fn,
+                .render = render_opt,
+            };
+            cata::lua_sidebar_widgets::register_widget( widget_opts );
+            panel_manager::get_manager().sync_lua_panels();
+        } );
+        DOC( "Clear all registered Lua sidebar widgets." );
+        luna::set_fx( lib, "clear_widgets", []() {
+            cata::lua_sidebar_widgets::clear_widgets();
+            panel_manager::get_manager().sync_lua_panels();
+        } );
+        DOC( "Returns current sidebar layout id (e.g. classic, compact, labels)." );
+        luna::set_fx( lib, "get_layout_id", []() {
+            return panel_manager::get_manager().get_current_layout_id();
+        } );
+        luna::finalize_lib( lib );
     }
 }

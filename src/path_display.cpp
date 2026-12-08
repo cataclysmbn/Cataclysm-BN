@@ -1,9 +1,9 @@
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "translations.h"
 #include "color.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "output.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "path_display.h"
 
 namespace

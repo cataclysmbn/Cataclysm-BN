@@ -50,7 +50,7 @@ clean water
 ```lua
 local avatar = gapi.get_avatar()
 local coords = avatar:get_pos_ms()
-local dog_mtype = MtypeId.new("mon_dog_bcollie")
+local dog_mtype = MonsterTypeId.new("mon_dog_bcollie")
 local doggy = gapi.place_monster_around(dog_mtype, coords, 5)
 if doggy == nil then
     gdebug.log_info("Could not spawn doggy :(")
@@ -123,6 +123,26 @@ local scraps = gapi.create_item(ItypeId.new("scrap"), 3)
 target_monster:as_monster():add_item(scraps)
 ```
 
+### Randomly blocking monster interaction
+
+Paste this into the Lua console to give monster interaction a 50% chance to
+fail:
+
+```lua
+game.add_hook("on_try_monster_interaction", function(params)
+    local monster = params.monster
+
+    gapi.add_msg(string.format("you try to talk to %s", monster:get_name()))
+    if math.random(2) == 1 then
+        gapi.add_msg(MsgType.warning, string.format("you are too shy to interact with %s!", monster:get_name()))
+        return false
+    end
+end)
+```
+
+Return `false` to block the normal pet, mech, or friendly-monster interaction,
+or `true` to let it continue.
+
 ## NPCs
 
 ### Spawning and erasing NPCs
@@ -137,6 +157,124 @@ local new_npc = map:place_npc(place_point, "thug")
 -- Later, you can erase the NPC silently
 new_npc:erase()
 ```
+
+### Reacting when control swaps to an NPC
+
+Use `on_control_npc` when a mod needs to refresh state after the player takes
+control of a follower NPC. The hook runs after the swap, so read the currently
+controlled character with `gapi.get_avatar()`.
+
+```lua
+local mod = game.mod_runtime[game.current_mod]
+game.add_hook("on_control_npc", function(...) return mod.on_control_npc(...) end)
+
+mod.on_control_npc = function(params)
+    local controlled = gapi.get_avatar()
+
+    gapi.add_msg(MsgType.good, string.format("Now controlling %s.", controlled:get_name()))
+end
+```
+
+## Dimensions
+
+### Checking the current dimension
+
+```lua
+local map = gapi.get_map()
+
+print("game dimension:", gapi.get_current_dimension_id())
+print("map dimension:", map:get_bound_dimension())
+print("is far-away point out of bounds:", map:is_out_of_bounds(coords.tripoint_bub_ms(500, 500, 0)))
+```
+
+### Entering and re-entering a pocket dimension
+
+Use `world_type` and both bounds when creating a new pocket dimension. Optional
+`overmap_terrain` is a z/y/x table anchored at `bounds_min_omt`. While that
+dimension remains loaded in the current session, you can re-enter it with only
+`dimension_id` and `target_omt`.
+
+```lua
+home_dimension = "sky_island_home"
+overworld_pos = gapi.get_avatar():abs_pos()
+home_omt = overworld_pos:to_omt()
+local home_bounds_radius = coords.tripoint_rel_omt(2, 2, 0)
+
+local entered = gapi.place_player_dimension_at({
+  dimension_id = home_dimension,
+  target_omt = home_omt,
+  world_type = "pocket_dimension",
+  bounds_min_omt = home_omt - home_bounds_radius,
+  bounds_max_omt = home_omt + home_bounds_radius,
+  boundary_terrain = "t_pd_border",
+  boundary_overmap_terrain = "pd_border",
+  overmap_terrain = {
+    {
+      { "forest", "field", "forest" },
+      { "field", "field", "field" },
+      { "forest", "field", "forest" },
+    },
+  },
+})
+
+if entered then
+  gapi.add_msg("Pocket home loaded.")
+end
+```
+
+### Returning to the overworld
+
+Use the `overworld_pos` captured before entering to return to the exact map square.
+
+```lua
+gapi.place_player_dimension_at({
+  dimension_id = "",
+  target_ms = overworld_pos,
+})
+```
+
+After returning, re-enter the loaded pocket dimension with its ID and destination.
+Travel returns `false` and restores the original dimension and position if no
+passable, unoccupied landing tile exists within 10 tiles of the destination.
+The player does not count as an occupant when choosing a landing tile.
+
+```lua
+local reentered = gapi.place_player_dimension_at({
+  dimension_id = home_dimension,
+  target_omt = home_omt,
+})
+```
+
+### Resetting or deleting an expedition dimension
+
+The integration target is the
+[CBN-Sky-Island expedition flow](https://github.com/graysonchao/CBN-Sky-Island/blob/main/teleport.lua),
+which needs fresh expedition terrain for
+[issue #9589](https://github.com/cataclysmbn/Cataclysm-BN/issues/9589).
+Give the expedition a non-primary dimension ID, return to the overworld, update
+mod state, and then reset its generated data:
+
+```lua
+local expedition_dimension = "sky_island_expedition"
+local storage = game.mod_storage[game.current_mod]
+local returned = gapi.place_player_dimension_at({
+  dimension_id = "",
+  target_ms = overworld_pos,
+})
+
+if returned then
+  storage.is_away_from_home = false
+  gapi.reset_dimension(expedition_dimension)
+end
+```
+
+Both cleanup functions reject `""` because the primary overworld cannot be
+removed. They also reject the current dimension and any dimension with active
+load requests, such as a portal preloading its destination. Release those requests
+before retrying cleanup. `reset_dimension` keeps the dimension metadata for re-entry, while
+`delete_dimension` requires the full generation options on the next entry.
+Cleanup makes a full save before removing dimension data, so update persistent
+Lua state before calling it.
 
 ## Weather Hooks
 
@@ -168,7 +306,7 @@ end
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d, Humidity: %d%%",
+        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %d%%",
         params.weather_id,
         params.temperature,
         params.windspeed,
@@ -404,6 +542,64 @@ Several additional callback tables let you react to item events.
 | `on_pickup`          | `user`, `item`        |
 ---
 
+### game.iconsume_functions
+
+Keyed by item id. `on_try_consume` runs before the food's edibility checks and
+eat-confirmation prompt, or before medication is applied (even before the
+required-tool check): modify the `params` fields to override the values the
+game applies, return `false` to interrupt the consume. Callback side effects
+persist even if the checks then fail or the player declines, and the item is
+left alone unless the callback changed it — so the callback can implement its
+own consumption (`params.item:mod_charges( -1 )`) and return `false`.
+
+| Callbacks        | params fields                                                               |
+| ---------------- | --------------------------------------------------------------------------- |
+| `on_try_consume` | `char`, `item`, `nutrition`, `thirst`, `fun`, `fun_max`, `skip_cannibalism` |
+| `on_consume`     | `char`, `item`, `nutrition`, `thirst`, `fun`, `fun_max`                     |
+
+```lua
+game.iconsume_functions["blood"] = {
+    on_try_consume = function( params )
+        -- Blood without the guilt.
+        params.skip_cannibalism = true
+        params.fun = 10
+        params.fun_max = 10
+    end
+}
+```
+
+The character-wide equivalent is the `on_character_try_consume` hook: it
+receives the same values in its `params` and returns a table with the override
+fields (`allowed`, `nutrition`, `thirst`, `fun`, `fun_max`, `skip_cannibalism`)
+instead of mutating `params`.
+
+`on_consume` is the post-consume counterpart: it runs after the item has
+actually been consumed (charges deducted, effects applied), receives the
+values the game applied (`char`, `item`, `nutrition`, `thirst`, `fun`,
+`fun_max`), and its return value is ignored. The character-wide equivalent is
+the `on_character_consume` hook with the same `params` fields.
+
+`params.item` is still the consumed item, so `params.item.charges` can be 0
+when the last charge was eaten; the game removes the item afterwards. Do not
+keep a reference to it.
+
+Food and medication both run these callbacks. That covers eating, taking
+medication, and medication that an NPC accepts in dialogue. For parenteral
+medication (`NO_INGEST`, such as injections) `nutrition` and `thirst` are 0.
+Other consumption paths (bionic fuel, furnace feeding, the fake item of
+`consume_drug` actions) do not run them.
+
+```lua
+game.iconsume_functions["blood"] = {
+    on_consume = function( params )
+        gdebug.log_info( params.char:get_name() .. " drank "
+            .. tostring( params.nutrition ) .. " kcal of blood" )
+    end
+}
+```
+
+---
+
 ### game.imelee_functions
 
 | Callbacks         | params fields                               |
@@ -617,3 +813,198 @@ print( "Are you sheltered?: " .. tostring(map:is_sheltered(u_pos)) )
 print( "Today moon phase is: " .. moon )
 print( "Sunset time is: " .. now:sunset():to_string_time_of_day() )
 ```
+
+## Localized Weather Overrides
+
+### Spawn a local lightning storm around the player
+
+`gapi.set_omt_weather_override` applies a weather type to every overmap terrain tile in a radius
+around a center point. The radius is measured in OMTs, so even a small value affects a noticeable
+area.
+
+```lua
+local avatar = gapi.get_avatar()
+local center_omt = gapi.bub_to_abs(avatar:get_pos_ms()):to_omt()
+
+-- Radius is in OMT tiles.
+gapi.set_omt_weather_override(center_omt, 2, "lightning")
+```
+
+You can also give it an expiration time:
+
+```lua
+local avatar = gapi.get_avatar()
+local center_omt = gapi.bub_to_abs(avatar:get_pos_ms()):to_omt()
+local expires_at = gapi.current_turn() + TimeDuration.from_minutes(30)
+
+gapi.set_omt_weather_override(center_omt, 2, "lightning", expires_at)
+```
+
+### Check and clear a local weather override
+
+```lua
+local avatar = gapi.get_avatar()
+local center_omt = gapi.bub_to_abs(avatar:get_pos_ms()):to_omt()
+
+print("Override active: " .. tostring(gapi.has_omt_weather_override(center_omt)))
+print("Current override: " .. tostring(gapi.get_omt_weather_override(center_omt)))
+
+gapi.clear_omt_weather_override(center_omt, 2)
+-- or clear everything:
+-- gapi.clear_all_omt_weather_overrides()
+```
+
+Use `"thunder"` instead of `"lightning"` if you want thunderstorm weather without the stronger
+lightning-storm variant.
+
+## Terrain, Furniture and Plant Examine
+
+Terrain and furniture can dispatch their `examine` interaction to Lua. In the
+terrain or furniture JSON, set `"examine_action": "lua:NAME"` and register a
+callback in `game.examine_functions`:
+
+| Callback | params fields                         |
+| -------- | ------------------------------------- |
+| (single) | `user`, `pos`, `terrain`, `furniture` |
+
+`terrain` is the `TerId` at `pos`; `furniture` is the `FurnId`, or `nil` when
+the tile has no furniture. Use `:str()` for the id string and `:int_id()` for
+map functions such as `set_ter_at`.
+
+```lua
+game.examine_functions["my_shrine"] = function( params )
+    gdebug.log_info( params.user:get_name() .. " examines " .. params.terrain:str() )
+    params.user:mod_fatigue( 5 )
+end
+```
+
+```json
+{
+  "type": "furniture",
+  "id": "f_my_shrine",
+  "name": "shrine",
+  "description": "An old shrine.",
+  "symbol": "&",
+  "color": "white",
+  "move_cost_mod": 1,
+  "required_str": -1,
+  "examine_action": "lua:my_shrine"
+}
+```
+
+### Auto-foraging
+
+The `AUTO_FORAGING` option automatically harvests adjacent flora. Which flora
+qualify is defined per terrain/furniture by the JSON field `"forage_class"`
+instead of a hardcoded whitelist, so Lua-examinable flora participate too:
+
+```json
+"forage_class": "bushes"
+```
+
+Valid values are `"bushes"`, `"trees"`, and `"flowers"`, or an array to combine
+them (`"forage_class": [ "bushes", "trees" ]`). Terrain is foraged for bushes
+and trees, furniture for flowers. A `lua:` examine action needs an explicit
+`forage_class` to be auto-foraged.
+
+Without `forage_class`, the class follows the examine action: the built-in
+harvest actions keep the classes they always had (`shrub_wildveggies` and
+`shrub_marloss`: bushes; `harvest_ter` and `tree_marloss`: trees;
+`harvest_ter_nectar`: bushes and trees; `harvest_furn` and
+`harvest_furn_nectar`: flowers), and every other action is not foraged. An
+entry that sets its own `examine_action` (also through `copy-from` or a mod
+override) does not inherit `forage_class`; set it again if needed.
+
+### Seed harvest callbacks
+
+When a plant is harvested, the behavior is normally chosen from the seed's
+`seed_data`. A seed may instead delegate its entire harvest to Lua by setting
+`"harvest_action": "lua:NAME"` inside its `seed_data`; the callback in
+`game.harvest_functions["NAME"]` then fully replaces the hardcoded harvest
+(including the special fungal seed handling):
+
+| Callback | params fields                          |
+| -------- | -------------------------------------- |
+| (single) | `user`, `pos`, `seed`, `from_activity` |
+
+`from_activity` is true when a farm-zone activity harvests the plant (the C++
+harvest tags the produce with the harvester's name in that case).
+
+```json
+{
+  "type": "COMESTIBLE",
+  "id": "marloss_seed",
+  "name": { "str": "Marloss seed" },
+  "//": "…",
+  "seed_data": {
+    "fruit": "null",
+    "plant_name": "marloss berry",
+    "grow": "14 days",
+    "harvest_action": "lua:marloss_harvest"
+  }
+}
+```
+
+```lua
+---@param params { user: Character, pos: TripointBubMs, seed: Item, from_activity: boolean }
+game.harvest_functions["marloss_harvest"] = function( params )
+    local map = gapi.get_map()
+    map:set_ter_at( params.pos, TerId.new( "t_marloss" ):int_id() )
+    -- Remove the grown plant and the planted seed item, as the C++ harvest
+    -- would have.
+    map:set_furn_at( params.pos, FurnId.new( "f_null" ):int_id() )
+    map:i_clear( params.pos )
+    -- The C++ harvest takes 10 seconds.
+    params.user:mod_moves( -1000 )
+end
+```
+
+The C++ harvest does not run, so the callback is responsible for the whole
+harvest: it must replace the grown plant furniture (the furniture with the
+`GROWTH_HARVEST` flag) and clear or transform the planted seed item, and it
+should charge the time it takes. If the grown plant is still there after the
+callback, the game reports an error and applies the plant's default transform
+(clearing the tile's items), because farm zones would otherwise harvest the
+same tile forever. That fallback is triggered by the `GROWTH_HARVEST` flag
+itself, so multi-stage crops cannot skip the transform: a callback that turns
+the plant into a _different_ harvestable stage has that stage immediately
+replaced by the new furniture's own default transform.
+
+## Custom Addiction Types
+
+1. Define the type in JSON (fields in
+   [Addiction types](../../json/reference/creatures/addictions.md)).
+2. Set `"on_withdrawal": "lua:NAME"` on the type.
+3. Put the callback in `game.addiction_functions["NAME"]`.
+
+The callback replaces the built-in withdrawal effects while the character is in
+withdrawal. Set `withdrawal_interval` to call it less often than every turn.
+
+| params field | Description                                                  |
+| ------------ | ------------------------------------------------------------ |
+| `char`       | The addicted character                                       |
+| `addiction`  | The addiction type id                                        |
+| `intensity`  | The addiction level                                          |
+| `sated`      | Turns until withdrawal starts (negative while in withdrawal) |
+
+```json
+{
+  "type": "addiction_type",
+  "id": "daily_medicine",
+  "name": "daily medicine",
+  "description": "You must take your medicine every day.",
+  "sated_time": "1 day",
+  "withdrawal_interval": "6 hours",
+  "on_withdrawal": "lua:missed_dose"
+}
+```
+
+```lua
+---@param params { char: Character, addiction: string, intensity: integer, sated: integer }
+game.addiction_functions["missed_dose"] = function( params )
+    gapi.add_msg( MsgType.bad, params.char:get_name() .. " missed a dose of medicine." )
+end
+```
+
+Pass the id string or an `AddictionType` value to `add_addiction`,
+`rem_addiction`, `has_addiction`, `addiction_level` and item filters.

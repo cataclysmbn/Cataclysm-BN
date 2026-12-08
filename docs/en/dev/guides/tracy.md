@@ -108,10 +108,10 @@ Download pre-compiled executable from <https://github.com/wolfpld/tracy/releases
 
 ## Build BN with Tracy Client
 
-Build on [cmake](../guides/building/cmake.md) with `-D USE_TRACY=ON` flag. For example,
+Build on [cmake](building/cmake.md) with `-D USE_TRACY=ON` flag. For example,
 
 ```sh
-$ cmake -B build -DUSE_TRACY=ON ...other flags...
+$ cmake -B out/build/tracy -DUSE_TRACY=ON ...other flags...
 ```
 
 See [CMake options](building/cmake.md#cataclysmbn-specific-options) for more information.
@@ -140,10 +140,10 @@ There are also more complex profiling macros available. Check following links fo
 
 1. Start BN (built with `USE_TRACY=ON`), and run the tracy profiler.
 
-![](../../../../../assets/img/tracy/main.png)
+![](img/tracy/main.png)
 
 2. Click `connect` button to connect to the game.
 
-![](../../../../../assets/img/tracy/stats.png)
+![](img/tracy/stats.png)
 
 3. Profiling data will be displayed in the GUI.

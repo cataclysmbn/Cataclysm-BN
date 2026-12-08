@@ -107,7 +107,7 @@
     "method": "json",
     "om_terrain": "gambling_hall_roof",
     "object": {
-      "fill_ter": "t_flat_roof",
+      "fill_ter": "t_floor",
       "rows": [
         "        ---------       ",
         "        -.......-       ",
@@ -124,18 +124,29 @@
         "-......................-",
         "-......................-",
         "-......................-",
-        "-......####+#####......-",
-        "-......#*******C#......-",
-        "-......#C*******#......-",
-        "-......#C*******#......-",
-        "-..&...#C*******#......-",
-        "-......#*******C#......-",
-        "-......#*******C#----5--",
-        "-..=...#*C***>**#       ",
-        "-------##########       "
+        "-......||||+|||||......-",
+        "-......|_______C|......-",
+        "-......|C_______|......-",
+        "-......|C_______|......-",
+        "-..&...|C_______|......-",
+        "-......|_______C|......-",
+        "-......|_______C|----5--",
+        "-..=...|_C___>__|       ",
+        "-------||||||||||       "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { ">": "t_ladder_down", "#": "t_wall_w", "+": "t_door_locked_alarm", "*": "t_concrete", "C": "t_concrete" },
+      "terrain": {
+        ">": "t_ladder_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "|": "t_wall_w",
+        "+": "t_door_locked_alarm",
+        "_": "t_floor",
+        "&": "t_flat_roof",
+        "=": "t_flat_roof"
+      },
+      "furniture": { "&": "f_roof_turbine_vent", "=": "f_vent_pipe", "C": [ "f_crate_c", "f_cardboard_box" ] },
       "place_nested": [
         {
           "chunks": [
@@ -151,7 +162,7 @@
           "y": 11
         },
         { "chunks": [ [ "null", 50 ], [ "roof_6x6_survivor", 50 ] ], "x": 9, "y": 16 },
-        { "chunks": [ [ "roof_16x16_help", 20 ], [ "null", 80 ] ], "x": 2, "y": 4 }
+        { "chunks": [ [ "roof_16x16_help", 20 ], [ "roof_12x12_aircraft", 5 ], [ "null", 80 ] ], "x": 2, "y": 4 }
       ]
     }
   },
@@ -188,8 +199,7 @@
         "       ..........       "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { ".": "t_flat_roof" },
-      "furniture": { ":": "f_cellphone_booster", "X": "f_small_satelitte_dish" }
+      "terrain": { ".": "t_flat_roof" }
     }
   },
   {
@@ -291,7 +301,6 @@
     "method": "json",
     "om_terrain": "gambling_hall_roof_1",
     "object": {
-      "fill_ter": "t_flat_roof",
       "rows": [
         "    -----               ",
         "    -...-               ",

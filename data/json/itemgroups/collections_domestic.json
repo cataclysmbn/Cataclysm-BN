@@ -169,6 +169,7 @@
       { "item": "syringe", "prob": 4 },
       { "item": "adrenaline_injector", "prob": 2 },
       { "item": "1st_aid", "prob": 4 },
+      { "item": "1st_aid_deluxe", "prob": 1 },
       { "item": "saline", "prob": 1 },
       { "item": "extinguisher", "prob": 20 },
       { "item": "hotplate", "prob": 10 },
@@ -251,6 +252,84 @@
   },
   {
     "type": "item_group",
+    "id": "memorial",
+    "subtype": "collection",
+    "entries": [
+      { "item": "photo_album", "prob": 75 },
+      { "item": "candle", "prob": 50, "charges": [ 1, 6 ] },
+      {
+        "distribution": [
+          { "group": "religious_books", "prob": 20 },
+          { "item": "bead_necklace", "prob": 20 },
+          { "item": "bead_bracelet", "prob": 20 },
+          { "item": "holy_symbol", "prob": 20 },
+          { "item": "candlestick", "prob": 20 }
+        ]
+      },
+      {
+        "distribution": [
+          { "collection": [ { "item": "american_flag", "prob": 70 }, { "item": "beret", "prob": 33 } ], "prob": 10 },
+          {
+            "collection": [
+              { "item": "ceramic_mug", "prob": 50 },
+              { "group": "liquor_and_spirits", "prob": 20 },
+              { "group": "wines_worthy", "prob": 10 },
+              { "item": "cigar", "prob": 20 },
+              { "item": "hat_ball", "prob": 20 },
+              { "group": "jewelry_accessories", "prob": 50 },
+              { "group": "clothing_glasses", "prob": 50 },
+              { "item": "foodperson_mask", "prob": 1, "charges": [ 0, 500 ] }
+            ],
+            "prob": 70
+          },
+          {
+            "collection": [
+              { "item": "teddy_bear", "custom-flags": [ "FILTHY" ], "damage": [ 0, 3 ], "prob": 50 },
+              { "item": "hat_ball", "prob": 20 },
+              { "item": "baseball", "prob": 20 },
+              { "item": "roller_shoes_off", "prob": 10 },
+              { "item": "gold_medal", "prob": 20 },
+              { "item": "silver_medal", "prob": 20 },
+              { "item": "bronze_medal", "prob": 20 },
+              { "item": "story_book", "prob": 50 },
+              { "item": "hairpin", "prob": 20 },
+              { "item": "barrette", "prob": 20 },
+              { "item": "many_years_old_newspaper", "prob": 20 }
+            ],
+            "prob": 5
+          },
+          {
+            "collection": [
+              { "item": "dog_whistle", "prob": 50 },
+              { "item": "dog_whistle_wood", "prob": 25 },
+              { "item": "leather_armor_small_quadruped", "prob": 50 },
+              { "item": "bone", "prob": 50 }
+            ],
+            "prob": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hoarder",
+    "//": "Items that might be found scattered around the home of a hoarder.",
+    "type": "item_group",
+    "subtype": "distribution",
+    "items": [
+      { "group": "trash", "prob": 100 },
+      { "group": "cleaning", "prob": 20 },
+      { "group": "dishes_dining", "prob": 20 },
+      { "group": "dishes_utility", "prob": 10 },
+      { "group": "child_items", "prob": 10 },
+      { "group": "SUS_bathroom_sink", "prob": 10 },
+      { "group": "bed", "prob": 10 },
+      { "group": "games", "prob": 5 },
+      { "group": "SUS_junk_drawer", "prob": 1 }
+    ]
+  },
+  {
+    "type": "item_group",
     "id": "livingroom",
     "ammo": 50,
     "magazine": 100,
@@ -263,6 +342,7 @@
       { "item": "clock", "prob": 10 },
       { "item": "fp_loyalty_card", "prob": 5 },
       { "item": "cola", "prob": 20, "container-item": "bottle_plastic" },
+      { "item": "zero_cola", "prob": 20, "container-item": "bottle_plastic" },
       { "item": "rootbeer", "prob": 20, "container-item": "bottle_plastic" },
       { "item": "lemonlime", "prob": 10, "container-item": "bottle_plastic" },
       { "item": "orangesoda", "prob": 15, "container-item": "bottle_plastic" },
@@ -308,6 +388,7 @@
       { "item": "smart_lamp", "prob": 1 },
       { "item": "runner_bag", "prob": 5 },
       { "item": "flip_flops", "prob": 35 },
+      { "item": "crocs", "prob": 35 },
       { "item": "lowtops", "prob": 45 },
       { "item": "dress_shoes", "prob": 50 },
       { "item": "dance_shoes", "prob": 5 },
@@ -375,7 +456,7 @@
       { "item": "portable_game", "prob": 8 },
       { "item": "game_watch", "prob": 2 },
       { "item": "deck_of_cards", "prob": 2 },
-      { "item": "usb_drive", "prob": 5 },
+      { "group": "digital_storage_media", "prob": 13 },
       { "group": "alcohol", "prob": 163 },
       { "item": "cell_phone", "prob": 1 },
       { "item": "smart_phone", "prob": 20 },
@@ -390,7 +471,6 @@
       { "item": "laptop", "prob": 10 },
       { "item": "file", "prob": 5 },
       { "item": "eink_tablet_pc", "prob": 2 },
-      { "item": "mobile_memory_card", "prob": 8 },
       { "item": "camera", "prob": 3 },
       { "item": "gum", "prob": 30 },
       { "item": "caff_gum", "prob": 3 },
@@ -412,6 +492,8 @@
       { "item": "survivormap", "prob": 1 },
       { "item": "radio_car_box", "prob": 2 },
       { "item": "radiocontrol", "prob": 5 },
+      { "item": "delivery_drone_item", "prob": 1 },
+      { "item": "remotevehcontrol", "prob": 4 },
       { "item": "magnifying_glass", "prob": 2 },
       { "item": "straw_hat", "prob": 5 },
       { "item": "kufi", "prob": 1 },
@@ -442,6 +524,7 @@
     "subtype": "distribution",
     "entries": [
       { "group": "snacks", "prob": 370 },
+      { "item": "lactaid", "prob": 10 },
       { "item": "aluminum_foil", "prob": 25 },
       { "item": "cereal", "prob": 50 },
       { "item": "cereal2", "prob": 60 },
@@ -540,9 +623,9 @@
       { "item": "curry_meat", "prob": 15 },
       { "item": "curry_powder", "prob": 15 },
       { "item": "chilly-p", "prob": 10 },
-      { "item": "spaghetti_raw", "prob": 40 },
-      { "item": "lasagne_raw", "prob": 40 },
-      { "item": "macaroni_raw", "prob": 40 },
+      { "item": "spaghetti_raw", "prob": 40, "charges": [ 1, 8 ] },
+      { "item": "lasagne_raw", "prob": 40, "charges": [ 1, 8 ] },
+      { "item": "macaroni_raw", "prob": 40, "charges": [ 1, 8 ] },
       { "item": "noodles_fast", "prob": 30 },
       { "item": "ravioli", "prob": 25 },
       { "item": "sauce_red", "prob": 20 },
@@ -613,6 +696,7 @@
       { "item": "lemonade", "prob": 50 },
       { "group": "softdrinks_canned", "prob": 345 },
       { "item": "cola", "prob": 15, "container-item": "bottle_twoliter" },
+      { "item": "zero_cola", "prob": 15, "container-item": "bottle_twoliter" },
       { "item": "creamsoda", "prob": 15, "container-item": "bottle_twoliter" },
       { "item": "lemonlime", "prob": 15, "container-item": "bottle_twoliter" },
       { "item": "orangesoda", "prob": 15, "container-item": "bottle_twoliter" },
@@ -743,7 +827,7 @@
       { "item": "jam_fruit", "prob": 8, "charges": 16, "container-item": "jar_glass_sealed" },
       { "item": "juice", "prob": 50 },
       { "item": "potato", "prob": 10 },
-      { "item": "pickle", "prob": 40, "charges": 6, "container-item": "jar_glass_sealed" },
+      { "item": "pickle", "prob": 40, "charges": 2, "container-item": "jar_glass_sealed" },
       { "item": "vinegar", "prob": 15 },
       { "item": "veggy_pickled", "prob": 8, "charges": 2, "container-item": "jar_glass_sealed" },
       { "item": "jar_sauerkraut_pickled", "prob": 5 },
@@ -849,6 +933,7 @@
       { "item": "sunglasses", "prob": 90 },
       { "item": "fitover_sunglasses", "prob": 60 },
       { "item": "fancy_sunglasses", "prob": 5 },
+      { "item": "aviators", "prob": 5 },
       { "item": "glasses_reading", "prob": 90 },
       { "item": "glasses_bifocal", "prob": 90 },
       { "item": "towel", "prob": 40 },
@@ -874,6 +959,8 @@
       { "group": "ammo_pocket_batteries_full", "prob": 50 },
       { "item": "bb", "prob": 8 },
       { "item": "bbgun", "prob": 10 },
+      { "item": "paintball", "prob": 4 },
+      { "item": "paintballgun", "prob": 5 },
       { "item": "fan", "prob": 10 },
       { "group": "magazines", "prob": 225 },
       { "item": "photo_album", "prob": 5 },
@@ -896,7 +983,7 @@
       { "item": "afs_atomic_smartphone", "prob": 1 },
       { "item": "eink_tablet_pc", "prob": 2 },
       { "item": "smart_lamp", "prob": 2 },
-      { "item": "mobile_memory_card", "prob": 8 },
+      { "group": "digital_storage_media", "prob": 13 },
       { "item": "lighter", "prob": 60 },
       { "item": "ref_lighter", "prob": 2 },
       { "item": "electric_lighter", "prob": 2 },
@@ -913,7 +1000,6 @@
       { "item": "portable_game", "prob": 8 },
       { "item": "game_watch", "prob": 2 },
       { "item": "deck_of_cards", "prob": 2 },
-      { "item": "usb_drive", "prob": 5 },
       { "item": "firecracker_pack", "prob": 5 },
       { "item": "firecracker", "prob": 5 },
       { "item": "fried_seeds", "prob": 30 },
@@ -921,6 +1007,7 @@
       { "group": "softdrinks_canned", "prob": 380 },
       { "item": "picklocks", "prob": 10 },
       { "item": "wolfsuit", "prob": 4 },
+      { "item": "sparkledogsuit", "prob": 4 },
       { "item": "dinosuit", "prob": 4 },
       { "item": "zentai", "prob": 4 },
       { "item": "glowstick", "prob": 60 },
@@ -1094,10 +1181,10 @@
       [ "cavalry_sabre", 1 ],
       [ "cavalry_sabre_fake", 20 ],
       [ "katana", 1 ],
-      [ "sword_carbon", 10 ],
-      [ "broadsword_carbon", 10 ],
-      [ "nodachi_carbon", 10 ],
-      [ "greatsword_carbon", 10 ],
+      [ "sword_carbon", 1 ],
+      [ "broadsword_carbon", 1 ],
+      [ "nodachi_carbon", 1 ],
+      [ "greatsword_carbon", 1 ],
       [ "katana_fake", 20 ],
       [ "katana_inferior", 2 ],
       [ "cutlass", 1 ],
@@ -1110,6 +1197,7 @@
       [ "carbine_flintlock", 1 ],
       [ "rifle_flintlock", 1 ],
       [ "longrifle_flintlock", 1 ],
+      [ "combination_gun", 1 ],
       [ "shotgun_paper", 5 ],
       [ "deagle_44", 25 ],
       [ "lemat_revolver", 25 ],
