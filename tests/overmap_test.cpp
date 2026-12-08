@@ -483,18 +483,19 @@ TEST_CASE("mutable_overmap_placement", "[overmap][slow]") {
 /// `place_special( id, center, 0, 3 )` tries the tiles 1 or 2 OMT away from `center`, so the
 /// test fills that 5x5 square with field first. Far from the origin, placement fails. Near it,
 /// the special lands only on origin tiles: [10, 20] for an exact origin, x 30-32 and y 40-41
-/// for a range.
+/// for a range. The test uses overmap (5, 5): other tests generate submaps on overmap (0, 0),
+/// and `place_special` skips tiles that have submaps.
 TEST_CASE("overmap_special_origin_restricts_placement", "[overmap]") {
     clear_all_state();
-    auto& om = ACTIVE_OVERMAP_BUFFER.get(point_abs_om::zero());
+    const auto om_pos = point_abs_om(5, 5);
+    auto& om = ACTIVE_OVERMAP_BUFFER.get(om_pos);
     const auto square = [](const tripoint_om_omt& center) {
         return tripoint_range<
             tripoint_om_omt>(center - point_rel_omt(2, 2), center + point_rel_omt(2, 2));
     };
     const auto place_near = [&](const overmap_special_id& id, const tripoint_om_omt& center) {
         for (const auto& p : square(center)) { om.ter_set(p, oter_id("field")); }
-        return ACTIVE_OVERMAP_BUFFER
-            .place_special(id, project_combine(point_abs_om::zero(), center), 0, 3);
+        return ACTIVE_OVERMAP_BUFFER.place_special(id, project_combine(om_pos, center), 0, 3);
     };
 
     SECTION("exact origin") {
