@@ -1,4 +1,5 @@
 #include "debug.h"
+#include "debug_log_capture.h"
 
 #include <algorithm>
 #include <atomic>
@@ -22,6 +23,7 @@
 #include <regex>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <sys/stat.h>
 #include <type_traits>
 #include <utility>
@@ -34,7 +36,7 @@
 #include "color.h"
 #include "cursesdef.h"
 #include "enum_bitset.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "get_version.h"
 #include "input.h"
@@ -42,9 +44,9 @@
 #include "mod_manager.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
@@ -81,7 +83,7 @@
 #endif
 
 #if defined(TILES)
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #endif // TILES
 
 #if defined(__ANDROID__)
@@ -116,12 +118,19 @@ static std::atomic<bool> error_observed = false;
  */
 static std::mutex g_debug_log_mutex;
 
+namespace
+{
+auto capturing_errors = false;
+auto captured_errors = std::ostringstream {};
+} // namespace
+
 /** If true, debug messages will be captured,
  * used to test debugmsg calls in the unit tests
  */
 static bool capturing = false;
 /** сaptured debug messages */
 static std::string captured;
+static std::ostringstream captured_log;
 
 
 #if defined(_WIN32) && defined(LIBBACKTRACE)
@@ -204,17 +213,39 @@ capture_debugmsg::capture_debugmsg()
 {
     capturing = true;
     captured = "";
+    captured_log.str( "" );
+    captured_log.clear();
 }
 
 std::string capture_debugmsg::dmsg()
 {
     capturing = false;
-    return captured;
+    return captured + captured_log.str();
 }
 
 capture_debugmsg::~capture_debugmsg()
 {
     capturing = false;
+}
+
+auto capture_debug_errors_during( const std::function < auto() -> void > &function ) -> std::string
+{
+    {
+        const auto lock = std::lock_guard<std::mutex>( g_debug_log_mutex );
+        if( capturing_errors ) {
+            throw std::logic_error( "Nested error log capture" );
+        }
+        captured_errors.str( "" );
+        captured_errors.clear();
+        capturing_errors = true;
+    }
+    const auto restore_capture = on_out_of_scope( []() {
+        const auto lock = std::lock_guard<std::mutex>( g_debug_log_mutex );
+        capturing_errors = false;
+    } );
+    function();
+    const auto lock = std::lock_guard<std::mutex>( g_debug_log_mutex );
+    return captured_errors.str();
 }
 
 bool debug_has_error_been_observed()
@@ -1137,6 +1168,8 @@ void debug_write_backtrace( std::ostream &out )
 #endif
 
 #if defined(_WIN32)
+    const std::locale saved_locale = out.getloc();
+    out.imbue( std::locale::classic() );
     std::lock_guard<std::mutex> dbghelp_lock( g_dbghelp_mutex );
     std::call_once( sym_init_once_, []() {
         sym_init_ = std::make_unique<sym_init>();
@@ -1333,6 +1366,7 @@ void debug_write_backtrace( std::ostream &out )
     }
 #endif
     out << "\n";
+    out.imbue( saved_locale );
 #else
 #   if defined(LIBBACKTRACE)
     auto bt_error = [&out]( const char *err_msg, int errnum ) {
@@ -1556,7 +1590,15 @@ detail::DebugLogGuard detail::realDebugLog( DL lev, DC cl, const char *filename,
         const char *line, const char *funcname )
 {
     if( lev == DL::Error ) {
+        auto lock = std::unique_lock<std::mutex>( g_debug_log_mutex );
+        if( capturing_errors ) {
+            return DebugLogGuard( captured_errors, std::move( lock ) );
+        }
         error_observed = true;
+    }
+
+    if( capturing && cl == DC::DebugMsg ) {
+        return DebugLogGuard( captured_log );
     }
 
     if( checkDebugLevelClass( lev, cl ) ) {

@@ -1,42 +1,80 @@
 #include "world.h"
 
-#include <algorithm>
-#include <sstream>
-#include <cstring>
-#include <chrono>
-
-#include "catacharset.h"
-#include "game.h"
-#include "overmapbuffer_registry.h"
 #include "avatar.h"
-#include "debug.h"
 #include "cata_utility.h"
+#include "catacharset.h"
+#include "utils/compress.h"
+#include "debug.h"
 #include "filesystem.h"
-#include "output.h"
-#include "worldfactory.h"
+#include "game.h"
+#include "map/mapbuffer.h"
+#include "map/mapbuffer_registry.h"
 #include "mod_manager.h"
-#include "path_info.h"
-#include "compress.h"
+#include "output.h"
+#include "overmap/overmapbuffer_registry.h"
+#include "utils/path_info.h"
 #include "sqlite3.h"
+#include "sqlite_file_prefix.h"
+#include "worldfactory.h"
+#include "utils/memory_stream.h"
 #include "zlib.h"
 
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <sstream>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
 #define dbg(x) DebugLogFL((x),DC::Main)
-static sqlite3 *open_db( const std::string &path )
+
+namespace
+{
+
+auto set_db_busy_timeout( sqlite3 *db ) -> void
+{
+    if( sqlite3_busy_timeout( db, 5000 ) != SQLITE_OK ) {
+        dbg( DL::Error ) << "Failed to set sqlite busy timeout: " << sqlite3_errmsg( db );
+        throw std::runtime_error( "Failed to configure sqlite db" );
+    }
+}
+
+auto exec_sql( sqlite3 *db, const char *sql ) -> void
+{
+    char *sql_err_msg = nullptr;
+    const auto ret = sqlite3_exec( db, sql, nullptr, nullptr, &sql_err_msg );
+    if( ret != SQLITE_OK ) {
+        const auto err = sql_err_msg ? sql_err_msg : sqlite3_errmsg( db );
+        dbg( DL::Error ) << "Failed to execute sqlite statement: " << err;
+        sqlite3_free( sql_err_msg );
+        throw std::runtime_error( "DB query failed" );
+    }
+    sqlite3_free( sql_err_msg );
+}
+
+auto open_db( const std::string &path ) -> sqlite3 *
 {
     sqlite3 *db = nullptr;
-    int ret;
 
-    ret = sqlite3_initialize();
+    auto ret = sqlite3_initialize();
     if( ret != SQLITE_OK ) {
         dbg( DL::Error ) << "Failed to initialize sqlite3 (Error " << ret << ")";
         throw std::runtime_error( "Failed to initialize sqlite3" );
     }
 
-    ret = sqlite3_open_v2( path.c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL );
+    ret = sqlite3_open_v2( path.c_str(), &db,
+                           SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, NULL );
     if( ret != SQLITE_OK ) {
         dbg( DL::Error ) << "Failed to open db" << path << " (Error " << ret << ")";
+        sqlite3_close( db );
         throw std::runtime_error( "Failed to open db" );
     }
+
+    set_db_busy_timeout( db );
 
     auto sql = R"sql(
         CREATE TABLE IF NOT EXISTS files (
@@ -47,15 +85,29 @@ static sqlite3 *open_db( const std::string &path )
         );
     )sql";
 
-    char *sqlErrMsg = 0;
-    ret = sqlite3_exec( db, sql, NULL, NULL, &sqlErrMsg );
-    if( ret != SQLITE_OK ) {
-        dbg( DL::Error ) << "Failed to init db" << path << " (" << sqlErrMsg << ")";
-        throw std::runtime_error( "Failed to open db" );
-    }
+    exec_sql( db, sql );
 
     return db;
 }
+
+auto open_read_db( const std::string &path ) -> sqlite3 *
+{
+    sqlite3 *db = nullptr;
+    const auto ret = sqlite3_open_v2( path.c_str(), &db,
+                                      SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOMUTEX, nullptr );
+    if( ret != SQLITE_OK ) {
+        dbg( DL::Error ) << "Failed to open read db" << path << " (Error " << ret << ")";
+        sqlite3_close( db );
+        throw std::runtime_error( "Failed to open db" );
+    }
+
+    set_db_busy_timeout( db );
+    // WAL readers may need write access to sidecar bookkeeping files.
+    exec_sql( db, "PRAGMA query_only=ON" );
+    return db;
+}
+
+} // namespace
 
 save_t::save_t( const std::string &name ): name( name ) {}
 
@@ -104,7 +156,7 @@ void WORLDINFO::COPY_WORLD( const WORLDINFO *world_to_copy )
 
 bool WORLDINFO::save_exists( const save_t &name ) const
 {
-    return std::ranges::find( world_saves, name ) != world_saves.end();
+    return std::ranges::contains( world_saves, name );
 }
 
 void WORLDINFO::add_save( const save_t &name )
@@ -210,7 +262,7 @@ bool WORLDINFO::save( const bool is_conversion ) const
     // choice of world save format.
     if( world_save_format == save_format::V2_COMPRESSED_SQLITE3 &&
         !file_exist( folder_path() + "/map.sqlite3" ) ) {
-        sqlite3 *db = open_db( folder_path() + "/map.sqlite3" );
+        auto *db = open_db( folder_path() + "/map.sqlite3" );
         sqlite3_close( db );
     }
     return true;
@@ -237,7 +289,7 @@ void load_external_option( const JsonObject &jo )
         auto sinfo = jo.get_string( "info" );
         opts.add_external( name, "external_options", stype, sinfo, sinfo );
     }
-    options_manager::cOpt &opt = opts.get_option( name );
+    auto &opt = opts.external_overrides.try_emplace( name, opts.get_option( name ) ).first->second;
     if( stype == "float" ) {
         opt.setValue( static_cast<float>( jo.get_float( "value" ) ) );
     } else if( stype == "int" ) {
@@ -259,7 +311,10 @@ void load_external_option( const JsonObject &jo )
     }
 }
 
-static bool file_exist_in_db( sqlite3 *db, const std::string &path )
+namespace
+{
+
+auto file_exist_in_db( sqlite3 *db, const std::string &path ) -> bool
 {
     int fileCount = 0;
     const char *sql = "SELECT count() FROM files WHERE path = :path";
@@ -291,18 +346,30 @@ static bool file_exist_in_db( sqlite3 *db, const std::string &path )
     return fileCount > 0;
 }
 
-static void write_to_db( sqlite3 *db, const std::string &path, file_write_fn writer )
+struct db_write_payload {
+    std::string path;
+    std::string parent;
+    std::vector<std::byte> data;
+};
+
+auto make_db_write_payload( const std::string &path,
+                            file_write_fn writer ) -> db_write_payload
 {
     std::ostringstream oss;
     writer( oss );
     auto data = oss.str();
 
-    std::vector<std::byte> compressedData;
-    zlib_compress( data, compressedData );
+    std::vector<std::byte> compressed_data;
+    zlib_compress( data, compressed_data );
 
-    size_t basePos = path.find_last_of( "/\\" );
-    auto parent = ( basePos == std::string::npos ) ? "" : path.substr( 0, basePos );
+    const auto base_pos = path.find_last_of( "/\\" );
+    auto parent = ( base_pos == std::string::npos ) ? "" : path.substr( 0, base_pos );
 
+    return { .path = path, .parent = parent, .data = compressed_data };
+}
+
+auto write_payload_to_db( sqlite3 *db, const db_write_payload &payload ) -> void
+{
     auto sql = R"sql(
         INSERT INTO files(path, parent, data, compression)
         VALUES (:path, :parent, :data, 'zlib')
@@ -319,12 +386,14 @@ static void write_to_db( sqlite3 *db, const std::string &path, file_write_fn wri
         throw std::runtime_error( "DB query failed" );
     }
 
-    if( sqlite3_bind_text( stmt, sqlite3_bind_parameter_index( stmt, ":path" ), path.c_str(), -1,
+    if( sqlite3_bind_text( stmt, sqlite3_bind_parameter_index( stmt, ":path" ), payload.path.c_str(),
+                           -1,
                            SQLITE_TRANSIENT ) != SQLITE_OK ||
-        sqlite3_bind_text( stmt, sqlite3_bind_parameter_index( stmt, ":parent" ), parent.c_str(), -1,
+        sqlite3_bind_text( stmt, sqlite3_bind_parameter_index( stmt, ":parent" ), payload.parent.c_str(),
+                           -1,
                            SQLITE_TRANSIENT ) != SQLITE_OK ||
-        sqlite3_bind_blob( stmt, sqlite3_bind_parameter_index( stmt, ":data" ), compressedData.data(),
-                           compressedData.size(), SQLITE_TRANSIENT ) != SQLITE_OK ) {
+        sqlite3_bind_blob( stmt, sqlite3_bind_parameter_index( stmt, ":data" ), payload.data.data(),
+                           payload.data.size(), SQLITE_TRANSIENT ) != SQLITE_OK ) {
         dbg( DL::Error ) << "Failed to bind parameters: " << sqlite3_errmsg( db ) << '\n';
         sqlite3_finalize( stmt );
         throw std::runtime_error( "DB query failed" );
@@ -332,12 +401,52 @@ static void write_to_db( sqlite3 *db, const std::string &path, file_write_fn wri
 
     if( sqlite3_step( stmt ) != SQLITE_DONE ) {
         dbg( DL::Error ) << "Failed to execute query: " << sqlite3_errmsg( db ) << '\n';
+        sqlite3_finalize( stmt );
+        throw std::runtime_error( "DB query failed" );
     }
     sqlite3_finalize( stmt );
 }
 
-static bool read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
-                          bool optional )
+auto write_to_db( sqlite3 *db, const std::string &path, file_write_fn writer ) -> void
+{
+    write_payload_to_db( db, make_db_write_payload( path, writer ) );
+}
+
+auto lexicographic_prefix_end( std::string prefix ) -> std::string
+{
+    for( auto index = prefix.size(); index > 0; --index ) {
+        const auto byte = static_cast<unsigned char>( prefix[index - 1] );
+        if( byte != std::numeric_limits<unsigned char>::max() ) {
+            prefix[index - 1] = static_cast<char>( byte + 1 );
+            prefix.resize( index );
+            return prefix;
+        }
+    }
+
+    return {};
+}
+
+auto file_prefix_exists_in_db( sqlite3 *db, const std::string &path_prefix ) -> bool
+{
+    const auto result = query_sqlite_file_prefix( db, path_prefix, sqlite_prefix_operation::exists );
+    if( !result ) {
+        dbg( DL::Error ) << result.error();
+        throw std::runtime_error( "DB query failed" );
+    }
+    return *result == SQLITE_ROW;
+}
+
+auto delete_from_db_by_prefix( sqlite3 *db, const std::string &path_prefix ) -> void
+{
+    const auto result = query_sqlite_file_prefix( db, path_prefix, sqlite_prefix_operation::erase );
+    if( !result ) {
+        dbg( DL::Error ) << result.error();
+        throw std::runtime_error( "DB query failed" );
+    }
+}
+
+auto read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
+                   bool optional ) -> bool
 {
     const char *sql = "SELECT data, compression FROM files WHERE path = :path LIMIT 1";
 
@@ -347,11 +456,14 @@ static bool read_from_db( sqlite3 *db, const std::string &path, file_read_fn rea
         dbg( DL::Error ) << "Failed to prepare statement: " << sqlite3_errmsg( db ) << '\n';
         throw std::runtime_error( "DB query failed" );
     }
+    // Also runs when the reader throws; an open statement hides newer writes from later reads.
+    const auto finalize = on_out_of_scope( [&]() {
+        sqlite3_finalize( stmt );
+    } );
 
     if( sqlite3_bind_text( stmt, sqlite3_bind_parameter_index( stmt, ":path" ), path.c_str(), -1,
                            SQLITE_TRANSIENT ) != SQLITE_OK ) {
         dbg( DL::Error ) << "Failed to bind parameter: " << sqlite3_errmsg( db ) << '\n';
-        sqlite3_finalize( stmt );
         throw std::runtime_error( "DB query failed" );
     }
 
@@ -375,12 +487,11 @@ static bool read_from_db( sqlite3 *db, const std::string &path, file_read_fn rea
             throw std::runtime_error( "Unknown compression format: " + compression );
         }
 
-        std::istringstream stream( dataString );
+        // JSON is parsed much faster from a memory stream than from a string stream.
+        memory_istream stream( std::move( dataString ) );
         reader( stream );
-        sqlite3_finalize( stmt );
     } else {
         auto err = sqlite3_errmsg( db );
-        sqlite3_finalize( stmt );
 
         if( !optional ) {
             dbg( DL::Error ) << "Failed to execute query: " << err << '\n';
@@ -392,13 +503,163 @@ static bool read_from_db( sqlite3 *db, const std::string &path, file_read_fn rea
     return true;
 }
 
-static bool read_from_db_json( sqlite3 *db, const std::string &path, file_read_json_fn reader,
-                               bool optional )
+auto read_from_db_json( sqlite3 *db, const std::string &path, file_read_json_fn reader,
+                        bool optional ) -> bool
 {
     return read_from_db( db, path, [&]( std::istream & fin ) {
         JsonIn jsin( fin, path );
         reader( jsin );
     }, optional );
+}
+
+} // namespace
+
+auto query_sqlite_file_prefix( sqlite3 *db, const std::string &prefix,
+                               const sqlite_prefix_operation operation ) -> std::expected<int, std::string>
+{
+    const auto prefix_end = lexicographic_prefix_end( prefix );
+    const auto read_only = operation == sqlite_prefix_operation::exists;
+    const auto sql = std::string( read_only ? "SELECT 1 FROM files" : "DELETE FROM files" ) +
+                     " WHERE path >= ?1" + ( prefix_end.empty() ? "" : " AND path < ?2" ) +
+                     ( read_only ? " LIMIT 1" : "" );
+    auto *raw_statement = static_cast<sqlite3_stmt *>( nullptr );
+    const auto prepared = sqlite3_prepare_v2( db, sql.c_str(), -1, &raw_statement, nullptr );
+    const auto statement = std::unique_ptr<sqlite3_stmt, decltype( &sqlite3_finalize )>(
+                               raw_statement, &sqlite3_finalize );
+    if( prepared != SQLITE_OK ) {
+        return std::unexpected( "Failed to prepare statement: " + std::string( sqlite3_errmsg( db ) ) );
+    }
+    if( sqlite3_bind_text( statement.get(), 1, prefix.c_str(), -1, SQLITE_TRANSIENT ) != SQLITE_OK ||
+        ( !prefix_end.empty() &&
+          sqlite3_bind_text( statement.get(), 2, prefix_end.c_str(), -1, SQLITE_TRANSIENT ) != SQLITE_OK ) ) {
+        return std::unexpected( "Failed to bind parameter: " + std::string( sqlite3_errmsg( db ) ) );
+    }
+    const auto result = sqlite3_step( statement.get() );
+    if( result != SQLITE_DONE && !( read_only && result == SQLITE_ROW ) ) {
+        return std::unexpected( "Failed to execute query: " + std::string( sqlite3_errmsg( db ) ) );
+    }
+    return result;
+}
+
+class sqlite_map_db
+{
+    public:
+        explicit sqlite_map_db( const std::string &path );
+        ~sqlite_map_db();
+
+        sqlite_map_db( const sqlite_map_db & ) = delete;
+        auto operator=( const sqlite_map_db & ) -> sqlite_map_db & = delete;
+        sqlite_map_db( sqlite_map_db && ) = delete;
+        auto operator=( sqlite_map_db && ) -> sqlite_map_db & = delete;
+
+        auto begin_transaction() -> void;
+        auto commit_transaction() -> void;
+        auto rollback_transaction() -> void;
+        auto write( const std::string &path, file_write_fn writer ) -> void;
+        auto delete_prefix( const std::string &path_prefix ) -> void;
+        auto exists( const std::string &path ) const -> bool;
+        auto exists_prefix( const std::string &path_prefix ) const -> bool;
+        auto read( const std::string &path, file_read_fn reader, bool optional ) const -> bool;
+        auto read_json( const std::string &path, file_read_json_fn reader, bool optional ) const -> bool;
+
+    private:
+        auto read_connection() const -> sqlite3 *;
+
+        std::string path_;
+        sqlite3 *writer_db_ = nullptr;
+        mutable std::mutex write_mutex_;
+        mutable std::mutex readers_mutex_;
+        mutable std::unordered_map<std::thread::id, sqlite3 *> reader_dbs_;
+};
+
+sqlite_map_db::sqlite_map_db( const std::string &path )
+    : path_( path )
+    , writer_db_( open_db( path ) )
+{
+    exec_sql( writer_db_, "PRAGMA journal_mode=WAL" );
+}
+
+sqlite_map_db::~sqlite_map_db()
+{
+    {
+        const auto lock = std::lock_guard<std::mutex>( readers_mutex_ );
+        std::ranges::for_each( reader_dbs_, []( const auto & reader_entry ) {
+            sqlite3_close( reader_entry.second );
+        } );
+        reader_dbs_.clear();
+    }
+
+    if( writer_db_ ) {
+        sqlite3_close( writer_db_ );
+    }
+}
+
+auto sqlite_map_db::begin_transaction() -> void
+{
+    const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    exec_sql( writer_db_, "BEGIN TRANSACTION" );
+}
+
+auto sqlite_map_db::commit_transaction() -> void
+{
+    const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    exec_sql( writer_db_, "COMMIT" );
+}
+
+auto sqlite_map_db::rollback_transaction() -> void
+{
+    const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    if( !sqlite3_get_autocommit( writer_db_ ) ) {
+        exec_sql( writer_db_, "ROLLBACK" );
+    }
+}
+
+auto sqlite_map_db::write( const std::string &path, file_write_fn writer ) -> void
+{
+    const auto payload = make_db_write_payload( path, writer );
+    const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    write_payload_to_db( writer_db_, payload );
+}
+
+auto sqlite_map_db::delete_prefix( const std::string &path_prefix ) -> void
+{
+    const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    delete_from_db_by_prefix( writer_db_, path_prefix );
+}
+
+auto sqlite_map_db::exists( const std::string &path ) const -> bool
+{
+    return file_exist_in_db( read_connection(), path );
+}
+
+auto sqlite_map_db::exists_prefix( const std::string &path_prefix ) const -> bool
+{
+    return file_prefix_exists_in_db( read_connection(), path_prefix );
+}
+
+auto sqlite_map_db::read( const std::string &path, file_read_fn reader,
+                          bool optional ) const -> bool
+{
+    return read_from_db( read_connection(), path, reader, optional );
+}
+
+auto sqlite_map_db::read_json( const std::string &path, file_read_json_fn reader,
+                               bool optional ) const -> bool
+{
+    return read_from_db_json( read_connection(), path, reader, optional );
+}
+
+auto sqlite_map_db::read_connection() const -> sqlite3 *
+{
+    const auto lock = std::lock_guard<std::mutex>( readers_mutex_ );
+    const auto thread_id = std::this_thread::get_id();
+    if( const auto reader_iter = reader_dbs_.find( thread_id ); reader_iter != reader_dbs_.end() ) {
+        return reader_iter->second;
+    }
+
+    auto *reader_db = open_read_db( path_ );
+    reader_dbs_.emplace( thread_id, reader_db );
+    return reader_db;
 }
 
 world::world( WORLDINFO *info )
@@ -410,7 +671,7 @@ world::world( WORLDINFO *info )
     }
 
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        map_db = open_db( info->folder_path() + "/map.sqlite3" );
+        map_db = std::make_unique<sqlite_map_db>( info->folder_path() + "/map.sqlite3" );
     } else {
         if( !assure_dir_exist( "/maps" ) ) {
             dbg( DL::Error ) << "Unable to create or open world directory structure: " << info->folder_path();
@@ -424,12 +685,17 @@ world::~world()
         dbg( DL::Error ) << "Save transaction was not committed before world destruction";
     }
 
-    if( map_db ) {
-        sqlite3_close( map_db );
-    }
-
     if( save_db ) {
         sqlite3_close( save_db );
+    }
+}
+
+void world::release_player_db()
+{
+    if( save_db ) {
+        sqlite3_close( save_db );
+        save_db = nullptr;
+        last_save_id.clear();
     }
 }
 
@@ -442,12 +708,16 @@ void world::start_save_tx()
                            std::chrono::system_clock::now().time_since_epoch()
                        ).count();
 
-    if( map_db ) {
-        sqlite3_exec( map_db, "BEGIN TRANSACTION", NULL, NULL, NULL );
-    }
-
-    if( save_db ) {
-        sqlite3_exec( save_db, "BEGIN TRANSACTION", NULL, NULL, NULL );
+    try {
+        if( map_db ) {
+            map_db->begin_transaction();
+        }
+        if( save_db ) {
+            exec_sql( save_db, "BEGIN TRANSACTION" );
+        }
+    } catch( ... ) {
+        rollback_save_tx();
+        throw;
     }
 }
 
@@ -457,13 +727,22 @@ int64_t world::commit_save_tx()
         throw std::runtime_error( "Attempted to commit a save transaction while none was in progress" );
     }
 
-    if( map_db ) {
-        sqlite3_exec( map_db, "COMMIT", NULL, NULL, NULL );
+    try {
+        if( map_db ) {
+            map_db->commit_transaction();
+        }
+        if( save_db ) {
+            exec_sql( save_db, "COMMIT" );
+        }
+    } catch( ... ) {
+        // A database already committed is durable; roll back the remaining transaction and
+        // retain pending map payloads so a subsequent save can finish the other database.
+        rollback_save_tx();
+        throw;
     }
-
-    if( save_db ) {
-        sqlite3_exec( save_db, "COMMIT", NULL, NULL, NULL );
-    }
+    MAPBUFFER_REGISTRY.for_each( []( const dimension_id & /*dim*/, mapbuffer & buffer ) {
+        buffer.finish_save_tx( true );
+    } );
 
     int64_t now = std::chrono::duration_cast< std::chrono::milliseconds >(
                       std::chrono::system_clock::now().time_since_epoch()
@@ -471,6 +750,23 @@ int64_t world::commit_save_tx()
     int64_t duration = now - save_tx_start_ts;
     save_tx_start_ts = 0;
     return duration;
+}
+
+auto world::rollback_save_tx() -> void
+{
+    if( !is_save_tx_active() ) {
+        return;
+    }
+    if( map_db ) {
+        map_db->rollback_transaction();
+    }
+    if( save_db && !sqlite3_get_autocommit( save_db ) ) {
+        exec_sql( save_db, "ROLLBACK" );
+    }
+    MAPBUFFER_REGISTRY.for_each( []( const dimension_id & /*dim*/, mapbuffer & buffer ) {
+        buffer.finish_save_tx( false );
+    } );
+    save_tx_start_ts = 0;
 }
 
 /**
@@ -490,17 +786,23 @@ static std::string dim_prefix_path( const std::string &dim_id )
     return "dimensions/" + dim_id + "/";
 }
 
-static std::string get_quad_dirname( const std::string &dim_id, const tripoint &om_addr )
+auto is_safe_dimension_data_id( const std::string &dim_id ) -> bool
 {
-    const tripoint segment_addr = omt_to_seg_copy( om_addr );
-    return string_format( "%smaps/%d.%d.%d",
-                          dim_prefix_path( dim_id ),
-                          segment_addr.x, segment_addr.y, segment_addr.z );
+    return !dim_id.empty() && dim_id != "." && dim_id != ".." &&
+           dim_id.find( '\0' ) == std::string::npos && dim_id.find_first_of( "/\\" ) == std::string::npos;
 }
 
-static std::string get_quad_filename( const tripoint &om_addr )
+static std::string get_omt_dirname( const std::string &dim_id, const tripoint_abs_omt &omt_addr )
 {
-    return string_format( "%d.%d.%d.map", om_addr.x, om_addr.y, om_addr.z );
+    const auto segment_addr = project_to<coords::seg>( omt_addr );
+    return string_format( "%smaps/%d.%d.%d",
+                          dim_prefix_path( dim_id ),
+                          segment_addr.x(), segment_addr.y(), segment_addr.z() );
+}
+
+static std::string get_omt_filename( const tripoint_abs_omt &omt_addr )
+{
+    return string_format( "%d.%d.%d.map", omt_addr.x(), omt_addr.y(), omt_addr.z() );
 }
 
 static std::string get_overmap_terrain_filename( const std::string &dim_id,
@@ -515,45 +817,45 @@ static std::string get_overmap_player_filename( const std::string &dim_id,
     return string_format( "%s.seen.%d.%d", dim_prefix_path( dim_id ), p.x(), p.y() );
 }
 
-static std::string get_mm_filename( const std::string &dim_id, const tripoint &p )
+static std::string get_mm_filename( const std::string &dim_id, const tripoint_abs_mmr &p )
 {
-    return string_format( "%s%d.%d.%d.mmr", dim_prefix_path( dim_id ), p.x, p.y, p.z );
+    return string_format( "%s%d.%d.%d.mmr", dim_prefix_path( dim_id ), p.x(), p.y(), p.z() );
 }
 
-bool world::read_map_quad( const std::string &dim_id, const tripoint &om_addr,
-                           file_read_json_fn reader ) const
+bool world::read_map_omt( const std::string &dim_id, const tripoint_abs_omt &omt_addr,
+                          file_read_json_fn reader ) const
 {
-    const std::string dirname = get_quad_dirname( dim_id, om_addr );
-    std::string quad_path = dirname + "/" + get_quad_filename( om_addr );
+    const std::string dirname = get_omt_dirname( dim_id, omt_addr );
+    std::string omt_path = dirname + "/" + get_omt_filename( omt_addr );
 
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        return read_from_db_json( map_db, quad_path, reader, true );
+        return map_db->read_json( omt_path, reader, true );
     } else {
-        if( !file_exist( quad_path ) ) {
+        if( !file_exist( omt_path ) ) {
             // Fix for old saves where the path was generated using std::stringstream,
             // which may insert locale-specific thousands separators.
             std::ostringstream buf;
-            buf << dirname << "/" << om_addr.x << "." << om_addr.y << "." << om_addr.z << ".map";
+            buf << dirname << "/" << omt_addr.x() << "." << omt_addr.y() << "." << omt_addr.z() << ".map";
             if( file_exist( buf.str() ) ) {
-                quad_path = buf.str();
+                omt_path = buf.str();
             }
         }
-        return read_from_file_json( quad_path, reader, true );
+        return read_from_file_json( omt_path, reader, true );
     }
 }
 
-bool world::write_map_quad( const std::string &dim_id, const tripoint &om_addr,
-                            file_write_fn writer ) const
+bool world::write_map_omt( const std::string &dim_id, const tripoint_abs_omt &omt_addr,
+                           file_write_fn writer ) const
 {
-    const std::string dirname = get_quad_dirname( dim_id, om_addr );
-    const std::string quad_path = dirname + "/" + get_quad_filename( om_addr );
+    const std::string dirname = get_omt_dirname( dim_id, omt_addr );
+    const std::string omt_path = dirname + "/" + get_omt_filename( omt_addr );
 
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        write_to_db( map_db, quad_path, writer );
+        map_db->write( omt_path, writer );
         return true;
     } else {
         assure_dir_exist( dirname );
-        return write_to_file( quad_path, writer );
+        return write_to_file( omt_path, writer );
     }
 }
 
@@ -561,7 +863,7 @@ bool world::overmap_exists( const std::string &dim_id, const point_abs_om &p ) c
 {
     const auto fname = get_overmap_terrain_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        return file_exist_in_db( map_db, fname );
+        return map_db->exists( fname );
     } else {
         return file_exist( fname );
     }
@@ -572,7 +874,7 @@ bool world::read_overmap( const std::string &dim_id, const point_abs_om &p,
 {
     const auto fname = get_overmap_terrain_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        return read_from_db( map_db, fname, reader, true );
+        return map_db->read( fname, reader, true );
     } else {
         return read_from_file( fname, reader, true );
     }
@@ -595,7 +897,7 @@ bool world::write_overmap( const std::string &dim_id, const point_abs_om &p,
 {
     const auto fname = get_overmap_terrain_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        write_to_db( map_db, fname, writer );
+        map_db->write( fname, writer );
         return true;
     } else {
         return write_to_file( fname, writer );
@@ -615,8 +917,8 @@ bool world::write_overmap_player_visibility( const std::string &dim_id, const po
     }
 }
 
-bool world::read_player_mm_quad( const std::string &dim_id, const tripoint &p,
-                                 file_read_json_fn reader )
+bool world::read_player_mm_omt( const std::string &dim_id, const tripoint_abs_mmr &p,
+                                file_read_json_fn reader )
 {
     const auto fname = get_mm_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
@@ -635,17 +937,17 @@ static std::string legacy_dim_id()
     // Both are kept in sync during normal gameplay, but save_all_overmapbuffers()
     // temporarily overrides g_active_dimension_id so that each dimension's overmaps
     // are written to their own path.  Reading the global here makes that override work.
-    return g_active_dimension_id;
+    return g_active_dimension_id.str();
 }
 
-bool world::read_map_quad( const tripoint &om_addr, file_read_json_fn reader ) const
+bool world::read_map_omt( const tripoint_abs_omt &omt_addr, file_read_json_fn reader ) const
 {
-    return read_map_quad( legacy_dim_id(), om_addr, reader );
+    return read_map_omt( legacy_dim_id(), omt_addr, reader );
 }
 
-bool world::write_map_quad( const tripoint &om_addr, file_write_fn writer ) const
+bool world::write_map_omt( const tripoint_abs_omt &omt_addr, file_write_fn writer ) const
 {
-    return write_map_quad( legacy_dim_id(), om_addr, writer );
+    return write_map_omt( legacy_dim_id(), omt_addr, writer );
 }
 
 /**
@@ -691,13 +993,13 @@ bool world::write_overmap_player_visibility( const point_abs_om &p, file_write_f
  * DOMAIN SPECIFIC: MAP MEMORY
  */
 
-bool world::read_player_mm_quad( const tripoint &p, file_read_json_fn reader )
+bool world::read_player_mm_omt( const tripoint_abs_mmr &p, file_read_json_fn reader )
 {
-    return read_player_mm_quad( legacy_dim_id(), p, reader );
+    return read_player_mm_omt( legacy_dim_id(), p, reader );
 }
 
-bool world::write_player_mm_quad( const std::string &dim_id, const tripoint &p,
-                                  file_write_fn writer )
+bool world::write_player_mm_omt( const std::string &dim_id, const tripoint_abs_mmr &p,
+                                 file_write_fn writer )
 {
     const auto fname = get_mm_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
@@ -709,14 +1011,14 @@ bool world::write_player_mm_quad( const std::string &dim_id, const tripoint &p,
         assure_dir_exist( mm_dir );
         const std::string descr = string_format(
                                       _( "memory map region for (%d,%d,%d)" ),
-                                      p.x, p.y, p.z );
+                                      p.x(), p.y(), p.z() );
         return write_to_player_file( ".mm1/" + fname, writer, descr.c_str() );
     }
 }
 
-bool world::write_player_mm_quad( const tripoint &p, file_write_fn writer )
+bool world::write_player_mm_omt( const tripoint_abs_mmr &p, file_write_fn writer )
 {
-    return write_player_mm_quad( legacy_dim_id(), p, writer );
+    return write_player_mm_omt( legacy_dim_id(), p, writer );
 }
 
 /**
@@ -728,21 +1030,59 @@ std::string world::get_player_path() const
     return base64_encode( g->u.get_save_id() );
 }
 
+auto world::get_player_paths() const -> std::vector<std::string>
+{
+    namespace ranges = std::ranges;
+    using namespace std::views;
+    auto paths = info->world_saves | transform( &save_t::base_path ) |
+                 ranges::to<std::vector>();
+    const auto current_path = get_player_path();
+    if( !ranges::contains( paths, current_path ) ) {
+        paths.push_back( current_path );
+    }
+    return paths;
+}
+
 sqlite3 *world::get_player_db()
 {
+    // Mutex is required here because parallel save workers call this function concurrently.
+    // It serializes the open and migration steps below, which must run as one step on a
+    // single connection that matches the current save id:
+    //
+    // Why this function keeps one connection that matches the current save id:
+    // 1. A save id can change while a save transaction is open. Example: the transaction
+    //    is open for "Tom" and the save id becomes "Nagi".
+    // 2. The "Tom" connection holds that transaction, so it holds the file write lock.
+    // 3. A new connection for "Nagi" cannot write. It waits for 5 seconds (busy_timeout)
+    //    and then fails with SQLITE_BUSY.
+    // 4. If last_save_id still says "Tom", every call repeats this and opens another
+    //    connection. Each old connection leaks and keeps its lock.
+    //
+    // So this function closes the old connection, copies its file to the new save id once,
+    // opens one connection, and updates last_save_id.
+    static std::mutex player_db_mutex;
+    const auto lock = std::lock_guard<std::mutex>( player_db_mutex );
+
+    if( save_db && last_save_id != g->u.get_save_id() ) {
+        sqlite3_close( save_db );
+        save_db = nullptr;
+    }
+
     if( !save_db ) {
+        if( !last_save_id.empty() && last_save_id != g->u.get_save_id() ) {
+            copy_file(
+                info->folder_path() + "/" + base64_encode( last_save_id ) + ".sqlite3",
+                info->folder_path() + "/" + base64_encode( g->u.get_save_id() ) + ".sqlite3"
+            );
+        }
         save_db = open_db( info->folder_path() + "/" + get_player_path() + ".sqlite3" );
         last_save_id = g->u.get_save_id();
     }
 
-    if( last_save_id != g->u.get_save_id() ) {
-        copy_file(
-            info->folder_path() + "/" + base64_encode( last_save_id ) + ".sqlite3",
-            info->folder_path() + "/" + base64_encode( g->u.get_save_id() ) + ".sqlite3"
-        );
-        save_db = open_db( info->folder_path() + "/" + get_player_path() + ".sqlite3" );
+    // A player connection first opened during a save must join that save's transaction.
+    if( is_save_tx_active() && sqlite3_get_autocommit( save_db ) ) {
+        exec_sql( save_db, "BEGIN TRANSACTION" );
     }
-
     return save_db;
 }
 
@@ -801,6 +1141,83 @@ bool world::read_from_file_json( const std::string &path, file_read_json_fn read
     return ::read_from_file_json( info->folder_path() + "/" + path, reader, optional );
 }
 
+auto world::has_dimension_data( const std::string &dim_id ) -> bool
+{
+    if( !is_safe_dimension_data_id( dim_id ) ) {
+        return false;
+    }
+
+    const auto dim_prefix = dim_prefix_path( dim_id );
+    const auto dimension_data_path = info->folder_path() + "/dimension_data_" + dim_id + ".gsav";
+    if( ::file_exist( dimension_data_path ) ) {
+        return true;
+    }
+
+    const auto player_paths = get_player_paths();
+    const auto current_player_path = get_player_path();
+    if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
+        const auto has_player_data = std::ranges::any_of( player_paths, [&]( const std::string & path ) {
+            const auto db_path = info->folder_path() + "/" + path + ".sqlite3";
+            if( !::file_exist( db_path ) ) {
+                return false;
+            }
+            if( path == current_player_path ) {
+                return file_prefix_exists_in_db( get_player_db(), dim_prefix );
+            }
+            auto db = std::unique_ptr<sqlite3, decltype( &sqlite3_close )>(
+                          open_read_db( db_path ), &sqlite3_close );
+            return file_prefix_exists_in_db( db.get(), dim_prefix );
+        } );
+        return map_db->exists_prefix( dim_prefix ) || has_player_data;
+    }
+
+    return ::dir_exist( info->folder_path() + "/" + dim_prefix ) ||
+    std::ranges::any_of( player_paths, [&]( const std::string & path ) {
+        return ::dir_exist( info->folder_path() + "/" + path + dim_prefix ) ||
+               ::dir_exist( info->folder_path() + "/" + path + ".mm1/" + dim_prefix );
+    } );
+}
+
+auto world::delete_dimension_data( const std::string &dim_id ) -> bool
+{
+    if( !is_safe_dimension_data_id( dim_id ) ) {
+        return false;
+    }
+
+    const auto dim_prefix = dim_prefix_path( dim_id );
+    const auto player_paths = get_player_paths();
+    const auto current_player_path = get_player_path();
+    auto success = true;
+    if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
+        map_db->delete_prefix( dim_prefix );
+        std::ranges::for_each( player_paths, [&]( const std::string & path ) {
+            const auto db_path = info->folder_path() + "/" + path + ".sqlite3";
+            if( !::file_exist( db_path ) ) {
+                return;
+            }
+            if( path == current_player_path ) {
+                delete_from_db_by_prefix( get_player_db(), dim_prefix );
+                return;
+            }
+            auto db = std::unique_ptr<sqlite3, decltype( &sqlite3_close )>(
+                          open_db( db_path ), &sqlite3_close );
+            delete_from_db_by_prefix( db.get(), dim_prefix );
+        } );
+    } else {
+        success = remove_tree( info->folder_path() + "/" + dim_prefix ) && success;
+        std::ranges::for_each( player_paths, [&]( const std::string & path ) {
+            success = remove_tree( info->folder_path() + "/" + path + dim_prefix ) && success;
+            success = remove_tree( info->folder_path() + "/" + path + ".mm1/" + dim_prefix ) && success;
+        } );
+    }
+
+    const auto dimension_data_path = info->folder_path() + "/dimension_data_" + dim_id + ".gsav";
+    if( ::file_exist( dimension_data_path ) ) {
+        success = remove_file( dimension_data_path ) && success;
+    }
+    return success;
+}
+
 static void replaceBackslashes( std::string &input )
 {
     std::size_t pos = 0;
@@ -820,7 +1237,7 @@ void world::convert_from_v1( const std::unique_ptr<WORLDINFO> &old_world )
     // The map database should already be loaded via the constructor.
     // The save database(s) will need to be created separately here.
     // Transactions are mostly being used for performance reasons rather than consistency.
-    sqlite3_exec( map_db, "BEGIN TRANSACTION", NULL, NULL, NULL );
+    map_db->begin_transaction();
 
     // Keep track of the last used save DB
     sqlite3 *last_save_db = nullptr;
@@ -847,7 +1264,7 @@ void world::convert_from_v1( const std::unique_ptr<WORLDINFO> &old_world )
                     continue;
                 }
                 ::read_from_file( subpath, [&]( std::istream & fin ) {
-                    write_to_db( map_db, map_path, [&]( std::ostream & fout ) {
+                    map_db->write( map_path, [&]( std::ostream & fout ) {
                         fout << fin.rdbuf();
                     } );
                 } );
@@ -858,7 +1275,7 @@ void world::convert_from_v1( const std::unique_ptr<WORLDINFO> &old_world )
         // Migrate o.* files into the map database
         if( part.starts_with( "o." ) ) {
             ::read_from_file( file_path, [&]( std::istream & fin ) {
-                write_to_db( map_db, part, [&]( std::ostream & fout ) {
+                map_db->write( part, [&]( std::ostream & fout ) {
                     fout << fin.rdbuf();
                 } );
             } );
@@ -915,5 +1332,5 @@ void world::convert_from_v1( const std::unique_ptr<WORLDINFO> &old_world )
         sqlite3_close( last_save_db );
     }
 
-    sqlite3_exec( map_db, "COMMIT", NULL, NULL, NULL );
+    map_db->commit_transaction();
 }

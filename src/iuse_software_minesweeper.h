@@ -2,7 +2,7 @@
 
 #include <map>
 
-#include "point.h"
+#include "math/point.h"
 
 namespace catacurses
 {

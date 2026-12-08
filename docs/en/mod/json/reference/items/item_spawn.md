@@ -96,6 +96,7 @@ item(s):
 "charges-min": <number>,
 "charges-max": <number>,
 "active": "<bool>"
+"vars": [ { "name": "<var_name>", "value": "<var_value>" } ] ( dynamically populating item variables )
 "contents-item": "<item-id>" (can be a string or an array of strings),
 "contents-group": "<group-id>" (can be a string or an array of strings),
 "ammo-item": "<ammo-item-id>",
@@ -262,7 +263,7 @@ most useful when the group is very specific to the place it is used and wont eve
 else.
 
 As an example: monster death drops (`death_drops` entry in the `MONSTER` object, check
-[here](../json_info)) can do this. If the monster is very specific (e.g. a special robot, a unique
+[here](../json_info.md)) can do this. If the monster is very specific (e.g. a special robot, a unique
 endgame monster), the item spawned upon its death won't (in that form) appear in any other group.
 
 Therefore, this snippet:

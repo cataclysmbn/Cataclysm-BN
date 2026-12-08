@@ -1,16 +1,3 @@
-#include "game.h" // IWYU pragma: associated
-
-#include <cctype>
-#include <charconv>
-#include <chrono>
-#include <cstdint>
-#include <cstdlib>
-#include <initializer_list>
-#include <optional>
-#include <set>
-#include <sstream>
-#include <utility>
-
 #include "action.h"
 #include "advanced_inv.h"
 #include "animation.h"
@@ -22,9 +9,11 @@
 #include "avatar_functions.h"
 #include "bionics.h"
 #include "bionics_ui.h"
+#include "game/bodypart.h"
 #include "calendar.h"
-#include "catalua.h"
 #include "catacharset.h"
+#include "catalua.h"
+#include "catalua_hooks.h"
 #include "character.h"
 #include "character_display.h"
 #include "character_martial_arts.h"
@@ -34,76 +23,99 @@
 #include "construction.h"
 #include "crafting.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "debug_menu.h"
 #include "diary.h"
 #include "distraction_manager.h"
 #include "faction.h"
-#include "field.h"
-#include "field_type.h"
 #include "flag.h"
 #include "fstream_utils.h"
+#include "game.h" // IWYU pragma: associated
 #include "game_constants.h"
 #include "game_inventory.h"
-#include "gamemode.h"
+#include "game/gamemode.h"
 #include "gates.h"
 #include "gun_mode.h"
 #include "help.h"
+#include "iexamine.h"
 #include "input.h"
 #include "int_id.h"
 #include "item.h"
 #include "item_contents.h"
 #include "item_group.h"
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 #include "itype.h"
 #include "iuse.h"
-#include "lightmap.h"
-#include "line.h"
-#include "magic.h"
+#include "math/line.h"
+#include "magic/magic.h"
 #include "make_static.h"
-#include "map.h"
-#include "map_selector.h"
-#include "mapdata.h"
-#include "mapsharing.h"
+#include "map/field.h"
+#include "map/field_type.h"
+#include "map/lightmap.h"
+#include "map/map.h"
+#include "map/map_selector.h"
+#include "map/mapdata.h"
+#include "map_memory.h"
+#include "utils/mapsharing.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
 #include "mutation.h"
 #include "mutation_ui.h"
+#include "npc.h"
 #include "options.h"
 #include "output.h"
-#include "overmap_ui.h"
+#include "overmap/overmap_ui.h"
 #include "panels.h"
+#include "game/perk.h"
 #include "player.h"
 #include "player_activity.h"
 #include "popup.h"
+#include "profile.h"
 #include "ranged.h"
 #include "rng.h"
 #include "safemode_ui.h"
 #include "salvage.h"
 #include "scores_ui.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_utils.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
+#include "utils/string_utils.h"
 #include "translations.h"
+#include "travel/travel_destination.h"
+#include "type_id.h"
 #include "ui.h"
 #include "ui_manager.h"
-#include "url_utility.h"
 #include "units.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
-#include "vpart_range.h"
-#include "weather.h"
+#include "utils/url.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_grab.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vehicle_wait.h"
+#include "vehicle/vpart_position.h"
+#include "vehicle/vpart_range.h"
+#include "weather/weather.h"
 #include "worldfactory.h"
+
+#include <algorithm>
+#include <cctype>
+#include <charconv>
+#include <chrono>
+#include <cstdint>
+#include <cstdlib>
+#include <initializer_list>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <utility>
 
 static const activity_id ACT_FERTILIZE_PLOT( "ACT_FERTILIZE_PLOT" );
 static const activity_id ACT_MOVE_LOOT( "ACT_MOVE_LOOT" );
 static const activity_id ACT_MULTIPLE_BUTCHER( "ACT_MULTIPLE_BUTCHER" );
+static const activity_id ACT_MULTIPLE_DISSECT( "ACT_MULTIPLE_DISSECT" );
 static const activity_id ACT_MULTIPLE_CHOP_PLANKS( "ACT_MULTIPLE_CHOP_PLANKS" );
 static const activity_id ACT_MULTIPLE_CHOP_TREES( "ACT_MULTIPLE_CHOP_TREES" );
 static const activity_id ACT_MULTIPLE_CONSTRUCTION( "ACT_MULTIPLE_CONSTRUCTION" );
@@ -118,6 +130,8 @@ static const activity_id ACT_WAIT_STAMINA( "ACT_WAIT_STAMINA" );
 static const activity_id ACT_WAIT_WEATHER( "ACT_WAIT_WEATHER" );
 
 static const efftype_id effect_alarm_clock( "alarm_clock" );
+static const efftype_id effect_grabbed( "grabbed" );
+static const efftype_id effect_grabbing( "grabbing" );
 static const efftype_id effect_laserlocked( "laserlocked" );
 static const efftype_id effect_relax_gas( "relax_gas" );
 
@@ -127,6 +141,96 @@ static const itype_id itype_pistol_lanyard( "pistol_lanyard" );
 static const skill_id skill_melee( "melee" );
 
 static const quality_id qual_CUT( "CUT" );
+
+static const enchantment_value_id ench_val_REACH_RANGE_UNARMED( "REACH_RANGE_UNARMED" );
+
+namespace
+{
+
+auto is_terrain_memory( const memorized_terrain_tile &memory ) -> bool
+{
+    return !memory.tile.empty() && ter_str_id( memory.tile ).is_valid();
+}
+
+auto has_memorized_terrain_at( avatar &you, map &/*here*/, const tripoint_bub_ms &target ) -> bool
+{
+    if( !you.should_show_map_memory() ) {
+        return false;
+    }
+
+    const auto abs_target = bub_to_abs( target );
+    return is_terrain_memory( you.get_terrain_tile( abs_target ) ) ||
+           is_terrain_memory( you.get_memorized_tile( abs_target ) );
+}
+
+const flag_id flag_NO_GRAB( "NO_GRAB" );
+
+auto nearby_grabbed_creature( const avatar &you ) -> Creature *
+{
+    for( const auto &p : get_map().points_in_radius( you.bub_pos(), 1 ) ) {
+        Creature *const target = g->critter_at<Creature>( p, true );
+        if( target != nullptr && target != &you && target->has_effect( effect_grabbed ) ) {
+            return target;
+        }
+    }
+    return nullptr;
+}
+
+auto release_grabbed_creature( avatar &you ) -> bool
+{
+    if( !you.has_effect( effect_grabbing ) ) {
+        return false;
+    }
+
+    Creature *const target = nearby_grabbed_creature( you );
+    if( target != nullptr ) {
+        add_msg( _( "You release %s." ), target->disp_name() );
+        target->remove_effect( effect_grabbed );
+    } else {
+        add_msg( _( "You release your grip." ) );
+    }
+    you.remove_effect( effect_grabbing );
+    return true;
+}
+
+auto can_grab_creature( const Creature &target ) -> bool
+{
+    return !target.is_hallucination() && !target.has_effect_with_flag( flag_NO_GRAB ) &&
+           !target.has_effect( effect_grabbed ) && !target.has_flag( MF_GRAB_IMMUNE );
+}
+
+auto confirm_grab_npc( const npc &target ) -> bool
+{
+    return target.is_enemy() ||
+           query_yn( _( "You may be attacked!  Proceed?" ) );
+}
+
+auto grab_creature( avatar &you, Creature &target ) -> void
+{
+    if( !can_grab_creature( target ) ) {
+        add_msg( m_info, _( "You can't grab %s." ), target.disp_name() );
+        return;
+    }
+
+    if( npc *const npc_ = target.as_npc(); npc_ != nullptr && !confirm_grab_npc( *npc_ ) ) {
+        return;
+    }
+
+    if( monster *const mon = target.as_monster() ) {
+        mon->on_hit( &you, body_part_torso.id(), nullptr, false );
+    } else if( npc *const npc_ = target.as_npc(); npc_ != nullptr && !npc_->is_enemy() ) {
+        npc_->make_angry();
+    }
+
+    const auto grab_strength = std::clamp( you.get_str() / 2, 1, 15 );
+    target.add_effect( effect_grabbed, 1_days, body_part_torso, grab_strength );
+    you.add_effect( effect_grabbing, 1_days, body_part_torso, grab_strength );
+    you.mod_moves( -100 );
+    you.mod_stamina( -std::max( 50, grab_strength * 20 ) );
+    add_msg( _( "You grab %s." ), target.disp_name() );
+}
+
+} // namespace
 
 static const bionic_id bio_remote( "bio_remote" );
 
@@ -196,7 +300,7 @@ static void generate_weather_anim_frame( const weather_type_id &wtype, weather_p
     avatar &u = get_avatar();
 
     const visibility_variables &cache = m.get_visibility_variables_cache();
-    const level_cache &map_cache = m.get_cache_ref( u.posz() );
+    const level_cache &map_cache = m.get_cache_ref( u.bub_pos().z() );
     const auto &visibility_cache = map_cache.visibility_cache;
 
     const int TOTAL_VIEW = g_max_view_distance * 2 + 1;
@@ -218,8 +322,8 @@ static void generate_weather_anim_frame( const weather_type_id &wtype, weather_p
     }
 
     const weather_animation_t &anim = wtype->animation;
-    point offset( u.view_offset.xy() + point( -getmaxx( g->w_terrain ) / 2 + u.posx(),
-                  -getmaxy( g->w_terrain ) / 2 + u.posy() ) );
+    point offset( u.view_offset.xy().raw() + point( -getmaxx( g->w_terrain ) / 2 + u.bub_pos().x(),
+                  -getmaxy( g->w_terrain ) / 2 + u.bub_pos().y() ) );
 
     if( tile_iso && use_tiles ) {
         iStart.x = 0;
@@ -235,15 +339,15 @@ static void generate_weather_anim_frame( const weather_type_id &wtype, weather_p
     const int dropCount = static_cast<int>( iEnd.x * iEnd.y * anim.factor );
     for( int i = 0; i < dropCount; i++ ) {
         const point iRand{ rng( iStart.x, iEnd.x - 1 ), rng( iStart.y, iEnd.y - 1 ) };
-        const point map( iRand + offset );
+        const point_bub_ms map( iRand + offset );
 
         if( !map_cache.inbounds( map ) ) {
             continue;
         }
 
-        const tripoint mapp( map, u.posz() );
+        const tripoint_bub_ms mapp( map, u.bub_pos().z() );
 
-        const lit_level lighting = visibility_cache[map_cache.idx( mapp.x, mapp.y )];
+        const lit_level lighting = visibility_cache[map_cache.idx( mapp.x(), mapp.y() )];
 
         if( m.is_outside( mapp ) && m.get_visibility( lighting, cache ) == VIS_CLEAR &&
             !g->critter_at( mapp, true ) ) {
@@ -255,36 +359,40 @@ static void generate_weather_anim_frame( const weather_type_id &wtype, weather_p
 
 input_context game::get_player_input( std::string &action )
 {
+    ZoneScopedN( "get_player_input" );
     input_context ctxt;
-    if( uquit == QUIT_WATCH ) {
-        ctxt = input_context( "DEFAULTMODE" );
-        ctxt.set_iso( true );
-        // The list of allowed actions in death-cam mode in game::handle_action
-        // *INDENT-OFF*
-        for( const action_id id : {
-            ACTION_TOGGLE_MAP_MEMORY,
-            ACTION_CENTER,
-            ACTION_SHIFT_N,
-            ACTION_SHIFT_NE,
-            ACTION_SHIFT_E,
-            ACTION_SHIFT_SE,
-            ACTION_SHIFT_S,
-            ACTION_SHIFT_SW,
-            ACTION_SHIFT_W,
-            ACTION_SHIFT_NW,
-            ACTION_LOOK,
-            ACTION_KEYBINDINGS,
-        } ) {
-            ctxt.register_action( action_ident( id ) );
+    {
+        ZoneScopedN( "get_player_input_context" );
+        if( uquit == QUIT_WATCH ) {
+            ctxt = input_context( "DEFAULTMODE" );
+            ctxt.set_iso( true );
+            // The list of allowed actions in death-cam mode in game::handle_action
+            // *INDENT-OFF*
+            for( const action_id id : {
+                ACTION_TOGGLE_MAP_MEMORY,
+                ACTION_CENTER,
+                ACTION_SHIFT_N,
+                ACTION_SHIFT_NE,
+                ACTION_SHIFT_E,
+                ACTION_SHIFT_SE,
+                ACTION_SHIFT_S,
+                ACTION_SHIFT_SW,
+                ACTION_SHIFT_W,
+                ACTION_SHIFT_NW,
+                ACTION_LOOK,
+                ACTION_KEYBINDINGS,
+            } ) {
+                ctxt.register_action( action_ident( id ) );
+            }
+            // *INDENT-ON*
+            ctxt.register_action( "QUIT", to_translation( "Accept your fate" ) );
+        } else {
+            ctxt = get_default_mode_input_context();
         }
-        // *INDENT-ON*
-        ctxt.register_action( "QUIT", to_translation( "Accept your fate" ) );
-    } else {
-        ctxt = get_default_mode_input_context();
     }
 
     user_turn current_turn;
-
+    const auto realtime_turns = get_option<float>( "TURN_DURATION" ) > 0.005f;
 
     // Checking early if we will need to handle animations
     // If we do not need to handle animations that will not change as long as the user has not selected an action
@@ -293,6 +401,7 @@ input_context game::get_player_input( std::string &action )
     bool animate_weather = false;
     bool animate_sct = false;
     bool do_animations = [&]() {
+        ZoneScopedN( "get_player_input_animation_decision" );
         if( get_option<bool>( "ANIMATIONS" ) ) {
             const bool weather_has_anim = init_weather_anim( get_weather().weather_id, wPrint );
 
@@ -300,7 +409,7 @@ input_context game::get_player_input( std::string &action )
             animate_sct = !SCT.vSCT.empty() && uquit != QUIT_WATCH && get_option<bool>( "ANIMATION_SCT" );
 
 #if defined(TILES)
-            // Always animate, minimap and terrain may have animations to run
+            // Tiles need the animation-aware loop so minimap and terrain animation state can be checked.
             return true;
 #else
             // Otherwise we need to see if we actually should animate.
@@ -313,7 +422,7 @@ input_context game::get_player_input( std::string &action )
     ();
 
     if( do_animations ) {
-        ctxt.set_timeout( 125 );
+        ZoneScopedN( "get_player_input_animation_loop" );
 
         shared_ptr_fast<game::draw_callback_t> animation_cb =
         make_shared_fast<game::draw_callback_t>( [&]() {
@@ -329,11 +438,13 @@ input_context game::get_player_input( std::string &action )
 
         do {
             if( animate_weather ) {
+                ZoneScopedN( "get_player_input_weather_anim_frame" );
                 invalidate_main_ui_adaptor();
                 generate_weather_anim_frame( get_weather().weather_id, wPrint );
             }
             // don't bother calculating SCT if we won't show it
             if( animate_sct ) {
+                ZoneScopedN( "get_player_input_sct_anim_frame" );
                 invalidate_main_ui_adaptor();
 
                 SCT.advanceAllSteps();
@@ -343,7 +454,7 @@ input_context game::get_player_input( std::string &action )
                     const direction oCurDir = iter->getDirecton();
                     const int width = utf8_width( iter->getText() );
                     for( int i = 0; i < width; ++i ) {
-                        tripoint tmp( iter->getPosX() + i, iter->getPosY(), get_levz() );
+                        tripoint_bub_ms tmp( iter->getPosX() + i, iter->getPosY(), get_levz() );
                         const Creature *critter = critter_at( tmp, true );
 
                         if( critter != nullptr && u.sees( *critter ) ) {
@@ -368,13 +479,21 @@ input_context game::get_player_input( std::string &action )
                 animate_sct = !SCT.vSCT.empty();
             }
             // We don't cache these checks as their result may change after 1st redraw
-            if( minimap_requires_animation() || terrain_requires_animation() ) {
+            auto needs_map_animation = false;
+            {
+                ZoneScopedN( "get_player_input_map_anim_check" );
+                needs_map_animation = minimap_requires_animation() || terrain_requires_animation();
+            }
+            if( needs_map_animation ) {
                 // TODO: we redraw *everything* just to animate a couple blinking dots
                 //       on the minimap or a few tiles.
                 //       This is far from ideal, and can probably be done much cheaper
                 //       (update only part of the screen? draw static parts into a texture?)
                 invalidate_main_ui_adaptor();
             }
+            const auto needs_timed_poll = realtime_turns || animate_weather || animate_sct ||
+                                          needs_map_animation || uquit == QUIT_WATCH;
+            TracyPlot( "Input Timed Polling", static_cast<int64_t>( needs_timed_poll ? 1 : 0 ) );
 
             std::unique_ptr<static_popup> deathcam_msg_popup;
             if( uquit == QUIT_WATCH ) {
@@ -384,28 +503,64 @@ input_context game::get_player_input( std::string &action )
                 .on_top( true );
             }
 
-            ui_manager::redraw_invalidated();
-        } while( handle_mouseview( ctxt, action ) && uquit != QUIT_WATCH
-                 && ( action != "TIMEOUT" || !current_turn.has_timeout_elapsed() ) );
-        ctxt.reset_timeout();
-    } else {
-        invalidate_main_ui_adaptor();
-        ui_manager::redraw_invalidated();
-        SCT.vSCT.clear();
-
-        ctxt.set_timeout( 125 );
-        while( handle_mouseview( ctxt, action ) ) {
-            if( action == "TIMEOUT" && current_turn.has_timeout_elapsed() ) {
+            {
+                ZoneScopedN( "get_player_input_redraw_invalidated" );
+                ui_manager::redraw_invalidated();
+            }
+            auto keep_waiting = false;
+            {
+                ZoneScopedN( "get_player_input_handle_mouseview" );
+                if( needs_timed_poll ) {
+                    ctxt.set_timeout( 125 );
+                } else {
+                    ctxt.reset_timeout();
+                }
+                keep_waiting = handle_mouseview( ctxt, action );
+            }
+            if( !keep_waiting || uquit == QUIT_WATCH ||
+                ( action == "TIMEOUT" && current_turn.has_timeout_elapsed() ) ) {
                 break;
             }
-        }
+        } while( true );
         ctxt.reset_timeout();
+    } else {
+        ZoneScopedN( "get_player_input_no_animation" );
+        {
+            ZoneScopedN( "get_player_input_noanim_redraw" );
+            invalidate_main_ui_adaptor();
+            ui_manager::redraw_invalidated();
+        }
+        SCT.vSCT.clear();
+
+        if( realtime_turns || uquit == QUIT_WATCH ) {
+            ctxt.set_timeout( 125 );
+            while( true ) {
+                auto keep_waiting = false;
+                {
+                    ZoneScopedN( "get_player_input_noanim_handle_mouseview" );
+                    keep_waiting = handle_mouseview( ctxt, action );
+                }
+                if( !keep_waiting ) {
+                    break;
+                }
+                if( action == "TIMEOUT" && current_turn.has_timeout_elapsed() ) {
+                    break;
+                }
+            }
+            ctxt.reset_timeout();
+        } else {
+            {
+                ZoneScopedN( "get_player_input_noanim_blocking_handle_mouseview" );
+                ctxt.reset_timeout();
+                handle_mouseview( ctxt, action );
+            }
+        }
     }
 
     return ctxt;
 }
 
-inline static void rcdrive( point d )
+inline static void rcdrive( point_rel_ms d )
 {
     player &u = g->u;
     map &here = get_map();
@@ -416,7 +571,7 @@ inline static void rcdrive( point d )
         return;
     }
 
-    tripoint c;
+    tripoint_bub_ms c;
     deserialize_wrapper( [&]( JsonIn & jsin ) {
         c.deserialize( jsin );
     }, car_location_string );
@@ -434,18 +589,34 @@ inline static void rcdrive( point d )
     // TODO: keep track of which car is being controlled
     item *rc_car = rc_items[0];
 
-    tripoint dest( c + d );
+    auto dest = c + d;
     if( here.impassable( dest ) || !here.can_put_items_ter_furn( dest ) ||
         here.has_furn( dest ) ) {
-        sounds::sound( dest, 7, sounds::sound_t::combat,
-                       _( "sound of a collision with an obstacle." ), true, "misc", "rc_car_hits_obstacle" );
+        sound_event se;
+        se.origin = dest;
+        se.volume = 65;
+        se.category = sounds::sound_t::combat;
+        se.description = _( "sound of a collision with an obstacle." );
+        se.id = "misc";
+        se.variant = "rc_car_hits_obstacle";
+
+        sounds::sound( se );
         return;
     } else {
-        tripoint src( c );
+        tripoint_bub_ms src( c );
         detached_ptr<item> det_car = here.i_rem( src, rc_car );
         here.add_item_or_charges( dest, std::move( det_car ) );
         //~ Sound of moving a remote controlled car
-        sounds::sound( src, 6, sounds::sound_t::movement, _( "zzz…" ), true, "misc", "rc_car_drives" );
+        sound_event se;
+        se.origin = src;
+        se.volume = 50;
+        se.category = sounds::sound_t::movement;
+        se.movement_noise = true;
+        se.description = _( "zzz…" );
+        se.id = "misc";
+        se.variant = "rc_car_drives";
+
+        sounds::sound( se );
         u.moves -= 50;
 
         u.set_value( "remote_controlling", serialize_wrapper( [&]( JsonOut & jo ) {
@@ -455,7 +626,7 @@ inline static void rcdrive( point d )
     }
 }
 
-static void pldrive( const tripoint &p )
+static void pldrive( const tripoint_rel_veh &p )
 {
     if( !g->check_safe_mode_allowed() ) {
         return;
@@ -466,7 +637,7 @@ static void pldrive( const tripoint &p )
     int part = -1;
     map &here = get_map();
     if( !veh ) {
-        if( const optional_vpart_position vp = here.veh_at( u.pos() ) ) {
+        if( const optional_vpart_position vp = here.veh_at( u.bub_pos() ) ) {
             veh = &vp->vehicle();
             part = vp->part_index();
         }
@@ -493,54 +664,50 @@ static void pldrive( const tripoint &p )
             return;
         }
     } else {
-        if( empty( veh->get_avail_parts( "REMOTE_CONTROLS" ) ) ) {
+        if( veh->get_avail_parts( "REMOTE_CONTROLS" ).empty() ) {
             add_msg( m_info, _( "Can't drive this vehicle remotely.  It has no working controls." ) );
             return;
         }
     }
-    if( p.z != 0 && !here.has_zlevels() ) {
-        u.add_msg_if_player( m_info, _( "This vehicle doesn't look very airworthy." ) );
-        return;
-    }
-    if( p.z == -1 ) {
+    if( p.z() == -1 ) {
         if( veh->check_heli_descend( u ) ) {
             u.add_msg_if_player( m_info, _( "You steer the vehicle into a descent." ) );
         } else {
             return;
         }
-    } else if( p.z == 1 ) {
+    } else if( p.z() == 1 ) {
         if( veh->check_heli_ascend( u ) ) {
             u.add_msg_if_player( m_info, _( "You steer the vehicle into an ascent." ) );
         } else {
             return;
         }
     }
-    veh->pldrive( get_avatar(), p.xy(), p.z );
+    veh->pldrive( get_avatar(), p );
 }
 
-inline static void pldrive( point d )
+inline static void pldrive( point_rel_veh d )
 {
-    return pldrive( tripoint( d, 0 ) );
+    return pldrive( tripoint_rel_veh( d, 0 ) );
 }
 
 static void open()
 {
     player &u = g->u;
-    const std::optional<tripoint> openp_ = choose_adjacent_highlight( _( "Open where?" ),
-                                           pgettext( "no door, gate, curtain, etc.", "There is nothing that can be opened nearby." ),
-                                           ACTION_OPEN, false );
+    const std::optional<tripoint_bub_ms> openp_ = choose_adjacent_highlight( _( "Open where?" ),
+            pgettext( "no door, gate, curtain, etc.", "There is nothing that can be opened nearby." ),
+            ACTION_OPEN, false );
 
     if( !openp_ ) {
         return;
     }
-    const tripoint openp = *openp_;
+    const auto openp = *openp_;
     map &here = get_map();
 
     if( const optional_vpart_position vp = here.veh_at( openp ) ) {
         const vehicle *const veh = &vp->vehicle();
         const int openable = veh->next_part_to_open( vp->part_index() );
         if( openable >= 0 ) {
-            const vehicle *player_veh = veh_pointer_or_null( here.veh_at( u.pos() ) );
+            const vehicle *player_veh = veh_pointer_or_null( here.veh_at( u.bub_pos() ) );
             const bool outside = !player_veh || player_veh != veh;
             if( here.open_door_veh( &get_avatar(), vp, openp, !outside ) ) {
                 u.moves -= 100;
@@ -553,7 +720,7 @@ static void open()
                 add_msg( m_info, _( "That %s is already open." ), name );
             }
         }
-    } else if( here.open_door( &u, openp, !here.is_outside( u.pos() ) ) ) {
+    } else if( here.open_door( &u, openp, !here.is_outside( u.bub_pos() ) ) ) {
         u.moves -= 100;
     } else {
         const ter_str_id tid = here.ter( openp ).id();
@@ -572,11 +739,32 @@ static void open()
 
 static void close()
 {
-    if( const std::optional<tripoint> pnt = choose_adjacent_highlight( _( "Close where?" ),
-                                            pgettext( "no door, gate, etc.", "There is nothing that can be closed nearby." ),
-                                            ACTION_CLOSE, false ) ) {
+    if( const std::optional<tripoint_bub_ms> pnt = choose_adjacent_highlight( _( "Close where?" ),
+            pgettext( "no door, gate, etc.", "There is nothing that can be closed nearby." ),
+            ACTION_CLOSE, false ) ) {
         doors::close_door( get_map(), g->u, *pnt );
     }
+}
+
+static auto jump() -> void
+{
+    auto &you = get_avatar();
+    if( !iexamine::can_start_jump_over_tile( you ) ) {
+        return;
+    }
+
+    const auto allowed = [&you]( const tripoint_bub_ms & pos ) {
+        return iexamine::can_jump_over_tile( you, pos );
+    };
+    const auto jump_target = choose_adjacent_highlight(
+                                 _( "Jump across where?" ),
+                                 _( "There is no adjacent tile you can jump across." ),
+                                 allowed );
+    if( !jump_target ) {
+        return;
+    }
+
+    iexamine::jump_over_tile( you, *jump_target );
 }
 
 // Establish or release a grab on a vehicle
@@ -585,41 +773,47 @@ static void grab()
     avatar &you = g->u;
     map &here = get_map();
 
+    if( release_grabbed_creature( you ) ) {
+        return;
+    }
+
     if( you.get_grab_type() != OBJECT_NONE ) {
-        if( const optional_vpart_position vp = here.veh_at( you.pos() + you.grab_point ) ) {
-            add_msg( _( "You release the %s." ), vp->vehicle().name );
-        } else if( here.has_furn( you.pos() + you.grab_point ) ) {
-            add_msg( _( "You release the %s." ), here.furnname( you.pos() + you.grab_point ) );
+        if( const auto target = vehicle_grab_target_at( here, you.bub_pos() + you.grab_point ) ) {
+            add_msg( _( "You release the %s." ), target->vp.vehicle().name );
+        } else if( here.has_furn( you.bub_pos() + you.grab_point ) ) {
+            add_msg( _( "You release the %s." ), here.furnname( you.bub_pos() + you.grab_point ) );
         }
 
         you.grab( OBJECT_NONE );
         return;
     }
 
-    const std::optional<tripoint> grabp_ = choose_adjacent( _( "Grab where?" ) );
+    const std::optional<tripoint_bub_ms> grabp_ = choose_adjacent( _( "Grab where?" ) );
     if( !grabp_ ) {
         add_msg( _( "Never mind." ) );
         return;
     }
-    const tripoint grabp = *grabp_;
+    const auto grabp = *grabp_;
 
-    if( grabp == you.pos() ) {
+    if( grabp == you.bub_pos() ) {
         add_msg( _( "You get a hold of yourself." ) );
         you.grab( OBJECT_NONE );
         return;
     }
-    if( const optional_vpart_position vp = here.veh_at( grabp ) ) {
-        if( !vp->vehicle().handle_potential_theft( get_avatar() ) ) {
+    if( Creature *const target = g->critter_at<Creature>( grabp, false ) ) {
+        grab_creature( you, *target );
+    } else if( const auto target = vehicle_grab_target_at( here, grabp ) ) {
+        if( !target->vp.vehicle().handle_potential_theft( get_avatar() ) ) {
             return;
         }
-        you.grab( OBJECT_VEHICLE, grabp - you.pos() );
-        add_msg( _( "You grab the %s." ), vp->vehicle().name );
+        you.grab( OBJECT_VEHICLE, target->pos - you.bub_pos() );
+        add_msg( _( "You grab the %s." ), target->vp.vehicle().name );
     } else if( here.has_furn( grabp ) ) { // If not, grab furniture if present
         if( !here.furn( grabp ).obj().is_movable() ) {
             add_msg( _( "You can not grab the %s" ), here.furnname( grabp ) );
             return;
         }
-        you.grab( OBJECT_FURNITURE, grabp - you.pos() );
+        you.grab( OBJECT_FURNITURE, grabp - you.bub_pos() );
         if( !here.can_move_furniture( grabp, &you ) ) {
             add_msg( _( "You grab the %s. It feels really heavy." ), here.furnname( grabp ) );
         } else {
@@ -638,13 +832,13 @@ static void haul()
     if( u.is_hauling() ) {
         u.stop_hauling();
     } else {
-        if( here.veh_at( u.pos() ) ) {
+        if( here.veh_at( u.bub_pos() ) ) {
             add_msg( m_info, _( "You cannot haul inside vehicles." ) );
-        } else if( here.has_flag( TFLAG_DEEP_WATER, u.pos() ) ) {
+        } else if( here.has_flag( TFLAG_DEEP_WATER, u.bub_pos() ) ) {
             add_msg( m_info, _( "You cannot haul while in deep water." ) );
-        } else if( !here.can_put_items( u.pos() ) ) {
+        } else if( !here.can_put_items( u.bub_pos() ) ) {
             add_msg( m_info, _( "You cannot haul items here." ) );
-        } else if( !has_haulable_items( u.pos() ) ) {
+        } else if( !has_haulable_items( u.bub_pos() ) ) {
             add_msg( m_info, _( "There are no items to haul here." ) );
         } else {
             u.start_hauling();
@@ -671,7 +865,7 @@ static void smash()
         !query_yn( _( "Are you sure you want to smash with an item that might shatter?" ) ) ) {
         return;
     }
-    const int move_cost = !u.is_armed() ? 80 : weapon.attack_cost() * 0.8;
+    const int move_cost = !u.is_armed() ? 80 : u.attack_cost( weapon ) * 0.8;
 
     bool didit = false;
     bool mech_smash = false;
@@ -685,22 +879,20 @@ static void smash()
     } else {
         smashskill = u.str_cur + weapon.damage_melee( DT_BASH );
     }
-
-    const bool allow_floor_bash = here.has_zlevels();
-    const std::optional<tripoint> smashp_ = choose_adjacent( _( "Smash where?" ), allow_floor_bash );
+    const std::optional<tripoint_bub_ms> smashp_ = choose_adjacent( _( "Smash where?" ), true );
     if( !smashp_ ) {
         return;
     }
-    tripoint smashp = *smashp_;
+    auto smashp = *smashp_;
 
     bool smash_floor = false;
-    if( smashp.z != u.posz() ) {
-        if( smashp.z > u.posz() ) {
+    if( smashp.z() != u.bub_pos().z() ) {
+        if( smashp.z() > u.bub_pos().z() ) {
             // TODO: Knock on the ceiling
             return;
         }
 
-        smashp.z = u.posz();
+        smashp.z() = u.bub_pos().z();
         smash_floor = true;
     }
     if( u.is_mounted() ) {
@@ -718,16 +910,30 @@ static void smash()
             add_msg( m_neutral, _( "You don't seem to be damaging the %s." ), fd_to_smsh.first->get_name() );
             return;
         } else if( smashskill >= rng( bash_info.str_min, bash_info.str_max ) ) {
-            sounds::sound( smashp, bash_info.sound_vol.value_or( -1 ),
-                           sounds::sound_t::combat, bash_info.sound, true, "smash", "field" );
+            sound_event se;
+            se.origin = smashp;
+            se.volume = units::to_decibel( bash_info.sound_vol.value_or( 0_dB ) );
+            se.category = sounds::sound_t::combat;
+            se.description = bash_info.sound.translated();
+            se.id = "smash";
+            se.variant = "field";
+
+            sounds::sound( se );
             here.remove_field( smashp, fd_to_smsh.first );
             here.spawn_items( smashp, item_group::items_from( bash_info.drop_group, calendar::turn ) );
             u.mod_moves( - bash_info.fd_bash_move_cost );
             add_msg( m_info, bash_info.field_bash_msg_success.translated() );
             return;
         } else {
-            sounds::sound( smashp, bash_info.sound_fail_vol.value_or( -1 ),
-                           sounds::sound_t::combat, bash_info.sound_fail, true, "smash", "field" );
+            sound_event se;
+            se.origin = smashp;
+            se.volume = units::to_decibel( bash_info.sound_fail_vol.value_or( 0_dB ) );
+            se.category = sounds::sound_t::combat;
+            se.description = bash_info.sound_fail.translated();
+            se.id = "smash";
+            se.variant = "field";
+
+            sounds::sound( se );
             return;
         }
     }
@@ -751,7 +957,7 @@ static void smash()
     if( should_pulp ) {
         // do activity forever. ACT_PULP stops itself
         u.assign_activity( std::make_unique<player_activity>( ACT_PULP, calendar::INDEFINITELY_LONG, 0 ) );
-        u.activity->placement = here.getabs( smashp );
+        u.activity->placement = bub_to_abs( smashp );
         return; // don't smash terrain if we've smashed a corpse
     }
 
@@ -761,7 +967,17 @@ static void smash()
             return;
         }
     }
-    didit = here.bash( smashp, smashskill, false, false, smash_floor ).did_bash;
+    const auto bash = bash_params{
+        .strength = smashskill,
+        .silent = false,
+        .destroy = false,
+        .bash_floor = smash_floor,
+        .roll = static_cast<float>( rng_float( 0, 1.0f ) ),
+        .bashing_from_above = false,
+        .do_recurse = true,
+        .caused_by_player = true
+    };
+    didit = here.bash( smashp, bash ).did_bash;
     if( didit ) {
         if( !mech_smash ) {
             u.handle_melee_wear( weapon );
@@ -775,8 +991,16 @@ static void smash()
             if( weapon.can_shatter() &&
                 rng( 0, vol + 3 ) < vol ) {
                 add_msg( m_bad, _( "Your %s shatters!" ), weapon.tname() );
-                weapon.spill_contents( u.pos() );
-                sounds::sound( u.pos(), 24, sounds::sound_t::combat, "CRACK!", true, "smash", "glass" );
+                weapon.spill_contents( u.bub_pos() );
+                sound_event se;
+                se.origin = u.bub_pos();
+                se.volume = 70;
+                se.category = sounds::sound_t::combat;
+                se.description = _( "CRACK!" );
+                se.id = "smash";
+                se.variant = "glass";
+
+                sounds::sound( se );
                 u.deal_damage( nullptr, bodypart_id( "hand_r" ), damage_instance( DT_CUT, rng( 0, vol ) ) );
                 if( vol > 20 ) {
                     // Hurt left arm too, if it was big
@@ -799,11 +1023,11 @@ static void smash()
             }
         }
 
-        if( !here.has_floor_or_support( u.pos() ) && !here.has_flag_ter( "GOES_DOWN", u.pos() ) ) {
-            std::optional<tripoint> to_safety;
+        if( !here.has_floor_or_support( u.bub_pos() ) && !here.has_flag_ter( "GOES_DOWN", u.bub_pos() ) ) {
+            std::optional<tripoint_rel_ms> to_safety;
             while( true ) {
                 to_safety = choose_direction( _( "Floor below destroyed!  Move where?" ) );
-                if( to_safety && *to_safety == tripoint_zero ) {
+                if( to_safety && *to_safety == tripoint_rel_ms::zero() ) {
                     to_safety.reset();
                 }
                 if( !to_safety && query_yn( _( "Fall down?" ) ) ) {
@@ -811,10 +1035,10 @@ static void smash()
                 }
 
                 if( to_safety ) {
-                    tripoint oldpos = u.pos();
-                    tripoint newpos = u.pos() + *to_safety;
+                    auto oldpos = u.bub_pos();
+                    auto newpos = u.bub_pos() + *to_safety;
                     // game::walk_move will return true even if you don't move
-                    if( g->walk_move( newpos ) && u.pos() != oldpos ) {
+                    if( g->walk_move( newpos ) && u.bub_pos() != oldpos ) {
                         break;
                     }
                 }
@@ -848,7 +1072,6 @@ static int try_set_alarm()
 
     return as_m.ret;
 }
-
 
 static auto parse_custom_wait_duration( const std::string &value ) -> std::optional<time_duration>
 {
@@ -916,9 +1139,10 @@ static void wait()
     player &u = g->u;
     bool setting_alarm = false;
     map &here = get_map();
+    const auto player_vehicle = here.veh_at( u.bub_pos() );
 
-    if( u.controlling_vehicle && ( here.veh_at( u.pos() )->vehicle().velocity ||
-                                   here.veh_at( u.pos() )->vehicle().cruise_velocity ) && u.pos().z < 4 ) {
+    if( u.controlling_vehicle && player_vehicle &&
+        vehicle_wait::is_wait_blocked_by_movement( player_vehicle->vehicle() ) ) {
         popup( _( "You can't pass time while controlling a moving vehicle." ) );
         return;
     }
@@ -960,7 +1184,8 @@ static void wait()
             as_m.addentry( 12, true, 'w', _( "Wait until you catch your breath" ) );
             durations.emplace( 12, 15_minutes ); // to hide it from showing
         }
-        if( u.controlling_vehicle && u.pos().z > 3 ) {
+        if( u.controlling_vehicle && player_vehicle &&
+            vehicle_wait::should_offer_flying_wait_durations( player_vehicle->vehicle() ) ) {
             add_menu_item( 14, 'x', "", 10_seconds );
             add_menu_item( 15, 'y', "", 30_seconds );
             add_menu_item( 16, 'z', "", 1_minutes );
@@ -1057,7 +1282,7 @@ static void wait()
         }
 
         u.assign_activity( std::make_unique<player_activity>( actType,
-                           100 * ( to_turns<int>( time_to_wait ) ), 0 ), false );
+                           to_moves<int>( time_to_wait ), 0 ), false );
     }
 }
 
@@ -1140,16 +1365,15 @@ static void sleep()
        and loop until we get a valid answer. */
     as_m.query();
 
-    if( as_m.ret == 1 ) {
-        g->quicksave();
-    } else if( as_m.ret == 2 || as_m.ret < 0 ) {
+    const auto save_before_sleep = as_m.ret == 1;
+    if( as_m.ret == 2 || as_m.ret < 0 ) {
         return;
     }
 
     time_duration try_sleep_dur = 24_hours;
     std::string deaf_text;
     // Infolink alarm is silent and works even if deaf
-    if( g->u.is_deaf() && !g->u.has_bionic( bionic_id( "bio_infolink" ) ) ) {
+    if( g->u.is_deaf() && !g->u.has_enchantment_flag( enchantment_flag_id( "INTERNAL_ALARMCLOCK" ) ) ) {
         deaf_text = _( "<color_c_red> (DEAF!)</color>" );
     }
     if( u.has_alarm_clock() ) {
@@ -1181,6 +1405,10 @@ static void sleep()
         }
     }
 
+    if( save_before_sleep ) {
+        g->quicksave();
+    }
+
     u.moves = 0;
     avatar_funcs::try_to_sleep( u, try_sleep_dur );
 }
@@ -1198,7 +1426,8 @@ static void loot()
         Multideconvehicle = 1024,
         Multirepairvehicle = 2048,
         MultiButchery = 4096,
-        MultiMining = 8192
+        MultiMining = 8192,
+        MultiDissect = 16384
     };
 
     player &u = g->u;
@@ -1211,21 +1440,23 @@ static void loot()
     // but with a stale cache we never get that far.
     mgr.cache_vzones();
 
-    flags |= g->check_near_zone( zone_type_id( "LOOT_UNSORTED" ), u.pos() ) ? SortLoot : 0;
-    if( g->check_near_zone( zone_type_id( "FARM_PLOT" ), u.pos() ) ) {
+    flags |= g->check_near_zone( zone_type_id( "LOOT_UNSORTED" ), u.bub_pos() ) ? SortLoot : 0;
+    if( g->check_near_zone( zone_type_id( "FARM_PLOT" ), u.bub_pos() ) ) {
         flags |= FertilizePlots;
         flags |= MultiFarmPlots;
     }
     flags |= g->check_near_zone( zone_type_id( "CONSTRUCTION_BLUEPRINT" ),
-                                 u.pos() ) ? ConstructPlots : 0;
+                                 u.bub_pos() ) ? ConstructPlots : 0;
 
-    flags |= g->check_near_zone( zone_type_id( "CHOP_TREES" ), u.pos() ) ? Multichoptrees : 0;
-    flags |= g->check_near_zone( zone_type_id( "LOOT_WOOD" ), u.pos() ) ? Multichopplanks : 0;
+    flags |= g->check_near_zone( zone_type_id( "CHOP_TREES" ), u.bub_pos() ) ? Multichoptrees : 0;
+    flags |= g->check_near_zone( zone_type_id( "LOOT_WOOD" ), u.bub_pos() ) ? Multichopplanks : 0;
     flags |= g->check_near_zone( zone_type_id( "VEHICLE_DECONSTRUCT" ),
-                                 u.pos() ) ? Multideconvehicle : 0;
-    flags |= g->check_near_zone( zone_type_id( "VEHICLE_REPAIR" ), u.pos() ) ? Multirepairvehicle : 0;
-    flags |= g->check_near_zone( zone_type_id( "LOOT_CORPSE" ), u.pos() ) ? MultiButchery : 0;
-    flags |= g->check_near_zone( zone_type_id( "MINING" ), u.pos() ) ? MultiMining : 0;
+                                 u.bub_pos() ) ? Multideconvehicle : 0;
+    flags |= g->check_near_zone( zone_type_id( "VEHICLE_REPAIR" ),
+                                 u.bub_pos() ) ? Multirepairvehicle : 0;
+    flags |= g->check_near_zone( zone_type_id( "LOOT_CORPSE" ), u.bub_pos() ) ? MultiButchery : 0;
+    flags |= g->check_near_zone( zone_type_id( "LOOT_CORPSE" ), u.bub_pos() ) ? MultiDissect : 0;
+    flags |= g->check_near_zone( zone_type_id( "MINING" ), u.bub_pos() ) ? MultiMining : 0;
     if( flags == 0 ) {
         add_msg( m_info, _( "There is no compatible zone nearby." ) );
         add_msg( m_info, _( "Compatible zones are %s and %s" ),
@@ -1255,7 +1486,7 @@ static void loot()
     }
     if( flags & MultiFarmPlots ) {
         menu.addentry_desc( MultiFarmPlots, true, 'm', _( "Farm plots" ),
-                            _( "Till and plant on any nearby farm plots - auto-fetch seeds and tools." ) );
+                            _( "Till, plant, and harvest on any nearby farm plots - auto-fetch seeds and tools." ) );
     }
     if( flags & Multichoptrees ) {
         menu.addentry_desc( Multichoptrees, true, 'C', _( "Chop trees" ),
@@ -1277,10 +1508,15 @@ static void loot()
         menu.addentry_desc( MultiButchery, true, 'B', _( "Butcher corpses" ),
                             _( "Auto-butcher anything in corpse loot zones - auto-fetch tools." ) );
     }
+    if( flags & MultiDissect ) {
+        menu.addentry_desc( MultiDissect, true, 'D', _( "Dissect corpses" ),
+                            _( "Auto-dissect anything in corpse loot zones - auto-fetch tools." ) );
+    }
     if( flags & MultiMining ) {
         menu.addentry_desc( MultiMining, true, 'M', _( "Mine Area" ),
                             _( "Auto-mine anything in mining zone - auto-fetch tools." ) );
     }
+
 
     menu.query();
     flags = ( menu.ret >= 0 ) ? menu.ret : None;
@@ -1315,6 +1551,9 @@ static void loot()
             break;
         case MultiButchery:
             u.assign_activity( ACT_MULTIPLE_BUTCHER );
+            break;
+        case MultiDissect:
+            u.assign_activity( ACT_MULTIPLE_DISSECT );
             break;
         case MultiMining:
             u.assign_activity( ACT_MULTIPLE_MINE );
@@ -1360,7 +1599,7 @@ static void read()
     if( loc ) {
         if( loc->type->can_use( "learn_spell" ) ) {
             item &spell_book = *loc;
-            spell_book.get_use( "learn_spell" )->call( u, spell_book, spell_book.is_active(), u.pos() );
+            spell_book.get_use( "learn_spell" )->call( u, spell_book, spell_book.is_active(), u.bub_pos() );
         } else {
             u.read( loc );
         }
@@ -1374,7 +1613,12 @@ static void reach_attack( avatar &you )
 {
     g->temp_exit_fullscreen();
 
-    target_handler::trajectory traj = target_handler::mode_reach( you, you.primary_weapon() );
+    target_handler::trajectory traj;
+    if( you.is_armed() ) {
+        traj = target_handler::mode_reach( you, you.primary_weapon() );
+    } else {
+        traj = target_handler::mode_unarmed_reach( you );
+    }
 
     if( !traj.empty() ) {
         you.reach_attack( traj.back() );
@@ -1390,15 +1634,15 @@ static void fire()
     // Use vehicle turret or draw a pistol from a holster if unarmed
     if( !u.is_armed() ) {
 
-        const optional_vpart_position vp = here.veh_at( u.pos() );
+        const optional_vpart_position vp = here.veh_at( u.abs_pos() );
 
         turret_data turret;
-        if( vp && ( turret = vp->vehicle().turret_query( u.pos() ) ) ) {
+        if( vp && ( turret = vp->vehicle().turret_query( u.abs_pos() ) ) ) {
             avatar_action::fire_turret_manual( u, here, turret );
             return;
         }
 
-        if( vp.part_with_feature( "CONTROLS", true ) ) {
+        if( vp.part_with_feature( "CONTROLS", true ) && vp->vehicle().has_part( "TURRET" ) ) {
             if( vp->vehicle().turrets_aim_and_fire_mult( u, turret_filter_types::MANUAL, true ) ) {
                 return;
             }
@@ -1407,13 +1651,31 @@ static void fire()
         std::vector<std::string> options;
         std::vector<std::function<void()>> actions;
 
+        if( u.bonus_from_enchantments( 0, ench_val_REACH_RANGE_UNARMED, true ) > 0 ) {
+            options.push_back( _( "Unarmed Reach Attack" ) );
+            actions.emplace_back( [&] {
+                if( u.has_effect( effect_relax_gas ) )
+                {
+                    if( one_in( 8 ) ) {
+                        add_msg( m_good, _( "Your willpower asserts itself, and so do you!" ) );
+                        reach_attack( u );
+                    } else {
+                        u.moves -= rng( 2, 8 ) * 10;
+                        add_msg( m_bad, _( "You're too pacified to strike anything…" ) );
+                    }
+                } else
+                {
+                    reach_attack( u );
+                }
+            } );
+        }
         bool do_autofire = false;
         for( auto &w : u.worn ) {
             if( w->type->can_use( "holster" ) && !w->has_flag( flag_NO_QUICKDRAW ) &&
                 !w->contents.empty() && w->contents.front().is_gun() ) {
                 //~ draw (first) gun contained in holster
                 //~ %1$s: weapon name, %2$s: container name, %3$d: remaining ammo count
-                options.push_back( "Draw: " + string_format( pgettext( "holster", "%1$s from %2$s (%3$d)" ),
+                options.push_back( _( "Draw: " ) + string_format( pgettext( "holster", "%1$s from %2$s (%3$d)" ),
                                    w->contents.front().tname(),
                                    w->type_name(),
                                    w->contents.front().ammo_remaining() ) );
@@ -1421,16 +1683,16 @@ static void fire()
                 actions.emplace_back( [&] { u.invoke_item( w, "holster" ); } );
 
             } else if( w->is_gun() && w->has_flag( flag_WORN_GUN ) ) {
-                options.push_back( "Fire: " + w->display_name() );
+                options.push_back( _( "Fire: " ) + w->display_name() );
                 actions.emplace_back( [&] { avatar_action::fire_ranged_gear( u, w ); } );
                 do_autofire = true;
             } else if( w->is_gun() && w->gunmod_find( itype_shoulder_strap ) ) {
                 // wield item currently worn using shoulder strap
-                options.push_back( "Wield: " + w->display_name() );
+                options.push_back( _( "Wield: " ) + w->display_name() );
                 actions.emplace_back( [&] { u.wield( *w ); } );
             } else if( w->is_gun() && w->gunmod_find( itype_pistol_lanyard ) ) {
                 // wield item currently worn using pistol lanyard
-                options.push_back( "Wield: " + w->display_name() );
+                options.push_back( _( "Wield: " ) + w->display_name() );
                 actions.emplace_back( [&] { u.wield( *w ); } );
             }
         }
@@ -1474,7 +1736,8 @@ static void open_movement_mode_menu()
     as_m.entries.emplace_back( CMM_RUN, true, 'r', _( "Run" ) );
     as_m.entries.emplace_back( CMM_WALK, true, 'w', _( "Walk" ) );
     as_m.entries.emplace_back( CMM_CROUCH, true, 'c', _( "Crouch" ) );
-    as_m.entries.emplace_back( CMM_COUNT, true, '"', _( "Cycle move mode (run/walk/crouch)" ) );
+    as_m.entries.emplace_back( CMM_PRONE, true, 'p', _( "Prone" ) );
+    as_m.entries.emplace_back( CMM_COUNT, true, '"', _( "Cycle move mode" ) );
     as_m.selected = 1;
     as_m.query();
 
@@ -1562,11 +1825,19 @@ auto try_cast_spell( player &u, spell &sp ) -> bool
         return false;
     }
 
+    const auto hook_results = cata::run_hooks( "on_spell_try_cast", [&]( sol::table & params ) {
+        params["char"] = &u;
+        params["spell"] = &sp;
+    } );
+    if( !hook_results.get_or( "allowed", true ) ) { return false; }
+
+    if( sp.type->lua_callbacks ) {
+        if( !sp.type->lua_callbacks->call_on_try_cast( *u.as_character(), sp ) ) { return false;}
+    }
+
     start_spellcasting_activity( u, sp );
     return true;
 }
-
-} // namespace
 
 auto cast_spell() -> void
 {
@@ -1628,6 +1899,8 @@ auto cast_last_spell() -> void
     try_cast_spell( u, sp );
 }
 
+} // namespace
+
 void game::open_consume_item_menu()
 {
     uilist as_m;
@@ -1656,34 +1929,46 @@ void game::open_consume_item_menu()
 
 bool game::handle_action()
 {
+    ZoneScopedN( "handle_action" );
     std::string action;
     input_context ctxt;
     action_id act = ACTION_NULL;
     user_turn current_turn;
-    // Check if we have an auto-move destination
-    if( u.has_destination() ) {
-        act = u.get_next_auto_move_direction();
-        if( act == ACTION_NULL ) {
-            add_msg( m_info, _( "Auto-move canceled" ) );
-            u.clear_destination();
+    {
+        ZoneScopedN( "handle_action_get_action" );
+        // Check if we have an auto-move destination
+        if( u.has_destination() ) {
+            ZoneScopedN( "handle_action_get_auto_move" );
+            act = u.get_next_auto_move_direction();
+            if( act == ACTION_NULL ) {
+                add_msg( m_info, _( "Auto-move canceled" ) );
+                u.clear_destination();
+                return false;
+            }
+        } else if( u.has_destination_activity() ) {
+            ZoneScopedN( "handle_action_start_destination_activity" );
+            // starts destination activity after the player successfully reached his destination
+            u.start_destination_activity();
             return false;
+        } else {
+            ZoneScopedN( "handle_action_get_player_input" );
+            // No auto-move, ask player for input
+            ctxt = get_player_input( action );
         }
-    } else if( u.has_destination_activity() ) {
-        // starts destination activity after the player successfully reached his destination
-        u.start_destination_activity();
-        return false;
-    } else {
-        // No auto-move, ask player for input
-        ctxt = get_player_input( action );
     }
 
-    const optional_vpart_position vp = m.veh_at( u.pos() );
-    bool veh_ctrl = !u.is_dead_state() &&
-                    ( ( vp && vp->vehicle().player_in_control( u ) ) || remoteveh() != nullptr );
+    const optional_vpart_position vp = m.veh_at( u.bub_pos() );
+    const auto player_vehicle = vp ? &vp->vehicle() : nullptr;
+    const bool local_vehicle_in_control = vp && vp->vehicle().player_in_control( u );
+    const auto remote_vehicle = remoteveh();
+    const auto controlled_vehicle = remote_vehicle != nullptr ? remote_vehicle :
+                                    local_vehicle_in_control ? player_vehicle : nullptr;
+    const auto veh_ctrl = !u.is_dead_state() && ( local_vehicle_in_control ||
+                          remote_vehicle != nullptr );
 
     // If performing an action with right mouse button, co-ordinates
     // of location clicked.
-    std::optional<tripoint> mouse_target;
+    std::optional<tripoint_bub_ms> mouse_target;
 
     if( uquit == QUIT_WATCH && action == "QUIT" ) {
         uquit = QUIT_DIED;
@@ -1691,6 +1976,7 @@ bool game::handle_action()
     }
 
     if( act == ACTION_NULL ) {
+        ZoneScopedN( "handle_action_resolve_action" );
         act = look_up_action( action );
 
         if( act == ACTION_KEYBINDINGS ) {
@@ -1754,16 +2040,17 @@ bool game::handle_action()
                 return false;
             }
 
-            const std::optional<tripoint> mouse_pos = ctxt.get_coordinates( w_terrain );
+            const std::optional<tripoint_bub_ms> mouse_pos = ctxt.get_coordinates( w_terrain );
             if( !mouse_pos ) {
-                return false;
-            } else if( !u.sees( *mouse_pos ) ) {
-                // Not clicked in visible terrain
                 return false;
             }
             mouse_target = mouse_pos;
 
             if( act == ACTION_SELECT ) {
+                if( !avatar_knows_travel_destination( u, *mouse_target ) &&
+                    !has_memorized_terrain_at( u, m, *mouse_target ) ) {
+                    return false;
+                }
                 // Note: The following has the potential side effect of
                 // setting auto-move destination state in addition to setting
                 // act.
@@ -1771,6 +2058,10 @@ bool game::handle_action()
                     return false;
                 }
             } else if( act == ACTION_SEC_SELECT ) {
+                if( !u.sees( *mouse_target ) ) {
+                    // Right-click actions examine or target current terrain and creatures.
+                    return false;
+                }
                 if( !try_get_right_click_action( act, *mouse_target ) ) {
                     return false;
                 }
@@ -1788,6 +2079,7 @@ bool game::handle_action()
     }
 
     if( act == ACTION_NULL ) {
+        ZoneScopedN( "handle_action_unknown_command" );
         const input_event &&evt = ctxt.get_raw_input();
         if( !evt.sequence.empty() ) {
             const int ch = evt.get_first_input();
@@ -1806,22 +2098,31 @@ bool game::handle_action()
     }
 
     // This has no action unless we're in a special game mode.
-    gamemode->pre_action( act );
+    {
+        ZoneScopedN( "handle_action_gamemode_pre_action" );
+        gamemode->pre_action( act );
+    }
 
-    int soffset = get_option<int>( "MOVE_VIEW_OFFSET" );
+    int soffset = 0;
+    {
+        ZoneScopedN( "handle_action_move_view_option" );
+        soffset = get_option<int>( "MOVE_VIEW_OFFSET" );
+    }
 
-    int before_action_moves = u.moves;
+    const auto before_action_moves = u.moves;
 
     // These actions are allowed while deathcam is active. Registered in game::get_player_input
     if( uquit == QUIT_WATCH || !u.is_dead_state() ) {
+        ZoneScopedN( "handle_action_watch_switch" );
         switch( act ) {
             case ACTION_TOGGLE_MAP_MEMORY:
                 u.toggle_map_memory();
                 break;
 
             case ACTION_CENTER:
-                u.view_offset.x = driving_view_offset.x;
-                u.view_offset.y = driving_view_offset.y;
+                u.view_offset.x() = driving_view_offset.x;
+                u.view_offset.y() = driving_view_offset.y;
+                u.view_offset.z() = 0;
                 break;
 
             case ACTION_SHIFT_N:
@@ -1862,6 +2163,7 @@ bool game::handle_action()
 
     // actions allowed only while alive
     if( !u.is_dead_state() ) {
+        ZoneScopedN( "handle_action_alive_switch" );
         switch( act ) {
             case ACTION_NULL:
             case NUM_ACTIONS:
@@ -1899,6 +2201,10 @@ bool game::handle_action()
                 u.toggle_crouch_mode();
                 break;
 
+            case ACTION_TOGGLE_PRONE:
+                u.toggle_prone_mode();
+                break;
+
             case ACTION_OPEN_MOVEMENT:
                 open_movement_mode_menu();
                 break;
@@ -1910,23 +2216,33 @@ bool game::handle_action()
             case ACTION_MOVE_BACK:
             case ACTION_MOVE_BACK_LEFT:
             case ACTION_MOVE_LEFT:
-            case ACTION_MOVE_FORTH_LEFT:
+            case ACTION_MOVE_FORTH_LEFT: {
+                ZoneScopedN( "handle_action_movement" );
+                character_funcs::search_surroundings( u );
                 if( !u.get_value( "remote_controlling" ).empty() &&
                     ( u.has_active_item_with_action( "RADIOCONTROL" ) ||
                       u.has_active_bionic( bio_remote ) ) ) {
+                    ZoneScopedN( "handle_action_remote_drive" );
                     rcdrive( get_delta_from_movement_action( act, iso_rotate::yes ) );
                 } else if( veh_ctrl ) {
+                    ZoneScopedN( "handle_action_vehicle_drive" );
                     // vehicle control uses x for steering and y for ac/deceleration,
                     // so no rotation needed
-                    pldrive( get_delta_from_movement_action( act, iso_rotate::no ) );
+                    pldrive( get_delta_from_movement_action( act, iso_rotate::no ).reinterpret_as<point_rel_veh>() );
                 } else {
-                    point dest_delta = get_delta_from_movement_action( act, iso_rotate::yes );
+                    ZoneScopedN( "handle_action_movement_avatar" );
+                    auto dest_delta = [&]() {
+                        ZoneScopedN( "handle_action_get_move_delta" );
+                        return get_delta_from_movement_action( act, iso_rotate::yes );
+                    }
+                    ();
                     if( auto_travel_mode && !u.is_auto_moving() ) {
+                        ZoneScopedN( "handle_action_auto_travel_route" );
                         for( int i = 0; i < SEEX; i++ ) {
-                            tripoint auto_travel_destination( u.posx() + dest_delta.x * ( SEEX - i ),
-                                                              u.posy() + dest_delta.y * ( SEEX - i ),
-                                                              u.posz() );
-                            destination_preview = m.route( u.pos(),
+                            tripoint_bub_ms auto_travel_destination( u.bub_pos().x() + dest_delta.x() * ( SEEX - i ),
+                                    u.bub_pos().y() + dest_delta.y() * ( SEEX - i ),
+                                    u.bub_pos().z() );
+                            destination_preview = m.route( u.bub_pos(),
                                                            auto_travel_destination,
                                                            u.get_legacy_pathfinding_settings(),
                                                            u.get_legacy_path_avoid() );
@@ -1937,22 +2253,29 @@ bool game::handle_action()
                             }
                         }
                         act = u.get_next_auto_move_direction();
-                        const point dest_next = get_delta_from_movement_action( act, iso_rotate::yes );
-                        if( dest_next == point_zero ) {
+                        const auto dest_next = get_delta_from_movement_action( act, iso_rotate::yes );
+                        if( dest_next == point_rel_ms::zero() ) {
                             u.clear_destination();
                         }
                         dest_delta = dest_next;
                     }
-                    if( !avatar_action::move( u, m, dest_delta ) ) {
+                    auto moved = false;
+                    {
+                        ZoneScopedN( "handle_action_call_avatar_move" );
+                        moved = avatar_action::move( u, m, dest_delta );
+                    }
+                    if( !moved ) {
+                        ZoneScopedN( "handle_action_clear_failed_move" );
                         // auto-move should be canceled due to a failed move or obstacle
                         u.clear_destination();
                     }
                 }
                 break;
+            }
             case ACTION_MOVE_DOWN:
                 if( u.is_mounted() ) {
                     const monster *mon = u.mounted_creature.get();
-                    bool ladder = m.has_flag( "DIFFICULT_Z", u.pos() );
+                    bool ladder = m.has_flag( "DIFFICULT_Z", u.bub_pos() );
 
                     if( ladder ) {
                         const bool can_use_ladder =
@@ -1974,30 +2297,30 @@ bool game::handle_action()
                         }
                     }
                 }
-                if( !u.in_vehicle ) {
+                if( controlled_vehicle != nullptr && controlled_vehicle->is_aircraft() ) {
+                    pldrive( tripoint_rel_veh::below() );
+                } else if( !u.in_vehicle ) {
                     vertical_move( -1, false );
-                } else if( veh_ctrl && vp->vehicle().is_aircraft() ) {
-                    pldrive( tripoint_below );
-                } else if( get_map().has_rope_at( u.pos() ) ) {
+                } else if( get_map().has_rope_at( u.bub_pos() ) ) {
                     map &here = get_map();
-                    const optional_vpart_position vp = here.veh_at( u.pos() );
+                    const optional_vpart_position vp = here.veh_at( u.bub_pos() );
                     const int idx = vp->vehicle().part_with_feature( vp->part_index(), VPFLAG_LADDER, true );
                     if( idx != -1 ) {
                         const vpart_info info = vp->vehicle().part_info( idx );
-                        tripoint where = u.pos();
-                        tripoint below = where;
+                        auto where = u.bub_pos();
+                        auto below = where;
                         if( get_map().ter( where ).id().str() != "t_open_air" ) {
                             break;
                         }
-                        below.z--;
+                        below.z()--;
                         // Keep going down until we find a tile that is NOT open air
                         while( get_map().ter( below ).id().str() == "t_open_air" ) {
-                            where.z--;
-                            below.z--;
+                            where.z()--;
+                            below.z()--;
                         }
-                        const int dist = u.pos().z - below.z;
+                        const int dist = u.bub_pos().z() - below.z();
                         if( info.ladder_length() >= dist ) {
-                            get_map().unboard_vehicle( u.pos() );
+                            get_map().unboard_vehicle( u.bub_pos() );
                             vertical_move( -dist, true );
                         }
                     }
@@ -2007,7 +2330,7 @@ bool game::handle_action()
             case ACTION_MOVE_UP:
                 if( u.is_mounted() ) {
                     const monster *mon = u.mounted_creature.get();
-                    bool ladder = m.has_flag( "DIFFICULT_Z", u.pos() );
+                    bool ladder = m.has_flag( "DIFFICULT_Z", u.bub_pos() );
 
                     if( ladder ) {
                         const bool can_use_ladder =
@@ -2029,31 +2352,42 @@ bool game::handle_action()
                         }
                     }
                 }
-                if( !u.in_vehicle ) {
-                    if( get_map().has_rope_at( u.pos() ) ) {
-                        point xy = u.pos().xy();
+                if( controlled_vehicle != nullptr ) {
+                    if( controlled_vehicle->is_aircraft() ) {
+                        pldrive( tripoint_rel_veh::above() );
+                    } else if( ( controlled_vehicle->has_part( "ROTOR" ) ||
+                                 controlled_vehicle->has_part( "BALLOON" ) ||
+                                 controlled_vehicle->has_part( "WING" ) ) &&
+                               !controlled_vehicle->has_sufficient_lift() ) {
+                        add_msg( m_bad, _( "The craft struggles to generate enough lift!" ) );
+                    } else {
+                        u.add_msg_if_player( _( "You need a propeller to take off!" ) );
+                    }
+                } else if( !u.in_vehicle ) {
+                    if( get_map().has_rope_at( u.bub_pos() ) ) {
+                        auto xy = u.bub_pos().xy();
                         map &here = get_map();
-                        tripoint where = u.pos();
-                        tripoint above = where;
-                        above.z++;
+                        auto where = u.bub_pos();
+                        auto above = where;
+                        above.z()++;
                         if( get_map().ter( above ).id().str() != "t_open_air" ) {
                             vertical_move( 1, false );
                             break;
                         }
                         // Keep going down until we find a tile that is NOT open air
                         while( get_map().ter( above ).id().str() == "t_open_air" &&
-                               !here.veh_at( tripoint( xy, above.z ) ) )  {
-                            above.z++;
+                               !here.veh_at( tripoint_bub_ms( xy, above.z() ) ) )  {
+                            above.z()++;
                         }
-                        const optional_vpart_position vp = here.veh_at( tripoint( xy, above.z ) );
-                        const int dist = above.z - u.pos().z;
+                        const optional_vpart_position vp = here.veh_at( tripoint_bub_ms( xy, above.z() ) );
+                        const int dist = above.z() - u.bub_pos().z();
                         if( vp ) {
                             const int idx = vp->vehicle().part_with_feature( vp->part_index(), VPFLAG_LADDER, true );
                             if( idx != -1 ) {
                                 const vpart_info info = vp->vehicle().part_info( idx );
                                 if( info.ladder_length() >= dist ) {
                                     vertical_move( dist, true );
-                                    here.board_vehicle( u.pos(), u.as_character() );
+                                    here.board_vehicle( u.bub_pos(), u.as_character() );
                                     break;
                                 }
                             }
@@ -2063,13 +2397,6 @@ bool game::handle_action()
                     } else {
                         vertical_move( 1, false );
                     }
-                } else if( veh_ctrl && vp->vehicle().is_aircraft() ) {
-                    pldrive( tripoint_above );
-                } else if( veh_ctrl && ( vp->vehicle().has_part( "ROTOR" ) ||
-                                         vp->vehicle().has_part( "BALLOON" ) ||
-                                         vp->vehicle().has_part( "WING" ) ) &&
-                           !vp->vehicle().has_sufficient_lift() ) {
-                    add_msg( m_bad, _( "The craft struggles to generate enough lift!" ) );
                 } else {
                     u.add_msg_if_player( _( "You need a propeller to take off!" ) );
                 }
@@ -2129,6 +2456,14 @@ bool game::handle_action()
                 }
                 break;
 
+            case ACTION_JUMP:
+                if( mouse_target && iexamine::can_jump_over_tile( u, *mouse_target ) ) {
+                    iexamine::jump_over_tile( u, *mouse_target );
+                } else {
+                    jump();
+                }
+                break;
+
             case ACTION_ADVANCEDINV:
                 if( u.has_active_mutation( trait_SHELL2 ) ) {
                     add_msg( m_info, _( "You can't move mass quantities while you're in your shell." ) );
@@ -2148,6 +2483,16 @@ bool game::handle_action()
                     pickup( *mouse_target );
                 } else {
                     pickup();
+                }
+                break;
+
+            case ACTION_PICKUP_ALL:
+                if( u.has_active_mutation( trait_SHELL2 ) ) {
+                    add_msg( m_info, _( "You can't pick anything up while you're in your shell." ) );
+                } else if( u.is_mounted() ) {
+                    add_msg( m_info, _( "You can't pick anything up while you're riding." ) );
+                } else {
+                    pickup_all();
                 }
                 break;
 
@@ -2295,6 +2640,10 @@ bool game::handle_action()
                 avatar_action::unload( u );
                 break;
 
+            case ACTION_UNLOAD_ALL:
+                avatar_action::unload_all( u );
+                break;
+
             case ACTION_MEND:
                 avatar_action::mend( g->u, nullptr );
                 break;
@@ -2356,7 +2705,9 @@ bool game::handle_action()
             case ACTION_MUTATIONS:
                 show_mutations_ui( u );
                 break;
-
+            case ACTION_PERKS:
+                draw_perk_menu( u );
+                break;
             case ACTION_SORT_ARMOR:
                 show_armor_layers_ui( u );
                 break;
@@ -2482,7 +2833,7 @@ bool game::handle_action()
                     add_msg( m_info, _( "Ignoring enemy!" ) );
                     for( auto &elem : u.get_mon_visible().new_seen_mon ) {
                         monster &critter = *elem;
-                        critter.ignoring = rl_dist( u.pos(), critter.pos() );
+                        critter.ignoring = rl_dist( u.bub_pos(), critter.bub_pos() );
                     }
                     set_safe_mode( SAFE_MODE_ON );
                 } else if( u.has_effect( effect_laserlocked ) ) {
@@ -2544,7 +2895,7 @@ bool game::handle_action()
                 break;
 
             case ACTION_SKY:
-                if( m.is_outside( u.pos() ) ) {
+                if( m.is_outside( u.bub_pos() ) ) {
                     ui::omap::display_visible_weather();
                 } else {
                     add_msg( m_info, _( "You can't see the sky from here." ) );
@@ -2780,6 +3131,27 @@ bool game::handle_action()
                 display_transparency();
                 break;
 
+            case ACTION_DISPLAY_OUTSIDE:
+                if( MAP_SHARING::isCompetitive() && !MAP_SHARING::isDebugger() ) {
+                    break;    //don't do anything when sharing and not debugger
+                }
+                display_outside();
+                break;
+
+            case ACTION_DISPLAY_SOUND_ABSORPTION:
+                if( MAP_SHARING::isCompetitive() && !MAP_SHARING::isDebugger() ) {
+                    break;    //don't do anything when sharing and not debugger
+                }
+                display_sound_absorption();
+                break;
+
+            case ACTION_DISPLAY_SOUND_WALLS:
+                if( MAP_SHARING::isCompetitive() && !MAP_SHARING::isDebugger() ) {
+                    break;    //don't do anything when sharing and not debugger
+                }
+                display_sound_walls();
+                break;
+
             case ACTION_DISPLAY_SUBMAP_GRID:
                 g->debug_submap_grid_overlay = !g->debug_submap_grid_overlay;
                 break;
@@ -2822,16 +3194,27 @@ bool game::handle_action()
                 avatar_action::autoattack( u, m );
                 break;
 
+            case ACTION_TOGGLE_MANUAL_COMBAT_MODE:
+                avatar_action::toggle_manual_combat_mode();
+                break;
+
             default:
                 break;
         }
     }
     if( act != ACTION_TIMEOUT ) {
+        ZoneScopedN( "handle_action_elapsed_moves" );
         u.mod_moves( -current_turn.moves_elapsed() );
     }
     gamemode->post_action( act );
+    const auto moves_before_debug_restore = u.moves;
+    if( act != ACTION_PAUSE ) {
+        restore_debug_infinite_speed_moves( before_action_moves );
+    }
 
-    u.movecounter = ( !u.is_dead_state() ? ( before_action_moves - u.moves ) : 0 );
+    const auto action_moves_spent = u.moves > moves_before_debug_restore ? 0 :
+                                    before_action_moves - u.moves;
+    u.movecounter = ( !u.is_dead_state() ? action_moves_spent : 0 );
     dbg( DL::Info ) << string_format( "%s: [%d] %d - %d = %d", action_ident( act ),
                                       to_turn<int>( calendar::turn ), before_action_moves, u.movecounter, u.moves );
     return ( !u.is_dead_state() );

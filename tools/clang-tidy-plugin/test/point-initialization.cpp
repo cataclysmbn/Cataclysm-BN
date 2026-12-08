@@ -1,7 +1,7 @@
 // RUN: %check_clang_tidy %s cata-point-initialization %t -- --load=%cata_plugin -- -isystem %cata_include
 
 #define CATA_NO_STL
-#include "point.h"
+#include "math/point.h"
 
 struct non_point {
     constexpr non_point() = default;

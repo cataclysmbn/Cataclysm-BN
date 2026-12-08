@@ -1,26 +1,25 @@
+#include "avatar.h"
+#include "calendar.h"
+#include "color.h"
 #include "game.h" // IWYU pragma: associated
+#include "item/harvest.h"
+#include "input.h"
+#include "item_group.h"
+#include "itype.h"
+#include "map/map.h"
+#include "map/mapdata.h"
+#include "mod_manager.h"
+#include "output.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
+#include "translations.h"
+#include "ui_manager.h"
 
 #include <algorithm>
 #include <sstream>
 #include <type_traits>
 #include <utility>
-
-#include "avatar.h"
-#include "calendar.h"
-#include "color.h"
-#include "harvest.h"
-#include "input.h"
-#include "map.h"
-#include "mapdata.h"
-#include "mod_manager.h"
-#include "output.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
-#include "translations.h"
-#include "ui_manager.h"
-#include "item_group.h"
-#include "itype.h"
 
 static const skill_id skill_survival( "survival" );
 
@@ -38,7 +37,7 @@ static bool debug_vision()
     return debug_mode || get_player_character().has_trait( trait_DEBUG_NIGHTVISION );
 }
 
-static const Creature *seen_critter( const game &g, const tripoint &p )
+static const Creature *seen_critter( const game &g, const tripoint_bub_ms &p )
 {
     const Creature *critter = g.critter_at( p, true );
     if( critter != nullptr && g.u.sees( *critter ) ) {
@@ -48,7 +47,7 @@ static const Creature *seen_critter( const game &g, const tripoint &p )
     return nullptr;
 }
 
-void game::extended_description( const tripoint &p )
+void game::extended_description( const tripoint_bub_ms &p )
 {
     ui_adaptor ui;
     const int top = 3;

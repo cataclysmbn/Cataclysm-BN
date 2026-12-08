@@ -13,6 +13,7 @@
     "hp": 8,
     "speed": 80,
     "material": [ "flesh" ],
+    "diet": [ "wheat", "veggy", "bean", "nut", "iflesh" ],
     "symbol": "v",
     "color": "white",
     "aggression": -99,
@@ -31,6 +32,7 @@
       "feed": "The %s seems to like you!  It runs around your legs and seems friendly.",
       "pet": "The %s runs around your leg."
     },
+    "pet_training": { "hp_mult": 1.05, "melee_mult": 1.05, "dodge_mult": 1.1, "max_level": 1 },
     "flags": [ "SEES", "HEARS", "SMELLS", "ANIMAL", "PATH_AVOID_DANGER_1", "WARM" ]
   },
   {
@@ -59,6 +61,7 @@
     "hp": 4,
     "speed": 140,
     "material": [ "flesh" ],
+    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean", "iflesh" ],
     "symbol": "v",
     "color": "dark_gray",
     "aggression": -99,
@@ -78,7 +81,8 @@
       "food": [ "BIRDFOOD" ],
       "feed": "The %s seems to like you!",
       "pet": "The %s flies around you and briefly perches on your arm."
-    }
+    },
+    "pet_training": { "hp_mult": 1.05, "melee_mult": 1.1, "dodge_mult": 1.15, "max_level": 2 }
   },
   {
     "id": "mon_duck",
@@ -94,6 +98,7 @@
     "hp": 4,
     "speed": 140,
     "material": [ "flesh" ],
+    "diet": [ "wheat", "veggy", "bean", "nut", "iflesh" ],
     "symbol": "v",
     "color": "brown",
     "aggression": -99,
@@ -112,7 +117,8 @@
       "food": [ "BIRDFOOD" ],
       "feed": "The %s seems to like you!",
       "pet": "The %s quacks happily at you as you pat its head."
-    }
+    },
+    "pet_training": { "hp_mult": 1.05, "melee_mult": 1.05, "dodge_mult": 1.1, "max_level": 1 }
   },
   {
     "id": "mon_goose_canadian",
@@ -146,6 +152,7 @@
     "hp": 21,
     "speed": 140,
     "material": [ "flesh" ],
+    "diet": [ "wheat", "veggy", "bean", "nut", "iflesh" ],
     "symbol": "v",
     "color": "brown",
     "aggression": -80,
@@ -165,7 +172,8 @@
       "food": [ "BIRDFOOD" ],
       "feed": "The %s seems to like you!",
       "pet": "The %s clucks happily at you as you pat its head."
-    }
+    },
+    "pet_training": { "hp_mult": 1.1, "melee_mult": 1.1, "dodge_mult": 1.1, "max_level": 2 }
   },
   {
     "id": "mon_pheasant",
@@ -225,6 +233,7 @@
     "hp": 1,
     "speed": 40,
     "material": [ "flesh" ],
+    "diet": [ "wheat", "veggy", "bean", "nut", "iflesh" ],
     "symbol": "v",
     "color": "yellow",
     "looks_like": "mon_chicken",

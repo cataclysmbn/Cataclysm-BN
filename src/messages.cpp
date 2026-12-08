@@ -1,5 +1,5 @@
 #include "messages.h"
-#include "message_types.h"
+#include "game/message_types.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "color.h"
@@ -11,18 +11,18 @@
 #include "input.h"
 #include "json.h"
 #include "output.h"
-#include "point.h"
-#include "sdl_wrappers.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "sdl/sdl_wrappers.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "uistate.h"
 
 #if defined(__ANDROID__)
 #include <optional>
-#include <SDL_keyboard.h>
+#include <SDL3/SDL.h>
 #endif
 #include "options.h"
 

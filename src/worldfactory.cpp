@@ -26,12 +26,12 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "name.h"
@@ -161,6 +161,7 @@ void worldfactory::set_active_world( WORLDINFO *new_world )
         active_world = std::make_unique<world>( new_world );
     } else {
         get_options().set_world_options( nullptr );
+        get_options().external_overrides.clear();
         active_world = nullptr;
     }
 }
@@ -180,7 +181,8 @@ void worldfactory::init()
     // create worlds
     for( const auto &world_dir : get_directories_with( qualifiers, PATH_INFO::savedir(), true ) ) {
         // get the save files
-        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false );
+        // Match only the extension. A crash can leave "*.sav.<pid>.temp" files next to the saves.
+        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false, true );
         // split the save file names between the directory and the extension
         for( auto &world_sav_file : world_sav_files ) {
             size_t save_index = world_sav_file.find( SAVE_EXTENSION );
@@ -1591,7 +1593,12 @@ void worldfactory::delete_world( const std::string &worldname, const bool delete
         remove_directory( worldpath );
         remove_world( worldname );
     } else {
-        get_world( worldname )->world_saves.clear();
+        auto *world = get_world( worldname );
+        world->world_saves.clear();
+        // Recreate the empty database that identifies V2 worlds after removing old data.
+        if( !world->save() ) {
+            debugmsg( "Failed to save world metadata after resetting %s", worldname );
+        }
     }
 }
 

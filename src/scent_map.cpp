@@ -1,11 +1,6 @@
 #include "scent_map.h"
 
-#include <algorithm>
-#include <cassert>
-#include <cstdlib>
-#include <span>
-
-#include "assign.h"
+#include "utils/assign.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "color.h"
@@ -13,15 +8,21 @@
 #include "cursesdef.h"
 #include "debug.h"
 #include "game.h"
-#include "generic_factory.h"
-#include "map.h"
-#include "mapbuffer.h"
+#include "utils/generic_factory.h"
+#include "map/map.h"
+#include "map/mapbuffer.h"
+#include "map/submap.h"
 #include "options.h"
 #include "output.h"
 #include "profile.h"
-#include "string_id.h"
-#include "submap.h"
+#include "utils/string_id.h"
 #include "thread_pool.h"
+
+#include <algorithm>
+#include <cassert>
+#include <cstdlib>
+#include <span>
+#include "type_id_implement.h"
 
 static constexpr int SCENT_RADIUS = 40;
 
@@ -62,7 +63,7 @@ auto scent_map::raw_scent_at( int x, int y, int z ) const -> int
     // via the bound dimension's mapbuffer so any loaded submap is reachable, not just the bubble.
     const int gx = divide_round_to_minus_infinity( x, SEEX );
     const int gy = divide_round_to_minus_infinity( y, SEEY );
-    const tripoint abs_sm( m_.get_abs_sub().x + gx, m_.get_abs_sub().y + gy, z );
+    const tripoint_abs_sm abs_sm( m_.get_abs_sub().x() + gx, m_.get_abs_sub().y() + gy, z );
     const auto *sm = MAPBUFFER_REGISTRY.get( m_.get_bound_dimension() ).lookup_submap_in_memory(
                          abs_sm );
     return sm ? sm->scent_values[x - gx * SEEX][y - gy * SEEY] : 0;
@@ -72,10 +73,14 @@ auto scent_map::raw_scent_set( int x, int y, int z, int value ) -> void
 {
     const int gx = divide_round_to_minus_infinity( x, SEEX );
     const int gy = divide_round_to_minus_infinity( y, SEEY );
-    const tripoint abs_sm( m_.get_abs_sub().x + gx, m_.get_abs_sub().y + gy, z );
+    const tripoint_abs_sm abs_sm( m_.get_abs_sub().x() + gx, m_.get_abs_sub().y() + gy, z );
     auto *sm = MAPBUFFER_REGISTRY.get( m_.get_bound_dimension() ).lookup_submap_in_memory( abs_sm );
     if( sm ) {
         sm->scent_values[x - gx * SEEX][y - gy * SEEY] = value;
+        if( value > 0 ) {
+            sm->has_scent = true;
+            scent_submaps_[m_.get_bound_dimension()].insert( abs_sm );
+        }
     }
 }
 
@@ -83,36 +88,53 @@ auto scent_map::raw_scent_set( int x, int y, int z, int value ) -> void
 void scent_map::reset()
 {
     // Clear scent from all loaded submaps across every dimension.
-    MAPBUFFER_REGISTRY.for_each( []( const std::string &, mapbuffer & buf ) {
+    MAPBUFFER_REGISTRY.for_each( []( const dimension_id &, mapbuffer & buf ) {
         std::ranges::for_each( buf, []( auto & entry ) {
             auto &[raw_pos, sm_ptr] = entry;
             if( sm_ptr && !sm_ptr->is_uniform ) {
                 std::ranges::fill( std::span( &sm_ptr->scent_values[0][0], SEEX * SEEY ), 0 );
+                sm_ptr->has_scent = false;
             }
         } );
     } );
+    scent_submaps_.clear();
     typescent = scenttype_id();
 }
 
 void scent_map::decay()
 {
     ZoneScopedN( "scent_map::decay" );
-    // Decay scent on all loaded submaps across every dimension within scent z-range.
+    // Decay scent on tracked submaps across every dimension within scent z-range.
     // Called during precipitation, so rain washes away scent globally.
+    // Only submaps registered in scent_submaps_ are visited; no mapbuffer scan needed.
     const int levz = gm.get_levz();
-    MAPBUFFER_REGISTRY.for_each( [&]( const std::string &, mapbuffer & buf ) {
-        std::ranges::for_each( buf, [&]( auto & entry ) {
-            auto &[raw_pos, sm_ptr] = entry;
-            if( !sm_ptr || sm_ptr->is_uniform || std::abs( raw_pos.z - levz ) > SCENT_MAP_Z_REACH ) {
-                return;
+    MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim_id, mapbuffer & buf ) {
+        auto dim_it = scent_submaps_.find( dim_id );
+        if( dim_it == scent_submaps_.end() ) {
+            return;
+        }
+        std::erase_if( dim_it->second, [&]( const tripoint_abs_sm & abs_sm ) {
+            if( std::abs( abs_sm.z() - levz ) > SCENT_MAP_Z_REACH ) {
+                return false;
             }
-            std::ranges::for_each( std::span( &sm_ptr->scent_values[0][0], SEEX * SEEY ),
-            []( auto & v ) { v = std::max( 0, v - 1 ); } );
+            auto *sm = buf.lookup_submap_in_memory( abs_sm );
+            if( !sm || sm->is_uniform ) {
+                return true;
+            }
+            bool any_nonzero = false;
+            std::ranges::for_each( std::span( &sm->scent_values[0][0], SEEX * SEEY ),
+            [&any_nonzero]( auto & v ) {
+                v = std::max( 0, v - 1 );
+                any_nonzero |= v > 0;
+            } );
+            sm->has_scent = any_nonzero;
+            return !any_nonzero;
         } );
     } );
 }
 
-void scent_map::draw( const catacurses::window &win, const int div, const tripoint &center ) const
+void scent_map::draw( const catacurses::window &win, const int div,
+                      const tripoint_bub_ms &center ) const
 {
     assert( div != 0 );
     const point max( getmaxx( win ), getmaxy( win ) );
@@ -124,64 +146,68 @@ void scent_map::draw( const catacurses::window &win, const int div, const tripoi
     }
 }
 
-int scent_map::get( const tripoint &p ) const
+int scent_map::get( const tripoint_bub_ms &p ) const
 {
-    if( inbounds( p ) && raw_scent_at( p.x, p.y, p.z ) > 0 ) {
-        return get_unsafe( p );
+    if( !inbounds( p ) ) {
+        return 0;
+    }
+
+    const auto raw_scent = raw_scent_at( p.x(), p.y(), p.z() );
+    if( raw_scent > 0 ) {
+        return raw_scent - std::abs( gm.get_levz() - p.z() );
     }
     return 0;
 }
 
-void scent_map::set( const tripoint &p, int value, const scenttype_id &type )
+void scent_map::set( const tripoint_bub_ms &p, int value, const scenttype_id &type )
 {
     if( inbounds( p ) ) {
         set_unsafe( p, value, type );
     }
 }
 
-void scent_map::set_unsafe( const tripoint &p, int value, const scenttype_id &type )
+void scent_map::set_unsafe( const tripoint_bub_ms &p, int value, const scenttype_id &type )
 {
-    raw_scent_set( p.x, p.y, p.z, value );
+    raw_scent_set( p.x(), p.y(), p.z(), value );
     if( !type.is_empty() ) {
         typescent = type;
     }
 }
 
-int scent_map::get_unsafe( const tripoint &p ) const
+int scent_map::get_unsafe( const tripoint_bub_ms &p ) const
 {
-    return raw_scent_at( p.x, p.y, p.z ) - std::abs( gm.get_levz() - p.z );
+    return raw_scent_at( p.x(), p.y(), p.z() ) - std::abs( gm.get_levz() - p.z() );
 }
 
-scenttype_id scent_map::get_type( const tripoint &p ) const
+scenttype_id scent_map::get_type( const tripoint_bub_ms &p ) const
 {
     scenttype_id id;
-    if( inbounds( p ) && raw_scent_at( p.x, p.y, p.z ) > 0 ) {
+    if( inbounds( p ) && raw_scent_at( p.x(), p.y(), p.z() ) > 0 ) {
         id = typescent;
     }
     return id;
 }
 
-bool scent_map::inbounds( const tripoint &p ) const
+bool scent_map::inbounds( const tripoint_bub_ms &p ) const
 {
     // HACK: This weird long check here is a hack around the fact that scentmap is 2D
     // A z-level can access scentmap if it is within SCENT_MAP_Z_REACH flying z-level move from player's z-level
     // That is, if a flying critter could move directly up or down (or stand still) and be on same z-level as player
     const int levz = gm.get_levz();
-    const bool scent_map_z_level_inbounds = ( p.z == levz ) ||
-                                            ( std::abs( p.z - levz ) == SCENT_MAP_Z_REACH &&
-                                                    get_map().valid_move( p, tripoint( p.xy(), levz ), false, true ) );
+    const bool scent_map_z_level_inbounds = ( p.z() == levz ) ||
+                                            ( std::abs( p.z() - levz ) == SCENT_MAP_Z_REACH &&
+                                                    get_map().valid_move( p, tripoint_bub_ms( p.xy(), levz ), false, true ) );
     if( !scent_map_z_level_inbounds ) {
         return false;
     }
     // Check bound dimension's mapbuffer — any loaded submap is accessible.
-    const int gx = divide_round_to_minus_infinity( p.x, SEEX );
-    const int gy = divide_round_to_minus_infinity( p.y, SEEY );
-    const tripoint abs_sm( m_.get_abs_sub().x + gx, m_.get_abs_sub().y + gy, p.z );
+    const auto local_sm = project_to<coords::sm>( p );
+    const auto abs_sm = map_local_to_abs( m_, local_sm );
     return MAPBUFFER_REGISTRY.get( m_.get_bound_dimension() ).lookup_submap_in_memory(
                abs_sm ) != nullptr;
 }
 
-void scent_map::update( const tripoint &center, map &m )
+void scent_map::update( const tripoint_bub_ms &center, map &m )
 {
     ZoneScoped;
     // Stop updating scent after X turns of the player not moving.
@@ -195,7 +221,7 @@ void scent_map::update( const tripoint &center, map &m )
 
     //the block and reduce scent properties are folded into a single scent_transfer value here
     //block=0 reduce=1 normal=5
-    auto &_scent_lc = m.access_cache( center.z );
+    auto &_scent_lc = m.access_cache( center.z() );
     const int st_sy = _scent_lc.cache_y;
     auto scent_transfer = std::vector<char>( static_cast<size_t>( _scent_lc.cache_x ) * st_sy, 0 );
     const auto *blocked_data = _scent_lc.vehicle_obstructed_cache.data();
@@ -220,14 +246,15 @@ void scent_map::update( const tripoint &center, map &m )
     std::array < std::array < char, 3 + SCENT_RADIUS * 2 >, 1 + SCENT_RADIUS * 2 > squares_used_y;
 
     // for loop constants
-    const int scentmap_minx = center.x - SCENT_RADIUS;
-    const int scentmap_maxx = center.x + SCENT_RADIUS;
-    const int scentmap_miny = center.y - SCENT_RADIUS;
-    const int scentmap_maxy = center.y + SCENT_RADIUS;
+    const int scentmap_minx = center.x() - SCENT_RADIUS;
+    const int scentmap_maxx = center.x() + SCENT_RADIUS;
+    const int scentmap_miny = center.y() - SCENT_RADIUS;
+    const int scentmap_maxy = center.y() + SCENT_RADIUS;
 
     // The new scent flag searching function. Should be wayyy faster than the old one.
-    m.scent_blockers( scent_transfer, st_sy, point( scentmap_minx - 1, scentmap_miny - 1 ),
-                      point( scentmap_maxx + 1, scentmap_maxy + 1 ) );
+    m.scent_blockers( scent_transfer, st_sy,
+                      tripoint_bub_ms( scentmap_minx - 1, scentmap_miny - 1, center.z() ),
+                      tripoint_bub_ms( scentmap_maxx + 1, scentmap_maxy + 1, center.z() ) );
 
     for( int x = 0; x < SCENT_RADIUS * 2 + 3; ++x ) {
         sum_3_scent_y[0][x] = 0;
@@ -237,7 +264,7 @@ void scent_map::update( const tripoint &center, map &m )
     }
 
     const bool parallel_scent = parallel_enabled && parallel_scent_update;
-    const int cz = center.z;
+    const int cz = center.z();
 
     // Pre-cache scent values and liquid flags via per-submap bulk copies.
     // The region covers (scentmap_minx-1 .. scentmap_maxx+1) x (scentmap_miny-1 .. scentmap_maxy+1),
@@ -254,11 +281,11 @@ void scent_map::update( const tripoint &center, map &m )
     const int init_sm_x_max = divide_round_to_minus_infinity( cache_x_offset + CACHE_DIM - 1, SEEX );
     const int init_sm_y_min = divide_round_to_minus_infinity( cache_y_offset, SEEY );
     const int init_sm_y_max = divide_round_to_minus_infinity( cache_y_offset + CACHE_DIM - 1, SEEY );
-    const tripoint abs_sub_base = m_.get_abs_sub();
+    const auto abs_sub_base = m_.get_abs_sub();
 
     for( int smx = init_sm_x_min; smx <= init_sm_x_max; ++smx ) {
         for( int smy = init_sm_y_min; smy <= init_sm_y_max; ++smy ) {
-            const tripoint abs_sm( abs_sub_base.x + smx, abs_sub_base.y + smy, cz );
+            const tripoint_abs_sm abs_sm( abs_sub_base.x() + smx, abs_sub_base.y() + smy, cz );
             const auto *sm = MAPBUFFER_REGISTRY.get( m_.get_bound_dimension() )
                              .lookup_submap_in_memory( abs_sm );
             if( !sm ) {
@@ -277,7 +304,7 @@ void scent_map::update( const tripoint &center, map &m )
                     const int cx = ax - cache_x_offset;
                     const int cy = ay - cache_y_offset;
                     scent_cache[cx][cy] = sm->scent_values[lx][ly];
-                    liquid_mask[cx][cy] = sm->get_ter( point( lx, ly ) ).obj().has_flag( TFLAG_LIQUID );
+                    liquid_mask[cx][cy] = sm->get_ter( point_sm_ms( lx, ly ) ).obj().has_flag( TFLAG_LIQUID );
                 }
             }
         }
@@ -399,7 +426,7 @@ void scent_map::update( const tripoint &center, map &m )
     // implicit barrier; new_scent is fully populated.
     // Write-back: batch by submap to replace O(SCENT_RADIUS²) MAPBUFFER lookups with O(num_submaps).
     // liquid_mask was built during the cache-init pass, so no per-tile has_flag calls needed here.
-    const bool center_is_liquid = liquid_mask[center.x - cache_x_offset][center.y - cache_y_offset];
+    const bool center_is_liquid = liquid_mask[center.x() - cache_x_offset][center.y() - cache_y_offset];
     const int wb_sm_x_min = divide_round_to_minus_infinity( scentmap_minx, SEEX );
     const int wb_sm_x_max = divide_round_to_minus_infinity( scentmap_maxx, SEEX );
     const int wb_sm_y_min = divide_round_to_minus_infinity( scentmap_miny, SEEY );
@@ -407,7 +434,7 @@ void scent_map::update( const tripoint &center, map &m )
 
     for( int smx = wb_sm_x_min; smx <= wb_sm_x_max; ++smx ) {
         for( int smy = wb_sm_y_min; smy <= wb_sm_y_max; ++smy ) {
-            const tripoint abs_sm( abs_sub_base.x + smx, abs_sub_base.y + smy, cz );
+            const tripoint_abs_sm abs_sm( abs_sub_base.x() + smx, abs_sub_base.y() + smy, cz );
             auto *sm = MAPBUFFER_REGISTRY.get( m_.get_bound_dimension() )
                        .lookup_submap_in_memory( abs_sm );
             if( !sm ) {
@@ -425,7 +452,7 @@ void scent_map::update( const tripoint &center, map &m )
                     // Keep scent trails in the water when we exit until rain disturbs them.
                     const int cx = ax - cache_x_offset;
                     const int cy = ay - cache_y_offset;
-                    if( ( center_is_liquid && rl_dist( center.xy(), point( ax, ay ) ) <= 8 ) ||
+                    if( ( center_is_liquid && rl_dist( center.xy(), point_bub_ms( ax, ay ) ) <= 8 ) ||
                         !liquid_mask[cx][cy] ) {
                         sm->scent_values[ax - tile_x0][ay - tile_y0] =
                             new_scent[ay - scentmap_miny][ax - scentmap_minx + 1];
@@ -457,25 +484,10 @@ void scent_map::deserialize( const std::string &data, bool is_type )
 
 namespace
 {
-generic_factory<scent_type> scent_factory( "scent_type" );
+generic_factory<scent_type> scent_factory( "Scent types", "scent_type" );
 } // namespace
 
-template<>
-const scent_type &string_id<scent_type>::obj() const
-{
-    return scent_factory.obj( *this );
-}
-
-template<>
-bool string_id<scent_type>::is_valid() const
-{
-    return scent_factory.is_valid( *this );
-}
-
-void scent_type::load_scent_type( const JsonObject &jo, const std::string &src )
-{
-    scent_factory.load( jo, src );
-}
+IMPLEMENT_STRING_AND_INT_IDS( scent_type, scent_factory );
 
 void scent_type::load( const JsonObject &jo, const std::string & )
 {
@@ -488,19 +500,12 @@ const std::vector<scent_type> &scent_type::get_all()
     return scent_factory.get_all();
 }
 
-void scent_type::check_scent_consistency()
+void scent_type::check() const
 {
-    for( const scent_type &styp : get_all() ) {
-        for( const species_id &spe : styp.receptive_species ) {
-            if( !spe.is_valid() ) {
-                debugmsg( "scent_type %s has invalid species_id %s in receptive_species", styp.id.c_str(),
-                          spe.c_str() );
-            }
+    for( const species_id &spe : receptive_species ) {
+        if( !spe.is_valid() ) {
+            debugmsg( "scent_type %s has invalid species_id %s in receptive_species", id.c_str(),
+                      spe.c_str() );
         }
     }
-}
-
-void scent_type::reset()
-{
-    scent_factory.reset();
 }

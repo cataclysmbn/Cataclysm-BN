@@ -1,7 +1,7 @@
 // RUN: %check_clang_tidy %s cata-use-point-arithmetic %t -- --load=%cata_plugin -- -isystem %cata_include
 
 #define CATA_NO_STL
-#include "point.h"
+#include "math/point.h"
 
 point p0a, p0b;
 point p0( p0a.x + p0b.x, p0a.y + p0b.y );

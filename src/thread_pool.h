@@ -22,7 +22,7 @@
  *
  * Constraints (must not be violated by submitted work):
  *  - No worker thread may call any Lua API (Lua 5.3 is not reentrant).
- *  - No worker thread may call any SDL rendering API (SDL2 renderer is single-threaded).
+ *  - No worker thread may call any SDL rendering API (SDL renderer is single-threaded).
  *
  * Threading boundaries for game systems:
  *
@@ -31,20 +31,19 @@
  *
  *   safe_reference<T>  — records_by_pointer / records_by_id are NOT mutex-protected.
  *     next_id is std::atomic (safe for concurrent serialize() calls from save workers).
- *     All other safe_reference operations (fill, remove, register_load, mark_destroyed,
- *     mark_deallocated, cleanup) must run on the main thread only.
+ *     Direct safe_reference operations other than serialize() must run on the main thread only.
+ *     cata_arena serializes its own mark_destroyed()/mark_deallocated() calls.
  *
- *   cata_arena<T>      — pending_deletion is NOT mutex-protected.
- *     mark_for_destruction() and cleanup() must run on the main thread only.
+ *   cata_arena<T>      — pending_deletion is mutex-protected.
+ *     mark_for_destruction() can overlap cleanup(), which drains outside the lock.
  *
  * In practice:
- *   • Submaps must not be destroyed on worker threads (destructor calls mark_for_destruction
- *     and safe_reference::mark_destroyed).  Use mapbuffer::drain_pending_submap_destroy()
- *     on the main thread after joining all preload_quad() futures.
+ *   • Submaps must not be destroyed on worker threads.  Use mapbuffer::drain_pending_submap_destroy()
+ *     on the main thread after joining all preload_omt() futures.
  *   • Submap deserialisation IS safe from workers because
  *     active_item_cache constructs cache_reference objects, which are now mutex-guarded.
- *   • save_quad() serialisation IS safe from workers: safe_reference::serialize() only
- *     writes to next_id (atomic) and to per-item records that are never shared across quads.
+ *   • save_omt() serialisation IS safe from workers: safe_reference::serialize() only
+ *     writes to next_id (atomic) and to per-item records that are never shared across omts.
  *   • overmapbuffer::add_extra() and add_note() ARE safe from generation workers:
  *     both acquire extras_mutex_ (a per-overmapbuffer std::mutex) after get_om_global() returns.
  *   • Auto-note discovery (auto_note_settings) and Lua spawn hooks in place_npc() are
@@ -130,7 +129,8 @@ bool is_pool_worker_thread();
  *
  * Falls through to a direct serial loop when:
  *   - n <= 1 (trivial range, avoid dispatch overhead), or
- *   - num_workers == 0 (single-core machine).
+ *   - num_workers == 0 (single-core machine), or
+ *   - the caller is a pool worker (nested dispatch could exhaust the pool).
  *
  * F must be callable as  void F(int index)
  */
@@ -151,8 +151,8 @@ void parallel_for( int begin, int end, F &&f )
     cata_thread_pool &pool = get_thread_pool();
     const int nw = static_cast<int>( pool.num_workers() );
 
-    // Serial fallback on single-core machines.
-    if( nw == 0 ) {
+    // Workers must not wait for nested tasks queued to their own saturated pool.
+    if( nw == 0 || is_pool_worker_thread() ) {
         for( int i = begin; i < end; ++i ) {
             f( i );
         }
@@ -193,7 +193,7 @@ void parallel_for( int begin, int end, F &&f )
  * than dividing the range evenly by number of workers.  Useful when the
  * natural work unit has a known, fixed size.
  *
- * Falls through to a serial loop when nw == 0 or num_chunks <= 1.
+ * Falls through to a serial loop when nw == 0, num_chunks <= 1, or called by a pool worker.
  *
  * F must be callable as  void F(int index)
  */
@@ -210,7 +210,7 @@ void parallel_for_chunked( int begin, int end, int chunk_size, F &&f )
     const int n = end - begin;
     const int num_chunks = ( n + chunk_size - 1 ) / chunk_size;
 
-    if( nw == 0 || num_chunks <= 1 ) {
+    if( nw == 0 || num_chunks <= 1 || is_pool_worker_thread() ) {
         for( int i = begin; i < end; ++i ) {
             f( i );
         }

@@ -20,7 +20,9 @@
     "shot": { "count": 5, "half_angle": 5 },
     "dispersion": 250,
     "loudness": 0,
-    "count": 10
+    "speed": 100,
+    "count": 10,
+    "effects": [ "NEVER_MISFIRES", "SHOT" ]
   },
   {
     "type": "AMMO",
@@ -43,7 +45,9 @@
     "shot": { "count": 5, "half_angle": 5 },
     "dispersion": 80,
     "loudness": 0,
-    "count": 10
+    "speed": 100,
+    "count": 10,
+    "effects": [ "NEVER_MISFIRES", "SHOT" ]
   },
   {
     "type": "AMMO",
@@ -66,7 +70,9 @@
     "shot": { "count": 10, "half_angle": 5 },
     "dispersion": 50,
     "loudness": 0,
-    "count": 10
+    "speed": 100,
+    "count": 10,
+    "effects": [ "NEVER_MISFIRES", "SHOT" ]
   },
   {
     "type": "AMMO",
@@ -89,6 +95,8 @@
     "shot": { "count": 5, "half_angle": 5 },
     "dispersion": 100,
     "loudness": 0,
-    "count": 10
+    "speed": 100,
+    "count": 10,
+    "effects": [ "NEVER_MISFIRES", "SHOT" ]
   }
 ]
