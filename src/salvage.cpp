@@ -1,28 +1,30 @@
-#include "activity_actor_definitions.h"
 #include "salvage.h"
 
-#include <set>
-#include <unordered_map>
-#include <vector>
-
+#include "activity_actor_definitions.h"
 #include "activity_speed.h"
 #include "character.h"
 #include "flag.h"
 #include "game_inventory.h"
 #include "item.h"
+#include "item_factory.h"
 #include "itype.h"
 #include "json.h"
-#include "map.h"
-#include "material.h"
+#include "map/map.h"
+#include "item/material.h"
 #include "messages.h"
 #include "options.h"
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
 #include "popup.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "type_id.h"
 #include "ui_manager.h"
+
+#include <algorithm>
+#include <set>
+#include <unordered_map>
+#include <vector>
 
 static const skill_id skill_fabrication( "fabrication" );
 
@@ -99,7 +101,10 @@ ret_val<bool> try_salvage( const item &target, quality_cache &q_cache )
         }
         return ret_val<bool>::make_failure( ret );
     }
-    if( !target.contents.empty() ) {
+    // Allow tool and gun mods. As in disassembly, the player gets removable mods back and loses
+    // installed tool mods.
+    const auto is_mod = []( const auto * it ) { return it->is_toolmod() || it->is_gunmod(); };
+    if( !std::ranges::all_of( target.contents.all_items_top(), is_mod ) ) {
         return ret_val<bool>::make_failure(
                    string_format( _( "Please empty the %s before salvaged it up." ), target.tname() ) );
     }
@@ -153,6 +158,12 @@ static q_result prompt_warnings( const Character &who, const item &target,
             return result;
         }
     }
+    if( recipe_dictionary::get_uncraft( target.typeId() ) ) {
+        auto result = yn_ignore_query( _( "This item could be disassembled instead, salvage anyway?" ) );
+        if( result != q_result::yes ) {
+            return result;
+        }
+    }
     return q_result::yes;
 }
 
@@ -169,10 +180,9 @@ static std::vector<std::pair< material_id, float>> salvage_result_proportions(
     return salvagable_materials;
 }
 
-//Returns vector of pairs <item id, count>
-std::vector<std::pair< itype_id, float>> salvage_results( const item &target )
+std::unordered_map< itype_id, float> salvage_results( const item &target )
 {
-    std::vector<std::pair< itype_id, float>> salvagable_materials;
+    std::unordered_map<itype_id, float> salvagable_materials;
     //For now we assume that proportions for all materials are equal
     for( auto &material : salvage_result_proportions( target ) ) {
         auto res = material.first->salvaged_into();
@@ -181,8 +191,7 @@ std::vector<std::pair< itype_id, float>> salvage_results( const item &target )
             auto t_mass = target.weight().value();
             auto r_mass = ( **res ).weight.value();
             //cuz we need actual float here
-            auto cnt = t_mass * material.second / r_mass;
-            salvagable_materials.emplace_back( *res, cnt );
+            salvagable_materials[*res] += t_mass * material.second / r_mass;
         }
     }
     return salvagable_materials;
@@ -224,20 +233,39 @@ void complete_salvage( Character &who, item &cut, tripoint_abs_ms pos )
     who.reset_encumbrance();
 
     map &here = get_map();
-    auto pos_here = here.getlocal( pos );
+    auto pos_here = abs_to_bub( pos );
 
-    for( const auto &salvaged : salvage_results( cut ) ) {
-        int amount = std::floor( salvagable_percent * salvaged.second );
+    auto flag_filter = []( const flag_id & flag ) {
+        return flag->disassemble_inherit();
+    };
+
+    std::vector<flag_id> copied_dynamic_flags = cut.get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+    std::vector<flag_id> copied_static_flags = cut.type->get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+
+    for( const auto &[salvaged_item_id, salvaged_amount] : salvage_results( cut ) ) {
+        detached_ptr<item> salvaged_item = item::spawn( salvaged_item_id, calendar::turn );
+        for( const auto &copied_flag_id : copied_dynamic_flags ) {
+            salvaged_item->set_flag( copied_flag_id );
+        }
+        for( const auto &copied_flag_id : copied_static_flags ) {
+            salvaged_item->set_flag( copied_flag_id );
+        }
+        int amount = std::floor( salvagable_percent * salvaged_amount );
         if( amount > 0 ) {
-            item &result = *item::spawn_temporary( salvaged.first, calendar::turn );
             // Time based on number of components.
             add_msg( m_good, vgettext( "Salvaged %1$i %2$s.", "Salvaged %1$i %2$s.", amount ),
-                     amount, result.display_name( amount ) );
-            for( ; amount > 0; --amount ) {
-                here.add_item_or_charges( pos_here, item::spawn( result ) );
+                     amount, salvaged_item_id->nname( amount ) );
+            // Done this way so that items with charges > 1 or no support for charges work correctly
+            const auto spawn_count = item_is_blacklisted( salvaged_item_id ) ? 0 : amount;
+            for( auto i = 0; i < spawn_count; i++ ) {
+                here.spawn_an_item( pos_here, item::spawn( *salvaged_item ), 1, 0 );
             }
         } else {
-            add_msg( m_bad, _( "Could not salvage a %s." ), salvaged.first->nname( 1 ) );
+            add_msg( m_bad, _( "Could not salvage a %s." ), salvaged_item_id->nname( 1 ) );
         }
 
     }
@@ -319,7 +347,6 @@ bool prompt_salvage_single( Character &who, item &target )
         return false;
     }
 
-    map &here = get_map();
     std::string msg;
     msg += string_format( _( "Salvaging the %s may yield:\n" ),
                           colorize( target.tname(), target.color_in_inventory() ) );
@@ -339,13 +366,12 @@ bool prompt_salvage_single( Character &who, item &target )
     iuse_location loc( target, 0 );
     who.assign_activity( std::make_unique<player_activity>(
                              std::make_unique<salvage_activity_actor>(
-                                 iuse_locations{ loc }, here.getglobal( who.pos() ) ) ) );
+                                 iuse_locations{ loc }, who.abs_pos() ) ) );
     return true;
 }
 
 bool salvage_single( Character &who, item &target )
 {
-    map &here = get_map();
     quality_cache cache = who.crafting_inventory().get_quality_cache();
 
     if( auto res = try_salvage( target, cache ); !res.success() ) {
@@ -357,14 +383,14 @@ bool salvage_single( Character &who, item &target )
 
     who.assign_activity( std::make_unique<player_activity>(
                              std::make_unique<salvage_activity_actor>(
-                                 iuse_locations{ loc }, here.getglobal( who.pos() ) ) ) );
+                                 iuse_locations{ loc }, who.abs_pos() ) ) );
     return true;
 }
 
 bool salvage_all( Character &who )
 {
     map &here = get_map();
-    tripoint pos = who.pos();
+    auto pos = who.bub_pos();
     std::vector<iuse_location> targets;
     //yes this should NOT be a reference
     quality_cache cache = who.crafting_inventory().get_quality_cache();
@@ -378,7 +404,7 @@ bool salvage_all( Character &who )
     }
 
     if( !targets.empty() ) {
-        tripoint_abs_ms pos_abs( here.getabs( pos ) );
+        const auto pos_abs = bub_to_abs( pos );
 
         who.assign_activity( std::make_unique<player_activity>
                              ( std::make_unique<salvage_activity_actor>( std::move(
@@ -429,9 +455,15 @@ void salvage_activity_actor::start( player_activity &act, Character &who )
                     case salvage::q_result::fail:
                     case salvage::q_result::skip:
                         targets.erase( targets.begin() );
+                        // If we skipped everything, cancel or we'll crash.
+                        if( targets.empty() ) {
+                            act.set_to_null();
+                            add_msg( _( "Never mind." ) );
+                        }
                         break;
                     case salvage::q_result::abort:
                         act.set_to_null();
+                        add_msg( _( "Never mind." ) );
                         break;
                     default:
                         break;

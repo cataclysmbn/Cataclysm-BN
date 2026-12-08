@@ -7,12 +7,6 @@
   },
   {
     "type": "ammunition_type",
-    "id": "700nx",
-    "name": ".700 Nitro Express",
-    "default": "700nx"
-  },
-  {
-    "type": "ammunition_type",
     "id": "50",
     "name": ".50 BMG",
     "default": "50bmg"
@@ -43,6 +37,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "bolt_heavy",
+    "name": "ballista bolts",
+    "default": "ammo_ballista_iron"
+  },
+  {
+    "type": "ammunition_type",
     "id": "bolt",
     "name": "bolts",
     "default": "bolt_wood"
@@ -52,6 +52,12 @@
     "id": "arrow",
     "name": "arrows",
     "default": "arrow_wood"
+  },
+  {
+    "id": "atlatl",
+    "name": "atlatl dart",
+    "default": "atlatl_dart_wood",
+    "type": "ammunition_type"
   },
   {
     "type": "ammunition_type",
@@ -68,7 +74,7 @@
   {
     "type": "ammunition_type",
     "id": "shot",
-    "name": "shot",
+    "name": "12 gauge shot",
     "default": "shot_00"
   },
   {
@@ -121,12 +127,6 @@
   },
   {
     "type": "ammunition_type",
-    "id": "9x18",
-    "name": "9x18mm",
-    "default": "9x18mm"
-  },
-  {
-    "type": "ammunition_type",
     "id": "380",
     "name": ".380 ACP",
     "default": "380_JHP"
@@ -136,12 +136,6 @@
     "id": "38",
     "name": ".38",
     "default": "38_special"
-  },
-  {
-    "type": "ammunition_type",
-    "id": "38super",
-    "name": ".38 Super",
-    "default": "38super_fmj"
   },
   {
     "type": "ammunition_type",
@@ -169,51 +163,15 @@
   },
   {
     "type": "ammunition_type",
-    "id": "460",
-    "name": ".460",
-    "default": "460_rowland"
-  },
-  {
-    "type": "ammunition_type",
-    "id": "454",
-    "name": ".454",
-    "default": "454_Casull"
-  },
-  {
-    "type": "ammunition_type",
     "id": "45colt",
     "name": ".45 Colt",
     "default": "45colt_jhp"
   },
   {
     "type": "ammunition_type",
-    "id": "500",
-    "name": ".500",
-    "default": "500_Magnum"
-  },
-  {
-    "type": "ammunition_type",
-    "id": "57",
-    "name": "5.7mm",
-    "default": "57mm"
-  },
-  {
-    "type": "ammunition_type",
-    "id": "46",
-    "name": "4.6mm",
-    "default": "46mm"
-  },
-  {
-    "type": "ammunition_type",
     "id": "762",
     "name": "7.62x39mm",
     "default": "762_m43"
-  },
-  {
-    "type": "ammunition_type",
-    "id": "545x39",
-    "name": "5.45x39mm",
-    "default": "545"
   },
   {
     "type": "ammunition_type",
@@ -230,15 +188,15 @@
   },
   {
     "type": "ammunition_type",
-    "id": "270win",
-    "name": ".270 Winchester",
-    "default": "270win_jsp"
-  },
-  {
-    "type": "ammunition_type",
     "id": "308",
     "name": "7.62x51mm",
     "default": "762_51"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "277",
+    "name": "6.8x51mm",
+    "default": "277_fmj"
   },
   {
     "type": "ammunition_type",
@@ -275,6 +233,12 @@
     "id": "m235",
     "name": "M235 66mm Incendiary TPA",
     "default": "m235tpa"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "lighter_fluid",
+    "name": "butane",
+    "default": "chem_butane"
   },
   {
     "type": "ammunition_type",
@@ -398,6 +362,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "dna",
+    "name": "DNA",
+    "default": "dna"
+  },
+  {
+    "type": "ammunition_type",
     "id": "8x40mm",
     "name": "8x40mm caseless",
     "default": "8mm_caseless"
@@ -449,6 +419,12 @@
     "id": "thrown",
     "name": "throwing weapon",
     "default": "thrown"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "bola",
+    "name": "bola",
+    "default": "bolas"
   },
   {
     "type": "ammunition_type",
@@ -512,12 +488,6 @@
   },
   {
     "type": "ammunition_type",
-    "id": "762x25",
-    "name": "7.62x25mm",
-    "default": "762_25"
-  },
-  {
-    "type": "ammunition_type",
     "id": "flintlock",
     "name": "paper cartridge",
     "default": "flintlock_ammo"
@@ -578,6 +548,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "hellfire",
+    "name": "Hellfire missile",
+    "default": "hellfire_heat"
+  },
+  {
+    "type": "ammunition_type",
     "id": "unfinished_char",
     "name": "semi-charred fuel",
     "default": "unfinished_charcoal"
@@ -605,6 +581,12 @@
     "id": "milk_raw",
     "name": "raw milk",
     "default": "milk_raw"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "fungus_milk_raw",
+    "name": "raw fungal milk",
+    "default": "fungus_milk_raw"
   },
   {
     "type": "ammunition_type",
@@ -661,6 +643,18 @@
     "default": "acid"
   },
   {
+    "id": "lubricant",
+    "type": "ammunition_type",
+    "name": "lubricant",
+    "default": "industrial_lubricant"
+  },
+  {
+    "id": "glue",
+    "type": "ammunition_type",
+    "name": "glue",
+    "default": "superglue"
+  },
+  {
     "type": "ammunition_type",
     "id": "mininuke_mod",
     "name": "modified mininuke",
@@ -671,5 +665,41 @@
     "id": "pitch_wood",
     "name": "pitch",
     "default": "pitch_wood"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "bola_launcher",
+    "name": "bola cartridge",
+    "default": "bola_cartridge"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "105mm",
+    "name": "105mm shell",
+    "default": "105mm_heat"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "120mm_usable",
+    "name": "120mm shell",
+    "default": "120mm_usable_heat"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "155mm",
+    "name": "155mm shell",
+    "default": "155mm_frag"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "25mm",
+    "name": "25x137mm",
+    "default": "25mm_hei"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "spray_paint",
+    "name": "Spray Paint",
+    "default": "spray_paint"
   }
 ]

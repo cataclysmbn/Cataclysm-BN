@@ -18,6 +18,12 @@
     "components": [ [ [ "nail", 1 ], [ "adhesive_proper", 1, "LIST" ] ] ]
   },
   {
+    "id": "nail_any_adhesive",
+    "type": "requirement",
+    "//": "For items that can be repaired with nails, glue, or tape.",
+    "components": [ [ [ "nail", 1 ], [ "adhesive", 1, "LIST" ] ] ]
+  },
+  {
     "id": "ammo_bullet",
     "type": "requirement",
     "//": "Materials used when forming bullets",
@@ -45,13 +51,29 @@
     "id": "cordage",
     "type": "requirement",
     "//": "Materials used for tying items, primitive bowstrings, and other uses involving string or makeshift cordage, 36 g/90 cm of cordage per unit.",
-    "components": [ [ [ "string_36", 1 ], [ "cordage_36", 1 ], [ "cordage_36_leather", 1 ], [ "cordage_short", 6, "LIST" ] ] ]
+    "components": [
+      [
+        [ "string_36", 1 ],
+        [ "cordage_36", 1 ],
+        [ "cordage_36_leather", 1 ],
+        [ "string_36_plastic", 1 ],
+        [ "cordage_short", 6, "LIST" ]
+      ]
+    ]
   },
   {
     "id": "cordage_short",
     "type": "requirement",
     "//": "Materials used for tying smaller items requiring less string, 6 g/15 cm of cordage per unit.",
-    "components": [ [ [ "string_6", 1 ], [ "cordage_6", 1 ], [ "cordage_6_leather", 1 ], [ "filament", 50, "LIST" ] ] ]
+    "components": [
+      [
+        [ "string_6", 1 ],
+        [ "cordage_6", 1 ],
+        [ "cordage_6_leather", 1 ],
+        [ "string_6_plastic", 1 ],
+        [ "filament", 50, "LIST" ]
+      ]
+    ]
   },
   {
     "id": "cordage_superior",
@@ -70,6 +92,12 @@
     "type": "requirement",
     "//": "Materials required to apply diamond coating (per 250ml volume)",
     "components": [ [ [ "plasma", 5 ], [ "c_hydrogen_gas", 20 ] ], [ [ "charcoal", 25 ], [ "coal_lump", 25 ] ] ]
+  },
+  {
+    "id": "superalloy_forge",
+    "type": "requirement",
+    "//": "Materials required to print one superalloy sheet",
+    "components": [ [ [ "sheet_metal", 1 ] ], [ [ "nanomaterial", 5 ] ] ]
   },
   {
     "id": "autoclave",
@@ -150,16 +178,45 @@
     ]
   },
   {
+    "id": "junk_wall_fasteners",
+    "type": "requirement",
+    "//": "Materials used to put junk walls and floors together.",
+    "components": [ [ [ "wire", 3 ], [ "spike", 6 ], [ "nail", 12 ] ] ]
+  },
+  {
+    "id": "junk_wall_standard",
+    "type": "requirement",
+    "//": "Standard set of filler metal used to construct junk walls and floors.",
+    "components": [
+      [
+        [ "steel_plate", 1 ],
+        [ "sheet_metal", 2 ],
+        [ "sheet_metal_small", 48 ],
+        [ "frame", 1 ],
+        [ "xlframe", 2 ],
+        [ "pipe", 6 ]
+      ]
+    ]
+  },
+  {
     "id": "rope_natural",
     "type": "requirement",
     "//": "Materials used for lashing, when choice of makeshift rope or vine is sensible, per 1080 g/9 m of rope",
-    "components": [ [ [ "rope_30", 1 ], [ "rope_makeshift_30", 1 ], [ "vine_30", 1 ], [ "rope_natural_short", 5, "LIST" ] ] ]
+    "components": [
+      [
+        [ "rope_30", 1 ],
+        [ "rope_makeshift_30", 1 ],
+        [ "vine_30", 1 ],
+        [ "rope_30_plastic", 1 ],
+        [ "rope_natural_short", 5, "LIST" ]
+      ]
+    ]
   },
   {
     "id": "rope_natural_short",
     "type": "requirement",
     "//": "Materials used for lashing, when choice of makeshift rope is sensible, per 216 g/180 cm of rope.",
-    "components": [ [ [ "rope_6", 1 ], [ "vine_6", 1 ], [ "rope_makeshift_6", 1 ], [ "seatbelt", 1 ] ] ]
+    "components": [ [ [ "rope_6", 1 ], [ "vine_6", 1 ], [ "rope_makeshift_6", 1 ], [ "seatbelt", 1 ], [ "rope_6_plastic", 1 ] ] ]
   },
   {
     "id": "rope_superior",
@@ -202,6 +259,8 @@
         [ "medical_tape", 40 ],
         [ "cardboard", 10 ],
         [ "bag_plastic", 1 ],
+        [ "bag_zipper", 1 ],
+        [ "bag_zipper_small", 4 ],
         [ "bottle_plastic_small", 1 ],
         [ "plastic_chunk", 1 ],
         [ "aluminum_foil", 40 ],
@@ -336,21 +395,26 @@
         [ "cooking_oil", 8 ],
         [ "cooking_oil2", 8 ],
         [ "lamp_oil", 100 ],
-        [ "motor_oil", 100 ],
         [ "r_paint", 10 ],
-        [ "b_paint", 10 ],
-        [ "w_paint", 10 ],
         [ "g_paint", 10 ],
+        [ "b_paint", 10 ],
+        [ "c_paint", 10 ],
         [ "p_paint", 10 ],
         [ "y_paint", 10 ],
+        [ "w_paint", 10 ],
+        [ "k_paint", 10 ],
         [ "bone_glue", 1 ],
         [ "superglue", 1 ],
         [ "wax", 1 ],
         [ "soap", 1 ],
         [ "soap_flakes", 1 ],
-        [ "detergent", 1 ],
         [ "shimmer", 1 ]
       ]
     ]
+  },
+  {
+    "id": "ore_smelter_fuel",
+    "type": "requirement",
+    "components": [ [ [ "charcoal", 16 ] ] ]
   }
 ]

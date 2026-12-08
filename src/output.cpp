@@ -28,20 +28,20 @@
 #include "cursesport.h"
 #include "input.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "options.h"
 #include "popup.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
-#include "point.h"
-#include "wcwidth.h"
+#include "units/units_utility.h"
+#include "math/point.h"
+#include "utils/wcwidth.h"
 
 #if defined(__ANDROID__)
-#include <SDL_keyboard.h>
+#include <SDL3/SDL.h>
 #endif
 
 // Display data
@@ -64,6 +64,14 @@ int OVERMAP_WINDOW_TERM_HEIGHT;
 int OVERMAP_LEGEND_WIDTH;
 
 scrollingcombattext SCT;
+
+// These are not chars, they are multibyte utf-8 codepoints
+static const std::vector<std::string> fancy_bar_ver = {
+    "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"
+};
+static const std::vector<std::string> fancy_bar_hor = {
+    "▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"
+};
 
 // utf8 version
 std::vector<std::string> foldstring( const std::string &str, int width, const char split )
@@ -808,6 +816,49 @@ input_event draw_item_info( const int iLeft, const int iWidth, const int iTop, c
     return result;
 }
 
+namespace
+{
+
+/// One paragraph of the item filter rules, optionally followed by an empty line.
+struct item_filter_rule_line {
+    std::string text;
+    bool gap_after = false;
+};
+
+auto item_filter_rule_lines( item_filter_type type ) -> std::vector<item_filter_rule_line>
+{
+    // Not static so that language changes are correctly handled
+    const std::array<std::string, 3> intros = {{
+            _( "Type part of an item's name to filter it." ),
+            _( "Type part of an item's name to move nearby items to the bottom." ),
+            _( "Type part of an item's name to move nearby items to the top." )
+        }
+    };
+    const int tab_idx = static_cast<int>( type ) - static_cast<int>( item_filter_type::FIRST );
+
+    std::vector<item_filter_rule_line> lines;
+    lines.push_back( { intros[tab_idx], true } );
+    // NOLINTNEXTLINE(cata-text-style): literal comma
+    lines.push_back( { _( "Separate multiple items with [<color_yellow>,</color>]." ), false } );
+    //~ An example of how to separate multiple items with a comma when filtering items.
+    lines.push_back( { _( "Example: back,flash,aid, ,band" ), true } ); // NOLINT(cata-text-style): literal comma
+
+    if( type == item_filter_type::FILTER ) {
+        lines.push_back( { _( "To exclude items, place [<color_yellow>-</color>] in front." ), false } );
+        //~ An example of how to exclude items with - when filtering items.
+        lines.push_back( { _( "Example: -pipe,-chunk,-steel" ), true } );
+    }
+
+    lines.push_back( { _( "Search [<color_yellow>c</color>]ategory, [<color_yellow>m</color>]aterial, "
+                          "[<color_yellow>q</color>]uality, [<color_yellow>n</color>]otes or "
+                          "[<color_yellow>d</color>]isassembled components." ), false } );
+    //~ An example of how to filter items based on category or material.
+    lines.push_back( { _( "Examples: c:food,m:iron,q:hammering,n:toolshelf,d:pipe" ), false } );
+    return lines;
+}
+
+} // namespace
+
 void draw_item_filter_rules( const catacurses::window &win, int starty, int height,
                              item_filter_type type )
 {
@@ -817,39 +868,27 @@ void draw_item_filter_rules( const catacurses::window &win, int starty, int heig
         mvwprintz( win, point( 1, starty + i ), c_black, std::string( len, ' ' ) );
     }
 
-    // Not static so that language changes are correctly handled
-    const std::array<std::string, 3> intros = {{
-            _( "Type part of an item's name to filter it." ),
-            _( "Type part of an item's name to move nearby items to the bottom." ),
-            _( "Type part of an item's name to move nearby items to the top." )
+    for( const item_filter_rule_line &line : item_filter_rule_lines( type ) ) {
+        starty += fold_and_print( win, point( 1, starty ), len, c_white, line.text );
+        if( line.gap_after ) {
+            starty += 1;
         }
-    };
-    const int tab_idx = static_cast<int>( type ) - static_cast<int>( item_filter_type::FIRST );
-    starty += 1 + fold_and_print( win, point( 1, starty ), len, c_white, intros[tab_idx] );
-
-    starty += fold_and_print( win, point( 1, starty ), len, c_white,
-                              // NOLINTNEXTLINE(cata-text-style): literal comma
-                              _( "Separate multiple items with [<color_yellow>,</color>]." ) );
-    starty += 1 + fold_and_print( win, point( 1, starty ), len, c_white,
-                                  //~ An example of how to separate multiple items with a comma when filtering items.
-                                  _( "Example: back,flash,aid, ,band" ) ); // NOLINT(cata-text-style): literal comma
-
-    if( type == item_filter_type::FILTER ) {
-        starty += fold_and_print( win, point( 1, starty ), len, c_white,
-                                  _( "To exclude items, place [<color_yellow>-</color>] in front." ) );
-        starty += 1 + fold_and_print( win, point( 1, starty ), len, c_white,
-                                      //~ An example of how to exclude items with - when filtering items.
-                                      _( "Example: -pipe,-chunk,-steel" ) );
     }
-
-    starty += fold_and_print( win, point( 1, starty ), len, c_white,
-                              _( "Search [<color_yellow>c</color>]ategory, [<color_yellow>m</color>]aterial, "
-                                 "[<color_yellow>q</color>]uality, [<color_yellow>n</color>]otes or "
-                                 "[<color_yellow>d</color>]isassembled components." ) );
-    fold_and_print( win, point( 1, starty ), len, c_white,
-                    //~ An example of how to filter items based on category or material.
-                    _( "Examples: c:food,m:iron,q:hammering,n:toolshelf,d:pipe" ) );
     wnoutrefresh( win );
+}
+
+auto item_filter_rules_text( item_filter_type type ) -> std::string
+{
+    std::string ret;
+    for( const item_filter_rule_line &line : item_filter_rule_lines( type ) ) {
+        ret += line.text;
+        ret += line.gap_after ? "\n\n" : "\n";
+    }
+    // Drop the trailing newline
+    if( !ret.empty() ) {
+        ret.pop_back();
+    }
+    return ret;
 }
 
 std::string format_item_info( const std::vector<iteminfo> &item_display,
@@ -1093,6 +1132,7 @@ char rand_char()
 
 // this translates symbol y, u, n, b to NW, NE, SE, SW lines correspondingly
 // h, j, c to horizontal, vertical, cross correspondingly
+// L, R, T, B convert to double line ending in a single vertical or horizontal line
 int special_symbol( int sym )
 {
     switch( sym ) {
@@ -1110,6 +1150,14 @@ int special_symbol( int sym )
             return LINE_XOOX;
         case 'b':
             return LINE_XXOO;
+        case 'L':
+            return LINE_XDXO_UNICODE;
+        case 'R':
+            return LINE_XOXD_UNICODE;
+        case 'T':
+            return LINE_OXDX_UNICODE;
+        case 'B':
+            return LINE_DXOX_UNICODE;
         default:
             return sym;
     }
@@ -1273,9 +1321,36 @@ void draw_subtab( const catacurses::window &w, int iOffsetX, const std::string &
 }
 
 void draw_tabs( const catacurses::window &w, const std::vector<std::string> &tab_texts,
-                size_t current_tab )
+                size_t current_tab, int max_tab_width )
 {
+    const int tab_step = 3;
+    if( max_tab_width == -1 ) {
+        max_tab_width = getmaxx( w );
+    }
+    int total_used_width = 0;
+    int current = 0;
+    for( size_t i = 0; i < tab_texts.size(); ++i ) {
+        const std::string &tab_text = tab_texts[i];
+        total_used_width += utf8_width( tab_text ) + tab_step;
+        if( i == current_tab ) {
+            current = total_used_width;
+        }
+    }
+    int start = 0;
+    calcStartPos( start, current, max_tab_width, total_used_width );
     int width = getmaxx( w );
+    current = 0;
+    int start_i = 0;
+    if( start != 0 ) {
+        for( size_t i = 0; i < tab_texts.size(); ++i ) {
+            const std::string &tab_text = tab_texts[i];
+            current += utf8_width( tab_text ) + tab_step;
+            if( current >= start ) {
+                start_i = i + 1;
+                break;
+            }
+        }
+    }
     for( int i = 0; i < width; i++ ) {
         mvwputch( w, point( i, 2 ), BORDER_COLOR, LINE_OXOX ); // -
     }
@@ -1283,21 +1358,23 @@ void draw_tabs( const catacurses::window &w, const std::vector<std::string> &tab
     mvwputch( w, point( 0, 2 ), BORDER_COLOR, LINE_OXXO ); // |^
     mvwputch( w, point( width - 1, 2 ), BORDER_COLOR, LINE_OOXX ); // ^|
 
-    const int tab_step = 3;
     int x = 2;
-    for( size_t i = 0; i < tab_texts.size(); ++i ) {
+    for( size_t i = start_i; i < tab_texts.size(); ++i ) {
         const std::string &tab_text = tab_texts[i];
-        draw_tab( w, x, tab_text, i == current_tab );
-        x += utf8_width( tab_text ) + tab_step;
+        int newx = x + utf8_width( tab_text ) + tab_step;
+        if( newx <= max_tab_width ) {
+            draw_tab( w, x, tab_text, i == current_tab );
+        }
+        x = newx;
     }
 }
 
 void draw_tabs( const catacurses::window &w, const std::vector<std::string> &tab_texts,
-                const std::string &current_tab )
+                const std::string &current_tab, int width )
 {
     auto it = std::ranges::find( tab_texts, current_tab );
     assert( it != tab_texts.end() );
-    draw_tabs( w, tab_texts, it - tab_texts.begin() );
+    draw_tabs( w, tab_texts, it - tab_texts.begin(), width );
 }
 
 /**
@@ -1578,6 +1655,34 @@ std::string shortcut_text( nc_color shortcut_color, const std::string &fmt )
 }
 
 std::pair<std::string, nc_color>
+get_bar_custom( const std::vector<std::string> &segments, float cur, float max,
+                int width, bool extra_resolution,
+                const std::vector<nc_color> &colors )
+{
+    std::string result;
+    float status = cur / max;
+    status = std::clamp( status, 0.0f, 1.0f );
+    const float sw = status * width;
+
+    nc_color col = colors[static_cast<int>( ( 1 - status ) * colors.size() )];
+    if( status == 0 ) {
+        col = colors.back();
+    } else {
+        const auto iPart = static_cast<int>( sw );
+        const auto fPart = sw - iPart;
+        for( int i = 0; i < iPart; i++ ) {
+            result += segments.back();
+        }
+        if( extra_resolution && iPart < width ) {
+            const auto index = static_cast<int>( fPart * segments.size() );
+            result += segments[index];
+        }
+    }
+
+    return std::make_pair( result, col );
+}
+
+std::pair<std::string, nc_color>
 get_bar( float cur, float max, int width, bool extra_resolution,
          const std::vector<nc_color> &colors )
 {
@@ -1608,7 +1713,16 @@ std::pair<std::string, nc_color> get_hp_bar( const int cur_hp, const int max_hp,
     if( cur_hp == 0 ) {
         return std::make_pair( "-----", c_light_gray );
     }
-    return get_bar( cur_hp, max_hp, 5, !is_mon );
+    const auto bar_style = get_option<std::string>( "HEALTH_STYLE" );
+    const bool extra_resolution = !is_mon;
+    if( bar_style == "bar_ascii" ) {
+        return get_bar( cur_hp, max_hp, 5, extra_resolution );
+    } else if( bar_style == "bar_alt" ) {
+        return get_bar_custom( fancy_bar_hor, cur_hp, max_hp, 5, extra_resolution );
+    } else if( bar_style == "bar" ) {
+        return get_bar_custom( fancy_bar_ver, cur_hp, max_hp, 5, extra_resolution );
+    }
+    return get_bar_custom( fancy_bar_ver, cur_hp, max_hp, 5, extra_resolution );
 }
 
 std::pair<std::string, nc_color> get_stamina_bar( int cur_stam, int max_stam )
@@ -1616,7 +1730,19 @@ std::pair<std::string, nc_color> get_stamina_bar( int cur_stam, int max_stam )
     if( cur_stam == 0 ) {
         return std::make_pair( "-----", c_light_gray );
     }
-    return get_bar( cur_stam, max_stam, 5, true, { c_cyan, c_light_cyan, c_yellow, c_light_red, c_red } );
+    const auto colors = { c_cyan, c_light_cyan, c_yellow, c_light_red, c_red };
+
+    const auto bar_style = get_option<std::string>( "HEALTH_STYLE" );
+    if( bar_style == "bar_ascii" ) {
+        return get_bar(
+                   cur_stam, max_stam, 5, true, colors );
+    } else if( bar_style == "bar_alt" ) {
+        return get_bar_custom(
+                   fancy_bar_hor, cur_stam, max_stam, 5, true, colors );
+    } else {
+        return get_bar_custom(
+                   fancy_bar_ver, cur_stam, max_stam, 5, true, colors );
+    }
 }
 
 std::pair<std::string, nc_color> get_light_level( const float light )
@@ -1949,41 +2075,49 @@ void scrollingcombattext::removeCreatureHP()
 std::string string_from_int( const catacurses::chtype ch )
 {
     catacurses::chtype charcode = ch;
-    // LINE_NESW  - X for on, O for off
+    // Check for box drawing characters, and return their corresponding symbols
     switch( ch ) {
         case LINE_XOXO:
-            charcode = LINE_XOXO_C;
-            break;
+        case LINE_XOXO_UNICODE:
+            return LINE_XOXO_S;
         case LINE_OXOX:
-            charcode = LINE_OXOX_C;
-            break;
+        case LINE_OXOX_UNICODE:
+            return LINE_OXOX_S;
         case LINE_XXOO:
-            charcode = LINE_XXOO_C;
-            break;
+        case LINE_XXOO_UNICODE:
+            return LINE_XXOO_S;
         case LINE_OXXO:
-            charcode = LINE_OXXO_C;
-            break;
+        case LINE_OXXO_UNICODE:
+            return LINE_OXXO_S;
         case LINE_OOXX:
-            charcode = LINE_OOXX_C;
-            break;
+        case LINE_OOXX_UNICODE:
+            return LINE_OOXX_S;
         case LINE_XOOX:
-            charcode = LINE_XOOX_C;
-            break;
+        case LINE_XOOX_UNICODE:
+            return LINE_XOOX_S;
         case LINE_XXOX:
-            charcode = LINE_XXOX_C;
-            break;
+        case LINE_XXOX_UNICODE:
+            return LINE_XXOX_S;
         case LINE_XXXO:
-            charcode = LINE_XXXO_C;
-            break;
+        case LINE_XXXO_UNICODE:
+            return LINE_XXXO_S;
         case LINE_XOXX:
-            charcode = LINE_XOXX_C;
-            break;
+        case LINE_XOXX_UNICODE:
+            return LINE_XOXX_S;
         case LINE_OXXX:
-            charcode = LINE_OXXX_C;
-            break;
+        case LINE_OXXX_UNICODE:
+            return LINE_OXXX_S;
         case LINE_XXXX:
-            charcode = LINE_XXXX_C;
-            break;
+        case LINE_XXXX_UNICODE:
+            return LINE_XXXX_S;
+        case LINE_XDXO_UNICODE:
+            return LINE_XDXO_S;
+        case LINE_DXOX_UNICODE:
+            return LINE_DXOX_S;
+        case LINE_XOXD_UNICODE:
+            return LINE_XOXD_S;
+        case LINE_OXDX_UNICODE:
+            return LINE_OXDX_S;
         default:
             charcode = ch;
             break;

@@ -1,40 +1,43 @@
 #include "character_functions.h"
 
-#include <algorithm>
-#include <utility>
-
-#include "ammo.h"
+#include "addiction.h"
+#include "item/ammo.h"
 #include "bionics.h"
+#include "game/bodypart.h"
 #include "calendar.h"
-#include "character_martial_arts.h"
 #include "character.h"
+#include "character_martial_arts.h"
 #include "creature.h"
 #include "flag.h"
+#include "game/flag_trait.h"
 #include "game.h"
 #include "handle_liquid.h"
 #include "itype.h"
 #include "iuse_actor.h"
 #include "make_static.h"
+#include "map/map_selector.h"
+#include "map/submap.h"
 #include "map_iterator.h"
-#include "map_selector.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
 #include "output.h"
 #include "player.h"
-#include "ranged.h"
 #include "rng.h"
 #include "skill.h"
-#include "submap.h"
 #include "trap.h"
-#include "uistate.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vehicle_selector.h"
-#include "vpart_position.h"
-#include "weather_gen.h"
-#include "weather.h"
+#include "type_id.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vehicle_selector.h"
+#include "vehicle/vpart_position.h"
+#include "weather/weather.h"
+#include "weather/weather_gen.h"
+
+#include <algorithm>
+#include <string>
+#include <utility>
 
 static const trait_id trait_CHLOROMORPH( "CHLOROMORPH" );
 static const trait_id trait_DEBUG_NODMG( "DEBUG_NODMG" );
@@ -59,6 +62,12 @@ static const trait_flag_str_id trait_flag_PSYCHOPATH( "PSYCHOPATH" );
 static const trait_flag_str_id trait_flag_SAPIOVORE( "SAPIOVORE" );
 static const trait_flag_str_id trait_flag_SPIRITUAL( "SPIRITUAL" );
 
+static const trait_flag_str_id trait_flag_MUTATION_FLIGHT( "MUTATION_FLIGHT" );
+static const trait_flag_str_id trait_flag_FLIGHT_ALWAYS_ACTIVE( "FLIGHT_ALWAYS_ACTIVE" );
+
+const flag_id flag_ALLOWS_FLIGHT( "ALLOWS_FLIGHT" );
+const flag_id flag_ALWAYS_ALLOWS_FLIGHT( "ALWAYS_ALLOWS_FLIGHT" );
+
 static const efftype_id effect_boomered( "boomered" );
 static const efftype_id effect_darkness( "darkness" );
 static const efftype_id effect_meth( "meth" );
@@ -66,11 +75,13 @@ static const efftype_id effect_meth( "meth" );
 static const bionic_id bio_soporific( "bio_soporific" );
 static const bionic_id bio_uncanny_dodge( "bio_uncanny_dodge" );
 
-static const itype_id itype_battery( "battery" );
 static const itype_id itype_UPS( "UPS" );
 
-static const skill_id skill_throw( "throw" );
 
+static const quality_id qual_SLEEP_AID( "SLEEP_AID" );
+
+static const enchantment_value_id ench_val_UNCANNY_DODGE( "UNCANNY_DODGE" );
+static const enchantment_value_id ench_val_SLEEPY( "SLEEPY" );
 namespace character_funcs
 {
 
@@ -107,6 +118,60 @@ void siphon( Character &ch, vehicle &veh, const itype_id &desired_liquid )
     } else {
         veh.drain( desired_liquid, qty );
     }
+}
+
+bool can_noclip( const Character &ch )
+{
+    return ch.has_trait( trait_id( "DEBUG_NOCLIP" ) );
+}
+
+bool can_fly( Character &ch )
+{
+
+    // if the player can noclip, flying is technically a part of that
+    if( can_noclip( ch ) ) {
+        return true;
+    }
+
+    for( const auto &w : ch.worn ) {
+        if( ( w->is_active() && w->has_flag( flag_ALLOWS_FLIGHT ) ) ||
+            w->has_flag( flag_ALWAYS_ALLOWS_FLIGHT ) ) {
+            return true;
+        }
+    }
+
+    Creature *mc = ch.mounted_creature.get();
+    if( mc && mc->has_flag( MF_FLIES ) ) {
+        return true;
+    }
+
+    for( const trait_id &mid : ch.get_mutations() ) {
+        auto it = ch.my_mutations.find( mid->id );
+        if( it != ch.my_mutations.end() ) {
+            if( ( mid->flags.contains( trait_flag_MUTATION_FLIGHT ) && ( can_use_mutation( mid, ch ) &&
+                    it->second.powered ) ) ||  mid->flags.contains( trait_flag_FLIGHT_ALWAYS_ACTIVE ) ) {
+                return true;
+            } else if( ( mid->flags.contains( trait_flag_MUTATION_FLIGHT ) && !can_use_mutation( mid, ch ) &&
+                         it->second.powered ) ) {
+                ch.deactivate_mutation( mid );
+                return false;
+            }
+        }
+    }
+    for( const bionic &bio : *ch.my_bionics ) {
+        if( bio.info().has_flag( flag_id( "BIONIC_FLIGHT" ) ) &&
+            ch.get_power_level() > units::from_kilojoule( 0 ) && bio.powered ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+auto is_driving( const Character &p ) -> bool
+{
+    const optional_vpart_position vp = get_map().veh_at( p.bub_pos() );
+    return vp && vp->vehicle().is_moving() && vp->vehicle().player_in_control( p );
 }
 
 bool is_book_morale_boosted( const Character &ch, const item &book )
@@ -164,10 +229,10 @@ int get_book_fun_for( const Character &ch, const item &book )
 
 float fine_detail_vision_mod( const Character &who )
 {
-    return fine_detail_vision_mod( who, who.pos() );
+    return fine_detail_vision_mod( who, who.bub_pos() );
 }
 
-float fine_detail_vision_mod( const Character &who, const tripoint &p )
+float fine_detail_vision_mod( const Character &who, const tripoint_bub_ms &p )
 {
     if( who.has_effect_with_flag( flag_EFFECT_SUPER_CLAIRVOYANCE )
         || who.has_effect_with_flag( flag_EFFECT_CLAIRVOYANCE )
@@ -183,8 +248,10 @@ float fine_detail_vision_mod( const Character &who, const tripoint &p )
           !who.has_trait( trait_PER_SLIME_OK ) ) ) {
         return 11.0;
     }
-    // Regular NV trait isn't enough to help at all, while Full Night Vision allows reading at a penalty
-    float nvbonus = who.mutation_value( "night_vision_range" ) >= 8 ? 4 : 0;
+    // Previously above 8 added 4 to help night vision reading on mutations
+    // Thusly nearsight help to night vision ratio is 2
+    float nvbonus = who.night_vision_sight_range() / 2;
+
     // Scale linearly as light level approaches LIGHT_AMBIENT_LIT.
     // If we're actually a source of light, assume we can direct it where we need it.
     // Therefore give a hefty bonus relative to ambient light.
@@ -199,21 +266,21 @@ float fine_detail_vision_mod( const Character &who, const tripoint &p )
 
 bool can_see_fine_details( const Character &who )
 {
-    return can_see_fine_details( who, who.pos() );
+    return can_see_fine_details( who, who.bub_pos() );
 }
 
-bool can_see_fine_details( const Character &who, const tripoint &p )
+bool can_see_fine_details( const Character &who, const tripoint_bub_ms &p )
 {
     return fine_detail_vision_mod( who, p ) <= Vision::FINE;
 }
 
-comfort_response_t base_comfort_value( const Character &who, const tripoint &p )
+comfort_response_t base_comfort_value( const Character &who, const tripoint_bub_ms &p )
 {
     // Comfort of sleeping spots is "objective", while sleep_spot( p ) is "subjective"
     // As in the latter also checks for fatigue and other variables while this function
     // only looks at the base comfyness of something. It's still subjective, in a sense,
     // as arachnids who sleep in webs will find most places comfortable for instance.
-    int comfort = 0;
+    float comfort = 0.0;
 
     comfort_response_t comfort_response;
 
@@ -224,10 +291,11 @@ comfort_response_t base_comfort_value( const Character &who, const tripoint &p )
                     ( who.has_trait( trait_WEB_WEAVER ) ) );
     bool in_shell = who.has_active_mutation( trait_SHELL2 );
     bool watersleep = who.has_trait( trait_WATERSLEEP );
+    bool music = who.has_active_item_with_action( "MP3_ON" );
 
     map &here = get_map();
     const optional_vpart_position vp = here.veh_at( p );
-    const maptile tile = here.maptile_at( p );
+    const maptile tile = here.maptile_at( tripoint_bub_ms( p ) );
     const trap &trap_at_pos = tile.get_trap_t();
     const ter_id ter_at_pos = tile.get_ter();
     const furn_id furn_at_pos = tile.get_furn();
@@ -245,9 +313,11 @@ comfort_response_t base_comfort_value( const Character &who, const tripoint &p )
             if( carg ) {
                 const vehicle_stack items = vp->vehicle().get_items( carg->part_index() );
                 for( item *items_it : items ) {
-                    if( items_it->has_flag( STATIC( flag_id( "SLEEP_AID" ) ) ) ) {
-                        // Note: BED + SLEEP_AID = 9 pts, or 1 pt below very_comfortable
-                        comfort += 1 + static_cast<int>( comfort_level::slightly_comfortable );
+                    int sleep_quality = items_it->get_quality( qual_SLEEP_AID );
+                    if( sleep_quality >= 0 ) {
+                        // uncomfortable = -7, neutral = 0, comfortable = 5+, very comfortable = 10
+                        // Note: BED + LEVEL 2 SLEEP_AID = 7 pts, or 3 pt below very_comfortable
+                        comfort += sleep_quality;
                         comfort_response.aid.push_back( items_it );
                     }
                 }
@@ -281,13 +351,42 @@ comfort_response_t base_comfort_value( const Character &who, const tripoint &p )
         if( comfort_response.aid.empty() ) {
             const map_stack items = here.i_at( p );
             for( item *items_it : items ) {
-                if( items_it->has_flag( STATIC( flag_id( "SLEEP_AID" ) ) ) ) {
-                    // Note: BED + SLEEP_AID = 9 pts, or 1 pt below very_comfortable
-                    comfort += 1 + static_cast<int>( comfort_level::slightly_comfortable );
+                int sleep_quality = items_it->get_quality( qual_SLEEP_AID );
+                if( sleep_quality >= 0 ) {
+                    // Note: BED + LEVEL 2 SLEEP_AID = 7 pts, or 3 pt below very_comfortable
+                    comfort += sleep_quality;
                     comfort_response.aid.push_back( items_it );
                 }
             }
         }
+        bool skintight_or_naked = true;
+        for( item *it : who.worn ) {
+            if( !it->has_flag( flag_SKINTIGHT ) && !it->has_flag( flag_OVERSIZE ) ) {
+                skintight_or_naked = false;
+            }
+
+            // check wearing bonus (sleep aid clothing is worth double when worn, similar to snuggling)
+            int sleep_quality = it->get_quality( qual_SLEEP_AID );
+            if( sleep_quality >= 0 ) {
+                comfort += sleep_quality;
+                comfort_response.aid.push_back( it );
+            }
+        }
+
+        // bonus if player is wearing only skintight clothing (pajamas/boxers), oversized clothing (big hoodies, blankets, etc) or naked
+        if( skintight_or_naked ) {
+            comfort += 1;
+        }
+
+        // bonus if player is snuggling with a specific item
+        for( item *it : who.wielded_items() ) {
+            if( it->has_quality( qual_SLEEP_AID ) ) {
+                // don't add to the aid array, because we print special mesage here
+                comfort += it->get_quality( qual_SLEEP_AID ) * 2;
+                comfort_response.aid.push_back( it );
+            }
+        }
+
         if( fungaloid_cosplay && here.has_flag_ter_or_furn( "FUNGUS", p ) ) {
             comfort += static_cast<int>( comfort_level::very_comfortable );
         } else if( watersleep && here.has_flag_ter( "SWIMMABLE", p ) ) {
@@ -321,14 +420,17 @@ comfort_response_t base_comfort_value( const Character &who, const tripoint &p )
             comfort = static_cast<int>( comfort_level::impossible );
         }
     }
-
-    if( comfort > static_cast<int>( comfort_level::comfortable ) ) {
+    // If you are listening to music, give a small buff to comfort
+    if( music ) {
+        comfort += 2;
+    }
+    if( comfort >= static_cast<int>( comfort_level::very_comfortable ) ) {
         comfort_response.level = comfort_level::very_comfortable;
-    } else if( comfort > static_cast<int>( comfort_level::slightly_comfortable ) ) {
+    } else if( comfort >= static_cast<int>( comfort_level::comfortable ) ) {
         comfort_response.level = comfort_level::comfortable;
-    } else if( comfort > static_cast<int>( comfort_level::neutral ) ) {
+    } else if( comfort >= static_cast<int>( comfort_level::slightly_comfortable ) ) {
         comfort_response.level = comfort_level::slightly_comfortable;
-    } else if( comfort == static_cast<int>( comfort_level::neutral ) ) {
+    } else if( comfort >= static_cast<int>( comfort_level::neutral ) ) {
         comfort_response.level = comfort_level::neutral;
     } else {
         comfort_response.level = comfort_level::uncomfortable;
@@ -336,7 +438,7 @@ comfort_response_t base_comfort_value( const Character &who, const tripoint &p )
     return comfort_response;
 }
 
-int rate_sleep_spot( const Character &who, const tripoint &p )
+int rate_sleep_spot( const Character &who, const tripoint_bub_ms &p )
 {
     const int current_stim = who.get_stim();
     const comfort_response_t comfort_info = base_comfort_value( who, p );
@@ -347,24 +449,15 @@ int rate_sleep_spot( const Character &who, const tripoint &p )
     int sleepy = static_cast<int>( comfort_info.level );
     bool watersleep = who.has_trait( trait_WATERSLEEP );
 
-    if( who.has_addiction( add_type::SLEEP ) ) {
+    if( who.has_addiction( addiction_id_from_legacy( add_type::SLEEP ) ) ) {
         sleepy -= 4;
     }
     if( who.has_trait( trait_INSOMNIA ) ) {
         // 12.5 points is the difference between "tired" and "dead tired"
         sleepy -= 12;
     }
-    if( who.has_trait( trait_EASYSLEEPER ) ) {
-        // Low fatigue (being rested) has a much stronger effect than high fatigue
-        // so it's OK for the value to be that much higher
-        sleepy += 40;
-    }
     if( who.has_active_bionic( bio_soporific ) ) {
         sleepy += 30;
-    }
-    if( who.has_trait( trait_EASYSLEEPER2 ) ) {
-        // At this point, the only limit to sleep is tiredness
-        sleepy += 100;
     }
     if( watersleep && get_map().has_flag_ter( "SWIMMABLE", p ) ) {
         sleepy += 10; //comfy water!
@@ -383,6 +476,7 @@ int rate_sleep_spot( const Character &who, const tripoint &p )
         sleepy -= current_stim;
     }
 
+    sleepy += who.bonus_from_enchantments( sleepy, ench_val_SLEEPY );
     return sleepy;
 }
 
@@ -408,7 +502,7 @@ bool roll_can_sleep( Character &who )
     }
     who.last_sleep_check = now;
 
-    int sleepy = character_funcs::rate_sleep_spot( who, who.pos() );
+    int sleepy = character_funcs::rate_sleep_spot( who, who.bub_pos() );
     sleepy += rng( -8, 8 );
     bool result = sleepy > 0;
 
@@ -607,11 +701,23 @@ bool try_wield_contents( Character &who, item &container, item *internal_item, b
 
 bool try_uncanny_dodge( Character &who )
 {
-    const units::energy trigger_cost = bio_uncanny_dodge->power_trigger;
-    if( who.get_power_level() < trigger_cost || !who.has_active_bionic( bio_uncanny_dodge ) ) {
+    if( who.has_active_bionic( bio_uncanny_dodge ) ) {
+        const units::energy trigger_cost = bio_uncanny_dodge->power_trigger;
+        if( who.get_power_level() < trigger_cost ) {
+            return false;
+        }
+        who.mod_power_level( -trigger_cost );
+    } else if( who.get_stamina() > 100 ) {
+        float ench_chance = who.bonus_from_enchantments( 0.0, ench_val_UNCANNY_DODGE );
+        if( ench_chance < rng( 0, 100 ) ) {
+            return false;
+        }
+        // NOTE: Potential improvement, allow lua hook to burn resources
+        who.mod_stamina( -100 );
+    } else {
         return false;
     }
-    who.mod_power_level( -trigger_cost );
+
     bool is_u = who.is_avatar();
     bool seen = is_u || get_player_character().sees( who );
     // If successful, dodge for free. If we already burned bonus dodges this turn then get_dodge fails and we're overwhelmed.
@@ -642,13 +748,13 @@ bool try_uncanny_dodge( Character &who )
     }
 }
 
-std::optional<tripoint> pick_safe_adjacent_tile( const Character &who )
+std::optional<tripoint_bub_ms> pick_safe_adjacent_tile( const Character &who )
 {
-    std::vector<tripoint> ret;
+    std::vector<tripoint_bub_ms> ret;
     int dangerous_fields = 0;
     map &here = get_map();
-    for( const tripoint &p : here.points_in_radius( who.pos(), 1 ) ) {
-        if( p == who.pos() ) {
+    for( const tripoint_bub_ms &p : here.points_in_radius( who.bub_pos(), 1 ) ) {
+        if( p == who.bub_pos() ) {
             // Don't consider player position
             continue;
         }
@@ -665,7 +771,7 @@ std::optional<tripoint> pick_safe_adjacent_tile( const Character &who )
                 }
             }
 
-            if( dangerous_fields == 0 && ! get_map().obstructed_by_vehicle_rotation( who.pos(), p ) ) {
+            if( dangerous_fields == 0 && ! get_map().obstructed_by_vehicle_rotation( who.bub_pos(), p ) ) {
                 ret.push_back( p );
             }
         }
@@ -698,14 +804,14 @@ std::vector<npc *> get_crafting_helpers( const Character &who, int max )
         return {};
     }
     int n = 0;
-    return g->get_npcs_if( [&]( const npc & guy ) {
+    return g->get_npcs_if( [&]( const npc & npc_ ) {
         // NPCs can help craft if awake, taking orders, within pickup range and have clear path
         if( max > 0 && n >= max ) {
             return false;
         }
-        bool ok = !guy.in_sleep_state() && guy.is_obeying( who ) &&
-                  rl_dist( guy.pos(), who.pos() ) < PICKUP_RANGE &&
-                  get_map().clear_path( who.pos(), guy.pos(), PICKUP_RANGE, 1, 100 );
+        bool ok = !npc_.in_sleep_state() && npc_.is_obeying( who ) &&
+                  rl_dist( npc_.bub_pos(), who.bub_pos() ) < PICKUP_RANGE &&
+                  get_map().clear_path( who.bub_pos(), npc_.bub_pos(), PICKUP_RANGE, 1, 100 );
         if( ok ) {
             n += 1;
         }
@@ -743,368 +849,8 @@ bool can_lift_with_helpers( const Character &who, int lift_required )
     return get_lift_strength_with_helpers( who ) >= lift_required;
 }
 
-bool list_ammo( const Character &who, item &base, std::vector<item_reload_option> &ammo_list,
-                bool include_empty_mags, bool include_potential )
-{
-    auto opts = base.gunmods();
-    opts.push_back( &base );
 
-    if( base.magazine_current() ) {
-        opts.push_back( base.magazine_current() );
-    }
 
-    for( const auto mod : base.gunmods() ) {
-        if( mod->magazine_current() ) {
-            opts.push_back( mod->magazine_current() );
-        }
-    }
-
-    bool ammo_match_found = false;
-    int ammo_search_range = who.is_mounted() ? -1 : 1;
-    for( item *e : opts ) {
-        for( item *ammo : find_ammo_items_or_mags( who, *e, include_empty_mags,
-                ammo_search_range ) ) {
-            // don't try to unload frozen liquids
-            if( ammo->is_watertight_container() && ammo->contents_made_of( SOLID ) ) {
-                continue;
-            }
-            auto id = ( ammo->is_ammo_container() || ammo->is_container() )
-                      ? ammo->contents.front().typeId()
-                      : ammo->typeId();
-            const bool can_reload_with = e->can_reload_with( id );
-            if( can_reload_with ) {
-                // Skip if is magazine inside gun/mod, but gun/mod can't fire it (e.g 300 Blackout on STANAG on AR-15)
-                if( e->is_magazine() && e->parent_item() ) {
-                    auto ammo_type = ( ammo->is_ammo_container() || ammo->is_container() )
-                                     ? ammo->contents.front().ammo_type()
-                                     : ammo->ammo_type();
-                    const std::set<ammotype> &supported_ammo = e->parent_item()->ammo_types();
-                    const bool gun_supports = std::ranges::any_of( supported_ammo, [&]( const ammotype & at ) {
-                        return at == ammo_type;
-                    } );
-                    if( !gun_supports ) {
-                        continue;
-                    }
-                }
-                // Speedloaders require an empty target.
-                if( include_potential || !ammo->has_flag( flag_SPEEDLOADER ) || e->ammo_remaining() < 1 ) {
-                    ammo_match_found = true;
-                }
-            }
-            if( ( include_potential && can_reload_with )
-                || who.as_player()->can_reload( *e, id ) || e->has_flag( flag_RELOAD_AND_SHOOT ) ) {
-                ammo_list.emplace_back( who.as_player(), e, &base, *ammo );
-            }
-        }
-    }
-    return ammo_match_found;
-}
-
-item_reload_option select_ammo( const Character &who, item &base,
-                                std::vector<item_reload_option> opts )
-{
-    if( opts.empty() ) {
-        who.add_msg_if_player( m_info, _( "Never mind." ) );
-        return item_reload_option();
-    }
-
-    if( who.is_npc() ) {
-        return opts[ 0 ];
-    }
-
-    uilist menu;
-    menu.text = string_format( base.is_watertight_container() ? _( "Refill %s" ) :
-                               base.has_flag( flag_RELOAD_AND_SHOOT ) ? _( "Select ammo for %s" ) : _( "Reload %s" ),
-                               base.tname() );
-
-    // Construct item names
-    std::vector<std::string> names;
-    std::ranges::transform( opts,
-    std::back_inserter( names ), [&]( const item_reload_option & e ) {
-        const auto ammo_color = [&]( const std::string & name ) {
-            return base.is_gun() && e.ammo->ammo_data() &&
-                   !base.ammo_types().contains( e.ammo->ammo_data()->ammo->type ) ?
-                   colorize( name, c_dark_gray ) : name;
-        };
-        if( e.ammo->is_magazine() && e.ammo->ammo_data() ) {
-            if( e.ammo->ammo_current() == itype_battery ) {
-                // This battery ammo is not a real object that can be recovered but pseudo-object that represents charge
-                //~ battery storage (charges)
-                return string_format( pgettext( "magazine", "%1$s (%2$d)" ), e.ammo->type_name(),
-                                      e.ammo->ammo_remaining() );
-            } else {
-                //~ magazine with ammo (count)
-                return ammo_color( string_format( pgettext( "magazine", "%1$s with %2$s (%3$d)" ),
-                                                  e.ammo->type_name(), e.ammo->ammo_data()->nname( e.ammo->ammo_remaining() ),
-                                                  e.ammo->ammo_remaining() ) );
-            }
-        } else if( e.ammo->is_watertight_container() ||
-                   ( e.ammo->is_ammo_container() && who.is_worn( *e.ammo ) ) ) {
-            // worn ammo containers should be named by their contents with their location also updated below
-            return e.ammo->contents.front().display_name();
-        } else {
-            return ammo_color( ( who.ammo_location &&
-                                 who.ammo_location == e.ammo ? "* " : "" ) + e.ammo->display_name() );
-        }
-    } );
-
-    // Get location descriptions
-    std::vector<std::string> where;
-    std::ranges::transform( opts,
-    std::back_inserter( where ), [&]( const item_reload_option & e ) {
-        bool is_ammo_container = e.ammo->is_ammo_container();
-        if( is_ammo_container || e.ammo->is_container() ) {
-            if( is_ammo_container && who.is_worn( *e.ammo ) ) {
-                return e.ammo->type_name();
-            }
-            return string_format( _( "%s, %s" ), e.ammo->type_name(),
-                                  e.ammo->describe_location( who.as_player() ) );
-        }
-        return e.ammo->describe_location( who.as_player() );
-    } );
-
-    // Pads elements to match longest member and return length
-    auto pad = []( std::vector<std::string> &vec, int n, int t ) -> int {
-        for( const auto &e : vec )
-        {
-            n = std::max( n, utf8_width( e, true ) + t );
-        }
-        for( auto &e : vec )
-        {
-            e += std::string( n - utf8_width( e, true ), ' ' );
-        }
-        return n;
-    };
-
-    // Pad the first column including 4 trailing spaces
-    int w = pad( names, utf8_width( menu.text, true ), 6 );
-    menu.text.insert( 0, 2, ' ' ); // add space for UI hotkeys
-    menu.text += std::string( w + 2 - utf8_width( menu.text, true ), ' ' );
-
-    // Pad the location similarly (excludes leading "| " and trailing " ")
-    w = pad( where, utf8_width( _( "| Location " ) ) - 3, 6 );
-    menu.text += _( "| Location " );
-    menu.text += std::string( w + 3 - utf8_width( _( "| Location " ) ), ' ' );
-
-    menu.text += _( "| Amount  " );
-    menu.text += _( "| Moves   " );
-
-    // We only show ammo statistics for guns and magazines
-    if( base.is_gun() || base.is_magazine() ) {
-        menu.text += _( "| Damage   | Pierce   " );
-    }
-
-    auto draw_row = [&]( int idx ) {
-        const auto &sel = opts[ idx ];
-        std::string row = string_format( "%s| %s |", names[ idx ], where[ idx ] );
-        row += string_format( ( sel.ammo->is_ammo() ||
-                                sel.ammo->is_ammo_container() ) ? " %-7d |" : "         |", sel.qty() );
-        row += string_format( " %-7d ", sel.moves() );
-
-        if( base.is_gun() || base.is_magazine() ) {
-            const itype *ammo = sel.ammo->is_ammo_container() ? sel.ammo->contents.front().ammo_data() :
-                                sel.ammo->ammo_data();
-            if( ammo ) {
-                const damage_instance &dam = ammo->ammo->damage;
-                const damage_unit &du = dam.damage_units.front();
-                if( du.damage_multiplier != 1.0f ) {
-                    float dam_amt = du.amount;
-                    row += string_format( "| %-3d*%3d%% ", static_cast<int>( dam_amt ),
-                                          clamp( static_cast<int>( du.damage_multiplier * 100 ), 0, 999 ) );
-                } else {
-                    float throw_amt = 0;
-                    if( base.gun_skill() == skill_throw ) {
-                        item &tmp = *item::spawn_temporary( item( ammo ) );
-                        throw_amt += ranged::throw_damage( tmp,
-                                                           who.get_skill_level( skill_throw ),
-                                                           who.get_str() );
-                    }
-                    float dam_amt = std::max( dam.total_damage(), throw_amt );
-                    row += string_format( "| %-8d ", static_cast<int>( dam_amt ) );
-                }
-                if( du.res_mult != 1.0f ) {
-                    row += string_format( "| %-3d/%3d%%",
-                                          static_cast<int>( du.res_pen ), static_cast<int>( 100 * du.res_mult ) );
-                } else {
-                    row += string_format( "| %-8d", static_cast<int>( du.res_pen ) );
-                }
-            } else {
-                row += "|          |          ";
-            }
-        }
-        return row;
-    };
-
-    const ammotype base_ammotype( base.ammo_default().str() );
-    itype_id last = uistate.lastreload[ base_ammotype ];
-    // We keep the last key so that pressing the key twice (for example, r-r for reload)
-    // will always pick the first option on the list.
-    int last_key = inp_mngr.get_previously_pressed_key();
-    bool last_key_bound = false;
-    // This is the entry that has out default
-    int default_to = 0;
-
-    // If last_key is RETURN, don't use that to override hotkey
-    if( last_key == '\n' ) {
-        last_key_bound = true;
-        default_to = -1;
-    }
-
-    for( auto i = 0; i < static_cast<int>( opts.size() ); ++i ) {
-        const item &ammo = opts[ i ].ammo->is_ammo_container() ? opts[ i ].ammo->contents.front() :
-                           *opts[ i ].ammo;
-
-        char hotkey = -1;
-        if( who.has_item( ammo ) ) {
-            // if ammo in player possession and either it or any container has a valid invlet use this
-            if( ammo.invlet ) {
-                hotkey = ammo.invlet;
-            } else {
-                for( const auto obj : who.parents( ammo ) ) {
-                    if( obj->invlet ) {
-                        hotkey = obj->invlet;
-                        break;
-                    }
-                }
-            }
-        }
-        if( last == ammo.typeId() ) {
-            if( !last_key_bound && hotkey == -1 ) {
-                // If this is the first occurrence of the most recently used type of ammo and the hotkey
-                // was not already set above then set it to the keypress that opened this prompt
-                hotkey = last_key;
-                last_key_bound = true;
-            }
-            if( !last_key_bound ) {
-                // Pressing the last key defaults to the first entry of compatible type
-                default_to = i;
-                last_key_bound = true;
-            }
-        }
-        if( hotkey == last_key ) {
-            last_key_bound = true;
-            // Prevent the default from being used: key is bound to something already
-            default_to = -1;
-        }
-
-        menu.addentry( i, true, hotkey, draw_row( i ) );
-    }
-
-    struct reload_callback : public uilist_callback {
-        public:
-            std::vector<item_reload_option> &opts;
-            const std::function<std::string( int )> draw_row;
-            int last_key;
-            const int default_to;
-            const bool can_partial_reload;
-
-            reload_callback( std::vector<item_reload_option> &_opts,
-                             std::function<std::string( int )> _draw_row,
-                             int _last_key, int _default_to, bool _can_partial_reload ) :
-                opts( _opts ), draw_row( std::move( _draw_row ) ),
-                last_key( _last_key ), default_to( _default_to ),
-                can_partial_reload( _can_partial_reload )
-            {}
-
-            bool key( const input_context &, const input_event &event, int idx, uilist *menu ) override {
-                auto cur_key = event.get_first_input();
-                if( default_to != -1 && cur_key == last_key ) {
-                    // Select the first entry on the list
-                    menu->ret = default_to;
-                    return true;
-                }
-                if( idx < 0 || idx >= static_cast<int>( opts.size() ) ) {
-                    return false;
-                }
-                auto &sel = opts[ idx ];
-                switch( cur_key ) {
-                    case KEY_LEFT:
-                        if( can_partial_reload ) {
-                            sel.qty( sel.qty() - 1 );
-                            menu->entries[ idx ].txt = draw_row( idx );
-                        }
-                        return true;
-
-                    case KEY_RIGHT:
-                        if( can_partial_reload ) {
-                            sel.qty( sel.qty() + 1 );
-                            menu->entries[ idx ].txt = draw_row( idx );
-                        }
-                        return true;
-                }
-                return false;
-            }
-    } cb( opts, draw_row, last_key, default_to, !base.has_flag( flag_RELOAD_ONE ) );
-    menu.callback = &cb;
-
-    menu.query();
-    if( menu.ret < 0 || static_cast<size_t>( menu.ret ) >= opts.size() ) {
-        who.add_msg_if_player( m_info, _( "Never mind." ) );
-        return item_reload_option();
-    }
-
-    const item *sel = opts[ menu.ret ].ammo;
-    uistate.lastreload[ ammotype( base.ammo_default().str() ) ] = sel->is_ammo_container() ?
-            sel->contents.front().typeId() :
-            sel->typeId();
-    return opts[ menu.ret ];
-}
-
-item_reload_option select_ammo( const Character &who, item &base, bool prompt,
-                                bool include_empty_mags, bool include_potential )
-{
-    std::vector<item_reload_option> ammo_list;
-    const bool ammo_match_found = list_ammo( who, base, ammo_list, include_empty_mags,
-                                  include_potential );
-
-    if( ammo_list.empty() && !base.is_holster() ) {
-        if( !who.is_npc() ) {
-            if( !base.is_magazine() && !base.magazine_integral() && !base.magazine_current() ) {
-                who.add_msg_if_player( m_info, _( "You need a compatible magazine to reload the %s!" ),
-                                       base.tname() );
-
-            } else if( ammo_match_found ) {
-                who.add_msg_if_player( m_info, _( "Nothing to reload!" ) );
-            } else {
-                std::string name;
-                if( base.ammo_data() ) {
-                    name = base.ammo_data()->nname( 1 );
-                } else if( base.is_watertight_container() ) {
-                    name = base.is_container_empty() ? "liquid" : base.contents.front().tname();
-                } else {
-                    name = enumerate_as_string( base.ammo_types().begin(),
-                    base.ammo_types().end(), []( const ammotype & at ) {
-                        return at->name();
-                    }, enumeration_conjunction::none );
-                }
-                who.add_msg_if_player( m_info, _( "You don't have any %s to reload your %s!" ),
-                                       name, base.tname() );
-            }
-        }
-        return item_reload_option();
-    }
-
-    // sort in order of move cost (ascending), then remaining ammo (descending) with empty magazines always last
-    std::ranges::stable_sort( ammo_list, []( const item_reload_option & lhs,
-    const item_reload_option & rhs ) {
-        return lhs.ammo->ammo_remaining() > rhs.ammo->ammo_remaining();
-    } );
-    std::ranges::stable_sort( ammo_list, []( const item_reload_option & lhs,
-    const item_reload_option & rhs ) {
-        return lhs.moves() < rhs.moves();
-    } );
-    std::ranges::stable_sort( ammo_list, []( const item_reload_option & lhs,
-    const item_reload_option & rhs ) {
-        return ( lhs.ammo->ammo_remaining() != 0 ) > ( rhs.ammo->ammo_remaining() != 0 );
-    } );
-
-    if( !prompt && ammo_list.size() == 1 ) {
-        // unconditionally suppress the prompt if there's only one option
-        return ammo_list[ 0 ];
-    }
-
-    return select_ammo( who, base, std::move( ammo_list ) );
-}
 
 std::vector<item *> get_ammo_items( const Character &who, const ammotype &at )
 {
@@ -1116,7 +862,7 @@ std::vector<item *> get_ammo_items( const Character &who, const ammotype &at )
 template <typename T, typename Output>
 void find_ammo_helper( T &src, const item &obj, bool empty, Output out, bool nested )
 {
-    if( obj.is_watertight_container() ) {
+    if( obj.is_container() ) {
         if( !obj.is_container_empty() ) {
             auto contents_id = obj.contents.front().typeId();
 
@@ -1130,13 +876,19 @@ void find_ammo_helper( T &src, const item &obj, bool empty, Output out, bool nes
                 if( node->is_container() && !node->is_container_empty() &&
                     node->contents.front().typeId() == contents_id ) {
                     out = node;
+                } else if( !node->is_container() && !node->is_in_container() && node->made_of( SOLID ) &&
+                           node->typeId() == contents_id ) {
+                    out = node;
                 }
                 return nested ? VisitResponse::NEXT : VisitResponse::SKIP;
             } );
         } else {
-            // Look for containers with any liquid
+            // Look for any contents we can hold, exclude stackable generics
             src.visit_items( [&nested, &out]( item * node ) {
-                if( node->is_container() && node->contents_made_of( LIQUID ) ) {
+                if( ( node->is_watertight_container() && node->contents_made_of( LIQUID ) ) ||
+                    ( !node->is_in_container() && ( node->is_ammo() || node->is_comestible() ) &&
+                      node->made_of( SOLID ) ) ||
+                    ( node->is_container() && node->contents_made_of( SOLID ) ) ) {
                     out = node;
                 }
                 return nested ? VisitResponse::NEXT : VisitResponse::SKIP;
@@ -1217,10 +969,10 @@ std::vector<item *> find_ammo_items_or_mags( const Character &who, const item &o
     find_ammo_helper( const_cast<Character &>( who ), obj, empty, std::back_inserter( res ), true );
 
     if( radius >= 0 ) {
-        for( auto &cursor : map_selector( who.pos(), radius ) ) {
+        for( auto &cursor : map_selector( who.bub_pos(), radius ) ) {
             find_ammo_helper( cursor, obj, empty, std::back_inserter( res ), false );
         }
-        for( auto &cursor : vehicle_selector( who.pos(), radius ) ) {
+        for( auto &cursor : vehicle_selector( who.bub_pos(), radius ) ) {
             find_ammo_helper( cursor, obj, empty, std::back_inserter( res ), false );
         }
     }
@@ -1325,6 +1077,12 @@ float Vision::parse( std::string input )
     }
     debugmsg( "Unknown value %s", input );
     return PERFECT;
+}
+
+/// Returns true if the character has a bionic listed in the entered bionic id's available_upgrades field
+auto has_upgraded_bionic( const Character &c, const bionic_id &b ) -> bool
+{
+    return std::ranges::any_of( b->available_upgrades, [&]( const auto & bio ) { return c.has_bionic( bio ); } );
 }
 
 } // namespace character_funcs

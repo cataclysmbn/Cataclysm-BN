@@ -1,17 +1,5 @@
 #include "main_menu.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <exception>
-#include <functional>
-#include <istream>
-#include <memory>
-#include <ctime>
-#include <optional>
-
 #include "auto_pickup.h"
 #include "avatar.h"
 #include "cata_utility.h"
@@ -25,33 +13,44 @@
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "gamemode.h"
+#include "game_info.h"
+#include "game/gamemode.h"
 #include "get_version.h"
 #include "help.h"
 #include "loading_ui.h"
-#include "mapbuffer.h"
-#include "mapsharing.h"
+#include "map/mapbuffer.h"
+#include "utils/mapsharing.h"
 #include "messages.h"
 #include "newcharacter.h"
 #include "options.h"
 #include "output.h"
-#include "overmapbuffer.h"
-#include "path_info.h"
+#include "overmap/overmapbuffer.h"
+#include "utils/path_info.h"
 #include "pldata.h"
 #include "popup.h"
 #include "safemode_ui.h"
 #include "scenario.h"
 #include "sdlsound.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "text_snippets.h"
 #include "translations.h"
-#include "ui_manager.h"
 #include "ui.h"
-#include "wcwidth.h"
+#include "ui_manager.h"
+#include "utils/wcwidth.h"
 #include "worldfactory.h"
-#include "game_info.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <exception>
+#include <functional>
+#include <istream>
+#include <memory>
+#include <optional>
 enum class main_menu_opts : int {
     MOTD = 0,
     NEWCHAR = 1,
@@ -68,6 +67,12 @@ static int getopt( main_menu_opts o )
 {
     return static_cast<int>( o );
 }
+
+namespace
+{
+point prev_submenu_top_left;
+point prev_submenu_size;
+} // namespace
 
 void main_menu::on_move() const
 {
@@ -137,14 +142,9 @@ std::vector<int> main_menu::print_menu_items( const catacurses::window &w_in,
         }
         ret.push_back( utf8_width_notags( text.c_str() ) );
 
-        nc_color menu_item_color { menu_item_default_color_ };
-        nc_color shortcut_color { shortcut_character_default_color_ };
-        if( iSel == i ) {
-            menu_item_color = hilite( menu_item_color );
-            shortcut_color  = hilite( shortcut_color );
-        }
-        std::string temp = shortcut_text( shortcut_color, vItems[i] );
-        text += string_format( "[%s]", colorize( temp, menu_item_color ) );
+        std::string temp = shortcut_text( iSel == i ? hilite( c_yellow ) : c_yellow, vItems[i] );
+        text += string_format( "[%s]", colorize( temp,
+                               iSel == i ? hilite( c_light_gray ) : c_light_gray ) );
     }
 
     int text_width = utf8_width_notags( text.c_str() );
@@ -228,12 +228,6 @@ void main_menu::display_sub_menu( int sel, const point &bottom_left, int sel_lin
                 int savegames_count = world->world_saves.size();
                 nc_color clr = c_white;
                 std::string txt = all_worldnames[i];
-                if( world->needs_lua() && !cata::has_lua() ) {
-                    clr = c_light_gray;
-                    txt += " - ";
-                    //~ Marker for worlds that need Lua in game builds without Lua
-                    txt += _( "Needs Lua!" );
-                }
                 if( all_worldnames[i] == "TUTORIAL" || all_worldnames[i] == "DEFENSE" ) {
                     clr = c_light_cyan;
                 }
@@ -256,18 +250,42 @@ void main_menu::display_sub_menu( int sel, const point &bottom_left, int sel_lin
         return;
     }
 
-    const point top_left( bottom_left + point( 0, -( sub_opts.size() + 1 ) ) );
-    catacurses::window w_sub = catacurses::newwin( sub_opts.size() + 2, xlen + 4, top_left );
+    const auto max_visible = std::max( 0, bottom_left.y - 1 );
+    if( max_visible == 0 ) {
+        return;
+    }
+
+    const auto visible_count = std::min<int>( static_cast<int>( sub_opts.size() ), max_visible );
+
+    const auto start = std::clamp(
+                           std::max( 0, sel2 - visible_count + 1 ),
+                           0,
+                           static_cast<int>( sub_opts.size() ) - visible_count
+                       );
+    const auto win_width = std::min( xlen + 4, TERMX );
+    const auto content_width = win_width - 2;
+
+    auto top_left = bottom_left + point( 0, -( visible_count + 1 ) );
+    top_left.x = clamp( top_left.x, 0, TERMX - win_width );
+
+    prev_submenu_top_left = top_left;
+    prev_submenu_size = point( win_width, visible_count + 2 );
+
+    auto w_sub = catacurses::newwin( visible_count + 2, win_width, top_left );
     werase( w_sub );
     draw_border( w_sub, c_light_gray );
-    for( int y = 0; static_cast<size_t>( y ) < sub_opts.size(); y++ ) {
-        std::string opt = ( sel2 == y ? "» " : "  " ) + sub_opts[y];
-        int padding = ( xlen + 2 ) - utf8_width( opt, true );
-        opt.append( padding, ' ' );
-        nc_color clr = sel2 == y ? hilite( c_light_gray ) : c_light_gray;
-        trim_and_print( w_sub, point( 1, y + 1 ), xlen + 2, clr, opt );
-        inclusive_rectangle<point> rec( top_left + point( 1, y + 1 ), top_left + point( xlen + 2, y + 1 ) );
-        main_menu_sub_button_map.emplace_back( rec, std::pair<int, int> { sel, y } );
+
+    for( int y = 0; y < visible_count; y++ ) {
+        const auto opt_index = start + y;
+        auto opt = ( sel2 == opt_index ? "» " : "  " ) + sub_opts[opt_index];
+        const auto padding = content_width - utf8_width( opt, true );
+        if( padding > 0 ) {
+            opt.append( padding, ' ' );
+        }
+        const auto color = sel2 == opt_index ? hilite( c_light_gray ) : c_light_gray;
+        trim_and_print( w_sub, point( 1, y + 1 ), content_width, color, opt );
+        auto rec = inclusive_rectangle<point> { top_left + point( 1, y + 1 ), top_left + point( content_width, y + 1 ) };
+        main_menu_sub_button_map.emplace_back( rec, std::pair<int, int> { sel, opt_index } );
     }
     wnoutrefresh( w_sub );
 }
@@ -276,6 +294,24 @@ void main_menu::print_menu( const catacurses::window &w_open, int iSel, const po
                             int sel_line )
 {
     main_menu_button_map.clear();
+
+    // If a submenu was drawn on a previous frame, clear it *before* drawing the main menu.
+    // This ensures the title/logo background is repainted instead of leaving a black rectangle.
+    if( prev_submenu_size.x > 0 && prev_submenu_size.y > 0 ) {
+        point tl = prev_submenu_top_left;
+        tl.x = clamp( tl.x, 0, TERMX - 1 );
+        tl.y = clamp( tl.y, 0, TERMY - 1 );
+
+        const int w = clamp( prev_submenu_size.x, 0, TERMX - tl.x );
+        const int h = clamp( prev_submenu_size.y, 0, TERMY - tl.y );
+        if( w > 0 && h > 0 ) {
+            auto w_clear = catacurses::newwin( h, w, tl );
+            werase( w_clear );
+            wnoutrefresh( w_clear );
+        }
+        prev_submenu_top_left = point_zero;
+        prev_submenu_size = point_zero;
+    }
 
     // Clear Lines
     werase( w_open );
@@ -364,7 +400,6 @@ void main_menu::print_menu( const catacurses::window &w_open, int iSel, const po
     const point p_offset( catacurses::getbegx( w_open ), catacurses::getbegy( w_open ) );
 
     display_sub_menu( iSel, p_offset + point( offsets[iSel], offset.y - 3 ), sel_line );
-
 }
 
 std::vector<std::string> main_menu::load_file( const std::string &path,
@@ -587,6 +622,11 @@ bool main_menu::opening_screen()
         return false;
     }
 
+    if( !assure_dir_exist( PATH_INFO::user_moddir() ) ) {
+        popup( _( "Unable to make user mods directory.  Check permissions." ) );
+        return false;
+    }
+
     if( !assure_dir_exist( PATH_INFO::savedir() ) ) {
         popup( _( "Unable to make save directory.  Check permissions." ) );
         return false;
@@ -635,8 +675,6 @@ bool main_menu::opening_screen()
     ctxt.register_action( "PAGE_UP" );
     ctxt.register_action( "PAGE_DOWN" );
     ctxt.register_action( "CONFIRM" );
-    ctxt.register_action( "MOUSE_MOVE" );
-    ctxt.register_action( "MOUSE_LEFT_DOWN" );
     ctxt.register_action( "QUIT" );
 
     // for the menu shortcuts
@@ -650,7 +688,7 @@ bool main_menu::opening_screen()
 
     // Make [Load Game] the default cursor position if there's game save available
     if( !world_generator->all_worldnames().empty() ) {
-        activated_menu_item_ = getopt( main_menu_opts::LOADCHAR );
+        sel1 = getopt( main_menu_opts::LOADCHAR );
         sel2 = world_generator->get_world_index( world_generator->last_world_name );
     }
 
@@ -658,7 +696,7 @@ bool main_menu::opening_screen()
 
     ui_adaptor ui;
     ui.on_redraw( [&]( const ui_adaptor & ) {
-        print_menu( w_open, activated_menu_item_, menu_offset, sel_line );
+        print_menu( w_open, sel1, menu_offset, sel_line );
     } );
     ui.on_screen_resize( [this]( ui_adaptor & ui ) {
         init_windows();
@@ -668,12 +706,7 @@ bool main_menu::opening_screen()
 
     bool start_new = false;
     while( !start ) {
-        if( !skip_next_redraw_ ) {
-            ui_manager::redraw();
-        } else {
-            // reset redraw flag
-            skip_next_redraw_ = false;
-        }
+        ui_manager::redraw();
         // Refresh in case player created new world or deleted old world
         // Since this is an index for a mutable array, it should always be regenerated instead of modified.
         const size_t last_world_pos = world_generator->get_world_index( world_generator->last_world_name );
@@ -683,8 +716,8 @@ bool main_menu::opening_screen()
         // check automatic menu shortcuts
         for( int i = 0; static_cast<size_t>( i ) < vMenuHotkeys.size(); ++i ) {
             for( const std::string &hotkey : vMenuHotkeys[i] ) {
-                if( sInput.text == hotkey && activated_menu_item_ != i ) {
-                    activated_menu_item_ = i;
+                if( sInput.text == hotkey && sel1 != i ) {
+                    sel1 = i;
                     sel2 = i == getopt( main_menu_opts::LOADCHAR ) ? last_world_pos : 0;
                     sel_line = 0;
                     if( i == getopt( main_menu_opts::HELP ) ) {
@@ -695,7 +728,7 @@ bool main_menu::opening_screen()
                 }
             }
         }
-        if( activated_menu_item_ == getopt( main_menu_opts::SETTINGS ) ) {
+        if( sel1 == getopt( main_menu_opts::SETTINGS ) ) {
             for( int i = 0; static_cast<size_t>( i ) < vSettingsSubItems.size(); ++i ) {
                 for( const std::string &hotkey : vSettingsHotkeys[i] ) {
                     if( sInput.text == hotkey ) {
@@ -705,65 +738,13 @@ bool main_menu::opening_screen()
                 }
             }
         }
-        if( activated_menu_item_ == getopt( main_menu_opts::NEWCHAR ) ) {
+        if( sel1 == getopt( main_menu_opts::NEWCHAR ) ) {
             for( int i = 0; static_cast<size_t>( i ) < vNewGameSubItems.size(); ++i ) {
                 for( const std::string &hotkey : vNewGameHotkeys[i] ) {
                     if( sInput.text == hotkey ) {
                         sel2 = i;
                         action = "CONFIRM";
                     }
-                }
-            }
-        }
-
-        // handle mouse input
-        if( action == "MOUSE_MOVE" ) {
-            // do not redraw screen by default on mouse move input
-            // this later can be redefined if we figure out mouse movement
-            // affected some UI element (like hovering over something)
-            skip_next_redraw_ = true;
-            if( const auto r = isMouseOverMenuItem(); r ) {
-                // do not trigger this menu actions if it was already triggered
-                if( activated_menu_item_ != r.value() ) {
-                    activated_menu_item_ = r.value();
-                    on_move();
-                    // force redraw next cycle because UI has been changed
-                    // (user hovered over UI element)
-                    skip_next_redraw_ = false;
-                }
-            } else if( const auto r = isMouseOverSubmenuItem(); r ) {
-                // do not trigger this submenu actions if it was already triggered
-                if( sel2 != r.value() ) {
-                    sel2 = r.value();
-                    on_move();
-                    // force redraw next cycle because UI has been changed
-                    // (user hovered over UI element)
-                    skip_next_redraw_ = false;
-                }
-            }
-        } else if( action == "MOUSE_LEFT_DOWN" ) {
-            // do not redraw screen by default on mouse click input
-            // this later can be redefined if we figure out mouse movement
-            // affected some UI element (like hovering over something)
-            skip_next_redraw_ = true;
-            if( const auto r = isMouseOverSubmenuItem(); r ) {
-                sel2 = r.value();
-                action = "CONFIRM";
-                // force redraw next cycle because UI has been changed
-                // (user clicked on UI element)
-                skip_next_redraw_ = false;
-            } else if( const auto r = isMouseOverMenuItem(); r ) {
-                activated_menu_item_ = r.value();
-                if( r.value() == getopt( main_menu_opts::HELP ) ) {
-                    action = "CONFIRM";
-                    // force redraw next cycle because UI has been changed
-                    // (user clicked UI element)
-                    skip_next_redraw_ = false;
-                } else if( r.value() == getopt( main_menu_opts::QUIT ) ) {
-                    action = "QUIT";
-                    // force redraw next cycle because UI has been changed
-                    // (user clicked UI element)
-                    skip_next_redraw_ = false;
                 }
             }
         }
@@ -776,28 +757,28 @@ bool main_menu::opening_screen()
             }
         } else if( action == "LEFT" || action == "PREV_TAB" ) {
             sel_line = 0;
-            if( activated_menu_item_ > 0 ) {
-                activated_menu_item_--;
+            if( sel1 > 0 ) {
+                sel1--;
             } else {
-                activated_menu_item_ = max_menu_opts;
+                sel1 = max_menu_opts;
             }
-            sel2 = activated_menu_item_ == getopt( main_menu_opts::LOADCHAR ) ? last_world_pos : 0;
+            sel2 = sel1 == getopt( main_menu_opts::LOADCHAR ) ? last_world_pos : 0;
             on_move();
         } else if( action == "RIGHT" || action == "NEXT_TAB" ) {
             sel_line = 0;
-            if( activated_menu_item_ < max_menu_opts ) {
-                activated_menu_item_++;
+            if( sel1 < max_menu_opts ) {
+                sel1++;
             } else {
-                activated_menu_item_ = 0;
+                sel1 = 0;
             }
-            sel2 = activated_menu_item_ == getopt( main_menu_opts::LOADCHAR ) ? last_world_pos : 0;
+            sel2 = sel1 == getopt( main_menu_opts::LOADCHAR ) ? last_world_pos : 0;
             on_move();
         } else if( action == "UP" || action == "DOWN" ||
                    action == "PAGE_UP" || action == "PAGE_DOWN" ||
                    action == "SCROLL_UP" || action == "SCROLL_DOWN" ) {
             int max_item_count = 0;
             int min_item_val = 0;
-            main_menu_opts opt = static_cast<main_menu_opts>( activated_menu_item_ );
+            main_menu_opts opt = static_cast<main_menu_opts>( sel1 );
             switch( opt ) {
                 case main_menu_opts::MOTD:
                 case main_menu_opts::CREDITS:
@@ -846,7 +827,7 @@ bool main_menu::opening_screen()
                 on_move();
             }
         } else if( action == "CONFIRM" ) {
-            switch( static_cast<main_menu_opts>( activated_menu_item_ ) ) {
+            switch( static_cast<main_menu_opts>( sel1 ) ) {
                 case main_menu_opts::HELP:
                     get_help().display_help();
                     break;
@@ -1015,7 +996,7 @@ bool main_menu::new_character_tab()
     if( !pc.create( play_type, selected_template ) ) {
         load_char_templates();
         MAPBUFFER.clear();
-        overmap_buffer.clear();
+        get_primary_overmapbuffer().clear();
         return false;
     }
 
@@ -1035,14 +1016,6 @@ bool main_menu::load_character_tab( const std::string &worldname )
             return str.decoded_name() != MAP_SHARING::getUsername();
         } );
         savegames.erase( new_end, savegames.end() );
-    }
-
-    if( world->needs_lua() && !cata::has_lua() ) {
-        on_error();
-        //~ Error when attempting to load a world whose mods depend on Lua
-        //~ on game build that doesn't have Lua.  %s = world name.
-        popup( _( "%s needs game build with Lua support!" ), worldname );
-        return false;
     }
 
     if( savegames.empty() ) {
@@ -1104,13 +1077,17 @@ void main_menu::world_tab( const std::string &worldname )
         return;
     }
 
+    auto *world = world_generator->get_world( worldname );
+    const auto is_v2_world = world->world_save_format == save_format::V2_COMPRESSED_SQLITE3;
+
     uilist mmenu( string_format( _( "Manage world \"%s\"" ), worldname ), {} );
     mmenu.border_color = c_light_gray;
     mmenu.hotkey_color = c_yellow;
     sound_on_move_uilist_callback cb( this );
     mmenu.callback = &cb;
     for( size_t i = 0; i < vWorldSubItems.size(); i++ ) {
-        mmenu.entries.emplace_back( static_cast<int>( i ), true, vWorldHotkeys[i], vWorldSubItems[i] );
+        const auto enabled = !( i == 6 && is_v2_world );
+        mmenu.entries.emplace_back( static_cast<int>( i ), enabled, vWorldHotkeys[i], vWorldSubItems[i] );
     }
     mmenu.query();
     int opt_val = mmenu.ret;
@@ -1122,7 +1099,7 @@ void main_menu::world_tab( const std::string &worldname )
         world_generator->delete_world( worldname, do_delete );
         savegames.clear();
         MAPBUFFER.clear();
-        overmap_buffer.clear();
+        get_primary_overmapbuffer().clear();
         if( do_delete ) {
             sel2 = 0; // reset to create world selection
         }
@@ -1132,7 +1109,7 @@ void main_menu::world_tab( const std::string &worldname )
         world_generator->set_active_world( nullptr );
         savegames.clear();
         MAPBUFFER.clear();
-        overmap_buffer.clear();
+        get_primary_overmapbuffer().clear();
         world_generator->convert_to_v2( worldname );
     };
 
@@ -1164,7 +1141,6 @@ void main_menu::world_tab( const std::string &worldname )
                               "If you have just started playing, consider creating new world instead.\n"
                               "Proceed?"
                           ) ) ) {
-                WORLDINFO *world = world_generator->get_world( worldname );
                 world_generator->edit_active_world_mods( world );
             }
             break;
@@ -1179,7 +1155,7 @@ void main_menu::world_tab( const std::string &worldname )
                 pc.character_to_template( pc.name );
                 pc = avatar();
                 MAPBUFFER.clear();
-                overmap_buffer.clear();
+                get_primary_overmapbuffer().clear();
                 load_char_templates();
             }
             break;
@@ -1231,42 +1207,4 @@ std::string main_menu::halloween_graves()
         ";   ;  |     | ,'---',"; // NOLINT(cata-text-style)
 
     return graves;
-}
-
-std::optional<int> main_menu::isMouseOverMenuItem() const
-{
-
-    const auto mouse_pos = ctxt.get_coordinates_text( catacurses::stdscr );
-    // return early if there is no mouse coordinate
-    if( !mouse_pos ) {
-        return std::nullopt;
-    }
-    // check if mouse overlaps with any screen area of main menu item
-    for( const auto &d : main_menu_button_map ) {
-        if( d.first.contains( mouse_pos.value() ) ) {
-            // menu creen areas do not overlap, so return the first found
-            return d.second;
-        }
-    }
-    // no area overlaps mouse cursor, return "not found"
-    return std::nullopt;
-}
-
-std::optional<int> main_menu::isMouseOverSubmenuItem() const
-{
-
-    const auto mouse_pos = ctxt.get_coordinates_text( catacurses::stdscr );
-    // return early if there is no mouse coordinate
-    if( !mouse_pos ) {
-        return std::nullopt;
-    }
-    // check if mouse overlaps with any screen area of submenu item
-    for( const auto &d : main_menu_sub_button_map ) {
-        if( d.first.contains( mouse_pos.value() ) ) {
-            return d.second.second;
-        }
-    }
-    // no area overlaps mouse cursor, return  "not found"
-    return std::nullopt;
-
 }

@@ -31,6 +31,11 @@
   },
   {
     "type": "overmap_location",
+    "id": "open_air",
+    "terrains": [ "open_air" ]
+  },
+  {
+    "type": "overmap_location",
     "id": "water",
     "terrains": [
       "river",
@@ -44,6 +49,21 @@
       "river_sw",
       "river_nw"
     ]
+  },
+  {
+    "type": "overmap_location",
+    "id": "river_center",
+    "terrains": [ "river", "river_center" ]
+  },
+  {
+    "type": "overmap_location",
+    "id": "bridge",
+    "terrains": [ "bridge" ]
+  },
+  {
+    "type": "overmap_location",
+    "id": "dam",
+    "terrains": [ "dam" ]
   },
   {
     "type": "overmap_location",

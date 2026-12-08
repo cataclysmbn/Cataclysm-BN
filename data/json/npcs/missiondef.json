@@ -101,7 +101,7 @@
     "id": "MISSION_GET_BLACK_BOX",
     "type": "mission_definition",
     "name": { "str": "Retrieve Military Black Box" },
-    "description": "Obtain a <color_light_blue>black box</color> from a military helicoper, crashed or otherwise, and <color_light_red>extract it from the vehicle</color>.",
+    "description": "Obtain a <color_light_blue>black box</color> from a military helicopter, crashed or otherwise, and <color_light_red>extract it from the vehicle</color>.",
     "goal": "MGOAL_FIND_ITEM",
     "difficulty": 2,
     "value": 100000,
@@ -445,10 +445,9 @@
     "monster_kill_goal": 100,
     "difficulty": 5,
     "value": 250000,
-    "start": { "effect": "follow_only" },
-    "end": { "effect": "stop_following" },
+    "start": { "effect": "follow" },
     "origins": [ "ORIGIN_SECONDARY" ],
-    "followup": "MISSION_KILL_HORDE_MASTER",
+    "followup": "MISSION_RECRUIT_TRACKER",
     "dialogue": {
       "describe": "You seem to know this new world better than most…",
       "offer": "You're kitted out better than most… would you be interested in making this world a little better for the rest of us?  The towns have enough supplies for us survivors to start securing a foothold but we don't have anyone with the skills and equipment to thin the masses of undead.  I'll lend you a hand to the best of my ability but you really showed promise taking out that other beast.  You, I, and a 100 zombies laid to rest, what do you say?",
@@ -462,6 +461,32 @@
     }
   },
   {
+    "id": "MISSION_RECRUIT_TRACKER",
+    "type": "mission_definition",
+    "name": { "str": "Recruit Tracker" },
+    "goal": "MGOAL_RECRUIT_NPC",
+    "difficulty": 5,
+    "value": 70000,
+    "start": {
+      "assign_mission_target": { "om_terrain": "cabin", "reveal_radius": 2, "z": 0 },
+      "effect": "follow",
+      "update_mapgen": { "place_npcs": [ { "class": "tracker_gunslinger", "x": 11, "y": 11, "target": true } ] }
+    },
+    "origins": [ "ORIGIN_SECONDARY" ],
+    "followup": "MISSION_KILL_HORDE_MASTER",
+    "dialogue": {
+      "describe": "You seem to know this new world better than most…",
+      "offer": "We've got another problem to deal with but I don't think we can handle it on our own.  So, I sent word out and found us a volunteer… of sorts.  He's vain as hell but has a little skill with firearms.  He was supposed to collect whatever he had of value and is going to meet us at a cabin in the woods.  Wasn't sure how long we were going to be so I told him to just camp there until we picked him up.",
+      "accepted": "Rodger, if he's a no-show then any other gunslinger will do… but I doubt he'll quit before we even begin.",
+      "rejected": "Hey, I know I wouldn't volunteer for it either… but then I remember that most of us survivors won't make it unless someone decides to take the initiative.",
+      "advice": "I hope the bastard is packing heat… else we'll need to grab him a gun before we hit our next target.",
+      "inquire": "Found a gunslinger?",
+      "success": "Great, just let me know when you are ready to wade knee-deep in an ocean of blood.",
+      "success_lie": "I don't think so…",
+      "failure": "Quitting already?"
+    }
+  },
+  {
     "id": "MISSION_KILL_HORDE_MASTER",
     "type": "mission_definition",
     "name": { "str": "Kill Horde Master" },
@@ -469,21 +494,41 @@
     "difficulty": 5,
     "value": 250000,
     "urgent": true,
-    "start": "kill_horde_master",
-    "end": { "effect": "stop_following" },
+    "start": {
+      "assign_mission_target": { "om_terrain": "forest", "random": true, "search_range": 60, "reveal_radius": 1, "min_distance": 10, "z": 0 },
+      "effect": "follow",
+      "update_mapgen": {
+        "place_monster": [
+          { "monster": "mon_zombie_master", "name": "Demonic Soul", "x": [ 11, 12 ], "y": [ 11, 12 ], "target": true },
+          { "group": "GROUP_ZOMBIE_BRUTE", "x": [ 9, 14 ], "y": [ 9, 14 ], "repeat": [ 3, 6 ] },
+          { "group": "GROUP_BLACK_ROAD", "x": [ 2, 21 ], "y": [ 2, 21 ], "repeat": [ 30, 60 ] }
+        ]
+      }
+    },
     "origins": [ "ORIGIN_SECONDARY" ],
-    "followup": "MISSION_RECRUIT_TRACKER",
     "dialogue": {
       "describe": "I've heard some bad rumors so I hope you are up for another challenge…",
-      "offer": "Apparently one of the other survivors picked up on an unusually dense horde of undead moving into the area.  At the center of this throng there was a 'leader' of some sort.  The short of it is, kill the son of a bitch.  We don't know what it is capable of or why it is surrounded by other zombies but this thing reeks of trouble.  Do whatever it takes but we can't risk it getting away.",
+      "offer": "From what I overheard from your new deputy, an unusually dense horde of undead recently moving into the area.  At the center of this throng there was a 'leader' of some sort.  The short of it is, kill the son of a bitch.  We don't know what it is capable of or why it is surrounded by other zombies but this thing reeks of trouble.  Do whatever it takes but we can't risk it getting away.",
       "accepted": "I'll lend you a hand but I'd try and recruit another gunslinger if you can.",
       "rejected": "What's the use of walking away, they'll track you down eventually.",
-      "advice": "Don't risk torching the building it may be hiding in if it has a basement.  The sucker may still be alive under the rubble and ash.",
+      "advice": "Don't risk torching the area it may be hiding in.  The sucker may still be alive under the rubble and ash.",
       "inquire": "Got this knocked out?",
       "success": "May that bastard never get up again.",
       "success_lie": "I don't think we got it yet.",
       "failure": "Quitting already?"
     }
+  },
+  {
+    "id": "MISSION_KILL_NEMESIS",
+    "type": "mission_definition",
+    "name": { "str": "Kill Your Pursuer" },
+    "description": "Since the start of the Cataclysm, something has been hunting you relentlessly.  You can outrun it but never truly escape it.  It won't end until one of you dies.",
+    "goal": "MGOAL_KILL_NEMESIS",
+    "difficulty": 5,
+    "value": 0,
+    "start": "kill_nemesis",
+    "end": { "effect": [ { "u_lose_trait": "HAS_NEMESIS" } ] },
+    "origins": [ "ORIGIN_GAME_START" ]
   },
   {
     "id": "MISSION_KILL_JABBERWOCK",
@@ -577,10 +622,10 @@
     "goal": "MGOAL_GO_TO_TYPE",
     "difficulty": 2,
     "value": 60000,
-    "start": { "effect": "follow_only", "assign_mission_target": { "om_terrain": "fema_entrance", "reveal_radius": 3, "z": 0 } },
+    "start": { "effect": "follow_only", "assign_mission_target": { "om_terrain": "FEMA_entrance", "reveal_radius": 3, "z": 0 } },
     "origins": [ "ORIGIN_SECONDARY" ],
     "followup": "MISSION_REACH_FARM_HOUSE",
-    "destination": "fema_entrance",
+    "destination": "FEMA_entrance",
     "dialogue": {
       "describe": "Maybe they escaped to one of the camps…",
       "offer": "I can't thank you enough for bringing me the patient records but I do have another request.  You seem to know your way around… could you take me to one of the FEMA camps?  I know some were overrun but I don't want to believe all of them could have fallen.",
@@ -596,7 +641,7 @@
   {
     "id": "MISSION_HELICOPTER_REFUEL",
     "type": "mission_definition",
-    "name": { "str": "Refuel your helicopter." },
+    "name": { "str": "Refuel your aircraft." },
     "description": "You were flying towards a nearby private airport before your forced landing.  You could still reach it by ground, and scavenge it for fuel.",
     "goal": "MGOAL_GO_TO_TYPE",
     "destination": "s_air_hangars",
@@ -657,31 +702,6 @@
       "success": "Thank you, a diary is exactly what I was looking for.",
       "success_lie": "What good does this do us?",
       "failure": "It was a lost cause anyways…"
-    }
-  },
-  {
-    "id": "MISSION_RECRUIT_TRACKER",
-    "type": "mission_definition",
-    "name": { "str": "Recruit Tracker" },
-    "goal": "MGOAL_RECRUIT_NPC_CLASS",
-    "difficulty": 5,
-    "value": 70000,
-    "start": {
-      "assign_mission_target": { "om_terrain": "cabin", "reveal_radius": 2, "random": true, "search_range": 80, "z": 0 },
-      "effect": "follow",
-      "update_mapgen": { "place_npcs": [ { "class": "tracker_gunslinger", "x": 11, "y": 11, "target": true } ] }
-    },
-    "origins": [ "ORIGIN_SECONDARY" ],
-    "dialogue": {
-      "describe": "You seem to know this new world better than most…",
-      "offer": "We've got another problem to deal with but I don't think we can handle it on our own.  So, I sent word out and found us a volunteer… of sorts.  He's vain as hell but has a little skill with firearms.  He was supposed to collect whatever he had of value and is going to meet us at a cabin in the woods.  Wasn't sure how long we were going to be so I told him to just camp there until we picked him up.",
-      "accepted": "Rodger, if he's a no-show then any other gunslinger will do… but I doubt he'll quit before we even begin.",
-      "rejected": "Hey, I know I wouldn't volunteer for it either… but then I remember that most of us survivors won't make it unless someone decides to take the initiative.",
-      "advice": "I hope the bastard is packing heat… else we'll need to grab him a gun before we hit our next target.",
-      "inquire": "Found a gunslinger?",
-      "success": "Great, just let me know when you are ready to wade knee-deep in an ocean of blood.",
-      "success_lie": "I don't think so…",
-      "failure": "Quitting already?"
     }
   },
   {
@@ -816,7 +836,7 @@
         { "u_sell_item": "duffelbag" },
         { "npc_consume_item": "cattail_stalk", "count": 20 },
         { "u_learn_recipe": "cattail_jelly" },
-        { "u_buy_item": "cattail_jelly", "container": "bag_zipper", "count": 7 }
+        { "u_buy_item": "cattail_jelly", "container": "bag_zipper_small", "count": 7 }
       ]
     },
     "dialogue": {
@@ -859,5 +879,91 @@
     },
     "origins": [ "ORIGIN_GAME_START" ],
     "value": 0
+  },
+  {
+    "id": "MISSION_DOG_LOVER",
+    "type": "mission_definition",
+    "name": { "str": "Protect Your Canine Friends!" },
+    "//": "original DDA mission has the player search for quadruped armor, but MGOAL_FIND_ITEM seems to consume it upon completion",
+    "description": "Search any nearby pet stores for armor for your pups. You think you remember the location of one...",
+    "goal": "MGOAL_GO_TO_TYPE",
+    "difficulty": 1,
+    "value": 0,
+    "start": { "assign_mission_target": { "om_terrain": "s_petstore", "reveal_radius": 3, "z": 0 } },
+    "//2": "end should have u_add_morale, but we don't have it yet",
+    "origins": [ "ORIGIN_GAME_START" ],
+    "destination": "s_petstore"
+  },
+  {
+    "id": "MISSION_HEIST_DRIVER",
+    "type": "mission_definition",
+    "name": { "str": "The Final Heist" },
+    "description": "You and your crew swore the last job was the last job - until the dead started getting involved. Now, with old friends, loaded guns, and one impossible score, you’ve got one shot to pull this off before the grave claims you too.",
+    "goal": "MGOAL_GO_TO_TYPE",
+    "difficulty": 1,
+    "value": 0,
+    "start": {
+      "assign_mission_target": { "om_terrain": "bank", "reveal_radius": 3, "search_range": 200, "min_distance": 15, "z": 0 }
+    },
+    "origins": [ "ORIGIN_GAME_START" ],
+    "destination": "bank"
+  },
+  {
+    "id": "MISSION_HEIST_NEIGHBORHOOD_WATCH",
+    "type": "mission_definition",
+    "name": { "str": "Rebuild the Neighborhood" },
+    "description": "The old neighborhood may never be the same - but we can rebuild a new one from the ground up, starting at the hardware store.",
+    "goal": "MGOAL_GO_TO_TYPE",
+    "difficulty": 2,
+    "value": 0,
+    "start": {
+      "assign_mission_target": { "om_terrain": "home_improvement", "om_special": "home_improvement", "reveal_radius": 3, "z": 0 }
+    },
+    "origins": [ "ORIGIN_GAME_START" ],
+    "destination": "home_improvement"
+  },
+  {
+    "id": "MISSION_ONE_BIG_NEST",
+    "type": "mission_definition",
+    "name": { "str": "One Big Nest" },
+    "description": "This isn’t just another infestation - it’s something new, something bigger than anything you ever had to deal with before the Cataclysm. The nest is massive, the pests inside meaner and tougher than the ones you used to spray and squash. This is the ultimate extermination job: locate the nest, gear up, and clear it out. If you survive, there won’t be anything left inside to crawl back out.",
+    "goal": "MGOAL_GO_TO_TYPE",
+    "difficulty": 2,
+    "value": 0,
+    "start": { "assign_mission_target": { "om_terrain": "anthill", "reveal_radius": 3, "z": 0 } },
+    "origins": [ "ORIGIN_GAME_START" ],
+    "destination": "anthill"
+  },
+  {
+    "id": "MISSION_TANK_SUPPLY_RUN",
+    "type": "mission_definition",
+    "name": { "str": "Supply Run" },
+    "description": "The last of your tank's crew was heading to a helipad in the area in search of supplies, and never returned.  They clearly didn't make it, and by now it's probably overrun, but some fuel and ammo would be better than nothing.",
+    "goal": "MGOAL_GO_TO_TYPE",
+    "destination": "helipad_se",
+    "difficulty": 1,
+    "value": 0,
+    "start": { "assign_mission_target": { "om_terrain": "helipad_se", "om_special": "military helipad", "search_range": 200 } },
+    "origins": [ "ORIGIN_GAME_START" ]
+  },
+  {
+    "id": "MISSION_ONE_LAST_AUDIT",
+    "type": "mission_definition",
+    "name": { "str": "One Last Audit" },
+    "description": "It's said there are only two guarantees in life - death and taxes. You were about to finally take down one of the biggest corporate executives for tax fraud... and then the cataclysm happened. But not even a city full of the dead will stop you from recovering the rightful dues of the United States Federal Government.",
+    "goal": "MGOAL_KILL_MONSTER",
+    "difficulty": 6,
+    "value": 0,
+    "start": {
+      "assign_mission_target": { "om_terrain": "loffice_tower_13", "om_special": "office_tower", "reveal_radius": 6, "search_range": 200, "z": 5 },
+      "update_mapgen": {
+        "place_monster": [
+          { "monster": "mon_feral_corpo", "name": "The Tax Evader", "x": 14, "y": 12, "target": true },
+          { "monster": "mon_feral_bodyguard", "x": 13, "y": 15 },
+          { "monster": "mon_feral_bodyguard", "x": 15, "y": 17 }
+        ]
+      }
+    },
+    "origins": [ "ORIGIN_GAME_START" ]
   }
 ]

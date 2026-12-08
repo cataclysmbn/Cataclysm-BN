@@ -1,11 +1,18 @@
 #pragma once
 
-class Character;
+#include <string>
+#include <vector>
+
+#include "character.h"
+
 class Creature;
 class monster;
 class item;
+class ma_technique;
 struct damage_instance;
 struct attack_statblock;
+
+enum damage_type : int;
 
 /*
  * statistics data for melee attacks, used for test purposes
@@ -37,6 +44,35 @@ extern melee_statistic_data melee_stats;
  * See @ref melee_hit_range
  */
 float hit_chance( float acc );
+auto is_technique_prompt_suppressed() -> bool;
+
+struct mutation_attack_prompt_entry {
+    std::string name;
+    std::string requirements;
+    std::string why_unavailable;
+    std::string description;
+    bool available = false;
+};
+
+auto mutation_attack_prompt_entries( const Character &self, const Creature &target ) ->
+std::vector<mutation_attack_prompt_entry>;
+
+/// Returns why the manual technique menu greys out @p tec.
+/// Returns an empty string if the player can pick it.
+auto technique_unavailable_reason( Character &self, Creature &target,
+                                   const Character::technique_query_options &options,
+                                   const ma_technique &tec ) -> std::string;
+
+class technique_prompt_suppression_guard
+{
+    public:
+        technique_prompt_suppression_guard();
+        ~technique_prompt_suppression_guard();
+
+        technique_prompt_suppression_guard( const technique_prompt_suppression_guard & ) = delete;
+        technique_prompt_suppression_guard &operator=( const technique_prompt_suppression_guard & ) =
+            delete;
+};
 
 // If average == true, adds expected values of random rolls instead of rolling.
 /** Adds all 3 types of physical damage to instance */
@@ -51,6 +87,8 @@ void roll_cut_damage( const Character &c, bool crit, damage_instance &di, bool a
 /** Adds player's total stab damage to the damage instance */
 void roll_stab_damage( const Character &c, bool crit, damage_instance &di, bool average,
                        const item &weap, const attack_statblock &attack );
+void roll_non_physical_damage( const Character &c, bool crit, damage_instance &di, bool average,
+                               const item &weap, const attack_statblock &attack, damage_type dt );
 
 // Temporary function that returns any attack from the weapon
 // TODO: Remove
@@ -64,5 +102,3 @@ const attack_statblock &pick_attack( const Character &c, const item &weapon,
                                      const Character &target );
 
 } // namespace melee
-
-

@@ -1,31 +1,24 @@
 #include "melee.h"
 
-#include <algorithm>
-#include <array>
-#include <climits>
-#include <cmath>
-#include <cstdlib>
-#include <limits>
-#include <map>
-#include <optional>
-#include <set>
-#include <string>
-#include <utility>
-#include <vector>
-
 #include "avatar.h"
+#include "avatar_action.h"
 #include "avatar_functions.h"
-#include "bodypart.h"
 #include "bionics.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua_hooks.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
 #include "creature.h"
-#include "damage.h"
+#include "creature_throw.h"
+#include "game/damage.h"
 #include "debug.h"
+#include "enchantments/enchantment.h"
 #include "enums.h"
 #include "flag.h"
 #include "game.h"
@@ -34,11 +27,13 @@
 #include "item.h"
 #include "item_contents.h"
 #include "itype.h"
-#include "line.h"
-#include "magic_enchantment.h"
-#include "map.h"
+#include "iuse.h"
+#include "iuse_actor.h"
+#include "math/line.h"
+#include "map/map.h"
+#include "map/mapdata.h"
+#include "map/utils/map_functions.h"
 #include "map_iterator.h"
-#include "mapdata.h"
 #include "martialarts.h"
 #include "messages.h"
 #include "monattack.h"
@@ -46,21 +41,41 @@
 #include "mtype.h"
 #include "mutation.h"
 #include "npc.h"
+#include "options.h"
 #include "output.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
+#include "ranged.h"
 #include "rng.h"
+#include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
+#include "ui.h"
+#include "ui_manager.h"
 #include "units.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
+#include <map>
+#include <numeric>
+#include <optional>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 static const bionic_id bio_cqb( "bio_cqb" );
 static const bionic_id bio_memory( "bio_memory" );
@@ -72,14 +87,7 @@ static const itype_id itype_rag( "rag" );
 static const matec_id tec_none( "tec_none" );
 static const matec_id WBLOCK_1( "WBLOCK_1" );
 static const matec_id WBLOCK_2( "WBLOCK_2" );
-static const matec_id WBLOCK_3( "WBLOCK_3" );
-
-static const skill_id skill_stabbing( "stabbing" );
-static const skill_id skill_cutting( "cutting" );
-static const skill_id skill_unarmed( "unarmed" );
-static const skill_id skill_bashing( "bashing" );
-static const skill_id skill_melee( "melee" );
-
+static const efftype_id effect_amigara( "amigara" );
 static const efftype_id effect_badpoison( "badpoison" );
 static const efftype_id effect_beartrap( "beartrap" );
 static const efftype_id effect_bouldering( "bouldering" );
@@ -91,10 +99,10 @@ static const efftype_id effect_grabbing( "grabbing" );
 static const efftype_id effect_heavysnare( "heavysnare" );
 static const efftype_id effect_hit_by_player( "hit_by_player" );
 static const efftype_id effect_lightsnare( "lightsnare" );
+static const efftype_id effect_monster_disarmed( "monster_disarmed" );
 static const efftype_id effect_narcosis( "narcosis" );
 static const efftype_id effect_poison( "poison" );
 static const efftype_id effect_stunned( "stunned" );
-
 static const trait_id trait_ARM_TENTACLES( "ARM_TENTACLES" );
 static const trait_id trait_ARM_TENTACLES_4( "ARM_TENTACLES_4" );
 static const trait_id trait_ARM_TENTACLES_8( "ARM_TENTACLES_8" );
@@ -109,13 +117,1047 @@ static const trait_id trait_POISONOUS( "POISONOUS" );
 static const trait_id trait_PROF_SKATER( "PROF_SKATER" );
 static const trait_id trait_VINES2( "VINES2" );
 static const trait_id trait_VINES3( "VINES3" );
-
 static const trait_flag_str_id trait_flag_NEED_ACTIVE_TO_MELEE( "NEED_ACTIVE_TO_MELEE" );
 static const trait_flag_str_id trait_flag_UNARMED_BONUS( "UNARMED_BONUS" );
-
-static const efftype_id effect_amigara( "amigara" );
-
+static const flag_id json_flag_UNARMED_WEAPON( "UNARMED_WEAPON" );
 static const species_id HUMAN( "HUMAN" );
+static const auto skill_stabbing = skill_id( "stabbing" );
+static const auto skill_cutting = skill_id( "cutting" );
+static const auto skill_unarmed = skill_id( "unarmed" );
+static const auto skill_bashing = skill_id( "bashing" );
+static const auto skill_melee = skill_id( "melee" );
+
+static const enchantment_value_id ench_val_MELEE_DAMAGE_BASH( "MELEE_DAMAGE_BASH" );
+static const enchantment_value_id
+ench_val_ITEM_ARMOR_PENETRATION_BASH( "ITEM_ARMOR_PENETRATION_BASH" );
+static const enchantment_value_id
+ench_val_MELEE_ARMOR_PENETRATION_BASH( "MELEE_ARMOR_PENETRATION_BASH" );
+static const enchantment_value_id ench_val_MELEE_DAMAGE_CUT( "MELEE_DAMAGE_CUT" );
+static const enchantment_value_id
+ench_val_ITEM_ARMOR_PENETRATION_CUT( "ITEM_ARMOR_PENETRATION_CUT" );
+static const enchantment_value_id
+ench_val_MELEE_ARMOR_PENETRATION_CUT( "MELEE_ARMOR_PENETRATION_CUT" );
+static const enchantment_value_id ench_val_MELEE_DAMAGE_STAB( "MELEE_DAMAGE_STAB" );
+static const enchantment_value_id
+ench_val_ITEM_ARMOR_PENETRATION_STAB( "ITEM_ARMOR_PENETRATION_STAB" );
+static const enchantment_value_id
+ench_val_MELEE_ARMOR_PENETRATION_STAB( "MELEE_ARMOR_PENETRATION_STAB" );
+
+static const enchantment_value_id ench_val_MELEE_HIT( "MELEE_HIT" );
+
+static auto hardcoded_mutation_attack( const Character &u, const trait_id &id ) -> damage_instance;
+
+namespace
+{
+
+thread_local int technique_prompt_suppression_depth = 0;
+constexpr auto technique_menu_basic_attack = -2;
+constexpr auto technique_menu_automatic = -4;
+
+static const matec_id WBLOCK_3( "WBLOCK_3" );
+
+auto with_cross_z_melee_cost( const int base_cost, const tripoint_bub_ms &source,
+                              const tripoint_bub_ms &target ) -> int
+{
+    if( std::abs( source.z() - target.z() ) < 1 ) {
+        return base_cost;
+    }
+
+    const auto modifier = get_option<float>( "CROSS_Z_LEVEL_MELEE_DIFFICULTY_MODIFIER" );
+    return static_cast<int>( std::floor( base_cost * modifier ) );
+}
+
+auto technique_move_cost( const Character &self, const Creature &target, const item &weapon,
+                          const ma_technique &technique ) -> int
+{
+    auto move_cost = with_cross_z_melee_cost( self.attack_cost( weapon ), self.bub_pos(),
+                     target.bub_pos() );
+    move_cost *= technique.move_cost_multiplier( self );
+    move_cost += technique.move_cost_penalty( self );
+    return move_cost;
+}
+
+auto technique_is_too_slow( const Character &self, const Creature &target, const item &weapon,
+                            const ma_technique &technique ) -> bool
+{
+    return self.get_moves() + self.get_speed() < technique_move_cost( self, target, weapon, technique );
+}
+
+} // namespace
+
+auto Character::get_valid_techniques( const technique_query_options &options ) ->
+std::vector<matec_id>
+{
+    const auto all = martial_arts_data->get_all_techniques( options.weapon );
+    auto possible = std::vector<matec_id>();
+
+    const bool downed = options.target.has_effect( effect_downed );
+    const bool stunned = options.target.has_effect( effect_stunned );
+    const bool wall_adjacent = g->m.is_wall_adjacent( bub_pos() );
+    const auto monster_target = dynamic_cast<const monster *>( &options.target );
+
+    for( const matec_id &tec_id : all ) {
+        const ma_technique &tec = tec_id.obj();
+
+        if( tec.dummy || ( tec.defensive && !options.allow_defensive_techniques ) ) {
+            continue;
+        }
+        if( tec.wall_adjacent && !wall_adjacent ) {
+            continue;
+        }
+        if( !options.allow_counter_techniques && options.dodge_counter != tec.dodge_counter ) {
+            continue;
+        }
+        if( !options.allow_counter_techniques && options.block_counter != tec.block_counter ) {
+            continue;
+        }
+        if( !tec.crit_ok && ( options.critical_hit != tec.crit_tec ) ) {
+            continue;
+        }
+        if( downed && tec.down_dur > 0 ) {
+            continue;
+        }
+        if( !downed && tec.downed_target ) {
+            continue;
+        }
+        if( !stunned && tec.stunned_target ) {
+            continue;
+        }
+        if( tec.disarms && ( ( monster_target == nullptr && !options.target.has_weapon() ) ||
+                             ( monster_target != nullptr && !monster_target->type->monster_weapon ) ||
+                             options.target.has_effect( effect_monster_disarmed ) ) ) {
+            continue;
+        }
+        if( tec.take_weapon && ( has_weapon() ||
+                                 ( ( monster_target == nullptr && !options.target.has_weapon() ) ||
+                                   ( monster_target != nullptr &&
+                                     !monster_target->type->monster_weapon ) ||
+                                   options.target.has_effect( effect_monster_disarmed ) ) ) ) {
+            continue;
+        }
+        if( tec.human_target && !options.target.in_species( HUMAN ) ) {
+            continue;
+        }
+        if( !tec.aoe.empty() && !valid_aoe_technique( options.target, tec ) ) {
+            continue;
+        }
+        if( options.use_weighting && tec.weighting < 0 &&
+            !one_in( std::abs( tec.weighting ) ) ) {
+            continue;
+        }
+        if( technique_is_too_slow( *this, options.target, options.weapon, tec ) ) {
+            continue;
+        }
+        if( tec.is_valid_character( *this ) ) {
+            possible.push_back( tec.id );
+            if( options.use_weighting && tec.weighting > 1 ) {
+                for( int i = 1; i < tec.weighting; ++i ) {
+                    possible.push_back( tec.id );
+                }
+            }
+        }
+    }
+
+    return possible;
+}
+
+namespace
+{
+
+struct technique_prompt_result {
+    enum class mode_t {
+        automatic,
+        normal_attack,
+        technique,
+        canceled,
+    };
+
+    bool canceled = false;
+    mode_t mode = mode_t::automatic;
+    std::optional<matec_id> technique;
+};
+
+struct technique_menu_entry {
+    std::string name;
+    matec_id technique;
+    bool enabled = false;
+    enum class source_group_t {
+        weapon,
+        shared,
+        martial_art,
+        mutation,
+    } source_group = source_group_t::martial_art;
+    bool selectable = false;
+    std::string requirements;
+    std::string why_unavailable;
+    std::string description;
+};
+
+auto technique_source_header( const technique_menu_entry::source_group_t source_group ) ->
+std::string
+{
+    switch( source_group ) {
+        case technique_menu_entry::source_group_t::weapon:
+            return _( "Weapon techniques" );
+        case technique_menu_entry::source_group_t::shared:
+            return _( "Weapon + martial art techniques" );
+        case technique_menu_entry::source_group_t::martial_art:
+            return _( "Martial art techniques" );
+        case technique_menu_entry::source_group_t::mutation:
+            return _( "Mutation attacks" );
+    }
+
+    return {};
+}
+
+auto aoe_technique_is_valid( Character &self, Creature &target,
+                             const ma_technique &technique ) -> bool
+{
+    if( technique.aoe.empty() ) {
+        return false;
+    }
+
+    std::array<int, 9> offset_a = { {0, -1, -1, 1, 0, -1, 1, 1, 0 } };
+    std::array<int, 9> offset_b = { {-1, -1, 0, -1, 0, 1, 0, 1, 1 } };
+    const int dy = std::clamp( target.bub_pos().y() - self.bub_pos().y(), -1, 1 );
+    const int dx = std::clamp( target.bub_pos().x() - self.bub_pos().x(), -1, 1 );
+    const int lookup = dy + 1 + 3 * ( dx + 1 );
+
+    const auto has_enemy = []( const Creature * critter ) {
+        if( const auto *mon = dynamic_cast<const monster *>( critter ) ) {
+            return mon->friendly == 0;
+        }
+        if( const auto *n = dynamic_cast<const npc *>( critter ) ) {
+            return n->is_enemy();
+        }
+        return false;
+    };
+
+    if( technique.aoe == "wide" ) {
+        const auto left = self.bub_pos() + tripoint_rel_ms( offset_a[lookup], offset_b[lookup], 0 );
+        const auto right = self.bub_pos() + tripoint_rel_ms( offset_b[lookup], -offset_a[lookup], 0 );
+        return has_enemy( g->critter_at<monster>( left ) ) || has_enemy( g->critter_at<npc>( left ) ) ||
+               has_enemy( g->critter_at<monster>( right ) ) || has_enemy( g->critter_at<npc>( right ) );
+    }
+
+    if( technique.aoe == "impale" ) {
+        const auto left = target.bub_pos() + tripoint_rel_ms( offset_a[lookup], offset_b[lookup], 0 );
+        const auto target_pos = target.bub_pos() + ( target.bub_pos() - self.bub_pos() );
+        const auto right = target.bub_pos() + tripoint_rel_ms( offset_b[lookup], -offset_b[lookup], 0 );
+        return has_enemy( g->critter_at<monster>( left ) ) || has_enemy( g->critter_at<npc>( left ) ) ||
+               has_enemy( g->critter_at<monster>( target_pos ) ) ||
+               has_enemy( g->critter_at<npc>( target_pos ) ) ||
+               has_enemy( g->critter_at<monster>( right ) ) ||
+               has_enemy( g->critter_at<npc>( right ) );
+    }
+
+    if( technique.aoe == "spin" ) {
+        auto targets = 0;
+        for( const auto &tmp : g->m.points_in_radius( self.bub_pos(), 1 ) ) {
+            if( tmp == target.bub_pos() ) {
+                continue;
+            }
+            if( has_enemy( g->critter_at<monster>( tmp ) ) || has_enemy( g->critter_at<npc>( tmp ) ) ) {
+                ++targets;
+            }
+        }
+        return targets >= 2;
+    }
+
+    return false;
+}
+
+auto technique_aoe_reason( Character &self, Creature &target,
+                           const ma_technique &technique ) -> std::string
+{
+    if( technique.aoe.empty() ) {
+        return {};
+    }
+
+    std::array<int, 9> offset_a = { {0, -1, -1, 1, 0, -1, 1, 1, 0 } };
+    std::array<int, 9> offset_b = { {-1, -1, 0, -1, 0, 1, 0, 1, 1 } };
+    const int dy = std::clamp( target.bub_pos().y() - self.bub_pos().y(), -1, 1 );
+    const int dx = std::clamp( target.bub_pos().x() - self.bub_pos().x(), -1, 1 );
+    const int lookup = dy + 1 + 3 * ( dx + 1 );
+
+    const auto has_enemy = []( const Creature * critter ) {
+        if( const auto *mon = dynamic_cast<const monster *>( critter ) ) {
+            return mon->friendly == 0;
+        }
+        if( const auto *n = dynamic_cast<const npc *>( critter ) ) {
+            return n->is_enemy();
+        }
+        return false;
+    };
+
+    if( technique.aoe == "wide" ) {
+        const auto left = self.bub_pos() + tripoint_rel_ms( offset_a[lookup], offset_b[lookup], 0 );
+        const auto right = self.bub_pos() + tripoint_rel_ms( offset_b[lookup], -offset_a[lookup], 0 );
+        if( has_enemy( g->critter_at<monster>( left ) ) || has_enemy( g->critter_at<npc>( left ) ) ||
+            has_enemy( g->critter_at<monster>( right ) ) || has_enemy( g->critter_at<npc>( right ) ) ) {
+            return {};
+        }
+        return _( "needs another adjacent enemy" );
+    }
+
+    if( technique.aoe == "impale" ) {
+        const auto left = target.bub_pos() + tripoint_rel_ms( offset_a[lookup], offset_b[lookup], 0 );
+        const auto target_pos = target.bub_pos() + ( target.bub_pos() - self.bub_pos() );
+        const auto right = target.bub_pos() + tripoint_rel_ms( offset_b[lookup], -offset_b[lookup], 0 );
+        if( has_enemy( g->critter_at<monster>( left ) ) || has_enemy( g->critter_at<npc>( left ) ) ||
+            has_enemy( g->critter_at<monster>( target_pos ) ) ||
+            has_enemy( g->critter_at<npc>( target_pos ) ) ||
+            has_enemy( g->critter_at<monster>( right ) ) ||
+            has_enemy( g->critter_at<npc>( right ) ) ) {
+            return {};
+        }
+        return _( "needs a target behind the enemy" );
+    }
+
+    if( technique.aoe == "spin" ) {
+        auto targets = 0;
+        for( const auto &tmp : g->m.points_in_radius( self.bub_pos(), 1 ) ) {
+            if( tmp == target.bub_pos() ) {
+                continue;
+            }
+            if( has_enemy( g->critter_at<monster>( tmp ) ) || has_enemy( g->critter_at<npc>( tmp ) ) ) {
+                ++targets;
+            }
+        }
+        if( targets >= 2 ) {
+            return {};
+        }
+        return _( "needs at least two adjacent enemies" );
+    }
+
+    return _( "needs a valid target layout" );
+}
+
+auto mutation_attack_damage( const Character &self, const trait_id &id,
+                             const mut_attack &mut_atk ) -> damage_instance
+{
+    if( mut_atk.hardcoded_effect ) {
+        return hardcoded_mutation_attack( self, id );
+    }
+
+    auto damage = mut_atk.base_damage;
+    auto scaled = mut_atk.strength_damage;
+    scaled.mult_damage( std::min<float>( 15.0f, self.get_str() ), true );
+    damage.add( scaled );
+    return damage;
+}
+
+auto mutation_attack_damage_summary( const damage_instance &damage ) -> std::string
+{
+    auto damage_parts = std::vector<std::string>();
+    for( const auto &unit : damage.damage_units ) {
+        damage_parts.push_back( string_format( _( "%.1f %s" ), unit.amount, unit.get_name() ) );
+    }
+
+    if( damage_parts.empty() ) {
+        return _( "no damage" );
+    }
+
+    return enumerate_as_string( damage_parts );
+}
+
+auto mutation_attack_unavailable_reason( const Character &self, const mut_attack &mut_atk,
+        const body_part_set &usable_body_parts ) -> std::string
+{
+    if( mut_atk.bp != num_bp && !usable_body_parts.test( convert_bp( mut_atk.bp ) ) ) {
+        return string_format( _( "%s is covered" ), body_part_name( mut_atk.bp ) );
+    }
+
+    const auto blocker = std::ranges::find_if( mut_atk.blocker_mutations,
+    [&self]( const trait_id & mut ) { return self.has_trait( mut ); } );
+    if( blocker != mut_atk.blocker_mutations.end() ) {
+        return string_format( _( "blocked by %s" ), blocker->obj().name() );
+    }
+
+    const auto missing = std::ranges::find_if( mut_atk.required_mutations,
+    [&self]( const trait_id & mut ) { return !self.has_trait( mut ); } );
+    if( missing != mut_atk.required_mutations.end() ) {
+        return string_format( _( "requires %s" ), missing->obj().name() );
+    }
+
+    return {};
+}
+
+auto mutation_attack_chance_summary( const Character &self, const mut_attack &mut_atk ) ->
+std::string
+{
+    const auto proc_value = std::max( 0, self.get_dex() + self.get_skill_level( skill_unarmed ) );
+    if( proc_value >= mut_atk.chance ) {
+        return _( "always triggers when available" );
+    }
+
+    const auto percent = 100 * proc_value / mut_atk.chance;
+    return string_format( _( "%d%% trigger chance when available" ), percent );
+}
+
+struct mutation_attack_description_options {
+    const Character &self;
+    const Creature &target;
+    const trait_id &id;
+    const mut_attack &attack;
+};
+
+auto mutation_attack_description( const mutation_attack_description_options &options ) ->
+std::string
+{
+    auto attack_text = std::string();
+    if( options.self.is_player() ) {
+        attack_text = string_format( _( options.attack.attack_text_u ), options.target.disp_name() );
+    } else {
+        attack_text = string_format( _( options.attack.attack_text_npc ), options.self.disp_name(),
+                                     options.target.disp_name() );
+    }
+
+    const auto damage = mutation_attack_damage( options.self, options.id, options.attack );
+    return string_format( _( "%1$s\nDamage: %2$s" ), attack_text,
+                          mutation_attack_damage_summary( damage ) );
+}
+
+auto weapon_requirement_reason( const item &weapon, const ma_requirements &reqs ) -> std::string
+{
+    if( weapon.is_null() ) {
+        return {};
+    }
+
+    if( !reqs.req_flags.empty() ) {
+        auto missing_flags = std::vector<std::string>();
+        for( const flag_id &flag : reqs.req_flags ) {
+            if( !weapon.has_flag( flag ) ) {
+                missing_flags.push_back( flag.str() );
+            }
+        }
+        if( !missing_flags.empty() ) {
+            return string_format( _( "missing required weapon flag: %s" ),
+                                  enumerate_as_string( missing_flags ) );
+        }
+    }
+
+    if( !reqs.min_damage.empty() ) {
+        auto missing_damage = std::vector<std::string>();
+        for( const auto &req : reqs.min_damage ) {
+            if( weapon.damage_melee( req.first ) < req.second ) {
+                missing_damage.push_back( string_format( _( "%s %d+" ), name_by_dt( req.first ),
+                                          req.second ) );
+            }
+        }
+        if( !missing_damage.empty() ) {
+            return string_format( _( "needs weapon damage: %s" ),
+                                  enumerate_as_string( missing_damage ) );
+        }
+    }
+
+    return {};
+}
+
+auto character_requirement_reason( const Character &self, const ma_technique &tec,
+                                   const item &weapon ) -> std::string
+{
+    const bool cqb = self.has_active_bionic( bio_cqb );
+    const bool is_armed = self.is_armed();
+    const bool unarmed_weapon = is_armed && self.primary_weapon().has_flag( json_flag_UNARMED_WEAPON );
+    const bool forced_unarmed = self.martial_arts_data->selected_force_unarmed();
+    const bool melee_style = self.martial_arts_data->selected_strictly_melee();
+    const bool style_weapon = self.martial_arts_data->selected_has_weapon( weapon.typeId() );
+    const bool all_weapons = self.martial_arts_data->selected_allow_melee();
+    const auto style_muts = self.martial_arts_data->selected_mutations();
+
+    const bool valid_unarmed = !melee_style && tec.reqs.unarmed_allowed &&
+                               ( !is_armed || ( unarmed_weapon && tec.reqs.unarmed_weapons_allowed ) );
+    const bool valid_melee = !tec.reqs.strictly_unarmed &&
+                             ( forced_unarmed ||
+                               ( tec.reqs.melee_allowed &&
+                                 weapon_requirement_reason( weapon, tec.reqs ).empty() &&
+                                 ( style_weapon || all_weapons ) ) );
+
+    if( !valid_unarmed && !valid_melee ) {
+        if( !is_armed && tec.reqs.melee_allowed && !tec.reqs.unarmed_allowed ) {
+            return _( "requires a weapon" );
+        }
+        if( is_armed && tec.reqs.unarmed_allowed && !tec.reqs.melee_allowed ) {
+            return _( "unarmed only" );
+        }
+        const auto weapon_reason = weapon_requirement_reason( weapon, tec.reqs );
+        if( !weapon_reason.empty() ) {
+            return weapon_reason;
+        }
+        if( tec.reqs.strictly_unarmed && is_armed ) {
+            return _( "unarmed only" );
+        }
+        if( tec.reqs.melee_allowed && !is_armed ) {
+            return _( "requires a weapon" );
+        }
+        return _( "needs an allowed weapon or unarmed state" );
+    }
+
+    if( !style_muts.empty() ) {
+        const auto has_style_mut = std::ranges::any_of( style_muts,
+        [&self]( const trait_id & mut ) {
+            return self.has_trait( mut );
+        } );
+        if( !has_style_mut ) {
+            auto required_mutations = std::vector<std::string>();
+            for( const trait_id &mut : style_muts ) {
+                required_mutations.push_back( mut->name() );
+            }
+            return string_format( _( "requires mutation: %s" ),
+                                  enumerate_as_string( required_mutations ) );
+        }
+    }
+
+    if( tec.reqs.wall_adjacent && !g->m.is_wall_adjacent( self.bub_pos() ) ) {
+        return _( "needs to be near a wall" );
+    }
+
+    if( !tec.reqs.min_skill.empty() ) {
+        auto missing_skills = std::vector<std::string>();
+        for( const auto &req : tec.reqs.min_skill ) {
+            const auto current_skill = cqb ? std::max( self.get_skill_level(
+                                           req.first ), BIO_CQB_LEVEL ) : self.get_skill_level( req.first );
+            if( current_skill < req.second ) {
+                missing_skills.push_back( string_format( _( "%s %d+ (have %d)" ),
+                                          req.first->name(), req.second,
+                                          current_skill ) );
+            }
+        }
+        if( !missing_skills.empty() ) {
+            return string_format( _( "missing skill requirement: %s" ),
+                                  enumerate_as_string( missing_skills ) );
+        }
+    }
+
+    if( !tec.reqs.weapon_categories_allowed.empty() && is_armed ) {
+        const auto matches_category = std::ranges::any_of( tec.reqs.weapon_categories_allowed,
+        [&weapon]( const weapon_category_id & cat ) {
+            return weapon.typeId()->weapon_category.contains( cat );
+        } );
+        if( !matches_category ) {
+            auto categories = std::vector<std::string>();
+            for( const weapon_category_id &cat : tec.reqs.weapon_categories_allowed ) {
+                categories.push_back( cat->name().translated() );
+            }
+            return string_format( _( "wrong weapon category: %s" ),
+                                  enumerate_as_string( categories ) );
+        }
+    }
+
+    if( !tec.reqs.mutations_required.empty() ) {
+        const auto has_required_mutation = std::ranges::any_of( tec.reqs.mutations_required,
+        [&self]( const trait_id & mut ) {
+            return self.has_trait( mut );
+        } );
+        if( !has_required_mutation ) {
+            auto required_mutations = std::vector<std::string>();
+            for( const trait_id &mut : tec.reqs.mutations_required ) {
+                required_mutations.push_back( mut->name() );
+            }
+            return string_format( _( "requires mutation: %s" ),
+                                  enumerate_as_string( required_mutations ) );
+        }
+    }
+
+    if( !tec.reqs.req_buffs.empty() ) {
+        auto missing_buffs = std::vector<std::string>();
+        for( const mabuff_id &buff_id : tec.reqs.req_buffs ) {
+            if( !self.has_mabuff( buff_id ) ) {
+                missing_buffs.push_back( buff_id->name );
+            }
+        }
+        if( !missing_buffs.empty() ) {
+            return string_format( _( "missing required buff: %s" ),
+                                  enumerate_as_string( missing_buffs ) );
+        }
+    }
+
+    return {};
+}
+
+auto technique_requirement_summary( const ma_technique &technique ) -> std::string
+{
+    auto summary = std::string();
+
+    if( technique.reqs.unarmed_allowed && technique.reqs.melee_allowed ) {
+        summary = _( "armed or unarmed" );
+    } else if( technique.reqs.unarmed_allowed ) {
+        summary = _( "unarmed only" );
+    } else if( technique.reqs.melee_allowed ) {
+        summary = _( "weapon only" );
+    }
+
+    if( technique.reqs.wall_adjacent ) {
+        if( !summary.empty() ) {
+            summary += ", ";
+        }
+        summary += _( "near wall" );
+    }
+
+    if( technique.crit_tec ) {
+        if( !summary.empty() ) {
+            summary += ", ";
+        }
+        summary += _( "crit only" );
+    }
+
+    if( !technique.reqs.min_skill.empty() ) {
+        for( const auto &req : technique.reqs.min_skill ) {
+            if( !summary.empty() ) {
+                summary += ", ";
+            }
+            summary += string_format( _( "%s %d+" ), req.first->name(), req.second );
+        }
+    }
+
+    if( summary.empty() ) {
+        summary = _( "no extra requirements" );
+    }
+
+    return summary;
+}
+
+} // namespace
+
+auto melee::technique_unavailable_reason( Character &self, Creature &target,
+        const Character::technique_query_options &options,
+        const ma_technique &tec ) -> std::string
+{
+    const bool downed = target.has_effect( effect_downed );
+    const bool stunned = target.has_effect( effect_stunned );
+    const bool wall_adjacent = g->m.is_wall_adjacent( self.bub_pos() );
+    const auto monster_target = dynamic_cast<const monster *>( &target );
+
+    if( tec.dummy ) {
+        return _( "internal" );
+    }
+
+    if( tec.defensive && !options.allow_defensive_techniques ) {
+        return _( "defensive only" );
+    }
+
+    if( tec.wall_adjacent && !wall_adjacent ) {
+        return _( "needs to be near a wall" );
+    }
+
+    if( !options.allow_counter_techniques && options.dodge_counter != tec.dodge_counter ) {
+        return tec.dodge_counter ? _( "dodge counter only" ) :
+               _( "not on dodge counters" );
+    }
+
+    if( !options.allow_counter_techniques && options.block_counter != tec.block_counter ) {
+        return tec.block_counter ? _( "block counter only" ) :
+               _( "not on block counters" );
+    }
+
+    if( !tec.crit_ok && ( options.critical_hit != tec.crit_tec ) ) {
+        return tec.crit_tec ? _( "crit only" ) :
+               options.critical_hit ? _( "not on crits" ) : _( "normal hit only" );
+    }
+
+    if( downed && tec.down_dur > 0 ) {
+        return _( "target already downed" );
+    }
+
+    if( !downed && tec.downed_target ) {
+        return _( "needs a downed target" );
+    }
+
+    if( !stunned && tec.stunned_target ) {
+        return _( "needs a stunned target" );
+    }
+
+    if( tec.disarms && ( ( monster_target == nullptr && !target.has_weapon() ) ||
+                         ( monster_target != nullptr && !monster_target->type->monster_weapon ) ||
+                         target.has_effect( effect_monster_disarmed ) ) ) {
+        return _( "no weapon to disarm" );
+    }
+
+    if( tec.take_weapon && ( self.has_weapon() ||
+                             ( ( monster_target == nullptr && !target.has_weapon() ) ||
+                               ( monster_target != nullptr &&
+                                 !monster_target->type->monster_weapon ) ||
+                               target.has_effect( effect_monster_disarmed ) ) ) ) {
+        return _( "needs a valid weapon" );
+    }
+
+    if( tec.human_target && !target.in_species( HUMAN ) ) {
+        return _( "human target only" );
+    }
+
+    if( !tec.aoe.empty() && !aoe_technique_is_valid( self, target, tec ) ) {
+        return technique_aoe_reason( self, target, tec );
+    }
+
+    if( technique_is_too_slow( self, target, options.weapon, tec ) ) {
+        return _( "too slow right now" );
+    }
+
+    if( !tec.is_valid_character( self ) ) {
+        const auto reason = character_requirement_reason( self, tec, options.weapon );
+        if( !reason.empty() ) {
+            return reason;
+        }
+        return _( "requirements not met" );
+    }
+
+    return {};
+}
+
+namespace
+{
+
+auto show_technique_reference_popup( const std::string &text ) -> void
+{
+    auto window = catacurses::window();
+    auto selected = 0;
+    auto text_lines = 0;
+    auto content_height = 0;
+    auto content_width = 0;
+
+    ui_adaptor ui;
+    ui.on_screen_resize( [&]( ui_adaptor & ui ) {
+        window = new_centered_win( FULL_SCREEN_HEIGHT, FULL_SCREEN_WIDTH );
+        content_height = getmaxy( window ) - 2;
+        content_width = getmaxx( window ) - 4;
+        text_lines = static_cast<int>( foldstring( text, content_width ).size() );
+        selected = std::clamp( selected, 0, std::max( 0, text_lines - content_height ) );
+        ui.position_from_window( window );
+    } );
+    ui.mark_resize();
+
+    input_context ict( "MARTIAL_ARTS" );
+    ict.register_action( "UP" );
+    ict.register_action( "DOWN" );
+    ict.register_action( "PAGE_UP" );
+    ict.register_action( "PAGE_DOWN" );
+    ict.register_action( "QUIT" );
+    ict.register_action( "HELP_KEYBINDINGS" );
+
+    ui.on_redraw( [&]( const ui_adaptor & ) {
+        werase( window );
+        draw_border( window, BORDER_COLOR, _( " Technique Reference " ) );
+        fold_and_print_from( window, point( 2, 1 ), content_width, selected, c_light_gray, text );
+        draw_scrollbar( window, selected, content_height, text_lines, point_south, BORDER_COLOR,
+                        true );
+        wnoutrefresh( window );
+    } );
+
+    while( true ) {
+        ui_manager::redraw();
+        const auto action = ict.handle_input();
+
+        if( action == "QUIT" ) {
+            break;
+        }
+        if( action == "HELP_KEYBINDINGS" ) {
+            continue;
+        }
+        if( action == "UP" ) {
+            --selected;
+        } else if( action == "DOWN" ) {
+            ++selected;
+        } else if( action == "PAGE_UP" ) {
+            selected -= content_height;
+        } else if( action == "PAGE_DOWN" ) {
+            selected += content_height;
+        }
+
+        selected = std::clamp( selected, 0, std::max( 0, text_lines - content_height ) );
+    }
+}
+
+class technique_help_callback : public uilist_callback
+{
+    public:
+        explicit technique_help_callback( std::string text ) : reference_text( std::move( text ) ) {}
+
+        bool key( const input_context &ctxt, const input_event &event, int,
+                  uilist * ) override {
+            if( ctxt.input_to_action( event ) == "HELP_KEYBINDINGS" ||
+                event.get_first_input() == KEY_F( 1 ) ) {
+                show_technique_reference_popup( reference_text );
+                return true;
+            }
+            return false;
+        }
+
+    private:
+        std::string reference_text;
+};
+
+auto choose_melee_technique( Character &self, Creature &target, const item &weapon,
+                             const bool critical_hit ) -> technique_prompt_result
+{
+    const auto all_techniques = self.martial_arts_data->get_all_techniques( weapon );
+    const auto weapon_techniques = weapon.get_techniques();
+    std::set<matec_id> unique_techniques( all_techniques.begin(), all_techniques.end() );
+
+    auto menu_entries = std::vector<technique_menu_entry>();
+    auto entry_index_by_name = std::map<std::string, size_t>();
+    const Character::technique_query_options options = {
+        .target = target,
+        .weapon = weapon,
+        .critical_hit = critical_hit,
+        .use_weighting = false,
+        .allow_counter_techniques = false,
+        .allow_defensive_techniques = false,
+    };
+
+    for( const matec_id &tec_id : unique_techniques ) {
+        const ma_technique &technique = tec_id.obj();
+        const auto from_weapon = weapon_techniques.contains( tec_id );
+        if( technique.name.empty() ) {
+            continue;
+        }
+        if( technique.dummy && !from_weapon ) {
+            continue;
+        }
+
+        const auto source_count = std::ranges::count( all_techniques, tec_id );
+        const auto from_martial_art = source_count > 1 || !from_weapon;
+        const auto source_group = from_weapon && from_martial_art
+                                  ? technique_menu_entry::source_group_t::shared
+                                  : from_weapon
+                                  ? technique_menu_entry::source_group_t::weapon
+                                  : technique_menu_entry::source_group_t::martial_art;
+        const auto reason = technique.dummy ? _( "automatic defensive technique" ) :
+                            melee::technique_unavailable_reason( self, target, options, technique );
+        const auto iter = entry_index_by_name.find( technique.name );
+        if( iter == entry_index_by_name.end() ) {
+            entry_index_by_name.emplace( technique.name, menu_entries.size() );
+            menu_entries.push_back( technique_menu_entry{
+                .name = technique.name,
+                .technique = tec_id,
+                .enabled = reason.empty() || technique.dummy,
+                .source_group = source_group,
+                .selectable = reason.empty() && !technique.dummy,
+                .requirements = technique_requirement_summary( technique ),
+                .why_unavailable = reason,
+                .description = replace_colors( technique.get_description() ),
+            } );
+            continue;
+        }
+
+        auto &entry = menu_entries[iter->second];
+        entry.source_group = entry.source_group == technique_menu_entry::source_group_t::shared ||
+                             source_group == entry.source_group
+                             ? entry.source_group
+                             : technique_menu_entry::source_group_t::shared;
+        if( reason.empty() ) {
+            entry.technique = tec_id;
+            entry.enabled = true;
+            entry.selectable = true;
+            entry.requirements = technique_requirement_summary( technique );
+            entry.why_unavailable.clear();
+            entry.description = replace_colors( technique.get_description() );
+        } else if( !entry.enabled && entry.why_unavailable.empty() ) {
+            entry.why_unavailable = reason;
+        }
+    }
+
+    for( const auto &entry : melee::mutation_attack_prompt_entries( self, target ) ) {
+        menu_entries.push_back( technique_menu_entry{
+            .name = entry.name,
+            .technique = tec_none,
+            .enabled = entry.available,
+            .source_group = technique_menu_entry::source_group_t::mutation,
+            .selectable = false,
+            .requirements = entry.requirements,
+            .why_unavailable = entry.available ? _( "automatic extra attack" ) :
+            entry.why_unavailable,
+            .description = replace_colors( entry.description ),
+        } );
+    }
+
+    if( menu_entries.empty() ) {
+        return {};
+    }
+
+    std::ranges::sort( menu_entries, []( const technique_menu_entry & lhs,
+    const technique_menu_entry & rhs ) {
+        const auto source_rank = []( const technique_menu_entry::source_group_t source ) {
+            switch( source ) {
+                case technique_menu_entry::source_group_t::weapon:
+                    return 0;
+                case technique_menu_entry::source_group_t::shared:
+                    return 1;
+                case technique_menu_entry::source_group_t::martial_art:
+                    return 2;
+                case technique_menu_entry::source_group_t::mutation:
+                    return 3;
+            }
+            return 4;
+        };
+
+        if( source_rank( lhs.source_group ) != source_rank( rhs.source_group ) ) {
+            return source_rank( lhs.source_group ) < source_rank( rhs.source_group );
+        }
+        if( lhs.enabled != rhs.enabled ) {
+            return lhs.enabled > rhs.enabled;
+        }
+        return lhs.name < rhs.name;
+    } );
+
+    auto technique_reference_text = string_format( _( "<header>Active martial art:</header> %s\n" ),
+                                    self.martial_arts_data->selected_style_name( self ) );
+    for( const auto &entry : menu_entries ) {
+        technique_reference_text += string_format( _( "<header>Source:</header> %s\n" ),
+                                    technique_source_header( entry.source_group ) );
+        technique_reference_text += string_format( _( "<header>Technique:</header> <bold>%s</bold>\n" ),
+                                    entry.name );
+        technique_reference_text += entry.description + "\n";
+        if( entry.enabled && !entry.selectable && !entry.why_unavailable.empty() ) {
+            technique_reference_text += string_format( _( "<header>Trigger:</header> %s\n" ),
+                                        entry.why_unavailable );
+        } else if( !entry.enabled && !entry.why_unavailable.empty() ) {
+            technique_reference_text += string_format( _( "<bad>Unavailable:</bad> %s\n" ),
+                                        entry.why_unavailable );
+        }
+        technique_reference_text += "--\n";
+    }
+    const auto reference_text = replace_colors( technique_reference_text );
+
+    auto help_cb = technique_help_callback( reference_text );
+
+    uilist menu;
+    menu.desc_enabled = true;
+    menu.textwidth = 80;
+    const auto weapon_name = self.is_armed() ? weapon.tname() : _( "unarmed attack" );
+    menu.text = string_format( _( "Attack %s with %s (%s)" ),
+                               target.disp_name(), weapon_name,
+                               self.martial_arts_data->selected_style_name( self ) );
+    menu.addentry( -3, false, -1, "" );
+    {
+        auto &header_entry = menu.entries.back();
+        header_entry.force_color = true;
+        header_entry.text_color = c_yellow;
+        header_entry.extratxt = mvwzstr{ .left = 0, .color = c_yellow,
+                                         .txt = _( "Generic techniques" ) };
+    }
+    menu.addentry_desc( technique_menu_basic_attack, true, 'n', _( "Basic attack" ),
+                        _( "Use a basic attack with no technique." ) );
+    menu.addentry_desc( technique_menu_automatic, true, 'a', _( "Automatic" ),
+                        _( "Let the game pick the best available technique." ) );
+
+    auto current_source_group = std::optional<technique_menu_entry::source_group_t>();
+    for( size_t index = 0; index < menu_entries.size(); ++index ) {
+        const auto &entry = menu_entries[index];
+        if( !current_source_group || *current_source_group != entry.source_group ) {
+            current_source_group = entry.source_group;
+            menu.addentry( -10 - static_cast<int>( entry.source_group ), false, -1, "" );
+            auto &header_entry = menu.entries.back();
+            header_entry.force_color = true;
+            header_entry.text_color = c_yellow;
+            header_entry.extratxt = mvwzstr{ .left = 0, .color = c_yellow,
+                                             .txt = technique_source_header( entry.source_group ) };
+        }
+        if( entry.selectable ) {
+            menu.addentry_desc( static_cast<int>( index ), true, MENU_AUTOASSIGN, entry.name,
+                                entry.description );
+            menu.entries.back().ctxt = entry.requirements;
+        } else if( entry.enabled ) {
+            menu.addentry_col( static_cast<int>( index ), false, MENU_AUTOASSIGN, entry.name,
+                               entry.why_unavailable,
+                               entry.description );
+        } else {
+            menu.addentry_col( static_cast<int>( index ), false, MENU_AUTOASSIGN, entry.name,
+                               entry.why_unavailable,
+                               entry.description );
+        }
+    }
+    menu.callback = &help_cb;
+
+    menu.selected = 2;
+    menu.query();
+    if( menu.ret == UILIST_CANCEL ) {
+        return { .canceled = true, .mode = technique_prompt_result::mode_t::canceled,
+                 .technique = std::nullopt };
+    }
+
+    if( menu.ret == technique_menu_basic_attack ) {
+        return { .mode = technique_prompt_result::mode_t::normal_attack,
+                 .technique = std::nullopt };
+    }
+
+    if( menu.ret == technique_menu_automatic ) {
+        return { .mode = technique_prompt_result::mode_t::automatic, .technique = std::nullopt };
+    }
+
+    if( menu.ret < 0 || static_cast<size_t>( menu.ret ) >= menu_entries.size() ||
+        !menu_entries[menu.ret].selectable ) {
+        return { .canceled = true, .mode = technique_prompt_result::mode_t::canceled,
+                 .technique = std::nullopt };
+    }
+
+    return { .mode = technique_prompt_result::mode_t::technique,
+             .technique = menu_entries[menu.ret].technique };
+}
+
+} // namespace
+
+auto melee::mutation_attack_prompt_entries( const Character &self, const Creature &target ) ->
+std::vector<mutation_attack_prompt_entry>
+{
+    const auto usable_body_parts = self.exclusive_flag_coverage( flag_ALLOWS_NATURAL_ATTACKS );
+    auto entries = std::vector<mutation_attack_prompt_entry>();
+
+    for( const trait_id &trait : self.get_mutations() ) {
+        const auto &branch = trait.obj();
+        for( const auto &mut_atk : branch.attacks_granted ) {
+            const auto damage = mutation_attack_damage( self, trait, mut_atk );
+            if( damage.total_damage() <= 0.0f ) {
+                continue;
+            }
+
+            const auto reason = mutation_attack_unavailable_reason( self, mut_atk,
+                                usable_body_parts );
+            auto requirements = mutation_attack_chance_summary( self, mut_atk );
+            if( mut_atk.bp != num_bp ) {
+                requirements += string_format( _( ", uses %s" ), body_part_name( mut_atk.bp ) );
+            }
+
+            entries.push_back( {
+                .name = branch.name(),
+                .requirements = requirements,
+                .why_unavailable = reason,
+                .description = mutation_attack_description( {
+                    .self = self,
+                    .target = target,
+                    .id = trait,
+                    .attack = mut_atk,
+                } ),
+                .available = reason.empty(),
+            } );
+        }
+    }
+
+    std::ranges::sort( entries, []( const mutation_attack_prompt_entry & lhs,
+    const mutation_attack_prompt_entry & rhs ) {
+        if( lhs.available != rhs.available ) {
+            return lhs.available > rhs.available;
+        }
+        return lhs.name < rhs.name;
+    } );
+
+    return entries;
+}
+
+auto melee::is_technique_prompt_suppressed() -> bool
+{
+    return technique_prompt_suppression_depth > 0;
+}
+
+melee::technique_prompt_suppression_guard::technique_prompt_suppression_guard()
+{
+    ++technique_prompt_suppression_depth;
+}
+
+melee::technique_prompt_suppression_guard::~technique_prompt_suppression_guard()
+{
+    --technique_prompt_suppression_depth;
+}
 
 void player_hit_message( Character *attacker, const std::string &message,
                          Creature &t, int dam, bool crit = false );
@@ -144,7 +1186,7 @@ item &Character::used_weapon() const
 
 item &Character::primary_weapon() const
 {
-    if( get_body().find( body_part_arm_r ) == get_body().end() ) {
+    if( !get_body().contains( body_part_arm_r ) ) {
         return null_item_reference();
     }
     return *get_part( body_part_arm_r ).wielding.wielded;
@@ -152,7 +1194,7 @@ item &Character::primary_weapon() const
 
 std::vector<item *> Character::wielded_items() const
 {
-    if( get_body().find( body_part_arm_r ) == get_body().end() ) {
+    if( !get_body().contains( body_part_arm_r ) ) {
         return {};
     }
 
@@ -281,7 +1323,7 @@ bool Character::handle_melee_wear( item &shield, float wear_multiplier )
         return std::move( mod );
     } );
 
-    shield.contents.spill_contents( pos() );
+    shield.contents.spill_contents( bub_pos() );
 
     shield.detach();
 
@@ -302,7 +1344,7 @@ bool Character::handle_melee_wear( item &shield, float wear_multiplier )
             if( comp->typeId() == big_comp && !is_armed() ) {
                 wield( std::move( comp ) );
             } else {
-                g->m.add_item_or_charges( pos(), std::move( comp ) );
+                g->m.add_item_or_charges( bub_pos(), std::move( comp ) );
             }
         }
     } else {
@@ -328,7 +1370,8 @@ float Character::get_hit_weapon( const item &weap, const attack_statblock &attac
     }
 
     /** @EFFECT_MELEE improves hit chance for all items (including non-weapons) */
-    return ( skill / 3.0f ) + ( get_skill_level( skill_melee ) / 2.0f ) + attack.to_hit;
+    return ( skill / 3.0f ) + ( get_skill_level( skill_melee ) / 2.0f ) + attack.to_hit +
+           weap.get_melee_hit_bonus();
 }
 
 float Character::get_melee_hit( const item &weapon, const attack_statblock &attack ) const
@@ -342,12 +1385,9 @@ float Character::get_melee_hit( const item &weapon, const attack_statblock &atta
         hit -= 2.0f;
     }
 
-    //Unstable ground chance of failure
-    if( has_effect( effect_bouldering ) ) {
-        hit *= 0.75f;
-    }
-
     hit *= std::max( 0.25f, 1.0f - encumb( body_part_torso ) / 100.0f );
+
+    hit += bonus_from_enchantments( hit, ench_val_MELEE_HIT );
 
     return hit;
 }
@@ -396,6 +1436,13 @@ void melee::roll_all_damage( const Character &c, bool crit, damage_instance &di,
     roll_bash_damage( c, crit, di, average, weap, attack );
     roll_cut_damage( c, crit, di, average, weap, attack );
     roll_stab_damage( c, crit, di, average, weap, attack );
+    for( int i = 0; i < NUM_DT; i++ ) {
+        auto dt = static_cast<damage_type>( i );
+        if( dt == DT_NULL ) {
+            continue; // Escape from DT_NULL
+        }
+        roll_non_physical_damage( c, crit, di, average, weap, attack, dt );
+    }
 }
 
 static void melee_train( Character &p, int lo, int hi, const item &weap )
@@ -419,6 +1466,24 @@ static void melee_train( Character &p, int lo, int hi, const item &weap )
         u.practice( skill_stabbing, std::ceil( stab / total * rng( lo, hi ) ), hi );
         u.practice( skill_bashing, std::ceil( bash / total * rng( lo, hi ) ), hi );
     }
+}
+
+// Broken out of below function for use by other places in the code
+int Character::get_melee_stamina_cost( const item &weapon )
+{
+    const int melee = get_skill_level( skill_melee );
+
+    // Previously calculated as 2_gram * std::max( 1, str_cur )
+    const int weight_cost = weapon.weight() / ( 16_gram );
+    const int encumbrance_cost = roll_remainder( ( encumb( body_part_arm_l ) + encumb(
+                                     body_part_arm_r ) ) *
+                                 2.0f );
+    const int deft_bonus = has_trait( trait_DEFT ) ? 50 : 0;
+    const float strbonus = 1 / ( 2 + ( str_cur * 0.25f ) );
+    const float skill_cost = std::max( 0.667f, ( ( 30.0f - melee ) / 30.0f ) );
+    /** @EFFECT_MELEE and @EFFECT_STR reduce stamina cost of melee attacks */
+    return ( weight_cost + encumbrance_cost - deft_bonus + 50 ) * skill_cost *
+           ( 0.75f + strbonus );
 }
 
 // Melee calculation is in parts. This sets up the attack, then in deal_melee_attack,
@@ -453,18 +1518,34 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
     }
     item &cur_weapon = allow_unarmed ? used_weapon() : primary_weapon();
     const attack_statblock &attack = melee::pick_attack( *this, cur_weapon, t );
+
+    // Lua imelee on_melee_attack callback: fires before hit resolution.
+    // Returning false from Lua forces a miss.
+    bool lua_force_miss = false;
+    if( const auto *imelee_cb = cur_weapon.type->imelee_callbacks ) {
+        if( !imelee_cb->call_on_melee_attack( *this, t, cur_weapon ) ) {
+            lua_force_miss = true;
+        }
+    }
+
     int hit_spread = t.deal_melee_attack( this, hit_roll( cur_weapon, attack ) );
+    const bool attack_hit = !lua_force_miss && hit_spread >= 0;
 
     if( cur_weapon.attack_cost() > attack_cost( cur_weapon ) * 20 ) {
         add_msg( m_bad, _( "This weapon is too unwieldy to attack with!" ) );
         return;
     }
 
-    int move_cost = attack_cost( cur_weapon );
+    int move_cost = with_cross_z_melee_cost( attack_cost( cur_weapon ), bub_pos(), t.bub_pos() );
 
-    if( hit_spread < 0 ) {
+    if( !attack_hit ) {
+        // Lua imelee on_miss callback
+        if( const auto *imelee_cb = cur_weapon.type->imelee_callbacks ) {
+            imelee_cb->call_on_miss( *this, cur_weapon );
+        }
+
         int stumble_pen = stumble( *this, cur_weapon );
-        sfx::generate_melee_sound( pos(), t.pos(), false, false );
+        sfx::generate_melee_sound( bub_pos(), t.bub_pos(), false, false );
         if( is_player() ) { // Only display messages if this is the player
 
             if( one_in( 2 ) ) {
@@ -517,21 +1598,45 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
         if( critical_hit ) {
             melee::melee_stats.actual_crit_count += 1;
         }
-        damage_instance d;
-        melee::roll_all_damage( *this, critical_hit, d, false, cur_weapon, attack );
-
         const bool has_force_technique = force_technique;
 
         // Pick one or more special attacks
         matec_id technique_id;
         if( allow_special && !has_force_technique ) {
-            technique_id = pick_technique( t, cur_weapon, critical_hit, false, false );
+            if( is_player() && !is_auto_moving() &&
+                !melee::is_technique_prompt_suppressed() ) {
+                const auto selected_technique =
+                    choose_melee_technique( *this, t, cur_weapon, critical_hit );
+                if( selected_technique.canceled ) {
+                    return;
+                }
+                if( selected_technique.mode == technique_prompt_result::mode_t::normal_attack ) {
+                    technique_id = tec_none;
+                } else if( selected_technique.technique ) {
+                    technique_id = *selected_technique.technique;
+                } else {
+                    technique_id = pick_technique( t, cur_weapon, critical_hit, false, false );
+                }
+            } else {
+                technique_id = pick_technique( t, cur_weapon, critical_hit, false, false );
+            }
         } else if( has_force_technique ) {
             technique_id = *force_technique;
         } else {
             technique_id = tec_none;
         }
 
+        const ma_technique &technique = technique_id.obj();
+        const bool use_weapon = !technique.force_unarmed;
+
+        damage_instance d;
+        melee::roll_all_damage( *this, critical_hit, d, false,
+                                use_weapon ? cur_weapon : null_item_reference(), attack );
+
+        // Don't kick if using a spear
+        if( !use_weapon && reach_attacking ) {
+            technique_id = tec_none;
+        }
         // if you have two broken arms you aren't doing any martial arts
         // and your hits are not going to hurt very much
         if( get_working_arm_count() < 1 ) {
@@ -539,7 +1644,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
             d.mult_damage( 0.1 );
         }
         // polearms and pikes (but not spears) do less damage to adjacent targets
-        if( cur_weapon.reach_range( *this ) > 1 && !reach_attacking &&
+        if( use_weapon && cur_weapon.reach_range( *this ) > 1 && !reach_attacking &&
             cur_weapon.has_flag( flag_POLEARM ) ) {
             d.mult_damage( 0.7 );
         }
@@ -548,8 +1653,6 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
             d.mult_damage( 0.5 + ( static_cast<float>( get_stamina() ) / static_cast<float>
                                    ( get_stamina_max() ) * 2.0f ) );
         }
-
-        const ma_technique &technique = technique_id.obj();
 
         // Handles effects as well; not done in melee_affect_*
         if( technique.id != tec_none ) {
@@ -567,11 +1670,20 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
             if( allow_special ) {
                 perform_special_attacks( t, dealt_special_dam );
             }
-            t.deal_melee_hit( this, &cur_weapon, hit_spread, critical_hit, d, dealt_dam );
+            t.deal_melee_hit( this, use_weapon ? &cur_weapon : &null_item_reference(), hit_spread, critical_hit,
+                              d, dealt_dam );
+
+            if( use_weapon ) {
+                // Lua imelee on_hit callback
+                if( const auto *imelee_cb = cur_weapon.type->imelee_callbacks ) {
+                    imelee_cb->call_on_hit( *this, t, cur_weapon, dealt_dam );
+                }
+            }
+
             if( dealt_special_dam.type_damage( DT_CUT ) > 0 ||
                 dealt_special_dam.type_damage( DT_STAB ) > 0 ||
-                ( cur_weapon.is_null() && ( dealt_dam.type_damage( DT_CUT ) > 0 ||
-                                            dealt_dam.type_damage( DT_STAB ) > 0 ) ) ) {
+                ( ( cur_weapon.is_null() || !use_weapon ) && ( dealt_dam.type_damage( DT_CUT ) > 0 ||
+                        dealt_dam.type_damage( DT_STAB ) > 0 ) ) ) {
                 if( has_trait( trait_POISONOUS ) ) {
                     add_msg_if_player( m_good, _( "You poison %s!" ), t.disp_name() );
                     t.add_effect( effect_poison, 6_turns );
@@ -585,7 +1697,18 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
             // Make a rather quiet sound, to alert any nearby monsters
             if( !is_quiet() ) { // check martial arts silence
                 //sound generated later
-                sounds::sound( pos(), 8, sounds::sound_t::combat, "whack!" );
+                sound_event se;
+                se.origin = bub_pos();
+                se.volume = 50;
+                se.category = sounds::sound_t::combat;
+                se.description = _( "whack!" );
+                se.from_player = is_avatar();
+                se.from_npc = !se.from_player;
+                se.faction = get_faction()->id;
+                se.monfaction = get_faction()->mon_faction;
+                se.id = "misc";
+                se.variant = "puff";
+                sounds::sound( se );
             }
             std::string material = "flesh";
             if( t.is_monster() ) {
@@ -594,13 +1717,13 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
                     material = "steel";
                 }
             }
-            sfx::generate_melee_sound( pos(), t.pos(), true, t.is_monster(), material );
+            sfx::generate_melee_sound( bub_pos(), t.bub_pos(), true, t.is_monster(), material );
             int dam = dealt_dam.total_damage();
             melee::melee_stats.damage_amount += dam;
 
             // Practice melee and relevant weapon skill (if any) except when using CQB bionic
             if( !has_active_bionic( bio_cqb ) ) {
-                melee_train( *this, 5, 10, cur_weapon );
+                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference() );
             }
 
             if( dam >= 5 && has_artifact_with( AEP_SAP_LIFE ) ) {
@@ -636,19 +1759,8 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
         }
     }
 
-    const int melee = get_skill_level( skill_melee );
-
-    // Previously calculated as 2_gram * std::max( 1, str_cur )
-    const int weight_cost = cur_weapon.weight() / ( 16_gram );
-    const int encumbrance_cost = roll_remainder( ( encumb( body_part_arm_l ) + encumb(
-                                     body_part_arm_r ) ) *
-                                 2.0f );
-    const int deft_bonus = hit_spread < 0 && has_trait( trait_DEFT ) ? 50 : 0;
-    const float strbonus = 1 / ( 2 + ( str_cur * 0.25f ) );
-    const float skill_cost = std::max( 0.667f, ( ( 30.0f - melee ) / 30.0f ) );
-    /** @EFFECT_MELEE and @EFFECT_STR reduce stamina cost of melee attacks */
-    const int mod_sta = -( weight_cost + encumbrance_cost - deft_bonus + 50 ) * skill_cost *
-                        ( 0.75f + strbonus );
+    const int mod_sta = -with_cross_z_melee_cost( get_melee_stamina_cost( cur_weapon ), bub_pos(),
+                        t.bub_pos() );
     mod_stamina( std::min( -50, mod_sta ) );
     add_msg( m_debug, "Stamina burn: %d", std::min( -50, mod_sta ) );
     mod_moves( -move_cost );
@@ -660,10 +1772,20 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
         dealt_projectile_attack dp = dealt_projectile_attack();
         t.as_character()->on_hit( this, bodypart_str_id::NULL_ID().id(), &dp );
     }
-    return;
+
+    cata::run_hooks( "on_creature_melee_attacked", [ &, this]( auto & params ) {
+        params["char"] = this;
+        params["target"] = &t;
+        params["success"] = attack_hit;
+    } );
+    cata::run_hooks( "on_creature_attacked_by_character", [ &, this]( auto & params ) {
+        params["char"] = this;
+        params["target"] = &t;
+        params["success"] = attack_hit;
+    } );
 }
 
-void Character::reach_attack( const tripoint &p )
+void Character::reach_attack( const tripoint_bub_ms &p )
 {
     matec_id force_technique = tec_none;
     /** @EFFECT_MELEE >5 allows WHIP_DISARM technique */
@@ -681,13 +1803,13 @@ void Character::reach_attack( const tripoint &p )
     // Max out recoil
     recoil = MAX_RECOIL;
 
-    int move_cost = attack_cost( primary_weapon() );
+    int move_cost = with_cross_z_melee_cost( attack_cost( primary_weapon() ), bub_pos(), p );
     int skill = std::min( 10, get_skill_level( skill_stabbing ) );
     int t = 0;
-    std::vector<tripoint> path = line_to( pos(), p, t, 0 );
-    tripoint last_point = pos();
+    std::vector<tripoint_bub_ms> path = line_to( bub_pos(), p, t, 0 );
+    auto last_point = bub_pos();
     path.pop_back(); // Last point is our critter
-    for( const tripoint &path_point : path ) {
+    for( const tripoint_bub_ms &path_point : path ) {
         // Possibly hit some unintended target instead
         Creature *inter = g->critter_at( path_point );
         int inter_block_size = inter != nullptr ? ( inter->get_size() + 1 ) : 2;
@@ -699,11 +1821,11 @@ void Character::reach_attack( const tripoint &p )
             critter = inter;
             break;
         } else if( here.obstructed_by_vehicle_rotation( last_point, path_point ) ) {
-            tripoint rand = path_point;
+            auto rand = path_point;
             if( one_in( 2 ) ) {
-                rand.x = last_point.x;
+                rand.x() = last_point.x();
             } else {
-                rand.y = last_point.y;
+                rand.y() = last_point.y();
             }
 
             here.bash( rand, str_cur + primary_weapon().damage_melee( DT_BASH ) );
@@ -726,11 +1848,11 @@ void Character::reach_attack( const tripoint &p )
     }
 
     if( here.obstructed_by_vehicle_rotation( last_point, p ) ) {
-        tripoint rand = p;
+        auto rand = p;
         if( one_in( 2 ) ) {
-            rand.x = last_point.x;
+            rand.x() = last_point.x();
         } else {
-            rand.y = last_point.y;
+            rand.y() = last_point.y();
         }
 
         here.bash( rand, str_cur + primary_weapon().damage_melee( DT_BASH ) );
@@ -749,8 +1871,13 @@ void Character::reach_attack( const tripoint &p )
         return;
     }
 
+    if( map_funcs::physical_floor_between( here, bub_pos(), p ) ) {
+        add_msg_if_player( _( "There's a floor in the way!" ) );
+        return;
+    }
+
     reach_attacking = true;
-    melee_attack( *critter, false, &force_technique, false );
+    melee_attack( *critter, true, &force_technique, false );
     reach_attacking = false;
 }
 
@@ -795,10 +1922,11 @@ double Character::crit_chance( float roll_hit, float target_dodge, const item &w
         weapon_crit_chance = 0.5 + 0.05 * get_skill_level( skill_unarmed );
     }
 
-    if( attack.to_hit > 0 ) {
-        weapon_crit_chance = std::max( weapon_crit_chance, 0.5 + 0.1 * attack.to_hit );
-    } else if( attack.to_hit < 0 ) {
-        weapon_crit_chance += 0.1 * attack.to_hit;
+    int attack_to_hit = attack.to_hit + weap.get_melee_hit_bonus();
+    if( attack_to_hit > 0 ) {
+        weapon_crit_chance = std::max( weapon_crit_chance, 0.5 + 0.1 * attack_to_hit );
+    } else if( attack_to_hit < 0 ) {
+        weapon_crit_chance += 0.1 * attack_to_hit;
     }
     weapon_crit_chance = limit_probability( weapon_crit_chance );
 
@@ -876,7 +2004,7 @@ float Character::get_dodge() const
 
     if( has_effect( effect_grabbed ) ) {
         int zed_number = 0;
-        for( auto &dest : g->m.points_in_radius( pos(), 1, 0 ) ) {
+        for( auto &dest : g->m.points_in_radius( bub_pos(), 1, 0 ) ) {
             const monster *const mon = g->critter_at<monster>( dest );
             if( mon && mon->has_effect( effect_grabbing ) ) {
                 zed_number++;
@@ -931,7 +2059,7 @@ void melee::roll_bash_damage( const Character &c, bool crit, damage_instance &di
     const bool unarmed = weap.is_unarmed_weapon();
     int skill = c.get_skill_level( unarmed ? skill_unarmed : skill_bashing );
     if( c.has_active_bionic( bio_cqb ) ) {
-        skill = BIO_CQB_LEVEL;
+        skill = std::max( skill, BIO_CQB_LEVEL );
     }
 
     const int stat = c.get_str();
@@ -999,11 +2127,16 @@ void melee::roll_bash_damage( const Character &c, bool crit, damage_instance &di
     float bash_cap = 2 * stat + 2 * skill;
     float bash_mul = 1.0f;
 
-    // 80%, 88%, 96%, 104%, 112%, 116%, 120%, 124%, 128%, 132%
-    if( skill < 5 ) {
-        bash_mul = 0.8 + 0.08 * skill;
+    if( unarmed ) {
+        // 80%, 88%, 96%, 104%, 112%, 116%, 120%, 124%, 128%, 132%
+        if( skill < 5 ) {
+            bash_mul = 0.8 + 0.08 * skill;
+        } else {
+            bash_mul = 0.96 + 0.04 * skill;
+        }
     } else {
-        bash_mul = 0.96 + 0.04 * skill;
+        // 70%, 74%, 78%, 82%, 86%, 90%, 94%, 98%, 102%, 106%
+        bash_mul = 0.7 + 0.04 * skill;
     }
 
     if( bash_cap < weap_dam && !weap.is_null() ) {
@@ -1020,9 +2153,16 @@ void melee::roll_bash_damage( const Character &c, bool crit, damage_instance &di
     bash_dam += weap_dam;
     bash_mul *= c.mabuff_damage_mult( DT_BASH );
 
+    bash_dam += c.bonus_from_enchantments( bash_dam, ench_val_MELEE_DAMAGE_BASH, true );
+
     float armor_mult = attack.damage.get_armor_mult( DT_BASH );
     int arpen = attack.damage.get_armor_pen( DT_BASH );
+
+    arpen += weap.bonus_from_enchantments( arpen, ench_val_ITEM_ARMOR_PENETRATION_BASH, true );
+    arpen += weap.bonus_from_enchantments( arpen, ench_val_MELEE_ARMOR_PENETRATION_BASH, true );
+
     arpen += c.mabuff_arpen_bonus( DT_BASH );
+    armor_mult *= c.mabuff_tg_armor_mult( DT_BASH );
 
     // Finally, extra critical effects
     if( crit ) {
@@ -1043,7 +2183,7 @@ void melee::roll_cut_damage( const Character &c, bool crit, damage_instance &di,
     int cutting_skill = c.get_skill_level( skill_cutting );
 
     if( c.has_active_bionic( bio_cqb ) ) {
-        cutting_skill = BIO_CQB_LEVEL;
+        cutting_skill = std::max( cutting_skill, BIO_CQB_LEVEL );
     }
 
     if( weap.is_unarmed_weapon() ) {
@@ -1082,11 +2222,17 @@ void melee::roll_cut_damage( const Character &c, bool crit, damage_instance &di,
         }
     }
 
+    cut_dam += c.bonus_from_enchantments( cut_dam, ench_val_MELEE_DAMAGE_CUT, true );
+
     if( cut_dam <= 0.0f ) {
         return; // No negative damage!
     }
 
     int arpen = attack.damage.get_armor_pen( DT_CUT );
+
+    arpen += weap.bonus_from_enchantments( arpen, ench_val_ITEM_ARMOR_PENETRATION_CUT, true );
+    arpen += weap.bonus_from_enchantments( arpen, ench_val_MELEE_ARMOR_PENETRATION_CUT, true );
+
     float armor_mult = attack.damage.get_armor_mult( DT_CUT );
 
     // 80%, 88%, 96%, 104%, 112%, 116%, 120%, 124%, 128%, 132%
@@ -1098,6 +2244,7 @@ void melee::roll_cut_damage( const Character &c, bool crit, damage_instance &di,
     }
 
     arpen += c.mabuff_arpen_bonus( DT_CUT );
+    armor_mult *= c.mabuff_tg_armor_mult( DT_CUT );
 
     cut_mul *= c.mabuff_damage_mult( DT_CUT );
     if( crit ) {
@@ -1118,7 +2265,7 @@ void melee::roll_stab_damage( const Character &c, bool crit, damage_instance &di
     int stabbing_skill = c.get_skill_level( skill_stabbing );
 
     if( c.has_active_bionic( bio_cqb ) ) {
-        stabbing_skill = BIO_CQB_LEVEL;
+        stabbing_skill = std::max( stabbing_skill, BIO_CQB_LEVEL );
     }
 
     if( weap.is_unarmed_weapon() ) {
@@ -1150,6 +2297,8 @@ void melee::roll_stab_damage( const Character &c, bool crit, damage_instance &di
         }
     }
 
+    stab_dam += c.bonus_from_enchantments( stab_dam, ench_val_MELEE_DAMAGE_STAB, true );
+
     if( stab_dam <= 0 ) {
         return; // No negative stabbing!
     }
@@ -1168,6 +2317,11 @@ void melee::roll_stab_damage( const Character &c, bool crit, damage_instance &di
     int arpen = attack.damage.get_armor_pen( DT_STAB );
     arpen += c.mabuff_arpen_bonus( DT_STAB );
 
+    arpen += weap.bonus_from_enchantments( arpen, ench_val_ITEM_ARMOR_PENETRATION_STAB, true );
+    arpen += weap.bonus_from_enchantments( arpen, ench_val_MELEE_ARMOR_PENETRATION_STAB, true );
+
+    armor_mult *= c.mabuff_tg_armor_mult( DT_STAB );
+
     if( crit ) {
         // Critical damage bonus for stabbing scales with skill
         stab_mul *= 1.0 + ( stabbing_skill / 10.0 );
@@ -1178,107 +2332,55 @@ void melee::roll_stab_damage( const Character &c, bool crit, damage_instance &di
     di.add_damage( DT_STAB, stab_dam, arpen, armor_mult, stab_mul );
 }
 
+void melee::roll_non_physical_damage( const Character &c, bool crit, damage_instance &di,
+                                      bool /*average*/,
+                                      const item &weap, const attack_statblock &attack, damage_type dt )
+{
+    if( dt == DT_BASH || dt == DT_CUT || dt == DT_STAB ) {
+        return; // This function is not for physical DTs.
+    }
+    float type_dam = c.mabuff_damage_bonus( dt ) + weap.damage_melee( attack, dt );
+
+    const auto internal_name = damage_unit( dt, 0.0 ).get_internal_name();
+
+    type_dam += weap.bonus_from_enchantments( type_dam,
+                enchantment_value_id( "MELEE_DAMAGE_" + internal_name ), true );
+
+    if( type_dam <= 0 ) {
+        return; // No negative damage!
+    }
+
+    float type_mul = 1.0f;
+    type_mul *= c.mabuff_damage_mult( dt );
+
+    float armor_mult = attack.damage.get_armor_mult( dt );
+    int arpen = attack.damage.get_armor_pen( dt );
+    arpen += c.mabuff_arpen_bonus( dt );
+    arpen += weap.bonus_from_enchantments( arpen,
+                                           enchantment_value_id( "ITEM_ARMOR_PENETRATION_" + internal_name ), true );
+    arpen += weap.bonus_from_enchantments( arpen,
+                                           enchantment_value_id( "MELEE_ARMOR_PENETRATION_" + internal_name ), true );
+    armor_mult *= c.mabuff_tg_armor_mult( dt );
+
+    if( crit ) {
+        // Critical damage bonus for stabbing scales with skill
+        type_mul *= 1.5;
+    }
+
+    di.add_damage( dt, type_dam, arpen, armor_mult, type_mul );
+}
+
 matec_id Character::pick_technique( Creature &t, const item &weap,
                                     bool crit, bool dodge_counter, bool block_counter )
 {
-
-    const std::vector<matec_id> all = martial_arts_data->get_all_techniques( weap );
-
-    std::vector<matec_id> possible;
-
-    bool downed = t.has_effect( effect_downed );
-    bool stunned = t.has_effect( effect_stunned );
-    bool wall_adjacent = g->m.is_wall_adjacent( pos() );
-
-    // first add non-aoe tecs
-    for( const matec_id &tec_id : all ) {
-        const ma_technique &tec = tec_id.obj();
-
-        // ignore "dummy" techniques like WBLOCK_1
-        if( tec.dummy ) {
-            continue;
-        }
-
-        // skip defensive techniques
-        if( tec.defensive ) {
-            continue;
-        }
-
-        // skip wall adjacent techniques if not next to a wall
-        if( tec.wall_adjacent && !wall_adjacent ) {
-            continue;
-        }
-
-        // skip dodge counter techniques
-        if( dodge_counter != tec.dodge_counter ) {
-            continue;
-        }
-
-        // skip block counter techniques
-        if( block_counter != tec.block_counter ) {
-            continue;
-        }
-
-        // if critical then select only from critical tecs
-        // but allow the technique if its crit ok
-        if( !tec.crit_ok && ( crit != tec.crit_tec ) ) {
-            continue;
-        }
-
-        // don't apply downing techniques to someone who's already downed
-        if( downed && tec.down_dur > 0 ) {
-            continue;
-        }
-
-        // don't apply "downed only" techniques to someone who's not downed
-        if( !downed && tec.downed_target ) {
-            continue;
-        }
-
-        // don't apply "stunned only" techniques to someone who's not stunned
-        if( !stunned && tec.stunned_target ) {
-            continue;
-        }
-
-        // don't apply disarming techniques to someone without a weapon
-        // TODO: these are the stat requirements for tec_disarm
-        // dice(   dex_cur +    get_skill_level("unarmed"),  8) >
-        // dice(p->dex_cur + p->get_skill_level("melee"),   10))
-        if( tec.disarms && !t.has_weapon() ) {
-            continue;
-        }
-
-        if( ( tec.take_weapon && ( has_weapon() || !t.has_weapon() ) ) ) {
-            continue;
-        }
-
-        // Don't apply humanoid-only techniques to non-humanoids
-        if( tec.human_target && !t.in_species( HUMAN ) ) {
-            continue;
-        }
-        // if aoe, check if there are valid targets
-        if( !tec.aoe.empty() && !valid_aoe_technique( t, tec ) ) {
-            continue;
-        }
-
-        // If we have negative weighting then roll to see if it's valid this time
-        if( tec.weighting < 0 && !one_in( std::abs( tec.weighting ) ) ) {
-            continue;
-        }
-
-        if( tec.is_valid_character( *this ) ) {
-            possible.push_back( tec.id );
-
-            //add weighted options into the list extra times, to increase their chance of being selected
-            if( tec.weighting > 1 ) {
-                for( int i = 1; i < tec.weighting; i++ ) {
-                    possible.push_back( tec.id );
-                }
-            }
-        }
-    }
-
-    return random_entry( possible, tec_none );
+    return random_entry( get_valid_techniques( {
+        .target = t,
+        .weapon = weap,
+        .critical_hit = crit,
+        .dodge_counter = dodge_counter,
+        .block_counter = block_counter,
+    } ),
+    tec_none );
 }
 
 bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique )
@@ -1299,16 +2401,16 @@ bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique,
     std::array<int, 9> offset_b = { {-1, -1, 0, -1, 0, 1, 0, 1, 1 } };
 
     // filter the values to be between -1 and 1 to avoid indexing the array out of bounds
-    int dy = std::max( -1, std::min( 1, t.posy() - posy() ) );
-    int dx = std::max( -1, std::min( 1, t.posx() - posx() ) );
+    int dy = std::max( -1, std::min( 1, t.bub_pos().y() - bub_pos().y() ) );
+    int dx = std::max( -1, std::min( 1, t.bub_pos().x() - bub_pos().x() ) );
     int lookup = dy + 1 + 3 * ( dx + 1 );
 
     //wide hits all targets adjacent to the attacker and the target
     if( technique.aoe == "wide" ) {
         //check if either (or both) of the squares next to our target contain a possible victim
         //offsets are a pre-computed matrix allowing us to quickly lookup adjacent squares
-        tripoint left = pos() + tripoint( offset_a[lookup], offset_b[lookup], 0 );
-        tripoint right = pos() + tripoint( offset_b[lookup], -offset_a[lookup], 0 );
+        auto left = bub_pos() + tripoint_rel_ms( offset_a[lookup], offset_b[lookup], 0 );
+        auto right = bub_pos() + tripoint_rel_ms( offset_b[lookup], -offset_a[lookup], 0 );
 
         monster *const mon_l = g->critter_at<monster>( left );
         if( mon_l && mon_l->friendly == 0 ) {
@@ -1336,9 +2438,9 @@ bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique,
         // Impale hits the target and a single target behind them
         // Check if the square cardinally behind our target, or to the left / right,
         // contains a possible target.
-        tripoint left = t.pos() + tripoint( offset_a[lookup], offset_b[lookup], 0 );
-        tripoint target_pos = t.pos() + ( t.pos() - pos() );
-        tripoint right = t.pos() + tripoint( offset_b[lookup], -offset_b[lookup], 0 );
+        auto left = t.bub_pos() + tripoint_rel_ms( offset_a[lookup], offset_b[lookup], 0 );
+        tripoint_bub_ms target_pos = t.bub_pos() + ( t.bub_pos() - bub_pos() );
+        auto right = t.bub_pos() + tripoint_rel_ms( offset_b[lookup], -offset_b[lookup], 0 );
 
         monster *const mon_l = g->critter_at<monster>( left );
         monster *const mon_t = g->critter_at<monster>( target_pos );
@@ -1371,8 +2473,8 @@ bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique,
     }
 
     if( targets.empty() && technique.aoe == "spin" ) {
-        for( const tripoint &tmp : g->m.points_in_radius( pos(), 1 ) ) {
-            if( tmp == t.pos() ) {
+        for( const tripoint_bub_ms &tmp : g->m.points_in_radius( bub_pos(), 1 ) ) {
+            if( tmp == t.bub_pos() ) {
                 continue;
             }
             monster *const mon = g->critter_at<monster>( tmp );
@@ -1394,11 +2496,11 @@ bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique,
     return false;
 }
 
-bool character_martial_arts::has_technique( const Character &guy, const matec_id &id,
+bool character_martial_arts::has_technique( const Character &you, const matec_id &id,
         const item &weap ) const
 {
     return weap.has_technique( id ) ||
-           style_selected->has_technique( guy, id );
+           style_selected->has_technique( you, id );
 }
 
 static damage_unit &get_damage_unit( std::vector<damage_unit> &di, const damage_type dt )
@@ -1411,6 +2513,26 @@ static damage_unit &get_damage_unit( std::vector<damage_unit> &di, const damage_
     }
 
     return nullunit;
+}
+
+static auto can_be_downed_after_knockback( const Creature &target ) -> bool
+{
+    const auto *const knocked_monster = dynamic_cast<const monster *>( &target );
+    return !target.is_dead_state() &&
+           !target.is_immune_effect( effect_downed ) &&
+           ( knocked_monster == nullptr || !knocked_monster->flies() );
+}
+
+auto apply_thrown_creature_downed_effect( Creature &target ) -> void
+{
+    if( target.has_effect( effect_downed ) ) {
+        auto &downed = target.get_effect( effect_downed );
+        if( downed.get_duration() < creature_throw::thrown_creature_downed_duration ) {
+            downed.set_duration( creature_throw::thrown_creature_downed_duration );
+        }
+        return;
+    }
+    target.add_effect( effect_downed, creature_throw::thrown_creature_downed_duration );
 }
 
 static void print_damage_info( const damage_instance &di )
@@ -1461,48 +2583,83 @@ void Character::perform_technique( const ma_technique &technique, Creature &t, d
         }
     }
 
+    if( technique.stun_dur > 0 ) {
+        t.add_effect( effect_stunned, rng( 1_turns, time_duration::from_turns( technique.stun_dur ) ) );
+    }
+
     if( technique.side_switch ) {
-        const tripoint b = t.pos();
+        const auto b = t.bub_pos();
         int newx;
         int newy;
 
-        if( b.x > posx() ) {
-            newx = posx() - 1;
-        } else if( b.x < posx() ) {
-            newx = posx() + 1;
+        if( b.x() > bub_pos().x() ) {
+            newx = bub_pos().x() - 1;
+        } else if( b.x() < bub_pos().x() ) {
+            newx = bub_pos().x() + 1;
         } else {
-            newx = b.x;
+            newx = b.x();
         }
 
-        if( b.y > posy() ) {
-            newy = posy() - 1;
-        } else if( b.y < posy() ) {
-            newy = posy() + 1;
+        if( b.y() > bub_pos().y() ) {
+            newy = bub_pos().y() - 1;
+        } else if( b.y() < bub_pos().y() ) {
+            newy = bub_pos().y() + 1;
         } else {
-            newy = b.y;
+            newy = b.y();
         }
 
-        const tripoint &dest = tripoint( newx, newy, b.z );
+        const auto &dest = tripoint_bub_ms( newx, newy, b.z() );
         if( g->is_empty( dest ) ) {
             t.setpos( dest );
         }
     }
 
-    if( technique.stun_dur > 0 && !technique.powerful_knockback ) {
-        t.add_effect( effect_stunned, rng( 1_turns, time_duration::from_turns( technique.stun_dur ) ) );
-    }
-
     if( technique.knockback_dist ) {
-        const tripoint prev_pos = t.pos(); // track target startpoint for knockback_follow
+        const auto prev_pos = t.bub_pos(); // track target startpoint for knockback_follow
         const int kb_offset_x = rng( -technique.knockback_spread, technique.knockback_spread );
         const int kb_offset_y = rng( -technique.knockback_spread, technique.knockback_spread );
-        tripoint kb_point( posx() + kb_offset_x, posy() + kb_offset_y, posz() );
-        for( int dist = rng( 1, technique.knockback_dist ); dist > 0; dist-- ) {
-            t.knock_back_from( kb_point );
+        const tripoint_bub_ms kb_point( bub_pos().x() + kb_offset_x, bub_pos().y() + kb_offset_y,
+                                        bub_pos().z() );
+        std::optional<target_handler::trajectory> trajectory;
+        bool player_cancelled_throw = false;
+
+        if( is_avatar() && avatar_action::is_manual_combat_mode() && technique.controlled_knockback ) {
+            auto &you = *as_avatar();
+            auto selected_trajectory = target_handler::mode_throw_creature( you, t, technique.knockback_dist );
+            player_cancelled_throw = selected_trajectory.empty();
+            if( !player_cancelled_throw ) {
+                trajectory = std::move( selected_trajectory );
+            }
+        }
+
+        if( !player_cancelled_throw ) {
+            if( trajectory ) {
+                const auto distance = std::max( 1, rl_dist( t.bub_pos(), trajectory->back() ) );
+                const float fling_velocity = creature_throw::grabbed_throw_velocity( distance ) *
+                                             ( technique.powerful_knockback ? 1.25f : 1.0f );
+                const units::angle throw_angle = coord_to_angle( t.bub_pos(), trajectory->back() );
+
+                g->fling_creature( &t, throw_angle, fling_velocity );
+            } else {
+                const int kb_dist = rng( 1, technique.knockback_dist );
+                const float fling_velocity = creature_throw::grabbed_throw_velocity( kb_dist ) *
+                                             ( technique.powerful_knockback ? 1.25f : 1.0f );
+                const units::angle throw_angle = coord_to_angle( kb_point, t.bub_pos() );
+
+                g->fling_creature( &t, throw_angle, fling_velocity );
+            }
+        }
+
+        if( t.bub_pos() != prev_pos && can_be_downed_after_knockback( t ) ) {
+            if( technique.controlled_knockback ) {
+                apply_thrown_creature_downed_effect( t );
+            } else if( !t.has_effect( effect_downed ) && !one_in( 4 ) ) {
+                t.add_effect( effect_downed, 1_turns );
+            }
         }
         // This technique makes the player follow into the tile the target was knocked from
         if( technique.knockback_follow ) {
-            const optional_vpart_position vp0 = g->m.veh_at( pos() );
+            const optional_vpart_position vp0 = g->m.veh_at( bub_pos() );
             vehicle *const veh0 = veh_pointer_or_null( vp0 );
             bool to_swimmable = g->m.has_flag( "SWIMMABLE", prev_pos );
             bool to_deepwater = g->m.has_flag( TFLAG_DEEP_WATER, prev_pos );
@@ -1517,7 +2674,7 @@ void Character::perform_technique( const ma_technique &technique, Creature &t, d
                 has_effect( effect_amigara );
 
             if( !move_issue ) {
-                if( t.pos() != prev_pos ) {
+                if( t.bub_pos() != prev_pos ) {
                     g->place_player( prev_pos );
                     g->on_move_effects();
                 }
@@ -1526,28 +2683,71 @@ void Character::perform_technique( const ma_technique &technique, Creature &t, d
     }
 
     player *p = dynamic_cast<player *>( &t );
+    auto m = dynamic_cast<monster *>( &t );
 
     if( technique.take_weapon && !has_weapon() && p != nullptr && p->is_armed() ) {
-        if( p->is_player() ) {
-            add_msg_if_npc( _( "<npcname> disarms you and takes your weapon!" ) );
-        } else {
-            add_msg_player_or_npc( _( "You disarm %s and take their weapon!" ),
-                                   _( "<npcname> disarms %s and takes their weapon!" ),
-                                   p->name );
-        }
+        if( rng( get_skill_level( skill_melee ) / 2,
+                 get_skill_level( skill_melee ) ) >= p->get_skill_level( skill_melee ) ) {
 
-        wield( p->remove_primary_weapon() );
+            if( p->is_player() ) {
+                add_msg_if_npc( m_bad, _( "<npcname> disarms you and takes your weapon!" ) );
+            } else {
+                add_msg_player_or_npc( m_good, _( "You disarm %s and take their weapon!" ),
+                                       _( "<npcname> disarms %s and takes their weapon!" ),
+                                       p->name );
+            }
+
+            wield( p->remove_primary_weapon() );
+        } else {
+            if( p->is_player() ) {
+                add_msg_if_npc( m_warning, _( "<npcname> tries to disarms you but fails!" ) );
+            } else {
+                add_msg_player_or_npc( m_bad, _( "You fail to disarm %s!" ),
+                                       _( "<npcname> fails to disarms %s!" ),
+                                       p->name );
+            }
+        }
     }
 
     if( technique.disarms && p != nullptr && p->is_armed() ) {
-        g->m.add_item_or_charges( p->pos(), p->remove_primary_weapon() );
-        if( p->is_player() ) {
-            add_msg_if_npc( _( "<npcname> disarms you!" ) );
+        if( rng( get_skill_level( skill_melee ) / 2,
+                 get_skill_level( skill_melee ) ) >= p->get_skill_level( skill_melee ) ) {
+            g->m.add_item_or_charges( p->bub_pos(), p->remove_primary_weapon() );
+            if( p->is_player() ) {
+                add_msg_if_npc( m_bad, _( "<npcname> disarms you!" ) );
+            } else {
+                add_msg_player_or_npc( m_good, _( "You disarm %s!" ),
+                                       _( "<npcname> disarms %s!" ),
+                                       p->name );
+            }
         } else {
-            add_msg_player_or_npc( _( "You disarm %s!" ),
-                                   _( "<npcname> disarms %s!" ),
-                                   p->name );
+            if( p->is_player() ) {
+                add_msg_if_npc( m_warning, _( "<npcname> tries to disarms you but fails!" ) );
+            } else {
+                add_msg_player_or_npc( m_bad, _( "You fail to disarm %s!" ),
+                                       _( "<npcname> fails to disarms %s!" ),
+                                       p->name );
+            }
         }
+    }
+
+    // No wielding it because monster_weapon might be a collection
+    if( ( technique.disarms || technique.take_weapon ) && m != nullptr && m->type->monster_weapon &&
+        !t.has_effect( effect_monster_disarmed ) ) {
+        if( rng( get_skill_level( skill_melee ) / 2,
+                 get_skill_level( skill_melee ) ) >= m->type->melee_skill ) {
+
+            m->drop_monster_weapon();
+            add_msg_player_or_npc( m_good, _( "You disarm %s!" ),
+                                   _( "<npcname> disarms %s!" ),
+                                   m->disp_name() );
+            t.add_effect( effect_monster_disarmed, 1_turns );
+        } else {
+            add_msg_player_or_npc( m_bad, _( "You fail to disarm %s!" ),
+                                   _( "<npcname> fails to disarms %s!" ),
+                                   m->disp_name() );
+        }
+
     }
 
     //AOE attacks, feel free to skip over this lump
@@ -1590,13 +2790,21 @@ void Character::perform_technique( const ma_technique &technique, Creature &t, d
             martial_arts_data->learn_current_style_CQB( is_player() );
         }
     }
+
+    cata::run_hooks( "on_creature_performed_technique", [ &, this]( auto & params ) {
+        params["char"] = this;
+        params["technique"] = &technique;
+        params["target"] = &t;
+        params["damage_instance"] = &di;
+        params["move_cost"] = move_cost;
+    } );
 }
 
 static int blocking_ability( const item &shield )
 {
     int block_bonus = 0;
     if( shield.has_technique( WBLOCK_3 ) ) {
-        block_bonus = 10;
+        block_bonus = 8;
     } else if( shield.has_technique( WBLOCK_2 ) ) {
         block_bonus = 6;
     } else if( shield.has_technique( WBLOCK_1 ) ) {
@@ -1739,9 +2947,27 @@ bool Character::block_hit( Creature *source, bodypart_id &bp_hit, damage_instanc
         thing_blocked_with = body_part_name( bp_hit->token );
     }
 
-    if( has_shield ) {
-        // Does our shield cover the limb we blocked with? If so, add the block bonus.
-        block_score += shield.covers( bp_hit ) ? block_bonus : 0;
+    bool shield_roll = false;
+    if( has_shield && bp_hit != bodypart_str_id( "foot_l" ) && bp_hit != bodypart_str_id( "foot_r" ) ) {
+        // We have a chance of applying the shield's direct damage reduction to other parts.
+        if( shield.has_flag( flag_BLOCK_WHILE_WORN ) ) {
+            float shield_block_chance = shield.get_avg_coverage();
+            bool leg_hit = bp_hit == bodypart_str_id( "leg_l" ) || bp_hit == bodypart_str_id( "leg_r" );
+            // Start with the same modifiers as ranged blocking.
+            if( shield.has_technique( WBLOCK_3 ) ) {
+                shield_block_chance *= leg_hit ? 0.75f : 0.9f;
+            } else if( shield.has_technique( WBLOCK_2 ) ) {
+                shield_block_chance *= leg_hit ? 0.5f : 0.8f;
+            } else if( shield.has_technique( WBLOCK_1 ) ) {
+                shield_block_chance *= leg_hit ? 0.25f : 0.7f;
+            }
+            // Melee skill directly buffs block chance, enough to ensure 100% chance of blocking a torso/head hit with a riot shield at 10 skill.
+            shield_block_chance += get_skill_level( skill_melee );
+            if( rng( 1, 100 ) <= shield_block_chance ) {
+                shield_roll = true;
+            }
+        }
+
     }
 
     // Map block_score to the logistic curve for a number between 1 and 0.
@@ -1774,13 +3000,19 @@ bool Character::block_hit( Creature *source, bodypart_id &bp_hit, damage_instanc
             }
 
             float previous_amount = elem.amount;
+            // If we have a shield and it covers the limb we're hitting, we already rolled for armor.
+            // Instead, roll to apply bonus damage reduction to limbs NOT already covered by it, based on melee skill.
+            if( shield_roll && ( !shield.covers( bp_hit ) || !is_wearing( shield ) ) ) {
+                elem.amount -= this->get_block_amount( shield, elem );
+            }
             elem.amount *= physical_block_multiplier;
             damage_blocked += previous_amount - elem.amount;
         }
 
         // non-electrical "elemental" damage types do their full damage if unarmed,
         // but severely mitigated damage if not
-        else if( elem.type == DT_HEAT || elem.type == DT_ACID || elem.type == DT_COLD ) {
+        else if( elem.type == DT_HEAT || elem.type == DT_ACID || elem.type == DT_COLD ||
+                 elem.type == DT_DARK || elem.type == DT_LIGHT || elem.type == DT_PSI ) {
             // Unarmed weapons won't block those
             if( item_blocking ) {
                 float previous_amount = elem.amount;
@@ -1806,7 +3038,7 @@ bool Character::block_hit( Creature *source, bodypart_id &bp_hit, damage_instanc
     if( total_damage > std::numeric_limits<float>::epsilon() ) {
         blocked_ratio = ( total_damage - damage_blocked ) / total_damage;
     }
-    if( blocked_ratio < std::numeric_limits<float>::epsilon() ) {
+    if( damage_blocked >= total_damage ) {
         //~ Damage amount in "You block <damage amount> with your <weapon>."
         damage_blocked_description = pgettext( "block amount", "all of the damage" );
     } else if( blocked_ratio < 0.2 ) {
@@ -1839,7 +3071,7 @@ bool Character::block_hit( Creature *source, bodypart_id &bp_hit, damage_instanc
     martial_arts_data->ma_onblock_effects( *this );
 
     // Check if we have any block counters
-    matec_id tec = pick_technique( *source, shield, false, false, true );
+    matec_id tec = pick_technique( *source, used_weapon(), false, false, true );
 
     if( tec != tec_none && !is_dead_state() ) {
         if( get_stamina() < get_stamina_max() / 3 ) {
@@ -1850,6 +3082,20 @@ bool Character::block_hit( Creature *source, bodypart_id &bp_hit, damage_instanc
             melee_attack( *source, false, &tec );
         }
     }
+
+    // Lua imelee on_block callback (fires for the blocking item)
+    if( const auto *imelee_cb = shield.type->imelee_callbacks ) {
+        imelee_cb->call_on_block( *this, *source, shield,
+                                  static_cast<int>( damage_blocked ) );
+    }
+
+    cata::run_hooks( "on_creature_blocked", [ &, this]( auto & params ) {
+        params["char"] = this;
+        params["source"] = source;
+        params["bodypart_id"] = bp_hit;
+        params["damage_instance"] = dam;
+        params["damage_blocked"] = damage_blocked;
+    } );
 
     return true;
 }
@@ -1875,10 +3121,10 @@ void Character::perform_special_attacks( Creature &t, dealt_damage_instance &dea
                 practiced = true;
                 as_player()->practice( skill_unarmed, rng( 0, 10 ) );
             }
-        }
-        int dam = dealt_dam.total_damage();
-        if( dam > 0 ) {
-            player_hit_message( this, att.text, t, dam );
+            int dam = dealt_dam.total_damage();
+            if( dam > 0 ) {
+                player_hit_message( this, att.text, t, dam );
+            }
         }
     }
 }
@@ -1893,7 +3139,7 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
     if( has_active_bionic( bio_shock ) && get_power_level() >= bio_shock->power_trigger &&
         ( !is_armed() || primary_weapon().conductive() ) ) {
         mod_power_level( -bio_shock->power_trigger );
-        d.add_damage( DT_ELECTRIC, rng( 2, 10 ) );
+        d.add_damage( DT_ELECTRIC, rng( 5, 10 ) );
 
         if( is_player() ) {
             dump += string_format( _( "You shock %s." ), target ) + "\n";
@@ -1967,10 +3213,16 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
                                    weap.tname() );
         }
 
-        sounds::sound( pos(), 16, sounds::sound_t::combat, "Crack!", true, "smash_success",
-                       "smash_glass_contents" );
+        sound_event se;
+        se.origin = bub_pos();
+        se.volume = 70;
+        se.category = sounds::sound_t::combat;
+        se.description = _( "Crack!" );
+        se.id = "smash_success";
+        se.variant = "smash_glass_contents";
+        sounds::sound( se );
         // Dump its contents on the ground
-        weap.contents.spill_contents( pos() );
+        weap.contents.spill_contents( bub_pos() );
         // Take damage
         deal_damage( nullptr, bodypart_id( "arm_r" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                      0 ) );
@@ -1993,7 +3245,7 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
     return dump;
 }
 
-static damage_instance hardcoded_mutation_attack( const Character &u, const trait_id &id )
+static auto hardcoded_mutation_attack( const Character &u, const trait_id &id ) -> damage_instance
 {
     if( id == trait_BEAK_PECK ) {
         // method open to improvement, please feel free to suggest
@@ -2104,17 +3356,7 @@ std::vector<special_attack> Character::mutation_attacks( Creature &t ) const
                 tmp.text = string_format( _( mut_atk.attack_text_npc ), name, target );
             }
 
-            // Attack starts here
-            if( mut_atk.hardcoded_effect ) {
-                tmp.damage = hardcoded_mutation_attack( *this, pr );
-            } else {
-                damage_instance dam = mut_atk.base_damage;
-                damage_instance scaled = mut_atk.strength_damage;
-                scaled.mult_damage( std::min<float>( 15.0f, get_str() ), true );
-                dam.add( scaled );
-
-                tmp.damage = dam;
-            }
+            tmp.damage = mutation_attack_damage( *this, pr, mut_atk );
 
             if( tmp.damage.total_damage() > 0.0f ) {
                 ret.emplace_back( tmp );
@@ -2285,14 +3527,16 @@ void player_hit_message( Character *attacker, const std::string &message,
 
     if( dam > 0 && attacker->is_player() ) {
         //player hits monster melee
-        SCT.add( point( t.posx(), t.posy() ),
-                 direction_from( point_zero, point( t.posx() - attacker->posx(), t.posy() - attacker->posy() ) ),
+        SCT.add( point( t.bub_pos().x(), t.bub_pos().y() ),
+                 direction_from( point_zero, point( t.bub_pos().x() - attacker->bub_pos().x(),
+                                 t.bub_pos().y() - attacker->bub_pos().y() ) ),
                  get_hp_bar( dam, t.get_hp_max(), true ).first, m_good,
                  sSCTmod, gmtSCTcolor );
 
         if( t.get_hp() > 0 ) {
-            SCT.add( point( t.posx(), t.posy() ),
-                     direction_from( point_zero, point( t.posx() - attacker->posx(), t.posy() - attacker->posy() ) ),
+            SCT.add( point( t.bub_pos().x(), t.bub_pos().y() ),
+                     direction_from( point_zero, point( t.bub_pos().x() - attacker->bub_pos().x(),
+                                     t.bub_pos().y() - attacker->bub_pos().y() ) ),
                      get_hp_bar( t.get_hp(), t.get_hp_max(), true ).first, m_good,
                      //~ "hit points", used in scrolling combat text
                      _( "hp" ), m_neutral,
@@ -2310,7 +3554,8 @@ void player_hit_message( Character *attacker, const std::string &message,
 int Character::attack_cost( const item &weap ) const
 {
     const int base_move_cost = weap.attack_cost() / 2;
-    const int melee_skill = has_active_bionic( bionic_id( bio_cqb ) ) ? BIO_CQB_LEVEL : get_skill_level(
+    const int melee_skill = has_active_bionic( bionic_id( bio_cqb ) ) ? std::max( get_skill_level(
+                                skill_melee ), BIO_CQB_LEVEL ) : get_skill_level(
                                 skill_melee );
     /** @EFFECT_MELEE increases melee attack speed */
     const int skill_cost = ( base_move_cost * ( 15 - melee_skill ) / 15 );
@@ -2332,7 +3577,15 @@ int Character::attack_cost( const item &weap ) const
     move_cost += skill_cost;
     move_cost -= dexbonus;
 
-    move_cost += bonus_from_enchantments( move_cost, enchant_vals::mod::ATTACK_COST, true );
+    // If we're strong enough to use this weapon one-handed but commit to two-handing it anyway, make it easier to swing.
+    // Limit to weapons over 100 base movecost so you can't do this with weapons that're too small.
+    // Exponential bonus so heavier weapons benefit more than small ones.
+    if( weap.attack_cost() > 100 && !weap.is_two_handed( *this ) &&
+        has_two_arms() && !worn_with_flag( flag_RESTRICT_HANDS ) ) {
+        move_cost = std::pow( move_cost, 0.975f );
+    }
+
+    move_cost += bonus_from_enchantments( move_cost, enchantment_value_id( "ATTACK_COST" ), true );
 
     // Martial arts last. Flat has to be after mult, because comments say so.
     move_cost *= ma_mult;
@@ -2379,25 +3632,43 @@ double npc_ai::weapon_value( const Character &who, const item &weap, int ammo )
 
 double npc_ai::melee_value( const Character &who, const item &weap )
 {
-    // start with average effective dps against a range of enemies
-    double my_value = weap.average_dps( *who.as_player(), melee::default_attack( weap ) );
+    item &weapon = *item::spawn_temporary( weap );
+    if( weapon.has_flag( flag_COMBAT_NPC_USE ) && !weapon.has_flag( flag_COMBAT_NPC_ON ) ) {
+        if( weapon.get_use( "transform" ) ) {
+            const use_function *use = weapon.type->get_use( "transform" );
+            if( use->can_call( who, weapon, false, who.bub_pos() ).success() ) {
+                // Stolen from item.cpp
+                weapon.convert( dynamic_cast<const iuse_transform *>
+                                ( use->get_actor_ptr() )->target );
+            }
+        } else if( weapon.get_use( "fireweapon_off" ) ) {
+            const use_function *use = weapon.type->get_use( "fireweapon_off" );
+            if( use->can_call( who, weapon, false, who.bub_pos() ).success() ) {
+                weapon.convert( dynamic_cast<const fireweapon_off_actor *>
+                                ( use->get_actor_ptr() )->target_id );
+            }
+        }
 
-    float reach = weap.reach_range( who );
+    }
+    // start with average effective dps against a range of enemies
+    double my_value = weapon.average_dps( *who.as_player(), melee::default_attack( weapon ) );
+
+    float reach = weapon.reach_range( who );
     // value reach weapons more
     if( reach > 1.0f ) {
         my_value *= 1.0f + 0.5f * ( std::sqrt( reach ) - 1.0f );
     }
     // value polearms less to account for the trickiness of keeping the right range
-    if( weap.has_flag( flag_POLEARM ) ) {
+    if( weapon.has_flag( flag_POLEARM ) ) {
         my_value *= 0.8;
     }
 
     // value style weapons more
-    if( !who.martial_arts_data->enumerate_known_styles( weap.type->get_id() ).empty() ) {
+    if( !who.martial_arts_data->enumerate_known_styles( weapon.type->get_id() ).empty() ) {
         my_value *= 1.5;
     }
 
-    add_msg( m_debug, "%s as melee: %.1f", weap.type->get_id().str(), my_value );
+    add_msg( m_debug, "%s as melee: %.1f", weapon.type->get_id().str(), my_value );
 
     return std::max( 0.0, my_value );
 }
@@ -2457,7 +3728,7 @@ void avatar_funcs::try_disarm_npc( avatar &you, npc &target )
         } else if( my_roll >= their_roll / 2 ) {
             add_msg( _( "You grab at %s and pull with all your force, but it drops nearby!" ),
                      it.tname() );
-            const tripoint tp = target.pos() + tripoint( rng( -1, 1 ), rng( -1, 1 ), 0 );
+            const tripoint_bub_ms tp = target.bub_pos() + tripoint_rel_ms( rng( -1, 1 ), rng( -1, 1 ), 0 );
             g->m.add_item_or_charges( tp, it.detach( ) );
             you.mod_moves( -100 );
         } else {
@@ -2474,7 +3745,7 @@ void avatar_funcs::try_disarm_npc( avatar &you, npc &target )
     if( my_roll >= their_roll ) {
         add_msg( _( "You smash %s with all your might forcing their %s to drop down nearby!" ),
                  target.name, it.tname() );
-        const tripoint tp = target.pos() + tripoint( rng( -1, 1 ), rng( -1, 1 ), 0 );
+        const tripoint_bub_ms tp = target.bub_pos() + tripoint_rel_ms( rng( -1, 1 ), rng( -1, 1 ), 0 );
         g->m.add_item_or_charges( tp, it.detach( ) );
     } else {
         add_msg( _( "You smash %s with all your might but %s remains in their hands!" ),
@@ -2493,6 +3764,11 @@ void avatar_funcs::try_steal_from_npc( avatar &you, npc &target )
 
     item *loc = game_menus::inv::steal( you, target );
     if( !loc ) {
+        return;
+    }
+    if( target.is_hallucination() ) {
+        target.on_attacked( you );
+        you.mod_moves( -200 );
         return;
     }
 

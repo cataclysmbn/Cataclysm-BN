@@ -57,6 +57,7 @@
       [ "mag_traps", 20 ],
       [ "manual_traps", 12 ],
       [ "trappers_companion", 2 ],
+      [ "textbook_launcher", 5 ],
       [ "mag_guns", 40 ],
       [ "mag_rifle", 40 ],
       [ "mag_shotgun", 15 ],
@@ -180,7 +181,7 @@
       [ "mask_dust", 65 ],
       [ "glasses_safety", 40 ],
       [ "vacutainer", 10 ],
-      [ "usb_drive", 5 ],
+      { "group": "digital_storage_media", "prob": 5 },
       [ "recipe_elfa", 1 ],
       [ "recipe_medicalmut", 2 ],
       [ "disinfectant", 35 ],
@@ -203,6 +204,7 @@
       [ "antiparasitic", 10 ],
       [ "survnote", 1 ],
       [ "diazepam", 10 ],
+      [ "ghb", 10 ],
       [ "stethoscope", 35 ],
       [ "jar_3l_glass", 15 ],
       [ "magnifying_glass", 5 ],
@@ -238,6 +240,7 @@
       [ "sunglasses", 30 ],
       [ "fitover_sunglasses", 20 ],
       [ "fancy_sunglasses", 5 ],
+      [ "aviators", 5 ],
       [ "glasses_reading", 30 ],
       [ "shavingkit", 20 ],
       [ "elec_hairtrimmer", 10 ],
@@ -256,6 +259,7 @@
       [ "smoxygen_tank", 10 ],
       [ "antiparasitic", 3 ],
       [ "diazepam", 3 ],
+      [ "ghb", 3 ],
       [ "recipe_augs", 3 ],
       { "group": "religious_books", "prob": 54 },
       [ "recipe_medicalmut", 1 ],
@@ -282,6 +286,12 @@
     ]
   },
   {
+    "type": "item_group",
+    "id": "spring_minerals",
+    "subtype": "distribution",
+    "entries": [ { "item": "material_rocksalt", "prob": 75 }, { "item": "chunk_sulfur", "prob": 25 } ]
+  },
+  {
     "id": "prison_textile",
     "type": "item_group",
     "subtype": "collection",
@@ -293,7 +303,8 @@
     "subtype": "distribution",
     "entries": [
       { "item": "aspirin", "prob": 50 },
-      { "item": "1st_aid", "prob": 40 },
+      { "item": "1st_aid", "prob": 32 },
+      { "item": "1st_aid_deluxe", "prob": 8 },
       { "item": "bandages", "prob": 30 },
       { "item": "duct_tape", "prob": 20 },
       { "item": "sewing_kit", "prob": 10 },
@@ -489,19 +500,28 @@
       [ "wire", 40 ],
       { "item": "sheet_metal", "prob": 5 },
       { "item": "sheet_metal_small", "prob": 5, "count": [ 2, 4 ] },
+      { "item": "aluminium_sheet", "prob": 5 },
       { "item": "material_aluminium_ingot", "prob": 10, "count": [ 1, 10 ] }
     ]
   },
   {
     "type": "item_group",
     "id": "steel_mill_storage",
-    "subtype": "distribution",
-    "//": "storage locked behind industrial card reader",
+    "subtype": "collection",
+    "//": "storage locked behind industrial card reader.  Ensures you always get some superalloy, plus high chance of also getting hard hard steel.",
     "entries": [
-      { "item": "hard_plate", "prob": 50, "count": [ 1, 3 ] },
-      { "item": "alloy_plate", "prob": 25, "count": [ 1, 3 ] },
-      { "item": "alloy_sheet", "prob": 25, "count": [ 1, 10 ] },
-      { "item": "thermal_cooling_suit", "prob": 50, "count": [ 1, 3 ] }
+      { "distribution": [ { "item": "alloy_sheet", "prob": 50, "count": [ 5, 10 ] }, { "item": "alloy_plate", "prob": 50 } ] },
+      {
+        "distribution": [
+          { "item": "hard_steel_armor", "prob": 50, "count": [ 10, 30 ] },
+          { "item": "hard_plate", "prob": 50, "count": [ 1, 3 ] }
+        ],
+        "prob": 50
+      },
+      {
+        "distribution": [ { "item": "thermal_cooling_suit", "prob": 90 }, { "item": "exosuit_industrial", "prob": 10 } ],
+        "prob": 50
+      }
     ]
   },
   {
@@ -536,9 +556,9 @@
       [ "screwdriver", 40 ],
       { "group": "ammo_pocket_batteries_full", "prob": 50 },
       [ "manual_electronics", 20 ],
-      [ "mobile_memory_card", 20 ],
-      [ "usb_drive", 5 ],
+      { "group": "digital_storage_media", "prob": 25 },
       [ "software_useless", 10 ],
+      [ "software_utility", 10 ],
       [ "survnote", 1 ]
     ]
   },
@@ -559,6 +579,7 @@
       [ "small_scuba_tank", 5 ],
       [ "dive_bag", 10 ],
       [ "rebreather", 2 ],
+      [ "sea_scooter", 1 ],
       [ "rebreather_filter", 4 ],
       [ "glowstick", 60 ],
       [ "handflare", 40 ],
@@ -571,7 +592,64 @@
       [ "fish_trap", 100 ],
       [ "bucket", 100 ],
       [ "fishing_hook_basic", 100 ],
-      [ "fishing_hook_bone", 100 ]
+      [ "fishing_hook_bone", 100 ],
+      [ "waterwaymap", 25 ]
+    ]
+  },
+  {
+    "id": "fishing_items_trash",
+    "type": "item_group",
+    "//": "For underwater locations, the idea is these items have sunk to the bottom.",
+    "items": [
+      [ "plastic_shopping_bag", 30 ],
+      [ "plastic_sheet", 20 ],
+      [ "rag", 30 ],
+      [ "wire", 30 ],
+      [ "chain", 10 ],
+      [ "rock", 30 ],
+      [ "sharp_rock", 20 ],
+      [ "bag_plastic", 20 ],
+      [ "bag_zipper_small", 10 ],
+      [ "bag_zipper", 5 ],
+      [ "bottle_plastic", 30 ],
+      [ "bottle_plastic_small", 30 ],
+      [ "bottle_glass", 30 ],
+      [ "bucket", 10 ],
+      [ "can_drink_unsealed", 30 ],
+      [ "can_food_unsealed", 30 ],
+      [ "fishing_hook_basic", 30 ],
+      [ "fishing_hook_bone", 30 ],
+      [ "fishing_rod_professional", 5 ],
+      [ "fishing_rod_basic", 5 ],
+      [ "fish_bait", 5 ],
+      [ "fish_trap", 20 ],
+      [ "rope_6", 10 ],
+      [ "rope_30", 20 ],
+      [ "fishing_waders", 5 ],
+      [ "glowstick", 15 ],
+      [ "grapnel", 10 ],
+      [ "stick", 50 ],
+      [ "log", 50 ],
+      [ "razor_blade", 10 ],
+      [ "glass_shard", 20 ],
+      [ "scrap", 20 ],
+      [ "scrap_copper", 20 ],
+      [ "pipe", 20 ],
+      [ "battery_car", 5 ],
+      [ "wheel", 20 ]
+    ]
+  },
+  {
+    "id": "fishing_boat_fridge",
+    "type": "item_group",
+    "subtype": "distribution",
+    "entries": [
+      { "item": "water_clean", "prob": 50, "count": [ 1, 3 ] },
+      { "item": "water_mineral", "prob": 20, "count": [ 1, 2 ] },
+      { "group": "alcohol_bottled_canned", "prob": 95 },
+      { "group": "alcohol_bottled_canned", "prob": 95 },
+      { "group": "alcohol_bottled_canned", "prob": 95 },
+      { "item": "fish", "prob": 95, "count": [ 10, 40 ] }
     ]
   },
   {
@@ -588,13 +666,15 @@
       { "group": "religious_books", "prob": 10 },
       { "group": "kids_books", "prob": 20 },
       [ "recipe_elfa", 15 ],
+      [ "note_mutagen_conspiracy", 5 ],
       [ "recipe_bows", 15 ],
       [ "manual_stabbing", 20 ],
       [ "manual_dodge", 20 ],
       [ "manual_driving", 20 ],
       [ "manual_throw", 20 ],
-      [ "manual_zui_quan", 20 ],
+      { "group": "rare_martial_arts_books", "prob": 20 },
       [ "howto_computer", 20 ],
+      [ "waterwaymap", 25 ],
       [ "touristmap", 25 ],
       [ "regionaltransportmap", 25 ],
       [ "restaurantmap", 25 ],
@@ -616,15 +696,13 @@
     "id": "recycle_electronic",
     "type": "item_group",
     "items": [
-      [ "usb_drive", 45 ],
+      { "group": "digital_storage_media", "prob": 115 },
       { "item": "two_way_radio", "prob": 30, "charges-min": 0, "charges-max": 15 },
       [ "transponder", 25 ],
       [ "receiver", 25 ],
       [ "small_lcd_screen", 10 ],
       [ "large_lcd_screen", 10 ],
-      [ "mobile_memory_card", 35 ],
-      [ "mobile_memory_card_used", 35 ],
-      [ "mobile_memory_card_encrypted", 35 ],
+      { "group": "digital_storage_media_encrypted", "prob": 35 },
       { "item": "radiocontrol", "prob": 15, "charges-min": 0, "charges-max": 25 },
       { "item": "radio_car", "prob": 15, "charges-min": 0, "charges-max": 25 },
       [ "RAM", 45 ],
@@ -660,13 +738,14 @@
     "items": [
       [ "barrette", 30 ],
       { "item": "vibrator", "prob": 20, "charges-min": 0, "charges-max": 25 },
+      { "item": "bullet_vibrator", "prob": 20, "charges-min": 0, "charges-max": 25 },
       [ "bubblewrap", 30 ],
       [ "syringe", 35 ],
       [ "glowstick_dead", 15 ],
       { "item": "cash_card", "prob": 5, "charges-min": 5, "charges-max": 5000 },
       [ "id_science", 3 ],
       [ "ear_spool", 15 ],
-      { "item": "lighter", "prob": 35, "charges-min": 0, "charges-max": 15 },
+      { "item": "lighter", "prob": 35, "charges": [ 0, 5 ] },
       [ "funnel", 25 ],
       [ "canteen", 20 ],
       [ "basket_laundry", 20 ],
@@ -675,7 +754,9 @@
       [ "gloves_medical", 20 ],
       [ "fitover_sunglasses", 20 ],
       [ "goggles_swim", 20 ],
-      [ "bag_plastic", 150 ],
+      [ "bag_plastic", 100 ],
+      [ "bag_zipper_small", 50 ],
+      [ "bag_zipper", 25 ],
       [ "plastic_shopping_bag", 200 ],
       [ "jug_plastic", 120 ],
       [ "jerrycan", 15 ],
@@ -730,6 +811,7 @@
       [ "can_drink_unsealed", 130 ],
       [ "keg", 15 ],
       { "item": "material_aluminium_ingot", "prob": 25, "count": [ 2, 3 ] },
+      [ "aluminium_sheet", 15 ],
       [ "xlframe", 10 ],
       [ "survival_kit_box", 1 ],
       [ "wearable_light", 5 ],
@@ -866,9 +948,10 @@
       [ "laptop", 20 ],
       [ "atomic_light", 1 ],
       [ "eink_tablet_pc", 1 ],
-      [ "mobile_memory_card", 5 ],
+      { "group": "digital_storage_media", "prob": 5 },
       [ "cell_phone", 1 ],
-      [ "smart_phone", 30 ],
+      [ "smart_phone", 20 ],
+      [ "wrist_comp_budget", 10 ],
       [ "rag", 1 ],
       [ "claw_bar", 3 ],
       [ "crowbar", 18 ],
@@ -891,6 +974,7 @@
       [ "umbrella", 1 ],
       [ "teleumbrella", 1 ],
       [ "pocketwatch", 1 ],
+      [ "note_mutagen_conspiracy", 1 ],
       [ "survnote", 1 ],
       [ "tinder", 1 ],
       [ "hobo_stove", 1 ],
@@ -902,7 +986,10 @@
     "type": "item_group",
     "id": "sewer",
     "items": [
-      [ "mutagen", 8 ],
+      [ "mutagen", 5 ],
+      [ "mutagen_slime", 1 ],
+      [ "mutagen_rat", 1 ],
+      [ "mutagen_troglobite", 1 ],
       [ "fetus", 1 ],
       [ "joint", 20 ],
       [ "mag_porn", 20 ],
@@ -917,6 +1004,7 @@
       [ "55gal_drum", 10 ],
       [ "30gal_drum", 15 ],
       [ "toolbox", 1 ],
+      [ "note_mutagen_conspiracy", 2 ],
       [ "recipe_elfa", 2 ]
     ]
   },
@@ -982,6 +1070,7 @@
     "id": "museum_armor_pet",
     "items": [
       [ "chainmail_armor_medium_quadruped", 30 ],
+      [ "plate_armor_medium_quadruped", 30 ],
       [ "leather_armor_medium_quadruped", 30 ],
       [ "leatherbone_armor_medium_quadruped", 30 ],
       [ "saddlebag", 30 ],
@@ -1071,6 +1160,7 @@
     "type": "item_group",
     "id": "museum_guns",
     "items": [
+      { "group": "guns_surplus", "prob": 100 },
       [ "pistol_flintlock", 40 ],
       [ "carbine_flintlock", 30 ],
       [ "rifle_flintlock", 40 ],
@@ -1080,7 +1170,9 @@
       [ "flintlock_shot", 40 ],
       [ "shotgun_paper", 50 ],
       [ "colt_army", 50 ],
+      [ "colt_ring", 25 ],
       [ "colt_navy", 50 ],
+      [ "colt_ring_36", 25 ],
       [ "shot_paper_00", 25 ],
       [ "shot_paper_bird", 15 ],
       [ "shot_paper_slug", 10 ],
@@ -1136,6 +1228,7 @@
       [ "meth", 90 ],
       [ "jar_glass", 80 ],
       [ "heroin", 1 ],
+      [ "ghb", 1 ],
       { "item": "bleach", "prob": 60, "charges-min": 10 },
       { "item": "ammonia", "prob": 60, "charges-min": 10 },
       [ "syringe", 30 ],
@@ -1162,7 +1255,8 @@
     "type": "item_group",
     "id": "sewage_plant",
     "items": [
-      [ "1st_aid", 35 ],
+      [ "1st_aid", 28 ],
+      [ "1st_aid_deluxe", 7 ],
       [ "motor", 2 ],
       [ "motor_small", 1 ],
       [ "hose", 15 ],
@@ -1237,7 +1331,7 @@
       { "item": "iron_ore", "prob": 20, "count": [ 1, 10 ] },
       { "item": "material_niter", "prob": 5, "count": [ 1, 10 ] },
       { "item": "material_sand", "prob": 50, "charges": 500, "container-item": "bag_canvas" },
-      { "item": "material_soil", "prob": 50, "charges": 500, "container-item": "bag_canvas" },
+      { "item": "material_soil", "prob": 50, "charges": 3, "container-item": "bag_canvas" },
       { "item": "chunk_sulfur", "prob": 5, "count": [ 1, 10 ] },
       { "item": "material_rocksalt", "prob": 5, "count": [ 1, 10 ] },
       { "item": "material_rhodonite", "prob": 5, "count": [ 1, 10 ] },
@@ -1251,7 +1345,8 @@
     "magazine": 100,
     "items": [
       [ "water_clean", 90 ],
-      [ "1st_aid", 35 ],
+      [ "1st_aid", 28 ],
+      [ "1st_aid_deluxe", 7 ],
       [ "rope_30", 35 ],
       [ "chain", 20 ],
       [ "boots_steel", 50 ],
@@ -1390,6 +1485,7 @@
       [ "steam_triple_small", 1 ],
       [ "steam_triple_medium", 1 ],
       [ "steam_watts_small", 1 ],
+      [ "hydrogen_cell", 3 ],
       [ "battery_motorbike", 6 ],
       [ "battery_car", 6 ],
       [ "alternator_motorbike", 6 ],
@@ -1434,7 +1530,7 @@
     "items": [
       [ "helmet_riot", 25 ],
       [ "mask_gas", 25 ],
-      [ "modularveststeel", 20 ],
+      { "group": "standard_ballistic_vests_and_plates", "prob": 20 },
       [ "gloves_tactical", 10 ],
       [ "armguard_hard", 20 ],
       [ "legguard_hard", 20 ],
@@ -1458,11 +1554,13 @@
       { "item": "coke", "prob": 8 },
       { "item": "meth", "prob": 2 },
       { "item": "heroin", "prob": 1 },
+      { "item": "ghb", "prob": 1 },
       { "item": "sizzurp", "prob": 4 },
       { "item": "syringe", "prob": 8 },
       { "item": "electrohack", "prob": 3 },
       { "item": "textbook_gaswarfare", "prob": 1 },
       { "item": "textbook_anarch", "prob": 3 },
+      { "item": "note_mutagen_conspiracy", "prob": 2 },
       { "item": "brewing_cookbook", "prob": 3 },
       { "item": "recipe_bullets", "prob": 1 },
       { "item": "knife_combat", "prob": 14 },
@@ -1500,7 +1598,9 @@
       { "item": "bondage_mask", "prob": 1 },
       { "group": "auto_sears", "prob": 20 },
       { "item": "survnote", "prob": 5 },
-      { "item": "thermos", "prob": 25 }
+      { "item": "thermos", "prob": 25 },
+      { "item": "textbook_launcher", "prob": 3 },
+      { "group": "on_hand_762", "prob": 3, "charges": [ 1, 100 ] }
     ]
   },
   {
@@ -1524,6 +1624,7 @@
       { "item": "joint", "prob": 10 },
       { "item": "rolling_paper", "prob": 5 },
       { "item": "heroin", "prob": 2 },
+      { "item": "ghb", "prob": 2 },
       { "item": "syringe", "prob": 2 },
       { "item": "mag_porn", "prob": 30 },
       { "item": "mag_survival", "prob": 20 },
@@ -1533,7 +1634,8 @@
       { "item": "mag_traps", "prob": 10 },
       { "item": "mp3", "prob": 9 },
       { "item": "cell_phone", "prob": 1 },
-      { "item": "smart_phone", "prob": 20 },
+      { "item": "smart_phone", "prob": 15 },
+      { "item": "wrist_comp_budget", "prob": 5 },
       { "item": "eink_tablet_pc", "prob": 5 },
       { "item": "camera", "prob": 3 },
       { "item": "camera_pro", "prob": 1 },
@@ -1629,7 +1731,8 @@
     "type": "item_group",
     "id": "toxic_dump_equipment",
     "items": [
-      [ "1st_aid", 35 ],
+      [ "1st_aid", 28 ],
+      [ "1st_aid_deluxe", 7 ],
       [ "iodine", 5 ],
       [ "prussian_blue", 5 ],
       [ "canister_empty", 5 ],
@@ -1674,6 +1777,19 @@
     ]
   },
   {
+    "id": "toxic_waste",
+    "type": "item_group",
+    "items": [
+      { "item": "water_sewage", "container-item": "55gal_drum", "charges": [ 1, 200 ], "prob": 50 },
+      { "item": "nuclear_waste", "container-item": "hazardous_waste_drum", "charges": [ 1, 200 ], "prob": 20 },
+      { "item": "plut_slurry", "container-item": "hazardous_waste_drum", "charges": [ 1, 2000 ], "prob": 10 },
+      { "item": "plut_slurry_dense", "container-item": "hazardous_waste_drum", "charges": [ 1, 2000 ], "prob": 5 },
+      { "item": "cobalt_60", "prob": 5 },
+      { "item": "slime_scrap", "prob": 5 },
+      { "item": "mutagen", "container-item": "55gal_drum", "charges": [ 1, 200 ], "prob": 5 }
+    ]
+  },
+  {
     "type": "item_group",
     "id": "lab_dorm",
     "ammo": 50,
@@ -1694,6 +1810,7 @@
       [ "coke", 8 ],
       [ "meth", 2 ],
       [ "heroin", 1 ],
+      [ "ghb", 2 ],
       [ "sizzurp", 3 ],
       [ "sneakers", 40 ],
       [ "mask_hockey", 5 ],
@@ -1721,6 +1838,8 @@
       { "group": "ammo_pocket_batteries_full", "prob": 50 },
       [ "bb", 8 ],
       [ "bbgun", 10 ],
+      [ "paintball", 4 ],
+      [ "paintballgun", 5 ],
       [ "fan", 10 ],
       [ "file", 30 ],
       [ "photo_album", 5 ],
@@ -1730,6 +1849,7 @@
       [ "ZSG", 5 ],
       [ "manual_mechanics", 35 ],
       [ "manual_fabrication", 12 ],
+      [ "reference_aircraft", 4 ],
       [ "manual_speech", 50 ],
       [ "manual_business", 40 ],
       [ "manual_computers", 20 ],
@@ -1746,10 +1866,11 @@
       [ "atomic_lamp", 3 ],
       [ "smart_lamp", 5 ],
       [ "cell_phone", 1 ],
-      [ "smart_phone", 40 ],
+      [ "smart_phone", 30 ],
+      [ "wrist_comp_budget", 10 ],
       [ "eink_tablet_pc", 15 ],
-      [ "mobile_memory_card", 40 ],
-      [ "mobile_memory_card_science", 10 ],
+      { "group": "digital_storage_media", "prob": 48 },
+      { "group": "digital_storage_media_encrypted", "prob": 10 },
       [ "standard_template_construct", 5 ],
       [ "camera", 15 ],
       [ "camera_pro", 5 ],
@@ -1768,7 +1889,7 @@
       [ "portable_game", 8 ],
       [ "game_watch", 2 ],
       [ "vibrator", 6 ],
-      [ "usb_drive", 8 ],
+      [ "bullet_vibrator", 6 ],
       [ "firecracker_pack", 1 ],
       [ "firecracker", 1 ],
       [ "fried_seeds", 10 ],
@@ -1814,7 +1935,8 @@
       [ "badge_doctor", 5 ],
       [ "dnd_handbook", 2 ],
       [ "bodypillow", 1 ],
-      [ "pirate_flag", 5 ]
+      [ "pirate_flag", 5 ],
+      [ "afs_atomic_smartphone", 1 ]
     ]
   },
   {
@@ -1831,7 +1953,7 @@
       [ "howto_computer", 20 ],
       [ "glassblowing_book", 4 ],
       [ "manual_fabrication", 30 ],
-      [ "usb_drive", 5 ],
+      { "group": "digital_storage_media", "prob": 5 },
       { "group": "book_mag_tech", "prob": 70 },
       { "group": "book_mag_gen", "prob": 150 },
       { "group": "book_mag_interests", "prob": 20 },
@@ -1876,6 +1998,7 @@
       [ "mouthpiece", 5 ],
       [ "roller_blades", 20 ],
       [ "folding_skateboard", 10 ],
+      [ "folding_wagon", 5 ],
       [ "rollerskates", 10 ],
       [ "rollerskates", 10 ],
       [ "roller_shoes_off", 10 ],
@@ -1926,7 +2049,8 @@
       { "item": "bottle_glass", "prob": 10 },
       { "item": "syringe", "prob": 1 },
       { "item": "adrenaline_injector", "prob": 1 },
-      { "item": "1st_aid", "prob": 5 },
+      { "item": "1st_aid", "prob": 4 },
+      { "item": "1st_aid_deluxe", "prob": 1 },
       { "item": "saline", "prob": 1 },
       { "item": "extinguisher", "prob": 25 },
       { "item": "hotplate", "prob": 15 },
@@ -1996,8 +2120,9 @@
       [ "radio", 20 ],
       [ "bubblewrap", 50 ],
       [ "coffee_raw", 15 ],
-      [ "usb_drive", 5 ],
+      { "group": "digital_storage_media", "prob": 5 },
       [ "software_useless", 10 ],
+      [ "software_utility", 10 ],
       [ "software_electronics_reference", 2 ],
       [ "umbrella", 5 ],
       [ "teleumbrella", 2 ],
@@ -2060,7 +2185,7 @@
       { "item": "radio", "prob": 20 },
       { "item": "bubblewrap", "prob": 50 },
       { "item": "coffee_raw", "prob": 15 },
-      { "item": "usb_drive", "prob": 5 },
+      { "group": "digital_storage_media", "prob": 5 },
       { "item": "coat_rain", "prob": 50 },
       { "item": "hood_rain", "prob": 10 },
       { "item": "poncho", "prob": 15 },
@@ -2147,6 +2272,7 @@
       [ "gold_small", 10 ],
       [ "silver_small", 30 ],
       [ "money_bundle", 50 ],
+      [ "money_pile", 25 ],
       [ "pocketwatch", 11 ],
       [ "gold_watch", 12 ],
       [ "sf_watch", 10 ],
@@ -2220,7 +2346,8 @@
       [ "cheese_hard", 5 ],
       [ "bandages", 50 ],
       { "item": "cotton_ball", "prob": 50, "container-item": "box_small", "charges-min": 1, "charges-max": 20 },
-      [ "1st_aid", 35 ],
+      [ "1st_aid", 28 ],
+      [ "1st_aid_deluxe", 7 ],
       [ "survival_kit", 35 ],
       [ "premium_survival_kit", 8 ],
       [ "saline", 10 ],
@@ -2286,7 +2413,8 @@
       [ "extinguisher", 20 ],
       [ "flashlight", 40 ],
       [ "heavy_flashlight", 5 ],
-      [ "mess_kit", 10 ],
+      [ "gasoline_cooker", 5 ],
+      [ "mess_kit", 5 ],
       [ "hotplate", 10 ],
       [ "popcan_stove", 5 ],
       [ "soldering_ethanol", 5 ],
@@ -2389,16 +2517,7 @@
       { "item": "boots_combat", "prob": 50 },
       { "item": "helmet_army", "prob": 10 },
       { "item": "gloves_tactical", "prob": 10 },
-      {
-        "distribution": [
-          { "item": "modularvestceramic", "prob": 50 },
-          { "item": "modularvest", "prob": 25 },
-          { "item": "modularveststeel", "prob": 10 },
-          { "item": "modularvesthard", "prob": 10 },
-          { "item": "modularvestsuper", "prob": 5 }
-        ],
-        "prob": 10
-      },
+      { "group": "military_ballistic_vests_and_plates", "prob": 10 },
       { "group": "clothing_tactical_leg", "prob": 5 },
       {
         "distribution": [
@@ -2609,6 +2728,8 @@
       { "item": "lemat_revolver", "prob": 5 },
       { "item": "colt_army", "prob": 5 },
       { "item": "colt_navy", "prob": 5 },
+      { "item": "colt_ring", "prob": 2 },
+      { "item": "colt_ring_36", "prob": 3 },
       { "item": "longrifle_flintlock", "prob": 7 },
       { "item": "rifle_flintlock", "prob": 3 },
       { "item": "carbine_flintlock", "prob": 2 },
@@ -2658,21 +2779,13 @@
     "id": "fort_crate",
     "type": "item_group",
     "subtype": "collection",
-    "entries": [
-      { "item": "cannonball_4lb", "prob": 100, "count": [ 1, 10 ] },
-      { "item": "rag", "prob": 50, "count": [ 1, 25 ] },
-      { "item": "gatlingdrum240", "prob": 25 }
-    ]
+    "entries": [ { "group": "supplies_cannonball", "prob": 100 }, { "item": "gatlingdrum240", "prob": 25 } ]
   },
   {
     "id": "fort_powderbarrel",
     "type": "item_group",
     "subtype": "collection",
-    "entries": [
-      { "item": "chem_black_powder", "charges": [ 100, 2500 ], "container-item": "wooden_barrel_small" },
-      { "item": "chem_black_powder", "charges": [ 100, 2500 ], "container-item": "wooden_barrel_small", "prob": 50 },
-      { "item": "4570_low", "charges": [ 1, 240 ], "prob": 50 }
-    ]
+    "entries": [ { "group": "supplies_powder_mag", "prob": 100 }, { "item": "4570_low", "charges": [ 1, 240 ], "prob": 50 } ]
   },
   {
     "type": "item_group",
@@ -2687,6 +2800,7 @@
       [ "water_clean", 80 ],
       [ "water_mineral", 5 ],
       [ "cola", 70 ],
+      [ "zero_cola", 70 ],
       [ "creamsoda", 60 ],
       [ "lemonlime", 60 ],
       [ "orangesoda", 60 ],
@@ -2764,8 +2878,12 @@
   },
   {
     "type": "item_group",
+    "subtype": "distribution",
     "id": "oa_ig_sb_water",
-    "items": [ { "item": "water", "prob": 30, "charges-min": 0, "charges-max": 200, "container-item": "keg" } ]
+    "items": [
+      { "item": "water_clean", "prob": 30, "charges": [ 50, 200 ], "container-item": "keg" },
+      { "item": "water_clean", "prob": 70, "charges": [ 0, 50 ], "container-item": "keg" }
+    ]
   },
   {
     "type": "item_group",
@@ -2792,6 +2910,29 @@
       [ "crowbar", 15 ],
       [ "mask_filter", 30 ],
       [ "electric_lantern", 30 ]
+    ]
+  },
+  {
+    "id": "lab_dissection_leftovers",
+    "type": "item_group",
+    "subtype": "collection",
+    "entries": [
+      { "item": "bone_human", "prob": 100, "count": [ 5, 10 ] },
+      { "item": "sinew", "prob": 25, "charges": [ 10, 20 ] },
+      { "item": "bag_body_bag", "prob": 25 },
+      { "item": "bone_human", "prob": 20, "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "id": "lab_body_disposal",
+    "type": "item_group",
+    "subtype": "collection",
+    "entries": [
+      { "item": "ash", "prob": 100, "charges": [ 50, 250 ] },
+      {
+        "distribution": [ { "item": "bone_human", "count": [ 3, 5 ], "prob": 50 }, { "item": "meal_bone", "prob": 50 } ],
+        "prob": 25
+      }
     ]
   }
 ]

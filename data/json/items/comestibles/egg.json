@@ -113,7 +113,7 @@
     "quench": 3,
     "healthy": 1,
     "calories": 87,
-    "description": "An egg belonging to one of reptile species found in New England.",
+    "description": "An egg belonging to one of the reptile species found in New England.",
     "price": "250 cent",
     "price_postapoc": "50 cent",
     "material": [ "egg" ],
@@ -167,7 +167,7 @@
     "copy-from": "egg_insect",
     "color": "white",
     "symbol": "%",
-    "description": "A egg from a giant spider, a bit bigger than a chicken one.  Incredibly gross."
+    "description": "An egg from a giant spider, a bit bigger than a chicken one.  Incredibly gross."
   },
   {
     "type": "COMESTIBLE",
@@ -179,7 +179,7 @@
     "spoils_in": "5 days",
     "healthy": -2,
     "quench": 3,
-    "description": "A egg from a giant roach, a bit bigger than a chicken one.  Incredibly gross.",
+    "description": "An egg from a giant roach, a bit bigger than a chicken one.  Incredibly gross.",
     "price": "80 cent",
     "material": [ "egg" ],
     "rot_spawn": "GROUP_EGG_ROACH",
@@ -202,7 +202,7 @@
     "symbol": "o",
     "spoils_in": "5 days",
     "quench": 3,
-    "description": "A egg from a locust, a bit bigger than a chicken one.",
+    "description": "An egg from a locust, a bit bigger than a chicken one.",
     "rot_spawn": "GROUP_EGG_LOCUST"
   },
   {
@@ -298,6 +298,57 @@
   },
   {
     "type": "COMESTIBLE",
+    "id": "egg_fish_tiny",
+    "copy-from": "egg_fish",
+    "name": "roe",
+    "comestible_type": "FOOD",
+    "description": "Common roe from an unknown tiny fish.",
+    "rot_spawn": "GROUP_EGG_FISH_T"
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "egg_fish_small",
+    "copy-from": "egg_fish",
+    "name": "roe",
+    "comestible_type": "FOOD",
+    "description": "Common roe from an unknown small fish.",
+    "rot_spawn": "GROUP_EGG_FISH_S"
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "egg_fish_medium",
+    "copy-from": "egg_fish",
+    "name": "roe",
+    "weight": "48 g",
+    "comestible_type": "FOOD",
+    "description": "Common roe from an unknown medium fish.",
+    "rot_spawn": "GROUP_EGG_FISH_M",
+    "volume": "35 ml"
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "egg_fish_large",
+    "copy-from": "egg_fish",
+    "name": "roe",
+    "weight": "56 g",
+    "comestible_type": "FOOD",
+    "description": "Common roe from an unknown large fish.",
+    "rot_spawn": "GROUP_EGG_FISH_L",
+    "volume": "40 ml"
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "egg_fish_huge",
+    "copy-from": "egg_fish",
+    "name": "roe",
+    "weight": "60 g",
+    "comestible_type": "FOOD",
+    "description": "Common roe from an unknown huge fish.",
+    "rot_spawn": "GROUP_EGG_FISH_H",
+    "volume": "60 ml"
+  },
+  {
+    "type": "COMESTIBLE",
     "id": "powder_eggs",
     "category": "cooking_ingredients",
     "name": { "str": "powdered egg" },
@@ -308,6 +359,7 @@
     "symbol": "%",
     "quench": -2,
     "calories": 80,
+    "flags": [ "NO_COOKING_BUFF" ],
     "description": "Whole fresh eggs, dehydrated into an easy to store powder.",
     "price": "1120 cent",
     "price_postapoc": "750 cent",
@@ -350,7 +402,7 @@
     "material": [ "egg" ],
     "fun": 2,
     "spoils_in": "10 days",
-    "delete": { "flags": [ "RAW" ] },
+    "flags": [ "NO_COOKING_BUFF" ],
     "vitamins": [ [ "egg_allergen", 1 ] ]
   },
   {
@@ -362,6 +414,9 @@
       { "type": "COMPONENT_ID", "condition": "mayonnaise", "name": { "str": "%s with mayonnaise" } },
       { "type": "COMPONENT_ID", "condition": "mustard", "name": { "str": "%s with mustard" } },
       { "type": "COMPONENT_ID", "condition": "horseradish", "name": { "str": "%s with horseradish" } },
+      { "type": "COMPONENT_ID", "condition": "butter", "name": "%s with butter" },
+      { "type": "COMPONENT_ID", "condition": "sauerkraut", "name": "%s with sauerkraut" },
+      { "type": "COMPONENT_ID", "condition": "soysauce", "name": "%s with soy sauce" },
       { "type": "COMPONENT_ID", "condition": "salt", "name": { "str": "salted boiled egg" } }
     ],
     "copy-from": "boiled_egg",
@@ -379,6 +434,7 @@
     "spoils_in": "30 days",
     "symbol": "%",
     "quench": -1,
+    "flags": [ "NO_COOKING_BUFF" ],
     "description": "A pickled egg.  Rather salty, but tastes good and lasts for a long time.",
     "price": "95 cent",
     "price_postapoc": "75 cent",

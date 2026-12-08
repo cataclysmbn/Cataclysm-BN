@@ -8,88 +8,106 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <ranges>
 #include <set>
 #include <type_traits>
 #include <utility>
 
+#include "action.h"
+#include "addiction.h"
 #include "activity_actor.h"
 #include "activity_actor_definitions.h"
-// TODO (https://github.com/cataclysmbnteam/Cataclysm-BN/issues/1612):
+#include "action_time_scale.h"
+// TODO (https://github.com/cataclysmbn/Cataclysm-BN/issues/1612):
 // Remove that include after repair_activity_actor.
-#include "activity_handlers.h"
 #include "active_tile_data_def.h"
-#include "ammo.h"
+#include "activity_handlers.h"
+#include "item/ammo.h"
 #include "avatar.h"
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
+#include "cached_options.h"
 #include "calendar.h"
-#include "cata_unreachable.h"
 #include "cata_utility.h"
 #include "catacharset.h"
+#include "catalua.h"
 #include "character.h"
 #include "character_functions.h"
-#include "flag.h"
+#include "cloning_utils.h"
 #include "color.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
 #include "construction_partial.h"
-#include "coordinate_conversions.h"
 #include "craft_command.h"
+#include "item/cultivated_harvest.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
+#include "data_vars.h"
 #include "debug.h"
+#include "utils/detached_ptr.h"
+#include "dimension_info.h"
 #include "distribution_grid.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
-#include "field_type.h"
+#include "event/event.h"
+#include "event/event_bus.h"
+#include "flag.h"
 #include "flat_set.h"
+#include "fluid_grid.h"
 #include "fungal_effects.h"
 #include "game.h"
 #include "game_constants.h"
 #include "game_inventory.h"
+#include "gates.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "input.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
-#include "magic_teleporter_list.h"
-#include "map.h"
+#include "math/line.h"
+#include "magic/magic_teleporter_list.h"
+#include "map/field_type.h"
+#include "map/map.h"
+#include "map/map_selector.h"
+#include "map/mapbuffer.h"
+#include "map/mapbuffer_registry.h"
+#include "map/mapdata.h"
+#include "map/submap.h"
+#include "map/utils/map_functions.h"
+#include "map/utils/map_utils.h"
 #include "map_iterator.h"
-#include "map_selector.h"
-#include "map_functions.h"
-#include "mapdata.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
+#include "mongroup.h"
 #include "monster.h"
 #include "mtype.h"
 #include "mutation.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
-#include "overmapbuffer.h"
+#include "overmap/overmap.h"
+#include "overmap/overmapbuffer.h"
 #include "pickup.h"
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
 #include "timed_event.h"
 #include "translations.h"
@@ -98,12 +116,14 @@
 #include "ui_manager.h"
 #include "uistate.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
-#include "weather.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+#include "weather/weather.h"
+#include "game/world_type.h"
 
 static const activity_id ACT_ATM( "ACT_ATM" );
 static const activity_id ACT_CLEAR_RUBBLE( "ACT_CLEAR_RUBBLE" );
@@ -115,14 +135,18 @@ static const efftype_id effect_antibiotic( "antibiotic" );
 static const efftype_id effect_bite( "bite" );
 static const efftype_id effect_bleed( "bleed" );
 static const efftype_id effect_disinfected( "disinfected" );
+static const efftype_id effect_downed( "downed" );
 static const efftype_id effect_earphones( "earphones" );
+static const efftype_id effect_grabbed( "grabbed" );
 static const efftype_id effect_infected( "infected" );
 static const efftype_id effect_pblue( "pblue" );
 static const efftype_id effect_pkill2( "pkill2" );
 static const efftype_id effect_sleep( "sleep" );
 static const efftype_id effect_strong_antibiotic( "strong_antibiotic" );
+static const efftype_id effect_stunned( "stunned" );
 static const efftype_id effect_teleglow( "teleglow" );
 static const efftype_id effect_weak_antibiotic( "weak_antibiotic" );
+static const efftype_id effect_zapped( "zapped" );
 
 static const itype_id itype_2x4( "2x4" );
 static const itype_id itype_arm_splint( "arm_splint" );
@@ -130,10 +154,14 @@ static const itype_id itype_battery( "battery" );
 static const itype_id itype_bot_broken_cyborg( "bot_broken_cyborg" );
 static const itype_id itype_bot_prototype_cyborg( "bot_prototype_cyborg" );
 static const itype_id itype_cash_card( "cash_card" );
+static const itype_id itype_money_bundle( "money_bundle" );
 static const itype_id itype_charcoal( "charcoal" );
 static const itype_id itype_chem_carbide( "chem_carbide" );
+static const itype_id itype_water( "water" );
+static const itype_id itype_water_clean( "water_clean" );
 static const itype_id itype_corpse( "corpse" );
 static const itype_id itype_electrohack( "electrohack" );
+static const auto itype_plumber_toolkit = itype_id( "plumber_toolkit" );
 static const itype_id itype_fake_milling_item( "fake_milling_item" );
 static const itype_id itype_fake_smoke_plume( "fake_smoke_plume" );
 static const itype_id itype_fertilizer( "fertilizer" );
@@ -159,7 +187,9 @@ static const itype_id itype_tree_spile( "tree_spile" );
 static const itype_id itype_unfinished_cac2( "unfinished_cac2" );
 static const itype_id itype_unfinished_charcoal( "unfinished_charcoal" );
 static const itype_id itype_UPS( "UPS" );
-static const itype_id itype_water( "water" );
+static const itype_id itype_dna( "dna" );
+static const itype_id itype_embryo( "embryo" );
+static const itype_id itype_embryo_empty( "embryo_empty" );
 
 static const trap_str_id tr_unfinished_construction( "tr_unfinished_construction" );
 
@@ -186,8 +216,8 @@ static const trait_id trait_M_DEFENDER( "M_DEFENDER" );
 static const trait_id trait_M_DEPENDENT( "M_DEPENDENT" );
 static const trait_id trait_M_FERTILE( "M_FERTILE" );
 static const trait_id trait_M_SPORES( "M_SPORES" );
-static const trait_id trait_NOPAIN( "NOPAIN" );
 static const trait_id trait_PROBOSCIS( "PROBOSCIS" );
+static const trait_id trait_THRESH_FISH( "THRESH_FISH" );
 static const trait_id trait_THRESH_MARLOSS( "THRESH_MARLOSS" );
 static const trait_id trait_THRESH_MYCUS( "THRESH_MYCUS" );
 static const trait_id trait_WEB_BRIDGE( "WEB_BRIDGE" );
@@ -207,13 +237,14 @@ static const mtype_id mon_spider_widow_giant_s( "mon_spider_widow_giant_s" );
 static const bionic_id bio_fingerhack( "bio_fingerhack" );
 static const bionic_id bio_lighter( "bio_lighter" );
 static const bionic_id bio_lockpick( "bio_lockpick" );
-static const bionic_id bio_painkiller( "bio_painkiller" );
-static const bionic_id bio_power_storage( "bio_power_storage" );
-static const bionic_id bio_power_storage_mkII( "bio_power_storage_mkII" );
+static const bionic_id bio_tools( "bio_tools" );
+
+static const itype_id itype_toolset( "toolset" );
 
 static const std::string flag_AUTODOC( "AUTODOC" );
 static const std::string flag_AUTODOC_COUCH( "AUTODOC_COUCH" );
 static const std::string flag_BARRICADABLE_WINDOW_CURTAINS( "BARRICADABLE_WINDOW_CURTAINS" );
+static const std::string flag_CLIMBABLE( "CLIMBABLE" );
 static const std::string flag_CLIMB_SIMPLE( "CLIMB_SIMPLE" );
 static const std::string flag_GROWTH_HARVEST( "GROWTH_HARVEST" );
 static const std::string flag_OPENCLOSE_INSIDE( "OPENCLOSE_INSIDE" );
@@ -222,10 +253,34 @@ static const std::string flag_WALL( "WALL" );
 // @TODO maybe make this a property of the item (depend on volume/type)
 static const time_duration milling_time = 6_hours;
 
+namespace
+{
+auto check_fluid_grid_requirements( player &p, const requirement_id &requirements_id ) -> bool
+{
+    const auto &requirements = requirements_id.obj();
+    if( !requirements.can_make_with_inventory( p.crafting_inventory(), is_crafting_component ) ) {
+        popup( "%s", requirements.list_missing() );
+        return false;
+    }
+    return true;
+}
+
+auto consume_fluid_grid_requirements( player &p, const requirement_data &requirements ) -> void
+{
+    for( const auto &component : requirements.get_components() ) {
+        p.consume_items( component, 1, is_crafting_component );
+    }
+    for( const auto &tool : requirements.get_tools() ) {
+        p.consume_tools( tool );
+    }
+    p.invalidate_crafting_inventory();
+}
+} // namespace
+
 /**
  * Nothing player can interact with here.
  */
-void iexamine::none( player &/*p*/, const tripoint &examp )
+void iexamine::none( player &/*p*/, const tripoint_bub_ms &examp )
 {
     add_msg( _( "That is a %s." ), get_map().name( examp ) );
 }
@@ -233,7 +288,7 @@ void iexamine::none( player &/*p*/, const tripoint &examp )
 /**
  * Pick an appropriate item and apply diamond coating if possible.
  */
-void iexamine::cvdmachine( player &p, const tripoint & )
+void iexamine::cvdmachine( player &p, const tripoint_bub_ms & )
 {
     // Select an item to which it is possible to apply a diamond coating
     auto loc = g->inv_map_splice( []( const item & e ) {
@@ -246,8 +301,9 @@ void iexamine::cvdmachine( player &p, const tripoint & )
     }
 
     // Require materials proportional to selected item volume
-    auto qty = loc->volume() / units::legacy_volume_factor;
-    qty = std::max( 1, qty );
+    const auto volume_ratio = loc->volume() / units::legacy_volume_factor;
+    const auto volume_qty = std::max( volume_ratio, decltype( volume_ratio ) { 1 } );
+    const auto qty = static_cast<int>( std::min( volume_qty, decltype( volume_qty ) { INT_MAX } ) );
     auto reqs = *requirement_id( "cvd_diamond" ) * qty;
 
     if( !reqs.can_make_with_inventory( p.crafting_inventory(), is_crafting_component ) ) {
@@ -273,13 +329,13 @@ void iexamine::cvdmachine( player &p, const tripoint & )
 /**
  * UI FOR LAB_FINALE NANO FABRICATOR.
  */
-void iexamine::nanofab( player &p, const tripoint &examp )
+void iexamine::nanofab( player &p, const tripoint_bub_ms &examp )
 {
     bool table_exists = false;
-    tripoint spawn_point;
+    tripoint_bub_ms spawn_point;
     map &here = get_map();
     for( const auto &valid_location : here.points_in_radius( examp, 1 ) ) {
-        if( here.ter( valid_location ) == ter_str_id( "t_nanofab_body" ) ) {
+        if( here.has_flag( "NANOFAB_BODY", valid_location ) ) {
             spawn_point = valid_location;
             table_exists = true;
             break;
@@ -290,18 +346,78 @@ void iexamine::nanofab( player &p, const tripoint &examp )
     }
 
     auto nanofab_template = g->inv_map_splice( []( const item & e ) {
-        return e.has_var( "NANOFAB_ITEM_ID" );
-    }, _( "Introduce Nanofabricator template" ), PICKUP_RANGE,
+        return e.has_var( "NANOFAB_GROUP_ID" ) || e.has_var( "NANOFAB_ITEM_ID" );
+    }, _( "Introduce nanofabricator template:" ), PICKUP_RANGE,
     _( "You don't have any usable templates." ) );
 
     if( !nanofab_template ) {
         return;
     }
 
-    detached_ptr<item> new_item = item::spawn( nanofab_template->get_var( "NANOFAB_ITEM_ID" ),
-                                  calendar::turn );
+    std::vector<std::string> recipe_ids;
 
-    auto qty = std::max( 1, new_item->volume() / 250_ml );
+    if( nanofab_template->has_var( "NANOFAB_GROUP_ID" ) ) {
+        // Preferred behavior: build from group
+        item_group_id group_id( nanofab_template->get_var( "NANOFAB_GROUP_ID" ) );
+        std::set<const itype *> all_items = item_group::every_possible_item_from( group_id );
+        for( const itype *it : all_items ) {
+            recipe_ids.push_back( it->get_id().str() );
+        }
+    } else if( nanofab_template->has_var( "NANOFAB_ITEM_ID" ) ) {
+        // Fallback for old templates: use single stored recipe
+        recipe_ids.push_back( nanofab_template->get_var( "NANOFAB_ITEM_ID" ) );
+    }
+
+    if( recipe_ids.empty() ) {
+        return;
+    }
+
+    std::string chosen_recipe;
+    if( recipe_ids.size() > 1 ) {
+        uilist menu;
+        menu.text = _( "Choose a recipe:" );
+        for( size_t i = 0; i < recipe_ids.size(); ++i ) {
+            itype_id item = itype_id( recipe_ids[i] );
+            const auto volume_ratio = item->volume / 250_ml;
+            const auto min_charge_units = decltype( volume_ratio ) { 1 };
+            const auto max_charge_units = decltype( volume_ratio ) { INT_MAX / 5 };
+            const auto charge_units = std::clamp( volume_ratio, min_charge_units, max_charge_units );
+            auto button_text = string_format( "%s [%d]", item->nname( 1 ),
+                                              static_cast<int>( charge_units * 5 ) );
+            menu.addentry( i, true, -1, button_text );
+        }
+        menu.query();
+
+        if( menu.ret >= 0 && static_cast<size_t>( menu.ret ) < recipe_ids.size() ) {
+            chosen_recipe = recipe_ids[ menu.ret ];
+        }
+    } else {
+        chosen_recipe = recipe_ids.front();
+    }
+
+    if( chosen_recipe.empty() ) {
+        return;
+    }
+
+    int item_count = 1;
+
+    detached_ptr<item> new_item = item::spawn( itype_id( chosen_recipe ), calendar::turn );
+
+    if( new_item->made_of( LIQUID ) ) {
+        const int amount = string_input_popup()
+                           .title( _( "Dispense how many units?" ) )
+                           .width( 5 )
+                           .text( std::to_string( 1 ) )
+                           .only_digits( true )
+                           .query_int();
+        item_count = amount;
+
+        new_item = item::spawn( itype_id( chosen_recipe ), calendar::turn, item_count );
+    }
+
+    const auto volume_ratio = new_item->volume() / 250_ml;
+    const auto requested_qty = std::max( volume_ratio, decltype( volume_ratio ) { 1 } );
+    const auto qty = static_cast<int>( std::min( requested_qty, decltype( requested_qty ) { INT_MAX } ) );
     auto reqs = *requirement_id( "nanofabricator" ) * qty;
 
     if( !reqs.can_make_with_inventory( p.crafting_inventory(), is_crafting_component ) ) {
@@ -309,7 +425,6 @@ void iexamine::nanofab( player &p, const tripoint &examp )
         return;
     }
 
-    // Consume materials
     for( const auto &e : reqs.get_components() ) {
         p.consume_items( e, 1, is_crafting_component );
     }
@@ -322,14 +437,78 @@ void iexamine::nanofab( player &p, const tripoint &examp )
         new_item->set_flag( flag_FIT );
     }
 
-    here.add_item_or_charges( spawn_point, std::move( new_item ) );
+    // we're sticking an item from our inventory under the nanofabrication dispenser
+    if( new_item->made_of( LIQUID ) ) {
+        liquid_handler::handle_all_liquid( std::move( new_item ), PICKUP_RANGE );  // let it own the pointer
+        return;
+    }
 
+    here.add_item_or_charges( spawn_point, std::move( new_item ) );
+}
+
+/**
+ * UI FOR LAB_FINALE SUPERALLOY FORGE.
+ */
+void iexamine::nanoforge( player &p, const tripoint_bub_ms &examp )
+{
+    if( !query_yn(
+            _( "Use the superalloy forge? Requires 1 sheet metal and 5 nanomaterial canisters." ) ) ) {
+        none( p, examp );
+        return;
+    }
+
+    bool table_exists = false;
+    tripoint_bub_ms spawn_point;
+    map &here = get_map();
+    for( const auto &valid_location : here.points_in_radius( examp, 1 ) ) {
+        if( here.has_flag( "NANOFORGE_BODY", valid_location ) ) {
+            spawn_point = valid_location;
+            table_exists = true;
+            break;
+        }
+    }
+    if( !table_exists ) {
+        return;
+    }
+
+    std::vector<std::string> recipe_ids;
+    recipe_ids.push_back( "alloy_sheet" );
+
+    if( recipe_ids.empty() ) {
+        return;
+    }
+
+    std::string chosen_recipe = recipe_ids.front();;
+
+    if( chosen_recipe.empty() ) {
+        return;
+    }
+
+    detached_ptr<item> new_item = item::spawn( itype_id( chosen_recipe ), calendar::turn );
+
+    auto qty = 1;
+    auto reqs = *requirement_id( "superalloy_forge" ) * qty;
+
+    if( !reqs.can_make_with_inventory( p.crafting_inventory(), is_crafting_component ) ) {
+        popup( "%s", reqs.list_missing() );
+        return;
+    }
+
+    for( const auto &e : reqs.get_components() ) {
+        p.consume_items( e, 1, is_crafting_component );
+    }
+    for( const auto &e : reqs.get_tools() ) {
+        p.consume_tools( e );
+    }
+    p.invalidate_crafting_inventory();
+
+    here.add_item_or_charges( spawn_point, std::move( new_item ) );
 }
 
 /**
  * Use "gas pump."  Will pump any liquids on tile.
  */
-void iexamine::gaspump( player &p, const tripoint &examp )
+void iexamine::gaspump( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     if( !query_yn( _( "Use the %s?" ), here.tername( examp ) ) ) {
@@ -341,6 +520,10 @@ void iexamine::gaspump( player &p, const tripoint &examp )
     for( auto item_it = items.begin(); item_it != items.end(); ++item_it ) {
         item *content = *item_it;
         if( content->made_of( LIQUID ) ) {
+            if( content->charges <= 0 ) {
+                add_msg( m_info, _( "Out of order." ) );
+                return;
+            }
             item_it = location_vector<item>::iterator();
             ///\EFFECT_DEX decreases chance of spilling gas from a pump
             if( one_in( 10 + p.get_dex() ) ) {
@@ -352,7 +535,7 @@ void iexamine::gaspump( player &p, const tripoint &examp )
 
                 //This could invalidate the iterator, but it's not used again as we return right after
                 detached_ptr<item> spill = content->split( qty );
-                here.add_item_or_charges( p.pos(), std::move( spill ) );
+                here.add_item_or_charges( p.bub_pos(), std::move( spill ) );
                 return;
             } else {
                 liquid_handler::handle_liquid( *content, 1 );
@@ -363,14 +546,17 @@ void iexamine::gaspump( player &p, const tripoint &examp )
     add_msg( m_info, _( "Out of order." ) );
 }
 
-void iexamine::translocator( player &, const tripoint &examp )
+void iexamine::translocator( player &, const tripoint_bub_ms &examp )
 {
     // TODO: fix point types
-    const tripoint_abs_omt omt_loc( ms_to_omt_copy( get_map().getabs( examp ) ) );
     avatar &player_character = get_avatar();
-    const bool activated = player_character.translocators->knows_translocator( omt_loc );
+    const auto loc = translocator_location{
+        .dim = player_character.get_dimension(),
+        .pos = project_to<coords::omt>( bub_to_abs( examp ) ),
+    };
+    const bool activated = player_character.translocators->knows_translocator( loc );
     if( !activated ) {
-        g->u.translocators->activate_teleporter( omt_loc, examp );
+        g->u.translocators->activate_teleporter( loc );
         add_msg( m_info, _( "Translocator gate active." ) );
     } else {
         const int choice = uilist( _( "Do what with Translocator?" ), {
@@ -382,7 +568,7 @@ void iexamine::translocator( player &, const tripoint &examp )
             player_character.invoke_item( vtm );
         } else if( choice == 1 ) {
             if( query_yn( _( "Deactivate this Translocator?" ) ) ) {
-                g->u.translocators->deactivate_teleporter( omt_loc, examp );
+                g->u.translocators->deactivate_teleporter( loc );
             }
         } else {
             add_msg( _( "Never mind." ) );
@@ -400,7 +586,7 @@ class atm_menu
     public:
         // menu choices
         enum options : int {
-            cancel, purchase_card, deposit_money, withdraw_money, transfer_all_money
+            cancel, purchase_card, deposit_money, withdraw_money, deposit_cash, withdraw_cash, transfer_all_money
         };
 
         atm_menu()                           = delete;
@@ -425,6 +611,12 @@ class atm_menu
                     case withdraw_money:
                         result = do_withdraw_money();
                         break;
+                    case deposit_cash:
+                        result = do_deposit_cash();
+                        break;
+                    case withdraw_cash:
+                        result = do_withdraw_cash();
+                        break;
                     case transfer_all_money:
                         result = do_transfer_all_money();
                         break;
@@ -437,6 +629,9 @@ class atm_menu
             }
         }
     private:
+        int value_of_money_bundle = item::spawn_temporary( itype_money_bundle,
+                                    calendar::start_of_cataclysm )->price( false );
+
         void add_choice( const int i, const char *const title ) {
             amenu.addentry( i, true, -1, title );
         }
@@ -455,6 +650,7 @@ class atm_menu
 
         //! Reset and repopulate the menu; with a fair bit of work this could be more efficient.
         void reset( const bool clear = true ) {
+            const int cash_amount   = u.amount_of( itype_money_bundle );
             const int card_count   = u.amount_of( itype_cash_card );
             const int charge_count = card_count ? u.charges_of( itype_cash_card ) : 0;
 
@@ -468,32 +664,49 @@ class atm_menu
                                         format_money( u.cash ) );
 
             if( u.cash >= 1000 ) {
-                add_choice( purchase_card, _( "Purchase cash card?" ) );
+                add_choice( purchase_card, _( "Purchase cash card" ) );
             } else {
                 add_info( purchase_card, _( "You need $10.00 in your account to purchase a card." ) );
             }
 
+            if( u.cash > value_of_money_bundle ) {
+                add_choice( withdraw_cash, _( "Withdraw cash" ) );
+            } else if( u.cash < 0 ) {
+                add_info( withdraw_cash,
+                          _( "You need to pay down your debt before withdrawing cash!" ) );
+            } else {
+                add_info( withdraw_cash,
+                          _( "You don't have enough to withdraw a money bundle!" ) );
+            }
+
+            if( cash_amount > 0 ) {
+                add_choice( deposit_cash, _( "Deposit cash" ) );
+            } else {
+                add_info( deposit_cash,
+                          _( "You need cash to deposit!" ) );
+            }
+
             if( card_count && u.cash > 0 ) {
-                add_choice( withdraw_money, _( "Withdraw Money" ) );
+                add_choice( withdraw_money, _( "Withdraw onto cash card" ) );
             } else if( u.cash > 0 ) {
                 add_info( withdraw_money, _( "You need a cash card before you can withdraw money!" ) );
             } else if( u.cash < 0 ) {
                 add_info( withdraw_money,
-                          _( "You need to pay down your debt first!" ) );
+                          _( "You need to pay down your debt before withdrawing money onto a card!" ) );
             } else {
                 add_info( withdraw_money,
                           _( "You need money in your account before you can withdraw money!" ) );
             }
 
             if( charge_count ) {
-                add_choice( deposit_money, _( "Deposit Money" ) );
+                add_choice( deposit_money, _( "Deposit from cash card" ) );
             } else {
                 add_info( deposit_money,
                           _( "You need a charged cash card before you can deposit money!" ) );
             }
 
             if( card_count >= 2 && charge_count ) {
-                add_choice( transfer_all_money, _( "Transfer All Money" ) );
+                add_choice( transfer_all_money, _( "Combine cash cards" ) );
             }
         }
 
@@ -543,6 +756,32 @@ class atm_menu
         }
 
         //!Deposit money from cash card into bank account.
+        bool do_deposit_cash() {
+            int money = u.charges_of( itype_money_bundle );
+
+            if( !money ) {
+                popup( _( "You can only deposit money from charged cash cards!" ) );
+                return false;
+            }
+
+            const int amount = prompt_for_amount( vgettext(
+                    "Deposit how many bundles?  Max: %d bundles.  (0 to cancel) ",
+                    "Deposit how many bundles?  Max: %d bundles.  (0 to cancel) ", money ),
+                                                  money );
+
+            if( !amount ) {
+                return false;
+            }
+
+            u.use_charges( itype_money_bundle, amount );
+            u.cash += amount * value_of_money_bundle;
+            u.moves -= to_turns<int>( 10_seconds );
+            finish_interaction();
+
+            return true;
+        }
+
+        //!Deposit money from cash card into bank account.
         bool do_deposit_money() {
             int money = u.charges_of( itype_cash_card );
 
@@ -559,7 +798,7 @@ class atm_menu
                 return false;
             }
 
-            add_msg( m_info, "amount: %d", amount );
+            add_msg( m_info, _( "amount: %d" ), amount );
             u.use_charges( itype_cash_card, amount );
             u.cash += amount;
             u.moves -= to_turns<int>( 10_seconds );
@@ -597,6 +836,31 @@ class atm_menu
             dst->charges += amount;
             u.cash -= amount;
             u.moves -= to_turns<int>( 10_seconds );
+            finish_interaction();
+
+            return true;
+        }
+
+        //!Move money from bank account onto cash card.
+        bool do_withdraw_cash() {
+            const int amount = prompt_for_amount( vgettext(
+                    "Withdraw how much?  Max: %d bundles.  (0 to cancel) ",
+                    "Withdraw how much?  Max: %d bundles.  (0 to cancel) ", u.cash / value_of_money_bundle ),
+                                                  u.cash / value_of_money_bundle );
+
+            if( !amount ) {
+                return false;
+            }
+
+            for( int i = 0; i < amount; i++ ) {
+                detached_ptr<item> card = item::spawn( "money_bundle", calendar::turn );
+
+                u.i_add( std::move( card ) );
+                u.cash -= value_of_money_bundle;
+            }
+
+            u.moves -= to_turns<int>( 5_seconds );
+
             finish_interaction();
 
             return true;
@@ -650,7 +914,7 @@ class atm_menu
 /**
  * launches the atm menu class which then handles all the atm interactions.
  */
-void iexamine::atm( player &p, const tripoint & )
+void iexamine::atm( player &p, const tripoint_bub_ms & )
 {
     atm_menu {p} .start();
 }
@@ -658,7 +922,7 @@ void iexamine::atm( player &p, const tripoint & )
 /**
  * Generates vending machine UI and allows players to purchase contained items with a cash card.
  */
-void iexamine::vending( player &p, const tripoint &examp )
+void iexamine::vending( player &p, const tripoint_bub_ms &examp )
 {
     constexpr int moves_cost = to_turns<int>( 5_seconds );
     int money = p.charges_of( itype_cash_card );
@@ -756,12 +1020,13 @@ void iexamine::vending( player &p, const tripoint &examp )
 
         for( int line = 0; line < page_size; ++line ) {
             const int i = page_beg + line;
-            const auto color = ( i == cur_pos ) ? h_light_gray : c_light_gray;
             const auto &elem = item_map[i];
-            const int count = elem.size();
-            const char c = ( count < 10 ) ? ( '0' + count ) : '*';
-            trim_and_print( w, point( 1, first_item_offset + line ), w_items_w - 3, color, "%c %s", c,
-                            elem.front()->tname().c_str() );
+            const auto item_color = elem.front()->color_in_inventory( p );
+            const auto line_color = i == cur_pos ? hilite( item_color ) : item_color;
+            const auto count = elem.size();
+            const auto c = count < 10 ? char( '0' + count ) : '*';
+            trim_and_print( w, point( 1, first_item_offset + line ), w_items_w - 3, line_color,
+                            "%c %s", c, elem.front()->tname().c_str() );
         }
 
         draw_scrollbar( w, cur_pos, list_lines, num_items, point( 0, first_item_offset ) );
@@ -774,18 +1039,31 @@ void iexamine::vending( player &p, const tripoint &examp )
         werase( w_item_info );
         // | {line}|
         // 12      3
-        fold_and_print( w_item_info, point( 2, 1 ), w_info_w - 3, c_light_gray,
-                        cur_item->info_string( ) );
+        const auto info_text = cur_item->info_string();
+        const auto info_width = std::max( 0, w_info_w - 3 );
+        if( info_width > 0 ) {
+            const auto info_lines = foldstring( info_text, info_width );
+            for( int info_line = 0; info_line < static_cast<int>( info_lines.size() ); ++info_line ) {
+                const auto line_pos = point( 2, 1 + info_line );
+                const auto &line_text = info_lines[info_line];
+                if( line_text == "--" ) {
+                    mvwhline( w_item_info, line_pos, LINE_OXOX, info_width );
+                } else if( !line_text.empty() ) {
+                    trim_and_print( w_item_info, line_pos, info_width, c_light_gray, line_text );
+                }
+            }
+        }
         wborder( w_item_info, LINE_XOXO, LINE_XOXO, LINE_OXOX, LINE_OXOX,
                  LINE_OXXO, LINE_OOXX, LINE_XXOO, LINE_XOOX );
 
         //+<{name}>+
         //12      34
-        const std::string name = utf8_truncate( cur_item->display_name(),
-                                                static_cast<size_t>( w_info_w - 4 ) );
-
+        const auto name_color = cur_item->color_in_inventory( p );
         const auto cost = format_money( cur_item->price( false ) );
-        mvwprintw( w_item_info, point_east, "<%s> %s", name, cost );
+        const std::string header_text = string_format( "<%s> %s",
+                                        colorize( cur_item->display_name(), name_color ),
+                                        cost );
+        trim_and_print( w_item_info, point_east, std::max( 0, w_info_w - 3 ), c_light_gray, header_text );
         wnoutrefresh( w_item_info );
     } );
 
@@ -841,7 +1119,7 @@ void iexamine::vending( player &p, const tripoint &examp )
 /**
  * If there's water, allow its usage but add chance of poison.
  */
-void iexamine::toilet( player &p, const tripoint &examp )
+void iexamine::toilet( player &p, const tripoint_bub_ms &examp )
 {
     auto items = get_map().i_at( examp );
     auto water = items.begin();
@@ -866,7 +1144,7 @@ void iexamine::toilet( player &p, const tripoint &examp )
 }
 
 /** Toggle the lights in a overmap terrain*/
-void iexamine::toggle_lights( player &/*p*/, const tripoint &examp )
+void iexamine::toggle_lights( player &/*p*/, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const auto flag = here.has_flag_furn( "L_OFF", examp ) ? "L_OFF" : "L_ON";
@@ -881,7 +1159,7 @@ void iexamine::toggle_lights( player &/*p*/, const tripoint &examp )
 /**
  * Open or close gate.
  */
-void iexamine::controls_gate( player &p, const tripoint &examp )
+void iexamine::controls_gate( player &p, const tripoint_bub_ms &examp )
 {
     if( !query_yn( _( "Use the %s?" ), get_map().tername( examp ) ) ) {
         none( p, examp );
@@ -890,7 +1168,7 @@ void iexamine::controls_gate( player &p, const tripoint &examp )
     g->toggle_gate( examp );
 }
 
-static bool try_start_hacking( player &p, const tripoint &examp )
+static bool try_start_hacking( player &p, const tripoint_bub_ms &examp )
 {
     if( p.has_trait( trait_ILLITERATE ) ) {
         add_msg( _( "You cannot read!" ) );
@@ -929,31 +1207,26 @@ static bool try_start_hacking( player &p, const tripoint &examp )
         p.assign_activity( std::make_unique<player_activity>
                            ( std::make_unique<hacking_activity_actor>() ) );
     }
-    p.activity->placement = examp;
+    p.activity->placement = bub_to_abs( examp );
     return true;
 }
 
 /**
  * Use id/hack reader. Using an id despawns turrets.
  */
-void iexamine::cardreader( player &p, const tripoint &examp )
+void iexamine::cardreader( player &p, const tripoint_bub_ms &examp )
 {
-    bool open = false;
     map &here = get_map();
     itype_id card_type = ( here.ter( examp ) == t_card_science ? itype_id_science :
                            here.ter( examp ) == t_card_military ? itype_id_military :
                            itype_id_industrial );
     if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
         p.mod_moves( -to_turns<int>( 1_seconds ) );
-        for( const tripoint &tmp : here.points_in_radius( examp, 3 ) ) {
-            if( here.ter( tmp ) == t_door_metal_locked ) {
-                here.ter_set( tmp, t_door_metal_c );
-                open = true;
-            }
-        }
+        const auto open = doors::open_locked_door_rows( here, examp );
         for( monster &critter : g->all_monsters() ) {
             // Check 1) same overmap coords, 2) turret, 3) hostile
-            if( ms_to_omt_copy( here.getabs( critter.pos() ) ) == ms_to_omt_copy( here.getabs( examp ) ) &&
+            if( project_to<coords::omt>( critter.abs_pos() ) == project_to<coords::omt>(
+                    bub_to_abs( examp ) ) &&
                 critter.has_flag( MF_ID_CARD_DESPAWN ) &&
                 critter.attitude_to( p ) == Attitude::A_HOSTILE ) {
                 g->remove_zombie( critter );
@@ -971,7 +1244,7 @@ void iexamine::cardreader( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::cardreader_robofac( player &p, const tripoint &examp )
+void iexamine::cardreader_robofac( player &p, const tripoint_bub_ms &examp )
 {
     itype_id card_type = itype_id_science;
     if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
@@ -985,7 +1258,7 @@ void iexamine::cardreader_robofac( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::cardreader_foodplace( player &p, const tripoint &examp )
+void iexamine::cardreader_foodplace( player &p, const tripoint_bub_ms &examp )
 {
     bool open = false;
     if( ( p.is_wearing( itype_id( "foodperson_mask" ) ) ||
@@ -993,7 +1266,7 @@ void iexamine::cardreader_foodplace( player &p, const tripoint &examp )
         query_yn( _( "Press mask on the reader?" ) ) ) {
         p.mod_moves( -100 );
         map &here = get_map();
-        for( const tripoint &tmp : here.points_in_radius( examp, 3 ) ) {
+        for( const tripoint_bub_ms &tmp : here.points_in_radius( examp, 3 ) ) {
             if( here.ter( tmp ) == t_door_metal_locked ) {
                 here.ter_set( tmp, t_door_metal_c );
                 open = true;
@@ -1002,14 +1275,20 @@ void iexamine::cardreader_foodplace( player &p, const tripoint &examp )
         if( open ) {
             add_msg( _( "You press your face on the reader." ) );
             add_msg( m_good, _( "The nearby doors are unlocked." ) );
-            sounds::sound( examp, 6, sounds::sound_t::electronic_speech,
-                           _( "\"Hello Foodperson.  Welcome home.\"" ), true, "speech", "welcome" );
+            sound_event se;
+            se.origin = examp;
+            se.volume = 50;
+            se.category = sounds::sound_t::electronic_speech;
+            se.description =  _( "\"Hello Foodperson.  Welcome home.\"" );
+            se.id = "speech";
+            se.variant = "welcome";
+            sounds::sound( se );
         } else {
             add_msg( _( "The nearby doors are already unlocked." ) );
             if( query_yn( _( "Lock doors?" ) ) ) {
-                for( const tripoint &tmp : here.points_in_radius( examp, 3 ) ) {
+                for( const tripoint_bub_ms &tmp : here.points_in_radius( examp, 3 ) ) {
                     if( here.ter( tmp ) == t_door_metal_o || here.ter( tmp ) == t_door_metal_c ) {
-                        if( p.pos() == tmp ) {
+                        if( p.bub_pos() == tmp ) {
                             p.add_msg_if_player( m_bad, _( "You are in the way of the door, move before trying again." ) );
                         } else {
                             here.ter_set( tmp, t_door_metal_locked );
@@ -1020,23 +1299,34 @@ void iexamine::cardreader_foodplace( player &p, const tripoint &examp )
         }
     } else if( p.has_amount( itype_id( "foodperson_mask" ), 1 ) ||
                p.has_amount( itype_id( "foodperson_mask_on" ), 1 ) ) {
-        sounds::sound( examp, 6, sounds::sound_t::electronic_speech,
-                       _( "\"FOODPERSON DETECTED.  Please make yourself presentable.\"" ), true,
-                       "speech", "welcome" );
+        sound_event se;
+        se.origin = examp;
+        se.volume = 50;
+        se.category = sounds::sound_t::electronic_speech;
+        se.description = _( "\"FOODPERSON DETECTED.  Please make yourself presentable.\"" );
+        se.id = "speech";
+        se.variant = "welcome";
+        sounds::sound( se );
     } else {
-        sounds::sound( examp, 6, sounds::sound_t::electronic_speech,
-                       _( "\"Your face is inadequate.  Please go away.\"" ), true,
-                       "speech", "welcome" );
+        sound_event se;
+        se.origin = examp;
+        se.volume = 50;
+        se.category = sounds::sound_t::electronic_speech;
+        se.description = _( "\"Your face is inadequate.  Please go away.\"" );
+        se.id = "speech";
+        se.variant = "welcome";
+        sounds::sound( se );
         if( query_yn( _( "Attempt to hack this card-reader?" ) ) ) {
             try_start_hacking( p, examp );
         }
     }
 }
 
-void iexamine::intercom( player &p, const tripoint &examp )
+void iexamine::intercom( player &p, const tripoint_bub_ms &examp )
 {
-    const std::vector<npc *> intercom_npcs = g->get_npcs_if( [examp]( const npc & guy ) {
-        return guy.myclass == npc_class_id( "NC_ROBOFAC_INTERCOM" ) && rl_dist( guy.pos(), examp ) < 10;
+    const std::vector<npc *> intercom_npcs = g->get_npcs_if( [examp]( const npc & npc_ ) {
+        return npc_.myclass == npc_class_id( "NC_ROBOFAC_INTERCOM" ) &&
+               rl_dist( npc_.bub_pos(), examp ) < 10;
     } );
     if( intercom_npcs.empty() ) {
         p.add_msg_if_player( m_info, _( "No one responds." ) );
@@ -1048,7 +1338,7 @@ void iexamine::intercom( player &p, const tripoint &examp )
 /**
  * Prompt removal of rubble. Select best shovel and invoke "CLEAR_RUBBLE" on tile.
  */
-void iexamine::rubble( player &p, const tripoint &examp )
+void iexamine::rubble( player &p, const tripoint_bub_ms &examp )
 {
     int moves;
     if( p.has_quality( qual_DIG, 3 ) || p.has_trait( trait_BURROW ) ) {
@@ -1066,18 +1356,18 @@ void iexamine::rubble( player &p, const tripoint &examp )
         return;
     }
     p.assign_activity( ACT_CLEAR_RUBBLE, moves, -1, 0 );
-    p.activity->placement = examp;
+    p.activity->placement = bub_to_abs( examp );
     return;
 }
 
 /**
  * Prompt climbing over fence. Calculates move cost, applies it to player and, moves them.
  */
-void iexamine::chainfence( player &p, const tripoint &examp )
+void iexamine::chainfence( player &p, const tripoint_bub_ms &examp )
 {
     // We're not going to do anything if we're already on that point.
     // Also prompt the player before taking an action.
-    if( p.pos() == examp || !query_yn( _( "Climb obstacle?" ) ) ) {
+    if( p.bub_pos() == examp || !query_yn( _( "Climb obstacle?" ) ) ) {
         none( p, examp );
         return;
     }
@@ -1112,24 +1402,18 @@ void iexamine::chainfence( player &p, const tripoint &examp )
             return;
         }
         p.moves += climb * 10;
-        sfx::play_variant_sound( "plmove", "clear_obstacle", sfx::get_heard_volume( g->u.pos() ) );
+        sfx::play_variant_sound( "plmove", "clear_obstacle", sfx::get_heard_volume( g->u.bub_pos(), 60 ) );
     }
     if( p.in_vehicle ) {
-        here.unboard_vehicle( p.pos() );
+        here.unboard_vehicle( p.bub_pos() );
     }
     p.setpos( examp );
-    if( examp.x < HALF_MAPSIZE_X || examp.y < HALF_MAPSIZE_Y ||
-        examp.x >= HALF_MAPSIZE_X + SEEX || examp.y >= HALF_MAPSIZE_Y + SEEY ) {
-        if( p.is_player() ) {
-            g->update_map( p );
-        }
-    }
 }
 
 /**
  * If player has amorphous trait, slip through the bars.
  */
-void iexamine::bars( player &p, const tripoint &examp )
+void iexamine::bars( player &p, const tripoint_bub_ms &examp )
 {
     if( !( p.has_trait( trait_AMORPHOUS ) ) ) {
         none( p, examp );
@@ -1154,7 +1438,7 @@ void iexamine::bars( player &p, const tripoint &examp )
     p.setpos( examp );
 }
 
-void iexamine::deployed_furniture( player &p, const tripoint &pos )
+void iexamine::deployed_furniture( player &p, const tripoint_bub_ms &pos )
 {
     map &here = get_map();
     if( !query_yn( _( "Take down the %s?" ), here.furn( pos ).obj().name() ) ) {
@@ -1162,9 +1446,7 @@ void iexamine::deployed_furniture( player &p, const tripoint &pos )
     }
     p.add_msg_if_player( m_info, _( "You take down the %s." ),
                          here.furn( pos ).obj().name() );
-    const auto furn_item = here.furn( pos ).obj().deployed_item;
-    here.add_item_or_charges( pos, item::spawn( furn_item, calendar::turn ) );
-    here.furn_set( pos, f_null );
+    map_funcs::take_down_deployed_furniture( pos, pos );
 }
 
 static std::pair<itype_id, const deploy_tent_actor *> find_tent_itype( const furn_str_id &id )
@@ -1189,7 +1471,7 @@ static std::pair<itype_id, const deploy_tent_actor *> find_tent_itype( const fur
 /**
  * Determine structure's type and prompts its removal.
  */
-void iexamine::portable_structure( player &p, const tripoint &examp )
+void iexamine::portable_structure( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const furn_str_id fid = here.furn( examp ).id();
@@ -1226,7 +1508,7 @@ void iexamine::portable_structure( player &p, const tripoint &examp )
     }
 
     p.moves -= to_turns<int>( 2_seconds );
-    for( const tripoint &pt : here.points_in_radius( examp, radius ) ) {
+    for( const tripoint_bub_ms &pt : here.points_in_radius( examp, radius ) ) {
         here.furn_set( pt, f_null );
     }
 
@@ -1236,7 +1518,7 @@ void iexamine::portable_structure( player &p, const tripoint &examp )
 /**
  * If there is a 2x4 around, prompt placing it across pit.
  */
-void iexamine::pit( player &p, const tripoint &examp )
+void iexamine::pit( player &p, const tripoint_bub_ms &examp )
 {
     const inventory &crafting_inv = p.crafting_inventory();
     if( !crafting_inv.has_amount( itype_2x4, 1 ) ) {
@@ -1264,7 +1546,7 @@ void iexamine::pit( player &p, const tripoint &examp )
 /**
  * Prompt removing the 2x4 placed across the pit
  */
-void iexamine::pit_covered( player &p, const tripoint &examp )
+void iexamine::pit_covered( player &p, const tripoint_bub_ms &examp )
 {
     if( !query_yn( _( "Remove cover?" ) ) ) {
         none( p, examp );
@@ -1273,7 +1555,7 @@ void iexamine::pit_covered( player &p, const tripoint &examp )
 
     map &here = get_map();
     add_msg( _( "You remove the plank." ) );
-    here.add_item_or_charges( p.pos(), item::spawn( "2x4", calendar::turn ) );
+    here.add_item_or_charges( p.bub_pos(), item::spawn( "2x4", calendar::turn ) );
 
     if( here.ter( examp ) == t_pit_covered ) {
         here.ter_set( examp, t_pit );
@@ -1288,7 +1570,7 @@ void iexamine::pit_covered( player &p, const tripoint &examp )
 /**
  * Loop prompt to bet $10.
  */
-void iexamine::slot_machine( player &p, const tripoint & )
+void iexamine::slot_machine( player &p, const tripoint_bub_ms & )
 {
     const int price = 10;
     auto cents = []( int x ) {
@@ -1326,36 +1608,55 @@ void iexamine::slot_machine( player &p, const tripoint & )
     }
 }
 
-static item *find_best_prying_tool( player &p )
+static auto find_best_prying_tool( player &p ) -> item *
 {
-    std::vector<item *> prying_items = p.items_with( []( const item & it ) {
+    auto prying_items = p.items_with( []( const item & it ) {
         // we want to get worn items (eg crowbar in toolbelt), so no check on item position
-        return it.has_quality( quality_id( "PRY" ), 1 );
+        return it.type->get_use( "CROWBAR" ) != nullptr;
     } );
 
-    // Sort by their quality level.
-    std::ranges::sort( prying_items, []( const item * a, const item * b ) -> bool {
-        return a->get_quality( quality_id( "PRY" ) ) > b->get_quality( quality_id( "PRY" ) );
-    } );
+    if( p.has_active_bionic( bio_tools ) ) {
+        auto toolset = item::spawn_temporary( itype_toolset, calendar::turn );
+        prying_items.push_back( toolset );
+    }
 
-    // if crowbar() ever eats charges or otherwise alters the passed item, rewrite this to reflect
-    // changes to the original item.
     if( prying_items.empty() ) {
         return nullptr;
     }
-    return prying_items[0];
+
+    const auto best_tool = std::ranges::max_element( prying_items, []( const item * a,
+    const item * b ) -> bool {
+        return a->get_quality( quality_id( "PRY" ) ) < b->get_quality( quality_id( "PRY" ) );
+    } );
+
+    return *best_tool;
 }
 
-static void apply_prying_tool( player &p, item *it, const tripoint &examp )
+static auto apply_prying_tool( player &p, item *it, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
+
     //~ %1$s: terrain/furniture name, %2$s: prying tool name
     p.add_msg_if_player( _( "You attempt to pry open the %1$s using your %2$s…" ),
                          here.has_furn( examp ) ? here.furnname( examp ) : here.tername( examp ), it->tname() );
 
-    // if crowbar() ever eats charges or otherwise alters the passed item, rewrite this to reflect
-    // changes to the original item.
-    iuse::crowbar( &p, it, false, examp );
+    p.invoke_item( it, "CROWBAR", examp );
+}
+
+static time_duration safecracking_time( const player &p )
+{
+    time_duration time = 120_minutes;
+    time -= 10_minutes * p.get_skill_level( skill_mechanics );
+    if( p.get_per() > 10 ) {
+        time -= 5_minutes * ( p.get_per() - 10 );
+    }
+    // Count Safecracking tools (stethoscopes) as 2 perception
+    if( p.has_item_with_flag( flag_SAFECRACK ) ) {
+        time -= 10_minutes;
+    }
+    // Should take longer with poor hearing, hence the negative possibility
+    time -= ( 5_minutes * ( p.hearing_ability() - 1 ) );
+    return std::max( time, 5_minutes );
 }
 
 /**
@@ -1366,17 +1667,18 @@ static void apply_prying_tool( player &p, item *it, const tripoint &examp )
  * Time per attempt affected by perception and mechanics. 5 minutes per attempt minimum.
  * Small chance of just guessing the combo without listening device.
  */
-void iexamine::safe( player &p, const tripoint &examp )
+void iexamine::safe( player &p, const tripoint_bub_ms &examp )
 {
 
     map &here = get_map();
-    safe_reference<item> prying_tool = find_best_prying_tool( p );
+    auto *prying_tool = find_best_prying_tool( p );
     const int target_diff = here.has_furn( examp ) ? here.furn( examp )->pry.pry_quality : here.ter(
                                 examp )->pry.pry_quality;
-    if( target_diff > 0 && prying_tool && !p.movement_mode_is( CMM_CROUCH ) ) {
+    if( target_diff > 0 && prying_tool && !p.movement_mode_is( CMM_CROUCH ) &&
+        !p.movement_mode_is( CMM_PRONE ) ) {
         // keep going in case we have a prying tool that can't be used against the target, so we can try lockpicking
         if( prying_tool->get_quality( quality_id( "PRY" ) ) >= target_diff ) {
-            apply_prying_tool( p, prying_tool.get(), examp );
+            apply_prying_tool( p, prying_tool, examp );
             return;
         }
     }
@@ -1420,11 +1722,10 @@ void iexamine::safe( player &p, const tripoint &examp )
         add_msg( m_info, safecracking_message );
         // 120 minutes - 10 minutes per mechanics point, - 5 per perception point above 10;
         // capped at 5 minutes minimum.
-        const time_duration time = std::max( 120_minutes - 10_minutes * p.get_skill_level(
-                skill_mechanics ) - 5_minutes * ( std::max( p.get_per(), 10 ) - 10 ), 5_minutes );
+        const time_duration time = safecracking_time( p );
 
         p.assign_activity( ACT_CRACKING, to_moves<int>( time ) );
-        p.activity->placement = examp;
+        p.activity->placement = bub_to_abs( examp );
     }
 }
 
@@ -1432,16 +1733,17 @@ void iexamine::safe( player &p, const tripoint &examp )
  * Attempt to "hack" the gunsafe's electronic lock and open it.
  * Also allow for trying to pry it open as an alternative.
  */
-void iexamine::gunsafe_el( player &p, const tripoint &examp )
+void iexamine::gunsafe_el( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
-    safe_reference<item> prying_tool = find_best_prying_tool( p );
+    auto *prying_tool = find_best_prying_tool( p );
     const int target_diff = here.has_furn( examp ) ? here.furn( examp )->pry.pry_quality : here.ter(
                                 examp )->pry.pry_quality;
-    if( target_diff > 0 && prying_tool && !p.movement_mode_is( CMM_CROUCH ) ) {
+    if( target_diff > 0 && prying_tool && !p.movement_mode_is( CMM_CROUCH ) &&
+        !p.movement_mode_is( CMM_PRONE ) ) {
         // keep going in case we have a prying tool that can't be used against the target, so we can try lockpicking
         if( prying_tool->get_quality( quality_id( "PRY" ) ) >= target_diff ) {
-            apply_prying_tool( p, prying_tool.get(), examp );
+            apply_prying_tool( p, prying_tool, examp );
             return;
         }
     }
@@ -1469,13 +1771,21 @@ static item *find_best_lock_picking_tool( player &p )
     return picklocks[0];
 }
 
-static void apply_lock_picking_tool( player &p, item *it, const tripoint &examp )
+static void apply_lock_picking_tool( player &p, item *it, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
 
     const use_function *iuse_fn = it->type->get_use( "PICK_LOCK" );
-    p.add_msg_if_player( _( "You attempt to pick lock of %1$s using your %2$s…" ),
-                         here.has_furn( examp ) ? here.furnname( examp ) : here.tername( examp ), it->tname() );
+    std::string target;
+    if( here.has_furn( examp ) ) {
+        target = here.furnname( examp );
+    } else if( here.veh_at( examp ) ) {
+        target = here.veh_at( examp )->vehicle().name;
+    } else {
+        target = here.tername( examp );
+    }
+    p.add_msg_if_player(
+        _( "You attempt to pick lock of %1$s using your %2$s…" ), target, it->tname() );
     const ret_val<bool> can_use = iuse_fn->can_call( p, *it, false, examp );
     if( can_use.success() ) {
         p.invoke_item( it, "PICK_LOCK", examp );
@@ -1485,16 +1795,15 @@ static void apply_lock_picking_tool( player &p, item *it, const tripoint &examp 
     }
 }
 
-static bool pick_lock( player &p, const tripoint &examp )
+static bool pick_lock( player &p, const tripoint_bub_ms &examp )
 {
-    map &here = get_map();
 
     if( p.has_bionic( bio_lockpick ) ) {
         if( p.get_power_level() >= bio_lockpick->power_activate ) {
             p.mod_power_level( -bio_lockpick->power_activate );
             p.add_msg_if_player( m_info, _( "You activate your %s." ), bio_lockpick->name );
             p.assign_activity( std::make_unique<player_activity>( lockpick_activity_actor::use_bionic(
-                                   item::spawn( bio_lockpick->fake_item ), here.getabs( examp ) ) ) );
+                                   item::spawn( bio_lockpick->fake_item ), bub_to_abs( examp ) ) ) );
             return true;
         } else {
             p.add_msg_if_player( m_info, _( "You don't have enough power to activate your %s." ),
@@ -1515,30 +1824,39 @@ static bool pick_lock( player &p, const tripoint &examp )
 /**
  * Checks whether PC has a crowbar then calls iuse.crowbar.
  */
-void iexamine::locked_object( player &p, const tripoint &examp )
+void iexamine::locked_object( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
 
     // if the furniture/terrain is also lockpickable
     // try lockpicking first if we're crouched
-    if( lockpick_activity_actor::is_pickable( examp ) && p.movement_mode_is( CMM_CROUCH ) ) {
+    if( lockpick_activity_actor::is_pickable( examp ) && ( p.movement_mode_is( CMM_CROUCH ) ||
+            p.movement_mode_is( CMM_PRONE ) ) ) {
         if( pick_lock( p, examp ) ) {
             return;
         }
     }
 
-    safe_reference<item> prying_tool = find_best_prying_tool( p );
+    auto *prying_tool = find_best_prying_tool( p );
     if( prying_tool ) {
         const int target_diff = here.has_furn( examp ) ? here.furn( examp )->pry.pry_quality : here.ter(
                                     examp )->pry.pry_quality;
         // keep going in case we have a prying tool that can't be used against the target, so we can try lockpicking
         if( prying_tool->get_quality( quality_id( "PRY" ) ) >= target_diff ) {
-            apply_prying_tool( p, prying_tool.get(), examp );
+            apply_prying_tool( p, prying_tool, examp );
             return;
         }
     }
 
-    const auto target = here.has_furn( examp ) ? here.furnname( examp ) : here.tername( examp );
+    std::string target;
+    if( here.has_furn( examp ) ) {
+        target = here.furnname( examp );
+    } else if( here.veh_at( examp ) ) {
+        target = here.veh_at( examp )->vehicle().name;
+    } else {
+        target = here.tername( examp );
+    }
+
     if( lockpick_activity_actor::is_pickable( examp ) ) {
         if( !pick_lock( p, examp ) ) {
             if( prying_tool ) {
@@ -1565,20 +1883,29 @@ void iexamine::locked_object( player &p, const tripoint &examp )
 /**
 * Checks whether PC has picklocks then calls pick_lock iuse function OR assigns ACT_LOCKPICK
 */
-void iexamine::locked_object_pickable( player &p, const tripoint &examp )
+void iexamine::locked_object_pickable( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
 
+    std::string target;
+    if( here.has_furn( examp ) ) {
+        target = here.furnname( examp );
+    } else if( here.veh_at( examp ) ) {
+        target = here.veh_at( examp )->vehicle().name;
+    } else {
+        target = here.tername( examp );
+    }
+
     if( !pick_lock( p, examp ) ) {
         add_msg( m_info, _( "The %s is locked.  If only you had something to pick its lock…" ),
-                 here.has_furn( examp ) ? here.furnname( examp ) : here.tername( examp ) );
+                 target );
     }
 }
 
 /**
  * Display popup with reference to "The Enigma of Amigara Fault."
  */
-void iexamine::fault( player &, const tripoint & )
+void iexamine::fault( player &, const tripoint_bub_ms & )
 {
     popup( _( "This wall is perfectly vertical.  Odd, twisted holes are set in it, leading\n"
               "as far back into the solid rock as you can see.  The holes are humanoid in\n"
@@ -1588,7 +1915,7 @@ void iexamine::fault( player &, const tripoint & )
 /**
  * Display popup message pulled from the object's message property
  */
-void iexamine::notify( player &, const tripoint &pos )
+void iexamine::notify( player &, const tripoint_bub_ms &pos )
 {
     std::string message = g->m.has_furn( pos ) ?
                           g->m.furn( pos ).obj().message :
@@ -1602,10 +1929,14 @@ void iexamine::notify( player &, const tripoint &pos )
 * Transform the examined object into the object specified by its transforms_into property. If the new object has a message property,
 * it is displayed as if the notify examine_action was used.
 */
-void iexamine::transform( player &p, const tripoint &pos )
+void iexamine::transform( player &p, const tripoint_bub_ms &pos )
 {
     std::string message;
     std::string prompt;
+    const bool has_lootable_items = !g->m.i_at( pos ).empty();
+    const bool furn_is_deployed = !g->m.furn( pos ).obj().deployed_item.is_empty();
+    const bool can_climb = g->m.has_flag( flag_CLIMBABLE, pos ) ||
+                           g->m.has_flag( flag_CLIMB_SIMPLE, pos );
 
     if( g->m.has_furn( pos ) ) {
         message = g->m.furn( pos ).obj().message;
@@ -1615,41 +1946,70 @@ void iexamine::transform( player &p, const tripoint &pos )
         prompt = g->m.ter( pos ).obj().prompt;
     }
 
-    uilist selection_menu;
-    selection_menu.text = _( "Select an action" );
-    selection_menu.addentry( 0, true, 'g', _( "Get items" ) );
-    selection_menu.addentry( 1, true, 't', !prompt.empty() ? _( prompt ) : _( "Transform furniture" ) );
-    selection_menu.query();
+    if( has_lootable_items || furn_is_deployed || can_climb ) {
 
-    switch( selection_menu.ret ) {
-        case 0:
-            none( p, pos );
-            pickup::pick_up( pos, 0 );
-            return;
-        case 1: {
-            if( g->m.has_furn( pos ) ) {
-                if( !message.empty() ) {
-                    add_msg( _( message ) );
-                }
-                g->m.furn_set( pos, g->m.get_furn_transforms_into( pos ) );
-            } else {
-                if( !message.empty() ) {
-                    add_msg( _( message ) );
-                }
-                g->m.ter_set( pos, g->m.get_ter_transforms_into( pos ) );
-            }
-            return;
+        uilist selection_menu;
+        selection_menu.text = _( "Select an action" );
+        if( has_lootable_items ) {
+            selection_menu.addentry( 0, true, 'g', _( "Get items" ) );
         }
-        default:
-            none( p, pos );
-            return;
+        selection_menu.addentry( 1, true, 't', !prompt.empty() ? _( prompt ) : _( "Transform furniture" ) );
+        if( furn_is_deployed ) {
+            selection_menu.addentry( 2, true, 'T', _( "Take down the %s" ), g->m.furnname( pos ) );
+        }
+        if( can_climb ) {
+            selection_menu.addentry( 3, true, 'c', _( "Climb %s" ), g->m.furnname( pos ) );
+        }
+        selection_menu.query();
+
+        switch( selection_menu.ret ) {
+            case 0:
+                none( p, pos );
+                pickup::pick_up( pos, 0 );
+                return;
+            case 1: {
+                if( !message.empty() ) {
+                    add_msg( _( message ) );
+                }
+                if( g->m.has_furn( pos ) ) {
+                    g->m.furn_set( pos, g->m.get_furn_transforms_into( pos ) );
+                } else {
+                    g->m.ter_set( pos, g->m.get_ter_transforms_into( pos ) );
+                }
+                p.moves -= to_moves<int>( 2_seconds );
+                return;
+            }
+            case 2: {
+                add_msg( m_info, _( "You take down the %s." ),
+                         g->m.furnname( pos ) );
+                map_funcs::take_down_deployed_furniture( pos, pos );
+                return;
+            }
+            case 3: {
+                iexamine::chainfence( p, pos );
+                return;
+            }
+            default:
+                none( p, pos );
+                return;
+        }
+    } else {
+        if( !message.empty() ) {
+            add_msg( _( message ) );
+        }
+        if( g->m.has_furn( pos ) ) {
+            g->m.furn_set( pos, g->m.get_furn_transforms_into( pos ) );
+        } else {
+            g->m.ter_set( pos, g->m.get_ter_transforms_into( pos ) );
+        }
+        p.moves -= to_moves<int>( 2_seconds );
     }
 }
 
 /**
  * Spawn 1d4 wyrms and sink pedestal into ground.
  */
-void iexamine::pedestal_wyrm( player &p, const tripoint &examp )
+void iexamine::pedestal_wyrm( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     map_stack items = here.i_at( examp );
@@ -1662,14 +2022,20 @@ void iexamine::pedestal_wyrm( player &p, const tripoint &examp )
 
             // Send in a few wyrms to start things off.
             get_event_bus().send<event_type::awakes_dark_wyrms>();
-            for( const tripoint &p : here.points_on_zlevel() ) {
+            for( const tripoint_bub_ms &p : here.points_on_zlevel() ) {
                 if( here.ter( p ) == ter_id( "t_orifice" ) ) {
                     g->place_critter_around( mon_dark_wyrm, p, 1 );
                 }
             }
 
-            sounds::sound( examp, 80, sounds::sound_t::combat, _( "an ominous grinding noise…" ), true,
-                           "misc", "stones_grinding" );
+            sound_event se;
+            se.origin = examp;
+            se.volume = 100;
+            se.category = sounds::sound_t::combat;
+            se.description = _( "an ominous grinding noise…" );
+            se.id = "misc";
+            se.variant = "stones_grinding";
+            sounds::sound( se );
             add_msg( _( "The pedestal sinks into the ground…" ) );
             here.ter_set( examp, t_rock_floor );
             g->timed_events.add( TIMED_EVENT_SPAWN_WYRMS, calendar::turn + rng( 30_seconds, 60_seconds ) );
@@ -1684,7 +2050,7 @@ void iexamine::pedestal_wyrm( player &p, const tripoint &examp )
 /**
  * Put petrified eye on pedestal causing it to sink into ground and open temple.
  */
-void iexamine::pedestal_temple( player &p, const tripoint &examp )
+void iexamine::pedestal_temple( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     map_stack items = here.i_at( examp );
@@ -1708,10 +2074,10 @@ void iexamine::pedestal_temple( player &p, const tripoint &examp )
 /**
  * Unlock/open door or attempt to peek through peephole.
  */
-void iexamine::door_peephole( player &p, const tripoint &examp )
+void iexamine::door_peephole( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
-    if( here.is_outside( p.pos() ) ) {
+    if( here.is_outside( p.bub_pos() ) ) {
         // if door is a locked type attempt to open
         if( here.has_flag( flag_OPENCLOSE_INSIDE, examp ) ) {
             locked_object( p, examp );
@@ -1722,8 +2088,8 @@ void iexamine::door_peephole( player &p, const tripoint &examp )
         return;
     }
 
-    if( here.open_door( examp, true, true ) ) {
-        g->peek( examp );
+    if( here.can_open_door( &p, examp, true ) ) {
+        g->peek( examp - p.bub_pos() );
         p.add_msg_if_player( _( "You peek through the peephole." ) );
     } else {
         // Peek through the peephole, or open the door.
@@ -1733,10 +2099,10 @@ void iexamine::door_peephole( player &p, const tripoint &examp )
         } );
         if( choice == 0 ) {
             // Peek
-            g->peek( examp );
+            g->peek( examp - p.bub_pos() );
             p.add_msg_if_player( _( "You peek through the peephole." ) );
         } else if( choice == 1 ) {
-            here.open_door( examp, true, false );
+            here.open_door( &p, examp, true );
             p.add_msg_if_player( _( "You open the door." ) );
         } else {
             p.add_msg_if_player( _( "Never mind." ) );
@@ -1744,7 +2110,7 @@ void iexamine::door_peephole( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::fswitch( player &p, const tripoint &examp )
+void iexamine::fswitch( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     if( !query_yn( _( "Flip the %s?" ), here.tername( examp ) ) ) {
@@ -1753,10 +2119,10 @@ void iexamine::fswitch( player &p, const tripoint &examp )
     }
     ter_id terid = here.ter( examp );
     p.moves -= to_moves<int>( 1_seconds );
-    tripoint tmp;
-    tmp.z = examp.z;
-    for( tmp.y = examp.y; tmp.y <= examp.y + 5; tmp.y++ ) {
-        for( tmp.x = 0; tmp.x < MAPSIZE_X; tmp.x++ ) {
+    tripoint_bub_ms tmp;
+    tmp.z() = examp.z();
+    for( tmp.y() = examp.y(); tmp.y() <= examp.y() + 5; tmp.y()++ ) {
+        for( tmp.x() = 0; tmp.x() < g_mapsize_x; tmp.x()++ ) {
             if( terid == t_switch_rg ) {
                 if( here.ter( tmp ) == t_rock_red ) {
                     here.ter_set( tmp, t_floor_red );
@@ -1788,7 +2154,7 @@ void iexamine::fswitch( player &p, const tripoint &examp )
                     here.ter_set( tmp, t_rock_red );
                 }
             } else if( terid == t_switch_even ) {
-                if( ( tmp.y - examp.y ) % 2 == 1 ) {
+                if( ( tmp.y() - examp.y() ) % 2 == 1 ) {
                     if( here.ter( tmp ) == t_rock_red ) {
                         here.ter_set( tmp, t_floor_red );
                     } else if( here.ter( tmp ) == t_floor_red ) {
@@ -1813,7 +2179,7 @@ void iexamine::fswitch( player &p, const tripoint &examp )
 /**
  * If it's winter: show msg and return true. Otherwise return false
  */
-static bool dead_plant( bool flower, player &p, const tripoint &examp )
+static bool dead_plant( bool flower, player &p, const tripoint_bub_ms &examp )
 {
     if( season_of_year( calendar::turn ) == WINTER ) {
         if( flower ) {
@@ -1863,15 +2229,23 @@ static bool drink_nectar( player &p )
 static void handle_harvest( player &p, const std::string &itemid, bool force_drop )
 {
     detached_ptr<item> harvest = item::spawn( itemid );
+    if( harvest->has_flag( flag_FORAGE_POISON ) && one_in( 10 ) ) {
+        harvest->set_flag( flag_HIDDEN_POISON );
+        harvest->poison = rng( 2, 7 );
+    }
+    if( harvest->has_flag( flag_FORAGE_HALLU ) && !harvest->has_flag( flag_HIDDEN_POISON ) &&
+        one_in( 10 ) ) {
+        harvest->set_flag( flag_HIDDEN_HALLU );
+    }
     // Drop items that're exceed available space and things that aren't comestibles
-    if( !force_drop && harvest->get_comestible() && p.can_pick_volume( *harvest ) &&
+    if( !force_drop && p.can_pick_volume( *harvest ) &&
         p.can_pick_weight( *harvest, !get_option<bool>( "DANGEROUS_PICKUPS" ) ) ) {
 
         p.add_msg_if_player( _( "You harvest: %s." ), harvest->tname() );
         p.i_add( std::move( harvest ) );
     } else {
         p.add_msg_if_player( _( "You harvest and drop: %s." ), harvest->tname() );
-        get_map().add_item_or_charges( p.pos(), std::move( harvest ) );
+        get_map().add_item_or_charges( p.bub_pos(), std::move( harvest ) );
     }
 }
 
@@ -1881,7 +2255,7 @@ static void handle_harvest( player &p, const std::string &itemid, bool force_dro
  * Drinking causes: -25 hunger, +20 fatigue, pkill2-70 effect and, 1 in 20 pkiller-1 addiction.
  * Picking w/ env_resist < 5 causes 1 in 3  sleep for 12 min and 4 dmg to each leg
  */
-void iexamine::flower_poppy( player &p, const tripoint &examp )
+void iexamine::flower_poppy( player &p, const tripoint_bub_ms &examp )
 {
     if( dead_plant( true, p, examp ) ) {
         return;
@@ -1902,7 +2276,7 @@ void iexamine::flower_poppy( player &p, const tripoint &examp )
         p.add_effect( effect_pkill2, 7_minutes );
         // Please drink poppy nectar responsibly.
         if( one_in( 20 ) ) {
-            p.add_addiction( add_type::PKILLER, 1 );
+            p.add_addiction( addiction_id_from_legacy( add_type::PKILLER ), 1 );
         }
     }
     if( !query_yn( _( "Pick %s?" ), here.furnname( examp ) ) ) {
@@ -1917,7 +2291,7 @@ void iexamine::flower_poppy( player &p, const tripoint &examp )
         add_msg( m_warning, _( "This flower has a heady aroma." ) );
     }
 
-    auto recentWeather = sum_conditions( calendar::turn - 10_minutes, calendar::turn, p.pos() );
+    auto recentWeather = sum_conditions( calendar::turn - 10_minutes, calendar::turn, p.abs_pos() );
 
     // If it has been raining recently, then this event is twice less likely.
     if( ( ( recentWeather.rain_amount > 1 ) ? one_in( 6 ) : one_in( 3 ) ) && resist < 5 ) {
@@ -1940,7 +2314,7 @@ void iexamine::flower_poppy( player &p, const tripoint &examp )
 /**
  * Prompt pick cactus pad. Not safe for player.
  */
-void iexamine::flower_cactus( player &p, const tripoint &examp )
+void iexamine::flower_cactus( player &p, const tripoint_bub_ms &examp )
 {
     if( dead_plant( true, p, examp ) ) {
         return;
@@ -1967,7 +2341,7 @@ void iexamine::flower_cactus( player &p, const tripoint &examp )
 /**
  * Dig up its roots or drink its nectar if you can.
  */
-void iexamine::flower_dahlia( player &p, const tripoint &examp )
+void iexamine::flower_dahlia( player &p, const tripoint_bub_ms &examp )
 {
     if( dead_plant( true, p, examp ) ) {
         return;
@@ -2003,7 +2377,7 @@ void iexamine::flower_dahlia( player &p, const tripoint &examp )
     // But those were useless, don't re-add until they get useful
 }
 
-static bool harvest_common( player &p, const tripoint &examp, bool furn, bool nectar,
+static bool harvest_common( player &p, const tripoint_bub_ms &examp, bool furn, bool nectar,
                             bool auto_forage = false )
 {
     map &here = get_map();
@@ -2042,7 +2416,7 @@ static bool harvest_common( player &p, const tripoint &examp, bool furn, bool ne
         if( roll >= 1 ) {
             got_anything = true;
             for( int i = 0; i < roll; i++ ) {
-                handle_harvest( p, entry.drop, false );
+                handle_harvest( p, entry.drop, entry.no_auto_pickup );
             }
         }
     }
@@ -2057,31 +2431,34 @@ static bool harvest_common( player &p, const tripoint &examp, bool furn, bool ne
     return true;
 }
 
-void iexamine::harvest_furn_nectar( player &p, const tripoint &examp )
+void iexamine::harvest_furn_nectar( player &p, const tripoint_bub_ms &examp )
 {
     bool auto_forage = get_option<bool>( "AUTO_FEATURES" ) &&
-                       get_option<std::string>( "AUTO_FORAGING" ) == "both";
+                       ( get_option<std::string>( "AUTO_FORAGING" ) == "flowers" ||
+                         get_option<std::string>( "AUTO_FORAGING" ) == "both" );
     if( harvest_common( p, examp, true, true, auto_forage ) ) {
         map &here = get_map();
         get_map().furn_set( examp, here.get_furn_transforms_into( examp ) );
     }
 }
 
-void iexamine::harvest_furn( player &p, const tripoint &examp )
+void iexamine::harvest_furn( player &p, const tripoint_bub_ms &examp )
 {
     bool auto_forage = get_option<bool>( "AUTO_FEATURES" ) &&
-                       get_option<std::string>( "AUTO_FORAGING" ) == "both";
+                       ( get_option<std::string>( "AUTO_FORAGING" ) == "flowers" ||
+                         get_option<std::string>( "AUTO_FORAGING" ) == "both" );
     if( harvest_common( p, examp, true, false, auto_forage ) ) {
         map &here = get_map();
         get_map().furn_set( examp, here.get_furn_transforms_into( examp ) );
     }
 }
 
-void iexamine::harvest_ter_nectar( player &p, const tripoint &examp )
+void iexamine::harvest_ter_nectar( player &p, const tripoint_bub_ms &examp )
 {
     bool auto_forage = get_option<bool>( "AUTO_FEATURES" ) &&
                        ( get_option<std::string>( "AUTO_FORAGING" ) == "both" ||
                          get_option<std::string>( "AUTO_FORAGING" ) == "bushes" ||
+                         get_option<std::string>( "AUTO_FORAGING" ) == "flowers" ||
                          get_option<std::string>( "AUTO_FORAGING" ) == "trees" );
     if( harvest_common( p, examp, false, true, auto_forage ) ) {
         map &here = get_map();
@@ -2089,10 +2466,11 @@ void iexamine::harvest_ter_nectar( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::harvest_ter( player &p, const tripoint &examp )
+void iexamine::harvest_ter( player &p, const tripoint_bub_ms &examp )
 {
     bool auto_forage = get_option<bool>( "AUTO_FEATURES" ) &&
                        ( get_option<std::string>( "AUTO_FORAGING" ) == "both" ||
+                         get_option<std::string>( "AUTO_FORAGING" ) == "flowers" ||
                          get_option<std::string>( "AUTO_FORAGING" ) == "trees" );
     if( harvest_common( p, examp, false, false, auto_forage ) ) {
         map &here = get_map();
@@ -2103,13 +2481,13 @@ void iexamine::harvest_ter( player &p, const tripoint &examp )
 /**
  * Only harvest a plant once per season.  Display message and call iexamine::none.
  */
-void iexamine::harvested_plant( player &p, const tripoint &examp )
+void iexamine::harvested_plant( player &p, const tripoint_bub_ms &examp )
 {
     p.add_msg_if_player( m_info, _( "Nothing can be harvested from this currently." ) );
     iexamine::none( p, examp );
 }
 
-void iexamine::flower_marloss( player &p, const tripoint &examp )
+void iexamine::flower_marloss( player &p, const tripoint_bub_ms &examp )
 {
     if( season_of_year( calendar::turn ) == WINTER ) {
         add_msg( m_info, _( "This flower is still alive, despite the harsh conditions…" ) );
@@ -2131,7 +2509,7 @@ void iexamine::flower_marloss( player &p, const tripoint &examp )
         return;
     }
     here.furn_set( examp, f_null );
-    here.spawn_item( p.pos(), itype_marloss_seed, 1, 3, calendar::turn );
+    here.spawn_item( p.bub_pos(), itype_marloss_seed, 1, 3, calendar::turn );
     handle_harvest( p, "withered", false );
 }
 
@@ -2143,7 +2521,7 @@ void iexamine::flower_marloss( player &p, const tripoint &examp )
  * @param examp Location of egg sack
  * @param montype The monster type of the created spiders.
  */
-void iexamine::egg_sack_generic( player &p, const tripoint &examp,
+void iexamine::egg_sack_generic( player &p, const tripoint_bub_ms &examp,
                                  const mtype_id &montype )
 {
     map &here = get_map();
@@ -2155,7 +2533,7 @@ void iexamine::egg_sack_generic( player &p, const tripoint &examp,
     here.furn_set( examp, f_egg_sacke );
     int monster_count = 0;
     if( one_in( 2 ) ) {
-        for( const tripoint &nearby_pos : closest_points_first( examp, 1 ) ) {
+        for( const tripoint_bub_ms &nearby_pos : closest_points_first( examp, 1 ) ) {
             if( !one_in( 3 ) ) {
                 continue;
             } else if( g->place_critter_at( montype, nearby_pos ) ) {
@@ -2175,17 +2553,17 @@ void iexamine::egg_sack_generic( player &p, const tripoint &examp,
     }
 }
 
-void iexamine::egg_sackbw( player &p, const tripoint &examp )
+void iexamine::egg_sackbw( player &p, const tripoint_bub_ms &examp )
 {
     egg_sack_generic( p, examp, mon_spider_widow_giant_s );
 }
 
-void iexamine::egg_sackcs( player &p, const tripoint &examp )
+void iexamine::egg_sackcs( player &p, const tripoint_bub_ms &examp )
 {
     egg_sack_generic( p, examp, mon_spider_cellar_giant_s );
 }
 
-void iexamine::egg_sackws( player &p, const tripoint &examp )
+void iexamine::egg_sackws( player &p, const tripoint_bub_ms &examp )
 {
     egg_sack_generic( p, examp, mon_spider_web_s );
 }
@@ -2193,7 +2571,7 @@ void iexamine::egg_sackws( player &p, const tripoint &examp )
 /**
  * Remove furniture. Add spore effect.
  */
-void iexamine::fungus( player &p, const tripoint &examp )
+void iexamine::fungus( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     add_msg( _( "The %s crumbles into spores!" ), here.furnname( examp ) );
@@ -2231,7 +2609,7 @@ std::vector<seed_tuple> iexamine::get_seed_entries( const std::vector<item *> &s
 /**
  *  Choose seed for planting
  */
-int iexamine::query_seed( const std::vector<seed_tuple> &seed_entries )
+int iexamine::query_seed( const std::vector<seed_tuple> &seed_entries, int min_req )
 {
     uilist smenu;
 
@@ -2243,7 +2621,7 @@ int iexamine::query_seed( const std::vector<seed_tuple> &seed_entries )
 
         std::string format = seed_count > 0 ? "%s (%d)" : "%s";
 
-        smenu.addentry( count++, true, MENU_AUTOASSIGN, format.c_str(),
+        smenu.addentry( count++, seed_count >= min_req, MENU_AUTOASSIGN, format.c_str(),
                         seed_name, seed_count );
     }
 
@@ -2259,11 +2637,11 @@ int iexamine::query_seed( const std::vector<seed_tuple> &seed_entries )
 /**
  *  Actual planting of selected seed
  */
-void iexamine::plant_seed( player &p, const tripoint &examp, const itype_id &seed_id )
+void iexamine::plant_seed( player &p, const tripoint_bub_ms &examp, const itype_id &seed_id )
 {
     std::unique_ptr<player_activity> act = std::make_unique<player_activity>( ACT_PLANT_SEED,
                                            to_moves<int>( 30_seconds ) );
-    act->placement = get_map().getabs( examp );
+    act->placement = bub_to_abs( examp );
     act->str_values.emplace_back( seed_id );
     p.assign_activity( std::move( act ) );
 }
@@ -2271,10 +2649,10 @@ void iexamine::plant_seed( player &p, const tripoint &examp, const itype_id &see
 /**
  * If it's warm enough, pick one of the player's seeds and plant it.
  */
-void iexamine::dirtmound( player &p, const tripoint &examp )
+void iexamine::dirtmound( player &p, const tripoint_bub_ms &examp )
 {
 
-    if( !warm_enough_to_plant( g->u.pos() ) ) {
+    if( !warm_enough_to_plant( g->u.abs_pos() ) ) {
         add_msg( m_info, _( "It is too cold to plant anything now." ) );
         return;
     }
@@ -2308,8 +2686,8 @@ void iexamine::dirtmound( player &p, const tripoint &examp )
     const auto &seed_id = std::get<0>( seed_entries[seed_index] );
 
     // Separate temp check because for now we permit growing regular plants underground with artificial heating
-    if( !seed_id.obj().has_flag( flag_CAN_PLANT_UNDERGROUND ) && examp.z < 0 &&
-        get_weather().get_temperature( examp ) < 10_c ) {
+    if( !seed_id.obj().has_flag( flag_CAN_PLANT_UNDERGROUND ) && examp.z() < 0 &&
+        get_weather().get_temperature( bub_to_abs( examp ) ) < 10_c ) {
         add_msg( _( "It's too cold down here to plant this type of seed underground." ) );
         return;
     }
@@ -2381,7 +2759,7 @@ std::vector<detached_ptr<item>> iexamine::get_harvest_items( const itype &type,
 /**
  * Actual harvesting of selected plant
  */
-void iexamine::harvest_plant( player &p, const tripoint &examp, bool from_activity )
+void iexamine::harvest_plant( player &p, const tripoint_bub_ms &examp, bool from_activity )
 {
     map &here = get_map();
     // Can't use item_stack::only_item() since there might be fertilizer
@@ -2392,7 +2770,7 @@ void iexamine::harvest_plant( player &p, const tripoint &examp, bool from_activi
     } );
 
     if( seed_it == items.end() ) {
-        debugmsg( "Missing seed for plant at (%d, %d, %d)", examp.x, examp.y, examp.z );
+        debugmsg( "Missing seed for plant at (%d, %d, %d)", examp.x(), examp.y(), examp.z() );
         here.i_clear( examp );
         here.furn_set( examp, f_null );
         return;
@@ -2400,6 +2778,32 @@ void iexamine::harvest_plant( player &p, const tripoint &examp, bool from_activi
     item *&seed = *seed_it;
     seed_it = map_stack::iterator();
     const itype_id &seedType = seed->typeId();
+    const std::string &harvest_action = seed->type->seed->harvest_action;
+    if( harvest_action.rfind( "lua:", 0 ) == 0 ) {
+        // A seed with a Lua harvest action fully replaces the hardcoded harvest
+        // behavior, including the fungal seed special cases below.
+        cata::run_lua_harvest( {
+            .callback_id = harvest_action.substr( 4 ),
+            .who = p,
+            .pos = examp,
+            .seed = *seed,
+            .from_activity = from_activity,
+        } );
+        // The callback must replace the grown plant. If it is still there,
+        // apply its default transform: otherwise farm zones would harvest the
+        // same tile forever.
+        if( here.has_flag_furn( flag_GROWTH_HARVEST, examp ) ) {
+            debugmsg( "Lua harvest action \"%s\" left a harvestable plant at %s; applying its default transform",
+                      harvest_action, examp.to_string() );
+            const auto &plant = here.furn( examp )->plant;
+            // Clear the tile like the hardcoded harvest would, so a callback
+            // that transformed the furniture but forgot the seed does not
+            // leave it lying on the transformed tile.
+            here.i_clear( examp );
+            here.furn_set( examp, plant ? furn_str_id( plant->transform ) : f_null );
+        }
+        return;
+    }
     if( seedType == itype_fungal_seeds ) {
         fungus( p, examp );
         here.i_clear( examp );
@@ -2424,9 +2828,6 @@ void iexamine::harvest_plant( player &p, const tripoint &examp, bool from_activi
             add_msg( m_info, _( "The seed blossoms into a flower-looking fungus." ) );
         }
     } else { // Generic seed, use the seed item data
-        const itype &type = *seed->type;
-        here.i_clear( examp );
-
         int skillLevel = p.get_skill_level( skill_survival );
         ///\EFFECT_SURVIVAL increases number of plants harvested from a seed
         int plant_count = rng( skillLevel / 2, skillLevel );
@@ -2438,18 +2839,24 @@ void iexamine::harvest_plant( player &p, const tripoint &examp, bool from_activi
             plant_count = 1;
         }
         const int seedCount = std::max( 1, rng( plant_count / 4, plant_count / 2 ) );
-        for( auto &i : get_harvest_items( type, plant_count, seedCount, true ) ) {
+        auto harvest = get_cultivated_harvest( *seed, {
+            .plant_count = plant_count,
+            .seed_count = seedCount,
+            .byproducts = true
+        } );
+        here.i_clear( examp );
+        here.furn_set( examp, furn_str_id( here.furn( examp )->plant->transform ) );
+        for( auto &i : harvest ) {
             if( from_activity ) {
                 i->set_var( "activity_var", p.name );
             }
             here.add_item_or_charges( examp, std::move( i ) );
         }
-        here.furn_set( examp, furn_str_id( here.furn( examp )->plant->transform ) );
         p.moves -= to_moves<int>( 10_seconds );
     }
 }
 
-ret_val<bool> iexamine::can_fertilize( player &p, const tripoint &tile,
+ret_val<bool> iexamine::can_fertilize( player &p, const tripoint_bub_ms &tile,
                                        const itype_id &fertilizer )
 {
     map &here = get_map();
@@ -2468,7 +2875,7 @@ ret_val<bool> iexamine::can_fertilize( player &p, const tripoint &tile,
     return ret_val<bool>::make_success();
 }
 
-void iexamine::fertilize_plant( player &p, const tripoint &tile, const itype_id &fertilizer )
+void iexamine::fertilize_plant( player &p, const tripoint_bub_ms &tile, const itype_id &fertilizer )
 {
     ret_val<bool> can_fert = can_fertilize( p, tile, fertilizer );
     if( !can_fert.success() ) {
@@ -2493,7 +2900,7 @@ void iexamine::fertilize_plant( player &p, const tripoint &tile, const itype_id 
         return it->is_seed();
     } );
     if( seed_it == items.end() ) {
-        debugmsg( "Missing seed for plant at (%d, %d, %d)", tile.x, tile.y, tile.z );
+        debugmsg( "Missing seed for plant at (%d, %d, %d)", tile.x(), tile.y(), tile.z() );
         here.i_clear( tile );
         here.furn_set( tile, f_null );
         return;
@@ -2522,7 +2929,7 @@ itype_id iexamine::choose_fertilizer( player &p, const std::string &pname, bool 
     std::vector<itype_id> f_types;
     std::vector<std::string> f_names;
     for( auto &f : f_inv ) {
-        if( std::ranges::find( f_types, f->typeId() ) == f_types.end() ) {
+        if( !std::ranges::contains( f_types, f->typeId() ) ) {
             f_types.push_back( f->typeId() );
             f_names.push_back( f->tname() );
         }
@@ -2544,7 +2951,7 @@ itype_id iexamine::choose_fertilizer( player &p, const std::string &pname, bool 
     return f_types[f_index];
 
 }
-void iexamine::aggie_plant( player &p, const tripoint &examp )
+void iexamine::aggie_plant( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     // Can't use item_stack::only_item() since there might be fertilizer
@@ -2555,7 +2962,7 @@ void iexamine::aggie_plant( player &p, const tripoint &examp )
     } );
 
     if( seed_it == items.end() ) {
-        debugmsg( "Missing seed for plant at (%d, %d, %d)", examp.x, examp.y, examp.z );
+        debugmsg( "Missing seed for plant at (%d, %d, %d)", examp.x(), examp.y(), examp.z() );
         here.i_clear( examp );
         here.furn_set( examp, f_null );
         return;
@@ -2583,7 +2990,7 @@ void iexamine::aggie_plant( player &p, const tripoint &examp )
 }
 
 // Highly modified fermenting vat functions
-void iexamine::kiln_empty( player &p, const tripoint &examp )
+void iexamine::kiln_empty( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     furn_id cur_kiln_type = here.furn( examp );
@@ -2658,7 +3065,7 @@ void iexamine::kiln_empty( player &p, const tripoint &examp )
     add_msg( _( "You fire the charcoal kiln." ) );
 }
 
-void iexamine::kiln_full( player &, const tripoint &examp )
+void iexamine::kiln_full( player &, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     furn_id cur_kiln_type = here.furn( examp );
@@ -2715,7 +3122,7 @@ void iexamine::kiln_full( player &, const tripoint &examp )
     here.furn_set( examp, next_kiln_type );
 }
 //arc furnance start
-void iexamine::arcfurnace_empty( player &p, const tripoint &examp )
+void iexamine::arcfurnace_empty( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     furn_id cur_arcfurnace_type = here.furn( examp );
@@ -2788,7 +3195,7 @@ void iexamine::arcfurnace_empty( player &p, const tripoint &examp )
     add_msg( _( "You turn on the furnace." ) );
 }
 
-void iexamine::arcfurnace_full( player &, const tripoint &examp )
+void iexamine::arcfurnace_full( player &, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     furn_id cur_arcfurnace_type = here.furn( examp );
@@ -2846,17 +3253,17 @@ void iexamine::arcfurnace_full( player &, const tripoint &examp )
 }
 //arc furnace end
 
-void iexamine::autoclave_empty( player &p, const tripoint & )
+void iexamine::autoclave_empty( player &p, const tripoint_bub_ms & )
 {
     item *bionic = game_menus::inv::sterilize_cbm( p );
     if( bionic ) {
-        avatar_funcs::mend_item( *p.as_avatar(), *bionic );
+        avatar_funcs::mend_item( *p.as_avatar(), *bionic, false );
     } else {
         add_msg( _( "Never mind." ) );
     }
 }
 
-void iexamine::autoclave_full( player &, const tripoint &examp )
+void iexamine::autoclave_full( player &, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     furn_id cur_autoclave_type = here.furn( examp );
@@ -2914,7 +3321,7 @@ void iexamine::autoclave_full( player &, const tripoint &examp )
     here.furn_set( examp, next_autoclave_type );
 }
 
-void iexamine::fireplace( player &p, const tripoint &examp )
+void iexamine::fireplace( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const bool already_on_fire = here.has_nearby_fire( examp, 0 );
@@ -2994,9 +3401,7 @@ void iexamine::fireplace( player &p, const tripoint &examp )
             }
             p.add_msg_if_player( m_info, _( "You take down the %s." ),
                                  here.furnname( examp ) );
-            const auto furn_item = here.furn( examp ).obj().deployed_item;
-            here.add_item_or_charges( examp, item::spawn( furn_item, calendar::turn ) );
-            here.furn_set( examp, f_null );
+            map_funcs::take_down_deployed_furniture( examp, examp );
             return;
         }
         case 4: {
@@ -3012,7 +3417,7 @@ void iexamine::fireplace( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::fvat_empty( player &p, const tripoint &examp )
+void iexamine::fvat_empty( player &p, const tripoint_bub_ms &examp )
 {
     itype_id brew_type;
     std::string brew_nname;
@@ -3053,7 +3458,7 @@ void iexamine::fvat_empty( player &p, const tripoint &examp )
         std::vector<itype_id> b_types;
         std::vector<std::string> b_names;
         for( auto &b : b_inv ) {
-            if( std::ranges::find( b_types, b->typeId() ) == b_types.end() ) {
+            if( !std::ranges::contains( b_types, b->typeId() ) ) {
                 b_types.push_back( b->typeId() );
                 b_names.push_back( item::nname( b->typeId() ) );
             }
@@ -3140,7 +3545,7 @@ void iexamine::fvat_empty( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::fvat_full( player &p, const tripoint &examp )
+void iexamine::fvat_full( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     map_stack items_here = here.i_at( examp );
@@ -3155,7 +3560,7 @@ void iexamine::fvat_full( player &p, const tripoint &examp )
             add_msg( _( "You remove %s from the vat." ), ( *it )->tname() );
             detached_ptr<item> det;
             it = here.i_rem( examp, it, &det );
-            here.add_item_or_charges( p.pos(), std::move( det ) );
+            here.add_item_or_charges( p.bub_pos(), std::move( det ) );
         } else {
             it++;
         }
@@ -3218,21 +3623,84 @@ void iexamine::fvat_full( player &p, const tripoint &examp )
     }
 }
 
-static units::volume get_keg_capacity( const tripoint &pos )
+static auto fluid_grid_tank_capacity( const furn_t &furn ) -> std::optional<units::volume>
+{
+    if( !furn.fluid_grid ) {
+        return std::nullopt;
+    }
+    const auto &fluid_grid = *furn.fluid_grid;
+    if( fluid_grid.role != fluid_grid_role::tank ) {
+        return std::nullopt;
+    }
+    if( fluid_grid.capacity ) {
+        return fluid_grid.capacity;
+    }
+    if( fluid_grid.use_keg_capacity ) {
+        return furn.keg_capacity;
+    }
+    return std::nullopt;
+}
+
+static auto is_fluid_grid_tank( const furn_t &furn ) -> bool
+{
+    return fluid_grid_tank_capacity( furn ).has_value();
+}
+
+static auto confirm_fluid_grid_contamination( const tripoint_abs_omt &pos_abs_omt,
+        const itype_id &liquid_type ) -> bool
+{
+    if( !fluid_grid::would_contaminate( pos_abs_omt, liquid_type ) ) {
+        return true;
+    }
+    const auto clean_available =
+        fluid_grid::liquid_charges_at( pos_abs_omt, itype_water_clean ) > 0;
+    const auto dirty_available =
+        fluid_grid::liquid_charges_at( pos_abs_omt, itype_water ) > 0;
+    if( liquid_type == itype_water_clean && dirty_available ) {
+        return query_yn(
+                   _( "Adding clean water to this grid containing tainted water will contaminate your clean water.  Continue?" ) );
+    }
+    if( liquid_type == itype_water && clean_available ) {
+        return query_yn(
+                   _( "Adding tainted water to this grid containing clean water will contaminate your clean water.  Continue?" ) );
+    }
+    return query_yn( string_format(
+                         _( "Adding %s will contaminate the fluid grid's water supply.  Continue?" ),
+                         item::nname( liquid_type ) ) );
+}
+
+static auto confirm_fluid_grid_contamination_for_items( const tripoint_abs_omt &pos_abs_omt,
+        const map_stack &items ) -> bool
+{
+    const auto contaminating = std::ranges::find_if( items, [&]( const item * it ) {
+        return it != nullptr && it->made_of( LIQUID ) &&
+               fluid_grid::would_contaminate( pos_abs_omt, it->typeId() );
+    } );
+    if( contaminating == items.end() ) {
+        return true;
+    }
+    return confirm_fluid_grid_contamination( pos_abs_omt, ( *contaminating )->typeId() );
+}
+
+static auto get_keg_capacity( const tripoint_bub_ms &pos ) -> units::volume
 {
     const furn_t &furn = get_map().furn( pos ).obj();
+    const auto capacity = fluid_grid_tank_capacity( furn );
+    if( capacity ) {
+        return *capacity;
+    }
     return furn.keg_capacity;
 }
 
 /**
  * Check whether there is a keg on the map that can be filled via @ref pour_into_keg.
  */
-bool iexamine::has_keg( const tripoint &pos )
+bool iexamine::has_keg( const tripoint_bub_ms &pos )
 {
     return get_keg_capacity( pos ) > 0_ml;
 }
 
-static void displace_items_except_one_liquid( const tripoint &examp )
+static void displace_items_except_one_liquid( const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     // Temporarily replace the real furniture with a fake furniture with NOITEM
@@ -3260,12 +3728,365 @@ static void displace_items_except_one_liquid( const tripoint &examp )
     here.furn_set( examp, previous_furn );
 }
 
-void iexamine::keg( player &p, const tripoint &examp )
+void iexamine::keg( player &p, const tripoint_bub_ms &examp )
 {
     none( p, examp );
     map &here = get_map();
+    const auto rubber_hose = itype_id( "hose" );
     const auto keg_name = here.name( examp );
     units::volume keg_cap = get_keg_capacity( examp );
+    const auto furn_id = here.furn( examp );
+    const auto &furn = furn_id.obj();
+    const auto is_plumbed_tank = is_fluid_grid_tank( furn );
+    const auto connected_variant = fluid_grid_connected_variant( furn_id );
+    const auto disconnected_variant = fluid_grid_disconnected_variant( furn_id );
+    const auto can_plumb_tank = connected_variant && p.has_amount( itype_plumber_toolkit, 1 );
+    const auto can_disconnect_tank = disconnected_variant && p.has_amount( itype_plumber_toolkit, 1 );
+    const auto notify_contents_changed = [&]( const tripoint_bub_ms & where ) {
+        if( is_fluid_grid_tank( here.furn( where ).obj() ) ) {
+            fluid_grid::on_contents_changed( bub_to_abs( where ) );
+        }
+    };
+    const auto transfer_tank_liquid_to_grid = [&]( const tripoint_bub_ms & where ) {
+        const auto pos_abs_omt = project_to<coords::omt>( bub_to_abs( where ) );
+        auto items = here.i_at( where );
+        auto transferred = std::vector<item *> {};
+        std::ranges::for_each( items, [&]( item * it ) {
+            if( it != nullptr && it->made_of( LIQUID ) ) {
+                const auto pos_abs_ms = bub_to_abs( where );
+                if( fluid_grid::assign_tank_liquid( pos_abs_ms, it->typeId() ) ) {
+                    const auto added = fluid_grid::add_liquid_charges( pos_abs_omt, it->typeId(),
+                                       it->charges );
+                    it->charges -= added;
+                    if( it->charges <= 0 ) {
+                        transferred.push_back( it );
+                    }
+                }
+            }
+        } );
+        std::ranges::for_each( transferred, [&]( item * it ) {
+            here.i_rem( where, it );
+        } );
+    };
+
+    if( is_plumbed_tank ) {
+        const auto pos_abs_ms = bub_to_abs( examp );
+        const auto pos_abs_omt = project_to<coords::omt>( pos_abs_ms );
+        const auto stats = fluid_grid::storage_stats_at( pos_abs_omt );
+        const auto is_universal_tank = furn.fluid_grid->universal_liquids;
+        auto assigned_liquid = std::optional<itype_id> {};
+        if( is_universal_tank ) {
+            const auto *vars = here.furn_vars( examp );
+            if( vars != nullptr ) {
+                const auto assigned_id = vars->get( "fluid_grid_assigned_liquid", "" );
+                if( !assigned_id.empty() ) {
+                    assigned_liquid = itype_id( assigned_id );
+                }
+            }
+        }
+        const auto can_dispense_liquid = [&]( const itype_id & liquid ) {
+            return furn.fluid_grid->allows_liquid( liquid ) &&
+                   ( !is_universal_tank || ( assigned_liquid && liquid == *assigned_liquid ) );
+        };
+        const auto liquid_types = stats.stored_by_type | std::views::filter( [&]( const auto & entry ) {
+            return entry.second > 0_ml && can_dispense_liquid( entry.first );
+        } ) | std::views::keys | std::ranges::to<std::vector>();
+        const auto assignable_liquid_types = stats.stored_by_type | std::views::filter( [&](
+        const auto & entry ) {
+            return entry.second > 0_ml && furn.fluid_grid->allows_liquid( entry.first );
+        } ) | std::views::keys | std::ranges::to<std::vector>();
+        auto liquid_type = itype_water;
+        auto available = 0;
+
+        if( liquid_types.empty() ) {
+            add_msg( m_info, stats.stored > 0_ml && is_universal_tank && !assigned_liquid ?
+                     _( "The fluid grid has liquid, but this tank has no liquid assigned to dispense." ) :
+                     _( "It is empty." ) );
+        }
+
+        enum options {
+            DISPENSE,
+            HAVE_A_DRINK,
+            FILL,
+            EXAMINE,
+            DISCONNECT_FROM_FLUID_GRID,
+            UNASSIGN_TANK,
+            DISPENSE_LIQUID_BASE = 100,
+            DRINK_LIQUID_BASE = 200,
+            ASSIGN_LIQUID_BASE = 300,
+        };
+        uilist selectmenu;
+        for( auto index = size_t{ 0 }; index < liquid_types.size(); ++index ) {
+            const auto &type = liquid_types[index];
+            selectmenu.addentry( DISPENSE_LIQUID_BASE + static_cast<int>( index ), true,
+                                 MENU_AUTOASSIGN, _( "Dispense or dump %s" ),
+                                 item::nname( type ) );
+            if( type->comestible ) {
+                selectmenu.addentry( DRINK_LIQUID_BASE + static_cast<int>( index ), true,
+                                     MENU_AUTOASSIGN, _( "Have a drink of %s" ),
+                                     item::nname( type ) );
+            }
+        }
+        if( is_universal_tank && !assigned_liquid ) {
+            for( auto index = size_t{ 0 }; index < assignable_liquid_types.size(); ++index ) {
+                const auto &type = assignable_liquid_types[index];
+                selectmenu.addentry( ASSIGN_LIQUID_BASE + static_cast<int>( index ), true,
+                                     MENU_AUTOASSIGN, _( "Set dispensing liquid to %s" ), item::nname( type ) );
+            }
+        } else if( is_universal_tank && assigned_liquid ) {
+            selectmenu.addentry( UNASSIGN_TANK, true, MENU_AUTOASSIGN,
+                                 _( "Unassign tank" ) );
+        }
+        selectmenu.addentry( FILL, true, MENU_AUTOASSIGN, _( "Fill" ) );
+        selectmenu.addentry( EXAMINE, true, MENU_AUTOASSIGN, _( "Examine" ) );
+        if( can_disconnect_tank ) {
+            selectmenu.addentry( DISCONNECT_FROM_FLUID_GRID, true, MENU_AUTOASSIGN,
+                                 _( "Disconnect from fluid grid" ) );
+        }
+        selectmenu.text = _( "Select an action" );
+        selectmenu.query();
+        auto selected_action = selectmenu.ret;
+        if( selectmenu.ret >= DISPENSE_LIQUID_BASE && selectmenu.ret < DRINK_LIQUID_BASE ) {
+            const auto index = static_cast<size_t>( selectmenu.ret - DISPENSE_LIQUID_BASE );
+            liquid_type = liquid_types[index];
+            available = fluid_grid::liquid_charges_at( pos_abs_omt, liquid_type );
+            selected_action = DISPENSE;
+        } else if( selectmenu.ret >= DRINK_LIQUID_BASE &&
+                   selectmenu.ret < DRINK_LIQUID_BASE + static_cast<int>( liquid_types.size() ) ) {
+            const auto index = static_cast<size_t>( selectmenu.ret - DRINK_LIQUID_BASE );
+            liquid_type = liquid_types[index];
+            available = fluid_grid::liquid_charges_at( pos_abs_omt, liquid_type );
+            selected_action = HAVE_A_DRINK;
+        } else if( is_universal_tank && selectmenu.ret >= ASSIGN_LIQUID_BASE &&
+                   selectmenu.ret < ASSIGN_LIQUID_BASE + static_cast<int>( assignable_liquid_types.size() ) ) {
+            const auto index = static_cast<size_t>( selectmenu.ret - ASSIGN_LIQUID_BASE );
+            liquid_type = assignable_liquid_types[index];
+            selected_action = ASSIGN_LIQUID_BASE;
+        } else if( is_universal_tank && assigned_liquid && selectmenu.ret == UNASSIGN_TANK ) {
+            liquid_type = *assigned_liquid;
+            selected_action = UNASSIGN_TANK;
+        }
+
+        const auto use_grid_liquid = [&]( const auto & fn ) -> int {
+            auto target_sm = tripoint_abs_sm{};
+            auto target_pos = point_sm_ms{};
+            std::tie( target_sm, target_pos ) = project_remain<coords::sm>( pos_abs_ms );
+            auto *target_submap = MAPBUFFER_REGISTRY.get(
+                                      get_map().get_bound_dimension() ).lookup_submap( target_sm );
+            if( target_submap == nullptr )
+            {
+                return 0;
+            }
+
+            auto &items = target_submap->get_items( target_pos );
+            auto liquid_item = item::spawn( liquid_type, calendar::turn, available );
+            auto iter = items.insert( items.end(), std::move( liquid_item ) );
+            item *water_item = *iter;
+            const auto before = water_item->charges;
+            fn( *water_item );
+            const auto &item_ptrs = items.as_vector();
+            const auto still_here = std::ranges::find( item_ptrs, water_item ) != item_ptrs.end();
+            if( still_here )
+            {
+                const auto used = before - water_item->charges;
+                items.remove( water_item );
+                return used;
+            }
+            return before;
+        };
+
+        switch( selected_action ) {
+            case UNASSIGN_TANK: {
+                const auto &requirements = requirement_id( "fluid_grid_unassign" ).obj();
+                if( !check_fluid_grid_requirements( p, requirement_id( "fluid_grid_unassign" ) ) ) {
+                    return;
+                }
+                if( fluid_grid::unassign_tank_liquid( pos_abs_ms ) ) {
+                    p.i_add( item::spawn( rubber_hose, calendar::turn ) );
+                    consume_fluid_grid_requirements( p, requirements );
+                    add_msg( m_info, _( "You unassign the %s." ), keg_name );
+                } else {
+                    add_msg( m_info, _( "The rest of the fluid grid cannot hold this tank's liquid." ) );
+                }
+                return;
+            }
+
+            case ASSIGN_LIQUID_BASE: {
+                const auto &requirements = requirement_id( "fluid_grid_assign" ).obj();
+                if( !check_fluid_grid_requirements( p, requirement_id( "fluid_grid_assign" ) ) ) {
+                    return;
+                }
+                if( fluid_grid::set_tank_assigned_liquid( pos_abs_ms, liquid_type ) ) {
+                    consume_fluid_grid_requirements( p, requirements );
+                    add_msg( m_info, _( "This tank is now assigned to dispense %s." ), item::nname( liquid_type ) );
+                }
+                return;
+            }
+
+            case DISPENSE: {
+                const auto used = use_grid_liquid( [&]( item & water_item ) {
+                    liquid_handler::handle_liquid( water_item );
+                } );
+                if( used > 0 ) {
+                    fluid_grid::drain_liquid_charges( pos_abs_omt, liquid_type, used );
+                }
+                return;
+            }
+
+            case HAVE_A_DRINK: {
+                auto target_sm = tripoint_abs_sm{};
+                auto target_pos = point_sm_ms{};
+                std::tie( target_sm, target_pos ) = project_remain<coords::sm>( pos_abs_ms );
+                auto *target_submap = MAPBUFFER_REGISTRY.get(
+                                          get_map().get_bound_dimension() ).lookup_submap( target_sm );
+                if( target_submap == nullptr ) {
+                    return;
+                }
+
+                auto &items = target_submap->get_items( target_pos );
+                auto liquid_item = item::spawn( liquid_type, calendar::turn, available );
+                auto iter = items.insert( items.end(), std::move( liquid_item ) );
+                item *water_item = *iter;
+                const auto before = water_item->charges;
+                if( !p.eat( *water_item ) ) {
+                    const auto &item_ptrs = items.as_vector();
+                    const auto still_here = std::ranges::find( item_ptrs, water_item ) != item_ptrs.end();
+                    if( still_here ) {
+                        items.remove( water_item );
+                    }
+                    return;
+                }
+                auto used = 0;
+                const auto &item_ptrs = items.as_vector();
+                const auto still_here = std::ranges::find( item_ptrs, water_item ) != item_ptrs.end();
+                if( still_here ) {
+                    used = before - water_item->charges;
+                    items.remove( water_item );
+                } else {
+                    used = before;
+                }
+                if( used > 0 ) {
+                    fluid_grid::drain_liquid_charges( pos_abs_omt, liquid_type, used );
+                    p.moves -= to_moves<int>( 5_seconds );
+                }
+                return;
+            }
+
+            case FILL: {
+                auto drinks_inv = p.items_with( [&pos_abs_ms]( const item & it ) {
+                    return it.made_of( LIQUID ) && fluid_grid::tank_allows_liquid( pos_abs_ms, it.typeId() );
+                } );
+                if( drinks_inv.empty() ) {
+                    add_msg( m_info, _( "You don't have any liquids to fill the %s with." ), keg_name );
+                    return;
+                }
+                auto drink_types = std::vector<itype_id> {};
+                auto drink_names = std::vector<std::string> {};
+                std::ranges::for_each( drinks_inv, [&]( const auto & drink ) {
+                    if( std::ranges::find( drink_types, drink->typeId() ) == drink_types.end() ) {
+                        drink_types.push_back( drink->typeId() );
+                        drink_names.push_back( item::nname( drink->typeId() ) );
+                    }
+                } );
+
+                auto drink_index = 0;
+                if( drink_types.size() > 1 ) {
+                    drink_index = uilist( _( "Store which drink?" ), drink_names );
+                    if( drink_index < 0 || static_cast<size_t>( drink_index ) >= drink_types.size() ) {
+                        drink_index = -1;
+                    }
+                } else {
+                    if( !query_yn( _( "Fill the %1$s with %2$s?" ),
+                                   keg_name, drink_names[0].c_str() ) ) {
+                        drink_index = -1;
+                    }
+                }
+                if( drink_index < 0 ) {
+                    return;
+                }
+
+                const auto drink_type = drink_types[ drink_index ];
+                const auto charges_held = p.charges_of( drink_type );
+                if( !confirm_fluid_grid_contamination( pos_abs_omt, drink_type ) ) {
+                    return;
+                }
+                if( !fluid_grid::assign_tank_liquid( pos_abs_ms, drink_type ) ) {
+                    add_msg( m_info, _( "This tank is assigned to a different liquid." ) );
+                    return;
+                }
+                const auto added = fluid_grid::add_liquid_charges( pos_abs_omt, drink_type, charges_held );
+                if( added <= 0 ) {
+                    add_msg( m_info, _( "The %s cannot hold any more liquid." ), keg_name );
+                    return;
+                }
+                p.use_charges( drink_type, added );
+                add_msg( _( "You fill the %1$s with %2$s." ), keg_name, item::nname( drink_type ) );
+                p.moves -= to_moves<int>( 10_seconds );
+                return;
+            }
+
+            case EXAMINE: {
+                const auto fluid_stats = fluid_grid::storage_stats_at( pos_abs_omt );
+                add_msg( m_info, _( "Fluid grid storage: %1$s/%2$s %3$s." ),
+                         format_volume( fluid_stats.stored ),
+                         format_volume( fluid_stats.capacity ),
+                         volume_units_abbr() );
+                add_msg( m_info, _( "This tank can dispense:" ) );
+                auto dispensable_liquids = fluid_stats.stored_by_type |
+                std::views::filter( [&]( const auto & entry ) {
+                    return entry.second > 0_ml && can_dispense_liquid( entry.first );
+                } );
+                if( std::ranges::empty( dispensable_liquids ) ) {
+                    add_msg( m_info, is_universal_tank && !assigned_liquid ?
+                             _( "No liquid is assigned to this tank." ) :
+                             _( "No dispensable liquid is stored in the fluid grid." ) );
+                } else {
+                    std::ranges::for_each( dispensable_liquids, [&fluid_stats]( const auto & entry ) {
+                        const auto liquid = item( entry.first, calendar::turn );
+                        const auto maximum = fluid_stats.capacity_by_type.at( entry.first );
+                        add_msg( m_info, colorize( string_format( _( "%1$s: %2$s %3$s." ),
+                                                   item::nname( entry.first ), format_volume( entry.second ) +
+                                                   " / " + format_volume( maximum ), volume_units_abbr() ),
+                                                   liquid.color() ) );
+                    } );
+                }
+                add_msg( m_info, _( "Liquids stored in the fluid grid:" ) );
+                auto grid_liquids = fluid_stats.stored_by_type |
+                std::views::filter( []( const auto & entry ) {
+                    return entry.second > 0_ml;
+                } );
+                if( std::ranges::empty( grid_liquids ) ) {
+                    add_msg( m_info, _( "The fluid grid is empty." ) );
+                } else {
+                    std::ranges::for_each( grid_liquids, [&fluid_stats]( const auto & entry ) {
+                        const auto liquid = item( entry.first, calendar::turn );
+                        const auto maximum = fluid_stats.capacity_by_type.at( entry.first );
+                        add_msg( m_info, colorize( string_format( _( "%1$s: %2$s %3$s." ),
+                                                   item::nname( entry.first ), format_volume( entry.second ) +
+                                                   " / " + format_volume( maximum ), volume_units_abbr() ),
+                                                   liquid.color() ) );
+                    } );
+                }
+                return;
+            }
+
+            case DISCONNECT_FROM_FLUID_GRID:
+                if( !fluid_grid::disconnect_tank( pos_abs_ms ) ) {
+                    add_msg( m_info, _( "The rest of the fluid grid cannot hold this tank's liquid." ) );
+                    return;
+                }
+                if( !disconnected_variant ) {
+                    return;
+                }
+                here.furn_set( examp, *disconnected_variant );
+                fluid_grid::on_structure_changed( pos_abs_ms );
+                add_msg( m_info, _( "You disconnect the %s from the fluid grid." ), keg_name );
+                return;
+
+            default:
+                return;
+        }
+    }
 
     const bool has_container_with_liquid = map_cursor( examp ).has_item_with( []( const item & it ) {
         return !it.is_container_empty() && it.can_unload_liquid();
@@ -3276,6 +4097,54 @@ void iexamine::keg( player &p, const tripoint &examp )
 
     if( !liquid_present || has_container_with_liquid ) {
         add_msg( m_info, _( "It is empty." ) );
+        if( can_plumb_tank || can_disconnect_tank ) {
+            enum options {
+                ADD_TO_FLUID_GRID,
+                DISCONNECT_FROM_FLUID_GRID,
+                FILL,
+            };
+            uilist selectmenu;
+            if( can_plumb_tank ) {
+                selectmenu.addentry( ADD_TO_FLUID_GRID, true, MENU_AUTOASSIGN,
+                                     _( "Add to fluid grid" ) );
+            }
+            if( can_disconnect_tank ) {
+                selectmenu.addentry( DISCONNECT_FROM_FLUID_GRID, true, MENU_AUTOASSIGN,
+                                     _( "Disconnect from fluid grid" ) );
+            }
+            selectmenu.addentry( FILL, true, MENU_AUTOASSIGN, _( "Fill" ) );
+            selectmenu.text = _( "Select an action" );
+            selectmenu.query();
+            if( selectmenu.ret == ADD_TO_FLUID_GRID ) {
+                displace_items_except_one_liquid( examp );
+                if( !connected_variant ) {
+                    return;
+                }
+                const auto pos_abs_omt = project_to<coords::omt>( bub_to_abs( examp ) );
+                if( !confirm_fluid_grid_contamination_for_items( pos_abs_omt, here.i_at( examp ) ) ) {
+                    return;
+                }
+                here.furn_set( examp, *connected_variant );
+                fluid_grid::on_structure_changed( bub_to_abs( examp ) );
+                transfer_tank_liquid_to_grid( examp );
+                add_msg( m_info, _( "You connect the %s to the fluid grid." ), keg_name );
+                return;
+            } else if( selectmenu.ret == DISCONNECT_FROM_FLUID_GRID ) {
+                if( !fluid_grid::disconnect_tank( bub_to_abs( examp ) ) ) {
+                    add_msg( m_info, _( "The rest of the fluid grid cannot hold this tank's liquid." ) );
+                    return;
+                }
+                if( !disconnected_variant ) {
+                    return;
+                }
+                here.furn_set( examp, *disconnected_variant );
+                fluid_grid::on_structure_changed( bub_to_abs( examp ) );
+                add_msg( m_info, _( "You disconnect the %s from the fluid grid." ), keg_name );
+                return;
+            } else if( selectmenu.ret < 0 ) {
+                return;
+            }
+        }
         // Get list of all drinks
         auto drinks_inv = p.items_with( []( const item & it ) {
             return it.made_of( LIQUID );
@@ -3342,6 +4211,7 @@ void iexamine::keg( player &p, const tripoint &examp )
         p.moves -= to_moves<int>( 10_seconds );
         here.i_clear( examp );
         here.add_item( examp, std::move( drink ) );
+        notify_contents_changed( examp );
         return;
     } else {
         // First empty the keg of foreign objects
@@ -3356,6 +4226,8 @@ void iexamine::keg( player &p, const tripoint &examp )
             HAVE_A_DRINK,
             REFILL,
             EXAMINE,
+            ADD_TO_FLUID_GRID,
+            DISCONNECT_FROM_FLUID_GRID,
         };
         uilist selectmenu;
         selectmenu.addentry( DISPENSE, drink.made_of( LIQUID ), MENU_AUTOASSIGN,
@@ -3364,16 +4236,26 @@ void iexamine::keg( player &p, const tripoint &examp )
                              MENU_AUTOASSIGN, _( "Have a drink" ) );
         selectmenu.addentry( REFILL, true, MENU_AUTOASSIGN, _( "Refill" ) );
         selectmenu.addentry( EXAMINE, true, MENU_AUTOASSIGN, _( "Examine" ) );
+        if( can_plumb_tank ) {
+            selectmenu.addentry( ADD_TO_FLUID_GRID, true, MENU_AUTOASSIGN,
+                                 _( "Add to fluid grid" ) );
+        }
+        if( can_disconnect_tank ) {
+            selectmenu.addentry( DISCONNECT_FROM_FLUID_GRID, true, MENU_AUTOASSIGN,
+                                 _( "Disconnect from fluid grid" ) );
+        }
 
         selectmenu.text = _( "Select an action" );
         selectmenu.query();
 
+        const auto pos_abs_omt = project_to<coords::omt>( bub_to_abs( examp ) );
         switch( selectmenu.ret ) {
             case DISPENSE:
                 if( liquid_handler::handle_liquid( **items.begin() ) ) {
                     add_msg( _( "You squeeze the last drops of %1$s from the %2$s." ),
                              drink_tname, keg_name );
                 }
+                notify_contents_changed( examp );
                 return;
 
             case HAVE_A_DRINK:
@@ -3386,6 +4268,7 @@ void iexamine::keg( player &p, const tripoint &examp )
                              drink_tname, keg_name );
                     here.i_clear( examp );
                 }
+                notify_contents_changed( examp );
                 p.moves -= to_moves<int>( 5_seconds );
                 return;
 
@@ -3402,8 +4285,13 @@ void iexamine::keg( player &p, const tripoint &examp )
                 }
                 detached_ptr<item> tmp = item::spawn( drink.typeId(), calendar::turn, charges_held );
                 tmp = pour_into_keg( examp, std::move( tmp ) );
-                p.use_charges( drink.typeId(), charges_held - tmp->charges );
+                if( tmp ) { // tmp->charges contains the charges left after pouring into the keg
+                    p.use_charges( drink.typeId(), charges_held - tmp->charges );
+                } else { // tmp being empty means all charges were used up
+                    p.use_charges( drink.typeId(), charges_held );
+                }
                 add_msg( _( "You fill the %1$s with %2$s." ), keg_name, drink_nname );
+                notify_contents_changed( examp );
                 p.moves -= to_moves<int>( 10_seconds );
                 return;
             }
@@ -3413,6 +4301,34 @@ void iexamine::keg( player &p, const tripoint &examp )
                          drink_tname, drink.charges, drink.volume() * 100.0 / keg_cap );
                 return;
             }
+
+            case ADD_TO_FLUID_GRID: {
+                displace_items_except_one_liquid( examp );
+                if( !connected_variant ) {
+                    return;
+                }
+                if( !confirm_fluid_grid_contamination_for_items( pos_abs_omt, here.i_at( examp ) ) ) {
+                    return;
+                }
+                here.furn_set( examp, *connected_variant );
+                fluid_grid::on_structure_changed( bub_to_abs( examp ) );
+                transfer_tank_liquid_to_grid( examp );
+                add_msg( m_info, _( "You connect the %s to the fluid grid." ), keg_name );
+                return;
+            }
+
+            case DISCONNECT_FROM_FLUID_GRID:
+                if( !fluid_grid::disconnect_tank( bub_to_abs( examp ) ) ) {
+                    add_msg( m_info, _( "The rest of the fluid grid cannot hold this tank's liquid." ) );
+                    return;
+                }
+                if( !disconnected_variant ) {
+                    return;
+                }
+                here.furn_set( examp, *disconnected_variant );
+                fluid_grid::on_structure_changed( bub_to_abs( examp ) );
+                add_msg( m_info, _( "You disconnect the %s from the fluid grid." ), keg_name );
+                return;
 
             default:
                 return;
@@ -3425,17 +4341,46 @@ void iexamine::keg( player &p, const tripoint &examp )
  * will be removed from the liquid item.
  * @return Any remaining liquid.
  */
-detached_ptr<item> iexamine::pour_into_keg( const tripoint &pos, detached_ptr<item> &&liquid )
+detached_ptr<item> iexamine::pour_into_keg( const tripoint_bub_ms &pos,
+        detached_ptr<item> &&liquid )
 {
     const units::volume keg_cap = get_keg_capacity( pos );
     if( keg_cap <= 0_ml ) {
         return std::move( liquid );
     }
     map &here = get_map();
+    const auto is_plumbed = is_fluid_grid_tank( here.furn( pos ).obj() );
+    const auto notify_contents_changed = [&]( const tripoint_bub_ms & where ) {
+        if( is_fluid_grid_tank( here.furn( where ).obj() ) ) {
+            fluid_grid::on_contents_changed( bub_to_abs( where ) );
+        }
+    };
     const auto keg_name = here.name( pos );
     item &obj = *liquid;
 
-    map_stack stack = here.i_at( pos );
+    if( is_plumbed ) {
+        const auto pos_abs_ms = bub_to_abs( pos );
+        const auto pos_abs_omt = project_to<coords::omt>( pos_abs_ms );
+        if( !confirm_fluid_grid_contamination( pos_abs_omt, liquid->typeId() ) ) {
+            return std::move( liquid );
+        }
+        if( !fluid_grid::assign_tank_liquid( pos_abs_ms, liquid->typeId() ) ) {
+            add_msg( m_info, _( "This tank is assigned to a different liquid." ) );
+            return std::move( liquid );
+        }
+        const auto added = fluid_grid::add_liquid_charges( pos_abs_omt, liquid->typeId(),
+                           liquid->charges );
+        if( added > 0 ) {
+            add_msg( _( "You pour %1$s into the %2$s." ), obj.tname(), keg_name );
+            liquid->charges -= added;
+        }
+        if( liquid->charges == 0 ) {
+            return detached_ptr<item>();
+        }
+        return std::move( liquid );
+    }
+
+    auto stack = here.i_at( pos );
     if( stack.empty() ) {
         int charges = liquid->charges;
         here.add_item( pos, std::move( liquid ) );
@@ -3448,8 +4393,10 @@ detached_ptr<item> iexamine::pour_into_keg( const tripoint &pos, detached_ptr<it
         if( charges > 0 ) {
             detached_ptr<item> ret = item::spawn( obj );
             ret->charges = charges;
+            notify_contents_changed( pos );
             return ret;
         }
+        notify_contents_changed( pos );
         return detached_ptr<item>();
     } else if( stack.only_item().typeId() != liquid->typeId() ) {
         add_msg( _( "The %s already contains some %s, you can't add a different liquid to it." ),
@@ -3466,12 +4413,17 @@ detached_ptr<item> iexamine::pour_into_keg( const tripoint &pos, detached_ptr<it
             liquid->charges--;
         }
         add_msg( _( "You pour %1$s into the %2$s." ), obj.tname(), keg_name );
+        if( liquid->charges == 0 ) {
+            notify_contents_changed( pos );
+            return detached_ptr<item>();
+        }
     }
 
+    notify_contents_changed( pos );
     return std::move( liquid );
 }
 
-static void pick_plant( player &p, const tripoint &examp,
+static void pick_plant( player &p, const tripoint_bub_ms &examp,
                         const itype_id &itemType, ter_id new_ter, bool seeds = false )
 {
     map &here = get_map();
@@ -3491,18 +4443,18 @@ static void pick_plant( player &p, const tripoint &examp,
     int plantCount = rng( plantBase, plantBase + survival / 2 );
     plantCount = std::min( plantCount, 12 );
 
-    here.spawn_item( p.pos(), itemType, plantCount, 0, calendar::turn );
+    here.spawn_item( p.bub_pos(), itemType, plantCount, 0, calendar::turn );
 
     if( seeds ) {
         // FIXME: shouldn't derive seed type by string manipulation
-        here.spawn_item( p.pos(), itype_id( "seed_" + itemType.str() ), 1,
+        here.spawn_item( p.bub_pos(), itype_id( "seed_" + itemType.str() ), 1,
                          rng( plantCount / 4, plantCount / 2 ), calendar::turn );
     }
 
     here.ter_set( examp, new_ter );
 }
 
-void iexamine::tree_hickory( player &p, const tripoint &examp )
+void iexamine::tree_hickory( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     if( harvest_common( p, examp, false, false ) ) {
@@ -3518,7 +4470,8 @@ void iexamine::tree_hickory( player &p, const tripoint &examp )
     }
 
     ///\EFFECT_SURVIVAL increases hickory root number per tree
-    here.spawn_item( p.pos(), itype_hickory_root, rng( 1, 3 + p.get_skill_level( skill_survival ) ), 0,
+    here.spawn_item( p.bub_pos(), itype_hickory_root, rng( 1, 3 + p.get_skill_level( skill_survival ) ),
+                     0,
                      calendar::turn );
     here.ter_set( examp, t_tree_hickory_dead );
     ///\EFFECT_SURVIVAL speeds up hickory root digging
@@ -3533,7 +4486,7 @@ static item *maple_tree_sap_container()
     }, _( "Which container?" ), PICKUP_RANGE );
 }
 
-void iexamine::tree_maple( player &p, const tripoint &examp )
+void iexamine::tree_maple( player &p, const tripoint_bub_ms &examp )
 {
     if( !p.has_quality( quality_id( "DRILL" ) ) ) {
         add_msg( m_info, _( "You need a tool to drill the crust to tap this maple tree." ) );
@@ -3570,7 +4523,7 @@ void iexamine::tree_maple( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::tree_maple_tapped( player &p, const tripoint &examp )
+void iexamine::tree_maple_tapped( player &p, const tripoint_bub_ms &examp )
 {
     bool has_sap = false;
     item *container = nullptr;
@@ -3618,10 +4571,10 @@ void iexamine::tree_maple_tapped( player &p, const tripoint &examp )
 
             detached_ptr<item> tree_spile = item::spawn( "tree_spile" );
             add_msg( _( "You remove the %s." ), tree_spile->tname( 1 ) );
-            here.add_item_or_charges( p.pos(), std::move( tree_spile ) );
+            here.add_item_or_charges( p.bub_pos(), std::move( tree_spile ) );
 
             if( container ) {
-                here.add_item_or_charges( p.pos(), container->detach() );
+                here.add_item_or_charges( p.bub_pos(), container->detach() );
             }
             here.i_clear( examp );
 
@@ -3650,7 +4603,7 @@ void iexamine::tree_maple_tapped( player &p, const tripoint &examp )
 
         case REMOVE_CONTAINER: {
             g->u.assign_activity( std::make_unique<player_activity>( std::make_unique<pickup_activity_actor>(
-            std::vector<pickup::pick_drop_selection> { { container, std::nullopt, {} } }, g->u.pos() ) ) );
+            std::vector<pickup::pick_drop_selection> { { container, std::nullopt, {} } }, g->u.bub_pos() ) ) );
             return;
         }
 
@@ -3659,13 +4612,13 @@ void iexamine::tree_maple_tapped( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::shrub_marloss( player &p, const tripoint &examp )
+void iexamine::shrub_marloss( player &p, const tripoint_bub_ms &examp )
 {
     if( p.has_trait( trait_THRESH_MYCUS ) ) {
         pick_plant( p, examp, itype_mycus_fruit, t_shrub_fungal );
     } else if( p.has_trait( trait_THRESH_MARLOSS ) ) {
         map &here = get_map();
-        here.spawn_item( p.pos(), itype_mycus_fruit, 1, 0, calendar::turn );
+        here.spawn_item( p.bub_pos(), itype_mycus_fruit, 1, 0, calendar::turn );
         here.ter_set( examp, t_fungus );
         add_msg( m_info, _( "The shrub offers up a fruit, then crumbles into a fungal bed." ) );
     } else {
@@ -3673,7 +4626,7 @@ void iexamine::shrub_marloss( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::tree_marloss( player &p, const tripoint &examp )
+void iexamine::tree_marloss( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     if( p.has_trait( trait_THRESH_MYCUS ) ) {
@@ -3686,7 +4639,7 @@ void iexamine::tree_marloss( player &p, const tripoint &examp )
             here.ter_set( examp, t_marloss_tree );
         }
     } else if( p.has_trait( trait_THRESH_MARLOSS ) ) {
-        here.spawn_item( p.pos(), itype_mycus_fruit, 1, 0, calendar::turn );
+        here.spawn_item( p.bub_pos(), itype_mycus_fruit, 1, 0, calendar::turn );
         here.ter_set( examp, t_tree_fungal );
         add_msg( m_info, _( "The tree offers up a fruit, then shrivels into a fungal tree." ) );
     } else {
@@ -3694,7 +4647,7 @@ void iexamine::tree_marloss( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::shrub_wildveggies( player &p, const tripoint &examp )
+void iexamine::shrub_wildveggies( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     // Ask if there's something possibly more interesting than this shrub here
@@ -3713,12 +4666,12 @@ void iexamine::shrub_wildveggies( player &p, const tripoint &examp )
     ///\EFFECT_PER randomly speeds up foraging
     move_cost /= rng( std::max( 4, p.per_cur ), 4 + p.per_cur * 2 );
     p.assign_activity( ACT_FORAGE, move_cost, 0 );
-    p.activity->placement = here.getabs( examp );
+    p.activity->placement = bub_to_abs( examp );
     p.activity->auto_resume = true;
     return;
 }
 
-void iexamine::recycle_compactor( player &, const tripoint &examp )
+void iexamine::recycle_compactor( player &, const tripoint_bub_ms &examp )
 {
     // choose what metal to recycle
     auto metals = materials::get_compactable();
@@ -3797,7 +4750,14 @@ void iexamine::recycle_compactor( player &, const tripoint &examp )
     // produce outputs
     double recover_factor = rng( 6, 9 ) / 10.0;
     sum_weight = sum_weight * recover_factor;
-    sounds::sound( examp, 80, sounds::sound_t::combat, _( "Ka-klunk!" ), true, "tool", "compactor" );
+    sound_event se;
+    se.origin = examp;
+    se.volume = 80;
+    se.category = sounds::sound_t::combat;
+    se.description = _( "Ka-klunk!" );
+    se.id = "tool";
+    se.variant = "compactor";
+    sounds::sound( se );
     bool out_desired = false;
     bool out_any = false;
     for( auto it = m.compacts_into().begin() + o_idx; it != m.compacts_into().end(); ++it ) {
@@ -3829,7 +4789,7 @@ void iexamine::recycle_compactor( player &, const tripoint &examp )
     }
 }
 
-void iexamine::trap( player &p, const tripoint &examp )
+void iexamine::trap( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const auto &tr = here.tr_at( examp );
@@ -3838,8 +4798,8 @@ void iexamine::trap( player &p, const tripoint &examp )
     }
     const int possible = tr.get_difficulty();
     bool seen = tr.can_see( examp, p );
-    if( tr.loadid == tr_unfinished_construction || here.partial_con_at( examp ) ) {
-        partial_con *pc = here.partial_con_at( examp );
+    if( tr.loadid == tr_unfinished_construction || here.partial_con_at( tripoint_bub_ms( examp ) ) ) {
+        partial_con *pc = here.partial_con_at( tripoint_bub_ms( examp ) );
         if( pc ) {
             const construction &built = pc->id.obj();
             if( !character_funcs::can_see_fine_details( p ) && !built.dark_craftable &&
@@ -3852,7 +4812,7 @@ void iexamine::trap( player &p, const tripoint &examp )
                 if( query_yn( _( "Cancel construction?" ) ) ) {
                     here.disarm_trap( examp );
                     for( detached_ptr<item> &it : pc->components.clear() ) {
-                        here.add_item_or_charges( p.pos(), std::move( it ) );
+                        here.add_item_or_charges( p.bub_pos(), std::move( it ) );
                     }
                     here.partial_con_remove( examp );
                     return;
@@ -3861,7 +4821,7 @@ void iexamine::trap( player &p, const tripoint &examp )
                 }
             } else {
                 p.assign_activity( std::make_unique<player_activity>( std::make_unique<construction_activity_actor>
-                                   ( here.getglobal( examp ) ) ) );
+                                   ( bub_to_abs( examp ) ) ) );
                 return;
             }
         } else {
@@ -3884,24 +4844,207 @@ void iexamine::trap( player &p, const tripoint &examp )
     }
 }
 //Note that these three functions are checked by pointer in map::water_from. Yes it's awful.
-void iexamine::water_source( player &, const tripoint &examp )
+void iexamine::water_source( player &, const tripoint_bub_ms &examp )
 {
     // Routed to map::water_from to handle poison
     liquid_handler::handle_liquid( examp );
 }
 
 //Note that these three functions are checked by pointer in map::water_from. Yes it's awful.
-void iexamine::clean_water_source( player &, const tripoint & )
+void iexamine::clean_water_source( player &, const tripoint_bub_ms & )
 {
     liquid_handler::handle_liquid( item::spawn( "water_clean", calendar::start_of_cataclysm,
                                    item::INFINITE_CHARGES ) );
 }
 
 //Note that these three functions are checked by pointer in map::water_from. Yes it's awful.
-void iexamine::liquid_source( player &, const tripoint &examp )
+void iexamine::liquid_source( player &, const tripoint_bub_ms &examp )
 {
     liquid_handler::handle_liquid( item::spawn( get_map().furn( examp ).obj().provides_liquids,
                                    calendar::turn, item::INFINITE_CHARGES ) );
+}
+
+auto iexamine::fluid_grid_fixture( player &p, const tripoint_bub_ms &examp ) -> void
+{
+    map &here = get_map();
+    const auto rubber_hose = itype_id( "hose" );
+    const auto has_lootable_items = !here.i_at( examp ).empty();
+    if( has_lootable_items ) {
+        uilist selection_menu;
+        selection_menu.text = _( "Select an action" );
+        selection_menu.addentry( 0, true, 'g', _( "Get items" ) );
+        selection_menu.addentry( 1, true, 'w', _( "Use fixture" ) );
+        selection_menu.query();
+        if( selection_menu.ret == 0 ) {
+            none( p, examp );
+            pickup::pick_up( examp, 0 );
+            return;
+        }
+        if( selection_menu.ret != 1 ) {
+            return;
+        }
+    }
+
+    const auto &furn = here.furn( examp ).obj();
+    if( !furn.fluid_grid || furn.fluid_grid->role != fluid_grid_role::fixture ) {
+        add_msg( m_info, _( "It is not connected to a fluid grid fixture." ) );
+        return;
+    }
+    const auto &fluid_grid = *furn.fluid_grid;
+    const auto fixture_name = here.name( examp );
+    if( !fluid_grid.allow_output ) {
+        add_msg( m_info, _( "The %s has no usable output." ), fixture_name );
+        return;
+    }
+
+    const auto pos_abs_ms = bub_to_abs( examp );
+    const auto pos_abs_omt = project_to<coords::omt>( pos_abs_ms );
+
+    const auto fluid_stats = fluid_grid::storage_stats_at( pos_abs_omt );
+    const auto available_liquids = fluid_stats.stored_by_type
+    | std::views::filter( [&]( const auto & entry ) {
+        return entry.second > 0_ml && fluid_grid.allows_liquid( entry.first );
+    } )
+    | std::views::keys
+    | std::ranges::to<std::vector>();
+    auto assigned_liquid = std::optional<itype_id> {};
+    if( !fluid_grid.universal_liquids ) {
+        const auto *vars = here.furn_vars( examp );
+        if( vars != nullptr ) {
+            const auto assigned_id = vars->get( "fluid_grid_assigned_liquid", "" );
+            if( !assigned_id.empty() ) {
+                assigned_liquid = itype_id( assigned_id );
+            }
+        }
+    }
+    if( available_liquids.empty() && ( fluid_grid.universal_liquids || !assigned_liquid ) ) {
+        add_msg( m_info, _( "The %s is dry." ), fixture_name );
+        return;
+    }
+
+    auto liquid_type = available_liquids.empty() ? assigned_liquid.value_or( itype_water ) :
+                       available_liquids.front();
+    if( fluid_grid.universal_liquids ) {
+        if( available_liquids.size() > 1 ) {
+            uilist liquid_menu;
+            liquid_menu.text = _( "Select a liquid" );
+            for( auto index = size_t{ 0 }; index < available_liquids.size(); ++index ) {
+                const auto &type = available_liquids[index];
+                liquid_menu.addentry( static_cast<int>( index ), true, MENU_AUTOASSIGN,
+                                      item::nname( type ) );
+            }
+            liquid_menu.query();
+            if( liquid_menu.ret < 0 ) {
+                return;
+            }
+            liquid_type = available_liquids[static_cast<size_t>( liquid_menu.ret )];
+        }
+    } else {
+        enum options {
+            DISPENSE_ASSIGNED_LIQUID,
+            UNASSIGN_FIXTURE,
+            ASSIGN_LIQUID_BASE = 100,
+        };
+        uilist liquid_menu;
+        liquid_menu.text = _( "Select an action" );
+        if( assigned_liquid &&
+            std::ranges::find( available_liquids, *assigned_liquid ) != available_liquids.end() ) {
+            liquid_menu.addentry( DISPENSE_ASSIGNED_LIQUID, true, MENU_AUTOASSIGN,
+                                  _( "Dispense %s" ), item::nname( *assigned_liquid ) );
+        }
+        if( assigned_liquid ) {
+            liquid_menu.addentry( UNASSIGN_FIXTURE, true, MENU_AUTOASSIGN,
+                                  _( "Unassign fixture" ) );
+        } else {
+            for( auto index = size_t{ 0 }; index < available_liquids.size(); ++index ) {
+                const auto &type = available_liquids[index];
+                liquid_menu.addentry( ASSIGN_LIQUID_BASE + static_cast<int>( index ), true,
+                                      MENU_AUTOASSIGN,
+                                      _( "Assign fixture to %s" ), item::nname( type ) );
+            }
+        }
+        liquid_menu.query();
+        if( liquid_menu.ret >= ASSIGN_LIQUID_BASE &&
+            liquid_menu.ret < ASSIGN_LIQUID_BASE + static_cast<int>( available_liquids.size() ) ) {
+            const auto index = static_cast<size_t>( liquid_menu.ret - ASSIGN_LIQUID_BASE );
+            const auto selected_liquid = available_liquids[index];
+            const auto &requirements = requirement_id( "fluid_grid_assign" ).obj();
+            if( !check_fluid_grid_requirements( p, requirement_id( "fluid_grid_assign" ) ) ) {
+                return;
+            }
+            if( fluid_grid::set_fixture_assigned_liquid( pos_abs_ms, selected_liquid ) ) {
+                consume_fluid_grid_requirements( p, requirements );
+                add_msg( m_info, _( "The %1$s is now assigned to dispense %2$s." ), fixture_name,
+                         item::nname( selected_liquid ) );
+            }
+            return;
+        }
+        if( liquid_menu.ret == UNASSIGN_FIXTURE && assigned_liquid ) {
+            const auto &requirements = requirement_id( "fluid_grid_unassign" ).obj();
+            if( !check_fluid_grid_requirements( p, requirement_id( "fluid_grid_unassign" ) ) ) {
+                return;
+            }
+            if( fluid_grid::unassign_fixture_liquid( pos_abs_ms ) ) {
+                p.i_add( item::spawn( rubber_hose, calendar::turn ) );
+                consume_fluid_grid_requirements( p, requirements );
+                add_msg( m_info, _( "You unassign the %s." ), fixture_name );
+            }
+            return;
+        }
+        if( liquid_menu.ret != DISPENSE_ASSIGNED_LIQUID || !assigned_liquid ||
+            std::ranges::find( available_liquids, *assigned_liquid ) == available_liquids.end() ) {
+            return;
+        }
+        liquid_type = *assigned_liquid;
+    }
+    const auto available = fluid_grid::liquid_charges_at( pos_abs_omt, liquid_type );
+    auto target_sm = tripoint_abs_sm{};
+    auto target_pos = point_sm_ms{};
+    std::tie( target_sm, target_pos ) = project_remain<coords::sm>( pos_abs_ms );
+    auto *target_submap = MAPBUFFER_REGISTRY.get(
+                              get_map().get_bound_dimension() ).lookup_submap( target_sm );
+    if( target_submap == nullptr ) {
+        return;
+    }
+
+    auto &items = target_submap->get_items( target_pos );
+    auto liquid_item = item::spawn( liquid_type, calendar::turn, available );
+    auto iter = items.insert( items.end(), std::move( liquid_item ) );
+    item *liquid_item_ptr = *iter;
+    const auto before = liquid_item_ptr->charges;
+    liquid_handler::handle_liquid( *liquid_item_ptr );
+    auto used = 0;
+    const auto &item_ptrs = items.as_vector();
+    const auto still_here = std::ranges::find( item_ptrs, liquid_item_ptr ) != item_ptrs.end();
+    if( still_here ) {
+        used = before - liquid_item_ptr->charges;
+        items.remove( liquid_item_ptr );
+    } else {
+        used = before;
+    }
+    if( used <= 0 ) {
+        return;
+    }
+
+    fluid_grid::drain_liquid_charges( pos_abs_omt, liquid_type, used );
+}
+
+auto iexamine::lua_examine( player &p, const tripoint_bub_ms &examp ) -> void
+{
+    map &here = get_map();
+    const auto &furn = here.furn( examp ).obj();
+    if( !furn.examine_action_id.empty() ) {
+        cata::run_lua_examine( furn.examine_action_id, p, examp );
+        return;
+    }
+
+    const auto &ter = here.ter( examp ).obj();
+    if( !ter.examine_action_id.empty() ) {
+        cata::run_lua_examine( ter.examine_action_id, p, examp );
+        return;
+    }
+
+    debugmsg( "Lua examine called at %s without a Lua examine action id", examp.to_string() );
 }
 
 std::vector<itype> furn_t::crafting_pseudo_item_types() const
@@ -3940,7 +5083,16 @@ static int count_charges_in_list( const itype *type, const map_stack &items )
     return 0;
 }
 
-void iexamine::reload_furniture( player &p, const tripoint &examp )
+namespace sm_rack
+{
+const int MIN_CHARCOAL = 100;
+const int CHARCOAL_PER_LITER = 25;
+const units::volume MAX_FOOD_VOLUME_MILLING = units::from_liter( 100 );
+const units::volume MAX_FOOD_VOLUME = units::from_liter( 20 );
+const units::volume MAX_FOOD_VOLUME_PORTABLE = units::from_liter( 15 );
+} // namespace sm_rack
+
+void iexamine::reload_furniture( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const furn_t &f = here.furn( examp ).obj();
@@ -3990,7 +5142,7 @@ void iexamine::reload_furniture( player &p, const tripoint &examp )
             for( auto &itm : items ) {
                 if( itm->type == cur_ammo ) {
                     g->u.assign_activity( std::make_unique<player_activity>( std::make_unique<pickup_activity_actor>(
-                    std::vector<pickup::pick_drop_selection> { { itm, std::nullopt, {} } }, g->u.pos() ) ) );
+                    std::vector<pickup::pick_drop_selection> { { itm, std::nullopt, {} } }, g->u.bub_pos() ) ) );
                     return;
                 }
             }
@@ -4003,27 +5155,96 @@ void iexamine::reload_furniture( player &p, const tripoint &examp )
     if( max_reload_amount <= 0 ) {
         return;
     }
-    if( amount_in_inv == 0 ) {
+
+    // Check for charcoal to load around the rack as if crafting
+    int amount_nearby = 0;
+    if( cur_ammo->get_id() == itype_charcoal ) {
+        for( const tripoint_bub_ms &pt : here.points_in_radius( examp, PICKUP_RANGE ) ) {
+            if( pt == examp ) {
+                continue;
+            }
+            for( const item *it : here.i_at( pt ) ) {
+                if( it->typeId() == itype_charcoal ) {
+                    amount_nearby += it->charges;
+                }
+            }
+        }
+    }
+
+    const int total_available = amount_in_inv + amount_nearby;
+    if( total_available == 0 ) {
         //~ Reloading or restocking a piece of furniture, for example a forge.
         add_msg( m_info, _( "You need some %1$s to reload this %2$s." ),
                  cur_ammo->nname( 2 ),
                  f.name() );
         return;
     }
-    const int max_amount = std::min( amount_in_inv, max_reload_amount );
+    const int max_amount = std::min( total_available, max_reload_amount );
+
+    // For smoking racks, use total available as default (no artificial limits)
+    int default_amount = max_amount;
+    int actual_max = max_amount;
+
     //~ Loading fuel or other items into a piece of furniture.
-    const std::string popupmsg = string_format( _( "Put how many of the %1$s into the %2$s?" ),
-                                 cur_ammo->nname( max_amount ), f.name() );
+    std::string source_desc = "";
+    if( amount_in_inv > 0 && amount_nearby > 0 ) {
+        source_desc = string_format( _( " (%d in inventory, %d nearby)" ), amount_in_inv, amount_nearby );
+    } else if( amount_nearby > 0 ) {
+        source_desc = string_format( _( " (%d nearby)" ), amount_nearby );
+    }
+
+    const std::string popupmsg = string_format( _( "Put how much %1$s into the %2$s?%3$s" ),
+                                 cur_ammo->nname( actual_max ), f.name(), source_desc );
     int amount = string_input_popup()
                  .title( popupmsg )
                  .width( 20 )
-                 .text( std::to_string( max_amount ) )
+                 .text( std::to_string( default_amount ) )
                  .only_digits( true )
                  .query_int();
-    if( amount <= 0 || amount > max_amount ) {
+    if( amount <= 0 ) {
         return;
     }
-    p.use_charges( cur_ammo->get_id(), amount );
+
+    // Prevent putting in too much coal
+    if( amount > actual_max ) {
+        amount = actual_max;
+    }
+
+    // First use from inventory,
+    int remaining = amount;
+    if( amount_in_inv > 0 ) {
+        const int from_inv = std::min( remaining, amount_in_inv );
+        p.use_charges( cur_ammo->get_id(), from_inv );
+        remaining -= from_inv;
+    }
+
+    // Then use from nearby ground
+    if( remaining > 0 && amount_nearby > 0 ) {
+        for( const tripoint_bub_ms &pt : here.points_in_radius( examp, PICKUP_RANGE ) ) {
+            if( pt == examp || remaining <= 0 ) {
+                continue;
+            }
+            auto ground_items = here.i_at( pt );
+            for( auto iter = ground_items.begin(); iter != ground_items.end() && remaining > 0; ) {
+                item *it = *iter;
+                if( it->typeId() == itype_charcoal ) {
+                    const int to_take = std::min( remaining, it->charges );
+                    if( to_take >= it->charges ) {
+                        detached_ptr<item> det;
+                        iter = ground_items.erase( iter, &det );
+                        remaining -= to_take;
+                    } else {
+                        it->charges -= to_take;
+                        remaining -= to_take;
+                        ++iter;
+                    }
+                } else {
+                    ++iter;
+                }
+            }
+        }
+    }
+
     auto items = here.i_at( examp );
     for( auto &itm : items ) {
         if( itm->type == cur_ammo ) {
@@ -4047,10 +5268,10 @@ void iexamine::reload_furniture( player &p, const tripoint &examp )
 }
 
 
-void iexamine::use_furn_fake_item( player &p, const tripoint &examp )
+void iexamine::use_furn_fake_item( player &p, const tripoint_bub_ms &examp )
 {
     map &m = get_map();
-    const tripoint_abs_ms abspos( m.getabs( examp ) );
+    const tripoint_abs_ms abspos( bub_to_abs( examp ) );
 
     if( !m.has_furn( examp ) ) {
         debugmsg( "lost furniture at %s", examp.to_string() );
@@ -4158,12 +5379,12 @@ void iexamine::use_furn_fake_item( player &p, const tripoint &examp )
 }
 
 
-void iexamine::curtains( player &p, const tripoint &examp )
+void iexamine::curtains( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const bool closed_window_with_curtains = here.has_flag( flag_BARRICADABLE_WINDOW_CURTAINS, examp );
-    if( here.is_outside( p.pos() ) && ( here.has_flag( flag_WALL, examp ) ||
-                                        closed_window_with_curtains ) ) {
+    if( here.is_outside( p.bub_pos() ) && ( here.has_flag( flag_WALL, examp ) ||
+                                            closed_window_with_curtains ) ) {
         locked_object( p, examp );
         return;
     }
@@ -4180,7 +5401,7 @@ void iexamine::curtains( player &p, const tripoint &examp )
     const int choice = window_menu.ret;
     if( choice == 0 ) {
         // Peek
-        g->peek( examp );
+        g->peek( examp - p.bub_pos() );
         p.add_msg_if_player( _( "You carefully peek through the curtains." ) );
     } else if( choice == 1 ) {
         // Mr. Gorbachev, tear down those curtains!
@@ -4188,10 +5409,10 @@ void iexamine::curtains( player &p, const tripoint &examp )
             here.ter_set( examp, here.ter( examp )->curtain_transform );
         }
 
-        here.spawn_item( p.pos(), itype_nail, 1, 4, calendar::turn );
-        here.spawn_item( p.pos(), itype_sheet, 2, 0, calendar::turn );
-        here.spawn_item( p.pos(), itype_stick, 1, 0, calendar::turn );
-        here.spawn_item( p.pos(), itype_string_36, 1, 0, calendar::turn );
+        here.spawn_item( p.bub_pos(), itype_nail, 1, 4, calendar::turn );
+        here.spawn_item( p.bub_pos(), itype_sheet, 2, 0, calendar::turn );
+        here.spawn_item( p.bub_pos(), itype_stick, 1, 0, calendar::turn );
+        here.spawn_item( p.bub_pos(), itype_string_36, 1, 0, calendar::turn );
         p.moves -= to_moves<int>( 10_seconds );
         p.add_msg_if_player( _( "You tear the curtains and curtain rod off the windowframe." ) );
     } else {
@@ -4199,7 +5420,7 @@ void iexamine::curtains( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::sign( player &p, const tripoint &examp )
+void iexamine::sign( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     std::string existing_signage = here.get_signage( examp );
@@ -4252,11 +5473,11 @@ void iexamine::sign( player &p, const tripoint &examp )
     }
 }
 
-static int getNearPumpCount( const tripoint &p )
+static int getNearPumpCount( const tripoint_bub_ms &p )
 {
     int result = 0;
     map &here = get_map();
-    for( const tripoint &tmp : here.points_in_radius( p, 12 ) ) {
+    for( const tripoint_bub_ms &tmp : here.points_in_radius( p, 12 ) ) {
         const auto t = here.ter( tmp );
         if( t == ter_str_id( "t_gas_pump" ) || t == ter_str_id( "t_gas_pump_a" ) ) {
             result++;
@@ -4265,14 +5486,15 @@ static int getNearPumpCount( const tripoint &p )
     return result;
 }
 
-std::optional<tripoint> iexamine::getNearFilledGasTank( const tripoint &center, int &gas_units )
+std::optional<tripoint_bub_ms> iexamine::getNearFilledGasTank( const tripoint_bub_ms &center,
+        int &gas_units )
 {
     map &here = get_map();
-    std::optional<tripoint> tank_loc;
+    std::optional<tripoint_bub_ms> tank_loc;
     int distance = INT_MAX;
     gas_units = 0;
 
-    for( const tripoint &tmp : here.points_in_radius( center, SEEX * 2 ) ) {
+    for( const tripoint_bub_ms &tmp : here.points_in_radius( center, SEEX * 2 ) ) {
         if( here.ter( tmp ) != ter_str_id( "t_gas_tank" ) ) {
             continue;
         }
@@ -4371,11 +5593,11 @@ static int getGasPricePerLiter( int discount )
     }
 }
 
-std::optional<tripoint> iexamine::getGasPumpByNumber( const tripoint &p, int number )
+std::optional<tripoint_bub_ms> iexamine::getGasPumpByNumber( const tripoint_bub_ms &p, int number )
 {
     map &here = get_map();
     int k = 0;
-    for( const tripoint &tmp : here.points_in_radius( p, 12 ) ) {
+    for( const auto &tmp : here.points_in_radius( p, 12 ) ) {
         const auto t = here.ter( tmp );
         if( ( t == ter_str_id( "t_gas_pump" ) || t == ter_str_id( "t_gas_pump_a" ) ) && number == k++ ) {
             return tmp;
@@ -4384,7 +5606,7 @@ std::optional<tripoint> iexamine::getGasPumpByNumber( const tripoint &p, int num
     return std::nullopt;
 }
 
-bool iexamine::toPumpFuel( const tripoint &src, const tripoint &dst, int units )
+bool iexamine::toPumpFuel( const tripoint_bub_ms &src, const tripoint_bub_ms &dst, int units )
 {
     map &here = get_map();
     auto items = here.i_at( src );
@@ -4397,10 +5619,7 @@ bool iexamine::toPumpFuel( const tripoint &src, const tripoint &dst, int units )
 
             content->charges -= units;
 
-            const auto backup_pump = here.ter( dst );
-            here.ter_set( dst, ter_str_id::NULL_ID() );
             here.add_item_or_charges( dst, item::spawn( content->type, calendar::turn, units ) );
-            here.ter_set( dst, backup_pump );
 
             if( content->charges < 1 ) {
                 items.erase( item_it );
@@ -4413,7 +5632,7 @@ bool iexamine::toPumpFuel( const tripoint &src, const tripoint &dst, int units )
     return false;
 }
 
-static int fromPumpFuel( const tripoint &dst, const tripoint &src )
+static int fromPumpFuel( const tripoint_bub_ms &dst, const tripoint_bub_ms &src )
 {
     map &here = get_map();
     auto items = here.i_at( src );
@@ -4423,10 +5642,7 @@ static int fromPumpFuel( const tripoint &dst, const tripoint &src )
             // how much do we have in the pump?
 
             // add the charges to the destination
-            const auto backup_tank = here.ter( dst );
-            here.ter_set( dst, ter_str_id::NULL_ID() );
             here.add_item_or_charges( dst, item::spawn( content->type, calendar::turn, content->charges ) );
-            here.ter_set( dst, backup_tank );
 
             // remove the liquid from the pump
             int amount = content->charges;
@@ -4437,11 +5653,11 @@ static int fromPumpFuel( const tripoint &dst, const tripoint &src )
     return -1;
 }
 
-static void turnOnSelectedPump( const tripoint &p, int number )
+static void turnOnSelectedPump( const tripoint_bub_ms &p, int number )
 {
     map &here = get_map();
     int k = 0;
-    for( const tripoint &tmp : here.points_in_radius( p, 12 ) ) {
+    for( const tripoint_bub_ms &tmp : here.points_in_radius( p, 12 ) ) {
         const auto t = here.ter( tmp );
         if( t == ter_str_id( "t_gas_pump" ) || t == ter_str_id( "t_gas_pump_a" ) ) {
             if( number == k++ ) {
@@ -4453,7 +5669,7 @@ static void turnOnSelectedPump( const tripoint &p, int number )
     }
 }
 
-void iexamine::pay_gas( player &p, const tripoint &examp )
+void iexamine::pay_gas( player &p, const tripoint_bub_ms &examp )
 {
 
     int choice = -1;
@@ -4473,12 +5689,12 @@ void iexamine::pay_gas( player &p, const tripoint &examp )
     }
 
     int tankGasUnits;
-    const std::optional<tripoint> pTank_ = getNearFilledGasTank( examp, tankGasUnits );
+    const std::optional<tripoint_bub_ms> pTank_ = getNearFilledGasTank( examp, tankGasUnits );
     if( !pTank_ ) {
         popup( str_to_illiterate_str( _( "Failure!  No gas tank found!" ) ) );
         return;
     }
-    const tripoint pTank = *pTank_;
+    const auto pTank = *pTank_;
 
     if( tankGasUnits == 0 ) {
         popup( str_to_illiterate_str(
@@ -4573,14 +5789,20 @@ void iexamine::pay_gas( player &p, const tripoint &examp )
             liters = maximum_liters;
         }
 
-        const std::optional<tripoint> pGasPump = getGasPumpByNumber( examp,
+        const std::optional<tripoint_bub_ms> pGasPump = getGasPumpByNumber( examp,
                 uistate.ags_pay_gas_selected_pump );
         if( !pGasPump || !toPumpFuel( pTank, *pGasPump, liters * 1000 ) ) {
             return;
         }
 
-        sounds::sound( p.pos(), 6, sounds::sound_t::activity, _( "Glug Glug Glug" ), true, "tool",
-                       "gaspump" );
+        sound_event se;
+        se.origin = p.bub_pos();
+        se.volume = 50;
+        se.category = sounds::sound_t::activity;
+        se.description = _( "Glug Glug Glug" );
+        se.id = "tool";
+        se.variant = "gaspump";
+        sounds::sound( se );
 
         int cost = liters * pricePerUnit;
         money -= cost;
@@ -4605,12 +5827,18 @@ void iexamine::pay_gas( player &p, const tripoint &examp )
 
         item *cashcard = &( p.i_at( pos ) );
         // Okay, we have a cash card. Now we need to know what's left in the pump.
-        const std::optional<tripoint> pGasPump = getGasPumpByNumber( examp,
+        const std::optional<tripoint_bub_ms> pGasPump = getGasPumpByNumber( examp,
                 uistate.ags_pay_gas_selected_pump );
         int amount = pGasPump ? fromPumpFuel( pTank, *pGasPump ) : 0;
         if( amount >= 0 ) {
-            sounds::sound( p.pos(), 6, sounds::sound_t::activity, _( "Glug Glug Glug" ), true, "tool",
-                           "gaspump" );
+            sound_event se;
+            se.origin = p.bub_pos();
+            se.volume = 50;
+            se.category = sounds::sound_t::activity;
+            se.description = _( "Glug Glug Glug" );
+            se.id = "tool";
+            se.variant = "gaspump";
+            sounds::sound( se );
             cashcard->charges += amount * pricePerUnit / 1000.0f;
             add_msg( m_info, _( "Your cash cards now hold %s." ),
                      format_money( p.charges_of( itype_cash_card ) ) );
@@ -4623,59 +5851,467 @@ void iexamine::pay_gas( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::ledge( player &p, const tripoint &examp )
+namespace
 {
-    enum ledge_action : int { jump_over, climb_down, spin_web_bridge };
+
+struct jump_over_tile_state {
+    tripoint_abs_ms examp = tripoint_abs_ms::zero();
+    tripoint_abs_ms dest = tripoint_abs_ms::zero();
+};
+
+static constexpr auto jump_over_tile_base_move_cost = 200;
+static constexpr auto jump_over_tile_min_strength = 4;
+static constexpr auto jump_over_tile_stamina_burn_ratio = 14;
+static const auto dashing_effect = efftype_id( "dashing" );
+
+auto jump_over_tile_carried_weight_percentage( const player &p ) -> int
+{
+    const auto carried_weight_grams = units::to_gram( p.weight_carried() );
+    const auto carry_capacity_grams = units::to_gram( std::max( p.weight_capacity(), 1_gram ) );
+    return std::clamp( static_cast<int>( carried_weight_grams * 100 / carry_capacity_grams ), 0, 100 );
+}
+
+auto scale_jump_over_tile_cost_round_up( const int value, const int numerator,
+        const int denominator ) -> int
+{
+    return divide_round_up( value * numerator, denominator );
+}
+
+auto jump_over_tile_move_cost( const player &p ) -> int
+{
+    return p.run_cost( jump_over_tile_base_move_cost );
+}
+
+auto jump_over_tile_stamina_cost( const player &p, const int move_cost ) -> int
+{
+    const auto base_stamina_cost = scale_jump_over_tile_cost_round_up(
+                                       get_option<int>( "PLAYER_BASE_STAMINA_BURN_RATE" ) * move_cost,
+                                       jump_over_tile_stamina_burn_ratio, 100 );
+    return scale_jump_over_tile_cost_round_up(
+               base_stamina_cost, 100 + jump_over_tile_carried_weight_percentage( p ), 100 );
+}
+
+auto get_jump_over_tile_state( const player &p,
+                               const tripoint_bub_ms &examp_bub ) -> jump_over_tile_state
+{
+    const auto examp = bub_to_abs( examp_bub );
+    const auto impulse = ( examp - p.abs_pos() ).xy() * 2;
+    return {
+        .examp = examp,
+        .dest = p.abs_pos() + impulse,
+    };
+}
+
+auto jump_over_tile_has_stumble_risk( const map &here,
+                                      const tripoint_bub_ms &jumped_tile ) -> bool
+{
+    return here.has_flag( "WINDOW", jumped_tile ) || here.has_furn( jumped_tile );
+}
+
+auto jump_over_tile_bashes_window( const map &here, const player &p,
+                                   const tripoint_bub_ms &jumped_tile ) -> bool
+{
+    if( !here.impassable( jumped_tile ) || !here.has_flag( "WINDOW", jumped_tile ) ||
+        !here.is_bashable_ter( jumped_tile ) ) {
+        return false;
+    }
+
+    const auto &bash = here.ter( jumped_tile ).obj().bash;
+    if( !bash.ter_set ) {
+        return false;
+    }
+
+    return ( bash.ter_set->movecost > 0 ||
+             bash.ter_set->has_flag( TFLAG_THIN_OBSTACLE ) ||
+             bash.ter_set->has_flag( TFLAG_SMALL_PASSAGE ) ) &&
+           here.bash_rating( p.get_str(), jumped_tile ) > 0;
+}
+
+auto jump_over_tile_can_cross_impassable( const map &here, const player &p,
+        const tripoint_bub_ms &jumped_tile ) -> bool
+{
+    return here.has_flag( flag_CLIMB_SIMPLE, jumped_tile ) ||
+           jump_over_tile_bashes_window( here, p, jumped_tile );
+}
+
+auto jump_over_tile_can_land_on_ledge( mapbuffer &buffer,
+                                       const tripoint_abs_ms &landing_tile ) -> bool
+{
+    const auto tile_reader = buffer.make_abs_tile_reader();
+    const auto landing = tile_reader.get_tile( landing_tile );
+    if( !landing ) {
+        return false;
+    }
+
+    if( landing->get_trap() != tr_ledge && landing->get_ter_t().trap != tr_ledge ) {
+        return false;
+    }
+
+    return buffer.valid_move( landing_tile, landing_tile + tripoint_rel_ms::below(),
+    { .flying = true } );
+}
+
+auto bash_window_for_jump( map &here, const player &p,
+                           const tripoint_bub_ms &jumped_tile ) -> bool
+{
+    const auto bash = bash_params{
+        .strength = std::max( p.get_str(), 1 ),
+        .silent = false,
+        .destroy = false,
+        .bash_floor = false,
+        .roll = static_cast<float>( rng_float( 0, 1.0f ) ),
+        .bashing_from_above = false,
+        .caused_by_player = p.is_avatar(),
+    };
+    const auto bash_result = here.bash( jumped_tile, bash );
+    return bash_result.success && !here.impassable( jumped_tile );
+}
+
+auto jump_over_tile_window_cut_bodyparts( const player &p ) -> std::vector<bodypart_id>
+{
+    static const auto risky_bodyparts = std::array{
+        bodypart_id( "hand_l" ), bodypart_id( "hand_r" ),
+        bodypart_id( "arm_l" ), bodypart_id( "arm_r" ),
+        bodypart_id( "leg_l" ), bodypart_id( "leg_r" ),
+        bodypart_id( "torso" )
+    };
+    namespace ranges = std::ranges;
+    using namespace std::views;
+
+    return risky_bodyparts
+    | filter( [&p]( const bodypart_id & bp ) {
+        return !p.wearing_something_on( bp );
+    } )
+    | ranges::to<std::vector>();
+}
+
+auto maybe_cut_from_smashing_window( player &p,
+                                     const std::string &obstacle_name ) -> void
+{
+    const auto exposed_bodyparts = jump_over_tile_window_cut_bodyparts( p );
+    if( exposed_bodyparts.empty() ) {
+        return;
+    }
+
+    if( one_in( 3 ) || x_in_y( 1 + p.dex_cur / 2.0, 40 ) ||
+        ( p.mutation_value( "movecost_obstacle_modifier" ) <= 0.5f && !one_in( 4 ) ) ||
+        ( p.has_trait( trait_id( "THICKSKIN" ) ) && one_in( 8 ) ) ) {
+        return;
+    }
+
+    const auto bp = random_entry( exposed_bodyparts );
+    const auto damaged_bp = bp->main_part.id();
+    if( p.deal_damage( nullptr, bp, damage_instance( DT_CUT, rng( 1, 10 ) ) ).total_damage() > 0 ) {
+        add_msg( m_bad, _( "You smash through the %1$s and cut your %2$s on the broken glass!" ),
+                 obstacle_name, body_part_name_accusative( damaged_bp ) );
+    }
+}
+
+auto maybe_cut_from_sharp_jump_terrain( player &p, map &here,
+                                        const tripoint_bub_ms &sharp_tile ) -> void
+{
+    if( !here.has_flag( "SHARP", sharp_tile ) || here.veh_at( sharp_tile ) ) {
+        return;
+    }
+
+    if( one_in( 3 ) || x_in_y( 1 + p.dex_cur / 2.0, 40 ) ||
+        ( p.mutation_value( "movecost_obstacle_modifier" ) <= 0.5f && !one_in( 4 ) ) ||
+        ( p.has_trait( trait_id( "THICKSKIN" ) ) && one_in( 8 ) ) ) {
+        return;
+    }
+
+    const auto bp = p.get_random_body_part();
+    const auto damaged_bp = bp->main_part.id();
+    if( p.deal_damage( nullptr, bp, damage_instance( DT_CUT, rng( 1, 10 ) ) ).total_damage() > 0 ) {
+        add_msg( m_bad, _( "You cut your %1$s on the %2$s as you leap over it!" ),
+                 body_part_name_accusative( damaged_bp ),
+                 here.has_flag_ter( "SHARP", sharp_tile ) ? here.tername( sharp_tile ) : here.furnname(
+                     sharp_tile ) );
+        if( one_in( 2 ) && !p.is_immune_effect( effect_bleed ) ) {
+            p.add_effect( effect_bleed, rng( 2_minutes, 5_minutes ), bp.id() );
+        }
+    }
+}
+
+auto jump_over_tile_stumble_roll( const player &p ) -> bool
+{
+    if( p.has_trait( trait_id( "PARKOUR" ) ) ) {
+        return false;
+    }
+
+    auto climb = p.dex_cur;
+    if( p.has_trait( trait_BADKNEES ) ) {
+        climb /= 2;
+    }
+    if( p.mutation_value( "movecost_obstacle_modifier" ) != 0.0f ) {
+        climb = static_cast<int>( climb / p.mutation_value( "movecost_obstacle_modifier" ) );
+    }
+    return one_in( std::max( climb, 1 ) );
+}
+
+auto apply_jump_stumble_fall_damage( player &p ) -> void
+{
+    static const auto stumble_bps = std::array{
+        bodypart_id( "hand_l" ), bodypart_id( "hand_r" ),
+        bodypart_id( "leg_l" ), bodypart_id( "leg_r" ),
+    };
+
+    for( const auto &bp : stumble_bps ) {
+        p.deal_damage( nullptr, bp, damage_instance( DT_BASH, rng( 1, 2 ) ) );
+    }
+}
+
+auto confirm_dangerous_jump_landing( const player &p,
+                                     const tripoint_abs_ms &dest ) -> bool
+{
+    if( !p.is_avatar() ) {
+        return true;
+    }
+
+    if( get_option<std::string>( "DANGEROUS_TERRAIN_WARNING_PROMPT" ) == "IGNORE" ) {
+        return true;
+    }
+
+    return g->prompt_dangerous_tile( abs_to_bub( dest ), _( "Really jump into %s?" ), false );
+}
+
+auto confirm_crash_through_window( const player &p,
+                                   const std::string &obstacle_name ) -> bool
+{
+    if( !p.is_avatar() ) {
+        return true;
+    }
+
+    return query_yn( _( "Crash through the %s?" ), obstacle_name );
+}
+
+auto can_jump_over_tile_impl( const player &p, const tripoint_bub_ms &examp_bub ) -> bool
+{
+    const auto jump_state = get_jump_over_tile_state( p, examp_bub );
+    const auto dir = jump_state.examp - p.abs_pos();
+    if( jump_state.examp == p.abs_pos() || dir.z() != 0 ||
+        std::abs( dir.x() ) > 1 || std::abs( dir.y() ) > 1 ) {
+        return false;
+    }
+
+    if( !iexamine::can_start_jump_over_tile( p ) ) {
+        return false;
+    }
+
+    auto &buffer = p.get_mapbuffer();
+    auto &here = get_map();
+    const auto jumped_tile = abs_to_bub( jump_state.examp );
+    if( here.impassable( jumped_tile ) &&
+        !jump_over_tile_can_cross_impassable( here, p, jumped_tile ) ) {
+        return false;
+    }
+
+    if( const auto blocking_creature = buffer.creature_at( jump_state.examp ) ) {
+        if( blocking_creature->get_size() >= p.get_size() ) {
+            return false;
+        }
+    }
+
+    const auto landing_tile = abs_to_bub( jump_state.dest );
+    if( here.impassable( landing_tile ) &&
+        !jump_over_tile_can_land_on_ledge( buffer, jump_state.dest ) ) {
+        return false;
+    }
+
+    if( buffer.creature_at( jump_state.dest ) ) {
+        return false;
+    }
+
+    return true;
+}
+
+} // namespace
+
+auto iexamine::can_start_jump_over_tile( const player &p ) -> bool
+{
+    if( p.get_str() < jump_over_tile_min_strength ) {
+        p.add_msg_if_player( m_warning, _( "You are too weak to jump over an obstacle." ) );
+        return false;
+    }
+
+    const auto stamina_cost = jump_over_tile_stamina_cost( p, jump_over_tile_move_cost( p ) );
+    if( p.get_stamina() < stamina_cost ) {
+        p.add_msg_if_player( m_warning, _( "You're too exhausted to jump over an obstacle." ) );
+        return false;
+    }
+
+    if( p.get_working_leg_count() < 2 ) {
+        p.add_msg_if_player( m_bad, _( "You need two functional legs to jump." ) );
+        return false;
+    }
+
+    if( p.is_mounted() ) {
+        p.add_msg_if_player( m_warning, _( "Your steed cannot jump this far." ) );
+        return false;
+    }
+
+    // fish mutants get to act like dolphins
+    auto &here = get_map();
+    if( here.has_flag( "DEEP_WATER", p.bub_pos() ) && !p.has_trait( trait_THRESH_FISH ) ) {
+        p.add_msg_if_player( m_warning, _( "You cannot jump from water." ) );
+        return false;
+    }
+    // a generic return for things you generally can't jump from
+    if( p.has_effect( effect_grabbed ) || p.has_effect( effect_zapped ) ||
+        p.has_effect( effect_stunned ) ) {
+        p.add_msg_if_player( m_bad, _( "You can't jump in your current state!" ) );
+        return false;
+    }
+
+    if( p.has_effect( effect_downed ) || p.movement_mode_is( CMM_PRONE ) ) {
+        p.add_msg_if_player( m_bad, _( "You need to stand up in order to jump!" ) );
+        return false;
+    }
+
+    return true;
+}
+
+auto iexamine::can_jump_over_tile( const player &p, const tripoint_bub_ms &examp ) -> bool
+{
+    return can_jump_over_tile_impl( p, examp );
+}
+
+auto iexamine::jump_over_tile( player &p, const tripoint_bub_ms &examp ) -> bool
+{
+    if( p.in_vehicle ) {
+        if( !character_funcs::can_fly( p ) &&
+            !query_yn( _( "Do you really want to jump off the vehicle?" ) ) ) {
+            return false;
+        }
+    }
+
+    if( !can_jump_over_tile_impl( p, examp ) ) {
+        return false;
+    }
+
+    const auto jump_state = get_jump_over_tile_state( p, examp );
+    if( !confirm_dangerous_jump_landing( p, jump_state.dest ) ) {
+        return false;
+    }
+
+    if( p.in_vehicle ) {
+        get_map().unboard_vehicle( p.bub_pos() );
+    }
+
+    const auto move_cost = jump_over_tile_move_cost( p );
+    const auto stamina_cost = jump_over_tile_stamina_cost( p, move_cost );
+    auto &here = get_map();
+    const auto jumped_tile = abs_to_bub( jump_state.examp );
+    const auto jumped_obstacle_name = here.name( jumped_tile );
+    const auto bashed_window = jump_over_tile_bashes_window( here, p, jumped_tile );
+    if( bashed_window && !confirm_crash_through_window( p, jumped_obstacle_name ) ) {
+        return false;
+    }
+    const auto stumbled = ( bashed_window || jump_over_tile_has_stumble_risk( here, jumped_tile ) ) &&
+                          jump_over_tile_stumble_roll( p );
+    p.mod_moves( -move_cost );
+    p.mod_stamina( -stamina_cost, false );
+    if( bashed_window ) {
+        if( !bash_window_for_jump( here, p, jumped_tile ) ) {
+            add_msg( m_warning, _( "You fail to crash through the %s." ), jumped_obstacle_name );
+            return false;
+        }
+        add_msg( m_info, _( "You crash through the %s." ), jumped_obstacle_name );
+        maybe_cut_from_smashing_window( p, jumped_obstacle_name );
+    } else {
+        add_msg( m_info, _( "You leap across." ) );
+        maybe_cut_from_sharp_jump_terrain( p, here, jumped_tile );
+    }
+    p.setpos( jump_state.dest );
+    if( stumbled ) {
+        add_msg( m_bad, _( "You misjudge the leap past %s and crash to the ground." ),
+                 jumped_obstacle_name );
+        apply_jump_stumble_fall_damage( p );
+        p.add_effect( effect_downed, rng( 2_turns, 3_turns ), bodypart_str_id::NULL_ID(), 0, true );
+    }
+    here.creature_on_trap( p, false );
+    return true;
+}
+
+void iexamine::ledge( player &p, const tripoint_bub_ms &examp_bub )
+{
+    const auto examp = bub_to_abs( examp_bub );
+    const auto dir = ( examp - p.abs_pos() ).xy();
+    enum ledge_action : int { jump_over, climb_down, pull_up_rope, spin_web_bridge };
+    if( p.in_vehicle ) {
+        if( !character_funcs::can_fly( p ) &&
+            !query_yn( _( "Do you really want to jump off the vehicle?" ) ) ) {
+            return;
+        }
+        get_map().unboard_vehicle( p.bub_pos() );
+    }
+    auto &buffer = p.get_mapbuffer();
+    const auto tile_reader = buffer.make_abs_tile_reader();
+    const auto player_tile = tile_reader.get_tile( p.abs_pos() );
+    if( player_tile && player_tile->get_ter() == t_open_air &&
+        !character_funcs::can_fly( p ) ) {
+        auto where = p.abs_pos();
+        auto below = where + tripoint_rel_ms::below();
+
+        // Keep going down until we find a tile that is NOT open air
+        while( true ) {
+            const auto below_tile = tile_reader.get_tile( below );
+            if( !below_tile || below_tile->get_ter() != t_open_air ||
+                !buffer.valid_move( where, below, { .flying = true } ) ) {
+                break;
+            }
+            where += tripoint_rel_ms::below();
+            below += tripoint_rel_ms::below();
+        }
+        // where now represents the first NON-open-air tile or the last valid move before hitting one
+        const int height = p.abs_pos().z() - below.z();
+
+        if( height > 0 ) {
+            g->vertical_move( -height, true );  // fall onto the solid tile
+            return;
+        }
+    }
 
     uilist cmenu;
     cmenu.text = _( "There is a ledge here.  What do you want to do?" );
     cmenu.addentry( ledge_action::jump_over, true, 'j', _( "Jump over." ) );
     cmenu.addentry( ledge_action::climb_down, true, 'c', _( "Climb down." ) );
+    //if the tile below has a grappling hook, you can pull it up
+    auto below_rope = examp;
+    below_rope.z()--;
+    const auto below_rope_tile = tile_reader.get_tile( below_rope );
+    std::optional<std::string> below_rope_name;
+    if( below_rope_tile && below_rope_tile->get_furn_t().has_flag( "REMOVE_FROM_ABOVE" ) ) {
+        below_rope_name = below_rope_tile->get_furn().obj().name();
+        cmenu.addentry( ledge_action::pull_up_rope, true, 'r', _( "Pull up the %s." ),
+                        *below_rope_name );
+    }
     if( p.has_trait( trait_WEB_BRIDGE ) ) {
         cmenu.addentry( ledge_action::spin_web_bridge, true, 'w', _( "Spin Web Bridge." ) );
     }
 
     cmenu.query();
-
-    map &here = get_map();
     switch( cmenu.ret ) {
         case ledge_action::jump_over: {
-            tripoint dest( p.posx() + 2 * sgn( examp.x - p.posx() ), p.posy() + 2 * sgn( examp.y - p.posy() ),
-                           p.posz() );
-            if( p.get_str() < 4 ) {
-                add_msg( m_warning, _( "You are too weak to jump over an obstacle." ) );
-            } else if( 100 * p.weight_carried() / p.weight_capacity() > 25 ) {
-                add_msg( m_warning, _( "You are too burdened to jump over an obstacle." ) );
-            } else if( !here.valid_move( examp, dest, false, true ) ) {
-                add_msg( m_warning, _( "You cannot jump over an obstacle - something is blocking the way." ) );
-            } else if( g->critter_at( dest ) ) {
-                add_msg( m_warning, _( "You cannot jump over an obstacle - there is %s blocking the way." ),
-                         g->critter_at( dest )->disp_name() );
-            } else if( here.ter( dest ).obj().trap == tr_ledge ) {
-                add_msg( m_warning, _( "You are not going to jump over an obstacle only to fall down." ) );
-            } else {
-                add_msg( m_info, _( "You jump over an obstacle." ) );
-                p.setpos( dest );
-            }
+            iexamine::jump_over_tile( p, examp_bub );
             break;
         }
         case ledge_action::climb_down: {
-            tripoint where = examp;
-            tripoint below = examp;
-            below.z--;
-            while( here.valid_move( where, below, false, true ) ) {
-                where.z--;
-                below.z--;
+            auto where = examp;
+            auto below = where + tripoint_rel_ms::below();
+            while( buffer.valid_move( where, below, { .flying = true } ) ) {
+                where += tripoint_rel_ms::below();
+                below += tripoint_rel_ms::below();
             }
 
-            const int height = examp.z - where.z;
+            const int height = examp.z() - where.z();
             if( height == 0 ) {
                 p.add_msg_if_player( _( "You can't climb down there." ) );
                 return;
             }
 
             const bool has_grapnel = p.has_amount( itype_grapnel, 1 );
-            const auto climb_cost = map_funcs::climbing_cost( here, where, examp );
+            const auto climb_cost = map_funcs::climbing_cost( buffer, where, examp );
             const auto fall_mod = p.fall_damage_mod();
             const std::string query_str = vgettext( "Looks like %d story.  Jump down?",
                                                     "Looks like %d stories.  Jump down?",
@@ -4715,7 +6351,7 @@ void iexamine::ledge( player &p, const tripoint &examp )
                         case climb_result::one_way_unclimbable:
                             return _( "You probably won't be able to get back up.  Climb down?" );
                     }
-                    cata::unreachable();
+                    std::unreachable();
                 };
                 add_msg( m_debug, "climb_cost: %d", climb_cost.value_or( -1 ) );
                 const auto result = get_climb_result();
@@ -4742,7 +6378,13 @@ void iexamine::ledge( player &p, const tripoint &examp )
                 // One tile of falling less (possibly zero)
                 g->vertical_move( -1, true );
             }
-            here.creature_on_trap( p );
+            buffer.creature_on_trap( p );
+            break;
+        }
+        case ledge_action::pull_up_rope: {
+            p.add_msg_if_player( m_info, _( "You pull up the %s." ),
+                                 below_rope_name.value_or( std::string{} ) );
+            map_funcs::take_down_deployed_furniture( buffer, below_rope, p.abs_pos() );
             break;
         }
         case ledge_action::spin_web_bridge: {
@@ -4750,13 +6392,13 @@ void iexamine::ledge( player &p, const tripoint &examp )
             if( !can_use_mutation_warn( trait_WEB_BRIDGE, p ) ) {
                 break;
             }
-            const int range = 6; //this means we could web across a gap of 5.
-            int success_range = 0;
-            bool success = false;
-            for( int i = 2; i <= range; i++ ) {
+            static constexpr auto range = 6; //this means we could web across a gap of 5.
+            auto success_range = 0;
+            auto success = false;
+            for( const auto i : std::views::iota( 2, range + 1 ) ) {
                 //break at the first non empty space encountered
-                if( g->m.ter( tripoint( p.posx() + i * sgn( examp.x - p.posx() ),
-                                        p.posy() + i * sgn( examp.y - p.posy() ), p.posz() ) ) != t_open_air ) {
+                const auto tile = tile_reader.get_tile( p.abs_pos() + dir * i );
+                if( !tile || tile->get_ter() != t_open_air ) {
                     success_range = i;
                     success = true;
                     break;
@@ -4765,11 +6407,8 @@ void iexamine::ledge( player &p, const tripoint &examp )
             if( !success ) {
                 p.add_msg_if_player( _( "There is nothing for your to attach your web to!" ) );
             } else {
-                for( int i = 1; i < success_range; i++ ) {
-                    tripoint dest( p.posx() + i * sgn( examp.x - p.posx() ), p.posy() + i * sgn( examp.y - p.posy() ),
-                                   p.posz() );
-
-                    g->m.ter_set( dest, t_web_bridge );
+                for( const auto i : std::views::iota( 1, success_range ) ) {
+                    buffer.set_ter( p.abs_pos() + dir * i, t_web_bridge );
                 }
                 p.mutation_spend_resources( trait_WEB_BRIDGE );
             }
@@ -4781,19 +6420,19 @@ void iexamine::ledge( player &p, const tripoint &examp )
     }
 }
 
-static player &player_on_couch( player &p, const tripoint &autodoc_loc, player &null_patient,
-                                bool &adjacent_couch, tripoint &couch_pos )
+static player &player_on_couch( player &p, const tripoint_bub_ms &autodoc_loc, player &null_patient,
+                                bool &adjacent_couch, tripoint_bub_ms &couch_pos )
 {
     map &here = get_map();
     for( const auto &couch_loc : here.find_furnitures_or_vparts_with_flag_in_radius( autodoc_loc, 1,
             flag_AUTODOC_COUCH ) ) {
         adjacent_couch = true;
         couch_pos = couch_loc;
-        if( p.pos() == couch_loc ) {
+        if( p.bub_pos() == couch_loc ) {
             return p;
         }
         for( const npc *e : g->allies() ) {
-            if( e->pos() == couch_loc ) {
+            if( e->bub_pos() == couch_loc ) {
                 return  *g->critter_by_id<player>( e->getID() );
             }
         }
@@ -4801,17 +6440,17 @@ static player &player_on_couch( player &p, const tripoint &autodoc_loc, player &
     return null_patient;
 }
 
-static Character &operator_present( Character &p, const tripoint &autodoc_loc,
+static Character &operator_present( Character &p, const tripoint_bub_ms &autodoc_loc,
                                     Character &null_patient )
 {
     map &here = get_map();
     for( const auto &loc : here.points_in_radius( autodoc_loc, 1 ) ) {
         if( !here.has_flag_furn_or_vpart( flag_AUTODOC_COUCH, loc ) ) {
-            if( p.pos() == loc ) {
+            if( p.bub_pos() == loc ) {
                 return p;
             }
             for( const npc *e : g->allies() ) {
-                if( e->pos() == loc ) {
+                if( e->bub_pos() == loc ) {
                     return  *g->critter_by_id<player>( e->getID() );
                 }
             }
@@ -4820,7 +6459,7 @@ static Character &operator_present( Character &p, const tripoint &autodoc_loc,
     return null_patient;
 }
 
-static item *cyborg_on_couch( const tripoint &couch_pos )
+static item *cyborg_on_couch( const tripoint_bub_ms &couch_pos )
 {
     for( item * const &it : get_map().i_at( couch_pos ) ) {
         if( it->typeId() == itype_bot_broken_cyborg || it->typeId() == itype_bot_prototype_cyborg ) {
@@ -4913,7 +6552,7 @@ inline void popup_player_or_npc( player &p, const char *player_mes, const char *
     }
 }
 
-void iexamine::autodoc( player &p, const tripoint &examp )
+void iexamine::autodoc( player &p, const tripoint_bub_ms &examp )
 {
     enum options {
         INSTALL_CBM,
@@ -4926,7 +6565,7 @@ void iexamine::autodoc( player &p, const tripoint &examp )
 
     bool adjacent_couch = false;
     static avatar null_player;
-    tripoint couch_pos;
+    tripoint_bub_ms couch_pos;
     player &patient = player_on_couch( p, examp, null_player, adjacent_couch, couch_pos );
     Character &Operator = operator_present( p, examp, null_player );
 
@@ -4983,7 +6622,8 @@ void iexamine::autodoc( player &p, const tripoint &examp )
         }
     } else if( patient.activity->id() == activity_id( "ACT_OPERATION" ) ) {
         popup( _( "Operation underway.  Please wait until the end of the current procedure.  Estimated time remaining: %s." ),
-               to_string( time_duration::from_turns( patient.activity->moves_left / 100 ) ) );
+               to_string( time_duration::from_turns(
+                              action_time_scale::activity_turns_for_progress( patient.activity->moves_left ) ) ) );
         p.add_msg_if_player( m_info, _( "The autodoc is working on %s." ), patient.disp_name() );
         return;
     }
@@ -5089,7 +6729,9 @@ void iexamine::autodoc( player &p, const tripoint &examp )
                                                 surgery_duration * weight;
 
             if( patient.can_install_bionics( ( *itemtype ), installer, true, has_install_program ? 10 : -1 ) ) {
-                const time_duration duration = itemtype->bionic->difficulty * 20_minutes;
+                const auto duration = time_duration::from_turns(
+                                          action_time_scale::activity_turns_for_progress(
+                                              to_moves<int>( itemtype->bionic->difficulty * 20_minutes ) ) );
                 patient.introduce_into_anesthesia( duration, installer, needs_anesthesia );
                 bionic->detach();
                 if( needs_anesthesia ) {
@@ -5120,16 +6762,13 @@ void iexamine::autodoc( player &p, const tripoint &examp )
             }
 
             for( const bionic &bio : installed_bionics ) {
-                if( bio.id != bio_power_storage ||
-                    bio.id != bio_power_storage_mkII ) {
-                    if( bio.info().itype().is_valid() ) {
-                        // put cbm items in your inventory
-                        detached_ptr<item> bionic_to_uninstall = item::spawn( bio.id.str(), calendar::turn );
-                        bionic_to_uninstall->set_flag( flag_IN_CBM );
-                        bionic_to_uninstall->set_flag( flag_NO_STERILE );
-                        bionic_to_uninstall->set_flag( flag_NO_PACKED );
-                        g->u.i_add( std::move( bionic_to_uninstall ) );
-                    }
+                if( bio.info().itype().is_valid() ) {
+                    // put cbm items in your inventory
+                    detached_ptr<item> bionic_to_uninstall = item::spawn( bio.id.str(), calendar::turn );
+                    bionic_to_uninstall->set_flag( flag_IN_CBM );
+                    bionic_to_uninstall->set_flag( flag_NO_STERILE );
+                    bionic_to_uninstall->set_flag( flag_NO_PACKED );
+                    g->u.i_add( std::move( bionic_to_uninstall ) );
                 }
             }
 
@@ -5164,7 +6803,9 @@ void iexamine::autodoc( player &p, const tripoint &examp )
             }
 
             if( patient.can_uninstall_bionic( bid, installer, true ) ) {
-                const time_duration duration = difficulty * 20_minutes;
+                const auto duration = time_duration::from_turns(
+                                          action_time_scale::activity_turns_for_progress(
+                                              to_moves<int>( difficulty * 20_minutes ) ) );
                 patient.introduce_into_anesthesia( duration, installer, needs_anesthesia );
                 if( needs_anesthesia ) {
                     p.consume_tools( anesth_kit, volume_anesth );
@@ -5325,15 +6966,6 @@ void iexamine::autodoc( player &p, const tripoint &examp )
     }
 }
 
-namespace sm_rack
-{
-const int MIN_CHARCOAL = 100;
-const int CHARCOAL_PER_LITER = 25;
-const units::volume MAX_FOOD_VOLUME_MILLING = units::from_liter( 100 );
-const units::volume MAX_FOOD_VOLUME = units::from_liter( 20 );
-const units::volume MAX_FOOD_VOLUME_PORTABLE = units::from_liter( 15 );
-} // namespace sm_rack
-
 static int get_charcoal_charges( units::volume food )
 {
     const int charcoal = to_liter( food ) * sm_rack::CHARCOAL_PER_LITER;
@@ -5346,7 +6978,7 @@ static bool is_non_rotten_crafting_component( const item &it )
     return is_crafting_component( it ) && !it.rotten();
 }
 
-static void mill_activate( player &p, const tripoint &examp )
+static void mill_activate( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const furn_id cur_mill_type = here.furn( examp );
@@ -5373,7 +7005,7 @@ static void mill_activate( player &p, const tripoint &examp )
             add_msg( m_bad, _( "This mill contains %s, which can't be milled!" ), it->tname( 1, false ) );
             add_msg( _( "You remove the %s from the mill." ), it->tname() );
             p.mod_moves( -p.item_handling_cost( *it ) );
-            here.add_item_or_charges( p.pos(), here.i_rem( examp, it ) );
+            here.add_item_or_charges( p.bub_pos(), here.i_rem( examp, it ) );
             return;
         }
     }
@@ -5395,13 +7027,139 @@ static void mill_activate( player &p, const tripoint &examp )
     }
     here.furn_set( examp, next_mill_type );
     detached_ptr<item> result = item::spawn( "fake_milling_item", calendar::turn );
-    result->item_counter = to_turns<int>( milling_time );
     result->activate();
+    result->set_counter( to_turns<int>( milling_time ) );
     here.add_item( examp, std::move( result ) );
     add_msg( _( "You remove the brake on the millstone and it slowly starts to turn." ) );
 }
 
-static void smoker_activate( player &p, const tripoint &examp )
+static void cloning_vat_activate( player &p, const tripoint_bub_ms &examp )
+{
+    map &here = get_map();
+    // 86400 = 1 day, so this is 12 hrs per size increment
+    const int turns_to_clone = 43200;
+
+    // filter out faulty carriers
+    auto carriers = p.wielded_items();
+    for( size_t i = 0; i < carriers.size(); ) {
+        item *const carrier = carriers[i];  // already a pointer
+        if( carrier->has_fault( fault_id( "fault_bionic_nonsterile" ) ) ||
+            carrier->typeId() != itype_embryo_empty ) {
+            carriers.erase( carriers.begin() + i ); // erase by iterator
+            // do NOT increment i here
+        } else {
+            i++; // increment only if we didn't erase
+        }
+    }
+    if( carriers.empty() ) {
+        popup( _( "You need a sterilized artificial womb and DNA to begin incubation." ) );
+        return;
+    }
+    if( ( *carriers.begin() )->has_flag( flag_RADIO_MOD ) ) {
+        popup( _( "You need to remove the radio mod first." ) );
+        return;
+    }
+
+    // choose specimen sample
+    auto syringes = p.all_items_with_id( itype_dna );
+    if( syringes.size() == 0 ) {
+        popup( _( "You have no valid specimen samples." ) );
+        return;
+    }
+    uilist specimen_menu;
+    specimen_menu.text = _( "Select specimen sample:" );
+    for( size_t z = 0; z < syringes.size(); z++ ) {
+        const auto specimen_id = mtype_id( syringes[z]->get_var( "specimen_sample" ) );
+        const auto size = std::max( 1, cloning_utils::specimen_required_sample_size( specimen_id ) );
+        specimen_menu.addentry( z, true, MENU_AUTOASSIGN, string_format( "%s [%s]",
+                                syringes[z]->display_name(),
+                                to_string( time_duration::from_turns( turns_to_clone * size ) ) ) );
+    }
+    specimen_menu.query();
+    const int choice = specimen_menu.ret;
+    if( choice < 0 ) {
+        return;
+    }
+
+    // reference to the original detached_ptr
+    auto &selected_syringe = syringes[choice];
+    p.mod_moves( -250 );
+
+    // Only try to remove if the pointer is valid
+    if( !selected_syringe ) {
+        return;
+    }
+    // remove the clean carrier
+    detached_ptr<item> weapon = p.remove_primary_weapon();
+
+    // search for DNA and begin process
+    std::vector<item *> items = p.all_items_with_id( itype_dna );
+    for( size_t x = 0; x < items.size(); x++ ) {
+        if( selected_syringe->get_var( "specimen_sample" ) == items[x]->get_var( "specimen_sample" ) ) {
+            if( items[x]->units_remaining( p ) <= 1 ) {
+                // this consumes the container. need to figure that out
+                detached_ptr<item> garbage = p.i_rem( p.inv_position_by_item( items[x] ) );
+            } else {
+                items[x]->mod_charges( -1 );
+            }
+
+            add_msg( m_info, _( "The cloning vat begins its rapid incubation process." ) );
+            here.furn_set( examp, furn_str_id( "f_cloning_vat_active" ) );
+            detached_ptr<item> result = item::spawn( "fake_cloning_vat_item", calendar::turn );
+
+            // 100 turns = 1 second, so 180000 = 30 min per size increment
+            result->set_var( "specimen_name", selected_syringe->get_var( "specimen_name" ) );
+            result->set_var( "specimen_sample", selected_syringe->get_var( "specimen_sample" ) );
+
+            // cloning vat random upgrade logic
+            if( rng( 1, 100 ) < 90 ) {
+                const mtype_id id( selected_syringe->get_var( "specimen_sample" ) );
+                const mtype &type = id.obj();
+
+                mongroup_id upgrade_group = mongroup_id::NULL_ID();
+                upgrade_group = type.upgrade_group;
+                const auto mons = upgrade_group.obj().monsters;
+
+                if( !mons.empty() ) {
+                    // calculate total weight (sum of frequencies), pick random, then iterate until we find it
+                    int total_freq = 0;
+                    for( const MonsterGroupEntry &entry : mons ) {
+                        total_freq += entry.frequency;
+                    }
+                    int roll = rng( 1, total_freq );
+                    const MonsterGroupEntry *chosen = nullptr;
+                    for( const MonsterGroupEntry &entry : mons ) {
+                        roll -= entry.frequency;
+                        if( roll <= 0 ) {
+                            chosen = &entry;
+                            break;
+                        }
+                    }
+                    const shared_ptr_fast<monster> newmon_ptr = make_shared_fast<monster>
+                            ( mtype_id( chosen->name.str() ) );
+                    monster &newmon = *newmon_ptr;
+
+                    if( chosen ) {
+                        result->set_var( "specimen_sample", chosen->name.str() );
+                        result->set_var( "specimen_name", newmon.name() );
+                    }
+                }
+            }
+
+            const auto specimen_id = mtype_id( selected_syringe->get_var( "specimen_sample" ) );
+            const auto size = std::max( 1, cloning_utils::specimen_required_sample_size( specimen_id ) );
+            result->set_counter( turns_to_clone * size );
+            result->activate();
+            here.add_item( examp, std::move( result ) );
+
+            return;
+        }
+    }
+
+    return;
+}
+
+static void smoker_activate( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     furn_id cur_smoker_type = here.furn( examp );
@@ -5424,9 +7182,11 @@ static void smoker_activate( player &p, const tripoint &examp )
     item *charcoal = nullptr;
 
     for( item * const &it : items ) {
-        if( it->has_flag( flag_SMOKED ) && !it->has_flag( flag_SMOKABLE ) ) {
-            add_msg( _( "This rack already contains smoked food." ) );
-            add_msg( _( "Remove it before firing the smoking rack again." ) );
+        // Check for finished items (either has SMOKED flag, or is not smokable and not charcoal)
+        if( ( it->has_flag( flag_SMOKED ) && !it->has_flag( flag_SMOKABLE ) ) ||
+            ( !it->has_flag( flag_SMOKABLE ) && it->typeId() != itype_charcoal ) ) {
+            add_msg( _( "This rack already contains finished items." ) );
+            add_msg( _( "Remove them before firing the smoking rack again." ) );
             return;
         }
         if( it->has_flag( flag_SMOKABLE ) ) {
@@ -5438,16 +7198,8 @@ static void smoker_activate( player &p, const tripoint &examp )
             charcoal_present = true;
             charcoal = it;
         }
-        if( it->typeId() != itype_charcoal && !it->has_flag( flag_SMOKABLE ) ) {
-            add_msg( m_bad, _( "This rack contains %s, which can't be smoked!" ), it->tname( 1,
-                     false ) );
-            add_msg( _( "You remove %s from the rack." ), it->tname() );
-            here.add_item_or_charges( p.pos(), here.i_rem( examp, it ) );
-            p.mod_moves( -p.item_handling_cost( *it ) );
-            return;
-        }
         if( it->has_flag( flag_SMOKED ) && it->has_flag( flag_SMOKABLE ) ) {
-            add_msg( _( "This rack has some smoked food that might be dehydrated by smoking it again." ) );
+            add_msg( _( "This rack has some smoked items that might be dehydrated by smoking them again." ) );
         }
     }
     if( !food_present ) {
@@ -5500,13 +7252,13 @@ static void smoker_activate( player &p, const tripoint &examp )
         charcoal->charges -= char_charges;
     }
     detached_ptr<item> result = item::spawn( "fake_smoke_plume", calendar::turn );
-    result->item_counter = to_turns<int>( 6_hours );
     result->activate();
+    result->set_counter( to_turns<int>( 6_hours ) );
     here.add_item( examp, std::move( result ) );
     add_msg( _( "You light a small fire under the rack and it starts to smoke." ) );
 }
 
-void iexamine::mill_finalize( player &, const tripoint &examp, const time_point &start_time )
+void iexamine::mill_finalize( player &, const tripoint_bub_ms &examp, const time_point &start_time )
 {
     map &here = get_map();
     const furn_id cur_mill_type = here.furn( examp );
@@ -5556,12 +7308,72 @@ void iexamine::mill_finalize( player &, const tripoint &examp, const time_point 
     }
 
     for( detached_ptr<item> &it : results ) {
-        items.insert( std::move( it ) );
+        here.add_item( examp, std::move( it ) );
     }
     here.furn_set( examp, next_mill_type );
 }
 
-static void smoker_finalize( player &, const tripoint &examp, const time_point &start_time )
+void iexamine::cloning_vat_finalize( const tripoint_bub_ms &examp, const time_point & )
+{
+    // grab items in the vat
+    map &here = get_map();
+    map_stack items_here = here.i_at( examp );
+    item developing_embryo;
+    if( items_here.size() == 1 &&
+        ( *items_here.begin() )->typeId() == itype_id( "fake_cloning_vat_item" ) ) {
+        if( here.furn( examp ) == furn_str_id( "f_cloning_vat_active" ) ) {
+            here.furn_set( examp, furn_str_id( "f_cloning_vat" ) );
+        }
+        developing_embryo = **items_here.begin();
+    }
+
+    here.furn_set( examp, furn_str_id( "f_cloning_vat" ) );
+
+    // cloning vat failure: choose random garbage item and faulty womb
+    if( rng( 1, 100 ) < 10 ) {
+        const std::vector<itype_id> item_results{ itype_id( "arm" ), itype_id( "leg" ), itype_id( "fetus" ) };
+        const itype_id &chosen_id = random_entry( item_results );
+        detached_ptr<item> spawned_womb = item::spawn( itype_embryo_empty, calendar::turn );
+        spawned_womb->faults.emplace( fault_id( "fault_bionic_nonsterile" ) );
+        here.add_item( examp, std::move( spawned_womb ) );
+        detached_ptr<item> spawned_item = item::spawn( chosen_id, calendar::turn );
+        here.add_item( examp, std::move( spawned_item ) );
+
+        // sounds::sound( examp, 8, sounds::sound_t::alarm, _( "beep!" ), true, "misc", "beep" );
+        sound_event se;
+        se.origin = examp;
+        se.volume = 50;
+        se.category = sounds::sound_t::alarm;
+        se.description = _( "beep!" );
+        se.id = "misc";
+        se.variant = "beep";
+        sounds::sound( se );
+
+        return;
+    }
+
+    // success: spawn the completed artificial womb
+    // sounds::sound( examp, 8, sounds::sound_t::alarm, _( "ding!" ), true, "misc", "ding" );
+    sound_event se;
+    se.origin = examp;
+    se.volume = 50;
+    se.category = sounds::sound_t::alarm;
+    se.description = _( "ding!" );
+    se.id = "misc";
+    se.variant = "ding";
+    sounds::sound( se );
+    detached_ptr<item> spawned_embryo = item::spawn( itype_embryo, calendar::turn );
+    spawned_embryo->set_var( "place_monster_override", developing_embryo.get_var( "specimen_sample" ) );
+    spawned_embryo->set_var( "place_monster_override_name",
+                             cloning_utils::specimen_name(
+                                 mtype_id( developing_embryo.get_var( "specimen_sample" ) ),
+                                 developing_embryo.get_var( "specimen_name" ) ) );
+    here.add_item( examp, std::move( spawned_embryo ) );
+
+    return;
+}
+
+static void smoker_finalize( player &, const tripoint_bub_ms &examp, const time_point &start_time )
 {
     map &here = get_map();
     furn_id cur_smoker_type = here.furn( examp );
@@ -5625,13 +7437,13 @@ static void smoker_finalize( player &, const tripoint &examp, const time_point &
     }
 
     for( detached_ptr<item> &it : results ) {
-        items.insert( std::move( it ) );
+        here.add_item( examp, std::move( it ) );
     }
 
     here.furn_set( examp, next_smoker_type );
 }
 
-static void smoker_load_food( player &p, const tripoint &examp,
+static void smoker_load_food( player &p, const tripoint_bub_ms &examp,
                               const units::volume &remaining_capacity )
 {
     std::vector<item_comp> comps;
@@ -5642,6 +7454,19 @@ static void smoker_load_food( player &p, const tripoint &examp,
         p.add_msg_if_player( _( "You can't place more food while it's smoking." ) );
         return;
     }
+
+    // Already finished items have to be removed before adding more items for smoker to operate properly
+    map_stack items = here.i_at( examp );
+    for( item * const &it : items ) {
+        // Check for finished items (either has SMOKED flag, or is not smokable and not charcoal)
+        if( ( it->has_flag( flag_SMOKED ) && !it->has_flag( flag_SMOKABLE ) ) ||
+            ( !it->has_flag( flag_SMOKABLE ) && it->typeId() != itype_charcoal ) ) {
+            add_msg( _( "This rack already contains finished items." ) );
+            add_msg( _( "Remove them before loading the smoking rack again." ) );
+            return;
+        }
+    }
+
     // filter SMOKABLE food
     inventory inv = p.crafting_inventory();
     inv.remove_items_with( []( const item & it ) {
@@ -5652,7 +7477,7 @@ static void smoker_load_food( player &p, const tripoint &examp,
     } );
 
     uilist smenu;
-    smenu.text = _( "Load smoking rack with what kind of food?" );
+    smenu.text = _( "Load smoking rack with what kind of item?" );
     // count and ask for item to be placed ...
     std::list<std::string> names;
     std::vector<const item *> entries;
@@ -5722,7 +7547,7 @@ static void smoker_load_food( player &p, const tripoint &examp,
     comps.emplace_back( what->typeId(), amount );
 
     // select from where to get the items from and place them
-    inv.form_from_map( g->u.pos(), PICKUP_RANGE, &g->u );
+    inv.form_from_map( g->u.bub_pos(), PICKUP_RANGE, &g->u );
     inv.remove_items_with( []( const item & it ) {
         return it.rotten();
     } );
@@ -5741,7 +7566,7 @@ static void smoker_load_food( player &p, const tripoint &examp,
     p.invalidate_crafting_inventory();
 }
 
-static void mill_load_food( player &p, const tripoint &examp,
+static void mill_load_food( player &p, const tripoint_bub_ms &examp,
                             const units::volume &remaining_capacity )
 {
     std::vector<item_comp> comps;
@@ -5831,7 +7656,7 @@ static void mill_load_food( player &p, const tripoint &examp,
     comps.emplace_back( what->typeId(), amount );
 
     // select from where to get the items from and place them
-    inv.form_from_map( g->u.pos(), PICKUP_RANGE, &g->u );
+    inv.form_from_map( g->u.bub_pos(), PICKUP_RANGE, &g->u );
     inv.remove_items_with( []( const item & it ) {
         return it.rotten();
     } );
@@ -5850,7 +7675,7 @@ static void mill_load_food( player &p, const tripoint &examp,
     p.invalidate_crafting_inventory();
 }
 
-void iexamine::on_smoke_out( const tripoint &examp, const time_point &start_time )
+void iexamine::on_smoke_out( const tripoint_bub_ms &examp, const time_point &start_time )
 {
     map &here = get_map();
     if( here.furn( examp ) == furn_str_id( "f_smoking_rack_active" ) ||
@@ -5859,7 +7684,93 @@ void iexamine::on_smoke_out( const tripoint &examp, const time_point &start_time
     }
 }
 
-void iexamine::quern_examine( player &p, const tripoint &examp )
+void iexamine::cloning_vat_examine( player &p, const tripoint_bub_ms &examp )
+{
+    map &here = get_map();
+    const bool active = here.furn( examp ) == furn_str_id( "f_cloning_vat_active" );
+    map_stack items_here = here.i_at( examp );
+
+    if( !active ) {
+        // handle inactive vat: load or unload
+        uilist menu;
+        menu.text = _( "What to do with the cloning vat?" );
+        if( items_here.size() > 0 ) {
+            menu.addentry( _( "Get contents" ) );
+            menu.query();
+            if( menu.ret != 0 ) {
+                return;
+            }
+
+            // get pointer to first item, ask user if they want to wield
+            item *it = *items_here.begin();
+            if( !query_yn( string_format( _( "Take %s from the cloning vat?" ), it->tname().c_str() ) ) ) {
+                return;
+            }
+            // remove from map, store in det
+            detached_ptr<item> det;
+            items_here.erase( items_here.begin(), &det );
+            p.wield( std::move( det ) );
+
+            return;
+        }
+
+        menu.addentry( _( "Begin incubation" ) );
+        menu.query();
+
+        if( menu.ret != 0 ) {
+            return;
+        }
+
+        cloning_vat_activate( p, examp );
+    } else {
+        // handle active vat: cancel process
+        if( items_here.size() == 0 ) {
+            return;
+        }
+
+        const std::string prompt = string_format( _( "Cancel incubation (%s left)" ),
+                                   to_string( time_duration::from_turns( ( *items_here.begin() )->get_counter() ) ) );
+
+        uilist menu;
+        menu.text = _( "What to do with the active cloning vat?" );
+        menu.addentry( prompt );
+        menu.query();
+        if( menu.ret != 0 ) {
+            return;
+        }
+        // Ask using the item's name
+        if( !query_yn( _( "Cancel incubation process?  This will kill the specimen inside." ) ) ) {
+            return;
+        }
+
+        // sounds::sound( examp, 8, sounds::sound_t::alarm, _( "beep!" ), true, "misc", "beep" );
+        sound_event se;
+        se.origin = examp;
+        se.volume = 50;
+        se.category = sounds::sound_t::alarm;
+        se.description = _( "beep!" );
+        se.id = "misc";
+        se.variant = "beep";
+        sounds::sound( se );
+
+        if( items_here.size() > 0 ) {
+            items_here.erase( items_here.begin() );  // delete all items here
+        }
+
+        // cloning vat failure
+        const std::vector<itype_id> item_results{ itype_id( "arm" ), itype_id( "leg" ), itype_id( "fetus" ) };
+        const itype_id &chosen_id = random_entry( item_results );
+        detached_ptr<item> spawned_remains = item::spawn( chosen_id, calendar::turn, 1 );
+        detached_ptr<item> spawned_womb = item::spawn( itype_embryo_empty, calendar::turn, 1 );
+        spawned_womb->faults.emplace( fault_id( "fault_bionic_nonsterile" ) );
+        here.add_item( examp, std::move( spawned_womb ) );
+        here.add_item( examp, std::move( spawned_remains ) );
+
+        here.furn_set( examp, furn_str_id( "f_cloning_vat" ) );
+    }
+}
+
+void iexamine::quern_examine( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     if( here.furn( examp ) == furn_str_id( "f_water_mill" ) ) {
@@ -5910,7 +7821,7 @@ void iexamine::quern_examine( player &p, const tripoint &examp )
             f_volume += it->volume();
         }
         if( active && it->typeId() == itype_fake_milling_item ) {
-            time_left = time_duration::from_turns( it->item_counter );
+            time_left = time_duration::from_turns( it->get_counter() );
         }
     }
 
@@ -6005,7 +7916,7 @@ void iexamine::quern_examine( player &p, const tripoint &examp )
                     add_msg( _( "You remove %s from the mill." ), ( *it )->tname() );
                     detached_ptr<item> det;
                     it = items_here.erase( it, &det );
-                    here.add_item_or_charges( p.pos(), std::move( det ) );
+                    here.add_item_or_charges( p.bub_pos(), std::move( det ) );
                     p.mod_moves( handling_cost );
                 } else {
                     ++it;
@@ -6034,7 +7945,7 @@ void iexamine::quern_examine( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::smoker_options( player &p, const tripoint &examp )
+void iexamine::smoker_options( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     const bool active = here.furn( examp ) == furn_str_id( "f_smoking_rack_active" ) ||
@@ -6073,12 +7984,17 @@ void iexamine::smoker_options( player &p, const tripoint &examp )
     bool f_check = false;
 
     for( const item * const &it : items_here ) {
-        if( it->is_food() ) {
+        const bool has_smokable_item = it->typeId() != itype_charcoal && it->has_flag( flag_SMOKABLE );
+        const bool has_removable_item = it->typeId() != itype_charcoal &&
+                                        it->typeId() != itype_fake_smoke_plume;
+        if( has_removable_item ) {
             f_check = true;
+        }
+        if( has_smokable_item ) {
             f_volume += it->volume();
         }
         if( active && it->typeId() == itype_fake_smoke_plume ) {
-            time_left = time_duration::from_turns( it->item_counter );
+            time_left = time_duration::from_turns( it->get_counter() );
             hours_left = to_hours<int>( time_left );
             minutes_left = to_minutes<int>( time_left ) + 1;
         }
@@ -6089,7 +8005,27 @@ void iexamine::smoker_options( player &p, const tripoint &examp )
     const bool full_portable = f_volume >= sm_rack::MAX_FOOD_VOLUME_PORTABLE;
     const auto remaining_capacity = sm_rack::MAX_FOOD_VOLUME - f_volume;
     const auto remaining_capacity_portable = sm_rack::MAX_FOOD_VOLUME_PORTABLE - f_volume;
-    const auto has_coal_in_inventory = p.charges_of( itype_charcoal ) > 0;
+
+    // Check for charcoal in inventory and nearby ground
+    int charcoal_nearby = 0;
+    for( const tripoint_bub_ms &pt : here.points_in_radius( examp, PICKUP_RANGE ) ) {
+        if( pt == examp ) {
+            continue;
+        }
+        for( const item *it : here.i_at( pt ) ) {
+            if( it->typeId() == itype_charcoal ) {
+                charcoal_nearby += it->charges;
+                if( charcoal_nearby > 0 ) {
+                    break;
+                }
+            }
+        }
+        if( charcoal_nearby > 0 ) {
+            break;
+        }
+    }
+    const auto has_coal_in_inventory = p.charges_of( itype_charcoal ) > 0 || charcoal_nearby > 0;
+
     const auto coal_charges = count_charges_in_list( &*itype_charcoal, items_here );
     const auto need_charges = get_charcoal_charges( f_volume );
     const bool has_coal = coal_charges > 0;
@@ -6103,18 +8039,18 @@ void iexamine::smoker_options( player &p, const tripoint &examp )
 
     if( !active ) {
         smenu.addentry_desc( 1, !empty && has_enough_coal, 'l',
-                             empty ?  _( "Light up and smoke food… insert some food for smoking first" ) :
+                             empty ?  _( "Light up and start smoking… insert some items for smoking first" ) :
                              !has_enough_coal ? string_format(
-                                 _( "Light up and smoke food… need extra %d charges of charcoal" ),
+                                 _( "Light up and start smoking… need extra %d charges of charcoal" ),
                                  need_charges - coal_charges ) :
-                             _( "Light up and smoke food" ),
+                             _( "Light up and start smoking" ),
                              _( "Light up the smoking rack and start smoking.  Smoking will take about 6 hours." ) );
         if( portable ) {
             smenu.addentry_desc( 2, !full_portable, 'f',
-                                 full_portable ? _( "Insert food for smoking… smoking rack is full" ) :
-                                 string_format( _( "Insert food for smoking… remaining capacity is %s %s" ),
+                                 full_portable ? _( "Insert items for smoking… smoking rack is full" ) :
+                                 string_format( _( "Insert items for smoking… remaining capacity is %s %s" ),
                                                 format_volume( remaining_capacity_portable ), volume_units_abbr() ),
-                                 _( "Fill the smoking rack with raw meat, fish or sausages for smoking or fruit or vegetable or smoked meat for drying." ) );
+                                 _( "Fill the smoking rack with raw meat, fish, sausages, hides, or other smokable items." ) );
 
             smenu.addentry_desc( 8, !active, 'z',
                                  active ? _( "You cannot disassemble this smoking rack while it is active!" ) :
@@ -6122,14 +8058,14 @@ void iexamine::smoker_options( player &p, const tripoint &examp )
 
         } else {
             smenu.addentry_desc( 2, !full, 'f',
-                                 full ? _( "Insert food for smoking… smoking rack is full" ) :
-                                 string_format( _( "Insert food for smoking… remaining capacity is %s %s" ),
+                                 full ? _( "Insert items for smoking… smoking rack is full" ) :
+                                 string_format( _( "Insert items for smoking… remaining capacity is %s %s" ),
                                                 format_volume( remaining_capacity ), volume_units_abbr() ),
-                                 _( "Fill the smoking rack with raw meat, fish or sausages for smoking or fruit or vegetable or smoked meat for drying." ) );
+                                 _( "Fill the smoking rack with raw meat, fish, sausages, hides, or other smokable items." ) );
         }
 
         if( f_check ) {
-            smenu.addentry( 4, f_check, 'e', _( "Remove food from smoking rack" ) );
+            smenu.addentry( 4, f_check, 'e', _( "Remove items from smoking rack" ) );
         }
 
         smenu.addentry_desc( 3, has_coal_in_inventory, 'r',
@@ -6218,15 +8154,17 @@ void iexamine::smoker_options( player &p, const tripoint &examp )
         case 5: {
             //remove charcoal
             for( map_stack::iterator it = items_here.begin(); it != items_here.end(); ) {
-                if( ( rem_f_opt && ( *it )->is_food() ) || ( !rem_f_opt &&
-                        ( ( *it )->typeId() == itype_charcoal ) ) ) {
+                // Remove everything except charcoal when removing food, or only charcoal when removing charcoal
+                const bool should_remove = ( rem_f_opt && ( *it )->typeId() != itype_charcoal ) ||
+                                           ( !rem_f_opt && ( *it )->typeId() == itype_charcoal );
+                if( should_remove ) {
                     // get handling cost before the item reference is invalidated
                     const int handling_cost = -p.item_handling_cost( **it );
 
                     add_msg( _( "You remove %s from the rack." ), ( *it )->tname() );
                     detached_ptr<item> det;
                     it = items_here.erase( it, &det );
-                    here.add_item_or_charges( p.pos(), std::move( det ) );
+                    here.add_item_or_charges( p.bub_pos(), std::move( det ) );
                     p.mod_moves( handling_cost );
                 } else {
                     ++it;
@@ -6260,18 +8198,18 @@ void iexamine::smoker_options( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::open_safe( player &, const tripoint &examp )
+void iexamine::open_safe( player &, const tripoint_bub_ms &examp )
 {
     add_msg( m_info, _( "You open the unlocked safe." ) );
     get_map().furn_set( examp, f_safe_o );
 }
 
-void iexamine::workbench( player &, const tripoint & )
+void iexamine::workbench( player &, const tripoint_bub_ms & )
 {
     // Dummied out and only used for function equality check
 }
 
-void iexamine::dimensional_portal( player &p, const tripoint &examp )
+void iexamine::dimensional_portal( player &p, const tripoint_bub_ms &examp )
 {
     uilist menu;
     menu.text = _( "What to do with the portal:" );
@@ -6311,29 +8249,324 @@ void iexamine::dimensional_portal( player &p, const tripoint &examp )
     }
 }
 
-void iexamine::check_power( player &, const tripoint &examp )
+void iexamine::check_power( player &, const tripoint_bub_ms &examp )
 {
-    tripoint_abs_ms abspos( g->m.getabs( examp ) );
+    tripoint_abs_ms abspos( bub_to_abs( examp ) );
     battery_tile *battery = active_tiles::furn_at<battery_tile>( abspos );
     if( battery != nullptr ) {
-        add_msg( m_info, _( "This battery stores %d kJ of electric power." ), battery->get_resource() );
+        add_msg( m_info,
+                 _( "This battery stores %d out of %d kJ of electric power." ),
+                 battery->get_resource(), battery->max_stored );
     }
-    int amt = get_distribution_grid_tracker().grid_at( abspos ).get_resource();
-    add_msg( m_info, _( "This electric grid stores %d kJ of electric power." ), amt );
+    const auto grid = get_distribution_grid_tracker().grid_at( abspos );
+    int tot_amt = grid.get_resource();
+    int loc_amt = grid.get_resource( false );
+    int max_amt = grid.get_resource_capacity();
+    add_msg( m_info,
+             _( "This electric grid locally stores %d out of %d kJ, and has connections to %d kJ of electric power." ),
+             loc_amt, max_amt, tot_amt - loc_amt );
 }
 
-void iexamine::migo_nerve_cluster( player &p, const tripoint &examp )
+void iexamine::power_portal( player &p, const tripoint_bub_ms &examp )
 {
-    map &here = get_map();
+    const tripoint_abs_ms abs_pos( bub_to_abs( examp ) );
+    const auto local_dim = g->m.get_bound_dimension();
+
+    // Look up the grid_link_tile for this portal.  Access through the correct
+    // mapbuffer so this works regardless of which dimension the player is in.
+    tripoint_abs_sm sm_abs;
+    point_sm_ms sm_pt;
+    std::tie( sm_abs, sm_pt ) = project_remain<coords::sm>( abs_pos );
+    submap *sm = MAPBUFFER_REGISTRY.get( local_dim ).lookup_submap( sm_abs );
+    if( sm == nullptr ) {
+        add_msg( m_bad, _( "The portal is in an unloaded submap." ) );
+        return;
+    }
+    const auto it = sm->active_furniture.find( sm_pt );
+    if( it == sm->active_furniture.end() ) {
+        add_msg( m_bad, _( "This portal has no active tile data." ) );
+        return;
+    }
+    grid_link_tile *glt = dynamic_cast<grid_link_tile *>( it->second.get() );
+    if( glt == nullptr ) {
+        add_msg( m_bad, _( "This doesn't seem to be a functioning power portal." ) );
+        return;
+    }
+
+    // Build status line for the menu.
+    std::string status;
+    if( !glt->linked ) {
+        status = _( "Status: Unlinked" );
+    } else if( glt->paused ) {
+        status = string_format(
+                     _( "Status: PAUSED — insufficient power\nTarget: [%s] (%d,%d,%d)" ),
+                     glt->target_dim_id.is_empty() ? _( "primary" ) : glt->target_dim_id.str(),
+                     glt->target_pos.raw().x, glt->target_pos.raw().y, glt->target_pos.raw().z );
+    } else {
+        status = string_format(
+                     _( "Status: Active\nTarget: [%s] (%d,%d,%d)" ),
+                     glt->target_dim_id.is_empty() ? _( "primary" ) : glt->target_dim_id.str(),
+                     glt->target_pos.raw().x, glt->target_pos.raw().y, glt->target_pos.raw().z );
+    }
+
+
+
+    // Find power-portal keycards in the player's inventory.
+    static const itype_id itype_portal_key( "power_portal_key" );
+    item *keycard = nullptr;
+    p.visit_items( [&]( item * candidate ) {
+        if( keycard == nullptr && candidate->typeId() == itype_portal_key ) {
+            keycard = candidate;
+        }
+        return VisitResponse::NEXT;
+    } );
+    const bool has_keycard = keycard != nullptr;
+    const bool key_has_attunement = has_keycard && keycard->has_var( "portal_target_dim" );
+
+    uilist menu;
+    menu.text = status;
+    menu.desc_enabled = true;
+    menu.addentry_desc( 0, has_keycard, 'a',
+                        _( "Attune keycard to this portal" ),
+                        _( "Stores this portal's location in the keycard.  Overwrites any existing attunement." ) );
+    menu.addentry_desc( 1, has_keycard && key_has_attunement && !glt->linked, 'l',
+                        _( "Link portal using keycard" ),
+                        _( "Establishes a power bridge to the portal stored in the keycard." ) );
+    menu.addentry_desc( 2, glt->linked && glt->paused, 'r',
+                        _( "Resume link" ),
+                        _( "Restarts power transfer.  Both sides need enough power to pay upkeep." ) );
+    menu.addentry_desc( 3, glt->linked && !glt->paused, 'p',
+                        _( "Pause link" ),
+                        _( "Suspends power transfer without severing the connection." ) );
+    menu.addentry_desc( 4, glt->linked, 'u',
+                        _( "Unlink portal" ),
+                        _( "Severs the connection permanently.  Both portals revert to unlinked." ) );
+    menu.query();
+
+    distribution_grid_tracker &local_tracker = get_distribution_grid_tracker();
+
+    switch( menu.ret ) {
+        case 0: { // Attune keycard
+            keycard->set_var( "portal_target_dim", local_dim.str() );
+            keycard->set_var( "portal_target_pos", abs_pos );
+            add_msg( m_info, _( "You attune the keycard to this power portal." ) );
+            break;
+        }
+        case 1: { // Link using keycard
+            const auto target_dim = dimension_id( keycard->get_var( "portal_target_dim",
+                                                  std::string{} ) );
+            const auto target_pos = keycard->get_var( "portal_target_pos", tripoint_abs_ms::zero() );
+            if( target_pos == abs_pos && target_dim == local_dim ) {
+                add_msg( m_bad, _( "You can't link a portal to itself." ) );
+                break;
+            }
+            // Update local tile.
+            glt->linked        = true;
+            glt->paused        = false;
+            glt->target_dim_id = target_dim;
+            glt->target_pos    = target_pos;
+            // Register the local export node (also requests load for far end).
+            cross_dimension_export_node node;
+            node.source_pos    = abs_pos;
+            node.target_dim_id = target_dim;
+            node.target_pos    = target_pos;
+            local_tracker.add_export_node( std::move( node ) );
+            // add_export_node() now auto-registers the reverse node on the
+            // remote tracker (creating the tracker if needed).  We still need
+            // to update the remote grid_link_tile so that it serialises
+            // correctly and on_submap_loaded picks it up on future loads.
+            {
+                tripoint_abs_sm rem_sm_abs;
+                point_sm_ms rem_sm_pt;
+                std::tie( rem_sm_abs, rem_sm_pt ) = project_remain<coords::sm>( target_pos );
+                auto &remote_mb = MAPBUFFER_REGISTRY.get( target_dim );
+                submap *rem_sm = remote_mb.lookup_submap( rem_sm_abs );
+                if( rem_sm != nullptr ) {
+                    const auto rem_it = rem_sm->active_furniture.find( rem_sm_pt );
+                    if( rem_it != rem_sm->active_furniture.end() ) {
+                        grid_link_tile *rglt = dynamic_cast<grid_link_tile *>( rem_it->second.get() );
+                        if( rglt != nullptr ) {
+                            rglt->linked        = true;
+                            rglt->paused        = false;
+                            rglt->target_dim_id = local_dim;
+                            rglt->target_pos    = abs_pos;
+                        }
+                    }
+                }
+            }
+            add_msg( m_info, _( "Power link established." ) );
+            break;
+        }
+        case 2: { // Resume link
+            glt->paused = false;
+            local_tracker.resume_export_node( abs_pos );
+            distribution_grid_tracker *remote_tracker = get_distribution_grid_tracker_for( glt->target_dim_id );
+            if( remote_tracker != nullptr ) {
+                remote_tracker->resume_export_node( glt->target_pos );
+            }
+            add_msg( m_info, _( "Power link resumed." ) );
+            break;
+        }
+        case 3: { // Pause link
+            glt->paused = true;
+            local_tracker.pause_export_node( abs_pos );
+            distribution_grid_tracker *remote_tracker = get_distribution_grid_tracker_for( glt->target_dim_id );
+            if( remote_tracker != nullptr ) {
+                remote_tracker->pause_export_node( glt->target_pos );
+            }
+            add_msg( m_info, _( "Power link paused." ) );
+            break;
+        }
+        case 4: { // Unlink
+            const tripoint_abs_ms old_target_pos    = glt->target_pos;
+            const auto old_target_dim_id = glt->target_dim_id;
+            // Sever local side first.
+            local_tracker.remove_export_node( abs_pos );
+            glt->linked = false;
+            glt->paused = false;
+            glt->target_dim_id = dimension_id();
+            // Always update the remote grid_link_tile (submap may be resident
+            // via load handles even if the remote tracker was destroyed).
+            {
+                tripoint_abs_sm rem_sm_abs;
+                point_sm_ms rem_sm_pt;
+                std::tie( rem_sm_abs, rem_sm_pt ) = project_remain<coords::sm>( old_target_pos );
+                submap *rem_sm = MAPBUFFER_REGISTRY.get( old_target_dim_id ).lookup_submap( rem_sm_abs );
+                if( rem_sm != nullptr ) {
+                    const auto rem_it = rem_sm->active_furniture.find( rem_sm_pt );
+                    if( rem_it != rem_sm->active_furniture.end() ) {
+                        grid_link_tile *rglt = dynamic_cast<grid_link_tile *>( rem_it->second.get() );
+                        if( rglt != nullptr ) {
+                            rglt->linked = false;
+                            rglt->paused = false;
+                            rglt->target_dim_id = dimension_id();
+                        }
+                    }
+                }
+            }
+            // Remove remote export node if the tracker exists.
+            distribution_grid_tracker *remote_tracker = get_distribution_grid_tracker_for( old_target_dim_id );
+            if( remote_tracker != nullptr ) {
+                remote_tracker->remove_export_node( old_target_pos );
+            }
+            add_msg( m_info, _( "Power link severed." ) );
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+void iexamine::portal( player &p, const tripoint_bub_ms &examp )
+{
+    const tripoint_abs_ms abs_pos( bub_to_abs( examp ) );
+
+    portal_tile *pt = active_tiles::furn_at<portal_tile>( abs_pos );
+    if( pt == nullptr ) {
+        add_msg( m_info, _( "This portal doesn't appear to be active." ) );
+        return;
+    }
+
+    // Dynamic generation: first use generates the destination special.
+    if( !pt->linked && !pt->dynamic_special.is_null() && pt->dynamic_special.is_valid() ) {
+        if( !query_yn( _( "The portal shimmers.  Step through to an unknown destination?" ) ) ) {
+            return;
+        }
+        // Generate the dynamic special in the target dimension at a random overmap location.
+        const auto &tdim = pt->target_dim_id;
+        auto &omb = get_overmapbuffer( tdim );
+        // Pick an origin far enough from the player so the generated area doesn't overlap.
+        const tripoint_abs_omt gen_origin( rng( 50, 100 ), rng( 50, 100 ), 0 );
+        overmap &om = *omb.get_om_global( gen_origin ).om;
+        const tripoint_om_omt local_pos = omb.get_om_global( gen_origin ).local;
+        om.place_special_forced( pt->dynamic_special, local_pos, om_direction::type::north );
+        // The portal in the generated special sets back-link to this portal's abs_pos.
+        pt->target_pos = project_to<coords::ms>( gen_origin );
+        pt->linked = true;
+        add_msg( m_info, _( "The portal stabilizes." ) );
+    }
+
+    if( !pt->linked ) {
+        add_msg( m_info, _( "This portal has no configured destination." ) );
+        return;
+    }
+
+    // Bionic tap linking opportunity.
+    if( pt->allow_bionic_tap && p.has_bionic( bionic_id( "bio_portal_tap" ) ) ) {
+        if( !p.bio_portal_tap_linked &&
+            query_yn( _( "Link your Dimensional Portal Tap bionic to this portal?" ) ) ) {
+            p.bio_portal_tap_dim_id = pt->target_dim_id;
+            p.bio_portal_tap_pos = pt->target_pos;
+            p.bio_portal_tap_linked = true;
+            add_msg( m_good, _( "Bionic linked." ) );
+            return;
+        }
+    }
+
+    // Vehicle portal tap linking opportunity.
+    if( pt->allow_bionic_tap ) {
+        static const std::string flag_portal_tap( "POWER_DRAW_LINKED_PORTAL" );
+        const optional_vpart_position vp = get_map().veh_at( examp );
+        if( !vp ) {
+            // Also check if player is inside a nearby vehicle.
+            for( const tripoint_bub_ms &adj : get_map().points_in_radius( p.bub_pos(), 1 ) ) {
+                const optional_vpart_position vp2 = get_map().veh_at( adj );
+                if( vp2 ) {
+                    vehicle &veh = vp2->vehicle();
+                    for( int i = 0; i < veh.part_count(); ++i ) {
+                        vehicle_part &vpart = veh.part( i );
+                        if( !vpart.portal_tap_linked &&
+                            vpart.info().has_flag( flag_portal_tap ) &&
+                            query_yn( _( "Link vehicle's Dimensional Portal Tap to this portal?" ) ) ) {
+                            vpart.portal_tap_linked = true;
+                            vpart.portal_tap_dim_id = pt->target_dim_id;
+                            vpart.portal_tap_pos = pt->target_pos;
+                            add_msg( m_good, _( "Vehicle part linked." ) );
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if( pt->one_way ) {
+        add_msg( m_info, _( "The portal shimmers — it appears to be one-way." ) );
+    }
+
+    if( !query_yn( _( "Step through the portal?" ) ) ) {
+        return;
+    }
+
+    p.add_msg_if_player( m_good, _( "You step through the portal." ) );
+
+    // Resolve destination world_type.
+    auto wt_id = world_type_id( pt->target_dim_id.str() );
+    if( pt->target_dim_id.is_empty() ) {
+        wt_id = world_types::get_default();
+    }
+
+    const auto dest_sm = project_to<coords::sm>( pt->target_pos ) -
+                         tripoint_rel_sm( g_half_mapsize, g_half_mapsize, 0 );
+
+    g->travel_to_dimension( pt->target_dim_id, wt_id, std::nullopt, dest_sm );
+
+    p.setpos( pt->target_pos );
+}
+
+void iexamine::migo_nerve_cluster( player &p, const tripoint_bub_ms &examp )
+{
     if( query_yn( _( "This looks important.  Tear open nerve cluster?" ) ) ) {
+        auto &buffer = p.get_mapbuffer();
+        const auto pos = p.abs_pos() + ( examp - p.bub_pos() );
         p.mod_moves( -200 );
         add_msg( _( "You grab hold of a sinewy tendril and wrench it loose!" ) );
-        map_funcs::migo_nerve_cage_removal( here, examp, false );
-        here.furn_set( examp, furn_id( "f_alien_scar" ) );
+        map_funcs::migo_nerve_cage_removal( buffer, pos, false );
+        buffer.set_furn( pos, furn_id( "f_alien_scar" ) );
     }
 }
 
-void iexamine::cardreader_plutgen( player &p, const tripoint &examp )
+void iexamine::cardreader_plutgen( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     itype_id card_type = itype_id_military;
@@ -6351,6 +8584,189 @@ void iexamine::cardreader_plutgen( player &p, const tripoint &examp )
     }
 }
 
+void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
+{
+    map &here = get_map();
+    const furn_id furniture = here.furn( pos );
+    data_vars::data_set *vars = here.furn_vars( pos );
+    const tripoint_abs_ms abspos( bub_to_abs( pos ) );
+    auto grid = get_distribution_grid_tracker().grid_at( abspos );
+    int battery = grid.get_resource();
+    enum {
+        mc_start, mc_stop, mc_take, mc_upgrade
+    };
+
+    uilist menu;
+    menu.text = _( "Choose option:" );
+
+    if( vars->get( "ACTIVE", false ) ) {
+        if( vars->contains( "STARTTIME" ) &&
+            vars->get( "STARTTIME", 0 ) + vars->get( "COOKTIME", 0 ) > to_turn<int>( calendar::turn ) ) {
+            menu.addentry( mc_stop, true, 's', _( "Stop crafting" ) );
+        } else {
+            menu.addentry( mc_take, true, 't', _( "Remove Product" ) );
+        }
+    } else {
+        if( battery < vars->get( "CHARGE_START", 0 ) ) {
+            p.add_msg_if_player( _( "Batteries are low." ) );
+            return;
+        }
+        menu.addentry( mc_start, true, 's', _( "Start crafting " ) );
+    }
+
+    menu.query();
+    int choice = menu.ret;
+
+    if( choice < 0 ) {
+        return;
+    }
+
+    if( mc_stop == choice ) {
+        if( query_yn( _( "Really stop?" ) ) ) {
+            vars->erase( "RESULT" );
+            vars->erase( "ACTIVE" );
+            vars->erase( "STARTTIME" );
+            vars->erase( "COOKTIME" );
+            vars->erase( "BATCHCOUNT" );
+            vars->erase( "RECIPE" );
+        }
+        return;
+    }
+
+    if( mc_take == choice ) {
+
+        detached_ptr<item> dish = item::spawn( vars->get( "RESULT" ), calendar::turn,
+                                               vars->get( "BATCHCOUNT", 1 ) );
+
+        const std::string dish_name = dish->tname( dish->charges, false );
+        if( dish->made_of( LIQUID ) ) {
+            if( !p.check_eligible_containers_for_crafting( *recipe_id( vars->get( "RECIPE" ) ), 1 ) ) {
+                p.add_msg_if_player( m_info, _( "You don't have a suitable container to store your %s." ),
+                                     dish_name );
+                return;
+            }
+            liquid_handler::handle_all_liquid( std::move( dish ), PICKUP_RANGE );
+        } else {
+            p.i_add( std::move( dish ) );
+        }
+
+        grid.mod_resource( vars->get( "COOKTIME", 0 ) * vars->get( "CRAFTSPEEDMULT",
+                           1.0 ) / 6000 * vars->get( "CHARGE_PER_MIN", 0.0 ) + vars->get( "CHARGE_START", 0.0 ) );
+        vars->erase( "RESULT" );
+        vars->erase( "ACTIVE" );
+        vars->erase( "STARTTIME" );
+        vars->erase( "COOKTIME" );
+        vars->erase( "BATCHCOUNT" );
+        vars->erase( "RECIPE" );
+        p.add_msg_if_player( m_good, _( "You got the %s from the %s." ),
+                             dish_name, furniture->name() );
+
+        return;
+    }
+
+    if( mc_start == choice ) {
+        uilist dmenu;
+        dmenu.text = _( "Choose desired recipe:" );
+
+        std::vector<const recipe *> dishes;
+
+        inventory crafting_inv = g->u.crafting_inventory();
+
+        for( itype item : furniture->crafting_pseudo_item_types() ) {
+            crafting_inv.add_item( *item::spawn_temporary( item.get_id(), calendar::start_of_cataclysm ),
+                                   false );
+        }
+        crafting_inv.update_quality_cache();
+
+        int counter = 0;
+
+        for( const auto &r : g->u.get_learned_recipes() ) {
+            if( vars->get( "CATEGORYIDS", std::set<std::string>() ).contains( r->subcategory ) ||
+                vars->get( "RECIPEIDS", std::set<std::string>() ).contains( r->ident().str() ) ) {
+                dishes.push_back( r );
+                const bool can_make = r->deduped_requirements().can_make_with_inventory(
+                                          crafting_inv, r->get_component_filter() );
+                dmenu.addentry( counter++, can_make, -1, string_format( _( "%s (%1.f charges)" ), r->result_name(),
+                                r->time * vars->get( "CRAFTSPEEDMULT", 1.0 ) / 6000 * vars->get( "CHARGE_PER_MIN",
+                                        0.0 ) + vars->get( "CHARGE_START", 0.0 ) ) );
+            }
+        }
+
+        dmenu.query();
+
+        int choice = dmenu.ret;
+
+        if( choice < 0 ) {
+
+            if( choice == -1024 ) {
+                p.add_msg_if_player( m_warning,
+                                     _( "You don't know of anything you could craft with this." ) );
+            }
+
+            return;
+        } else {
+            const recipe *meal = dishes[choice];
+
+            uilist batchmenu;
+            batchmenu.text = _( "Choose batch count:" );
+            int counter = 0;
+
+            for( int i = 1; i < 51; i++ ) {
+                const bool can_make = meal->deduped_requirements().can_make_with_inventory(
+                                          crafting_inv, meal->get_component_filter(), i );
+                batchmenu.addentry( counter++, can_make, -1, string_format( _( "%s batches (%1.f charges)" ), i,
+                                    meal->batch_time( i, 1, 0 ) * vars->get( "CRAFTSPEEDMULT",
+                                            1.0 ) / 6000 * vars->get( "CHARGE_PER_MIN", 0.0 ) + vars->get( "CHARGE_START", 0.0 ) ) );
+            }
+
+            batchmenu.query();
+
+            int batchcount = batchmenu.ret;
+
+            if( batchcount < 0 ) {
+                return;
+            }
+            batchcount++;
+
+            // Seems to be divided by 100;
+            // See the CHARGE_PER_MIN calc being 6000 instead of 60
+            int mealtime = meal->batch_time( batchcount, 1, 0 ) * vars->get( "CRAFTSPEEDMULT", 1.0 ) / 100;
+            int all_charges = mealtime / 6000 * vars->get( "CHARGE_PER_MIN", 0.0 ) + vars->get( "CHARGE_START",
+                              0.0 );
+
+            if( battery < all_charges ) {
+
+                p.add_msg_if_player( m_warning,
+                                     _( "The %s needs %d charges to create this." ),
+                                     furniture->name(), all_charges );
+                return;
+            }
+
+            const auto filter = is_crafting_component;
+            const requirement_data *reqs =
+                meal->deduped_requirements().select_alternative( p, crafting_inv, filter, batchcount );
+            if( !reqs ) {
+                return;
+            }
+
+            for( const auto &component : reqs->get_components() ) {
+                p.consume_items( component, batchcount, filter );
+            }
+
+            vars->set( "ACTIVE", true );
+            vars->set( "RECIPE", meal->ident().str() );
+            vars->set( "RESULT", meal->result().str() );
+            vars->set( "STARTTIME", to_turn<int>( calendar::turn ) );
+            vars->set( "COOKTIME", mealtime );
+            vars->set( "BATCHCOUNT", meal->makes_amount() * batchcount );
+
+            p.add_msg_if_player( m_good, _( "The %s begins to hum." ), furniture->name() );
+
+            return;
+        }
+    }
+}
+
 /**
  * Given then name of one of the above functions, returns the matching function
  * pointer. If no match is found, defaults to iexamine::none but prints out a
@@ -6360,11 +8776,16 @@ void iexamine::cardreader_plutgen( player &p, const tripoint &examp )
  */
 iexamine_function iexamine_function_from_string( const std::string &function_name )
 {
+    if( function_name.rfind( "lua:", 0 ) == 0 ) {
+        return &iexamine::lua_examine;
+    }
+
     static const std::map<std::string, iexamine_function> function_map = {{
             { "none", &iexamine::none },
             { "deployed_furniture", &iexamine::deployed_furniture },
             { "cvdmachine", &iexamine::cvdmachine },
             { "nanofab", &iexamine::nanofab },
+            { "nanoforge", &iexamine::nanoforge },
             { "gaspump", &iexamine::gaspump },
             { "atm", &iexamine::atm },
             { "vending", &iexamine::vending },
@@ -6421,6 +8842,8 @@ iexamine_function iexamine_function_from_string( const std::string &function_nam
             { "water_source", &iexamine::water_source },
             { "clean_water_source", &iexamine::clean_water_source },
             { "liquid_source", &iexamine::liquid_source },
+            { "fluid_grid_fixture", &iexamine::fluid_grid_fixture },
+            { "lua_examine", &iexamine::lua_examine },
             { "reload_furniture", &iexamine::reload_furniture },
             { "use_furn_fake_item", &iexamine::use_furn_fake_item },
             { "curtains", &iexamine::curtains },
@@ -6439,13 +8862,18 @@ iexamine_function iexamine_function_from_string( const std::string &function_nam
             { "ledge", &iexamine::ledge },
             { "autodoc", &iexamine::autodoc },
             { "quern_examine", &iexamine::quern_examine },
+            { "cloning_vat_examine", &iexamine::cloning_vat_examine },
             { "smoker_options", &iexamine::smoker_options },
             { "open_safe", &iexamine::open_safe },
             { "workbench", &iexamine::workbench },
             { "dimensional_portal", &iexamine::dimensional_portal },
             { "check_power", &iexamine::check_power },
+            { "power_portal", &iexamine::power_portal },
+            { "portal", &iexamine::portal },
             { "migo_nerve_cluster", &iexamine::migo_nerve_cluster },
             { "cardreader_plutgen", &iexamine::cardreader_plutgen },
+            { "multicooker", &iexamine::multicooker },
+            { "enchanter", &iexamine::enchanter },
         }
     };
 

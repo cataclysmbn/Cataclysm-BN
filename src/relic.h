@@ -3,16 +3,16 @@
 #include <string>
 #include <vector>
 
-#include "json_source_location.h"
-#include "magic.h"
-#include "magic_enchantment.h"
+#include "coordinates.h"
+#include "utils/json_source_location.h"
+#include "magic/magic.h"
+#include "enchantments/enchantment.h"
 #include "translations.h"
 
 class Creature;
 class JsonIn;
 class JsonObject;
 class JsonOut;
-struct tripoint;
 
 enum class relic_recharge_type {
     /** Recharges slowly with time */
@@ -115,7 +115,7 @@ class relic
 
         std::string name() const;
         // returns number of charges that should be consumed
-        int activate( Creature &caster, const tripoint &target ) const;
+        int activate( Creature &caster, const tripoint_bub_ms &target ) const;
 
         void load( const JsonObject &jo );
 
@@ -126,6 +126,9 @@ class relic
         void add_active_effect( const fake_spell &sp );
         void add_recharge_scheme( const relic_recharge &r );
 
+        const std::vector<fake_spell> &get_spells() const {
+            return active_effects;
+        }
         const std::vector<enchantment> &get_enchantments() const {
             return passive_effects;
         }
@@ -134,6 +137,8 @@ class relic
         }
 
         void check() const;
+
+        void finalize();
 };
 
 namespace relic_funcs

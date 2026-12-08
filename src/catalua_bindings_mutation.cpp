@@ -3,8 +3,8 @@
 #include "catalua.h"
 // Thx Almantuxas
 #include "catalua_bindings_utils.h"
-#include "catalua_impl.h"
-#include "catalua_log.h"
+#include "catalua/catalua_impl.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 
@@ -85,6 +85,12 @@ void cata::detail::mod_mutation_branch( sol::state &lua )
         SET_MEMB_RO( mending_modifier );
         DOC( "Bonus HP multiplier. 1.0 doubles HP; -0.5 halves it." );
         SET_MEMB_RO( hp_modifier );
+        DOC( "Packmule multiplier. 2.0 doubles backpack/container volume; 0.5 halves it." );
+        SET_MEMB_RO( packmule_modifier );
+        DOC( "Crafting speed multiplier. 2.0 doubles crafting speed; 0.5 halves it." );
+        SET_MEMB_RO( crafting_speed_modifier );
+        DOC( "Construction speed multiplier. 2.0 doubles construction speed; 0.5 halves it." );
+        SET_MEMB_RO( construction_speed_modifier );
         DOC( "Secondary HP multiplier; stacks with the other one. 1.0 doubles HP; -0.5 halves it." );
         SET_MEMB_RO( hp_modifier_secondary );
         DOC( "Flat adjustment to HP." );
@@ -111,6 +117,7 @@ void cata::detail::mod_mutation_branch( sol::state &lua )
         SET_MEMB_RO( healthy_rate );
         SET_MEMB_RO( stealth_modifier );
         SET_MEMB_RO( night_vision_range );
+        SET_MEMB_RO( local_detail_sight );
         SET_MEMB_RO( temperature_speed_modifier );
         SET_MEMB_RO( metabolism_modifier );
         SET_MEMB_RO( thirst_modifier );
@@ -131,45 +138,87 @@ void cata::detail::mod_mutation_branch( sol::state &lua )
 
         // The string conversion function references this object's str_id.
         luna::set_fx( ut, sol::meta_function::to_string,
-        []( const UT_CLASS & id ) -> std::string {
-            return string_format( "%s[%s]", luna::detail::luna_traits<UT_CLASS>::name, id.id.c_str() );
-        } );
+        []( const UT_CLASS & id ) -> std::string { return string_format( "%s[%s]", luna::detail::luna_traits<UT_CLASS>::name, id.id.c_str() ); } );
 
         // Copy the return values so they can't be modified in-place.
         DOC( "Lists the primary mutation(s) needed to gain this mutation." );
-        luna::set_fx( ut, "prerequisites", []( const UT_CLASS & mut ) -> std::vector<trait_id> {
-            std::vector<trait_id> rv = mut.prereqs; return rv;
-        } );
+        luna::set_fx( ut, "prerequisites", []( const UT_CLASS & mut ) -> std::vector<trait_id> { std::vector<trait_id> rv = mut.prereqs; return rv; } );
         DOC( "Lists the secondary mutation(s) needed to gain this mutation." );
-        luna::set_fx( ut, "other_prerequisites", []( const UT_CLASS & mut ) -> std::vector<trait_id> {
-            std::vector<trait_id> rv = mut.prereqs2; return rv;
-        } );
+        luna::set_fx( ut, "other_prerequisites", []( const UT_CLASS & mut ) -> std::vector<trait_id> { std::vector<trait_id> rv = mut.prereqs2; return rv; } );
         DOC( "Lists the threshold mutation(s) required to gain this mutation." );
-        luna::set_fx( ut, "thresh_requirements", []( const UT_CLASS & mut ) -> std::vector<trait_id> {
-            std::vector<trait_id> rv = mut.threshreq; return rv;
-        } );
+        luna::set_fx( ut, "thresh_requirements", []( const UT_CLASS & mut ) -> std::vector<trait_id> { std::vector<trait_id> rv; for( auto cat : mut.category ) { rv.push_back( cat->threshold_muts[ mut.threshold_tier ] ); } return rv; } );
         DOC( "Lists the type(s) of this mutation. Mutations of a given type are mutually exclusive." );
-        luna::set_fx( ut, "mutation_types", []( const UT_CLASS & mut ) -> std::set<std::string> {
-            std::set<std::string> rv = mut.types; return rv;
-        } );
+        luna::set_fx( ut, "mutation_types", []( const UT_CLASS & mut ) -> std::set<std::string> { std::set<std::string> rv = mut.types; return rv; } );
         DOC( "Lists conflicting mutations." );
-        luna::set_fx( ut, "conflicts_with", []( const UT_CLASS & mut ) -> std::vector<trait_id> {
-            std::vector<trait_id> rv = mut.cancels; return rv;
-        } );
+        luna::set_fx( ut, "conflicts_with", []( const UT_CLASS & mut ) -> std::vector<trait_id> { std::vector<trait_id> rv = mut.cancels; return rv; } );
         DOC( "Lists mutations that replace (e.g. evolve from) this one." );
-        luna::set_fx( ut, "replaced_by", []( const UT_CLASS & mut ) -> std::vector<trait_id> {
-            std::vector<trait_id> rv = mut.replacements; return rv;
-        } );
-        luna::set_fx( ut, "addition_mutations", []( const UT_CLASS & mut ) -> std::vector<trait_id> {
-            std::vector<trait_id> rv = mut.additions; return rv;
-        } );
+        luna::set_fx( ut, "replaced_by", []( const UT_CLASS & mut ) -> std::vector<trait_id> { std::vector<trait_id> rv = mut.replacements; return rv; } );
+        luna::set_fx( ut, "addition_mutations", []( const UT_CLASS & mut ) -> std::vector<trait_id> { std::vector<trait_id> rv = mut.additions; return rv; } );
         DOC( "Lists the categories this mutation belongs to." );
-        luna::set_fx( ut, "categories", []( const UT_CLASS & mut ) -> std::vector<mutation_category_id> {
-            std::vector<mutation_category_id> rv = mut.category; return rv;
-        } );
+        luna::set_fx( ut, "categories", []( const UT_CLASS & mut ) -> std::vector<mutation_category_id> { std::vector<mutation_category_id> rv = mut.category; return rv; } );
         /* Would bind .flags to .trait_flags(), but json_trait_flag does not
          * seem to have definitions for comparison to itself.
          */
     }
 #undef UT_CLASS // #define UT_CLASS mutation_branch
+}
+
+
+void cata::detail::mod_mutation_category_trait( sol::state &lua )
+{
+#define UT_CLASS mutation_category_trait
+    {
+        /* NOTE: These changes are applied to the "MutationCategoryTraitRaw" Lua obj.
+         * Because mutation_category_trait was bound as an ID, the actual object is
+         * shoved into a 'Raw' binding.
+         * The following code makes that useful, while also stopping the
+         * related object from being messed with.
+         */
+        sol::usertype<UT_CLASS> ut =
+        luna::new_usertype<UT_CLASS>(
+            lua,
+            luna::no_bases,
+            luna::no_constructor
+        );
+
+        SET_MEMB_RO( id );
+        SET_FX_T( name, std::string() const );
+        SET_MEMB_RO( mutagen_message );
+        SET_MEMB_RO( iv_message );
+        SET_MEMB_RO( iv_sound_message );
+        SET_MEMB_RO( iv_sound_id );
+        SET_MEMB_RO( iv_sound_variant );
+        SET_MEMB_RO( iv_sleep_message );
+        SET_MEMB_RO( junkie_message );
+        SET_MEMB_RO( memorial_message_male );
+        SET_MEMB_RO( memorial_message_female );
+        DOC( "The traits that you gain when you break the thresholds for this category." );
+        SET_MEMB_RO( threshold_muts );
+        SET_MEMB_RO( mutagen_hunger );
+        SET_MEMB_RO( mutagen_thirst );
+        SET_MEMB_RO( mutagen_pain );
+        SET_MEMB_RO( mutagen_fatigue );
+        SET_MEMB_RO( mutagen_morale );
+        SET_MEMB_RO( iv_min_mutations );
+        SET_MEMB_RO( iv_additional_mutations );
+        SET_MEMB_RO( iv_additional_mutations_chance );
+        SET_MEMB_RO( iv_hunger );
+        SET_MEMB_RO( iv_thirst );
+        SET_MEMB_RO( iv_pain );
+        SET_MEMB_RO( iv_fatigue );
+        SET_MEMB_RO( iv_morale );
+        SET_MEMB_RO( iv_morale_max );
+        SET_MEMB_RO( iv_sound );
+        SET_MEMB_RO( iv_noise );
+        SET_MEMB_RO( iv_sleep );
+        SET_MEMB_RO( iv_sleep_dur );
+
+        DOC( "Returns a list of all mutations in this category." );
+        luna::set_fx( ut, "get_mutations", []( const UT_CLASS & mut )  -> std::vector<trait_id> { return mut.get_mutations();} );
+
+        // The string conversion function references this object's str_id.
+        luna::set_fx( ut, sol::meta_function::to_string,
+        []( const UT_CLASS & id ) -> std::string { return string_format( "%s[%s]", luna::detail::luna_traits<UT_CLASS>::name, id.id.c_str() ); } );
+    }
+#undef UT_CLASS
 }

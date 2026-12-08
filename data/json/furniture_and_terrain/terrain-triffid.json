@@ -89,7 +89,7 @@
     "symbol": ".",
     "color": "cyan",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "INDOORS", "FLAT", "ROAD" ],
+    "flags": [ "TRANSPARENT", "FLAMMABLE_HARD", "SUPPORTS_ROOF", "COLLAPSES", "FLAT", "ROAD" ],
     "bash": {
       "sound": "SMASH!",
       "ter_set": "t_dirt",
@@ -119,7 +119,7 @@
     "symbol": "#",
     "color": "brown",
     "move_cost": 2,
-    "flags": [ "SUPPORTS_ROOF", "WALL", "NO_SCENT" ],
+    "flags": [ "TRANSPARENT", "SUPPORTS_ROOF", "WALL", "NO_SCENT" ],
     "bash": {
       "str_min": 12,
       "str_max": 150,

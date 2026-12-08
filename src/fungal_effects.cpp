@@ -1,32 +1,34 @@
 #include "fungal_effects.h"
 
-#include <algorithm>
-#include <memory>
-#include <ostream>
-#include <string>
-
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "creature.h"
 #include "debug.h"
 #include "enums.h"
-#include "field_type.h"
 #include "game.h"
 #include "item.h"
-#include "item_stack.h"
-#include "map.h"
+#include "item/item_stack.h"
+#include "map/field_type.h"
+#include "map/map.h"
+#include "map/mapdata.h"
 #include "map_iterator.h"
-#include "mapdata.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vpart_position.h"
+
+#include <algorithm>
+#include <memory>
+#include <ostream>
+#include <string>
 
 #define dbg(x) DebugLogFL((x), DC::Game)
 
@@ -46,9 +48,7 @@ static const species_id FUNGUS( "FUNGUS" );
 static const trait_id trait_TAIL_CATTLE( "TAIL_CATTLE" );
 static const trait_id trait_THRESH_MYCUS( "THRESH_MYCUS" );
 
-static const std::string flag_DIGGABLE( "DIGGABLE" );
 static const std::string flag_FLAT( "FLAT" );
-static const std::string flag_INDOORS( "INDOORS" );
 static const std::string flag_SUPPORTS_ROOF( "SUPPORTS_ROOF" );
 static const std::string flag_FLAMMABLE( "FLAMMABLE" );
 static const std::string flag_FLOWER( "FLOWER" );
@@ -66,7 +66,7 @@ fungal_effects::fungal_effects( game &g, map &mp )
 {
 }
 
-void fungal_effects::fungalize( const tripoint &p, Creature *origin, double spore_chance )
+void fungal_effects::fungalize( const tripoint_bub_ms &p, Creature *origin, double spore_chance )
 {
     if( monster *const mon_ptr = g->critter_at<monster>( p ) ) {
         monster &critter = *mon_ptr;
@@ -79,9 +79,14 @@ void fungal_effects::fungalize( const tripoint &p, Creature *origin, double spor
             critter.add_effect( effect_stunned, rng( 1_turns, 3_turns ) );
             critter.apply_damage( origin, bodypart_id( "torso" ), rng( 25, 50 ) );
         }
-    } else if( gm.u.pos() == p && gm.u.get_effect_int( effect_fungus ) < 3 ) {
+    } else if( gm.u.bub_pos() == p && gm.u.get_effect_int( effect_fungus ) < 3 ) {
         // TODO: Make this accept NPCs when they understand fungals
         player &pl = gm.u;
+        // Keep spores out of an NBC sealed vehicle, like spore fields.
+        if( const auto vp = m.veh_at( p ); pl.in_vehicle && vp &&
+            vp->part_with_feature( VPFLAG_NOFIELDS, true ) ) {
+            return;
+        }
         ///\EFFECT_DEX increases chance of knocking fungal spores away with your TAIL_CATTLE
         ///\EFFECT_MELEE increases chance of knocking fungal sports away with your TAIL_CATTLE
         if( pl.has_trait( trait_TAIL_CATTLE ) &&
@@ -123,14 +128,14 @@ void fungal_effects::fungalize( const tripoint &p, Creature *origin, double spor
     }
 }
 
-void fungal_effects::create_spores( const tripoint &p, Creature *origin )
+void fungal_effects::create_spores( const tripoint_bub_ms &p, Creature *origin )
 {
-    for( const tripoint &tmp : get_map().points_in_radius( p, 1 ) ) {
+    for( const auto &tmp : get_map().points_in_radius( p, 1 ) ) {
         fungalize( tmp, origin, fungal_opt.spore_chance );
     }
 }
 
-void fungal_effects::marlossify( const tripoint &p )
+void fungal_effects::marlossify( const tripoint_bub_ms &p )
 {
     auto &terrain = m.ter( p ).obj();
     if( one_in( 25 ) && ( terrain.movecost != 0 && !m.has_furn( p ) )
@@ -147,18 +152,18 @@ void fungal_effects::marlossify( const tripoint &p )
     }
 }
 
-void fungal_effects::spread_fungus_one_tile( const tripoint &p, const int growth )
+void fungal_effects::spread_fungus_one_tile( const tripoint_bub_ms &p, const int growth )
 {
     bool converted = false;
     // Terrain conversion
-    if( m.has_flag_ter( flag_DIGGABLE, p ) ) {
+    if( m.ter( p )->is_diggable() ) {
         if( x_in_y( growth * 10, 100 ) ) {
             m.ter_set( p, t_fungus );
             converted = true;
         }
     } else if( fungal_opt.spread_on_flat_tiles_allowed &&
                m.has_flag( flag_FLAT, p ) ) {
-        if( m.has_flag( flag_INDOORS, p ) ) {
+        if( !m.is_outside( p ) ) {
             if( x_in_y( growth * 10, 500 ) ) {
                 m.ter_set( p, t_fungus_floor_in );
                 converted = true;
@@ -252,11 +257,11 @@ void fungal_effects::spread_fungus_one_tile( const tripoint &p, const int growth
     }
 }
 
-void fungal_effects::spread_fungus( const tripoint &p )
+void fungal_effects::spread_fungus( const tripoint_bub_ms &p )
 {
     int growth = 1;
     map &here = get_map();
-    for( const tripoint &tmp : here.points_in_radius( p, 1 ) ) {
+    for( const auto &tmp : here.points_in_radius( p, 1 ) ) {
         if( tmp == p ) {
             continue;
         }
@@ -272,7 +277,7 @@ void fungal_effects::spread_fungus( const tripoint &p )
         if( growth == 9 ) {
             return;
         }
-        for( const tripoint &dest : here.points_in_radius( p, 1 ) ) {
+        for( const auto &dest : here.points_in_radius( p, 1 ) ) {
             // One spread on average
             if( !m.has_flag( flag_FUNGUS, dest ) && one_in( 9 - growth ) ) {
                 //growth chance is 100 in X simplified

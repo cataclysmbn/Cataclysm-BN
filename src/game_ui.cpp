@@ -1,14 +1,14 @@
-#include <optional>
 #include "game_ui.h"
-#include "input.h"
-#include "point.h"
-#include "cursesdef.h"
 
 #if !defined(TILES)
 
 void reinitialize_framebuffer( const bool /*force_invalidate*/ )
 {
     return;
+}
+
+auto cache_window_pixels( const catacurses::window & ) -> void
+{
 }
 
 void to_map_font_dim_width( int & )
@@ -32,13 +32,6 @@ void from_map_font_dimension( int &, int & )
 void to_overmap_font_dimension( int &, int & )
 {
     return;
-}
-
-std::optional<point> input_context::get_coordinates_text( const catacurses::window & ) const
-{
-    // ncurses does not support mouse currently
-    // curses build always returns "no mouse"
-    return std::nullopt;
 }
 
 #endif

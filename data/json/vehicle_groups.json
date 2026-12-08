@@ -4,9 +4,12 @@
     "id": "city_vehicles",
     "vehicles": [
       [ "car", 2000 ],
+      [ "sedan", 2000 ],
       [ "car_anmlcmpt", 250 ],
       [ "car_hatch", 1000 ],
       [ "electric_car", 300 ],
+      [ "electric_sedan", 300 ],
+      [ "hydrogen_sedan", 75 ],
       [ "car_sports", 300 ],
       [ "car_sports_electric", 60 ],
       [ "suv", 800 ],
@@ -14,6 +17,7 @@
       [ "suv_electric", 120 ],
       [ "car_mini", 400 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "bicycle", 800 ],
       [ "bicycle_dirt", 200 ],
       [ "bicycle_plastic", 100 ],
@@ -31,14 +35,18 @@
       [ "policesuv", 250 ],
       [ "policesuv_k9", 5 ],
       [ "police_k9tpt", 1 ],
-      [ "truck_swat", 200 ],
+      [ "truck_swat", 100 ],
       [ "ambulance", 900 ],
       [ "fire_truck", 300 ],
       [ "fire_engine", 200 ],
+      [ "hazmat_truck", 100 ],
       [ "flatbed_truck", 640 ],
       [ "flatbed_truck_diesel", 160 ],
       [ "pickup", 640 ],
       [ "pickup_diesel", 160 ],
+      [ "pickup_technical", 40 ],
+      [ "pickup_technical_m1919", 20 ],
+      [ "pickup_technical_PKM", 20 ],
       [ "road_roller", 200 ],
       [ "autosweeper", 200 ],
       [ "hippie_van", 900 ],
@@ -50,20 +58,30 @@
       [ "bus", 500 ],
       [ "bus_tour", 50 ],
       [ "rv", 500 ],
+      [ "camper_van", 125 ],
       [ "limousine", 200 ],
       [ "lux_rv", 100 ],
       [ "meth_lab", 200 ],
       [ "armored_car", 200 ],
-      [ "apc", 100 ],
+      [ "apc", 50 ],
       [ "apc-gl", 50 ],
+      [ "aapc-mg", 25 ],
+      [ "aapc-gl", 25 ],
+      [ "ifv_m2_bradley", 50 ],
       [ "humvee", 150 ],
       [ "humvee_gl", 50 ],
+      [ "jltv", 150 ],
+      [ "jltv_gl", 50 ],
       [ "icecream_truck", 50 ],
       [ "food_truck", 50 ],
       [ "wienermobile", 5 ],
+      [ "blinkie_van", 5 ],
       [ "tatra_truck", 100 ],
       [ "4x4_car", 400 ],
       [ "whillys_mb", 100 ],
+      [ "tank_m1_abrams", 50 ],
+      [ "tank_m60_patton", 25 ],
+      [ "howitzer_m109", 25 ],
       [ "car_sports_atomic", 15 ],
       [ "bubble_car", 20 ]
     ]
@@ -75,39 +93,148 @@
       [ "canoe", 2000 ],
       [ "kayak", 1500 ],
       [ "kayak_racing", 500 ],
+      [ "kayak_motorized", 500 ],
       [ "DUKW", 250 ],
+      [ "jetski", 500 ],
       [ "raft", 2000 ],
       [ "wood_rowboat_double", 1500 ]
     ]
   },
   {
     "type": "vehicle_group",
+    "id": "lake_boats",
+    "//": "Various boats that might have been abandoned out on the open water.  ~25% small craft, 25% larger commercial boats, 25% police/military, and 25% novelty/replica craft, plus navigation buoys.",
+    "vehicles": [
+      [ "canoe", 75 ],
+      [ "kayak", 25 ],
+      [ "kayak_racing", 25 ],
+      [ "kayak_motorized", 25 ],
+      [ "wood_rowboat_double", 25 ],
+      [ "inflatable_boat", 25 ],
+      [ "jetski", 25 ],
+      [ "raft", 25 ],
+      [ "boat_motor_single", 175 ],
+      [ "scuba_boat", 25 ],
+      [ "fishing_boat", 25 ],
+      [ "barge_trailer", 50 ],
+      [ "boat_motor_smuggler", 10 ],
+      [ "boat_motor_police", 150 ],
+      [ "CG_patrol_boat", 75 ],
+      [ "CG_cutter", 25 ],
+      [ "sailboat", 100 ],
+      [ "carbon_catamaran", 10 ],
+      [ "pirate_ship", 25 ],
+      [ "DUKW", 75 ],
+      [ "floatplane_small", 25 ],
+      [ "hovercraft_motor_single", 25 ],
+      [ "CG_cutter_25mm", 25 ],
+      [ "buoy_navigation", 100 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "cove_boats",
+    "vehicles": [
+      [ "jetski", 100 ],
+      [ "raft", 100 ],
+      [ "boat_motor_single", 200 ],
+      [ "fishing_boat", 100 ],
+      [ "boat_motor_smuggler", 125 ],
+      [ "boat_motor_police", 125 ],
+      [ "CG_patrol_boat", 25 ],
+      [ "sailboat", 150 ],
+      [ "pirate_ship", 100 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "river_boats",
+    "//": "Various boats that might have been abandoned or lost in rivers.  ~50% rafts or kayaks, 40% boats or hovercraft, and 10% police/military/smuggler.",
+    "vehicles": [
+      [ "canoe", 195 ],
+      [ "kayak", 100 ],
+      [ "kayak_racing", 50 ],
+      [ "kayak_motorized", 25 ],
+      [ "wood_rowboat_double", 60 ],
+      [ "inflatable_boat", 100 ],
+      [ "floatplane_small", 15 ],
+      [ "jetski", 30 ],
+      [ "raft", 190 ],
+      [ "fishing_boat", 25 ],
+      [ "barge_trailer", 50 ],
+      [ "water_autosweeper", 50 ],
+      [ "boat_motor_single", 115 ],
+      [ "boat_motor_smuggler", 10 ],
+      [ "boat_motor_police", 30 ],
+      [ "CG_patrol_boat", 20 ],
+      [ "hovercraft_motor_single", 125 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "boats_medium",
+    "//": "Medium-size boats suitable for docks and marinas.",
+    "vehicles": [
+      [ "boat_motor_single", 500 ],
+      [ "fishing_boat", 150 ],
+      [ "scuba_boat", 100 ],
+      [ "boat_motor_police", 75 ],
+      [ "CG_patrol_boat", 25 ],
+      [ "boat_motor_smuggler", 25 ],
+      [ "DUKW", 75 ],
+      [ "hovercraft_motor_single", 50 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "boats_bandit",
+    "//": "Used at bandit island docks, excludes police boats and has higher odds of spawning smuggling boats.",
+    "vehicles": [
+      [ "boat_motor_single", 500 ],
+      [ "fishing_boat", 150 ],
+      [ "scuba_boat", 100 ],
+      [ "boat_motor_smuggler", 100 ],
+      [ "DUKW", 75 ],
+      [ "hovercraft_motor_single", 50 ],
+      [ "CG_patrol_boat", 25 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
     "id": "boats_narrow",
     "//": "1 tile wide boats for storage sheds",
-    "vehicles": [ [ "canoe", 2000 ], [ "kayak", 1500 ], [ "kayak_racing", 500 ] ]
+    "vehicles": [ [ "canoe", 2000 ], [ "kayak", 1500 ], [ "kayak_racing", 500 ], [ "kayak_motorized", 250 ], [ "jetski", 250 ] ]
   },
   {
     "type": "vehicle_group",
     "id": "city_pileup",
     "vehicles": [
       [ "car", 7000 ],
+      [ "sedan", 7000 ],
       [ "car_anmlcmpt", 600 ],
       [ "car_hatch", 3500 ],
       [ "electric_car", 800 ],
+      [ "electric_sedan", 800 ],
+      [ "hydrogen_sedan", 200 ],
       [ "car_sports", 500 ],
       [ "suv", 1000 ],
       [ "suv_electric", 300 ],
       [ "suv_electric", 150 ],
       [ "car_mini", 500 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "pickup", 1600 ],
       [ "pickup_diesel", 400 ],
       [ "flatbed_truck", 800 ],
       [ "flatbed_truck_diesel", 200 ],
+      [ "pickup_technical", 100 ],
+      [ "pickup_technical_m1919", 50 ],
+      [ "pickup_technical_PKM", 50 ],
       [ "cube_van", 500 ],
       [ "cube_van_cheap", 500 ],
       [ "hippie_van", 450 ],
       [ "hippie_van_electric", 50 ],
+      [ "camper_van", 50 ],
       [ "4x4_car", 400 ],
       [ "whillys_mb", 100 ]
     ]
@@ -122,18 +249,42 @@
     "id": "highway",
     "vehicles": [
       [ "car", 3000 ],
+      [ "sedan", 3000 ],
       [ "car_anmlcmpt", 250 ],
       [ "car_hatch", 1000 ],
       [ "electric_car", 300 ],
+      [ "electric_sedan", 300 ],
+      [ "hydrogen_sedan", 75 ],
       [ "car_sports", 1000 ],
       [ "car_sports_electric", 300 ],
       [ "pickup", 480 ],
       [ "pickup_diesel", 120 ],
       [ "flatbed_truck", 400 ],
       [ "flatbed_truck_diesel", 100 ],
+      [ "pickup_technical", 30 ],
+      [ "pickup_technical_m1919", 15 ],
+      [ "pickup_technical_PKM", 15 ],
       [ "semi_truck", 600 ],
+      [ "afs_gas_tanker", 125 ],
+      [ "afs_diesel_tanker", 125 ],
+      [ "afs_water_tanker", 125 ],
+      [ "afs_sewage_tanker", 100 ],
+      [ "afs_milk_tanker", 100 ],
+      [ "afs_beer_tanker", 100 ],
+      [ "afs_cooking_oil_tanker", 100 ],
+      [ "afs_fertilizer_tanker", 50 ],
+      [ "afs_superglue_tanker", 50 ],
+      [ "afs_ether_tanker", 50 ],
+      [ "afs_bleach_tanker", 50 ],
+      [ "afs_hydrogen_peroxide_tanker", 50 ],
+      [ "afs_formaldehyde_tanker", 50 ],
+      [ "afs_industrial_lubricant_tanker", 50 ],
+      [ "afs_plutonium_slurry_tanker", 50 ],
+      [ "afs_sulfuric_acid_tanker", 50 ],
       [ "humvee", 600 ],
       [ "humvee_gl", 150 ],
+      [ "jltv", 600 ],
+      [ "jltv_gl", 150 ],
       [ "military_cargo_truck", 300 ],
       [ "policecar", 400 ],
       [ "policecar_k9", 2 ],
@@ -141,18 +292,20 @@
       [ "policesuv_k9", 3 ],
       [ "police_k9tpt", 1 ],
       [ "car_fbi", 300 ],
-      [ "truck_swat", 200 ],
+      [ "truck_swat", 100 ],
       [ "hippie_van", 900 ],
       [ "hippie_van_electric", 100 ],
       [ "rara_x", 600 ],
-      [ "apc", 300 ],
+      [ "apc", 200 ],
       [ "apc-gl", 100 ],
       [ "aapc-mg", 100 ],
       [ "aapc-gl", 50 ],
+      [ "ifv_m2_bradley", 150 ],
       [ "schoolbus", 50 ],
       [ "bus", 350 ],
       [ "bus_tour", 25 ],
       [ "rv", 800 ],
+      [ "camper_van", 200 ],
       [ "limousine", 200 ],
       [ "lux_rv", 100 ],
       [ "surv_rv", 1 ],
@@ -162,9 +315,15 @@
       [ "surv_car", 2 ],
       [ "car_roadwarrior", 2 ],
       [ "wienermobile", 5 ],
+      [ "blinkie_van", 5 ],
       [ "tatra_truck", 300 ],
       [ "4x4_car", 300 ],
-      [ "whillys_mb", 100 ]
+      [ "whillys_mb", 100 ],
+      [ "tank_m1_abrams", 150 ],
+      [ "tank_m60_patton", 50 ],
+      [ "howitzer_m109", 75 ],
+      [ "tank_xm7_elec", 25 ],
+      [ "tractor_bandit", 5 ]
     ]
   },
   {
@@ -172,11 +331,15 @@
     "id": "suburban_home",
     "vehicles": [
       [ "car", 1000 ],
+      [ "sedan", 1000 ],
       [ "car_anmlcmpt", 150 ],
       [ "car_hatch", 500 ],
       [ "car_mini", 250 ],
       [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "beetle", 300 ],
+      [ "muscle_car", 300 ],
       [ "car_sports", 100 ],
       [ "car_sports_electric", 50 ],
       [ "car_racing_electric", 5 ],
@@ -203,11 +366,46 @@
   },
   {
     "type": "vehicle_group",
+    "id": "suburban_home_compact",
+    "//": "A more compact version of suburban_home. Do not add vehicles that are longer than 6 tiles.",
+    "vehicles": [
+      [ "car", 1000 ],
+      [ "sedan", 1000 ],
+      [ "car_anmlcmpt", 150 ],
+      [ "car_hatch", 500 ],
+      [ "car_mini", 250 ],
+      [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
+      [ "beetle", 300 ],
+      [ "muscle_car", 300 ],
+      [ "car_sports", 100 ],
+      [ "car_sports_electric", 50 ],
+      [ "car_racing_electric", 5 ],
+      [ "superbike", 50 ],
+      [ "motorcycle", 200 ],
+      [ "motorcycle_cross", 25 ],
+      [ "motorcycle_enduro", 50 ],
+      [ "motorcycle_sidecart", 100 ],
+      [ "scooter", 100 ],
+      [ "scooter_electric", 100 ],
+      [ "portable_generator", 50 ],
+      [ "bicycle", 200 ],
+      [ "bicycle_dirt", 150 ],
+      [ "bicycle_electric", 100 ],
+      [ "tricycle", 5 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
     "id": "dirtlot",
     "vehicles": [
       [ "quad_bike", 100 ],
       [ "pickup", 240 ],
       [ "pickup_diesel", 60 ],
+      [ "pickup_technical", 15 ],
+      [ "pickup_technical_m1919", 10 ],
+      [ "pickup_technical_PKM", 5 ],
       [ "bicycle_dirt", 100 ],
       [ "motorcycle_cross", 75 ],
       [ "motorcycle_enduro", 150 ]
@@ -220,15 +418,20 @@
       [ "military_cargo_truck", 100 ],
       [ "humvee", 100 ],
       [ "humvee_gl", 50 ],
+      [ "jltv", 100 ],
+      [ "jltv_gl", 50 ],
       [ "apc", 100 ],
       [ "apc-gl", 50 ],
       [ "aapc-mg", 50 ],
       [ "aapc-gl", 25 ],
+      [ "ifv_m2_bradley", 75 ],
       [ "rv", 200 ],
+      [ "camper_van", 50 ],
       [ "limousine", 100 ],
       [ "schoolbus", 200 ],
       [ "bus_tour", 50 ],
       [ "fire_truck", 200 ],
+      [ "hazmat_truck", 50 ],
       [ "policecar", 100 ],
       [ "policecar_k9", 1 ],
       [ "policesuv", 100 ],
@@ -237,15 +440,35 @@
       [ "quad_bike", 100 ],
       [ "truck_trailer", 500 ],
       [ "semi_truck", 500 ],
+      [ "afs_gas_tanker", 125 ],
+      [ "afs_diesel_tanker", 125 ],
+      [ "afs_water_tanker", 125 ],
+      [ "afs_sewage_tanker", 100 ],
+      [ "afs_milk_tanker", 100 ],
+      [ "afs_beer_tanker", 100 ],
+      [ "afs_cooking_oil_tanker", 100 ],
+      [ "afs_fertilizer_tanker", 50 ],
+      [ "afs_superglue_tanker", 50 ],
+      [ "afs_ether_tanker", 50 ],
+      [ "afs_bleach_tanker", 50 ],
+      [ "afs_hydrogen_peroxide_tanker", 50 ],
+      [ "afs_formaldehyde_tanker", 50 ],
+      [ "afs_industrial_lubricant_tanker", 50 ],
+      [ "afs_plutonium_slurry_tanker", 50 ],
+      [ "afs_sulfuric_acid_tanker", 50 ],
       [ "cube_van", 1000 ],
       [ "flatbed_truck", 800 ],
       [ "flatbed_truck_diesel", 200 ],
       [ "car_mini", 375 ],
       [ "beetle", 750 ],
+      [ "muscle_car", 750 ],
       [ "car", 1000 ],
+      [ "sedan", 1000 ],
       [ "car_anmlcmpt", 100 ],
       [ "car_hatch", 500 ],
       [ "electric_car", 600 ],
+      [ "electric_sedan", 600 ],
+      [ "hydrogen_sedan", 150 ],
       [ "hippie_van", 675 ],
       [ "hippie_van_electric", 75 ],
       [ "golf_cart", 300 ],
@@ -261,10 +484,16 @@
       [ "icecream_truck", 50 ],
       [ "food_truck", 20 ],
       [ "wienermobile", 5 ],
+      [ "blinkie_van", 5 ],
       [ "portable_generator", 50 ],
       [ "4x4_car", 175 ],
       [ "whillys_mb", 25 ],
-      [ "bubble_car", 50 ]
+      [ "bubble_car", 50 ],
+      [ "tank_m1_abrams", 75 ],
+      [ "tank_m60_patton", 10 ],
+      [ "tank_m60_patton_mothballed", 10 ],
+      [ "howitzer_m109", 50 ],
+      [ "tank_xm7_elec", 5 ]
     ]
   },
   {
@@ -272,6 +501,7 @@
     "type": "vehicle_group",
     "vehicles": [
       [ "car", 5 ],
+      [ "sedan", 5 ],
       [ "car_hatch", 2 ],
       [ "car_chassis", 20 ],
       [ "engine_crane", 40 ],
@@ -295,6 +525,8 @@
       [ "car_sports_atomic", 1 ],
       [ "car_racing_electric", 1 ],
       [ "electric_car", 14 ],
+      [ "electric_sedan", 14 ],
+      [ "hydrogen_sedan", 4 ],
       [ "engine_crane", 15 ],
       [ "hippie_van_electric", 5 ],
       [ "portable_generator", 10 ],
@@ -312,12 +544,33 @@
       [ "humvee", 500 ],
       [ "humvee_gl", 250 ],
       [ "humvee_tow", 125 ],
+      [ "jltv", 500 ],
+      [ "jltv_gl", 250 ],
+      [ "jltv_tow", 125 ],
+      [ "whillys_mb", 125 ],
       [ "apc", 500 ],
-      [ "apc-gl", 250 ],
+      [ "apc-gl", 500 ],
       [ "aapc-mg", 250 ],
-      [ "aapc-gl", 125 ],
-      [ "whillys_mb", 50 ]
+      [ "aapc-gl", 250 ],
+      [ "ifv_m2_bradley", 500 ],
+      [ "tank_m1_abrams", 500 ],
+      [ "tank_m60_patton", 100 ],
+      [ "tank_m60_patton_mothballed", 100 ],
+      [ "howitzer_m109", 250 ],
+      [ "tank_xm7_elec", 50 ],
+      [ "tank_xm_hover", 50 ],
+      [ "xapc_hover", 50 ]
     ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "experimental_military_vehicles",
+    "vehicles": [ [ "tank_xm7_elec", 50 ], [ "tank_xm_hover", 30 ], [ "xapc_hover", 40 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "hover_military_vehicles",
+    "vehicles": [ [ "tank_xm_hover", 30 ], [ "xapc_hover", 40 ] ]
   },
   {
     "type": "vehicle_group",
@@ -329,7 +582,13 @@
       [ "oldtractor", 250 ],
       [ "autotractor", 1000 ],
       [ "excavator", 500 ],
-      [ "helicopter_gyro", 100 ]
+      [ "helicopter_gyro", 100 ],
+      [ "plane_small_wood", 75 ],
+      [ "biplane_wood", 75 ],
+      [ "tractor_heavy_plow", 250 ],
+      [ "tractor_heavy_seed", 250 ],
+      [ "tractor_heavy_reaper", 250 ],
+      [ "tractor_bandit", 100 ]
     ]
   },
   {
@@ -345,7 +604,8 @@
       [ "pickup_diesel", 4 ],
       [ "road_roller", 80 ],
       [ "tatra_truck", 20 ],
-      [ "trencher", 40 ]
+      [ "trencher", 40 ],
+      [ "tractor_bandit", 50 ]
     ]
   },
   {
@@ -371,10 +631,31 @@
     "//": "Vehicles used by Hell's Raiders for scouting and assaults",
     "vehicles": [
       [ "pickup_technical", 150 ],
+      [ "pickup_technical_m1919", 50 ],
+      [ "pickup_technical_PKM", 50 ],
       [ "quad_bike", 150 ],
       [ "motorcycle", 300 ],
       [ "motorcycle_methcart", 50 ],
-      [ "whillys_mb", 10 ]
+      [ "whillys_mb", 10 ],
+      [ "tractor_bandit", 150 ]
+    ]
+  },
+  {
+    "id": "survivor_vehicles",
+    "type": "vehicle_group",
+    "//": "Various vehicles used by survivors for the surrounded vehicle map extra",
+    "vehicles": [
+      [ "military_cargo_truck", 40 ],
+      [ "armored_car", 50 ],
+      [ "humvee", 60 ],
+      [ "jltv", 40 ],
+      [ "whillys_mb", 80 ],
+      [ "pickup_technical", 100 ],
+      [ "pickup_technical_m1919", 25 ],
+      [ "pickup_technical_PKM", 25 ],
+      [ "tractor_bandit", 100 ],
+      [ "surv_rv", 75 ],
+      [ "surv_car", 180 ]
     ]
   },
   {
@@ -382,9 +663,12 @@
     "id": "junkyard_vehicles",
     "vehicles": [
       [ "car", 1500 ],
+      [ "sedan", 1500 ],
       [ "car_hatch", 750 ],
       [ "car_chassis", 2000 ],
       [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "car_sports", 400 ],
       [ "car_sports_electric", 100 ],
       [ "car_racing_electric", 5 ],
@@ -393,11 +677,18 @@
       [ "suv_electric", 120 ],
       [ "car_mini", 300 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "pickup", 480 ],
       [ "pickup_diesel", 120 ],
+      [ "pickup_technical", 30 ],
+      [ "pickup_technical_m1919", 15 ],
+      [ "pickup_technical_PKM", 15 ],
       [ "hippie_van", 700 ],
+      [ "camper_van", 140 ],
       [ "4x4_car", 400 ],
-      [ "whillys_mb", 100 ]
+      [ "whillys_mb", 100 ],
+      [ "tractor_bandit", 200 ],
+      [ "tank_m60_patton_mothballed", 300 ]
     ]
   },
   {
@@ -405,23 +696,31 @@
     "id": "dumpsite_vehicles",
     "vehicles": [
       [ "car", 1000 ],
+      [ "sedan", 1000 ],
       [ "car_hatch", 500 ],
       [ "car_chassis", 1200 ],
       [ "car_sports", 200 ],
       [ "suv", 400 ],
       [ "car_mini", 250 ],
       [ "rv", 250 ],
+      [ "camper_van", 50 ],
       [ "meth_lab", 50 ],
       [ "beetle", 400 ],
+      [ "muscle_car", 400 ],
       [ "schoolbus", 100 ],
       [ "flatbed_truck", 160 ],
       [ "flatbed_truck_diesel", 40 ],
       [ "cube_van_cheap", 400 ],
       [ "pickup", 400 ],
       [ "pickup_diesel", 100 ],
+      [ "pickup_technical", 25 ],
+      [ "pickup_technical_m1919", 15 ],
+      [ "pickup_technical_PKM", 10 ],
       [ "hippie_van", 350 ],
       [ "4x4_car", 400 ],
-      [ "whillys_mb", 100 ]
+      [ "whillys_mb", 100 ],
+      [ "tractor_bandit", 200 ],
+      [ "tank_m60_patton_mothballed", 300 ]
     ]
   },
   {
@@ -429,9 +728,12 @@
     "id": "campground_vehicles",
     "vehicles": [
       [ "car", 950 ],
+      [ "sedan", 950 ],
       [ "car_hatch", 475 ],
       [ "car_anmlcmpt", 150 ],
       [ "electric_car", 100 ],
+      [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "suv", 800 ],
       [ "suv_electric", 100 ],
       [ "suv_electric_rack", 100 ],
@@ -440,10 +742,15 @@
       [ "motorcycle_enduro", 150 ],
       [ "car_mini", 100 ],
       [ "beetle", 200 ],
+      [ "muscle_car", 200 ],
       [ "pickup", 560 ],
       [ "pickup_diesel", 140 ],
+      [ "pickup_technical", 35 ],
+      [ "pickup_technical_m1919", 20 ],
+      [ "pickup_technical_PKM", 15 ],
       [ "hippie_van", 720 ],
       [ "hippie_van_electric", 80 ],
+      [ "camper_van", 500 ],
       [ "4x4_car", 600 ],
       [ "whillys_mb", 200 ]
     ]
@@ -453,14 +760,20 @@
     "id": "forgotten_vehicles",
     "vehicles": [
       [ "car", 1000 ],
+      [ "sedan", 1000 ],
       [ "car_hatch", 500 ],
       [ "car_anmlcmpt", 100 ],
       [ "suv", 400 ],
       [ "rv", 200 ],
+      [ "camper_van", 50 ],
+      [ "tractor_bandit", 250 ],
       [ "car_sports", 300 ],
       [ "cube_van_cheap", 200 ],
       [ "pickup", 400 ],
       [ "pickup_diesel", 100 ],
+      [ "pickup_technical", 25 ],
+      [ "pickup_technical_m1919", 15 ],
+      [ "pickup_technical_PKM", 10 ],
       [ "hippie_van", 300 ]
     ]
   },
@@ -472,12 +785,17 @@
       [ "cube_van", 1000 ],
       [ "car_mini", 375 ],
       [ "beetle", 750 ],
+      [ "muscle_car", 750 ],
       [ "car", 1000 ],
+      [ "sedan", 1000 ],
       [ "car_hatch", 500 ],
       [ "car_anmlcmpt", 150 ],
       [ "electric_car", 600 ],
+      [ "electric_sedan", 600 ],
+      [ "hydrogen_sedan", 150 ],
       [ "hippie_van", 675 ],
       [ "hippie_van_electric", 75 ],
+      [ "camper_van", 150 ],
       [ "motorcycle", 500 ],
       [ "superbike", 50 ],
       [ "motorcycle_sidecart", 300 ]
@@ -533,6 +851,43 @@
       [ "Medevac2", 200 ],
       [ "Medevac2_Wreck", 200 ]
     ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "runway",
+    "//": "Lower chance of wrecked helis, include planes and other aircraft",
+    "vehicles": [
+      [ "plane_small", 400 ],
+      [ "plane_small_wood", 75 ],
+      [ "biplane_wood", 75 ],
+      [ "plane_f35_lightning", 25 ],
+      [ "plane_av8_harrier", 5 ],
+      [ "plane_adfx02", 1 ],
+      [ "2seater2", 100 ],
+      [ "SmallFlier1", 300 ],
+      [ "2seater2_Wreck", 100 ],
+      [ "SmallFlier3_Wreck", 50 ],
+      [ "SmallFlier2", 300 ],
+      [ "Medevac1", 100 ],
+      [ "Smallflier1_Wreck", 100 ],
+      [ "SmallFlier2_Wreck", 100 ],
+      [ "Medevac1_Wreck", 50 ],
+      [ "SmallFlier3", 300 ],
+      [ "Medevac2", 150 ],
+      [ "Medevac2_Wreck", 100 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "runway_large",
+    "//": "Larger planes or blimps that might not fit in normal spawns",
+    "vehicles": [ [ "passenger_plane", 500 ], [ "cargo_plane", 500 ], [ "blimp", 500 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "runway_fuel",
+    "//": "Tankers for refueling planes, blimps, helis, and other vehicles at civilian locations",
+    "vehicles": [ [ "afs_avgas_tanker", 500 ], [ "afs_diesel_tanker", 100 ], [ "afs_gas_tanker", 100 ] ]
   },
   {
     "type": "vehicle_group",
@@ -598,8 +953,11 @@
     "//": "for cs_car_showroom",
     "vehicles": [
       [ "electric_car", 100 ],
+      [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "suv_electric", 70 ],
       [ "rara_x", 40 ],
+      [ "motorcycle_plane", 20 ],
       [ "car_sports", 30 ],
       [ "car_sports_electric", 20 ],
       [ "car_sports_atomic", 5 ]
@@ -656,12 +1014,16 @@
     "//": "for cs_car_dealership",
     "vehicles": [
       [ "car", 2000 ],
+      [ "sedan", 2000 ],
       [ "car_hatch", 1000 ],
       [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
       [ "car_mini", 400 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "motorcycle", 200 ],
       [ "motorcycle_sidecart", 100 ],
       [ "scooter", 200 ],
@@ -692,7 +1054,9 @@
       [ "car_sports_electric", 100 ],
       [ "car_mini", 375 ],
       [ "beetle", 750 ],
+      [ "muscle_car", 750 ],
       [ "car", 1500 ],
+      [ "sedan", 1500 ],
       [ "car_hatch", 750 ],
       [ "suv", 800 ],
       [ "suv_electric", 100 ],
@@ -701,8 +1065,11 @@
       [ "pickup_diesel", 10 ],
       [ "car_anmlcmpt", 150 ],
       [ "electric_car", 600 ],
+      [ "electric_sedan", 600 ],
+      [ "hydrogen_sedan", 150 ],
       [ "hippie_van", 675 ],
       [ "hippie_van_electric", 75 ],
+      [ "camper_van", 150 ],
       [ "motorcycle", 500 ],
       [ "motorcycle_enduro", 50 ],
       [ "superbike", 50 ],
@@ -718,16 +1085,30 @@
   },
   {
     "type": "vehicle_group",
+    "id": "trains_mine_shaft",
+    "vehicles": [ [ "motorized_draisine_6seats", 100 ], [ "motorized_draisine_2seats", 400 ], [ "coal_hopper", 600 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "trains_lab_entrance",
+    "vehicles": [ [ "motorized_draisine_6seats", 250 ], [ "electric_tram", 750 ] ]
+  },
+  {
+    "type": "vehicle_group",
     "id": "oa_vg_wreck",
     "//": "for ws_regional_dump",
     "vehicles": [
       [ "car", 1000 ],
+      [ "sedan", 1000 ],
       [ "car_hatch", 500 ],
       [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
       [ "car_mini", 400 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "motorcycle", 200 ],
       [ "motorcycle_sidecart", 100 ],
       [ "scooter", 200 ],
@@ -753,7 +1134,9 @@
       [ "tractor_reaper", 800 ],
       [ "tractor_plow", 800 ],
       [ "cube_van", 800 ],
-      [ "car_mini", 800 ]
+      [ "car_mini", 800 ],
+      [ "tank_m60_patton", 200 ],
+      [ "tank_m60_patton_mothballed", 600 ]
     ]
   },
   {
@@ -761,12 +1144,16 @@
     "id": "oa_vg_ts_vehicles",
     "vehicles": [
       [ "car", 2000 ],
+      [ "sedan", 2000 ],
       [ "car_hatch", 1000 ],
       [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
       [ "car_mini", 400 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "motorcycle", 200 ],
       [ "motorcycle_cross", 50 ],
       [ "motorcycle_enduro", 50 ],
@@ -789,8 +1176,11 @@
     "type": "vehicle_group",
     "vehicles": [
       [ "car", 2000 ],
+      [ "sedan", 2000 ],
       [ "car_hatch", 1000 ],
       [ "electric_car", 400 ],
+      [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "car_mini", 250 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
@@ -803,7 +1193,8 @@
       [ "pickup_diesel", 200 ],
       [ "policecar", 400 ],
       [ "ambulance", 300 ],
-      [ "fire_truck", 150 ]
+      [ "fire_truck", 150 ],
+      [ "hazmat_truck", 50 ]
     ]
   },
   {
@@ -811,13 +1202,17 @@
     "id": "dealership",
     "vehicles": [
       [ "car", 500 ],
+      [ "sedan", 500 ],
       [ "electric_car", 100 ],
+      [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "car_sports", 300 ],
       [ "car_sports_electric", 300 ],
       [ "suv", 500 ],
       [ "suv_electric", 500 ],
       [ "car_mini", 500 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "motorcycle", 200 ],
       [ "superbike", 200 ],
       [ "motorcycle_sidecart", 100 ],
@@ -833,7 +1228,7 @@
   {
     "type": "vehicle_group",
     "id": "speedway_rv",
-    "vehicles": [ [ "lux_rv", 300 ], [ "rv", 700 ] ]
+    "vehicles": [ [ "lux_rv", 300 ], [ "rv", 675 ], [ "surv_rv", 25 ] ]
   },
   {
     "type": "vehicle_group",
@@ -845,19 +1240,24 @@
     "id": "speedway_car_truck",
     "vehicles": [
       [ "car", 500 ],
+      [ "sedan", 500 ],
       [ "electric_car", 100 ],
+      [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "car_sports", 300 ],
       [ "car_sports_electric", 300 ],
       [ "suv", 500 ],
       [ "suv_electric", 500 ],
       [ "car_mini", 500 ],
       [ "beetle", 500 ],
+      [ "muscle_car", 500 ],
       [ "motorcycle", 200 ],
       [ "superbike", 200 ],
       [ "pickup", 640 ],
       [ "pickup_diesel", 160 ],
       [ "hippie_van", 180 ],
-      [ "hippie_van_electric", 200 ]
+      [ "hippie_van_electric", 200 ],
+      [ "camper_van", 50 ]
     ]
   },
   {
@@ -873,16 +1273,111 @@
   {
     "id": "museum_vehicles",
     "type": "vehicle_group",
-    "vehicles": [ [ "cannon_3in", 50 ], [ "gatling_carriage", 50 ] ]
+    "vehicles": [ [ "cannon_3in", 50 ], [ "gatling_carriage", 25 ], [ "ballista_mount", 25 ] ]
   },
   {
     "id": "military_display_vehicles",
     "type": "vehicle_group",
-    "vehicles": [ [ "whillys_mb_display", 75 ], [ "cannon_3in", 20 ], [ "gatling_carriage", 5 ] ]
+    "vehicles": [ [ "whillys_mb_display", 75 ], [ "cannon_3in", 20 ], [ "gatling_carriage", 5 ], [ "tank_m60_patton_mothballed", 100 ] ]
   },
   {
     "type": "vehicle_group",
     "id": "os_work_vehicles",
     "vehicles": [ [ "wheelbarrow", 60 ], [ "portable_generator", 40 ], [ "oa_work_light", 50 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "tankmod_garage_restoration",
+    "vehicles": [
+      [ "military_cargo_truck", 10 ],
+      [ "humvee", 15 ],
+      [ "whillys_mb", 10 ],
+      [ "whillys_mb_display", 15 ],
+      [ "tank_m60_patton", 25 ],
+      [ "tank_m60_patton_mothballed", 25 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "crashed_aircraft",
+    "vehicles": [ [ "plane_f35_lightning_wreckage", 150 ], [ "plane_f15e_eagle_wreckage", 100 ], [ "plane_av8_harrier_wreckage", 80 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "aircraft_carrier_flight_deck",
+    "vehicles": [
+      [ "plane_f35_lightning", 25 ],
+      [ "plane_av8_harrier", 10 ],
+      [ "helicopter_apache_1a", 5 ],
+      [ "helicopter_apache_1b", 10 ],
+      [ "helicopter_apache_1c", 10 ],
+      [ "helicopter_osprey_2c", 15 ],
+      [ "helicopter_osprey_2b", 10 ],
+      [ "Medevac1", 3 ],
+      [ "Medevac1_Wreck", 2 ],
+      [ "Medevac2", 3 ],
+      [ "Medevac2_Wreck", 2 ],
+      [ "helicopter_atomic", 2 ],
+      [ "helicopter_atomic_wreck", 3 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "airfield_hangar",
+    "vehicles": [ [ "plane_f35_lightning", 50 ], [ "plane_f15e_eagle", 75 ], [ "plane_adfx02", 15 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "fire_station_vehicles",
+    "vehicles": [ [ "fire_truck", 300 ], [ "fire_engine", 200 ], [ "hazmat_truck", 100 ] ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "hws_vehicles",
+    "vehicles": [ [ "military_cargo_truck", 500 ], [ "hazmat_truck", 500 ] ]
+  },
+  {
+    "id": "roof_small_aircraft",
+    "type": "vehicle_group",
+    "//": "50% planes, 50% helis, limited to within a 12x12 footprint",
+    "vehicles": [
+      [ "plane_small", 240 ],
+      [ "motorcycle_plane", 10 ],
+      [ "plane_small_wood", 125 ],
+      [ "biplane_wood", 125 ],
+      [ "helicopter_gyro", 100 ],
+      [ "SmallFlier1", 40 ],
+      [ "SmallFlier2", 30 ],
+      [ "SmallFlier3", 30 ],
+      [ "Smallflier1_Wreck", 40 ],
+      [ "SmallFlier2_Wreck", 30 ],
+      [ "SmallFlier3_Wreck", 30 ],
+      [ "2seater2", 50 ],
+      [ "2seater2_Wreck", 50 ],
+      [ "Medevac1", 25 ],
+      [ "Medevac2", 25 ],
+      [ "Medevac1_Wreck", 25 ],
+      [ "Medevac2_Wreck", 25 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "airport_hangar_aircraft_group",
+    "//": "WARNING: These are massive and designed for the commercial airports special 6 OMT spawn hanger",
+    "vehicles": [ [ "commercial_airliner", 5 ], [ "minijet", 30 ], [ "commercial_airliner_cargo", 20 ] ]
+  },
+  {
+    "id": "bandit_helis",
+    "type": "vehicle_group",
+    "//": "small helis excluding medevac, chance of stolen military helis",
+    "vehicles": [
+      [ "SmallFlier1", 200 ],
+      [ "SmallFlier2", 200 ],
+      [ "SmallFlier3", 200 ],
+      [ "2seater2", 200 ],
+      [ "helicopter_gyro", 100 ],
+      [ "helicopter_apache_1a", 50 ],
+      [ "helicopter_blackhawk_3a", 50 ]
+    ]
   }
 ]

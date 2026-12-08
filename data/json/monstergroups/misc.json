@@ -6,6 +6,18 @@
     "default": "mon_null"
   },
   {
+    "name": "GROUP_RATTLESNAKE",
+    "type": "monstergroup",
+    "monsters": [ { "monster": "mon_rattlesnake", "weight": 19 }, { "monster": "mon_rattlesnake_giant", "weight": 1 } ],
+    "//": "Normally for the time until mutants start spawning we take the growth time of a mutant baby with default evolution rates. But because rattlesnakes follow the mutation logic of invertebrates, we assume there were some mildly oversized variations at the start of the Cataclysm already."
+  },
+  {
+    "name": "GROUP_MUTAFROGS_FOREST",
+    "type": "monstergroup",
+    "default": "mon_frog_giant",
+    "monsters": [ { "monster": "mon_frog_giant", "weight": 40, "pack_size": [ 1, 3 ] } ]
+  },
+  {
     "type": "monstergroup",
     "name": "GROUP_BLACK_ROAD",
     "default": "mon_zombie",
@@ -51,15 +63,6 @@
   },
   {
     "type": "monstergroup",
-    "name": "GROUP_CHUD",
-    "default": "mon_chud",
-    "monsters": [
-      { "monster": "mon_one_eye", "freq": 90, "cost_multiplier": 0 },
-      { "monster": "mon_crawler", "freq": 35, "cost_multiplier": 0 }
-    ]
-  },
-  {
-    "type": "monstergroup",
     "name": "GROUP_DOMESTIC",
     "default": "mon_dog",
     "is_animal": true,
@@ -101,7 +104,9 @@
     "default": "mon_null",
     "is_animal": true,
     "monsters": [
+      { "monster": "mon_bat_pup", "freq": 1, "cost_multiplier": 1 },
       { "monster": "mon_bat", "freq": 10, "cost_multiplier": 1 },
+      { "monster": "mon_bat_vampire", "freq": 10, "cost_multiplier": 1 },
       { "monster": "mon_bobcat", "freq": 10, "cost_multiplier": 1 },
       { "monster": "mon_chicken", "freq": 10, "cost_multiplier": 1 },
       { "monster": "mon_chipmunk", "freq": 10, "cost_multiplier": 1 },
@@ -181,6 +186,27 @@
         "pack_size": [ 6, 12 ],
         "conditions": [ "DAWN", "DUSK", "NIGHT", "SPRING", "SUMMER", "AUTUMN" ]
       },
+      {
+        "monster": "mon_bat_pup",
+        "freq": 1,
+        "cost_multiplier": 0,
+        "pack_size": [ 1, 6 ],
+        "conditions": [ "DAWN", "DUSK", "NIGHT", "SPRING", "SUMMER", "AUTUMN" ]
+      },
+      {
+        "monster": "mon_bat_vampire",
+        "freq": 20,
+        "cost_multiplier": 0,
+        "pack_size": [ 6, 12 ],
+        "conditions": [ "DAWN", "DUSK", "NIGHT", "SPRING", "SUMMER", "AUTUMN" ]
+      },
+      {
+        "monster": "mon_bat_vampire_mutant",
+        "freq": 10,
+        "cost_multiplier": 15,
+        "pack_size": [ 1, 3 ],
+        "conditions": [ "NIGHT", "SPRING", "SUMMER", "AUTUMN" ]
+      },
       { "monster": "mon_spider_widow_giant", "freq": 30, "cost_multiplier": 1, "pack_size": [ 2, 4 ] },
       { "monster": "mon_giant_cockroach", "freq": 50, "cost_multiplier": 1, "pack_size": [ 3, 6 ] },
       { "monster": "mon_black_rat", "freq": 30, "cost_multiplier": 1, "pack_size": [ 4, 8 ] },
@@ -193,16 +219,81 @@
   },
   {
     "type": "monstergroup",
+    "name": "GROUP_UNDERWATER_PEST",
+    "default": "mon_zombie_swimmer",
+    "monsters": [
+      { "monster": "mon_zombie_swimmer", "freq": 50, "cost_multiplier": 0, "pack_size": [ 2, 5 ] },
+      { "monster": "mon_sewer_fish", "freq": 50, "cost_multiplier": 0, "pack_size": [ 1, 3 ] },
+      { "monster": "mon_sewer_snake", "freq": 50, "cost_multiplier": 0, "pack_size": [ 1, 3 ] },
+      { "monster": "mon_gator", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_zhark", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_mutant_carp", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_mutant_salmon", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_blob_carpet", "freq": 50, "cost_multiplier": 0, "pack_size": [ 2, 5 ] },
+      { "monster": "mon_giant_crayfish", "freq": 50, "cost_multiplier": 0, "pack_size": [ 1, 2 ] },
+      { "monster": "mon_razorclaw", "freq": 50, "cost_multiplier": 0, "pack_size": [ 1, 2 ] }
+    ]
+  },
+  {
+    "type": "monstergroup",
     "name": "GROUP_SEWER",
     "default": "mon_sewer_rat",
-    "is_animal": true,
     "monsters": [
-      { "monster": "mon_sewer_fish", "freq": 300, "cost_multiplier": 0, "pack_size": [ 2, 6 ] },
-      { "monster": "mon_sewer_snake", "freq": 240, "cost_multiplier": 0 },
-      { "monster": "mon_sewer_rat", "freq": 100, "cost_multiplier": 0, "pack_size": [ 3, 12 ] },
+      { "monster": "mon_zombie_crawler", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_zombie_survivor", "freq": 10, "cost_multiplier": 2, "pack_size": [ 1, 2 ] },
+      { "monster": "mon_zombie_survivor_elite", "freq": 5, "cost_multiplier": 3, "pack_size": [ 1, 2 ] },
+      { "monster": "mon_raccoon", "freq": 50, "cost_multiplier": 0, "pack_size": [ 2, 3 ] },
+      { "monster": "mon_fly", "freq": 55, "cost_multiplier": 0, "pack_size": [ 2, 4 ] },
+      { "monster": "mon_giant_cockroach", "freq": 25, "cost_multiplier": 2, "pack_size": [ 2, 3 ] },
+      { "monster": "mon_spider_web", "freq": 40, "cost_multiplier": 0 },
+      { "monster": "mon_centipede_small", "freq": 25, "cost_multiplier": 0 },
+      { "monster": "mon_centipede_giant", "freq": 15, "cost_multiplier": 2 },
+      { "monster": "mon_slug_giant", "freq": 45, "cost_multiplier": 0 },
+      { "monster": "mon_sludge_crawler", "freq": 25, "cost_multiplier": 3 },
+      { "monster": "mon_sewer_fish", "freq": 150, "cost_multiplier": 0, "pack_size": [ 2, 6 ] },
+      { "monster": "mon_sewer_snake", "freq": 160, "cost_multiplier": 0 },
+      { "monster": "mon_sewer_rat", "freq": 200, "cost_multiplier": 0, "pack_size": [ 3, 12 ] },
       { "monster": "mon_albino_penguin", "freq": 10, "cost_multiplier": 5, "pack_size": [ 3, 9 ] },
       { "monster": "mon_gator", "freq": 40, "cost_multiplier": 2, "pack_size": [ 1, 2 ] },
-      { "monster": "mon_nakedmolerat_giant", "freq": 25, "cost_multiplier": 3 }
+      { "monster": "mon_nakedmolerat_giant", "freq": 25, "cost_multiplier": 3 },
+      { "monster": "mon_chud", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_one_eye", "freq": 10, "cost_multiplier": 0 },
+      { "monster": "mon_twisted_body", "freq": 5, "cost_multiplier": 0 },
+      { "monster": "mon_crawler", "freq": 5, "cost_multiplier": 0 }
+    ]
+  },
+  {
+    "type": "monstergroup",
+    "name": "GROUP_SUBWAY",
+    "default": "mon_chud",
+    "monsters": [
+      { "monster": "mon_zombie", "freq": 80, "cost_multiplier": 0, "pack_size": [ 1, 6 ] },
+      { "monster": "mon_zombie_survivor", "freq": 10, "cost_multiplier": 2, "pack_size": [ 1, 2 ] },
+      { "monster": "mon_zombie_survivor_elite", "freq": 5, "cost_multiplier": 3, "pack_size": [ 1, 2 ] },
+      { "monster": "mon_zombie_wretched", "freq": 15, "cost_multiplier": 0 },
+      { "monster": "mon_zombie_shady", "freq": 45, "cost_multiplier": 3 },
+      { "monster": "mon_zombie_technician", "freq": 25, "cost_multiplier": 2 },
+      { "monster": "mon_zombie_static", "freq": 10, "cost_multiplier": 0 },
+      { "monster": "mon_zombie_hazmat", "freq": 15, "cost_multiplier": 0 },
+      { "monster": "mon_sewer_rat", "freq": 125, "cost_multiplier": 0, "pack_size": [ 2, 8 ] },
+      { "monster": "mon_sewer_snake", "freq": 100, "cost_multiplier": 0 },
+      { "monster": "mon_nakedmolerat_giant", "freq": 25, "cost_multiplier": 3 },
+      { "monster": "mon_one_eye", "freq": 100, "cost_multiplier": 0 },
+      { "monster": "mon_chud", "freq": 125, "cost_multiplier": 0, "pack_size": [ 2, 4 ] },
+      { "monster": "mon_crawler", "freq": 50, "cost_multiplier": 0 },
+      { "monster": "mon_twisted_body", "freq": 25, "cost_multiplier": 0 },
+      { "monster": "mon_fly", "freq": 25, "cost_multiplier": 0, "pack_size": [ 2, 4 ] },
+      { "monster": "mon_giant_cockroach", "freq": 25, "cost_multiplier": 0, "pack_size": [ 2, 3 ] },
+      { "monster": "mon_spider_web", "freq": 25, "cost_multiplier": 0 },
+      { "monster": "mon_spider_trapdoor_giant", "freq": 25, "cost_multiplier": 0 },
+      { "monster": "mon_centipede_small", "freq": 25, "cost_multiplier": 0 },
+      { "monster": "mon_centipede_giant", "freq": 15, "cost_multiplier": 0 },
+      { "monster": "mon_slug_giant", "freq": 10, "cost_multiplier": 0 },
+      { "monster": "mon_sludge_crawler", "freq": 5, "cost_multiplier": 3 },
+      { "monster": "mon_albino_penguin", "freq": 25, "cost_multiplier": 5, "pack_size": [ 3, 9 ] },
+      { "monster": "mon_blank", "freq": 25, "cost_multiplier": 2, "pack_size": [ 1, 4 ] },
+      { "monster": "mon_mutant_experimental", "freq": 20, "cost_multiplier": 2, "pack_size": [ 1, 3 ] },
+      { "monster": "mon_hunting_horror", "freq": 20, "cost_multiplier": 3, "pack_size": [ 1, 3 ] }
     ]
   },
   {
@@ -281,6 +372,16 @@
       { "monster": "mon_feral_prepper", "starts": 500, "freq": 4, "cost_multiplier": 2 },
       { "monster": "mon_feral_militia", "starts": 500, "freq": 1, "cost_multiplier": 2 },
       { "monster": "mon_feral_jackboot", "starts": 500, "freq": 2, "cost_multiplier": 5 }
+    ]
+  },
+  {
+    "type": "monstergroup",
+    "name": "GROUP_ROBOT_MX_MILITARY",
+    "default": "mon_secubot",
+    "monsters": [
+      { "monster": "mon_secubot", "freq": 150, "cost_multiplier": 0 },
+      { "monster": "mon_talon_m249", "freq": 100, "cost_multiplier": 0 },
+      { "monster": "mon_talon_m2hb", "freq": 25, "cost_multiplier": 0 }
     ]
   }
 ]

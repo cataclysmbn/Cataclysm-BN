@@ -8,17 +8,28 @@
 *.tmp
 *.zip
 /WinDepend/
+/android/app/jni/sdl3
 /bindist/
 build.*
 build
+!build.yml
 !build-scripts
 !build-data
+build-data/gettext
+build-data/mesa
+build-data/mesa*
+build-data/mesa/*
 test_user_dir*
 /build-start-time
 /cmake-build-debug/
 /config/
 /data/*.template
 /data/mods/user-default-mods.json
+/data/shaders/
+# Downloaded by build-scripts/fetch-loading-screens.sh
+/data/json/loading/
+/data/mods/*/loading/
+/data/mods/gunchair/scarf_gunchair.png
 /dep/
 /doxygen_doc/html/*
 /doxygen_doc/latex/*
@@ -26,7 +37,8 @@ test_user_dir*
 /font/
 /graveyard/
 /memorial/
-/mods/
+/mods/*
+!/mods/put-your-third-party-mods-here.txt
 /obj/
 /objwin/
 /save/
@@ -41,6 +53,7 @@ CataclysmWin.layout
 cata_test
 cata_test-tiles
 cataclysm
+cataclysm-bn
 cataclysm-tiles
 cataclysm-bn-tiles
 json_formatter
@@ -49,6 +62,11 @@ cataclysm-vcpkg
 cataclysmdda-*
 debug.log
 logg.txt
+
+# Generated docs (see `deno task docs:gen`)
+/docs/en/dev/reference/cli_options.md
+/docs/en/mod/lua/reference/lua.md
+/lua_annotations.lua
 
 # Visual Studio files
 *.code-workspace
@@ -62,6 +80,7 @@ logg.txt
 *.vcxproj.filters
 .vs/
 .vscode/
+!.vscode/extensions.json
 Debug*/
 Release*/
 .cache/
@@ -105,6 +124,7 @@ cscope.*
 tags
 
 # Generated translation source
+/lang/po/*.po
 /lang/po/cataclysm-bn.pot
 
 # Compiled binary translations
@@ -229,3 +249,4 @@ clang-tidy-trace
 
 CMakeFiles/
 CMakeCache.txt
+__cmake_systeminformation/

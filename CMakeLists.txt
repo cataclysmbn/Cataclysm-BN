@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 
+if (POLICY CMP0141)
+    cmake_policy(SET CMP0141 NEW)
+endif ()
+
 project(CataclysmBN C CXX)
 
 list(APPEND CMAKE_MODULE_PATH
@@ -9,7 +13,12 @@ if (NOT VCPKG_MANIFEST_MODE)
             ${CMAKE_SOURCE_DIR}/CMakeModules/Find)
 endif()
 
-include(AstyleFormatSource)
+
+option(CATA_FORMAT_TARGETS "Enable C++ formatting targets" ON)
+if (CATA_FORMAT_TARGETS)
+    include(FormatSource)
+endif ()
+include(FetchContent)
 
 set(CMAKE_TLS_VERIFY ON)
 
@@ -17,12 +26,27 @@ set(CMAKE_TLS_VERIFY ON)
 include(CMakeDependentOption)
 include(ExternalProject)
 option(TILES "Build graphical tileset version." "OFF")
-option(CURSES "Build curses version." "ON")
+cmake_dependent_option(DYNAMIC_ATLAS
+    "Enable dynamic atlas generation" ON
+    TILES OFF
+)
+if (TILES)
+    option(CURSES "Build curses version." "OFF")
+else ()
+    option(CURSES "Build curses version." "ON")
+endif ()
 option(SOUND "Support for in-game sounds & music." "OFF")
 option(BACKTRACE "Support for printing stack backtraces on crash" "ON")
 option(LIBBACKTRACE "Print backtrace with libbacktrace." "OFF")
 option(USE_XDG_DIR "Use XDG directories for save and config files." "OFF")
-option(USE_HOME_DIR "Use user's home directory for save and config files." "ON")
+# On Windows, default to current directory for backwards compatibility
+# On other platforms, use home directory
+if(WIN32)
+    set(USE_HOME_DIR_DEFAULT OFF)
+else()
+    set(USE_HOME_DIR_DEFAULT ON)
+endif()
+option(USE_HOME_DIR "Use user's home directory for save and config files." ${USE_HOME_DIR_DEFAULT})
 cmake_dependent_option(USE_PREFIX_DATA_DIR
     "Use UNIX system directories for game data in release build." ON
     "UNIX" OFF
@@ -37,14 +61,36 @@ option(USE_UNITY_BUILD "Use unity build." "OFF")
 option(JSON_FORMAT "Build JSON formatter" "OFF")
 option(CATA_CCACHE "Try to find and build with ccache" "ON")
 option(TESTS "Compile Cata's tests" "ON")
+find_program(DENO_BINARY deno)
+if(DENO_BINARY)
+    set(LUA_DOCS_DEFAULT ON)
+else()
+    set(LUA_DOCS_DEFAULT OFF)
+endif()
+option(LUA_DOCS_ON_BUILD "Generate Lua reference/annotations after building cataclysm-bn-tiles (requires deno)." ${LUA_DOCS_DEFAULT})
 option(CATA_CLANG_TIDY_PLUGIN "Build Cata's custom clang-tidy plugin" "OFF")
 option(USE_TRACY "Use Tracy profiler" "OFF")
+set(TRACY_VERSION "" CACHE STRING "Tracy version to fetch when source fallback is used")
+option(TRACY_ON_DEMAND "Enable Tracy on-demand profiler connection" "ON")
+option(TRACY_ONLY_IPV4 "Use IPv4 only for Tracy profiler connections" "OFF")
 set(CATA_CLANG_TIDY_INCLUDE_DIR "" CACHE STRING
         "Path to internal clang-tidy headers required for plugin (e.g. ClangTidy.h)")
 set(CATA_CHECK_CLANG_TIDY "" CACHE STRING "Path to check_clang_tidy.py for plugin tests")
 set(GIT_BINARY "" CACHE STRING "Git binary name or path.")
 set(LINKER "" CACHE STRING "Custom Linker to use")
 set(GETTEXT_MSGFMT_BINARY "" CACHE FILEPATH "msgfmt binary name or path.")
+option(BUILD_SDL3 "Force builds SDL3 and its modules from source, instead of using system packages" "OFF")
+option(BUILD_SHADERCROSS "Build SDL_shadercross from source when shadercross is not on PATH" "ON")
+if(WIN32)
+    set(SHADER_TARGETS "dxil;spirv;msl" CACHE STRING "Shaders to build (dxil/spirv/msl)")
+else()
+    set(SHADER_TARGETS "spirv;msl" CACHE STRING "Shaders to build (dxil/spirv/msl)")
+endif()
+#Enforce lowercase
+list(TRANSFORM SHADER_TARGETS TOLOWER OUTPUT_VARIABLE SHADER_TARGETS)
+option(CATA_SDL "Link SDL3 core for GPU platform services used by existing game targets." "OFF")
+option(CATA_GPU_VERIFY "Enable GPU output verification against CPU reference via readback (development only, requires CATA_SDL)." "OFF")
+set(CATA_SHADERS OFF)
 
 if (TESTS)
 include(CTest)
@@ -57,7 +103,10 @@ if (LINKER)
     add_link_options("-fuse-ld=${LINKER}")
 endif ()
 
-if (NOT CMAKE_BUILD_TYPE)
+# For multi-config generators (e.g. Visual Studio), CMAKE_BUILD_TYPE is not used;
+# the configuration is selected at build time via --config flag.
+get_property(_is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if (NOT CMAKE_BUILD_TYPE AND NOT _is_multi_config)
     set(CMAKE_BUILD_TYPE Debug)
 endif ()
 
@@ -67,8 +116,9 @@ include(GetGitRevisionDescription)
 git_describe(GIT_VERSION --tags --always --match "[0-9A-Z]*.[0-9A-Z]*")
 if (NOT "${GIT_VERSION}" MATCHES "GIT-NOTFOUND")
     string(REPLACE "-NOTFOUND" "" GIT_VERSION ${GIT_VERSION})
+    string(TIMESTAMP _timestamp %Y-%m-%d-%H%M)
     file(WRITE ${CMAKE_SOURCE_DIR}/src/version.h
-         "// NOLINT(cata-header-guard)\n\#define VERSION \"${GIT_VERSION}\"\n")
+         "// NOLINT(cata-header-guard)\n\#define VERSION \"${GIT_VERSION}\"\n\#define BUILD_TIMESTAMP \"${_timestamp}\"\n")
     message(STATUS "${PROJECT_NAME} build version is: ${GIT_VERSION}")
     add_definitions(-DGIT_VERSION)
 
@@ -77,12 +127,11 @@ if (NOT "${GIT_VERSION}" MATCHES "GIT-NOTFOUND")
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         OUTPUT_VARIABLE _sha1
         OUTPUT_STRIP_TRAILING_WHITESPACE)
-    string(TIMESTAMP _timestamp %Y-%m-%d-%H%M)
     file(WRITE VERSION.txt "\
 build type: ${BUILD_PRESET_NAME}\n\
 build number: ${_timestamp}\n\
 commit sha: ${_sha1}\n\
-commit url: https://github.com/cataclysmbnteam/Cataclysm-BN/commit/${_sha1}"
+commit url: https://github.com/cataclysmbn/Cataclysm-BN/commit/${_sha1}"
     )
 endif ()
 
@@ -99,7 +148,7 @@ if ("${CMAKE_SYSTEM_NAME}" MATCHES "Darwin")
     set(_OS_DARWIN_ 1)
     add_definitions(-DMACOSX)
     if (TILES)
-        add_definitions(-DOSX_SDL2_LIBS)
+        add_definitions(-DOSX_SDL3_LIBS)
     endif ()
 endif ()
 
@@ -112,8 +161,15 @@ include(CheckCXXCompilerFlag)
 #SET(CMAKE_SHARED_LIBRARY_C_FLAGS "${CMAKE_SHARED_LIBRARY_C_FLAGS} -m32")
 #SET(CMAKE_SHARED_LIBRARY_CXX_FLAGS "${CMAKE_SHARED_LIBRARY_CXX_FLAGS} -m32")
 
+if (NOT CMAKE_FIND_PACKAGE_PREFER_CONFIG)
+    set(CMAKE_FIND_PACKAGE_PREFER_CONFIG OFF)
+endif ()
+
 find_package(PkgConfig)
 find_package(SQLite3)
+if (NOT TARGET SQLite3::SQLite3 AND TARGET SQLite::SQLite3)
+    add_library(SQLite3::SQLite3 ALIAS SQLite::SQLite3)
+endif ()
 find_package(ZLIB)
 if (NOT DYNAMIC_LINKING)
     if(NOT MSVC)
@@ -151,9 +207,9 @@ else ()
     endif ()
 endif ()
 
-# Can't compile curses and tiles build's at same time
-if (TILES)
-    set(CURSES OFF)
+if (TILES OR CURSES OR SOUND)
+    set(CATA_SDL ON CACHE BOOL
+        "Link SDL3 core for GPU platform services used by existing game targets." FORCE)
 endif ()
 
 # Can't use both home and xdg directories
@@ -204,6 +260,7 @@ endif ()
 message(STATUS "GIT_BINARY                    : ${GIT_EXECUTABLE}")
 message(STATUS "DYNAMIC_LINKING               : ${DYNAMIC_LINKING}")
 message(STATUS "TILES                         : ${TILES}")
+message(STATUS "DYNAMIC_ATLAS                 : ${DYNAMIC_ATLAS}")
 message(STATUS "CURSES                        : ${CURSES}")
 message(STATUS "SOUND                         : ${SOUND}")
 message(STATUS "BACKTRACE                     : ${BACKTRACE}")
@@ -216,6 +273,11 @@ message(STATUS "LANGUAGES                     : ${LANGUAGES}")
 if (LINKER)
     message(STATUS "LINKER                        : ${LINKER}")
 endif ()
+message(STATUS "BUILD_SDL3                    : ${BUILD_SDL3}")
+message(STATUS "BUILD_SHADERCROSS             : ${BUILD_SHADERCROSS}")
+message(STATUS "SHADER_TARGETS                : ${SHADER_TARGETS}")
+message(STATUS "CATA_SDL                      : ${CATA_SDL}")
+message(STATUS "CATA_GPU_VERIFY               : ${CATA_GPU_VERIFY}")
 
 message(STATUS "See CMake compiling guide for details and more info --")
 
@@ -244,14 +306,23 @@ if (NOT MSVC)
     if (NOT "${CMAKE_SYSTEM_NAME}" MATCHES "Windows")
         set(CATA_WARNINGS "${CATA_WARNINGS} -Wredundant-decls")
     endif ()
-    set(CATA_OTHER_FLAGS "${CATA_OTHER_FLAGS} -fsigned-char -g1")
+    set(CATA_OTHER_FLAGS "${CATA_OTHER_FLAGS} -fsigned-char -fno-builtin-std-forward_like")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-finite-math-only>)
+    # Add debug symbols for non-release builds or when backtrace is enabled
+    if (BACKTRACE OR NOT RELEASE)
+        set(CATA_OTHER_FLAGS "${CATA_OTHER_FLAGS} -g1")
+        # Use debug prefix map for ccache compatibility with git worktrees
+        # see https://ccache.dev/manual/latest.html#_compiling_in_different_directories
+        file(RELATIVE_PATH REL_SRC_PATH "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}")
+        set(CATA_OTHER_FLAGS "${CATA_OTHER_FLAGS} -ffile-prefix-map=${REL_SRC_PATH}=/")
+    endif()
     # Compact the whitespace in the warning string
     string(REGEX REPLACE "[\t ]+" " " CATA_WARNINGS "${CATA_WARNINGS}")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CATA_WARNINGS} ${CATA_OTHER_FLAGS}")
     set(CMAKE_CXX_FLAGS_DEBUG "-Og -g2")
 endif ()
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -269,77 +340,274 @@ set(CMAKE_THREAD_PREFER_PTHREAD True)
 find_package(Threads REQUIRED)
 
 if (USE_TRACY)
-    include(FetchContent)
 
-    if (NOT TRACY_VERSION)
-        if("${CMAKE_SYSTEM_NAME}" MATCHES "Linux")
-            set(TRACY_VERSION 6d1deb5640ed11da01995fb1791115cfebe54dbf)
-        else()
-            set(TRACY_VERSION v0.10)
+    find_package(Tracy CONFIG QUIET)
+
+    if (TARGET Tracy::TracyClient AND NOT TARGET TracyClient)
+        add_library(TracyClient INTERFACE IMPORTED)
+        target_link_libraries(TracyClient INTERFACE Tracy::TracyClient)
+        get_target_property(CATA_TRACY_INCLUDE_DIRS Tracy::TracyClient INTERFACE_INCLUDE_DIRECTORIES)
+        foreach (CATA_TRACY_INCLUDE_DIR ${CATA_TRACY_INCLUDE_DIRS})
+            if (EXISTS "${CATA_TRACY_INCLUDE_DIR}/tracy/tracy/Tracy.hpp")
+                target_include_directories(TracyClient INTERFACE "${CATA_TRACY_INCLUDE_DIR}/tracy")
+            endif ()
+        endforeach ()
+        unset(CATA_TRACY_INCLUDE_DIRS)
+        unset(CATA_TRACY_INCLUDE_DIR)
+        target_compile_definitions(TracyClient INTERFACE TRACY_ENABLE)
+        if (TRACY_ON_DEMAND)
+            target_compile_definitions(TracyClient INTERFACE TRACY_ON_DEMAND)
+        endif ()
+        if (TRACY_ONLY_IPV4)
+            target_compile_definitions(TracyClient INTERFACE TRACY_ONLY_IPV4)
+        endif ()
+        message(STATUS "Using installed Tracy")
+    endif ()
+
+    if (NOT TARGET TracyClient)
+        if (NOT TRACY_VERSION)
+            if("${CMAKE_SYSTEM_NAME}" MATCHES "Linux")
+                set(TRACY_VERSION 6d1deb5640ed11da01995fb1791115cfebe54dbf)
+            else()
+                set(TRACY_VERSION v0.10)
+            endif()
+            message(STATUS "Using tracy version: ${TRACY_VERSION}")
         endif()
-        message(STATUS "Using tracy version: ${TRACY_VERSION}")
-    endif()
 
-    FetchContent_Declare(
-        tracy
-        GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-        GIT_TAG "${TRACY_VERSION}"
-        GIT_PROGRESS TRUE)
+        message(STATUS "Installing Tracy from Source")
+        FetchContent_Declare(
+            tracy
+            GIT_REPOSITORY https://github.com/wolfpld/tracy.git
+            GIT_TAG "${TRACY_VERSION}"
+            GIT_PROGRESS TRUE)
 
-    FetchContent_MakeAvailable(tracy)
-    set_target_properties(TracyClient PROPERTIES TRACY_ENABLE ON TRACY_ON_DEMAND ON)
+        FetchContent_MakeAvailable(tracy)
+        set_target_properties(TracyClient PROPERTIES TRACY_ENABLE ON TRACY_ON_DEMAND ${TRACY_ON_DEMAND})
 
-    if(NOT MSVC)
-        target_compile_options(TracyClient PRIVATE "-Wno-everything")
-    endif()
-    if (NOT DYNAMIC_LINKING)
-        set_target_properties(TracyClient PROPERTIES TRACY_STATIC ON)
+        if(NOT MSVC)
+            target_compile_options(TracyClient PRIVATE "-Wno-everything")
+        endif()
+        if (NOT DYNAMIC_LINKING)
+            set_target_properties(TracyClient PROPERTIES TRACY_STATIC ON)
+        endif ()
     endif ()
 endif ()
 
 # Check for build types and libraries
-if (TILES)
-    # Find SDL, SDL_ttf & SDL_image for graphical install
-    message(STATUS "Searching for SDL2 library --")
+if (CATA_SDL)
+    message(STATUS "Searching for SDL3 library --")
     if (NOT CMAKE_FIND_PACKAGE_PREFER_CONFIG)
-        set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
-        # ^^ Use sdl2-config.cmake provided by the system or VCPKG
-        find_package(SDL2)
-        if(NOT SDL2_FOUND)
-            # Use our CMakeModules/Find/FindSDL2.cmake
+        if (NOT BUILD_SDL3)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
+            # ^^ Use sdl3-config.cmake provided by the system or VCPKG
+            find_package(SDL3 CONFIG)
             set(CMAKE_FIND_PACKAGE_PREFER_CONFIG OFF)
-            find_package(SDL2)
+        endif ()
+        if(NOT SDL3_FOUND)
+            message("Installing SDL3 from Source")
+            set(SDL_TEST_LIBRARY OFF)
+            SET(SDL_SHARED ON)
+            # Install via FetchContent
+            FetchContent_Declare(
+                    SDL3
+                    URL https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.8.tar.gz
+                    EXCLUDE_FROM_ALL
+            )
+            FetchContent_MakeAvailable(SDL3)
+            # SDL compiles with a PCH. Clang writes a timestamp into it, so ccache misses every SDL file on every build.
+            target_compile_options(SDL3-shared PRIVATE
+                    "$<$<COMPILE_LANG_AND_ID:C,Clang,AppleClang>:SHELL:-Xclang -fno-pch-timestamp>")
+            if (DYNAMIC_LINKING)
+                install(TARGETS SDL3-shared DESTINATION lib)
+            endif ()
+        else()
+            message("Using system SDL3")
         endif()
-        set(CMAKE_FIND_PACKAGE_PREFER_CONFIG OFF)
     endif()
-    if (NOT (SDL2_FOUND OR TARGET SDL2::SDL2 OR TARGET SDL2::SDL2-static))
+    if (NOT (SDL3_FOUND OR TARGET SDL3::SDL3 OR TARGET SDL3::SDL3-static))
         message(FATAL_ERROR
-                "This project requires SDL2 to be installed to compile in graphical mode.  \
-                 Please install the SDL2 development libraries, \
-                 or try compiling without -DTILES=1 for a text-only compilation. \
+                "This project requires SDL3 to be installed for SDL platform services. \
+                 Please install the SDL3 development libraries. \
                  See CMake compiling guide for details and more info.")
     endif ()
+    add_definitions(-DCATA_SDL)
+    if (CATA_GPU_VERIFY)
+        add_definitions(-DCATA_GPU_VERIFY)
+    endif ()
 
-    message(STATUS "Searching for SDL2_TTF library --")
-    find_package(SDL2_ttf)
-    if (NOT (SDL2_TTF_FOUND OR TARGET SDL2::SDL2_ttf OR TARGET SDL2_ttf::SDL2_ttf-static))
+    # --- SDL_shadercross: HLSL shader compiler (build-time tool only, library not linked) ---
+    message(STATUS "Searching for shadercross (HLSL compiler) --")
+
+    find_program(SHADERCROSS_EXE
+        NAMES shadercross
+        HINTS "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/sdl3-shadercross")
+
+    if (APPLE AND SHADERCROSS_EXE)
+        message(STATUS "shadercross found on macOS; using precompiled MSL shaders instead")
+        set(SHADERCROSS_EXE "")
+    endif ()
+
+    if (NOT SHADERCROSS_EXE AND BUILD_SHADERCROSS AND NOT APPLE)
+        message(STATUS "Installing SDL_shadercross from Source")
+        include(build-scripts/Shadercross.cmake)
+    endif ()
+
+    file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/data/shaders")
+
+    file(GLOB_RECURSE CATA_HLSL_SOURCES CONFIGURE_DEPENDS
+         "${CMAKE_SOURCE_DIR}/src/shaders/*.hlsl")
+
+    if (SHADERCROSS_EXE)
+        set(CATA_SHADERS ON)
+        message(STATUS "shadercross: ${SHADERCROSS_EXE}")
+        set(CATA_SHADER_OUTPUTS "")
+
+        foreach (HLSL_SRC ${CATA_HLSL_SOURCES})
+            get_filename_component(SHADER_NAME ${HLSL_SRC} NAME_WE)
+
+            if (SHADER_NAME MATCHES "_vertex$")
+                set(STAGE vertex)
+            elseif (SHADER_NAME MATCHES "_fragment$")
+                set(STAGE fragment)
+            else ()
+                set(STAGE compute)
+            endif ()
+
+            foreach(SHADER ${SHADER_TARGETS})
+
+                # All Shader extensions besides spv match the -d value passed to shadercross
+                if (SHADER STREQUAL "spirv")
+                    set(SHADER_EXTENSION "spv")
+                else ()
+                    set(SHADER_EXTENSION "${SHADER}")
+                endif()
+
+                set(SHADER_OUT  "${CMAKE_SOURCE_DIR}/data/shaders/${SHADER_NAME}.${SHADER_EXTENSION}")
+                add_custom_command(
+                    OUTPUT "${SHADER_OUT}"
+                    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_SOURCE_DIR}/data/shaders"
+                    COMMAND "${SHADERCROSS_EXE}" "${HLSL_SRC}" -s hlsl -d ${SHADER} -t ${STAGE} -o "${SHADER_OUT}"
+                    DEPENDS "${HLSL_SRC}" ${SHADERCROSS_TARGET}
+                    COMMENT "Compiling ${SHADER_NAME}.hlsl -> ${SHADER}"
+                    VERBATIM)
+                list(APPEND CATA_SHADER_OUTPUTS "${SHADER_OUT}")
+            endforeach()
+
+        endforeach ()
+
+        add_custom_target(cata_shaders ALL DEPENDS ${CATA_SHADER_OUTPUTS})
+        if (SHADERCROSS_TARGET)
+            add_dependencies(cata_shaders ${SHADERCROSS_TARGET})
+        endif ()
+    else ()
+
+        list(TRANSFORM SHADER_TARGETS REPLACE "spirv" "spv" OUTPUT_VARIABLE SHADER_TARGETS)
+
+        set(CATA_PRECOMPILED_SHADER_OUTPUTS "")
+        foreach (HLSL_SRC ${CATA_HLSL_SOURCES})
+
+            get_filename_component(SHADER_NAME ${HLSL_SRC} NAME_WE)
+
+            foreach(SHADER_EXTENSION ${SHADER_TARGETS})
+                list(APPEND CATA_PRECOMPILED_SHADER_OUTPUTS
+                     "${CMAKE_SOURCE_DIR}/data/shaders/${SHADER_NAME}.${SHADER_EXTENSION}")
+            endforeach()
+        endforeach ()
+
+        set(CATA_MISSING_PRECOMPILED_SHADERS "")
+        foreach (SHADER_OUT ${CATA_PRECOMPILED_SHADER_OUTPUTS})
+            if (NOT EXISTS "${SHADER_OUT}")
+                get_filename_component(SHADER_NAME ${SHADER_OUT} NAME)
+                list(APPEND CATA_MISSING_PRECOMPILED_SHADERS "${SHADER_NAME}")
+            endif ()
+        endforeach ()
+
+        if (CATA_MISSING_PRECOMPILED_SHADERS)
+            message(FATAL_ERROR
+                "BUILD_SHADERCROSS disabled and precompiled platform shaders are missing: "
+                "${CATA_MISSING_PRECOMPILED_SHADERS}. "
+                "Run a shader generation job or place shaders in ${CMAKE_SOURCE_DIR}/data/shaders.")
+        endif ()
+
+        set(CATA_SHADERS ON)
+        message(STATUS "BUILD_SHADERCROSS disabled; using precompiled shaders from data/shaders")
+        add_custom_target(cata_shaders DEPENDS ${CATA_PRECOMPILED_SHADER_OUTPUTS})
+    endif ()
+endif ()
+
+if (WIN32 AND CATA_SDL)
+    include(${CMAKE_SOURCE_DIR}/build-scripts/WindowsLavapipe.cmake)
+    cata_setup_windows_lavapipe_runtime()
+endif()
+
+if (TILES)
+    # Find SDL3_ttf & SDL3_image for tile rendering
+    message(STATUS "Searching for SDL3_ttf library --")
+    if (NOT CMAKE_FIND_PACKAGE_PREFER_CONFIG)
+        if (NOT BUILD_SDL3)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
+            # ^^ Use sdl3_ttf-config.cmake provided by the system or VCPKG
+            find_package(SDL3_ttf CONFIG)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG OFF)
+        endif ()
+        if(NOT SDL3_ttf_FOUND)
+            message("Installing SDL3_ttf from Source")
+            set(SDLTTF_PLUTOSVG OFF)
+            # Install via FetchContent
+            FetchContent_Declare(
+                    SDL3_TTF
+                    URL https://github.com/libsdl-org/SDL_ttf/archive/refs/tags/release-3.2.2.tar.gz
+                    EXCLUDE_FROM_ALL
+            )
+            FetchContent_MakeAvailable(SDL3_TTF)
+            if (DYNAMIC_LINKING)
+                install(TARGETS SDL3_ttf-shared DESTINATION lib)
+            endif ()
+        else()
+            message("Using system SDL3_ttf")
+        endif()
+    endif()
+    if (NOT (SDL3_ttf_FOUND OR TARGET SDL3_ttf::SDL3_ttf OR TARGET SDL3_ttf::SDL3_ttf-static))
         message(FATAL_ERROR
-                "This project requires SDL2_ttf to be installed to compile in graphical mode. \
-                Please install the SDL2_ttf development libraries, \
+                "This project requires SDL3_ttf to be installed to compile in graphical mode. \
+                Please install the SDL3_ttf development libraries, \
                 or try compiling without -DTILES=1 for a text-only compilation. \
                 See CMake compiling guide for details and more info.")
     endif ()
 
-    message(STATUS "Searching for SDL2_image library --")
-    find_package(SDL2_image)
-    if (NOT (SDL2_IMAGE_FOUND OR TARGET SDL2::SDL2_image OR TARGET SDL2_image::SDL2_image-static))
+    message(STATUS "Searching for SDL3_image library --")
+    if (NOT CMAKE_FIND_PACKAGE_PREFER_CONFIG)
+        if (NOT BUILD_SDL3)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
+            # ^^ Use sdl3_image-config.cmake provided by the system or VCPKG
+            find_package(SDL3_image CONFIG)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG OFF)
+        endif ()
+        if(NOT SDL3_image_FOUND)
+            message("Installing SDL3_image from Source")
+            set(SDLIMAGE_JXL ON)
+            set(SDLIMAGE_PNG_LIBPNG ON)
+            # Install via FetchContent
+            FetchContent_Declare(
+                    SDL3_IMAGE
+                    URL https://github.com/libsdl-org/SDL_image/archive/refs/tags/release-3.4.4.tar.gz
+                    EXCLUDE_FROM_ALL
+            )
+            FetchContent_MakeAvailable(SDL3_IMAGE)
+            if (DYNAMIC_LINKING)
+                install(TARGETS SDL3_image-shared DESTINATION lib)
+            endif ()
+        else()
+            message("Using system SDL3_image")
+        endif()
+    endif()
+    if (NOT (SDL3_image_FOUND OR TARGET SDL3_image::SDL3_image OR TARGET SDL3_image::SDL3_image-static))
         message(FATAL_ERROR
-                "This project requires SDL2_image to be installed to compile in graphical mode. \
-                 Please install the SDL2_image development libraries, \
+                "This project requires SDL3_image to be installed to compile in graphical mode. \
+                 Please install the SDL3_image development libraries, \
                  or try compiling without -DTILES=1 for a text-only compilation. \
-                 See doc/COMPILING/COMPILING-CMAKE.md for details and more info.")
+                 See docs/en/dev/guides/building/cmake.md for details and more info.")
     endif ()
-    add_definitions(-DTILES)
 endif ()
 
 if (CURSES)
@@ -361,74 +629,123 @@ if (CURSES)
 endif ()
 
 if (SOUND)
-    # You need TILES to be able to use SOUND
-    if (NOT TILES)
+    if (NOT CATA_SDL)
         message(FATAL_ERROR
-                "You must enable graphical support with -DTILES=1 \
-                to be able to enable sound support. \
+                "Sound support requires SDL core. Existing game targets should enable CATA_SDL automatically. \
                 See CMake compiling guide for details and more info.")
     endif ()
 
     # Sound requires SDL_mixer library
-    message(STATUS "Searching for SDL2_mixer library --")
-    find_package(SDL2_mixer)
-    if (NOT (SDL2_MIXER_FOUND OR TARGET SDL2_mixer::SDL2_mixer
-                              OR TARGET SDL2_mixer::SDL2_mixer-static))
+    message(STATUS "Searching for SDL3_mixer library --")
+    if (NOT CMAKE_FIND_PACKAGE_PREFER_CONFIG)
+        if (NOT BUILD_SDL3)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
+            # ^^ Use sdl3_mixer-config.cmake provided by the system or VCPKG
+            find_package(SDL3_mixer CONFIG)
+            set(CMAKE_FIND_PACKAGE_PREFER_CONFIG OFF)
+        endif ()
+        if(NOT SDL3_mixer_FOUND)
+            message("Installing SDL3_mixer from Source")
+            # Install via FetchContent
+            FetchContent_Declare(
+                    SDL3_MIXER
+                    URL https://github.com/libsdl-org/SDL_mixer/archive/refs/tags/release-3.2.0.tar.gz
+                    EXCLUDE_FROM_ALL
+            )
+            FetchContent_MakeAvailable(SDL3_MIXER )
+            if (DYNAMIC_LINKING)
+                install(TARGETS SDL3_mixer-shared DESTINATION lib)
+            endif ()
+        else()
+            message("Using system SDL3_mixer")
+        endif()
+    endif()
+    if (NOT (SDL3_mixer_FOUND OR TARGET SDL3_mixer::SDL3_mixer OR TARGET SDL3_mixer::SDL3_mixer-static))
         message(FATAL_ERROR
-                "You need the SDL2_mixer development library \
+                "You need the SDL3_mixer development library \
                     to be able to compile with sound enabled. \
                     See CMake compiling guide for details and more info.")
-    endif()
+    endif ()
 endif ()
 
 if (BACKTRACE)
     add_definitions(-DBACKTRACE)
     if (LIBBACKTRACE AND NOT MSVC)
-        message(STATUS "Integrating libbacktrace build using ExternalProject")
+        find_path(CATA_LIBBACKTRACE_INCLUDE_DIR NAMES backtrace.h)
+        find_library(CATA_LIBBACKTRACE_LIBRARY NAMES backtrace libbacktrace)
+        mark_as_advanced(CATA_LIBBACKTRACE_INCLUDE_DIR CATA_LIBBACKTRACE_LIBRARY)
 
-        set(LIBBACKTRACE_GIT_REPO https://github.com/ianlancetaylor/libbacktrace.git)
-        set(LIBBACKTRACE_GIT_TAG master)
+        if (CATA_LIBBACKTRACE_INCLUDE_DIR AND CATA_LIBBACKTRACE_LIBRARY)
+            message(STATUS "Using installed libbacktrace: ${CATA_LIBBACKTRACE_LIBRARY}")
+            add_library(backtrace UNKNOWN IMPORTED)
+            set_target_properties(backtrace
+                PROPERTIES
+                    IMPORTED_LOCATION "${CATA_LIBBACKTRACE_LIBRARY}"
+                    INTERFACE_INCLUDE_DIRECTORIES "${CATA_LIBBACKTRACE_INCLUDE_DIR}"
+            )
+        else ()
+            message(STATUS "Installing libbacktrace from Source")
 
-        set(LIBBACKTRACE_INSTALL_DIR "${CMAKE_BINARY_DIR}/libbacktrace/install")
-        SET(LIBBACKTRACE_LIBRARY "${LIBBACKTRACE_INSTALL_DIR}/lib/libbacktrace.a")
+            set(LIBBACKTRACE_GIT_REPO https://github.com/ianlancetaylor/libbacktrace.git)
+            set(LIBBACKTRACE_GIT_TAG master)
 
-        include(ProcessorCount)
-        ProcessorCount(NCPU)
-        if(NCPU EQUAL 0)
-            set(NCPU 1)
-        endif()
+            set(LIBBACKTRACE_INSTALL_DIR "${CMAKE_BINARY_DIR}/libbacktrace/install")
+            SET(LIBBACKTRACE_LIBRARY "${LIBBACKTRACE_INSTALL_DIR}/lib/libbacktrace.a")
 
-        ExternalProject_Add(
-            libbacktrace_external
-            GIT_REPOSITORY ${LIBBACKTRACE_GIT_REPO}
-            GIT_TAG ${LIBBACKTRACE_GIT_TAG}
-            GIT_SHALLOW TRUE
+            include(ProcessorCount)
+            ProcessorCount(NCPU)
+            if(NCPU EQUAL 0)
+                set(NCPU 1)
+            endif()
 
-            SOURCE_DIR "${CMAKE_BINARY_DIR}/libbacktrace/src"
-            BINARY_DIR "${CMAKE_BINARY_DIR}/libbacktrace/build"
+            # Set up ccache for libbacktrace if available
+            if (CCACHE_FOUND AND CATA_CCACHE AND CMAKE_C_COMPILER_LAUNCHER)
+                # Join compiler launcher and compiler into a single string for configure
+                set(LIBBACKTRACE_CC_LIST "${CMAKE_C_COMPILER_LAUNCHER}" "${CMAKE_C_COMPILER}")
+                set(LIBBACKTRACE_CXX_LIST "${CMAKE_CXX_COMPILER_LAUNCHER}" "${CMAKE_CXX_COMPILER}")
+                list(JOIN LIBBACKTRACE_CC_LIST " " LIBBACKTRACE_CC)
+                list(JOIN LIBBACKTRACE_CXX_LIST " " LIBBACKTRACE_CXX)
+            else()
+                set(LIBBACKTRACE_CC "${CMAKE_C_COMPILER}")
+                set(LIBBACKTRACE_CXX "${CMAKE_CXX_COMPILER}")
+            endif()
 
-            CONFIGURE_COMMAND <SOURCE_DIR>/configure --prefix=${LIBBACKTRACE_INSTALL_DIR}
+            ExternalProject_Add(
+                libbacktrace_external
+                GIT_REPOSITORY ${LIBBACKTRACE_GIT_REPO}
+                GIT_TAG ${LIBBACKTRACE_GIT_TAG}
+                GIT_SHALLOW TRUE
 
-            BUILD_COMMAND make -j${NCPU}
+                SOURCE_DIR "${CMAKE_BINARY_DIR}/libbacktrace/src"
+                BINARY_DIR "${CMAKE_BINARY_DIR}/libbacktrace/build"
 
-            INSTALL_COMMAND make install
+                CONFIGURE_COMMAND ${CMAKE_COMMAND} -E env
+                    CC=${LIBBACKTRACE_CC}
+                    CXX=${LIBBACKTRACE_CXX}
+                    <SOURCE_DIR>/configure
+                    --prefix=${LIBBACKTRACE_INSTALL_DIR}
 
-            INSTALL_DIR ${LIBBACKTRACE_INSTALL_DIR}
-            BUILD_BYPRODUCTS ${LIBBACKTRACE_LIBRARY}
+                BUILD_COMMAND make -j${NCPU}
 
-            UPDATE_DISCONNECTED 1
-        )
+                INSTALL_COMMAND make install
 
-        add_library(backtrace SHARED IMPORTED)
-        set_target_properties(backtrace
-            PROPERTIES IMPORTED_LOCATION ${LIBBACKTRACE_LIBRARY}
-        )
-        # Hack to make it work, otherwise INTERFACE_INCLUDE_DIRECTORIES will not be propagated
-        file(MAKE_DIRECTORY "${LIBBACKTRACE_INSTALL_DIR}/include")
-        target_include_directories(backtrace INTERFACE
-            "${LIBBACKTRACE_INSTALL_DIR}/include"
-        )
-        add_dependencies(backtrace libbacktrace_external)
+                INSTALL_DIR ${LIBBACKTRACE_INSTALL_DIR}
+                BUILD_BYPRODUCTS ${LIBBACKTRACE_LIBRARY}
+
+                UPDATE_DISCONNECTED 1
+            )
+
+            add_library(backtrace UNKNOWN IMPORTED)
+            set_target_properties(backtrace
+                PROPERTIES IMPORTED_LOCATION ${LIBBACKTRACE_LIBRARY}
+            )
+            # Hack to make it work, otherwise INTERFACE_INCLUDE_DIRECTORIES will not be propagated
+            file(MAKE_DIRECTORY "${LIBBACKTRACE_INSTALL_DIR}/include")
+            target_include_directories(backtrace INTERFACE
+                "${LIBBACKTRACE_INSTALL_DIR}/include"
+            )
+            add_dependencies(backtrace libbacktrace_external)
+        endif ()
     endif ()
     if (LIBBACKTRACE)
         add_definitions(-DLIBBACKTRACE)
@@ -459,14 +776,34 @@ endif ()
 
 find_program(CCACHE_FOUND ccache)
 if (CCACHE_FOUND AND CATA_CCACHE)
-    set(CMAKE_C_COMPILER_LAUNCHER ccache)
-    set(CMAKE_CXX_COMPILER_LAUNCHER ccache)
-    set(CMAKE_C_LINKER_LAUNCHER ccache)
-    set(CMAKE_CXX_LINKER_LAUNCHER ccache)
+    # Configure ccache for git worktrees
+    # Set base_dir to make paths relative, enabling cache sharing across worktrees
+    # see https://ccache.dev/manual/latest.html#_configuration_options
+    set(CATA_CCACHE_CMD
+        "${CMAKE_COMMAND}" -E env
+        "CCACHE_BASEDIR=${CMAKE_SOURCE_DIR}"
+        "CCACHE_NOHASHDIR=true"
+        "${CCACHE_FOUND}"
+    )
+
+    set(CMAKE_C_COMPILER_LAUNCHER   ${CATA_CCACHE_CMD})
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${CATA_CCACHE_CMD})
+    set(CMAKE_C_LINKER_LAUNCHER     ${CATA_CCACHE_CMD})
+    set(CMAKE_CXX_LINKER_LAUNCHER   ${CATA_CCACHE_CMD})
 endif ()
 
 add_subdirectory(src)
 add_subdirectory(data)
+
+if (UNIX AND DYNAMIC_LINKING)
+    set(CATA_INSTALL_RPATH "$<IF:$<BOOL:${APPLE}>,@executable_path/lib:@executable_path/lib64,\$ORIGIN/lib:\$ORIGIN/lib64>")
+    if (TARGET cataclysm-bn-tiles)
+        set_target_properties(cataclysm-bn-tiles PROPERTIES INSTALL_RPATH "${CATA_INSTALL_RPATH}")
+    endif()
+    if (TARGET cataclysm-bn)
+        set_target_properties(cataclysm-bn PROPERTIES INSTALL_RPATH "${CATA_INSTALL_RPATH}")
+    endif()
+endif()
 
 if(TESTS)
     add_subdirectory(tests)
@@ -479,15 +816,22 @@ if (CATA_CLANG_TIDY_PLUGIN)
     add_subdirectory(tools/clang-tidy-plugin)
 endif()
 
-install(DIRECTORY doc TYPE DOC)
-
 if (RELEASE)
-    install(FILES
-        ${CMAKE_SOURCE_DIR}/README.md
-        ${CMAKE_SOURCE_DIR}/LICENSE.txt
-        ${CMAKE_SOURCE_DIR}/LICENSE-OFL-Terminus-Font.txt
-        ${CMAKE_SOURCE_DIR}/VERSION.txt
-        TYPE DOC)
+    if (USE_PREFIX_DATA_DIR)
+        install(FILES
+            ${CMAKE_SOURCE_DIR}/README.md
+            ${CMAKE_SOURCE_DIR}/LICENSE.txt
+            ${CMAKE_SOURCE_DIR}/LICENSE-OFL-Terminus-Font.txt
+            ${CMAKE_SOURCE_DIR}/VERSION.txt
+            TYPE DOC)
+    else()
+        install(FILES
+            ${CMAKE_SOURCE_DIR}/README.md
+            ${CMAKE_SOURCE_DIR}/LICENSE.txt
+            ${CMAKE_SOURCE_DIR}/LICENSE-OFL-Terminus-Font.txt
+            ${CMAKE_SOURCE_DIR}/VERSION.txt
+            DESTINATION .)
+    endif()
     if (TILES)
         if (USE_PREFIX_DATA_DIR)
             install(DIRECTORY ${CMAKE_SOURCE_DIR}/gfx
@@ -497,6 +841,142 @@ if (RELEASE)
                 DESTINATION .)
         endif()
     endif()
+    # Install cataclysm-launcher for portable Linux builds
+    if (NOT USE_PREFIX_DATA_DIR AND UNIX AND NOT APPLE)
+        install(PROGRAMS ${CMAKE_SOURCE_DIR}/cataclysm-launcher
+            DESTINATION .)
+    endif()
+    if ( NOT USE_XDG_DIR AND NOT USE_HOME_DIR )
+        install(DIRECTORY ${CMAKE_SOURCE_DIR}/mods
+            DESTINATION .)
+    endif()
+endif()
+
+if (WIN32 AND CATA_SDL AND TARGET cata_windows_lavapipe_runtime)
+    install(DIRECTORY "${CATA_WINDOWS_LAVAPIPE_RUNTIME_DIR}/"
+        DESTINATION "mesa/x64")
+endif()
+
+if (APPLE AND RELEASE AND (TILES OR CURSES))
+    if (TILES)
+        set(CATA_OSX_GAME_TARGET cataclysm-bn-tiles)
+    else()
+        set(CATA_OSX_GAME_TARGET cataclysm-bn)
+    endif()
+
+    set(CATA_OSX_APP_DIR "${CMAKE_SOURCE_DIR}/Cataclysm.app")
+    set(CATA_OSX_CONTENTS_DIR "${CATA_OSX_APP_DIR}/Contents")
+    set(CATA_OSX_RESOURCES_DIR "${CATA_OSX_CONTENTS_DIR}/Resources")
+    set(CATA_OSX_DATA_DIR "${CATA_OSX_RESOURCES_DIR}/data")
+    set(CATA_OSX_FRAMEWORKS_DIR "" CACHE PATH "Directory containing macOS SDL3 frameworks for app packaging.")
+    if (NOT CATA_OSX_FRAMEWORKS_DIR)
+        if (EXISTS "$ENV{HOME}/Library/Frameworks/SDL3.framework")
+            set(CATA_OSX_FRAMEWORKS_DIR "$ENV{HOME}/Library/Frameworks")
+        elseif (EXISTS "/Library/Frameworks/SDL3.framework")
+            set(CATA_OSX_FRAMEWORKS_DIR "/Library/Frameworks")
+        endif()
+    endif()
+
+    set(CATA_OSX_COPY_RESOURCE_COMMANDS)
+    if (TILES)
+        list(APPEND CATA_OSX_COPY_RESOURCE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/gfx" "${CATA_OSX_RESOURCES_DIR}/gfx")
+    endif()
+    if (CATA_SDL)
+        list(APPEND CATA_OSX_COPY_RESOURCE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/shaders" "${CATA_OSX_DATA_DIR}/shaders")
+    endif()
+    if (SOUND)
+        list(APPEND CATA_OSX_COPY_RESOURCE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/sound" "${CATA_OSX_DATA_DIR}/sound")
+    endif()
+    find_library(CATA_OSX_NCURSESW_LIBRARY NAMES ncursesw)
+    # Copy ncursesw only when it is a shared library. Universal builds link a static ncurses into the game.
+    if (NOT TILES AND CATA_OSX_NCURSESW_LIBRARY MATCHES "\\.dylib$")
+        find_library(CATA_OSX_FORMW_LIBRARY NAMES formw REQUIRED)
+        file(REAL_PATH "${CATA_OSX_NCURSESW_LIBRARY}" CATA_OSX_NCURSESW_LIBRARY)
+        file(REAL_PATH "${CATA_OSX_FORMW_LIBRARY}" CATA_OSX_FORMW_LIBRARY)
+        get_filename_component(CATA_OSX_NCURSESW_LIBRARY_NAME "${CATA_OSX_NCURSESW_LIBRARY}" NAME)
+        get_filename_component(CATA_OSX_FORMW_LIBRARY_NAME "${CATA_OSX_FORMW_LIBRARY}" NAME)
+        list(APPEND CATA_OSX_COPY_RESOURCE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CATA_OSX_NCURSESW_LIBRARY}" "${CATA_OSX_RESOURCES_DIR}/${CATA_OSX_NCURSESW_LIBRARY_NAME}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CATA_OSX_FORMW_LIBRARY}" "${CATA_OSX_RESOURCES_DIR}/${CATA_OSX_FORMW_LIBRARY_NAME}")
+    endif()
+
+    set(CATA_OSX_COPY_FRAMEWORK_COMMANDS)
+    if (CATA_SDL AND CATA_OSX_FRAMEWORKS_DIR)
+        set(CATA_OSX_FRAMEWORK_NAMES SDL3)
+        if (TILES)
+            list(APPEND CATA_OSX_FRAMEWORK_NAMES SDL3_image SDL3_ttf)
+        endif()
+        if (SOUND)
+            list(APPEND CATA_OSX_FRAMEWORK_NAMES SDL3_mixer)
+        endif()
+        foreach (CATA_OSX_FRAMEWORK_NAME ${CATA_OSX_FRAMEWORK_NAMES})
+            # Use cp -R to keep the framework symlinks. cmake -E copy_directory follows them.
+            list(APPEND CATA_OSX_COPY_FRAMEWORK_COMMANDS
+                COMMAND cp -R "${CATA_OSX_FRAMEWORKS_DIR}/${CATA_OSX_FRAMEWORK_NAME}.framework" "${CATA_OSX_RESOURCES_DIR}/")
+        endforeach()
+        # Load the frameworks through @rpath from the game directory. osx-app copies them there.
+        # A tiles build with CURSES=ON also packages cataclysm-bn into a curses app.
+        foreach (CATA_OSX_RPATH_TARGET cataclysm-bn-tiles cataclysm-bn)
+            if (TARGET ${CATA_OSX_RPATH_TARGET})
+                set_property(TARGET ${CATA_OSX_RPATH_TARGET} APPEND PROPERTY BUILD_RPATH "@executable_path")
+            endif ()
+        endforeach ()
+    endif()
+
+    # Run dylibbundler only for Homebrew SDL libraries. Copy SDL frameworks whole (see above).
+    if (DYNAMIC_LINKING AND NOT CATA_OSX_FRAMEWORKS_DIR)
+        find_program(CATA_OSX_DYLIBBUNDLER dylibbundler REQUIRED)
+        set(CATA_OSX_BUNDLE_RUNTIME_COMMANDS
+            COMMAND "${CATA_OSX_DYLIBBUNDLER}" -od -b
+                -x "${CATA_OSX_RESOURCES_DIR}/$<TARGET_FILE_NAME:${CATA_OSX_GAME_TARGET}>"
+                -d "${CATA_OSX_RESOURCES_DIR}/lib"
+                -p "@executable_path/lib/")
+    endif()
+
+    add_custom_target(osx-app
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${CATA_OSX_APP_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CATA_OSX_CONTENTS_DIR}/MacOS"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CATA_OSX_RESOURCES_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CATA_OSX_DATA_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/build-data/osx/Info.plist" "${CATA_OSX_CONTENTS_DIR}/Info.plist"
+        COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/build-data/osx/Cataclysm.sh" "${CATA_OSX_CONTENTS_DIR}/MacOS/Cataclysm.sh"
+        COMMAND chmod +x "${CATA_OSX_CONTENTS_DIR}/MacOS/Cataclysm.sh"
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:${CATA_OSX_GAME_TARGET}>" "${CATA_OSX_RESOURCES_DIR}/$<TARGET_FILE_NAME:${CATA_OSX_GAME_TARGET}>"
+        COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/build-data/osx/AppIcon.icns" "${CATA_OSX_RESOURCES_DIR}/AppIcon.icns"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/font" "${CATA_OSX_DATA_DIR}/font"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/json" "${CATA_OSX_DATA_DIR}/json"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/mods" "${CATA_OSX_DATA_DIR}/mods"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/names" "${CATA_OSX_DATA_DIR}/names"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/raw" "${CATA_OSX_DATA_DIR}/raw"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/motd" "${CATA_OSX_DATA_DIR}/motd"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/credits" "${CATA_OSX_DATA_DIR}/credits"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/title" "${CATA_OSX_DATA_DIR}/title"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/help" "${CATA_OSX_DATA_DIR}/help"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/lua" "${CATA_OSX_DATA_DIR}/lua"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/lang/mo" "${CATA_OSX_RESOURCES_DIR}/lang/mo"
+        ${CATA_OSX_COPY_RESOURCE_COMMANDS}
+        ${CATA_OSX_COPY_FRAMEWORK_COMMANDS}
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        DEPENDS ${CATA_OSX_GAME_TARGET} translations)
+
+    add_custom_target(osx-bundle-runtime
+        ${CATA_OSX_BUNDLE_RUNTIME_COMMANDS}
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        DEPENDS osx-app)
+
+    if (GIT_VERSION)
+        set(CATA_OSX_DMG_VERSION "${GIT_VERSION}")
+    else()
+        set(CATA_OSX_DMG_VERSION unknown)
+    endif()
+    add_custom_target(dmgdist
+        COMMAND plutil -convert binary1 "${CATA_OSX_APP_DIR}/Contents/Info.plist"
+        COMMAND dmgbuild -s build-data/osx/dmgsettings.py "Cataclysm BN" "CataclysmBN-${CATA_OSX_DMG_VERSION}.dmg"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        DEPENDS osx-bundle-runtime)
 endif()
 
 configure_file(

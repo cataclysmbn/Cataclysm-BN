@@ -20,6 +20,8 @@
     "damage": { "damage_type": "bullet", "amount": 57, "armor_penetration": 25 },
     "dispersion": 20,
     "recoil": 4300,
+    "loudness": 166,
+    "speed": 410,
     "effects": [ "COOKOFF" ]
   },
   {
@@ -27,10 +29,12 @@
     "copy-from": "4570_sp",
     "type": "AMMO",
     "name": { "str": ".45-70 +P penetrator" },
-    "description": ".45-70 Government +P ammunition loaded with a 305 grain solid copper penetrator projectile.  Designed for maximum penetration through thick hide and bone while maintaining ideal wounding characteristics.",
+    "description": ".45-70 Government +P ammunition loaded with a 305 grain solid copper or brass penetrator projectile.  Designed for maximum penetration through thick hide and bone while maintaining ideal wounding characteristics.",
     "price": "175 cent",
     "price_postapoc": "6 USD",
     "count": 10,
+    "loudness": 165,
+    "speed": 600,
     "//": "Balanced as +P.",
     "relative": { "range": 2, "damage": { "damage_type": "bullet", "amount": 14 }, "recoil": 300 }
   },
@@ -41,6 +45,7 @@
     "name": { "str": ".45-70 LFN cowboy" },
     "description": ".45-70 Government ammunition loaded with a 405 grain lead flat nose bullet to original specifications for safe use in antique firearms.  Quite a bit less powerful than modern ammo, but still packs a punch.",
     "//": "As blackpowder except armor penetration and recoil are in between standard and BP, with price adjusted to reflect that plus lack of fouling",
+    "loudness": 164,
     "proportional": {
       "price": 0.75,
       "price_postapoc": 0.75,

@@ -23,6 +23,17 @@
   },
   {
     "type": "npc",
+    "id": "bandit_leader",
+    "//": "Mission target for MISSION_OLD_GUARD_REP_4.",
+    "name_suffix": "Bandit Leader",
+    "class": "NC_BANDIT_LEADER",
+    "attitude": 0,
+    "mission": 8,
+    "chat": "TALK_DONE",
+    "faction": "hells_raiders"
+  },
+  {
+    "type": "npc",
     "id": "marloss_voice",
     "//": "Generic Marloss Priest who leads pilgrim bands.",
     "name_suffix": "Marloss Voice",
@@ -121,6 +132,17 @@
     "mission": 3,
     "mission_offered": "MISSION_JOIN_TRACKER",
     "chat": "TALK_STRANGER_FRIENDLY",
+    "faction": "no_faction"
+  },
+  {
+    "type": "npc",
+    "id": "NPC_wandering_scavenger",
+    "name_suffix": "wandering survivor",
+    "//": "spawns in the res_lawn_randomnpc nested mapgen",
+    "class": "NC_WANDERING_SCAVENGER",
+    "attitude": 0,
+    "mission": 7,
+    "chat": "TALK_STRANGER_NEUTRAL",
     "faction": "no_faction"
   }
 ]

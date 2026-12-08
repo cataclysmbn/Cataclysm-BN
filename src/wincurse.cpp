@@ -17,17 +17,17 @@
 #include "init.h"
 #include "input.h"
 #include "runtime_handlers.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "filesystem.h"
 #include "debug.h"
 #include "cata_utility.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "color_loader.h"
-#include "font_loader.h"
+#include "sdl/font_loader.h"
 #include "platform_win.h"
 #include "mmsystem.h"
 #include "ui_manager.h"
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 
 //***********************************
 //Globals                           *
@@ -738,14 +738,7 @@ bool gamepad_available()
     return false;
 }
 
-std::optional<tripoint> input_context::get_coordinates( const catacurses::window & )
-{
-    // TODO: implement this properly
-    return std::nullopt;
-}
-
-std::optional<point> input_context::get_coordinates_text( const catacurses::window
-        & capture_win ) const
+std::optional<tripoint_bub_ms> input_context::get_coordinates( const catacurses::window & )
 {
     // TODO: implement this properly
     return std::nullopt;

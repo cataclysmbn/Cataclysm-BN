@@ -1,14 +1,16 @@
 #include "safe_reference.h"
+
+#include "avatar.h"
+#include "character.h"
+#include "coordinates.h"
+#include "game.h"
 #include "item.h"
 #include "json.h"
-#include "character.h"
-#include "map.h"
-#include "map_selector.h"
-#include "avatar.h"
-#include "game.h"
-#include "vpart_position.h"
-#include "vehicle.h"
-#include "vehicle_selector.h"
+#include "map/map.h"
+#include "map/map_selector.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_selector.h"
+#include "vehicle/vpart_position.h"
 
 uint64_t save_id_prefix = 0;
 bool save_and_quit = false;
@@ -16,6 +18,7 @@ bool save_and_quit = false;
 template<typename T>
 void safe_reference<T>::serialize_global( JsonOut &json )
 {
+    const std::lock_guard<std::mutex> guard( records_mutex );
     json.start_array();
     for( auto &it : records_by_id ) {
         //TODO!: better format
@@ -32,6 +35,7 @@ void safe_reference<T>::serialize_global( JsonOut &json )
 template<typename T>
 void safe_reference<T>::deserialize_global( const JsonArray &jsin )
 {
+    const std::lock_guard<std::mutex> guard( records_mutex );
     bool pair = false;
     safe_reference<T>::id_type id;
     for( const JsonValue val : jsin ) {
@@ -42,8 +46,8 @@ void safe_reference<T>::deserialize_global( const JsonArray &jsin )
         }
 
         pair = false;
-        uint32_t count = val.get_int();
-        record *rec = new record( id );
+        uint32_t count = val.get_uint();
+        auto *rec = new record( id );
         rec->json_count = count;
         records_by_id.insert( {id, rec} );
     }
@@ -70,7 +74,7 @@ void deserialize<item>( safe_reference<item> &out, JsonIn &js )
         auto obj = js.get_object();
         auto type = obj.get_string( "type" );
         int idx = -1;
-        tripoint pos = tripoint_min;
+        auto pos = tripoint_abs_ms::zero();
 
         obj.read( "idx", idx );
         obj.read( "pos", pos );
@@ -95,7 +99,7 @@ void deserialize<item>( safe_reference<item> &out, JsonIn &js )
                 who_id = get_avatar().getID();
             }
 
-            Character *who = g->critter_by_id<Character>( who_id );
+            auto *who = g->critter_by_id<Character>( who_id );
             if( !who ) {
                 debugmsg( "Could not find character for item location.  May not have been loaded yet." );
                 return;
@@ -157,6 +161,7 @@ void serialize<item>( const safe_reference<item> &val, JsonOut &js );
 template<typename T>
 void safe_reference<T>::cleanup()
 {
+    const std::lock_guard<std::mutex> guard( records_mutex );
     std::set<record *> records;
     for( auto &rec : records_by_pointer ) {
         records.insert( rec.second );
@@ -180,20 +185,22 @@ void safe_reference<T>::register_load( T *obj, id_type id )
     if( id == ID_NONE ) {
         return;
     }
-    rbi_it search = records_by_id.find( id );
+    const std::lock_guard<std::mutex> guard( records_mutex );
+    auto search = records_by_id.find( id );
     if( search != records_by_id.end() ) {
         search->second->target.p = obj;
     } else {
-        record *rec = new record( obj, id );
+        auto *rec = new record( obj, id );
         records_by_id.insert( {id, rec} );
         records_by_pointer.insert( {obj, rec} );
     }
 }
 
 template<typename T>
-typename safe_reference<T>::id_type safe_reference<T>::lookup_id( const T *obj )
+auto safe_reference<T>::lookup_id( const T *obj ) -> safe_reference<T>::id_type
 {
-    rbp_it search = records_by_pointer.find( obj );
+    const std::lock_guard<std::mutex> guard( records_mutex );
+    auto search = records_by_pointer.find( obj );
     if( search != records_by_pointer.end() ) {
         if( search->second->id == ID_NONE ) {
             search->second->id = generate_new_id();
@@ -206,7 +213,8 @@ typename safe_reference<T>::id_type safe_reference<T>::lookup_id( const T *obj )
 template<typename T>
 void safe_reference<T>::mark_destroyed( T *obj )
 {
-    rbp_it search = records_by_pointer.find( obj );
+    const std::lock_guard<std::mutex> guard( records_mutex );
+    auto search = records_by_pointer.find( obj );
     if( search == records_by_pointer.end() ) {
         return;
     }
@@ -216,7 +224,8 @@ void safe_reference<T>::mark_destroyed( T *obj )
 template<typename T>
 void safe_reference<T>::mark_deallocated( T *obj )
 {
-    rbp_it search = records_by_pointer.find( obj );
+    const std::lock_guard<std::mutex> guard( records_mutex );
+    auto search = records_by_pointer.find( obj );
     if( search == records_by_pointer.end() ) {
         return;
     }
@@ -233,13 +242,13 @@ safe_reference<T>::safe_reference( T *obj )
     rec->mem_count++;
 }
 
-
 template<typename T>
 safe_reference<T>::safe_reference( T &obj )
 {
     fill( &obj );
     rec->mem_count++;
 }
+
 template<typename T>
 safe_reference<T>::safe_reference( id_type id )
 {
@@ -251,6 +260,7 @@ safe_reference<T>::safe_reference( id_type id )
         rec->mem_count++;
     }
 }
+
 template<typename T>
 safe_reference<T>::safe_reference( const safe_reference<T> &source )
 {
@@ -259,15 +269,16 @@ safe_reference<T>::safe_reference( const safe_reference<T> &source )
         rec->mem_count++;
     }
 }
+
 template<typename T>
-safe_reference<T>::safe_reference( safe_reference<T> &&source )
-noexcept
+safe_reference<T>::safe_reference( safe_reference<T> &&source ) noexcept
 {
     rec = source.rec;
     source.rec = nullptr;
 }
+
 template<typename T>
-safe_reference<T> &safe_reference<T>::operator=( const safe_reference<T> &source )
+auto safe_reference<T>::operator=( const safe_reference<T> &source ) -> safe_reference<T> &
 {
     if( &source == this ) {
         return *this;
@@ -279,9 +290,9 @@ safe_reference<T> &safe_reference<T>::operator=( const safe_reference<T> &source
     }
     return *this;
 }
+
 template<typename T>
-safe_reference<T> &safe_reference<T>::operator=( safe_reference<T> &&source )
-noexcept
+auto safe_reference<T>::operator=( safe_reference<T> &&source ) noexcept -> safe_reference<T> &
 {
     if( &source == this ) {
         return *this;
@@ -297,7 +308,6 @@ safe_reference<T>::~safe_reference()
 {
     remove();
 }
-
 
 void cleanup_references()
 {

@@ -1,28 +1,30 @@
-#include <algorithm>
-#include <cassert>
-#include <list>
-#include <memory>
-#include <string>
-#include <vector>
+#include "advanced_inv_pane.h"
 
 #include "advanced_inv_area.h"
-#include "advanced_inv_pane.h"
 #include "avatar.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
 #include "item_search.h"
 #include "make_static.h"
-#include "map.h"
+#include "map/map.h"
 #include "options.h"
 #include "player.h"
 #include "uistate.h"
 #include "units.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+
+#include <algorithm>
+#include <cassert>
+#include <list>
+#include <memory>
+#include <ranges>
+#include <string>
+#include <vector>
 
 #if defined(__ANDROID__)
-#   include <SDL_keyboard.h>
+#   include <SDL3/SDL.h>
 #endif
 void advanced_inventory_pane::save_settings()
 {
@@ -70,7 +72,7 @@ bool advanced_inventory_pane::is_filtered( const item &it ) const
     }
 
     const std::string str = it.tname();
-    if( filtercache.find( str ) == filtercache.end() ) {
+    if( !filtercache.contains( str ) ) {
         const auto filter_fn = item_filter_from_string( filter );
         filtercache[str] = filter_fn;
 
@@ -221,6 +223,16 @@ void advanced_inventory_pane::scroll_by( int offset )
     // 0 would make no sense
     assert( offset != 0 );
     if( items.empty() ) {
+        return;
+    }
+    // A page jump past an end stops at the first or last entry instead of wrapping.
+    const auto is_entry = []( const auto & it ) { return it.is_item_entry(); };
+    const auto first = static_cast<int>( std::ranges::find_if( items, is_entry ) - items.begin() );
+    const auto last = static_cast<int>( std::ranges::find_if( items | std::views::reverse,
+                                        is_entry ).base() - items.begin() ) - 1;
+    const auto target = index + offset;
+    if( std::abs( offset ) > 1 && ( target < first || target > last ) ) {
+        index = offset > 0 ? last : first;
         return;
     }
     mod_index( offset );

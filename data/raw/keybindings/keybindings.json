@@ -18,14 +18,26 @@
     "id": "UP",
     "category": "UILIST",
     "name": "Pan up",
-    "bindings": [ { "input_method": "keyboard", "key": "UP" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "UP" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
   },
   {
     "type": "keybinding",
     "id": "DOWN",
     "category": "UILIST",
     "name": "Pan down",
-    "bindings": [ { "input_method": "keyboard", "key": "DOWN" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "DOWN" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "DESC_UP",
+    "name": "Pan description up",
+    "bindings": [ { "input_method": "keyboard", "key": "^" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "DESC_DOWN",
+    "name": "Pan description down",
+    "bindings": [ { "input_method": "keyboard", "key": "V" } ]
   },
   {
     "type": "keybinding",
@@ -40,6 +52,69 @@
     "category": "UILIST",
     "name": "Cancel menu",
     "bindings": [ { "input_method": "keyboard", "key": "ESC" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "UP",
+    "category": "SPELL_SELECT",
+    "name": "Select previous spell",
+    "bindings": [ { "input_method": "keyboard", "key": "UP" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "DOWN",
+    "category": "SPELL_SELECT",
+    "name": "Select next spell",
+    "bindings": [ { "input_method": "keyboard", "key": "DOWN" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "LEFT",
+    "category": "SPELL_SELECT",
+    "name": "Previous spell category",
+    "bindings": [ { "input_method": "keyboard", "key": "LEFT" }, { "input_method": "keyboard", "key": "NUMPAD_4" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "RIGHT",
+    "category": "SPELL_SELECT",
+    "name": "Next spell category",
+    "bindings": [ { "input_method": "keyboard", "key": "RIGHT" }, { "input_method": "keyboard", "key": "NUMPAD_6" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "FILTER",
+    "category": "SPELL_SELECT",
+    "name": "Filter spells",
+    "bindings": [ { "input_method": "keyboard", "key": "/" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "QUIT",
+    "category": "SPELL_SELECT",
+    "name": "Cancel spell selection",
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_FAVORITE",
+    "category": "SPELL_SELECT",
+    "name": "Toggle spell favorite",
+    "bindings": [ { "input_method": "keyboard", "key": "*" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_CASTING_DISTRACTIONS",
+    "category": "SPELL_SELECT",
+    "name": "Toggle casting distractions",
+    "bindings": [ { "input_method": "keyboard", "key": "I" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "ASSIGN_SPELL_HOTKEY",
+    "category": "SPELL_SELECT",
+    "name": "Assign spell hotkey",
+    "bindings": [ { "input_method": "keyboard", "key": "=" } ]
   },
   {
     "type": "keybinding",
@@ -67,14 +142,14 @@
     "id": "UP",
     "category": "MELEE_STYLE_PICKER",
     "name": "Pan up",
-    "bindings": [ { "input_method": "keyboard", "key": "UP" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "UP" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
   },
   {
     "type": "keybinding",
     "id": "DOWN",
     "category": "MELEE_STYLE_PICKER",
     "name": "Pan down",
-    "bindings": [ { "input_method": "keyboard", "key": "DOWN" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "DOWN" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
   },
   {
     "type": "keybinding",
@@ -98,6 +173,7 @@
       { "input_method": "keyboard", "key": "k" },
       { "input_method": "keyboard", "key": "8" },
       { "input_method": "keyboard", "key": "UP" },
+      { "input_method": "keyboard", "key": "NUMPAD_8" },
       { "input_method": "gamepad", "key": "JOY_UP" }
     ]
   },
@@ -109,6 +185,7 @@
       { "input_method": "keyboard", "key": "j" },
       { "input_method": "keyboard", "key": "DOWN" },
       { "input_method": "keyboard", "key": "2" },
+      { "input_method": "keyboard", "key": "NUMPAD_2" },
       { "input_method": "gamepad", "key": "JOY_DOWN" }
     ]
   },
@@ -120,6 +197,7 @@
       { "input_method": "keyboard", "key": "h" },
       { "input_method": "keyboard", "key": "LEFT" },
       { "input_method": "keyboard", "key": "4" },
+      { "input_method": "keyboard", "key": "NUMPAD_4" },
       { "input_method": "gamepad", "key": "JOY_LEFT" }
     ]
   },
@@ -131,6 +209,7 @@
       { "input_method": "keyboard", "key": "l" },
       { "input_method": "keyboard", "key": "RIGHT" },
       { "input_method": "keyboard", "key": "6" },
+      { "input_method": "keyboard", "key": "NUMPAD_6" },
       { "input_method": "gamepad", "key": "JOY_RIGHT" }
     ]
   },
@@ -141,6 +220,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "y" },
       { "input_method": "keyboard", "key": "7" },
+      { "input_method": "keyboard", "key": "NUMPAD_7" },
       { "input_method": "gamepad", "key": "JOY_LEFTUP" }
     ]
   },
@@ -151,6 +231,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "u" },
       { "input_method": "keyboard", "key": "9" },
+      { "input_method": "keyboard", "key": "NUMPAD_9" },
       { "input_method": "gamepad", "key": "JOY_RIGHTUP" }
     ]
   },
@@ -161,6 +242,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "b" },
       { "input_method": "keyboard", "key": "1" },
+      { "input_method": "keyboard", "key": "NUMPAD_1" },
       { "input_method": "gamepad", "key": "JOY_LEFTDOWN" }
     ]
   },
@@ -171,6 +253,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "n" },
       { "input_method": "keyboard", "key": "3" },
+      { "input_method": "keyboard", "key": "NUMPAD_3" },
       { "input_method": "gamepad", "key": "JOY_RIGHTDOWN" }
     ]
   },
@@ -227,6 +310,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "k" },
       { "input_method": "keyboard", "key": "UP" },
+      { "input_method": "keyboard", "key": "NUMPAD_8" },
       { "input_method": "gamepad", "key": "JOY_UP" }
     ]
   },
@@ -238,6 +322,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "j" },
       { "input_method": "keyboard", "key": "DOWN" },
+      { "input_method": "keyboard", "key": "NUMPAD_2" },
       { "input_method": "gamepad", "key": "JOY_DOWN" }
     ]
   },
@@ -249,6 +334,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "h" },
       { "input_method": "keyboard", "key": "LEFT" },
+      { "input_method": "keyboard", "key": "NUMPAD_4" },
       { "input_method": "gamepad", "key": "JOY_LEFT" }
     ]
   },
@@ -260,8 +346,23 @@
     "bindings": [
       { "input_method": "keyboard", "key": "l" },
       { "input_method": "keyboard", "key": "RIGHT" },
+      { "input_method": "keyboard", "key": "NUMPAD_6" },
       { "input_method": "gamepad", "key": "JOY_RIGHT" }
     ]
+  },
+  {
+    "type": "keybinding",
+    "id": "WEAR",
+    "category": "PICKUP",
+    "name": "Wear selected item",
+    "bindings": [ { "input_method": "keyboard", "key": "W" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "WIELD",
+    "category": "PICKUP",
+    "name": "Wield selected item",
+    "bindings": [ { "input_method": "keyboard", "key": "w" } ]
   },
   {
     "type": "keybinding",
@@ -560,10 +661,38 @@
   },
   {
     "type": "keybinding",
+    "id": "COMPARE",
+    "category": "CRAFTING",
+    "name": "Compare",
+    "bindings": [ { "input_method": "keyboard", "key": "I" } ]
+  },
+  {
+    "type": "keybinding",
     "id": "HIDE_SHOW_RECIPE",
     "category": "CRAFTING",
     "name": "Hide/show recipe",
     "bindings": [ { "input_method": "keyboard", "key": "s" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_RECIPE_UNREAD",
+    "category": "CRAFTING",
+    "name": "Toggle read/unread",
+    "bindings": [ { "input_method": "keyboard", "key": "v" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "MARK_ALL_RECIPES_READ",
+    "category": "CRAFTING",
+    "name": "Mark all recipes as read",
+    "bindings": [ { "input_method": "keyboard", "key": "V" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_UNREAD_RECIPES_FIRST",
+    "category": "CRAFTING",
+    "name": "Show unread recipes on top",
+    "bindings": [ { "input_method": "keyboard", "key": "U" } ]
   },
   {
     "type": "keybinding",
@@ -606,6 +735,13 @@
     "category": "CRAFTING",
     "name": "Toggle recipes to be shown in favorite tab",
     "bindings": [ { "input_method": "keyboard", "key": "*" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "ASSIGN_NPC_CRAFT",
+    "category": "CRAFTING",
+    "name": "Assign nearest NPC to craft",
+    "bindings": [ { "input_method": "keyboard", "key": "N" } ]
   },
   {
     "type": "keybinding",
@@ -1390,6 +1526,34 @@
   },
   {
     "type": "keybinding",
+    "id": "ZOOM_IN",
+    "category": "VEH_INTERACT",
+    "name": "Zoom in (tiles mode)",
+    "bindings": [ { "input_method": "keyboard", "key": "z" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "ZOOM_OUT",
+    "category": "VEH_INTERACT",
+    "name": "Zoom out (tiles mode)",
+    "bindings": [ { "input_method": "keyboard", "key": "Z" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "PARTS_LIST_UP",
+    "category": "VEH_INTERACT",
+    "name": "Scroll up through parts list",
+    "bindings": [ { "input_method": "keyboard", "key": "-" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "PARTS_LIST_DOWN",
+    "category": "VEH_INTERACT",
+    "name": "Scroll down through parts list",
+    "bindings": [ { "input_method": "keyboard", "key": "=" } ]
+  },
+  {
+    "type": "keybinding",
     "id": "TOGGLE_UNAVAILABLE_CONSTRUCTIONS",
     "category": "CONSTRUCTION",
     "name": "Toggle unavailable constructions",
@@ -1569,6 +1733,20 @@
   },
   {
     "type": "keybinding",
+    "id": "WIELD",
+    "category": "INVENTORY",
+    "name": "Wield selected item",
+    "bindings": [ { "input_method": "keyboard", "key": "w" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "WEAR",
+    "category": "INVENTORY",
+    "name": "Wear selected item",
+    "bindings": [ { "input_method": "keyboard", "key": "W" } ]
+  },
+  {
+    "type": "keybinding",
     "id": "TOGGLE_EXAMINE",
     "category": "BIONICS",
     "name": "Toggle activate/examine",
@@ -1614,7 +1792,11 @@
     "name": "Pause",
     "category": "DEFAULTMODE",
     "id": "pause",
-    "bindings": [ { "input_method": "keyboard", "key": "." }, { "input_method": "keyboard", "key": "5" } ]
+    "bindings": [
+      { "input_method": "keyboard", "key": "." },
+      { "input_method": "keyboard", "key": "5" },
+      { "input_method": "keyboard", "key": "NUMPAD_5" }
+    ]
   },
   {
     "type": "keybinding",
@@ -1694,6 +1876,13 @@
   },
   {
     "type": "keybinding",
+    "name": "Jump across an adjacent tile",
+    "category": "DEFAULTMODE",
+    "id": "jump",
+    "bindings": [ { "input_method": "keyboard", "key": "SPACE" } ]
+  },
+  {
+    "type": "keybinding",
     "name": "Advanced Inventory management",
     "category": "DEFAULTMODE",
     "id": "advinv",
@@ -1701,10 +1890,17 @@
   },
   {
     "type": "keybinding",
-    "name": "Pick up Nearby Item(s)",
+    "name": "Pick up items from one nearby tile",
     "category": "DEFAULTMODE",
     "id": "pickup",
     "bindings": [ { "input_method": "keyboard", "key": "g" } ]
+  },
+  {
+    "type": "keybinding",
+    "name": "Pick up items from all nearby tiles",
+    "category": "DEFAULTMODE",
+    "id": "pickup_all",
+    "bindings": [ { "input_method": "keyboard", "key": "," } ]
   },
   {
     "type": "keybinding",
@@ -1885,6 +2081,12 @@
   },
   {
     "type": "keybinding",
+    "name": "Unload All Items",
+    "category": "DEFAULTMODE",
+    "id": "unload_all"
+  },
+  {
+    "type": "keybinding",
     "name": "Throw Item",
     "category": "DEFAULTMODE",
     "id": "throw",
@@ -1952,6 +2154,13 @@
     "category": "DEFAULTMODE",
     "id": "mutations",
     "bindings": [ { "input_method": "keyboard", "key": "[" } ]
+  },
+  {
+    "type": "keybinding",
+    "name": "View Perks",
+    "category": "DEFAULTMODE",
+    "id": "perks",
+    "bindings": [ { "input_method": "keyboard", "key": "CTRL+P" } ]
   },
   {
     "type": "keybinding",
@@ -2156,7 +2365,7 @@
     "name": "Debug Menu",
     "category": "DEFAULTMODE",
     "id": "debug",
-    "bindings": [ { "input_method": "keyboard", "key": "F11" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "F12" } ]
   },
   {
     "type": "keybinding",
@@ -2212,6 +2421,12 @@
     "name": "View Submap Grid",
     "category": "DEFAULTMODE",
     "id": "debug_submap_grid"
+  },
+  {
+    "type": "keybinding",
+    "name": "Toggle Zone Overlay",
+    "category": "DEFAULTMODE",
+    "id": "toggle_zone_overlay"
   },
   {
     "type": "keybinding",
@@ -2358,6 +2573,13 @@
   },
   {
     "type": "keybinding",
+    "name": "Toggle manual combat mode",
+    "category": "DEFAULTMODE",
+    "id": "toggle_manual_combat_mode",
+    "bindings": [ { "input_method": "keyboard", "key": "BACKTAB" } ]
+  },
+  {
+    "type": "keybinding",
     "name": "Main Menu",
     "category": "DEFAULTMODE",
     "id": "main_menu",
@@ -2431,6 +2653,12 @@
   },
   {
     "type": "keybinding",
+    "name": "Toggle Prone",
+    "category": "DEFAULTMODE",
+    "id": "toggle_prone"
+  },
+  {
+    "type": "keybinding",
     "name": "Movement Mode Menu",
     "category": "DEFAULTMODE",
     "id": "open_movement",
@@ -2442,6 +2670,13 @@
     "name": "Spellcasting",
     "category": "DEFAULTMODE",
     "bindings": [ { "input_method": "keyboard", "key": "]" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "cast_last_spell",
+    "name": "Cast Last Spell",
+    "category": "DEFAULTMODE",
+    "bindings": [  ]
   },
   {
     "type": "keybinding",
@@ -2539,6 +2774,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "8" },
       { "input_method": "keyboard", "key": "UP" },
+      { "input_method": "keyboard", "key": "NUMPAD_8" },
       { "input_method": "gamepad", "key": "JOY_UP" }
     ]
   },
@@ -2550,6 +2786,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "DOWN" },
       { "input_method": "keyboard", "key": "2" },
+      { "input_method": "keyboard", "key": "NUMPAD_2" },
       { "input_method": "gamepad", "key": "JOY_DOWN" }
     ]
   },
@@ -2566,8 +2803,9 @@
     "category": "MUTATIONS",
     "name": "Pan up",
     "bindings": [
-      { "input_method": "keyboard", "key": "8" },
       { "input_method": "keyboard", "key": "UP" },
+      { "input_method": "keyboard", "key": "8" },
+      { "input_method": "keyboard", "key": "NUMPAD_8" },
       { "input_method": "gamepad", "key": "JOY_UP" }
     ]
   },
@@ -2579,6 +2817,7 @@
     "bindings": [
       { "input_method": "keyboard", "key": "DOWN" },
       { "input_method": "keyboard", "key": "2" },
+      { "input_method": "keyboard", "key": "NUMPAD_2" },
       { "input_method": "gamepad", "key": "JOY_DOWN" }
     ]
   },
@@ -2595,14 +2834,14 @@
     "id": "UP",
     "category": "HELP_KEYBINDINGS",
     "name": "Pan up",
-    "bindings": [ { "input_method": "keyboard", "key": "UP" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "UP" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
   },
   {
     "type": "keybinding",
     "id": "DOWN",
     "category": "HELP_KEYBINDINGS",
     "name": "Pan down",
-    "bindings": [ { "input_method": "keyboard", "key": "DOWN" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "DOWN" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
   },
   {
     "type": "keybinding",
@@ -2687,6 +2926,13 @@
     "category": "ZONES_MANAGER",
     "name": "Show all zones / hide distant zones",
     "bindings": [ { "input_method": "keyboard", "key": "s" }, { "input_method": "keyboard", "key": "S" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_ZONE_OVERLAY",
+    "category": "ZONES_MANAGER",
+    "name": "Toggle zone overlay",
+    "bindings": [ { "input_method": "keyboard", "key": "o" }, { "input_method": "keyboard", "key": "O" } ]
   },
   {
     "type": "keybinding",
@@ -2835,63 +3081,63 @@
     "id": "ITEMS_NW",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ North-West",
-    "bindings": [ { "input_method": "keyboard", "key": "7" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "7" }, { "input_method": "keyboard", "key": "NUMPAD_7" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_N",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ North",
-    "bindings": [ { "input_method": "keyboard", "key": "8" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "8" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_NE",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ North-East",
-    "bindings": [ { "input_method": "keyboard", "key": "9" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "9" }, { "input_method": "keyboard", "key": "NUMPAD_9" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_W",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ West",
-    "bindings": [ { "input_method": "keyboard", "key": "4" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "4" }, { "input_method": "keyboard", "key": "NUMPAD_4" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_CE",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ center",
-    "bindings": [ { "input_method": "keyboard", "key": "5" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "5" }, { "input_method": "keyboard", "key": "NUMPAD_5" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_E",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ East",
-    "bindings": [ { "input_method": "keyboard", "key": "6" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "6" }, { "input_method": "keyboard", "key": "NUMPAD_6" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_SW",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ South-West",
-    "bindings": [ { "input_method": "keyboard", "key": "1" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "1" }, { "input_method": "keyboard", "key": "NUMPAD_1" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_S",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ South",
-    "bindings": [ { "input_method": "keyboard", "key": "2" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "2" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
   },
   {
     "type": "keybinding",
     "id": "ITEMS_SE",
     "category": "ADVANCED_INVENTORY",
     "name": "Select items @ South-East",
-    "bindings": [ { "input_method": "keyboard", "key": "3" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "3" }, { "input_method": "keyboard", "key": "NUMPAD_3" } ]
   },
   {
     "type": "keybinding",
@@ -2915,7 +3161,8 @@
     "bindings": [
       { "input_method": "keyboard", "key": "i" },
       { "input_method": "keyboard", "key": "I" },
-      { "input_method": "keyboard", "key": "0" }
+      { "input_method": "keyboard", "key": "0" },
+      { "input_method": "keyboard", "key": "NUMPAD_0" }
     ]
   },
   {
@@ -2977,14 +3224,14 @@
     "id": "UP",
     "category": "ITEM_ACTIONS",
     "name": "Pan up",
-    "bindings": [ { "input_method": "keyboard", "key": "UP" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "UP" }, { "input_method": "keyboard", "key": "NUMPAD_8" } ]
   },
   {
     "type": "keybinding",
     "id": "DOWN",
     "category": "ITEM_ACTIONS",
     "name": "Pan down",
-    "bindings": [ { "input_method": "keyboard", "key": "DOWN" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "DOWN" }, { "input_method": "keyboard", "key": "NUMPAD_2" } ]
   },
   {
     "type": "keybinding",
@@ -3208,10 +3455,89 @@
   },
   {
     "type": "keybinding",
+    "id": "FILTER",
+    "category": "NPC_TRADE",
+    "name": "Filter",
+    "bindings": [ { "input_method": "keyboard", "key": "/" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "RESET_FILTER",
+    "category": "NPC_TRADE",
+    "name": "Reset filter",
+    "bindings": [ { "input_method": "keyboard", "key": "r" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "CATEGORY_SELECTION",
+    "category": "NPC_TRADE",
+    "name": "Toggle category select",
+    "bindings": [ { "input_method": "keyboard", "key": ";" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "AUTOBALANCE",
+    "category": "NPC_TRADE",
+    "name": "Autobalance trade",
+    "bindings": [ { "input_method": "keyboard", "key": "=" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_ITEM_INFO",
+    "category": "NPC_TRADE",
+    "name": "Toggle item description",
+    "bindings": [ { "input_method": "keyboard", "key": "+" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "UP",
+    "category": "NPC_TRADE",
+    "name": "Move cursor up",
+    "bindings": [
+      { "input_method": "keyboard", "key": "UP" },
+      { "input_method": "keyboard", "key": "NUMPAD_8" },
+      { "input_method": "gamepad", "key": "JOY_UP" }
+    ]
+  },
+  {
+    "type": "keybinding",
+    "id": "DOWN",
+    "category": "NPC_TRADE",
+    "name": "Move cursor down",
+    "bindings": [
+      { "input_method": "keyboard", "key": "DOWN" },
+      { "input_method": "keyboard", "key": "NUMPAD_2" },
+      { "input_method": "gamepad", "key": "JOY_DOWN" }
+    ]
+  },
+  {
+    "type": "keybinding",
+    "id": "RIGHT",
+    "category": "NPC_TRADE",
+    "name": "Add item to trade",
+    "bindings": [ { "input_method": "keyboard", "key": "RIGHT" }, { "input_method": "gamepad", "key": "JOY_RIGHT" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "LEFT",
+    "category": "NPC_TRADE",
+    "name": "Remove item from trade",
+    "bindings": [
+      { "input_method": "keyboard", "key": "LEFT" },
+      { "input_method": "keyboard", "key": "NUMPAD_4" },
+      { "input_method": "gamepad", "key": "JOY_LEFT" }
+    ]
+  },
+  {
+    "type": "keybinding",
     "id": "PAGE_UP",
     "category": "NPC_TRADE",
     "name": "Back",
-    "bindings": [ { "input_method": "keyboard", "key": "PPAGE" }, { "input_method": "keyboard", "key": "<" } ]
+    "bindings": [
+      { "input_method": "keyboard", "key": "PPAGE" },
+      { "input_method": "keyboard", "key": "NUMPAD_6" },
+      { "input_method": "keyboard", "key": "<" }
+    ]
   },
   {
     "type": "keybinding",
@@ -3225,7 +3551,7 @@
     "id": "EXAMINE",
     "category": "NPC_TRADE",
     "name": "Examine item",
-    "bindings": [ { "input_method": "keyboard", "key": "/" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "e" } ]
   },
   {
     "type": "keybinding",
@@ -3239,6 +3565,12 @@
     "id": "CHANGE_PROFESSION_NAME",
     "name": "Change profession name",
     "bindings": [ { "input_method": "keyboard", "key": "*" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "CHANGE_NAME",
+    "name": "Change name",
+    "bindings": [ { "input_method": "keyboard", "key": "&" } ]
   },
   {
     "id": "ACTIVATE",
@@ -3381,6 +3713,13 @@
     "bindings": [ { "input_method": "keyboard", "key": "f" } ]
   },
   {
+    "id": "DROP_WITH_CLOTHING",
+    "type": "keybinding",
+    "category": "INVENTORY_ITEM",
+    "name": "Link to clothing",
+    "bindings": [ { "input_method": "keyboard", "key": "L" } ]
+  },
+  {
     "id": "REASSIGN",
     "type": "keybinding",
     "category": "INVENTORY_ITEM",
@@ -3428,6 +3767,13 @@
     "name": "Edit command",
     "category": "LUA_CONSOLE",
     "bindings": [ { "input_method": "keyboard", "key": "RETURN" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "TOGGLE_EXPANDED",
+    "name": "Toggle expanded input view",
+    "category": "LUA_CONSOLE",
+    "bindings": [ { "input_method": "keyboard", "key": "TAB" } ]
   },
   {
     "type": "keybinding",
@@ -3488,7 +3834,7 @@
     "type": "keybinding",
     "id": "TEXT.CONFIRM",
     "name": "Confirm text input",
-    "bindings": [ { "input_method": "keyboard", "key": "RETURN" } ]
+    "bindings": [ { "input_method": "keyboard", "key": "RETURN" }, { "input_method": "keyboard", "key": "NUMPAD_6" } ]
   },
   {
     "type": "keybinding",
@@ -3644,7 +3990,7 @@
     "type": "keybinding",
     "id": "IGNORE",
     "category": "YN_IGNORE_QUERY",
-    "name": "Ignore further promts and finish",
+    "name": "Ignore further prompts and finish",
     "bindings": [ { "input_method": "keyboard", "key": "I" }, { "input_method": "keyboard", "key": "i" } ]
   },
   {
@@ -3681,5 +4027,11 @@
     "category": "NEW_CHAR_STATS",
     "name": "Select random stat",
     "bindings": [ { "input_method": "keyboard", "key": "*" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "SWAPTONPC",
+    "name": "Swap To NPC",
+    "bindings": [ { "input_method": "keyboard", "key": "s" } ]
   }
 ]

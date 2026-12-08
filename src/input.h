@@ -13,7 +13,7 @@
 #include <list>
 #endif
 
-#include "point.h"
+#include "coordinates.h"
 #include "translations.h"
 
 enum action_id : int;
@@ -76,24 +76,22 @@ static constexpr int KEY_END        = 0x168;    /* End */
 static constexpr int LEGEND_HEIGHT = 11;
 static constexpr int BORDER_SPACE = 2;
 
+static constexpr int NUMPAD_1 = 0x401;
+static constexpr int NUMPAD_2 = 0x402;
+static constexpr int NUMPAD_3 = 0x403;
+static constexpr int NUMPAD_4 = 0x404;
+static constexpr int NUMPAD_5 = 0x405;
+static constexpr int NUMPAD_6 = 0x406;
+static constexpr int NUMPAD_7 = 0x407;
+static constexpr int NUMPAD_8 = 0x408;
+static constexpr int NUMPAD_9 = 0x409;
+static constexpr int NUMPAD_0 = 0x40a;
+
+
 bool is_mouse_enabled();
 std::string get_input_string_from_file( const std::string &fname = "input.txt" );
 
-enum class MouseInput : unsigned char {
-    LeftButtonDown = 1,
-    LeftButtonUp,
-    RightButtonDown,
-    RightButtonUp,
-    MiddleButtonDown,
-    MiddleButtonUp,
-    X1ButtonDown,
-    X1ButtonUp,
-    X2ButtonDown,
-    X2ButtonUp,
-    ScrollUp,
-    ScrollDown,
-    Move
-};
+enum mouse_buttons { MOUSE_BUTTON_LEFT = 1, MOUSE_BUTTON_RIGHT, SCROLLWHEEL_UP, SCROLLWHEEL_DOWN, MOUSE_MOVE };
 
 enum class input_event_t : int  {
     error,
@@ -148,22 +146,10 @@ struct input_event {
 #endif
     }
 
-    input_event( MouseInput s )
-        : type( input_event_t::mouse ), edit_refresh( false ) {
-        sequence.push_back( static_cast<int>( s ) );
-#if defined(__ANDROID__)
-        shortcut_last_used_action_counter = 0;
-#endif
-    }
-
     int get_first_input() const;
 
     void add_input( const int input ) {
         sequence.push_back( input );
-    }
-
-    void add_input( const MouseInput input ) {
-        sequence.push_back( static_cast<int>( input ) );
     }
 
 #if defined(__ANDROID__)
@@ -210,8 +196,9 @@ struct input_event {
  * A set of attributes for an action
  */
 struct action_attributes {
-    action_attributes() : is_user_created( false ) {}
+    action_attributes() : is_user_created( false ), is_deleted( false ) {}
     bool is_user_created;
+    bool is_deleted;
     translation name;
     std::vector<input_event> input_events;
 };
@@ -342,7 +329,6 @@ class input_manager
         using t_key_to_name_map = std::map<int, std::string>;
         t_key_to_name_map keycode_to_keyname;
         t_key_to_name_map gamepad_keycode_to_keyname;
-        t_key_to_name_map mouse_keycode_to_keyname;
         using t_name_to_key_map = std::map<std::string, int>;
         t_name_to_key_map keyname_to_keycode;
 
@@ -354,7 +340,6 @@ class input_manager
         void init_keycode_mapping();
         void add_keycode_pair( int ch, const std::string &name );
         void add_gamepad_keycode_pair( int ch, const std::string &name );
-        void add_mouse_keycode_pair( MouseInput ch, const std::string &name );
 
         /**
          * Load keybindings from a json file, override existing bindings.
@@ -653,21 +638,17 @@ class input_context
          * the delta vector associated with it. Otherwise returns an empty value.
          * The returned vector will always have a z component of 0.
          */
-        std::optional<tripoint> get_direction( const std::string &action ) const;
+        std::optional<tripoint_rel_ms> get_direction( const std::string &action ) const;
 
         /**
          * Get the coordinates associated with the last mouse click (if any).
          *
          * TODO: This right now is more or less specific to the map window,
-         *       and returns the absolute map coordinate.
+         *       and returns the local map coordinate.
          *       Eventually this should be made more flexible.
+         *       For overmap, we'll need another version that spits out tripoint_rel_omt
          */
-        std::optional<tripoint> get_coordinates( const catacurses::window &capture_win_ );
-
-        /**
-         * Get coordinate of text level from mouse input, difference between this and get_coordinates is that one is getting pixel level coordinate.
-         */
-        std::optional<point> get_coordinates_text( const catacurses::window &capture_win ) const;
+        std::optional<tripoint_bub_ms> get_coordinates( const catacurses::window &capture_win_ );
 
         // Below here are shortcuts for registering common key combinations.
         void register_directions();

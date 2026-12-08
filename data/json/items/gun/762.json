@@ -7,7 +7,7 @@
     "description": "One of the most recognizable assault rifles ever made, the AKM is renowned for its durability even under the worst conditions.",
     "weight": "3402 g",
     "volume": "4414 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "2900 USD",
     "price_postapoc": "40 USD",
     "material": [ "steel", "wood" ],
@@ -31,6 +31,7 @@
       [ "stock", 1 ],
       [ "underbarrel", 1 ]
     ],
+    "magazine_well": "100 ml",
     "magazines": [ [ "762", [ "akmag30", "akmag10", "akmag20", "akmag40", "akdrum75" ] ] ]
   },
   {
@@ -51,8 +52,9 @@
     "dispersion": 160,
     "durability": 9,
     "modes": [ [ "DEFAULT", "semi", 1 ], [ "AUTO", "auto", 4 ] ],
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "default_mods": [ "folding_stock" ],
+    "magazine_well": "100 ml",
     "magazines": [ [ "762", [ "akmag30", "akmag10", "akmag20", "akmag40" ] ] ]
   },
   {
@@ -72,7 +74,7 @@
     "ranged_damage": { "damage_type": "bullet", "amount": 1 },
     "dispersion": 90,
     "clip_size": 10,
-    "barrel_length": "500 ml",
+    "barrel_volume": "500 ml",
     "blackpowder_tolerance": 24,
     "built_in_mods": [ "inter_bayonet" ],
     "magazines": [ [ "762", [ "762x39_clip" ] ] ],
@@ -86,7 +88,7 @@
     "description": "Civilian-legal clones of the iconic Kalashnikov, like this one, were manufactured and imported by many different firms.  Even without full-auto function, their solid firepower and reliability in harsh conditions make them valuable weapons in this new world.",
     "weight": "3402 g",
     "volume": "4414 ml",
-    "barrel_length": "250 ml",
+    "barrel_volume": "250 ml",
     "price": "795 USD",
     "price_postapoc": "35 USD",
     "material": [ "steel", "wood" ],
@@ -109,6 +111,7 @@
       [ "stock", 1 ],
       [ "underbarrel", 1 ]
     ],
+    "magazine_well": "100 ml",
     "magazines": [ [ "762", [ "akmag30", "akmag10", "akmag20", "akmag40", "akdrum75" ] ] ]
   },
   {
@@ -127,6 +130,7 @@
     "ammo": "762",
     "dispersion": 240,
     "ranged_damage": { "damage_type": "bullet", "amount": -5 },
+    "range": -3,
     "durability": 7,
     "modes": [ [ "DEFAULT", "semi", 1 ] ],
     "blackpowder_tolerance": 24,
@@ -144,6 +148,7 @@
       [ "stock", 1 ],
       [ "underbarrel", 1 ]
     ],
+    "magazine_well": "100 ml",
     "magazines": [ [ "762", [ "akmag30", "akmag10", "akmag20", "akmag40", "akdrum75" ] ] ]
   }
 ]

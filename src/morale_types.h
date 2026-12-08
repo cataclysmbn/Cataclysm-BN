@@ -30,10 +30,6 @@ class morale_type_data
         void load( const JsonObject &jo, const std::string &src );
         void check() const;
 
-        static void load_type( const JsonObject &jo, const std::string &src );
-        static void check_all();
-        static void reset();
-
         LUA_TYPE_OPS( morale_type_data, id );
 };
 

@@ -1,27 +1,33 @@
+#include <algorithm>
 #include <sstream>
+#include <ranges>
 
 #include "game_info.h"
 #include "options.h"
 #include "get_version.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "catalua.h"
 #include "cata_utility.h"
 #include "cached_options.h"
 #include "color.h"
 #include "cursesdef.h"
 #include "enum_bitset.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "input.h"
 #include "language.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "worldfactory.h"
+
+#if defined(__ANDROID__)
+#include <sys/system_properties.h>
+#endif
 
 #if defined(_WIN32)
 #   if 1 // HACK: Hack to prevent reordering of #include "platform_win.h" by IWYU
@@ -402,13 +408,10 @@ auto game_info::mods_loaded() -> std::string
         return "No loaded mods";
     }
 
-    std::vector<std::string> mod_names;
-    mod_names.reserve( mod_ids.size() );
-    std::transform( mod_ids.begin(), mod_ids.end(),
-    std::back_inserter( mod_names ), []( const mod_id mod ) -> std::string {
-        // e.g. "Dark Days Ahead [dda]".
-        return string_format( "%s [%s]", remove_color_tags( mod->name() ), mod->ident.str() );
-    } );
+    // e.g. "Bright Nights [bn]".
+    const auto mod_names =
+    std::views::transform( mod_ids, []( const auto mod ) { return string_format( "%s [%s]", remove_color_tags( mod->name_raw() ), mod->ident.str() ); } )
+    | std::ranges::to<std::vector>();
 
     return join( mod_names, ",\n    " ); // note: 4 spaces for a slight offset.
 }

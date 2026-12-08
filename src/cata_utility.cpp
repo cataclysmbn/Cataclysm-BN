@@ -13,9 +13,10 @@
 #include <string>
 
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "json.h"
+#include "utils/memory_stream.h"
 #include "options.h"
 #include "output.h"
 #include "rng.h"
@@ -46,19 +47,6 @@ double round_up( double val, unsigned int dp )
     // for small powers of 10, so we use a specialized routine to calculate them.
     const double denominator = pow10( dp );
     return std::ceil( denominator * val ) / denominator;
-}
-
-int divide_round_down( int a, int b )
-{
-    if( b < 0 ) {
-        a = -a;
-        b = -b;
-    }
-    if( a >= 0 ) {
-        return a / b;
-    } else {
-        return -( ( -a + b - 1 ) / b );
-    }
 }
 
 int modulo( int v, int m )
@@ -554,10 +542,15 @@ bool read_from_file( const std::string &path, file_read_fn reader, bool optional
         if( !fin.is_open() ) {
             throw std::runtime_error( "opening file failed" );
         }
-        reader( *fin );
+        // Hand the contents out from memory: most readers parse JSON, which seeks and tells
+        // a lot. That is slow on file streams and has a much faster path on memory.
+        auto buffer = std::ostringstream{};
+        buffer << ( *fin ).rdbuf();
         if( fin.bad() ) {
             throw std::runtime_error( "reading file failed" );
         }
+        auto contents = memory_istream( std::move( buffer ).str() );
+        reader( contents );
         return true;
 
     } catch( const std::exception &err ) {

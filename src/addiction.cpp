@@ -3,20 +3,27 @@
 #include <algorithm>
 #include <cstdlib>
 #include <map>
+#include <string>
 #include <utility>
 
+#include "action_time_scale.h"
 #include "calendar.h"
+#include "catalua.h"
 #include "character.h"
 #include "debug.h"
 #include "enums.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "json.h"
 #include "morale_types.h"
 #include "rng.h"
 #include "translations.h"
+#include "type_id_implement.h"
 
 static const efftype_id effect_hallu( "hallu" );
 static const efftype_id effect_meth( "meth" );
 static const efftype_id effect_shakes( "shakes" );
+static const efftype_id effect_took_antinarcoleptic( "took_antinarcoleptic" );
 
 static const trait_id trait_MUT_JUNKIE( "MUT_JUNKIE" );
 
@@ -52,15 +59,119 @@ std::string enum_to_string<add_type>( add_type data )
 
 } // namespace io
 
+namespace
+{
+
+generic_factory<addiction_type_data> addiction_type_data_factory( "addiction type",
+        "addiction_type" );
+
+} // namespace
+
+IMPLEMENT_STRING_AND_INT_IDS( addiction_type_data, addiction_type_data_factory )
+
+void addiction_type_data::load( const JsonObject &jo, const std::string & )
+{
+    mandatory( jo, was_loaded, "name", name );
+    mandatory( jo, was_loaded, "description", description );
+    optional( jo, was_loaded, "withdrawal_name", withdrawal_name );
+
+    optional( jo, was_loaded, "craving_morale", craving_morale, morale_type() );
+    optional( jo, was_loaded, "on_withdrawal", on_withdrawal, std::string() );
+    optional( jo, was_loaded, "sated_time", sated_time, 2_hours );
+    optional( jo, was_loaded, "withdrawal_interval", withdrawal_interval, 0_turns );
+}
+
+void addiction_type_data::check() const
+{
+    if( !craving_morale.is_empty() && !craving_morale.is_valid() ) {
+        debugmsg( "Addiction type \"%s\" has unknown craving_morale \"%s\"",
+                  id.str(), craving_morale.str() );
+    }
+    if( !on_withdrawal.empty() && on_withdrawal.rfind( "lua:", 0 ) != 0 ) {
+        debugmsg( "Addiction type \"%s\" has on_withdrawal \"%s\", which must start with \"lua:\"",
+                  id.str(), on_withdrawal );
+    }
+    if( sated_time < 0_turns ) {
+        debugmsg( "Addiction type \"%s\" has negative sated_time \"%s\"", id.str(),
+                  to_string( sated_time ) );
+    }
+    if( withdrawal_interval < 0_turns ) {
+        debugmsg( "Addiction type \"%s\" has negative withdrawal_interval \"%s\"", id.str(),
+                  to_string( withdrawal_interval ) );
+    }
+}
+
+addiction_type_id addiction_id_from_legacy( add_type legacy )
+{
+    switch( legacy ) {
+        // *INDENT-OFF*
+        case add_type::NONE: break;
+        case add_type::CAFFEINE: return addiction_type_id( "caffeine" );
+        case add_type::ALCOHOL: return addiction_type_id( "alcohol" );
+        case add_type::SLEEP: return addiction_type_id( "sleeping pill" );
+        case add_type::PKILLER: return addiction_type_id( "opiate" );
+        case add_type::SPEED: return addiction_type_id( "amphetamine" );
+        case add_type::CIG: return addiction_type_id( "nicotine" );
+        case add_type::COKE: return addiction_type_id( "cocaine" );
+        case add_type::CRACK: return addiction_type_id( "crack" );
+        case add_type::MUTAGEN: return addiction_type_id( "mutagen" );
+        case add_type::DIAZEPAM: return addiction_type_id( "diazepam" );
+        case add_type::MARLOSS_R: return addiction_type_id( "marloss_r" );
+        case add_type::MARLOSS_B: return addiction_type_id( "marloss_b" );
+        case add_type::MARLOSS_Y: return addiction_type_id( "marloss_y" );
+        // *INDENT-ON*
+        case add_type::NUM_ADD_TYPES:
+            break;
+    }
+    return addiction_type_id();
+}
+
+add_type legacy_add_type( const addiction_type_id &type )
+{
+    for( int i = 1; i < static_cast<int>( add_type::NUM_ADD_TYPES ); ++i ) {
+        if( addiction_id_from_legacy( static_cast<add_type>( i ) ) == type ) {
+            return static_cast<add_type>( i );
+        }
+    }
+    return add_type::NONE;
+}
+
 void marloss_add( Character &u, int in, const char *msg );
+
+void process_withdrawal_tick( Character &u, addiction &add )
+{
+    const addiction_type_data &type_data = add.type.obj();
+    const bool in_withdrawal =
+        add.sated <= 0_turns && add.intensity >= MIN_ADDICTION_LEVEL;
+    if( !in_withdrawal ) {
+        // Outside active withdrawal so the next tick starts immediately.
+        add.withdrawal_timer = 0_turns;
+        return;
+    }
+    if( type_data.withdrawal_interval <= 0_turns || add.withdrawal_timer <= 0_turns ) {
+        add.withdrawal_timer = type_data.withdrawal_interval;
+        addict_effect( u, add );
+    } else {
+        add.withdrawal_timer -= action_time_scale::calendar_duration_this_tick();
+    }
+}
 
 void addict_effect( Character &u, addiction &add )
 {
+    const addiction_type_data &type_data = add.type.obj();
+    if( type_data.on_withdrawal.rfind( "lua:", 0 ) == 0 ) {
+        // A Lua withdrawal callback fully replaces the hardcoded behavior.
+        cata::run_lua_addiction_withdrawal( type_data.on_withdrawal.substr( 4 ), u, add );
+        return;
+    }
+
+    const auto type = legacy_add_type( add.type );
     const int in = std::min( 20, add.intensity );
     const int current_stim = u.get_stim();
 
-    switch( add.type ) {
+    switch( type ) {
         case add_type::CIG:
+            u.mod_int_bonus( -1, true );
             if( !one_in( 2000 - 20 * in ) ) {
                 break;
             }
@@ -95,27 +206,46 @@ void addict_effect( Character &u, addiction &add )
 
         case add_type::ALCOHOL:
         case add_type::DIAZEPAM: {
-            const auto morale_type = add.type == add_type::ALCOHOL ? MORALE_CRAVING_ALCOHOL :
+            const auto morale_type = type == add_type::ALCOHOL ? MORALE_CRAVING_ALCOHOL :
                                      MORALE_CRAVING_DIAZEPAM;
 
-            u.mod_per_bonus( -1 );
-            u.mod_int_bonus( -1 );
+            u.mod_per_bonus( -1, true );
+            u.mod_int_bonus( -1, true );
             if( x_in_y( in, to_turns<int>( 2_hours ) ) ) {
                 u.mod_healthy_mod( -1, -in * 10 );
             }
-            if( x_in_y( in, to_turns<int>( 2_minutes ) * 20 ) ) {
-                const std::string msg_1 = add.type == add_type::ALCOHOL ?
-                                          _( "You could use a drink." ) :
-                                          _( "You could use some diazepam." );
-                u.add_msg_if_player( m_warning, msg_1 );
-                u.add_morale( morale_type, -35, -10 * in );
-            } else if( calendar::once_every( 1_minutes ) && rng( 8, 300 ) < in ) {
-                const std::string msg_2 = add.type == add_type::ALCOHOL ?
-                                          _( "Your hands start shaking… you need a drink bad!" ) :
-                                          _( "You're shaking… you need some diazepam!" );
-                u.add_msg_if_player( m_bad, msg_2 );
-                u.add_morale( morale_type, -35, -10 * in );
-                u.add_effect( effect_shakes, 5_minutes );
+
+            const bool is_alcohol = type == add_type::ALCOHOL;
+            const bool on_ghb = is_alcohol && u.has_effect( effect_took_antinarcoleptic );
+
+            // Hardcoded morale penalties depending on GHB effect
+            const int morale_penalty_min = on_ghb ? -18 : -35;  // roughly half
+            const int morale_penalty_max = on_ghb ? -5 * in : -10 * in;
+
+            if( is_alcohol || type == add_type::DIAZEPAM ) {
+                if( x_in_y( in, to_turns<int>( 2_minutes ) * 20 ) && ( !on_ghb || one_in( 2 ) ) ) {
+                    const std::string msg_1 = is_alcohol ?
+                                              _( "You could use a drink." ) :
+                                              _( "You could use some diazepam." );
+                    u.add_msg_if_player( m_warning, msg_1 );
+                    u.add_morale( morale_type, morale_penalty_min, morale_penalty_max );
+                    if( on_ghb && one_in( 5 ) ) {
+                        u.add_msg_if_player( _( "The GHB makes it not so bad." ) );
+                    }
+                } else if( action_time_scale::once_every_this_tick( 1_minutes ) &&
+                           rng( 8, 300 ) < in && ( !on_ghb || one_in( 2 ) ) ) {
+                    const std::string msg_2 = is_alcohol ?
+                                              _( "Your hands start shaking… you need a drink bad!" ) :
+                                              _( "You're shaking… you need some diazepam!" );
+                    u.add_msg_if_player( m_bad, msg_2 );
+                    u.add_morale( morale_type, morale_penalty_min, morale_penalty_max );
+
+                    const time_duration shake_duration = on_ghb ? 2_minutes : 5_minutes;
+                    u.add_effect( effect_shakes, shake_duration );
+                    if( on_ghb && one_in( 5 ) ) {
+                        u.add_msg_if_player( _( "The GHB makes it not so bad." ) );
+                    }
+                }
             }
             break;
         }
@@ -124,12 +254,12 @@ void addict_effect( Character &u, addiction &add )
             // No effects here--just in player::can_sleep()
             // EXCEPT!  Prolong this addiction longer than usual.
             if( one_in( 2 ) && add.sated < 0_turns ) {
-                add.sated += 1_turns;
+                add.sated += action_time_scale::calendar_duration_this_tick();
             }
             break;
 
         case add_type::PKILLER:
-            if( calendar::once_every( time_duration::from_turns( 100 - in * 4 ) ) &&
+            if( action_time_scale::once_every_this_tick( time_duration::from_turns( 100 - in * 4 ) ) &&
                 u.get_painkiller() > 20 - in ) {
                 // Tolerance increases!
                 u.mod_painkiller( -1 );
@@ -140,9 +270,9 @@ void addict_effect( Character &u, addiction &add )
                 break;
             }
 
-            u.mod_str_bonus( -1 );
-            u.mod_per_bonus( -1 );
-            u.mod_dex_bonus( -1 );
+            u.mod_str_bonus( -1, true );
+            u.mod_per_bonus( -1, true );
+            u.mod_dex_bonus( -1, true );
             if( u.get_pain() < in * 2 ) {
                 u.mod_pain( 1 );
             }
@@ -165,9 +295,9 @@ void addict_effect( Character &u, addiction &add )
             if( u.has_effect( effect_meth ) ) {
                 break;
             }
-            u.mod_int_bonus( -1 );
-            u.mod_str_bonus( -1 );
-            if( current_stim > -75 && calendar::once_every( 3_minutes ) ) {
+            u.mod_int_bonus( -1, true );
+            u.mod_str_bonus( -1, true );
+            if( current_stim > -75 && action_time_scale::once_every_this_tick( 3_minutes ) ) {
                 u.mod_stim( -1 );
             }
             if( rng( 0, 150 ) <= in ) {
@@ -175,10 +305,10 @@ void addict_effect( Character &u, addiction &add )
             }
             if( dice( 2, 100 ) < in ) {
                 u.add_msg_if_player( m_warning, _( "You feel depressed.  Speed would help." ) );
-                u.add_morale( MORALE_CRAVING_SPEED, -25, -20 * in );
+                u.add_morale( MORALE_CRAVING_SPEED, -25, -50 - 10 * in );
             } else if( one_in( 10 ) && dice( 2, 80 ) < in ) {
                 u.add_msg_if_player( m_bad, _( "Your hands start shaking… you need a pick-me-up." ) );
-                u.add_morale( MORALE_CRAVING_SPEED, -25, -20 * in );
+                u.add_morale( MORALE_CRAVING_SPEED, -25, -50 - 10 * in );
                 u.add_effect( effect_shakes, in * 2_minutes );
             } else if( one_in( 50 ) && dice( 2, 100 ) < in ) {
                 u.add_msg_if_player( m_bad, _( "You stop suddenly, feeling bewildered." ) );
@@ -191,20 +321,20 @@ void addict_effect( Character &u, addiction &add )
 
         case add_type::COKE:
         case add_type::CRACK: {
-            const std::string &cur_msg = add.type == add_type::COKE ?
+            const std::string &cur_msg = type == add_type::COKE ?
                                          _( "You feel like you need a bump." ) :
                                          _( "You're shivering, you need some crack." );
-            const auto morale_type = add.type == add_type::COKE ? MORALE_CRAVING_COCAINE :
+            const auto morale_type = type == add_type::COKE ? MORALE_CRAVING_COCAINE :
                                      MORALE_CRAVING_CRACK;
-            u.mod_int_bonus( -1 );
-            u.mod_per_bonus( -1 );
+            u.mod_int_bonus( -1, true );
+            u.mod_per_bonus( -1, true );
             if( one_in( 900 - 30 * in ) ) {
                 u.add_msg_if_player( m_warning, cur_msg );
-                u.add_morale( morale_type, -20, -15 * in );
+                u.add_morale( morale_type, -20, -50 - 10 * in );
             }
             if( dice( 2, 80 ) <= in ) {
                 u.add_msg_if_player( m_warning, cur_msg );
-                u.add_morale( morale_type, -20, -15 * in );
+                u.add_morale( morale_type, -20, -50 - 10 * in );
                 if( current_stim > -150 ) {
                     u.mod_stim( -3 );
                 }
@@ -250,145 +380,36 @@ void addict_effect( Character &u, addiction &add )
  * Returns the name of an addiction. It should be able to finish the sentence
  * "Became addicted to ______".
  */
-std::string addiction_type_name( add_type const cur )
+std::string addiction_type_name( const addiction_type_id &cur )
 {
-    static const std::map<add_type, std::string> type_map = {{
-            { add_type::CIG, translate_marker( "nicotine" ) },
-            { add_type::CAFFEINE, translate_marker( "caffeine" ) },
-            { add_type::ALCOHOL, translate_marker( "alcohol" ) },
-            { add_type::SLEEP, translate_marker( "sleeping pills" ) },
-            { add_type::PKILLER, translate_marker( "opiates" ) },
-            { add_type::SPEED, translate_marker( "amphetamine" ) },
-            { add_type::COKE, translate_marker( "cocaine" ) },
-            { add_type::CRACK, translate_marker( "crack cocaine" ) },
-            { add_type::MUTAGEN, translate_marker( "mutation" ) },
-            { add_type::DIAZEPAM, translate_marker( "diazepam" ) },
-            { add_type::MARLOSS_R, translate_marker( "Marloss berries" ) },
-            { add_type::MARLOSS_B, translate_marker( "Marloss seeds" ) },
-            { add_type::MARLOSS_Y, translate_marker( "Marloss gel" ) },
-        }
-    };
-
-    const auto iter = type_map.find( cur );
-    if( iter != type_map.end() ) {
-        return _( iter->second );
+    if( cur.is_empty() || !cur.is_valid() ) {
+        return "bugs in addiction.cpp";
     }
-
-    return "bugs in addiction.cpp";
+    return cur.obj().name.translated();
 }
 
 std::string addiction_name( const addiction &cur )
 {
-    static const std::map<add_type, std::string> type_map = {{
-            { add_type::CIG, translate_marker( "Nicotine Withdrawal" ) },
-            { add_type::CAFFEINE, translate_marker( "Caffeine Withdrawal" ) },
-            { add_type::ALCOHOL, translate_marker( "Alcohol Withdrawal" ) },
-            { add_type::SLEEP, translate_marker( "Sleeping Pill Dependence" ) },
-            { add_type::PKILLER, translate_marker( "Opiate Withdrawal" ) },
-            { add_type::SPEED, translate_marker( "Amphetamine Withdrawal" ) },
-            { add_type::COKE, translate_marker( "Cocaine Withdrawal" ) },
-            { add_type::CRACK, translate_marker( "Crack Cocaine Withdrawal" ) },
-            { add_type::MUTAGEN, translate_marker( "Mutation Withdrawal" ) },
-            { add_type::DIAZEPAM, translate_marker( "Diazepam Withdrawal" ) },
-            { add_type::MARLOSS_R, translate_marker( "Marloss Longing" ) },
-            { add_type::MARLOSS_B, translate_marker( "Marloss Desire" ) },
-            { add_type::MARLOSS_Y, translate_marker( "Marloss Cravings" ) },
-        }
-    };
-
-    const auto iter = type_map.find( cur.type );
-    if( iter != type_map.end() ) {
-        return _( iter->second );
+    if( cur.type.is_empty() || !cur.type.is_valid() || cur.type->withdrawal_name.empty() ) {
+        return addiction_type_name( cur.type );
     }
-
-    return "Erroneous addiction";
+    return cur.type->withdrawal_name.translated();
 }
 
-morale_type addiction_craving( add_type const cur )
+morale_type addiction_craving( const addiction_type_id &cur )
 {
-    static const std::map<add_type, morale_type> type_map = {{
-            { add_type::CIG, MORALE_CRAVING_NICOTINE },
-            { add_type::CAFFEINE, MORALE_CRAVING_CAFFEINE },
-            { add_type::ALCOHOL, MORALE_CRAVING_ALCOHOL },
-            { add_type::PKILLER, MORALE_CRAVING_OPIATE },
-            { add_type::SPEED, MORALE_CRAVING_SPEED },
-            { add_type::COKE, MORALE_CRAVING_COCAINE },
-            { add_type::CRACK, MORALE_CRAVING_CRACK },
-            { add_type::MUTAGEN, MORALE_CRAVING_MUTAGEN },
-            { add_type::DIAZEPAM, MORALE_CRAVING_DIAZEPAM },
-            { add_type::MARLOSS_R, MORALE_CRAVING_MARLOSS },
-            { add_type::MARLOSS_B, MORALE_CRAVING_MARLOSS },
-            { add_type::MARLOSS_Y, MORALE_CRAVING_MARLOSS },
-        }
-    };
-
-    const auto iter = type_map.find( cur );
-    if( iter != type_map.end() ) {
-        return iter->second;
+    if( cur.is_empty() || !cur.is_valid() ) {
+        return MORALE_NULL;
     }
-
-    return MORALE_NULL;
-}
-
-add_type addiction_type( const std::string &name )
-{
-    static const std::map<std::string, add_type> type_map = {{
-            { "nicotine", add_type::CIG },
-            { "caffeine", add_type::CAFFEINE },
-            { "alcohol", add_type::ALCOHOL },
-            { "sleeping pill", add_type::SLEEP },
-            { "opiate", add_type::PKILLER },
-            { "amphetamine", add_type::SPEED },
-            { "cocaine", add_type::COKE },
-            { "crack", add_type::CRACK },
-            { "mutagen", add_type::MUTAGEN },
-            { "diazepam", add_type::DIAZEPAM },
-            { "marloss_r", add_type::MARLOSS_R },
-            { "marloss_b", add_type::MARLOSS_B },
-            { "marloss_y", add_type::MARLOSS_Y },
-            { "none", add_type::NONE }
-        }
-    };
-
-    const auto iter = type_map.find( name );
-    if( iter != type_map.end() ) {
-        return iter->second;
-    }
-
-    return add_type::NONE;
+    return cur.obj().craving_morale;
 }
 
 std::string addiction_text( const addiction &cur )
 {
-    static const std::map<add_type, std::string> addiction_msg = {{
-            { add_type::CIG, translate_marker( "Intelligence - 1;   Occasional cravings" ) },
-            { add_type::CAFFEINE, translate_marker( "Strength - 1;   Slight sluggishness;   Occasional cravings" )  },
-            {
-                add_type::ALCOHOL, translate_marker( "Perception - 1;   Intelligence - 1;   Occasional Cravings;\nRisk of delirium tremens" )
-            },
-            { add_type::SLEEP, translate_marker( "You may find it difficult to sleep without medication." ) },
-            {
-                add_type::PKILLER, translate_marker( "Strength - 1;   Perception - 1;   Dexterity - 1;\nDepression and physical pain to some degree.  Frequent cravings.  Vomiting." )
-            },
-            { add_type::SPEED, translate_marker( "Strength - 1;   Intelligence - 1;\nMovement rate reduction.  Depression.  Weak immune system.  Frequent cravings." ) },
-            { add_type::COKE, translate_marker( "Perception - 1;   Intelligence - 1;   Frequent cravings." ) },
-            { add_type::CRACK, translate_marker( "Perception - 2;   Intelligence - 2;   Frequent cravings." ) },
-            { add_type::MUTAGEN, translate_marker( "You've gotten a taste for mutating and the chemicals that cause it.  But you can stop, yeah, any time you want." ) },
-            {
-                add_type::DIAZEPAM, translate_marker( "Perception - 1;   Intelligence - 1;\nAnxiety, nausea, hallucinations, and general malaise." )
-            },
-            { add_type::MARLOSS_R, translate_marker( "You should try some of those pink berries." ) },
-            { add_type::MARLOSS_B, translate_marker( "You should try some of those cyan seeds." ) },
-            { add_type::MARLOSS_Y, translate_marker( "You should try some of that golden gel." ) },
-        }
-    };
-
-    const auto iter = addiction_msg.find( cur.type );
-    if( iter != addiction_msg.end() ) {
-        return _( iter->second );
+    if( cur.type.is_empty() || !cur.type.is_valid() ) {
+        return "You crave to report this bug.";
     }
-
-    return "You crave to report this bug.";
+    return cur.type.obj().description.translated();
 }
 
 void marloss_add( Character &u, int in, const char *msg )

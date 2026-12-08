@@ -154,6 +154,18 @@
     "components": [ [ [ "water_clean", 1 ] ], [ [ "salt", 10 ] ] ]
   },
   {
+    "type": "recipe",
+    "result": "eyedrops",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_MEDICAL",
+    "skill_used": "firstaid",
+    "time": "9 s",
+    "autolearn": true,
+    "charges": 2,
+    "components": [ [ [ "saline", 1 ] ] ],
+    "flags": [ "BLIND_EASY" ]
+  },
+  {
     "result": "anesthetic",
     "type": "recipe",
     "category": "CC_OTHER",
@@ -167,7 +179,7 @@
     "qualities": [ { "id": "CONTAIN", "level": 1 } ],
     "components": [
       [ [ "ether", 540 ] ],
-      [ [ "heroin", 1 ], [ "oxycodone", 2 ], [ "tramadol", 3 ], [ "codeine", 4 ], [ "poppy_pain", 4 ] ]
+      [ [ "heroin", 1 ], [ "oxycodone", 2 ], [ "tramadol", 3 ], [ "ghb", 2 ], [ "codeine", 4 ], [ "poppy_pain", 4 ] ]
     ]
   },
   {
@@ -182,7 +194,14 @@
     "components": [
       [ [ "rag", 3 ], [ "medical_gauze", 1 ] ],
       [ [ "duct_tape", 20 ], [ "medical_tape", 5 ] ],
-      [ [ "disinfectant", 5 ], [ "thyme_oil", 1 ], [ "chem_ethanol", 250 ], [ "denat_alcohol", 250 ] ]
+      [
+        [ "disinfectant", 5 ],
+        [ "chem_hydrogen_peroxide", 5 ],
+        [ "thyme_oil", 1 ],
+        [ "chem_ethanol", 250 ],
+        [ "denat_alcohol", 250 ],
+        [ "disinfectant_makeshift", 10 ]
+      ]
     ]
   },
   {
@@ -241,7 +260,11 @@
     ],
     "qualities": [ { "id": "CHEM", "level": 2 } ],
     "tools": [ [ [ "surface_heat", 20, "LIST" ] ] ],
-    "components": [ [ [ "water_clean", 1 ] ], [ [ "oxy_powder", 10 ] ], [ [ "chem_ethanol", 250 ], [ "denat_alcohol", 250 ] ] ]
+    "components": [
+      [ [ "water_clean", 1 ] ],
+      [ [ "oxy_powder", 10 ] ],
+      [ [ "chem_ethanol", 250 ], [ "denat_alcohol", 250 ], [ "disinfectant_makeshift", 10 ] ]
+    ]
   },
   {
     "result": "disinfectant_makeshift",
@@ -312,7 +335,7 @@
     "time": "1 m",
     "autolearn": true,
     "charges": 4,
-    "flags": [ "BLIND_EASY" ],
+    "flags": [ "BLIND_NO_EFFECT" ],
     "components": [ [ [ "rag", 4 ] ], [ [ "disinfectant", 1 ], [ "chem_hydrogen_peroxide", 1 ] ] ]
   },
   {
@@ -325,7 +348,7 @@
     "time": "1 m",
     "autolearn": true,
     "charges": 8,
-    "flags": [ "BLIND_EASY" ],
+    "flags": [ "BLIND_NO_EFFECT" ],
     "components": [ [ [ "cotton_ball", 8 ] ], [ [ "disinfectant", 1 ], [ "chem_hydrogen_peroxide", 1 ] ] ]
   },
   {
@@ -346,6 +369,50 @@
       [ "reference_firstaid1", 6 ]
     ],
     "tools": [ [ [ "vac_sealer", 15 ], [ "makeshift_sealer", 30 ] ] ],
-    "components": [ [ [ "bag_plastic", 1 ] ], [ [ "paper", 2 ] ] ]
+    "components": [ [ [ "bag_plastic", 1 ], [ "bag_zipper", 1 ], [ "bag_zipper_small", 4 ] ], [ [ "paper", 2 ] ] ]
+  },
+  {
+    "result": "ampoule",
+    "type": "recipe",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "firstaid",
+    "difficulty": 8,
+    "skills_required": [ "cooking", 6 ],
+    "time": "15 m",
+    "charges": 1,
+    "book_learn": [ [ "recipe_caseless", 6 ], [ "recipe_labchem", 8 ] ],
+    "using": [ [ "surface_heat", 5 ] ],
+    "qualities": [ { "id": "CHEM", "level": 2 } ],
+    "components": [
+      [ [ "test_tube", 1 ] ],
+      [ [ "saline", 1 ] ],
+      [ [ "quikclot", 2 ] ],
+      [ [ "strong_antibiotic", 1 ], [ "antibiotics", 2 ] ],
+      [ [ "nanomaterial", 1 ] ]
+    ],
+    "flags": [ "SECRET" ]
+  },
+  {
+    "result": "stimpack_ammo",
+    "type": "recipe",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "firstaid",
+    "difficulty": 8,
+    "skills_required": [ "cooking", 6 ],
+    "time": "15 m",
+    "charges": 1,
+    "book_learn": [ [ "recipe_caseless", 6 ], [ "recipe_labchem", 8 ] ],
+    "using": [ [ "surface_heat", 5 ] ],
+    "qualities": [ { "id": "CHEM", "level": 2 } ],
+    "components": [
+      [ [ "test_tube", 1 ] ],
+      [ [ "saline", 1 ] ],
+      [ [ "adderall", 2 ], [ "caffeine", 4 ] ],
+      [ [ "diazepam", 1 ], [ "ghb", 2 ] ],
+      [ [ "nanomaterial", 1 ] ]
+    ],
+    "flags": [ "SECRET" ]
   }
 ]

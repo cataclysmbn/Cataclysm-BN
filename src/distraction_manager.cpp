@@ -10,8 +10,8 @@
 #include "input.h"
 #include "json.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
+#include "utils/path_info.h"
+#include "math/point.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
@@ -145,7 +145,7 @@ void distraction_manager_gui::show()
         calcStartPos( startPosition, currentLine, iContentHeight, num_distractions );
 
         for( int i = startPosition; i < num_distractions; ++i ) {
-            if( distractions.find( distractions_status[i] ) == distractions.end() ) {
+            if( !distractions.contains( distractions_status[i] ) ) {
                 debugmsg( "Distraction not valid for Distraction Manager" );
                 continue;
             }

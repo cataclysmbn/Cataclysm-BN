@@ -7,6 +7,31 @@
   },
   {
     "type": "item_group",
+    "id": "migo_litter",
+    "subtype": "distribution",
+    "//": "Debris left behind here and there from mi-go experimentation.  Mostly leftover bits of clothing, stray remains from vivisection, or resin fragments.",
+    "entries": [
+      { "item": "bone_human", "prob": 25 },
+      { "item": "bone", "prob": 5 },
+      { "item": "sinew", "prob": 20 },
+      { "item": "rag", "prob": 15 },
+      { "item": "nylon", "prob": 5 },
+      { "item": "leather", "prob": 5 },
+      { "item": "resin_chunk", "prob": 25 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "migo_storage_pod_contents",
+    "subtype": "collection",
+    "entries": [
+      { "item": "resin_chunk", "count": [ 1, 2 ] },
+      { "item": "fetid_goop", "count": [ 1, 2 ] },
+      { "group": "migo_pod_storage", "count": [ 1, 2 ] }
+    ]
+  },
+  {
+    "type": "item_group",
     "id": "migo_pod_storage",
     "subtype": "distribution",
     "//": "Various human artifacts stored in pods by the mi-go.  Focuses on electronics and things that would otherwise be obviously technological in nature, plus what could be personal effects of victims.",
@@ -18,6 +43,16 @@
       { "group": "bionics", "prob": 15 },
       { "group": "mil_hw", "prob": 5 },
       { "group": "guns_survival", "prob": 5 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "migo_organ_pod_contents",
+    "subtype": "collection",
+    "entries": [
+      { "item": "resin_chunk", "count": [ 1, 2 ] },
+      { "item": "fetid_goop", "count": [ 1, 2 ] },
+      { "group": "migo_pod_samples", "count": [ 2, 3 ] }
     ]
   },
   {
@@ -195,13 +230,13 @@
       { "group": "ammo_atomic_batteries", "prob": 5 },
       { "item": "corpse", "prob": 10 },
       { "item": "holy_symbol", "prob": 1 },
-      { "item": "mutagen", "prob": 8 },
-      { "item": "purifier", "prob": 12 },
+      { "group": "mutagens_common", "prob": 20 },
       { "item": "meat", "prob": 50 },
       { "item": "meat_tainted", "prob": 60 },
       { "item": "arm", "prob": 4 },
       { "item": "leg", "prob": 4 },
-      { "item": "1st_aid", "prob": 35 },
+      { "item": "1st_aid", "prob": 28 },
+      { "item": "1st_aid_deluxe", "prob": 7 },
       { "item": "codeine", "prob": 15 },
       { "item": "oxycodone", "prob": 7 },
       { "item": "pipe_tobacco", "prob": 5 },
@@ -224,8 +259,8 @@
       { "item": "atomic_coffeepot", "prob": 5 },
       { "item": "atomic_soda_machine", "prob": 5 },
       { "item": "eink_tablet_pc", "prob": 1 },
-      { "item": "mobile_memory_card", "prob": 8 },
-      { "item": "mobile_memory_card_science", "prob": 1 },
+      { "group": "digital_storage_media", "prob": 8 },
+      { "group": "digital_storage_media_encrypted", "prob": 1 },
       { "item": "standard_template_construct", "prob": 8 },
       { "item": "id_military", "prob": 3 },
       { "item": "id_industrial", "prob": 5 },
@@ -259,7 +294,8 @@
       { "item": "3006_incendiary", "prob": 1 },
       { "item": "762_51", "prob": 6 },
       { "item": "762_51_incendiary", "prob": 6 },
-      { "item": "saiga_12", "prob": 3 },
+      { "item": "saiga_12", "prob": 2 },
+      { "item": "BP_12", "prob": 1 },
       { "item": "rm20", "prob": 1 },
       { "item": "hk_mp5", "prob": 12 },
       { "item": "hk_mp5k", "prob": 4 },
@@ -269,8 +305,7 @@
       { "item": "kriss_vector_9mm", "prob": 4 },
       { "item": "savage_111f", "prob": 10 },
       { "item": "ak47", "prob": 16 },
-      { "item": "ak74", "prob": 4 },
-      { "item": "an94", "prob": 1 },
+      { "item": "SVD", "prob": 4 },
       { "item": "m4a1", "prob": 7 },
       { "item": "m16a4", "prob": 6 },
       { "item": "h&k416a5", "prob": 3 },
@@ -292,6 +327,7 @@
       { "item": "bot_grenade_hack", "prob": 1 },
       { "item": "bot_flashbang_hack", "prob": 1 },
       { "item": "bot_gasbomb_hack", "prob": 1 },
+      { "item": "combat_drone_item", "prob": 3 },
       { "group": "used_UPS", "prob": 5 },
       { "item": "adv_UPS_off", "prob": 3, "charges": [ 0, 2000 ] },
       { "item": "bio_power_storage", "prob": 10 },
@@ -317,8 +353,8 @@
       { "item": "pur_tablets", "prob": 10 },
       { "item": "pastaextruder", "prob": 10 },
       { "item": "can_sealer", "prob": 10 },
-      { "item": "remotevehcontrol", "prob": 8 },
-      { "item": "shield_ballistic", "prob": 10 }
+      { "item": "shield_ballistic", "prob": 10 },
+      { "item": "shield_ballistic_large", "prob": 10 }
     ]
   },
   {
@@ -370,7 +406,7 @@
       { "item": "antenna", "prob": 18 },
       { "item": "laptop", "prob": 20 },
       { "item": "eink_tablet_pc", "prob": 8 },
-      { "item": "mobile_memory_card", "prob": 16 },
+      { "group": "digital_storage_media", "prob": 21 },
       { "item": "camera", "prob": 5 },
       { "item": "camera_pro", "prob": 2 },
       { "item": "screwdriver", "prob": 40 },
@@ -388,7 +424,6 @@
       { "item": "mp3", "prob": 18 },
       { "item": "solar_cell", "prob": 5 },
       { "item": "flyer", "prob": 10 },
-      { "item": "usb_drive", "prob": 5 },
       { "item": "lsd", "prob": 1 },
       { "item": "gum", "prob": 20 },
       { "item": "caff_gum", "prob": 8 },
@@ -396,6 +431,8 @@
       { "item": "nic_gum", "prob": 5 },
       { "item": "radio_car_box", "prob": 2 },
       { "item": "radiocontrol", "prob": 15 },
+      { "item": "radio_car_box", "prob": 2 },
+      { "item": "radiocontrol", "prob": 3 },
       { "item": "thermometer", "prob": 10 },
       { "item": "hygrometer", "prob": 10 },
       { "item": "barometer", "prob": 10 },
@@ -475,6 +512,16 @@
       { "group": "mon_zombie_labsecurity_death_drops", "damage": [ 2, 4 ], "prob": 5 },
       { "group": "mon_zombie_kevlar_death_drops", "damage": [ 2, 4 ], "prob": 15 },
       { "group": "mon_zombie_military_pilot_death_drops", "damage": [ 2, 4 ], "prob": 5 }
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "dog_clothes",
+    "subtype": "distribution",
+    "entries": [
+      { "item": "rubber_armor_small_quadruped", "prob": 50 },
+      { "item": "leather_armor_small_quadruped", "prob": 25 },
+      { "item": "kevlar_armor_small_quadruped", "prob": 1 }
     ]
   }
 ]

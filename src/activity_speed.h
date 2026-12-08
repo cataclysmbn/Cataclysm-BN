@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -56,7 +57,6 @@ class activity_speed
         activity_id type = activity_id::NULL_ID();
         std::optional<bench_loc> bench;
         int assistant_count = 0;
-        bench_factor_fn bench_factor_custom_formula = default_bench_factor;
         morale_factor_fn morale_factor_custom_formula = default_morale_factor;
         tools_factor_fn tools_factor_custom_formula = default_tools_factor;
         skills_factor_fn skills_factor_custom_formula = default_skills_factor;
@@ -87,9 +87,8 @@ class activity_speed
         }
 
         //Returns total amonut of moves based on factors
-        inline int total_moves() const {
-            return std::roundf( total() * 100.0f );
-        }
+        auto moves_per_turn() const -> int;
+        auto calendar_moves_per_turn() const -> int;
 
         //Calculates all factors
         void calc_all_moves( Character &who );
@@ -99,17 +98,27 @@ class activity_speed
         void calc_moves( const Character &who );
 
         void calc_assistants_factor( const Character &who );
+        void calc_assistants_factor( const Character &who, const activity_target &target );
         void calc_bench_factor( const Character &who );
-        void find_best_bench( const tripoint &pos, metric metrics = std::make_pair( 0_milligram, 0_ml ) );
+        void calc_bench_factor( const Character &who, const activity_target &target );
+        void find_best_bench( const tripoint_bub_ms &pos, metric metrics = std::make_pair( 0_milligram,
+                              0_ml ) );
         void calc_vision_factor( const Character &who );
+        void calc_vision_factor( const Character &who, const activity_target &target );
         void calc_morale_factor( const Character &who );
+        void calc_morale_factor( const Character &who, const activity_target &target );
         void calc_skill_factor( const Character &who, const skill_reqs &skill_req );
+        void calc_skill_factor( const Character &who, const skill_reqs &skill_req,
+                                const activity_target &target );
 
         void calc_stats_factors( const Character &who );
+        void calc_stats_factors( const Character &who, const activity_target &target );
         static std::pair<character_stat, float> calc_single_stat( const Character &who,
                 const activity_req<character_stat> &stat );
 
         void calc_tools_factor( Character &who, const q_reqs &quality_reqs );
+        void calc_tools_factor( Character &who, const q_reqs &quality_reqs,
+                                const activity_target &target );
         static float get_best_qual_mod( const activity_req<quality_id> &q,
                                         const inventory &inv );
 };

@@ -29,6 +29,7 @@
     "price_postapoc": "10 cent",
     "material": [ "veggy" ],
     "volume": "250 ml",
+    "flags": [ "RAW", "NO_COOKING_BUFF" ],
     "milling": { "into": "flour", "conversion_rate": 15 },
     "fun": -14,
     "vitamins": [ [ "veggy_allergen", 1 ] ]
@@ -135,7 +136,7 @@
   {
     "type": "COMESTIBLE",
     "id": "dandelionburdock_fried",
-    "name": { "str": "fried dandelions and burdocks", "str_pl": "fried dandelions burdocks" },
+    "name": { "str_sp": "fried dandelions and burdocks" },
     "color": "green",
     "spoils_in": "3 days",
     "comestible_type": "FOOD",
@@ -304,10 +305,10 @@
     "price_postapoc": "3 USD",
     "material": [ "veggy" ],
     "primary_material": "dried_vegetable",
-    "volume": "250 ml",
+    "volume": "720 ml",
     "cooks_like": "rice_cooked",
     "milling": { "into": "flour", "conversion_rate": 3 },
-    "charges": 3,
+    "charges": 12,
     "vitamins": [ [ "iron", 3 ], [ "veggy_allergen", 1 ] ],
     "fun": -15,
     "flags": [ "NUTRIENT_OVERRIDE" ]
@@ -664,7 +665,7 @@
     "primary_material": "dried_vegetable",
     "volume": "250 ml",
     "charges": 2,
-    "delete": { "flags": [ "RAW" ] },
+    "delete": { "flags": [ "RAW", "SMOKABLE" ] },
     "vitamins": [ [ "veggy_allergen", 1 ] ]
   },
   {
@@ -693,7 +694,7 @@
     "quench": 15,
     "healthy": 2,
     "calories": 250,
-    "description": "Salad with all kind of vegetables.",
+    "description": "Salad with all kinds of vegetables.",
     "price": "350 cent",
     "price_postapoc": "1 USD",
     "material": [ "veggy" ],
@@ -913,6 +914,7 @@
   {
     "type": "COMESTIBLE",
     "id": "veggy_sausage",
+    "looks_like": "sausage",
     "name": "smoked veggy sausage",
     "weight": "148 g",
     "comestible_type": "FOOD",

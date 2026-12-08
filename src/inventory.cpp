@@ -1,50 +1,53 @@
 #include "inventory.h"
 
+#include "avatar.h"
+#include "calendar.h"
+#include "character.h"
+#include "game/damage.h"
+#include "debug.h"
+#include "diary.h"
+#include "distribution_grid.h"
+#include "enchantments/enchantment.h"
+#include "enums.h"
+#include "flag.h"
+#include "flat_set.h"
+#include "game.h"
+#include "iexamine.h"
+#include "inventory_ui.h" // auto inventory blocking
+#include "locations.h"
+#include "map/map.h"
+#include "map/mapdata.h"
+#include "map_iterator.h"
+#include "item/material.h"
+#include "messages.h" //for rust message
+#include "npc.h"
+#include "options.h"
+#include "player.h"
+#include "math/point.h"
+#include "rng.h"
+#include "translations.h"
+#include "type_id.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+
 #include <algorithm>
 #include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <algorithm>
 #include <iterator>
 #include <memory>
 #include <optional>
-
-#include "avatar.h"
-#include "debug.h"
-#include "diary.h"
-#include "distribution_grid.h"
-#include "game.h"
-#include "iexamine.h"
-#include "locations.h"
-#include "magic_enchantment.h"
-#include "map.h"
-#include "map_iterator.h"
-#include "mapdata.h"
-#include "messages.h" //for rust message
-#include "npc.h"
-#include "options.h"
-#include "translations.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
-#include "calendar.h"
-#include "character.h"
-#include "damage.h"
-#include "enums.h"
-#include "flag.h"
-#include "player.h"
-#include "rng.h"
-#include "material.h"
-#include "type_id.h"
-#include "flat_set.h"
-#include "point.h"
-#include "inventory_ui.h" // auto inventory blocking
+#include <ranges>
+#include <unordered_set>
 
 static const itype_id itype_aspirin( "aspirin" );
 static const itype_id itype_battery( "battery" );
 static const itype_id itype_codeine( "codeine" );
 static const itype_id itype_heroin( "heroin" );
+static const itype_id itype_hotplate( "hotplate" );
 static const itype_id itype_salt_water( "salt_water" );
 static const itype_id itype_tramadol( "tramadol" );
 static const itype_id itype_oxycodone( "oxycodone" );
@@ -174,6 +177,7 @@ void inventory::clear()
     items.clear();
     binned = false;
     items_type_cached = false;
+    cached_weight_dirty = true;
 }
 
 inventory &inventory::add_items( const inventory &rhs, bool keep_invlet, bool assign_invlet,
@@ -299,6 +303,7 @@ template<bool IsCached>
 item &inventory::add_item_internal( item &newit, bool keep_invlet, bool assign_invlet,
                                     bool should_stack )
 {
+    cached_weight_dirty = true;
     binned = false;
 
     itype_id type = newit.typeId();
@@ -439,37 +444,39 @@ static int count_charges_in_list( const itype *type, const map_stack &items )
     return 0;
 }
 
-void inventory::form_from_map( const tripoint &origin, int range, const Character *pl,
+void inventory::form_from_map( const tripoint_bub_ms &origin, int range, const Character *pl,
                                bool assign_invlet,
                                bool clear_path )
 {
     form_from_map( g->m, origin, range, pl, assign_invlet, clear_path );
 }
 
-void inventory::form_from_zone( map &m, std::unordered_set<tripoint> &zone_pts, const Character *pl,
+void inventory::form_from_zone( map &m, std::unordered_set<tripoint_abs_ms> &zone_pts,
+                                const Character *pl,
                                 bool assign_invlet )
 {
-    std::vector<tripoint> pts;
+    std::vector<tripoint_bub_ms> pts;
     pts.reserve( zone_pts.size() );
-    for( const tripoint &elem : zone_pts ) {
-        pts.push_back( m.getlocal( elem ) );
+    for( const auto &elem : zone_pts ) {
+        pts.push_back( abs_to_bub( elem ) );
     }
     form_from_map( m, pts, pl, assign_invlet );
 }
 
-void inventory::form_from_map( map &m, const tripoint &origin, int range, const Character *pl,
+void inventory::form_from_map( map &m, const tripoint_bub_ms &origin, int range,
+                               const Character *pl,
                                bool assign_invlet,
                                bool clear_path )
 {
     // populate a grid of spots that can be reached
-    std::vector<tripoint> reachable_pts = {};
+    std::vector<tripoint_bub_ms> reachable_pts = {};
     // If we need a clear path we care about the reachability of points
     if( clear_path ) {
         m.reachable_flood_steps( reachable_pts, origin, range, 1, 100 );
     } else {
         // Fill reachable points with points_in_radius
-        tripoint_range<tripoint> in_radius = m.points_in_radius( origin, range );
-        for( const tripoint &p : in_radius ) {
+        tripoint_range<tripoint_bub_ms> in_radius = m.points_in_radius( origin, range );
+        for( const tripoint_bub_ms &p : in_radius ) {
             reachable_pts.emplace_back( p );
         }
     }
@@ -477,14 +484,17 @@ void inventory::form_from_map( map &m, const tripoint &origin, int range, const 
 }
 
 //TODO!: check that not stacking the crafting inventory works ok
-void inventory::form_from_map( map &m, std::vector<tripoint> pts, const Character *pl,
+void inventory::form_from_map( map &m, std::vector<tripoint_bub_ms> pts, const Character *pl,
                                bool assign_invlet )
 {
     const time_point bday = calendar::start_of_cataclysm;
-    std::unordered_map<const vehicle *, std::unordered_set<const vpart_reference *>> checked_vehi;
+    std::unordered_map<const vehicle *, std::unordered_set<std::string>> checked_veh_tools;
+    bool has_faucet = false;
+    bool has_autodoc = false;
+    cached_weight_dirty = true;
     items.clear();
     build_items_type_cache();
-    for( const tripoint &p : pts ) {
+    for( const tripoint_bub_ms &p : pts ) {
         if( m.has_furn( p ) ) {
             const furn_t &f = m.furn( p ).obj();
             const std::vector<itype> tool_list = f.crafting_pseudo_item_types();
@@ -495,7 +505,7 @@ void inventory::form_from_map( map &m, std::vector<tripoint> pts, const Characte
                     const itype_id &ammo = furn_item.ammo_default();
                     if( furn_item.has_flag( flag_USES_GRID_POWER ) ) {
                         // TODO: The grid tracker should correspond to map!
-                        auto &grid = get_distribution_grid_tracker().grid_at( tripoint_abs_ms( m.getabs( p ) ) );
+                        auto &grid = get_distribution_grid_tracker().grid_at( bub_to_abs( p ) );
                         furn_item.charges = grid.get_resource();
                     } else {
                         furn_item.charges = ammo ? count_charges_in_list( &*ammo, m.i_at( p ) ) : 0;
@@ -554,23 +564,18 @@ void inventory::form_from_map( map &m, std::vector<tripoint> pts, const Characte
             continue;
         }
         vehicle *const veh = &vp->vehicle();
-        if( !checked_vehi.contains( veh ) ) {
+        if( !checked_veh_tools.contains( veh ) ) {
             // We haven't worked with this vehicle yet.
-            checked_vehi[veh] = std::unordered_set<const vpart_reference *>();
+            checked_veh_tools[veh] = std::unordered_set<std::string>();
         }
         // Make sure we're ready to record
-        std::unordered_set<const vpart_reference *> &found_parts = checked_vehi[veh];
+        std::unordered_set<std::string> &found_tools = checked_veh_tools[veh];
 
         //Adds faucet to kitchen stuff; may be horribly wrong to do such....
         //ShouldBreak into own variable
-        const std::optional<vpart_reference> kpart = vp.part_with_feature( "KITCHEN", true );
-        const std::optional<vpart_reference> butcherpart = vp.part_with_feature( "BUTCHER_EQ", true );
+        const std::optional<vpart_reference> crafterpart = vp.part_with_feature( "CRAFTER", true );
+
         const std::optional<vpart_reference> faupart = vp.part_with_feature( "FAUCET", true );
-        const std::optional<vpart_reference> weldpart = vp.part_with_feature( "WELDRIG", true );
-        const std::optional<vpart_reference> craftpart = vp.part_with_feature( "CRAFTRIG", true );
-        const std::optional<vpart_reference> forgepart = vp.part_with_feature( "FORGE", true );
-        const std::optional<vpart_reference> kilnpart = vp.part_with_feature( "KILN", true );
-        const std::optional<vpart_reference> chempart = vp.part_with_feature( "CHEMLAB", true );
         const std::optional<vpart_reference> autoclavepart = vp.part_with_feature( "AUTOCLAVE", true );
         const std::optional<vpart_reference> cargo = vp.part_with_feature( "CARGO", true );
 
@@ -581,7 +586,27 @@ void inventory::form_from_map( map &m, std::vector<tripoint> pts, const Characte
             }
         }
 
-        if( faupart && !found_parts.contains( &*faupart ) ) {
+        static const flag_id flag_PSEUDO( "PSEUDO" );
+        static const flag_id flag_HEATS_FOOD( "HEATS_FOOD" );
+        static const flag_id flag_FLATSURF( "FLAT_SURFACE" );
+
+
+        if( crafterpart ) {
+            for( itype_id id : crafterpart->info().craftertools() ) {
+                if( !found_tools.contains( id.str() ) ) {
+                    item &tool = *item::spawn_temporary( id, bday );
+                    tool.charges = veh->fuel_left( itype_battery, true );
+                    tool.item_tags.insert( flag_PSEUDO );
+                    if( id == itype_hotplate ) {
+                        tool.item_tags.insert( flag_HEATS_FOOD );
+                    }
+                    add_item_by_items_type_cache( tool, false );
+                    found_tools.insert( id.str() );
+                }
+            }
+        }
+
+        if( faupart && !has_faucet ) {
             for( const auto &it : veh->fuels_left() ) {
                 item &fuel = *item::spawn_temporary( it.first, bday );
                 if( fuel.made_of( LIQUID ) ) {
@@ -589,105 +614,15 @@ void inventory::form_from_map( map &m, std::vector<tripoint> pts, const Characte
                     add_item_by_items_type_cache( fuel, false, true, false );
                 }
             }
-            found_parts.insert( &*faupart );
+            has_faucet = true;
         }
 
-        static const flag_id flag_PSEUDO( "PSEUDO" );
-        static const flag_id flag_HEATS_FOOD( "HEATS_FOOD" );
-        static const flag_id flag_FLATSURF( "FLAT_SURFACE" );
-
-        if( kpart && !found_parts.contains( &*kpart ) ) {
-            item &hotplate = *item::spawn_temporary( "hotplate", bday );
-            hotplate.charges = veh->fuel_left( itype_battery, true );
-            hotplate.item_tags.insert( flag_PSEUDO );
-            // TODO: Allow disabling
-            hotplate.item_tags.insert( flag_HEATS_FOOD );
-            add_item_by_items_type_cache( hotplate, false );
-
-            item &pot = *item::spawn_temporary( "pot", bday );
-            pot.set_flag( flag_PSEUDO );
-            add_item_by_items_type_cache( pot, false );
-            item &pan = *item::spawn_temporary( "pan", bday );
-            pan.set_flag( flag_PSEUDO );
-            add_item_by_items_type_cache( pan, false );
-            found_parts.insert( &*kpart );
-        }
-        if( butcherpart &&
-            !found_parts.contains( &*butcherpart ) ) { //copy n paste code moment(this will go wrong)
-            item &butchery = *item::spawn_temporary( "fake_adv_butchery", bday );
-            butchery.charges = veh->fuel_left( itype_battery, true );
-            butchery.item_tags.insert( flag_PSEUDO );
-            //A very hacky way to make game take vehicle part into the account for flat surface
-            butchery.item_tags.insert( flag_FLATSURF );
-            add_item_by_items_type_cache( butchery, false );
-            found_parts.insert( &*butcherpart );
-        }
-        if( weldpart && !found_parts.contains( &*weldpart ) ) {
-            item &welder = *item::spawn_temporary( "welder", bday );
-            welder.charges = veh->fuel_left( itype_battery, true );
-            welder.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( welder, false );
-
-            item &soldering_iron = *item::spawn_temporary( "soldering_iron", bday );
-            soldering_iron.charges = veh->fuel_left( itype_battery, true );
-            soldering_iron.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( soldering_iron, false );
-            found_parts.insert( &*weldpart );
-        }
-        if( craftpart && !found_parts.contains( &*craftpart ) ) {
-            item &vac_sealer = *item::spawn_temporary( "vac_sealer", bday );
-            vac_sealer.charges = veh->fuel_left( itype_battery, true );
-            vac_sealer.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( vac_sealer, false );
-
-            item &dehydrator = *item::spawn_temporary( "dehydrator", bday );
-            dehydrator.charges = veh->fuel_left( itype_battery, true );
-            dehydrator.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( dehydrator, false );
-
-            item &food_processor = *item::spawn_temporary( "food_processor", bday );
-            food_processor.charges = veh->fuel_left( itype_battery, true );
-            food_processor.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( food_processor, false );
-
-            item &press = *item::spawn_temporary( "press", bday );
-            press.charges = veh->fuel_left( itype_battery, true );
-            press.set_flag( flag_PSEUDO );
-            add_item_by_items_type_cache( press, false );
-            found_parts.insert( &*craftpart );
-        }
-        if( forgepart && !found_parts.contains( &*forgepart ) ) {
-            item &forge = *item::spawn_temporary( "forge", bday );
-            forge.charges = veh->fuel_left( itype_battery, true );
-            forge.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( forge, false );
-            found_parts.insert( &*forgepart );
-        }
-        if( kilnpart && !found_parts.contains( &*kilnpart ) ) {
-            item &kiln = *item::spawn_temporary( "kiln", bday );
-            kiln.charges = veh->fuel_left( itype_battery, true );
-            kiln.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( kiln, false );
-            found_parts.insert( &*kilnpart );
-        }
-        if( chempart && !found_parts.contains( &*chempart ) ) {
-            item &chemistry_set = *item::spawn_temporary( "chemistry_set", bday );
-            chemistry_set.charges = veh->fuel_left( itype_battery, true );
-            chemistry_set.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( chemistry_set, false );
-
-            item &electrolysis_kit = *item::spawn_temporary( "electrolysis_kit", bday );
-            electrolysis_kit.charges = veh->fuel_left( itype_battery, true );
-            electrolysis_kit.item_tags.insert( flag_PSEUDO );
-            add_item_by_items_type_cache( electrolysis_kit, false );
-            found_parts.insert( &*chempart );
-        }
-        if( autoclavepart && !found_parts.contains( &*autoclavepart ) ) {
+        if( autoclavepart && !has_autodoc ) {
             item &autoclave = *item::spawn_temporary( "autoclave", bday );
             autoclave.charges = veh->fuel_left( itype_battery, true );
             autoclave.item_tags.insert( flag_PSEUDO );
             add_item_by_items_type_cache( autoclave, false );
-            found_parts.insert( &*autoclavepart );
+            has_autodoc = true;
         }
     }
     pts.clear();
@@ -725,6 +660,7 @@ std::vector<detached_ptr<item>> location_inventory::reduce_stack( const int posi
 
 item &inventory::remove_item( const item *it )
 {
+    cached_weight_dirty = true;
     auto tmp = remove_items_with( [&it]( const item & i ) {
         return &i == it;
     }, 1 );
@@ -739,28 +675,26 @@ item &inventory::remove_item( const item *it )
 
 item &inventory::remove_item( const int position )
 {
-    int pos = 0;
-    for( invstack::iterator iter = items.begin(); iter != items.end(); ++iter ) {
-        if( position == pos ) {
-            binned = false;
-            items_type_cached = false;
-            if( iter->size() > 1 ) {
-                std::vector<item *>::iterator stack_member = iter->begin();
-                char invlet = ( *stack_member )->invlet;
-                ++stack_member;
-                ( *stack_member )->invlet = invlet;
-            }
-            item &ret = *iter->front();
-            iter->erase( iter->begin() );
-            if( iter->empty() ) {
-                items.erase( iter );
-            }
-            return ret;
-        }
-        ++pos;
+    cached_weight_dirty = true;
+    if( position < 0 || static_cast<size_t>( position ) >= items.size() ) {
+        return null_item_reference();
     }
 
-    return null_item_reference();
+    const auto iter = std::ranges::next( std::ranges::begin( items ), position );
+    binned = false;
+    items_type_cached = false;
+    if( iter->size() > 1 ) {
+        std::vector<item *>::iterator stack_member = iter->begin();
+        char invlet = ( *stack_member )->invlet;
+        ++stack_member;
+        ( *stack_member )->invlet = invlet;
+    }
+    item &ret = *iter->front();
+    iter->erase( iter->begin() );
+    if( iter->empty() ) {
+        items.erase( iter );
+    }
+    return ret;
 }
 
 std::vector<detached_ptr<item>> location_inventory::remove_randomly_by_volume(
@@ -995,6 +929,15 @@ item *inventory::most_appropriate_painkiller( int pain )
     return ret;
 }
 
+void inventory::edit_all_items( const std::function<void( item & )> &func )
+{
+    for( auto &elem : items ) {
+        for( auto &elem_stack : elem ) {
+            func( *elem_stack );
+        }
+    }
+}
+
 void inventory::rust_iron_items()
 {
     for( auto &elem : items ) {
@@ -1014,12 +957,26 @@ void inventory::rust_iron_items()
                                     elem_stack_iter->base_volume().value() ) / 250 ) ) ) ) &&
                 //                       ^season length   ^14/5*0.75/pi (from volume of sphere)
                 //Freshwater without oxygen rusts slower than air
-                g->m.water_from( g->u.pos() )->typeId() == itype_salt_water ) {
+                g->m.water_from( g->u.bub_pos() )->typeId() == itype_salt_water ) {
                 elem_stack_iter->inc_damage( DT_ACID ); // rusting never completely destroys an item
                 add_msg( m_bad, _( "Your %s is damaged by rust." ), elem_stack_iter->tname() );
             }
         }
     }
+}
+
+units::mass inventory::weight_cached()
+{
+    if( cached_weight_dirty ) {
+        cached_weight = 0_gram;
+        for( const auto &elem : items ) {
+            for( const auto &elem_stack_iter : elem ) {
+                cached_weight += elem_stack_iter->weight();
+            }
+        }
+        cached_weight_dirty = false;
+    }
+    return cached_weight;
 }
 
 units::mass inventory::weight() const
@@ -1133,7 +1090,12 @@ enchantment inventory::get_active_enchantment_cache( const Character &owner ) co
     enchantment temp_cache;
     for( const std::vector<item *> &elem : items ) {
         for( const item * const &check_item : elem ) {
-            for( const enchantment &ench : check_item->get_enchantments() ) {
+            for( const enchantment &ench : check_item->get_enchantments( true ) ) {
+                if( ench.is_active( owner, *check_item ) ) {
+                    temp_cache.force_add( ench );
+                }
+            }
+            for( const enchantment &ench : check_item->get_enchantments( false ) ) {
                 if( ench.is_active( owner, *check_item ) ) {
                     temp_cache.force_add( ench );
                 }
@@ -1167,7 +1129,7 @@ int inventory::count_item( const itype_id &item_type ) const
 {
     int num = 0;
     const itype_bin bin = get_binned_items();
-    if( bin.find( item_type ) == bin.end() ) {
+    if( !bin.contains( item_type ) ) {
         return num;
     }
     const std::list<const item *> items = get_binned_items().find( item_type )->second;
@@ -1205,7 +1167,7 @@ void inventory::assign_empty_invlet( item &it, const Character &p, const bool fo
                 // don't overwrite assigned keys
                 continue;
             }
-            if( std::ranges::find( binds, inv_char ) != binds.end() ) {
+            if( std::ranges::contains( binds, inv_char ) ) {
                 // don't auto-assign bound keys
                 continue;
             }
@@ -1256,7 +1218,7 @@ void inventory::reassign_item( item &it, char invlet, bool remove_old )
 void inventory::update_invlet( item &newit, bool assign_invlet )
 {
     // Avoid letters that have been manually assigned to other things.
-    if( newit.invlet && assigned_invlet.find( newit.invlet ) != assigned_invlet.end() &&
+    if( newit.invlet && assigned_invlet.contains( newit.invlet ) &&
         assigned_invlet[newit.invlet] != newit.typeId() ) {
         newit.invlet = '\0';
     }
@@ -1527,6 +1489,11 @@ void location_inventory::rust_iron_items()
 units::mass location_inventory::weight() const
 {
     return inv.weight();
+}
+
+units::mass location_inventory::weight_cached()
+{
+    return inv.weight_cached();
 }
 
 units::mass location_inventory::weight_without( const excluded_stacks &without ) const

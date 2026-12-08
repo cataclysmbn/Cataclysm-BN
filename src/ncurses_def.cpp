@@ -27,6 +27,53 @@
 #include "output.h"
 #include "ui_manager.h"
 
+#include "ncurses_def.h"
+
+namespace
+{
+
+// ncurses mouse mask macros expand to C-style casts.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+constexpr auto button1_clicked = BUTTON1_CLICKED;
+constexpr auto button3_clicked = BUTTON3_CLICKED;
+constexpr auto report_mouse_position = REPORT_MOUSE_POSITION;
+#pragma GCC diagnostic pop
+
+} // namespace
+
+struct pairs {
+    catacurses::base_color FG;
+    catacurses::base_color BG;
+};
+
+template<>
+RGBColor color_loader<RGBColor>::from_rgb( const int r, const int g, const int b )
+{
+    RGBColor result;
+    result.b = b;       //Blue
+    result.g = g;       //Green
+    result.r = r;       //Red
+    result.a = 0xFF;    // Opaque
+    return result;
+}
+
+static std::array<RGBColor, color_loader<RGBColor>::COLOR_NAMES_COUNT> windowsPalette;
+static std::array<pairs, 100> colorpairs;
+
+auto ncurses::color_to_RGB( const nc_color &color ) -> RGBColor
+{
+    const int pair_id = color.to_color_pair_index();
+    const auto pair = colorpairs[pair_id];
+
+    int palette_index = pair.FG != 0 ? pair.FG : pair.BG;
+
+    if( color.is_bold() ) {
+        palette_index += color_loader<RGBColor>::COLOR_NAMES_COUNT / 2;
+    }
+    return windowsPalette[palette_index];
+}
+
 static void curses_check_result( const int result, const int expected, const char *const /*name*/ )
 {
     if( result != expected ) {
@@ -166,12 +213,36 @@ void catacurses::mvwvline( const window &win, point p, const chtype ch, const in
 
 void catacurses::mvwaddch( const window &win, point p, const chtype ch )
 {
-    return curses_check_result( ::mvwaddch( win.get<::WINDOW>(), p.y, p.x, ch ), OK, "mvwaddch" );
+    // HACK: can't print some box drawing characters as integers, use strings instead
+    switch( ch ) {
+        case LINE_XDXO_UNICODE:
+            return mvwprintw( win, p, LINE_XDXO_S );
+        case LINE_DXOX_UNICODE:
+            return mvwprintw( win, p, LINE_DXOX_S );
+        case LINE_XOXD_UNICODE:
+            return mvwprintw( win, p, LINE_XOXD_S );
+        case LINE_OXDX_UNICODE:
+            return mvwprintw( win, p, LINE_OXDX_S );
+        default:
+            return curses_check_result( ::mvwaddch( win.get<::WINDOW>(), p.y, p.x, ch ), OK, "mvwaddch" );
+    }
 }
 
 void catacurses::waddch( const window &win, const chtype ch )
 {
-    return curses_check_result( ::waddch( win.get<::WINDOW>(), ch ), OK, "waddch" );
+    // HACK: can't print some box drawing characters as integers, use strings instead
+    switch( ch ) {
+        case LINE_XDXO_UNICODE:
+            return wprintw( win, LINE_XDXO_S );
+        case LINE_DXOX_UNICODE:
+            return wprintw( win, LINE_DXOX_S );
+        case LINE_XOXD_UNICODE:
+            return wprintw( win, LINE_XOXD_S );
+        case LINE_OXDX_UNICODE:
+            return wprintw( win, LINE_OXDX_S );
+        default:
+            return curses_check_result( ::waddch( win.get<::WINDOW>(), ch ), OK, "waddch" );
+    }
 }
 
 void catacurses::wredrawln( const window &win, const int beg_line, const int num_lines )
@@ -211,6 +282,8 @@ static_assert( catacurses::white == COLOR_WHITE,
 
 void catacurses::init_pair( const short pair, const base_color f, const base_color b )
 {
+    colorpairs[pair].FG = f;
+    colorpairs[pair].BG = b;
     return curses_check_result( ::init_pair( pair, static_cast<short>( f ), static_cast<short>( b ) ),
                                 OK, "init_pair" );
 }
@@ -244,7 +317,7 @@ void catacurses::init_interface()
     }
 #if !defined(__CYGWIN__)
     // ncurses mouse registration
-    mousemask( BUTTON1_CLICKED | BUTTON3_CLICKED | REPORT_MOUSE_POSITION, nullptr );
+    mousemask( button1_clicked | button3_clicked | report_mouse_position, nullptr );
 #endif
     // our curses wrapper does not support changing this behavior, ncurses must
     // behave exactly like the wrapper, therefor:
@@ -254,6 +327,7 @@ void catacurses::init_interface()
     set_escdelay( 10 ); // Make Escape actually responsive
     // TODO: error checking
     start_color();
+    color_loader<RGBColor>().load( windowsPalette );
     init_colors();
 }
 
@@ -320,12 +394,12 @@ input_event input_manager::get_input_event()
             if( getmouse( &event ) == OK ) {
                 rval.type = input_event_t::mouse;
                 rval.mouse_pos = point( event.x, event.y );
-                if( event.bstate & BUTTON1_CLICKED ) {
-                    rval.add_input( MouseInput::LeftButtonUp );
-                } else if( event.bstate & BUTTON3_CLICKED ) {
-                    rval.add_input( MouseInput::RightButtonUp );
-                } else if( event.bstate & REPORT_MOUSE_POSITION ) {
-                    rval.add_input( MouseInput::Move );
+                if( event.bstate & button1_clicked ) {
+                    rval.add_input( MOUSE_BUTTON_LEFT );
+                } else if( event.bstate & button3_clicked ) {
+                    rval.add_input( MOUSE_BUTTON_RIGHT );
+                } else if( event.bstate & report_mouse_position ) {
+                    rval.add_input( MOUSE_MOVE );
                     if( input_timeout > 0 ) {
                         // Mouse movement seems to clear ncurses timeout
                         set_timeout( input_timeout );

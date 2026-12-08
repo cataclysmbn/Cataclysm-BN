@@ -25,13 +25,29 @@
     "color": "light_cyan",
     "symbol": ":",
     "material": [ "superalloy", "ceramic" ],
-    "volume": "100 L",
+    "volume": "75 L",
     "bashing": 7,
     "category": "veh_parts",
     "price": "900 USD",
     "price_postapoc": "50 USD",
     "ammo": "plutonium",
     "max_charges": 10000
+  },
+  {
+    "type": "GENERIC",
+    "id": "compact_reactor_assembly",
+    "name": { "str": "compact reactor assembly" },
+    "description": "A heavily shielded, vehicle-sized reactor package salvaged from a much larger nuclear core.  With enough supporting electronics and fuel, it could become the heart of a minireactor or plutonium generator.",
+    "weight": "38 kg",
+    "to_hit": -4,
+    "color": "light_cyan",
+    "symbol": ":",
+    "material": [ "superalloy", "ceramic", "lead" ],
+    "volume": "60 L",
+    "bashing": 6,
+    "category": "veh_parts",
+    "price": "2 kUSD",
+    "price_postapoc": "100 USD"
   },
   {
     "type": "GENERIC",
@@ -101,7 +117,7 @@
     "type": "GENERIC",
     "id": "battery_charger",
     "name": { "str": "battery charger" },
-    "description": "A small device for recharging batteries, given a source of electricty.  It could easily be wired into a vehicle with power.  It will slowly charge all rechargeable batteries (battery cells, lead-acid batteries, etc) placed directly within its storage space.  It can only be installed onto existing storage compartments.",
+    "description": "A small device for recharging batteries, given a source of electricity.  It could easily be wired into a vehicle with power.  It will slowly charge all rechargeable batteries (battery cells, lead-acid batteries, etc) placed directly within its storage space.  It can only be installed onto existing storage compartments.",
     "weight": "100 g",
     "volume": "250 ml",
     "to_hit": -1,
@@ -110,22 +126,6 @@
     "price_postapoc": "1 USD",
     "looks_like": "cable",
     "copy-from": "recharge_station"
-  },
-  {
-    "type": "GENERIC",
-    "id": "washing_machine",
-    "name": { "str": "washing machine" },
-    "description": "A very small washing machine designed for use in vehicles.",
-    "weight": "31752 g",
-    "to_hit": -8,
-    "color": "light_blue",
-    "symbol": "]",
-    "material": "steel",
-    "volume": "125 L",
-    "bashing": 8,
-    "category": "veh_parts",
-    "price": "600 USD",
-    "price_postapoc": "5 USD"
   },
   {
     "type": "GENERIC",
@@ -145,6 +145,48 @@
   },
   {
     "type": "GENERIC",
+    "id": "minifridge",
+    "name": { "str": "minifridge" },
+    "description": "A very small fridge for keeping food cool.  Provides some insulation from outside weather.",
+    "weight": "31752 g",
+    "to_hit": -8,
+    "color": "light_blue",
+    "symbol": "]",
+    "material": "steel",
+    "volume": "125 L",
+    "bashing": 8,
+    "category": "veh_parts",
+    "price": "600 USD",
+    "price_postapoc": "5 USD"
+  },
+  {
+    "type": "GENERIC",
+    "id": "minifreezer",
+    "name": { "str": "minifreezer" },
+    "description": "Compact version of a chest freezer, designed as a mobile solution for freezing food.  Provides insulation from the elements.",
+    "price": "700 USD",
+    "price_postapoc": "40 USD",
+    "copy-from": "minifridge"
+  },
+  {
+    "type": "GENERIC",
+    "id": "cloning_vat",
+    "name": { "str": "cloning vat" },
+    "looks_like": "t_vat",
+    "description": "A vessel designed to grow and sustain living beings.  If constructed and provided with sufficient power, it can take a sterile artificial womb and a DNA sample and create a viable clone.",
+    "weight": "200 kg",
+    "to_hit": -8,
+    "color": "light_blue",
+    "symbol": "V",
+    "material": "steel",
+    "volume": "200 L",
+    "bashing": 8,
+    "category": "veh_parts",
+    "price": "100 kUSD",
+    "price_postapoc": "500 USD"
+  },
+  {
+    "type": "GENERIC",
     "id": "vh_autoclave",
     "name": { "str": "mountable autoclave" },
     "description": "This autoclave has been rigged to run off a vehicle power grid.",
@@ -154,7 +196,7 @@
     "color": "yellow",
     "weight": "34500 g",
     "volume": "76 L",
-    "copy-from": "washing_machine"
+    "copy-from": "minifridge"
   },
   {
     "type": "GENERIC",
@@ -183,32 +225,8 @@
     "looks_like": "f_autodoc_couch"
   },
   {
-    "type": "GENERIC",
-    "copy-from": "washing_machine",
-    "id": "minifridge",
-    "name": { "str": "minifridge" },
-    "description": "A very small fridge for keeping food cool.  Provides some insulation from outside weather."
-  },
-  {
-    "type": "GENERIC",
-    "id": "minifreezer",
-    "name": { "str": "minifreezer" },
-    "description": "Compact version of a chest freezer, designed as a mobile solution for freezing food.  Provides insulation from the elements.",
-    "price": "700 USD",
-    "price_postapoc": "40 USD",
-    "copy-from": "minifridge"
-  },
-  {
-    "type": "GENERIC",
-    "id": "dishwasher",
-    "name": { "str": "dishwasher" },
-    "description": "A very small dishwasher designed for use in vehicles.",
-    "looks_like": "washing_machine",
-    "copy-from": "washing_machine"
-  },
-  {
     "type": "CONTAINER",
-    "copy-from": "washing_machine",
+    "copy-from": "minifridge",
     "id": "fridgetank",
     "name": { "str": "refrigerated tank" },
     "description": "A 60L refrigerated tank for keeping liquids cool.  Provides some insulation from outside weather.",
@@ -233,5 +251,41 @@
     "category": "veh_parts",
     "price": "30 USD",
     "price_postapoc": "50 cent"
+  },
+  {
+    "type": "GENERIC",
+    "id": "vehicle_shower",
+    "name": { "str": "vehicle shower" },
+    "description": "A compact shower head and drain that can be attached to a water tank.",
+    "looks_like": "f_shower",
+    "weight": "2500 g",
+    "to_hit": -1,
+    "color": "light_gray",
+    "symbol": ";",
+    "material": [ "steel", "plastic" ],
+    "volume": "2 L",
+    "bashing": 2,
+    "category": "veh_parts",
+    "price": "60 USD",
+    "price_postapoc": "1 USD"
+  },
+  {
+    "type": "TOOL",
+    "id": "hydrogen_cell",
+    "name": { "str": "hydrogen fuel cell" },
+    "description": "A device that produces electricity from reacting hydrogen with oxygen in the air.  Less common after all-electric cars became widespread, and less practical after the apocalypse.  Maybe it'll make a comeback, given giant mutated bugs offer an untapped fuel source.",
+    "weight": "20 kg",
+    "to_hit": -4,
+    "color": "light_cyan",
+    "looks_like": "condensor_coil",
+    "symbol": ":",
+    "material": [ "aluminum", "steel" ],
+    "volume": "25 L",
+    "bashing": 7,
+    "category": "veh_parts",
+    "price": "400 USD",
+    "price_postapoc": "25 USD",
+    "ammo": "c_hydrogen",
+    "max_charges": 1000
   }
 ]

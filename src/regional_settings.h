@@ -1,19 +1,19 @@
 #pragma once
 
+#include "enums.h"
+#include "map/mapdata.h"
+#include "memory_fast.h"
+#include "utils/string_id.h"
+#include "type_id.h"
+#include "weather/weather_gen.h"
+#include "weighted_list.h"
+
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include "enums.h"
-#include "mapdata.h"
-#include "memory_fast.h"
-#include "string_id.h"
-#include "type_id.h"
-#include "weather_gen.h"
-#include "weighted_list.h"
 
 class JsonObject;
 
@@ -33,9 +33,16 @@ class building_bin
 };
 
 struct city_settings {
+    // -1 means use CITY_SIZE / CITY_SPACING world options
+    int city_size    = -1;
+    int city_spacing = -1;
+
     // About the average US city non-residential, non-park land usage
     int shop_radius = 30;
     int shop_sigma = 20;
+
+    int apartment_radius = 80;
+    int apartment_sigma = 20;
 
     // Set the same as shop radius, let parks bleed through via normal rolls
     int park_radius = shop_radius;
@@ -43,16 +50,76 @@ struct city_settings {
     int park_sigma = 100 - park_radius;
 
     building_bin houses;
+    building_bin urban_houses;
     building_bin shops;
+    building_bin urban_shops;
     building_bin parks;
     building_bin finales;
 
     overmap_special_id pick_house() const;
+    overmap_special_id pick_urban_house() const;
     overmap_special_id pick_shop() const;
+    overmap_special_id pick_urban_shop() const;
     overmap_special_id pick_park() const;
     overmap_special_id pick_finale() const;
 
     void finalize();
+};
+
+struct isolated_city_special_settings {
+    /// Overmap special placed as part of an isolated city.
+    overmap_special_id special;
+    /// Candidate origin placement: center, land, or shore.
+    std::string placement = "land";
+    /// This anchor applies only to generated cities at least this large.
+    int min_city_size = 0;
+    /// This anchor applies only to generated cities at most this large. -1 means no maximum.
+    int max_city_size = -1;
+    /// This anchor applies only to islands at least this large.
+    int min_island_radius = 0;
+    /// This anchor applies only to islands at most this large. -1 means no maximum.
+    int max_island_radius = -1;
+    /// Chance in percent; ignored for required anchors.
+    int chance = 100;
+};
+
+struct isolated_city_settings {
+    /// Enables an extra city-placement pass after ordinary roads are built.
+    bool enabled = false;
+    /// -1 means use the CITY_SIZE world option; values <= 0 place no cities.
+    int city_size = -1;
+    /// Generated cities smaller than this are discarded and retried.
+    int min_city_size = 1;
+    /// Generated cities larger than this are clamped down. -1 means no maximum.
+    int max_city_size = -1;
+    /// -1 means use the CITY_SPACING world option.
+    int city_spacing = -1;
+    /// -1 derives the stamped terrain radius from the generated city size.
+    int island_radius = -1;
+    /// Width of the optional outer shore_oter ring.
+    int shore_width = 2;
+    /// -1 derives extra land around structures from the generated city size.
+    int land_padding = -1;
+    /// -1 derives extra land around roads from the generated city size.
+    int road_padding = -1;
+    /// -1 derives coastline irregularity from the island radius; 0 keeps a compact outline.
+    int coastline_variance = -1;
+    /// Adds generated cities to the overmap city list for later distance checks.
+    bool register_city = true;
+    /// Terrain that must fill the whole target patch; empty means default_oter.
+    oter_str_id base_oter;
+    /// Terrain stamped inside the patch before roads and buildings are placed.
+    oter_str_id land_oter = oter_str_id( "field" );
+    /// Optional terrain stamped on the outer ring of the patch.
+    oter_str_id shore_oter;
+    /// Terrain placed at the city center before internal roads are built.
+    oter_str_id center_oter = oter_str_id( "road_nesw_manhole" );
+    /// Connection used for the generated city's internal road network.
+    overmap_connection_id road_connection = overmap_connection_id( "local_road" );
+    /// Required specials; if any applicable one cannot be placed, the city is retried elsewhere.
+    std::vector<isolated_city_special_settings> required_specials;
+    /// Optional specials attempted after required specials.
+    std::vector<isolated_city_special_settings> optional_specials;
 };
 
 struct ter_furn_id {
@@ -135,7 +202,7 @@ struct forest_mapgen_settings {
 };
 
 struct forest_trail_settings {
-    int chance = 1;
+    int chance = 0;
     int border_point_chance = 2;
     int minimum_forest_size = 50;
     int random_point_min = 4;
@@ -165,8 +232,8 @@ struct overmap_feature_flag_settings {
 };
 
 struct overmap_forest_settings {
-    double noise_threshold_forest = 0.25;
-    double noise_threshold_forest_thick = 0.3;
+    double noise_threshold_forest = 0.0;
+    double noise_threshold_forest_thick = 0.0;
     double noise_threshold_swamp_adjacent_water = 0.3;
     double noise_threshold_swamp_isolated = 0.6;
     int river_floodplain_buffer_distance_min = 3;
@@ -182,9 +249,13 @@ struct shore_extendable_overmap_terrain_alias {
 };
 
 struct overmap_lake_settings {
-    double noise_threshold_lake = 0.25;
+    double noise_threshold_lake = 0.0;
     int lake_size_min = 20;
     int lake_depth = -5;
+    /// Optional underground OMT column stamped below generated lake-surface tiles.
+    std::vector<oter_str_id> lake_surface_column_oters;
+    /// Optional underground OMT column stamped below generated lake-shore tiles.
+    std::vector<oter_str_id> lake_shore_column_oters;
     std::vector<std::string> unfinalized_shore_extendable_overmap_terrain;
     std::vector<oter_id> shore_extendable_overmap_terrain;
     std::vector<shore_extendable_overmap_terrain_alias> shore_extendable_overmap_terrain_aliases;
@@ -213,6 +284,22 @@ struct region_terrain_and_furniture_settings {
     region_terrain_and_furniture_settings() = default;
 };
 
+enum class region_effect_type : int {
+    generic,
+    sunlight,
+    night_time,
+    surface,
+    underground,
+    underwater,
+    sleep,
+    num_types
+};
+
+template<>
+struct enum_traits<region_effect_type> {
+    static constexpr auto last = region_effect_type::num_types;
+};
+
 /*
  * Spatially relevant overmap and mapgen variables grouped into a set of suggested defaults;
  * eventually region mapping will modify as required and allow for transitions of biomes / demographics in a smooth fashion
@@ -220,11 +307,19 @@ struct region_terrain_and_furniture_settings {
 struct regional_settings {
     std::string id;           //
     oter_str_id default_oter; // 'field'
+    // When set, overmap tiles equal to default_oter are rendered using this otertype's
+    // symbol/color/name instead. The stored tile ID remains default_oter for all mapgen logic.
+    oter_str_id display_oter;
     double river_scale = 1;
+    // Set river_scale = 0.0 in JSON to disable river generation entirely.
+    // Set overmap_forest.noise_threshold_forest = 0.0 to disable forest generation.
+    // Set overmap_lake.noise_threshold_lake = 0.0 to disable lake generation.
+    // Set forest_trail.chance = 0 to disable trail generation.
     weighted_int_list<ter_id> default_groundcover; // i.e., 'grass_or_dirt'
     shared_ptr_fast<weighted_int_list<ter_str_id>> default_groundcover_str;
 
     city_settings     city_spec;      // put what where in a city of what kind
+    isolated_city_settings isolated_city;
     groundcover_extra field_coverage;
     forest_mapgen_settings forest_composition;
     forest_trail_settings forest_trail;
@@ -233,6 +328,7 @@ struct regional_settings {
     overmap_forest_settings overmap_forest;
     overmap_lake_settings overmap_lake;
     region_terrain_and_furniture_settings region_terrain_and_furniture;
+    std::map<region_effect_type, std::vector<std::pair<efftype_id, int>>> region_effects;
 
     std::unordered_map<std::string, map_extras> region_extras;
 
@@ -252,5 +348,3 @@ void load_region_settings( const JsonObject &jo );
 void reset_region_settings();
 void load_region_overlay( const JsonObject &jo );
 void apply_region_overlay( const JsonObject &jo, regional_settings &region );
-
-

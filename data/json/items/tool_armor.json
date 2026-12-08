@@ -59,7 +59,7 @@
     "id": "ear_plugs",
     "type": "ARMOR",
     "name": { "str": "pair of ear plugs", "str_pl": "pairs of ear plugs" },
-    "description": "Industrial grade ear plugs.  They fit inside the ear.",
+    "description": "Industrial grade ear plugs that fit inside the ear.  Adequate for most purposes, though you'll want to pair them with protective earmuffs if you're firing high-powered rifles or artillery.",
     "weight": "10 g",
     "volume": "10 ml",
     "price": "10 cent",
@@ -69,7 +69,8 @@
     "color": "light_gray",
     "coverage": 1,
     "material_thickness": 1,
-    "flags": [ "DEAF", "OVERSIZE", "POWERARMOR_COMPATIBLE" ]
+    "hearing_protection": 40,
+    "flags": [ "OVERSIZE", "POWERARMOR_COMPATIBLE" ]
   },
   {
     "id": "gobag",
@@ -90,7 +91,7 @@
     "encumbrance": 35,
     "warmth": 10,
     "material_thickness": 3,
-    "flags": [ "BELTED", "WATER_FRIENDLY", "NO_SALVAGE" ],
+    "flags": [ "BELTED", "WATER_FRIENDLY", "NO_SALVAGE", "ALLOWS_WINGS" ],
     "use_action": { "type": "unpack", "group": "gobag_contents" }
   },
   {
@@ -134,7 +135,7 @@
     "price": "250 USD",
     "price_postapoc": "50 cent",
     "encumbrance": 140,
-    "flags": [ "OVERSIZE", "WATER_FRIENDLY", "OUTER", "SPLINT" ]
+    "flags": [ "OVERSIZE", "WATER_FRIENDLY", "OUTER", "SPLINT", "ALLOWS_TAIL_SNAKE" ]
   },
   {
     "id": "miner_hat",
@@ -167,20 +168,7 @@
     "encumbrance": 15,
     "coverage": 80,
     "material_thickness": 4,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -219,7 +207,7 @@
     "encumbrance": 60,
     "material_thickness": 3,
     "qualities": [ [ "GLARE", 3 ] ],
-    "flags": [ "SUN_GLASSES", "FLASH_PROTECTION", "BLIND" ]
+    "flags": [ "SUN_GLASSES", "FLASH_PROTECTION" ]
   },
   {
     "id": "welding_mask_crude",
@@ -246,7 +234,7 @@
     "encumbrance": 60,
     "material_thickness": 2,
     "qualities": [ [ "GLARE", 2 ] ],
-    "flags": [ "SUN_GLASSES", "FLASH_PROTECTION" ]
+    "flags": [ "SUN_GLASSES", "FLASH_PROTECTION", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_HORNS" ]
   },
   {
     "id": "welding_mask_crude_raised",
@@ -271,7 +259,9 @@
     "warmth": 5,
     "encumbrance": 60,
     "material_thickness": 2,
-    "coverage": 30
+    "coverage": 30,
+    "qualities": [ [ "GLARE", 2 ] ],
+    "flags": [ "ALLOWS_NATURAL_ATTACKS", "ALLOWS_HORNS" ]
   },
   {
     "id": "welding_mask_raised",
@@ -296,7 +286,8 @@
     "warmth": 5,
     "encumbrance": 60,
     "material_thickness": 3,
-    "coverage": 30
+    "coverage": 30,
+    "qualities": [ [ "GLARE", 3 ] ]
   },
   {
     "type": "TOOL_ARMOR",
@@ -304,13 +295,13 @@
     "id": "game_watch",
     "name": { "str": "smart watch", "str_pl": "smart watches" },
     "volume": "250 ml",
-    "description": "A waterproof smart watch, powered by UPS.  It has reliable weather data from its build-in sensors and some pre-installed apps.  Activate to use.",
+    "description": "A waterproof smart watch, powered by UPS.  It has reliable weather data from its built-in sensors and some pre-installed apps.  Activate to use.",
     "weight": "112 g",
     "to_hit": -1,
     "color": "light_gray",
     "covers": [ "hand_either" ],
-    "price": 6000,
-    "price_postapoc": 100,
+    "price": "60 USD",
+    "price_postapoc": "1 USD",
     "material": [ "plastic" ],
     "flags": [
       "WATCH",
@@ -353,7 +344,7 @@
     "symbol": "[",
     "color": "light_gray",
     "covers": [ "torso", "head", "arms", "legs" ],
-    "coverage": 65,
+    "coverage": 90,
     "encumbrance": 10,
     "max_charges": 1000,
     "initial_charges": 500,
@@ -363,7 +354,7 @@
     "material_thickness": 1,
     "environmental_protection": 4,
     "use_action": "DIRECTIONAL_HOLOGRAM",
-    "flags": [ "OVERSIZE", "HOOD", "WATERPROOF", "OUTER" ]
+    "flags": [ "OVERSIZE", "HOOD", "WATERPROOF", "OUTER", "ALLOWS_TAIL_SNAKE" ]
   },
   {
     "type": "TOOL_ARMOR",
@@ -415,20 +406,7 @@
     "warmth": 10,
     "coverage": 100,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -473,20 +451,7 @@
     "warmth": 10,
     "coverage": 100,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_plus_battery_cell",
-          "light_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -531,20 +496,7 @@
     "warmth": 10,
     "coverage": 100,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -589,20 +541,7 @@
     "warmth": 10,
     "coverage": 100,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -611,7 +550,7 @@
     "repairs_like": "thermal_mask",
     "type": "TOOL_ARMOR",
     "name": { "str": "thermal electric balaclava (on)", "str_pl": "thermal electric balaclavas (on)" },
-    "description": "This is a snug cloth mask with internal battery-powered heating elements.  It is are currently on, and continually draining batteries.  Use it to turn it off.",
+    "description": "This is a snug cloth mask with internal battery-powered heating elements.  It is currently on, and continually draining batteries.  Use it to turn it off.",
     "flags": [ "VARSIZE", "SKINTIGHT", "TRADER_AVOID", "POWERARMOR_COMPATIBLE" ],
     "power_draw": 7500,
     "revert_to": "thermal_mask",
@@ -620,13 +559,93 @@
     "magazine_well": "250 ml"
   },
   {
+    "id": "thermal_cooling",
+    "type": "TOOL_ARMOR",
+    "copy-from": "thermal_outfit",
+    "name": { "str": "liquid cooling outfit" },
+    "description": "This skintight suit covers you from head to toe and is designed to keep you at an ideal temperature using a number of heatsinks and heating coils tied to a liquid coolant system.  It also includes some handy features such as a built-in thermometer.  Use it to turn it on.",
+    "flags": [ "VARSIZE", "SKINTIGHT", "TRADER_AVOID", "ONLY_ONE", "THERMOMETER" ],
+    "weight": "1652 g",
+    "relic_data": {
+      "passive_effects": [ { "conditions": [ "WORN", "ACTIVE" ], "values": [ { "value": "CLIMATE_CONTROL", "add": 1250 } ] } ]
+    },
+    "use_action": {
+      "type": "transform",
+      "msg": "You activate your %s.",
+      "target": "thermal_cooling_on",
+      "active": true,
+      "transform_charges": 1,
+      "need_charges": 1,
+      "need_charges_msg": "The %s's batteries are dead."
+    }
+  },
+  {
+    "id": "thermal_cooling_on",
+    "type": "TOOL_ARMOR",
+    "copy-from": "thermal_cooling",
+    "name": { "str": "liquid cooling outfit (on)", "str_pl": "liquid cooling outfits (on)" },
+    "description": "This skintight suit covers you from head to toe and is designed to keep you at an ideal temperature using a number of heatsinks and heating coils tied to a liquid coolant system.  It also includes some handy features such as a built-in thermometer.  It is currently on, use it to turn it off.",
+    "power_draw": 180000,
+    "revert_to": "thermal_cooling",
+    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "thermal_cooling" }
+  },
+  {
+    "id": "thermal_cooling_mask",
+    "//": "If at some point item sources of CLIMATE_CONTROL are changed to only affect bodyparts covered by the item, we'll want to bring this back in addition to adding glove and sock variants, but for now a bodysuit is good enough for every part.",
+    "type": "TOOL_ARMOR",
+    "copy-from": "thermal_mask",
+    "name": { "str": "liquid cooling balaclava" },
+    "description": "This face mask is designed to keep your face and head at an ideal temperature using a number of heatsinks and heating coils tied to a liquid coolant system.  It also includes some handy features such as a built-in thermometer.  Use it to turn it on.",
+    "flags": [ "VARSIZE", "SKINTIGHT", "TRADER_AVOID", "ONLY_ONE", "THERMOMETER" ],
+    "weight": "204 g",
+    "relic_data": {
+      "passive_effects": [
+        {
+          "conditions": [ "WORN", "ACTIVE" ],
+          "values": [ { "value": "CLIMATE_CONTROL_HEAD", "add": 1250 }, { "value": "CLIMATE_CONTROL_MOUTH", "add": 1250 } ]
+        }
+      ]
+    },
+    "use_action": {
+      "type": "transform",
+      "msg": "You activate your %s.",
+      "target": "thermal_cooling_mask_on",
+      "active": true,
+      "transform_charges": 1,
+      "need_charges": 1,
+      "need_charges_msg": "The %s's batteries are dead."
+    }
+  },
+  {
+    "id": "thermal_cooling_mask_on",
+    "type": "TOOL_ARMOR",
+    "copy-from": "thermal_cooling_mask",
+    "name": { "str": "liquid cooling balaclava (on)" },
+    "description": "This face mask is designed to keep your face and head at an ideal temperature using a number of heatsinks and heating coils tied to a liquid coolant system.  It also includes some handy features such as a built-in thermometer.  It is currently on, use it to turn it off.",
+    "power_draw": 7500,
+    "revert_to": "thermal_cooling_mask",
+    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "thermal_cooling_mask" }
+  },
+  {
     "id": "thermal_cooling_suit",
     "type": "TOOL_ARMOR",
     "copy-from": "thermal_suit",
     "name": { "str": "liquid cooling suit" },
-    "description": "This a bodysuit with a number of heatsinks and heating coils tied to a liquid coolant system, and a built-in thermometer.  Use it to turn it on, helping to keep the entire body at an ideal temperature",
+    "description": "This is a bodysuit with a number of heatsinks and heating coils tied to a liquid coolant system, and a built-in thermometer.  Use it to turn it on, helping to keep the entire body at an ideal temperature",
     "flags": [ "VARSIZE", "SKINTIGHT", "TRADER_AVOID", "ONLY_ONE", "THERMOMETER" ],
     "weight": "1652 g",
+    "relic_data": {
+      "passive_effects": [
+        {
+          "conditions": [ "WORN", "ACTIVE" ],
+          "values": [
+            { "value": "CLIMATE_CONTROL_TORSO", "add": 1250 },
+            { "value": "CLIMATE_CONTROL_ARM", "add": 1250 },
+            { "value": "CLIMATE_CONTROL_LEG", "add": 1250 }
+          ]
+        }
+      ]
+    },
     "use_action": {
       "type": "transform",
       "msg": "You activate your %s.",
@@ -642,8 +661,7 @@
     "type": "TOOL_ARMOR",
     "copy-from": "thermal_cooling_suit",
     "name": { "str": "liquid cooling suit (on)", "str_pl": "liquid cooling suits (on)" },
-    "description": "This a bodysuit with a number of heatsinks and heating coils tied to a liquid coolant system, and a built-in thermometer.  It is currently working to keep the entire body at an ideal temperature, use it to turn it off.",
-    "extend": { "flags": [ "CLIMATE_CONTROL" ] },
+    "description": "This is a bodysuit with a number of heatsinks and heating coils tied to a liquid coolant system, and a built-in thermometer.  It is currently working to keep the entire body at an ideal temperature, use it to turn it off.",
     "power_draw": 125000,
     "revert_to": "thermal_cooling_suit",
     "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "thermal_cooling_suit" }
@@ -698,20 +716,7 @@
     "covers": [ "head" ],
     "coverage": 15,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -727,6 +732,40 @@
     "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "The %s flicks off.", "target": "wearable_light" },
     "covers": [ "head" ],
     "magazine_well": "250 ml"
+  },
+  {
+    "id": "sparkledogsuit",
+    "copy-from": "wolfsuit",
+    "type": "TOOL_ARMOR",
+    "name": { "str": "sparkledog suit" },
+    "description": "A full body fursuit in the form of some unidentifiable species. It's a riot of clashing neon colors, LEDs, and glitter. It is quite encumbering and has little storage but is very warm.  Using it will turn the LEDs on.",
+    "price": "1200 USD",
+    "price_postapoc": "25 USD",
+    "color": "c_pink_green",
+    "ammo": "battery",
+    "use_action": {
+      "type": "transform",
+      "msg": "You turn your fursuit's LEDs on.",
+      "target": "sparkledogsuit_on",
+      "active": true,
+      "transform_charges": 1,
+      "need_charges": 1,
+      "need_charges_msg": "The fursuit's batteries are dead."
+    },
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
+    "magazine_well": "250 ml",
+    "extend": { "flags": [ "FANCY" ] }
+  },
+  {
+    "id": "sparkledogsuit_on",
+    "copy-from": "sparkledogsuit",
+    "type": "TOOL_ARMOR",
+    "name": { "str": "sparkledog suit (on)", "str_pl": "sparkledog suits (on)" },
+    "power_draw": 10000,
+    "revert_to": "sparkledogsuit",
+    "light_color": "#ff1493",
+    "use_action": { "menu_text": "Turn off", "type": "transform", "msg": "You turn your fursuit off.", "target": "sparkledogsuit" },
+    "extend": { "flags": [ "LIGHT_200" ] }
   },
   {
     "id": "survivor_light",
@@ -757,20 +796,7 @@
     "covers": [ "head" ],
     "coverage": 20,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_plus_battery_cell",
-          "light_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -793,6 +819,7 @@
     "category": "clothing",
     "symbol": "[",
     "color": "blue",
+    "light_color": "#b8ffc0",
     "looks_like": "survivor_light_on",
     "name": { "str": "atomic headlamp" },
     "description": "This is a custom-made reinforced headlamp powered by the magic of nuclear decay, focused for more usable brightness.  The adjustable strap allows it to be comfortably worn on your head or attached to your helmet.  Use it to close the cover and hide the light.",
@@ -807,8 +834,7 @@
       "type": "transform",
       "msg": "You close the headlamp's cover.",
       "menu_text": "Close cover",
-      "target": "wearable_atomic_light_off",
-      "active": true
+      "target": "wearable_atomic_light_off"
     },
     "covers": [ "head" ],
     "encumbrance": 5,
@@ -821,6 +847,7 @@
     "repairs_like": "wearable_atomic_light",
     "type": "TOOL_ARMOR",
     "looks_like": "survivor_light",
+    "light_color": null,
     "name": { "str": "atomic headlamp (covered)", "str_pl": "atomic headlamps (covered)" },
     "description": "This is a custom-made reinforced headlamp powered by the magic of nuclear decay, focused for more usable brightness.  The adjustable strap allows it to be comfortably worn on your head or attached to your helmet.  Use it to open the cover and show the light.",
     "flags": [ "LEAK_DAM", "RADIOACTIVE", "DURABLE_MELEE", "OVERSIZE", "BELTED", "ALLOWS_NATURAL_ATTACKS" ],
@@ -828,7 +855,8 @@
       "type": "transform",
       "msg": "You open the headlamp's cover.",
       "menu_text": "Open cover",
-      "target": "wearable_atomic_light"
+      "target": "wearable_atomic_light",
+      "active": true
     }
   },
   {
@@ -838,8 +866,20 @@
     "symbol": "[",
     "color": "dark_gray",
     "name": { "str": "RM13 combat armor" },
-    "description": "Internally powered by a maximum of ten plutonium fuel cells, this full-body suit of sleek black military armor represents the pinnacle of Rivtech's non-rigid powered armor technology.  Use it to turn it on.",
-    "flags": [ "VARSIZE", "STURDY", "WATERPROOF", "RAINPROOF", "WATCH", "ALARMCLOCK", "SWIM_GOGGLES", "SUN_GLASSES", "RAD_RESIST" ],
+    "description": "Internally powered by a maximum of ten plutonium fuel cells, this full-body suit of sleek black military armor represents the pinnacle of Rivtech's non-rigid powered armor technology.  While inactive it can protect from most pistol rounds.  When active, its powered ballistic shielding can shrug off 5.56x45mm.  Use it to turn it on.",
+    "flags": [
+      "VARSIZE",
+      "STURDY",
+      "WATERPROOF",
+      "RAINPROOF",
+      "WATCH",
+      "ALARMCLOCK",
+      "SWIM_GOGGLES",
+      "SUN_GLASSES",
+      "RAD_RESIST",
+      "COMBAT_NPC_USE",
+      "NOSLIP"
+    ],
     "price": "500 kUSD",
     "price_postapoc": "100 USD",
     "material": [ "carbide", "kevlar" ],
@@ -864,7 +904,25 @@
     "environmental_protection": 15,
     "encumbrance": 30,
     "coverage": 100,
-    "material_thickness": 4
+    "material_thickness": 4,
+    "resistance": { "bullet": 50 },
+    "hearing_protection": 12,
+    "relic_data": {
+      "passive_effects": [
+        {
+          "conditions": [ "WORN", "ACTIVE" ],
+          "values": [
+            { "value": "STRENGTH", "add": 2 },
+            { "value": "NOISE", "add": -30 },
+            { "value": "CLIMATE_CONTROL", "add": 1250 },
+            { "value": "BLISTER_COUNT", "add": -20 },
+            { "value": "FLASH_PROTECTION", "max": 6 }
+          ],
+          "flags": [ "FIRE_FIELD_IMMUNE" ]
+        },
+        { "special_vision": [ "DRONE_CAM" ] }
+      ]
+    }
   },
   {
     "id": "rm13_armor_on",
@@ -872,7 +930,7 @@
     "repairs_like": "rm13_armor",
     "type": "TOOL_ARMOR",
     "name": { "str": "RM13 combat armor (on)", "str_pl": "RM13 combat armors (on)" },
-    "description": "Internally powered by a maximum of ten plutonium fuel cells, this full-body suit of sleek black military armor represents the pinnacle of Rivtech's non-rigid powered armor technology.  It is turned on, and continually draining power.  Use it to turn it off.",
+    "description": "Internally powered by a maximum of ten plutonium fuel cells, this full-body suit of sleek black military armor represents the pinnacle of Rivtech's non-rigid powered armor technology.  It is turned on and continually draining power, its powered ballistic shielding protecting against anything up to 5.56x45mm.  Use it to turn it off.",
     "flags": [
       "VARSIZE",
       "STURDY",
@@ -882,11 +940,15 @@
       "ALARMCLOCK",
       "SWIM_GOGGLES",
       "SUN_GLASSES",
+      "RECON_VISION",
       "RAD_PROOF",
       "ELECTRIC_IMMUNE",
       "THERMOMETER",
       "TRADER_AVOID",
-      "CLIMATE_CONTROL"
+      "COMBAT_NPC_USE",
+      "COMBAT_NPC_ON",
+      "DRONE_CAM",
+      "NOSLIP"
     ],
     "turns_per_charge": 18,
     "revert_to": "rm13_armor",
@@ -894,7 +956,10 @@
     "environmental_protection": 40,
     "encumbrance": 10,
     "qualities": [ [ "GLARE", 2 ], [ "HV_INSULATION", 1 ] ],
-    "material_thickness": 7
+    "material_thickness": 7,
+    "resistance": { "bullet": 75 },
+    "adv_hearing_protection": 120,
+    "hearing_protection": 0
   },
   {
     "id": "dimensional_anchor",
@@ -981,6 +1046,7 @@
     "coverage": 100,
     "material_thickness": 2,
     "encumbrance": 20,
+    "hearing_protection": 12,
     "flags": [
       "RAD_PROOF",
       "STURDY",
@@ -992,8 +1058,18 @@
       "WATCH",
       "ALARMCLOCK",
       "SWIM_GOGGLES",
-      "SUN_GLASSES"
-    ]
+      "SUN_GLASSES",
+      "COMBAT_NPC_USE",
+      "NOSLIP"
+    ],
+    "relic_data": {
+      "passive_effects": [
+        {
+          "conditions": [ "WORN", "ACTIVE" ],
+          "values": [ { "value": "ARMOR_PSI", "add": -25 }, { "value": "CLIMATE_CONTROL", "add": 1250 } ]
+        }
+      ]
+    }
   },
   {
     "id": "phase_immersion_suit_on",
@@ -1022,13 +1098,16 @@
       "SWIM_GOGGLES",
       "SUN_GLASSES",
       "ELECTRIC_IMMUNE",
-      "PARTIAL_DEAF",
       "GAS_PROOF",
       "TRADER_AVOID",
       "PSYSHIELD_PARTIAL",
       "GNV_EFFECT",
-      "CLIMATE_CONTROL"
-    ]
+      "COMBAT_NPC_USE",
+      "COMBAT_NPC_ON",
+      "NOSLIP"
+    ],
+    "adv_hearing_protection": 48,
+    "hearing_protection": 0
   },
   {
     "id": "rebreather",
@@ -1317,7 +1396,6 @@
     "to_hit": -3,
     "max_charges": 100,
     "initial_charges": 100,
-    "charges_per_use": 1,
     "ammo": "gasfilter_m",
     "use_action": "GASMASK",
     "material": [ "kevlar", "cotton" ],
@@ -1397,7 +1475,7 @@
     "color": "dark_gray",
     "name": { "str": "pair of light amp goggles", "str_pl": "pairs of light amp goggles" },
     "description": "A pair of battery-powered goggles that amplify ambient light, allowing you to see in the dark.  Use it to turn them on.",
-    "flags": [ "FRAGILE" ],
+    "flags": [ "FRAGILE", "HELMET_COMPAT", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_HORNS", "BELTED" ],
     "price": "920 USD",
     "price_postapoc": "35 USD",
     "material": [ "plastic", "steel" ],
@@ -1407,33 +1485,20 @@
     "ammo": "battery",
     "use_action": {
       "type": "transform",
-      "msg": "You activate your %s.",
+      "msg": "You activate your %s and pull them down over your eyes.",
       "target": "goggles_nv_on",
       "active": true,
       "transform_charges": 1,
       "need_charges": 1,
       "need_charges_msg": "The %s's batteries are dead."
     },
-    "covers": [ "eyes" ],
+    "covers": [ "head" ],
     "warmth": 10,
     "environmental_protection": 6,
-    "encumbrance": 40,
-    "coverage": 100,
+    "encumbrance": 5,
+    "coverage": 10,
     "material_thickness": 2,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_plus_battery_cell",
-          "light_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -1443,11 +1508,72 @@
     "type": "TOOL_ARMOR",
     "name": { "str_pl": "pairs of light amp goggles (on)", "str": "pair of light amp goggles (on)" },
     "description": "A pair of battery-powered light amplifying goggles with an infrared illuminator, allowing you to see in the dark.  It is turned on, and continually draining batteries.  Use it to turn them off.",
-    "flags": [ "GNV_EFFECT", "FRAGILE", "TRADER_AVOID" ],
+    "extend": { "flags": [ "GNV_EFFECT", "TRADER_AVOID" ] },
     "//": "2019 commercial models can operate at under 0.375W with the IR illuminator on",
     "power_draw": 375,
     "revert_to": "goggles_nv",
-    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "goggles_nv" },
+    "use_action": {
+      "type": "transform",
+      "menu_text": "Turn off",
+      "msg": "Your %s deactivates and you push them up.",
+      "target": "goggles_nv"
+    },
+    "covers": [ "eyes" ],
+    "warmth": 25,
+    "encumbrance": 20,
+    "magazine_well": "250 ml"
+  },
+  {
+    "id": "goggles_nv_enhanced",
+    "type": "TOOL_ARMOR",
+    "category": "clothing",
+    "symbol": "[",
+    "color": "dark_gray",
+    "name": { "str_sp": "enhanced light amp goggles" },
+    "description": "Modern light enhancement goggles that greatly amplify ambient light, allowing you to see in the dark almost perfectly, all while looking properly tactical.  Use it to turn them on.",
+    "flags": [ "FRAGILE", "HELMET_COMPAT", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_HORNS", "BELTED" ],
+    "price": "920 USD",
+    "price_postapoc": "35 USD",
+    "material": [ "plastic", "steel" ],
+    "weight": "880 g",
+    "volume": "1 L",
+    "to_hit": -3,
+    "ammo": "battery",
+    "use_action": {
+      "type": "transform",
+      "msg": "You activate your %s and pull them down over your eyes.",
+      "target": "goggles_nv_enhanced_on",
+      "active": true,
+      "transform_charges": 1,
+      "need_charges": 1,
+      "need_charges_msg": "The %s's batteries are dead."
+    },
+    "covers": [ "head" ],
+    "warmth": 10,
+    "environmental_protection": 6,
+    "encumbrance": 5,
+    "coverage": 15,
+    "material_thickness": 2,
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
+    "magazine_well": "250 ml"
+  },
+  {
+    "id": "goggles_nv_enhanced_on",
+    "copy-from": "goggles_nv_enhanced",
+    "repairs_like": "goggles_nv_enhanced",
+    "type": "TOOL_ARMOR",
+    "name": { "str_sp": "enhanced light amp goggles (on)" },
+    "description": "Modern light enhancement goggles that greatly amplify ambient light, allowing you to see in the dark almost perfectly, all while looking properly tactical.  It is turned on, and continually draining batteries.  Use it to turn them off.",
+    "extend": { "flags": [ "GNVE_EFFECT", "TRADER_AVOID" ] },
+    "power_draw": 375,
+    "revert_to": "goggles_nv_enhanced",
+    "use_action": {
+      "type": "transform",
+      "menu_text": "Turn off",
+      "msg": "Your %s deactivates and you push them up.",
+      "target": "goggles_nv_enhanced"
+    },
+    "covers": [ "eyes" ],
     "warmth": 25,
     "encumbrance": 20,
     "magazine_well": "250 ml"
@@ -1460,7 +1586,7 @@
     "color": "dark_gray",
     "name": { "str": "pair of infrared goggles", "str_pl": "pairs of infrared goggles" },
     "description": "A pair of battery-powered goggles that grant infrared vision, allowing you to see warm-blooded creatures in the dark.  Use it to turn them on.",
-    "flags": [ "FRAGILE" ],
+    "flags": [ "FRAGILE", "HELMET_COMPAT", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_HORNS", "BELTED" ],
     "price": "920 USD",
     "price_postapoc": "25 USD",
     "material": [ "plastic", "steel" ],
@@ -1470,34 +1596,22 @@
     "ammo": "battery",
     "use_action": {
       "type": "transform",
-      "msg": "You activate your %s.",
+      "msg": "You activate your %s and pull them down over your eyes.",
       "target": "goggles_ir_on",
       "active": true,
       "transform_charges": 1,
       "need_charges": 1,
       "need_charges_msg": "The %s's batteries are dead."
     },
-    "covers": [ "eyes" ],
+    "covers": [ "head" ],
     "warmth": 10,
     "environmental_protection": 6,
-    "encumbrance": 40,
-    "coverage": 100,
+    "encumbrance": 5,
+    "coverage": 10,
     "material_thickness": 2,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_plus_battery_cell",
-          "light_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
-    "magazine_well": "250 ml"
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
+    "magazine_well": "250 ml",
+    "relic_data": { "passive_effects": [ { "conditions": [ "ACTIVE" ], "special_vision": [ "INFRARED" ] } ] }
   },
   {
     "id": "goggles_ir_on",
@@ -1506,10 +1620,15 @@
     "type": "TOOL_ARMOR",
     "name": { "str": "pair of infrared goggles (on)", "str_pl": "pairs of infrared goggles (on)" },
     "description": "A pair of battery-powered goggles that grant infrared vision, allowing you to see warm-blooded creatures in the dark.  Use it to turn them off.",
-    "flags": [ "IR_EFFECT", "FRAGILE", "TRADER_AVOID" ],
+    "extend": { "flags": [ "TRADER_AVOID" ] },
     "power_draw": 1000,
     "revert_to": "goggles_ir",
-    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "goggles_ir" },
+    "use_action": {
+      "type": "transform",
+      "menu_text": "Turn off",
+      "msg": "Your %s deactivates and you push them up.",
+      "target": "goggles_ir"
+    },
     "covers": [ "eyes" ],
     "warmth": 25,
     "encumbrance": 20,
@@ -1563,7 +1682,7 @@
     "symbol": "[",
     "color": "dark_gray",
     "name": { "str": "survivor divemask" },
-    "description": "A custom-built, armored rebreather mask that covers the face and eyes.  It provides excellent protection from harm as well providing breathing gas while underwater.  Use it to turn it on.",
+    "description": "A custom-built, armored rebreather mask that covers the face and eyes.  It provides excellent protection from harm as well as providing breathing gas while underwater.  Use it to turn it on.",
     "flags": [ "VARSIZE", "STURDY", "WATER_FRIENDLY", "SWIM_GOGGLES" ],
     "price": "400 USD",
     "price_postapoc": "20 USD",
@@ -1595,7 +1714,7 @@
     "repairs_like": "mask_h20survivor",
     "type": "TOOL_ARMOR",
     "name": { "str": "survivor divemask (on)", "str_pl": "survivor divemasks (on)" },
-    "description": "A custom-built, armored rebreather mask that covers the face and eyes.  It provides excellent protection from harm as well providing breathing gas while underwater.  It is turned on, and continually consuming its filter.  Use it to turn it off.",
+    "description": "A custom-built, armored rebreather mask that covers the face and eyes.  It provides excellent protection from harm as well as providing breathing gas while underwater.  It is turned on, and continually consuming its filter.  Use it to turn it off.",
     "flags": [ "VARSIZE", "STURDY", "WATER_FRIENDLY", "REBREATHER", "SWIM_GOGGLES" ],
     "turns_per_charge": 30,
     "revert_to": "mask_h20survivor",
@@ -1673,12 +1792,13 @@
     "revert_to": "emer_blanket",
     "use_action": "PACK_ITEM",
     "covers": [ "torso", "arms", "hands", "legs", "feet" ],
-    "flags": [ "OVERSIZE", "OUTER", "ALLOWS_NATURAL_ATTACKS" ],
+    "flags": [ "OVERSIZE", "OUTER", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_TAIL_SNAKE", "ALLOWS_HOOVES" ],
     "warmth": 50,
     "environmental_protection": 1,
     "encumbrance": 50,
     "coverage": 90,
-    "material_thickness": 1
+    "material_thickness": 1,
+    "qualities": [ [ "SLEEP_AID", 1 ] ]
   },
   {
     "id": "rad_monitor",
@@ -1701,7 +1821,7 @@
     "coverage": 5,
     "material_thickness": 1,
     "flags": [ "BELTED", "COMPACT", "FRAGILE", "ALLOWS_NATURAL_ATTACKS", "WATER_FRIENDLY", "OVERSIZE" ],
-    "magazines": [ [ "battery", [ "light_minus_battery_cell", "light_minus_atomic_battery_cell", "light_minus_disposable_cell" ] ] ]
+    "magazines": [ [ "battery", [ "light_minus_battery_cell" ] ] ]
   },
   {
     "id": "hairpin",
@@ -1728,7 +1848,8 @@
     "price_postapoc": "5 cent",
     "material": [ "plastic" ],
     "weight": "4 g",
-    "flags": [ "FANCY" ]
+    "flags": [ "FANCY" ],
+    "repair_difficulty": 2
   },
   {
     "id": "towel",
@@ -1749,7 +1870,7 @@
     "warmth": 10,
     "coverage": 50,
     "material_thickness": 1,
-    "flags": [ "OVERSIZE" ]
+    "flags": [ "OVERSIZE", "ALLOWS_TAIL_SNAKE" ]
   },
   {
     "id": "towel_wet",
@@ -1769,7 +1890,7 @@
     "to_hit": -1,
     "revert_to": "towel",
     "use_action": "TOWEL",
-    "flags": [ "WET", "OVERSIZE" ],
+    "flags": [ "OVERSIZE", "ALLOWS_TAIL_SNAKE" ],
     "coverage": 50,
     "material_thickness": 1
   },
@@ -1791,7 +1912,7 @@
     "to_hit": -1,
     "revert_to": "towel",
     "use_action": "TOWEL",
-    "flags": [ "WET", "OVERSIZE" ],
+    "flags": [ "OVERSIZE", "ALLOWS_TAIL_SNAKE" ],
     "coverage": 50,
     "material_thickness": 1
   },
@@ -1833,7 +1954,7 @@
     "to_hit": -3,
     "use_action": { "type": "transform", "msg": "You loosen your %s.", "target": "patchwork_scarf_loose", "menu_text": "Loosen" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER" ],
+    "flags": [ "OUTER", "ALLOWS_MUZZLE" ],
     "warmth": 20,
     "environmental_protection": 1,
     "encumbrance": 3,
@@ -1858,7 +1979,7 @@
     "revert_to": "patchwork_scarf",
     "use_action": { "type": "transform", "msg": "You wrap your scarf tighter.", "target": "patchwork_scarf", "menu_text": "Wrap tighter" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER", "ALLOWS_NATURAL_ATTACKS" ],
+    "flags": [ "OUTER", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_MUZZLE" ],
     "warmth": 10,
     "environmental_protection": 1,
     "encumbrance": 2,
@@ -1872,7 +1993,7 @@
     "symbol": "[",
     "color": "light_gray",
     "name": { "str": "long patchwork scarf", "str_pl": "long patchwork scarves" },
-    "description": "A very long light cloth scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to loosen it if you get too warm.",
+    "description": "A very long light cloth scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to loosen it if you get too warm.",
     "price": "15 USD",
     "price_postapoc": "1 USD",
     "material": [ "cotton" ],
@@ -1896,7 +2017,7 @@
     "symbol": "[",
     "color": "light_gray",
     "name": { "str": "long patchwork scarf (loose)", "str_pl": "long patchwork scarves (loose)" },
-    "description": "A very long light cloth scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
+    "description": "A very long light cloth scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
     "price": "15 USD",
     "price_postapoc": "1 USD",
     "material": [ "cotton" ],
@@ -1934,7 +2055,7 @@
     "to_hit": -3,
     "use_action": { "type": "transform", "msg": "You loosen your %s.", "target": "knit_scarf_loose", "menu_text": "Loosen" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER" ],
+    "flags": [ "OUTER", "ALLOWS_MUZZLE" ],
     "warmth": 30,
     "environmental_protection": 2,
     "encumbrance": 3,
@@ -1959,7 +2080,7 @@
     "revert_to": "knit_scarf",
     "use_action": { "type": "transform", "msg": "You wrap your scarf tighter.", "target": "knit_scarf", "menu_text": "Wrap tighter" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER", "ALLOWS_NATURAL_ATTACKS" ],
+    "flags": [ "OUTER", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_MUZZLE" ],
     "warmth": 15,
     "environmental_protection": 1,
     "encumbrance": 2,
@@ -1973,7 +2094,7 @@
     "symbol": "[",
     "color": "dark_gray",
     "name": { "str": "long knit scarf", "str_pl": "long knit scarves" },
-    "description": "A really long knitted cotton scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to loosen it if you get too warm.",
+    "description": "A really long knitted cotton scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to loosen it if you get too warm.",
     "price": "30 USD",
     "price_postapoc": "1 USD",
     "material": [ "cotton" ],
@@ -1997,7 +2118,7 @@
     "symbol": "[",
     "color": "dark_gray",
     "name": { "str": "long knit scarf (loose)", "str_pl": "long knit scarves (loose)" },
-    "description": "A really long knitted cotton scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
+    "description": "A really long knitted cotton scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
     "price": "30 USD",
     "price_postapoc": "1 USD",
     "material": [ "cotton" ],
@@ -2030,7 +2151,7 @@
     "to_hit": -3,
     "use_action": { "type": "transform", "msg": "You loosen your %s.", "target": "scarf_loose", "menu_text": "Loosen" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER" ],
+    "flags": [ "OUTER", "ALLOWS_MUZZLE" ],
     "warmth": 50,
     "environmental_protection": 2,
     "encumbrance": 3,
@@ -2069,7 +2190,7 @@
     "symbol": "[",
     "color": "brown",
     "name": { "str": "long wool scarf", "str_pl": "long wool scarves" },
-    "description": "A really long wool scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to loosen it if you get too warm.",
+    "description": "A really long wool scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to loosen it if you get too warm.",
     "price": "45 USD",
     "price_postapoc": "1 USD",
     "material": [ "wool" ],
@@ -2093,7 +2214,7 @@
     "symbol": "[",
     "color": "brown",
     "name": { "str": "long wool scarf (loose)", "str_pl": "long wool scarves (loose)" },
-    "description": "A really long wool scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
+    "description": "A really long wool scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
     "price": "45 USD",
     "price_postapoc": "1 USD",
     "material": [ "wool" ],
@@ -2126,7 +2247,7 @@
     "to_hit": -3,
     "use_action": { "type": "transform", "msg": "You loosen your %s.", "target": "scarf_fur_loose", "menu_text": "Loosen" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER" ],
+    "flags": [ "OUTER", "ALLOWS_MUZZLE" ],
     "warmth": 70,
     "environmental_protection": 3,
     "encumbrance": 10,
@@ -2151,7 +2272,7 @@
     "revert_to": "scarf_fur",
     "use_action": { "type": "transform", "msg": "You wrap your scarf a bit tighter.", "target": "scarf_fur", "menu_text": "Wrap tighter" },
     "covers": [ "mouth" ],
-    "flags": [ "OUTER", "ALLOWS_NATURAL_ATTACKS" ],
+    "flags": [ "OUTER", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_MUZZLE" ],
     "warmth": 35,
     "environmental_protection": 2,
     "encumbrance": 10,
@@ -2165,7 +2286,7 @@
     "symbol": "[",
     "color": "brown",
     "name": { "str": "long fur scarf", "str_pl": "long fur scarves" },
-    "description": "A really long fur scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to loosen it if you get too warm.",
+    "description": "A really long fur scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to loosen it if you get too warm.",
     "price": "177 USD",
     "price_postapoc": "3 USD",
     "material": [ "fur" ],
@@ -2189,7 +2310,7 @@
     "symbol": "[",
     "color": "brown",
     "name": { "str": "long fur scarf (loose)", "str_pl": "long fur scarves (loose)" },
-    "description": "A really long fur scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle nonstandard facial features and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
+    "description": "A really long fur scarf, worn over the mouth for warmth.  With the extra length, it's enough to handle oversized wearers and accommodate your hands too.  Use it to wear it tighter if you get too cold.",
     "price": "177 USD",
     "price_postapoc": "3 USD",
     "material": [ "fur" ],
@@ -2233,12 +2354,7 @@
     "warmth": 10,
     "coverage": 100,
     "material_thickness": 1,
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
   {
@@ -2573,8 +2689,8 @@
     "symbol": "[",
     "color": "blue",
     "name": { "str_sp": "shooter's earmuffs" },
-    "description": "A pair of earmuffs favored by shooters.  Without batteries or when turned off they function like normal earmuffs and block all sound.  They will block sounds over a certain decibel amount when turned on.  The earmuffs are currently off.",
-    "flags": [ "DEAF", "OVERSIZE", "BELTED", "ALLOWS_NATURAL_ATTACKS" ],
+    "description": "A pair of earmuffs favored by shooters.  Currently turned off they block most sounds, though you should pair them with ear plugs if firing high-powered rifles or artillery.  If turned on they provide the same protection while still allowing you to hear normal sounds.",
+    "flags": [ "OVERSIZE", "BELTED", "ALLOWS_NATURAL_ATTACKS" ],
     "price": "125 USD",
     "price_postapoc": "750 cent",
     "material": [ "plastic" ],
@@ -2595,20 +2711,8 @@
     "encumbrance": 5,
     "coverage": 10,
     "material_thickness": 2,
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_plus_battery_cell",
-          "light_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "hearing_protection": 40,
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -2617,13 +2721,62 @@
     "type": "TOOL_ARMOR",
     "repairs_like": "powered_earmuffs",
     "name": { "str_sp": "shooter's earmuffs (on)" },
-    "description": "A pair of earmuffs favored by shooters.  The earmuffs are turned on.  They will block sounds over a certain decibel amount, assuming it is charged with batteries.",
+    "description": "A pair of earmuffs favored by shooters.  The earmuffs are turned on, protecting you from most loud sounds short of high-powered rifles or artillery without compromising your ability to hear.",
     "//": "3M Peltors claim to go 100 hours on 2 AAs",
     "power_draw": 60,
     "revert_to": "powered_earmuffs",
     "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "The %s flicks off.", "target": "powered_earmuffs" },
     "extend": { "flags": [ "PARTIAL_DEAF" ] },
-    "delete": { "flags": [ "DEAF" ] }
+    "adv_hearing_protection": 40,
+    "hearing_protection": 0
+  },
+  {
+    "id": "army_powered_earmuffs",
+    "type": "TOOL_ARMOR",
+    "category": "clothing",
+    "symbol": "[",
+    "color": "green",
+    "name": { "str_sp": "tactical headset" },
+    "description": "An active headset used by the military.  Currently turned off they block most sounds, though you should pair them with ear plugs if firing high-powered rifles or artillery.  If turned on they provide the same protection while still allowing you to hear normal sounds, and double as a two-way radio.",
+    "flags": [ "OVERSIZE", "ALLOWS_NATURAL_ATTACKS", "SKINTIGHT", "POWERARMOR_COMPATIBLE" ],
+    "price": "250 USD",
+    "price_postapoc": "15 USD",
+    "material": [ "plastic" ],
+    "weight": "300 g",
+    "volume": "1 L",
+    "ammo": "battery",
+    "use_action": {
+      "type": "transform",
+      "msg": "You turn the headset on.",
+      "target": "army_powered_earmuffs_on",
+      "active": true,
+      "transform_charges": 1,
+      "need_charges": 1,
+      "need_charges_msg": "The headset's batteries are dead."
+    },
+    "covers": [ "head" ],
+    "warmth": 5,
+    "encumbrance": 5,
+    "coverage": 10,
+    "material_thickness": 2,
+    "hearing_protection": 40,
+    "magazines": [ [ "battery", [ "light_plus_battery_cell", "light_battery_cell", "light_minus_battery_cell" ] ] ],
+    "magazine_well": "250 ml"
+  },
+  {
+    "id": "army_powered_earmuffs_on",
+    "copy-from": "army_powered_earmuffs",
+    "type": "TOOL_ARMOR",
+    "repairs_like": "army_powered_earmuffs",
+    "name": { "str_sp": "tactical headset (on)" },
+    "description": "An active headset used by the military.  They're turned on, serving as a two-way radio and protecting you from most loud sounds short of high-powered rifles or artillery, without compromising your ability to hear.",
+    "//": "3M Peltors claim to go 100 hours on 2 AAs",
+    "power_draw": 60,
+    "revert_to": "army_powered_earmuffs",
+    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "The %s flicks off.", "target": "army_powered_earmuffs" },
+    "extend": { "flags": [ "TWO_WAY_RADIO" ] },
+    "adv_hearing_protection": 40,
+    "hearing_protection": 0
   },
   {
     "id": "stethoscope",
@@ -2682,8 +2835,8 @@
     "encumbrance": 12,
     "material_thickness": 3,
     "use_action": "SOLARPACK",
-    "valid_mods": [ "resized_large" ],
-    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK" ]
+    "valid_mods": [ "resized_large", "resized_small" ],
+    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK", "ALLOWS_WINGS" ]
   },
   {
     "id": "solarpack_on",
@@ -2708,8 +2861,8 @@
     "material_thickness": 1,
     "use_action": "SOLARPACK_OFF",
     "solar_efficiency": 0.04,
-    "valid_mods": [ "resized_large" ],
-    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK_ON" ]
+    "valid_mods": [ "resized_large", "resized_small" ],
+    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK_ON", "ALLOWS_WINGS" ]
   },
   {
     "id": "helmet_riot",
@@ -2783,7 +2936,7 @@
     "max_charges": 60,
     "ammo": "nitrox",
     "covers": [ "torso" ],
-    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD" ],
+    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD", "ALLOWS_WINGS" ],
     "environmental_protection": 1,
     "environmental_protection_with_filter": 16,
     "encumbrance": 30,
@@ -2795,6 +2948,7 @@
     "id": "scuba_tank_on",
     "type": "TOOL_ARMOR",
     "repairs_like": "scuba_tank",
+    "revert_to": "scuba_tank",
     "category": "tools",
     "name": { "str": "scuba tank (on)", "str_pl": "scuba tanks (on)" },
     "description": "This is a high-pressure 232 bar diving tank that can contain up to 12L of compressed mixture of oxygen and nitrogen.  It is equipped with an on-demand regulator and a mouthpiece designed mostly for underwater use.",
@@ -2813,7 +2967,7 @@
     "turns_per_charge": 60,
     "ammo": "nitrox",
     "covers": [ "torso", "mouth" ],
-    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD" ],
+    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD", "ALLOWS_WINGS" ],
     "environmental_protection": 1,
     "environmental_protection_with_filter": 16,
     "encumbrance": 30,
@@ -2841,7 +2995,7 @@
     "max_charges": 20,
     "ammo": "nitrox",
     "covers": [ "torso" ],
-    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD" ],
+    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD", "ALLOWS_WINGS" ],
     "environmental_protection": 1,
     "environmental_protection_with_filter": 16,
     "encumbrance": 30,
@@ -2853,6 +3007,7 @@
     "id": "small_scuba_tank_on",
     "type": "TOOL_ARMOR",
     "repairs_like": "small_scuba_tank",
+    "revert_to": "small_scuba_tank",
     "category": "tools",
     "name": { "str": "small scuba tank (on)", "str_pl": "small scuba tanks (on)" },
     "description": "This is a small high-pressure 200 bar backup diving tank, that can contain 4L of compressed mixture of oxygen and nitrogen.  It is equipped with an on-demand regulator and a mouthpiece designed mostly for underwater use.",
@@ -2871,7 +3026,7 @@
     "turns_per_charge": 60,
     "ammo": "nitrox",
     "covers": [ "torso", "mouth" ],
-    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD" ],
+    "flags": [ "WATER_FRIENDLY", "BELTED", "ONLY_ONE", "STURDY", "NO_UNLOAD", "ALLOWS_WINGS" ],
     "environmental_protection": 1,
     "environmental_protection_with_filter": 16,
     "encumbrance": 30,
@@ -2909,13 +3064,9 @@
       "need_charges": 1,
       "need_charges_msg": "The blanket's batteries are dead."
     },
-    "flags": [ "OVERSIZE", "OUTER", "ALLOWS_NATURAL_ATTACKS" ],
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "qualities": [ [ "SLEEP_AID", 2 ] ],
+    "flags": [ "OVERSIZE", "OUTER", "ALLOWS_NATURAL_ATTACKS", "ALLOWS_TAIL_SNAKE" ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
   {
@@ -2923,13 +3074,14 @@
     "type": "TOOL_ARMOR",
     "repairs_like": "electric_blanket",
     "name": { "str": "electric blanket (on)", "str_pl": "electric blankets (on)" },
-    "description": "A heated blanket made of polyster.  It's turned on, making it nice and toasty while it lasts.",
+    "description": "A heated blanket made of polyester.  It's turned on, making it nice and toasty while it lasts.",
     "copy-from": "electric_blanket",
     "warmth": 90,
     "power_draw": 100000,
     "revert_to": "electric_blanket",
     "use_action": { "type": "transform", "msg": "You turn the blanket's heating elements off.", "target": "electric_blanket" },
-    "magazine_well": "500 ml"
+    "magazine_well": "500 ml",
+    "qualities": [ [ "SLEEP_AID", 4 ] ]
   },
   {
     "id": "foodperson_mask",
@@ -2963,14 +3115,9 @@
       "need_charges": 1,
       "need_charges_msg": "The mask's batteries are dead."
     },
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml",
-    "valid_mods": [ "resized_large" ],
+    "valid_mods": [ "resized_large", "resized_small" ],
     "flags": [ "OUTER", "SUN_GLASSES" ]
   },
   {
@@ -2988,7 +3135,7 @@
     "id": "attached_ear_plugs_on",
     "type": "ARMOR",
     "name": { "str": "pair of attached ear plugs (in)", "str_pl": "pairs of attached ear plugs (in)" },
-    "description": "A pair of industrial grade ear plugs attached together by some string.  They are inside your ears, activate them to take them out.",
+    "description": "A pair of industrial grade ear plugs attached together by some string.  Adequate for most purposes, though you'll want to pair them with protective earmuffs if you're firing high-powered rifles or artillery.  They are inside your ears, activate them to take them out.",
     "copy-from": "ear_plugs",
     "use_action": {
       "type": "transform",
@@ -2996,14 +3143,15 @@
       "target": "attached_ear_plugs_off",
       "menu_text": "Unplug",
       "need_worn": true
-    }
+    },
+    "hearing_protection": 40
   },
   {
     "id": "attached_ear_plugs_off",
     "type": "ARMOR",
     "repairs_like": "attached_ear_plugs_on",
     "name": { "str": "pair of attached ear plugs (out)", "str_pl": "pairs of attached ear plugs (out)" },
-    "description": "A pair of industrial grade ear plugs, they are attached together by some string.  They hang around your neck, use them to plug them in.",
+    "description": "A pair of industrial grade ear plugs, they are attached together by some string.  They hang around your neck, use them to plug them in.  They'll protect your hearing from most sounds when plugged in, though for high-powered rifles or artillery you'd want to pair them with protective earmuffs.",
     "copy-from": "attached_ear_plugs_on",
     "use_action": {
       "type": "transform",
@@ -3012,7 +3160,7 @@
       "menu_text": "Plug in",
       "need_worn": true
     },
-    "delete": { "flags": [ "DEAF" ] }
+    "hearing_protection": 0
   },
   {
     "id": "mask_halfsurvivor",
@@ -3026,5 +3174,151 @@
     "covers": [ "mouth" ],
     "flags": [ "VARSIZE", "STURDY", "SLEEP_IGNORE" ],
     "delete": { "qualities": [ [ "GLARE", 1 ] ] }
+  },
+  {
+    "type": "TOOL_ARMOR",
+    "category": "clothing",
+    "id": "scouter",
+    "name": { "str": "scouting visor" },
+    "volume": "500 ml",
+    "description": "This device is a head-mounted, UPS-powered, augmented reality electronic multitool used by tech enthusiasts before the Cataclysm struck, projecting a HUD onto a transparent screen that goes over your eye.  They have a variety of features, including a clock, smart phone capabilities, two-way radio, GPS, various environmental sensors, and night vision.",
+    "weight": "112 g",
+    "to_hit": -1,
+    "color": "light_gray",
+    "covers": [ "eyes" ],
+    "price": "60 USD",
+    "price_postapoc": "1 USD",
+    "material": [ "plastic" ],
+    "flags": [
+      "WATCH",
+      "ALARMCLOCK",
+      "WATER_FRIENDLY",
+      "SKINTIGHT",
+      "COMPACT",
+      "ALLOWS_NATURAL_ATTACKS",
+      "OVERSIZE",
+      "THERMOMETER",
+      "BAROMETER",
+      "HYGROMETER",
+      "WINDMETER",
+      "TWO_WAY_RADIO",
+      "ZOOM",
+      "POWERARMOR_COMPATIBLE",
+      "RECHARGE",
+      "NO_UNLOAD",
+      "NO_RELOAD"
+    ],
+    "coverage": 50,
+    "symbol": "[",
+    "ammo": "battery",
+    "charges_per_use": 1,
+    "max_charges": 200,
+    "use_action": [
+      "PORTABLE_GAME",
+      "WEATHER_TOOL",
+      "RADIOCONTROL",
+      { "type": "gps_device", "radius": 40, "additional_charges_per_tile": 0.1 },
+      {
+        "type": "transform",
+        "msg": "You activate your %s's night vision mode.",
+        "target": "scouter_nv_on",
+        "active": true,
+        "transform_charges": 1,
+        "need_charges": 1,
+        "need_charges_msg": "The %s's batteries are dead."
+      },
+      "TOGGLE_UPS_CHARGING"
+    ]
+  },
+  {
+    "id": "scouter_nv_on",
+    "copy-from": "scouter",
+    "repairs_like": "scouter",
+    "type": "TOOL_ARMOR",
+    "name": { "str": "scouting visor (NV Mode)", "str_pl": "scouting visors (NV Mode)" },
+    "description": "This device is a head-mounted, UPS-powered, augmented reality scanning tool used by tech enthusiasts before the Cataclysm struck, projecting a HUD onto a transparent screen that goes over your eye.  The night vision mode is currently on, draining power.",
+    "power_draw": 375,
+    "extend": { "flags": [ "GNV_EFFECT" ] },
+    "revert_to": "scouter",
+    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "scouter" }
+  },
+  {
+    "id": "mil_scouter",
+    "copy-from": "scouter",
+    "repairs_like": "scouter",
+    "type": "TOOL_ARMOR",
+    "name": { "str": "upgraded scouting visor" },
+    "description": "This device is a head-mounted, UPS-powered, augmented reality scanning tool that projects a HUD onto a transparent screen that goes over your eye.  This particular visor has been illegally upgraded to use military GPS satellite connections, broadening its range and allowing it to receive targeting info from any nearby friendly drones.",
+    "use_action": [
+      "PORTABLE_GAME",
+      "WEATHER_TOOL",
+      "RADIOCONTROL",
+      { "type": "gps_device", "radius": 120, "additional_charges_per_tile": 0.1 },
+      {
+        "type": "transform",
+        "msg": "You activate your %s's night vision mode.",
+        "target": "mil_scouter_nv_on",
+        "active": true,
+        "transform_charges": 1,
+        "need_charges": 1,
+        "need_charges_msg": "The %s's batteries are dead."
+      },
+      "TOGGLE_UPS_CHARGING"
+    ],
+    "extend": { "flags": [ "DRONE_CAM" ] }
+  },
+  {
+    "id": "mil_scouter_nv_on",
+    "copy-from": "scouter",
+    "repairs_like": "scouter",
+    "type": "TOOL_ARMOR",
+    "name": { "str": "upgraded scouting visor (NV Mode)", "str_pl": "upgraded scouting visors (NV Mode)" },
+    "description": "This device is a head-mounted, UPS-powered, augmented reality scanning tool used by tech enthusiasts before the Cataclysm struck, projecting a HUD onto a transparent screen that goes over your eye.  The night vision mode is currently on, draining power.",
+    "power_draw": 375,
+    "extend": { "flags": [ "GNV_EFFECT" ] },
+    "revert_to": "mil_scouter",
+    "use_action": { "type": "transform", "menu_text": "Turn off", "msg": "Your %s deactivates.", "target": "mil_scouter" }
+  },
+  {
+    "id": "nature_ghillie",
+    "type": "ARMOR",
+    "name": { "str": "woodland ghillie suit" },
+    "description": "A bulky woodland camo suit covered with natural and synthetic foliage meant to reduce visibility in natural environments.",
+    "weight": "7915 g",
+    "volume": "7500 ml",
+    "price": "1800 USD",
+    "price_postapoc": "20 USD",
+    "to_hit": -3,
+    "material": [ "plastic", "cotton" ],
+    "symbol": "[",
+    "color": "green",
+    "covers": [ "head", "mouth", "eyes", "torso", "arms", "legs" ],
+    "coverage": 100,
+    "encumbrance": 30,
+    "warmth": 30,
+    "material_thickness": 8,
+    "environmental_protection": 2,
+    "flags": [ "VARSIZE", "STURDY", "NATURE_CAMO", "OUTER", "HOOD" ]
+  },
+  {
+    "id": "urban_ghillie",
+    "type": "ARMOR",
+    "name": { "str": "urban ghillie suit" },
+    "description": "A bulky gray camo suit covered with debris and garbage bags meant to reduce visibility in urban and rocky environments.",
+    "weight": "7915 g",
+    "volume": "7500 ml",
+    "price": "1800 USD",
+    "price_postapoc": "20 USD",
+    "to_hit": -3,
+    "material": [ "plastic", "cotton" ],
+    "symbol": "[",
+    "color": "dark_gray",
+    "covers": [ "head", "mouth", "eyes", "torso", "arms", "legs" ],
+    "coverage": 100,
+    "encumbrance": 30,
+    "warmth": 30,
+    "material_thickness": 8,
+    "environmental_protection": 2,
+    "flags": [ "VARSIZE", "STURDY", "URBAN_CAMO", "OUTER", "HOOD" ]
   }
 ]

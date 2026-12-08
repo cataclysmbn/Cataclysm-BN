@@ -14,6 +14,7 @@
       [ "flashbang", 30 ],
       [ "goggles_ir", 10 ],
       [ "goggles_nv", 10 ],
+      [ "army_powered_earmuffs", 10 ],
       [ "helmet_lobster", 5 ],
       [ "helmet_riot", 5 ],
       [ "holo_sight", 20 ],
@@ -26,7 +27,7 @@
       [ "legpouch_large", 5 ],
       [ "mask_bal", 10 ],
       [ "mask_gas", 10 ],
-      [ "modularvest", 15 ],
+      { "group": "standard_ballistic_vests_and_plates", "prob": 15 },
       [ "smokebomb", 5 ],
       [ "suppressor", 25 ],
       [ "suppressor_compact", 20 ],
@@ -34,7 +35,30 @@
       [ "tac_fullhelmet", 5 ],
       [ "tac_helmet", 10 ],
       [ "shield_riot", 20 ],
-      [ "shield_ballistic", 5 ]
+      [ "shield_ballistic", 5 ],
+      [ "shield_ballistic_large", 5 ]
+    ]
+  },
+  {
+    "type": "item_group",
+    "id": "gear_labsecurity",
+    "subtype": "collection",
+    "//": "Used for the prisoner containment guard gear lockers",
+    "items": [
+      { "group": "cop_weapons", "prob": 40 },
+      [ "helmet_riot", 40 ],
+      [ "armor_riot", 40 ],
+      [ "heavy_flashlight", 30 ],
+      [ "baton", 30 ],
+      [ "two_way_radio", 20 ],
+      [ "tazer", 30 ],
+      [ "tacvest", 30 ],
+      [ "holster", 30 ],
+      [ "kevlar", 40 ],
+      [ "mask_gas", 20 ],
+      [ "shield_riot", 20 ],
+      [ "dragonskin", 5 ],
+      { "group": "standard_ballistic_vests_and_plates", "prob": 5 }
     ]
   },
   {
@@ -86,7 +110,8 @@
       [ "sm_extinguisher", 20 ],
       [ "fire_ax", 60 ],
       [ "halligan", 50 ],
-      [ "1st_aid", 10 ],
+      [ "1st_aid", 8 ],
+      [ "1st_aid_deluxe", 2 ],
       [ "bandages", 5 ],
       { "item": "cotton_ball", "prob": 2, "container-item": "box_small", "charges-min": 1, "charges-max": 20 },
       [ "crowbar", 15 ],
@@ -98,7 +123,8 @@
       [ "shovel", 15 ],
       [ "shovel_short", 5 ],
       [ "cell_phone", 1 ],
-      [ "smart_phone", 20 ],
+      [ "smart_phone", 15 ],
+      [ "wrist_comp_budget", 5 ],
       [ "airhorn", 5 ],
       [ "boltcutters", 5 ],
       [ "tacvest", 10 ],
@@ -164,6 +190,19 @@
     ]
   },
   {
+    "type": "item_group",
+    "id": "portal_room_gear",
+    "subtype": "collection",
+    "entries": [
+      { "item": "hazmat_suit", "prob": 60 },
+      { "item": "mask_gas", "prob": 60 },
+      { "item": "gasfilter_m", "prob": 60, "charges": [ 0, -1 ] },
+      { "item": "dimensional_anchor", "prob": 30, "charges": [ 0, 500 ] },
+      { "item": "1st_aid", "prob": 15 },
+      { "item": "geiger_off", "prob": 15, "charges": [ 0, 100 ] }
+    ]
+  },
+  {
     "id": "SUS_scuba_gear",
     "type": "item_group",
     "//": "This group is for an area storing diving equipment.  SUS item groups are collections that contain a reasonable realistic distribution of items that might spawn in a given storage furniture.",
@@ -182,6 +221,8 @@
       { "item": "wetsuit_gloves", "prob": 70 },
       { "item": "wetsuit_booties", "prob": 70 },
       { "item": "swim_fins", "prob": 100 },
+      { "item": "flotation_vest", "prob": 10 },
+      { "item": "sea_scooter", "prob": 20 },
       {
         "distribution": [
           { "item": "airspeargun", "prob": 20 },
