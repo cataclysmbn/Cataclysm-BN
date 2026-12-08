@@ -450,7 +450,9 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
         g->u.create(character_type::NOW);
         g->release_active_load_regions();
         g->m = map();
-        g->m.load(g->m.get_abs_sub(), false);
+        // Use game::load_map to move the lazy border request to the new map. With a stale border
+        // request, the bubble is not simulated and later tests process no items.
+        g->load_map(g->m.get_abs_sub());
         clear_all_state();
     };
 
