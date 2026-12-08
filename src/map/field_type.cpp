@@ -1,15 +1,15 @@
 #include "field_type.h"
 
-#include "assign.h"
-#include "bodypart.h"
 #include "debug.h"
-#include "enum_conversions.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "game/bodypart.h"
 #include "int_id.h"
 #include "json.h"
-#include "string_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <cstdlib>
 
@@ -88,7 +88,7 @@ template <> auto enum_to_string<fields::stacking_type>(fields::stacking_type dat
 
 namespace {
 
-generic_factory<field_type> all_field_types("field types");
+generic_factory<field_type> all_field_types("Field types", "field_type");
 
 auto load_field_tint(
     const JsonObject& jo, const std::string& member, nc_color& tint,
@@ -275,12 +275,6 @@ void field_type::load(const JsonObject& jo, const std::string&) {
 void field_type::finalize() {
     wandering_field = field_type_id(wandering_field_id);
     wandering_field_id.clear();
-    for (const mtype_id& m_id : immune_mtypes) {
-        if (!m_id.is_valid()) {
-            debugmsg("Invalid mtype_id %s in immune_mtypes for field %s.", m_id.c_str(),
-                     id.c_str());
-        }
-    }
 }
 
 void field_type::check() const {
@@ -292,27 +286,19 @@ void field_type::check() const {
                      id.c_str());
         }
     }
+    for (const mtype_id& m_id : immune_mtypes) {
+        if (!m_id.is_valid()) {
+            debugmsg("Invalid mtype_id %s in immune_mtypes for field %s.", m_id.c_str(),
+                     id.c_str());
+        }
+    }
 
     bash_info.check(id.str(), map_bash_info::map_object_type::field);
 }
 
 auto field_type::count() -> size_t { return all_field_types.size(); }
 
-void field_types::load(const JsonObject& jo, const std::string& src) {
-    all_field_types.load(jo, src);
-}
-
-void field_types::finalize_all() {
-    set_field_type_ids();
-    all_field_types.finalize();
-    for (const field_type& fd : all_field_types.get_all()) {
-        const_cast<field_type&>(fd).finalize();
-    }
-}
-
-void field_types::check_consistency() { all_field_types.check(); }
-
-void field_types::reset() { all_field_types.reset(); }
+void field_types::finalize_all() { set_field_type_ids(); }
 
 auto field_types::get_all() -> const std::vector<field_type>& { return all_field_types.get_all(); }
 

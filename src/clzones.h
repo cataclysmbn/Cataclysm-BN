@@ -15,8 +15,8 @@
 #include "color.h"
 #include "coordinates.h"
 #include "memory_fast.h"
-#include "point.h"
-#include "string_id.h"
+#include "math/point.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 
 class JsonIn;
@@ -52,8 +52,6 @@ class zone_type
         std::string desc() const;
         auto color() const -> nc_color;
 
-        static void reset_zones();
-        static void load_zones( const JsonObject &jo, const std::string &src );
         void load( const JsonObject &jo, const std::string & );
         /**
          * All spells in the game.

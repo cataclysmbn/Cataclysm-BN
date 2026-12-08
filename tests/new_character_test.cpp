@@ -1,5 +1,6 @@
 #include "avatar.h"
 #include "catch/catch.hpp"
+#include "filesystem.h"
 #include "game.h"
 #include "item.h"
 #include "item_contents.h"
@@ -12,8 +13,9 @@
 #include "ret_val.h"
 #include "scenario.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/path_info.h"
+#include "utils/string_id.h"
 
 #include <array>
 #include <cstddef>
@@ -236,6 +238,28 @@ TEST_CASE("scenario_reset_preserves_or_defaults_hair_style", "[new_character][sc
     }
 
     g->scen = scenario::generic();
+}
+
+/// Checks that a character made from a template starts without the quest progress of its old world.
+/// Quest progress is stored in `npctalk_var_*` values on the player (issue #11080).
+/// Saves a template with a completed Hub 01 quest var and a `THIEF_MODE` setting, then loads it.
+/// Expects the quest var to be gone and `THIEF_MODE` to stay `THIEF_STEAL`.
+TEST_CASE("drops_dialogue_vars_when_loading_character_template", "[new_character]") {
+    const auto quest_var = std::string{
+        "npctalk_var_dialogue_intercom_completed_robofac_intercom_1"};
+    const auto template_name = std::string{"test_template_dialogue_vars"};
+    auto saved = avatar{};
+    saved.set_value(quest_var, "yes");
+    saved.set_value("THIEF_MODE", "THIEF_STEAL");
+    saved.save_template(template_name, points_left{});
+
+    auto loaded = avatar{};
+    auto points = points_left{};
+    REQUIRE(loaded.load_template(template_name, points));
+    remove_file(PATH_INFO::templatedir() + template_name + ".template");
+
+    CHECK(loaded.get_value(quest_var).empty());
+    CHECK(loaded.get_value("THIEF_MODE") == "THIEF_STEAL");
 }
 
 TEST_CASE("starting_items", "[slow]") {

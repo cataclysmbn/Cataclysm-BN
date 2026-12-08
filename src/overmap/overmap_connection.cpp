@@ -1,11 +1,11 @@
 #include "overmap_connection.h"
 
 #include "debug.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "overmap_location.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 #include "weighted_list.h"
 
 #include <algorithm>
@@ -18,7 +18,7 @@
 #include <vector>
 namespace {
 
-generic_factory<overmap_connection> connections("overmap connection");
+generic_factory<overmap_connection> connections("Overmap connections", "overmap_connection");
 
 } // namespace
 
@@ -218,19 +218,6 @@ void overmap_connection::finalize() {
 }
 
 namespace overmap_connections {
-
-void load(const JsonObject& jo, const std::string& src) { connections.load(jo, src); }
-
-void finalize() {
-    connections.finalize();
-    for (const auto& elem : connections.get_all()) {
-        const_cast<overmap_connection&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void check_consistency() { connections.check(); }
-
-void reset() { connections.reset(); }
 
 auto guess_for(const oter_id& oter) -> overmap_connection_id {
     const auto& all = connections.get_all();

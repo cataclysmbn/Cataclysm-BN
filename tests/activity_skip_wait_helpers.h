@@ -1,8 +1,8 @@
 #pragma once
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "coordinates.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "options_helpers.h"
 #include "type_id.h"
@@ -48,6 +48,7 @@ struct wait_end_state {
     int stored_kcal = 0;
     int thirst = 0;
     int fatigue = 0;
+    int stamina = 0;
     std::map<bodypart_str_id, units::temperature> body_temperature;
     int morale = 0;
     /// Remaining duration per effect, keyed by "effect_id:body_part".
@@ -64,7 +65,20 @@ auto setup_wait_scene(wait_scene scene) -> void;
 /// Sets @p weather and @p temperature and keeps them for 3 hours: no weather update replaces them.
 auto hold_weather(const weather_type_id& weather, units::temperature temperature) -> void;
 
+/// Runs the activity of the avatar through game::do_turn until it ends, as the game loop does, so
+/// the skip window runs. Stops 1 minute after @p limit if the activity has not ended. Fails with a
+/// message when the avatar dies.
+auto run_activity(const time_duration& limit) -> std::expected<wait_end_state, std::string>;
+
 /// Waits @p duration through ACT_WAIT and game::do_turn, as the wait menu does, so the skip
 /// window runs. Fails with a message when the avatar dies or the wait ends early.
 auto wait_through_activity(const time_duration& duration)
     -> std::expected<wait_end_state, std::string>;
+
+/// Places a locked safe east of the avatar and starts ACT_CRACKING on it for @p duration.
+auto start_cracking(const time_duration& duration) -> void;
+
+/// Places rock west of the avatar and starts ACT_PICKAXE on it for twice @p duration, with an
+/// autowalk target on the rock, as auto mining does. The activity outlasts @p duration, so the
+/// avatar needs no tool.
+auto start_auto_mining(const time_duration& duration) -> void;

@@ -899,6 +899,20 @@ TEST_CASE("Vehicle cargo temperature does not need the vehicle on the map", "[it
     CHECK(rot::temp::for_location(get_map(), food) == temperature_flag::TEMP_FRIDGE);
 }
 
+/// Checks that a container in a vehicle fridge reads TEMP_FRIDGE inside an attempt_detach()
+/// callback. Eating from vehicle cargo reads the temperature there, while the item location is in
+/// saved_loc.
+TEST_CASE("reads vehicle fridge temperature while detaching cargo", "[item][rot]") {
+    auto fixture = make_storage(vpart_id("test_fridge"), true);
+    auto container = item::spawn("test_rot_open");
+    REQUIRE(container->contents.insert_item(item::spawn("test_rot_food")).success());
+    REQUIRE_FALSE(fixture.veh->add_item(fixture.part_index, std::move(container)));
+    fixture.veh->get_items(fixture.part_index).only_item().attempt_detach([](auto&& it) {
+        CHECK(rot::temp::for_location(get_map(), *it) == temperature_flag::TEMP_FRIDGE);
+        return std::move(it);
+    });
+}
+
 TEST_CASE("Sealed containers keep rotten nested contents on location removal", "[item][rot]") {
     prepare_map_storage_test();
     const auto pos = tripoint_bub_ms(60, 60, 0);

@@ -1,14 +1,14 @@
 #include "start_location.h"
 
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "coordinates.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "game.h"
 #include "game_constants.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "int_id.h"
 #include "json.h"
 #include "map/field_type.h"
@@ -24,9 +24,9 @@
 #include "overmap/overmapbuffer.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id_implement.h"
 
 #include <algorithm>
@@ -39,7 +39,7 @@ static const efftype_id effect_bleed( "bleed" );
 
 namespace
 {
-generic_factory<start_location> all_start_locations( "start locations" );
+generic_factory<start_location> all_start_locations( "Start locations", "start_location" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( start_location, all_start_locations );
@@ -482,29 +482,6 @@ void start_location::surround_with_monsters(
             add_monsters( p, type, roll_remainder( expected_points / 8.0f ) );
         }
     }
-}
-
-void start_locations::load( const JsonObject &jo, const std::string &src )
-{
-    all_start_locations.load( jo, src );
-}
-
-void start_locations::finalize_all()
-{
-    all_start_locations.finalize();
-    for( const start_location &start_loc : all_start_locations.get_all() ) {
-        const_cast<start_location &>( start_loc ).finalize();
-    }
-}
-
-void start_locations::check_consistency()
-{
-    all_start_locations.check();
-}
-
-void start_locations::reset()
-{
-    all_start_locations.reset();
 }
 
 const std::vector<start_location> &start_locations::get_all()

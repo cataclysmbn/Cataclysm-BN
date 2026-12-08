@@ -1,4 +1,4 @@
-#include "ammo_effect.h"
+#include "item/ammo_effect.h"
 #include "catalua_bindings_ids_common.h"
 #include "magic/magic.h"
 #include "map/mapdata.h"

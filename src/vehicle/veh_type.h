@@ -3,14 +3,14 @@
 #include "calendar.h"
 #include "color.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "hsv_color.h"
 #include "requirements.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
 #include "units_angle.h"
+#include "utils/string_id.h"
 #include "weighted_list.h"
 
 #include <array>
@@ -426,10 +426,6 @@ public:
     void load(const JsonObject& jo, const std::string& src);
     void finalize();
     void check() const;
-    static void load_vehicle_parts(const JsonObject& jo, const std::string& src);
-    static void finalize_all();
-    static void check_consistency();
-    static void reset();
 
     static auto get_all() -> const std::vector<vpart_info>&;
 };

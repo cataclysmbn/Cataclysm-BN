@@ -1,6 +1,8 @@
 #include "catch/catch.hpp"
 #include "json.h"
+#include "mod_manager.h"
 #include "options.h"
+#include "worldfactory.h"
 
 #include <algorithm>
 #include <sstream>
@@ -78,4 +80,75 @@ TEST_CASE("jsonized_options_keep_existing_saved_values", "[options][json]") {
 
     default_character_name.setValue(original_default_character_name);
     sound_enabled.setValue(original_sound_enabled);
+}
+
+/// Sets SKILL_TRAINING_SPEED to 100, then loads the EXTERNAL_OPTION of Skills Through Kills (value
+/// 0). Expects 100 before the load, 0 after the load, 100 in the saved options, and 100 after the
+/// mod value is removed as on data unload. If the saved options get 0, the player loses the value
+/// 100 in worlds without the mod.
+TEST_CASE("keeps_player_option_value_when_mod_option_loads", "[options][json]") {
+    auto loaded_mod_value = get_options().external_overrides.extract("SKILL_TRAINING_SPEED");
+    auto& player_option = get_options().get_option("SKILL_TRAINING_SPEED");
+    const auto original_value = player_option.getValue(true);
+    player_option.setValue("100");
+    CHECK(get_option<float>("SKILL_TRAINING_SPEED") == 100.0f);
+
+    auto mod_json = std::istringstream(
+        R"({"name":"SKILL_TRAINING_SPEED","stype":"float","value":0.0})");
+    auto mod_input = JsonIn(mod_json);
+    load_external_option(mod_input.get_object());
+    CHECK(get_option<float>("SKILL_TRAINING_SPEED") == 0.0f);
+
+    auto saved_options = std::ostringstream();
+    auto saved_output = JsonOut(saved_options);
+    get_options().serialize(saved_output);
+    CHECK_THAT(saved_options.str(),
+               Catch::Contains(R"("name":"SKILL_TRAINING_SPEED","value":"100.00")"));
+
+    get_options().external_overrides.erase("SKILL_TRAINING_SPEED");
+    CHECK(get_option<float>("SKILL_TRAINING_SPEED") == 100.0f);
+
+    player_option.setValue(original_value);
+    get_options().external_overrides.insert(std::move(loaded_mod_value));
+}
+
+/// Checks the default of the activity skip monster LOD tier option. Its tooltip names 1 as the
+/// default and the global in src/cached_options.cpp starts at 1. The JSON default must be 1 and the
+/// maximum 2.
+TEST_CASE("activity_skip_monster_lod_gate_default_is_one", "[options][json]") {
+    auto& gate = get_options().get_option("ACTIVITY_SKIP_MONSTER_LOD_GATE");
+    CHECK_THAT(gate.getDefaultText(false), Catch::StartsWith("Default: 1 "));
+    CHECK_THAT(gate.getDefaultText(false), Catch::Contains("Max: 2"));
+}
+
+/// Closes the world as a canceled character creation does, with core values such as
+/// ALWAYS_SHOW_MANA loaded. Expects no EXTERNAL_OPTION value left for the main menu. If a value
+/// stays from a Skills Through Kills world, the player cannot change Skill training speed there.
+TEST_CASE("drops_external_option_values_when_world_closes", "[options][json]") {
+    const auto loaded_values = get_options().external_overrides;
+    REQUIRE_FALSE(loaded_values.empty());
+    auto* const test_world = world_generator->active_world->info;
+    world_generator->set_active_world(nullptr);
+    CHECK(get_options().external_overrides.empty());
+
+    world_generator->set_active_world(test_world);
+    get_options().external_overrides = loaded_values;
+}
+
+/// Checks every EXTERNAL_OPTION that core data loads, for example ALWAYS_SHOW_MANA. Expects each
+/// one on the "external_options" page. If core data has an entry with the name of a player option,
+/// such as SKILL_TRAINING_SPEED, the player loses that setting in every world. Skips the check when
+/// the suite runs with --mods, because mods such as Gunchair set player options on purpose.
+TEST_CASE("puts_every_loaded_external_option_on_its_own_page", "[options][json]") {
+    const auto& mods = world_generator->active_world->info->active_mod_order;
+    if (std::ranges::any_of(mods, [](const mod_id& mod) {
+            return !mod->core && mod.str() != "test_data";
+        })) {
+        return;
+    }
+    REQUIRE_FALSE(get_options().external_overrides.empty());
+    for (const auto& [name, opt] : get_options().external_overrides) {
+        INFO(name);
+        CHECK(opt.getPage() == "external_options");
+    }
 }

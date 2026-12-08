@@ -2,6 +2,7 @@
 
 #include "calendar.h"
 #include "coordinates.h"
+#include "units/speed.h"
 #include "units_temperature.h"
 #include "weather_type.h"
 
@@ -20,6 +21,7 @@ struct w_point {
     units::temperature temperature = 0_f;
     double humidity = 0;
     double pressure = 0;
+    /// Wind speed in km/h.
     double windpower = 0;
     std::string wind_desc;
     int winddirection = 0;
@@ -42,7 +44,7 @@ public:
     double base_pressure = 0;
     double base_acid = 0;
     // Average yearly windspeed
-    double base_wind = 0;
+    units::speed base_wind;
     // How much the wind peaks above average
     int base_wind_distrib_peaks = 0;
     std::array<season_modifier, 4> season_stats;
@@ -102,7 +104,8 @@ struct weather_pattern {
     double offset = 0.0;
     double humidity_mod = 0.0;
     double pressure_mod = 0.0;
-    double windpower_mod = 0.0;
+    /// Wind added to `w_point::windpower` for each 1.0 of pattern value.
+    units::speed windpower_mod;
     units::temperature temperature_mod = 0_c;
     double active_threshold = 0.0;
     bool acidic = false;
@@ -113,16 +116,8 @@ struct weather_pattern {
 
 namespace weather_patterns {
 const weather_pattern& get(const weather_pattern_id& id);
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void reset();
-void check_consistency();
 } // namespace weather_patterns
 
 namespace base_weathers {
 const weather_generator& get(const base_weather_id& id);
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void reset();
-void check_consistency();
 } // namespace base_weathers

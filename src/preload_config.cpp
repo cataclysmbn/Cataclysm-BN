@@ -2,7 +2,7 @@
 
 #include "fstream_utils.h"
 #include "json.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 #include <string>
 #include <string_view>

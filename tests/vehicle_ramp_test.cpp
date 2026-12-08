@@ -4,18 +4,18 @@
 #include "../src/vehicle/vpart_position.h"
 #include "avatar.h"
 #include "avatar_action.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "item.h"
 #include "itype.h"
-#include "line.h"
 #include "map_helpers.h"
 #include "map_iterator.h"
+#include "math/line.h"
 #include "monster.h"
 #include "mtype.h"
 #include "player_helpers.h"
@@ -251,6 +251,36 @@ TEST_CASE("grabbed_shopping_cart_can_be_pulled_on_flat_ground", "[vehicle][grab]
     CHECK(player_character.bub_pos() == tripoint_bub_ms(60, 60, 0));
     CHECK(cart.bub_ms_location() == tripoint_bub_ms(61, 60, 0));
     check_avatar_still_grabs(cart);
+}
+
+/// Checks that a light cart with wheels costs no more moves to drag than without wheels.
+/// A character with strength 100 pulls a shopping cart (about 12 kg) one tile west on pavement,
+/// once with its caster and once with the caster removed. A vehicle under 100 kg needed strength
+/// 0 without wheels and 1 with wheels, so the cart without the caster cost 4 moves less.
+/// Expects the pull with the caster to cost at most the moves of the pull without it.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3951
+TEST_CASE("drags_light_cart_with_caster_for_no_more_moves", "[vehicle][grab]") {
+    const auto pull_cost = [](const bool remove_wheels) {
+        clear_all_state();
+        set_ramp(60, false, true);
+        auto& player_character = get_avatar();
+        auto& cart =
+            setup_grabbed_shopping_cart(tripoint_bub_ms(61, 60, 0), tripoint_bub_ms(62, 60, 0));
+        if (remove_wheels) {
+            const auto wheels = cart.wheelcache;
+            for (const auto wheel : wheels) { cart.remove_part(wheel); }
+            cart.part_removal_cleanup();
+            REQUIRE(cart.wheelcache.empty());
+        }
+        player_character.set_moves(1000);
+        REQUIRE(avatar_action::move(player_character, get_map(), tripoint_rel_ms::west()));
+        REQUIRE(cart.bub_ms_location() == tripoint_bub_ms(61, 60, 0));
+        return 1000 - player_character.get_moves();
+    };
+
+    const auto with_caster = pull_cost(false);
+    const auto without_caster = pull_cost(true);
+    CHECK(with_caster <= without_caster);
 }
 
 TEST_CASE("grabbed_shopping_cart_can_be_pulled_with_debug_noclip", "[vehicle][grab]") {

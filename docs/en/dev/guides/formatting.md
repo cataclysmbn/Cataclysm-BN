@@ -1,6 +1,4 @@
----
-title: Formatting & Linting
----
+# Formatting & Linting
 
 This guide explains how to format and lint code in Cataclysm: Bright Nights.
 
@@ -14,6 +12,8 @@ This guide explains how to format and lint code in Cataclysm: Bright Nights.
 | JSON            | json_formatter      | `just fmt-json`  |
 | Markdown/TS     | deno fmt            | `just fmt-docs`  |
 | Lua             | dprint              | `just fmt-lua`   |
+
+`just fmt --stdin path` prints stdin formatted as the file at `path`.
 
 ## Automated Formatting
 

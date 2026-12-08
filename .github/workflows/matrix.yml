@@ -3,10 +3,10 @@ name: matrix
 on:
   push:
     branches: [main]
-    paths-ignore: [docs/**, scripts/**, "**.md", "**.mdx"]
+    paths-ignore: [docs/**, doxygen_doc/**, lgtm/**, scripts/**, utilities/**, "**.md", "**.mdx"]
+  # Run on all PRs to give each PR a ci-ok result. Skip the build jobs through the code output of skip-duplicates for docs-only PRs.
   pull_request:
     branches: [main]
-    paths-ignore: [docs/**, scripts/**, "**.md", "**.mdx"]
     types: [opened, reopened, synchronize]
   workflow_dispatch:
 
@@ -23,6 +23,9 @@ permissions:
 
 env:
   LLVM_VERSION: "22"
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: "*"
 
 jobs:
   skip-duplicates:
@@ -32,6 +35,8 @@ jobs:
       should_skip_code: ${{ steps.skip_code_check.outputs.should_skip }}
       should_skip_data: ${{ steps.skip_data_check.outputs.should_skip }}
       should_skip_platform: ${{ steps.skip_platform_check.outputs.should_skip }}
+      shaders_cached: ${{ steps.shader_cache.outputs.cache-hit }}
+      code: ${{ steps.pr_files.outputs.code }}
     steps:
       - id: skip_code_check
         uses: fkirc/skip-duplicate-actions@master
@@ -45,19 +50,49 @@ jobs:
         uses: fkirc/skip-duplicate-actions@master
         with:
           paths_ignore: '["docs/**", "doxygen_doc/**", "lgtm/**", "utilities/**", "scripts/**", "**.md", "**.mdx"]'
+      # Set code to false when every file of the PR is in the paths that push builds ignore.
+      - id: pr_files
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            code: ["**", "!docs/**", "!doxygen_doc/**", "!lgtm/**", "!scripts/**", "!utilities/**", "!**/*.md", "!**/*.mdx"]
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            src/shaders
+            build-scripts/generate-shaders.sh
+      - id: shader_cache
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+          lookup-only: true
 
   shader-artifacts:
     needs: skip-duplicates
+    if: ${{ !cancelled() && needs.skip-duplicates.outputs.shaders_cached != 'true' }}
     name: Generate shader artifacts
     runs-on: ubuntu-latest
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     steps:
       - uses: actions/checkout@v5
 
-      - name: Build shadercross
-        uses: ./.github/actions/build-shadercross
-
       - name: Generate shaders
         run: bash build-scripts/generate-shaders.sh
+
+      - name: Save generated shaders to cache
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
 
       - name: Upload generated shaders
         uses: actions/upload-artifact@v6
@@ -68,138 +103,86 @@ jobs:
 
   varied_builds:
     needs: [skip-duplicates, shader-artifacts]
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && needs.skip-duplicates.outputs.code != 'false' }}
     # actions: write lets the job delete its old ccache copy.
     permissions: { actions: write, contents: read }
-    strategy:
-      fail-fast: ${{ github.ref_name == 'main' }}
-      matrix:
-        include:
-          - title: clang, curses
-            preset: ci-curses
-            os: ubuntu-24.04
-            tiles: 0
-            test-stage: 1
-            ccache_limit: 2G
-            ccache_key: linux-clang-curses
-            always-run: true
-
-          - title: clang, tiles, i18n
-            preset: ci-tiles
-            os: ubuntu-24.04
-            tiles: 1
-            ccache_limit: 2G
-            ccache_key: linux-clang-tiles
-            upload-artifact: true
-
-    name: ${{ matrix.title }}
-    runs-on: ${{ matrix.os }}
+    name: clang, curses, tiles, i18n
+    runs-on: ubuntu-24.04
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
       ZSTD_CLEVEL: 3
       CCACHE_SLOPPINESS: include_file_ctime,include_file_mtime,time_macros,pch_defines
-      TILES: ${{ matrix.tiles }}
-      TEST_STAGE: ${{ matrix.test-stage }}
-      SKIP: ${{ matrix.always-run != true && ( needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true ) }}
 
     steps:
       - name: checkout repository
-        if: ${{ env.SKIP == 'false' }}
         uses: actions/checkout@v5
         with:
           persist-credentials: false
           fetch-depth: 1
 
+      - name: Restore generated shaders from cache
+        id: restore-shaders
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+
       - name: Download generated shaders
-        if: ${{ env.SKIP == 'false' }}
+        if: ${{ steps.restore-shaders.outputs.cache-hit != 'true' }}
         uses: actions/download-artifact@v7
         with:
           name: generated-shaders-ci
           path: data/shaders
 
-      - name: install dependencies (ubuntu)
-        if: ${{ env.SKIP == 'false' }}
-        uses: ./.github/actions/linux-deps
-
-      - name: Setup LLVM build tools
-        if: ${{ env.SKIP == 'false' }}
-        uses: aminya/setup-cpp@15a6bd8cf39030f88b5da3d203a829ec4eea4955 # v1
-        with:
-          compiler: llvm-${{ env.LLVM_VERSION }}
-          cmake: true
-          ninja: true
-          setup-cpp: false
-
       - name: Show Clang version
-        if: ${{ env.SKIP == 'false' }}
         run: clang++ --version
 
-      # Only the tiles build runs Deno, to generate the Lua docs.
-      - name: Setup Deno
-        if: ${{ env.SKIP == 'false' && matrix.tiles == 1 }}
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with: { cache: true }
-
-      #- name: Install SDL3 (ubuntu)
-      #  if: ${{ env.SKIP == 'false' }}
-      #  run: |
-      #    sudo apt-get install --ignore-missing libsdl3-dev libsdl3-ttf-dev libsdl3-image-dev libsdl3-mixer-dev
-
-      # Problem matchers are only run on the always-on validation leg to reduce error spam.
       - name: add problem matcher
-        if: ${{ matrix.always-run == true }}
         run: |
           # Enable GitHub actions problem matchers
           # (See https://github.com/actions/toolkit/blob/master/docs/problem-matchers.md)
           echo "::add-matcher::build-scripts/problem-matchers/catch2.json"
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
 
-      - name: prepare
-        if: ${{ env.SKIP == 'false' }}
-        run: bash ./build-scripts/requirements.sh
-
       - name: Setup ccache
-        if: ${{ env.SKIP == 'false' }}
         uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2
         with:
-          key: ${{ matrix.ccache_key }}-${{ github.ref_name }}
+          key: linux-clang-${{ github.ref_name }}
           restore-keys: |
-            ${{ matrix.ccache_key }}-${{ github.ref_name }}
-            ${{ matrix.ccache_key }}-main
-            ${{ matrix.ccache_key }}-
-          max-size: ${{ matrix.ccache_limit }}
+            linux-clang-${{ github.ref_name }}
+            linux-clang-main
+            linux-clang-
+          max-size: 3G
           evict-old-files: job
           verbose: 2
           save: ${{ github.event_name != 'pull_request' }}
 
-      - name: run JSON syntax validation (test-stage only)
-        if: ${{ env.SKIP == 'false' && env.TEST_STAGE == '1' }}
+      - name: run JSON syntax validation
         run: |
           build-scripts/lint-json.sh
 
       - name: Configure and Build with CMake
-        if: ${{ env.SKIP == 'false' }}
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
         with:
-          configurePreset: ${{ matrix.preset }}
+          configurePreset: ci
           configurePresetAdditionalArgs: "['-DUSE_PREFIX_DATA_DIR=OFF', '-DCATA_FORMAT_TARGETS=OFF', '-DCMAKE_JOB_POOLS=link=1', '-DCMAKE_JOB_POOL_LINK=link']"
-          buildPreset: ${{ matrix.preset }}
+          buildPreset: ci
           # The largest file needs about 2.5 GB to compile, so four jobs fit in the 16 GB runner.
           # The link pool above lets only one link run at a time.
           buildPresetAdditionalArgs: "['-j', '4']"
 
-      - name: run JSON formatting check (test-stage only)
-        if: ${{ env.SKIP == 'false' && env.TEST_STAGE == '1' }}
+      - name: run JSON formatting check
         run: |
           build-scripts/format-json.sh
           git diff --exit-code -- '*.json'
           tools/dialogue_validator.py data/json/npcs/* data/json/npcs/*/* data/json/npcs/*/*/*
 
       - name: Download loading screens
-        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
         continue-on-error: true
         run: bash build-scripts/fetch-loading-screens.sh
 
       - name: create Linux tiles playtest package
-        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
         env:
           VERSION_LABEL: pr-${{ github.event.pull_request.number || github.run_id }}
         run: |
@@ -208,7 +191,6 @@ jobs:
           tar -czvf cbn-linux-tiles-x64-${VERSION_LABEL}.tar.gz cataclysmbn-${VERSION_LABEL}
 
       - name: upload Linux tiles playtest package
-        if: ${{ success() && env.SKIP == 'false' && matrix.upload-artifact == true }}
         uses: actions/upload-artifact@v6
         with:
           name: linux-tiles-x64-pr-${{ github.event.pull_request.number || github.run_id }}
@@ -217,18 +199,19 @@ jobs:
 
       # The test binary has absolute RUNPATHs into build/, so keep the paths and symlinks of its shared libraries.
       - name: pack test executable
-        if: ${{ github.ref_name != 'main' && env.SKIP == 'false' }}
+        if: ${{ github.ref_name != 'main' }}
         run: |
           mkdir -p lang/mo
           find build -name '*.so*' > test-files
-          echo build/tests/cata_test${{ matrix.tiles == 1 && '-tiles' || '' }} >> test-files
+          echo build/tests/cata_test >> test-files
+          echo build/tests/cata_test-tiles >> test-files
           tar --zstd -cf cata-test.tar.zst -T test-files lang/mo
 
       - name: upload test executable
-        if: ${{ github.ref_name != 'main' && env.SKIP == 'false' }}
+        if: ${{ github.ref_name != 'main' }}
         uses: actions/upload-artifact@v6
         with:
-          name: cata_test-${{ matrix.tiles == 1 && 'tiles' || 'curses' }}
+          name: cata_test
           path: cata-test.tar.zst
           if-no-files-found: error
           compression-level: 0
@@ -236,64 +219,59 @@ jobs:
       # Delete the old ccache copy before the post step saves the new one.
       # Two copies of every cache do not fit in the 10 GB limit, and GitHub then evicts other caches.
       - name: Delete old ccache copy
-        if: ${{ env.SKIP == 'false' && github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' }}
         continue-on-error: true
         env: {
           GH_TOKEN: "${{ github.token }}",
           GH_REPO: "${{ github.repository }}",
-          PREFIX: "ccache-${{ matrix.ccache_key }}-${{ github.ref_name }}-",
+          PREFIX: "ccache-linux-clang-${{ github.ref_name }}-",
         }
         run: gh cache list --ref "$GITHUB_REF" --key "$PREFIX" --json id --jq '.[].id' | xargs -r -n1 gh cache delete
 
-  # Split Linux tests over two runners. One runner takes about 12 min for all shards.
+  # Split Linux tests over two runners. One runner takes about 12 min for all shards of one test binary.
   linux-tests:
     needs: [skip-duplicates, varied_builds]
-    if: ${{ !cancelled() && github.ref_name != 'main' }}
+    if: ${{ !cancelled() && needs.varied_builds.result == 'success' && github.ref_name != 'main' }}
     strategy:
       fail-fast: false
       matrix:
-        tiles: [0, 1]
         group: [1/2, 2/2]
-    name: clang, ${{ matrix.tiles == 1 && 'tiles' || 'curses' }} tests ${{ matrix.group }}
+    name: clang, curses, tiles tests ${{ matrix.group }}
     runs-on: ubuntu-24.04
+    container: ghcr.io/cataclysmbn/cataclysm-bn-ci:ubuntu-24.04-llvm22
     env:
-      SKIP: ${{ matrix.tiles == 1 && ( needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true ) }}
+      SKIP_TILES: ${{ needs.skip-duplicates.outputs.should_skip_code == true || needs.skip-duplicates.outputs.should_skip_data == true }}
     steps:
-      - if: ${{ env.SKIP == 'false' }}
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 1
 
+      - name: Restore generated shaders from cache
+        id: restore-shaders
+        uses: actions/cache/restore@v5
+        with:
+          path: data/shaders
+          key: generated-shaders-${{ hashFiles('src/shaders/**', 'build-scripts/generate-shaders.sh') }}
+          enableCrossOsArchive: true
+
       - name: Download generated shaders
-        if: ${{ env.SKIP == 'false' }}
+        if: ${{ steps.restore-shaders.outputs.cache-hit != 'true' }}
         uses: actions/download-artifact@v7
         with:
           name: generated-shaders-ci
           path: data/shaders
 
       - name: Download test executable
-        if: ${{ env.SKIP == 'false' }}
         uses: actions/download-artifact@v7
         with:
-          name: cata_test-${{ matrix.tiles == 1 && 'tiles' || 'curses' }}
-
-      - name: install dependencies (ubuntu)
-        if: ${{ env.SKIP == 'false' }}
-        uses: ./.github/actions/linux-deps
-        with: { for: test }
-
-      - if: ${{ env.SKIP == 'false' }}
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
-        with: { cache: true }
+          name: cata_test
 
       - name: add problem matcher
-        if: ${{ env.SKIP == 'false' && matrix.tiles == 0 }}
         run: |
           echo "::add-matcher::build-scripts/problem-matchers/catch2.json"
           echo "::add-matcher::build-scripts/problem-matchers/debugmsg.json"
 
       - name: run tests
-        if: ${{ env.SKIP == 'false' }}
         timeout-minutes: 60
         run: |
           tar --zstd -xf cata-test.tar.zst
@@ -304,29 +282,36 @@ jobs:
           export LP_NUM_THREADS=2
           sleep 1
 
-          test_bin="build/tests/cata_test${{ matrix.tiles == 1 && '-tiles' || '' }}"
-          build-scripts/run-linux-test-shards.ts --mode file-tags --jobs 4 --non-slow-shards 16 \
-            --shard-group "${{ matrix.group }}" "$test_bin" -- \
-            --min-duration 20 \
-            --use-colour yes \
-            --rng-seed time \
-            --error-format=github-action \
-            --gpu-backend=software
+          test_bins=build/tests/cata_test
+          if [ "$SKIP_TILES" != "true" ]; then
+            test_bins="$test_bins build/tests/cata_test-tiles"
+          fi
+          status=0
+          for test_bin in $test_bins; do
+            build-scripts/run-linux-test-shards.ts --mode file-tags --jobs 4 --non-slow-shards 16 \
+              --shard-group "${{ matrix.group }}" "$test_bin" -- \
+              --min-duration 20 \
+              --use-colour yes \
+              --rng-seed time \
+              --error-format=github-action \
+              --gpu-backend=software || status=1
+          done
 
           # Run test with all mods (curses only, once)
-          if [ "${{ matrix.tiles }}" = "0" ] && [ "${{ matrix.group }}" = "1/2" ]; then
+          if [ "${{ matrix.group }}" = "1/2" ]; then
             blacklist=build-scripts/mod_test_blacklist
             ./build-scripts/get_all_mods.py $blacklist | \
               while read -r mods; do
-                $test_bin '~*' --user-dir=all_modded --mods="${mods}"
+                build/tests/cata_test '~*' --user-dir=all_modded --mods="${mods}"
               done
           fi
+          exit "$status"
 
   # Windows has its own call so that its test jobs do not wait for the macOS and Android builds.
   cache-warm-windows:
     needs: [skip-duplicates, shader-artifacts]
     permissions: { actions: write, contents: read }
-    if: ${{ github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -347,7 +332,7 @@ jobs:
   cache-warm-builds:
     needs: [skip-duplicates, shader-artifacts]
     permissions: { actions: write, contents: read }
-    if: ${{ github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name == 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -355,10 +340,7 @@ jobs:
       shader-artifact: generated-shaders-ci
       matrix-json: |
         [
-          { "name": "macOS Curses", "platform": "macos", "artifact": "osx-curses-x64", "os": "macos-15-intel", "preset": "osx-curses-x64-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-          { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-x64", "os": "macos-15-intel", "preset": "osx-tiles-x64-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-          { "name": "macOS Curses ARM", "platform": "macos", "artifact": "osx-curses-arm", "os": "macos-15", "preset": "osx-curses-arm-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
-          { "name": "macOS Tiles ARM", "platform": "macos", "artifact": "osx-tiles-arm", "os": "macos-15", "preset": "osx-tiles-arm-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-arm", "arch": "arm64", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk" }
         ]
       download-translations: false
@@ -371,7 +353,7 @@ jobs:
 
   windows-builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' && needs.skip-duplicates.outputs.code != 'false' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
@@ -393,18 +375,17 @@ jobs:
 
   builds:
     needs: [skip-duplicates, shader-artifacts]
-    if: ${{ github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' }}
+    if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && github.event_name != 'push' && needs.skip-duplicates.outputs.should_skip_platform != 'true' && needs.skip-duplicates.outputs.code != 'false' }}
     uses: ./.github/workflows/build.yml
     with:
       version-label: experimental
       mode: ci
       shader-artifact: generated-shaders-ci
       artifact-label: pr-${{ github.event.pull_request.number || github.run_id }}
-      # PR macOS jobs waited 37-69 min for a runner. cache-warm-builds builds all 4 configs on main.
+      # PR macOS jobs waited 37-69 min for a runner. cache-warm-builds builds the same configs on main.
       matrix-json: |
         [
-          { "name": "macOS Tiles", "platform": "macos", "artifact": "osx-tiles-x64", "os": "macos-15-intel", "preset": "osx-tiles-x64-dist", "tiles": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
-          { "name": "macOS Curses ARM", "platform": "macos", "artifact": "osx-curses-arm", "os": "macos-15", "preset": "osx-curses-arm-dist", "tiles": false, "sound": false, "ext": "dmg", "content-type": "application/x-apple-diskimage" },
+          { "name": "macOS Curses, Tiles", "platform": "macos", "artifact": "osx-tiles-arm", "arch": "arm64", "os": "macos-15", "preset": "osx-tiles-dist", "tiles": true, "curses": true, "sound": true, "ext": "dmg", "content-type": "application/x-apple-diskimage", "upload-artifact": true },
           { "name": "Android ARM64", "platform": "android", "artifact": "android-x64", "os": "ubuntu-latest", "android": "arm64", "tiles": true, "sound": true, "ext": "apk", "content-type": "application/apk", "upload-artifact": true }
         ]
       download-translations: false
@@ -415,3 +396,12 @@ jobs:
       android-localize: false
       upload-artifacts: true
     secrets: inherit
+
+  # Require this check on main. Fail when a needed job failed or was cancelled. Treat skipped jobs as passed.
+  ci-ok:
+    needs: [shader-artifacts, varied_builds, linux-tests, windows-builds, builds]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    steps:
+      - if: ${{ cancelled() || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1

@@ -1,8 +1,8 @@
-#include "cata_libintl.h"
+#include "utils/cata_libintl.h"
 
 #include "fstream_utils.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 
 #include <algorithm>
 #include <array>

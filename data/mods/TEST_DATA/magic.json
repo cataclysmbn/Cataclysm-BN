@@ -210,5 +210,13 @@
     "base_casting_time": 100,
     "base_energy_cost": 100,
     "energy_source": "MANA"
+  },
+  {
+    "type": "mutation",
+    "id": "TEST_GRANTS_PEW",
+    "name": { "str": "TEST grants Pew, Pew" },
+    "points": 0,
+    "description": "Grants Pew, Pew at level 3.",
+    "spells_learned": [ [ "test_spell_pew", 3 ] ]
   }
 ]

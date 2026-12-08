@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "enchantments/enchantment.h"
@@ -164,9 +164,6 @@ struct bionic_data {
      *  Mutable because it is wired post-construction through const factory references. */
     mutable const lua_bionic_callback_actor *lua_callbacks = nullptr;
 
-    static void load_bionic( const JsonObject &jo, const std::string &src );
-    static void check_consistency();
-    static void finalize_all();
     static std::vector<bionic_data> get_all();
     static void reset();
 

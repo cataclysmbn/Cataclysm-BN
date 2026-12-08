@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 #include "type_id.h"
-#include "point.h"
+#include "math/point.h"
 
 #include "coordinates.h"
 #include "enum_traits.h"

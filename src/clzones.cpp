@@ -3,14 +3,14 @@
 #include "avatar.h"
 #include "cata_utility.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
 #include "coordinates.h"
 #include "cursesdef.h"
 #include "debug.h"
 #include "faction.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "item.h"
@@ -18,14 +18,14 @@
 #include "item_search.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "make_static.h"
 #include "map/map.h"
 #include "map_iterator.h"
 #include "memory_fast.h"
 #include "output.h"
 #include "player.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "type_id_implement.h"
@@ -119,7 +119,7 @@ auto zone_type::color() const -> nc_color { return color_; }
 
 namespace
 {
-generic_factory<zone_type> zone_type_factory( "zone_type" );
+generic_factory<zone_type> zone_type_factory( "zone_type", "LOOT_ZONE" );
 
 struct zone_bounds {
     tripoint_abs_ms min;
@@ -159,16 +159,6 @@ IMPLEMENT_STRING_AND_INT_IDS( zone_type, zone_type_factory );
 const std::vector<zone_type> &zone_type::get_all()
 {
     return zone_type_factory.get_all();
-}
-
-void zone_type::load_zones( const JsonObject &jo, const std::string &src )
-{
-    zone_type_factory.load( jo, src );
-}
-
-void zone_type::reset_zones()
-{
-    zone_type_factory.reset();
 }
 
 void zone_type::load( const JsonObject &jo, const std::string & )

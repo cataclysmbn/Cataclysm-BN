@@ -4,7 +4,7 @@
 
 #include "color.h"
 #include "cursesdef.h"
-#include "point.h"
+#include "math/point.h"
 
 class ui_adaptor;
 
