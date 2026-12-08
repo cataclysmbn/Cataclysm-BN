@@ -20,8 +20,8 @@
     "storage": "100 L",
     "warmth": 5,
     "material_thickness": 2,
-    "valid_mods": [ "resized_large" ],
-    "flags": [ "BELTED", "ONLY_ONE", "LEAK_DAM" ]
+    "valid_mods": [ "resized_large", "resized_small" ],
+    "flags": [ "BELTED", "ONLY_ONE", "LEAK_DAM", "ALLOWS_WINGS" ]
   },
   {
     "id": "afs_titanium_vest",
@@ -40,19 +40,20 @@
     "coverage": 80,
     "encumbrance": 4,
     "material_thickness": 2,
-    "valid_mods": [ "resized_large" ]
+    "valid_mods": [ "resized_large", "resized_small" ],
+    "flags": [ "ALLOWS_WINGS" ]
   },
   {
     "id": "afs_holo_cloak_mk2",
     "type": "TOOL_ARMOR",
     "copy-from": "afs_sentinel_cloak",
     "name": { "str": "hologram cloak mk.2" },
-    "description": " A, when activated, will create an holographic decoy of its wearer.  Powered by an experimental n-space energy generator, it slowly recharges itself for free, probably by syphoning excess energy from some unknown hyperdimensional space.",
+    "description": "A cloak, when activated, will create a holographic decoy of its wearer.  Powered by an experimental n-space energy generator, it slowly recharges itself for free, probably by syphoning excess energy from some unknown hyperdimensional space.",
     "max_charges": 15,
     "initial_charges": 15,
     "charges_per_use": 1,
     "use_action": "DIRECTIONAL_HOLOGRAM",
-    "artifact_data": { "charge_type": "ARTC_TIME" },
+    "relic_data": { "recharge_scheme": [ { "type": "time", "interval": "1 h", "rate": 1 } ] },
     "flags": [ "OVERSIZE", "HOOD", "WATERPROOF", "STURDY", "OUTER", "NO_UNLOAD", "NO_RELOAD" ]
   },
   {
@@ -60,7 +61,7 @@
     "type": "ARMOR",
     "copy-from": "jedi_cloak",
     "name": { "str": "sentinel-lx cloak" },
-    "description": "The vantablack cloak of sentinel-lx hangs around ones shoulders as a solid, unnatural shadow.  Made from woven graphene, its lightweight and resistant, but cannot be repaired",
+    "description": "The vantablack cloak of sentinel-lx hangs around one's shoulders as a solid, unnatural shadow.  Made from woven graphene, it's lightweight and resistant, but cannot be repaired",
     "price": "15 kUSD",
     "material": [ "graphene_weave" ],
     "symbol": "[",
@@ -70,8 +71,8 @@
     "encumbrance": 4,
     "warmth": 30,
     "material_thickness": 3,
-    "flags": [ "OVERSIZE", "HOOD", "OUTER", "NO_REPAIR", "SUPER_FANCY", "STURDY" ],
-    "relic_data": { "passive_effects": [ { "has": "WORN", "condition": "ALWAYS", "values": [ { "value": "BONUS_DODGE", "add": 1 } ] } ] }
+    "flags": [ "OVERSIZE", "HOOD", "OUTER", "NO_REPAIR", "SUPER_FANCY", "STURDY", "ALLOWS_TAIL_SNAKE" ],
+    "relic_data": { "passive_effects": [ { "conditions": [ "WORN" ], "values": [ { "value": "BONUS_DODGE", "add": 1 } ] } ] }
   },
   {
     "id": "q_solarpack",
@@ -80,7 +81,7 @@
     "description": "Personal portable charging system consisting of an array of quantum solar panels neatly folded in a form of a large backpack.  It can be worn as one, and has an integrated cable to plug it into a cable charger system.  Cutting edge technology.",
     "weight": "7500 g",
     "volume": "5 L",
-    "price": 1500000,
+    "price": "15000 USD",
     "bashing": 10,
     "to_hit": -1,
     "material": [ "glass", "steel" ],
@@ -91,8 +92,8 @@
     "encumbrance": 12,
     "material_thickness": 3,
     "use_action": [ "SOLARPACK" ],
-    "valid_mods": [ "resized_large" ],
-    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK" ]
+    "valid_mods": [ "resized_large", "resized_small" ],
+    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK", "ALLOWS_WINGS" ]
   },
   {
     "id": "q_solarpack_on",
@@ -102,7 +103,7 @@
     "description": "Unfolded array of portable quantum solar panels ready to push some power into an active cable charger system.",
     "weight": "7500 g",
     "volume": "15 L",
-    "price": 1500000,
+    "price": "15000 USD",
     "bashing": 4,
     "to_hit": -2,
     "material": [ "glass", "steel" ],
@@ -114,8 +115,8 @@
     "material_thickness": 1,
     "use_action": [ "SOLARPACK_OFF" ],
     "solar_efficiency": 0.24,
-    "valid_mods": [ "resized_large" ],
-    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK_ON" ]
+    "valid_mods": [ "resized_large", "resized_small" ],
+    "flags": [ "FRAGILE", "OUTER", "ONLY_ONE", "SOLARPACK_ON", "ALLOWS_WINGS" ]
   },
   {
     "id": "xlswat_armor",
@@ -140,7 +141,7 @@
     "storage": "8 L",
     "warmth": 35,
     "material_thickness": 9,
-    "valid_mods": [ "steel_padded" ],
+    "valid_mods": [ "steel_padded", "hard_steel_padded", "alloy_padded" ],
     "environmental_protection": 4,
     "flags": [ "OVERSIZE", "POCKETS", "STURDY" ]
   },
@@ -189,7 +190,7 @@
     "type": "ARMOR",
     "category": "armor",
     "name": { "str_sp": "pair of Killophant gloves" },
-    "description": "A pair of reinforced Kevlar tactical gloves, specifically designed to accomodate three fingered Killophants.  Thinner than regular oversized tactical gloves.",
+    "description": "A pair of reinforced Kevlar tactical gloves, specifically designed to accommodate three fingered Killophants.  Thinner than regular oversized tactical gloves.",
     "weight": "320 g",
     "volume": "750 ml",
     "price": "52 USD",
@@ -207,7 +208,7 @@
   },
   {
     "id": "xltac_fullhelmet",
-    "repairs_like": "xlkevlar",
+    "repairs_like": "kevlar",
     "type": "ARMOR",
     "category": "armor",
     "name": { "str": "XL tactical full helmet" },
@@ -243,6 +244,6 @@
       "max_weight": "12 kg",
       "flags": [ "BELT_CLIP" ]
     },
-    "flags": [ "WATER_FRIENDLY", "BELTED" ]
+    "flags": [ "WATER_FRIENDLY", "BELTED", "ALLOWS_WINGS" ]
   }
 ]

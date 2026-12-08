@@ -4,12 +4,12 @@
 #include <functional>
 #include <memory>
 
-#include "detached_ptr.h"
+#include "coordinates.h"
+#include "utils/detached_ptr.h"
+#include "type_id.h"
 
 template<typename T>
 class location;
-
-struct tripoint;
 
 class item;
 
@@ -83,6 +83,11 @@ class location_vector
 
                 iterator &operator+=( difference_type t ) {
                     it += t;
+                    return *this;
+                }
+
+                iterator &operator-=( difference_type t ) {
+                    it -= t;
                     return *this;
                 }
 
@@ -179,6 +184,11 @@ class location_vector
                     return *this;
                 }
 
+                const_iterator &operator-=( difference_type t ) {
+                    it -= t;
+                    return *this;
+                }
+
                 difference_type operator-( const const_iterator &rhs ) const {
                     return it - rhs.it;
                 }
@@ -222,6 +232,7 @@ class location_vector
         using reverse_iterator = std::reverse_iterator<iterator>;
         using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
+        location_vector() = default;
         location_vector( location<T> *loc );
         location_vector( location<T> *loc, std::vector<detached_ptr<T>> &from );
         location_vector( location_vector && ) = delete;
@@ -263,7 +274,11 @@ class location_vector
 
         void remove_with( std::function < detached_ptr<T>( detached_ptr<T> && ) > cb );
 
-        void move_by( tripoint offset );
+        void move_by( const tripoint_rel_ms &offset );
+
+        void set_dimension( const dimension_id &dim );
+
+        void init_location( location<T> *new_loc );
 
         /** this is needed until vehicles are GOs */
         void set_loc_hack( location<T> *loc );

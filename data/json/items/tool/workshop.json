@@ -117,17 +117,12 @@
     "material": [ "steel", "plastic" ],
     "symbol": "/",
     "color": "yellow",
-    "qualities": [ [ "GRIND", 2 ] ],
+    "qualities": [ [ "GRIND", 2 ], [ "SANDING", 1 ] ],
     "ammo": "battery",
     "charges_per_use": 1,
     "power_draw": 800000,
     "flags": [ "NONCONDUCTIVE" ],
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
   {
@@ -167,7 +162,7 @@
   },
   {
     "id": "chipper",
-    "type": "GENERIC",
+    "type": "TOOL",
     "category": "tools_workshop",
     "name": { "str": "paint chipper" },
     "description": "A tool similar to a chisel, designed to remove paint.",
@@ -180,6 +175,8 @@
     "material": [ "steel", "wood" ],
     "symbol": ";",
     "color": "brown",
+    "item_vars": { "PAINT_COLOR": "#00000000" },
+    "use_action": { "type": "paint_stuff", "charge_cost": 0 },
     "flags": [ "BELT_CLIP" ]
   },
   {
@@ -209,8 +206,9 @@
     "description": "This is a small prying tool with a clawed bend at one end for pulling spikes.  Use it to open locked doors without destroying them or to lift manhole covers.  You could also wield it to bash some heads in.",
     "weight": "340 g",
     "volume": "375 ml",
-    "price": 1000,
-    "price_postapoc": 250,
+    "price": "10 USD",
+    "price_postapoc": "250 cent",
+    "ascii_picture": "crowbar",
     "to_hit": 1,
     "bashing": 10,
     "cutting": 1,
@@ -218,7 +216,7 @@
     "symbol": ";",
     "color": "dark_gray",
     "qualities": [ [ "PRY", 2 ], [ "HAMMER", 1 ] ],
-    "use_action": [ "CROWBAR", "HAMMER" ],
+    "use_action": [ "HAMMER" ],
     "flags": [ "BELT_CLIP" ]
   },
   {
@@ -240,12 +238,7 @@
     "charges_per_use": 20,
     "qualities": [ [ "CONTAIN", 1 ] ],
     "use_action": "HOTPLATE",
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
   {
@@ -265,13 +258,9 @@
     "symbol": ";",
     "color": "yellow",
     "ammo": "battery",
+    "crafting_speed_modifier": 1.5,
     "qualities": [ [ "DRILL", 3 ], [ "SCREW", 1 ] ],
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
   {
@@ -330,11 +319,6 @@
     "material": "steel",
     "symbol": ";",
     "color": "light_gray",
-    "use_action": {
-      "type": "salvage",
-      "moves_per_part": 1000,
-      "material_whitelist": [ "steel", "hardsteel", "budget_steel", "tin", "silver_small", "gold_small", "copper", "iron" ]
-    },
     "qualities": [ [ "SAW_M", 2 ], [ "SAW_W", 1 ], [ "SAW_M_FINE", 1 ], [ "BUTCHER", -90 ] ],
     "flags": [ "BELT_CLIP" ]
   },
@@ -353,14 +337,7 @@
     "color": "light_gray",
     "looks_like": "chain",
     "qualities": [ [ "SAW_M", 1 ], [ "SAW_W", 1 ] ],
-    "use_action": [
-      {
-        "type": "salvage",
-        "moves_per_part": 2000,
-        "material_whitelist": [ "steel", "budget_steel", "tin", "silver_small", "gold_small", "copper", "iron" ]
-      },
-      "HACKSAW"
-    ]
+    "use_action": [ "HACKSAW" ]
   },
   {
     "id": "hammer",
@@ -371,15 +348,16 @@
     "description": "This is a demagnetized steel claw hammer with a wooden grip.  With a hammer, nails, and two by fours in your inventory, you could board up adjacent doors and windows.  It has myriad other uses as well.",
     "weight": "566 g",
     "volume": "350 ml",
-    "price": 700,
-    "price_postapoc": 100,
+    "price": "7 USD",
+    "price_postapoc": "1 USD",
+    "ascii_picture": "hammer",
     "to_hit": -1,
     "bashing": 9,
     "material": [ "steel", "wood" ],
     "symbol": ";",
     "color": "brown",
     "qualities": [ [ "HAMMER", 3 ], [ "PRY", 1 ], [ "HAMMER_FINE", 1 ] ],
-    "use_action": [ "HAMMER", "CROWBAR" ],
+    "use_action": [ "HAMMER" ],
     "flags": [ "BELT_CLIP", "NONCONDUCTIVE" ]
   },
   {
@@ -427,6 +405,40 @@
     "symbol": ",",
     "color": "green",
     "qualities": [ [ "HOSE", 1 ] ]
+  },
+  {
+    "id": "plumber_toolkit",
+    "type": "TOOL",
+    "category": "tools_workshop",
+    "name": { "str": "plumbing kit" },
+    "description": "A compact kit for probing, joining, and extending fluid grid connections in buildings.",
+    "weight": "650 g",
+    "volume": "750 ml",
+    "price": "35 USD",
+    "price_postapoc": "2 USD",
+    "to_hit": -2,
+    "bashing": 2,
+    "material": [ "steel", "plastic" ],
+    "symbol": ";",
+    "color": "light_gray",
+    "looks_like": "toolbox",
+    "qualities": [
+      [ "BUTCHER", -90 ],
+      [ "CUT_M", 2 ],
+      [ "DRILL", 3 ],
+      [ "GRIP_HOT", 1 ],
+      [ "PULL", 1 ],
+      [ "PULL_FINE", 2 ],
+      [ "SAW_M", 2 ],
+      [ "SAW_M_FINE", 1 ],
+      [ "SAW_W", 1 ],
+      [ "SCREW", 1 ],
+      [ "VISE", 1 ],
+      [ "WRENCH", 2 ],
+      [ "WRENCH_FINE", 1 ]
+    ],
+    "use_action": [ "REPORT_FLUID_GRID_CONNECTIONS", "MODIFY_FLUID_GRID_CONNECTIONS" ],
+    "flags": [ "BELT_CLIP" ]
   },
   {
     "id": "jack",
@@ -541,9 +553,7 @@
     "color": "dark_gray",
     "ammo": "battery",
     "flags": [ "ALLOWS_REMOTE_USE" ],
-    "magazines": [
-      [ "battery", [ "heavy_battery_cell", "heavy_plus_battery_cell", "heavy_atomic_battery_cell", "heavy_disposable_cell" ] ]
-    ],
+    "magazines": [ [ "battery", [ "heavy_battery_cell" ] ] ],
     "magazine_well": "1000 ml"
   },
   {
@@ -554,8 +564,8 @@
     "description": "This is a complete toolkit made to repair damaged firearms, disassemble ammunition and manufacture firearm modifications.  Powered by standard batteries, it can tackle any armory work when coupled with a hand press.  It requires 25 charges of battery power per use.",
     "weight": "6000 g",
     "volume": "3500 ml",
-    "price": 3000,
-    "price_postapoc": 1000,
+    "price": "30 USD",
+    "price_postapoc": "10 USD",
     "to_hit": -2,
     "bashing": 8,
     "material": [ "steel", "aluminum" ],
@@ -575,15 +585,11 @@
       [ "SCREW", 1 ],
       [ "CHISEL", 3 ],
       [ "DRILL", 3 ],
-      [ "PULL", 2 ]
+      [ "PULL", 2 ],
+      [ "CASING_FORMING", 1 ]
     ],
-    "use_action": [ "GUN_CLEAN", "GUN_REPAIR", "CROWBAR", "HAMMER" ],
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "use_action": [ "GUN_CLEAN", "GUN_REPAIR", "HAMMER" ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml",
     "flags": [ "ALLOWS_REMOTE_USE" ]
   },
@@ -598,6 +604,7 @@
     "volume": "350 ml",
     "price": "0 cent",
     "price_postapoc": "10 cent",
+    "ascii_picture": "hammer",
     "bashing": 9,
     "to_hit": -1,
     "material": [ "steel", "wood" ],
@@ -649,8 +656,8 @@
     "description": "This is a portable toolkit, consisting of a small carving knife for precise carving of replacement parts from raw materials, a wood saw for more heavy-duty wood cutting, and a patch of soft material for cleaning surfaces.  If supplied with duct tape, it can be used to repair certain items.",
     "weight": "386 g",
     "volume": "1500 ml",
-    "price": 1000,
-    "price_postapoc": 500,
+    "price": "10 USD",
+    "price_postapoc": "5 USD",
     "to_hit": -1,
     "bashing": 2,
     "material": [ "steel", "plastic" ],
@@ -809,6 +816,70 @@
     "flags": [ "STAB", "DURABLE_MELEE", "NONCONDUCTIVE", "DIG_TOOL", "SHEATH_AXE" ]
   },
   {
+    "id": "propick_debug",
+    "type": "GENERIC",
+    "category": "tools_workshop",
+    "looks_like": "pickaxe",
+    "weapon_category": [ "HOOKED_POLES" ],
+    "name": { "str": "debugging prospecting pick" },
+    "description": "This is a medium pickaxe-slash-hammer that could reveal close by ore pockets. This one has an obscene range, for debugging. God save your CPU.",
+    "weight": "708 g",
+    "volume": "1 L",
+    "price": "160 USD",
+    "price_postapoc": "1250 cent",
+    "to_hit": -2,
+    "bashing": 20,
+    "cutting": 12,
+    "material": [ "wood", "steel" ],
+    "symbol": "/",
+    "color": "dark_gray",
+    "use_action": { "type": "prospect_pick", "radius": 10 },
+    "qualities": [ [ "HAMMER", 2 ], [ "HAMMER_FINE", 1 ] ],
+    "techniques": [ "WBLOCK_1" ],
+    "flags": [ "STAB", "DURABLE_MELEE", "NONCONDUCTIVE", "DIG_TOOL", "SHEATH_AXE" ]
+  },
+  {
+    "id": "propick_alpha",
+    "type": "GENERIC",
+    "category": "tools_workshop",
+    "looks_like": "pickaxe",
+    "weapon_category": [ "HOOKED_POLES" ],
+    "name": { "str": "crude prospecting pick" },
+    "description": "This is a crude hammer-pick used for finding nearby mineral veins. Terrible for anything you're not basically standing on.",
+    "weight": "708 g",
+    "volume": "1 L",
+    "price": "160 USD",
+    "price_postapoc": "1250 cent",
+    "to_hit": -2,
+    "bashing": 20,
+    "cutting": 12,
+    "material": [ "wood", "stone" ],
+    "symbol": "/",
+    "color": "dark_gray",
+    "use_action": { "type": "prospect_pick", "radius": 1 },
+    "qualities": [ [ "HAMMER", 2 ], [ "HAMMER_FINE", 1 ] ],
+    "techniques": [ "WBLOCK_1" ],
+    "flags": [ "STAB", "DURABLE_MELEE", "NONCONDUCTIVE", "DIG_TOOL", "SHEATH_AXE" ]
+  },
+  {
+    "id": "propick_beta",
+    "name": "copper prospecting pick",
+    "description": "This is a copper hammer-pick used for finding nearby mineral veins. Not accurate enough for long range, but works.",
+    "type": "GENERIC",
+    "copy-from": "propick_alpha",
+    "material": [ "wood", "copper" ],
+    "use_action": { "type": "prospect_pick", "radius": 2 }
+  },
+  {
+    "id": "propick_charlie",
+    "name": "steel prospecting pick",
+    "description": "This is a steel hammer-pick used for finding nearby mineral veins. Can help you sniff out even faint traces of minerals.",
+    "type": "GENERIC",
+    "copy-from": "propick_alpha",
+    "material": [ "wood", "steel" ],
+    "use_action": { "type": "prospect_pick", "radius": 3 }
+  },
+  {
     "id": "pin_reamer",
     "type": "GENERIC",
     "category": "tools_workshop",
@@ -840,7 +911,7 @@
     "material": "steel",
     "symbol": ";",
     "color": "light_gray",
-    "qualities": [ [ "WRENCH", 1 ], [ "PULL", 1 ], [ "PULL_FINE", 2 ] ],
+    "qualities": [ [ "WRENCH", 1 ], [ "PULL", 1 ], [ "PULL_FINE", 2 ], [ "GRIP_HOT", 1 ] ],
     "flags": [ "BELT_CLIP" ]
   },
   {
@@ -861,20 +932,7 @@
     "color": "light_gray",
     "ammo": "battery",
     "flags": [ "TRADER_AVOID" ],
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_minus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -888,6 +946,7 @@
     "volume": "400 ml",
     "price": "0 cent",
     "price_postapoc": "10 cent",
+    "ascii_picture": "hammer",
     "bashing": 14,
     "to_hit": -1,
     "material": [ "stone", "wood" ],
@@ -903,7 +962,7 @@
     "category": "tools_workshop",
     "weapon_category": [ "STILETTOS" ],
     "name": { "str": "screwdriver" },
-    "description": "This is a Philips-head screwdriver.  It is important for almost all electronics crafting, most mechanics crafting, and has many more uses.",
+    "description": "This is a Phillips-head screwdriver.  It is important for almost all electronics crafting, most mechanics crafting, and has many more uses.",
     "weight": "170 g",
     "volume": "40 ml",
     "price": "450 cent",
@@ -944,8 +1003,8 @@
     "description": "This is a portable toolkit made to repair damaged firearms.  Powered by standard batteries, it is a vital tool for long-term firearms maintenance.  It requires 100 charges of battery power per use.",
     "weight": "2420 g",
     "volume": "1500 ml",
-    "price": 1500,
-    "price_postapoc": 750,
+    "price": "15 USD",
+    "price_postapoc": "750 cent",
     "to_hit": -1,
     "bashing": 6,
     "material": [ "steel", "plastic" ],
@@ -964,15 +1023,11 @@
       [ "WRENCH", 2 ],
       [ "SCREW_FINE", 1 ],
       [ "SCREW", 1 ],
-      [ "CHISEL", 3 ]
+      [ "CHISEL", 3 ],
+      [ "CASING_FORMING", 1 ]
     ],
-    "use_action": [ "GUN_CLEAN", "GUN_REPAIR", "CROWBAR", "HAMMER" ],
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "use_action": [ "GUN_CLEAN", "GUN_REPAIR", "HAMMER" ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml",
     "flags": [ "ALLOWS_REMOTE_USE" ]
   },
@@ -985,8 +1040,8 @@
     "description": "This is a device with a metal tip that can get very hot.  It is necessary for advanced electronics crafting.  You could also use it to cauterize wounds, if you had to.",
     "weight": "181 g",
     "volume": "250 ml",
-    "price": 1000,
-    "price_postapoc": 100,
+    "price": "10 USD",
+    "price_postapoc": "1 USD",
     "bashing": 2,
     "cutting": 6,
     "material": "iron",
@@ -998,7 +1053,7 @@
       {
         "type": "repair_item",
         "item_action_type": "repair_metal",
-        "materials": [ "plastic", "lead", "tin", "zinc" ],
+        "materials": [ "plastic", "lead", "tin", "zinc", "rubber" ],
         "skill": "fabrication",
         "cost_scaling": 0.1,
         "move_cost": 1500
@@ -1006,20 +1061,7 @@
       { "flame": false, "type": "cauterize" }
     ],
     "flags": [ "STAB", "BELT_CLIP", "ALLOWS_REMOTE_USE" ],
-    "magazines": [
-      [
-        "battery",
-        [
-          "light_minus_battery_cell",
-          "light_battery_cell",
-          "light_plus_battery_cell",
-          "light_atomic_battery_cell",
-          "light_minus_atomic_battery_cell",
-          "light_minus_disposable_cell",
-          "light_disposable_cell"
-        ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "light_minus_battery_cell", "light_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
   {
@@ -1028,7 +1070,7 @@
     "type": "TOOL",
     "category": "tools_workshop",
     "name": { "str": "alcohol-fueled soldering iron" },
-    "description": "This is a device with a metal tip that can get very hot.  It is necessary for advanced electronics crafting.  A metal tip is hold over the burner to create enough heat to solder.  Not as sophisticated as a regular soldering iron.",
+    "description": "This is a device with a metal tip that can get very hot.  It is necessary for advanced electronics crafting.  A metal tip is held over the burner to create enough heat to solder.  Not as sophisticated as a regular soldering iron.",
     "weight": "1000 g",
     "volume": "600 ml",
     "price": "50 USD",
@@ -1045,7 +1087,7 @@
       {
         "type": "repair_item",
         "item_action_type": "repair_metal",
-        "materials": [ "plastic", "lead", "tin", "zinc" ],
+        "materials": [ "plastic", "lead", "tin", "zinc", "rubber" ],
         "skill": "fabrication",
         "cost_scaling": 0.1,
         "move_cost": 1500
@@ -1062,8 +1104,8 @@
     "description": "This is a stout metal box containing a complete tool kit suitable for most household maintenance and construction activities.",
     "weight": "3522 g",
     "volume": "2500 ml",
-    "price": 12999,
-    "price_postapoc": 3000,
+    "price": "12999 cent",
+    "price_postapoc": "30 USD",
     "to_hit": -2,
     "bashing": 8,
     "material": "steel",
@@ -1089,41 +1131,7 @@
       [ "HV_INSULATION", 1 ],
       [ "BUTCHER", 11 ]
     ],
-    "use_action": [
-      "HAMMER",
-      "CROWBAR",
-      {
-        "type": "salvage",
-        "moves_per_part": 1000,
-        "material_whitelist": [
-          "steel",
-          "hardsteel",
-          "budget_steel",
-          "tin",
-          "silver_small",
-          "gold_small",
-          "copper",
-          "iron",
-          "acidchitin",
-          "alien_resin",
-          "bone",
-          "chitin",
-          "cotton",
-          "faux_fur",
-          "fur",
-          "kevlar",
-          "kevlar_rigid",
-          "leather",
-          "neoprene",
-          "nomex",
-          "nylon",
-          "plastic",
-          "rubber",
-          "wood",
-          "wool"
-        ]
-      }
-    ]
+    "use_action": [ "HAMMER" ]
   },
   {
     "id": "toolbox_workshop",
@@ -1134,8 +1142,8 @@
     "looks_like": "toolbox",
     "weight": "3994 g",
     "volume": "2500 ml",
-    "price": 14099,
-    "price_postapoc": 3250,
+    "price": "14099 cent",
+    "price_postapoc": "3250 cent",
     "to_hit": -2,
     "bashing": 8,
     "material": "steel",
@@ -1164,118 +1172,7 @@
       [ "HV_INSULATION", 1 ],
       [ "VISE", 1 ]
     ],
-    "use_action": [
-      "HAMMER",
-      "CROWBAR",
-      {
-        "type": "salvage",
-        "moves_per_part": 1000,
-        "material_whitelist": [
-          "steel",
-          "hardsteel",
-          "budget_steel",
-          "tin",
-          "silver_small",
-          "gold_small",
-          "copper",
-          "iron",
-          "acidchitin",
-          "alien_resin",
-          "bone",
-          "chitin",
-          "cotton",
-          "faux_fur",
-          "fur",
-          "kevlar",
-          "kevlar_rigid",
-          "leather",
-          "neoprene",
-          "nomex",
-          "nylon",
-          "plastic",
-          "rubber",
-          "wood",
-          "wool"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "toolset_extended",
-    "type": "TOOL",
-    "category": "tools",
-    "name": { "str": "extended toolset" },
-    "description": "Your toolset, protruding from your hands.  It can slice, dice, and make everything nice.",
-    "symbol": "#",
-    "color": "white",
-    "weight": "226 g",
-    "bashing": 3,
-    "cutting": 5,
-    "flags": [ "NO_UNWIELD", "UNBREAKABLE_MELEE", "TRADER_AVOID", "USES_BIONIC_POWER" ],
-    "max_charges": 1000,
-    "//": "Charges will exceed max charges since they're always equal to the player's bionic power, but this has no adverse effects.",
-    "charges_per_use": 1,
-    "use_action": [
-      "HAMMER",
-      "CROWBAR",
-      {
-        "type": "repair_item",
-        "item_action_type": "repair_metal",
-        "materials": [ "kevlar", "plastic", "iron", "steel", "budget_steel", "hardsteel", "aluminum", "copper", "silver", "gold", "glass" ],
-        "skill": "mechanics",
-        "cost_scaling": 0.1,
-        "move_cost": 1000
-      },
-      {
-        "type": "salvage",
-        "moves_per_part": 1000,
-        "material_whitelist": [
-          "steel",
-          "hardsteel",
-          "budget_steel",
-          "tin",
-          "silver_small",
-          "gold_small",
-          "copper",
-          "iron",
-          "acidchitin",
-          "alien_resin",
-          "bone",
-          "chitin",
-          "cotton",
-          "faux_fur",
-          "fur",
-          "kevlar",
-          "kevlar_rigid",
-          "leather",
-          "neoprene",
-          "nomex",
-          "nylon",
-          "plastic",
-          "rubber",
-          "wood",
-          "wool"
-        ]
-      },
-      { "flame": false, "type": "cauterize" }
-    ],
-    "qualities": [
-      [ "HAMMER", 3 ],
-      [ "HAMMER_FINE", 1 ],
-      [ "SAW_W", 1 ],
-      [ "SAW_M", 2 ],
-      [ "SAW_M_FINE", 1 ],
-      [ "WRENCH", 2 ],
-      [ "WRENCH_FINE", 1 ],
-      [ "SCREW", 1 ],
-      [ "SCREW_FINE", 1 ],
-      [ "CUT", 2 ],
-      [ "PRY", 1 ],
-      [ "DRILL", 3 ],
-      [ "BUTCHER", -38 ],
-      [ "FILE", 2 ],
-      [ "REAM", 1 ]
-    ]
+    "use_action": [ "HAMMER" ]
   },
   {
     "id": "welder",
@@ -1285,8 +1182,8 @@
     "description": "This is a battery powered tool for welding metal pieces together using an electric arc.  It is an indispensable tool for construction or repair.",
     "weight": "4200 g",
     "volume": "2500 ml",
-    "price": 9000,
-    "price_postapoc": 750,
+    "price": "90 USD",
+    "price_postapoc": "750 cent",
     "to_hit": -1,
     "bashing": 7,
     "material": "steel",
@@ -1307,6 +1204,7 @@
           "aluminum",
           "copper",
           "bronze",
+          "brass",
           "silver",
           "gold",
           "platinum",
@@ -1317,15 +1215,30 @@
         "tool_quality": 10,
         "cost_scaling": 0.1,
         "move_cost": 500
+      },
+      {
+        "type": "sew_advanced",
+        "materials": [
+          "iron",
+          "steel",
+          "budget_steel",
+          "hardsteel",
+          "aluminum",
+          "copper",
+          "bronze",
+          "brass",
+          "silver",
+          "gold",
+          "platinum",
+          "superalloy",
+          "glass"
+        ],
+        "skill": "fabrication",
+        "clothing_mods": [ "steel_padded", "hard_steel_padded", "alloy_padded", "resized_large", "resized_small" ]
       }
     ],
     "flags": [ "ALLOWS_REMOTE_USE" ],
-    "magazines": [
-      [
-        "battery",
-        [ "medium_battery_cell", "medium_plus_battery_cell", "medium_atomic_battery_cell", "medium_disposable_cell" ]
-      ]
-    ],
+    "magazines": [ [ "battery", [ "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
   {
@@ -1405,7 +1318,7 @@
     "type": "GENERIC",
     "category": "tools_workshop",
     "name": "leather hose",
-    "description": "This is a hose made out of leather.  Watertight and flexiable, it can be used to siphon fuel from a vehicle tank.  However, it's not as elastic a rubber hose.",
+    "description": "This is a hose made out of leather.  Watertight and flexible, it can be used to siphon fuel from a vehicle tank.  However, it's not as elastic as a rubber hose.",
     "weight": "600 g",
     "volume": "500 ml",
     "price": "1 USD",

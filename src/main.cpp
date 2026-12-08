@@ -35,16 +35,17 @@
 #include "language.h"
 #include "loading_ui.h"
 #include "runtime_handlers.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "main_menu.h"
-#include "mapsharing.h"
+#include "utils/mapsharing.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "rng.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "path_display.h"
+#include "get_version.h"
 
 #if defined(PREFIX)
 #   undef PREFIX
@@ -53,20 +54,24 @@
 
 class ui_adaptor;
 
-#if defined(TILES)
-#   define SDL_MAIN_HANDLED
-#   include "sdl_wrappers.h"
-#   if defined(_MSC_VER) && defined(USE_VCPKG)
-#      include <SDL2/SDL_version.h>
-#   else
-#      include <SDL_version.h>
-#   endif
+#if defined(CATA_SDL)
+#   include <SDL3/SDL.h>
+#   include "compute/gpu_platform.h"
+#   include "platform/sdl_video.h"
 #endif
+#if defined(TILES)
+#   if !defined(SDL_MAIN_HANDLED)
+#       define SDL_MAIN_HANDLED
+#   endif
+#   include <SDL3/SDL_main.h>
+#   include "sdl/sdl_wrappers.h"
+#endif
+#include "preload_config.h"
+#include "sdlsound.h"
 
 #if defined(__ANDROID__)
-#include <SDL_filesystem.h>
-#include <SDL_keyboard.h>
-#include <SDL_system.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_system.h>
 #include <android/log.h>
 #include <unistd.h>
 
@@ -181,6 +186,28 @@ struct arg_handler {
     handler_method handler;  //!< The callback to be invoked when this argument is encountered.
 };
 
+#if defined(CATA_SDL)
+auto init_sdl_platform( bool init_audio ) -> bool
+{
+    auto init_flags = SDL_InitFlags{ SDL_INIT_VIDEO };
+#if defined(SDL_SOUND)
+    if( init_audio ) {
+        init_flags |= SDL_INIT_AUDIO;
+    }
+#else
+    ( void )init_audio;
+#endif
+
+    if( !SDL_Init( init_flags ) ) {
+        DebugLog( DL::Error, DC::Main ) << "SDL_Init failed: " << SDL_GetError();
+        return false;
+    }
+
+    atexit( SDL_Quit );
+    return true;
+}
+#endif
+
 void printHelpMessage( const arg_handler *first_pass_arguments, size_t num_first_pass_arguments,
                        const arg_handler *second_pass_arguments, size_t num_second_pass_arguments );
 }  // namespace
@@ -201,7 +228,9 @@ int main( int argc, char *argv[] )
     int seed = time( nullptr );
     bool verifyexit = false;
     bool check_mods = false;
+    auto check_mods_mode = init::check_mods_mode::default_mods;
     std::filesystem::path lua_doc_output_path;
+    std::filesystem::path lua_types_output_path;
     std::string dump;
     dump_mode dmode = dump_mode::TSV;
     std::vector<std::string> opts;
@@ -213,7 +242,7 @@ int main( int argc, char *argv[] )
 
     // On Android first launch, we copy all data files from the APK into the app's writeable folder so std::io stuff works.
     // Use the external storage so it's publicly modifiable data (so users can mess with installed data, save games etc.)
-    std::string external_storage_path( SDL_AndroidGetExternalStoragePath() );
+    std::string external_storage_path( SDL_GetAndroidExternalStoragePath() );
 
     PATH_INFO::init_base_path( external_storage_path );
 #else
@@ -241,7 +270,7 @@ int main( int argc, char *argv[] )
         const char *section_default = nullptr;
         const char *section_map_sharing = "Map sharing";
         const char *section_user_directory = "User directories";
-        const std::array<arg_handler, 14> first_pass_arguments = {{
+        const std::array<arg_handler, 17> first_pass_arguments = {{
                 {
                     "--seed", "<string of letters and or numbers>",
                     "Sets the random number generator's seed value",
@@ -261,13 +290,14 @@ int main( int argc, char *argv[] )
                     "Checks the BN json files",
                     section_default,
                     [&verifyexit]( int, const char ** ) -> int {
+                        test_mode = true;
                         verifyexit = true;
                         return 0;
                     }
                 },
                 {
                     "--check-mods", "[mods…]",
-                    "Checks the json files belonging to BN mods",
+                    "Checks the json files belonging to default or specified BN mods",
                     section_default,
                     [&check_mods, &opts]( int n, const char *params[] ) -> int {
                         check_mods = true;
@@ -276,6 +306,17 @@ int main( int argc, char *argv[] )
                         {
                             opts.emplace_back( params[ i ] );
                         }
+                        return 0;
+                    }
+                },
+                {
+                    "--check-all-mods", nullptr,
+                    "Checks the json files belonging to all non-obsolete BN mods",
+                    section_default,
+                    [&check_mods, &check_mods_mode]( int, const char ** ) -> int {
+                        check_mods = true;
+                        check_mods_mode = init::check_mods_mode::all_mods;
+                        test_mode = true;
                         return 0;
                     }
                 },
@@ -421,7 +462,7 @@ int main( int argc, char *argv[] )
                     }
                 },
                 {
-                    "--lua-doc", "<generated lua docs path>",
+                    "--lua-doc", "<output path>",
                     "Generate Lua docs to given path and exit",
                     section_default,
                     [&]( int num_args, const char **params ) -> int {
@@ -432,6 +473,35 @@ int main( int argc, char *argv[] )
                         test_mode = true;
                         lua_doc_output_path = params[0];
                         return 0;
+                    }
+                },
+                {
+                    "--lua-types", "<output path>",
+                    "Generate Lua types to given path and exit",
+                    section_default,
+                    [&]( int num_args, const char **params ) -> int {
+                        if( num_args < 1 )
+                        {
+                            return -1;
+                        }
+                        test_mode = true;
+                        lua_types_output_path = params[0];
+                        return 0;
+                    }
+                },
+                {
+                    "--gpu-backend", "<driver>",
+                    "Override the SDL_GPU backend driver for diagnostics (vulkan / direct3d12 / metal / software).",
+                    nullptr,
+                    []( int num_args, const char **params ) -> int {
+                        if( num_args < 1 )
+                        {
+                            return -1;
+                        }
+#if defined(CATA_SDL)
+                        preload_config::set_gpu_backend_override( params[0] );
+#endif
+                        return 1;
                     }
                 }
             }
@@ -556,6 +626,9 @@ int main( int argc, char *argv[] )
                 printHelpMessage( first_pass_arguments.data(), num_first_pass_arguments,
                                   second_pass_arguments.data(), num_second_pass_arguments );
                 return 0;
+            } else if( !strcmp( argv[0], "--version" ) ) {
+                cata_printf( "%s\n", getVersionString() );
+                return 0;
             } else if( !strcmp( argv[0], "--paths" ) ) {
                 asked_game_path = true;
                 argc--;
@@ -615,6 +688,8 @@ int main( int argc, char *argv[] )
         }
     }
 
+    preload_config::load();
+
     std::string current_path = std::filesystem::current_path().string();
 
     if( !dir_exist( PATH_INFO::datadir() ) ) {
@@ -655,6 +730,26 @@ int main( int argc, char *argv[] )
         }
     };
 
+#if defined(__ANDROID__)
+    if( !dir_exist( PATH_INFO::user_dir() ) ) {
+        check_dir_good( PATH_INFO::user_dir() );
+        std::string external_storage_path( SDL_GetAndroidExternalStoragePath() );
+        if( dir_exist( external_storage_path + "/config" ) ) {
+            std::filesystem::copy( external_storage_path + "/config", PATH_INFO::user_dir() + "config",
+                                   std::filesystem::copy_options::recursive );
+            std::filesystem::copy( external_storage_path + "/font", PATH_INFO::user_dir() + "font",
+                                   std::filesystem::copy_options::recursive );
+            std::filesystem::copy( external_storage_path + "/gfx", PATH_INFO::user_dir() + "gfx",
+                                   std::filesystem::copy_options::recursive );
+            std::filesystem::copy( external_storage_path + "/save", PATH_INFO::user_dir() + "save",
+                                   std::filesystem::copy_options::recursive );
+            std::filesystem::copy( external_storage_path + "/sound", PATH_INFO::user_dir() + "sound",
+                                   std::filesystem::copy_options::recursive );
+            std::filesystem::copy( external_storage_path + "/templates", PATH_INFO::user_dir() + "templates",
+                                   std::filesystem::copy_options::recursive );
+        }
+    }
+#endif
     check_dir_good( PATH_INFO::user_dir() );
     check_dir_good( PATH_INFO::config_dir() );
     check_dir_good( PATH_INFO::savedir() );
@@ -665,20 +760,17 @@ int main( int argc, char *argv[] )
         exit_handler( -999 );
     }
 
-#if defined(TILES)
-    SDL_version compiled;
-    SDL_VERSION( &compiled );
+#if defined(CATA_SDL)
     DebugLog( DL::Info, DC::Main ) << "SDL version used during compile is "
-                                   << static_cast<int>( compiled.major ) << "."
-                                   << static_cast<int>( compiled.minor ) << "."
-                                   << static_cast<int>( compiled.patch );
+                                   << SDL_MAJOR_VERSION << "."
+                                   << SDL_MINOR_VERSION << "."
+                                   << SDL_MICRO_VERSION;
 
-    SDL_version linked;
-    SDL_GetVersion( &linked );
+    const int linked_ver = SDL_GetVersion();
     DebugLog( DL::Info, DC::Main ) << "SDL version used during linking and in runtime is "
-                                   << static_cast<int>( linked.major ) << "."
-                                   << static_cast<int>( linked.minor ) << "."
-                                   << static_cast<int>( linked.patch );
+                                   << SDL_VERSIONNUM_MAJOR( linked_ver ) << "."
+                                   << SDL_VERSIONNUM_MINOR( linked_ver ) << "."
+                                   << SDL_VERSIONNUM_MICRO( linked_ver );
 #endif
 
 #if !defined(TILES)
@@ -686,6 +778,26 @@ int main( int argc, char *argv[] )
     get_options().load();
     get_options().save();
     set_language(); // Have to set locale before initializing ncurses
+#if defined(CATA_SDL)
+    switch( use_offscreen_video_driver_for_headless_sdl() ) {
+        case offscreen_sdl_hint_result::applied:
+            DebugLog( DL::Info, DC::Main ) << "SDL video driver set to offscreen for headless curses";
+            break;
+        case offscreen_sdl_hint_result::failed:
+            DebugLog( DL::Warn, DC::Main ) << "SDL video driver offscreen hint failed: " << SDL_GetError();
+            break;
+        case offscreen_sdl_hint_result::skipped:
+            break;
+    }
+    if( !init_sdl_platform( !test_mode ) ) {
+        return 1;
+    }
+#endif
+#elif defined(CATA_SDL)
+    if( test_mode && lua_doc_output_path.empty() && lua_types_output_path.empty() &&
+        !init_sdl_platform( false ) ) {
+        return 1;
+    }
 #endif
 
     // in test mode don't initialize curses to avoid escape sequences being inserted into output stream
@@ -701,7 +813,19 @@ int main( int argc, char *argv[] )
             DebugLog( DL::Error, DC::Main ) << "Error while initializing the interface: " << err.what();
             return 1;
         }
+#if defined(SDL_SOUND) && !defined(TILES)
+        init_sound();
+        atexit( shutdown_sound );
+        load_soundset();
+#endif
     }
+
+#if defined(CATA_SDL)
+    if( lua_doc_output_path.empty() && lua_types_output_path.empty() ) {
+        cata_gpu::init();
+        atexit( cata_gpu::shutdown );
+    }
+#endif
 
 #if defined(TILES)
     if( test_mode ) {
@@ -729,7 +853,7 @@ int main( int argc, char *argv[] )
             init_colors();
             loading_ui ui( false );
             const std::vector<mod_id> mods( opts.begin(), opts.end() );
-            if( init::check_mods_for_errors( ui, mods ) ) {
+            if( init::check_mods_for_errors( ui, mods, check_mods_mode ) ) {
                 exit( 0 );
             } else {
                 exit( 1 );
@@ -738,6 +862,34 @@ int main( int argc, char *argv[] )
     } catch( const std::exception &err ) {
         debugmsg( "%s", err.what() );
         exit_handler( -999 );
+    }
+
+    DebugLog( DL::Info, DC::Main ) << "LAPI version: " << cata::get_lapi_version_string();
+    cata::startup_lua_test();
+
+    if( !lua_doc_output_path.empty() || !lua_types_output_path.empty() ) {
+        init_colors();
+        const auto doc_script = std::filesystem::path{PATH_INFO::datadir()} / "raw" / "generate_docs.lua";
+        const auto types_script = std::filesystem::path{PATH_INFO::datadir()} / "raw" /
+                                  "generate_types.lua";
+
+        if( !lua_doc_output_path.empty() ) {
+            const bool doc_result = cata::generate_lua_docs( doc_script, lua_doc_output_path );
+            if( !doc_result ) {
+                cata_printf( "Lua doc: Failed.\n" );
+                return 1;
+            }
+            cata_printf( "Lua doc: Success.\n" );
+        }
+        if( !lua_types_output_path.empty() ) {
+            const bool types_result = cata::generate_lua_docs( types_script, lua_types_output_path );
+            if( !types_result ) {
+                cata_printf( "Lua types: Failed.\n" );
+                return 1;
+            }
+            cata_printf( "Lua types: Success.\n" );
+        }
+        return 0;
     }
 
     // Now we do the actual game.
@@ -753,20 +905,6 @@ int main( int argc, char *argv[] )
     sigIntHandler.sa_flags = 0;
     sigaction( SIGINT, &sigIntHandler, nullptr );
 #endif
-
-    DebugLog( DL::Info, DC::Main ) << "LAPI version: " << cata::get_lapi_version_string();
-    cata::startup_lua_test();
-
-    if( !lua_doc_output_path.empty() ) {
-        init_colors();
-        if( cata::generate_lua_docs( lua_doc_output_path ) ) {
-            cata_printf( "Lua doc: Done!\n" );
-            return 0;
-        } else {
-            cata_printf( "Lua doc: Failed.\n" );
-            return 1;
-        }
-    }
 
     prompt_select_lang_on_startup();
     replay_buffered_debugmsg_prompts();
@@ -822,6 +960,8 @@ void printHelpMessage( const arg_handler *first_pass_arguments,
     cata_printf( R"(Info:
 --help
     print this message and exit
+--version
+    print the version and exit
 --paths
     print the paths used by the game and exit
 

@@ -9,22 +9,26 @@
 #include <array>
 #include <list>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "color.h"
 #include "cursesdef.h"
+#include "utils/detached_ptr.h"
 #include "input.h"
 #include "item_handling_util.h"
 #include "memory_fast.h"
 #include "pimpl.h"
 #include "units.h"
+#include "pickup_token.h"
+#include "type_id.h"
 
 class Character;
+class player;
 class item;
 class item_category;
-class player;
 class string_input_popup;
 struct tripoint;
 class ui_adaptor;
@@ -45,13 +49,25 @@ enum class scroll_direction : int {
 struct navigation_mode_data;
 struct inventory_input;
 
+/// Display-only key hint. Doesn't participate in inventory-letter lookup.
+struct inventory_invlet_hint {
+    int invlet;
+    nc_color color;
+};
+
 class inventory_entry
 {
     public:
         std::vector<item *> locations;
 
         size_t chosen_count = 0;
+        /// Additional items selected by the automatic drop preview.
+        size_t automatic_drop_count = 0;
+        /// Position of this stack in the predicted drop sequence.
+        std::optional<size_t> drop_order;
         int custom_invlet = INT_MIN;
+        /// Drawn when the entry has no letter of its own.
+        std::optional<inventory_invlet_hint> invlet_hint;
         std::string cached_name;
 
         inventory_entry() = default;
@@ -213,6 +229,16 @@ class inventory_selector_preset
 
 const inventory_selector_preset default_preset;
 
+class pickup_inventory_preset : public inventory_selector_preset
+{
+    public:
+        pickup_inventory_preset( const player &p ) : p( p ) {}
+        std::string get_denial( const item *loc ) const override;
+
+    private:
+        const player &p;
+};
+
 class inventory_column
 {
     public:
@@ -265,7 +291,9 @@ class inventory_column
         std::vector<inventory_entry *> get_all_selected() const;
         std::vector<inventory_entry *> get_entries(
             const std::function<bool( const inventory_entry &entry )> &filter_func ) const;
-
+        std::vector<inventory_entry *> get_all_entries(
+            const std::function<bool( const inventory_entry &entry )> &filter_func ) const;
+        std::vector<inventory_entry *> get_all_entries() const;
         inventory_entry *find_by_invlet( int invlet ) const;
 
         void draw( const catacurses::window &win, point pos ) const;
@@ -277,6 +305,7 @@ class inventory_column
 
         /** Selects the specified location. */
         bool select( const item *loc );
+        auto select_position_if_item_type( size_t new_index, const itype_id &type ) -> bool;
 
         /**
          * Change the selection.
@@ -330,6 +359,10 @@ class inventory_column
 
         void set_filter( const std::string &filter );
 
+        std::vector<inventory_entry> entries;
+        std::vector<inventory_entry> entries_hidden;
+        bool paging_is_valid = false;
+
     protected:
         struct entry_cell_cache_t {
             bool assigned = false;
@@ -367,14 +400,11 @@ class inventory_column
         entry_cell_cache_t make_entry_cell_cache( const inventory_entry &entry ) const;
         const entry_cell_cache_t &get_entry_cell_cache( size_t index ) const;
 
+        void refresh_entry_cell_caches();
         const inventory_selector_preset &preset;
-
-        std::vector<inventory_entry> entries;
-        std::vector<inventory_entry> entries_unfiltered;
         navigation_mode mode = navigation_mode::ITEM;
         bool active = false;
         bool multiselect = false;
-        bool paging_is_valid = false;
         bool visibility = true;
 
         size_t selected_index = 0;
@@ -439,9 +469,10 @@ class inventory_selector
         virtual ~inventory_selector();
         /** These functions add items from map / vehicles. */
         void add_character_items( Character &character );
-        void add_map_items( const tripoint &target );
-        void add_vehicle_items( const tripoint &target );
+        void add_map_items( const tripoint_bub_ms &target );
+        void add_vehicle_items( const tripoint_bub_ms &target );
         void add_nearby_items( int radius = 1 );
+        void add_fake_items( Character &character );
         /** Remove all items */
         void clear_items();
         /** Assigns a title that will be shown on top of the menu. */
@@ -466,11 +497,21 @@ class inventory_selector
         /** Get last filter string set by set_filter or entered by player */
         std::string get_filter() const;
 
+        /** Actions you can take from inventory menus */
+        bool wield( inventory_entry &entry );
+        bool wear( inventory_entry &entry );
+
         // An array of cells for the stat lines. Example: ["Weight (kg)", "10", "/", "20"].
         using stat = std::array<std::string, 4>;
         using stats = std::array<stat, 2>;
 
         bool keep_open = false;
+
+        void add_item( inventory_column &target_column,
+                       item *location,
+                       const item_category *custom_category = nullptr );
+
+        void remove_item( item *location );
 
     protected:
         player &u;
@@ -482,15 +523,12 @@ class inventory_selector
         input_context ctxt;
 
         const item_category *naturalize_category( const item_category &category,
-                const tripoint &pos );
+                const tripoint_bub_ms &pos );
 
         void add_entry( inventory_column &target_column,
                         std::vector<item *> &&locations,
                         const item_category *custom_category = nullptr );
 
-        void add_item( inventory_column &target_column,
-                       item *location,
-                       const item_category *custom_category = nullptr );
 
         void add_items( inventory_column &target_column,
                         const std::function<item*( item * )> &locator,
@@ -513,6 +551,9 @@ class inventory_selector
 
         /** Tackles screen overflow */
         virtual void rearrange_columns( size_t client_width );
+
+        /// Refreshes display-only key hints after layout or wield/wear actions.
+        virtual auto assign_invlet_hints() -> void {}
 
         static stats get_weight_and_volume_stats(
             units::mass weight_carried, units::mass weight_capacity,
@@ -559,6 +600,11 @@ class inventory_selector
          * @return true on success.
          */
         bool select( const item *loc );
+        auto select_item_type( const itype_id &type ) -> bool;
+        auto select_item_type( const itype_id &type, size_t preferred_column ) -> bool;
+        auto select_position_if_item_type( std::pair<size_t, size_t> position,
+                                           const itype_id &type ) -> bool;
+        auto restore_selection( std::pair<size_t, size_t> position, const itype_id &type ) -> bool;
 
         const inventory_entry &get_selected() {
             return get_active_column().get_selected();
@@ -584,6 +630,9 @@ class inventory_selector
 
         void set_active_column( size_t index );
 
+        inventory_column own_gear_column;    // Column for own gear (weapon, armor) items
+        inventory_column own_inv_column;     // Column for own inventory items
+        inventory_column map_column;         // Column for map and vehicle items
     protected:
         size_t get_columns_width( const std::vector<inventory_column *> &columns ) const;
         /** @return Percentage of the window occupied by columns */
@@ -613,13 +662,12 @@ class inventory_selector
         void toggle_navigation_mode();
 
         const navigation_mode_data &get_navigation_data( navigation_mode m ) const;
+        std::unique_ptr<string_input_popup> spopup;
+        weak_ptr_fast<ui_adaptor> ui;
 
     private:
         catacurses::window w_inv;
 
-        weak_ptr_fast<ui_adaptor> ui;
-
-        std::unique_ptr<string_input_popup> spopup;
 
         std::vector<inventory_column *> columns;
 
@@ -628,10 +676,6 @@ class inventory_selector
         size_t active_column_index;
         std::list<item_category> categories;
         navigation_mode mode;
-
-        inventory_column own_inv_column;     // Column for own inventory items
-        inventory_column own_gear_column;    // Column for own gear (weapon, armor) items
-        inventory_column map_column;         // Column for map and vehicle items
 
         const int border = 1;                // Width of the window border
         std::string filter;
@@ -656,6 +700,15 @@ class inventory_pick_selector : public inventory_selector
             inventory_selector( p, preset ) {}
 
         item *execute();
+
+    protected:
+        virtual auto handle_action( const std::string &/*action*/ ) -> bool {
+            return false;
+        }
+
+        /// Receives a key that matched no selectable letter and no picker action.
+        /// @return The item to pick, or nullptr to treat the key as before.
+        virtual auto pick_by_unbound_key( int /*key*/ ) -> item * { return nullptr; } // *NOPAD*
 };
 
 class inventory_multiselector : public inventory_selector
@@ -665,8 +718,9 @@ class inventory_multiselector : public inventory_selector
                                  const std::string &selection_column_title = "" );
     protected:
         void rearrange_columns( size_t client_width ) override;
-
-    private:
+        size_t query_count( size_t count );
+        void set_chosen_count( inventory_entry &entry, size_t count );
+        std::vector<inventory_entry *> get_selection_column_items() const;
         std::unique_ptr<inventory_column> selection_col;
 };
 
@@ -712,13 +766,34 @@ class inventory_drop_selector : public inventory_multiselector
         drop_locations execute();
 
     protected:
+        /**
+         * Opens prompt that asks for number of items to select
+         *
+         * @param count Number that the prompt starts out with
+         * @return size_t Number the prompt returns
+         */
         stats get_raw_stats() const override;
         /** Toggle item dropping */
         void set_chosen_count( inventory_entry &entry, size_t count );
         void process_selected( int &count, const std::vector<inventory_entry *> &selected );
+        auto update_drop_preview() -> void;
+        auto get_drop_preview() const -> const drop_locations & { return predicted_drops; } // *NOPAD*
 
     private:
         excluded_stacks dropping;
+        excluded_stacks predicted_counts;
+        drop_locations predicted_drops;
+        bool preview_dirty = true;
+};
+
+
+class inventory_pickup_selector : public inventory_multiselector
+{
+    public:
+        inventory_pickup_selector( player &p, const inventory_selector_preset &preset = default_preset );
+        std::vector<pickup::pick_drop_selection> execute();
+    protected:
+        stats get_raw_stats() const override;
 };
 
 

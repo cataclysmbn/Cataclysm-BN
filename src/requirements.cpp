@@ -19,7 +19,7 @@
 #include "crafting.h"
 #include "debug.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_factory.h"
@@ -28,13 +28,15 @@
 #include "locations.h"
 #include "make_static.h"
 #include "output.h"
-#include "player.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "character.h"
+#include "math/point.h"
+#include "salvage.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "visitable.h"
+#include "type_id_implement.h"
 
 static const itype_id itype_char_forge( "char_forge" );
 static const itype_id itype_crucible( "crucible" );
@@ -76,22 +78,16 @@ const requirement_data &string_id<requirement_data>::obj() const
 
 namespace
 {
-generic_factory<quality> quality_factory( "tool quality" );
+generic_factory<quality> quality_factory( "Qualities", "tool_quality" );
 } // namespace
 
-void quality::reset()
-{
-    quality_factory.reset();
-}
-
-void quality::load_static( const JsonObject &jo, const std::string &src )
-{
-    quality_factory.load( jo, src );
-}
-
+IMPLEMENT_STRING_AND_INT_IDS( quality, quality_factory );
 void quality::load( const JsonObject &jo, const std::string & )
 {
     mandatory( jo, was_loaded, "name", name );
+    optional( jo, was_loaded, "crafting_speed_bonus_per_level", crafting_speed_bonus_per_level,
+              0.0f );
+    optional( jo, was_loaded, "crafting_speed_level_offset", crafting_speed_level_offset, 0 );
 
     for( JsonArray levels : jo.get_array( "usages" ) ) {
         const int level = levels.get_int( 0 );
@@ -99,20 +95,15 @@ void quality::load( const JsonObject &jo, const std::string & )
             usages.emplace_back( level, line );
         }
     }
-}
 
-/** @relates string_id */
-template<>
-const quality &string_id<quality>::obj() const
-{
-    return quality_factory.obj( *this );
-}
+    assign( jo, "salvagable_materials", salvagable_materials );
+    for( auto &material : salvagable_materials ) {
+        if( !material.is_valid() ) {
+            jo.throw_error( string_format( "Invalid material %s", material ) );
+        }
+    }
 
-/** @relates string_id */
-template<>
-bool string_id<quality>::is_valid() const
-{
-    return quality_factory.is_valid( *this );
+    salvage::populate_salvage_materials( *this );
 }
 
 std::string quality_requirement::to_string( const int, const int ) const
@@ -1191,7 +1182,7 @@ requirement_data requirement_data::continue_requirements( const std::vector<item
             comp.count -= qty;
             craft_components.remove_items_with( [&comp, &qty]( detached_ptr<item> &&e ) {
                 std::vector<detached_ptr<item>> used;
-                e = item::use_charges( std::move( e ), comp.type, qty, used, tripoint_zero );
+                e = item::use_charges( std::move( e ), comp.type, qty, used, tripoint_bub_ms::zero() );
                 return qty > 0 ? VisitResponse::SKIP : VisitResponse::ABORT;
             } );
         } else {
@@ -1548,14 +1539,14 @@ std::vector<const requirement_data *> deduped_requirement_data::feasible_alterna
 }
 
 const requirement_data *deduped_requirement_data::select_alternative(
-    player &crafter, const std::function<bool( const item & )> &filter, int batch,
+    Character &crafter, const std::function<bool( const item & )> &filter, int batch,
     cost_adjustment flags ) const
 {
     return select_alternative( crafter, crafter.crafting_inventory(), filter, batch, flags );
 }
 
 const requirement_data *deduped_requirement_data::select_alternative(
-    player &crafter, const inventory &inv, const std::function<bool( const item & )> &filter,
+    Character &crafter, const inventory &inv, const std::function<bool( const item & )> &filter,
     int batch, cost_adjustment flags ) const
 {
     const std::vector<const requirement_data *> all_reqs =

@@ -16,6 +16,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 0.5, "armor_multiplier": 2 },
     "dispersion": 250,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 2
   },
@@ -36,6 +37,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 0.75, "armor_multiplier": 1.5 },
     "dispersion": 180,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 6
   },
@@ -56,6 +58,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 0.5 },
     "dispersion": 210,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 10,
     "effects": [ "NOGIB" ]
@@ -78,6 +81,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 0.75 },
     "dispersion": 180,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "show_stats": true,
     "dont_recover_one_in": 8
@@ -98,6 +102,7 @@
     "ammo_type": "bolt",
     "dispersion": 110,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 25
   },
@@ -118,6 +123,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 0.8, "armor_penetration": 10, "armor_multiplier": 0.75 },
     "dispersion": 100,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 30
   },
@@ -138,6 +144,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 0.5 },
     "dispersion": 130,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 35,
     "effects": [ "NOGIB" ]
@@ -161,6 +168,7 @@
     "effects": [ "POISON" ],
     "dispersion": 150,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "show_stats": true,
     "dont_recover_one_in": 25
@@ -170,7 +178,7 @@
     "id": "bolt_triffid",
     "copy-from": "bolt_stinger",
     "name": { "str": "triffid bolt" },
-    "description": "A simple fletched wooden crossbow bolt with a tip carved from an alien plants stinger.  It paralyzes enemies it hits and stands a decent chance of remaining intact once fired.",
+    "description": "A simple fletched wooden crossbow bolt with a tip carved from an alien plant's stinger.  It paralyzes enemies it hits and stands a decent chance of remaining intact once fired.",
     "material": [ "wood" ],
     "effects": [ "PARALYZEPOISON" ]
   },
@@ -193,6 +201,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 1.15 },
     "dispersion": 150,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "show_stats": true,
     "dont_recover_one_in": 20
@@ -214,6 +223,7 @@
     "damage": { "damage_type": "stab", "damage_multiplier": 1, "armor_multiplier": 1.5 },
     "dispersion": 100,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "show_stats": true,
     "dont_recover_one_in": 20
@@ -235,6 +245,7 @@
     "range": 2,
     "dispersion": 70,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 35
   },
@@ -257,6 +268,7 @@
     "range": 2,
     "dispersion": 65,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 40
   },
@@ -279,6 +291,7 @@
     "range": 2,
     "dispersion": 70,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "dont_recover_one_in": 45,
     "effects": [ "NOGIB" ]
@@ -302,6 +315,7 @@
     "range": 4,
     "dispersion": 60,
     "loudness": 0,
+    "speed": 100,
     "count": 10,
     "stack_size": 10,
     "dont_recover_one_in": 30
@@ -325,6 +339,7 @@
     "range": 8,
     "dispersion": 135,
     "loudness": 0,
+    "speed": 100,
     "stack_size": 10,
     "effects": [ "COOKOFF", "EXPLOSIVE_SMALL" ]
   },
@@ -346,7 +361,7 @@
     "dispersion": 55,
     "durability": 6,
     "reload": 400,
-    "loudness": 3,
+    "loudness": 45,
     "valid_mod_locations": [
       [ "accessories", 4 ],
       [ "grip", 1 ],
@@ -357,6 +372,27 @@
       [ "stock", 1 ],
       [ "underbarrel", 1 ]
     ]
+  },
+  {
+    "id": "crossbow_makeshift",
+    "copy-from": "xbow_base",
+    "type": "GUN",
+    "name": { "str": "makeshift crossbow" },
+    "description": "A simple, handmade crossbow of the Skane style, with a wooden peg that is pushed up from underneath to loose the bowstring.  Not as powerful as other crossbow designs, but it is easier to draw the bow back.  Bolts fired from this weapon have a good chance of remaining intact for re-use.",
+    "weight": "2185 g",
+    "volume": "1 L",
+    "price": "15 USD",
+    "price_postapoc": "10 USD",
+    "bashing": 7,
+    "material": [ "wood" ],
+    "looks_like": "crossbow",
+    "range": 6,
+    "loudness": 50,
+    "ranged_damage": { "damage_type": "stab", "amount": 30 },
+    "dispersion": 500,
+    "durability": 5,
+    "reload": 300,
+    "valid_mod_locations": [ [ "underbarrel", 1 ], [ "sights", 1 ], [ "accessories", 2 ] ]
   },
   {
     "id": "hand_crossbow",
@@ -370,7 +406,7 @@
     "weight": "900 g",
     "volume": "500 ml",
     "bashing": 4,
-    "loudness": 2,
+    "loudness": 40,
     "ranged_damage": { "damage_type": "stab", "amount": 40 }
   },
   {
@@ -378,7 +414,7 @@
     "//": "Tileset whitelist for crossbows",
     "copy-from": "xbow_base",
     "type": "GUN",
-    "reload_noise_volume": 5,
+    "reload_noise_volume": "33 dB",
     "name": { "str": "crossbow" },
     "description": "A slow-loading hand weapon that launches bolts.  Stronger people can reload it much faster.  Bolts fired from this weapon have a good chance of remaining intact for re-use.",
     "price": "60 USD",
@@ -388,7 +424,7 @@
     "volume": "1500 ml",
     "bashing": 11,
     "to_hit": 1,
-    "loudness": 10,
+    "loudness": 55,
     "ranged_damage": { "damage_type": "stab", "amount": 45 },
     "range": 22,
     "dispersion": 375,
@@ -401,7 +437,7 @@
     "copy-from": "xbow_base",
     "type": "GUN",
     "name": { "str": "composite crossbow" },
-    "reload_noise_volume": 4,
+    "reload_noise_volume": "32 dB",
     "description": "A slightly larger, more powerful crossbow utilizing composite material limbs and somewhat more modern design practices.",
     "price": "890 USD",
     "price_postapoc": "40 USD",
@@ -412,7 +448,7 @@
     "to_hit": 1,
     "ranged_damage": { "damage_type": "stab", "amount": 55 },
     "range": 32,
-    "loudness": 8,
+    "loudness": 50,
     "dispersion": 350,
     "durability": 6,
     "reload": 1200
@@ -422,7 +458,7 @@
     "copy-from": "xbow_base",
     "type": "GUN",
     "name": { "str": "compound crossbow" },
-    "reload_noise_volume": 4,
+    "reload_noise_volume": "32 dB",
     "description": "A high-power crossbow with shaped cams and extra cables for high-power shots.  Takes less time to reload due to a modern string-pulling system.",
     "price": "2 kUSD",
     "material": [ "steel", "plastic" ],
@@ -433,7 +469,7 @@
     "to_hit": 1,
     "ranged_damage": { "damage_type": "stab", "amount": 60 },
     "range": 32,
-    "loudness": 12,
+    "loudness": 60,
     "dispersion": 325,
     "durability": 6,
     "reload": 1000,
@@ -463,7 +499,7 @@
     "to_hit": -1,
     "ranged_damage": { "damage_type": "stab", "amount": 75 },
     "range": 44,
-    "loudness": 15,
+    "loudness": 65,
     "dispersion": 300,
     "recoil": 30,
     "durability": 6,
@@ -487,7 +523,7 @@
     "to_hit": -1,
     "ranged_damage": { "damage_type": "stab", "amount": 40 },
     "range": 15,
-    "loudness": 5,
+    "loudness": 45,
     "dispersion": 500,
     "recoil": 30,
     "durability": 6,
@@ -513,5 +549,81 @@
       [ "dampening", 1 ]
     ],
     "proportional": { "weight": 0.7, "price": 2, "price_postapoc": 2 }
+  },
+  {
+    "type": "AMMO",
+    "id": "ammo_ballista_wood",
+    "symbol": "=",
+    "color": "brown",
+    "looks_like": "javelin",
+    "name": { "str": "wooden ballista bolt" },
+    "description": "A thick wooden projectile sharpened at one end, not much longer than an arrow but much heavier.   Stands a low chance of remaining intact once fired.",
+    "material": "wood",
+    "ammo_type": "bolt_heavy",
+    "weight": "500 g",
+    "volume": "750 ml",
+    "bashing": 5,
+    "damage": { "damage_type": "stab", "amount": 10, "armor_penetration": 5, "armor_multiplier": 2 },
+    "range": 10,
+    "dispersion": 300,
+    "to_hit": -2,
+    "dont_recover_one_in": 10,
+    "effects": [ "NEVER_MISFIRES", "NON_FOULING" ]
+  },
+  {
+    "type": "AMMO",
+    "id": "ammo_ballista_iron",
+    "copy-from": "ammo_ballista_wood",
+    "color": "light_gray",
+    "looks_like": "javelin_iron",
+    "name": { "str": "iron ballista bolt" },
+    "description": "A thick wooden projectile not much longer than an arrow, tipped with a heavy iron point.   Stands a decent chance of remaining intact once fired.",
+    "material": [ "wood", "iron" ],
+    "weight": "750 g",
+    "bashing": 8,
+    "dispersion": 250,
+    "damage": { "damage_type": "stab", "amount": 20, "armor_penetration": 10 },
+    "range": 15,
+    "dont_recover_one_in": 25
+  },
+  {
+    "type": "AMMO",
+    "id": "ammo_ballista_copper",
+    "copy-from": "ammo_ballista_iron",
+    "color": "light_red",
+    "name": { "str": "copper ballista bolt" },
+    "description": "A thick wooden projectile not much longer than an arrow, tipped with a heavy copper point.   Stands a somewhat low chance of remaining intact once fired.",
+    "material": [ "wood", "copper" ],
+    "weight": "800 g",
+    "bashing": 9,
+    "damage": { "damage_type": "stab", "amount": 15, "armor_penetration": 8 },
+    "dont_recover_one_in": 20
+  },
+  {
+    "id": "launcher_ballista",
+    "copy-from": "launcher_base",
+    "weapon_category": [ "M_XBOWS", "ELASTIC" ],
+    "type": "GUN",
+    "name": { "str": "ballista" },
+    "description": "A massive weapon resembling a crossbow, powered by two torsion springs made from tightly-wound rope and drawn using a winch.  Relatively light as far as siege weapons go, it's far too heavy to fire without adequate support and slow to reload.  Even so, it can send stones or specially-designed bolts downrange with devastating force.",
+    "price": "350 USD",
+    "price_postapoc": "50 USD",
+    "material": [ "iron", "wood" ],
+    "weight": "20 kg",
+    "volume": "10 L",
+    "bashing": 25,
+    "to_hit": -2,
+    "ranged_damage": { "damage_type": "stab", "amount": 80 },
+    "looks_like": "huge_crossbow",
+    "range": 45,
+    "loudness": 70,
+    "dispersion": 250,
+    "recoil": 50,
+    "durability": 5,
+    "ammo": [ "bolt_heavy", "rock" ],
+    "clip_size": 1,
+    "reload": 7000,
+    "valid_mod_locations": [  ],
+    "flags": [ "PRIMITIVE_RANGED_WEAPON", "FIRE_TWOHAND", "MOUNTED_GUN", "NEVER_JAMS", "STR_RELOAD" ]
   }
 ]

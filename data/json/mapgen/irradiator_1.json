@@ -19,7 +19,7 @@
     "items": [
       { "item": "iodine", "prob": 50 },
       { "item": "prussian_blue", "prob": 75 },
-      { "item": "1st_aid", "prob": 50 },
+      { "distribution": [ { "item": "1st_aid", "prob": 80 }, { "item": "1st_aid_deluxe", "prob": 20 } ], "prob": 50 },
       { "item": "gloves_medical", "prob": 20 },
       { "item": "rag_bloody", "prob": 30 },
       { "group": "drugs_emergency", "prob": 30 },
@@ -61,7 +61,9 @@
     "id": "packaging",
     "subtype": "collection",
     "items": [
-      { "item": "bag_plastic", "prob": 90 },
+      { "item": "bag_plastic", "prob": 60 },
+      { "item": "bag_zipper_small", "prob": 30 },
+      { "item": "bag_zipper", "prob": 15 },
       { "item": "bubblewrap", "prob": 60 },
       { "item": "bag_canvas", "prob": 50 },
       { "item": "bag_canvas_small", "prob": 50 },
@@ -287,7 +289,6 @@
       [ "irradiator_1_6_roof", "irradiator_1_5_roof", "irradiator_1_4_roof" ],
       [ "irradiator_1_9_roof", "irradiator_1_8_roof", "irradiator_1_7_roof" ]
     ],
-    "weight": 250,
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [
@@ -311,7 +312,7 @@
         "    -..............................................................-    ",
         "    -..............................................................-    ",
         "    -..............................................................-    ",
-        "    -.....}........................................................-    ",
+        "    -.....>........................................................-    ",
         "    -..............................................................-    ",
         "    -..............................................................-    ",
         "    -..............................................................-    ",
@@ -340,8 +341,8 @@
         "    -..................................................RR..........-    ",
         "    -..................................................RR..........-    ",
         "    -..............................................................-    ",
-        "    -...CC.......SSSSS.SSSSS.SSSSS.SSSSS...........D........D......-    ",
-        "    -...CC.......SSSSS.SSSSS.SSSSS.SSSSS...........................-    ",
+        "    -...::.......MMMMM.MMMMM.MMMMM.MMMMM...........D........D......-    ",
+        "    -...::.......MMMMM.MMMMM.MMMMM.MMMMM...........................-    ",
         "    5..............................................................5    ",
         "    ----------------------------------------------------------------    ",
         "                                                                        ",
@@ -364,27 +365,16 @@
         "                                                                        ",
         "                                                                        "
       ],
-      "terrain": {
-        ".": "t_flat_roof",
-        " ": "t_open_air",
-        "-": "t_gutter_south",
-        "5": "t_gutter_drop",
-        "}": "t_ladder_down",
-        "R": "t_radio_tower"
-      },
-      "furniture": {
-        "&": "f_roof_turbine_vent",
-        "S": "f_solar_unit",
-        "D": "f_satellite",
-        "A": "f_air_conditioner",
-        "C": "f_cellphone_booster"
-      },
+      "palettes": [ "roof_palette" ],
+      "terrain": { ">": "t_ladder_down", "R": "t_radio_tower" },
+      "furniture": { "D": "f_satellite" },
       "place_nested": [
         {
           "chunks": [
             [ "null", 5 ],
             [ "roof_4x4_survivor", 15 ],
             [ "roof_16x16_help", 25 ],
+            [ "roof_12x12_aircraft", 5 ],
             [ "roof_4x4_holdout", 5 ],
             [ "roof_6x6_utility", 45 ],
             [ "roof_5x5_coop", 5 ]

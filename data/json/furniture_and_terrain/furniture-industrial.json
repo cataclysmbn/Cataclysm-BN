@@ -88,13 +88,15 @@
     "type": "furniture",
     "id": "f_robotic_arm",
     "name": "robotic arm",
-    "description": "Automation!  Science!  Industry!  Make a better horse!  This robot arm promises to do it all.  Except it's currently unpowered.  You could remove the casing and retrieve the electronics through disassembly.",
+    "description": "Automation!  Science!  Industry!  Make a better horse!  This robot arm promises to do it all.  Except it's currently unpowered.  You could remove the casing and retrieve the electronics through disassembly, or if you get power running it could help practice the Fabrication skill.",
     "symbol": "&",
     "bgcolor": "yellow",
     "move_cost_mod": 3,
     "coverage": 30,
     "required_str": 18,
     "flags": [ "TRANSPARENT", "MOUNTABLE" ],
+    "crafting_pseudo_item": "fake_training_fabrication",
+    "examine_action": "use_furn_fake_item",
     "deconstruct": {
       "items": [
         { "item": "processor", "prob": 75 },
@@ -167,7 +169,7 @@
     "type": "furniture",
     "id": "f_control_station",
     "name": "control station",
-    "description": "Assorted electronic interfaces and screens.  You could scavenge it for parts.",
+    "description": "Assorted electronic interfaces and screens.  You could scavenge it for parts, or get power going and use it to practice Electronics.",
     "symbol": "$",
     "color": "yellow",
     "looks_like": "t_machinery_electronic",
@@ -175,6 +177,8 @@
     "coverage": 55,
     "required_str": -1,
     "flags": [ "TRANSPARENT", "BASHABLE", "FLAMMABLE", "PLACE_ITEM" ],
+    "crafting_pseudo_item": "fake_training_electronics_high",
+    "examine_action": "use_furn_fake_item",
     "deconstruct": {
       "items": [
         { "item": "wire", "count": [ 1, 3 ] },
@@ -221,13 +225,15 @@
     "id": "f_electrical_conduit",
     "name": "electrical conduit",
     "looks_like": "f_cable_connector",
-    "description": "A thick bundle of electrical wiring protected by a metal conduit.",
+    "description": "A thick bundle of electrical wiring protected by a metal conduit.  Could be useful for practicing your Electronics skill.",
     "symbol": "|",
     "color": "light_gray",
     "move_cost_mod": 1,
     "coverage": 30,
     "required_str": -1,
     "flags": [ "TRANSPARENT", "NOCOLLIDE", "ADV_DECONSTRUCT" ],
+    "crafting_pseudo_item": "fake_training_electronics_high",
+    "examine_action": "use_furn_fake_item",
     "deconstruct": {
       "items": [
         { "item": "scrap", "count": [ 1, 4 ] },
@@ -256,13 +262,15 @@
     "id": "f_capacitor",
     "name": "capacitor bank",
     "looks_like": "f_machinery_electronic",
-    "description": "A bank of heavy metal cylinders connected by large wires.",
+    "description": "A bank of heavy metal cylinders connected by large wires.  Could be useful for practicing your Electronics skill.",
     "symbol": "=",
     "color": "light_blue",
     "move_cost_mod": 4,
     "coverage": 40,
     "required_str": -1,
     "flags": [ "TRANSPARENT", "MOUNTABLE", "ADV_DECONSTRUCT" ],
+    "crafting_pseudo_item": "fake_training_electronics_high",
+    "examine_action": "use_furn_fake_item",
     "deconstruct": {
       "items": [
         { "item": "scrap", "count": [ 1, 4 ] },
@@ -336,8 +344,167 @@
       "//": "Variable reduction, destroy_threshold equal to str_min instead of str_max due to delicate electronics",
       "ranged": { "reduction": [ 16, 32 ], "destroy_threshold": 32, "block_unaimed_chance": "50%" }
     },
-    "//": "Matches the power output across 5 minutes that the capacitors and conduits provided on first implementation",
+    "//": "603 W per m/s of local wind speed: three times xl_wind_turbine, as xl_wind_turbine is three times wind_turbine.",
+    "active": [ "wind", { "power": 603 } ]
+  },
+  {
+    "type": "furniture",
+    "id": "f_water_wheel_turbine",
+    "name": "hydroelectric turbine assembly",
+    "description": "A huge turbine meant for generating power from flowing water.  What's left of it is a far cry from the megawatts of power it used to output, but it could still be hooked up to provide power to a nearby base.  Alternatively, it could be salvaged for parts that could be used for power generation elsewhere.",
+    "symbol": "&",
+    "color": "light_gray",
+    "looks_like": "t_generator_broken",
+    "move_cost_mod": 4,
+    "coverage": 55,
+    "required_str": -1,
+    "//": "Double that of the regular large turbine when kept intact",
     "//2": "Please keep steady_consumer to 300 s or more to avoid lag.",
-    "active": [ "steady_consumer", { "power": -49, "consume_every": "300 s" } ]
+    "active": [ "steady_consumer", { "power": -324, "consume_every": "300 s" } ],
+    "deconstruct": {
+      "items": [
+        { "item": "frame", "prob": 80 },
+        { "item": "chain", "count": [ 1, 2 ] },
+        { "item": "pipe", "count": [ 1, 2 ] },
+        { "item": "sheet_metal", "count": [ 1, 3 ] },
+        { "item": "steel_lump", "count": [ 1, 3 ] },
+        { "item": "steel_chunk", "count": [ 3, 6 ] },
+        { "item": "xl_water_wheel", "count": 1 }
+      ]
+    },
+    "bash": {
+      "str_min": 32,
+      "str_max": 80,
+      "sound": "crash!",
+      "sound_fail": "clang!",
+      "items": [
+        { "item": "sheet_metal", "prob": 75 },
+        { "item": "sheet_metal_small", "count": [ 10, 20 ] },
+        { "item": "steel_lump", "count": [ 4, 8 ] },
+        { "item": "steel_chunk", "count": [ 5, 10 ] },
+        { "item": "scrap", "count": [ 6, 12 ] },
+        { "item": "solder_wire", "charges": [ 10, 20 ] },
+        { "item": "cable", "charges": [ 10, 15 ] },
+        { "item": "pipe", "count": [ 0, 3 ] }
+      ],
+      "//": "Variable reduction, destroy_threshold equal to str_min instead of str_max due to delicate electronics",
+      "ranged": { "reduction": [ 16, 32 ], "destroy_threshold": 32, "block_unaimed_chance": "50%" }
+    }
+  },
+  {
+    "type": "furniture",
+    "id": "f_supercomputer",
+    "name": "supercomputer",
+    "description": "This massive array of panels and screens used to be the focal point of what was slated to be the bleeding-edge in quantum computing.  A few display screens still flit through an endless loop of error messages, but whatever its original purpose was has long since been completely scrambled by the Cataclysm.  With more power you could connect to what's left of old server data to train Computer skill, otherwise it's only good for very valuable scrap.",
+    "symbol": "$",
+    "color": "light_blue",
+    "looks_like": "t_nanofab",
+    "move_cost_mod": -1,
+    "coverage": 80,
+    "required_str": -1,
+    "flags": [ "ADV_DECONSTRUCT", "TRANSPARENT", "BASHABLE" ],
+    "crafting_pseudo_item": "fake_training_server",
+    "examine_action": "use_furn_fake_item",
+    "deconstruct": {
+      "items": [
+        { "item": "portal", "count": 1 },
+        { "item": "ai_module_advanced", "count": [ 1, 2 ] },
+        { "item": "memory_module", "count": [ 2, 4 ] },
+        { "item": "alloy_sheet", "count": [ 5, 10 ] },
+        { "item": "nanomaterial", "charges": [ 25, 100 ] },
+        { "item": "wire", "count": [ 1, 3 ] },
+        { "item": "pipe", "count": [ 1, 2 ] },
+        { "item": "steel_chunk", "count": [ 1, 4 ] },
+        { "item": "processor", "count": 1 },
+        { "item": "RAM", "count": [ 1, 4 ] },
+        { "item": "cable", "charges": [ 1, 4 ] },
+        { "item": "small_lcd_screen", "count": 1 },
+        { "item": "e_scrap", "count": [ 5, 10 ] },
+        { "item": "circuit", "count": [ 3, 8 ] },
+        { "item": "power_supply", "count": [ 1, 3 ] },
+        { "item": "amplifier", "count": [ 1, 3 ] },
+        { "item": "plastic_chunk", "count": [ 2, 8 ] },
+        { "item": "scrap", "count": [ 1, 5 ] }
+      ]
+    },
+    "bash": {
+      "str_min": 20,
+      "str_max": 80,
+      "sound": "clang!",
+      "sound_fail": "ting.",
+      "items": [
+        { "item": "portal", "prob": 75 },
+        { "item": "ai_module_advanced", "count": [ 0, 1 ] },
+        { "item": "memory_module", "count": [ 0, 2 ] },
+        { "item": "alloy_sheet", "count": [ 1, 4 ] },
+        { "item": "nanomaterial", "charges": [ 10, 50 ] },
+        { "item": "wire", "prob": 40 },
+        { "item": "pipe", "prob": 40 },
+        { "item": "steel_chunk", "prob": 40 },
+        { "item": "processor", "prob": 40 },
+        { "item": "RAM", "count": [ 1, 2 ] },
+        { "item": "cable", "charges": [ 1, 2 ] },
+        { "item": "small_lcd_screen", "prob": 40 },
+        { "item": "e_scrap", "count": [ 3, 8 ] },
+        { "item": "circuit", "count": [ 1, 3 ] },
+        { "item": "power_supply", "prob": 40 },
+        { "item": "amplifier", "prob": 40 },
+        { "item": "plastic_chunk", "count": [ 2, 8 ] },
+        { "item": "scrap", "count": [ 3, 8 ] }
+      ],
+      "//": "Variable reduction since might hit more or less material.",
+      "ranged": { "reduction": [ 10, 20 ], "destroy_threshold": 80, "block_unaimed_chance": "75%" }
+    }
+  },
+  {
+    "type": "furniture",
+    "id": "f_cvdmachine",
+    "name": "CVD control panel",
+    "description": "This is a VERY expensive-looking apparatus that's labeled 'Chemical Vapor Deposition Machine'.  With the input of certain exceptionally rare chemicals and elements, one could conceivably coat one's weapon with diamond.  While the process is extremely complicated, a previous user has helpfully sketched: Hydrogen + charcoal = smiley face.",
+    "symbol": "&",
+    "color": "cyan",
+    "looks_like": "t_cvdmachine",
+    "move_cost_mod": -50,
+    "required_str": 1000,
+    "coverage": 50,
+    "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE" ],
+    "examine_action": "enchanter",
+    "enchanter_info": [
+      {
+        "id": "CVD_DIAMOND",
+        "name": "Diamond Coating",
+        "enchant": "ENCH_CVD_MACHINE",
+        "time_to_enchant": "3 minutes",
+        "volume_per_time": "250 ml",
+        "volume_time_effect": true,
+        "using": "cvd_diamond",
+        "volume_per_batch": "250 ml",
+        "volume_batch_effect": true,
+        "count_var": "DIAMONDIZE",
+        "max_count": 1,
+        "applied_flag": "DIAMOND",
+        "can_use_on": "cvd_machine"
+      }
+    ],
+    "bash": {
+      "str_min": 8,
+      "str_max": 150,
+      "sound": "crunch!",
+      "sound_fail": "whack!",
+      "items": [
+        { "item": "processor", "prob": 25 },
+        { "item": "RAM", "count": [ 0, 2 ], "prob": 50 },
+        { "item": "cable", "charges": [ 1, 2 ], "prob": 50 },
+        { "item": "small_lcd_screen", "prob": 25 },
+        { "item": "e_scrap", "count": [ 1, 4 ], "prob": 50 },
+        { "item": "circuit", "count": [ 0, 2 ], "prob": 50 },
+        { "item": "power_supply", "prob": 25 },
+        { "item": "amplifier", "prob": 25 },
+        { "item": "plastic_chunk", "count": [ 4, 10 ], "prob": 50 },
+        { "item": "scrap", "count": [ 2, 6 ], "prob": 50 }
+      ],
+      "//": "reduction equal to broken console, but destroy_threshold equal to str_min since fragile",
+      "ranged": { "reduction": [ 8, 16 ], "destroy_threshold": 8, "block_unaimed_chance": "50%" }
+    }
   }
 ]

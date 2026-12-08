@@ -1,19 +1,19 @@
 #include "projectile.h"
 
+#include "item/ammo_effect.h"
+#include "explosion.h"
+#include "game.h"
+#include "item.h"
+#include "json.h"
+#include "map/map.h"
+#include "map_iterator.h"
+#include "rng.h"
+#include "utils/string_id.h"
+
 #include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
-
-#include "ammo_effect.h"
-#include "explosion.h"
-#include "game.h"
-#include "json.h"
-#include "item.h"
-#include "map.h"
-#include "map_iterator.h"
-#include "rng.h"
-#include "string_id.h"
 
 projectile::projectile() : custom_explosion( nullptr )
 { }
@@ -33,6 +33,8 @@ projectile &projectile::operator=( const projectile &other )
     impact = other.impact;
     speed = other.speed;
     range = other.range;
+    aimedcritmaxbonus = other.aimedcritmaxbonus;
+    aimedcritbonus = other.aimedcritbonus;
     proj_effects = other.proj_effects;
     set_drop( item::spawn( *other.get_drop() ) );
     set_custom_explosion( other.get_custom_explosion() );
@@ -91,10 +93,26 @@ void projectile::load( JsonObject &jo )
     jo.read( "impact", impact );
     range = jo.get_int( "range" );
     speed = jo.get_int( "speed", 1000 );
+    aimedcritmaxbonus = jo.get_float( "aimedcritmaxbonus", 0.0 );
+    aimedcritbonus = jo.get_float( "aimedcritbonus", 0.0 );
     jo.read( "proj_effects", proj_effects );
 }
 
-void apply_ammo_effects( const tripoint &p, const std::set<ammo_effect_str_id> &effects,
+auto apply_ammo_trail_effects( const tripoint_bub_ms &p,
+                               const std::set<ammo_effect_str_id> &effects,
+                               const double chance_multiplier ) -> void
+{
+    map &here = get_map();
+    for( const auto &ae_id : effects ) {
+        const auto &ae = *ae_id;
+        const auto adjusted_chance = std::clamp( ae.trail_chance * chance_multiplier, 0.0, 100.0 );
+        if( ae.trail_field_type && x_in_y( adjusted_chance, 100.0 ) ) {
+            here.add_field( p, ae.trail_field_type, rng( ae.trail_intensity_min, ae.trail_intensity_max ) );
+        }
+    }
+}
+
+void apply_ammo_effects( const tripoint_bub_ms &p, const std::set<ammo_effect_str_id> &effects,
                          Creature *source )
 {
     map &here = get_map();
@@ -122,7 +140,8 @@ void apply_ammo_effects( const tripoint &p, const std::set<ammo_effect_str_id> &
     }
 }
 
-void apply_ammo_effects( const tripoint &p, const std::set<std::string> &effects, Creature *source )
+void apply_ammo_effects( const tripoint_bub_ms &p, const std::set<std::string> &effects,
+                         Creature *source )
 {
     std::set<ammo_effect_str_id> effect_ids;
     for( const std::string &s : effects ) {

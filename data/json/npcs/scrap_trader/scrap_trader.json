@@ -87,6 +87,7 @@
     "dynamic_line": [ "Sure thing.  I've got a few things on hand, sold in batches of 10-piece each.  What'll ya have?" ],
     "responses": [
       { "text": "Nevermind.", "topic": "TALK_NONE" },
+      { "text": "Find anything good?", "topic": "TALK_SCRAP_TRADER_ASK_INTERVAL" },
       {
         "text": "I'd like some specialty metals.",
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_SPECIALTY",
@@ -166,7 +167,7 @@
       { "text": "Nevermind.", "topic": "TALK_NONE" },
       {
         "text": "[10$]  I'll buy some bismuth.",
-        "effect": [ { "u_buy_item": "bismuth", "container": "bag_zipper", "cost": 1000, "count": 100 } ],
+        "effect": [ { "u_buy_item": "bismuth", "container": "bag_zipper_small", "cost": 1000, "count": 100 } ],
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       },
       {
@@ -176,7 +177,7 @@
       },
       {
         "text": "[12$]  I'll buy some lead.",
-        "effect": [ { "u_buy_item": "lead", "container": "bag_zipper", "cost": 1200, "count": 100 } ],
+        "effect": [ { "u_buy_item": "lead", "container": "bag_zipper_small", "cost": 1200, "count": 100 } ],
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       },
       {
@@ -186,22 +187,22 @@
       },
       {
         "text": "[18$]  I'll buy some tin.",
-        "effect": [ { "u_buy_item": "tin", "container": "bag_zipper", "cost": 1800, "count": 100 } ],
+        "effect": [ { "u_buy_item": "tin", "container": "bag_zipper_small", "cost": 1800, "count": 100 } ],
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       },
       {
         "text": "[20$]  I'll buy some magnesium.",
-        "effect": [ { "u_buy_item": "magnesium", "container": "bag_zipper", "cost": 2000, "count": 100 } ],
+        "effect": [ { "u_buy_item": "magnesium", "container": "bag_zipper_small", "cost": 2000, "count": 100 } ],
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       },
       {
         "text": "[28$]  I'll buy some silver.",
-        "effect": [ { "u_buy_item": "silver_small", "container": "bag_zipper", "cost": 2800, "count": 100 } ],
+        "effect": [ { "u_buy_item": "silver_small", "container": "bag_zipper_small", "cost": 2800, "count": 100 } ],
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       },
       {
         "text": "[100$]  I'll buy some gold.",
-        "effect": [ { "u_buy_item": "gold_small", "container": "bag_zipper", "cost": 10000, "count": 100 } ],
+        "effect": [ { "u_buy_item": "gold_small", "container": "bag_zipper_small", "cost": 10000, "count": 100 } ],
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       },
       {
@@ -210,5 +211,11 @@
         "topic": "TALK_SCRAP_TRADER_BULK_SELL_END"
       }
     ]
+  },
+  {
+    "id": "TALK_SCRAP_TRADER_ASK_INTERVAL",
+    "type": "talk_topic",
+    "dynamic_line": "Nope, although I have a really good claim by the river.  Gonna go fetch them soon, be right back in <interval>.",
+    "responses": [ { "text": "Well, good luck.", "topic": "TALK_NPC_SCRAP_TRADER" } ]
   }
 ]

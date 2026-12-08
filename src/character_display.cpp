@@ -1,16 +1,10 @@
 #include "character_display.h" // IWYU pragma: associated
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdlib>
-#include <memory>
-#include <unordered_map>
-
 #include "addiction.h"
 #include "avatar.h"
 #include "bionics.h"
+#include "catalua_hooks.h"
+#include "catalua_sol.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "character_effects.h"
@@ -20,6 +14,7 @@
 #include "game.h"
 #include "input.h"
 #include "melee.h"
+#include "messages.h"
 #include "mutation.h"
 #include "options.h"
 #include "output.h"
@@ -27,14 +22,21 @@
 #include "profession.h"
 #include "ranged.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
 #include "translations.h"
+#include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
-#include "weather.h"
+#include "units/units_utility.h"
+#include "weather/weather.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <memory>
 
 static const skill_id skill_swimming( "swimming" );
 static const skill_id skill_unarmed( "unarmed" );
@@ -53,7 +55,24 @@ static const trait_flag_str_id trait_flag_UNARMED_BONUS( "UNARMED_BONUS" );
 // use this instead of having to type out 26 spaces like before
 static const std::string header_spaces( 26, ' ' );
 
-static int get_temp_conv( const Character &c, const bodypart_str_id &bp )
+static nc_color encumb_color( int level )
+{
+    if( level < 0 ) {
+        return c_green;
+    }
+    if( level < 10 ) {
+        return c_light_gray;
+    }
+    if( level < 40 ) {
+        return c_yellow;
+    }
+    if( level < 70 ) {
+        return c_light_red;
+    }
+    return c_red;
+}
+
+static auto get_temp_conv( const Character &c, const bodypart_str_id &bp ) -> units::temperature
 {
     auto iter = c.get_body().find( bp );
     if( iter == c.get_body().end() ) {
@@ -70,7 +89,7 @@ nc_color warmth::bodytemp_color( const Character &c, const bodypart_str_id &bp )
         return c_light_gray;    // Eyes don't count towards warmth
     }
 
-    int temp_conv = get_temp_conv( c, bp );
+    const auto temp_conv = get_temp_conv( c, bp );
     if( temp_conv > BODYTEMP_SCORCHING ) {
         return c_red;
     } else if( temp_conv > BODYTEMP_VERY_HOT ) {
@@ -90,9 +109,10 @@ nc_color warmth::bodytemp_color( const Character &c, const bodypart_str_id &bp )
 }
 
 // Rescale temperature value to one that the player sees
-static int temperature_print_rescaling( int temp )
+static auto temperature_print_rescaling( units::temperature temp ) -> int
 {
-    return ( temp / 100.0 ) * 2 - 100;
+    const auto legacy_temp = units::to_legacy_bodypart_temp( temp );
+    return ( legacy_temp / 100.0 ) * 2 - 100;
 }
 
 static bool should_combine_bps( const Character &ch,
@@ -259,27 +279,27 @@ static std::string dodge_skill_text( double mod )
     return string_format( _( "Dodge skill: <color_white>%+.1f</color>\n" ), mod );
 }
 
-static int get_encumbrance( const Character &p, body_part bp, bool combine )
+static int get_encumbrance( const Character &who, body_part bp, bool combine )
 {
     // Body parts that can't combine with anything shouldn't print double values on combine
     // This shouldn't happen, but handle this, just in case
     const bool combines_with_other = static_cast<int>( bp_aiOther[bp] ) != bp;
-    return p.encumb( convert_bp( bp ) ) * ( ( combine && combines_with_other ) ? 2 : 1 );
+    return who.encumb( convert_bp( bp ) ) * ( ( combine && combines_with_other ) ? 2 : 1 );
 }
 
-static std::string get_encumbrance_description( const Character &p, const bodypart_str_id &bp,
+static std::string get_encumbrance_description( const Character &who, const bodypart_str_id &bp,
         bool combine )
 {
     std::string s;
 
-    const int eff_encumbrance = get_encumbrance( p, bp->token, combine );
+    const int eff_encumbrance = get_encumbrance( who, bp->token, combine );
 
     switch( bp->token ) {
         case bp_torso: {
             const int melee_roll_pen = std::max( -eff_encumbrance, -80 );
             s += string_format( _( "Melee attack rolls: <color_white>%+d%%</color>\n" ), melee_roll_pen );
             s += dodge_skill_text( -( eff_encumbrance / 10.0 ) );
-            s += swim_cost_text( ( eff_encumbrance / 10.0 ) * ( 80 - p.get_skill_level(
+            s += swim_cost_text( ( eff_encumbrance / 10.0 ) * ( 80 - who.get_skill_level(
                                      skill_swimming ) * 3 ) );
             s += melee_cost_text( eff_encumbrance );
             break;
@@ -314,12 +334,12 @@ static std::string get_encumbrance_description( const Character &p, const bodypa
                                 -( eff_encumbrance / 10.0f ) );
             s += melee_cost_text( eff_encumbrance / 2 );
             s += string_format( _( "Reduced gun aim speed: <color_white>%.1f</color>" ),
-                                ranged::aim_speed_encumbrance_modifier( p ) );
+                                ranged::aim_speed_encumbrance_modifier( who ) );
             break;
         case bp_leg_l:
         case bp_leg_r:
             s += run_cost_text( static_cast<int>( eff_encumbrance * 0.15 ) );
-            s += swim_cost_text( ( eff_encumbrance / 10 ) * ( 50 - p.get_skill_level(
+            s += swim_cost_text( ( eff_encumbrance / 10 ) * ( 50 - who.get_skill_level(
                                      skill_swimming ) * 2 ) / 2 );
             s += dodge_skill_text( -eff_encumbrance / 10.0 / 4.0 );
             break;
@@ -339,12 +359,12 @@ static bool is_cqb_skill( const skill_id &id )
     // TODO: this skill list here is used in other places as well. Useless redundancy and
     // dependency. Maybe change it into a flag of the skill that indicates it's a skill used
     // by the bionic?
-    static const std::array<skill_id, 5> cqb_skills = { {
+    static const std::array<skill_id, 6> cqb_skills = { {
             skill_id( "melee" ), skill_id( "unarmed" ), skill_id( "cutting" ),
-            skill_id( "bashing" ), skill_id( "stabbing" ),
+            skill_id( "bashing" ), skill_id( "stabbing" ), skill_id( "dodge" ),
         }
     };
-    return std::ranges::find( cqb_skills, id ) != cqb_skills.end();
+    return std::ranges::contains( cqb_skills, id );
 }
 
 namespace
@@ -500,7 +520,7 @@ static void draw_stats_info( const catacurses::window &w_info, const Character &
         // NOLINTNEXTLINE(cata-use-named-point-constants)
         fold_and_print( w_info, point( 1, 0 ), FULL_SCREEN_WIDTH - 2, c_magenta,
                         _( "Perception is the most important stat for ranged combat.  It's also used for "
-                           "detecting traps and other things of interest." ) );
+                           "detecting traps, camouflaged creatures, and other things of interest." ) );
         print_colored_text( w_info, point( 1, 3 ), col_temp, c_light_gray,
                             string_format( _( "Base night vision range: <color_white>%.1f</color>" ),
                                            vision::nv_range_from_per( you.get_per() ) ) );
@@ -613,7 +633,7 @@ static void draw_traits_info( const catacurses::window &w_info, const unsigned l
 static void draw_bionics_tab( ui_adaptor &ui, const catacurses::window &w_bionics,
                               const Character &you, const unsigned line,
                               const player_display_tab curtab,
-                              const std::vector<bionic> &bionicslist )
+                              const std::vector<std::pair<bionic, int>> &bionicslist )
 {
     werase( w_bionics );
     const bool is_current_tab = curtab == player_display_tab::bionics;
@@ -641,8 +661,12 @@ static void draw_bionics_tab( ui_adaptor &ui, const catacurses::window &w_bionic
         if( highlight_line ) {
             ui.set_cursor( w_bionics, pos );
         }
-        trim_and_print( w_bionics, pos, width,
-                        highlight_line ? hilite( c_white ) : c_white, "%s", bionicslist[i].info().name );
+
+        const auto& [bio, cnt] =  bionicslist[i];
+        const auto fmtstr = cnt > 1 ? "%s (%d)" : "%s";
+        const auto color = get_bionic_text_color( bio, highlight_line );
+        trim_and_print( w_bionics, pos, width, highlight_line ? hilite( color ) : color, fmtstr,
+                        bio.info().name, cnt );
     }
     if( do_draw_scrollbar ) {
         draw_scrollbar( w_bionics, range.first, height, bionicslist.size(), point( width + 1, 2 ), c_white,
@@ -652,13 +676,21 @@ static void draw_bionics_tab( ui_adaptor &ui, const catacurses::window &w_bionic
 }
 
 static void draw_bionics_info( const catacurses::window &w_info, const unsigned line,
-                               const std::vector<bionic> &bionicslist )
+                               const std::vector<std::pair<bionic, int>> &bionicslist )
 {
     werase( w_info );
     if( line < bionicslist.size() ) {
+        const auto& [bio, cnt] = bionicslist[line];
         // NOLINTNEXTLINE(cata-use-named-point-constants)
-        fold_and_print( w_info, point( 1, 0 ), FULL_SCREEN_WIDTH - 2, c_light_gray, "%s",
-                        bionicslist[line].info().description );
+        int ypos = fold_and_print( w_info, point( 1, 0 ), FULL_SCREEN_WIDTH - 2, c_light_gray,
+                                   "%s", bio.info().description );
+        if( cnt > 1 ) {
+            fold_and_print( w_info, point( 1, ypos + 1 ), FULL_SCREEN_WIDTH - 2, c_light_gray,
+                            vgettext( "You have %d instance of this bionic installed.",
+                                      "You have %d instances of this bionic installed.",
+                                      cnt ),
+                            cnt );
+        }
     }
     wnoutrefresh( w_info );
 }
@@ -719,7 +751,10 @@ struct HeaderSkill {
 
 int character_display::display_empty_handed_base_damage( const Character &you )
 {
-    int empty_hand_base_damage = you.get_skill_level( skill_unarmed );
+    int empty_hand_base_damage = you.has_active_bionic( bionic_id( "bio_cqb" ) ) ? std::max(
+                                     you.get_skill_level(
+                                         skill_unarmed ), BIO_CQB_LEVEL ) : you.get_skill_level(
+                                     skill_unarmed );
     const bool left_empty = !you.natural_attack_restricted_on( bodypart_id( "hand_l" ) );
     const bool right_empty = !you.natural_attack_restricted_on( bodypart_id( "hand_r" ) );
 
@@ -816,10 +851,10 @@ static void draw_skills_tab( ui_adaptor &ui, const catacurses::window &w_skills,
             const bool training = level.isTraining();
             const bool rusting = level.isRusting();
             int exercise = level.exercise();
-            int level_num = level.level();
+            int level_num = you.get_skill_level( aSkill->ident() );
             bool locked = false;
             if( you.has_active_bionic( bionic_id( "bio_cqb" ) ) && is_cqb_skill( aSkill->ident() ) ) {
-                level_num = 5;
+                level_num = std::max( level_num, BIO_CQB_LEVEL );
                 exercise = 0;
                 locked = true;
             }
@@ -874,7 +909,8 @@ static void draw_skills_tab( ui_adaptor &ui, const catacurses::window &w_skills,
     wnoutrefresh( w_skills );
 }
 
-static void draw_skills_info( const catacurses::window &w_info, unsigned int line,
+static void draw_skills_info( const catacurses::window &w_info, const Character &you,
+                              unsigned int line,
                               const std::vector<HeaderSkill> &skillslist )
 {
     werase( w_info );
@@ -889,9 +925,19 @@ static void draw_skills_info( const catacurses::window &w_info, unsigned int lin
     werase( w_info );
 
     if( selectedSkill ) {
+        auto description = selectedSkill->description();
+        const auto hook_results = cata::run_hooks( "on_character_display_skill_info",
+        [&]( sol::table & params ) {
+            params["character"] = &you;
+            params["skill"] = selectedSkill->ident();
+        } );
+        const auto extra_text = hook_results.get_or( "text", std::string() );
+        if( !extra_text.empty() ) {
+            description += "\n\n" + extra_text;
+        }
         // NOLINTNEXTLINE(cata-use-named-point-constants)
         fold_and_print( w_info, point( 1, 0 ), FULL_SCREEN_WIDTH - 2, c_light_gray,
-                        selectedSkill->description() );
+                        description );
     }
     wnoutrefresh( w_info );
 }
@@ -937,19 +983,23 @@ static void draw_speed_tab( const catacurses::window &w_speed,
                    left_justify( _( "Starving" ), 20 ), pen );
         ++line;
     }
-    if( you.has_trait( trait_id( "SUNLIGHT_DEPENDENT" ) ) && !g->is_in_sunlight( you.pos() ) ) {
-        pen = ( g->light_level( you.posz() ) >= 12 ? 5 : 10 );
+    if( you.has_trait( trait_id( "SUNLIGHT_DEPENDENT" ) ) && !g->is_in_sunlight( you.bub_pos() ) ) {
+        pen = ( g->light_level( you.bub_pos().z() ) >= 12 ? 5 : 10 );
         //~ %s: Out of Sunlight (already left-justified), %2d%%: speed penalty
         mvwprintz( w_speed, point( 1, line ), c_red, pgettext( "speed penalty", "%s-%2d%%" ),
                    left_justify( _( "Out of Sunlight" ), 20 ), pen );
         ++line;
     }
 
-    const float temperature_speed_modifier = you.mutation_value( "temperature_speed_modifier" );
+    float temperature_speed_modifier = you.mutation_value( "temperature_speed_modifier" );
+    temperature_speed_modifier += you.bonus_from_enchantments( temperature_speed_modifier,
+                                  enchantment_value_id( "BODYTEMP_SPEED" ) );
+
     if( temperature_speed_modifier != 0 ) {
         nc_color pen_color;
         std::string pen_sign;
-        const auto player_local_temp = units::to_fahrenheit( get_weather().get_temperature( you.pos() ) );
+        const auto player_local_temp = units::to_fahrenheit( get_weather().get_temperature(
+                                           you.abs_pos() ) );
         if( you.has_trait( trait_id( "COLDBLOOD4" ) ) && player_local_temp > 65 ) {
             pen_color = c_green;
             pen_sign = "+";
@@ -968,7 +1018,6 @@ static void draw_speed_tab( const catacurses::window &w_speed,
 
     int quick_bonus = static_cast<int>( std::round( ( you.mutation_value( "speed_modifier" ) - 1 ) *
                                         100 ) );
-    int bio_speed_bonus = 10;
     if( quick_bonus != 0 ) {
         std::string pen_sign = quick_bonus >= 0 ? "+" : "-";
         nc_color pen_color = quick_bonus >= 0 ? c_green : c_red;
@@ -977,9 +1026,15 @@ static void draw_speed_tab( const catacurses::window &w_speed,
                    left_justify( _( "Mutations" ), 20 ), pen_sign, std::abs( quick_bonus ) );
         ++line;
     }
-    if( you.has_bionic( bionic_id( "bio_speed" ) ) ) {
+    const auto ench_speed = int( ceil( you.bonus_from_enchantments( 100,
+                                       enchantment_value_id( "SPEED" ) ) ) );
+    if( ench_speed > 0 ) {
         mvwprintz( w_speed, point( 1, line ), c_green,
-                   pgettext( "speed bonus", "Bionic Speed        +%2d%%" ), bio_speed_bonus );
+                   pgettext( "speed bonus", "Misc Speed        +%2d%%" ), ench_speed );
+        ++line;
+    } else if( ench_speed < 0 ) {
+        mvwprintz( w_speed, point( 1, line ), c_red,
+                   pgettext( "speed bonus", "Misc Speed        -%2d%%" ), abs( ench_speed ) );
         ++line;
     }
 
@@ -1005,7 +1060,7 @@ static void draw_speed_tab( const catacurses::window &w_speed,
 static void draw_info_window( const catacurses::window &w_info, const Character &you,
                               const unsigned line, const player_display_tab curtab,
                               const std::vector<trait_id> &traitslist,
-                              const std::vector<bionic> &bionicslist,
+                              const std::vector<std::pair<bionic, int>> &bionicslist,
                               const std::vector<std::pair<std::string, std::string>> &effect_name_and_text,
                               const std::vector<HeaderSkill> &skillslist )
 {
@@ -1017,7 +1072,7 @@ static void draw_info_window( const catacurses::window &w_info, const Character 
             draw_encumbrance_info( w_info, you, line );
             break;
         case player_display_tab::skills:
-            draw_skills_info( w_info, line, skillslist );
+            draw_skills_info( w_info, you, line, skillslist );
             break;
         case player_display_tab::traits:
             draw_traits_info( w_info, line, traitslist );
@@ -1074,7 +1129,7 @@ static bool handle_player_display_action( Character &you, unsigned int &line,
         const ui_adaptor &ui_traits, const ui_adaptor &ui_bionics,
         const ui_adaptor &ui_effects, const ui_adaptor &ui_skills,
         const std::vector<trait_id> &traitslist,
-        const std::vector<bionic> &bionicslist,
+        const std::vector<std::pair<bionic, int>> &bionicslist,
         const std::vector<std::pair<std::string, std::string>> &effect_name_and_text,
         const std::vector<HeaderSkill> &skillslist )
 {
@@ -1185,7 +1240,14 @@ static bool handle_player_display_action( Character &you, unsigned int &line,
                     selectedSkill = skillslist[line].skill;
                 }
                 if( selectedSkill ) {
-                    you.get_skill_level_object( selectedSkill->ident() ).toggleTraining();
+                    const auto hook_results = cata::run_hooks( "on_character_display_skill_action",
+                    [&]( sol::table & params ) {
+                        params["character"] = &you;
+                        params["skill"] = selectedSkill->ident();
+                    } );
+                    if( !hook_results.get_or( "handled", false ) ) {
+                        you.get_skill_level_object( selectedSkill->ident() ).toggleTraining();
+                    }
                 }
                 invalidate_tab( curtab );
                 break;
@@ -1200,6 +1262,18 @@ static bool handle_player_display_action( Character &you, unsigned int &line,
         .query();
 
         you.custom_profession = popup.text();
+        add_msg( "You now consider yourself to be a %s.", popup.text() );
+        ui_tip.invalidate_ui();
+    } else if( action == "CHANGE_NAME" ) {
+        string_input_popup popup;
+        popup.title( _( "Name: " ) )
+        .width( 50 )
+        .text( "" )
+        .max_length( 50 )
+        .query();
+
+        you.name = popup.text();
+        add_msg( "From now on, you will refer to yourself as '%s.'", popup.text() );
         ui_tip.invalidate_ui();
     }
     return done;
@@ -1286,21 +1360,21 @@ void character_display::disp_info( Character &ch )
         effect_name_and_text.emplace_back( starvation_name, starvation_text );
     }
 
-    if( ( ch.has_trait( trait_id( "TROGLO" ) ) && g->is_in_sunlight( ch.pos() ) &&
+    if( ( ch.has_trait( trait_id( "TROGLO" ) ) && g->is_in_sunlight( ch.bub_pos() ) &&
           get_weather().weather_id->sun_intensity >= sun_intensity_type::high ) ||
-        ( ch.has_trait( trait_id( "TROGLO2" ) ) && g->is_in_sunlight( ch.pos() ) &&
+        ( ch.has_trait( trait_id( "TROGLO2" ) ) && g->is_in_sunlight( ch.bub_pos() ) &&
           get_weather().weather_id->sun_intensity < sun_intensity_type::high )
       ) {
         effect_name_and_text.emplace_back( _( "In Sunlight" ),
                                            _( "The sunlight irritates you.\n"
                                               "Strength - 1;    Dexterity - 1;    Intelligence - 1;    Perception - 1" )
                                          );
-    } else if( ch.has_trait( trait_id( "TROGLO2" ) ) && g->is_in_sunlight( ch.pos() ) ) {
+    } else if( ch.has_trait( trait_id( "TROGLO2" ) ) && g->is_in_sunlight( ch.bub_pos() ) ) {
         effect_name_and_text.emplace_back( _( "In Sunlight" ),
                                            _( "The sunlight irritates you badly.\n"
                                               "Strength - 2;    Dexterity - 2;    Intelligence - 2;    Perception - 2" )
                                          );
-    } else if( ch.has_trait( trait_id( "TROGLO3" ) ) && g->is_in_sunlight( ch.pos() ) ) {
+    } else if( ch.has_trait( trait_id( "TROGLO3" ) ) && g->is_in_sunlight( ch.bub_pos() ) ) {
         effect_name_and_text.emplace_back( _( "In Sunlight" ),
                                            _( "The sunlight irritates you terribly.\n"
                                               "Strength - 4;    Dexterity - 4;    Intelligence - 4;    Perception - 4" )
@@ -1319,8 +1393,31 @@ void character_display::disp_info( Character &ch )
     std::ranges::sort( traitslist, trait_display_sort );
     const unsigned int trait_win_size_y_max = 1 + static_cast<unsigned>( traitslist.size() );
 
-    std::vector<bionic> bionicslist = *ch.my_bionics;
-    const unsigned int bionics_win_size_y_max = 2 + bionicslist.size();
+    std::multimap<bionic_id, bionic> bionics_map;
+    for( const auto &elem : *ch.my_bionics ) {
+        bionics_map.emplace( elem.id, elem );
+    }
+    std::vector<std::pair<bionic, int>> bionics_list;
+    for( auto it = bionics_map.begin(); it != bionics_map.end(); ) {
+        const auto [k, v] = *it;
+        int d = 0;
+        do {
+            ++it;
+            ++d;
+        } while( it != bionics_map.end() && k == it->first );
+        bionics_list.push_back( std::make_pair( v,  d ) );
+    }
+
+    using bionic_pair = decltype( bionics_list )::value_type;
+    std::ranges::sort( bionics_list, []( const bionic_pair & a, const bionic_pair & b ) -> bool {
+        if( a.first.info().activated != b.first.info().activated )
+        {
+            return a.first.info().activated;
+        }
+        constexpr auto less = bionic_sort_less{ bionic_ui_sort_mode::NAME };
+        return less( a.first, b.first );
+    } );
+    const unsigned int bionics_win_size_y_max = 2 + bionics_list.size();
 
     const std::vector<const Skill *> player_skill = Skill::get_skills_sorted_by(
     [&]( const Skill & a, const Skill & b ) {
@@ -1370,6 +1467,7 @@ void character_display::disp_info( Character &ch )
     ctxt.register_action( "QUIT" );
     ctxt.register_action( "CONFIRM", to_translation( "Toggle skill training / Upgrade stat" ) );
     ctxt.register_action( "CHANGE_PROFESSION_NAME", to_translation( "Change profession name" ) );
+    ctxt.register_action( "CHANGE_NAME", to_translation( "Change name" ) );
     ctxt.register_action( "HELP_KEYBINDINGS" );
 
     std::map<std::string, int> speed_effects;
@@ -1477,7 +1575,7 @@ void character_display::disp_info( Character &ch )
         borders.draw_border( w_bionics_border );
         wnoutrefresh( w_bionics_border );
         ui_bionics.disable_cursor();
-        draw_bionics_tab( ui_bionics, w_bionics, ch, line, curtab, bionicslist );
+        draw_bionics_tab( ui_bionics, w_bionics, ch, line, curtab, bionics_list );
     } );
 
     // ENCUMBRANCE
@@ -1596,7 +1694,7 @@ void character_display::disp_info( Character &ch )
         wnoutrefresh( w_info_border );
         ui_info.disable_cursor();
         draw_info_window( w_info, ch, line, curtab,
-                          traitslist, bionicslist, effect_name_and_text, skillslist );
+                          traitslist, bionics_list, effect_name_and_text, skillslist );
     } );
 
     bool done = false;
@@ -1606,7 +1704,7 @@ void character_display::disp_info( Character &ch )
 
         done = handle_player_display_action( ch, line, curtab, ctxt, ui_tip, ui_info,
                                              ui_stats, ui_encumb, ui_traits, ui_bionics, ui_effects, ui_skills,
-                                             traitslist, bionicslist, effect_name_and_text, skillslist );
+                                             traitslist, bionics_list, effect_name_and_text, skillslist );
     } while( !done );
 }
 

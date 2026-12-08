@@ -1,20 +1,6 @@
 #include "crafting.h"
 
-#include <algorithm>
-#include <cassert>
-#include <climits>
-#include <cmath>
-#include <cstdlib>
-#include <functional>
-#include <limits>
-#include <map>
-#include <memory>
-#include <optional>
-#include <set>
-#include <string>
-#include <utility>
-#include <vector>
-
+#include "action_time_scale.h"
 #include "activity_actor_definitions.h"
 #include "activity_handlers.h"
 #include "avatar.h"
@@ -22,12 +8,16 @@
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua_hooks.h"
+#include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "color.h"
 #include "craft_command.h"
 #include "crafting_gui.h"
+#include "craft/crafting_quality.h"
 #include "debug.h"
+#include "enchantments/enchantment.h"
 #include "enums.h"
 #include "faction.h"
 #include "flag.h"
@@ -39,13 +29,14 @@
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "itype.h"
 #include "iuse.h"
-#include "line.h"
-#include "map.h"
-#include "map_selector.h"
-#include "mapdata.h"
+#include "map/cargo_or_ground.h"
+#include "math/line.h"
+#include "map/map.h"
+#include "map/map_selector.h"
+#include "map/mapdata.h"
 #include "messages.h"
 #include "mutation.h"
 #include "npc.h"
@@ -54,34 +45,52 @@
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
 #include "units.h"
 #include "value_ptr.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vehicle_selector.h"
-#include "vpart_position.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vehicle_selector.h"
+#include "vehicle/vpart_position.h"
+
+#include <algorithm>
+#include <cassert>
+#include <climits>
+#include <cmath>
+#include <cstdlib>
+#include <functional>
+#include <limits>
+#include <map>
+#include <memory>
+#include <optional>
+#include <ranges>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 static const activity_id ACT_CRAFT( "ACT_CRAFT" );
 
 static const efftype_id effect_contacts( "contacts" );
 
 static const itype_id itype_plut_cell( "plut_cell" );
+static const itype_id itype_UPS( "UPS" );
 
+static const skill_id skill_cooking( "cooking" );
 static const skill_id skill_electronics( "electronics" );
 static const skill_id skill_tailor( "tailor" );
 
@@ -90,8 +99,13 @@ static const trait_id trait_DEBUG_HS( "DEBUG_HS" );
 static const trait_id trait_HYPEROPIC( "HYPEROPIC" );
 
 static const flag_id flag_BIONIC_TOGGLED( "BIONIC_TOGGLED" );
+
+static const std::string flag_BLIND_NO_EFFECT( "BLIND_NO_EFFECT" );
 static const std::string flag_BLIND_EASY( "BLIND_EASY" );
 static const std::string flag_BLIND_HARD( "BLIND_HARD" );
+static const std::string flag_BLIND_NEARLY_IMPOSSIBLE( "BLIND_NEARLY_IMPOSSIBLE" );
+static const std::string flag_BLIND_IMPOSSIBLE( "BLIND_IMPOSSIBLE" );
+
 static const std::string flag_FULL_MAGAZINE( "FULL_MAGAZINE" );
 static const std::string flag_NO_RESIZE( "NO_RESIZE" );
 static const std::string flag_UNCRAFT_LIQUIDS_CONTAINED( "UNCRAFT_LIQUIDS_CONTAINED" );
@@ -117,7 +131,7 @@ static bool crafting_allowed( const Character &who, const recipe &rec )
 
 float lighting_crafting_speed_multiplier( const Character &who, const recipe &rec )
 {
-    if( character_funcs::can_see_fine_details( who ) ) {
+    if( rec.has_flag( flag_BLIND_NO_EFFECT ) || character_funcs::can_see_fine_details( who ) ) {
         return 1.0f;
     }
 
@@ -131,19 +145,53 @@ float lighting_crafting_speed_multiplier( const Character &who, const recipe &re
             character_funcs::FINE_VISION_THRESHOLD
         ) / 7.0f;
 
-    if( rec.has_flag( flag_BLIND_EASY ) ) {
-        // 100% speed in well lit area at skill+0
-        // 25% speed in pitch black at skill+0
-        // skill+2 removes speed penalty
-        return 1.0f - darkness * 0.75f * std::max( 0, 2 - skill_bonus ) / 2.0f;
-    } else if( rec.has_flag( flag_BLIND_HARD ) && skill_bonus >= 2 ) {
-        // 100% speed in well lit area at skill+2
-        // 25% speed in pitch black at skill+2
-        // skill+8 removes speed penalty
-        return 1.0f - darkness * 0.75f * std::max( 0, 8 - skill_bonus ) / 6.0f;
+    float skill_deficit = std::max( 0.0f, static_cast<float>( -skill_bonus ) );
+
+    // block_divisor: at full darkness, blocks when skill_deficit >= block_divisor
+    // base_penalty: base speed reduction at full darkness when meeting requirements
+    // deficit_scale: scales how much each point of skill deficit adds to penalty
+    // deficit_scale is set so speed hits 5% floor just before blocking threshold
+    auto calc_light_with_blocking = [&]( float block_divisor, float base_penalty,
+    float deficit_scale ) -> float {
+        // Block when skill deficit exceeds threshold for current darkness
+        if( skill_deficit >= darkness * block_divisor )
+        {
+            return 0.0f;
+        }
+        // Base darkness penalty + skill deficit penalty
+        float deficit_penalty = ( deficit_scale > 0.0f ) ? ( skill_deficit / deficit_scale ) : 0.0f;
+        float total_penalty = darkness * ( base_penalty + deficit_penalty );
+        float result = 1.0f - total_penalty;
+        // Block if penalty drives result to 0 or below
+        if( result <= 0.0f )
+        {
+            return 0.0f;
+        }
+        // Otherwise apply 5% floor (20x max slowdown)
+        return std::max( 0.05f, result );
+    };
+
+    if( rec.has_flag( flag_BLIND_IMPOSSIBLE ) ) {
+        // Auto-blocks at minimal light (~0.5 darkness) or worse
+        if( darkness >= 0.5f ) {
+            return 0.0f;
+        }
+        // In good light: 100% base penalty means mathematically blocks at full dark
+        // No explicit blocking - relies on mathematical blocking (result <= 0)
+        // deficit_scale=5 gives steep falloff with deficit
+        return calc_light_with_blocking( 1000.0f, 1.0f, 5.0f );
+    } else if( rec.has_flag( flag_BLIND_NEARLY_IMPOSSIBLE ) ) {
+        // Very harsh: blocks at deficit >= 3*darkness, 25% base at full dark
+        return calc_light_with_blocking( 3.0f, 0.75f, 10.0f );
+    } else if( rec.has_flag( flag_BLIND_HARD ) ) {
+        // Harsh: blocks at deficit >= 6*darkness, 40% base at full dark
+        return calc_light_with_blocking( 6.0f, 0.60f, 14.0f );
+    } else if( rec.has_flag( flag_BLIND_EASY ) ) {
+        // Lenient: blocks at deficit >= 20*darkness, 75% base at full dark
+        return calc_light_with_blocking( 20.0f, 0.25f, 27.0f );
     } else {
-        // Needs proper vision or the character is not skilled enough
-        return 0.0f;
+        // Default: blocks at deficit >= 12*darkness, 60% base at full dark
+        return calc_light_with_blocking( 12.0f, 0.40f, 20.0f );
     }
 }
 
@@ -210,14 +258,16 @@ float workbench_crafting_speed_multiplier( const item &craft, const bench_locati
                           *string_id<furn_t>( "f_ground_crafting_spot" )->workbench );
         }
         break;
-        case bench_type::furniture:
-            if( here.furn( bench.position )->workbench ) {
+        case bench_type::furniture: {
+            const auto bub_loc = abs_to_bub( bench.position );
+            if( here.furn( bub_loc )->workbench ) {
                 // Furniture workbench
-                wb_info = workbench_info_wrapper( *here.furn( bench.position )->workbench );
+                wb_info = workbench_info_wrapper( *here.furn( bub_loc )->workbench );
             } else {
                 return 0.0f;
             }
-            break;
+        }
+        break;
         case bench_type::vehicle:
             if( const std::optional<vpart_reference> vp = here.veh_at(
                         bench.position ).part_with_feature( "WORKBENCH", true ) ) {
@@ -245,24 +295,23 @@ float workbench_crafting_speed_multiplier( const item &craft, const bench_locati
     return multiplier;
 }
 
-float crafting_speed_multiplier( const Character &who, const recipe &rec, bool in_progress )
+float crafting_speed_multiplier( const Character &who, const recipe &rec, bool )
 {
-    const float result = morale_crafting_speed_multiplier( who, rec ) *
-                         lighting_crafting_speed_multiplier( who, rec );
-    // Can't start if we'd need 300% time, but we can still finish the job
-    if( !in_progress && result < 0.33f ) {
-        return 0.0f;
-    }
-    // If we're working below 10% speed, just give up
-    if( result < 0.1f ) {
-        return 0.0f;
-    }
+    const auto tools_multi = crafting_tools_speed_multiplier( who, rec );
+    auto result = morale_crafting_speed_multiplier( who, rec ) *
+                  lighting_crafting_speed_multiplier( who,
+                          rec ) * tools_multi * ( get_option<int>( "CRAFTING_SPEED_MULT" ) == 0
+                                  ? 9999
+                                  : 100.0f / get_option<int>( "CRAFTING_SPEED_MULT" ) ) *
+                  who.mutation_value( "crafting_speed_modifier" );
+    result += who.bonus_from_enchantments( result, enchantment_value_id( "CRAFTING_SPEED" ) );
 
     return result;
 }
 
 float crafting_speed_multiplier( const Character &who, const item &craft,
-                                 const bench_location &bench )
+                                 const bench_location &bench,
+                                 const std::optional<float> tools_multi_override )
 {
     if( !craft.is_craft() ) {
         debugmsg( "Can't calculate crafting speed multiplier of non-craft '%s'", craft.tname() );
@@ -274,30 +323,45 @@ float crafting_speed_multiplier( const Character &who, const item &craft,
     const float light_multi = lighting_crafting_speed_multiplier( who, rec );
     const float bench_multi = workbench_crafting_speed_multiplier( craft, bench );
     const float morale_multi = morale_crafting_speed_multiplier( who, rec );
+    const auto tools_multi = tools_multi_override
+                             ? *tools_multi_override
+                             : crafting_tools_speed_multiplier( who, rec );
+    const float mutation_multi = who.mutation_value( "crafting_speed_modifier" );
+    const float game_opt_multi = get_option<int>( "CRAFTING_SPEED_MULT" ) == 0 ? 9999 :
+                                 100.0f / get_option<int>( "CRAFTING_SPEED_MULT" );
 
-    const float total_multi = light_multi * bench_multi * morale_multi;
+    auto total_multi = light_multi * bench_multi * morale_multi * tools_multi * mutation_multi *
+                       game_opt_multi;
 
+    total_multi += who.bonus_from_enchantments( total_multi, enchantment_value_id( "CRAFTING_SPEED" ) );
     if( light_multi <= 0.0f ) {
-        who.add_msg_if_player( m_bad, _( "You can no longer see well enough to keep crafting." ) );
+        who.add_msg_player_or_npc( m_bad,
+                                   _( "You can no longer see well enough to keep crafting." ),
+                                   _( "<npcname> can no longer see well enough to keep crafting." ) );
         return 0.0f;
     }
     if( bench_multi <= 0.1f || ( bench_multi <= 0.33f && total_multi <= 0.2f ) ) {
-        who.add_msg_if_player( m_bad, _( "The %s is too large and/or heavy to work on.  You may want to"
-                                         " use a workbench or a smaller batch size" ), craft.tname() );
+        who.add_msg_player_or_npc( m_bad,
+                                   _( "The %s is too large and/or heavy to work on.  You may want to"
+                                      " use a workbench or a smaller batch size" ),
+                                   _( "The %s is too large and/or heavy for <npcname> to work on.  They may need"
+                                      " a workbench or a smaller batch size" ),
+                                   craft.tname() );
         return 0.0f;
     }
     if( morale_multi <= 0.2f || ( morale_multi <= 0.33f && total_multi <= 0.2f ) ) {
-        who.add_msg_if_player( m_bad, _( "Your morale is too low to continue crafting." ) );
+        who.add_msg_player_or_npc( m_bad,
+                                   _( "Your morale is too low to continue crafting." ),
+                                   _( "<npcname>'s morale is too low to continue crafting." ) );
         return 0.0f;
     }
 
-    // If we're working below 20% speed, just give up
-    if( total_multi <= 0.2f ) {
-        who.add_msg_if_player( m_bad, _( "You are too frustrated to continue and just give up." ) );
-        return 0.0f;
+    // If we're working below 20% speed, just suggest giving up
+    if( action_time_scale::once_every_this_tick( 1_hours ) && total_multi <= 0.2f ) {
+        who.add_msg_if_player( m_bad, _( "You are too frustrated to continue and should just give up." ) );
     }
 
-    if( calendar::once_every( 1_hours ) && total_multi < 0.75f ) {
+    if( action_time_scale::once_every_this_tick( 1_hours ) && total_multi < 0.75f ) {
         if( light_multi <= 0.5f ) {
             who.add_msg_if_player( m_bad, _( "You can't see well and are working slowly." ) );
         }
@@ -319,10 +383,10 @@ bool Character::has_morale_to_craft() const
     return get_morale_level() >= -50;
 }
 
-void player::craft( const tripoint &loc )
+void Character::craft( const tripoint_bub_ms &loc )
 {
     int batch_size = 0;
-    const recipe *rec = select_crafting_recipe( batch_size );
+    const recipe *rec = select_crafting_recipe( batch_size, *this );
     if( rec ) {
         if( crafting_allowed( *this, *rec ) ) {
             make_craft( rec->ident(), batch_size, loc );
@@ -330,7 +394,7 @@ void player::craft( const tripoint &loc )
     }
 }
 
-void player::recraft( const tripoint &loc )
+void Character::recraft( const tripoint_bub_ms &loc )
 {
     if( lastrecipe.str().empty() ) {
         popup( _( "Craft something first" ) );
@@ -339,10 +403,10 @@ void player::recraft( const tripoint &loc )
     }
 }
 
-void player::long_craft( const tripoint &loc )
+void Character::long_craft( const tripoint_bub_ms &loc )
 {
     int batch_size = 0;
-    const recipe *rec = select_crafting_recipe( batch_size );
+    const recipe *rec = select_crafting_recipe( batch_size, *this );
     if( rec ) {
         if( crafting_allowed( *this, *rec ) ) {
             make_all_craft( rec->ident(), batch_size, loc );
@@ -350,7 +414,7 @@ void player::long_craft( const tripoint &loc )
     }
 }
 
-bool player::making_would_work( const recipe_id &id_to_make, int batch_size )
+bool Character::making_would_work( const recipe_id &id_to_make, int batch_size )
 {
     const auto &making = *id_to_make;
     if( !( making && crafting_allowed( *this, making ) ) ) {
@@ -358,17 +422,21 @@ bool player::making_would_work( const recipe_id &id_to_make, int batch_size )
     }
 
     if( !can_make( &making, batch_size ) ) {
-        std::string buffer = _( "You can no longer make that craft!" );
-        buffer += "\n";
-        buffer += making.simple_requirements().list_missing();
-        popup( buffer, PF_NONE );
+        if( is_avatar() ) {
+            std::string buffer = _( "You can no longer make that craft!" );
+            buffer += "\n";
+            buffer += making.simple_requirements().list_missing();
+            popup( buffer, PF_NONE );
+            return false;
+        }
+        add_msg_if_npc( _( "<npcname> can no longer make that craft!" ) );
         return false;
     }
 
     return check_eligible_containers_for_crafting( making, batch_size );
 }
 
-int player::available_assistant_count( const recipe &rec ) const
+int Character::available_assistant_count( const recipe &rec ) const
 {
     // NPCs around you should assist in batch production if they have the skills
     // TODO: Cache them in activity, include them in modifier calculations
@@ -379,20 +447,20 @@ int player::available_assistant_count( const recipe &rec ) const
     } );
 }
 
-int player::base_time_to_craft( const recipe &rec, int batch_size ) const
+int Character::base_time_to_craft( const recipe &rec, int batch_size ) const
 {
     const size_t assistants = available_assistant_count( rec );
     return rec.batch_time( batch_size, 1.0f, assistants );
 }
 
-int player::expected_time_to_craft( const recipe &rec, int batch_size, bool in_progress ) const
+int Character::expected_time_to_craft( const recipe &rec, int batch_size, bool in_progress ) const
 {
     const size_t assistants = available_assistant_count( rec );
     float modifier = crafting_speed_multiplier( *this, rec, in_progress );
     return rec.batch_time( batch_size, modifier, assistants );
 }
 
-bool player::check_eligible_containers_for_crafting( const recipe &rec, int batch_size ) const
+bool Character::check_eligible_containers_for_crafting( const recipe &rec, int batch_size ) const
 {
     std::vector<const item *> conts = get_eligible_containers_for_crafting();
     std::vector<detached_ptr<item>> all = rec.create_results( batch_size );
@@ -426,7 +494,7 @@ bool player::check_eligible_containers_for_crafting( const recipe &rec, int batc
 
         // also check if we're currently in a vehicle that has the necessary storage
         if( charges_to_store > 0 ) {
-            if( optional_vpart_position vp = here.veh_at( pos() ) ) {
+            if( optional_vpart_position vp = here.veh_at( bub_pos() ) ) {
                 const itype_id &ftype = prod->typeId();
                 int fuel_cap = vp->vehicle().fuel_capacity( ftype );
                 int fuel_amnt = vp->vehicle().fuel_left( ftype );
@@ -459,7 +527,7 @@ static bool is_container_eligible_for_crafting( const item &cont, bool allow_buc
     return false;
 }
 
-std::vector<const item *> player::get_eligible_containers_for_crafting() const
+std::vector<const item *> Character::get_eligible_containers_for_crafting() const
 {
     std::vector<const item *> conts;
 
@@ -483,9 +551,9 @@ std::vector<const item *> player::get_eligible_containers_for_crafting() const
 
     map &here = get_map();
     // get all potential containers within PICKUP_RANGE tiles including vehicles
-    for( const tripoint &loc : closest_points_first( pos(), PICKUP_RANGE ) ) {
+    for( const tripoint_bub_ms &loc : closest_points_first( bub_pos(), PICKUP_RANGE ) ) {
         // can not reach this -> can not access its contents
-        if( pos() != loc && !here.clear_path( pos(), loc, PICKUP_RANGE, 1, 100 ) ) {
+        if( bub_pos() != loc && !here.clear_path( bub_pos(), loc, PICKUP_RANGE, 1, 100 ) ) {
             continue;
         }
         if( here.accessible_items( loc ) ) {
@@ -509,7 +577,7 @@ std::vector<const item *> player::get_eligible_containers_for_crafting() const
     return conts;
 }
 
-bool player::can_make( const recipe *r, int batch_size )
+bool Character::can_make( const recipe *r, int batch_size )
 {
     const inventory &crafting_inv = crafting_inventory();
 
@@ -521,7 +589,7 @@ bool player::can_make( const recipe *r, int batch_size )
                crafting_inv, r->get_component_filter(), batch_size );
 }
 
-bool player::can_start_craft( const recipe *rec, recipe_filter_flags flags, int batch_size )
+bool Character::can_start_craft( const recipe *rec, recipe_filter_flags flags, int batch_size )
 {
     if( !rec ) {
         return false;
@@ -534,26 +602,26 @@ bool player::can_start_craft( const recipe *rec, recipe_filter_flags flags, int 
 
 const inventory &Character::crafting_inventory( bool clear_path )
 {
-    return crafting_inventory( tripoint_zero, PICKUP_RANGE, clear_path );
+    return crafting_inventory( tripoint_bub_ms::zero(), PICKUP_RANGE, clear_path );
 }
 
-const inventory &Character::crafting_inventory( const tripoint &src_pos, int radius,
+const inventory &Character::crafting_inventory( const tripoint_bub_ms &src_pos, int radius,
         bool clear_path )
 {
-    tripoint inv_pos = src_pos;
-    if( src_pos == tripoint_zero ) {
-        inv_pos = pos();
+    auto inv_pos = src_pos;
+    if( src_pos == tripoint_bub_ms::zero() ) {
+        inv_pos = bub_pos();
     }
-    if( cached_moves == moves
-        && cached_time == calendar::turn
-        && cached_position == inv_pos ) {
+    const auto cache_hit = cached_time == calendar::turn
+                           && cached_position == inv_pos;
+    if( cache_hit ) {
         return cached_crafting_inventory;
     }
     cached_crafting_inventory.form_from_map( inv_pos, radius, this, false, clear_path );
     cached_crafting_inventory.add_items( inv, true );
     cached_crafting_inventory.add_item( primary_weapon(), true );
     cached_crafting_inventory.add_items( worn, true );
-    for( const bionic &bio : *my_bionics ) {
+    for( const bionic &bio : get_bionic_collection() ) {
         const bionic_data &bio_data = bio.info();
         if( ( !bio_data.has_flag( flag_BIONIC_TOGGLED ) || bio.powered ) &&
             !bio_data.fake_item.is_empty() ) {
@@ -561,9 +629,13 @@ const inventory &Character::crafting_inventory( const tripoint &src_pos, int rad
                                                 units::to_kilojoule( get_power_level() ) ), true );
         }
     }
-    if( has_trait( trait_BURROW ) ) {
-        cached_crafting_inventory.add_item( *item::spawn_temporary( "pickaxe", calendar::turn ), true );
-        cached_crafting_inventory.add_item( *item::spawn_temporary( "shovel", calendar::turn ), true );
+    for( const itype_id &it : enchantment_cache->get_fake_items() ) {
+        if( it->has_flag( flag_USES_BIONIC_POWER ) ) {
+            cached_crafting_inventory.add_item( *item::spawn_temporary( it, calendar::turn,
+                                                units::to_kilojoule( get_power_level() ) ), true );
+        } else {
+            cached_crafting_inventory.add_item( *item::spawn_temporary( it, calendar::turn ), true );
+        }
     }
 
     cached_moves = moves;
@@ -577,21 +649,23 @@ const inventory &Character::crafting_inventory( const tripoint &src_pos, int rad
 void Character::invalidate_crafting_inventory()
 {
     cached_time = calendar::before_time_starts;
-    cached_position = tripoint_min;
+    cached_position = tripoint_bub_ms::min();
 }
 
-void player::make_craft( const recipe_id &id_to_make, int batch_size, const tripoint &loc )
+void Character::make_craft( const recipe_id &id_to_make, int batch_size,
+                            const tripoint_bub_ms &loc )
 {
     make_craft_with_command( id_to_make, batch_size, false, loc );
 }
 
-void player::make_all_craft( const recipe_id &id_to_make, int batch_size, const tripoint &loc )
+void Character::make_all_craft( const recipe_id &id_to_make, int batch_size,
+                                const tripoint_bub_ms &loc )
 {
     make_craft_with_command( id_to_make, batch_size, true, loc );
 }
 
-void player::make_craft_with_command( const recipe_id &id_to_make, int batch_size, bool is_long,
-                                      const tripoint &loc )
+void Character::make_craft_with_command( const recipe_id &id_to_make, int batch_size, bool is_long,
+        const tripoint_bub_ms &loc )
 {
     const auto &recipe_to_make = *id_to_make;
 
@@ -605,13 +679,14 @@ void player::make_craft_with_command( const recipe_id &id_to_make, int batch_siz
 
 // @param offset is the index of the created item in the range [0, batch_size-1],
 // it makes sure that the used items are distributed equally among the new items.
-static void set_components( item &of, const std::vector<item *> &used,
-                            const int batch_size, const size_t offset )
+void set_components( item &of, const std::vector<item *> &used,
+                     const int batch_size, const size_t offset )
 {
     location_vector<item> &components = of.get_components();
     if( batch_size <= 1 ) {
         for( item * const &it : used ) {
             components.push_back( item::spawn( *it ) );
+            components.back()->set_flag( flag_id( "COMPONENT" ) );
         }
         return;
     }
@@ -623,9 +698,11 @@ static void set_components( item &of, const std::vector<item *> &used,
             // This assumes all (count-by-charges) items of the same type have been merged into one,
             // which has a charges value that can be evenly divided by batch_size.
             components.back()->charges = tmp->charges / batch_size;
+            components.back()->set_flag( flag_id( "COMPONENT" ) );
         } else {
             if( ( non_charges_counter + offset ) % batch_size == 0 ) {
                 components.push_back( item::spawn( *tmp ) );
+                components.back()->set_flag( flag_id( "COMPONENT" ) );
             }
             non_charges_counter++;
         }
@@ -636,60 +713,53 @@ static void set_components( item &of, const std::vector<item *> &used,
  * Helper for @ref set_item_map_or_vehicle
  * This is needed to still get a vaild item_location if overflow occurs
  */
-static void set_item_map( const tripoint &loc, detached_ptr<item> &&newit )
+static void set_item_map( const tripoint_bub_ms &loc, detached_ptr<item> &&newit )
 {
     // Includes loc
-    for( const tripoint &tile : closest_points_first( loc, 2 ) ) {
+    for( const auto &tile : closest_points_first( loc, 2 ) ) {
         // Pass false to disallow overflow, null_item_reference indicates failure.
         newit = get_map().add_item_or_charges( tile, std::move( newit ), false );
         if( !newit ) {
             return;
         }
     }
-    debugmsg( "Could not place %s on map near (%d, %d, %d)", newit->tname(), loc.x, loc.y, loc.z );
+    debugmsg( "Could not place %s on map near (%d, %d, %d)", newit->tname(), loc.x(), loc.y(),
+              loc.z() );
     return;
 }
 
 /**
  * Set an item on the map or in a vehicle and return the new location
  */
-static void set_item_map_or_vehicle( const player &p, const tripoint &loc,
+static void set_item_map_or_vehicle( const Character &who, const tripoint_bub_ms &loc,
                                      detached_ptr<item> &&newit )
 {
     if( !newit ) {
         return;
     }
-    map &here = get_map();
-    if( const std::optional<vpart_reference> vp = here.veh_at( loc ).part_with_feature( "CARGO",
-            false ) ) {
-
-        item &obj = *newit;
-        newit = vp->vehicle().add_item( vp->part_index(), std::move( newit ) );
-        if( !newit ) {
-            p.add_msg_player_or_npc(
+    auto &here = get_map();
+    if( const auto vp = here.veh_at( loc ).part_with_feature( "CARGO", false ) ) {
+        const auto name = newit->tname();
+        if( put_in_cargo_or_ground( loc, std::move( newit ) ).on_ground == 0 ) {
+            who.add_msg_player_or_npc(
                 pgettext( "item, furniture", "You put the %1$s on the %2$s." ),
                 pgettext( "item, furniture", "<npcname> puts the %1$s on the %2$s." ),
-                obj.tname(), vp->part().name() );
-            return;
+                name, vp->part().name() );
+        } else {
+            who.add_msg_player_or_npc(
+                pgettext( "furniture, item", "Not enough space on the %s. You drop the %s on the ground." ),
+                pgettext( "furniture, item", "Not enough space on the %s. <npcname> drops the %s on the ground." ),
+                vp->part().name(), name );
         }
-
-        // Couldn't add the in progress craft to the target part, so drop it to the map.
-        p.add_msg_player_or_npc(
-            pgettext( "furniture, item", "Not enough space on the %s. You drop the %s on the ground." ),
-            pgettext( "furniture, item", "Not enough space on the %s. <npcname> drops the %s on the ground." ),
-            vp->part().name(), newit->tname() );
-
-        return set_item_map( loc, std::move( newit ) );
-
     } else {
         if( here.has_furn( loc ) ) {
             const furn_t &workbench = *here.furn( loc );
-            p.add_msg_player_or_npc(
+            who.add_msg_player_or_npc(
                 pgettext( "item, furniture", "You put the %1$s on the %2$s." ),
                 pgettext( "item, furniture", "<npcname> puts the %1$s on the %2$s." ),
                 newit->tname(), workbench.name() );
         } else {
-            p.add_msg_player_or_npc(
+            who.add_msg_player_or_npc(
                 pgettext( "item", "You put the %s on the ground." ),
                 pgettext( "item", "<npcname> puts the %s on the ground." ),
                 newit->tname() );
@@ -698,22 +768,22 @@ static void set_item_map_or_vehicle( const player &p, const tripoint &loc,
     }
 }
 
-static void set_item_inventory( player &p, detached_ptr<item> &&newit )
+static void set_item_inventory( Character &who, detached_ptr<item> &&newit )
 {
-    p.inv_assign_empty_invlet( *newit );
+    who.inv_assign_empty_invlet( *newit );
     // We might not have space for the item
-    if( p.can_pick_volume( *newit ) &&
-        p.can_pick_weight( *newit, !get_option<bool>( "DANGEROUS_PICKUPS" ) ) ) {
+    if( who.can_pick_volume( *newit ) &&
+        who.can_pick_weight( *newit, !get_option<bool>( "DANGEROUS_PICKUPS" ) ) ) {
         add_msg( m_info, "%c - %s", newit->invlet == 0 ? ' ' : newit->invlet,
                  newit->tname() );
-        p.i_add( std::move( newit ) );
+        who.i_add( std::move( newit ) );
         return;
     }
 
-    return set_item_map_or_vehicle( p, p.pos(), std::move( newit ) );
+    return set_item_map_or_vehicle( who, who.bub_pos(), std::move( newit ) );
 }
 
-item *player::start_craft( craft_command &command, const tripoint & )
+item *Character::start_craft( craft_command &command, const tripoint_bub_ms & )
 {
     if( command.empty() ) {
         debugmsg( "Attempted to start craft with empty command" );
@@ -721,6 +791,10 @@ item *player::start_craft( craft_command &command, const tripoint & )
     }
 
     detached_ptr<item> craft = command.create_in_progress_craft();
+    if( !craft ) {
+        debugmsg( "start_craft: create_in_progress_craft failed for %s", command.get_skill_id().str() );
+        return nullptr;
+    }
     const recipe &making = craft->get_making();
     if( get_skill_level( command.get_skill_id() ) > making.difficulty * 1.25 ) {
         character_funcs::show_skill_capped_notice( *this, command.get_skill_id() );
@@ -732,7 +806,8 @@ item *player::start_craft( craft_command &command, const tripoint & )
     }
 
     bench_location bench = find_best_bench( *this, *craft );
-    std::pair<bench_type, float> best_found_bench = crafting::best_bench_here( *craft, bench.position,
+    std::pair<bench_type, float> best_found_bench = crafting::best_bench_here( *craft,
+            abs_to_bub( bench.position ),
             bench.type == bench_type::hands );
     if( best_found_bench.second < 1.0f ) {
         add_msg_if_player( m_info, pgettext( "in progress craft",
@@ -744,12 +819,19 @@ item *player::start_craft( craft_command &command, const tripoint & )
     item *craft_in_world = &*craft;
     set_item_inventory( *this, std::move( craft ) );
 
-    assign_activity( ACT_CRAFT );
-    activity->targets.emplace_back( craft_in_world );
-    activity->coords.push_back( bench.position );
-    activity->values.push_back( command.is_long() );
-    // Ugly
-    activity->values.push_back( static_cast<int>( bench.type ) );
+    auto actor = std::make_unique<craft_activity_actor>(
+                     &making,
+                     command.get_batch_size(),
+                     craft_in_world->get_counter(),
+                     bench.position,
+                     command.get_item_selections(),
+                     command.get_tool_selections(),
+                     craft_in_world->get_var( "craft_tools_fully_prepaid", 0 ) == 1,
+                     command.is_long()
+                 );
+    auto craft_activity = std::make_unique<player_activity>( std::move( actor ) );
+    craft_activity->targets.emplace_back( craft_in_world );
+    assign_activity( std::move( craft_activity ) );
 
     add_msg_player_or_npc(
         pgettext( "in progress craft", "You start working on the %s." ),
@@ -758,7 +840,7 @@ item *player::start_craft( craft_command &command, const tripoint & )
     return craft_in_world;
 }
 
-void player::craft_skill_gain( const item &craft, const int &multiplier )
+void Character::craft_skill_gain( const item &craft, const int &multiplier )
 {
     if( !craft.is_craft() ) {
         debugmsg( "craft_skill_check() called on non-craft '%s.' Aborting.", craft.tname() );
@@ -814,7 +896,7 @@ void player::craft_skill_gain( const item &craft, const int &multiplier )
     }
 }
 
-double player::crafting_success_roll( const recipe &making ) const
+double Character::crafting_success_roll( const recipe &making ) const
 {
     int secondary_dice = 0;
     int secondary_difficulty = 0;
@@ -898,7 +980,7 @@ int item::get_next_failure_point() const
     return craft_data_->next_failure_point >= 0 ? craft_data_->next_failure_point : INT_MAX;
 }
 
-void item::set_next_failure_point( const player &crafter )
+void item::set_next_failure_point( const Character &crafter )
 {
     if( !is_craft() ) {
         debugmsg( "set_next_failure_point() called on non-craft '%s.'  Aborting.", tname() );
@@ -911,7 +993,7 @@ void item::set_next_failure_point( const player &crafter )
     craft_data_->next_failure_point = item_counter + failure_point_delta;
 }
 
-static void destroy_random_component( item &craft, const player &crafter )
+static void destroy_random_component( item &craft, const Character &crafter )
 {
     if( craft.get_components().empty() ) {
         debugmsg( "destroy_random_component() called on craft with no components!  Aborting" );
@@ -924,7 +1006,7 @@ static void destroy_random_component( item &craft, const player &crafter )
                                    _( "<npcname> messes up and destroys the %s" ), destroyed->tname() );
 }
 
-bool item::handle_craft_failure( player &crafter )
+bool item::handle_craft_failure( Character &crafter )
 {
     if( !is_craft() ) {
         debugmsg( "handle_craft_failure() called on non-craft '%s.'  Aborting.", tname() );
@@ -1013,7 +1095,22 @@ void item::inherit_flags( const std::vector<item *> &parents, const recipe &maki
     }
 }
 
-void complete_craft( player &p, item &craft, const bench_location & )
+static auto component_relative_rot( const item *component ) -> double
+{
+    return component != nullptr && component->goes_bad() ? component->get_relative_rot() : 0.0;
+}
+
+auto highest_component_relative_rot( const std::vector<item *> &components ) -> double
+{
+    namespace ranges = std::ranges;
+    using namespace std::views;
+    if( components.empty() ) {
+        return 0.0;
+    }
+    return ranges::max( components | transform( component_relative_rot ) );
+}
+
+void complete_craft( Character &who, item &craft )
 {
     if( !craft.is_craft() ) {
         debugmsg( "complete_craft() called on non-craft '%s.'  Aborting.", craft.tname() );
@@ -1028,7 +1125,7 @@ void complete_craft( player &p, item &craft, const bench_location & )
     for( detached_ptr<item> &it : used ) {
         used_items.push_back( &*it );
     }
-    const double relative_rot = craft.get_relative_rot();
+    const auto relative_rot = highest_component_relative_rot( used_items );
     const bool ignore_component = making.has_flag( "NUTRIENT_OVERRIDE" );
 
     // Set up the new item, and assign an inventory letter if available
@@ -1036,9 +1133,13 @@ void complete_craft( player &p, item &craft, const bench_location & )
 
     const bool should_heat = making.hot_result();
     const bool is_dehydrated = making.dehydrate_result();
+    const auto cooking_kcal_mult = 1.0f + ( who.get_skill_level( skill_cooking ) * 0.02f );
 
     bool first = true;
     size_t newit_counter = 0;
+    if( craft.is_comestible() ) {
+        craft.set_kcal_mult( cooking_kcal_mult );
+    }
     for( detached_ptr<item> &newit : newits ) {
 
         // Points to newit unless newit is a non-empty container, then it points to newit's contents.
@@ -1050,10 +1151,10 @@ void complete_craft( player &p, item &craft, const bench_location & )
         if( first ) {
             first = false;
             // TODO: reconsider recipe memorization
-            if( p.knows_recipe( &making ) ) {
-                add_msg( _( "You craft %s from memory." ), making.result_name() );
+            if( who.knows_recipe( &making ) ) {
+                who.add_msg_if_player( _( "You craft %s from memory." ), making.result_name() );
             } else {
-                add_msg( _( "You craft %s using a book as a reference." ), making.result_name() );
+                who.add_msg_if_player( _( "You craft %s using a book as a reference." ), making.result_name() );
                 // If we made it, but we don't know it,
                 // we're making it from a book and have a chance to learn it.
                 // Base expected time to learn is 1000*(difficulty^4)/skill/int moves.
@@ -1061,17 +1162,17 @@ void complete_craft( player &p, item &craft, const bench_location & )
                 // but also keeps going up as difficulty goes up.
                 // Worst case is lvl 10, which will typically take
                 // 10^4/10 (1,000) minutes, or about 16 hours of crafting it to learn.
-                int difficulty = p.has_recipe( &making, p.crafting_inventory(),
-                                               character_funcs::get_crafting_helpers( p ) );
+                int difficulty = who.has_recipe( &making, who.crafting_inventory(),
+                                                 character_funcs::get_crafting_helpers( who ) );
                 ///\EFFECT_INT increases chance to learn recipe when crafting from a book
                 const double learning_speed =
-                    std::max( p.get_skill_level( making.skill_used ), 1 ) *
-                    std::max( p.get_int(), 1 );
+                    std::max( who.get_skill_level( making.skill_used ), 1 ) *
+                    std::max( who.get_int(), 1 );
                 const double time_to_learn = 1000 * 8 * std::pow( difficulty, 4 ) / learning_speed;
                 if( x_in_y( making.time, time_to_learn ) ) {
-                    p.learn_recipe( &making );
-                    add_msg( m_good, _( "You memorized the recipe for %s!" ),
-                             making.result_name() );
+                    who.learn_recipe( &making );
+                    who.add_msg_if_player( m_good, _( "You memorized the recipe for %s!" ),
+                                           making.result_name() );
                 }
             }
         }
@@ -1083,9 +1184,39 @@ void complete_craft( player &p, item &craft, const bench_location & )
             food_contained.unset_flag( flag );
         }
 
+        if( food_contained.is_comestible() ) {
+            food_contained.set_kcal_mult( cooking_kcal_mult );
+        }
+        cata::run_hooks( "on_craft_result", [&]( auto & params ) {
+            params["crafter"] = &who;
+            params["craft"] = &craft;
+            params["item"] = &food_contained;
+            params["recipe"] = &making;
+            params["batch_size"] = batch_size;
+            params["hot_result"] = should_heat;
+            params["dehydrated_result"] = is_dehydrated;
+            params["crafting_menu"] = false;
+        } );
+        if( making.lua_callbacks ) {
+            making.lua_callbacks->call_on_craft(
+            lua_recipe_actor::RecipeCraftResult{
+                who,
+                craft,
+                food_contained,
+                making,
+                batch_size,
+                should_heat,
+                is_dehydrated,
+            }
+            );
+        }
+
         // Don't store components for things that ignores components (e.g wow 'conjured bread')
         if( ignore_component ) {
-            food_contained.set_flag( flag_NUTRIENT_OVERRIDE );
+            // Only food uses NUTRIENT_OVERRIDE. On other items, the flag prevents stacking.
+            if( food_contained.is_food() ) {
+                food_contained.set_flag( flag_NUTRIENT_OVERRIDE );
+            }
         } else if( recipe_dictionary::get_uncraft( making.result() ) &&
                    !food_contained.count_by_charges() &&
                    making.is_reversible() ) {
@@ -1135,21 +1266,24 @@ void complete_craft( player &p, item &craft, const bench_location & )
             food_contained.set_relative_rot( relative_rot );
         }
 
-        newit->set_owner( p.get_faction()->id );
+        newit->set_owner( who.get_faction()->id );
         // If these aren't equal, newit is a container, so finalize its contents too.
         //TODO!: same as above
         if( newit != &food_contained ) {
-            food_contained.set_owner( p.get_faction()->id );
+            food_contained.set_owner( who.get_faction()->id );
         }
 
         // If we created a tool that spawns empty, don't preset its ammotype.
         if( !newit->ammo_remaining() ) {
             newit->ammo_unset();
         }
+        if( newit->has_flag( flag_id( "CRAFT_WITH_FULL_MAG" ) ) ) {
+            newit->ammo_set( newit->ammo_default(), newit->ammo_capacity() );
+        }
         if( newit->made_of( LIQUID ) ) {
             liquid_handler::handle_all_liquid( std::move( newit ), PICKUP_RANGE );
         } else {
-            set_item_inventory( p, std::move( newit ) );
+            set_item_inventory( who, std::move( newit ) );
         }
     }
 
@@ -1159,20 +1293,20 @@ void complete_craft( player &p, item &craft, const bench_location & )
             if( bp->goes_bad() ) {
                 bp->set_relative_rot( relative_rot );
             }
-            bp->set_owner( p.get_faction()->id );
+            bp->set_owner( who.get_faction()->id );
             bp->inherit_flags( used_items, making );
             if( bp->made_of( LIQUID ) ) {
                 liquid_handler::handle_all_liquid( std::move( bp ), PICKUP_RANGE );
             } else {
-                set_item_inventory( p, std::move( bp ) );
+                set_item_inventory( who, std::move( bp ) );
             }
         }
     }
 
-    p.inv_restack( );
+    who.inv_restack( );
 }
 
-bool player::can_continue_craft( item &craft )
+bool Character::can_continue_craft( item &craft )
 {
     if( !craft.is_craft() ) {
         debugmsg( "complete_craft() called on non-craft '%s.'  Aborting.", craft.tname() );
@@ -1196,10 +1330,14 @@ bool player::can_continue_craft( item &craft )
         const int batch_size = 1;
 
         if( !continue_reqs.can_make_with_inventory( crafting_inventory(), filter, batch_size ) ) {
-            std::string buffer = _( "You don't have the required components to continue crafting!" );
-            buffer += "\n";
-            buffer += continue_reqs.list_missing();
-            popup( buffer, PF_NONE );
+            if( is_avatar() ) {
+                std::string buffer = _( "You don't have the required components to continue crafting!" );
+                buffer += "\n";
+                buffer += continue_reqs.list_missing();
+                popup( buffer, PF_NONE );
+                return false;
+            }
+            add_msg_if_npc( _( "<npcname> don't have the required components to continue crafting!" ) );
             return false;
         }
 
@@ -1221,7 +1359,7 @@ bool player::can_continue_craft( item &craft )
         }
 
         inventory map_inv;
-        map_inv.form_from_map( pos(), PICKUP_RANGE, this );
+        map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
 
         std::vector<comp_selection<item_comp>> item_selections;
         for( const auto &it : continue_reqs.get_components() ) {
@@ -1267,15 +1405,19 @@ bool player::can_continue_craft( item &craft )
                 std::vector<std::vector<item_comp>>() );
 
         if( !tool_continue_reqs.can_make_with_inventory( crafting_inventory(), return_true<item> ) ) {
-            std::string buffer = _( "You don't have the necessary tools to continue crafting!" );
-            buffer += "\n";
-            buffer += tool_continue_reqs.list_missing();
-            popup( buffer, PF_NONE );
+            if( is_avatar() ) {
+                std::string buffer = _( "You don't have the necessary tools to continue crafting!" );
+                buffer += "\n";
+                buffer += tool_continue_reqs.list_missing();
+                popup( buffer, PF_NONE );
+                return false;
+            }
+            add_msg_if_npc( _( "<npcname> don't have the necessary tools to continue crafting!" ) );
             return false;
         }
 
         inventory map_inv;
-        map_inv.form_from_map( pos(), PICKUP_RANGE, this );
+        map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
 
         std::vector<comp_selection<tool_comp>> new_tool_selections;
         for( const std::vector<tool_comp> &alternatives : tool_reqs ) {
@@ -1294,7 +1436,7 @@ bool player::can_continue_craft( item &craft )
 
     return true;
 }
-const requirement_data *player::select_requirements(
+const requirement_data *Character::select_requirements(
     const std::vector<const requirement_data *> &alternatives, int batch, const inventory &inv,
     const std::function<bool( const item & )> &filter ) const
 {
@@ -1327,7 +1469,8 @@ const requirement_data *player::select_requirements(
 }
 
 /* selection of component if a recipe requirement has multiple options (e.g. 'duct tap' or 'welder') */
-comp_selection<item_comp> player::select_item_component( const std::vector<item_comp> &components,
+comp_selection<item_comp> Character::select_item_component( const std::vector<item_comp>
+        &components,
         int batch, inventory &map_inv, bool can_cancel,
         const std::function<bool( const item & )> &filter, bool player_inv )
 {
@@ -1509,7 +1652,7 @@ static void drop_or_handle( detached_ptr<item> &&newit, Character &who )
 
 // Prompts player to empty all newly-unsealed containers in inventory
 // Called after something that might have opened containers (making them buckets) but not emptied them
-static void empty_buckets( player &p )
+static void empty_buckets( Character &p )
 {
     // First grab (remove) all items that are non-empty buckets and not wielded
     std::vector<detached_ptr<item>> buckets;
@@ -1528,31 +1671,40 @@ static void empty_buckets( player &p )
     }
 }
 
-std::vector<detached_ptr<item>> player::consume_items( const comp_selection<item_comp> &is,
+std::vector<detached_ptr<item>> Character::consume_items( const comp_selection<item_comp> &is,
                              int batch,
                              const std::function<bool( const item & )> &filter )
 {
-    return consume_items( get_map(), is, batch, filter, pos(), PICKUP_RANGE );
+    return consume_items( get_map(), is, batch, bub_pos(), PICKUP_RANGE, filter );
 }
 
-std::vector<detached_ptr<item>> player::consume_items( map &m, const comp_selection<item_comp> &is,
+std::vector<detached_ptr<item>> Character::consume_items( map &m,
+                             const comp_selection<item_comp> &is,
                              int batch,
-                             const std::function<bool( const item & )> &filter,
-                             const tripoint &origin, int radius )
+                             const tripoint_bub_ms &origin, int radius,
+                             const std::function<bool( const item & )> &filter )
 {
     std::vector<detached_ptr<item>> ret;
 
-    if( has_trait( trait_DEBUG_HS ) ) {
-        return ret;
-    }
-
     item_comp selected_comp = is.comp;
 
-    const tripoint &loc = origin;
     const bool by_charges = item::count_by_charges( selected_comp.type ) && selected_comp.count > 0;
     // Count given to use_amount/use_charges, changed by those functions!
     int real_count = ( selected_comp.count > 0 ) ? selected_comp.count * batch : std::abs(
                          selected_comp.count );
+
+    if( has_trait( trait_DEBUG_HS ) ) {
+        if( by_charges ) {
+            ret.push_back( item::spawn( selected_comp.type, calendar::start_of_cataclysm, real_count ) );
+        } else {
+            for( auto i = 0; i < real_count; i++ ) {
+                ret.push_back( item::spawn( selected_comp.type ) );
+            }
+        }
+        return ret;
+    }
+
+    const tripoint_bub_ms &loc = origin;
     // First try to get everything from the map, than (remaining amount) from player
     if( is.use_from & usage_from::map ) {
         if( by_charges ) {
@@ -1607,12 +1759,12 @@ std::vector<detached_ptr<item>> player::consume_items( map &m, const comp_select
 /* This call is in-efficient when doing it for multiple items with the same map inventory.
 In that case, consider using select_item_component with 1 pre-created map inventory, and then passing the results
 to consume_items */
-std::vector<detached_ptr<item>> player::consume_items( const std::vector<item_comp> &components,
+std::vector<detached_ptr<item>> Character::consume_items( const std::vector<item_comp> &components,
                              int batch,
                              const std::function<bool( const item & )> &filter )
 {
     inventory map_inv;
-    map_inv.form_from_map( pos(), PICKUP_RANGE, this );
+    map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
     return consume_items( select_item_component( components, batch, map_inv, false, filter ), batch,
                           filter );
 }
@@ -1633,7 +1785,7 @@ namespace crafting
 {
 
 static std::vector<avail_tool_comp>
-find_tool_component( const Character *player_with_inv, const std::vector<tool_comp> &tools,
+find_tool_component( Character *player_with_inv, const std::vector<tool_comp> &tools,
                      int batch,
                      const inventory &map_inv, cost_adjustment charge_mod )
 {
@@ -1665,6 +1817,7 @@ find_tool_component( const Character *player_with_inv, const std::vector<tool_co
             const std::pair<int, int> &expected_count = calc_charges( *it );
             const int count = expected_count.first;
             const int ideal = expected_count.second;
+            const size_t options_before = available_tools.size();
             if( player_with_inv ) {
                 if( player_with_inv->has_charges( type, count ) ) {
                     int total_charges = player_with_inv->charges_of( type );
@@ -1676,6 +1829,15 @@ find_tool_component( const Character *player_with_inv, const std::vector<tool_co
                 int total_charges = map_inv.charges_of( type );
                 comp_selection<tool_comp> sel( usage_from::map, *it );
                 available_tools.emplace_back( sel, total_charges, ideal );
+            }
+            // Use the crafting inventory when neither source has enough charges.
+            // Example: a UPS-modded forge on the ground and a carried UPS, or an enchantment tool.
+            if( available_tools.size() == options_before && player_with_inv ) {
+                const inventory &crafting_inv = player_with_inv->crafting_inventory();
+                if( crafting_inv.has_charges( type, count ) ) {
+                    comp_selection<tool_comp> sel( usage_from::both, *it );
+                    available_tools.emplace_back( sel, crafting_inv.charges_of( type ), ideal );
+                }
             }
         } else if( ( player_with_inv && player_with_inv->has_amount( type, 1 ) )
                    || map_inv.has_tools( type, 1 ) ) {
@@ -1738,7 +1900,7 @@ query_tool_selection( const std::vector<avail_tool_comp> &available_tools,
     for( const avail_tool_comp &tool : available_tools ) {
         const itype_id &comp_type = tool.comp.comp.type;
         if( tool.ideal > 1 ) {
-            const char *format = tool.comp.use_from == usage_from::map
+            const char *format = tool.comp.use_from != usage_from::player
                                  ? _( "%s (%d/%d charges nearby)" )
                                  : _( "%s (%d/%d charges on person)" );
             std::string str = string_format( format,
@@ -1746,7 +1908,7 @@ query_tool_selection( const std::vector<avail_tool_comp> &available_tools,
                                              tool.charges );
             tmenu.addentry( str );
         } else {
-            std::string str = tool.comp.use_from == usage_from::map
+            std::string str = tool.comp.use_from != usage_from::player
                               ? item::nname( comp_type ) + _( " (nearby)" )
                               : item::nname( comp_type );
             tmenu.addentry( str );
@@ -1768,7 +1930,7 @@ query_tool_selection( const std::vector<avail_tool_comp> &available_tools,
 
 comp_selection<tool_comp>
 select_tool_component( const std::vector<tool_comp> &tools, int batch, const inventory &map_inv,
-                       const Character *player_with_inv,
+                       Character *player_with_inv,
                        bool can_cancel,
                        const std::string &hotkeys,
                        cost_adjustment adjustment )
@@ -1781,7 +1943,7 @@ select_tool_component( const std::vector<tool_comp> &tools, int batch, const inv
 
 comp_selection<tool_comp>
 select_tool_component( const std::vector<tool_comp> &tools, int batch, const inventory &map_inv,
-                       const Character *player_with_inv,
+                       Character *player_with_inv,
                        bool can_cancel )
 {
     return select_tool_component( tools, batch, map_inv, player_with_inv, can_cancel, DEFAULT_HOTKEYS,
@@ -1790,7 +1952,7 @@ select_tool_component( const std::vector<tool_comp> &tools, int batch, const inv
 
 } // namespace crafting
 
-bool player::craft_consume_tools( item &craft, int mulitplier, bool start_craft )
+bool Character::craft_consume_tools( item &craft, int mulitplier, bool start_craft )
 {
     if( !craft.is_craft() ) {
         debugmsg( "craft_consume_tools() called on non-craft '%s.' Aborting.", craft.tname() );
@@ -1827,38 +1989,35 @@ bool player::craft_consume_tools( item &craft, int mulitplier, bool start_craft 
                 craft.get_cached_tool_selections();
 
     inventory map_inv;
-    map_inv.form_from_map( pos(), PICKUP_RANGE, this );
+    map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
 
     for( const comp_selection<tool_comp> &tool_sel : cached_tool_selections ) {
         itype_id type = tool_sel.comp.type;
         if( tool_sel.comp.count > 0 ) {
             const int count = calc_charges( tool_sel.comp.count );
+            bool enough = true;
             switch( tool_sel.use_from ) {
                 case usage_from::player:
-                    if( !has_charges( type, count ) ) {
-                        add_msg_player_or_npc(
-                            _( "You have insufficient %s charges and can't continue crafting" ),
-                            _( "<npcname> has insufficient %s charges and can't continue crafting" ),
-                            item::nname( type ) );
-                        craft.set_tools_to_continue( false );
-                        return false;
-                    }
+                    enough = has_charges( type, count );
                     break;
                 case usage_from::map:
-                    if( !map_inv.has_charges( type, count ) ) {
-                        add_msg_player_or_npc(
-                            _( "You have insufficient %s charges and can't continue crafting" ),
-                            _( "<npcname> has insufficient %s charges and can't continue crafting" ),
-                            item::nname( type ) );
-                        craft.set_tools_to_continue( false );
-                        return false;
-                    }
+                    enough = map_inv.has_charges( type, count );
                     break;
                 case usage_from::both:
+                    enough = crafting_inventory().has_charges( type, count );
+                    break;
                 case usage_from::none:
                 case usage_from::cancel:
                 case usage_from::num_usages_from:
                     break;
+            }
+            if( !enough ) {
+                add_msg_player_or_npc(
+                    _( "You have insufficient %s charges and can't continue crafting" ),
+                    _( "<npcname> has insufficient %s charges and can't continue crafting" ),
+                    item::nname( type ) );
+                craft.set_tools_to_continue( false );
+                return false;
             }
         } else if( !has_amount( type, 1 ) && !map_inv.has_tools( type, 1 ) ) {
             add_msg_player_or_npc(
@@ -1879,20 +2038,36 @@ bool player::craft_consume_tools( item &craft, int mulitplier, bool start_craft 
     return true;
 }
 
-void player::consume_tools( const comp_selection<tool_comp> &tool, int batch )
+void Character::consume_tools( const comp_selection<tool_comp> &tool, int batch )
 {
-    consume_tools( get_map(), tool, batch, pos(), PICKUP_RANGE );
+    consume_tools( get_map(), tool, batch, bub_pos(), PICKUP_RANGE );
 }
 
 /* we use this if we selected the tool earlier */
-void player::consume_tools( map &m, const comp_selection<tool_comp> &tool, int batch,
-                            const tripoint &origin, int radius )
+void Character::consume_tools( map &m, const comp_selection<tool_comp> &tool, int batch,
+                               const tripoint_bub_ms &origin, int radius )
 {
     if( has_trait( trait_DEBUG_HS ) ) {
         return;
     }
 
+    const itype_id &type = tool.comp.type;
     int quantity = tool.comp.count * batch;
+    if( tool.use_from == usage_from::both ) {
+        const int from_player = std::min( quantity, charges_of( type ) );
+        use_charges( type, from_player );
+        quantity -= from_player;
+        m.use_charges( origin, radius, type, quantity, return_true<item> );
+        // Draw the rest of a UPS-modded tool's charges from any UPS in reach.
+        const bool ups_modded = crafting_inventory().has_item_with( [&type]( const item & it ) {
+            return it.typeId() == type && it.has_flag( flag_USE_UPS );
+        } );
+        if( quantity > 0 && ups_modded ) {
+            m.use_charges( origin, radius, itype_UPS, quantity, return_true<item> );
+            use_charges( itype_UPS, quantity );
+        }
+        return;
+    }
     if( tool.use_from & usage_from::player ) {
         use_charges( tool.comp.type, quantity );
     }
@@ -1906,11 +2081,11 @@ void player::consume_tools( map &m, const comp_selection<tool_comp> &tool, int b
 /* This call is in-efficient when doing it for multiple items with the same map inventory.
 In that case, consider using select_tool_component with 1 pre-created map inventory, and then passing the results
 to consume_tools */
-void player::consume_tools( const std::vector<tool_comp> &tools, int batch,
-                            const std::string &hotkeys )
+void Character::consume_tools( const std::vector<tool_comp> &tools, int batch,
+                               const std::string &hotkeys )
 {
     inventory map_inv;
-    map_inv.form_from_map( pos(), PICKUP_RANGE, this );
+    map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
     consume_tools( crafting::select_tool_component( tools, batch, map_inv, this, false, hotkeys,
                    cost_adjustment::none ), batch );
 }
@@ -2093,7 +2268,7 @@ static bool prompt_disassemble_single( avatar &you, item *target, bool interacti
     loc.loc = target;
     loc.count = res.batches ? *res.batches : 1;
 
-    tripoint_abs_ms pos_abs( get_map().getabs( you.pos() ) );
+    tripoint_abs_ms pos_abs( you.abs_pos() );
 
     you.assign_activity( std::make_unique<player_activity>
     ( std::make_unique<disassemble_activity_actor>( std::vector<iuse_location> {{ loc }}, pos_abs,
@@ -2117,7 +2292,7 @@ bool crafting::disassemble_all( avatar &you, bool recursively )
 {
     std::vector<iuse_location> targets;
 
-    tripoint pos = you.pos();
+    auto pos = you.bub_pos();
 
     for( item * const &itm : get_map().i_at( pos ) ) {
         disass_prompt_result res = prompt_disassemble_in_seq( you, *itm, false, true );
@@ -2130,7 +2305,7 @@ bool crafting::disassemble_all( avatar &you, bool recursively )
     }
 
     if( !targets.empty() ) {
-        tripoint_abs_ms pos_abs( get_map().getabs( you.pos() ) );
+        tripoint_abs_ms pos_abs( you.abs_pos() );
 
         you.assign_activity( std::make_unique<player_activity>
                              ( std::make_unique<disassemble_activity_actor>( std::move(
@@ -2142,7 +2317,7 @@ bool crafting::disassemble_all( avatar &you, bool recursively )
 }
 
 void crafting::complete_disassemble( Character &who, const iuse_location &target,
-                                     const tripoint &/*pos*/ )
+                                     const tripoint_bub_ms &/*pos*/ )
 {
 
     item &org_item = *target.loc;
@@ -2154,6 +2329,18 @@ void crafting::complete_disassemble( Character &who, const iuse_location &target
     // Make a copy to keep its data (damage/components) even after it
     // has been removed.
     item &dis_item = org_item;
+
+    auto flag_filter = []( const flag_id & flag ) {
+        return flag->disassemble_inherit();
+    };
+
+    std::vector<flag_id> copied_dynamic_flags = dis_item.get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+    std::vector<flag_id> copied_static_flags = dis_item.type->get_flags()
+            | std::views::filter( flag_filter )
+            | std::ranges::to<std::vector<flag_id>>();
+
     float component_success_chance = std::min( std::pow( 0.8, dis_item.damage_level( 4 ) ), 1.0 );
 
     add_msg( _( "You disassemble the %s into its components." ), dis_item.tname() );
@@ -2253,6 +2440,12 @@ void crafting::complete_disassemble( Character &who, const iuse_location &target
         if( dis_item.has_flag( flag_FIT ) && newit->has_flag( flag_VARSIZE ) ) {
             newit->set_flag( flag_FIT );
         }
+        for( const auto &copied_flag_id : copied_dynamic_flags ) {
+            newit->set_flag( copied_flag_id );
+        }
+        for( const auto &copied_flag_id : copied_static_flags ) {
+            newit->set_flag( copied_flag_id );
+        }
 
         if( newit->made_of( LIQUID ) ) {
             liquid_handler::handle_all_liquid( std::move( newit ), PICKUP_RANGE );
@@ -2330,16 +2523,17 @@ void remove_ammo( item &dis_item, Character &who )
     }
 }
 
-bench_location find_best_bench( const player &p, const item &craft )
+bench_location find_best_bench( const Character &who, const item &craft )
 {
-    bool can_lift = p.can_wield( craft ).success() && p.weight_capacity() >= craft.weight();
-    std::pair<bench_type, float> bench_here = crafting::best_bench_here( craft, p.pos(), can_lift );
+    bool can_lift = who.can_wield( craft ).success() && who.weight_capacity() >= craft.weight();
+    std::pair<bench_type, float> bench_here = crafting::best_bench_here( craft, who.bub_pos(),
+            can_lift );
     bench_type best_type = bench_here.first;
     float best_bench_multi = bench_here.second;
-    tripoint best_loc = p.pos();
-    std::vector<tripoint> reachable( PICKUP_RANGE * PICKUP_RANGE );
-    g->m.reachable_flood_steps( reachable, p.pos(), PICKUP_RANGE, 1, 100 );
-    for( const tripoint &adj : reachable ) {
+    auto best_loc = who.bub_pos();
+    std::vector<tripoint_bub_ms> reachable( PICKUP_RANGE * PICKUP_RANGE );
+    g->m.reachable_flood_steps( reachable, who.bub_pos(), PICKUP_RANGE, 1, 100 );
+    for( const auto &adj : reachable ) {
         if( const cata::value_ptr<furn_workbench_info> &wb = g->m.furn( adj )->workbench ) {
             if( wb->multiplier > best_bench_multi ) {
                 best_type = bench_type::furniture;
@@ -2362,19 +2556,20 @@ bench_location find_best_bench( const player &p, const item &craft )
         }
     }
 
-    return bench_location{best_type, best_loc};
+    return bench_location{best_type, bub_to_abs( best_loc )};
 }
 
 namespace crafting
 {
 
-std::pair<bench_type, float> best_bench_here( const item &craft, const tripoint &loc,
+std::pair<bench_type, float> best_bench_here( const item &craft, const tripoint_bub_ms &loc,
         bool can_lift )
 {
     bench_type best_type = bench_type::ground;
-    float best_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::ground, loc } );
+    const auto abs_loc = bub_to_abs( loc );
+    float best_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::ground, abs_loc } );
     if( can_lift ) {
-        float hands_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::hands, loc } );
+        float hands_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::hands, abs_loc } );
         if( hands_mult > best_mult ) {
             best_type = bench_type::hands;
             best_mult = hands_mult;
@@ -2382,7 +2577,7 @@ std::pair<bench_type, float> best_bench_here( const item &craft, const tripoint 
     }
 
     if( g->m.furn( loc )->workbench ) {
-        float furn_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::furniture, loc } );
+        float furn_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::furniture, abs_loc } );
         if( furn_mult > best_mult ) {
             best_type = bench_type::furniture;
             best_mult = furn_mult;
@@ -2390,8 +2585,8 @@ std::pair<bench_type, float> best_bench_here( const item &craft, const tripoint 
     }
 
     if( const std::optional<vpart_reference> vp = g->m.veh_at(
-                loc ).part_with_feature( "WORKBENCH", true ) ) {
-        float veh_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::vehicle, loc } );
+                abs_loc ).part_with_feature( "WORKBENCH", true ) ) {
+        float veh_mult = workbench_crafting_speed_multiplier( craft, bench_location{ bench_type::vehicle, abs_loc } );
         if( veh_mult > best_mult ) {
             best_type = bench_type::vehicle;
             best_mult = veh_mult;
@@ -2437,5 +2632,7 @@ int charges_for_continuing( int full_charges )
 {
     return full_charges / 20;
 }
+
+
 
 } // namespace crafting

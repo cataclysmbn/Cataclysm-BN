@@ -2,10 +2,11 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <vector>
 #include <string>
 
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -75,6 +76,7 @@ class npc_class
         // the int is what level the spell starts at
         std::map<spell_id, int> _starting_spells;
         std::map<bionic_id, int> bionic_list;
+        std::optional<std::string> lua_ai;
         npc_class();
 
         std::string get_name() const;
@@ -90,18 +92,14 @@ class npc_class
         const item_group_id &get_shopkeeper_items() const;
 
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
+        void check() const;
 
         static const npc_class_id &from_legacy_int( int i );
 
         static const npc_class_id &random_common();
 
-        static void load_npc_class( const JsonObject &jo, const std::string &src );
-
         static const std::vector<npc_class> &get_all();
-
-        static void reset_npc_classes();
-
-        static void finalize_all();
 
         static void check_consistency();
 };
@@ -126,5 +124,4 @@ extern npc_class_id NC_SOLDIER;
 extern npc_class_id NC_BARTENDER;
 extern npc_class_id NC_JUNK_SHOPKEEP;
 extern npc_class_id NC_HALLU;
-
 

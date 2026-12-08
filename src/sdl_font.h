@@ -11,14 +11,14 @@
 #include <vector>
 #include <string>
 
-#include "sdl_geometry.h"
+#include "sdl/sdl_geometry.h"
 #include "color.h"
 #include "color_loader.h"
 #include "debug.h"
-#include "font_loader.h"
-#include "point.h"
+#include "sdl/font_loader.h"
+#include "math/point.h"
 #include "hash_utils.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 
 using palette_array = std::array<SDL_Color, color_loader<SDL_Color>::COLOR_NAMES_COUNT>;
 
@@ -52,7 +52,7 @@ class Font
 
         /// Try to load a font by typeface (Bitmap or Truetype).
         static std::unique_ptr<Font> load_font(
-            SDL_Renderer_Ptr &renderer, SDL_PixelFormat_Ptr &format,
+            SDL_Renderer_Ptr &renderer, SDL_PixelFormat format,
             const std::string &typeface, int fontsize, int fontwidth,
             int fontheight,
             const palette_array &palette,
@@ -123,7 +123,7 @@ class BitmapFont : public Font
 {
     public:
         BitmapFont(
-            SDL_Renderer_Ptr &renderer, SDL_PixelFormat_Ptr &format,
+            SDL_Renderer_Ptr &renderer, SDL_PixelFormat format,
             int w, int h,
             const palette_array &palette,
             const std::string &typeface_path );
@@ -150,7 +150,7 @@ class FontFallbackList : public Font
 {
     public:
         FontFallbackList(
-            SDL_Renderer_Ptr &renderer, SDL_PixelFormat_Ptr &format,
+            SDL_Renderer_Ptr &renderer, SDL_PixelFormat format,
             int w, int h,
             const palette_array &palette,
             const std::vector<std::string> &typefaces,

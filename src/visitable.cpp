@@ -1,5 +1,31 @@
 #include "visitable.h"
 
+#include "item/active_item_cache.h"
+#include "bionics.h"
+#include "character.h"
+#include "debug.h"
+#include "inventory.h"
+#include "item.h"
+#include "item_contents.h"
+#include "itype.h"
+#include "make_static.h"
+#include "map/map.h"
+#include "map/map_selector.h"
+#include "map/submap.h"
+#include "monster.h"
+#include "mtype.h"
+#include "mutation.h"
+#include "pimpl.h"
+#include "player.h"
+#include "math/point.h"
+#include "type_id.h"
+#include "units.h"
+#include "value_ptr.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vehicle_selector.h"
+
 #include <algorithm>
 #include <climits>
 #include <limits>
@@ -8,36 +34,10 @@
 #include <unordered_map>
 #include <utility>
 
-#include "active_item_cache.h"
-#include "bionics.h"
-#include "character.h"
-#include "debug.h"
-#include "inventory.h"
-#include "item.h"
-#include "item_contents.h"
-#include "make_static.h"
-#include "map.h"
-#include "map_selector.h"
-#include "monster.h"
-#include "mtype.h"
-#include "mutation.h"
-#include "pimpl.h"
-#include "player.h"
-#include "point.h"
-#include "submap.h"
-#include "units.h"
-#include "value_ptr.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vehicle_selector.h"
-
 static const itype_id itype_apparatus( "apparatus" );
-static const itype_id itype_adv_UPS_off( "adv_UPS_off" );
 static const itype_id itype_toolset( "toolset" );
 static const itype_id itype_voltmeter_bionic( "voltmeter_bionic" );
 static const itype_id itype_UPS( "UPS" );
-static const itype_id itype_UPS_off( "UPS_off" );
 static const itype_id itype_bio_armor( "bio_armor" );
 
 static const quality_id qual_BUTCHER( "BUTCHER" );
@@ -47,6 +47,10 @@ static const bionic_id bio_electrosense_voltmeter( "bio_electrosense_voltmeter" 
 static const bionic_id bio_ups( "bio_ups" );
 
 static const flag_id flag_BIONIC_ARMOR_INTERFACE( "BIONIC_ARMOR_INTERFACE" );
+static const flag_id flag_IS_UPS( "IS_UPS" );
+static const flag_id flag_BIONIC_TOOLS( "BIONIC_TOOLS" );
+static const flag_id flag_ENCHANTMENT_TOOLS( "ENCHANTMENT_TOOLS" );
+static const flag_id flag_USES_BIONIC_POWER( "USES_BIONIC_POWER" );
 
 /** @relates visitable */
 template <typename T>
@@ -272,6 +276,23 @@ bool visitable<Character>::has_quality( const quality_id &qual, int level, int q
             qty--;
         }
     }
+    for( const auto it : self->get_enchantment_fake_items() ) {
+        for( const auto &[itqual, lev] : it->qualities ) {
+            if( qual != itqual || lev < level ) { continue; }
+            if( qty <= 1 ) {
+                return true;
+            }
+            qty--;
+        }
+    }
+    if( qual == qual_BUTCHER ) {
+        for( const trait_id &mut : self->get_mutations() ) {
+            if( mut->butchering_quality > level ) {
+                if( qty <= 1 ) { return true; }
+                qty--;
+            }
+        }
+    }
 
     return qty <= 0 ? true : has_quality_internal( *this, qual, level, qty ) == qty;
 }
@@ -325,10 +346,17 @@ int visitable<Character>::max_quality( const quality_id &qual ) const
     for( const auto &bio : *self->my_bionics ) {
         res = std::max( res, bio.get_quality( qual ) );
     }
+    for( const auto it : self->get_enchantment_fake_items() ) {
+        if( it->qualities.contains( qual ) ) {
+            res = std::max( res, it->qualities.at( qual ) );
+        }
+    }
 
     if( qual == qual_BUTCHER ) {
         for( const trait_id &mut : self->get_mutations() ) {
-            res = std::max( res, mut->butchering_quality );
+            if( mut->butchering_quality > 0 ) {
+                res = std::max( res, mut->butchering_quality );
+            }
         }
     }
 
@@ -401,15 +429,24 @@ VisitResponse visitable<T>::visit_items( const std::function<VisitResponse( item
 
 
 
-static VisitResponse visit_internal( std::function < VisitResponse( detached_ptr<item> &&e ) >
-                                     filter, location_vector<item> &items )
+namespace
 {
-    VisitResponse last = VisitResponse::NEXT;
-    items.remove_with( [&last, &filter]( detached_ptr<item> &&e ) {
+
+auto visit_internal( std::function < VisitResponse( detached_ptr<item> &&e ) > filter,
+                     location_vector<item> &items ) -> bool
+{
+    auto last = VisitResponse::NEXT;
+    auto processing_changed = false;
+    items.remove_with( [&last, &processing_changed, &filter]( detached_ptr<item> &&e ) {
         if( last == VisitResponse::ABORT ) {
             return std::move( e );
         }
+        const auto needs_processing_before = e != nullptr && e->needs_processing();
         last = filter( std::move( e ) );
+        // NOLINTNEXTLINE(bugprone-use-after-move)
+        if( e != nullptr && e->needs_processing() != needs_processing_before ) {
+            processing_changed = true;
+        }
         // NOLINTNEXTLINE(bugprone-use-after-move)
         if( last == VisitResponse::NEXT && e ) {
             e->contents.remove_items_with( [&last, &filter]( detached_ptr<item> &&e ) {
@@ -422,8 +459,10 @@ static VisitResponse visit_internal( std::function < VisitResponse( detached_ptr
         }
         return std::move( e );
     } );
-    return last == VisitResponse::ABORT ? VisitResponse::ABORT : VisitResponse::NEXT;
+    return processing_changed;
 }
+
+} // namespace
 
 // Specialize visitable<T>::visit_items() for each class that will implement the visitable interface
 
@@ -614,6 +653,10 @@ VisitResponse visitable<monster>::visit_items(
         visit_internal( func, mon->get_tied_item() ) == VisitResponse::ABORT ) {
         return VisitResponse::ABORT;
     }
+    if( mon->get_battery_item() &&
+        visit_internal( func, mon->get_battery_item() ) == VisitResponse::ABORT ) {
+        return VisitResponse::ABORT;
+    }
 
     return VisitResponse::NEXT;
 }
@@ -652,7 +695,16 @@ detached_ptr<item> location_visitable<T>::remove_item( item &it )
 void item_contents::remove_items_with( const std::function < VisitResponse(
         detached_ptr<item> && ) > &filter )
 {
-    visit_internal( filter, items );
+    const auto old_size = items.size();
+    const auto processing_changed = visit_internal( filter, items );
+    if( items.size() == old_size && !processing_changed ) {
+        return;
+    }
+    if( owner != nullptr ) {
+        owner->invalidate_processing_cache_upwards();
+    } else {
+        invalidate_processing_cache();
+    }
 }
 
 /** @relates visitable */
@@ -812,16 +864,17 @@ void location_visitable<map_cursor>::remove_items_with( const
         std::function < VisitResponse( detached_ptr<item> &&e ) > &filter )
 {
     auto cur = static_cast<map_cursor *>( this );
+    const auto cur_pos = tripoint_bub_ms( *cur );
 
     map &here = get_map();
-    if( !here.inbounds( *cur ) ) {
+    if( !here.inbounds( cur_pos ) ) {
         debugmsg( "cannot remove items from map: cursor out-of-bounds" );
         return;
     }
 
     // fetch the appropriate item stack
-    point offset;
-    submap *sub = here.get_submap_at( *cur, offset );
+    point_sm_ms offset;
+    submap *sub = here.get_submap_at( cur_pos, offset );
 
     visit_internal( [&filter, sub, offset]( detached_ptr<item> &&e ) {
         item &obj = *e;
@@ -948,6 +1001,25 @@ void location_visitable<monster>::remove_items_with( const
     if( mon->get_tied_item() ) {
         mon->get_tied_item()->attempt_detach( check_item );
     }
+    if( mon->get_battery_item() ) {
+        mon->get_battery_item()->attempt_detach( check_item );
+    }
+}
+/** @relates visitable */
+
+template <typename T>
+static int charges_of_ups( const T &self, int limit,
+                           const std::function<bool( const item & )> &,
+                           std::function<void( int )> )
+{
+    int qty = 0;
+    self->visit_items( [&]( const item * e ) {
+        if( e->has_flag( flag_IS_UPS ) ) {
+            qty = sum_no_wrap( qty, e->ammo_remaining() * e->type->tool->ups_eff_mult );
+        }
+        return qty < limit ? VisitResponse::NEXT : VisitResponse::ABORT;
+    } );
+    return std::min( qty, limit );
 }
 
 template <typename T, typename M>
@@ -1009,8 +1081,7 @@ int visitable<inventory>::charges_of( const itype_id &what, int limit,
 {
     if( what == itype_UPS ) {
         int qty = 0;
-        qty = sum_no_wrap( qty, charges_of( itype_UPS_off ) );
-        qty = sum_no_wrap( qty, static_cast<int>( charges_of( itype_adv_UPS_off ) / 0.5 ) );
+        qty = charges_of_ups( this, limit, filter, visitor );
         return std::min( qty, limit );
     }
     const auto &binned = static_cast<const inventory *>( this )->get_binned_items();
@@ -1048,16 +1119,32 @@ int visitable<Character>::charges_of( const itype_id &what, int limit,
     auto self = static_cast<const Character *>( this );
     auto p = dynamic_cast<const player *>( self );
 
-    if( what == itype_toolset ) {
-        if( p && p->has_active_bionic( bio_tools ) ) {
+    if( what == itype_UPS ) {
+        int qty = 0;
+        qty = charges_of_ups( this, limit, filter, visitor );
+        if( p && p->has_active_bionic( bio_ups ) ) {
+            qty = sum_no_wrap( qty, units::to_kilojoule( p->get_power_level() ) );
+        }
+        if( p && p->is_mounted() ) {
+            auto mons = p->mounted_creature.get();
+            if( mons->has_flag( MF_RIDEABLE_MECH ) && mons->get_battery_item() ) {
+                qty = sum_no_wrap( qty, mons->get_battery_item()->ammo_remaining() );
+            }
+        }
+        return std::min( qty, limit );
+    }
+
+
+    if( what->has_flag( flag_BIONIC_TOOLS ) ) {
+        if( p && p->has_active_bionic_with_fake( what ) ) {
             return std::min( units::to_kilojoule( p->get_power_level() ), limit );
         } else {
             return 0;
         }
     }
 
-    if( what == itype_voltmeter_bionic ) {
-        if( p && p->has_bionic( bio_electrosense_voltmeter ) ) {
+    if( what->has_flag( flag_ENCHANTMENT_TOOLS ) ) {
+        if( p && p->has_enchantment_with_fake( what ) && what->has_flag( flag_USES_BIONIC_POWER ) ) {
             return std::min( units::to_kilojoule( p->get_power_level() ), limit );
         } else {
             return 0;
@@ -1079,22 +1166,6 @@ int visitable<Character>::charges_of( const itype_id &what, int limit,
         power_charges = units::to_kilojoule( self->as_player()->get_power_level() ) * efficiency;
 
         return std::min( power_charges, limit );
-    }
-
-    if( what == itype_UPS ) {
-        int qty = 0;
-        qty = sum_no_wrap( qty, charges_of( itype_UPS_off ) );
-        qty = sum_no_wrap( qty, static_cast<int>( charges_of( itype_adv_UPS_off ) / 0.5 ) );
-        if( p && p->has_active_bionic( bio_ups ) ) {
-            qty = sum_no_wrap( qty, units::to_kilojoule( p->get_power_level() ) );
-        }
-        if( p && p->is_mounted() ) {
-            auto mons = p->mounted_creature.get();
-            if( mons->has_flag( MF_RIDEABLE_MECH ) && mons->get_battery_item() ) {
-                qty = sum_no_wrap( qty, mons->get_battery_item()->ammo_remaining() );
-            }
-        }
-        return std::min( qty, limit );
     }
 
     return charges_of_internal( *this, *this, what, limit, filter, std::move( visitor ) );
@@ -1173,11 +1244,12 @@ int visitable<Character>::amount_of( const itype_id &what, bool pseudo, int limi
 {
     auto self = static_cast<const Character *>( this );
 
-    if( what == itype_toolset && pseudo && self->has_active_bionic( bio_tools ) ) {
+    if( what->has_flag( flag_BIONIC_TOOLS ) && pseudo && self->has_active_bionic_with_fake( what ) ) {
         return 1;
     }
 
-    if( what == itype_voltmeter_bionic && pseudo && self->has_bionic( bio_electrosense_voltmeter ) ) {
+    if( what->has_flag( flag_ENCHANTMENT_TOOLS ) && pseudo &&
+        self->has_enchantment_with_fake( what ) ) {
         return 1;
     }
 

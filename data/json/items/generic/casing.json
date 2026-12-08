@@ -51,16 +51,6 @@
     "volume": "10ml"
   },
   {
-    "id": "270win_casing",
-    "copy-from": "casing",
-    "looks_like": "223_casing",
-    "type": "GENERIC",
-    "name": { "str": ".270 Winchester casing" },
-    "description": "An empty casing from a .270 Winchester round.",
-    "weight": "7 g",
-    "volume": "10ml"
-  },
-  {
     "id": "300_casing",
     "copy-from": "casing",
     "looks_like": "223_casing",
@@ -77,6 +67,16 @@
     "type": "GENERIC",
     "name": { "str": "7.62x51mm '.308 Winchester' casing" },
     "description": "An empty casing from a 7.62x51mm '.308 Winchester' round.",
+    "weight": "6 g",
+    "volume": "9ml"
+  },
+  {
+    "id": "277_casing",
+    "copy-from": "casing",
+    "looks_like": "223_casing",
+    "type": "GENERIC",
+    "name": { "str": "6.8x51mm 'Fury' casing" },
+    "description": "An empty casing from a 6.8x51mm 'Fury' round.",
     "weight": "6 g",
     "volume": "9ml"
   },
@@ -111,16 +111,6 @@
     "volume": "4ml"
   },
   {
-    "id": "38super_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": ".38 Super casing" },
-    "description": "An empty casing from a .38 Super round.",
-    "weight": "3 g",
-    "volume": "4ml"
-  },
-  {
     "id": "40_casing",
     "copy-from": "casing",
     "looks_like": "9mm_casing",
@@ -141,64 +131,32 @@
     "volume": "5ml"
   },
   {
-    "id": "40x46mm_m212_casing",
+    "id": "40x46mm_casing",
     "type": "GENERIC",
     "category": "spare_parts",
-    "name": { "str": "40x46mm M212 casing" },
-    "description": "A large canister from a spent 40mm cartridge, used by M1006 stun rounds.  Not very useful now that the world has ended; less-lethal rounds aren't very useful against undead, and it likely won't tolerate higher pressures.",
+    "name": { "str": "40x46mm casing" },
+    "description": "A large canister from a spent 40x46mm grenade cartridge.  With an ammunition press, it can be reconditioned for 40x46mm handloads.",
     "weight": "50 g",
     "volume": "55ml",
     "material": "steel",
     "symbol": "=",
-    "color": "dark_gray"
+    "color": "dark_gray",
+    "stackable": true,
+    "damage_states": [ 0, 0 ]
   },
   {
-    "id": "40x46mm_m118_casing",
+    "id": "40x53mm_casing",
     "type": "GENERIC",
     "category": "spare_parts",
-    "name": { "str": "40x46mm M118 casing" },
-    "description": "A large canister from a spent 40mm cartridge, used by M433 HEDP rounds.  It could be repurposed for makeshift buckshot and other handloads.",
-    "weight": "50 g",
-    "volume": "58ml",
-    "material": "steel",
-    "symbol": "=",
-    "color": "dark_gray"
-  },
-  {
-    "id": "40x46mm_m199_casing",
-    "type": "GENERIC",
-    "category": "spare_parts",
-    "name": { "str": "40x46mm M199 casing" },
-    "description": "A large canister from a spent 40mm cartridge, used by M576 buckshot rounds.  It could be reused to make new buckshot or other makeshift handloads.",
-    "weight": "50 g",
-    "volume": "59ml",
-    "material": "steel",
-    "symbol": "=",
-    "color": "dark_gray"
-  },
-  {
-    "id": "40x46mm_m195_casing",
-    "type": "GENERIC",
-    "category": "spare_parts",
-    "name": { "str": "40x46mm M195 casing" },
-    "description": "A large canister from a spent 40mm cartridge, used by M651 teargas rounds.  Not very useful now that the world has ended; less-lethal rounds aren't very useful against undead, and it likely won't tolerate higher pressures.",
-    "weight": "50 g",
-    "volume": "45ml",
-    "material": "steel",
-    "symbol": "=",
-    "color": "dark_gray"
-  },
-  {
-    "id": "40x53mm_m169_casing",
-    "type": "GENERIC",
-    "category": "spare_parts",
-    "name": { "str": "40x53mm M169 casing" },
-    "description": "A large canister from a spent 40mm cartridge.",
+    "name": { "str": "40x53mm casing" },
+    "description": "A large canister from a spent 40x53mm grenade cartridge.",
     "weight": "50 g",
     "volume": "64ml",
     "material": "steel",
     "symbol": "=",
-    "color": "dark_gray"
+    "color": "dark_gray",
+    "stackable": true,
+    "damage_states": [ 0, 0 ]
   },
   {
     "id": "44_casing",
@@ -209,16 +167,6 @@
     "description": "An empty casing from a .44 Magnum round.",
     "weight": "4 g",
     "volume": "6ml"
-  },
-  {
-    "id": "454_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": ".454 Casull casing" },
-    "description": "An empty casing from a .454 Casull round.",
-    "weight": "7 g",
-    "volume": "10ml"
   },
   {
     "id": "45_casing",
@@ -251,26 +199,6 @@
     "volume": "10ml"
   },
   {
-    "id": "46mm_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": "4.6x30mm casing" },
-    "description": "An empty casing from a 4.6x30mm round.",
-    "weight": "2 g",
-    "volume": "3ml"
-  },
-  {
-    "id": "460_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": ".460 Rowland casing" },
-    "description": "An empty casing from a .460 Rowland round.  It looks deceptively like a .45ACP casing.",
-    "weight": "4 g",
-    "volume": "6ml"
-  },
-  {
     "id": "5x50_hull",
     "copy-from": "casing",
     "looks_like": "9mm_casing",
@@ -283,52 +211,12 @@
     "color": "light_green"
   },
   {
-    "id": "500_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": ".500 S&W Magnum casing" },
-    "description": "An empty casing from a .500 S&W Magnum round.",
-    "weight": "7 g",
-    "volume": "10ml"
-  },
-  {
     "id": "50_casing",
     "copy-from": "casing",
     "looks_like": "223_casing",
     "type": "GENERIC",
     "name": { "str": ".50 BMG casing" },
     "description": "An empty casing from a .50 BMG round.  These are rare, so you might want to hold onto these.",
-    "weight": "18 g",
-    "volume": "12ml"
-  },
-  {
-    "id": "545_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": "5.45x39mm casing" },
-    "description": "An empty casing from a 5.45x39mm round.",
-    "weight": "4 g",
-    "volume": "7ml"
-  },
-  {
-    "id": "57mm_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": "5.7x28mm casing" },
-    "description": "An empty casing from a 5.7x28mm round.",
-    "weight": "2 g",
-    "volume": "3ml"
-  },
-  {
-    "id": "700nx_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": ".700 NX casing" },
-    "description": "An empty casing from a .700 NX round.  These are rare, so you might want to hold onto these.",
     "weight": "18 g",
     "volume": "12ml"
   },
@@ -351,16 +239,6 @@
     "description": "An empty casing from a 7.62x39mm round.",
     "weight": "6 g",
     "volume": "9ml"
-  },
-  {
-    "id": "762_25_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": "7.62x25mm casing" },
-    "description": "An empty casing from a 7.62x25mm round.",
-    "weight": "4 g",
-    "volume": "7ml"
   },
   {
     "id": "9mm_casing",
@@ -392,16 +270,6 @@
     "volume": "5ml"
   },
   {
-    "id": "9x18mm_casing",
-    "copy-from": "casing",
-    "looks_like": "9mm_casing",
-    "type": "GENERIC",
-    "name": { "str": "9x18mm casing" },
-    "description": "An empty casing from a 9x18mm round.",
-    "weight": "3 g",
-    "volume": "5ml"
-  },
-  {
     "id": "380_casing",
     "copy-from": "casing",
     "looks_like": "9mm_casing",
@@ -426,8 +294,8 @@
     "id": "shot_hull",
     "type": "GENERIC",
     "category": "spare_parts",
-    "name": { "str": "shotgun hull" },
-    "description": "An empty hull from a shotgun shell.",
+    "name": { "str": "12ga shotgun hull" },
+    "description": "An empty hull from a 12 gauge shotgun shell.",
     "weight": "12 g",
     "volume": "12ml",
     "stackable": true,

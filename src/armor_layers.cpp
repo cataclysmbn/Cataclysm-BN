@@ -12,7 +12,7 @@
 #include "cata_utility.h"
 #include "catacharset.h" // used for utf8_width()
 #include "character_display.h"
-#include "clothing_utils.h"
+#include "item/clothing_utils.h"
 #include "debug.h"
 #include "enums.h"
 #include "flag.h"
@@ -21,13 +21,13 @@
 #include "input.h"
 #include "inventory.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "output.h"
 #include "player_activity.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "ui_manager.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 
 
 namespace
@@ -68,7 +68,7 @@ struct item_penalties {
 
 // Figure out encumbrance penalties this clothing is involved in
 item_penalties get_item_penalties( const location_vector<item>::const_iterator &worn_item_it,
-                                   const Character &c, const bodypart_id &_bp )
+                                   const Character &c, const bodypart_id & )
 {
     item *const &worn_item = *worn_item_it;
     layer_level layer = worn_item->get_layer();
@@ -78,9 +78,6 @@ item_penalties get_item_penalties( const location_vector<item>::const_iterator &
     std::vector<std::set<std::string>> lists_of_bad_items_within;
 
     for( const bodypart_id &bp : c.get_all_body_parts() ) {
-        if( _bp->token && _bp.id().is_null() ) {
-            continue;
-        }
         if( !worn_item->covers( bp ) ) {
             continue;
         }
@@ -629,15 +626,15 @@ void show_armor_layers_ui( Character &who )
         if( bp.id() ) {
             mvwprintz( w_sort_left, point( 0, cont_h - 6 ), c_white, _( "Total Protection:" ) );
             mvwprintz( w_sort_left, point( 2, cont_h - 5 ), c_light_gray,
-                       _( "Bash: " + std::to_string( who.get_armor_bash( bp ) ) ) );
+                       _( "Bash: " ) + std::to_string( who.get_armor_bash( bp ) ) );
             mvwprintz( w_sort_left, point( 2, cont_h - 4 ), c_light_gray,
-                       _( "Cut: " + std::to_string( who.get_armor_cut( bp ) ) ) );
+                       _( "Cut: " ) + std::to_string( who.get_armor_cut( bp ) ) );
             // Assuming that float armor values are rounded and not floored or truncated
             mvwprintz( w_sort_left, point( 2, cont_h - 3 ), c_light_gray,
-                       _( "Stab: " + std::to_string( static_cast<int>( std::round( who.get_armor_cut(
-                                   bp ) * 0.8f ) ) ) ) );
+                       _( "Stab: " ) + std::to_string( static_cast<int>( std::round( who.get_armor_cut(
+                                   bp ) * 0.8f ) ) ) );
             mvwprintz( w_sort_left, point( 2, cont_h - 2 ), c_light_gray,
-                       _( "Ballistic: " + std::to_string( who.get_armor_bullet( bp ) ) ) );
+                       _( "Ballistic: " ) + std::to_string( who.get_armor_bullet( bp ) ) );
         }
 
         // Left footer
@@ -745,7 +742,7 @@ void show_armor_layers_ui( Character &who )
             }
         } else {
             // Player is sorting NPC's armor here
-            if( rl_dist( you.pos(), who.pos() ) > 1 ) {
+            if( rl_dist( you.bub_pos(), who.bub_pos() ) > 1 ) {
                 you.add_msg_if_npc( m_bad, _( "%s is too far to sort armor." ), who.name );
                 return;
             }

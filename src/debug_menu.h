@@ -3,7 +3,7 @@
 #include <optional>
 #include <string>
 
-struct tripoint;
+#include "coordinates.h"
 
 class Character;
 class Creature;
@@ -23,12 +23,12 @@ void teleport_overmap( bool specific_coordinates = false );
 void spawn_nested_mapgen();
 void character_edit_menu( Character &c );
 void effect_edit_menu( Creature &c );
-void wishitem( player *p = nullptr );
-void wishitem( player *p, const tripoint & );
-void wishmonster( const std::optional<tripoint> &p );
-void wishmutate( player *p );
+void wishitem( Character *who = nullptr );
+void wishitem( Character *, const tripoint_bub_ms & );
+void wishmonster( const std::optional<tripoint_bub_ms> &p );
+void wishmutate( Character * );
 void wishbionics( Character &c );
-void wishskill( player *p );
+void wishskill( Character * );
 void mutation_wish();
 void benchmark( int max_difference, bench_kind kind );
 

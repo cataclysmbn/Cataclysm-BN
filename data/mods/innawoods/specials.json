@@ -205,8 +205,8 @@
   },
   {
     "type": "overmap_special",
-    "id": "FEMA Camp",
-    "copy-from": "FEMA Camp",
+    "id": "Military Camp",
+    "copy-from": "Military Camp",
     "occurrences": [ 0, 0 ]
   },
   {
@@ -357,6 +357,12 @@
     "type": "overmap_special",
     "id": "sai",
     "copy-from": "sai",
+    "occurrences": [ 0, 0 ]
+  },
+  {
+    "type": "overmap_special",
+    "id": "solar_farm",
+    "copy-from": "solar_farm",
     "occurrences": [ 0, 0 ]
   },
   {

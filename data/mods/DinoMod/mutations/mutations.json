@@ -101,7 +101,7 @@
         "stab": 1
       }
     ],
-    "passive_mods": { "dex_mod": -1 }
+    "mut_enchantments": [ { "values": [ { "value": "DEXTERITY_PERMANENT", "add": -1 } ] } ]
   },
   {
     "type": "mutation",
@@ -244,12 +244,13 @@
     "visibility": 10,
     "ugliness": 8,
     "mixed_effect": true,
-    "description": "Your mouth has reshaped to accomodate many serrated teeth.  They make it impossible to wear mouthgear and difficult to eat… but tear giant wounds in your prey.",
+    "description": "Your mouth has reshaped to accommodate many serrated teeth.  They make it impossible to wear mouthgear and difficult to eat… but tear giant wounds in your prey.",
     "types": [ "TEETH" ],
     "prereqs": [ "FANGS" ],
     "threshreq": [ "THRESH_TYRANT" ],
     "category": [ "TYRANT" ],
     "restricts_gear": [ "mouth" ],
+    "allowed_items": [ "ALLOWS_MUZZLE" ],
     "social_modifiers": { "intimidate": 20 },
     "attacks": {
       "attack_text_u": "You tear into %s with your serrated teeth",
@@ -292,6 +293,7 @@
     "category": [ "STEGO" ],
     "restricts_gear": [ "leg_l", "leg_r" ],
     "allow_soft_gear": true,
+    "allowed_items": [ "ALLOWS_TAIL" ],
     "attacks": {
       "attack_text_u": "You smash %s with your tail",
       "attack_text_npc": "%1$s smashes %2$s with their tail",

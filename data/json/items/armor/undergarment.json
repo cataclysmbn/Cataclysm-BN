@@ -17,7 +17,7 @@
     "encumbrance": 1,
     "warmth": 20,
     "material_thickness": 1,
-    "valid_mods": [ "resized_large" ],
+    "valid_mods": [ "resized_large", "resized_small" ],
     "flags": [ "SKINTIGHT" ]
   },
   {
@@ -56,7 +56,7 @@
     "coverage": 15,
     "warmth": 5,
     "material_thickness": 1,
-    "flags": [ "VARSIZE", "SKINTIGHT", "WATER_FRIENDLY", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "VARSIZE", "SKINTIGHT", "WATER_FRIENDLY", "POWERARMOR_COMPATIBLE", "ALLOWS_WINGS" ]
   },
   {
     "id": "bikini_top",
@@ -74,7 +74,7 @@
     "covers": [ "torso" ],
     "coverage": 10,
     "material_thickness": 1,
-    "flags": [ "VARSIZE", "WATER_FRIENDLY", "SKINTIGHT", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "VARSIZE", "WATER_FRIENDLY", "SKINTIGHT", "POWERARMOR_COMPATIBLE", "ALLOWS_WINGS" ]
   },
   {
     "id": "bikini_top_fur",
@@ -93,7 +93,7 @@
     "coverage": 10,
     "warmth": 10,
     "material_thickness": 1,
-    "flags": [ "VARSIZE", "SKINTIGHT", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "VARSIZE", "SKINTIGHT", "POWERARMOR_COMPATIBLE", "ALLOWS_WINGS" ]
   },
   {
     "id": "bikini_top_leather",
@@ -112,7 +112,7 @@
     "coverage": 10,
     "warmth": 5,
     "material_thickness": 1,
-    "flags": [ "VARSIZE", "SKINTIGHT", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "VARSIZE", "SKINTIGHT", "POWERARMOR_COMPATIBLE", "ALLOWS_WINGS" ]
   },
   {
     "id": "boxer_briefs",
@@ -176,6 +176,7 @@
     "type": "ARMOR",
     "name": { "str": "bra" },
     "description": "A simple bra.  For protecting those bits you don't want zombies to look at.",
+    "storage": "150 ml",
     "weight": "32 g",
     "volume": "250 ml",
     "price": "10 USD",
@@ -186,9 +187,11 @@
     "color": "white",
     "covers": [ "torso" ],
     "coverage": 15,
+    "encumbrance": 0,
+    "max_encumbrance": 1,
     "warmth": 5,
     "material_thickness": 1,
-    "flags": [ "VARSIZE", "SKINTIGHT", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "VARSIZE", "SKINTIGHT", "POWERARMOR_COMPATIBLE", "ALLOWS_WINGS" ]
   },
   {
     "id": "briefs",
@@ -329,8 +332,8 @@
     "warmth": 25,
     "material_thickness": 3,
     "environmental_protection": 1,
-    "valid_mods": [ "steel_padded", "alloy_padded" ],
-    "flags": [ "VARSIZE", "FANCY", "SKINTIGHT" ]
+    "valid_mods": [ "steel_padded", "hard_steel_padded", "alloy_padded" ],
+    "flags": [ "VARSIZE", "FANCY", "SKINTIGHT", "ALLOWS_WINGS" ]
   },
   {
     "id": "leg_warmers",
@@ -350,7 +353,7 @@
     "encumbrance": 1,
     "warmth": 20,
     "material_thickness": 1,
-    "valid_mods": [ "resized_large" ],
+    "valid_mods": [ "resized_large", "resized_small" ],
     "flags": [ "SKINTIGHT" ]
   },
   {
@@ -456,7 +459,7 @@
     "id": "thermal_shirt",
     "type": "ARMOR",
     "name": { "str": "thermal shirt" },
-    "description": "A lightweight, form-fitting long-sleeved spandex undershirt that helps maintains body temperature.",
+    "description": "A lightweight, form-fitting long-sleeved spandex undershirt that helps maintain body temperature.",
     "weight": "92 g",
     "volume": "250 ml",
     "price": "32 USD",
@@ -487,7 +490,7 @@
     "coverage": 30,
     "warmth": 5,
     "material_thickness": 1,
-    "flags": [ "VARSIZE", "WATER_FRIENDLY", "SKINTIGHT", "POWERARMOR_COMPATIBLE" ]
+    "flags": [ "VARSIZE", "WATER_FRIENDLY", "SKINTIGHT", "POWERARMOR_COMPATIBLE", "ALLOWS_WINGS" ]
   },
   {
     "id": "tank_top",

@@ -168,6 +168,25 @@
   },
   {
     "type": "npc_class",
+    "id": "NC_TCLHEADSCIENTIST",
+    "name": { "str": "Head Scientist" },
+    "job_description": "I'm a head scientist from the trans-coast logistics center…",
+    "traits": [ { "group": "BG_survival_story_LAB" }, { "group": "NPC_starting_traits" }, { "group": "Appearance_demographics" } ],
+    "bonus_str": { "rng": [ -1, -3 ] },
+    "bonus_dex": { "rng": [ -1, 0 ] },
+    "bonus_int": { "rng": [ 2, 5 ] },
+    "weapon_override": "NC_TCLHEADSCIENTIST_rifle",
+    "shopkeeper_item_group": "NC_ROBOFAC_INTERCOM_trade",
+    "skills": [
+      { "skill": "ALL", "level": { "mul": [ { "one_in": 3 }, { "sum": [ { "dice": [ 2, 2 ] }, { "constant": -4 } ] } ] } },
+      { "skill": "computer", "bonus": { "rng": [ 1, 5 ] } },
+      { "skill": "electronics", "bonus": { "rng": [ 1, 5 ] } },
+      { "skill": "firstaid", "bonus": { "rng": [ 1, 4 ] } },
+      { "skill": "rifle", "bonus": { "rng": [ 3, 4 ] } }
+    ]
+  },
+  {
+    "type": "npc_class",
     "id": "NC_BOUNTY_HUNTER",
     "name": { "str": "Bounty Hunter" },
     "job_description": "I'm a killer for hire.",
@@ -240,6 +259,45 @@
   },
   {
     "type": "npc_class",
+    "id": "NC_SCAVENGER_DOCMISSION",
+    "name": { "str": "Scavenger" },
+    "job_description": "I'm just trying to survive.",
+    "traits": [ { "group": "BG_survival_story_EVACUEE" }, { "group": "NPC_starting_traits" }, { "group": "Appearance_demographics" } ],
+    "common": false,
+    "skills": [
+      { "skill": "ALL", "level": { "sum": [ { "dice": [ 3, 2 ] }, { "constant": -3 } ] } },
+      { "skill": "gun", "bonus": { "rng": [ 2, 4 ] } },
+      { "skill": "pistol", "bonus": { "rng": [ 2, 5 ] } },
+      { "skill": "rifle", "bonus": { "rng": [ 0, 3 ] } },
+      { "skill": "archery", "bonus": { "rng": [ 0, 3 ] } }
+    ]
+  },
+  {
+    "type": "npc_class",
+    "id": "NC_WANDERING_SCAVENGER",
+    "name": { "str": "Wandering Scavenger" },
+    "//": "spawns in the res_lawn_randomnpc nested mapgen",
+    "job_description": "I'm a wandering soul just trying to survive.",
+    "traits": [
+      { "group": "BG_survival_story_UNIVERSAL" },
+      { "group": "NPC_starting_traits" },
+      { "group": "NPC_mutation_traits" },
+      { "group": "Appearance_demographics" }
+    ],
+    "skills": [
+      { "skill": "ALL", "level": { "sum": [ { "dice": [ 3, 2 ] }, { "constant": -3 } ] } },
+      { "skill": "melee", "bonus": { "rng": [ 2, 5 ] } },
+      { "skill": "cutting", "bonus": { "rng": [ 2, 5 ] } },
+      { "skill": "bashing", "bonus": { "rng": [ 2, 5 ] } },
+      { "skill": "stabbing", "bonus": { "rng": [ 2, 5 ] } },
+      { "skill": "gun", "bonus": { "rng": [ 2, 4 ] } },
+      { "skill": "pistol", "bonus": { "rng": [ 2, 5 ] } },
+      { "skill": "rifle", "bonus": { "rng": [ 0, 3 ] } },
+      { "skill": "archery", "bonus": { "rng": [ 0, 3 ] } }
+    ]
+  },
+  {
+    "type": "npc_class",
     "id": "NC_HUNTER",
     "name": { "str": "Hunter" },
     "job_description": "I'm tracking game.",
@@ -253,6 +311,23 @@
       { "skill": "gun", "bonus": { "rng": [ 2, 4 ] } },
       { "skill": "rifle", "bonus": { "rng": [ 2, 4 ] } },
       { "skill": "archery", "bonus": { "rng": [ 2, 4 ] } },
+      { "skill": "barter", "bonus": { "rng": [ 2, 5 ] } }
+    ]
+  },
+  {
+    "type": "npc_class",
+    "id": "NC_EXTERMINATOR",
+    "name": { "str": "Wasp Exterminator" },
+    "job_description": "I'm on a crusade against wasps.",
+    "traits": [ { "group": "NPC_starting_traits" }, { "group": "Appearance_demographics" } ],
+    "common": false,
+    "bonus_per": { "rng": [ 2, 4 ] },
+    "shopkeeper_item_group": "NC_EXTERMINATOR_misc",
+    "weapon_override": "NC_EXTERMINATOR_launcher",
+    "skills": [
+      { "skill": "ALL", "level": { "sum": [ { "dice": [ 3, 2 ] }, { "rng": [ 0, -4 ] } ] } },
+      { "skill": "gun", "bonus": { "rng": [ 2, 4 ] } },
+      { "skill": "launcher", "bonus": { "rng": [ 2, 4 ] } },
       { "skill": "barter", "bonus": { "rng": [ 2, 5 ] } }
     ]
   },
@@ -272,6 +347,27 @@
       { "skill": "unarmed", "bonus": { "rng": [ 1, 2 ] } },
       { "skill": "rifle", "bonus": { "rng": [ 3, 5 ] } },
       { "skill": "gun", "bonus": { "rng": [ 2, 4 ] } }
+    ]
+  },
+  {
+    "type": "npc_class",
+    "id": "NC_SUPERLABGUARD",
+    "name": { "str": "Lab Guard" },
+    "job_description": "I'm a lab guard who scavenged some equipment.",
+    "traits": [ { "group": "BG_survival_story_SOLDIER" }, { "group": "NPC_starting_traits" }, { "group": "Appearance_demographics" } ],
+    "bonus_str": { "rng": [ 0, 2 ] },
+    "bonus_dex": { "one_in": 2 },
+    "bonus_int": { "rng": [ 0, -2 ] },
+    "common": false,
+    "worn_override": "NC_SUPERLABGUARD_worn",
+    "weapon_override": "NC_SUPERLABGUARD_rifle",
+    "skills": [
+      { "skill": "ALL", "level": { "sum": [ { "dice": [ 3, 2 ] }, { "constant": -3 } ] } },
+      { "skill": "dodge", "bonus": { "rng": [ 1, 2 ] } },
+      { "skill": "melee", "bonus": { "rng": [ 1, 2 ] } },
+      { "skill": "unarmed", "bonus": { "rng": [ 1, 2 ] } },
+      { "skill": "rifle", "bonus": { "rng": [ 10, 10 ] } },
+      { "skill": "gun", "bonus": { "rng": [ 10, 10 ] } }
     ]
   },
   {
@@ -447,6 +543,49 @@
       { "skill": "gun", "bonus": { "rng": [ 4, 8 ] } },
       { "skill": "melee", "bonus": { "rng": [ 3, 6 ] } },
       { "skill": "pistol", "bonus": { "rng": [ 3, 6 ] } },
+      { "skill": "rifle", "bonus": { "rng": [ 3, 6 ] } }
+    ]
+  },
+  {
+    "type": "npc_class",
+    "id": "NC_BANDIT_LEADER",
+    "name": { "str": "Bandit Leader" },
+    "job_description": "I'm here to kick your ass, Marshal.",
+    "traits": [
+      { "group": "BG_survival_story_CRIMINAL" },
+      { "group": "NPC_starting_traits" },
+      { "group": "Appearance_demographics" }
+    ],
+    "bionics": [
+      { "id": "bio_armor_arms", "chance": 10 },
+      { "id": "bio_armor_eyes", "chance": 10 },
+      { "id": "bio_armor_head", "chance": 10 },
+      { "id": "bio_armor_legs", "chance": 10 },
+      { "id": "bio_armor_torso", "chance": 10 },
+      { "id": "bio_carbon", "chance": 10 },
+      { "id": "bio_dex_enhancer", "chance": 10 },
+      { "id": "bio_ears", "chance": 10 },
+      { "id": "bio_eye_enhancer", "chance": 10 },
+      { "id": "bio_speed", "chance": 10 },
+      { "id": "bio_storage", "chance": 10 },
+      { "id": "bio_str_enhancer", "chance": 10 },
+      { "id": "bio_sunglasses", "chance": 10 },
+      { "id": "bio_targeting", "chance": 10 },
+      { "id": "bio_weight", "chance": 10 }
+    ],
+    "common": false,
+    "bonus_str": { "rng": [ 3, 6 ] },
+    "bonus_dex": { "rng": [ 2, 4 ] },
+    "bonus_per": { "rng": [ 2, 4 ] },
+    "worn_override": "NC_BANDIT_LEADER_worn_override",
+    "skills": [
+      { "skill": "ALL", "level": { "sum": [ { "dice": [ 3, 2 ] }, { "constant": -4 } ] } },
+      { "skill": "dodge", "bonus": { "rng": [ 1, 3 ] } },
+      { "skill": "melee", "bonus": { "rng": [ 2, 4 ] } },
+      { "skill": "bashing", "bonus": { "rng": [ 1, 4 ] } },
+      { "skill": "cutting", "bonus": { "rng": [ 1, 4 ] } },
+      { "skill": "gun", "bonus": { "rng": [ 3, 6 ] } },
+      { "skill": "launcher", "bonus": { "rng": [ 1, 5 ] } },
       { "skill": "rifle", "bonus": { "rng": [ 3, 6 ] } }
     ]
   }

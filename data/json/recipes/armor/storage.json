@@ -61,6 +61,18 @@
     "components": [ [ [ "fabric_hides_any", 15, "LIST" ] ] ]
   },
   {
+    "result": "belt_magazine",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "tailor",
+    "difficulty": 3,
+    "time": "40 m",
+    "autolearn": true,
+    "using": [ [ "sewing_standard", 15 ] ],
+    "components": [ [ [ "fabric_hides_any", 8, "LIST" ] ] ]
+  },
+  {
     "result": "axe_ring",
     "type": "recipe",
     "category": "CC_ARMOR",
@@ -559,8 +571,7 @@
         [ "technician_pants_gray", 1 ],
         [ "jeans", 1 ]
       ]
-    ],
-    "flags": [ "BLIND_HARD" ]
+    ]
   },
   {
     "result": "makeshift_sling",
@@ -571,7 +582,18 @@
     "time": "48 s",
     "reversible": true,
     "autolearn": true,
-    "components": [ [ [ "sheet", 1 ], [ "blanket", 1 ], [ "electric_blanket", 1 ] ] ],
+    "components": [
+      [
+        [ "blanket", 1 ],
+        [ "down_blanket", 1 ],
+        [ "fur_blanket", 1 ],
+        [ "electric_blanket", 1 ],
+        [ "emer_blanket", 1 ],
+        [ "afs_quilt", 1 ],
+        [ "afs_quilt_patchwork", 1 ],
+        [ "sheet", 1 ]
+      ]
+    ],
     "flags": [ "BLIND_EASY" ]
   },
   {
@@ -586,7 +608,7 @@
     "autolearn": true,
     "using": [ [ "cordage", 2 ] ],
     "qualities": [ { "id": "CUT", "level": 1 } ],
-    "components": [ [ [ "bag_plastic", 8 ] ] ]
+    "components": [ [ [ "bag_plastic", 8 ], [ "bag_zipper", 8 ], [ "bag_zipper_small", 32 ] ] ]
   },
   {
     "result": "quiver",
@@ -652,6 +674,38 @@
     "components": [ [ [ "birchbark", 10 ] ] ]
   },
   {
+    "result": "quiver_atlatl",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "tailor",
+    "difficulty": 2,
+    "skills_required": [ "gun", 1 ],
+    "time": "15 m",
+    "reversible": true,
+    "decomp_learn": 3,
+    "autolearn": true,
+    "book_learn": [ [ "recipe_arrows", 1 ] ],
+    "using": [ [ "sewing_standard", 3 ] ],
+    "components": [ [ [ "leather", 3 ] ] ]
+  },
+  {
+    "result": "quiver_birchbark_atlatl",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "tailor",
+    "difficulty": 3,
+    "skills_required": [ [ "survival", 1 ], [ "gun", 1 ] ],
+    "time": "30 m",
+    "reversible": true,
+    "decomp_learn": 3,
+    "autolearn": true,
+    "book_learn": [ [ "recipe_arrows", 2 ] ],
+    "qualities": [ { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "birchbark", 5 ] ] ]
+  },
+  {
     "result": "ragpouch",
     "type": "recipe",
     "category": "CC_ARMOR",
@@ -686,6 +740,21 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 10 ] ],
     "components": [ [ [ "leather", 6 ] ] ]
+  },
+  {
+    "result": "sheath_birchbark",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "tailor",
+    "difficulty": 3,
+    "skills_required": [ "survival", 1 ],
+    "time": "20 m",
+    "reversible": true,
+    "decomp_learn": 3,
+    "autolearn": true,
+    "qualities": [ { "id": "CUT", "level": 1 } ],
+    "components": [ [ [ "birchbark", 3 ] ] ]
   },
   {
     "result": "sholster",
@@ -724,18 +793,30 @@
     "components": [ [ [ "straw_pile", 5 ], [ "birchbark", 7 ] ] ]
   },
   {
+    "result": "pack_basket",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "tailor",
+    "difficulty": 2,
+    "skills_required": [ "survival", 1 ],
+    "time": "24 m",
+    "autolearn": true,
+    "components": [ [ [ "straw_pile", 10 ], [ "birchbark", 12 ] ], [ [ "cordage", 2, "LIST" ], [ "filament", 90, "LIST" ] ] ]
+  },
+  {
     "result": "survivor_hiking_backpack",
     "type": "recipe",
     "category": "CC_ARMOR",
     "subcategory": "CSC_ARMOR_STORAGE",
     "skill_used": "tailor",
-    "difficulty": 7,
-    "skills_required": [ "fabrication", 6 ],
+    "difficulty": 8,
+    "skills_required": [ "fabrication", 7 ],
     "time": "2 h 20 m",
     "autolearn": true,
     "using": [ [ "sewing_standard", 300 ] ],
     "components": [
-      [ [ "fabric_standard", 30, "LIST" ] ],
+      [ [ "kevlar_plate", 30 ] ],
       [ [ "fabric_hides_proper", 36, "LIST" ] ],
       [ [ "backpack_hiking", 2 ], [ "backpack_tactical_large", 1 ] ],
       [
@@ -747,7 +828,8 @@
         [ "leather_pouch", 2 ],
         [ "dump_pouch", 1 ],
         [ "purse", 2 ],
-        [ "fanny", 2 ]
+        [ "fanny", 2 ],
+        [ "webbing_belt", 2 ]
       ],
       [ [ "duct_tape", 300 ] ]
     ]
@@ -764,7 +846,7 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 200 ] ],
     "components": [
-      [ [ "fabric_standard", 18, "LIST" ] ],
+      [ [ "kevlar_plate", 18 ] ],
       [ [ "fabric_hides_proper", 20, "LIST" ] ],
       [ [ "molle_pack", 4 ], [ "duffelbag", 2 ], [ "rucksack", 4 ] ],
       [
@@ -793,7 +875,7 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 120 ] ],
     "components": [
-      [ [ "fabric_standard", 10, "LIST" ] ],
+      [ [ "kevlar_plate", 10 ] ],
       [ [ "fabric_hides_proper", 10, "LIST" ] ],
       [ [ "runner_bag", 4 ], [ "backpack", 2 ], [ "backpack_leather", 2 ], [ "mbag", 4 ] ],
       [
@@ -822,7 +904,7 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 160 ] ],
     "components": [
-      [ [ "fabric_standard", 14, "LIST" ] ],
+      [ [ "kevlar_plate", 14 ] ],
       [ [ "fabric_hides_proper", 16, "LIST" ] ],
       [ [ "backpack", 4 ], [ "backpack_leather", 4 ], [ "molle_pack", 2 ], [ "duffelbag", 1 ], [ "rucksack", 2 ] ],
       [
@@ -851,7 +933,7 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 80 ] ],
     "components": [
-      [ [ "fabric_standard", 6, "LIST" ] ],
+      [ [ "kevlar_plate", 6 ] ],
       [ [ "fabric_hides_proper", 8, "LIST" ] ],
       [ [ "runner_bag", 2 ], [ "backpack", 1 ], [ "backpack_leather", 1 ], [ "mbag", 2 ] ],
       [
@@ -880,19 +962,19 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 100 ] ],
     "components": [
-      [ [ "fabric_standard", 6, "LIST" ] ],
+      [ [ "kevlar_plate", 6 ] ],
       [ [ "fabric_hides_proper", 6, "LIST" ] ],
       [ [ "holster", 1 ], [ "sholster", 1 ] ],
       [
         [ "tacvest", 1 ],
         [ "legrig", 1 ],
-        [ "vest", 1 ],
         [ "tool_belt", 1 ],
         [ "ragpouch", 3 ],
         [ "leather_pouch", 2 ],
         [ "dump_pouch", 1 ],
         [ "purse", 2 ],
-        [ "fanny", 2 ]
+        [ "fanny", 2 ],
+        [ "webbing_belt", 1 ]
       ],
       [ [ "duct_tape", 50 ] ]
     ]
@@ -951,7 +1033,7 @@
     "category": "CC_ARMOR",
     "subcategory": "CSC_ARMOR_STORAGE",
     "skill_used": "tailor",
-    "difficulty": 5,
+    "difficulty": 7,
     "time": "4 h 10 m",
     "autolearn": true,
     "using": [ [ "sewing_standard", 150 ] ],
@@ -964,7 +1046,7 @@
     "category": "CC_ARMOR",
     "subcategory": "CSC_ARMOR_STORAGE",
     "skill_used": "tailor",
-    "difficulty": 3,
+    "difficulty": 4,
     "time": "1 h 30 m",
     "autolearn": true,
     "using": [ [ "sewing_standard", 40 ] ],
@@ -988,7 +1070,7 @@
     "category": "CC_ARMOR",
     "subcategory": "CSC_ARMOR_STORAGE",
     "skill_used": "tailor",
-    "difficulty": 5,
+    "difficulty": 6,
     "time": "2 h 40 m",
     "autolearn": true,
     "using": [ [ "sewing_standard", 100 ] ],
@@ -1000,7 +1082,7 @@
     "category": "CC_ARMOR",
     "subcategory": "CSC_ARMOR_STORAGE",
     "skill_used": "tailor",
-    "difficulty": 4,
+    "difficulty": 5,
     "time": "3 h",
     "autolearn": true,
     "using": [ [ "sewing_standard", 100 ] ],
@@ -1045,6 +1127,18 @@
     "components": [ [ [ "leather", 8 ] ] ]
   },
   {
+    "result": "shoulder_pouch",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "tailor",
+    "difficulty": 3,
+    "time": "15 m",
+    "autolearn": true,
+    "using": [ [ "sewing_standard", 10 ] ],
+    "components": [ [ [ "legpouch", 2 ] ], [ [ "shoulder_strap", 1 ] ] ]
+  },
+  {
     "result": "power_armor_back_holster",
     "type": "recipe",
     "category": "CC_ARMOR",
@@ -1072,6 +1166,76 @@
     "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
     "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
     "components": [ [ [ "holster", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_sholster",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "sholster", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_shoulder_holster",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "shoulder_holster", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_XL_holster",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 8,
+    "skills_required": [ "fabrication", 5 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "XL_holster", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_axe_ring",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 7,
+    "skills_required": [ "fabrication", 4 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "axe_ring", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_baldric",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 8,
+    "skills_required": [ "fabrication", 5 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "baldric", 1 ] ] ]
   },
   {
     "result": "power_armor_bscabbard",
@@ -1114,5 +1278,117 @@
     "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
     "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
     "components": [ [ [ "sheath", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_ammo_pouch",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 5,
+    "skills_required": [ "fabrication", 2 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "ammo_pouch", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_ammo_satchel",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "ammo_satchel", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_legpouch_large",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "legpouch_large", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_mag_satchel_leg",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 5,
+    "skills_required": [ "fabrication", 2 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "mag_satchel_leg", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_ammo_satchel_leg",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 5,
+    "skills_required": [ "fabrication", 2 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "ammo_satchel_leg", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_grenade_pouch",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "grenade_pouch", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_grenadebandolier",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "grenadebandolier", 1 ] ] ]
+  },
+  {
+    "result": "power_armor_shoulder_pouch",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_STORAGE",
+    "skill_used": "mechanics",
+    "difficulty": 6,
+    "skills_required": [ "fabrication", 3 ],
+    "time": "30 m",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER_FINE", "level": 1 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M_FINE", "level": 1 } ],
+    "using": [ [ "welding_standard", 10 ], [ "steel_standard", 1 ] ],
+    "components": [ [ [ "shoulder_pouch", 1 ] ] ]
   }
 ]
