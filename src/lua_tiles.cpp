@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "calendar.h"
-#include "map.h"
+#include "map/map.h"
 #include "game.h"
 
 lua_tile_manager &lua_tile_manager::get()
@@ -13,14 +13,14 @@ lua_tile_manager &lua_tile_manager::get()
 }
 
 int lua_tile_manager::add_tile( const std::string &tile_id, const color_tint_pair &tint,
-                                const tripoint &abs_pos, int priority,
+                                const tripoint_abs_ms &abs_pos, int priority,
                                 int duration_turns, bool cleanup_outside_bubble )
 {
     int h = next_handle_++;
     lua_tile_entry entry;
     entry.tile_id = tile_id;
     entry.tint = tint;
-    entry.pos = tripoint_abs_ms( abs_pos );
+    entry.pos = abs_pos;
     entry.priority = priority;
     entry.duration_turns = duration_turns;
     entry.cleanup_outside_bubble = cleanup_outside_bubble;
@@ -43,9 +43,8 @@ bool lua_tile_manager::remove_tile( int handle )
     return false;
 }
 
-int lua_tile_manager::remove_tiles_at( const tripoint &abs_pos )
+auto lua_tile_manager::remove_tiles_at( const tripoint_abs_ms &target ) -> int
 {
-    tripoint_abs_ms target( abs_pos );
     int removed = 0;
     entries_.erase(
         std::remove_if( entries_.begin(), entries_.end(),
@@ -65,13 +64,11 @@ void lua_tile_manager::clear_all()
     entries_.clear();
 }
 
-void lua_tile_manager::get_tiles_at_local( const tripoint &local_pos,
+void lua_tile_manager::get_tiles_at_local( const tripoint_bub_ms &local_pos,
         std::vector<const lua_tile_entry *> &out ) const
 {
     out.clear();
-    map &here = get_map();
-    tripoint abs = here.getabs( local_pos );
-    tripoint_abs_ms abs_ms( abs );
+    const auto abs_ms = map_local_to_abs( get_map(), local_pos );
 
     for( const lua_tile_entry &e : entries_ ) {
         if( e.pos == abs_ms ) {
@@ -102,8 +99,7 @@ void lua_tile_manager::cleanup()
         }
         // Check reality bubble cleanup
         if( e.cleanup_outside_bubble ) {
-            tripoint local = here.getlocal( e.pos );
-            if( !here.inbounds( local ) ) {
+            if( !here.inbounds( e.pos ) ) {
                 return true;
             }
         }

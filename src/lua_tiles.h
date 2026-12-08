@@ -7,7 +7,7 @@
 #include "calendar.h"
 #include "cata_tiles.h"
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 
 struct lua_tile_entry {
     std::string tile_id;           // Any tileset sprite ID
@@ -34,14 +34,15 @@ class lua_tile_manager
          * @param cleanup_outside_bubble If true, remove when outside reality bubble
          * @return Unique handle for later removal
          */
-        int add_tile( const std::string &tile_id, const color_tint_pair &tint, const tripoint &abs_pos,
+        int add_tile( const std::string &tile_id, const color_tint_pair &tint,
+                      const tripoint_abs_ms &abs_pos,
                       int priority, int duration_turns, bool cleanup_outside_bubble );
 
         /** Remove a specific tile by its handle. Returns true if found and removed. */
         bool remove_tile( int handle );
 
         /** Remove all tiles at the given absolute position. Returns count removed. */
-        int remove_tiles_at( const tripoint &abs_pos );
+        auto remove_tiles_at( const tripoint_abs_ms &abs_pos ) -> int;
 
         /** Remove all lua tiles. */
         void clear_all();
@@ -50,7 +51,7 @@ class lua_tile_manager
          * Get tiles at a local map position for rendering.
          * Converts local->abs internally, populates out sorted by priority ascending.
          */
-        void get_tiles_at_local( const tripoint &local_pos,
+        void get_tiles_at_local( const tripoint_bub_ms &local_pos,
                                  std::vector<const lua_tile_entry *> &out ) const;
 
         /** Periodic cleanup: removes expired and out-of-bubble entries. */

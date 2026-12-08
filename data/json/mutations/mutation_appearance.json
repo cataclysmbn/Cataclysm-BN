@@ -4,6 +4,7 @@
     "type": "mutation",
     "name": { "str": "Hair color: black" },
     "description": "You have black hair.",
+    "apperance_description": "black",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -14,8 +15,22 @@
   {
     "id": "hair_brown",
     "type": "mutation",
-    "name": { "str": "Hair color: brown" },
-    "description": "You have brown hair.",
+    "name": { "str": "Hair color: dark brown" },
+    "description": "You have dark brown hair.",
+    "apperance_description": "dark brown",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_color" ]
+  },
+  {
+    "id": "hair_light_brown",
+    "type": "mutation",
+    "name": { "str": "Hair color: light brown" },
+    "description": "You have light brown hair.",
+    "apperance_description": "light brown",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -26,8 +41,22 @@
   {
     "id": "hair_blond",
     "type": "mutation",
-    "name": { "str": "Hair color: blond" },
-    "description": "You have blond hair.",
+    "name": { "str": "Hair color: golden blond" },
+    "description": "You have golden blond hair.",
+    "apperance_description": "golden blond",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_color" ]
+  },
+  {
+    "id": "hair_platinum_blond",
+    "type": "mutation",
+    "name": { "str": "Hair color: platinum blond" },
+    "description": "You have platinum blond hair.",
+    "apperance_description": "platinum blond",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -40,6 +69,7 @@
     "type": "mutation",
     "name": { "str": "Hair color: red" },
     "description": "You have red hair.",
+    "apperance_description": "red",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -52,6 +82,7 @@
     "type": "mutation",
     "name": { "str": "Hair color: gray" },
     "description": "You have gray hair.",
+    "apperance_description": "gray",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -64,6 +95,7 @@
     "type": "mutation",
     "name": { "str": "Hair color: white" },
     "description": "You have white hair.",
+    "apperance_description": "white",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -75,7 +107,8 @@
     "id": "hair_crewcut",
     "type": "mutation",
     "name": { "str": "Hair style: crew-cut" },
-    "description": "Crewcut hair",
+    "description": "Crew-cut hair",
+    "apperance_description": "crew-cut",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -87,7 +120,8 @@
     "id": "hair_mohawk",
     "type": "mutation",
     "name": { "str": "Hair style: mohawk" },
-    "description": "Mohawk hair",
+    "description": "Hair buzzed at the sides",
+    "apperance_description": "mohawk",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -99,7 +133,8 @@
     "id": "hair_fro",
     "type": "mutation",
     "name": { "str": "Hair style: 'fro" },
-    "description": "'Fro hair",
+    "description": "Well groomed 'fro",
+    "apperance_description": "afro",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -112,6 +147,7 @@
     "type": "mutation",
     "name": { "str": "Hair style: short" },
     "description": "Short hair",
+    "apperance_description": "short",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -124,6 +160,7 @@
     "type": "mutation",
     "name": { "str": "Hair style: medium-length" },
     "description": "Medium-length hair",
+    "apperance_description": "medium-length",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -136,6 +173,85 @@
     "type": "mutation",
     "name": { "str": "Hair style: long" },
     "description": "Long hair",
+    "apperance_description": "long",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_style" ]
+  },
+  {
+    "id": "hair_treated",
+    "type": "mutation",
+    "name": { "str": "Hair style: treated" },
+    "description": "Well treated hair",
+    "apperance_description": "well treated",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_style" ]
+  },
+  {
+    "id": "hair_cropped",
+    "type": "mutation",
+    "name": { "str": "Hair style: cropped" },
+    "description": "Cropped hair",
+    "apperance_description": "cropped",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_style" ]
+  },
+  {
+    "id": "hair_parted",
+    "type": "mutation",
+    "name": { "str": "Hair style: parted" },
+    "description": "Lightly parted hair",
+    "apperance_description": "parted",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_style" ]
+  },
+  {
+    "id": "hair_ponytail",
+    "type": "mutation",
+    "name": { "str": "Hair style: ponytail" },
+    "description": "Hair done up in a ponytail",
+    "apperance_description": "ponytail",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_style" ]
+  },
+  {
+    "id": "hair_swept",
+    "type": "mutation",
+    "name": { "str": "Hair style: swept" },
+    "description": "Hair with flair",
+    "apperance_description": "swept",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "hair_style" ]
+  },
+  {
+    "id": "hair_overflowing",
+    "type": "mutation",
+    "name": { "str": "Hair style: overflowing" },
+    "description": "Very long, flowing hair",
+    "apperance_description": "long flowing",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -147,7 +263,8 @@
     "id": "HAIR_BALD",
     "type": "mutation",
     "name": { "str": "Hair style: bald" },
-    "description": "bald",
+    "description": "No hair on head",
+    "apperance_description": "bald",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -160,9 +277,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: blue" },
     "description": "You have blue eyes.",
+    "apperance_description": "blue",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -172,9 +290,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: brown" },
     "description": "You have brown eyes.",
+    "apperance_description": "brown",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -184,9 +303,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: hazel" },
     "description": "You have hazel eyes.",
+    "apperance_description": "hazel",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -196,9 +316,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: amber" },
     "description": "You have amber eyes.",
+    "apperance_description": "amber",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -208,9 +329,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: gray" },
     "description": "You have gray eyes.",
+    "apperance_description": "gray",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -220,9 +342,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: green" },
     "description": "You have green eyes.",
+    "apperance_description": "green",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -232,9 +355,10 @@
     "type": "mutation",
     "name": { "str": "Eye color: red" },
     "description": "You have incredibly rare red eyes.",
+    "apperance_description": "red",
     "points": 0,
     "starting_trait": true,
-    "valid": false,
+    "valid": true,
     "purifiable": false,
     "player_display": false,
     "types": [ "eye_color" ]
@@ -244,18 +368,46 @@
     "type": "mutation",
     "name": { "str": "Eye color: violet" },
     "description": "You have incredibly rare violet eyes.",
+    "apperance_description": "violet",
+    "points": 0,
+    "starting_trait": true,
+    "valid": true,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "eye_color" ]
+  },
+  {
+    "type": "mutation",
+    "id": "PALE",
+    "name": { "str": "Pale Skin" },
+    "description": "Your skin is rather pale.",
+    "apperance_description": "pale",
     "points": 0,
     "starting_trait": true,
     "valid": false,
     "purifiable": false,
     "player_display": false,
-    "types": [ "eye_color" ]
+    "types": [ "skin_tone" ]
   },
   {
     "id": "SKIN_DARK",
     "type": "mutation",
     "name": { "str": "Skin tone: dark brown" },
     "description": "You have a dark brown skin tone.",
+    "apperance_description": "dark brown",
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "skin_tone" ]
+  },
+  {
+    "id": "SKIN_LIGHTER",
+    "type": "mutation",
+    "name": { "str": "Skin tone: lighter" },
+    "description": "You have a lighter peach skin tone.",
+    "apperance_description": "very light peach",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -268,6 +420,7 @@
     "type": "mutation",
     "name": { "str": "Skin tone: light" },
     "description": "You have a light peach skin tone.",
+    "apperance_description": "light peach",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -280,6 +433,7 @@
     "type": "mutation",
     "name": { "str": "Skin tone: light brown" },
     "description": "You have a light brown skin tone.",
+    "apperance_description": "light brown",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -292,6 +446,7 @@
     "type": "mutation",
     "name": { "str": "Skin tone: rose" },
     "description": "You have a rosy pink skin tone.",
+    "apperance_description": { "str": "rose", "ctxt": "skin tone description" },
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -304,6 +459,20 @@
     "type": "mutation",
     "name": { "str": "Skin tone: bronze" },
     "description": "You have a bronze or tan skin tone.",
+    "apperance_description": { "str": "bronze", "ctxt": "skin tone description" },
+    "points": 0,
+    "starting_trait": true,
+    "valid": false,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "skin_tone" ]
+  },
+  {
+    "id": "SKIN_OLIVE",
+    "type": "mutation",
+    "name": { "str": "Skin tone: olive" },
+    "description": "You have an olive skin tone.",
+    "apperance_description": "olive",
     "points": 0,
     "starting_trait": true,
     "valid": false,
@@ -321,7 +490,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_GOATEE",
@@ -333,7 +503,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_CIRCLE",
@@ -345,7 +516,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_ROYALE",
@@ -357,7 +529,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_ANCHOR",
@@ -369,7 +542,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_SHORTBOXED",
@@ -381,7 +555,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_CHEVRON",
@@ -393,7 +568,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_3DAYSTUBBLE",
@@ -405,7 +581,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_HORSESHOE",
@@ -417,7 +594,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_MUSTACHE",
@@ -429,7 +607,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_MUTTONCHOPS",
@@ -441,7 +620,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_GUNSLINGER",
@@ -453,7 +633,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_CHIN_STRIP",
@@ -465,7 +646,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_CHIN_CURTAIN",
@@ -477,7 +659,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_CHIN_STRAP",
@@ -489,7 +672,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_BEARD",
@@ -501,7 +685,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_HANDLEBAR",
@@ -513,7 +698,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_NECKBEARD",
@@ -525,7 +711,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_PENCIL",
@@ -537,7 +724,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_SHENANDOAH",
@@ -549,7 +737,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_SIDEBURNS",
@@ -561,7 +750,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_SOUL_PATCH",
@@ -573,7 +763,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_TOOTHBRUSH",
@@ -585,7 +776,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_VANDYKE",
@@ -597,7 +789,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_WALRUS",
@@ -609,7 +802,8 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   },
   {
     "id": "FACIAL_HAIR_ZAPPA",
@@ -621,6 +815,33 @@
     "starting_trait": true,
     "purifiable": false,
     "player_display": false,
-    "types": [ "facial_hair" ]
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
+  },
+  {
+    "id": "FACIAL_HAIR_WIZENED",
+    "type": "mutation",
+    "name": { "str": "Facial hair: wizened" },
+    "description": "You have a long, flowing beard that indicates wisdom.",
+    "points": 0,
+    "valid": false,
+    "starting_trait": true,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
+  },
+  {
+    "id": "FACIAL_HAIR_JAW_SCRUFF",
+    "type": "mutation",
+    "name": { "str": "Facial hair: jaw scruff" },
+    "description": "You have wispy hair growing along your jawline.",
+    "points": 0,
+    "valid": false,
+    "starting_trait": true,
+    "purifiable": false,
+    "player_display": false,
+    "types": [ "facial_hair" ],
+    "flags": [ "MALE_PREFERRED" ]
   }
 ]

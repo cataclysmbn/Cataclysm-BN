@@ -13,6 +13,18 @@
     "components": [ [ [ "rag", 4 ] ] ]
   },
   {
+    "result": "makeshift_headwrap",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_HEAD",
+    "skill_used": "survival",
+    "time": "48 s",
+    "reversible": true,
+    "autolearn": true,
+    "components": [ [ [ "sheet", 1 ], [ "blanket", 1 ], [ "electric_blanket", 1 ] ] ],
+    "flags": [ "BLIND_EASY" ]
+  },
+  {
     "result": "helmet_liner",
     "type": "recipe",
     "category": "CC_ARMOR",
@@ -641,8 +653,9 @@
     "tools": [ [ [ "soldering_standard", 60, "LIST" ], [ "surface_heat", 60, "LIST" ] ] ],
     "components": [
       [ [ "helmet_liner", 1 ], [ "hat_cotton", 1 ], [ "rag", 3 ] ],
-      [ [ "tac_helmet", 1 ], [ "tac_fullhelmet", 1 ], [ "helmet_army", 1 ], [ "kevlar_plate", 6 ] ],
-      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ],
+      [ [ "helmet_army", 1 ], [ "helmet_steel", 1 ] ],
+      [ [ "kevlar_plate", 2 ] ],
+      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ],
       [ [ "fabric_hides_proper", 8, "LIST" ] ],
       [ [ "duct_tape", 150 ] ],
       [
@@ -673,8 +686,8 @@
     "tools": [ [ [ "soldering_standard", 60, "LIST" ], [ "surface_heat", 60, "LIST" ] ] ],
     "components": [
       [ [ "helmet_liner", 1 ], [ "hat_cotton", 1 ], [ "rag", 3 ] ],
-      [ [ "tac_helmet", 1 ], [ "tac_fullhelmet", 1 ], [ "helmet_army", 1 ] ],
-      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ],
+      [ [ "tac_helmet", 1 ], [ "tac_fullhelmet", 1 ] ],
+      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ],
       [ [ "steel_chunk", 2 ], [ "scrap", 6 ] ],
       [ [ "duct_tape", 75 ] ],
       [
@@ -705,8 +718,8 @@
     "tools": [ [ [ "soldering_standard", 60, "LIST" ], [ "surface_heat", 60, "LIST" ] ] ],
     "components": [
       [ [ "helmet_liner", 1 ], [ "hat_cotton", 1 ], [ "rag", 3 ] ],
-      [ [ "tac_helmet", 1 ], [ "tac_fullhelmet", 1 ], [ "helmet_army", 1 ] ],
-      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ],
+      [ [ "tac_helmet", 1 ], [ "tac_fullhelmet", 1 ] ],
+      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ],
       [ [ "alloy_sheet", 4 ] ],
       [ [ "duct_tape", 75 ] ],
       [
@@ -781,7 +794,7 @@
     "components": [
       [ [ "rag", 8 ] ],
       [ [ "kevlar_plate", 4 ] ],
-      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ],
+      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ],
       [ [ "duct_tape", 100 ] ]
     ]
   },
@@ -795,7 +808,7 @@
     "time": "12 m",
     "autolearn": true,
     "tools": [  ],
-    "components": [ [ [ "duct_tape", 20 ] ], [ [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ], [ [ "rag", 2 ] ] ]
+    "components": [ [ [ "duct_tape", 20 ] ], [ [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ], [ [ "rag", 2 ] ] ]
   },
   {
     "result": "hood_survivor",
@@ -813,7 +826,7 @@
       [ [ "fabric_hides_proper", 6, "LIST" ] ],
       [ [ "fabric_standard", 2, "LIST" ] ],
       [ [ "kevlar_plate", 4 ] ],
-      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ],
+      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ],
       [ [ "duct_tape", 100 ] ]
     ]
   },
@@ -833,7 +846,7 @@
       [ [ "fur", 8 ] ],
       [ [ "fabric_standard", 2, "LIST" ] ],
       [ [ "kevlar_plate", 4 ] ],
-      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ] ],
+      [ [ "hood_rain", 1 ], [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bag_zipper_small", 8 ] ],
       [ [ "duct_tape", 100 ] ]
     ]
   },
@@ -934,7 +947,13 @@
       [ "textbook_gaswarfare", 3 ]
     ],
     "components": [
-      [ [ "bag_plastic", 2 ], [ "bag_zipper", 2 ], [ "bottle_plastic", 1 ], [ "bottle_plastic_small", 2 ] ],
+      [
+        [ "bag_plastic", 2 ],
+        [ "bag_zipper", 2 ],
+        [ "bag_zipper_small", 8 ],
+        [ "bottle_plastic", 1 ],
+        [ "bottle_plastic_small", 2 ]
+      ],
       [ [ "rag", 2 ], [ "bandana", 2 ], [ "paper", 10 ] ],
       [ [ "charcoal", 10 ] ]
     ]
@@ -952,7 +971,7 @@
     "book_learn": [ [ "textbook_fireman", 7 ], [ "atomic_survival", 8 ], [ "textbook_gaswarfare", 9 ] ],
     "using": [ [ "adhesive", 2 ], [ "sewing_standard", 20 ] ],
     "tools": [ [ [ "soldering_standard", 80, "LIST" ], [ "surface_heat", 80, "LIST" ] ] ],
-    "components": [ [ [ "mask_bunker", 1 ] ], [ [ "nomex", 4 ] ], [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ] ]
+    "components": [ [ [ "mask_bunker", 1 ] ], [ [ "nomex", 4 ] ], [ [ "kevlar_plate", 4 ] ] ]
   },
   {
     "result": "mask_gas",
@@ -1036,12 +1055,7 @@
     "autolearn": true,
     "using": [ [ "adhesive", 2 ], [ "sewing_standard", 20 ] ],
     "tools": [ [ [ "soldering_standard", 80, "LIST" ], [ "surface_heat", 80, "LIST" ] ] ],
-    "components": [
-      [ [ "rebreather", 1 ] ],
-      [ [ "goggles_swim", 1 ] ],
-      [ [ "plastic_chunk", 4 ] ],
-      [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ]
-    ]
+    "components": [ [ [ "rebreather", 1 ] ], [ [ "goggles_swim", 1 ] ], [ [ "plastic_chunk", 4 ] ], [ [ "kevlar_plate", 4 ] ] ]
   },
   {
     "result": "mask_hsurvivor",
@@ -1060,7 +1074,7 @@
       [ [ "mask_filter", 2 ], [ "mask_gas", 1 ], [ "mask_bunker", 1 ] ],
       [ [ "glasses_safety", 2 ], [ "glasses_bal", 1 ] ],
       [ [ "steel_standard", 2, "LIST" ] ],
-      [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ]
+      [ [ "kevlar_plate", 4 ] ]
     ]
   },
   {
@@ -1080,7 +1094,7 @@
       [ [ "mask_filter", 2 ], [ "mask_gas", 1 ], [ "mask_bunker", 1 ] ],
       [ [ "glasses_safety", 2 ], [ "glasses_bal", 1 ] ],
       [ [ "alloy_sheet", 2 ] ],
-      [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ]
+      [ [ "kevlar_plate", 4 ] ]
     ]
   },
   {
@@ -1099,7 +1113,7 @@
       [ [ "mask_filter", 2 ], [ "mask_gas", 1 ], [ "mask_bunker", 1 ] ],
       [ [ "glasses_safety", 2 ], [ "glasses_bal", 1 ] ],
       [ [ "fabric_standard", 3, "LIST" ] ],
-      [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ]
+      [ [ "kevlar_plate", 4 ] ]
     ]
   },
   {
@@ -1112,7 +1126,7 @@
     "reversible": true,
     "autolearn": true,
     "components": [ [ [ "tshirt", 1 ], [ "flag_shirt", 1 ], [ "linuxtshirt", 1 ], [ "tshirt_text", 1 ] ] ],
-    "flags": [ "BLIND_HARD", "NO_RESIZE" ]
+    "flags": [ "NO_RESIZE" ]
   },
   {
     "result": "mask_ski",
@@ -1143,7 +1157,7 @@
       [ [ "mask_filter", 2 ], [ "mask_gas", 1 ], [ "mask_bunker", 1 ] ],
       [ [ "glasses_safety", 2 ], [ "glasses_bal", 1 ] ],
       [ [ "fabric_hides_proper", 3, "LIST" ] ],
-      [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ]
+      [ [ "kevlar_plate", 4 ] ]
     ]
   },
   {
@@ -1161,7 +1175,7 @@
     "components": [
       [ [ "mask_filter", 2 ], [ "mask_gas", 1 ], [ "mask_bunker", 1 ] ],
       [ [ "glasses_safety", 2 ], [ "glasses_bal", 1 ] ],
-      [ [ "mask_bal", 1 ], [ "kevlar_plate", 4 ] ],
+      [ [ "kevlar_plate", 4 ] ],
       [ [ "fur", 6 ] ]
     ]
   },
@@ -1213,8 +1227,21 @@
     "time": "2 m",
     "reversible": true,
     "autolearn": true,
-    "components": [ [ [ "rag", 4 ] ], [ [ "pot", 1 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "components": [ [ [ "rag", 4 ] ], [ [ "pot", 1 ] ] ]
+  },
+  {
+    "result": "bucket_helmet",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_HEAD",
+    "skill_used": "fabrication",
+    "difficulty": 1,
+    "time": "2 m",
+    "//": "Not reversible because you just banged a bunch of holes in it.",
+    "autolearn": true,
+    "qualities": [ { "id": "HAMMER", "level": 1 } ],
+    "tools": [ [ [ "nail", -1 ], [ "spike", -1 ], [ "sharp_rock", -1 ], [ "rebar", -1 ], [ "spear_rebar", -1 ] ] ],
+    "components": [ [ [ "rag", 4 ] ], [ [ "bucket", 1 ] ] ]
   },
   {
     "result": "rebreather",
@@ -1392,6 +1419,7 @@
         [ "goggles_welding", 1 ],
         [ "sunglasses", 1 ],
         [ "fancy_sunglasses", 1 ],
+        [ "aviators", 1 ],
         [ "fitover_sunglasses", 1 ]
       ],
       [ [ "glasses_safety", 2 ], [ "glasses_bal", 1 ] ],
@@ -1412,6 +1440,31 @@
     "book_learn": [ [ "textbook_fabrication", 3 ], [ "tailor_portfolio", 4 ], [ "textbook_tailor", 3 ], [ "atomic_survival", 3 ] ],
     "using": [ [ "sewing_standard", 8 ], [ "soldering_standard", 20 ] ],
     "components": [ [ [ "rag", 4 ], [ "scarf", 2 ], [ "scarf_long", 1 ], [ "balclava", 1 ] ], [ [ "element", 2 ] ], [ [ "cable", 6 ] ] ]
+  },
+  {
+    "result": "thermal_cooling_mask",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_SUIT",
+    "skill_used": "electronics",
+    "difficulty": 5,
+    "skills_required": [ "tailor", 4 ],
+    "time": "1 h 20 m",
+    "reversible": true,
+    "book_learn": [ [ "textbook_fabrication", 4 ], [ "tailor_portfolio", 5 ], [ "textbook_tailor", 4 ], [ "atomic_survival", 4 ] ],
+    "using": [ [ "sewing_standard", 30 ], [ "soldering_standard", 60 ] ],
+    "components": [
+      [ [ "rag", 4 ], [ "scarf", 2 ], [ "scarf_long", 1 ], [ "balclava", 1 ] ],
+      [ [ "element", 2 ] ],
+      [ [ "hose", 1 ] ],
+      [ [ "cable", 6 ] ],
+      [ [ "power_supply", 1 ] ],
+      [ [ "processor", 1 ] ],
+      [ [ "amplifier", 1 ] ],
+      [ [ "condensor_coil", 1 ] ],
+      [ [ "thermometer", 1 ] ],
+      [ [ "water", 3 ], [ "water_clean", 3 ] ]
+    ]
   },
   {
     "result": "tinfoil_hat",
@@ -1454,8 +1507,7 @@
     "time": "1 m",
     "reversible": true,
     "autolearn": true,
-    "components": [ [ [ "rag", 8 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "components": [ [ [ "rag", 8 ] ] ]
   },
   {
     "result": "welding_mask_crude",
@@ -1530,8 +1582,7 @@
     "time": "2 m",
     "reversible": true,
     "autolearn": true,
-    "components": [ [ [ "rag", 10 ] ], [ [ "pot_canning", 1 ] ] ],
-    "flags": [ "BLIND_HARD" ]
+    "components": [ [ [ "rag", 10 ] ], [ [ "pot_canning", 1 ] ] ]
   },
   {
     "result": "helmet_corinthian",
@@ -1544,6 +1595,18 @@
     "book_learn": [ [ "textbook_armwest", 5 ] ],
     "using": [ [ "forging_standard", 3 ], [ "bronzesmithing_tools", 1 ] ],
     "components": [ [ [ "scrap_bronze", 7 ] ], [ [ "fabric_hides_proper", 4, "LIST" ] ] ]
+  },
+  {
+    "result": "ear_plugs",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_HEAD",
+    "skill_used": "fabrication",
+    "difficulty": 1,
+    "time": "10 m",
+    "autolearn": true,
+    "tools": [ [ [ "mold_plastic", -1 ] ], [ [ "surface_heat", 15, "LIST" ] ] ],
+    "components": [ [ [ "chunk_rubber", 1 ], [ "wax", 1 ] ] ]
   },
   {
     "result": "attached_ear_plugs_off",
@@ -1563,7 +1626,7 @@
     "skill_used": "tailor",
     "difficulty": 4,
     "time": "30 m",
-    "autolearn": true,
+    "book_learn": [ [ "textbook_tailor", 2 ] ],
     "using": [ [ "sewing_standard", 3 ] ],
     "components": [ [ [ "rag", 4 ] ] ]
   },
@@ -1597,7 +1660,7 @@
     "autolearn": true,
     "book_learn": [ [ "textbook_computer", 1 ], [ "advanced_electronics", 1 ], [ "reference_fabrication1", 1 ] ],
     "using": [ [ "3d_printing_standard", 18 ] ],
-    "components": [ [ [ "carbon_fiber_filament", 175 ] ] ]
+    "components": [ [ [ "carbon_fiber_filament", 145 ] ] ]
   },
   {
     "result": "bondage_mask",
@@ -1652,5 +1715,18 @@
     "autolearn": true,
     "using": [ [ "blacksmithing_intermediate", 12 ] ],
     "components": [ [ [ "hard_steel_armor", 6 ] ] ]
+  },
+  {
+    "result": "bearskin_hat",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_HEAD",
+    "skill_used": "tailor",
+    "difficulty": 4,
+    "time": "30 m",
+    "autolearn": true,
+    "book_learn": [ [ "textbook_tailor", 3 ], [ "manual_tailor", 3 ], [ "tailor_portfolio", 3 ] ],
+    "using": [ [ "sewing_standard", 16 ] ],
+    "components": [ [ [ "fur", 6 ] ] ]
   }
 ]

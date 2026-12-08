@@ -1,30 +1,19 @@
 #include "panels.h"
 
-#include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdlib>
-#include <iosfwd>
-#include <iterator>
-#include <list>
-#include <memory>
-#include <string>
-#include <tuple>
-#include <utility>
-
 #include "action.h"
 #include "avatar.h"
-#include "behavior.h"
-#include "bodypart.h"
+#include "behavior/behavior.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
+#include "catalua/catalua_impl.h"
 #include "character.h"
 #include "character_effects.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
-#include "character_oracle.h"
+#include "behavior/character_oracle.h"
 #include "color.h"
 #include "cursesdef.h"
 #include "debug.h"
@@ -36,32 +25,50 @@
 #include "input.h"
 #include "item.h"
 #include "json.h"
-#include "magic.h"
-#include "map.h"
+#include "catalua/lua_sidebar_widgets.h"
+#include "magic/magic.h"
+#include "map/map.h"
 #include "messages.h"
-#include "omdata.h"
 #include "options.h"
 #include "output.h"
-#include "overmap.h"
-#include "overmap_ui.h"
-#include "overmapbuffer.h"
-#include "path_info.h"
-#include "panels_utility.h"
+#include "overmap/omdata.h"
+#include "overmap/overmap.h"
+#include "overmap/overmap_ui.h"
+#include "overmap/overmapbuffer.h"
+#include "game/panels_utility.h"
+#include "utils/path_info.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "tileray.h"
+#include "math/point.h"
+#include "sounds.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
-#include "weather.h"
+#include "units/units_utility.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+#include "weather/weather.h"
+#include "weather/wind_noise.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <iosfwd>
+#include <iterator>
+#include <list>
+#include <memory>
+#include <optional>
+#include <ranges>
+#include <string>
+#include <tuple>
+#include <utility>
 
 static const trait_id trait_THRESH_FELINE( "THRESH_FELINE" );
 static const trait_id trait_THRESH_BIRD( "THRESH_BIRD" );
@@ -71,6 +78,269 @@ static const efftype_id effect_got_checked( "got_checked" );
 
 static const flag_id json_flag_THERMOMETER( "THERMOMETER" );
 static const flag_id json_flag_SPLINT( "SPLINT" );
+
+namespace
+{
+struct panel_layout_entry {
+    std::string name;
+    std::optional<std::string> lua_id;
+    bool toggle = true;
+};
+
+auto saved_panel_layouts() -> std::map<std::string, std::vector<panel_layout_entry>> & // *NOPAD*
+{
+    static auto layouts = std::map<std::string, std::vector<panel_layout_entry>> {};
+    return layouts;
+}
+
+auto resolve_layout_entry_name( const panel_layout_entry &entry,
+                                const std::map<std::string, std::string> &lua_name_by_id ) -> std::optional<std::string>
+{
+    if( entry.lua_id ) {
+        const auto it = lua_name_by_id.find( *entry.lua_id );
+        if( it == lua_name_by_id.end() ) {
+            return std::nullopt;
+        }
+        return it->second;
+    }
+    if( entry.name.empty() ) {
+        return std::nullopt;
+    }
+    return entry.name;
+}
+
+auto apply_saved_layout_entries( std::vector<window_panel> &layout,
+                                 const std::vector<panel_layout_entry> &entries,
+                                 const std::map<std::string, std::string> &lua_name_by_id ) -> void
+{
+    auto it = layout.begin();
+    std::ranges::for_each( entries, [&]( const panel_layout_entry & entry ) {
+        const auto resolved_name = resolve_layout_entry_name( entry, lua_name_by_id );
+        if( !resolved_name ) {
+            return;
+        }
+        auto search_range = std::ranges::subrange( it, layout.end() );
+        auto match = std::ranges::find( search_range, *resolved_name, &window_panel::get_name );
+        if( match == search_range.end() ) {
+            return;
+        }
+        if( it != match ) {
+            auto panel = *match;
+            layout.erase( match );
+            it = layout.insert( it, std::move( panel ) );
+        }
+        it->toggle = entry.toggle;
+        ++it;
+    } );
+}
+
+struct lua_widget_line {
+    std::string text;
+    nc_color color = c_light_gray;
+};
+
+auto split_widget_lines( const std::string &text,
+                         const nc_color color ) -> std::vector<lua_widget_line>
+{
+    auto parts = text | std::views::split( '\n' )
+    | std::views::transform( [color]( const auto & part ) {
+        return lua_widget_line{
+            .text = std::ranges::to<std::string>( part ),
+            .color = color,
+        };
+    } );
+    return std::ranges::to<std::vector<lua_widget_line>>( parts );
+}
+
+auto append_widget_lines( std::vector<lua_widget_line> &out,
+                          std::vector<lua_widget_line> &&more ) -> void
+{
+    std::ranges::move( more, std::back_inserter( out ) );
+}
+
+auto lua_panel_name( const cata::lua_sidebar_widgets::widget_entry &widget ) -> std::string
+{
+    return widget.name.empty() ? widget.id : widget.name;
+}
+
+auto resolve_widget_color( const sol::object &obj ) -> std::optional<nc_color>
+{
+    if( !obj.valid() || obj == sol::lua_nil ) {
+        return std::nullopt;
+    }
+    if( obj.is<color_id>() ) {
+        return get_all_colors().get( obj.as<color_id>() );
+    }
+    if( obj.is<std::string>() ) {
+        const auto id = get_all_colors().name_to_id( obj.as<std::string>(),
+                        report_color_error::no );
+        return get_all_colors().get( id );
+    }
+    return std::nullopt;
+}
+
+auto to_widget_lines( const sol::object &value ) -> std::vector<lua_widget_line>
+{
+    if( !value.valid() || value == sol::lua_nil ) {
+        return {};
+    }
+    if( value.is<std::string>() ) {
+        return split_widget_lines( value.as<std::string>(), c_light_gray );
+    }
+    if( !value.is<sol::table>() ) {
+        return {};
+    }
+
+    auto lines = std::vector<lua_widget_line> {};
+    auto table = value.as<sol::table>();
+    const auto count = static_cast<size_t>( table.size() );
+    auto indices = std::views::iota( size_t{ 1 }, count + 1 );
+    std::ranges::for_each( indices, [&]( const size_t idx ) {
+        auto entry = table.get<sol::object>( idx );
+        if( !entry.valid() || entry == sol::lua_nil ) {
+            return;
+        }
+        if( entry.is<std::string>() ) {
+            append_widget_lines( lines,
+                                 split_widget_lines( entry.as<std::string>(), c_light_gray ) );
+            return;
+        }
+        if( !entry.is<sol::table>() ) {
+            return;
+        }
+        auto entry_tbl = entry.as<sol::table>();
+        auto text = entry_tbl.get_or<std::string>( "text", "" );
+        if( text.empty() ) {
+            return;
+        }
+        auto color_obj = entry_tbl.get<sol::object>( "color" );
+        auto color = resolve_widget_color( color_obj ).value_or( c_light_gray );
+        append_widget_lines( lines, split_widget_lines( text, color ) );
+    } );
+    return lines;
+}
+
+auto get_lua_widget_lines( const cata::lua_sidebar_widgets::widget_entry &widget,
+                           const int width, const int height ) -> std::vector<lua_widget_line>
+{
+    try {
+        auto res = widget.draw( width, height );
+        check_func_result( res );
+        const auto return_count = res.return_count();
+        if( return_count == 0 ) {
+            return {};
+        }
+        auto lines = std::vector<lua_widget_line> {};
+        auto indices = std::views::iota( 0, return_count );
+        std::ranges::for_each( indices, [&]( const int idx ) {
+            auto value = res.get<sol::object>( idx );
+            append_widget_lines( lines, to_widget_lines( value ) );
+        } );
+        return lines;
+    } catch( const std::runtime_error &err ) {
+        debugmsg( "Failed to draw Lua sidebar widget '%s': %s", widget.id, err.what() );
+    }
+    return {};
+}
+
+auto should_render_lua_widget( const cata::lua_sidebar_widgets::widget_entry &widget ) -> bool
+{
+    if( widget.panel_visible_fn ) {
+        try {
+            auto res = ( *widget.panel_visible_fn )();
+            check_func_result( res );
+            if( res.return_count() == 0 ) {
+                return true;
+            }
+            auto obj = res.get<sol::object>();
+            if( !obj.valid() || obj == sol::lua_nil ) {
+                return true;
+            }
+            if( obj.is<bool>() ) {
+                return obj.as<bool>();
+            }
+        } catch( const std::runtime_error &err ) {
+            debugmsg( "Failed to get Lua sidebar widget '%s' visibility: %s", widget.id, err.what() );
+        }
+        return true;
+    }
+    if( widget.panel_visible_value.has_value() && !*widget.panel_visible_value ) {
+        return false;
+    }
+    if( !widget.render ) {
+        return true;
+    }
+    try {
+        auto res = ( *widget.render )();
+        check_func_result( res );
+        if( res.return_count() == 0 ) {
+            return true;
+        }
+        if( res.return_count() == 0 ) {
+            return true;
+        }
+        auto obj = res.get<sol::object>();
+        if( !obj.valid() || obj == sol::lua_nil ) {
+            return true;
+        }
+        if( obj.is<bool>() ) {
+            return obj.as<bool>();
+        }
+        return true;
+    } catch( const std::runtime_error &err ) {
+        debugmsg( "Failed to render-check Lua sidebar widget '%s': %s", widget.id, err.what() );
+    }
+    return true;
+}
+
+auto draw_lua_widget_panel( const cata::lua_sidebar_widgets::widget_entry &widget,
+                            const catacurses::window &w ) -> void
+{
+    werase( w );
+    const auto window_height = getmaxy( w );
+    const auto window_width = getmaxx( w );
+    const auto lines = get_lua_widget_lines( widget, window_width, window_height );
+    const auto layout_id = panel_manager::get_manager().get_current_layout_id();
+    const auto add_leading_space = layout_id == "labels" || layout_id == "labels-narrow";
+    const auto max_lines = static_cast<size_t>( window_height );
+    const auto count = std::min( lines.size(), max_lines );
+    auto indices = std::views::iota( size_t{ 0 }, count );
+    std::ranges::for_each( indices, [&]( const size_t idx ) {
+        const auto &line = lines[idx];
+        auto cur_color = line.color;
+        const auto display_text = add_leading_space ? " " + line.text : line.text;
+        print_colored_text( w, point( 0, static_cast<int>( idx ) ), cur_color, line.color,
+                            display_text, report_color_error::no );
+    } );
+    wnoutrefresh( w );
+}
+
+auto make_lua_widget_panel( const cata::lua_sidebar_widgets::widget_entry &widget,
+                            const int width ) -> window_panel
+{
+    const auto panel_name = lua_panel_name( widget );
+    const auto widget_id = widget.id;
+    auto draw_func = [widget_id]( avatar &, const catacurses::window & w ) {
+        const auto *entry = cata::lua_sidebar_widgets::find_widget( widget_id );
+        if( entry == nullptr ) {
+            werase( w );
+            wnoutrefresh( w );
+            return;
+        }
+        draw_lua_widget_panel( *entry, w );
+    };
+    auto render_func = [widget_id]() -> bool {
+        const auto *entry = cata::lua_sidebar_widgets::find_widget( widget_id );
+        if( entry == nullptr )
+        {
+            return false;
+        }
+        return should_render_lua_widget( *entry );
+    };
+    return window_panel( draw_func, panel_name, widget.height, width, widget.default_toggle,
+                         render_func, widget.redraw_every_frame );
+}
+} // namespace
 
 // constructor
 window_panel::window_panel( std::function<void( avatar &, const catacurses::window & )>
@@ -141,22 +411,29 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
                                      const tripoint_abs_omt &global_omt, point start_input,
                                      const int width, const int height )
 {
+    auto &player_character = get_avatar();
     const point_abs_omt curs = global_omt.xy();
-    const tripoint_abs_omt targ = you.get_active_mission_target();
-    bool drew_mission = targ == overmap::invalid_tripoint;
+    const auto custom_targ = player_character.get_custom_mission_target();
+    const auto mission_targ = you.get_active_mission_target();
+    const auto targ = custom_targ != overmap::invalid_tripoint ? custom_targ : mission_targ;
+    auto drew_mission = targ == overmap::invalid_tripoint;
     const int start_y = start_input.y + ( height / 2 ) - 2;
     const int start_x = start_input.x + ( width / 2 ) - 2;
+    using namespace std::views;
+    // Search from the player end, like the overmap, when a ramp puts two z-levels on one tile.
+    const auto route = you.omt_path | reverse;
 
     for( int i = -( width / 2 ); i <= width - ( width / 2 ) - 1; i++ ) {
         for( int j = -( height / 2 ); j <= height - ( height / 2 ) - 1; j++ ) {
             const tripoint_abs_omt omp( curs + point( i, j ), g->get_levz() );
             nc_color ter_color;
             std::string ter_sym;
-            const bool seen = overmap_buffer.seen( omp );
-            const bool vehicle_here = overmap_buffer.has_vehicle( omp );
-            if( overmap_buffer.has_note( omp ) ) {
+            const bool seen = ACTIVE_OVERMAP_BUFFER.seen( omp );
+            const bool vehicle_here = ACTIVE_OVERMAP_BUFFER.has_vehicle( omp );
+            const auto path_here = std::ranges::find( route, omp.xy(), &tripoint_abs_omt::xy );
+            if( ACTIVE_OVERMAP_BUFFER.has_note( omp ) ) {
 
-                const std::string &note_text = overmap_buffer.note( omp );
+                const std::string &note_text = ACTIVE_OVERMAP_BUFFER.note( omp );
 
                 const auto note_info = overmap_ui::get_note_display_info( note_text );
                 ter_color = std::get<1>( note_info );
@@ -164,13 +441,16 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
             } else if( !seen ) {
                 ter_sym = " ";
                 ter_color = c_black;
+            } else if( path_here != route.end() && ( i != 0 || j != 0 ) ) {
+                ter_color = c_blue;
+                ter_sym = path_here->z() == omp.z() ? "!" : path_here->z() > omp.z() ? "^" : "v";
             } else if( vehicle_here ) {
                 ter_color = c_cyan;
                 ter_sym = "c";
             } else {
-                const oter_id &cur_ter = overmap_buffer.ter( omp );
+                const oter_id &cur_ter = ACTIVE_OVERMAP_BUFFER.ter( omp );
                 ter_sym = cur_ter->get_symbol();
-                if( overmap_buffer.is_explored( omp ) ) {
+                if( ACTIVE_OVERMAP_BUFFER.is_explored( omp ) ) {
                     ter_color = c_dark_gray;
                 } else {
                     ter_color = cur_ter->get_color();
@@ -215,27 +495,26 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
                 arrowy = clamp( arrowy, 0, 6 );
             }
             char glyph = '*';
-            if( targ.z() > you.posz() ) {
+            if( targ.z() > you.bub_pos().z() ) {
                 glyph = '^';
-            } else if( targ.z() < you.posz() ) {
+            } else if( targ.z() < you.bub_pos().z() ) {
                 glyph = 'v';
             }
 
             mvwputch( w_minimap, point( arrowx + start_x, arrowy + start_y ), c_red, glyph );
         }
     }
-    avatar &player_character = get_avatar();
     const int sight_points = player_character.overmap_sight_range( g->light_level(
-                                 player_character.posz() ) );
+                                 player_character.bub_pos().z() ) );
     for( int i = -3; i <= 3; i++ ) {
         for( int j = -3; j <= 3; j++ ) {
             if( i > -3 && i < 3 && j > -3 && j < 3 ) {
                 continue; // only do hordes on the border, skip inner map
             }
             const tripoint_abs_omt omp( curs + point( i, j ), g->get_levz() );
-            int horde_size = overmap_buffer.get_horde_size( omp );
+            int horde_size = ACTIVE_OVERMAP_BUFFER.get_horde_size( omp );
             if( horde_size >= HORDE_VISIBILITY_SIZE ) {
-                if( overmap_buffer.seen( omp )
+                if( ACTIVE_OVERMAP_BUFFER.seen( omp )
                     && player_character.overmap_los( omp, sight_points ) ) {
                     mvwputch( w_minimap, point( i + 3, j + 3 ), c_green,
                               horde_size > HORDE_VISIBILITY_SIZE * 2 ? 'Z' : 'z' );
@@ -248,7 +527,7 @@ void overmap_ui::draw_overmap_chunk( const catacurses::window &w_minimap, const 
 
 static void draw_minimap( const avatar &u, const catacurses::window &w_minimap )
 {
-    const tripoint_abs_omt curs = u.global_omt_location();
+    const tripoint_abs_omt curs = u.abs_omt_pos();
     overmap_ui::draw_overmap_chunk( w_minimap, u, curs, point( -1, -1 ), 7, 7 );
 }
 
@@ -273,8 +552,8 @@ static std::string get_temp( const avatar &u )
 {
     std::string temp;
     if( u.has_item_with_flag( json_flag_THERMOMETER ) ||
-        u.has_bionic( bionic_id( "bio_infolink" ) ) ) {
-        temp = print_temperature( get_weather().get_temperature( u.pos() ) );
+        u.has_enchantment_flag( enchantment_flag_id( "THERMOMETER" ) ) ) {
+        temp = print_temperature( get_weather().get_temperature( u.abs_pos() ) );
     }
     if( temp.empty() ) {
         return "-";
@@ -380,37 +659,37 @@ static std::pair<nc_color, int> morale_stat( const avatar &u )
 
 struct temp_delta_extremes {
     temp_delta_extremes( bodypart_str_id extreme_cur_bp,
-                         int extreme_cur_temp,
+                         units::temperature extreme_cur_temp,
                          bodypart_str_id extreme_conv_bp,
-                         int extreme_conv_temp ) :
+                         units::temperature extreme_conv_temp ) :
         extreme_cur_bp( extreme_cur_bp ),
         extreme_cur_temp( extreme_cur_temp ),
         extreme_conv_bp( extreme_conv_bp ),
         extreme_conv_temp( extreme_conv_temp )
     {}
     bodypart_str_id extreme_cur_bp;
-    int extreme_cur_temp;
+    units::temperature extreme_cur_temp;
     bodypart_str_id extreme_conv_bp;
-    int extreme_conv_temp;
+    units::temperature extreme_conv_temp;
 };
 
-static temp_delta_extremes temp_delta( const avatar &u )
+static auto temp_delta( const avatar &u ) -> temp_delta_extremes
 {
-    bodypart_str_id extreme_cur_bp;
-    int current_bp_extreme = BODYTEMP_NORM;
-    bodypart_str_id extreme_conv_bp;
-    int conv_bp_extreme = BODYTEMP_NORM;
+    auto extreme_cur_bp = bodypart_str_id{};
+    auto current_bp_extreme = BODYTEMP_NORM;
+    auto extreme_conv_bp = bodypart_str_id{};
+    auto conv_bp_extreme = BODYTEMP_NORM;
     for( const auto &pr : u.get_body() ) {
-        int temp_cur = pr.second.get_temp_cur();
-        if( std::abs( temp_cur - BODYTEMP_NORM ) >
-            std::abs( current_bp_extreme - BODYTEMP_NORM ) ) {
+        const auto temp_cur = pr.second.get_temp_cur();
+        if( units::abs( temp_cur - BODYTEMP_NORM ) >
+            units::abs( current_bp_extreme - BODYTEMP_NORM ) ) {
             extreme_cur_bp = pr.first;
             current_bp_extreme = temp_cur;
         }
 
-        int temp_conv = pr.second.get_temp_conv();
-        if( std::abs( temp_conv - BODYTEMP_NORM ) >
-            std::abs( conv_bp_extreme - BODYTEMP_NORM ) ) {
+        const auto temp_conv = pr.second.get_temp_conv();
+        if( units::abs( temp_conv - BODYTEMP_NORM ) >
+            units::abs( conv_bp_extreme - BODYTEMP_NORM ) ) {
             extreme_conv_bp = pr.first;
             conv_bp_extreme = temp_conv;
         }
@@ -418,7 +697,7 @@ static temp_delta_extremes temp_delta( const avatar &u )
     return temp_delta_extremes( extreme_cur_bp, current_bp_extreme, extreme_conv_bp, conv_bp_extreme );
 }
 
-static int define_temp_level( const int lvl )
+static auto define_temp_level( const units::temperature lvl ) -> int
 {
     if( lvl > BODYTEMP_SCORCHING ) {
         return 7;
@@ -439,7 +718,7 @@ static int define_temp_level( const int lvl )
 static std::string temp_delta_string( const avatar &u )
 {
     std::string temp_message;
-    temp_delta_extremes temp_struct = temp_delta( u );
+    const auto temp_struct = temp_delta( u );
     // Assign zones for comparisons
     const int cur_zone = define_temp_level( temp_struct.extreme_cur_temp );
     const int conv_zone = define_temp_level( temp_struct.extreme_conv_temp );
@@ -469,7 +748,7 @@ static std::pair<nc_color, std::string> temp_delta_arrows( const avatar &u )
 {
     std::string temp_message;
     nc_color temp_color = c_white;
-    temp_delta_extremes temp_struct = temp_delta( u );
+    const auto temp_struct = temp_delta( u );
     // Assign zones for comparisons
     const int cur_zone = define_temp_level( temp_struct.extreme_cur_temp );
     const int conv_zone = define_temp_level( temp_struct.extreme_conv_temp );
@@ -506,8 +785,8 @@ static std::pair<nc_color, std::string> temp_stat( const avatar &u )
 {
     /// Find hottest/coldest bodypart
     // Calculate the most extreme body temperatures
-    temp_delta_extremes temp_struct = temp_delta( u );
-    int extreme_cur_temp = temp_struct.extreme_cur_temp;
+    const auto temp_struct = temp_delta( u );
+    const auto extreme_cur_temp = temp_struct.extreme_cur_temp;
 
     // printCur the hottest/coldest bodypart
     std::string temp_string;
@@ -854,6 +1133,8 @@ static nc_color move_mode_color( avatar &u )
         return c_red;
     } else if( u.movement_mode_is( CMM_CROUCH ) ) {
         return c_light_blue;
+    } else if( u.movement_mode_is( CMM_PRONE ) ) {
+        return c_brown;
     } else {
         return c_light_gray;
     }
@@ -865,11 +1146,51 @@ static std::string move_mode_string( avatar &u )
         return pgettext( "movement-type", "R" );
     } else if( u.movement_mode_is( CMM_CROUCH ) ) {
         return pgettext( "movement-type", "C" );
+    } else if( u.movement_mode_is( CMM_PRONE ) ) {
+        return pgettext( "movement-type", "P" );
     } else {
         return pgettext( "movement-type", "W" );
     }
 }
 
+static std::string get_sound( const avatar &u )
+{
+    std::string snd;
+    const std::string sound_option = get_option<std::string>( "SOUND_DISPLAY_TYPE" );
+    if( sound_option == "decibels" ) {
+        snd = std::to_string( u.volume );
+    } else if( sound_option == "relative_decibels" ) {
+        // Stolen from sounds::process_sounds
+        const weather_manager &weather = get_weather();
+        // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
+        const short weather_vol = ( weather.weather_id->sound_attn );
+        const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
+        const short INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
+                                           2 * weather_vol ) ) / 100;
+        // We also use this as the base ambient to measure horde signals against.
+        const short OUTDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
+                                            wind_volume + weather_vol ) ) / 100;
+        snd = std::to_string( u.volume - ( !get_map().is_outside( u.bub_pos() ) ? INDOOR_AMBIENT :
+                                           OUTDOOR_AMBIENT ) );
+    } else if( sound_option == "tiles" ) {
+        // Stolen from sounds::process_sounds
+        const weather_manager &weather = get_weather();
+        // Weather sound attenuation * 2, which we add to ambient noise. sound_attn ranges from 0-8
+        const int weather_vol = ( weather.weather_id->sound_attn );
+        const auto wind_volume = wind_noise_db( weather.windspeed );
+        const int INDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
+                                         2 * weather_vol ) ) / 100;
+        // We also use this as the base ambient to measure horde signals against.
+        const int OUTDOOR_AMBIENT = ( AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
+                                          wind_volume + weather_vol ) ) / 100;
+        const int AMBIENT = get_map().is_outside( u.bub_pos() ) ?
+                            OUTDOOR_AMBIENT :
+                            INDOOR_AMBIENT;
+        const int dist_to_ambient = average_minvol_distance( 0, ( u.volume - AMBIENT ) * 100, 0, 0 );
+        snd = std::to_string( dist_to_ambient );
+    }
+    return snd;
+}
 static void draw_stealth( avatar &u, const catacurses::window &w )
 {
     werase( w );
@@ -882,7 +1203,7 @@ static void draw_stealth( avatar &u, const catacurses::window &w )
         mvwprintz( w, point( 22, 0 ), c_red, _( "DEAF" ) );
     } else {
         mvwprintz( w, point( 20, 0 ), c_light_gray, _( "Sound:" ) );
-        const std::string snd = std::to_string( u.volume );
+        std::string snd = get_sound( u );
         mvwprintz( w, point( 30 - utf8_width( snd ), 0 ), u.volume != 0 ? c_yellow : c_light_gray, snd );
     }
 
@@ -1128,7 +1449,7 @@ static void draw_char_narrow( avatar &u, const catacurses::window &w )
     std::string movecost = std::to_string( u.movecounter ) + "(" + move_char + ")";
     bool m_style = get_option<std::string>( "MORALE_STYLE" ) == "horizontal";
     std::string smiley = morale_emotion( morale_pair.second, get_face_type( u ), m_style );
-    mvwprintz( w, point( 8, 0 ), c_light_gray, "%s", u.volume );
+    mvwprintz( w, point( 8, 0 ), c_light_gray, get_sound( u ) );
 
     // print stamina
     auto needs_pair = std::make_pair( get_hp_bar( u.get_stamina(), u.get_stamina_max() ).second,
@@ -1173,7 +1494,7 @@ static void draw_char_wide( avatar &u, const catacurses::window &w )
     bool m_style = get_option<std::string>( "MORALE_STYLE" ) == "horizontal";
     std::string smiley = morale_emotion( morale_pair.second, get_face_type( u ), m_style );
 
-    mvwprintz( w, point( 8, 0 ), c_light_gray, "%s", u.volume );
+    mvwprintz( w, point( 8, 0 ), c_light_gray, get_sound( u ) );
     mvwprintz( w, point( 23, 0 ), morale_pair.first, "%s", smiley );
     mvwprintz( w, point( 38, 0 ), focus_color( u.focus_pool ), "%s", u.focus_pool );
 
@@ -1253,8 +1574,8 @@ static void draw_loc_labels( const avatar &u, const catacurses::window &w, bool 
 {
     werase( w );
     // display location
-    const oter_id &cur_ter = overmap_buffer.ter( u.global_omt_location() );
-    tripoint_abs_omt coord = u.global_omt_location();
+    const oter_id &cur_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
+    tripoint_abs_omt coord = u.abs_omt_pos();
     // NOLINTNEXTLINE(cata-use-named-point-constants)
     mvwprintz( w, point( 1, 0 ), c_light_gray, _( "Place: " ) );
     wprintz( w, c_white, utf8_truncate( cur_ter->get_name(), getmaxx( w ) - 13 ) );
@@ -1266,7 +1587,7 @@ static void draw_loc_labels( const avatar &u, const catacurses::window &w, bool 
         std::tie( abs_coord, rel_coord ) = project_remain<coords::om>( coord );
         wprintz( w, c_white, string_format( "%d'%d, %d'%d, %d", abs_coord.x(), rel_coord.x(), abs_coord.y(),
                                             rel_coord.y(),
-                                            u.global_omt_location().z() ) );
+                                            u.abs_omt_pos().z() ) );
     } else {
         wprintz( w, c_white, string_format( "%d, %d, %d", coord.x(), coord.y(), coord.z() ) );
     }
@@ -1303,7 +1624,7 @@ static void draw_loc_labels( const avatar &u, const catacurses::window &w, bool 
     }
     if( minimap ) {
         const int offset = getmaxx( w ) - 6;
-        const tripoint_abs_omt curs = u.global_omt_location();
+        const tripoint_abs_omt curs = u.abs_omt_pos();
         overmap_ui::draw_overmap_chunk( w, u, curs, point( offset, -1 ), 5, 5 );
     }
     wnoutrefresh( w );
@@ -1437,7 +1758,7 @@ static void draw_sound_labels( const avatar &u, const catacurses::window &w )
     // NOLINTNEXTLINE(cata-use-named-point-constants)
     mvwprintz( w, point( 1, 0 ), c_light_gray, _( "Sound:" ) );
     if( !u.is_deaf() ) {
-        mvwprintz( w, point( 8, 0 ), c_yellow, std::to_string( u.volume ) );
+        mvwprintz( w, point( 8, 0 ), c_yellow, get_sound( u ) );
     } else {
         mvwprintz( w, point( 8, 0 ), c_red, _( "Deaf!" ) );
     }
@@ -1450,7 +1771,7 @@ static void draw_sound_narrow( const avatar &u, const catacurses::window &w )
     // NOLINTNEXTLINE(cata-use-named-point-constants)
     mvwprintz( w, point( 1, 0 ), c_light_gray, _( "Sound:" ) );
     if( !u.is_deaf() ) {
-        mvwprintz( w, point( 8, 0 ), c_yellow, std::to_string( u.volume ) );
+        mvwprintz( w, point( 8, 0 ), c_yellow, get_sound( u ) );
     } else {
         mvwprintz( w, point( 8, 0 ), c_red, _( "Deaf!" ) );
     }
@@ -1468,8 +1789,8 @@ static void draw_env_compact( avatar &u, const catacurses::window &w )
     // style
     mvwprintz( w, point( 8, 1 ), c_light_gray, "%s", u.martial_arts_data->selected_style_name( u ) );
     // location
-    mvwprintz( w, point( 8, 2 ), c_white, utf8_truncate( overmap_buffer.ter(
-                   u.global_omt_location() )->get_name(), getmaxx( w ) - 8 ) );
+    mvwprintz( w, point( 8, 2 ), c_white, utf8_truncate( ACTIVE_OVERMAP_BUFFER.ter(
+                   u.abs_omt_pos() )->get_name(), getmaxx( w ) - 8 ) );
     // weather
     const weather_manager &weather = get_weather();
     if( g->get_levz() < 0 ) {
@@ -1483,15 +1804,20 @@ static void draw_env_compact( avatar &u, const catacurses::window &w )
                 character_funcs::fine_detail_vision_mod( get_avatar() ) );
     mvwprintz( w, point( 8, 4 ), ll.second, ll.first );
     // wind
-    const oter_id &cur_om_ter = overmap_buffer.ter( u.global_omt_location() );
-    double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                                            u.pos(), weather.winddirection, g->is_sheltered( u.pos() ) );
+    const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 5 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
 
     if( u.has_item_with_flag( json_flag_THERMOMETER ) ||
-        u.has_bionic( bionic_id( "bio_infolink" ) ) ) {
-        std::string temp = print_temperature( weather.get_temperature( u.pos() ) );
+        u.has_enchantment_flag( enchantment_flag_id( "THERMOMETER" ) ) ) {
+        std::string temp = print_temperature( weather.get_temperature( u.abs_pos() ) );
         mvwprintz( w, point( 31 - utf8_width( temp ), 5 ), c_light_gray, temp );
     }
 
@@ -1504,10 +1830,15 @@ static void render_wind( avatar &u, const catacurses::window &w, const std::stri
     mvwprintz( w, point_zero, c_light_gray,
                //~ translation should not exceed 5 console cells
                string_format( formatstr, left_justify( _( "Wind" ), 5 ) ) );
-    const oter_id &cur_om_ter = overmap_buffer.ter( u.global_omt_location() );
+    const oter_id &cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter( u.abs_omt_pos() );
     const weather_manager &weather = get_weather();
-    double windpower = get_local_windpower( weather.windspeed, cur_om_ter,
-                                            u.pos(), weather.winddirection, g->is_sheltered( u.pos() ) );
+    const auto windpower = get_local_windpower( {
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = u.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = g->is_sheltered( u.bub_pos() ),
+    } );
     mvwprintz( w, point( 8, 0 ), get_wind_color( windpower ),
                get_wind_desc( windpower ) + " " + get_wind_arrow( weather.winddirection ) );
     wnoutrefresh( w );
@@ -1735,78 +2066,27 @@ static void draw_compass( avatar &, const catacurses::window &w )
     wnoutrefresh( w );
 }
 
-// Forward declarations
-std::string direction_to_enemy_improved( const tripoint &enemy_pos, const tripoint &player_pos );
-void check( const char *msg, std::function < auto( const tripoint &,
-            const tripoint & ) -> std::string > fn );
-
-// Improved direction function
-std::string direction_to_enemy_improved( const tripoint &enemy_pos, const tripoint &player_pos )
-{
-    // Constants based on cos(22.5°) / sin(22.5°) approximation
-    constexpr int x0 = 80782;
-    constexpr int y0 = 33461;
-
-    struct wedge_range {
-        const char *direction;
-        int x0, y0;
-        int x1, y1;
-    };
-
-    constexpr std::array<wedge_range, 8> wedges = {{
-            { "N",  -y0, -x0,   y0, -x0 },
-            { "NE",  y0, -x0,   x0, -y0 },
-            { "E",   x0, -y0,   x0,  y0 },
-            { "SE",  x0,  y0,   y0,  x0 },
-            { "S",   y0,  x0,  -y0,  x0 },
-            { "SW", -y0,  x0,  -x0,  y0 },
-            { "W",  -x0,  y0,  -x0, -y0 },
-            { "NW", -x0, -y0, -y0, -x0 }
-        }
-    };
-
-    auto between = []( int cx, int cy, const wedge_range & wr ) {
-        auto side_of_sign = []( int ax, int ay, int bx, int by ) {
-            int dot = ax * by - ay * bx;
-            return ( dot > 0 ) - ( dot < 0 );
-        };
-
-        int dot_ab = side_of_sign( wr.x0, wr.y0, wr.x1, wr.y1 );
-        int dot_ac = side_of_sign( wr.x0, wr.y0, cx, cy );
-        int dot_cb = side_of_sign( cx, cy, wr.x1, wr.y1 );
-
-        return ( dot_ab == dot_ac ) && ( dot_ab == dot_cb );
-    };
-
-    const int dx = enemy_pos.x - player_pos.x;
-    const int dy = enemy_pos.y - player_pos.y;
-
-    for( const auto &wr : wedges ) {
-        if( between( dx, dy, wr ) ) {
-            return wr.direction;
-        }
-    }
-    return "--";
-}
-
 
 static void draw_simple_compass( avatar &u, const catacurses::window &w )
 {
     werase( w );
 
-    const auto &visible_creatures = u.get_visible_creatures( 200 );
-    std::map<std::string, int> direction_count;
-    const tripoint player_pos = u.pos();
-
-    for( const auto &creature : visible_creatures ) {
-        const tripoint enemy_pos = creature->pos();
-        std::string direction = direction_to_enemy_improved( enemy_pos, player_pos );
-        direction_count[direction]++;
-    }
+    // Use the cached per-direction counts from mon_info_update() rather than
+    // rebuilding a creature vector every frame.  Indices: 0=N 1=NE 2=E 3=SE
+    // 4=S 5=SW 6=W 7=NW 8=local; matches direction_from() octant ordering.
+    static constexpr std::array<const char *, 9> dir_labels = {
+        "N", "NE", "E", "SE", "S", "SW", "W", "NW", "--"
+    };
+    const auto &counts = u.get_mon_visible().visible_count_by_dir;
 
     std::string enemies_text;
-    for( const auto &entry : direction_count ) {
-        enemies_text += entry.first + "(" + std::to_string( entry.second ) + ") ";
+    for( int i = 0; i < 9; ++i ) {
+        if( counts[i] > 0 ) {
+            enemies_text += dir_labels[i];
+            enemies_text += '(';
+            enemies_text += std::to_string( counts[i] );
+            enemies_text += ") ";
+        }
     }
 
     mvwprintz( w, point( 0, 0 ), c_white, enemies_text );
@@ -1829,11 +2109,12 @@ static void draw_veh_compact( const avatar &u, const catacurses::window &w )
     // vehicle display
     vehicle *veh = g->remoteveh();
     if( veh == nullptr && u.in_vehicle ) {
-        veh = veh_pointer_or_null( get_map().veh_at( u.pos() ) );
+        veh = veh_pointer_or_null( get_map().veh_at( u.bub_pos() ) );
     }
     if( veh ) {
-        mvwprintz( w, point( 0, 1 ), c_light_gray, "fuel: " );
-        veh->print_fuel_indicators( w, point( 6, 1 ) );
+        const std::string fuel_label = _( "fuel: " );
+        mvwprintz( w, point( 0, 1 ), c_light_gray, fuel_label );
+        veh->print_fuel_indicators( w, point( utf8_width( fuel_label ), 1 ) );
         mvwprintz( w, point( 0, 0 ), c_light_gray, veh->face.to_string_azimuth_from_north() );
         // target speed > current speed
         const float strain = veh->strain();
@@ -1843,7 +2124,7 @@ static void draw_veh_compact( const avatar &u, const catacurses::window &w )
         int t_speed = static_cast<int>( convert_velocity( veh->cruise_velocity, VU_VEHICLE ) );
         int c_speed = static_cast<int>( convert_velocity( veh->velocity, VU_VEHICLE ) );
         int offset = get_int_digits( c_speed );
-        const std::string type = get_option<std::string>( "USE_METRIC_SPEEDS" );
+        const std::string type = velocity_units( VU_VEHICLE );
         mvwprintz( w, point( 6, 0 ), c_light_gray, "%s :", type );
         mvwprintz( w, point( 13, 0 ), col_vel, "%d", c_speed );
         if( veh->cruise_on ) {
@@ -1872,11 +2153,12 @@ static void draw_veh_padding( const avatar &u, const catacurses::window &w )
     // vehicle display
     vehicle *veh = g->remoteveh();
     if( veh == nullptr && u.in_vehicle ) {
-        veh = veh_pointer_or_null( get_map().veh_at( u.pos() ) );
+        veh = veh_pointer_or_null( get_map().veh_at( u.bub_pos() ) );
     }
     if( veh ) {
-        mvwprintz( w, point( 1, 1 ), c_light_gray, "fuel: " );
-        veh->print_fuel_indicators( w, point( 7, 1 ) );
+        const std::string fuel_label = _( "fuel: " );
+        mvwprintz( w, point( 1, 1 ), c_light_gray, fuel_label );
+        veh->print_fuel_indicators( w, point( 1 + utf8_width( fuel_label ), 1 ) );
         mvwprintz( w, point( 1, 0 ), c_light_gray, veh->face.to_string_azimuth_from_north() );
         // target speed > current speed
         const float strain = veh->strain();
@@ -1886,7 +2168,7 @@ static void draw_veh_padding( const avatar &u, const catacurses::window &w )
         int t_speed = static_cast<int>( convert_velocity( veh->cruise_velocity, VU_VEHICLE ) );
         int c_speed = static_cast<int>( convert_velocity( veh->velocity, VU_VEHICLE ) );
         int offset = get_int_digits( c_speed );
-        const std::string type = get_option<std::string>( "USE_METRIC_SPEEDS" );
+        const std::string type = velocity_units( VU_VEHICLE );
         mvwprintz( w, point( 7, 0 ), c_light_gray, "%s :", type );
         mvwprintz( w, point( 14, 0 ), col_vel, "%d", c_speed );
         if( veh->cruise_on ) {
@@ -1915,11 +2197,12 @@ static void draw_veh_classic( const avatar &u, const catacurses::window &w )
     // vehicle display
     vehicle *veh = g->remoteveh();
     if( veh == nullptr && u.in_vehicle ) {
-        veh = veh_pointer_or_null( get_map().veh_at( u.pos() ) );
+        veh = veh_pointer_or_null( get_map().veh_at( u.bub_pos() ) );
     }
     if( veh ) {
-        mvwprintz( w, point( 0, 1 ), c_light_gray, "fuel: " );
-        veh->print_fuel_indicators( w, point( 7, 1 ) );
+        const std::string fuel_label = _( "fuel: " );
+        mvwprintz( w, point( 0, 1 ), c_light_gray, fuel_label );
+        veh->print_fuel_indicators( w, point( utf8_width( fuel_label ) + 1, 1 ) );
         mvwprintz( w, point( 0, 0 ), c_light_gray, veh->face.to_string_azimuth_from_north() );
         // target speed > current speed
         const float strain = veh->strain();
@@ -1929,7 +2212,7 @@ static void draw_veh_classic( const avatar &u, const catacurses::window &w )
         int t_speed = static_cast<int>( convert_velocity( veh->cruise_velocity, VU_VEHICLE ) );
         int c_speed = static_cast<int>( convert_velocity( veh->velocity, VU_VEHICLE ) );
         int offset = get_int_digits( c_speed );
-        const std::string type = get_option<std::string>( "USE_METRIC_SPEEDS" );
+        const std::string type = velocity_units( VU_VEHICLE );
         mvwprintz( w, point( 6, 0 ), c_light_gray, "%s :", type );
         mvwprintz( w, point( 13, 0 ), col_vel, "%d", c_speed );
         if( veh->cruise_on ) {
@@ -1968,8 +2251,8 @@ static void draw_location_classic( const avatar &u, const catacurses::window &w 
     werase( w );
 
     mvwprintz( w, point_zero, c_light_gray, _( "Location:" ) );
-    mvwprintz( w, point( 10, 0 ), c_white, utf8_truncate( overmap_buffer.ter(
-                   u.global_omt_location() )->get_name(), getmaxx( w ) - 13 ) );
+    mvwprintz( w, point( 10, 0 ), c_white, utf8_truncate( ACTIVE_OVERMAP_BUFFER.ter(
+                   u.abs_omt_pos() )->get_name(), getmaxx( w ) - 13 ) );
 
     wnoutrefresh( w );
 }
@@ -2003,7 +2286,7 @@ static void draw_lighting_classic( const avatar &u, const catacurses::window &w 
 
     if( !u.is_deaf() ) {
         mvwprintz( w, point( 31, 0 ), c_light_gray, _( "Sound:" ) );
-        mvwprintz( w, point( 38, 0 ), c_yellow, std::to_string( u.volume ) );
+        mvwprintz( w, point( 38, 0 ), c_yellow, get_sound( u ) );
     } else {
         mvwprintz( w, point( 31, 0 ), c_red, _( "Deaf!" ) );
     }
@@ -2073,8 +2356,8 @@ static void draw_time_classic( const avatar &u, const catacurses::window &w )
     }
 
     if( u.has_item_with_flag( json_flag_THERMOMETER ) ||
-        u.has_bionic( bionic_id( "bio_infolink" ) ) ) {
-        std::string temp = print_temperature( get_weather().get_temperature( u.pos() ) );
+        u.has_enchantment_flag( enchantment_flag_id( "THERMOMETER" ) ) ) {
+        std::string temp = print_temperature( get_weather().get_temperature( u.abs_pos() ) );
         mvwprintz( w, point( 31, 0 ), c_light_gray, _( "Temp : " ) + temp );
     }
 
@@ -2159,7 +2442,7 @@ static bool spell_panel()
 
 static bool veh_panel()
 {
-    return get_avatar().in_vehicle;
+    return get_avatar().in_vehicle || g->remoteveh();
 }
 bool default_render()
 {
@@ -2224,7 +2507,7 @@ static std::vector<window_panel> initialize_default_compact_panels()
     ret.emplace_back( draw_messages_classic, translate_marker( "Log" ), -2, 32, true );
     ret.emplace_back( draw_compass, translate_marker( "Compass" ), 8, 32, true );
     ret.emplace_back( draw_compass, translate_marker( "Comp.Compass" ), 3, 32, false );
-    ret.emplace_back( draw_simple_compass, translate_marker( "Sim.Compass" ), 1, 44, false );
+    ret.emplace_back( draw_simple_compass, translate_marker( "Sim.Compass" ), 1, 32, false );
 #if defined(TILES)
     ret.emplace_back( draw_mminimap, translate_marker( "Map" ), -1, 32, true,
                       default_render, true );
@@ -2260,7 +2543,7 @@ static std::vector<window_panel> initialize_default_label_narrow_panels()
                       true );
     ret.emplace_back( draw_compass_padding, translate_marker( "Comp.Compass" ), 3, 32,
                       false );
-    ret.emplace_back( draw_simple_compass, translate_marker( "Sim.Compass" ), 1, 44, false );
+    ret.emplace_back( draw_simple_compass, translate_marker( "Sim.Compass" ), 1, 32, false );
 #if defined(TILES)
     ret.emplace_back( draw_mminimap, translate_marker( "Map" ), -1, 32, true,
                       default_render, true );
@@ -2295,7 +2578,7 @@ static std::vector<window_panel> initialize_default_label_panels()
     ret.emplace_back( draw_armor_comp, translate_marker( "comp.Armor" ), 1, 32, false );
     ret.emplace_back( draw_compass_padding, translate_marker( "Compass" ), 8, 44,
                       true );
-    ret.emplace_back( draw_compass_padding, translate_marker( "Comp.Compass" ), 3, 32,
+    ret.emplace_back( draw_compass_padding, translate_marker( "Comp.Compass" ), 3, 44,
                       false );
     ret.emplace_back( draw_simple_compass, translate_marker( "Sim.Compass" ), 1, 44, false );
 #if defined(TILES)
@@ -2364,6 +2647,103 @@ void panel_manager::init()
     update_offsets( get_current_layout().begin()->get_width() );
 }
 
+auto panel_manager::sync_lua_panels() -> void
+{
+    const auto &widgets = cata::lua_sidebar_widgets::get_widgets();
+    auto lua_name_by_id = std::map<std::string, std::string> {};
+    auto next_names = std::set<std::string> {};
+    std::ranges::for_each( widgets, [&]( const cata::lua_sidebar_widgets::widget_entry & widget ) {
+        const auto panel_name = lua_panel_name( widget );
+        lua_name_by_id.insert_or_assign( widget.id, panel_name );
+        next_names.insert( panel_name );
+    } );
+
+    const auto previous_names = lua_panel_names;
+    lua_panel_names = next_names;
+    auto &saved_layouts = saved_panel_layouts();
+
+    auto find_saved_entry = [&]( const std::vector<panel_layout_entry> &entries,
+    const std::string & widget_id ) {
+        return std::ranges::find_if( entries, [&]( const panel_layout_entry & entry ) {
+            return entry.lua_id && *entry.lua_id == widget_id;
+        } );
+    };
+
+    auto compute_insert_index = [&]( const std::vector<panel_layout_entry> &entries,
+                                     const std::string & widget_id,
+    const std::vector<window_panel> &layout ) -> std::optional<int> {
+        const auto entry_it = find_saved_entry( entries, widget_id );
+        if( entry_it == entries.end() )
+        {
+            return std::nullopt;
+        }
+        const auto entry_index = static_cast<size_t>(
+            std::ranges::distance( entries.begin(), entry_it ) );
+        auto before_view = entries | std::views::take( entry_index );
+        const auto insert_index = std::ranges::count_if( before_view, [&]( const panel_layout_entry & entry )
+        {
+            const auto resolved_name = resolve_layout_entry_name( entry, lua_name_by_id );
+            if( !resolved_name ) {
+                return false;
+            }
+            const auto match = std::ranges::find( layout, *resolved_name, &window_panel::get_name );
+            return match != layout.end();
+        } );
+        return static_cast<int>( insert_index );
+    };
+
+    auto sync_layout = [&]( const std::string & layout_id, std::vector<window_panel> &layout ) {
+        std::erase_if( layout, [&]( const window_panel & panel ) {
+            const auto name = panel.get_name();
+            return previous_names.contains( name ) && !next_names.contains( name );
+        } );
+
+        const auto layout_width = layout.empty() ? 0 : layout.front().get_width();
+        const auto saved_iter = saved_layouts.find( layout_id );
+        const auto *saved_entries = saved_iter == saved_layouts.end() ? nullptr : &saved_iter->second;
+        std::ranges::for_each( widgets, [&]( const cata::lua_sidebar_widgets::widget_entry & widget ) {
+            const auto panel_name = lua_panel_name( widget );
+            auto existing = std::ranges::find( layout, panel_name, &window_panel::get_name );
+            if( existing == layout.end() ) {
+                auto new_panel = make_lua_widget_panel( widget, layout_width );
+                auto saved_index = std::optional<int> {};
+                if( saved_entries != nullptr ) {
+                    const auto entry_it = find_saved_entry( *saved_entries, widget.id );
+                    if( entry_it != saved_entries->end() ) {
+                        new_panel.toggle = entry_it->toggle;
+                        saved_index = compute_insert_index( *saved_entries, widget.id, layout );
+                    }
+                }
+                if( saved_index ) {
+                    const auto max_index = static_cast<int>( layout.size() );
+                    const auto insert_at = std::clamp( *saved_index, 0, max_index );
+                    auto it = layout.begin();
+                    std::ranges::advance( it, insert_at );
+                    layout.insert( it, std::move( new_panel ) );
+                } else if( widget.order ) {
+                    const auto max_index = static_cast<int>( layout.size() );
+                    const auto desired_index = std::max( 0, *widget.order - 1 );
+                    const auto insert_at = std::clamp( desired_index, 0, max_index );
+                    auto it = layout.begin();
+                    std::ranges::advance( it, insert_at );
+                    layout.insert( it, std::move( new_panel ) );
+                } else {
+                    layout.emplace_back( std::move( new_panel ) );
+                }
+                return;
+            }
+            const auto was_toggle = existing->toggle;
+            auto updated = make_lua_widget_panel( widget, layout_width );
+            updated.toggle = was_toggle;
+            *existing = std::move( updated );
+        } );
+    };
+
+    std::ranges::for_each( layouts, [&]( auto & entry ) {
+        sync_layout( entry.first, entry.second );
+    } );
+}
+
 void panel_manager::update_offsets( int x )
 {
     width_right = x;
@@ -2394,8 +2774,14 @@ void panel_manager::serialize( JsonOut &json )
     json.member( "layouts" );
 
     json.start_array();
+    const auto &widgets = cata::lua_sidebar_widgets::get_widgets();
+    auto lua_id_by_name = std::map<std::string, std::string> {};
+    std::ranges::for_each( widgets, [&]( const cata::lua_sidebar_widgets::widget_entry & widget ) {
+        const auto panel_name = lua_panel_name( widget );
+        lua_id_by_name.insert_or_assign( panel_name, widget.id );
+    } );
 
-    for( const auto &kv : layouts ) {
+    std::ranges::for_each( layouts, [&]( const auto & kv ) {
         json.start_object();
 
         json.member( "layout_id", kv.first );
@@ -2403,18 +2789,24 @@ void panel_manager::serialize( JsonOut &json )
 
         json.start_array();
 
-        for( const auto &panel : kv.second ) {
+        std::ranges::for_each( kv.second, [&]( const window_panel & panel ) {
             json.start_object();
 
             json.member( "name", panel.get_name() );
             json.member( "toggle", panel.toggle );
+            if( lua_panel_names.contains( panel.get_name() ) ) {
+                const auto it = lua_id_by_name.find( panel.get_name() );
+                if( it != lua_id_by_name.end() ) {
+                    json.member( "lua_id", it->second );
+                }
+            }
 
             json.end_object();
-        }
+        } );
 
         json.end_array();
         json.end_object();
-    }
+    } );
 
     json.end_array();
 
@@ -2428,29 +2820,40 @@ void panel_manager::deserialize( JsonIn &jsin )
     JsonObject joLayouts( jsin.get_object() );
 
     current_layout_id = joLayouts.get_string( "current_layout_id" );
-    for( JsonObject joLayout : joLayouts.get_array( "layouts" ) ) {
-        std::string layout_id = joLayout.get_string( "layout_id" );
-        auto &layout = layouts.find( layout_id )->second;
-        auto it = layout.begin();
-
-        for( JsonObject joPanel : joLayout.get_array( "panels" ) ) {
-            std::string name = joPanel.get_string( "name" );
-            bool toggle = joPanel.get_bool( "toggle" );
-
-            for( auto it2 = layout.begin() + std::distance( layout.begin(), it ); it2 != layout.end(); ++it2 ) {
-                if( it2->get_name() == name ) {
-                    if( it->get_name() != name ) {
-                        window_panel panel = *it2;
-                        layout.erase( it2 );
-                        it = layout.insert( it, panel );
-                    }
-                    it->toggle = toggle;
-                    ++it;
-                    break;
-                }
-            }
+    auto &saved_layouts = saved_panel_layouts();
+    saved_layouts.clear();
+    const auto layouts_array = joLayouts.get_array( "layouts" );
+    const auto layouts_count = layouts_array.size();
+    auto layout_indices = std::views::iota( size_t{ 0 }, layouts_count );
+    std::ranges::for_each( layout_indices, [&]( const size_t layout_index ) {
+        const auto joLayout = layouts_array.get_object( layout_index );
+        const auto layout_id = joLayout.get_string( "layout_id" );
+        auto layout_iter = layouts.find( layout_id );
+        if( layout_iter == layouts.end() ) {
+            return;
         }
-    }
+        auto &layout = layout_iter->second;
+        auto entries = std::vector<panel_layout_entry> {};
+        const auto panels_array = joLayout.get_array( "panels" );
+        const auto panels_count = panels_array.size();
+        auto panel_indices = std::views::iota( size_t{ 0 }, panels_count );
+        std::ranges::for_each( panel_indices, [&]( const size_t panel_index ) {
+            const auto joPanel = panels_array.get_object( panel_index );
+            auto name = joPanel.get_string( "name" );
+            const auto toggle = joPanel.get_bool( "toggle", true );
+            auto lua_id = std::optional<std::string> {};
+            if( joPanel.has_member( "lua_id" ) ) {
+                lua_id = joPanel.get_string( "lua_id" );
+            }
+            entries.emplace_back( panel_layout_entry{
+                .name = std::move( name ),
+                .lua_id = std::move( lua_id ),
+                .toggle = toggle,
+            } );
+        } );
+        apply_saved_layout_entries( layout, entries, std::map<std::string, std::string> {} );
+        saved_layouts[layout_id] = std::move( entries );
+    } );
     jsin.end_array();
 }
 
@@ -2487,8 +2890,12 @@ void panel_manager::show_adm()
 
     ui_adaptor ui;
     ui.on_screen_resize( [&]( ui_adaptor & ui ) {
-        w = catacurses::newwin( 20, 75,
-                                point( ( TERMX / 2 ) - 38, ( TERMY / 2 ) - 10 ) );
+        const auto panel_rows = static_cast<int>( layouts[current_layout_id].size() );
+        const auto layout_rows = static_cast<int>( layouts.size() );
+        const auto desired_rows = std::max( panel_rows, layout_rows );
+        const auto window_height = std::clamp( desired_rows + 1, 21, TERMY - 2 );
+        w = catacurses::newwin( window_height, 75,
+                                point( ( TERMX / 2 ) - 38, ( TERMY / 2 ) - ( window_height / 2 ) ) );
 
         ui.position_from_window( w );
     } );
@@ -2530,8 +2937,9 @@ void panel_manager::show_adm()
             col_offset += column_widths[i];
         }
         mvwprintz( w, point( 1 + ( col_offset ), current_row + 1 ), c_yellow, ">>" );
-        mvwvline( w, point( column_widths[0], 1 ), 0, 18 );
-        mvwvline( w, point( column_widths[0] + column_widths[1], 1 ), 0, 18 );
+        const auto divider_height = getmaxy( w ) - 2;
+        mvwvline( w, point( column_widths[0], 1 ), 0, divider_height );
+        mvwvline( w, point( column_widths[0] + column_widths[1], 1 ), 0, divider_height );
 
         col_offset = column_widths[0] + 2;
         int col_width = column_widths[1] - 4;

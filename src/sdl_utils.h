@@ -9,7 +9,7 @@
 #include "cached_options.h"
 #include "color.h"
 #include "debug.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 
 using color_pixel_function_pointer = SDL_Color( * )( const SDL_Color &color );
 using color_pixel_function_map = std::unordered_map<std::string, color_pixel_function_pointer>;
@@ -70,7 +70,7 @@ struct sdl_render_state {
         ( Flags & sdl_render_state_flags::blend_mode ) == sdl_render_state_flags::blend_mode;
 
     using tRT = std::conditional_t<has_render_target, std::tuple<SDL_Texture *>, std::tuple<>>;
-    using tCR = std::conditional_t<has_clip_rect, std::tuple<SDL_Rect, SDL_bool>, std::tuple<>>;
+    using tCR = std::conditional_t<has_clip_rect, std::tuple<SDL_Rect, bool>, std::tuple<>>;
     using tVP = std::conditional_t<has_viewport, std::tuple<SDL_Rect>, std::tuple<>>;
     using tDC = std::conditional_t<has_draw_color, std::tuple<SDL_Color>, std::tuple<>>;
     using tBM = std::conditional_t<has_blend_mode, std::tuple<SDL_BlendMode>, std::tuple<>>;
@@ -118,12 +118,12 @@ auto sdl_save_render_state( SDL_Renderer *r ) -> sdl_render_state<Flags>
     }
     if constexpr( type::has_clip_rect ) {
         SDL_Rect &v = std::get<type::clip_rect_idx>( res );
-        SDL_RenderGetClipRect( r, &v );
-        std::get<type::clip_enabled_idx>( res ) = SDL_RenderIsClipEnabled( r );
+        SDL_GetRenderClipRect( r, &v );
+        std::get<type::clip_enabled_idx>( res ) = SDL_RenderClipEnabled( r );
     }
     if constexpr( type::has_viewport ) {
         SDL_Rect &v = std::get<type::viewport_idx>( res );
-        SDL_RenderGetViewport( r, &v );
+        SDL_GetRenderViewport( r, &v );
     }
     if constexpr( type::has_draw_color ) {
         SDL_Color &v = std::get<type::draw_color_idx>( res );
@@ -148,17 +148,17 @@ auto sdl_restore_render_state( SDL_Renderer *r, const sdl_render_state<Flags> &s
         SDL_SetRenderTarget( r, v );
     }
     if constexpr( type::has_clip_rect ) {
-        const SDL_bool clip_enabled = std::get<type::clip_enabled_idx>( t );
+        const bool clip_enabled = std::get<type::clip_enabled_idx>( t );
         if( clip_enabled ) {
             const SDL_Rect &v = std::get<type::clip_rect_idx>( t );
-            SDL_RenderSetClipRect( r, &v );
+            SDL_SetRenderClipRect( r, &v );
         } else {
-            SDL_RenderSetClipRect( r, nullptr );
+            SDL_SetRenderClipRect( r, nullptr );
         }
     }
     if constexpr( type::has_viewport ) {
         const SDL_Rect &v = std::get<type::viewport_idx>( t );
-        SDL_RenderSetViewport( r, &v );
+        SDL_SetRenderViewport( r, &v );
     }
     if constexpr( type::has_draw_color ) {
         const SDL_Color &v = std::get<type::draw_color_idx>( t );
@@ -197,14 +197,24 @@ SDL_Color color_pixel_z_overlay( const SDL_Color &color );
 SDL_Color curses_color_to_SDL( const nc_color &color );
 
 #if SDL_BYTEORDER == SDL_BIG_ENDIAN
-constexpr static int sdl_color_format = SDL_PIXELFORMAT_RGBA8888;
+constexpr static SDL_PixelFormat sdl_color_pixel_format = SDL_PIXELFORMAT_RGBA8888;
 #else
-constexpr static int sdl_color_pixel_format = SDL_PIXELFORMAT_ABGR8888;
+constexpr static SDL_PixelFormat sdl_color_pixel_format = SDL_PIXELFORMAT_ABGR8888;
 #endif
 
 ///@throws std::exception upon errors.
 ///@returns Always a valid pointer.
 SDL_Surface_Ptr create_surface_32( int w, int h );
+
+// Helper to get a pixel's RGBA bytes from a surface at (x, y)
+// Uses SDL's format information to correctly interpret pixel data
+void get_pixel_rgba( const SDL_Surface *surface, int x, int y,
+                     Uint8 &r, Uint8 &g, Uint8 &b, Uint8 &a );
+
+// Helper to set a pixel's RGBA bytes on a surface at (x, y)
+// Uses SDL's format information to correctly write pixel data
+void set_pixel_rgba( const SDL_Surface *surface, int x, int y,
+                     Uint8 r, Uint8 g, Uint8 b, Uint8 a );
 
 SDL_Rect fit_rect_inside( const SDL_Rect &inner, const SDL_Rect &outer );
 

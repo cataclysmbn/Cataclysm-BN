@@ -26,6 +26,7 @@ void reg_debug_api( sol::state &lua );
 void reg_date_time_api( sol::state &lua );
 void reg_distribution_grid( sol::state &lua );
 void reg_effect( sol::state &lua );
+void reg_field_type( sol::state &lua );
 void reg_enums( sol::state &lua );
 void reg_game_api( sol::state &lua );
 void reg_game_ids( sol::state &lua );
@@ -39,11 +40,15 @@ void reg_mapgendata( sol::state &lua );
 void reg_mission( sol::state &lua );
 void reg_mission_type( sol::state &lua );
 void reg_monster( sol::state &lua );
+auto reg_monster_type_ids( sol::state &lua ) -> void;
+auto reg_monster_groups( sol::state &lua ) -> void;
 void mod_mutation_branch( sol::state &lua );
+void mod_mutation_category_trait( sol::state &lua );
 void reg_magic( sol::state &lua );
 void reg_names( sol::state &lua );
 void reg_npc( sol::state &lua );
 void reg_overmap( sol::state &lua );
+void reg_perk( sol::state &lua );
 void reg_player( sol::state &lua );
 void reg_point_tripoint( sol::state &lua );
 void reg_recipe( sol::state &lua );
@@ -65,5 +70,3 @@ void reg_units( sol::state &lua );
 void reg_all_bindings( sol::state &lua );
 
 } // namespace cata
-
-
