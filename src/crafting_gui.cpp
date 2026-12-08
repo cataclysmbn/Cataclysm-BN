@@ -11,7 +11,7 @@
 #include "character_functions.h"
 #include "color.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "cursesdef.h"
 #include "game.h"
 #include "game_inventory.h"
@@ -21,7 +21,7 @@
 #include "item_contents.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "messages.h"
 #include "mod_manager.h"
@@ -30,14 +30,14 @@
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -1544,22 +1544,22 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
             } else {
                 const recipe *rec = current[line];
                 const int bs = ( batch ) ? line + 1 : 1;
-                std::vector<npc *> nearby = g->get_npcs_if( [&]( const npc & guy ) {
-                    return !guy.in_sleep_state()
-                           && guy.is_obeying( crafter )
-                           && ( !guy.activity || guy.activity->is_null() )
-                           && rl_dist( guy.bub_pos(), crafter.bub_pos() ) <= PICKUP_RANGE
-                           && get_map().clear_path( crafter.bub_pos(), guy.bub_pos(), PICKUP_RANGE, 1, 100 );
+                std::vector<npc *> nearby = g->get_npcs_if( [&]( const npc & npc_ ) {
+                    return !npc_.in_sleep_state()
+                           && npc_.is_obeying( crafter )
+                           && ( !npc_.activity || npc_.activity->is_null() )
+                           && rl_dist( npc_.bub_pos(), crafter.bub_pos() ) <= PICKUP_RANGE
+                           && get_map().clear_path( crafter.bub_pos(), npc_.bub_pos(), PICKUP_RANGE, 1, 100 );
                 } );
                 std::vector<npc *> candidates;
                 bool any_knows = false;
-                for( npc *guy : nearby ) {
-                    if( !guy->knows_recipe( rec ) ) {
+                for( npc *npc_ : nearby ) {
+                    if( !npc_->knows_recipe( rec ) ) {
                         continue;
                     }
                     any_knows = true;
-                    if( guy->can_make( rec, bs ) ) {
-                        candidates.push_back( guy );
+                    if( npc_->can_make( rec, bs ) ) {
+                        candidates.push_back( npc_ );
                     }
                 }
                 if( candidates.empty() ) {

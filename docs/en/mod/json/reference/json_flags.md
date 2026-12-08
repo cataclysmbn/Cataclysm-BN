@@ -8,8 +8,11 @@
   "id": "GENERIC_FLAG", // Flag ID
   "context": [], // Fluff field that does nothing but is required to exist
   "craft_inherit": true, // Items made with it will keep this flag
+  "disassemble_inherit": true, // Items salvaged/deconstructed from it will keep this flag
+  "blocks_crafting": true, // Blocks crafting with this item when given dynamically
   "requires_flag": true, // Used by vehicle part flags, requires another part with this ID on the tile
   "inherit": true, // Item mods will pass this flag down to the item
+  "use_method": "USE_METHOD_ID", // This flag gives the connected item this use method if it doesn't already have it
   "tag": "string", // Translatable string appended to the item's UI display name, if the item has this flag
   "dynamic_color": "c_brown" // Curses color string to use in inventory when this flag is dynamically applied to an item
 }
@@ -24,6 +27,7 @@
 - Many of the flags intended for one category or item type, can be used in other categories or item
   types. Experiment to see where else flags can be used.
 - Offensive and defensive flags can be used on any item type that can be wielded.
+- `use_method` needs to be on the item, so if it's on a mod flag, that flag also needs to set inherit to true.
 
 ## Inheritance
 
@@ -1602,6 +1606,7 @@ Those flags are added by the game code to specific items (that specific welder, 
 - `VEHICLE_UNLOCKED` Marks a vehicle to always spawn unlocked, but possibly requiring hotwiring
 - `VEHICLE_LOCKED` Marks a vehicle to always spawn locked, and possibly requiring hotwiring
 - `VEHICLE_NO_LOCKS` Marks a vehicle to not get locks installed automatically
+- `VEHICLE_ALWAYS_ENABLED_LIGHTS` Marks a vehicle to always have lights enabled on spawn
 
 ## Vehicle Parts
 

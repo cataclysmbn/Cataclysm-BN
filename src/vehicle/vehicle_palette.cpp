@@ -2,19 +2,19 @@
 
 #include "debug.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "hsv_color.h"
 #include "json.h"
 #include "map/map.h"
+#include "math/point.h"
 #include "memory_fast.h"
 #include "options.h"
-#include "point.h"
 #include "rng.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "units_angle.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 #include "vehicle.h"
 #include "vehicle_part.h"
 #include "vpart_position.h"
@@ -26,14 +26,10 @@
 #include <utility>
 
 namespace {
-generic_factory<VehiclePalette> all_palettes("Vehicle Palettes");
+generic_factory<VehiclePalette> all_palettes("Vehicle Palettes", "vehicle_color_palette");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(VehiclePalette, all_palettes);
-
-void VehiclePalette::load_palette(const JsonObject& jo, const std::string& src) {
-    all_palettes.load(jo, src);
-}
 
 void VehiclePalette::load(const JsonObject& jo, const std::string&) {
     if (jo.has_bool("clear") && jo.get_bool("clear")) {
@@ -52,7 +48,6 @@ void VehiclePalette::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void VehiclePalette::check_definitions() { all_palettes.check(); }
 void VehiclePalette::check() const {
     for (auto colorlist : colors) {
         for (auto colorstr : colorlist) {
@@ -84,5 +79,3 @@ auto VehiclePalette::pick_colors() const -> std::vector<RGBColor> {
     }
     return result;
 }
-
-void VehiclePalette::reset() { all_palettes.reset(); }

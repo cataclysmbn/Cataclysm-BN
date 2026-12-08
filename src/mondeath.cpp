@@ -1,7 +1,7 @@
 #include "mondeath.h"
 
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "coordinates.h"
 #include "creature.h"
@@ -9,15 +9,15 @@
 #include "explosion_queue.h"
 #include "fungal_effects.h"
 #include "game.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "item.h"
 #include "item_group.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "kill_tracker.h"
-#include "line.h"
+#include "event/kill_tracker.h"
+#include "math/line.h"
 #include "make_static.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -30,15 +30,17 @@
 #include "mtype.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "timed_event.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vpart_position.h"
 #include "value_ptr.h"
 #include "weighted_list.h"
 
@@ -94,6 +96,19 @@ static const trait_flag_str_id trait_flag_PRED3( "PRED3" );
 static const trait_flag_str_id trait_flag_PRED4( "PRED4" );
 
 static const enchantment_value_id ench_val_OVERKILL( "OVERKILL" );
+
+namespace
+{
+
+/// Whether an NBC-sealed vehicle part keeps bile off the creature, like it keeps fields out.
+auto sealed_from_bile( const Creature &critter ) -> bool
+{
+    const auto *const ch = critter.as_character();
+    const auto vp = g->m.veh_at( critter.bub_pos() );
+    return ch && ch->in_vehicle && vp && vp->part_with_feature( VPFLAG_NOFIELDS, true );
+}
+
+} // namespace
 
 void mdeath::normal( monster &z )
 {
@@ -304,7 +319,7 @@ void mdeath::boomer( monster &z )
         }
     }
 
-    if( rl_dist( z.bub_pos(), g->u.bub_pos() ) == 1 ) {
+    if( rl_dist( z.bub_pos(), g->u.bub_pos() ) == 1 && !sealed_from_bile( g->u ) ) {
         g->u.add_env_effect( effect_boomered, body_part_eyes, 2, 24_turns );
     }
 
@@ -331,7 +346,7 @@ void mdeath::boomer_glow( monster &z )
             target->stumble();
             target->moves -= 250;
         }
-        if( Creature *const critter = g->critter_at( dest ) ) {
+        if( Creature *const critter = g->critter_at( dest ); critter && !sealed_from_bile( *critter ) ) {
             critter->add_env_effect( effect_boomered, body_part_eyes, 5, 25_turns );
             for( int i = 0; i < rng( 2, 4 ); i++ ) {
                 const bodypart_str_id &bp = random_body_part();

@@ -1,23 +1,24 @@
 #pragma once
 
 #include "calendar.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "dimension_info.h"
 #include "enums.h"
 #include "flat_set.h"
 #include "game_object.h"
 #include "gun_mode.h"
 #include "io_tags.h"
+#include "iuse.h" // use_function
 #include "item_contents.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "location_vector.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -675,8 +676,8 @@ class item : public location_visitable<item>, public game_object<item>
          * character against a monster.
          */
         /*@{*/
-        double effective_dps( const player &guy, const monster &mon ) const;
-        double effective_dps( const player &guy, const monster &mon, const attack_statblock &attack ) const;
+        double effective_dps( const player &you, const monster &mon ) const;
+        double effective_dps( const player &you, const monster &mon, const attack_statblock &attack ) const;
         /*@}*/
         /**
          * calculate effective dps against a stock set of monsters.  by default, assume g->u
@@ -685,19 +686,19 @@ class item : public location_visitable<item>, public game_object<item>
          * for_calc - include monsters intended for evaluation purposes
          * for_display and for_calc are inclusive
                */
-        std::map<std::string, double> dps( bool for_display, bool for_calc, const player &guy,
+        std::map<std::string, double> dps( bool for_display, bool for_calc, const player &you,
                                            const attack_statblock &attack ) const;
         std::map<std::string, double> dps( bool for_display, bool for_calc,
                                            const attack_statblock &attack ) const;
         /** return the average dps of the weapon against evaluation monsters */
-        double average_dps( const player &guy, const attack_statblock &attack ) const;
+        double average_dps( const player &you, const attack_statblock &attack ) const;
 
         double ideal_ranged_dps( const Character &who, std::optional<gun_mode> &mode ) const;
 
         /**
          * Whether the character needs both hands to wield this item.
          */
-        bool is_two_handed( const Character &guy ) const;
+        bool is_two_handed( const Character &you ) const;
 
         /** Is this item an effective melee weapon for the given damage type? */
         bool is_melee( damage_type dt ) const;
@@ -721,7 +722,7 @@ class item : public location_visitable<item>, public game_object<item>
          * Accounts for character's abilities and installed gun mods.
          * Guaranteed to be at least 1
          */
-        int reach_range( const Character &guy ) const;
+        int reach_range( const Character &you ) const;
 
         /**
          * Sets item charges.
@@ -1534,7 +1535,7 @@ class item : public location_visitable<item>, public game_object<item>
          */
         void on_map_placement( const tripoint_abs_ms &abs_pos );
 
-        std::vector<trait_id> mutations_from_wearing( const Character &guy ) const;
+        std::vector<trait_id> mutations_from_wearing( const Character &you ) const;
 
         /**
          * Name of the item type (not the item), with proper plural.
@@ -2042,6 +2043,12 @@ class item : public location_visitable<item>, public game_object<item>
          */
         int ammo_consume( int qty, const tripoint_bub_ms &pos );
 
+        /**
+         * Use UPS charges from this IS_UPS item, scaled by its ups_eff_mult.
+         * @return UPS charges used, between 0 and qty
+         */
+        auto use_ups_charges( int qty, const tripoint_bub_ms &pos ) -> int;
+
         /** Specific ammo data, returns nullptr if item is neither ammo nor loaded with any */
         const itype *ammo_data() const;
         /** Specific ammo type, returns "null" if item is neither ammo nor loaded with any */
@@ -2243,6 +2250,11 @@ class item : public location_visitable<item>, public game_object<item>
          * Returns true if the item has any use function.
          */
         bool has_use() const;
+        /**
+         * Returns use methods injected by flags present on this item (or its mods)
+         * but not on the item type itself, as declared via the flag's "use_method" field.
+         */
+        auto get_flag_injected_use_methods() const -> std::map<std::string, use_function>;
         /**
          * Returns the pointer to use_function with name use_name assigned to the type of
          * this item or any of its contents. Checks contents recursively.
@@ -2673,7 +2685,7 @@ bool item_ptr_compare_by_charges( const item *left, const item *right );
  */
 inline bool is_crafting_component( const item &component )
 {
-    return ( component.allow_crafting_component() || component.count_by_charges() );
+    return component.allow_crafting_component();
 }
 
 

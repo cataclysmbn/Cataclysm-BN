@@ -187,12 +187,6 @@ private:
 
 namespace overmap_specials {
 
-void load(const JsonObject& jo, const std::string& src);
-void finalize();
-void finalize_mapgen_parameters();
-void check_consistency();
-void reset();
-
 auto get_all() -> const std::vector<overmap_special>&;
 
 auto get_default_batch(const point_abs_om& origin) -> overmap_special_batch;

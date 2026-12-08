@@ -11,18 +11,18 @@
 #include <set>
 #include <vector>
 
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "cata_utility.h"
 #include "color.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "fstream_utils.h"
 #include "item_factory.h"
 #include "iuse.h"
 #include "json.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"

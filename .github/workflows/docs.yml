@@ -30,12 +30,15 @@ jobs:
         with:
           sparse-checkout: |
             docs
+            build-scripts/fetch-highlight-js.sh
 
       - name: Download documentation artifacts from experimental release
         working-directory: .
         id: download-docs
         env:
           GH_TOKEN: ${{ github.token }}
+          # Forks have no experimental release of their own: take the generated docs from upstream.
+          GH_REPO: ${{ github.event_name == 'workflow_run' && github.repository || 'cataclysmbn/Cataclysm-BN' }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             run_id="${{ github.event.workflow_run.id }}"
@@ -81,12 +84,14 @@ jobs:
             echo "- \`lua_annotations.lua\`: $(wc -l < lua_annotations.lua) lines" >> $GITHUB_STEP_SUMMARY
           fi
 
-      - name: Setup Deno environment
-        uses: denoland/setup-deno@v2
-        with: { cache: true }
+      - name: Install mdBook
+        uses: taiki-e/install-action@v2
+        with: { tool: mdbook@0.5.4 }
 
       - name: Build site
-        run: deno task build
+        run: |
+          ../build-scripts/fetch-highlight-js.sh
+          mdbook build
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

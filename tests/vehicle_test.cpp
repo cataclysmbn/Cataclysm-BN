@@ -8,10 +8,10 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "creature_tracker.h"
-#include "damage.h"
 #include "debug.h"
 #include "enums.h"
 #include "game.h"
+#include "game/damage.h"
 #include "game_constants.h"
 #include "item.h"
 #include "json.h"
@@ -24,6 +24,7 @@
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_wait.h"
+#include "vehicle/vpart_range.h"
 
 #include <algorithm>
 #include <memory>
@@ -255,6 +256,12 @@ TEST_CASE("vehicle deserialize keeps valid saved parts after an invalid part", "
     CHECK(veh.mount_to_abs(tripoint_mnt_veh(0, 0, 0)) == tripoint_abs_ms(4, 6, 0));
 }
 
+/// Checks that detaching a vehicle unboards its passenger, also from a broken seat.
+/// Bug case: the player sits on a broken seat in a boat, and the boat sinks.
+/// The sink code calls `unboard_all` (working seats only) and then `destroy_vehicle`.
+/// Board a bicycle, break its seat or keep it intact, detach the bicycle:
+/// the player is not `in_vehicle`.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3318
 TEST_CASE("detaching_vehicle_unboards_passengers") {
     clear_all_state();
     const tripoint_bub_ms test_origin(60, 60, 0);
@@ -264,8 +271,39 @@ TEST_CASE("detaching_vehicle_unboards_passengers") {
     vehicle* veh_ptr = here.add_vehicle(vproto_id("bicycle"), vehicle_origin, -90_degrees, 0, 0);
     here.board_vehicle(test_origin, &player_character);
     REQUIRE(player_character.in_vehicle);
+    if (GENERATE(false, true)) {
+        const auto seat = here.veh_at(test_origin).part_with_feature(VPFLAG_BOARDABLE, false);
+        REQUIRE(seat);
+        veh_ptr->set_hp(seat->part(), 0);
+        REQUIRE(seat->part().is_broken());
+    }
     here.detach_vehicle(veh_ptr);
     REQUIRE(!player_character.in_vehicle);
+}
+
+TEST_CASE("installing_opaque_vehicle_board_updates_cached_line_of_sight", "[vehicle][map_cache]") {
+    // map::sees() caches results. After a board is installed at (60,62), (60,60) must not see
+    // (60,64). Adding a vehicle marks only the vehicle caches dirty, not the seen cache.
+    clear_all_state();
+    auto& here = get_map();
+    build_test_map(ter_id("t_pavement"));
+
+    const auto from = tripoint_bub_ms(60, 60, 0);
+    const auto to = tripoint_bub_ms(60, 64, 0);
+    here.build_map_cache(0, true);
+    REQUIRE(here.sees(from, to, -1));
+
+    auto* veh_ptr =
+        here.add_vehicle(vproto_id("none"), tripoint_bub_ms(60, 62, 0), 0_degrees, 0, 0);
+    REQUIRE(veh_ptr != nullptr);
+    REQUIRE(
+        veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_horizontal"), true) >= 0);
+    REQUIRE(veh_ptr->install_part(tripoint_mnt_veh::zero(), vpart_id("clothboard_horizontal"), true)
+            >= 0);
+    here.add_vehicle_to_cache(veh_ptr);
+    here.build_map_cache(0, true);
+
+    CHECK_FALSE(here.sees(from, to, -1));
 }
 
 TEST_CASE("detaching_opaque_vehicle_invalidates_transparency_cache", "[vehicle][map_cache]") {
@@ -291,6 +329,46 @@ TEST_CASE("detaching_opaque_vehicle_invalidates_transparency_cache", "[vehicle][
     here.build_map_cache(board_pos.z(), true);
 
     CHECK(here.is_transparent(board_pos));
+}
+
+TEST_CASE("breaking_opaque_vehicle_board_updates_cached_line_of_sight", "[vehicle][map_cache]") {
+    // map::sees() caches results. After the board at (60,62) breaks, (60,60) must see (60,64).
+    // The intact board of another vehicle at (62,62) still blocks (62,60) from (62,64).
+    clear_all_state();
+    auto& here = get_map();
+    build_test_map(ter_id("t_pavement"));
+
+    const auto add_boarded = [&](const tripoint_bub_ms& pos) {
+        auto* const veh = here.add_vehicle(vproto_id("none"), pos, 0_degrees, 0, 0);
+        REQUIRE(veh != nullptr);
+        REQUIRE(
+            veh->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_horizontal"), true) >= 0);
+        REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("clothboard_horizontal"), true)
+                >= 0);
+        here.add_vehicle_to_cache(veh);
+        return veh;
+    };
+    const auto from = tripoint_bub_ms(60, 60, 0);
+    const auto to = tripoint_bub_ms(60, 64, 0);
+    auto* const veh_ptr = add_boarded(tripoint_bub_ms(60, 62, 0));
+    const auto board = veh_ptr->part_with_feature(0, VPFLAG_OPAQUE, true);
+    REQUIRE(board >= 0);
+    add_boarded(tripoint_bub_ms(62, 62, 0));
+    here.build_map_cache(0, true);
+    REQUIRE_FALSE(here.sees(from, to, -1));
+    REQUIRE_FALSE(here.sees(tripoint_bub_ms(62, 60, 0), tripoint_bub_ms(62, 64, 0), -1));
+
+    SECTION("hit by an attack") { veh_ptr->damage(board, 100000, DT_TRUE, true, false); }
+    SECTION("hit for exactly its durability") {
+        veh_ptr->damage(board, veh_ptr->part_info(board).durability, DT_TRUE, true, false);
+    }
+    // A monster that shoves the vehicle smashes it: 200% damage to more than every part.
+    SECTION("smashed") { veh_ptr->smash(here, 2.0f, 2.0f, 1.1f); }
+    REQUIRE(veh_ptr->part(board).is_broken());
+    here.build_map_cache(0, true);
+
+    CHECK(here.sees(from, to, -1));
+    CHECK_FALSE(here.sees(tripoint_bub_ms(62, 60, 0), tripoint_bub_ms(62, 64, 0), -1));
 }
 
 TEST_CASE("destroy_grabbed_vehicle_section") {
@@ -458,6 +536,51 @@ TEST_CASE("can autodrive", "[vehicle][autodrive]") {
     REQUIRE(here.visibility_caches_dirty());
 
     CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+}
+
+/// Checks the autodrive cruise speed when the look-ahead area covers the bus itself.
+/// The driver cannot see some tiles under the bus because of its opaque walls. Do not treat these
+/// tiles as unseen obstacles.
+/// Steps: put a bus that faces east at 5 tiles per turn, and give the next overmap tile east as
+/// the destination. On the first autodrive step, the bus turns 15 degrees, and the long side of
+/// the bus is inside the look-ahead area. Expect a cruise speed above 1 tile per turn.
+TEST_CASE("keeps_autodrive_speed_with_unseen_tiles_under_own_vehicle", "[vehicle][autodrive]") {
+    clear_all_state();
+    set_time(calendar::turn_zero + 12_hours);
+
+    auto& here = get_map();
+    auto& you = get_avatar();
+    you.clear_map_memory();
+    auto* veh_ptr = here.add_vehicle(
+        vproto_id("bus"), tripoint_bub_ms(60, 60, 0), 0_degrees, 100, 0, true, false, true);
+    REQUIRE(veh_ptr != nullptr);
+    const auto controls = veh_ptr->get_avail_parts("CONTROLS");
+    REQUIRE(controls.begin() != controls.end());
+    const auto seat = (*controls.begin()).pos();
+    you.setpos(seat);
+    here.board_vehicle(seat, &you);
+    you.set_moves(1000);
+    veh_ptr->start_engines(true, true);
+    veh_ptr->engine_on = true;
+    REQUIRE(veh_ptr->player_in_control(you));
+    constexpr auto tile_speed = static_cast<int>(vehicles::cmps_per_tile);
+    veh_ptr->velocity = 5 * tile_speed;
+
+    const auto current_omt = project_to<coords::omt>(veh_ptr->abs_ms_location());
+    const auto memory_origin = project_to<coords::ms>(current_omt);
+    using namespace std::views;
+    constexpr auto omt_size = coords::map_squares_per(coords::omt);
+    for (const auto x : iota(-omt_size, omt_size * 2)) {
+        for (const auto y : iota(-omt_size, omt_size * 2)) {
+            you.memorize_tile(memory_origin + tripoint_rel_ms(x, y, 0), "t_grass", 0, 0);
+        }
+    }
+    you.omt_path = {current_omt + tripoint_rel_omt(1, 0, 0)};
+    veh_ptr->is_autodriving = true;
+
+    REQUIRE(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+    REQUIRE(veh_ptr->turn_dir != veh_ptr->face.dir());
+    CHECK(veh_ptr->cruise_velocity > tile_speed);
 }
 
 TEST_CASE("horde_spawns_skip_owned_vehicle_tiles", "[horde][vehicle][monster][!mayfail]") {
@@ -659,7 +782,7 @@ TEST_CASE("door_lock_removal_rules", "[vehicle]") {
 
     auto& door_part = veh_ptr->part(door_idx);
     auto& lock_part = veh_ptr->part(lock_idx);
-    // DOORS CAN SPAWN OPEN GUYS
+    // DOORS CAN SPAWN OPEN
     if (door_part.open) { door_part.open = false; }
     REQUIRE_FALSE(door_part.open);
 
@@ -678,4 +801,36 @@ TEST_CASE("door_lock_removal_rules", "[vehicle]") {
     auto lock_reason = std::string{};
     CHECK(veh_ptr->can_unmount(door_idx, door_reason));
     CHECK(veh_ptr->can_unmount(lock_idx, lock_reason));
+}
+
+/// Checks that a plow passes over a dirt mound it already made.
+/// A plow turns PLOWABLE terrain into t_dirtmound and makes a "Clanggggg!" sound on other terrain.
+/// t_dirtmound is not PLOWABLE, so before the fix the player heard a clang on every plowed mound.
+/// The test runs vehicle::transform_terrain once on t_dirt, t_dirtmound and t_pavement under an
+/// enabled plow and counts the sounds.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5779
+TEST_CASE("plows_dirt_mounds_without_clanging", "[vehicle]") {
+    clear_map();
+    auto& here = get_map();
+    const auto origin = tripoint_bub_ms(60, 60, 0);
+    auto* veh = here.add_vehicle(vproto_id("none"), origin, 0_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_vertical"), true) >= 0);
+    const auto plow = veh->install_part(tripoint_mnt_veh::zero(), vpart_id("plow"), true);
+    REQUIRE(plow >= 0);
+    veh->part(plow).enabled = true;
+    veh->velocity = 1000;
+
+    const auto sounds_from_plowing = [&](const char* terrain) {
+        here.ter_set(origin, ter_str_id(terrain));
+        here.m_sound_cache.sounds_this_turn = 0;
+        veh->transform_terrain();
+        return here.m_sound_cache.sounds_this_turn;
+    };
+
+    CHECK(sounds_from_plowing("t_dirt") == 0);
+    CHECK(here.ter(origin) == ter_str_id("t_dirtmound"));
+    CHECK(sounds_from_plowing("t_dirtmound") == 0);
+    CHECK(here.ter(origin) == ter_str_id("t_dirtmound"));
+    CHECK(sounds_from_plowing("t_pavement") == 1);
 }

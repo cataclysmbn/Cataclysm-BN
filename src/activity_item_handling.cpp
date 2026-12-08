@@ -7,12 +7,12 @@
 #include "character_functions.h"
 #include "clzones.h"
 #include "construction.h"
-#include "construction_group.h"
+#include "craft/construction_group.h"
 #include "construction_partial.h"
 #include "coordinates.h"
 #include "creature.h"
 #include "debug.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "enums.h"
 #include "fire.h"
 #include "flag.h"
@@ -25,12 +25,14 @@
 #include "item.h"
 #include "itype.h"
 #include "iuse.h"
-#include "line.h"
+#include "map/cargo_or_ground.h"
+#include "math/line.h"
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/map_selector.h"
 #include "map/mapdata.h"
+#include "map/submap.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
 #include "messages.h"
@@ -44,15 +46,15 @@
 #include "pickup_token.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "takeoff_cost.h"
 #include "translations.h"
 #include "trap.h"
@@ -181,11 +183,11 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
         return;
     }
 
-    const tripoint_bub_ms where = veh.bub_part_location( part );
-    map &here = get_map();
-    const std::string ter_name = here.name( where );
-    int fallen_count = 0;
-    bool into_vehicle = false;
+    const auto where = veh.bub_part_location( part );
+    auto &here = get_map();
+    const auto ter_name = here.name( where );
+    auto fallen_count = 0;
+    auto into_vehicle = false;
 
     std::vector<item *> items_copy;
     items_copy.reserve( items.size() );
@@ -200,20 +202,9 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
         if( !it ) {
             continue;
         }
-        it = veh.add_item( part, std::move( it ) );
-        if( !it ) {
-            into_vehicle = true;
-        } else {
-            if( obj.count_by_charges() ) {
-                // Maybe we can add a few charges in the trunk and the rest on the ground.
-                it = veh.add_charges( part, std::move( it ) );
-                into_vehicle = true;
-            }
-            if( it ) {
-                fallen_count += it->count();
-                here.add_item_or_charges( where, std::move( it ) );
-            }
-        }
+        const auto put = put_in_cargo_or_ground( where, std::move( it ) );
+        into_vehicle = into_vehicle || put.in_cargo > 0;
+        fallen_count += put.on_ground;
         obj.handle_pickup_ownership( c );
     }
 
@@ -334,6 +325,14 @@ static void stash_on_pet( std::vector<detached_ptr<item>> &items, monster &pet,
     }
 }
 
+namespace
+{
+
+/// Returns true when both "Auto notes" and "Auto notes (dropped favorites)" are on.
+auto auto_note_dropped_favorites() -> bool { return get_option<bool>( "AUTO_NOTES" ) && get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ); }
+
+} // namespace
+
 // Helper function to collect names of all favorited items (including contents)
 static auto collect_favorited_item_names( const item &it ) -> std::vector<std::string>
 {
@@ -420,7 +419,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
         }
 
 
-        if( get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ) && it->is_favorite ) {
+        if( auto_note_dropped_favorites() && it->is_favorite ) {
             const tripoint_abs_omt your_pos = c.abs_omt_pos();
             const std::string sprite_prefix = "SPRITE:" + it->typeId().str() + ";";
             if( !get_overmapbuffer( c.get_dimension() ).has_note( your_pos ) ) {
@@ -455,7 +454,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
                 break;
         }
     }
-    if( get_option<bool>( "AUTO_NOTES_DROPPED_FAVORITES" ) ) {
+    if( auto_note_dropped_favorites() ) {
         const tripoint_abs_omt your_pos = c.abs_omt_pos();
 
         auto all_favorited_names = items
@@ -1510,11 +1509,11 @@ static void set_activity_failure_message( player &p, const std::string &msg,
     if( msg.empty() ) {
         return;
     }
-    if( npc *guy = p.as_npc() ) {
-        guy->set_suppress_activity_complete_message( true );
-        const std::string existing = guy->peek_activity_failure_message();
+    if( npc *npc_ = p.as_npc() ) {
+        npc_->set_suppress_activity_complete_message( true );
+        const std::string existing = npc_->peek_activity_failure_message();
         if( existing.empty() ) {
-            guy->set_activity_failure_message( msg );
+            npc_->set_activity_failure_message( msg );
         }
     }
     if( notice_sent && !*notice_sent && p.is_avatar() && !msg.empty() ) {
@@ -1549,30 +1548,30 @@ static activity_reason_info can_do_activity_there( const activity_id &act, playe
                                           failure_notice_sent );
             return activity_reason_info::fail( do_activity_reason::NO_ZONE );
         }
-        for( const npc &guy : g->all_npcs() ) {
-            if( &guy == &p ) {
+        for( const npc &npc_ : g->all_npcs() ) {
+            if( &npc_ == &p ) {
                 continue;
             }
             // If the NPC has an activity - make sure they're not duplicating work.
-            tripoint_bub_ms guy_work_spot;
-            if( guy.has_player_activity() && guy.activity->placement != tripoint_abs_ms::min() ) {
-                guy_work_spot = abs_to_bub( guy.activity->placement );
+            tripoint_bub_ms work_spot;
+            if( npc_.has_player_activity() && npc_.activity->placement != tripoint_abs_ms::min() ) {
+                work_spot = abs_to_bub( npc_.activity->placement );
             }
             // If their position or intended position or player position/intended position
             // then discount, don't need to move each other out of the way.
             if( abs_to_bub( g->u.activity->placement ) == src_loc ||
-                guy_work_spot == src_loc || guy.bub_pos() == src_loc || ( p.is_npc() &&
+                work_spot == src_loc || npc_.bub_pos() == src_loc || ( p.is_npc() &&
                         g->u.bub_pos() == src_loc ) ) {
                 set_activity_failure_message( p,
                                               _( "Vehicle work blocked: someone is already working here." ),
                                               failure_notice_sent );
                 return activity_reason_info::fail( do_activity_reason::ALREADY_WORKING );
             }
-            if( guy_work_spot != tripoint_bub_ms::zero() ) {
-                vehicle *other_veh = veh_pointer_or_null( here.veh_at( guy_work_spot ) );
+            if( work_spot != tripoint_bub_ms::zero() ) {
+                vehicle *other_veh = veh_pointer_or_null( here.veh_at( work_spot ) );
                 // working on same vehicle - store the index to check later.
-                if( other_veh && other_veh == veh && guy.activity_vehicle_part_index != -1 ) {
-                    already_working_indexes.push_back( guy.activity_vehicle_part_index );
+                if( other_veh && other_veh == veh && npc_.activity_vehicle_part_index != -1 ) {
+                    already_working_indexes.push_back( npc_.activity_vehicle_part_index );
                 }
             }
             if( g->u.activity_vehicle_part_index != -1 ) {
@@ -2695,8 +2694,8 @@ void activity_on_turn_move_loot( player_activity &act, player &p )
     // If we got here without restarting the activity, it means we're done
     add_msg( m_info, _( "%s sorted out every item possible." ), p.disp_name( false, true ) );
     if( p.is_npc() ) {
-        npc *guy = dynamic_cast<npc *>( &p );
-        guy->revert_after_activity();
+        npc *npc_ = dynamic_cast<npc *>( &p );
+        npc_->revert_after_activity();
     }
     p.activity->set_to_null();
 }
@@ -2779,9 +2778,9 @@ static bool chop_tree_activity( player &p, const tripoint_bub_ms &src_loc )
 static void check_npc_revert( player &p )
 {
     if( p.is_npc() ) {
-        npc *guy = dynamic_cast<npc *>( &p );
-        if( guy ) {
-            guy->revert_after_activity();
+        npc *npc_ = dynamic_cast<npc *>( &p );
+        if( npc_ ) {
+            npc_->revert_after_activity();
         }
     }
 }
@@ -2907,9 +2906,9 @@ static std::unordered_set<tripoint_abs_ms> generic_multi_activity_locations( pla
                 return mgr.has( zone_type_CONSTRUCTION_IGNORE, point );
             } );
             if( before_filter_count > 0 && src_set.empty() ) {
-                if( npc *guy = p.as_npc() ) {
-                    guy->set_suppress_activity_complete_message( true );
-                    guy->set_activity_failure_message(
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
+                    npc_->set_activity_failure_message(
                         _( "Construction tasks skipped: all targets are inside a Construction: Ignore zone.  Remove that zone or move the blueprint." ) );
                 }
                 p.add_msg_player_or_npc( m_info,
@@ -2966,9 +2965,9 @@ static std::unordered_set<tripoint_abs_ms> generic_multi_activity_locations( pla
                                       _( "No nearby farm plots are available for this order.  Add a Farm Plot zone to give the order." ) );
     }
     if( act_id == ACT_MULTIPLE_CONSTRUCTION && src_set.empty() ) {
-        if( npc *guy = p.as_npc() ) {
-            guy->set_suppress_activity_complete_message( true );
-            guy->set_activity_failure_message(
+        if( npc *npc_ = p.as_npc() ) {
+            npc_->set_suppress_activity_complete_message( true );
+            npc_->set_activity_failure_message(
                 _( "No construction sites are available.  Add a Construction: Blueprint zone or start a construction to give the order." ) );
         }
         p.add_msg_player_or_npc( m_info,
@@ -3054,8 +3053,8 @@ static requirement_check_result generic_multi_activity_check_requirement( player
         reason == do_activity_reason::UNKNOWN_ACTIVITY ) {
         // we can discount this tile, the work can't be done.
         if( reason == do_activity_reason::DONT_HAVE_SKILL ) {
-            if( npc *guy = p.as_npc() ) {
-                if( !guy->peek_activity_failure_message().empty() ) {
+            if( npc *npc_ = p.as_npc() ) {
+                if( !npc_->peek_activity_failure_message().empty() ) {
                     return SKIP_LOCATION;
                 }
             }
@@ -3257,8 +3256,8 @@ static requirement_check_result generic_multi_activity_check_requirement( player
                                                      farm_plot_name( zone ) )
                                              : _( "The required items are not available to complete this task." );
             if( needs_construction || needs_farming ) {
-                if( npc *guy = p.as_npc() ) {
-                    guy->set_suppress_activity_complete_message( true );
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
                 }
                 auto combined = missing_text;
                 if( !missing_list.empty() ) {
@@ -3270,8 +3269,8 @@ static requirement_check_result generic_multi_activity_check_requirement( player
                     record_farm_failure( combined );
                 }
             } else if( is_vehicle_activity ) {
-                if( npc *guy = p.as_npc() ) {
-                    guy->set_suppress_activity_complete_message( true );
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
                     const std::string missing_list = what_we_need->list_missing();
                     std::string combined =
                         _( "Vehicle work skipped: required components or tools are missing nearby." );
@@ -3608,14 +3607,14 @@ bool generic_multi_activity_handler( player_activity &act, player &p, bool check
         // if we got here, we need to revert otherwise NPC will be stuck in AI Limbo and have a head explosion.
         if( p.backlog.empty() || src_set.empty() ) {
             if( is_multi_construction && !construction_progress ) {
-                if( npc *guy = p.as_npc() ) {
-                    guy->set_suppress_activity_complete_message( true );
-                    const std::string existing = guy->peek_activity_failure_message();
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
+                    const std::string existing = npc_->peek_activity_failure_message();
                     if( existing.empty() ) {
-                        guy->set_activity_failure_message(
+                        npc_->set_activity_failure_message(
                             _( "Construction task ended with no progress.  Check zones and required components." ) );
                     } else {
-                        guy->set_activity_failure_message( existing );
+                        npc_->set_activity_failure_message( existing );
                     }
                 }
             }
@@ -3625,14 +3624,14 @@ bool generic_multi_activity_handler( player_activity &act, player &p, bool check
                 p.assign_activity( ACT_TIDY_UP );
             }
         } else if( is_multi_construction && !construction_progress ) {
-            if( npc *guy = p.as_npc() ) {
-                guy->set_suppress_activity_complete_message( true );
-                const std::string existing = guy->peek_activity_failure_message();
+            if( npc *npc_ = p.as_npc() ) {
+                npc_->set_suppress_activity_complete_message( true );
+                const std::string existing = npc_->peek_activity_failure_message();
                 if( existing.empty() ) {
-                    guy->set_activity_failure_message(
+                    npc_->set_activity_failure_message(
                         _( "Construction task ended with no progress.  Check zones and required components." ) );
                 } else {
-                    guy->set_activity_failure_message( existing );
+                    npc_->set_activity_failure_message( existing );
                 }
             }
         }
@@ -3805,9 +3804,19 @@ bool find_auto_consume( player &p, const consume_type type )
 void try_fuel_fire( player_activity &act, player &p, const bool starting_fire )
 {
     const auto pos = p.bub_pos();
+    auto &here = get_map();
+    const auto lists_fire = []( const submap & sm ) {
+        return std::ranges::any_of( sm.field_cache, [&sm]( const point_sm_ms & tile ) {
+            return sm.get_field( tile ).find_field( fd_fire ) != nullptr;
+        } );
+    };
+    // Skip the search of every tile in range while no submap there lists a fire.
+    if( !starting_fire &&
+        !here.any_submap_in( here.points_in_radius( pos, PICKUP_RANGE ), lists_fire ) ) {
+        return;
+    }
     auto adjacent = closest_points_first( pos, PICKUP_RANGE );
     adjacent.erase( adjacent.begin() );
-    map &here = get_map();
 
     auto best_fire = starting_fire ? abs_to_bub( act.placement ) : find_best_fire( adjacent,
                      pos );

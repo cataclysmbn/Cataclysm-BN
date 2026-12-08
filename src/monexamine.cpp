@@ -1,12 +1,13 @@
 #include "monexamine.h"
 
+#include "action_time_scale.h"
 #include "avatar.h"
 #include "avatar_action.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "debug.h"
 #include "enums.h"
@@ -16,17 +17,17 @@
 #include "itype.h"
 #include "iuse.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
 #include "output.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 #include "skill.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "translations.h"
 #include "type_id.h"
@@ -1401,11 +1402,13 @@ void monexamine::play_with( monster &z )
 {
     std::string pet_name = z.get_name();
     avatar &you = get_avatar();
-    const int turns = rng( 50, 125 ) * 100;
+    const auto turns = rng( 50, 125 ) * 100;
     you.assign_activity( ACT_PLAY_WITH_PET, turns );
     you.activity->monsters.push_back( g->shared_from( z ) );
     you.activity->str_values.push_back( pet_name );
-    z.add_effect( effect_ai_waiting, time_duration::from_turns( turns ) );
+    // A slow avatar plays for more turns than the moves say. play_with_pet_finish ends the wait.
+    z.add_effect( effect_ai_waiting, time_duration::from_turns( action_time_scale::turns_for_progress(
+                      you.activity->moves_left, you.activity->speed.calendar_moves_per_turn() ) ) );
     z.on_pet_bonding( you.as_character() );
 }
 

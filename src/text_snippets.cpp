@@ -6,9 +6,9 @@
 
 #include "debug.h"
 #include "fstream_utils.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "json.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "rng.h"
 
 snippet_library SNIPPET;

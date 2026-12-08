@@ -1,28 +1,24 @@
 #include "enchantment_condition.h"
 
-#include "assign.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "character.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <optional>
 #include <vector>
 
 namespace {
-generic_factory<enchantment_condition> all_enchantment_conditions("Enchantment flags");
+generic_factory<enchantment_condition> all_enchantment_conditions(
+    "Enchantment conditions", "enchantment_condition");
 void reset_condition_functions();
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment_condition, all_enchantment_conditions);
-
-void enchantment_condition::load_enchantment_conditions(
-    const JsonObject& jo, const std::string& src) {
-    all_enchantment_conditions.load(jo, src);
-}
 
 void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "condition_type", cond_type,
@@ -31,33 +27,24 @@ void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*
     mandatory(jo, was_loaded, "condition_info", condition_info);
 }
 
-void enchantment_condition::check() const {}
-
-void enchantment_condition::check_consistency() { all_enchantment_conditions.check(); }
-
-
 auto enchantment_condition::get_all() -> std::vector<enchantment_condition> {
     return all_enchantment_conditions.get_all();
 }
 
-void enchantment_condition::reset() {
-    all_enchantment_conditions.reset();
-    reset_condition_functions();
-}
-
+void enchantment_condition::reset() { reset_condition_functions(); }
 
 auto enchantment_condition::item_condition(const item& it) const -> bool {
     return condition_functions[condition_function]->check_item_condition(it);
 }
 
-auto enchantment_condition::item_character_condition(const Character& guy, const item& it) const
+auto enchantment_condition::item_character_condition(const Character& you, const item& it) const
     -> bool {
-    return condition_functions[condition_function]->check_item_character_condition(guy, it);
+    return condition_functions[condition_function]->check_item_character_condition(you, it);
 }
 
-auto enchantment_condition::character_condition(const Character& guy, const bool active) const
+auto enchantment_condition::character_condition(const Character& you, const bool active) const
     -> bool {
-    return condition_functions[condition_function]->check_character_condition(guy, active);
+    return condition_functions[condition_function]->check_character_condition(you, active);
 }
 
 auto enchantment_condition::generic_condition(const bool active) const -> bool {
@@ -132,70 +119,70 @@ public:
 
 class enchantment_condition_inside: public virtual enchantment_condition_function {
 public:
-    auto check_character_condition(const Character& guy, const bool /*active*/) const
+    auto check_character_condition(const Character& you, const bool /*active*/) const
         -> bool override {
-        return !get_map().is_outside(guy.bub_pos());
+        return !get_map().is_outside(you.bub_pos());
     }
 };
 
 class enchantment_condition_outside: public virtual enchantment_condition_function {
 public:
-    auto check_character_condition(const Character& guy, const bool /*active*/) const
+    auto check_character_condition(const Character& you, const bool /*active*/) const
         -> bool override {
-        return get_map().is_outside(guy.bub_pos());
+        return get_map().is_outside(you.bub_pos());
     }
 };
 
 class enchantment_condition_underground: public virtual enchantment_condition_function {
 public:
-    auto check_character_condition(const Character& guy, const bool /*active*/) const
+    auto check_character_condition(const Character& you, const bool /*active*/) const
         -> bool override {
-        return guy.bub_pos().z() < 0;
+        return you.bub_pos().z() < 0;
     }
 };
 
 class enchantment_condition_aboveground: public virtual enchantment_condition_function {
 public:
-    auto check_character_condition(const Character& guy, const bool /*active*/) const
+    auto check_character_condition(const Character& you, const bool /*active*/) const
         -> bool override {
-        return guy.bub_pos().z() >= 0;
+        return you.bub_pos().z() >= 0;
     }
 };
 
 class enchantment_condition_underwater: public virtual enchantment_condition_function {
 public:
-    auto check_character_condition(const Character& guy, const bool /*active*/) const
+    auto check_character_condition(const Character& you, const bool /*active*/) const
         -> bool override {
-        return get_map().is_divable(guy.bub_pos());
+        return get_map().is_divable(you.bub_pos());
     }
 };
 
 class enchantment_condition_has: public virtual enchantment_condition_function {
 public:
-    auto check_item_character_condition(const Character& guy, const item& it) const
+    auto check_item_character_condition(const Character& you, const item& it) const
         -> bool override {
-        return guy.has_item(it);
+        return you.has_item(it);
     }
 };
 
 class enchantment_condition_wield: public virtual enchantment_condition_function {
 public:
-    auto check_item_character_condition(const Character& guy, const item& it) const
+    auto check_item_character_condition(const Character& you, const item& it) const
         -> bool override {
-        return guy.is_wielding(it);
+        return you.is_wielding(it);
     }
 };
 
 class enchantment_condition_worn: public virtual enchantment_condition_function {
 public:
-    auto check_item_character_condition(const Character& guy, const item& it) const
+    auto check_item_character_condition(const Character& you, const item& it) const
         -> bool override {
-        return guy.is_worn(it);
+        return you.is_worn(it);
     }
 };
 
 auto enchantment_condition_lua::check_item_character_condition(
-    const Character& guy, const item& it) const -> bool {
+    const Character& you, const item& it) const -> bool {
     if (item_character_func == sol::lua_nil) {
         debugmsg(
             "Enchantment condition %s was called for `item_and_character` function. But it has none, it will never trigger.",
@@ -205,7 +192,8 @@ auto enchantment_condition_lua::check_item_character_condition(
     try {
         sol::state_view lua(item_character_func.lua_state());
         auto params = lua.create_table();
-        params["guy"] = &guy;
+        params["you"] = &you;
+        params["guy"] = &you; // DEPRECATED: use `you` instead
         params["item"] = &it;
         sol::protected_function_result res = item_character_func(params);
         check_func_result(res);
@@ -238,7 +226,7 @@ auto enchantment_condition_lua::check_item_condition(const item& it) const -> bo
     }
 }
 auto enchantment_condition_lua::check_character_condition(
-    const Character& guy, const bool active) const -> bool {
+    const Character& you, const bool active) const -> bool {
     if (character_func == sol::lua_nil) {
         debugmsg(
             "Enchantment condition %s was called for `character` function. But it has none, it will never trigger.",
@@ -248,7 +236,8 @@ auto enchantment_condition_lua::check_character_condition(
     try {
         sol::state_view lua(character_func.lua_state());
         auto params = lua.create_table();
-        params["guy"] = &guy;
+        params["you"] = &you;
+        params["guy"] = &you; // DEPRECATED: use `you` instead
         params["active"] = active;
         sol::protected_function_result res = character_func(params);
         check_func_result(res);

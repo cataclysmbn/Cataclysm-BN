@@ -8,24 +8,24 @@
 #include "character_functions.h"
 #include "color.h"
 #include "consistency_report.h"
-#include "construction_category.h"
-#include "construction_group.h"
+#include "craft/construction_category.h"
+#include "craft/construction_group.h"
 #include "construction_partial.h"
 #include "coordinates.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "cursesdef.h"
 #include "debug.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "game.h"
 #include "game_constants.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "input.h"
 #include "int_id.h"
 #include "item.h"
 #include "item_group.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "iuse.h"
 #include "json.h"
 #include "map/map.h"
@@ -40,14 +40,14 @@
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "requirements.h"
 #include "rng.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "trap.h"
 #include "type_id.h"
 #include "type_id_implement.h"
@@ -161,8 +161,20 @@ auto construction_assistant_time_multiplier( const construction &con,
     }
     return 1.0f;
 }
-generic_factory<construction> all_constructions( "construction" );
 std::vector<construction_id> constructions_sorted;
+class construction_factory : public generic_factory<construction>
+{
+        using generic_factory<construction>::generic_factory;
+        void finalize() override {
+            generic_factory<construction>::finalize();
+            constructions::finalize();
+        }
+        void reset() override {
+            generic_factory<construction>::reset();
+            constructions_sorted.clear();
+        }
+};
+construction_factory all_constructions( "construction", "construction" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( construction, all_constructions )
@@ -208,54 +220,8 @@ static bool has_pre_terrain( const construction &con )
 namespace constructions
 {
 
-void load( const JsonObject &jo, const std::string &src )
-{
-    all_constructions.load( jo, src );
-}
-
-void reset()
-{
-    all_constructions.reset();
-    constructions_sorted.clear();
-}
-
-void check_consistency()
-{
-    // Legacy migration from when single string was used for both terrain
-    // and furniture id.
-    // TODO: remove this after reaching BN equivalent of 0.F (or 0.G)
-    for( const construction &c_it : all_constructions.get_all() ) {
-        construction &c = const_cast<construction &>( c_it );
-        bool did_migrate = false;
-        if( c.pre_terrain.str().starts_with( "f_" ) ) {
-            c.pre_furniture = furn_str_id( c.pre_terrain.str() );
-            c.pre_terrain = ter_str_id();
-            did_migrate = true;
-        }
-        if( c.post_terrain.str().starts_with( "f_" ) ) {
-            c.post_furniture = furn_str_id( c.post_terrain.str() );
-            c.post_terrain = ter_str_id();
-            did_migrate = true;
-        }
-        if( did_migrate && json_report_strict ) {
-            debugmsg( "Construction '%s' uses pre_/post_terrain to set furniture id.  Use pre_/post_furniture instead.",
-                      c.id );
-        }
-    }
-
-    all_constructions.check();
-}
-
 void finalize()
 {
-    all_constructions.finalize();
-
-    for( const construction &c_it : all_constructions.get_all() ) {
-        construction &c = const_cast<construction &>( c_it );
-        c.finalize();
-        inp_mngr.pump_events();
-    }
-
     constructions_sorted.resize( all_constructions.get_all().size() );
     for( const construction &c : all_constructions.get_all() ) {
         if( c.is_blacklisted() ) {
@@ -1701,10 +1667,10 @@ void complete_construction( Character &who, tripoint_abs_ms &where )
             here.remove_trap( local );
         }
         if( who.is_npc() ) {
-            npc *guy = who.as_npc();
-            guy->current_activity_id = activity_id::NULL_ID();
-            guy->revert_after_activity();
-            guy->set_moves( 0 );
+            npc *npc_ = who.as_npc();
+            npc_->current_activity_id = activity_id::NULL_ID();
+            npc_->revert_after_activity();
+            npc_->set_moves( 0 );
         }
         return;
     }
@@ -2447,6 +2413,21 @@ void construction::finalize()
 
     requirement_data::save_requirement( requirements_, requirements );
     reqs_using.clear();
+    bool did_migrate = false;
+    if( pre_terrain.str().starts_with( "f_" ) ) {
+        pre_furniture = furn_str_id( pre_terrain.str() );
+        pre_terrain = ter_str_id();
+        did_migrate = true;
+    }
+    if( post_terrain.str().starts_with( "f_" ) ) {
+        post_furniture = furn_str_id( post_terrain.str() );
+        post_terrain = ter_str_id();
+        did_migrate = true;
+    }
+    if( did_migrate && json_report_strict ) {
+        debugmsg( "Construction '%s' uses pre_/post_terrain to set furniture id.  Use pre_/post_furniture instead.",
+                  id );
+    }
 }
 
 float construction::time_scale() const

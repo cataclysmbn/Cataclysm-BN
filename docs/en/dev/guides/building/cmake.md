@@ -1,6 +1,4 @@
----
-title: CMake
----
+# CMake
 
 ## Prerequisites
 
@@ -181,10 +179,11 @@ cmake --preset osx-arm-slim
 cmake --build --preset osx-arm-slim
 ```
 
-This will place the executable into `out/build/linux-slim/` or `out/build/osx-arm-slim/` respectively.
+This will place the executable into `out/build/linux-slim/src/` or `out/build/osx-arm-slim/src/` respectively.
 
 > [!TIP]
 > To build with [clang-tidy plugin](../../reference/tooling.md#clang-tidy) and tracy profiler support, try `linux-full`.
+> On Linux, `just build [tiles|curses|all] [--no-sound]` builds with `linux-full`, and `just run [tiles|curses] [game args...]` runs the game (building if missing).
 
 > [!NOTE]
 > You can build multiple targets at once with:
@@ -279,7 +278,7 @@ tar -czvf cataclysmbn-linux-tiles.tar.gz cataclysmbn-linux-tiles
 >
 > This guide is quite old and requires manual dependency management.
 >
-> For modern alternative, see [CMake Visual Studio build with vcpkg](./vs_cmake.md)
+> For modern alternative, see [CMake Visual Studio build with vcpkg](vs_cmake.md)
 
 CMake can generate `.sln` and `.vcxproj` files used either by Visual Studio itself or by MSBuild
 command line compiler (if you don't want a full fledged IDE) and have more "native" binaries than
@@ -390,7 +389,7 @@ Installation prefix for binaries, resources, and documentation files.
 
 | Option                | Default                                 | Effect                                                                            |
 | --------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
-| `CURSES`              | `ON`                                    | Build curses version.                                                             |
+| `CURSES`              | `ON` (`OFF` with `TILES`)               | Build curses version.                                                             |
 | `TILES`               | `OFF`                                   | Build graphical tileset version.                                                  |
 | `SOUND`               | `ON`                                    | Build audio support.                                                              |
 | `LANGUAGES`           | `" "`                                   | Build specificed language support.                                                |
@@ -424,15 +423,12 @@ Check the [cmake docs](https://cmake.org/cmake/help/latest/manual/cmake-presets.
 | `linux-full-cross-aarch64` |                                                     |
 | `dist-tiles`               | Linux Distribution (Tiles, Sounds, Languages)       |
 | `dist-curses`              | Linux Distribution (Curses, Languages)              |
-| `osx-curses-x64-dist`      | macOS x64 Distribution (Curses, Languages)          |
-| `osx-tiles-x64-dist`       | macOS x64 Distribution (Tiles, Sounds, Languages)   |
+| `osx-curses-dist`          | macOS Distribution (Curses, Languages)              |
+| `osx-tiles-dist`           | macOS Distribution (Tiles, Sounds, Languages)       |
 | `osx-arm-slim`             | macOS ARM Slim Build (Tiles, Sounds)                |
-| `osx-curses-arm-dist`      | macOS ARM Distribution (Curses, Languages)          |
-| `osx-tiles-arm-dist`       | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `osx-arm-dist`             | macOS ARM Distribution (Tiles, Sounds, Languages)   |
 | `lint`                     | Lint and Format Only                                |
-| `ci-curses`                | CI Build (Curses)                                   |
-| `ci-tiles`                 | CI Build (Tiles, Sound)                             |
+| `ci`                       | CI Build (Tiles, Curses, Sound)                     |
 
 > [!NOTE]
 >
@@ -441,6 +437,14 @@ Check the [cmake docs](https://cmake.org/cmake/help/latest/manual/cmake-presets.
 >
 > ```sh
 > python3 -m pip install dmgbuild biplist
+> ```
+>
+> Use `osx-curses-dist` and `osx-tiles-dist` to build one app for Apple Silicon and Intel. These presets need universal SDL3 frameworks and ncurses. Homebrew packages have only one architecture.
+> Install the universal libraries first, then give the ncurses path to CMake:
+>
+> ```sh
+> build-scripts/macos-universal-libs.sh ~/Library/Frameworks ~/ncurses-universal
+> cmake --preset osx-curses-dist -DCMAKE_PREFIX_PATH="$HOME/ncurses-universal"
 > ```
 
 ### Building with Translations Locally

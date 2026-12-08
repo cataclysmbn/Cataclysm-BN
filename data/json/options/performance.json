@@ -278,8 +278,8 @@
     "menu_text": "Activity Skip Monster Gate",
     "tooltip": "Highest real monster LOD tier allowed to run activity-skip AI.  Allowed monsters act one LOD tier less detailed than normal.  0 lets only Tier-0 monsters act as Tier-1.  1 lets Tier-0 and Tier-1 monsters act as Tier-1 and Tier-2,  which is the default.  2 also lets Tier-2 monsters run macro AI.",
     "min": 0,
-    "max": 1,
-    "default": 0,
+    "max": 2,
+    "default": 1,
     "deps": [ { "option": "MONSTER_LOD_ENABLED" } ]
   },
   {

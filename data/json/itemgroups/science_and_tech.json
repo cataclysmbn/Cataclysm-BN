@@ -104,8 +104,7 @@
       [ "oxy_powder", 8 ],
       [ "fungicide", 10 ],
       [ "insecticide", 10 ],
-      [ "gas_insecticidal", 10 ],
-      [ "gas_fungicidal", 10 ],
+      { "group": "chemical_tanks_commercial", "prob": 20 },
       [ "pur_tablets", 10 ],
       [ "optical_cloak", 1 ],
       [ "holo_cloak", 1 ],
@@ -430,6 +429,7 @@
     "type": "item_group",
     "id": "dissection",
     "items": [
+      { "group": "lab_dissection_leftovers", "prob": 20 },
       { "group": "supplies_reagents_lab", "prob": 20 },
       [ "iodine", 5 ],
       [ "prussian_blue", 5 ],

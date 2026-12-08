@@ -5,14 +5,14 @@
 #include "animation.h"
 #include "avatar.h"
 #include "ballistics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
@@ -20,14 +20,14 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "dispersion.h"
 #include "enchantments/enchantment.h"
 #include "enchantments/enchantment_vision.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "game_constants.h"
@@ -36,11 +36,12 @@
 #include "item.h"
 #include "item_functions.h"
 #include "itype.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
+#include "magic/spell_targeting.h"
 #include "map/map.h"
 #include "map/utils/map_functions.h"
-#include "material.h"
+#include "item/material.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "monster.h"
@@ -54,21 +55,21 @@
 #include "player_activity.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "rng.h"
 #include "shape_impl.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
 #include "units_angle.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -2491,12 +2492,19 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
     auto eject = tiles.empty() ? pos : random_entry( tiles );
 
     // for turrets try and drop casings or linkages directly to any CARGO part on the same tile
-    const optional_vpart_position vp = here.veh_at( pos );
-    std::vector<vehicle_part *> cargo;
+    const auto vp = here.veh_at( pos );
+    auto cargo = std::vector<vehicle_part *>();
     if( vp && weap.has_flag( flag_VEHICLE ) ) {
         cargo = vp->vehicle().get_parts_at( tripoint_bub_ms( pos ), "CARGO", part_status_flag::any );
     }
 
+    // Put the item into the vehicle cargo at the gun tile, and the rest on the ground at `eject`.
+    const auto eject_item = [&]( detached_ptr<item> &&it ) {
+        if( !cargo.empty() ) {
+            it = vp->vehicle().add_item( *cargo.front(), std::move( it ) );
+        }
+        here.add_item_or_charges( eject, std::move( it ) );
+    };
     item &parent = ( weap.parent_item() != nullptr &&
                      weap.has_flag( flag_USE_PARENT_GUN ) ) ? *weap.parent_item() : weap;
     if( weap.ammo_data() && weap.ammo_data()->ammo->casing ) {
@@ -2507,11 +2515,7 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
             det->set_flag( flag_CASING );
             parent.put_in( std::move( det ) );
         } else {
-            if( cargo.empty() ) {
-                here.add_item_or_charges( eject, item::spawn( casing ) );
-            } else {
-                vp->vehicle().add_item( *cargo.front(), item::spawn( casing ) );
-            }
+            eject_item( item::spawn( casing ) );
             // Take the dB volume of ejecting to be 60.
             sfx::play_variant_sound( "fire_gun", "brass_eject", sfx::get_heard_volume( eject, 60 ),
                                      sfx::get_heard_angle( eject ) );
@@ -2525,10 +2529,8 @@ static void cycle_action( item &weap, const tripoint_bub_ms &pos )
         if( gunmod_find_with( parent, []( auto * e ) -> bool { return e->has_flag( flag_BRASS_CATCHER ); } ) ) {
             linkage->set_flag( flag_CASING );
             parent.put_in( std::move( linkage ) );
-        } else if( cargo.empty() ) {
-            here.add_item_or_charges( eject, std::move( linkage ) );
         } else {
-            vp->vehicle().add_item( *cargo.front(), std::move( linkage ) );
+            eject_item( std::move( linkage ) );
         }
     }
 }
@@ -2942,8 +2944,9 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
         auto prev_point = shooter_pos;
         for( const tripoint_bub_ms &point : path )
         {
-            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ) {
-                //Blocked by a rotated vehicle's walls
+            if( here.obstructed_by_vehicle_rotation( prev_point, point ) ||
+                map_funcs::physical_floor_between( here, prev_point, point ) ) {
+                //Blocked by a rotated vehicle's walls or a floor
                 return false;
             }
 
@@ -2965,12 +2968,6 @@ std::vector<Creature *> targetable_creatures( const Character &c, const int rang
                 // TODO: Handle armored glass
                 return false;
             }
-        }
-
-        // Check if there's a floor in the way
-        if( map_funcs::physical_floor_between( here, shooter_pos, critter_pos ) )
-        {
-            return false;
         }
 
         return true;
@@ -4432,7 +4429,8 @@ void target_ui::panel_spell_info( int &text_y )
             fx == "ter_transform" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Effective Spell Radius: %s%s" ), aoes,
-                                      casting->in_aoe( src, dst ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
+                                      casting->in_aoe( src, dst ) &&
+                                      spell_can_affect_caster( *casting ) ? colorize( _( " WARNING!  IN RANGE" ), c_red ) : "" );
         } else if( fx == "cone_attack" ) {
             text_y += fold_and_print( w_target, point( 1, text_y ), getmaxx( w_target ) - 2, color,
                                       _( "Cone Arc: %s degrees" ), aoes );
@@ -4542,13 +4540,13 @@ void target_ui::on_target_accepted( bool harmful )
 {
     // TODO: all of this should be moved into on-hit code
     const auto lt_ptr = you->last_target.lock();
-    if( npc *const guy = dynamic_cast<npc *>( lt_ptr.get() ) ) {
+    if( npc *const npc_ = dynamic_cast<npc *>( lt_ptr.get() ) ) {
         if( harmful ) {
-            if( !guy->guaranteed_hostile() ) {
+            if( !npc_->guaranteed_hostile() ) {
                 // TODO: get rid of this. Or combine it with effect_hit_by_player
-                guy->hit_by_player = true; // used for morale penalty
+                npc_->hit_by_player = true; // used for morale penalty
             }
-            guy->make_angry();
+            npc_->make_angry();
         }
     } else if( monster *const mon = dynamic_cast<monster *>( lt_ptr.get() ) ) {
         mon->add_effect( effect_hit_by_player, 10_minutes );

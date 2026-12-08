@@ -14,31 +14,31 @@
 #include <unordered_set>
 
 #include "addiction.h"
-#include "catalua_icallback_actor.h"
-#include "ammo.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "item/ammo.h"
 #include "artifact.h"
-#include "assign.h"
-#include "bodypart.h"
+#include "utils/assign.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "color.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "debug_menu.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "explosion.h"
 #include "flag.h"
 #include "flat_set.h"
 #include "game_constants.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "init.h"
 #include "input.h"
 #include "item.h"
 #include "item_contents.h"
-#include "digital_recipes.h"
+#include "item/digital_recipes.h"
 #include "item_group.h"
 #include "iuse_actor.h"
 #include "json.h"
@@ -46,16 +46,16 @@
 #include "type_id.h"
 
 class player;
-#include "material.h"
+#include "item/material.h"
 #include "options.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "skill.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "ui.h"
@@ -63,7 +63,7 @@ class player;
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/wheel_dimensions.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 class player;
 struct tripoint;
@@ -1327,6 +1327,9 @@ void Item_factory::check_definitions() const
                     msg += string_format( "invalid slot consuming flag %s used", flag.str() );
                 }
             }
+            if( type->materials.empty() ) {
+                msg += string_format( "armor lacks material for item::wind_resist" );
+            }
         }
 
         if( type->weight < 0_gram ) {
@@ -1419,6 +1422,10 @@ void Item_factory::check_definitions() const
         }
 
         if( type->comestible ) {
+            const auto &addiction = type->comestible->add;
+            if( !addiction.is_empty() && !addiction.is_valid() ) {
+                msg += string_format( "invalid addiction_type %s\n", addiction.str() );
+            }
             if( !type->comestible->tool.is_null() ) {
                 auto req_tool = find_template( type->comestible->tool );
                 if( !req_tool->tool ) {
@@ -1452,6 +1459,10 @@ void Item_factory::check_definitions() const
                 if( !has_template( b ) ) {
                     msg += string_format( "invalid byproduct id %s\n", b.c_str() );
                 }
+            }
+            const auto &harvest_action = type->seed->harvest_action;
+            if( !harvest_action.empty() && harvest_action.rfind( "lua:", 0 ) != 0 ) {
+                msg += string_format( "harvest_action \"%s\" must start with \"lua:\"\n", harvest_action );
             }
             for( const auto &flag : type->seed->harvest_inherit_flags ) {
                 if( !flag.is_valid() ) {
@@ -2489,7 +2500,7 @@ void Item_factory::load( islot_comestible &slot, const JsonObject &jo, const std
     assign( jo, "monotony_penalty", slot.monotony_penalty, strict );
 
     if( jo.has_string( "addiction_type" ) ) {
-        slot.add = addiction_type( jo.get_string( "addiction_type" ) );
+        slot.add = addiction_type_id( jo.get_string( "addiction_type" ) );
     }
 
     assign( jo, "addiction_potential", slot.addict, strict );
@@ -2578,6 +2589,7 @@ void Item_factory::load( islot_seed &slot, const JsonObject &jo, const std::stri
     assign( jo, "seeds", slot.spawn_seeds );
     assign( jo, "byproducts", slot.byproducts );
     assign( jo, "required_terrain_flag", slot.required_terrain_flag );
+    assign( jo, "harvest_action", slot.harvest_action );
     assign( jo, "harvest_inherit_flags", slot.harvest_inherit_flags );
     assign( jo, "harvest_inherit_poison", slot.harvest_inherit_poison );
 }

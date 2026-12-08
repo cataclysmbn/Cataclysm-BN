@@ -1,4 +1,4 @@
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 
 namespace cata::detail::lua_coords {
 

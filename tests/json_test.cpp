@@ -1,12 +1,12 @@
-#include "bodypart.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "debug.h"
+#include "game/bodypart.h"
 #include "json.h"
-#include "string_formatter.h"
 #include "type_id.h"
 #include "utils/memory_stream.h"
+#include "utils/string_formatter.h"
 
 #include <list>
 #include <sstream>
@@ -66,6 +66,37 @@ TEST_CASE("serialize_set", "[json]") {
     test_serialization(string_id_set, R"(["foo"])");
     std::set<body_part> enum_set = {bp_foot_l};
     test_serialization(enum_set, string_format(R"([%d])", static_cast<int>(bp_foot_l)));
+}
+
+/// Reads text with `//` and `/* */` comments between tokens and a trailing comma in an array.
+/// The string value "// not /* a comment" must stay unchanged.
+/// The game reads data files through memory_istream, so the test reads the text through
+/// std::istringstream and through memory_istream.
+/// Each bad input ("[ /* unterminated", "[ / 1 ]", "[ /*/ 1 ]") must throw JsonError.
+TEST_CASE("read_jsonc", "[json]") {
+    const auto text = std::string(R"(// head
+        { /* a */ "s": "// not /* a comment", "xs": [ 1, 2, ], // tail
+          "n": 3, /* multi
+          line **/ } // end without newline)");
+    const auto check = [](std::istream& is) {
+        auto jsin = JsonIn(is);
+        auto jo = jsin.get_object();
+        CHECK(jo.get_string("s") == "// not /* a comment");
+        CHECK(jo.get_int_array("xs") == std::vector<int>{1, 2});
+        CHECK(jo.get_int("n") == 3);
+        jo.finish();
+    };
+    auto iss = std::istringstream(text);
+    check(iss);
+    auto mem = memory_istream(text);
+    check(mem);
+
+    for (const auto* bad : {"[ /* unterminated", "[ / 1 ]", "[ /*/ 1 ]"}) {
+        auto bad_iss = std::istringstream(bad);
+        CHECK_THROWS_AS(JsonIn(bad_iss).get_array(), JsonError);
+        auto bad_mem = memory_istream(bad);
+        CHECK_THROWS_AS(JsonIn(bad_mem).get_array(), JsonError);
+    }
 }
 
 template <typename Matcher>

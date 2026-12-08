@@ -139,7 +139,7 @@ _Note:_ You can also configure keybindings for aforementioned commands in `Tools
 
 ## JSON style
 
-See the [JSON style guide](../../mod/json/explanation/json_style).
+See the [JSON style guide](../../mod/json/explanation/json_style.md).
 
 ## ctags
 
@@ -184,7 +184,7 @@ for the exact steps to build the plugin on ubuntu 24.04.
 
 ### Build plugin on Ubuntu 24.04
 
-Follow exact steps in [cmake guide](../../dev/guides/building/cmake.md) with following changes:
+Follow exact steps in [cmake guide](../guides/building/cmake.md) with following changes:
 
 Also install these additional dependencies:
 
@@ -197,7 +197,7 @@ add `CATA_CLANG_TIDY_PLUGIN=ON` to cmake flags when configuring the build.
 
 ### Build plugin on Fedora 40
 
-Follow exact steps in [atomic cmake guide](../../dev/guides/building/atomic_cmake.md) with following
+Follow exact steps in [atomic cmake guide](../guides/building/atomic_cmake.md) with following
 changes:
 
 Also install these additional dependencies:

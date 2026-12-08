@@ -11,9 +11,11 @@
 #include "catch/catch.hpp"
 #include "character_functions.h"
 #include "coordinates.h"
+#include "craft/recipe_dictionary.h"
 #include "craft_command.h"
 #include "crafting.h"
 #include "distribution_grid.h"
+#include "flag.h"
 #include "game.h"
 #include "item.h"
 #include "itype.h"
@@ -24,11 +26,10 @@
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "requirements.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "weather/weather.h"
@@ -1297,4 +1298,126 @@ TEST_CASE("vehicle kitchen craft preserves frozen component rot", "[crafting][ro
     auto& result = *craft_cooked_meat_at_vehicle(fixture);
 
     check_cooked_meat_is_fresh(result);
+}
+
+static auto prepare_stanag_without_forge(avatar& you) -> recipe_id {
+    clear_all_state();
+    auto& here = get_map();
+    const auto stanag = recipe_id("stanag20");
+    you.set_skill_level(stanag->skill_used, 10);
+    you.learn_recipe(&stanag.obj());
+    for (const auto* id : {"anvil", "tongs", "hammer"}) { you.i_add(item::spawn(id)); }
+    you.i_add(item::spawn("small_repairkit", calendar::turn, 500));
+    here.add_item(you.bub_pos(), item::spawn("scrap"));
+    here.add_item(you.bub_pos(), item::spawn("scrap"));
+    set_time(midday);
+    return stanag;
+}
+
+TEST_CASE("crafting uses a tool granted by an enchantment", "[crafting][enchantment]") {
+    auto& you = get_avatar();
+    const auto stanag = prepare_stanag_without_forge(you);
+    you.set_mutation(trait_id("TEST_ENCHANTED_FORGE"));
+    you.recalculate_enchantment_cache();
+
+    you.make_craft(stanag, 1);
+
+    const auto crafts = in_progress_crafts(you);
+    REQUIRE(crafts.size() == 1);
+    const auto& selections = crafts.front()->get_cached_tool_selections();
+    CHECK(std::ranges::any_of(selections, [](const comp_selection<tool_comp>& sel) {
+        return sel.comp.type == itype_id("test_enchanted_forge");
+    }));
+    CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
+}
+
+TEST_CASE("crafting drains a UPS for a UPS-modded tool", "[crafting][ups]") {
+    auto& you = get_avatar();
+    auto& here = get_map();
+    const auto stanag = prepare_stanag_without_forge(you);
+    auto forge = item::spawn("forge", calendar::start_of_cataclysm, 0);
+    forge->put_in(item::spawn("battery_ups"));
+    auto ups = item::spawn("adv_UPS_off", calendar::start_of_cataclysm, 5000);
+    const item* ups_ptr = ups.get();
+
+    SECTION("forge on the ground, UPS carried") {
+        here.add_item(you.bub_pos(), std::move(forge));
+        you.i_add(std::move(ups));
+    }
+    SECTION("forge carried, UPS on the ground") {
+        you.i_add(std::move(forge));
+        here.add_item(you.bub_pos(), std::move(ups));
+    }
+    SECTION("forge carried, UPS in a backpack on the ground") {
+        you.i_add(std::move(forge));
+        auto backpack = item::spawn("backpack");
+        backpack->put_in(std::move(ups));
+        here.add_item(you.bub_pos(), std::move(backpack));
+    }
+    SECTION("forge and UPS on the ground") {
+        here.add_item(you.bub_pos(), std::move(forge));
+        here.add_item(you.bub_pos(), std::move(ups));
+    }
+
+    you.make_craft(stanag, 1);
+
+    const auto crafts = in_progress_crafts(you);
+    REQUIRE(crafts.size() == 1);
+    const int before = ups_ptr->ammo_remaining();
+    CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
+    CHECK(ups_ptr->ammo_remaining() < before);
+}
+
+/// Checks that an item with a `blocks_crafting` flag is not a crafting component. Give the flag to
+/// a rag (counted by charges), a gun, a battery magazine and a pipe. Each item must be a component
+/// before it gets the flag, and must not be one after. Guns, battery magazines and items counted by
+/// charges skip the contents check, so put the flag check before those cases.
+TEST_CASE("excludes_items_with_blocks_crafting_flag_from_components", "[crafting]") {
+    const auto blocks = flag_id("TEST_BLOCKS_CRAFTING");
+    for (const auto* id : {"rag", "glock_19", "test_battery_cell", "test_pipe"}) {
+        CAPTURE(id);
+        auto it = item::spawn(id);
+        CHECK(is_crafting_component(*it));
+        it->set_flag(blocks);
+        CHECK_FALSE(is_crafting_component(*it));
+    }
+}
+
+namespace {
+
+/// Crafts the result of a recipe that has the NUTRIENT_OVERRIDE flag, and returns the result.
+auto craft_conjured(const std::string& recipe, const std::string& result) -> item& {
+    clear_all_state();
+    clear_map();
+    clear_avatar();
+    auto& you = get_avatar();
+    const auto& conjure = recipe_id(recipe).obj();
+    you.learn_recipe(&conjure);
+    auto components = std::vector<detached_ptr<item>>{};
+    components.push_back(item::spawn("test_rock"));
+    auto& craft = you.i_add(make_food_craft_with_components(conjure, std::move(components)));
+    craft.set_counter(10'000'000);
+    resume_and_finish_craft(you, craft);
+    const auto results = finished_foods(you, itype_id(result));
+    REQUIRE(results.size() == 1);
+    return *results.front();
+}
+
+} // namespace
+
+/// Checks the results of recipes that have the NUTRIENT_OVERRIDE flag, such as a conjured rock.
+/// Only food uses the flag. A conjured rock must not have the flag.
+/// It must stack with a rock that the player finds.
+/// A conjured food keeps the flag, so its info does not say that nutrition varies.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3166
+TEST_CASE("conjured_non_food_stacks_with_found_items", "[crafting]") {
+    SECTION("rock") {
+        const auto& rock = craft_conjured("test_rock_conjured", "test_rock");
+        CHECK_FALSE(rock.has_flag(flag_NUTRIENT_OVERRIDE));
+        CHECK(rock.stacks_with(*item::spawn_temporary("test_rock")));
+    }
+    SECTION("food") {
+        CHECK(
+            craft_conjured("test_spread_conjured", "test_spread").has_flag(flag_NUTRIENT_OVERRIDE));
+    }
 }
