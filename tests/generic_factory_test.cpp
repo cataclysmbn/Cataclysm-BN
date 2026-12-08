@@ -2,6 +2,7 @@
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "construction.h"
+#include "event/stats_tracker.h"
 #include "game.h"
 #include "init.h"
 #include "item/clothing_mod.h"
@@ -448,9 +449,11 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
         if (!reloaded) { reload_world(); }
     });
 
-    // Clear every cached submap and overmap before unload_data() frees itypes.
+    // Clear every cached submap and overmap before unload_data() frees itypes, and stats that
+    // point to event transformations.
     MAPBUFFER.clear();
     get_active_overmapbuffer().clear();
+    g->stats().clear();
     DynamicDataLoader::get_instance().unload_data();
     CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).empty());
 
