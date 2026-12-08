@@ -5,9 +5,8 @@
 #include "catalua_bindings_utils.h"
 #include "catalua/catalua_coord.h"
 #include "catalua/catalua_impl.h"
-#include "catalua/catalua_log.h"
 #include "catalua_item_filters.h"
-#include "catalua/lua_action_menu.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "character.h"
@@ -22,6 +21,7 @@
 #include "init.h"
 #include "inventory.h"
 #include "math/line.h"
+#include "catalua/lua_action_menu.h"
 #include "map/lightmap.h"
 #include "map/map.h"
 #include "messages.h"
@@ -1035,26 +1035,22 @@ void cata::detail::reg_game_api( sol::state &lua )
     DOC( "* `who` (character): NPC/Avatar to get kills for, currently there is only one global pool, may change eventually." );
     DOC( "* `mon_ids` (mtype_id[], optional): Monster ids to sum up" );
     DOC( "* `species_ids` (species_id[], optional): Species ids to sum up" );
+    DOC( "Returns the sum of both lists. A kill that is in both lists is counted twice." );
     luna::set_fx( lib, "get_kill_count", []( sol::table opts ) -> int {
-        // Currently unused, required because character based kill trackers is planned
-        // And this enforces a parameter that is needed in the future.
-        auto &who = *opts.get<Character *>( "who" );
-
-        int result = 0;
-        const auto &kill_tracker = g->get_kill_tracker();
-        for( auto &&[key, value] : opts )
+        // Require `who` so scripts already pass it once each character has its own kill tracker.
+        if( opts.get<Character *>( "who" ) == nullptr )
         {
-            const auto keystr = key.as<std::string>();
-            if( keystr == "mon_ids" ) {
-                for( const auto &mon_id : value.as<std::vector<mtype_id>>() ) {
-                    result += kill_tracker.kill_count( mon_id );
-                }
-            }
-            if( keystr == "species_ids" ) {
-                for( const auto &species_id : value.as<std::vector<species_id>>() ) {
-                    result += kill_tracker.kill_count( species_id );
-                }
-            }
+            throw std::runtime_error( "get_kill_count needs `who`" );
+        }
+        const auto &kill_tracker = g->get_kill_tracker();
+        auto result = 0;
+        for( const auto &id : opts.get_or( "mon_ids", std::vector<mtype_id>() ) )
+        {
+            result += kill_tracker.kill_count( id );
+        }
+        for( const auto &id : opts.get_or( "species_ids", std::vector<species_id>() ) )
+        {
+            result += kill_tracker.kill_count( id );
         }
         return result;
     } );
