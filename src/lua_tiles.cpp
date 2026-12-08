@@ -1,3 +1,4 @@
+#if defined(TILES)
 #include "lua_tiles.h"
 
 #include <algorithm>
@@ -107,3 +108,4 @@ void lua_tile_manager::cleanup()
     } ),
     entries_.end() );
 }
+#endif

@@ -5968,8 +5968,8 @@ bool cata_tiles::draw_vpart( const tripoint_bub_ms &p, lit_level ll, int &height
         };
         if( use_roof_variant ) {
             auto res = get_vpart_color( vp, here, p, true );
-            bgCol = res.first;
-            fgCol = res.second;
+            bgCol = res.bg;
+            fgCol = res.fg;
         }
         const vpart_id &vp_id = veh.part_id_string( veh_part, use_roof_variant, part_mod );
         const int subtile = part_mod == 1 ? open_ : part_mod == 2 ? broken : 0;
@@ -6051,8 +6051,8 @@ bool cata_tiles::draw_vpart( const tripoint_bub_ms &p, lit_level ll, int &height
                                           displayed_part_is_roof_hidden();
             if( use_roof_variant ) {
                 auto res = get_vpart_color( vp, here, p, true );
-                bgCol = res.first;
-                fgCol = res.second;
+                bgCol = res.bg;
+                fgCol = res.fg;
             }
             const vpart_id &vp_id = veh.part_id_string( veh_part, use_roof_variant, part_mod );
             const int subtile = part_mod == 1 ? open_ : part_mod == 2 ? broken : 0;

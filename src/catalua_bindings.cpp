@@ -4,7 +4,9 @@
 #include "artifact.h"
 #include "game/bodypart.h"
 #include "calendar.h"
+#if defined(TILES)
 #include "cata_tiles.h"
+#endif
 #include "catalua.h"
 #include "catalua_bindings_utils.h"
 #include "catalua/catalua_log.h"
@@ -526,6 +528,7 @@ void cata::detail::reg_colors( sol::state &lua )
     }
 }
 
+#if defined(TILES)
 void cata::detail::reg_tint_color( sol::state &lua )
 {
 #define UT_CLASS color_tint_pair
@@ -611,6 +614,7 @@ void cata::detail::reg_tint_color( sol::state &lua )
     }
 #undef UT_CLASS // #define UT_CLASS tint_config
 }
+#endif
 
 void cata::detail::reg_enums( sol::state &lua )
 {
@@ -1330,7 +1334,9 @@ void cata::reg_all_bindings( sol::state &lua )
     mod_mutation_branch( lua );
     mod_mutation_category_trait( lua );
     reg_bionics( lua );
+#if defined(TILES)
     reg_tint_color( lua );
+#endif
     reg_magic( lua );
     reg_names( lua );
     reg_mission( lua );

@@ -13,7 +13,9 @@
 #include "character_id.h"
 #include "creature_tracker.h"
 #include "distribution_grid.h"
+#if defined(TILES)
 #include "lua_tiles.h"
+#endif
 #include "event/event.h"
 #include "event/event_bus.h"
 #include "game.h"
@@ -1170,6 +1172,7 @@ void cata::detail::reg_game_api( sol::state &lua )
     reg_game_api_creature_queries( lib );
     reg_game_api_world_helpers( lib );
 
+#if defined(TILES)
     DOC( "Add a tile drawn at an absolute world position (map squares). "
          "Returns a numeric handle that can be used to remove the tile later. "
          "duration_turns: number of turns to display (-1 = permanent; "
@@ -1218,6 +1221,7 @@ void cata::detail::reg_game_api( sol::state &lua )
     []() {
         lua_tile_manager::get().clear_all();
     } );
+#endif
 
     luna::finalize_lib( lib );
 }
