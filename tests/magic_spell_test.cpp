@@ -182,6 +182,34 @@ TEST_CASE("known magic remembers the last cast spell", "[magic][spell][save]") {
     CHECK(!loaded_magic.last_cast_spell().has_value());
 }
 
+/// Checks that a character who regains a spell-granting mutation keeps the spell at the granted
+/// level. "TEST_GRANTS_PEW" grants "test_spell_pew" at level 3. The spell has no spell class, so
+/// the character keeps it after losing the mutation. Before the fix, each gain added 3 levels.
+/// The test gains, loses and regains the mutation and expects level 3. Then it sets the spell to
+/// level 5, regains the mutation and expects level 5.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/7233
+TEST_CASE("keeps_mutation_granted_spells_at_their_granted_level", "[magic][spell][mutations]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    const auto grants_pew = trait_id("TEST_GRANTS_PEW");
+    const auto pew_id = spell_id("test_spell_pew");
+    const auto regain = [&] {
+        you.unset_mutation(grants_pew);
+        you.set_mutation(grants_pew);
+    };
+
+    you.set_mutation(grants_pew);
+    REQUIRE(you.magic->knows_spell(pew_id));
+    CHECK(you.magic->get_spell(pew_id).get_level() == 3);
+
+    regain();
+    CHECK(you.magic->get_spell(pew_id).get_level() == 3);
+
+    you.magic->get_spell(pew_id).set_level(5);
+    regain();
+    CHECK(you.magic->get_spell(pew_id).get_level() == 5);
+}
+
 // Return experience points needed to level up a spell, starting at from_level
 static auto spell_xp_to_next_level(const spell_id sp_id, const int from_level) -> int {
     spell test_spell(sp_id);
@@ -309,10 +337,10 @@ static auto spell_damage(const spell_id sp_id, const int spell_level) -> int {
 }
 
 static auto spell_damage_character(
-    const spell_id sp_id, const int spell_level, const Character& guy) -> int {
+    const spell_id sp_id, const int spell_level, const Character& you) -> int {
     spell test_spell(sp_id);
     test_spell.set_level(spell_level);
-    return test_spell.get_damage_instance(guy).total_damage();
+    return test_spell.get_damage_instance(you).total_damage();
 }
 
 TEST_CASE("spell damage", "[magic][spell][damage]") {

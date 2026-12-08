@@ -418,7 +418,7 @@ static auto spell_effect_area(
 
 static void add_effect_to_target(const tripoint_bub_ms& target, const spell& sp) {
     Creature* const critter = g->critter_at<Creature>(target);
-    Character* const guy = g->critter_at<Character>(target);
+    Character* const you = g->critter_at<Character>(target);
     efftype_id spell_effect(sp.effect_data());
 
     // TODO: migrate duration from moves to time_duration
@@ -430,10 +430,10 @@ static void add_effect_to_target(const tripoint_bub_ms& target, const spell& sp)
 
     bool bodypart_effected = false;
 
-    if (guy) {
+    if (you) {
         for (const body_part bp : all_body_parts) {
             if (sp.bp_is_affected(bp)) {
-                guy->add_effect(spell_effect, dur_td, convert_bp(bp));
+                you->add_effect(spell_effect, dur_td, convert_bp(bp));
                 bodypart_effected = true;
             }
         }
@@ -706,19 +706,19 @@ void spell_effect::area_push(const spell& sp, Creature& caster, const tripoint_b
 }
 
 static void character_push_effects(
-    Creature* caster, Character& guy, tripoint_bub_ms& push_dest, const int push_distance,
+    Creature* caster, Character& you, tripoint_bub_ms& push_dest, const int push_distance,
     const std::vector<tripoint_bub_ms>& push_vec) {
     int dist_left = std::abs(push_distance);
     for (const tripoint_bub_ms& pushed_point : push_vec) {
         if (get_map().impassable(pushed_point)) {
-            guy.hurtall(dist_left * 4, caster);
+            you.hurtall(dist_left * 4, caster);
             push_dest = pushed_point;
             break;
         } else {
             dist_left--;
         }
     }
-    guy.setpos(push_dest);
+    you.setpos(push_dest);
 }
 
 void spell_effect::directed_push(const spell& sp, Creature& caster, const tripoint_bub_ms& target) {
@@ -761,7 +761,7 @@ void spell_effect::directed_push(const spell& sp, Creature& caster, const tripoi
                 *g->critter_at<Creature>(push_point));
 
             monster* mon = g->critter_at<monster>(push_point);
-            Character* guy = g->critter_at<Character>(push_point);
+            Character* you = g->critter_at<Character>(push_point);
 
             if ((sp.is_valid_target(target_self) && push_point == caster.bub_pos())
                 || (attitude_to_target == Attitude::A_FRIENDLY && sp.is_valid_target(target_ally))
@@ -787,8 +787,8 @@ void spell_effect::directed_push(const spell& sp, Creature& caster, const tripoi
                         }
                     }
                     mon->setpos(push_dest);
-                } else if (guy) {
-                    character_push_effects(&caster, *guy, push_dest, push_distance, push_vec);
+                } else if (you) {
+                    character_push_effects(&caster, *you, push_dest, push_distance, push_vec);
                 }
             }
         }
@@ -1114,31 +1114,31 @@ void spell_effect::mutate(const spell& sp, Creature& caster, const tripoint_bub_
     bool sound_played = false;
     for (const tripoint_bub_ms& potential_target : area) {
         if (!sp.is_valid_target(caster, potential_target)) { continue; }
-        Character* guy = g->critter_at<Character>(potential_target);
-        if (!guy) { continue; }
+        Character* you = g->critter_at<Character>(potential_target);
+        if (!you) { continue; }
         // 10000 represents 100.00% to increase granularity without swapping everything to a float
         if (sp.damage() < rng(1, 10000)) {
             // chance failure! but keep trying for other targets
             continue;
         }
         if (sp.effect_data().empty()) {
-            guy->mutate();
+            you->mutate();
         } else {
             if (sp.has_flag(spell_flag::MUTATE_TRAIT)) {
-                guy->mutate_towards(trait_id(sp.effect_data()));
+                you->mutate_towards(trait_id(sp.effect_data()));
             } else {
                 // As with serum, test threshold both before and after granting mutation.
                 if (sp.has_flag(spell_flag::MUTATE_THRESH)) {
                     test_crossing_threshold(
-                        *guy,
+                        *you,
                         mutation_category_trait::get_category(
                             mutation_category_id(sp.effect_data())),
                         std::max(sp.accuracy(), 1));
                 }
-                guy->mutate_category(mutation_category_id(sp.effect_data()));
+                you->mutate_category(mutation_category_id(sp.effect_data()));
                 if (sp.has_flag(spell_flag::MUTATE_THRESH)) {
                     test_crossing_threshold(
-                        *guy,
+                        *you,
                         mutation_category_trait::get_category(
                             mutation_category_id(sp.effect_data())),
                         std::max(sp.accuracy(), 1));

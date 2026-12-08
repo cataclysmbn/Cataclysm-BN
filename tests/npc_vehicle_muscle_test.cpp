@@ -26,9 +26,9 @@
 static const itype_id fuel_type_muscle("muscle");
 
 static auto create_test_npc() -> npc& {
-    const string_id<npc_template> test_guy("test_talker");
+    const string_id<npc_template> test_npc("test_talker");
     const auto npc_pos_abs = test_origin + tripoint_rel_ms(15, 15, 0);
-    const character_id model_id = get_map().place_npc(abs_to_bub(npc_pos_abs), test_guy);
+    const auto model_id = get_map().place_npc(abs_to_bub(npc_pos_abs), test_npc);
     g->load_npcs();
 
     npc* model_npc = g->find_npc(model_id);

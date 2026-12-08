@@ -255,6 +255,12 @@ TEST_CASE("vehicle deserialize keeps valid saved parts after an invalid part", "
     CHECK(veh.mount_to_abs(tripoint_mnt_veh(0, 0, 0)) == tripoint_abs_ms(4, 6, 0));
 }
 
+/// Checks that detaching a vehicle unboards its passenger, also from a broken seat.
+/// Bug case: the player sits on a broken seat in a boat, and the boat sinks.
+/// The sink code calls `unboard_all` (working seats only) and then `destroy_vehicle`.
+/// Board a bicycle, break its seat or keep it intact, detach the bicycle:
+/// the player is not `in_vehicle`.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3318
 TEST_CASE("detaching_vehicle_unboards_passengers") {
     clear_all_state();
     avatar& player_character = get_avatar();
@@ -262,6 +268,12 @@ TEST_CASE("detaching_vehicle_unboards_passengers") {
     vehicle* veh_ptr = here.add_vehicle(vproto_id("bicycle"), bub_test_origin(), -90_degrees, 0, 0);
     here.board_vehicle(bub_test_origin(), &player_character);
     REQUIRE(player_character.in_vehicle);
+    if (GENERATE(false, true)) {
+        const auto seat = here.veh_at(test_origin).part_with_feature(VPFLAG_BOARDABLE, false);
+        REQUIRE(seat);
+        veh_ptr->set_hp(seat->part(), 0);
+        REQUIRE(seat->part().is_broken());
+    }
     here.detach_vehicle(veh_ptr);
     REQUIRE(!player_character.in_vehicle);
 }
@@ -766,7 +778,7 @@ TEST_CASE("door_lock_removal_rules", "[vehicle]") {
 
     auto& door_part = veh_ptr->part(door_idx);
     auto& lock_part = veh_ptr->part(lock_idx);
-    // DOORS CAN SPAWN OPEN GUYS
+    // DOORS CAN SPAWN OPEN
     if (door_part.open) { door_part.open = false; }
     REQUIRE_FALSE(door_part.open);
 

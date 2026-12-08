@@ -229,6 +229,33 @@ TEST_CASE("manual technique prompt includes mutation attacks", "[melee]") {
     }));
 }
 
+/// Checks that a user of a force-unarmed style such as Taekwondo can pick a kick in the manual
+/// technique menu with a 2x4 in hand. These users kick with an item in hand, and the automatic
+/// pick uses these kicks. The test uses "test_style_kicks" and its "test_tec_kick". It asks for
+/// the reason the menu greys out the kick and expects an empty reason. It also expects the kick in
+/// the result of the automatic query.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10388
+TEST_CASE(
+    "offers_kicks_in_the_manual_technique_menu_while_holding_an_item", "[melee][martial_arts]") {
+    clear_all_state();
+    auto target = monster(mtype_id("mon_zombie"));
+    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    const auto style_kicks = matype_id("test_style_kicks");
+    const auto kick = matec_id("test_tec_kick");
+    dude.martial_arts_data->add_martialart(style_kicks);
+    dude.martial_arts_data->set_style(style_kicks);
+    dude.set_primary_weapon(item::spawn("2x4"));
+    REQUIRE(dude.is_armed());
+    const auto options = Character::technique_query_options{
+        .target = target,
+        .weapon = dude.primary_weapon(),
+        .use_weighting = false,
+    };
+
+    CHECK(melee::technique_unavailable_reason(dude, target, options, kick.obj()).empty());
+    CHECK(std::ranges::contains(dude.get_valid_techniques(options), kick));
+}
+
 TEST_CASE("stunning techniques stun regardless of knockback", "[melee][martial_arts]") {
     clear_all_state();
 

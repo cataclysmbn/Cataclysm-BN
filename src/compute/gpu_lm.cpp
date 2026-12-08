@@ -1752,7 +1752,7 @@ auto add_character_sources(source_accumulator& acc) -> void {
     };
 
     add_char(get_player_character());
-    for (npc const& guy : g->all_npcs()) { add_char(guy); }
+    for (npc const& npc_ : g->all_npcs()) { add_char(npc_); }
 }
 
 auto add_monster_sources(source_accumulator& acc) -> void {

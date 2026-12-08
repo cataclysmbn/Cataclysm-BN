@@ -267,6 +267,36 @@ TEST_CASE("grabbed_shopping_cart_can_be_pulled_on_flat_ground", "[vehicle][grab]
     check_avatar_still_grabs(cart);
 }
 
+/// Checks that a light cart with wheels costs no more moves to drag than without wheels.
+/// A character with strength 100 pulls a shopping cart (about 12 kg) one tile west on pavement,
+/// once with its caster and once with the caster removed. A vehicle under 100 kg needed strength
+/// 0 without wheels and 1 with wheels, so the cart without the caster cost 4 moves less.
+/// Expects the pull with the caster to cost at most the moves of the pull without it.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3951
+TEST_CASE("drags_light_cart_with_caster_for_no_more_moves", "[vehicle][grab]") {
+    const auto pull_cost = [](const bool remove_wheels) {
+        clear_all_state();
+        set_ramp(test_origin, false, true);
+        auto& player_character = get_avatar();
+        auto& cart =
+            setup_grabbed_shopping_cart(ramp_test_pos_abs(1, 0, 0), ramp_test_pos_abs(2, 0, 0));
+        if (remove_wheels) {
+            const auto wheels = cart.wheelcache;
+            for (const auto wheel : wheels) { cart.remove_part(wheel); }
+            cart.part_removal_cleanup();
+            REQUIRE(cart.wheelcache.empty());
+        }
+        player_character.set_moves(1000);
+        REQUIRE(avatar_action::move(tripoint_rel_ms::west()));
+        REQUIRE(cart.abs_ms_location() == ramp_test_pos_abs(1, 0, 0));
+        return 1000 - player_character.get_moves();
+    };
+
+    const auto with_caster = pull_cost(false);
+    const auto without_caster = pull_cost(true);
+    CHECK(with_caster <= without_caster);
+}
+
 TEST_CASE("grabbed_shopping_cart_can_be_pulled_with_debug_noclip", "[vehicle][grab]") {
     clear_all_state();
     set_ramp(test_origin, false, true);

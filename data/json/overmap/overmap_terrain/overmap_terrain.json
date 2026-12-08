@@ -828,7 +828,7 @@
     "sym": "#",
     "color": "white",
     "flags": [ "NO_ROTATE" ],
-    "see_cost": 5
+    "see_cost": 999
   },
   {
     "type": "overmap_terrain",

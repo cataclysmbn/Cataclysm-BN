@@ -105,3 +105,26 @@ TEST_CASE("aim_until_ready_keeps_moves_when_already_aimed", "[ranged][aiming]") 
 
     CHECK(you.get_moves() == 100);
 }
+
+/// Checks that aim mode after a bionic gun shot needs bionic power for the next shot.
+/// Each Chain Lightning shot costs 10 kJ.
+/// With 15 kJ the player has 5 kJ after the shot, so ACT_AIM must end.
+/// With 25 kJ the player has 15 kJ after the shot, so ACT_AIM must stay.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5803
+TEST_CASE(
+    "aim_after_firing_stops_without_bionic_power_for_next_shot", "[ranged][aiming][bionics]") {
+    const auto [power, keeps_aiming] = GENERATE(table<int, bool>({{15, false}, {25, true}}));
+    const auto opt = override_option("AIM_AFTER_FIRING", "true");
+    auto& you = set_up_shooter();
+    you.set_max_power_level(100_kJ);
+    you.set_power_level(units::from_kilojoule(power));
+    auto actor = aim_activity_actor::use_bionic(item::spawn(itype_id("bio_lightning")), 10_kJ);
+    auto& aim = *actor;
+    aim.fin_trajectory = {shooter_pos + point(5, 0)};
+    auto act = player_activity(std::move(actor));
+
+    aim.finish(act, you);
+
+    CHECK(you.get_power_level() == units::from_kilojoule(power - 10));
+    CHECK((you.activity && you.activity->id() == act_aim) == keeps_aiming);
+}

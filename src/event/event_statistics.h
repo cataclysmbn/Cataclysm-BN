@@ -44,9 +44,6 @@ public:
 
     void load(const JsonObject&, const std::string&);
     void check() const;
-    static void load_transformation(const JsonObject&, const std::string&);
-    static void check_consistency();
-    static void reset();
 
     string_id<event_transformation> id;
     bool was_loaded = false;
@@ -70,9 +67,6 @@ public:
 
     void load(const JsonObject&, const std::string&);
     void check() const;
-    static void load_statistic(const JsonObject&, const std::string&);
-    static void check_consistency();
-    static void reset();
 
     string_id<event_statistic> id;
     bool was_loaded = false;
@@ -98,10 +92,7 @@ public:
 
     void load(const JsonObject&, const std::string&);
     void check() const;
-    static void load_score(const JsonObject&, const std::string&);
-    static void check_consistency();
     static auto get_all() -> const std::vector<score>&;
-    static void reset();
 
     string_id<score> id;
     bool was_loaded = false;

@@ -221,6 +221,8 @@ static const trait_id trait_GRAZER( "GRAZER" );
 static const trait_id trait_RUMINANT( "RUMINANT" );
 static const trait_id trait_SHELL2( "SHELL2" );
 
+static const auto weapon_cat_PNEUMATIC = weapon_category_id( "PNEUMATIC" );
+
 static const std::string flag_RAMP_END( "RAMP_END" );
 static const std::string flag_SWIMMABLE( "SWIMMABLE" );
 static const std::string flag_LADDER( "LADDER" );
@@ -336,9 +338,9 @@ auto throw_grabbed_creature( avatar &you ) -> bool
         return true;
     }
 
-    if( npc *const guy = target->as_npc();
-        guy != nullptr && !guy->is_enemy() && throwforce > 24.0f &&
-        !query_yn( _( "This will probably make %s angry.  Continue?" ), guy->disp_name() ) ) {
+    if( npc *const npc_ = target->as_npc();
+        npc_ != nullptr && !npc_->is_enemy() && throwforce > 24.0f &&
+        !query_yn( _( "This will probably make %s angry.  Continue?" ), npc_->disp_name() ) ) {
         return true;
     }
 
@@ -351,8 +353,8 @@ auto throw_grabbed_creature( avatar &you ) -> bool
     you.mod_moves( -100 );
     you.mod_stamina( -creature_throw::grabbed_stamina_cost( fling_velocity ) );
 
-    if( npc *const guy = target->as_npc(); guy != nullptr && fling_velocity > 24.0f ) {
-        guy->make_angry();
+    if( npc *const npc_ = target->as_npc(); npc_ != nullptr && fling_velocity > 24.0f ) {
+        npc_->make_angry();
     } else if( monster *const mon = target->as_monster(); mon != nullptr && mon->friendly == 0 ) {
         mon->on_hit( &you, body_part_torso.id(), nullptr, false );
     }
@@ -592,8 +594,16 @@ bool avatar_action::move( const tripoint_rel_ms &d )
         }
         // Successful displacing is handled (much) later
     }
+    // Shifting grabbed furniture sideways keeps you in place, so an NPC there is not in the way.
+    const auto move_dir = tripoint_rel_ms( ( dest_loc - you.bub_pos() ).xy(), 0 );
+    const auto grab_dir = tripoint_rel_ms( you.grab_point.xy(), 0 );
+    const auto shifting_furniture = you.get_grab_type() == OBJECT_FURNITURE &&
+                                    move_dir != grab_dir && move_dir != -grab_dir &&
+                                    dest_loc.z() == you.bub_pos().z() &&
+                                    m.has_furn( you.bub_pos() + you.grab_point ) &&
+                                    !( m.has_flag( flag_SWIMMABLE, dest_loc ) && m.has_flag( TFLAG_DEEP_WATER, dest_loc ) );
     // If not a monster, maybe there's an NPC there
-    if( npc *const np_ = g->critter_at<npc>( dest_loc ) ) {
+    if( npc *const np_ = g->critter_at<npc>( dest_loc ); np_ && !shifting_furniture ) {
         npc &np = *np_;
         if( you.is_auto_moving() ) {
             add_msg( _( "NPC in the way, Auto-move canceled." ) );
@@ -1067,7 +1077,8 @@ bool avatar_action::can_fire_weapon( avatar &you, const map &m, const item &weap
     if( you.has_trait( trait_BRAWLER ) ) {
         add_msg( m_good, _( "You refuse to use this ranged weapon." ) );
         return false;
-    } else if( you.has_trait( trait_GUNSHY ) && weapon.is_firearm() ) {
+    } else if( you.has_trait( trait_GUNSHY ) && weapon.is_firearm() &&
+               !weapon.type->weapon_category.contains( weapon_cat_PNEUMATIC ) ) {
         add_msg( m_good, _( "You refuse to use this gun." ) );
         return false;
     } else if( you.has_trait( trait_GUNNUT ) && !weapon.is_firearm() ) {
@@ -1107,7 +1118,8 @@ bool avatar_action::will_fire_turret( avatar &you, const turret_data &turret )
     if( you.has_trait( trait_BRAWLER ) ) {
         add_msg( m_bad, _( "You refuse to use this ranged weapon." ) );
         return false;
-    } else if( you.has_trait( trait_GUNSHY ) && turret.base().is_firearm() ) {
+    } else if( you.has_trait( trait_GUNSHY ) && turret.base().is_firearm() &&
+               !turret.base().type->weapon_category.contains( weapon_cat_PNEUMATIC ) ) {
         add_msg( m_bad, _( "You refuse to use this gun turret." ) );
         return false;
     } else if( you.has_trait( trait_GUNNUT ) && !turret.base().is_firearm() ) {

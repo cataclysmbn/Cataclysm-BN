@@ -1453,7 +1453,7 @@ class npc_template
     public:
         npc_template() = default;
 
-        std::unique_ptr<npc> guy;
+        std::unique_ptr<npc> npc_;
         translation name_unique;
         translation name_suffix;
         enum class gender {

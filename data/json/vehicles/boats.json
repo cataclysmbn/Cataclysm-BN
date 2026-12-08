@@ -2008,6 +2008,7 @@
       "O": [ "xlframe_horizontal", "plastic_boat_hull" ],
       "X": [ "xlframe_horizontal", "plastic_boat_hull", "foldable_solar_panel" ],
       "^": [ "xlframe_cross", "plastic_boat_hull", "small_storage_battery", "controls_electronic", "light_red" ]
-    }
+    },
+    "flags": [ "VEHICLE_ALWAYS_ENABLED_LIGHTS" ]
   }
 ]

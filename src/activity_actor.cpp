@@ -248,7 +248,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         }
     }
 
-    if( !get_option<bool>( "AIM_AFTER_FIRING" ) ) {
+    if( !get_option<bool>( "AIM_AFTER_FIRING" ) || who.get_power_level() < bp_cost_per_shot ) {
         restore_view();
         return;
     }
@@ -1011,11 +1011,7 @@ void hacking_activity_actor::finish( player_activity &act, Character &who )
                 who.add_msg_if_player( _( "You activate the panel!" ) );
                 who.add_msg_if_player( m_good, _( "The nearby doors unlock." ) );
                 here.ter_set( examp, t_card_reader_broken );
-                for( const tripoint_bub_ms &tmp : here.points_in_radius( ( examp ), 3 ) ) {
-                    if( here.ter( tmp ) == t_door_metal_locked ) {
-                        here.ter_set( tmp, t_door_metal_c );
-                    }
-                }
+                doors::open_locked_door_rows( here, examp );
             }
             break;
     }
@@ -1156,9 +1152,9 @@ void pickup_activity_actor::do_turn( player_activity &act, Character &who )
     // Check thievey witness
     npc *witness = nullptr;
     if( !act.str_values.empty() && act.str_values[0] == has_thievery_witness ) {
-        for( npc &guy : g->all_npcs() ) {
-            if( guy.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                witness = &guy;
+        for( npc &npc_ : g->all_npcs() ) {
+            if( npc_.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                witness = &npc_;
                 break;
             }
         }
@@ -1927,13 +1923,19 @@ void oxytorch_activity_actor::finish( player_activity &act, Character &who )
         return;
     }
 
+    // A cut wall can reject items with no free tile nearby; drop the rest at the worker's feet then.
+    const auto drop = [&]( detached_ptr<item> &&it ) {
+        if( auto rest = here.add_item_or_charges( target, std::move( it ) ) ) {
+            here.add_item( who.bub_pos(), std::move( rest ) );
+        }
+    };
     for( const activity_byproduct &byproduct : data->byproducts() ) {
         const int amount = byproduct.roll();
         if( byproduct.item->count_by_charges() ) {
-            here.add_item_or_charges( target, item::spawn( byproduct.item, calendar::turn, amount ) );
+            drop( item::spawn( byproduct.item, calendar::turn, amount ) );
         } else {
             for( int i = 0; i < amount; ++i ) {
-                here.add_item_or_charges( target, item::spawn( byproduct.item, calendar::turn ) );
+                drop( item::spawn( byproduct.item, calendar::turn ) );
             }
         }
     }

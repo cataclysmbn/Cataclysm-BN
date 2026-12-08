@@ -1653,14 +1653,14 @@ bool Creature::remove_effect( const efftype_id &eff_id, const bodypart_str_id &b
         for( auto &it : ( *effects )[eff_id] ) {
             auto &e = it.second;
             if( !e.is_removed() ) {
-                on_effect_int_change( e.get_id(), 0, e.get_bp() );
                 e.set_removed();
+                on_effect_int_change( e.get_id(), 0, e.get_bp() );
             }
         }
     } else {
         effect &e = get_effect( eff_id, bp );
-        on_effect_int_change( e.get_id(), 0, e.get_bp() );
         e.set_removed();
+        on_effect_int_change( e.get_id(), 0, e.get_bp() );
     }
     // Sleep is a special case, since it affects max sight range and other effects
     // Must be below the set_removed above or we'll get an infinite loop

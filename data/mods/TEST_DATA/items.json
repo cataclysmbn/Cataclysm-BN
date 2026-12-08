@@ -347,6 +347,19 @@
     "flags": [ "VARSIZE" ]
   },
   {
+    "id": "test_cotton_blanket",
+    "type": "ARMOR",
+    "copy-from": "test_longshirt",
+    "name": "TEST cotton blanket",
+    "weight": "1400 g"
+  },
+  {
+    "id": "test_battery_cell",
+    "type": "MAGAZINE",
+    "copy-from": "light_battery_cell",
+    "name": { "str": "TEST battery cell" }
+  },
+  {
     "id": "test_ear_plugs",
     "type": "ARMOR",
     "name": { "str": "TEST pair of ear plugs", "str_pl": "TEST pairs of ear plugs" },
@@ -1114,5 +1127,18 @@
     "name": { "str": "TEST bionic" },
     "description": "A bionic that has no effect.",
     "occupied_bodyparts": [ [ "torso", 1 ] ]
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_honeycomb",
+    "copy-from": "honeycomb",
+    "name": "TEST honey comb",
+    "use_action": [ "HONEYCOMB", "PETFOOD" ]
+  },
+  {
+    "type": "CONTAINER",
+    "id": "test_ammo_box",
+    "copy-from": "box_small",
+    "name": "TEST ammo box"
   }
 ]

@@ -14,26 +14,6 @@
 
 TEST_CASE("line_attack", "[magic]") {
     clear_all_state();
-    // manually construct a testable spell
-    std::istringstream str(
-        "  {\n"
-        "    \"id\": \"test_line_spell\",\n"
-        "    \"name\": { \"str\": \"Test Line Spell\" },\n"
-        "    \"description\": \"Spews a line of magic\",\n"
-        "    \"valid_targets\": [ \"ground\" ],\n"
-        "    \"damage_type\": \"true\",\n"
-        "    \"min_range\": 5,\n"
-        "    \"max_range\": 5,\n"
-        "    \"effect\": \"line_attack\",\n"
-        "    \"min_aoe\": 0,\n"
-        "    \"max_aoe\": 0,\n"
-        "    \"flags\": [ \"VERBAL\", \"NO_HANDS\", \"NO_LEGS\" ]\n"
-        "  }\n");
-
-    JsonIn in(str);
-    JsonObject obj(in);
-    spell_type::load_spell(obj, "");
-
     spell sp(spell_id("test_line_spell"));
 
     // set up Character to test with, only need position
@@ -71,20 +51,6 @@ TEST_CASE("line_attack", "[magic]") {
 /// https://github.com/cataclysmbn/Cataclysm-BN/issues/2666
 TEST_CASE("warns_caster_only_about_spells_that_can_affect_the_caster", "[magic][aoe]") {
     clear_all_state();
-    for (const auto* const json : {
-             R"({ "id": "test_hostile_bolt_spell", "name": { "str": "Test Hostile Bolt" },
-                  "description": "Hits hostile creatures around the target.",
-                  "valid_targets": [ "hostile" ], "effect": "projectile_attack",
-                  "min_range": 5, "max_range": 5, "min_aoe": 4, "max_aoe": 4 })",
-             R"({ "id": "test_self_blast_spell", "name": { "str": "Test Self Blast" },
-                  "description": "Hits everything around the target.",
-                  "valid_targets": [ "self", "hostile" ], "effect": "target_attack",
-                  "min_range": 5, "max_range": 5, "min_aoe": 4, "max_aoe": 4 })"}) {
-        auto str = std::istringstream(json);
-        auto in = JsonIn(str);
-        auto obj = JsonObject(in);
-        spell_type::load_spell(obj, "");
-    }
 
     const auto warns = [](const char* id) {
         const auto sp = spell(spell_id(id));

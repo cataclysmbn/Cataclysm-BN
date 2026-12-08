@@ -212,7 +212,7 @@ constexpr int BIONIC_NOITEM_DIFFICULTY = 12;
 
 namespace
 {
-generic_factory<bionic_data> bionic_factory( "bionic" );
+generic_factory<bionic_data> bionic_factory( "bionic", "bionic" );
 std::vector<bionic_id> faulty_bionics;
 
 auto scaled_operation_duration( const int difficulty ) -> time_duration
@@ -251,24 +251,6 @@ bool bionic_data::is_included( const bionic_id &id ) const
     return std::ranges::contains( included_bionics, id );
 }
 
-void bionic_data::load_bionic( const JsonObject &jo, const std::string &src )
-{
-    bionic_factory.load( jo, src );
-}
-
-void bionic_data::check_consistency()
-{
-    bionic_factory.check();
-}
-
-void bionic_data::finalize_all()
-{
-    bionic_factory.finalize();
-    for( const bionic_data &bd : bionic_factory.get_all() ) {
-        const_cast<bionic_data &>( bd ).finalize();
-    }
-}
-
 std::vector<bionic_data> bionic_data::get_all()
 {
     return bionic_factory.get_all();
@@ -287,7 +269,6 @@ void bionic_data::resolve_lua_callbacks(
 
 void bionic_data::reset()
 {
-    bionic_factory.reset();
     faulty_bionics.clear();
 }
 

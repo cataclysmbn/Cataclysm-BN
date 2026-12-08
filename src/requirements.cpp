@@ -36,6 +36,7 @@
 #include "utils/string_utils.h"
 #include "translations.h"
 #include "visitable.h"
+#include "type_id_implement.h"
 
 static const itype_id itype_char_forge( "char_forge" );
 static const itype_id itype_crucible( "crucible" );
@@ -77,19 +78,10 @@ const requirement_data &string_id<requirement_data>::obj() const
 
 namespace
 {
-generic_factory<quality> quality_factory( "tool quality" );
+generic_factory<quality> quality_factory( "Qualities", "tool_quality" );
 } // namespace
 
-void quality::reset()
-{
-    quality_factory.reset();
-}
-
-void quality::load_static( const JsonObject &jo, const std::string &src )
-{
-    quality_factory.load( jo, src );
-}
-
+IMPLEMENT_STRING_AND_INT_IDS( quality, quality_factory );
 void quality::load( const JsonObject &jo, const std::string & )
 {
     mandatory( jo, was_loaded, "name", name );
@@ -112,20 +104,6 @@ void quality::load( const JsonObject &jo, const std::string & )
     }
 
     salvage::populate_salvage_materials( *this );
-}
-
-/** @relates string_id */
-template<>
-const quality &string_id<quality>::obj() const
-{
-    return quality_factory.obj( *this );
-}
-
-/** @relates string_id */
-template<>
-bool string_id<quality>::is_valid() const
-{
-    return quality_factory.is_valid( *this );
 }
 
 std::string quality_requirement::to_string( const int, const int ) const

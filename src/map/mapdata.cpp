@@ -39,8 +39,8 @@ namespace {
 
 const units::volume DEFAULT_MAX_VOLUME_IN_SQUARE = units::from_liter(1000);
 
-generic_factory<ter_t> terrain_data("terrain");
-generic_factory<furn_t> furniture_data("furniture");
+generic_factory<ter_t> terrain_data("Terrain", "terrain");
+generic_factory<furn_t> furniture_data("Furniture", "furniture");
 
 auto is_json_check_strict(const std::string& src) -> bool {
     return json_report_strict || is_strict_enabled(src);
@@ -559,18 +559,6 @@ auto map_data_common_t::get_harvest_names() const -> const std::set<std::string>
     static const std::set<std::string> null_names = {};
     const harvest_id& hid = get_harvest();
     return hid.is_null() ? null_names : hid->names();
-}
-
-void load_furniture(const JsonObject& jo, const std::string& src) {
-    if (furniture_data.empty()) { furniture_data.insert(null_furniture_t()); }
-    furniture_data.load(jo, src);
-}
-
-void load_terrain(const JsonObject& jo, const std::string& src) {
-    if (terrain_data.empty()) { // TODO: This shouldn't live here
-        terrain_data.insert(null_terrain_t());
-    }
-    terrain_data.load(jo, src);
 }
 
 void map_data_common_t::set_flag(const std::string& flag) {
@@ -1298,6 +1286,8 @@ auto ter_t::is_null() const -> bool { return id == ter_str_id::NULL_ID(); }
 auto ter_t::is_diggable() const -> bool { return !digging_results.result_ter->is_null(); }
 
 void ter_t::load(const JsonObject& jo, const std::string& src) {
+    // TODO: This shouldn't be here
+    if (terrain_data.empty()) { terrain_data.insert(null_terrain_t()); }
     connect_group = TERCONN_NONE;
     map_data_common_t::load(jo, src);
     mandatory(jo, was_loaded, "name", name_);
@@ -1495,6 +1485,8 @@ auto furn_t::count() -> size_t { return furniture_data.size(); }
 auto furn_t::is_movable() const -> bool { return move_str_req >= 0; }
 
 void furn_t::load(const JsonObject& jo, const std::string& src) {
+    // TODO: This shouldn't be here
+    if (furniture_data.empty()) { furniture_data.insert(null_furniture_t()); }
     map_data_common_t::load(jo, src);
     mandatory(jo, was_loaded, "name", name_);
     mandatory(jo, was_loaded, "move_cost_mod", movecost);
@@ -1760,19 +1752,18 @@ auto fluid_grid_disconnected_variant(const furn_id& id) -> std::optional<furn_id
     return furn_id(iter->second);
 }
 
-void finalize_furn() {
-    set_furn_ids();
-    // Legacy
-    for (const furn_t& furn : furniture_data.get_all()) {
-        if (furn.examine == iexamine::workbench) {
-            furn_t& furn_mutable = const_cast<furn_t&>(furn);
-            if (furn_mutable.deployed_item.is_valid()) {
-                furn_mutable.examine = iexamine::deployed_furniture;
-            } else {
-                furn_mutable.examine = iexamine::none;
-            }
+void furn_t::finalize() {
+    if (examine == iexamine::workbench) {
+        if (deployed_item.is_valid()) {
+            examine = iexamine::deployed_furniture;
+        } else {
+            examine = iexamine::none;
         }
     }
+}
+
+void finalize_furn() {
+    set_furn_ids();
     build_fluid_grid_variant_maps();
 }
 
@@ -1817,9 +1808,4 @@ void activity_data_furn::load(const JsonObject& jo) {
     optional(jo, was_loaded, "result", result_, f_null.id());
     activity_data_common::load(jo);
     valid_ = true;
-}
-
-void check_furniture_and_terrain() {
-    terrain_data.check();
-    furniture_data.check();
 }

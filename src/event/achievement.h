@@ -53,12 +53,9 @@ public:
     achievement() = default;
 
     void load(const JsonObject&, const std::string&);
+    void finalize();
     void check() const;
-    static void load_achievement(const JsonObject&, const std::string&);
-    static void finalize();
-    static void check_consistency();
     static auto get_all() -> const std::vector<achievement>&;
-    static void reset();
     auto ui_text(achievement_completion completion, const kill_tracker& kt) const -> std::string;
     auto skill_ui_text() const -> std::string;
     auto kill_ui_text(achievement_completion completion, const kill_tracker& kt) const
