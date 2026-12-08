@@ -1,5 +1,6 @@
 #include "../src/map/map.h"
 #include "../src/map/mapdata.h"
+#include "../src/utils/sprite_override.h"
 #include "avatar.h"
 #include "bionics.h"
 #include "calendar.h"
@@ -2420,6 +2421,18 @@ TEST_CASE("lua_map_tile_vars", "[lua][map]") {
     CHECK(here.furn_vars(pos)->get("lua_key") == "furn_value");
     CHECK_FALSE(here.furn_vars(pos)->contains("cpp_key"));
     CHECK_FALSE(here.ter_vars(pos)->contains("lua_key"));
+}
+
+/// A tileset can have seasonal variants of a sprite, but a lookup only accepts the base name. An
+/// override must hand the base name to the renderer, or the variant is not found. Checks the helper
+/// that removes the suffix.
+TEST_CASE("sprite_override_season_suffix", "[sprite_override]") {
+    CHECK(without_season_suffix("mon_hare_season_spring") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_summer") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_autumn") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_winter") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare") == "mon_hare");
+    CHECK(without_season_suffix("mon_season_winter_wolf") == "mon_season_winter_wolf");
 }
 
 /// A sprite override only changes how a creature is drawn. Sets, reads and clears it from Lua on

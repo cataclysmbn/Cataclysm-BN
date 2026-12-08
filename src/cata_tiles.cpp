@@ -6496,7 +6496,8 @@ auto cata_tiles::sprite_override_tile( const Creature &critter ) const -> std::o
     if( !found ) {
         return std::nullopt;
     }
-    return std::string( found->id() );
+    // A seasonal variant is found by its base name only, so return that.
+    return without_season_suffix( found->id() );
 }
 
 void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_bub_ms &p,
