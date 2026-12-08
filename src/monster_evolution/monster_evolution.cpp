@@ -32,6 +32,10 @@ auto now() -> time_point {
 
 auto today() -> int { return to_days<int>(now() - calendar::turn_zero); }
 
+auto upgrade_day(const mtype& type) -> int {
+    return type.age_grow > 0 ? to_days<int>(calendar::turn - calendar::turn_zero) : today();
+}
+
 auto run_try_evolve_hooks(monster& who, const mtype_id& into) -> std::optional<mtype_id> {
     if (!cata::has_hooks("on_monster_try_evolve")) { return into; }
 

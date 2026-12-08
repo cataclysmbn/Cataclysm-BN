@@ -135,7 +135,7 @@ class monster : public Creature, public location_visitable<monster>
         int get_upgrade_time() const;
         void allow_upgrade();
         void try_upgrade( bool pin_time );
-        /// Sets the day on which the next upgrade is due. A negative day makes the game roll a new one.
+        /// Sets the day on which the next upgrade is due. A negative day rolls a new date from today.
         void set_upgrade_time( int day );
         /// Freezes or unfreezes upgrades. Types without an upgrade path stay frozen.
         void set_upgrades_enabled( bool enabled );

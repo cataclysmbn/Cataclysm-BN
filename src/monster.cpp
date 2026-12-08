@@ -615,6 +615,11 @@ void monster::allow_upgrade()
 void monster::set_upgrade_time( const int day )
 {
     upgrade_time = std::max( day, -1 );
+    // Roll now: the roll in try_upgrade counts from the cataclysm, to let new monsters catch up.
+    if( day < 0 && type->upgrades && ( type->half_life || type->age_grow ) ) {
+        const auto days = next_upgrade_time();
+        upgrade_time = days < 0 ? -1 : monster_evolution::upgrade_day( *type ) + days;
+    }
 }
 
 void monster::set_upgrades_enabled( const bool enabled )
@@ -664,11 +669,8 @@ void monster::try_upgrade( bool pin_time )
     const auto upgrading = restore_on_out_of_scope<bool>( is_upgrading );
     is_upgrading = true;
 
-    // Animals grow with the calendar, everything else evolves on the evolution clock.
-    const auto current_day = [&]() {
-        return type->age_grow > 0 ? to_days<int>( calendar::turn - calendar::turn_zero )
-               : monster_evolution::today();
-    };
+    // Follows `type`, which changes with each upgrade.
+    const auto current_day = [&]() { return monster_evolution::upgrade_day( *type ); };
     //This should only occur when a monster is created or upgraded to a new form
     if( upgrade_time < 0 ) {
         upgrade_time = next_upgrade_time();
@@ -716,7 +718,10 @@ void monster::try_upgrade( bool pin_time )
                 ( *target != new_type && MonsterGroupManager::monster_is_blacklisted( *target ) ) ) {
                 return;
             }
+            const auto day_before = current_day();
             poly( *target );
+            // The new type can use the other clock, so move the due date to it.
+            upgrade_time += current_day() - day_before;
         }
 
         if( !upgrades ) {

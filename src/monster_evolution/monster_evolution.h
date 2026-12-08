@@ -6,6 +6,7 @@
 #include <optional>
 
 class monster;
+struct mtype;
 
 /// The evolution clock and the Lua hook of monster evolution.
 ///
@@ -27,6 +28,10 @@ auto set_day_offset(int days) -> void;
 auto now() -> time_point;
 /// Day number of `now()`, comparable with `monster::get_upgrade_time`.
 auto today() -> int;
+
+/// Today on the clock that times the upgrades of @p type: growth (`age_grow`) counts calendar
+/// days, evolution counts days of the evolution clock.
+auto upgrade_day(const mtype& type) -> int;
 
 /// Runs `on_monster_try_evolve` before @p who turns into @p into.
 /// Returns the type to turn into, or std::nullopt when a hook denies the evolution.

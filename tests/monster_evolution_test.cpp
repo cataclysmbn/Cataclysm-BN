@@ -23,6 +23,8 @@ namespace {
 const auto first_stage = mtype_id("mon_test_evolve_first");
 const auto second_stage = mtype_id("mon_test_evolve_second");
 const auto growing = mtype_id("mon_test_lua_upgrade_zombie");
+const auto young = mtype_id("mon_test_evolve_young");
+const auto regressing = mtype_id("mon_test_evolve_regress");
 
 /// Spawns a monster on a cleared map, 100 days into the cataclysm.
 auto spawn_on_day_100(const mtype_id& id) -> monster& {
@@ -107,6 +109,54 @@ TEST_CASE("monster upgrade setters", "[monster][evolution]") {
 
     mon.set_upgrade_time(-50);
     CHECK(mon.get_upgrade_time() == -1);
+}
+
+/// Growth counts calendar days and evolution counts days of the evolution clock. When an
+/// upgrade moves a monster from one to the other, the next due date must move with it.
+/// Otherwise a positive offset skips a whole stage, or delays the next one.
+TEST_CASE("upgrade date follows the clock of the new type", "[monster][evolution]") {
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
+    const auto restore_offset = on_out_of_scope([]() { monster_evolution::set_day_offset(0); });
+    const auto factor = override_option("MONSTER_UPGRADE_FACTOR", "1.00");
+    const auto always = override_option("ALWAYS_EVOLVE", "true");
+
+    SECTION("a grown animal does not evolve at once") {
+        auto& mon = spawn_on_day_100(young);
+        monster_evolution::set_day_offset(365);
+        mon.set_upgrade_time(calendar_day());
+        mon.try_upgrade(false);
+        CHECK(mon.type->id == first_stage);
+        CHECK(mon.get_upgrade_time() > monster_evolution::today());
+    }
+
+    SECTION("an evolution into a growing type starts growth today") {
+        auto& mon = spawn_on_day_100(regressing);
+        monster_evolution::set_day_offset(365);
+        mon.set_upgrade_time(monster_evolution::today());
+        mon.try_upgrade(false);
+        CHECK(mon.type->id == young);
+        CHECK(mon.get_upgrade_time() == calendar_day() + 14);
+    }
+}
+
+/// A negative day asks for a new date. It must be counted from today, so that a mod can use
+/// it to postpone an upgrade, and not from the start of the cataclysm.
+TEST_CASE("a rerolled upgrade date starts today", "[monster][evolution]") {
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
+    const auto restore_offset = on_out_of_scope([]() { monster_evolution::set_day_offset(0); });
+    const auto factor = override_option("MONSTER_UPGRADE_FACTOR", "1.00");
+    const auto always = override_option("ALWAYS_EVOLVE", "true");
+
+    auto& mon = spawn_on_day_100(first_stage);
+    monster_evolution::set_day_offset(30);
+    mon.set_upgrade_time(-1);
+    CHECK(mon.get_upgrade_time() > monster_evolution::today());
+    mon.try_upgrade(false);
+    CHECK(mon.type->id == first_stage);
+
+    auto& animal = spawn_test_monster(young.str(), tripoint_bub_ms{72, 70, 0});
+    animal.set_upgrade_time(-1);
+    CHECK(animal.get_upgrade_time() == calendar_day() + 14);
 }
 
 /// Each section registers one Lua hook, then lets a monster that is due try to upgrade.
