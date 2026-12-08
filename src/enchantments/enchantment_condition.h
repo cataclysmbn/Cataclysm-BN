@@ -18,11 +18,11 @@ public:
         return false;
     }
     virtual auto check_item_character_condition(
-        const Character& /*guy*/, const item& /*it*/, const cond_params& /*params*/) const -> bool {
+        const Character& /*who*/, const item& /*it*/, const cond_params& /*params*/) const -> bool {
         return false;
     }
     virtual auto check_character_condition(
-        const Character& /*guy*/, const bool /*active*/, const cond_params& /*params*/) const
+        const Character& /*who*/, const bool /*active*/, const cond_params& /*params*/) const
         -> bool {
         return false;
     }
@@ -54,9 +54,9 @@ public:
     virtual auto check_item_condition(const item& it, const cond_params& params) const
         -> bool override;
     virtual auto check_item_character_condition(
-        const Character& guy, const item& it, const cond_params& params) const -> bool override;
+        const Character& who, const item& it, const cond_params& params) const -> bool override;
     virtual auto check_character_condition(
-        const Character& guy, const bool active, const cond_params& params) const -> bool override;
+        const Character& who, const bool active, const cond_params& params) const -> bool override;
     virtual auto check_generic_condition(const bool active, const cond_params& params) const
         -> bool override;
 };
@@ -81,8 +81,8 @@ public:
     static void reset();
 
     auto item_condition(const item& it) const -> bool;
-    auto item_character_condition(const Character& guy, const item& it) const -> bool;
-    auto character_condition(const Character& guy, const bool active) const -> bool;
+    auto item_character_condition(const Character& who, const item& it) const -> bool;
+    auto character_condition(const Character& who, const bool active) const -> bool;
     auto generic_condition(const bool active) const -> bool;
 
     // Generic Factory stuff
