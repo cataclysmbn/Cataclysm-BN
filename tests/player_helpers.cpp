@@ -148,10 +148,10 @@ auto spawn_npc(const tripoint_bub_ms& p, const std::string& npc_class) -> npc& {
     const character_id model_id = g->m.place_npc(p, test_npc, true);
     g->load_npcs();
 
-    npc* you = g->find_npc(model_id);
-    REQUIRE(you != nullptr);
-    CHECK(!you->in_vehicle);
-    return *you;
+    npc* npc_ = g->find_npc(model_id);
+    REQUIRE(npc_ != nullptr);
+    CHECK(!npc_->in_vehicle);
+    return *npc_;
 }
 
 void give_and_activate_bionic(player& p, const bionic_id& bioid) {

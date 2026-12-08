@@ -1005,8 +1005,8 @@ void player::store( JsonOut &json ) const
 
 
     if( const auto lt_ptr = last_target.lock() ) {
-        if( const npc *const you = dynamic_cast<const npc *>( lt_ptr.get() ) ) {
-            json.member( "last_target", you->getID() );
+        if( const npc *const npc_ = dynamic_cast<const npc *>( lt_ptr.get() ) ) {
+            json.member( "last_target", npc_->getID() );
             json.member( "last_target_type", +1 );
         } else if( const monster *const mon = dynamic_cast<const monster *>( lt_ptr.get() ) ) {
             // monsters don't have IDs, so get its index in the Creature_tracker instead

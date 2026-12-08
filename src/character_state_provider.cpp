@@ -41,9 +41,9 @@ std::optional<std::string> get_character_state_for_group(
 
     if( group_id == "activity" ) {
         if( ch.is_npc() ) {
-            const npc *you = dynamic_cast<const npc *>( &ch );
-            if( you && you->current_activity_id ) {
-                return you->current_activity_id.str();
+            const npc *npc_ = dynamic_cast<const npc *>( &ch );
+            if( npc_ && npc_->current_activity_id ) {
+                return npc_->current_activity_id.str();
             }
         } else if( ch.activity ) {
             return ch.activity->id().str();

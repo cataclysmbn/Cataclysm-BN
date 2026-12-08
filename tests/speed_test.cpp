@@ -75,13 +75,13 @@ TEST_CASE("NPC action scale modifies move gain", "[speed][npc]") {
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto npc_scale = override_option("NPC_ACTION_SCALE", "50");
 
-    auto you = standard_npc("action scale npc");
-    you.set_moves(0);
+    auto npc_ = standard_npc("action scale npc");
+    npc_.set_moves(0);
 
-    advance_turn(you);
+    advance_turn(npc_);
 
-    CHECK(you.get_speed() == 100);
-    CHECK(you.get_moves() == 50);
+    CHECK(npc_.get_speed() == 100);
+    CHECK(npc_.get_moves() == 50);
 }
 
 TEST_CASE("Activity progress scale modifies non-complex activity progress", "[speed][activity]") {
@@ -316,15 +316,15 @@ TEST_CASE("NPC activity catch-up uses activity progress scale", "[speed][activit
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
 
-    auto you = standard_npc("activity catch-up npc");
-    you.assign_activity(act_socialize, 1000);
+    auto npc_ = standard_npc("activity catch-up npc");
+    npc_.assign_activity(act_socialize, 1000);
 
-    REQUIRE(you.activity);
-    REQUIRE(you.activity->get_moves_left() == 1000);
+    REQUIRE(npc_.activity);
+    REQUIRE(npc_.activity->get_moves_left() == 1000);
 
-    you.advance_job_progress(10);
+    npc_.advance_job_progress(10);
 
-    CHECK(you.activity->get_moves_left() == 750);
+    CHECK(npc_.activity->get_moves_left() == 750);
 }
 
 TEST_CASE("NPC calendar wait catch-up uses elapsed turns", "[speed][activity][npc][wait]") {
@@ -332,15 +332,15 @@ TEST_CASE("NPC calendar wait catch-up uses elapsed turns", "[speed][activity][np
     const auto global_scale = override_option("TIME_ACTION_SCALE", "50");
     const auto activity_scale = override_option("ACTIVITY_PROGRESS_SCALE", "50");
 
-    auto you = standard_npc("calendar wait catch-up npc");
-    you.assign_activity(act_wait, to_moves<int>(10_seconds));
+    auto npc_ = standard_npc("calendar wait catch-up npc");
+    npc_.assign_activity(act_wait, to_moves<int>(10_seconds));
 
-    REQUIRE(you.activity);
-    REQUIRE(you.activity->get_moves_left() == to_moves<int>(10_seconds));
+    REQUIRE(npc_.activity);
+    REQUIRE(npc_.activity->get_moves_left() == to_moves<int>(10_seconds));
 
-    you.advance_job_progress(10);
+    npc_.advance_job_progress(10);
 
-    CHECK(you.activity->get_moves_left() == 0);
+    CHECK(npc_.activity->get_moves_left() == 0);
 }
 
 static void pain_penalty_test(player& you, int pain, int speed_exp) {

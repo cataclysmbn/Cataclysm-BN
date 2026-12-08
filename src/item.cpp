@@ -5152,9 +5152,9 @@ void item::handle_pickup_ownership( Character &c )
             if( !witnesses.empty() ) {
                 set_old_owner( get_owner() );
                 // Make sure there is only one witness
-                for( npc &person : g->all_npcs() ) {
-                    if( person.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                        person.set_attitude( NPCATT_NULL );
+                for( npc &npc_ : g->all_npcs() ) {
+                    if( npc_.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                        npc_.set_attitude( NPCATT_NULL );
                     }
                 }
                 random_entry( witnesses )->set_attitude( NPCATT_RECOVER_GOODS );

@@ -178,10 +178,10 @@ void player_activity::init_all_moves( Character &who )
 std::vector<weak_ptr_fast<npc>> &player_activity::assistants()
 {
     if( !assistants_ids_.empty() && assistants_.empty() ) {
-        for( weak_ptr_fast<npc> you : * ( g->all_npcs().items ) ) {
-            if( auto npc_ptr = you.lock() ) {
+        for( weak_ptr_fast<npc> npc_ : * ( g->all_npcs().items ) ) {
+            if( auto npc_ptr = npc_.lock() ) {
                 if( assistants_ids_.contains( npc_ptr->getID().get_value() ) ) {
-                    assistants_.push_back( you );
+                    assistants_.push_back( npc_ );
                 }
             }
         }
@@ -196,16 +196,16 @@ std::vector<weak_ptr_fast<npc>> player_activity::get_assistants( const Character
         return {};
     }
     int n = 0;
-    return g->get_npcs_pointers_if( [&]( const npc & you ) {
+    return g->get_npcs_pointers_if( [&]( const npc & npc_ ) {
         if( n >= max ) {
             return false;
         }
         // NPCs can help craft if awake, taking orders, within pickup range and have clear path
-        bool ok = you.is_npc() && &you != &who && !you.in_sleep_state() && you.is_obeying( who ) &&
-                  you.activity->id() != ACT_ASSIST &&
-                  rl_dist( you.bub_pos(), who.bub_pos() ) < PICKUP_RANGE &&
-                  get_map().clear_path( who.bub_pos(), you.bub_pos(), PICKUP_RANGE, 1, 100 ) &&
-                  !you.is_hallucination();
+        bool ok = npc_.is_npc() && &npc_ != &who && !npc_.in_sleep_state() && npc_.is_obeying( who ) &&
+                  npc_.activity->id() != ACT_ASSIST &&
+                  rl_dist( npc_.bub_pos(), who.bub_pos() ) < PICKUP_RANGE &&
+                  get_map().clear_path( who.bub_pos(), npc_.bub_pos(), PICKUP_RANGE, 1, 100 ) &&
+                  !npc_.is_hallucination();
         if( ok ) {
             n++;
         }
@@ -222,8 +222,8 @@ void player_activity::get_assistants( const Character &who )
     }
 
     assistants_ = get_assistants( who, max );
-    for( weak_ptr_fast<npc> you : assistants_ ) {
-        if( auto npc_ptr = you.lock() ) {
+    for( weak_ptr_fast<npc> npc_ : assistants_ ) {
+        if( auto npc_ptr = npc_.lock() ) {
             npc_ptr->assign_activity( std::make_unique<player_activity>
                                       ( std::make_unique<assist_activity_actor>() ) );
             assistants_ids_.insert( npc_ptr->getID().get_value() );

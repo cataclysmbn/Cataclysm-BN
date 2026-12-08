@@ -1544,22 +1544,22 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
             } else {
                 const recipe *rec = current[line];
                 const int bs = ( batch ) ? line + 1 : 1;
-                std::vector<npc *> nearby = g->get_npcs_if( [&]( const npc & you ) {
-                    return !you.in_sleep_state()
-                           && you.is_obeying( crafter )
-                           && ( !you.activity || you.activity->is_null() )
-                           && rl_dist( you.bub_pos(), crafter.bub_pos() ) <= PICKUP_RANGE
-                           && get_map().clear_path( crafter.bub_pos(), you.bub_pos(), PICKUP_RANGE, 1, 100 );
+                std::vector<npc *> nearby = g->get_npcs_if( [&]( const npc & npc_ ) {
+                    return !npc_.in_sleep_state()
+                           && npc_.is_obeying( crafter )
+                           && ( !npc_.activity || npc_.activity->is_null() )
+                           && rl_dist( npc_.bub_pos(), crafter.bub_pos() ) <= PICKUP_RANGE
+                           && get_map().clear_path( crafter.bub_pos(), npc_.bub_pos(), PICKUP_RANGE, 1, 100 );
                 } );
                 std::vector<npc *> candidates;
                 bool any_knows = false;
-                for( npc *you : nearby ) {
-                    if( !you->knows_recipe( rec ) ) {
+                for( npc *npc_ : nearby ) {
+                    if( !npc_->knows_recipe( rec ) ) {
                         continue;
                     }
                     any_knows = true;
-                    if( you->can_make( rec, bs ) ) {
-                        candidates.push_back( you );
+                    if( npc_->can_make( rec, bs ) ) {
+                        candidates.push_back( npc_ );
                     }
                 }
                 if( candidates.empty() ) {

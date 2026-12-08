@@ -1509,11 +1509,11 @@ static void set_activity_failure_message( player &p, const std::string &msg,
     if( msg.empty() ) {
         return;
     }
-    if( npc *you = p.as_npc() ) {
-        you->set_suppress_activity_complete_message( true );
-        const std::string existing = you->peek_activity_failure_message();
+    if( npc *npc_ = p.as_npc() ) {
+        npc_->set_suppress_activity_complete_message( true );
+        const std::string existing = npc_->peek_activity_failure_message();
         if( existing.empty() ) {
-            you->set_activity_failure_message( msg );
+            npc_->set_activity_failure_message( msg );
         }
     }
     if( notice_sent && !*notice_sent && p.is_avatar() && !msg.empty() ) {
@@ -1548,19 +1548,19 @@ static activity_reason_info can_do_activity_there( const activity_id &act, playe
                                           failure_notice_sent );
             return activity_reason_info::fail( do_activity_reason::NO_ZONE );
         }
-        for( const npc &you : g->all_npcs() ) {
-            if( &you == &p ) {
+        for( const npc &npc_ : g->all_npcs() ) {
+            if( &npc_ == &p ) {
                 continue;
             }
             // If the NPC has an activity - make sure they're not duplicating work.
             tripoint_bub_ms work_spot;
-            if( you.has_player_activity() && you.activity->placement != tripoint_abs_ms::min() ) {
-                work_spot = abs_to_bub( you.activity->placement );
+            if( npc_.has_player_activity() && npc_.activity->placement != tripoint_abs_ms::min() ) {
+                work_spot = abs_to_bub( npc_.activity->placement );
             }
             // If their position or intended position or player position/intended position
             // then discount, don't need to move each other out of the way.
             if( abs_to_bub( g->u.activity->placement ) == src_loc ||
-                work_spot == src_loc || you.bub_pos() == src_loc || ( p.is_npc() &&
+                work_spot == src_loc || npc_.bub_pos() == src_loc || ( p.is_npc() &&
                         g->u.bub_pos() == src_loc ) ) {
                 set_activity_failure_message( p,
                                               _( "Vehicle work blocked: someone is already working here." ),
@@ -1570,8 +1570,8 @@ static activity_reason_info can_do_activity_there( const activity_id &act, playe
             if( work_spot != tripoint_bub_ms::zero() ) {
                 vehicle *other_veh = veh_pointer_or_null( here.veh_at( work_spot ) );
                 // working on same vehicle - store the index to check later.
-                if( other_veh && other_veh == veh && you.activity_vehicle_part_index != -1 ) {
-                    already_working_indexes.push_back( you.activity_vehicle_part_index );
+                if( other_veh && other_veh == veh && npc_.activity_vehicle_part_index != -1 ) {
+                    already_working_indexes.push_back( npc_.activity_vehicle_part_index );
                 }
             }
             if( g->u.activity_vehicle_part_index != -1 ) {
@@ -2694,8 +2694,8 @@ void activity_on_turn_move_loot( player_activity &act, player &p )
     // If we got here without restarting the activity, it means we're done
     add_msg( m_info, _( "%s sorted out every item possible." ), p.disp_name( false, true ) );
     if( p.is_npc() ) {
-        npc *you = dynamic_cast<npc *>( &p );
-        you->revert_after_activity();
+        npc *npc_ = dynamic_cast<npc *>( &p );
+        npc_->revert_after_activity();
     }
     p.activity->set_to_null();
 }
@@ -2778,9 +2778,9 @@ static bool chop_tree_activity( player &p, const tripoint_bub_ms &src_loc )
 static void check_npc_revert( player &p )
 {
     if( p.is_npc() ) {
-        npc *you = dynamic_cast<npc *>( &p );
-        if( you ) {
-            you->revert_after_activity();
+        npc *npc_ = dynamic_cast<npc *>( &p );
+        if( npc_ ) {
+            npc_->revert_after_activity();
         }
     }
 }
@@ -2906,9 +2906,9 @@ static std::unordered_set<tripoint_abs_ms> generic_multi_activity_locations( pla
                 return mgr.has( zone_type_CONSTRUCTION_IGNORE, point );
             } );
             if( before_filter_count > 0 && src_set.empty() ) {
-                if( npc *you = p.as_npc() ) {
-                    you->set_suppress_activity_complete_message( true );
-                    you->set_activity_failure_message(
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
+                    npc_->set_activity_failure_message(
                         _( "Construction tasks skipped: all targets are inside a Construction: Ignore zone.  Remove that zone or move the blueprint." ) );
                 }
                 p.add_msg_player_or_npc( m_info,
@@ -2965,9 +2965,9 @@ static std::unordered_set<tripoint_abs_ms> generic_multi_activity_locations( pla
                                       _( "No nearby farm plots are available for this order.  Add a Farm Plot zone to give the order." ) );
     }
     if( act_id == ACT_MULTIPLE_CONSTRUCTION && src_set.empty() ) {
-        if( npc *you = p.as_npc() ) {
-            you->set_suppress_activity_complete_message( true );
-            you->set_activity_failure_message(
+        if( npc *npc_ = p.as_npc() ) {
+            npc_->set_suppress_activity_complete_message( true );
+            npc_->set_activity_failure_message(
                 _( "No construction sites are available.  Add a Construction: Blueprint zone or start a construction to give the order." ) );
         }
         p.add_msg_player_or_npc( m_info,
@@ -3053,8 +3053,8 @@ static requirement_check_result generic_multi_activity_check_requirement( player
         reason == do_activity_reason::UNKNOWN_ACTIVITY ) {
         // we can discount this tile, the work can't be done.
         if( reason == do_activity_reason::DONT_HAVE_SKILL ) {
-            if( npc *you = p.as_npc() ) {
-                if( !you->peek_activity_failure_message().empty() ) {
+            if( npc *npc_ = p.as_npc() ) {
+                if( !npc_->peek_activity_failure_message().empty() ) {
                     return SKIP_LOCATION;
                 }
             }
@@ -3256,8 +3256,8 @@ static requirement_check_result generic_multi_activity_check_requirement( player
                                                      farm_plot_name( zone ) )
                                              : _( "The required items are not available to complete this task." );
             if( needs_construction || needs_farming ) {
-                if( npc *you = p.as_npc() ) {
-                    you->set_suppress_activity_complete_message( true );
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
                 }
                 auto combined = missing_text;
                 if( !missing_list.empty() ) {
@@ -3269,8 +3269,8 @@ static requirement_check_result generic_multi_activity_check_requirement( player
                     record_farm_failure( combined );
                 }
             } else if( is_vehicle_activity ) {
-                if( npc *you = p.as_npc() ) {
-                    you->set_suppress_activity_complete_message( true );
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
                     const std::string missing_list = what_we_need->list_missing();
                     std::string combined =
                         _( "Vehicle work skipped: required components or tools are missing nearby." );
@@ -3607,14 +3607,14 @@ bool generic_multi_activity_handler( player_activity &act, player &p, bool check
         // if we got here, we need to revert otherwise NPC will be stuck in AI Limbo and have a head explosion.
         if( p.backlog.empty() || src_set.empty() ) {
             if( is_multi_construction && !construction_progress ) {
-                if( npc *you = p.as_npc() ) {
-                    you->set_suppress_activity_complete_message( true );
-                    const std::string existing = you->peek_activity_failure_message();
+                if( npc *npc_ = p.as_npc() ) {
+                    npc_->set_suppress_activity_complete_message( true );
+                    const std::string existing = npc_->peek_activity_failure_message();
                     if( existing.empty() ) {
-                        you->set_activity_failure_message(
+                        npc_->set_activity_failure_message(
                             _( "Construction task ended with no progress.  Check zones and required components." ) );
                     } else {
-                        you->set_activity_failure_message( existing );
+                        npc_->set_activity_failure_message( existing );
                     }
                 }
             }
@@ -3624,14 +3624,14 @@ bool generic_multi_activity_handler( player_activity &act, player &p, bool check
                 p.assign_activity( ACT_TIDY_UP );
             }
         } else if( is_multi_construction && !construction_progress ) {
-            if( npc *you = p.as_npc() ) {
-                you->set_suppress_activity_complete_message( true );
-                const std::string existing = you->peek_activity_failure_message();
+            if( npc *npc_ = p.as_npc() ) {
+                npc_->set_suppress_activity_complete_message( true );
+                const std::string existing = npc_->peek_activity_failure_message();
                 if( existing.empty() ) {
-                    you->set_activity_failure_message(
+                    npc_->set_activity_failure_message(
                         _( "Construction task ended with no progress.  Check zones and required components." ) );
                 } else {
-                    you->set_activity_failure_message( existing );
+                    npc_->set_activity_failure_message( existing );
                 }
             }
         }

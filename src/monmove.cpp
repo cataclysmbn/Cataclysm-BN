@@ -2435,13 +2435,13 @@ bool monster::attack_at( const tripoint_bub_ms &p )
         return false;
     }
 
-    npc *const you = g->critter_at<npc>( p );
-    if( you && type->melee_dice > 0 ) {
+    npc *const npc_ = g->critter_at<npc>( p );
+    if( npc_ && type->melee_dice > 0 ) {
         // For now we're always attacking NPCs that are getting into our
         // way. This is consistent with how it worked previously, but
         // later on not hitting allied NPCs would be cool.
-        you->on_attacked( *this ); // allow NPC hallucination to be one shot by monsters
-        melee_attack( *you );
+        npc_->on_attacked( *this ); // allow NPC hallucination to be one shot by monsters
+        melee_attack( *npc_ );
         return true;
     }
 

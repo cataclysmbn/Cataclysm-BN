@@ -651,7 +651,7 @@ void faction_manager::display() const
 
     std::vector<npc *> followers;
     std::vector<const faction *> valfac; // Factions that we know of.
-    npc *you = nullptr;
+    npc *npc_ = nullptr;
     const faction *cur_fac = nullptr;
     bool interactable = false;
     bool radio_interactable = false;
@@ -698,8 +698,8 @@ void faction_manager::display() const
                         trim_and_print( w_missions, point( 1, y ), 28, selection == i ? hilite( col ) : col,
                                         followers[i]->disp_name() );
                     }
-                    if( you ) {
-                        int retval = you->faction_display( w_missions, 31 );
+                    if( npc_ ) {
+                        int retval = npc_->faction_display( w_missions, 31 );
                         if( retval == 2 ) {
                             radio_interactable = true;
                         } else if( retval == 1 ) {
@@ -834,7 +834,7 @@ void faction_manager::display() const
                 valfac.push_back( &elem.second );
             }
         }
-        you = nullptr;
+        npc_ = nullptr;
         cur_fac = nullptr;
         interactable = false;
         snippet = nullptr;
@@ -847,7 +847,7 @@ void faction_manager::display() const
         active_vec_size = 0;
         if( tab == tab_mode::TAB_FOLLOWERS ) {
             if( selection < followers.size() ) {
-                you = followers[selection];
+                npc_ = followers[selection];
             }
             active_vec_size = followers.size();
         } else if( tab == tab_mode::TAB_OTHERFACTIONS ) {
@@ -893,19 +893,19 @@ void faction_manager::display() const
             } else {
                 selection--;
             }
-        } else if( action == "CONFIRM" && you ) {
-            if( you->has_companion_mission() ) {
-                you->reset_companion_mission();
-                popup( _( "%s returns from their mission" ), you->disp_name() );
+        } else if( action == "CONFIRM" && npc_ ) {
+            if( npc_->has_companion_mission() ) {
+                npc_->reset_companion_mission();
+                popup( _( "%s returns from their mission" ), npc_->disp_name() );
             } else {
-                if( tab == tab_mode::TAB_FOLLOWERS && you && ( interactable || radio_interactable ) ) {
-                    you->talk_to_u( radio_interactable );
+                if( tab == tab_mode::TAB_FOLLOWERS && npc_ && ( interactable || radio_interactable ) ) {
+                    npc_->talk_to_u( radio_interactable );
                 }
             }
         } else if( action == "QUIT" ) {
             break;
-        } else if( action == "SWAPTONPC" && you && interactable ) {
-            get_avatar().control_npc( *you );
+        } else if( action == "SWAPTONPC" && npc_ && interactable ) {
+            get_avatar().control_npc( *npc_ );
         }
     }
 }
