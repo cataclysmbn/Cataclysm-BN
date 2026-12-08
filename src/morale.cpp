@@ -9,7 +9,7 @@
 #include <utility>
 
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "character.h"
@@ -17,7 +17,7 @@
 #include "cursesdef.h"
 #include "debug.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "game.h"
 #include "input.h"
@@ -27,8 +27,8 @@
 #include "morale_types.h"
 #include "options.h"
 #include "output.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "ui_manager.h"
 

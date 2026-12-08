@@ -1,6 +1,4 @@
----
-title: Recipes
----
+# Recipes
 
 > [!NOTE]
 >
@@ -9,6 +7,9 @@ title: Recipes
 ### Recipes
 
 Recipes represent both craft and uncraft (disassembly) recipes.
+
+See [Nested Recipe Categories](nested_categories.md) for creating hierarchical
+crafting menu groupings.
 
 ```json
 "type": "recipe",            // Recipe type. Possible values: 'recipe' (craft recipe) and 'uncraft' (uncraft recipe).

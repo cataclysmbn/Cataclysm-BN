@@ -8,19 +8,20 @@
     "name": { "str": "84x246mm HE rocket" },
     "symbol": "=",
     "color": "dark_gray",
-    "description": "A 84x246mm High Explosive anti-personnel round for the Carl Gustav M3 recoilless rifle.  Designed to be highly effective against personnel.",
+    "description": "An 84x246mm High Explosive anti-personnel round for the Carl Gustav M3 recoilless rifle.  Designed to be highly effective against personnel.",
     "material": [ "steel", "powder" ],
     "volume": "1250 ml",
     "weight": "3200 g",
     "ammo_type": "84x246mm",
-    "damage": { "damage_type": "bullet", "amount": 175, "armor_penetration": 10 },
+    "damage": { "damage_type": "bullet", "amount": 50, "armor_penetration": 10 },
     "range": 120,
     "dispersion": 60,
     "recoil": 45,
     "count": 4,
     "stack_size": 1,
     "loudness": 90,
-    "effects": [ "COOKOFF", "EXPLOSIVE_BIG_PLUS_FRAG", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]
+    "speed": 250,
+    "effects": [ "COOKOFF", "AMMO_84x246_HE", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]
   },
   {
     "type": "AMMO",
@@ -29,15 +30,15 @@
     "price": "700 USD",
     "price_postapoc": "120 USD",
     "name": { "str": "84x246mm HEDP rocket" },
-    "description": "A 84x246mm High Explosive Dual Purpose anti-materiel round for the Carl Gustav M3 recoilless rifle.  Designed to be highly effective against vehicles and structures.",
+    "description": "An 84x246mm High Explosive Dual Purpose anti-materiel round for the Carl Gustav M3 recoilless rifle.  Designed to be highly effective against vehicles and structures.",
     "volume": "1500 ml",
     "weight": "3300 g",
     "//": "Same damage but more effective armor negation due to being dedicated anti-tank ammo",
-    "damage": { "damage_type": "bullet", "amount": 175, "armor_multiplier": 0.1 },
+    "damage": { "damage_type": "bullet", "amount": 700, "armor_multiplier": 0.1 },
     "range": 100,
     "dispersion": 75,
     "recoil": 60,
-    "effects": [ "COOKOFF", "EXPLOSIVE_HUGE", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]
+    "effects": [ "COOKOFF", "AMMO_84x246_HEDP", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]
   },
   {
     "type": "AMMO",
@@ -46,12 +47,12 @@
     "price": "450 USD",
     "price_postapoc": "120 USD",
     "name": { "str": "84x246mm smoke rocket" },
-    "description": "A 84x246mm smoke marker round for the Carl Gustav M3 recoilless rifle.  Commonly used for signaling, target designation, and for screening troop movements.",
+    "description": "An 84x246mm smoke marker round for the Carl Gustav M3 recoilless rifle.  Commonly used for signaling, target designation, and for screening troop movements.",
     "volume": "1500 ml",
     "weight": "3100 g",
     "range": 140,
     "dispersion": 30,
     "extend": { "effects": [ "SMOKE_BIG", "NO_PENETRATE_OBSTACLES" ] },
-    "delete": { "effects": [ "EXPLOSIVE_BIG_PLUS_FRAG" ] }
+    "delete": { "effects": [ "AMMO_84x246_HE" ] }
   }
 ]

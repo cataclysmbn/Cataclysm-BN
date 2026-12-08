@@ -129,7 +129,6 @@
         "                                                ",
         "                                                "
       ],
-      "terrain": { "=": "t_flat_roof" },
       "palettes": [ "roof_palette" ],
       "place_items": [
         { "item": "roof_trash", "x": [ 3, 23 ], "y": [ 1, 6 ], "chance": 20, "repeat": [ 1, 3 ] },

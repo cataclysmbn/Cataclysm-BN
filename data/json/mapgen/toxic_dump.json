@@ -59,9 +59,8 @@
   {
     "type": "mapgen",
     "method": "json",
-    "om_terrain": [ "toxic_dump_roof" ],
+    "om_terrain": "toxic_dump_roof",
     "object": {
-      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "                        ",

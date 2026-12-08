@@ -1013,8 +1013,8 @@
         "                        ",
         "                        ",
         "                        ",
-        "                   K    ",
-        "                   K    ",
+        "                        ",
+        "                        ",
         "                        ",
         "                        ",
         "                        ",
@@ -1023,8 +1023,7 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "K": "t_open_air_rooved" }
+      "palettes": [ "roof_palette" ]
     }
   },
   {

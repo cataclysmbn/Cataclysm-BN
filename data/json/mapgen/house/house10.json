@@ -32,8 +32,8 @@
         "........................",
         "........................"
       ],
-      "palettes": [ "standard_domestic_palette" ],
-      "terrain": { "#": "t_adobe_brick_wall", "%": [ "t_region_shrub", "t_region_shrub_fruit", "t_region_shrub_decorative" ] },
+      "palettes": [ "standard_domestic_palette", "standard_domestic_landscaping_palette" ],
+      "terrain": { "#": "t_adobe_brick_wall" },
       "place_loot": [
         { "group": "guns_pistol_common", "x": [ 20, 20 ], "y": [ 8, 8 ], "chance": 4, "ammo": 90, "magazine": 100 },
         { "group": "guns_pistol_common", "x": [ 18, 18 ], "y": [ 20, 20 ], "chance": 3, "ammo": 90, "magazine": 100 }
@@ -111,10 +111,10 @@
       ],
       "palettes": [ "basement_empty" ],
       "nested": {
-        "1": { "chunks": [ [ "null", 60 ], [ "8x8_gym_S", 20 ], [ "room_8x8_hobby_S", 20 ], [ "room_8x8_junk_S", 40 ] ] },
+        "1": { "chunks": [ [ "null", 40 ], [ "8x8_gym_S", 20 ], [ "room_8x8_hobby_S", 20 ], [ "room_8x8_junk_S", 40 ] ] },
         "2": {
           "chunks": [
-            [ "null", 60 ],
+            [ "null", 30 ],
             [ "room_10x10_woodworker_S", 20 ],
             [ "room_10x10_guns_S", 10 ],
             [ "room_10x10_junk_S", 30 ],

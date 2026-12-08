@@ -1,6 +1,4 @@
----
-title: Construction Info
----
+# Construction Info
 
 > [!NOTE]
 >

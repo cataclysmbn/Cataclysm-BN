@@ -10,11 +10,11 @@
 #include "color.h"
 #include "debug.h"
 #include "input.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "npc.h"
 #include "output.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
@@ -92,9 +92,9 @@ void game::list_missions()
             const nc_color col = u.get_active_mission() == miss ? c_light_green : c_white;
             std::string for_npc;
             if( miss->get_npc_id().is_valid() ) {
-                npc *guy = g->find_npc( miss->get_npc_id() );
-                if( guy ) {
-                    for_npc = string_format( _( " for %s" ), guy->disp_name() );
+                npc *npc_ = g->find_npc( miss->get_npc_id() );
+                if( npc_ ) {
+                    for_npc = string_format( _( " for %s" ), npc_->disp_name() );
                 }
             }
 
@@ -140,7 +140,7 @@ void game::list_missions()
                 }
             }
             if( miss->has_target() ) {
-                const tripoint_abs_omt pos = u.global_omt_location();
+                const tripoint_abs_omt pos = u.abs_omt_pos();
                 // TODO: target does not contain a z-component, targets are assumed to be on z=0
                 mvwprintz( w_missions, point( 31, ++y ), c_white, _( "Target: %s   You: %s" ),
                            miss->get_target().to_string(), pos.to_string() );
