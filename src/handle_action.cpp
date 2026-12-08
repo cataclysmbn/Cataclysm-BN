@@ -212,14 +212,14 @@ auto grab_creature( avatar &you, Creature &target ) -> void
         return;
     }
 
-    if( npc *const guy = target.as_npc(); guy != nullptr && !confirm_grab_npc( *guy ) ) {
+    if( npc *const person = target.as_npc(); person != nullptr && !confirm_grab_npc( *person ) ) {
         return;
     }
 
     if( monster *const mon = target.as_monster() ) {
         mon->on_hit( &you, body_part_torso.id(), nullptr, false );
-    } else if( npc *const guy = target.as_npc(); guy != nullptr && !guy->is_enemy() ) {
-        guy->make_angry();
+    } else if( npc *const person = target.as_npc(); person != nullptr && !person->is_enemy() ) {
+        person->make_angry();
     }
 
     const auto grab_strength = std::clamp( you.get_str() / 2, 1, 15 );

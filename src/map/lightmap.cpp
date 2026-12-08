@@ -1312,7 +1312,7 @@ void map::generate_lightmap(const int zlev) {
     build_sunlight_cache(zlev);
 
     apply_character_light(get_player_character());
-    for (npc& guy : g->all_npcs()) { apply_character_light(guy); }
+    for (npc& you : g->all_npcs()) { apply_character_light(you); }
     for (monster& critter : g->all_monsters()) {
         if (critter.is_hallucination()) { continue; }
         const auto& mp = critter.bub_pos();

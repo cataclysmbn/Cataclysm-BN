@@ -1152,9 +1152,9 @@ void pickup_activity_actor::do_turn( player_activity &act, Character &who )
     // Check thievey witness
     npc *witness = nullptr;
     if( !act.str_values.empty() && act.str_values[0] == has_thievery_witness ) {
-        for( npc &guy : g->all_npcs() ) {
-            if( guy.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                witness = &guy;
+        for( npc &you : g->all_npcs() ) {
+            if( you.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                witness = &you;
                 break;
             }
         }

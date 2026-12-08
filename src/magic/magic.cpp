@@ -519,22 +519,22 @@ auto spell::spell_class() const -> trait_id { return type->spell_class; }
 
 auto spell::skill() const -> skill_id { return type->skill; }
 
-auto spell::get_stats_deltas(const Character& guy) const -> int {
+auto spell::get_stats_deltas(const Character& you) const -> int {
     int total = 0;
-    if (type->scale_str) { total += guy.get_str() - 8; }
-    if (type->scale_dex) { total += guy.get_dex() - 8; }
-    if (type->scale_per) { total += guy.get_per() - 8; }
-    if (type->scale_int) { total += guy.get_int() - 8; }
+    if (type->scale_str) { total += you.get_str() - 8; }
+    if (type->scale_dex) { total += you.get_dex() - 8; }
+    if (type->scale_per) { total += you.get_per() - 8; }
+    if (type->scale_int) { total += you.get_int() - 8; }
     return total;
 }
 
-auto spell::get_stat_mult(bool decrease, const Character& guy) const -> double {
+auto spell::get_stat_mult(bool decrease, const Character& you) const -> double {
     double percent = get_option<int>("MAGIC_STAT_SCALING_PERCENT") / 100.0;
     if (decrease) {
-        return std::max((1.0 - (percent * get_stats_deltas(guy))),
+        return std::max((1.0 - (percent * get_stats_deltas(you))),
                         0.1); // Max is necessary to avoid negatives / 0
     }
-    return (1.0 + (percent * get_stats_deltas(guy))); // No else block needed because return early
+    return (1.0 + (percent * get_stats_deltas(you))); // No else block needed because return early
     // above
 }
 
@@ -564,29 +564,29 @@ auto spell::damage() const -> int {
     }
 }
 
-auto spell::damage_as_character(const Character& guy) const -> int {
+auto spell::damage_as_character(const Character& you) const -> int {
     // Open-ended for the purposes of further expansion
     double total_damage = damage();
-    if (has_flag(spell_flag::PHYSICAL) && guy.has_trait(trait_BRAWLER)) {
+    if (has_flag(spell_flag::PHYSICAL) && you.has_trait(trait_BRAWLER)) {
         total_damage *= 1.2; // Brawlers get a damage boost for Physical Techniques
     }
 
     total_damage *= get_stat_mult(
         false,
-        guy); // This should safely result in 1x mult if no stats are set to scale
+        you); // This should safely result in 1x mult if no stats are set to scale
 
     return std::round(total_damage);
 }
 
-auto spell::damage_string(const Character& guy) const -> std::string {
+auto spell::damage_string(const Character& you) const -> std::string {
     if (has_flag(spell_flag::RANDOM_DAMAGE)) {
         return string_format("%d-%d", min_leveled_damage(), type->max_damage);
     } else {
-        const int dmg = damage_as_character(guy);
+        const int dmg = damage_as_character(you);
         if (dmg >= 0) {
             // Legacy code, to be likely removed or reworked later.
             if (has_flag(spell_flag::ADD_MELEE_DAM)) {
-                item& weapon = guy.used_weapon();
+                item& weapon = you.used_weapon();
                 if (!weapon.is_null()) {
                     // Replicate what it displayed previously
                     return string_format(
@@ -719,15 +719,15 @@ void spell::set_level(int nlevel) {
 
 auto spell::is_max_level() const -> bool { return get_level() >= type->max_level; }
 
-auto spell::can_learn(const Character& guy) const -> bool {
+auto spell::can_learn(const Character& you) const -> bool {
     if (type->spell_class == trait_NONE) { return true; }
-    return guy.has_trait(type->spell_class);
+    return you.has_trait(type->spell_class);
 }
 
-auto spell::energy_cost(const Character& guy) const -> int {
+auto spell::energy_cost(const Character& you) const -> int {
     int cost = 0;
     if (has_flag(spell_flag::MOD_MELEE_STAM)) {
-        item& weapon = guy.used_weapon();
+        item& weapon = you.used_weapon();
         if (!weapon.is_null()) { cost += weapon.stamina_cost(); }
     }
     // Shortcut to avoid checking the flag twice
@@ -750,7 +750,7 @@ auto spell::energy_cost(const Character& guy) const -> int {
     if (!has_flag(spell_flag::NO_HANDS)) {
         // the first 10 points of combined encumbrance is ignored, but quickly adds up
         const int hands_encumb =
-            std::max(0, guy.encumb(body_part_hand_l) + guy.encumb(body_part_hand_r) - 10);
+            std::max(0, you.encumb(body_part_hand_l) + you.encumb(body_part_hand_r) - 10);
         switch (type->energy_source) {
             default:
                 cost += 10 * hands_encumb;
@@ -764,7 +764,7 @@ auto spell::energy_cost(const Character& guy) const -> int {
         }
     }
 
-    cost *= get_stat_mult(true, guy);
+    cost *= get_stat_mult(true, you);
 
     return cost;
 }
@@ -773,28 +773,28 @@ auto spell::has_flag(const spell_flag& flag) const -> bool { return type->spell_
 
 auto spell::is_spell_class(const trait_id& mid) const -> bool { return mid == type->spell_class; }
 
-auto spell::can_cast(Character& guy) const -> bool {
+auto spell::can_cast(Character& you) const -> bool {
     if (!type->spell_components.is_empty()
         && !type->spell_components->can_make_with_inventory(
-            guy.crafting_inventory(guy.bub_pos(), 0), return_true<item>)) {
+            you.crafting_inventory(you.bub_pos(), 0), return_true<item>)) {
         return false;
     }
 
     switch (type->energy_source) {
         case mana_energy:
-            return guy.magic->available_mana() >= energy_cost(guy);
+            return you.magic->available_mana() >= energy_cost(you);
         case stamina_energy:
-            return guy.get_stamina() >= energy_cost(guy);
+            return you.get_stamina() >= energy_cost(you);
         case hp_energy: {
-            for (const std::pair<const bodypart_str_id, bodypart>& elem : guy.get_body()) {
-                if (energy_cost(guy) < elem.second.get_hp_cur()) { return true; }
+            for (const std::pair<const bodypart_str_id, bodypart>& elem : you.get_body()) {
+                if (energy_cost(you) < elem.second.get_hp_cur()) { return true; }
             }
             return false;
         }
         case bionic_energy:
-            return guy.get_power_level() >= units::from_kilojoule(energy_cost(guy));
+            return you.get_power_level() >= units::from_kilojoule(energy_cost(you));
         case fatigue_energy:
-            return guy.get_fatigue() < fatigue_levels::exhausted;
+            return you.get_fatigue() < fatigue_levels::exhausted;
         case none_energy:
         default:
             return true;
@@ -845,12 +845,12 @@ auto spell::terrain_damage(const int base_damage) const -> int {
     }
 }
 
-auto spell::casting_time(const Character& guy) const -> int {
+auto spell::casting_time(const Character& you) const -> int {
     // casting time in moves
     int casting_time = 0;
     if (has_flag(spell_flag::MOD_MELEE_MOVES)) {
-        item& weapon = guy.used_weapon();
-        if (!weapon.is_null()) { casting_time += guy.attack_cost(weapon); }
+        item& weapon = you.used_weapon();
+        if (!weapon.is_null()) { casting_time += you.attack_cost(weapon); }
     }
     // Shortcut to avoid checking the flag twice
     if (type->base_casting_time < 0 && casting_time > 0) {
@@ -872,22 +872,22 @@ auto spell::casting_time(const Character& guy) const -> int {
     if (!has_flag(spell_flag::NO_LEGS)) {
         // The first base leg encumbrance combined points of encumbrance are ignored
         const int legs_encumb = std::
-            max(0, guy.encumb(body_part_leg_l) + guy.encumb(body_part_leg_r)
+            max(0, you.encumb(body_part_leg_l) + you.encumb(body_part_leg_r)
                        - type->leg_encumbrance_threshold);
         casting_time += legs_encumb * 3;
     }
     if (has_flag(spell_flag::SOMATIC)) {
         // the first base arm encumbrance combined points of encumbrance are ignored.
         const int arms_encumb = std::
-            max(0, guy.encumb(body_part_arm_l) + guy.encumb(body_part_arm_r)
+            max(0, you.encumb(body_part_arm_l) + you.encumb(body_part_arm_r)
                        - type->arm_encumbrance_threshold);
         casting_time += arms_encumb * 2;
     }
-    if (guy.is_armed() && !has_flag(spell_flag::NO_HANDS) && !has_flag(spell_flag::PHYSICAL)
-        && !guy.primary_weapon().has_flag(flag_MAGIC_FOCUS)) {
+    if (you.is_armed() && !has_flag(spell_flag::NO_HANDS) && !has_flag(spell_flag::PHYSICAL)
+        && !you.primary_weapon().has_flag(flag_MAGIC_FOCUS)) {
         casting_time = std::round(casting_time * 1.5);
     }
-    casting_time *= get_stat_mult(true, guy);
+    casting_time *= get_stat_mult(true, you);
     return casting_time;
 }
 
@@ -902,19 +902,19 @@ auto spell::message() const -> std::string {
     return type->message.translated();
 }
 
-auto spell::spell_fail(const Character& guy) const -> float {
+auto spell::spell_fail(const Character& you) const -> float {
     if (has_flag(spell_flag::NO_FAIL)) { return 0.0f; }
 
     // note: This has the potential to get very dumb if you set a spell to scale off all stats. You
     // have been warned
     int stats_vals = 0;
-    if (type->scale_str) { stats_vals += guy.get_str(); }
-    if (type->scale_dex) { stats_vals += guy.get_dex(); }
-    if (type->scale_per) { stats_vals += guy.get_per(); }
-    if (type->scale_int) { stats_vals += guy.get_int(); }
+    if (type->scale_str) { stats_vals += you.get_str(); }
+    if (type->scale_dex) { stats_vals += you.get_dex(); }
+    if (type->scale_per) { stats_vals += you.get_per(); }
+    if (type->scale_int) { stats_vals += you.get_int(); }
 
     // Brawlers get a boost to effective skill for physical techniques
-    int brawler_bonus = (has_flag(spell_flag::PHYSICAL) && guy.has_trait(trait_BRAWLER)) ? 5 : 0;
+    int brawler_bonus = (has_flag(spell_flag::PHYSICAL) && you.has_trait(trait_BRAWLER)) ? 5 : 0;
 
     // formula is based on the following:
     // exponential curve
@@ -922,7 +922,7 @@ auto spell::spell_fail(const Character& guy) const -> float {
     // effective skill of 8 (8 of relevant stats, 0 spellcraft, 0 spell level, spell difficulty 0)
     // is ~50% failure effective skill of 30 is 0% failure
     const float effective_skill =
-        (2 * (get_level() - get_difficulty())) + stats_vals + guy.get_skill_level(skill())
+        (2 * (get_level() - get_difficulty())) + stats_vals + you.get_skill_level(skill())
         + brawler_bonus;
     // add an if statement in here because sufficiently large numbers will definitely overflow
     // because of exponents
@@ -932,29 +932,29 @@ auto spell::spell_fail(const Character& guy) const -> float {
         return 1.0f;
     }
     float fail_chance = std::pow((effective_skill - 30.0f) / 30.0f, 2);
-    if (has_flag(spell_flag::SOMATIC) && !guy.has_trait_flag(trait_flag_SUBTLE_SPELL)) {
+    if (has_flag(spell_flag::SOMATIC) && !you.has_trait_flag(trait_flag_SUBTLE_SPELL)) {
         // the first arm_encumbrance_threshold points of encumbrance combined is ignored
         const int arms_encumb = std::
-            max(0, guy.encumb(body_part_arm_l) + guy.encumb(body_part_arm_r)
+            max(0, you.encumb(body_part_arm_l) + you.encumb(body_part_arm_r)
                        - type->arm_encumbrance_threshold);
         // each encumbrance point beyond the "gray" color counts as half an additional fail %
         fail_chance += arms_encumb / 200.0f;
     }
-    if (has_flag(spell_flag::VERBAL) && !guy.has_trait_flag(trait_flag_SILENT_SPELL)) {
+    if (has_flag(spell_flag::VERBAL) && !you.has_trait_flag(trait_flag_SILENT_SPELL)) {
         // a little bit of mouth encumbrance is allowed, but not much
-        const int mouth_encumb = std::max(0, guy.encumb(body_part_mouth) - 5);
+        const int mouth_encumb = std::max(0, you.encumb(body_part_mouth) - 5);
         fail_chance += mouth_encumb / 100.0f;
     }
     // concentration spells work better than you'd expect with a higher focus pool
     if (has_flag(spell_flag::CONCENTRATE)) {
-        if (guy.focus_pool <= 0) { return 0.0f; }
-        fail_chance /= guy.focus_pool / 100.0f;
+        if (you.focus_pool <= 0) { return 0.0f; }
+        fail_chance /= you.focus_pool / 100.0f;
     }
     return clamp(fail_chance, 0.0f, 1.0f);
 }
 
-auto spell::colorized_fail_percent(const Character& guy) const -> std::string {
-    const float fail_fl = spell_fail(guy) * 100.0f;
+auto spell::colorized_fail_percent(const Character& you) const -> std::string {
+    const float fail_fl = spell_fail(you) * 100.0f;
     std::string fail_str;
     fail_fl == 100.0f
         ? fail_str = _("Too Difficult!")
@@ -999,43 +999,43 @@ auto spell::energy_string() const -> std::string {
     }
 }
 
-auto spell::energy_cost_string(const Character& guy) const -> std::string {
+auto spell::energy_cost_string(const Character& you) const -> std::string {
     if (energy_source() == none_energy) { return _("none"); }
     if (energy_source() == bionic_energy || energy_source() == mana_energy) {
-        return colorize(std::to_string(energy_cost(guy)), c_light_blue);
+        return colorize(std::to_string(energy_cost(you)), c_light_blue);
     }
     if (energy_source() == hp_energy) {
         auto pair = get_hp_bar(
-            energy_cost(guy),
-            guy.get_hp_max() / std::max<size_t>(1lu, guy.get_all_body_parts(true).size()));
+            energy_cost(you),
+            you.get_hp_max() / std::max<size_t>(1lu, you.get_all_body_parts(true).size()));
         return colorize(pair.first, pair.second);
     }
     if (energy_source() == stamina_energy) {
-        auto pair = get_hp_bar(energy_cost(guy), guy.get_stamina_max());
+        auto pair = get_hp_bar(energy_cost(you), you.get_stamina_max());
         return colorize(pair.first, pair.second);
     }
     if (energy_source() == fatigue_energy) {
-        return colorize(std::to_string(energy_cost(guy)), c_cyan);
+        return colorize(std::to_string(energy_cost(you)), c_cyan);
     }
     debugmsg("ERROR: Spell %s has invalid energy source.", id().c_str());
     return _("error: energy_type");
 }
 
-auto spell::energy_cur_string(const Character& guy) const -> std::string {
+auto spell::energy_cur_string(const Character& you) const -> std::string {
     if (energy_source() == none_energy) { return _("infinite"); }
     if (energy_source() == bionic_energy) {
-        return colorize(std::to_string(units::to_kilojoule(guy.get_power_level())), c_light_blue);
+        return colorize(std::to_string(units::to_kilojoule(you.get_power_level())), c_light_blue);
     }
     if (energy_source() == mana_energy) {
-        return colorize(std::to_string(guy.magic->available_mana()), c_light_blue);
+        return colorize(std::to_string(you.magic->available_mana()), c_light_blue);
     }
     if (energy_source() == stamina_energy) {
-        auto pair = get_hp_bar(guy.get_stamina(), guy.get_stamina_max());
+        auto pair = get_hp_bar(you.get_stamina(), you.get_stamina_max());
         return colorize(pair.first, pair.second);
     }
     if (energy_source() == hp_energy) { return ""; }
     if (energy_source() == fatigue_energy) {
-        const std::pair<std::string, nc_color> pair = guy.get_fatigue_description();
+        const std::pair<std::string, nc_color> pair = you.get_fatigue_description();
         return colorize(pair.first, pair.second);
     }
     debugmsg("ERROR: Spell %s has invalid energy source.", id().c_str());
@@ -1206,19 +1206,19 @@ auto spell::exp_progress() const -> std::string {
     return string_format("%i%%", clamp(static_cast<int>(std::round(progress * 100)), 0, 99));
 }
 
-auto spell::exp_modifier(const Character& guy) const -> float {
-    const float int_modifier = (guy.get_int() - 8.0f) / 8.0f;
+auto spell::exp_modifier(const Character& you) const -> float {
+    const float int_modifier = (you.get_int() - 8.0f) / 8.0f;
     const float difficulty_modifier = get_difficulty() / 20.0f;
-    const float spellcraft_modifier = guy.get_skill_level(skill()) / 10.0f;
+    const float spellcraft_modifier = you.get_skill_level(skill()) / 10.0f;
 
     return (int_modifier + difficulty_modifier + spellcraft_modifier) / 5.0f + 1.0f;
 }
 
-auto spell::casting_exp(const Character& guy) const -> int {
+auto spell::casting_exp(const Character& you) const -> int {
     // the amount of xp you would get with no modifiers
     const int base_casting_xp = 75;
 
-    return std::round(guy.adjust_for_focus(base_casting_xp * exp_modifier(guy)));
+    return std::round(you.adjust_for_focus(base_casting_xp * exp_modifier(you)));
 }
 
 auto spell::enumerate_targets() const -> std::string {
@@ -1273,11 +1273,11 @@ auto spell::get_dealt_damage_instance() const -> dealt_damage_instance {
     return dmg;
 }
 
-auto spell::get_damage_instance(const Character& guy) const -> damage_instance {
+auto spell::get_damage_instance(const Character& you) const -> damage_instance {
     damage_instance dmg;
     // moved out of damage_as_character specifically so that the more modern method works better
     if (!type->melee_dam.empty() || has_flag(spell_flag::ADD_MELEE_DAM)) {
-        item& weapon = guy.used_weapon();
+        item& weapon = you.used_weapon();
         if (!weapon.is_null()) {
             if (has_flag(spell_flag::ADD_MELEE_DAM)) {
                 // Legacy code, to be likely removed or reworked later.
@@ -1295,15 +1295,15 @@ auto spell::get_damage_instance(const Character& guy) const -> damage_instance {
             }
         }
     }
-    dmg.add_damage(dmg_type(), damage_as_character(guy));
+    dmg.add_damage(dmg_type(), damage_as_character(you));
     return dmg;
 }
 
-auto spell::get_dealt_damage_instance(const Character& guy) const -> dealt_damage_instance {
+auto spell::get_dealt_damage_instance(const Character& you) const -> dealt_damage_instance {
     dealt_damage_instance dmg;
     int bonus_main_damage = 0; // Least jank way to handle legacy code
     if (!type->melee_dam.empty() || has_flag(spell_flag::ADD_MELEE_DAM)) {
-        item& weapon = guy.used_weapon();
+        item& weapon = you.used_weapon();
         if (!weapon.is_null()) {
             if (has_flag(spell_flag::ADD_MELEE_DAM)) {
                 // Legacy code, to be likely removed or reworked later.
@@ -1320,7 +1320,7 @@ auto spell::get_dealt_damage_instance(const Character& guy) const -> dealt_damag
             }
         }
     }
-    dmg.set_damage(dmg_type(), damage_as_character(guy) + bonus_main_damage);
+    dmg.set_damage(dmg_type(), damage_as_character(you) + bonus_main_damage);
     return dmg;
 }
 
@@ -1537,20 +1537,20 @@ auto known_magic::knows_spell(const spell_id& sp) const -> bool { return spellbo
 
 auto known_magic::knows_spell() const -> bool { return !spellbook.empty(); }
 
-void known_magic::learn_spell(const std::string& sp, Character& guy, bool force) {
-    learn_spell(spell_id(sp), guy, force);
+void known_magic::learn_spell(const std::string& sp, Character& you, bool force) {
+    learn_spell(spell_id(sp), you, force);
 }
 
-void known_magic::learn_spell(const spell_id& sp, Character& guy, bool force) {
-    learn_spell(&sp.obj(), guy, force);
+void known_magic::learn_spell(const spell_id& sp, Character& you, bool force) {
+    learn_spell(&sp.obj(), you, force);
 }
 
-void known_magic::learn_spell(const spell_type* sp, Character& guy, bool force) {
+void known_magic::learn_spell(const spell_type* sp, Character& you, bool force) {
     if (!sp->is_valid()) {
         debugmsg("Tried to learn invalid spell");
         return;
     }
-    if (guy.magic->knows_spell(sp->id)) {
+    if (you.magic->knows_spell(sp->id)) {
         // you already know the spell
         return;
     }
@@ -1560,7 +1560,7 @@ void known_magic::learn_spell(const spell_type* sp, Character& guy, bool force) 
         return;
     }
     if (!force && sp->spell_class != trait_NONE) {
-        if (can_learn_spell(guy, sp->id) && !guy.has_trait(sp->spell_class)) {
+        if (can_learn_spell(you, sp->id) && !you.has_trait(sp->spell_class)) {
             std::string trait_cancel;
             for (const trait_id& cancel : sp->spell_class->cancels) {
                 if (cancel == sp->spell_class->cancels.back()
@@ -1580,24 +1580,24 @@ void known_magic::learn_spell(const spell_type* sp, Character& guy, bool force) 
                 if (query_yn(_("Learning this spell will make you a\n\n%s: %s\n\nand lock you out "
                                "of\n\n%s\n\nContinue?"),
                              sp->spell_class->name(), sp->spell_class->desc(), trait_cancel)) {
-                    guy.set_mutation(sp->spell_class);
-                    guy.on_mutation_gain(sp->spell_class);
-                    guy.add_msg_if_player(sp->spell_class.obj().desc());
+                    you.set_mutation(sp->spell_class);
+                    you.on_mutation_gain(sp->spell_class);
+                    you.add_msg_if_player(sp->spell_class.obj().desc());
                 } else {
                     return;
                 }
             } else {
-                guy.set_mutation(sp->spell_class);
-                guy.on_mutation_gain(sp->spell_class);
-                guy.add_msg_if_player(sp->spell_class.obj().desc());
+                you.set_mutation(sp->spell_class);
+                you.on_mutation_gain(sp->spell_class);
+                you.add_msg_if_player(sp->spell_class.obj().desc());
             }
         }
     }
-    if (force || can_learn_spell(guy, sp->id)) {
+    if (force || can_learn_spell(you, sp->id)) {
         spellbook.emplace(sp->id, temp_spell);
-        guy.add_msg_if_player(m_good, _("You learned %s!"), sp->name);
+        you.add_msg_if_player(m_good, _("You learned %s!"), sp->name);
     } else {
-        guy.add_msg_if_player(m_bad, _("You can't learn this spell."));
+        you.add_msg_if_player(m_bad, _("You can't learn this spell."));
     }
 }
 
@@ -1613,10 +1613,10 @@ void known_magic::forget_spell(const spell_id& sp) {
     if (last_cast_spell_id && *last_cast_spell_id == sp) { last_cast_spell_id.reset(); }
 }
 
-auto known_magic::can_learn_spell(const Character& guy, const spell_id& sp) const -> bool {
+auto known_magic::can_learn_spell(const Character& you, const spell_id& sp) const -> bool {
     const spell_type& sp_t = sp.obj();
     if (sp_t.spell_class == trait_NONE) { return true; }
-    return !guy.has_opposite_trait(sp_t.spell_class);
+    return !you.has_opposite_trait(sp_t.spell_class);
 }
 
 auto known_magic::get_spell(const spell_id& sp) -> spell& {
@@ -1661,41 +1661,41 @@ auto known_magic::available_mana() const -> int { return mana; }
 
 void known_magic::set_mana(int new_mana) { mana = new_mana; }
 
-void known_magic::mod_mana(const Character& guy, int add_mana) {
-    set_mana(clamp(mana + add_mana, 0, max_mana(guy)));
+void known_magic::mod_mana(const Character& you, int add_mana) {
+    set_mana(clamp(mana + add_mana, 0, max_mana(you)));
 }
 
-auto known_magic::max_mana(const Character& guy) const -> int {
-    float int_bonus = ((0.2f + guy.get_int() * 0.1f) - 1.0f) * mana_base;
-    float mut_mul = guy.mutation_value("mana_multiplier");
-    float mut_add = guy.mutation_value("mana_modifier");
+auto known_magic::max_mana(const Character& you) const -> int {
+    float int_bonus = ((0.2f + you.get_int() * 0.1f) - 1.0f) * mana_base;
+    float mut_mul = you.mutation_value("mana_multiplier");
+    float mut_add = you.mutation_value("mana_modifier");
     int natural_cap = std::max(0.0f, ((mana_base + int_bonus) * mut_mul) + mut_add);
 
     int ench_bonus =
-        guy.bonus_from_enchantments(natural_cap, enchantment_value_id("MANA_CAP"), true);
+        you.bonus_from_enchantments(natural_cap, enchantment_value_id("MANA_CAP"), true);
 
     return std::max(0, natural_cap + ench_bonus);
 }
 
-auto known_magic::mana_regen_rate(const Character& guy) const -> double {
+auto known_magic::mana_regen_rate(const Character& you) const -> double {
     bool is_flat_rate = get_option<bool>("MANA_REGEN_IS_FLAT");
     double base_rate;
     if (!is_flat_rate) {
         // mana should replenish in hours_to_regen hours by default.
         int hours_to_regen = get_option<int>("MANA_REGEN_HOURS_RATE");
         double full_replenish = to_turns<double>(time_duration::from_hours(hours_to_regen));
-        double capacity = max_mana(guy);
+        double capacity = max_mana(you);
         base_rate = capacity / full_replenish;
     } else {
         // mana should regen at a rate of flat_rate by default
         base_rate = get_option<int>("MANA_REGEN_FLAT") / to_turns<double>(1_hours);
     }
 
-    double mut_mul = guy.mutation_value("mana_regen_multiplier");
+    double mut_mul = you.mutation_value("mana_regen_multiplier");
     double natural_regen = std::max(0.0, base_rate * mut_mul);
 
 
-    double ench_bonus = guy.bonus_from_enchantments(
+    double ench_bonus = you.bonus_from_enchantments(
         natural_regen,
         enchantment_value_id(
             "MANA_"
@@ -1704,8 +1704,8 @@ auto known_magic::mana_regen_rate(const Character& guy) const -> double {
     return std::max(0.0, natural_regen + ench_bonus);
 }
 
-void known_magic::update_mana(const Character& guy, double turns) {
-    mod_mana(guy, mana_regen_rate(guy) * turns);
+void known_magic::update_mana(const Character& you, double turns) {
+    mod_mana(you, mana_regen_rate(you) * turns);
 }
 
 auto known_magic::spells() const -> std::vector<spell_id> {
@@ -1716,22 +1716,22 @@ auto known_magic::spells() const -> std::vector<spell_id> {
 }
 
 // does the Character have enough energy (of the type of the spell) to cast the spell?
-auto known_magic::has_enough_energy(const Character& guy, spell& sp) const -> bool {
-    int cost = sp.energy_cost(guy);
+auto known_magic::has_enough_energy(const Character& you, spell& sp) const -> bool {
+    int cost = sp.energy_cost(you);
     switch (sp.energy_source()) {
         case mana_energy:
             return available_mana() >= cost;
         case bionic_energy:
-            return guy.get_power_level() >= units::from_kilojoule(cost);
+            return you.get_power_level() >= units::from_kilojoule(cost);
         case stamina_energy:
-            return guy.get_stamina() >= cost;
+            return you.get_stamina() >= cost;
         case hp_energy:
-            for (const std::pair<const bodypart_str_id, bodypart>& elem : guy.get_body()) {
+            for (const std::pair<const bodypart_str_id, bodypart>& elem : you.get_body()) {
                 if (elem.second.get_hp_cur() > cost) { return true; }
             }
             return false;
         case fatigue_energy:
-            return guy.get_fatigue() < fatigue_levels::exhausted;
+            return you.get_fatigue() < fatigue_levels::exhausted;
         case none_energy:
             return true;
         default:
@@ -1739,15 +1739,15 @@ auto known_magic::has_enough_energy(const Character& guy, spell& sp) const -> bo
     }
 }
 
-auto known_magic::time_to_learn_spell(const Character& guy, const std::string& str) const -> int {
-    return time_to_learn_spell(guy, spell_id(str));
+auto known_magic::time_to_learn_spell(const Character& you, const std::string& str) const -> int {
+    return time_to_learn_spell(you, spell_id(str));
 }
 
-auto known_magic::time_to_learn_spell(const Character& guy, const spell_id& sp) const -> int {
+auto known_magic::time_to_learn_spell(const Character& you, const spell_id& sp) const -> int {
     const int base_time = to_moves<int>(30_minutes);
     return base_time
-         * (1.0 + sp->difficulty / (1.0 + (guy.get_int() - 8.0) / 8.0)
-            + (guy.get_skill_level(sp->skill) / 10.0));
+         * (1.0 + sp->difficulty / (1.0 + (you.get_int() - 8.0) / 8.0)
+            + (you.get_skill_level(sp->skill) / 10.0));
 }
 
 namespace {
@@ -1796,7 +1796,7 @@ auto spell_selector_reserved_invlets(const input_context& ctxt) -> std::set<int>
 class spellcasting_callback: public uilist_callback {
 private:
     known_magic& magic;
-    Character& guy;
+    Character& you;
     const std::vector<spell*>& known_spells;
     spell_selector_categories& categories;
     const spell_selector_category_names& category_names;
@@ -1816,7 +1816,7 @@ public:
 
     struct options {
         known_magic& magic;
-        Character& guy;
+        Character& you;
         const std::vector<spell*>& known_spells;
         spell_selector_categories& categories;
         const spell_selector_category_names& category_names;
@@ -1828,7 +1828,7 @@ public:
 
     explicit spellcasting_callback(options opts)
         : magic(opts.magic),
-          guy(opts.guy),
+          you(opts.you),
           known_spells(opts.known_spells),
           categories(opts.categories),
           category_names(opts.category_names),
@@ -1956,26 +1956,26 @@ auto spellcasting_callback::update_categories(
         requested_index);
 }
 
-static auto casting_time_encumbered(const spell& sp, const Character& guy) -> bool {
+static auto casting_time_encumbered(const spell& sp, const Character& you) -> bool {
     int encumb = 0;
     if (!sp.has_flag(spell_flag::NO_LEGS)) {
         // the first leg_encumbrance_threshold points of encumbrance combined is ignored
         encumb += std::
-            max(0, guy.encumb(body_part_leg_l) + guy.encumb(body_part_leg_r)
+            max(0, you.encumb(body_part_leg_l) + you.encumb(body_part_leg_r)
                        - sp.id()->leg_encumbrance_threshold);
     }
     if (sp.has_flag(spell_flag::SOMATIC)) {
         // the first arm_encumbrance_threshold points of encumbrance combined is ignored
         encumb += std::
-            max(0, guy.encumb(body_part_arm_l) + guy.encumb(body_part_arm_r)
+            max(0, you.encumb(body_part_arm_l) + you.encumb(body_part_arm_r)
                        - sp.id()->arm_encumbrance_threshold);
     }
     return encumb > 0;
 }
 
-static auto energy_cost_encumbered(const spell& sp, const Character& guy) -> bool {
+static auto energy_cost_encumbered(const spell& sp, const Character& you) -> bool {
     if (!sp.has_flag(spell_flag::NO_HANDS)) {
-        return std::max(0, guy.encumb(body_part_hand_l) + guy.encumb(body_part_hand_r) - 10) > 0;
+        return std::max(0, you.encumb(body_part_hand_l) + you.encumb(body_part_hand_r) - 10) > 0;
     }
     return false;
 }
@@ -2079,7 +2079,7 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
         "<color_light_gray>%s</color>\n",
         string_format("%s: %d", _("Max Level"), sp.get_max_level()));
 
-    oss << string_format("<color_light_gray>%s</color>\n", sp.colorized_fail_percent(guy));
+    oss << string_format("<color_light_gray>%s</color>\n", sp.colorized_fail_percent(you));
 
     oss << string_format(
         "<color_light_gray>%s</color>\n",
@@ -2094,26 +2094,26 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
                       colorize(std::to_string(sp.exp_to_next_level()), light_green)));
 
 
-    const bool cost_encumb = energy_cost_encumbered(sp, guy);
+    const bool cost_encumb = energy_cost_encumbered(sp, you);
     std::string cost_string = cost_encumb ? _("Casting Cost (impeded)") : _("Casting Cost");
     std::string energy_cur =
         sp.energy_source() == hp_energy
             ? ""
-            : string_format(_(" (%s current)"), sp.energy_cur_string(guy));
-    if (!sp.can_cast(guy)) {
+            : string_format(_(" (%s current)"), sp.energy_cur_string(you));
+    if (!sp.can_cast(you)) {
         cost_string = colorize(_("Not Enough Energy"), c_red);
         energy_cur = "";
     }
     oss << string_format(
         "<color_light_gray>%s</color>\n",
-        string_format("%s: %s %s%s", cost_string, sp.energy_cost_string(guy), sp.energy_string(),
+        string_format("%s: %s %s%s", cost_string, sp.energy_cost_string(you), sp.energy_string(),
                       energy_cur));
-    const bool c_t_encumb = casting_time_encumbered(sp, guy);
+    const bool c_t_encumb = casting_time_encumbered(sp, you);
     oss << string_format(
         "<color_light_gray>%s</color>\n\n",
         colorize(
             string_format("%s: %s", c_t_encumb ? _("Casting Time (impeded)") : _("Casting Time"),
-                          moves_to_string(sp.casting_time(guy))),
+                          moves_to_string(sp.casting_time(you))),
             c_t_encumb ? c_red : c_light_gray));
 
     std::string targets;
@@ -2133,7 +2133,7 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
             string_format(_("Only affects the monsters: %s"), target_ids));
     }
 
-    const int damage = sp.damage_as_character(guy);
+    const int damage = sp.damage_as_character(you);
     std::string damage_string;
     std::string aoe_string;
     // if it's any type of attack spell, the stats are normal.
@@ -2141,11 +2141,11 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
         || fx == "line_attack") {
         if (damage > 0) {
             damage_string = string_format(
-                "%s: %s %s", _("Damage"), colorize(sp.damage_string(guy), sp.damage_type_color()),
+                "%s: %s %s", _("Damage"), colorize(sp.damage_string(you), sp.damage_type_color()),
                 colorize(sp.damage_type_string(), sp.damage_type_color()));
         } else if (damage < 0) {
             damage_string =
-                string_format("%s: %s", _("Healing"), colorize(sp.damage_string(guy), light_green));
+                string_format("%s: %s", _("Healing"), colorize(sp.damage_string(you), light_green));
         }
         if (sp.aoe() > 0) {
             std::string aoe_string_temp = _("Spell Radius");
@@ -2197,11 +2197,11 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
     if (sp.has_components()) {
         if (!sp.components().get_components().empty()) {
             print_vec_string(sp.components().get_folded_components_list(
-                info_width - 2, gray, guy.crafting_inventory(), return_true<item>));
+                info_width - 2, gray, you.crafting_inventory(), return_true<item>));
         }
         if (!(sp.components().get_tools().empty() && sp.components().get_qualities().empty())) {
             print_vec_string(sp.components().get_folded_tools_list(
-                info_width - 2, gray, guy.crafting_inventory()));
+                info_width - 2, gray, you.crafting_inventory()));
         }
     }
 
@@ -2272,7 +2272,7 @@ auto known_magic::get_invlet(const spell_id& sp, std::set<int>& used_invlets) ->
     return 0;
 }
 
-auto known_magic::select_spell(Character& guy) -> int {
+auto known_magic::select_spell(Character& you) -> int {
     const auto known_spells = get_spells();
     if (known_spells.empty() || !std::in_range<int>(known_spells.size())) { return UILIST_ERROR; }
 
@@ -2304,7 +2304,7 @@ auto known_magic::select_spell(Character& guy) -> int {
 
     auto cb = spellcasting_callback({
         .magic = *this,
-        .guy = guy,
+        .you = you,
         .known_spells = known_spells,
         .categories = categories,
         .category_names = category_names,
@@ -2343,7 +2343,7 @@ auto known_magic::select_spell(Character& guy) -> int {
 
     for (const auto i : iota(std::size_t{}, known_spells.size())) {
         spell_menu.addentry(
-            static_cast<int>(i), known_spells[i]->can_cast(guy),
+            static_cast<int>(i), known_spells[i]->can_cast(you),
             get_invlet(known_spells[i]->id(), used_invlets), spell_names[i]);
         spell_menu.entries.back().extratxt = {
             .left = 0,
@@ -2366,9 +2366,9 @@ auto known_magic::select_spell(Character& guy) -> int {
     return selected_spell == UILIST_CANCEL || valid_selection ? selected_spell : UILIST_ERROR;
 }
 
-void known_magic::on_mutation_gain(const trait_id& mid, Character& guy) {
+void known_magic::on_mutation_gain(const trait_id& mid, Character& you) {
     for (const std::pair<const spell_id, int>& sp : mid->spells_learned) {
-        learn_spell(sp.first, guy, true);
+        learn_spell(sp.first, you, true);
         // Raise the spell to the granted level once; regaining the mutation must not stack levels.
         spell& temp_sp = get_spell(sp.first);
         temp_sp.gain_levels(sp.second - temp_sp.get_level());

@@ -2496,11 +2496,11 @@ bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique,
     return false;
 }
 
-bool character_martial_arts::has_technique( const Character &guy, const matec_id &id,
+bool character_martial_arts::has_technique( const Character &you, const matec_id &id,
         const item &weap ) const
 {
     return weap.has_technique( id ) ||
-           style_selected->has_technique( guy, id );
+           style_selected->has_technique( you, id );
 }
 
 static damage_unit &get_damage_unit( std::vector<damage_unit> &di, const damage_type dt )

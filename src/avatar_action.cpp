@@ -338,9 +338,9 @@ auto throw_grabbed_creature( avatar &you ) -> bool
         return true;
     }
 
-    if( npc *const guy = target->as_npc();
-        guy != nullptr && !guy->is_enemy() && throwforce > 24.0f &&
-        !query_yn( _( "This will probably make %s angry.  Continue?" ), guy->disp_name() ) ) {
+    if( npc *const person = target->as_npc();
+        person != nullptr && !person->is_enemy() && throwforce > 24.0f &&
+        !query_yn( _( "This will probably make %s angry.  Continue?" ), person->disp_name() ) ) {
         return true;
     }
 
@@ -353,8 +353,8 @@ auto throw_grabbed_creature( avatar &you ) -> bool
     you.mod_moves( -100 );
     you.mod_stamina( -creature_throw::grabbed_stamina_cost( fling_velocity ) );
 
-    if( npc *const guy = target->as_npc(); guy != nullptr && fling_velocity > 24.0f ) {
-        guy->make_angry();
+    if( npc *const person = target->as_npc(); person != nullptr && fling_velocity > 24.0f ) {
+        person->make_angry();
     } else if( monster *const mon = target->as_monster(); mon != nullptr && mon->friendly == 0 ) {
         mon->on_hit( &you, body_part_torso.id(), nullptr, false );
     }

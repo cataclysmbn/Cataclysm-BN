@@ -839,14 +839,14 @@ bool unload_item( avatar &you, item &loc )
 std::vector<npc *> list_potential_theft_witnesses( avatar &you, const faction_id &owners )
 {
     std::vector<npc *> witnesses;
-    for( npc &guy : g->all_npcs() ) {
+    for( npc &person : g->all_npcs() ) {
         // Only owners care about theft of their property
-        if( guy.get_faction() &&
-            guy.get_faction()->id == owners &&
-            rl_dist( guy.bub_pos(), you.bub_pos() ) < g_max_view_distance &&
-            guy.sees( you.bub_pos() )
+        if( person.get_faction() &&
+            person.get_faction()->id == owners &&
+            rl_dist( person.bub_pos(), you.bub_pos() ) < g_max_view_distance &&
+            person.sees( you.bub_pos() )
           ) {
-            witnesses.push_back( &guy );
+            witnesses.push_back( &person );
         }
     }
     return witnesses;
@@ -855,13 +855,13 @@ std::vector<npc *> list_potential_theft_witnesses( avatar &you, const faction_id
 bool handle_theft_witnesses( avatar &you, const faction_id &owners )
 {
     std::vector<npc *> witnesses = list_potential_theft_witnesses( you, owners );
-    for( npc *guy : witnesses ) {
-        guy->say( "<witnessed_thievery>", 7 );
+    for( npc *person : witnesses ) {
+        person->say( "<witnessed_thievery>", 7 );
     }
     if( !witnesses.empty() ) {
         if( you.add_faction_warning( owners ) ) {
-            for( npc *guy : witnesses ) {
-                guy->make_angry();
+            for( npc *person : witnesses ) {
+                person->make_angry();
             }
         }
         return true;

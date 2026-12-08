@@ -500,19 +500,19 @@ void talk_function::give_equipment( npc &p )
     p.add_effect( effect_asked_for_item, 3_hours );
 }
 
-static void give_aid_to( Character &guy )
+static void give_aid_to( Character &you )
 {
-    for( const bodypart_id &bp : guy.get_all_body_parts() ) {
+    for( const bodypart_id &bp : you.get_all_body_parts() ) {
         bodypart_str_id bp_healed = bp->main_part;
-        guy.heal( bp_healed, 5 * rng( 2, 5 ) );
-        if( guy.has_effect( effect_bite, bp_healed ) ) {
-            guy.remove_effect( effect_bite, bp_healed );
+        you.heal( bp_healed, 5 * rng( 2, 5 ) );
+        if( you.has_effect( effect_bite, bp_healed ) ) {
+            you.remove_effect( effect_bite, bp_healed );
         }
-        if( guy.has_effect( effect_bleed, bp_healed ) ) {
-            guy.remove_effect( effect_bleed, bp_healed );
+        if( you.has_effect( effect_bleed, bp_healed ) ) {
+            you.remove_effect( effect_bleed, bp_healed );
         }
-        if( guy.has_effect( effect_infected, bp_healed ) ) {
-            guy.remove_effect( effect_infected, bp_healed );
+        if( you.has_effect( effect_infected, bp_healed ) ) {
+            you.remove_effect( effect_infected, bp_healed );
         }
     }
 }
@@ -534,9 +534,9 @@ void talk_function::give_all_aid( npc &p )
     Character &u = get_player_character();
 
     give_aid_to( get_player_character() );
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.is_walking_with() && rl_dist( guy.bub_pos(), u.bub_pos() ) < PICKUP_RANGE ) {
-            give_aid_to( guy );
+    for( npc &you : g->all_npcs() ) {
+        if( you.is_walking_with() && rl_dist( you.bub_pos(), u.bub_pos() ) < PICKUP_RANGE ) {
+            give_aid_to( you );
         }
     }
 
@@ -937,10 +937,10 @@ npc *pick_follower()
     std::vector<npc *> followers;
     std::vector<tripoint_bub_ms> locations;
 
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.is_player_ally() && g->u.sees( guy ) ) {
-            followers.push_back( &guy );
-            locations.push_back( guy.bub_pos() );
+    for( npc &you : g->all_npcs() ) {
+        if( you.is_player_ally() && g->u.sees( you ) ) {
+            followers.push_back( &you );
+            locations.push_back( you.bub_pos() );
         }
     }
 
@@ -979,9 +979,9 @@ void talk_function::set_npc_pickup( npc &p )
 void talk_function::npc_die( npc &p )
 {
     p.die( nullptr );
-    const shared_ptr_fast<npc> guy = get_overmapbuffer( p.get_dimension() ).find_npc( p.getID() );
-    if( guy && !guy->is_dead() ) {
-        guy->marked_for_death = true;
+    const shared_ptr_fast<npc> you = get_overmapbuffer( p.get_dimension() ).find_npc( p.getID() );
+    if( you && !you->is_dead() ) {
+        you->marked_for_death = true;
     }
 }
 
