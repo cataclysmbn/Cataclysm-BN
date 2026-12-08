@@ -1,54 +1,56 @@
 #include "catch/catch.hpp"
-
-#include <sstream>
-
 #include "json.h"
-#include "magic.h"
-#include "magic_spell_effect_helpers.h"
+#include "magic/magic.h"
+#include "magic/magic_spell_effect_helpers.h"
+#include "magic/spell_targeting.h"
 #include "npc.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
 
-TEST_CASE( "line_attack", "[magic]" )
-{
+#include <sstream>
+
+TEST_CASE("line_attack", "[magic]") {
     clear_all_state();
-    // manually construct a testable spell
-    std::istringstream str(
-        "  {\n"
-        "    \"id\": \"test_line_spell\",\n"
-        "    \"name\": { \"str\": \"Test Line Spell\" },\n"
-        "    \"description\": \"Spews a line of magic\",\n"
-        "    \"valid_targets\": [ \"ground\" ],\n"
-        "    \"damage_type\": \"true\",\n"
-        "    \"min_range\": 5,\n"
-        "    \"max_range\": 5,\n"
-        "    \"effect\": \"line_attack\",\n"
-        "    \"min_aoe\": 0,\n"
-        "    \"max_aoe\": 0,\n"
-        "    \"flags\": [ \"VERBAL\", \"NO_HANDS\", \"NO_LEGS\" ]\n"
-        "  }\n" );
-
-    JsonIn in( str );
-    JsonObject obj( in );
-    spell_type::load_spell( obj, "" );
-
-    spell sp( spell_id( "test_line_spell" ) );
+    spell sp(spell_id("test_line_spell"));
 
     // set up Character to test with, only need position
-    npc &c = spawn_npc( point_zero, "test_talker" );
-    clear_character( c );
-    c.setpos( tripoint_zero );
+    npc& c = spawn_npc(tripoint_bub_ms::zero(), "test_talker");
+    clear_character(c);
+    c.setpos(tripoint_bub_ms::zero());
 
     // target point 5 tiles east of zero
-    tripoint target = tripoint_east * 5;
+    tripoint_bub_ms target = tripoint_bub_ms(5, 0, 0);
 
     // Ensure that AOE=0 spell covers the 5 tiles along vector towards target
-    SECTION( "aoe=0" ) {
-        const std::set<tripoint> reference( { tripoint_east * 1, tripoint_east * 2, tripoint_east * 3, tripoint_east * 4, tripoint_east * 5 } );
+    SECTION("aoe=0") {
+        const std::set<tripoint_bub_ms> reference(
+            {tripoint_bub_ms::east(), tripoint_bub_ms(2, 0, 0), tripoint_bub_ms(3, 0, 0),
+             tripoint_bub_ms(4, 0, 0), tripoint_bub_ms(5, 0, 0)});
 
-        std::set<tripoint> targets = calculate_spell_effect_area( sp, target,
-                                     spell_effect::spell_effect_line, c, true );
+        std::set<tripoint_bub_ms> targets =
+            calculate_spell_effect_area(sp, target, spell_effect::spell_effect_line, c, true);
 
-        CHECK( reference == targets );
+        CHECK(reference == targets);
     }
+}
+
+/// Checks when spell targeting shows "WARNING!  IN RANGE" for the caster.
+/// The caster stands at 0,0,0 and aims at 2,0,0. Each spell has an area of radius 4.
+/// "test_hostile_bolt_spell" is a projectile_attack that hits only hostile creatures.
+/// It cannot affect the caster, so it must not warn.
+/// "test_self_blast_spell" is a target_attack that can hit self, so it must warn.
+/// "test_spell_lava" is a ter_transform that targets only hostile creatures.
+/// A cast turns the floor under the caster into lava, so it must warn.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2666
+TEST_CASE("warns_caster_only_about_spells_that_can_affect_the_caster", "[magic][aoe]") {
+    clear_all_state();
+
+    const auto warns = [](const char* id) {
+        const auto sp = spell(spell_id(id));
+        return sp.in_aoe(tripoint_bub_ms::zero(), tripoint_bub_ms(2, 0, 0))
+            && spell_can_affect_caster(sp);
+    };
+    CHECK_FALSE(warns("test_hostile_bolt_spell"));
+    CHECK(warns("test_self_blast_spell"));
+    CHECK(warns("test_spell_lava"));
 }

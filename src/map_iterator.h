@@ -3,8 +3,8 @@
 #include <cstddef>
 #include <ranges>
 
-#include "point.h"
-#include "point_traits.h"
+#include "math/point.h"
+#include "math/point_traits.h"
 
 template<typename Tripoint>
 class tripoint_range : public std::ranges::view_interface<tripoint_range<Tripoint>>
@@ -100,7 +100,8 @@ class tripoint_range : public std::ranges::view_interface<tripoint_range<Tripoin
         }
 
         auto size() const -> size_t {
-            Tripoint range( maxp - minp );
+            Tripoint range( traits::x( maxp ) - traits::x( minp ), traits::y( maxp ) - traits::y( minp ),
+                            traits::z( maxp ) - traits::z( minp ) );
             return std::max( ++traits::x( range ) * ++traits::y( range ) * ++traits::z( range ), 0 );
         }
 

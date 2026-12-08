@@ -1,4 +1,79 @@
+#include "npctalk.h"
+
+#include "activity_type.h"
+#include "auto_pickup.h"
+#include "avatar.h"
+#include "game/bodypart.h"
+#include "calendar.h"
+#include "catalua/consume_callbacks.h"
+#include "cata_utility.h"
+#include "catalua_hooks.h"
+#include "catalua_sol.h"
+#include "character.h"
+#include "character_effects.h"
+#include "character_functions.h"
+#include "character_id.h"
+#include "clzones.h"
+#include "color.h"
+#include "game/condition.h"
+#include "creature.h"
+#include "debug.h"
 #include "dialogue.h" // IWYU pragma: associated
+#include "enums.h"
+#include "faction.h"
+#include "flag.h"
+#include "game.h"
+#include "game_constants.h"
+#include "game_inventory.h"
+#include "help.h"
+#include "input.h"
+#include "item.h"
+#include "item_category.h"
+#include "item_contents.h"
+#include "itype.h"
+#include "json.h"
+#include "math/line.h"
+#include "magic/magic.h"
+#include "make_static.h"
+#include "map/map.h"
+#include "mapgen/mapgen_functions.h"
+#include "martialarts.h"
+#include "game/message_types.h"
+#include "messages.h"
+#include "game/mission.h"
+#include "monster.h"
+#include "mtype.h"
+#include "npc.h"
+#include "npc_class.h"
+#include "npctrade.h"
+#include "options.h"
+#include "output.h"
+#include "pimpl.h"
+#include "player.h"
+#include "player_activity.h"
+#include "math/point.h"
+#include "recipe.h"
+#include "ret_val.h"
+#include "rng.h"
+#include "skill.h"
+#include "sounds.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "string_input_popup.h"
+#include "utils/string_utils.h"
+#include "text_snippets.h"
+#include "translations.h"
+#include "type_id.h"
+#include "ui.h"
+#include "ui_manager.h"
+#include "units.h"
+#include "units/units_utility.h"
+#include "value_ptr.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_position.h"
+#include "vehicle/vpart_range.h"
 
 #include <algorithm>
 #include <array>
@@ -14,78 +89,6 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
-#include "activity_type.h"
-#include "auto_pickup.h"
-#include "avatar.h"
-#include "bodypart.h"
-#include "calendar.h"
-#include "catalua_hooks.h"
-#include "catalua_sol.h"
-#include "cata_utility.h"
-#include "character.h"
-#include "character_effects.h"
-#include "character_functions.h"
-#include "character_id.h"
-#include "clzones.h"
-#include "color.h"
-#include "condition.h"
-#include "debug.h"
-#include "enums.h"
-#include "flag.h"
-#include "faction.h"
-#include "game.h"
-#include "game_constants.h"
-#include "game_inventory.h"
-#include "help.h"
-#include "input.h"
-#include "item.h"
-#include "item_category.h"
-#include "item_contents.h"
-#include "itype.h"
-#include "json.h"
-#include "line.h"
-#include "make_static.h"
-#include "magic.h"
-#include "map.h"
-#include "mapgen_functions.h"
-#include "martialarts.h"
-#include "messages.h"
-#include "message_types.h"
-#include "mission.h"
-#include "monster.h"
-#include "mtype.h"
-#include "npc.h"
-#include "npc_class.h"
-#include "npctalk.h"
-#include "npctrade.h"
-#include "options.h"
-#include "output.h"
-#include "pimpl.h"
-#include "player.h"
-#include "player_activity.h"
-#include "point.h"
-#include "recipe.h"
-#include "ret_val.h"
-#include "rng.h"
-#include "skill.h"
-#include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_input_popup.h"
-#include "string_utils.h"
-#include "text_snippets.h"
-#include "translations.h"
-#include "ui.h"
-#include "ui_manager.h"
-#include "units.h"
-#include "units_utility.h"
-#include "value_ptr.h"
-#include "veh_type.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_position.h"
-#include "vpart_range.h"
 
 static const activity_id ACT_AIM( "ACT_AIM" );
 static const activity_id ACT_SOCIALIZE( "ACT_SOCIALIZE" );
@@ -107,11 +110,6 @@ static const zone_type_id zone_type_npc_investigate_only( "NPC_INVESTIGATE_ONLY"
 static const zone_type_id zone_type_npc_no_investigate( "NPC_NO_INVESTIGATE" );
 
 static const skill_id skill_speech( "speech" );
-
-static const bionic_id bio_armor_eyes( "bio_armor_eyes" );
-static const bionic_id bio_deformity( "bio_deformity" );
-static const bionic_id bio_face_mask( "bio_face_mask" );
-static const bionic_id bio_voice( "bio_voice" );
 
 static const trait_id trait_DEBUG_MIND_CONTROL( "DEBUG_MIND_CONTROL" );
 static const trait_id trait_PROF_FOODP( "PROF_FOODP" );
@@ -268,7 +266,7 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
     if( npc_list.empty() ) {
         return;
     }
-    npc *guy = npc_list.front();
+    npc *npc_ = npc_list.front();
 
     bool done = false;
     uilist nmenu;
@@ -276,12 +274,12 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
     while( !done ) {
         int override_count = 0;
         std::string output_string = string_format( _( "%s currently has these temporary orders:" ),
-                                    guy->name );
+                                    npc_->name );
         for( const auto &rule : ally_rule_strs ) {
-            if( guy->rules.has_override_enable( rule.second.rule ) ) {
+            if( npc_->rules.has_override_enable( rule.second.rule ) ) {
                 override_count++;
                 output_string += "\n  ";
-                output_string += ( guy->rules.has_override( rule.second.rule ) ? rule.second.rule_true_text :
+                output_string += ( npc_->rules.has_override( rule.second.rule ) ? rule.second.rule_true_text :
                                    rule.second.rule_false_text );
             }
         }
@@ -295,26 +293,27 @@ static void npc_temp_orders_menu( const std::vector<npc *> &npc_list )
         nmenu.reset();
         nmenu.text = _( "Issue what temporary order?" );
         nmenu.desc_enabled = true;
-        parse_tags( output_string, get_avatar(), *guy );
+        parse_tags( output_string, get_avatar(), *npc_ );
         nmenu.footer_text = output_string;
         nmenu.addentry( NPC_CHAT_DONE, true, 'd', _( "Done issuing orders" ) );
         nmenu.addentry( NPC_CHAT_FORBID_ENGAGE, true, 'f',
-                        guy->rules.has_override_enable( ally_rule::forbid_engage ) ?
+                        npc_->rules.has_override_enable( ally_rule::forbid_engage ) ?
                         _( "Go back to your usual engagement habits" ) : _( "Don't engage hostiles for the time being" ) );
-        nmenu.addentry( NPC_CHAT_NO_GUNS, true, 'g', guy->rules.has_override_enable( ally_rule::use_guns ) ?
+        nmenu.addentry( NPC_CHAT_NO_GUNS, true, 'g',
+                        npc_->rules.has_override_enable( ally_rule::use_guns ) ?
                         _( "Use whatever weapon you normally would" ) : _( "Don't use ranged weapons for a while" ) );
-        nmenu.addentry( NPC_CHAT_PULP, true, 'p', guy->rules.has_override_enable( ally_rule::allow_pulp ) ?
+        nmenu.addentry( NPC_CHAT_PULP, true, 'p', npc_->rules.has_override_enable( ally_rule::allow_pulp ) ?
                         _( "Pulp zombies if you like" ) : _( "Hold off on pulping zombies for a while" ) );
         nmenu.addentry( NPC_CHAT_FOLLOW_CLOSE, true, 'c',
-                        guy->rules.has_override_enable( ally_rule::follow_close ) &&
-                        guy->rules.has_override( ally_rule::follow_close ) ?
+                        npc_->rules.has_override_enable( ally_rule::follow_close ) &&
+                        npc_->rules.has_override( ally_rule::follow_close ) ?
                         _( "Go back to keeping your usual distance" ) : _( "Stick close to me for now" ) );
         nmenu.addentry( NPC_CHAT_MOVE_FREELY, true, 'm',
-                        guy->rules.has_override_enable( ally_rule::follow_close ) &&
-                        !guy->rules.has_override( ally_rule::follow_close ) ?
+                        npc_->rules.has_override_enable( ally_rule::follow_close ) &&
+                        !npc_->rules.has_override( ally_rule::follow_close ) ?
                         _( "Go back to keeping your usual distance" ) : _( "Move farther from me if you need to" ) );
         nmenu.addentry( NPC_CHAT_SLEEP, true, 's',
-                        guy->rules.has_override_enable( ally_rule::allow_sleep ) ?
+                        npc_->rules.has_override_enable( ally_rule::allow_sleep ) ?
                         _( "Go back to your usual sleeping habits" ) : _( "Take a nap if you need it" ) );
         nmenu.addentry( NPC_CHAT_CLEAR_OVERRIDES, true, 'o', _( "Let's go back to your usual behaviors" ) );
         nmenu.query();
@@ -432,19 +431,19 @@ void game::chat()
 {
     int volume = u.get_shout_volume();
 
-    const std::vector<npc *> available = get_npcs_if( [&]( const npc & guy ) {
+    const std::vector<npc *> available = get_npcs_if( [&]( const npc & npc_ ) {
         // TODO: Get rid of the z-level check when z-level vision gets "better"
-        return u.posz() == guy.posz() && u.sees( guy.pos() ) &&
-               rl_dist( u.pos(), guy.pos() ) <= SEEX * 2;
+        return u.bub_pos().z() == npc_.bub_pos().z() && u.sees( npc_.bub_pos() ) &&
+               rl_dist( u.bub_pos(), npc_.bub_pos() ) <= SEEX * 2;
     } );
     const int available_count = available.size();
-    const std::vector<npc *> followers = get_npcs_if( [&]( const npc & guy ) {
-        return guy.is_player_ally() && guy.is_following() && guy.can_hear( u.pos(), volume );
+    const std::vector<npc *> followers = get_npcs_if( [&]( const npc & npc_ ) {
+        return npc_.is_player_ally() && npc_.is_following() && npc_.can_hear( u.bub_pos(), volume );
     } );
     const int follower_count = followers.size();
-    const std::vector<npc *> guards = get_npcs_if( [&]( const npc & guy ) {
-        return guy.mission == NPC_MISSION_GUARD_ALLY &&
-               guy.can_hear( u.pos(), volume );
+    const std::vector<npc *> guards = get_npcs_if( [&]( const npc & npc_ ) {
+        return npc_.mission == NPC_MISSION_GUARD_ALLY &&
+               npc_.can_hear( u.bub_pos(), volume );
     } );
     const int guard_count = guards.size();
 
@@ -707,13 +706,13 @@ void game::chat()
             }
 
             map &here = get_map();
-            std::optional<tripoint> p = look_around();
+            std::optional<tripoint_bub_ms> p = look_around();
 
             if( !p ) {
                 return;
             }
 
-            if( here.impassable( tripoint( *p ) ) ) {
+            if( here.impassable( *p ) ) {
                 add_msg( m_info, _( "This destination can't be reached." ) );
                 return;
             }
@@ -721,12 +720,11 @@ void game::chat()
             const auto &to = p.value();
             if( npcselect == follower_count ) {
                 for( npc *them : followers ) {
-                    tripoint_abs_ms( here.getabs( to ) );
-                    them->goto_to_this_pos = here.getglobal( to );
+                    them->goto_to_this_pos = bub_to_abs( to );
                 }
                 yell_msg = _( "Everyone move there!" );
             } else {
-                followers[npcselect]->goto_to_this_pos = here.getglobal( to );
+                followers[npcselect]->goto_to_this_pos = bub_to_abs( to );
                 yell_msg = string_format( _( "Move there, %s!" ), followers[npcselect]->get_name() );
             }
             break;
@@ -870,32 +868,73 @@ void game::chat()
     u.moves -= 100;
 }
 
-void npc::handle_sound( const sounds::sound_t spriority, const std::string &description,
-                        int heard_volume, const tripoint &spos )
+void npc::handle_sound( const short heard_vol, sound_event sound )
 {
-    map &here = get_map();
-    const tripoint s_abs_pos = here.getabs( spos );
-    const tripoint my_abs_pos = here.getabs( pos() );
 
-    add_msg( m_debug, "%s heard '%s', priority %d at volume %d from %d:%d, my pos %d:%d",
-             disp_name(), description, static_cast<int>( spriority ), heard_volume,
-             s_abs_pos.x, s_abs_pos.y, my_abs_pos.x, my_abs_pos.y );
+    // Remember that our heard volume is in milli-decibels spl
+    // Only sounds that are marked as being from a monster/npc/the player are passed to handle_sound, so we have a source creature.
+    const auto &spos = sound.origin;
 
-    bool player_ally = get_player_character().pos() == spos && is_player_ally();
+    // What entity is the source of the sound? We effectively have two logic cases, source is a monster or source is a "player" i.e., the player character or an npc.
+    Creature *const critter = g->critter_at<Creature>( spos );
+    // If we get passed a sound and we have no critter, then its an actual enviornmental sound or said critter is dead. Jump out either way.
+    // If a sound is set to ambient but was played from a creatures tile, we blame it on the creature because we are evil.
+    if( !critter ) {
+        return;
+    }
+
+    const auto s_abs_pos = bub_to_abs( sound.origin );
+    const std::string &description = sound.description.empty() ? _( "a noise" ) : sound.description;
+
+    const auto &source_monster = sound.from_monster;
+    const auto &source_player = sound.from_player;
+    const auto &source_npc = sound.from_npc;
+
+    add_msg( m_debug, "%s heard '%s', priority %d at volume %d mdB from %d:%d, my pos %d:%d",
+             disp_name(), description, static_cast<int>( sound.category ), heard_vol,
+             s_abs_pos.x(), s_abs_pos.y(), abs_pos().x(), abs_pos().y() );
+
+    // bool player_ally = get_player_character().bub_pos() == spos && is_player_ally();
     player *const sound_source = g->critter_at<player>( spos );
     bool npc_ally = sound_source && sound_source->is_npc() && is_ally( *sound_source );
 
-    if( ( player_ally || npc_ally ) && spriority == sounds::sound_t::order ) {
+    // Is the player the source of the sound, and is the NPC an ally of the player?
+    const bool player_ally = ( ( source_player ||
+                                 ( get_player_character().bub_pos() == sound.origin ) ) &&
+                               is_player_ally() ) ;
+
+    // ONLY reference this in cases where we know the sound source is an NPC
+    //Character const *npc_critter = dynamic_cast<Character>( *critter );
+
+    // Is the sound source an NPC, and is the source NPC an ally of the hearing NPC?
+    //const bool npc_ally = ( source_npc ) ? ( critter->as_npc()->is_ally( *this ) ) : false;
+
+    // Is the sound source a monster, and is said monster an ally of the hearing NPC?
+
+    // Grab the attitude of our monster or set it to null if it the source is not a monster.
+    const monster *mon = critter->as_monster();
+    const monster_attitude mon_att = ( source_monster && mon ) ? ( mon->attitude(
+                                         this->as_character() ) ) : MATT_NULL;
+
+    // NPCs should generally ignore low priority sounds from non-hostile monsters such as dogs
+    const bool mon_nonhostile = ( source_monster ) ? ( mon_att != MATT_ATTACK ) : false;
+
+    if( ( player_ally || npc_ally ) && sound.category == sounds::sound_t::order ) {
         say( "<acknowledged>" );
     }
 
+    // Dont react to a sound if the NPC sees the source. Hallucinations dont react to sound.
     if( sees( spos ) || is_hallucination() ) {
         return;
     }
+
+    // We have 2 main cases: Sound came from a monster, and sound came from a player derived entity (player character and NPCs)
+    // We split the player derived entity case internally for player character source and NPC source.
+
     // ignore low priority sounds if the NPC "knows" it came from a friend.
     // TODO: NPC will need to respond to talking noise eventually
     // but only for bantering purposes, not for investigating.
-    if( spriority < sounds::sound_t::alarm ) {
+    if( sound.category < sounds::sound_t::alarm ) {
         if( player_ally ) {
             add_msg( m_debug, "Allied NPC ignored same faction %s", name );
             return;
@@ -904,19 +943,30 @@ void npc::handle_sound( const sounds::sound_t spriority, const std::string &desc
             add_msg( m_debug, "NPC ignored same faction %s", name );
             return;
         }
-    }
-    // discount if sound source is player, or seen by player,
-    // and listener is friendly and sound source is combat or alert only.
-    if( spriority < sounds::sound_t::alarm && get_avatar().sees( spos ) ) {
-        if( is_player_ally() ) {
-            add_msg( m_debug, "NPC %s ignored low priority noise that player can see", name );
-            return;
-            // discount if sound source is player, or seen by player,
-            // listener is neutral and sound type is worth investigating.
-        } else if( spriority < sounds::sound_t::destructive_activity &&
-                   get_attitude_group( get_attitude() ) != attitude_group::hostile ) {
+        if( mon_nonhostile ) {
+            add_msg( m_debug, "NPC ignored non-hostile monster" );
             return;
         }
+        // discount if sound source is player, or seen by player,
+        // and listener is friendly and sound source is combat or alert only.
+        if( is_player_ally() ) {
+            // Moved the sees check behind a relevant filter as its a bit more expensive.
+            if( get_avatar().sees( sound.origin ) ) {
+                add_msg( m_debug, "NPC %s ignored low priority noise that player can see", name );
+                return;
+                // discount if sound source is player, or seen by player,
+                // listener is neutral and sound type is worth investigating.
+            }
+        }
+        // If the NPC is not hostile to the person and they are not breaking something, ignore the noise.
+        if( ( source_npc || source_player ) ) {
+            // Only check the attitude group if the sound source is a player.h derived entity.
+            if( sound.category < sounds::sound_t::destructive_activity &&
+                get_attitude_group( get_attitude() ) != attitude_group::hostile ) {
+                return;
+            }
+        }
+
     }
     // patrolling guards will investigate more readily than stationary NPCS
     int investigate_dist = 10;
@@ -927,38 +977,105 @@ void npc::handle_sound( const sounds::sound_t spriority, const std::string &desc
         investigate_dist = 0;
     }
     if( ai_cache.total_danger < 1.0f ) {
-        if( spriority == sounds::sound_t::movement && !in_vehicle ) {
-            warn_about( "movement_noise", rng( 1, 10 ) * 1_minutes, description );
-        } else if( spriority > sounds::sound_t::movement ) {
-            if( ( spriority == sounds::sound_t::speech || spriority == sounds::sound_t::alert ||
-                  spriority == sounds::sound_t::order ) && sound_source &&
-                !has_faction_relationship( *sound_source, npc_factions::knows_your_voice ) ) {
-                warn_about( "speech_noise", rng( 1, 10 ) * 1_minutes );
-            } else if( spriority > sounds::sound_t::activity ) {
-                warn_about( "combat_noise", rng( 1, 10 ) * 1_minutes );
-            }
-            bool should_check = rl_dist( pos(), spos ) < investigate_dist;
+        if( sound.category == sounds::sound_t::movement && !in_vehicle ) {
+            bool should_check = rl_dist( bub_pos(), sound.origin ) < investigate_dist;
             if( should_check ) {
                 const zone_manager &mgr = zone_manager::get_manager();
                 if( mgr.has( zone_type_npc_no_investigate, s_abs_pos, fac_id ) ) {
                     should_check = false;
-                } else if( mgr.has( zone_type_npc_investigate_only, my_abs_pos, fac_id ) &&
+                } else if( mgr.has( zone_type_npc_investigate_only, abs_pos(), fac_id ) &&
                            !mgr.has( zone_type_npc_investigate_only, s_abs_pos, fac_id ) ) {
                     should_check = false;
                 }
             }
-            if( should_check ) {
-                add_msg( m_debug, "%s added noise at pos %d:%d", name, s_abs_pos.x, s_abs_pos.y );
-                dangerous_sound temp_sound;
-                temp_sound.abs_pos = s_abs_pos;
-                temp_sound.volume = heard_volume;
-                temp_sound.type = spriority;
-                if( !ai_cache.sound_alerts.empty() ) {
-                    if( ai_cache.sound_alerts.back().abs_pos != s_abs_pos ) {
+
+            // We always want to respond to allied combat sounds unless ignore noise is set or its in a no-invstigate zone.
+            // "No matter what you hear, what I say, do not open this door!"
+            if( investigate_dist > 0 && sound.category == sounds::sound_t::combat && ( player_ally ||
+                    npc_ally || mon_nonhostile ) ) {
+                // We already know we dont see the sound, so we are going to warn about it as long as the source is an ally.
+                // Only set false if the monster is a source that is not our friend, just neutral.
+                bool should_reinforce = true;
+                if( mon_nonhostile ) {
+                    if( mon_att != MATT_FRIEND && mon_att != MATT_FOLLOW && mon_att != MATT_FPASSIVE ) {
+                        should_reinforce = false;
+                    }
+                }
+                if( should_reinforce && should_check ) {
+                    sound_to_warn_about temp_warning;
+                    temp_warning.type = "combat_noise";
+                    temp_warning.duration = rng( 1, 10 ) * 1_minutes;
+                    ai_cache.warn_about_queue.push_back( temp_warning );
+                    add_msg( m_debug, "%s added noise at pos %d:%d", name, s_abs_pos.x(), s_abs_pos.y() );
+                    dangerous_sound temp_sound;
+                    temp_sound.abs_pos = s_abs_pos;
+                    // Convert out of mdB spl to dB spl
+                    temp_sound.volume = std::floor( 0.01 * heard_vol );
+                    temp_sound.type = sound.category;
+                    if( !ai_cache.sound_alerts.empty() ) {
+                        if( ai_cache.sound_alerts.back().abs_pos != s_abs_pos ) {
+                            ai_cache.sound_alerts.push_back( temp_sound );
+                        }
+                    } else {
                         ai_cache.sound_alerts.push_back( temp_sound );
                     }
-                } else {
-                    ai_cache.sound_alerts.push_back( temp_sound );
+                }
+            } else if( ai_cache.total_danger < 1.0f ) {
+
+                sound_to_warn_about temp_warning;
+                temp_warning.duration = rng( 1, 10 ) * 1_minutes;
+
+                if( sound.category == sounds::sound_t::movement && !in_vehicle ) {
+
+                    // At this point we know that the movement sound is from a hostile creature, npc, or player.
+                    temp_warning.type = "movement_noise";
+                    temp_warning.name = description;
+                    ai_cache.warn_about_queue.push_back( temp_warning );
+
+                } else if( sound.category > sounds::sound_t::movement ) {
+
+                    if( ( sound.category == sounds::sound_t::speech || sound.category == sounds::sound_t::alert ||
+                          sound.category == sounds::sound_t::order ) ) {
+
+                        temp_warning.type = "speech_noise";
+                        if( source_npc || source_player ) {
+
+                            if( !has_faction_relationship( *critter->as_character(), npc_factions::knows_your_voice ) ) {
+                                //The faction does not know the voice of the NPC in question, so alert.
+                                ai_cache.warn_about_queue.push_back( temp_warning );
+                            }
+                        } else if( source_monster && !mon_nonhostile ) {
+
+                            // Report if a hostile monster makes speech noise as well.
+                            ai_cache.warn_about_queue.push_back( temp_warning );
+                        }
+
+                    } else if( sound.category > sounds::sound_t::activity ) {
+
+                        temp_warning.type = "combat_noise";
+                        ai_cache.warn_about_queue.push_back( temp_warning );
+                    }
+
+                    if( should_check ) {
+                        add_msg( m_debug, "%s added noise at pos %d:%d", name, s_abs_pos.x(), s_abs_pos.y() );
+                        dangerous_sound temp_sound;
+
+                        temp_sound.abs_pos = s_abs_pos;
+                        // Convert out of mdB spl to dB spl
+                        temp_sound.volume = std::floor( 0.01 * heard_vol );
+                        temp_sound.type = sound.category;
+                        if( !ai_cache.sound_alerts.empty() ) {
+
+                            if( ai_cache.sound_alerts.back().abs_pos != s_abs_pos ) {
+
+                                ai_cache.sound_alerts.push_back( temp_sound );
+                            }
+
+                        } else {
+
+                            ai_cache.sound_alerts.push_back( temp_sound );
+                        }
+                    }
                 }
             }
         }
@@ -1125,6 +1242,16 @@ void npc::talk_to_u( bool radio_contact, bool enforce_first_topic )
         }
         talk_topic next = d.opt( d_win, name, d.topic_stack.back() );
 
+        // Per-topic callbacks run before the general hook so the hook observes any redirect.
+        const auto callback_result = cata::run_dialogue_callback( next.id, [ &, this ]( auto & params ) {
+            params["npc"] = this;
+            params["next_topic"] = next.id;
+        } );
+        if( callback_result && !callback_result->empty() &&
+            *callback_result != d.topic_stack.back().id ) {
+            next = talk_topic( *callback_result );
+        }
+
         const auto hook_results = cata::run_hooks( "on_dialogue_option", [ &, this]( auto & params ) {
             params["npc"] = this;
             params["next_topic"] = next.id;
@@ -1274,7 +1401,7 @@ std::string dialogue::dynamic_line( const talk_topic &the_topic ) const
         }
     } else if( topic == "TALK_HOW_MUCH_FURTHER" ) {
         // TODO: this ignores the z-component
-        const tripoint_abs_omt player_pos = p->global_omt_location();
+        const tripoint_abs_omt player_pos = p->abs_omt_pos();
         int dist = rl_dist( player_pos, p->goal );
         std::string response;
         dist *= 100;
@@ -1383,7 +1510,7 @@ std::string dialogue::dynamic_line( const talk_topic &the_topic ) const
             } else {
                 info += _( "\nThirsty" );
             }
-            if( p->max_stored_kcal() - p->get_stored_kcal() > 500 ) {
+            if( p->max_stored_kcal() - p->get_stored_kcal() < 500 ) {
                 time_duration hunger_at = 5_minutes
                                           * ( 500 - p->max_stored_kcal() + p->get_stored_kcal() )
                                           / p->bmr();
@@ -1713,13 +1840,7 @@ int talk_trial::calc_chance( const dialogue &d ) const
                       p.op_of_u.trust * 3;
             chance += u_mods.lie;
 
-            //come on, who would suspect a robot of lying?
-            if( u.has_bionic( bio_voice ) ) {
-                chance += 10;
-            }
-            if( u.has_bionic( bio_face_mask ) ) {
-                chance += 20;
-            }
+            chance += u.bonus_from_enchantments( chance, enchantment_value_id( "LIE" ) );
             break;
         case TALK_TRIAL_PERSUADE:
             chance += character_effects::talk_skill( u ) -
@@ -1727,15 +1848,7 @@ int talk_trial::calc_chance( const dialogue &d ) const
                       p.op_of_u.trust * 2 + p.op_of_u.value;
             chance += u_mods.persuade;
 
-            if( u.has_bionic( bio_face_mask ) ) {
-                chance += 10;
-            }
-            if( u.has_bionic( bio_deformity ) ) {
-                chance -= 50;
-            }
-            if( u.has_bionic( bio_voice ) ) {
-                chance -= 20;
-            }
+            chance += u.bonus_from_enchantments( chance, enchantment_value_id( "PERSUADE" ) );
             break;
         case TALK_TRIAL_INTIMIDATE:
             chance += character_effects::intimidation( u ) -
@@ -1743,18 +1856,7 @@ int talk_trial::calc_chance( const dialogue &d ) const
                       p.op_of_u.fear * 2 - p.personality.bravery * 2;
             chance += u_mods.intimidate;
 
-            if( u.has_bionic( bio_face_mask ) ) {
-                chance += 10;
-            }
-            if( u.has_bionic( bio_armor_eyes ) ) {
-                chance += 10;
-            }
-            if( u.has_bionic( bio_deformity ) ) {
-                chance += 20;
-            }
-            if( u.has_bionic( bio_voice ) ) {
-                chance += 20;
-            }
+            chance += u.bonus_from_enchantments( chance, enchantment_value_id( "INTIMIDATE" ) );
             break;
         case TALK_TRIAL_NONE:
             chance = 100;
@@ -1913,6 +2015,10 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
         // Special, dynamic tags go here
         else if( tag == "<yrwp>" ) {
             phrase.replace( fa, l, remove_color_tags( u.primary_weapon().tname() ) );
+        } else if( tag == "<u_name>" ) {
+            phrase.replace( fa, l, u.get_name() );
+        } else if( tag == "<npc_name>" ) {
+            phrase.replace( fa, l, me.get_name() );
         } else if( tag == "<mywp>" ) {
             if( !me.is_armed() ) {
                 phrase.replace( fa, l, _( "fists" ) );
@@ -1927,9 +2033,9 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
             }
         } else if( tag == "<current_activity>" ) {
             std::string activity_name;
-            const npc *guy = dynamic_cast<const npc *>( &me );
-            if( guy->current_activity_id ) {
-                activity_name = guy->current_activity_id.obj().verb().translated();
+            const npc *npc_ = dynamic_cast<const npc *>( &me );
+            if( npc_->current_activity_id ) {
+                activity_name = npc_->current_activity_id.obj().verb().translated();
             } else {
                 activity_name = _( "doing this and that" );
             }
@@ -1963,14 +2069,14 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
             tmp->charges = u.charges_of( item_type );
             phrase.replace( fa, l, format_money( tmp->price( true ) ) );
         } else if( tag == "<interval>" ) {
-            npc *guy = const_cast<npc *>( me.as_npc() ); // remove const-ness from pointer
-            time_duration const restock_remaining = guy->restock - calendar::turn;
+            npc *npc_ = const_cast<npc *>( me.as_npc() ); // remove const-ness from pointer
+            time_duration const restock_remaining = npc_->restock - calendar::turn;
             // reset if the restock rate is higher than the possible max, or null (setting has changed or not oponed shop yet)
             if( restock_remaining < -1_seconds ||
                 restock_remaining > 3_days * get_option<float>( "RESTOCK_DELAY_MULT" ) ) {
-                guy->restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
+                npc_->restock = calendar::turn + 3_days * get_option<float>( "RESTOCK_DELAY_MULT" );
             }
-            phrase.replace( fa, l, guy->get_restock_interval() );
+            phrase.replace( fa, l, npc_->get_restock_interval() );
         } else if( !tag.empty() ) {
             debugmsg( "Bad tag.  '%s' (%d - %d)", tag.c_str(), fa, fb );
             phrase.replace( fa, fb - fa + 1, "????" );
@@ -2373,7 +2479,8 @@ void talk_effect_fun_t::set_finish_mission( const JsonObject &jo, const std::str
     };
 }
 
-void talk_effect_fun_t::set_add_var( const JsonObject &jo, const std::string &member, bool is_npc )
+void talk_effect_fun_t::set_add_var( const JsonObject &jo, const std::string &member,
+                                     bool is_npc )
 {
     const std::string var_name = get_talk_varname( jo, member );
     const std::string &value = jo.get_string( "value" );
@@ -2681,7 +2788,7 @@ void talk_effect_fun_t::set_mapgen_update( const JsonObject &jo, const std::stri
 
     function = [target_params, update_ids]( const dialogue & d ) {
         mission_target_params update_params = target_params;
-        update_params.guy = d.beta;
+        update_params.npc_ = d.beta;
         const tripoint_abs_omt omt_pos = mission_util::get_om_terrain_pos( update_params );
         for( const std::string &mapgen_update_id : update_ids ) {
             run_mapgen_update_func( mapgen_update_id, omt_pos, d.beta->chatbin.mission_selected );
@@ -2773,7 +2880,7 @@ void talk_effect_fun_t::set_u_buy_monster( const std::string &monster_type_id, i
         const mtype_id mtype( monster_type_id );
 
         for( int i = 0; i < count; i++ ) {
-            monster *const mon_ptr = g->place_critter_around( mtype, u.pos(), 3 );
+            monster *const mon_ptr = g->place_critter_around( mtype, u.bub_pos(), 3 );
             if( !mon_ptr ) {
                 add_msg( m_debug, "Cannot place u_buy_monster, no valid placement locations." );
                 break;
@@ -2817,7 +2924,8 @@ void talk_effect_fun_t::set_npc_first_topic( const std::string &chat_topic )
     };
 }
 
-void talk_effect_t::set_effect_consequence( const talk_effect_fun_t &fun, dialogue_consequence con )
+void talk_effect_t::set_effect_consequence( const talk_effect_fun_t &fun,
+        dialogue_consequence con )
 {
     effects.push_back( fun );
     guaranteed_consequence = std::max( guaranteed_consequence, con );
@@ -3061,6 +3169,7 @@ void talk_effect_t::parse_string_effect( const std::string &effect_id, const Jso
             WRAP( do_mining ),
             WRAP( do_read ),
             WRAP( do_butcher ),
+            WRAP( do_dissect ),
             WRAP( do_farming ),
             WRAP( do_craft ),
             WRAP( assign_guard ),
@@ -3114,6 +3223,7 @@ void talk_effect_t::parse_string_effect( const std::string &effect_id, const Jso
             WRAP( npc_die ),
             WRAP( npc_thankful ),
             WRAP( clear_overrides ),
+            WRAP( go_to_sleep ),
             WRAP( nothing )
 #undef WRAP
         }
@@ -3334,7 +3444,8 @@ static std::string translate_gendered_line(
     return gettext_gendered( gender_map, line );
 }
 
-dynamic_line_t dynamic_line_t::from_member( const JsonObject &jo, const std::string &member_name )
+dynamic_line_t dynamic_line_t::from_member( const JsonObject &jo,
+        const std::string &member_name )
 {
     if( jo.has_array( member_name ) ) {
         return dynamic_line_t( jo.get_array( member_name ) );
@@ -3459,7 +3570,8 @@ dynamic_line_t::dynamic_line_t( const JsonArray &ja )
     };
 }
 
-json_dynamic_line_effect::json_dynamic_line_effect( const JsonObject &jo, const std::string &id )
+json_dynamic_line_effect::json_dynamic_line_effect( const JsonObject &jo,
+        const std::string &id )
 {
     std::function<bool( const dialogue & )> tmp_condition;
     read_condition<dialogue>( jo, "condition", tmp_condition, true );
@@ -3664,6 +3776,11 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, that hit the spot." );
         }
     } else if( to_eat.is_medication() || to_eat.get_contained().is_medication() ) {
+        const auto try_result = run_try_consume_callbacks( p, to_eat );
+        if( !try_result ) {
+            reason = _( "It doesn't look like a good idea to consume this…" );
+            return REFUSED;
+        }
         if( comest->tool ) {
             bool has = p.has_amount( comest->tool, 1 );
             if( item::count_by_charges( comest->tool ) ) {
@@ -3678,7 +3795,7 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, I feel better already." );
         }
         if( to_eat.type->has_use() ) {
-            amount_used = to_eat.type->invoke( p, to_eat, p.pos() );
+            amount_used = to_eat.type->invoke( p, to_eat, p.bub_pos() );
             if( amount_used <= 0 ) {
                 reason = _( "It doesn't look like a good idea to consume this…" );
                 return REFUSED;
@@ -3686,9 +3803,11 @@ static consumption_result try_consume( npc &p, item &it, std::string &reason )
             reason = _( "Thanks, I used it." );
         }
 
+        const auto applied = consumed_med_values( p, to_eat, *try_result );
         to_eat.charges -= amount_used;
-        p.consume_effects( to_eat );
+        p.consume_effects( to_eat, *try_result );
         p.moves -= 250;
+        run_consume_callbacks( p, to_eat, applied );
     } else {
         debugmsg( "Unknown comestible type of item: %s\n", to_eat.tname() );
     }

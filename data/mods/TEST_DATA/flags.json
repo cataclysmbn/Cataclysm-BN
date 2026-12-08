@@ -1,0 +1,8 @@
+[
+  {
+    "id": "TEST_BLOCKS_CRAFTING",
+    "type": "json_flag",
+    "context": [  ],
+    "blocks_crafting": true
+  }
+]

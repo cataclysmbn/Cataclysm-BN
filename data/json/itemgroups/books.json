@@ -151,7 +151,8 @@
       { "item": "book_icef", "prob": 8 },
       { "item": "textbook_fabrication", "prob": 12 },
       { "item": "concrete_book", "prob": 12 },
-      { "item": "reference_fabrication1", "prob": 5 }
+      { "item": "reference_fabrication1", "prob": 5 },
+      { "item": "reference_aircraft", "prob": 1 }
     ]
   },
   {
@@ -287,11 +288,14 @@
       { "item": "manual_archery", "prob": 7 },
       { "item": "book_archery", "prob": 12 },
       { "item": "cookbook_sushi", "prob": 15 },
+      { "item": "cookbook_east_asian", "prob": 15 },
       { "item": "cookbook_daintydishes", "prob": 15 },
       { "item": "cookbook_liverforkids", "prob": 15 },
+      { "item": "cookbook_mexican", "prob": 10 },
       { "item": "cookbook_eatyrway", "prob": 15 },
       { "item": "cookbook_foodfashions", "prob": 10 },
       { "item": "cookbook_indian", "prob": 10 },
+      { "item": "cookbook_east_asian", "prob": 10 },
       { "item": "survnote", "prob": 1 },
       { "item": "scots_cookbook", "prob": 8 },
       { "item": "offalcooking", "prob": 2 },
@@ -365,6 +369,7 @@
       { "item": "cookbook", "prob": 35 },
       { "item": "offalcooking", "prob": 8 },
       { "item": "cookbook_italian", "prob": 25 },
+      { "item": "cookbook_mexican", "prob": 10 },
       { "item": "cookbook_indian", "prob": 10 },
       { "item": "manual_electronics", "prob": 20 },
       { "item": "manual_tailor", "prob": 15 },
@@ -384,7 +389,8 @@
       { "item": "manual_sealing", "prob": 9 },
       { "item": "fermenting_book", "prob": 8 },
       { "item": "distilling_cookbook", "prob": 8 },
-      { "item": "sweets_book", "prob": 10 }
+      { "item": "sweets_book", "prob": 10 },
+      { "item": "reference_aircraft", "prob": 5 }
     ]
   },
   {
@@ -495,13 +501,13 @@
       { "item": "reference_firstaid1", "prob": 2 },
       { "item": "reference_firstaid2", "prob": 2 },
       { "item": "dnd_handbook", "prob": 15 },
-      { "group": "novels", "prob": 366 },
+      { "group": "novels", "prob": 250 },
       { "group": "literature", "prob": 55 },
       { "item": "novel_experimental", "prob": 23 },
       { "item": "collector_book", "prob": 2 },
-      { "group": "religious_books", "prob": 40 },
-      { "group": "textbooks", "prob": 1 },
-      { "group": "manuals", "prob": 1 }
+      { "group": "religious_books", "prob": 20 },
+      { "group": "textbooks", "prob": 10 },
+      { "group": "manuals", "prob": 10 }
     ]
   },
   {
@@ -529,7 +535,8 @@
       { "item": "manual_barbaran", "prob": 15 },
       { "item": "manual_sealing", "prob": 190 },
       { "item": "baking_book", "prob": 190 },
-      { "group": "dojo_manuals", "prob": 20 }
+      { "group": "dojo_manuals", "prob": 20 },
+      { "item": "reference_aircraft", "prob": 10 }
     ]
   },
   {
@@ -551,8 +558,8 @@
       { "item": "cookbook_indian", "prob": 10 },
       { "item": "textbook_robots", "prob": 15 },
       { "item": "manual_dodge", "prob": 15 },
-      { "item": "novel_experimental", "prob": 24 },
-      { "item": "novel_swash", "prob": 30 },
+      { "item": "novel_experimental", "prob": 15 },
+      { "item": "novel_swash", "prob": 15 },
       { "item": "plays_book", "prob": 30 },
       { "item": "poetry_book", "prob": 30 },
       { "item": "carpentry_book", "prob": 24 },
@@ -578,7 +585,8 @@
       { "item": "manual_swordsmanship", "prob": 15 },
       { "item": "manual_barbaran", "prob": 15 },
       { "item": "book_lockpick", "prob": 1 },
-      { "group": "rare_martial_arts_books", "prob": 8 }
+      { "group": "rare_martial_arts_books", "prob": 8 },
+      { "item": "reference_aircraft", "prob": 5 }
     ]
   },
   {

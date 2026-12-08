@@ -173,7 +173,7 @@
     "qualities": [ { "id": "CUT", "level": 1 } ],
     "components": [
       [ [ "c_hydrogen_gas", 25 ] ],
-      [ [ "bag_plastic", 12 ], [ "bag_zipper", 12 ] ],
+      [ [ "bag_plastic", 12 ], [ "bag_zipper", 12 ], [ "bag_zipper_small", 48 ] ],
       [ [ "rope_natural_short", 1, "LIST" ] ],
       [ [ "plastic_sheet", 1 ] ]
     ]
@@ -393,6 +393,26 @@
     ]
   },
   {
+    "result": "spray_paint",
+    "type": "recipe",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "cooking",
+    "difficulty": 2,
+    "time": "1 m",
+    "charges": 10,
+    "autolearn": true,
+    "qualities": [ { "id": "PRESSURIZATION", "level": 1 } ],
+    "batch_time_factors": [ 75, 1 ],
+    "components": [
+      [ [ "r_paint", 1 ], [ "p_paint", 1 ] ],
+      [ [ "g_paint", 1 ], [ "y_paint", 1 ] ],
+      [ [ "b_paint", 1 ], [ "c_paint", 1 ] ],
+      [ [ "w_paint", 1 ], [ "k_paint", 1 ] ],
+      [ [ "chem_butane", 75 ] ]
+    ]
+  },
+  {
     "result": "oxyacetylene",
     "type": "recipe",
     "category": "CC_OTHER",
@@ -442,6 +462,20 @@
     "book_learn": [ [ "welding_book", 2 ] ],
     "qualities": [ { "id": "PRESSURIZATION", "level": 1 } ],
     "components": [ [ [ "weldtank", 1 ] ], [ [ "oxyacetylene", 240 ] ] ]
+  },
+  {
+    "result": "spray_can",
+    "type": "recipe",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "difficulty": 2,
+    "time": "5 m",
+    "book_learn": [ [ "welding_book", 2 ] ],
+    "qualities": [ { "id": "PRESSURIZATION", "level": 1 } ],
+    "//": "Refills an existing can, working like welding tank recipe",
+    "components": [ [ [ "spray_can", 1 ] ], [ [ "spray_paint", 20 ] ] ],
+    "flags": [ "CRAFT_WITH_FULL_MAG" ]
   },
   {
     "type": "recipe",
@@ -606,6 +640,32 @@
     ]
   },
   {
+    "type": "recipe",
+    "result": "plut_generator_item",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "electronics",
+    "skills_required": [ [ "mechanics", 7 ], [ "fabrication", 5 ] ],
+    "difficulty": 8,
+    "time": "10 h",
+    "book_learn": [ [ "recipe_lab_elec", 8 ], [ "recipe_mil_augs", 8 ], [ "textbook_robots", 8 ] ],
+    "using": [ [ "advanced_electronics_high_voltage", 1 ], [ "welding_standard", 28 ], [ "soldering_standard", 80 ] ],
+    "qualities": [ { "id": "HAMMER", "level": 2 }, { "id": "SCREW_FINE", "level": 1 }, { "id": "SAW_M", "level": 2 } ],
+    "components": [
+      [ [ "minireactor", 1 ] ],
+      [ [ "RAM", 8 ] ],
+      [ [ "cable", 16 ] ],
+      [ [ "small_lcd_screen", 4 ] ],
+      [ [ "large_lcd_screen", 1 ] ],
+      [ [ "e_scrap", 24 ] ],
+      [ [ "circuit", 10 ] ],
+      [ [ "power_supply", 8 ] ],
+      [ [ "amplifier", 6 ] ],
+      [ [ "plut_cell", 8 ] ],
+      [ [ "scrap", 16 ] ]
+    ]
+  },
+  {
     "type": "uncraft",
     "result": "plut_generator_item",
     "skill_used": "electronics",
@@ -642,14 +702,14 @@
   },
   {
     "type": "recipe",
-    "result": "mobile_memory_card_used",
+    "result": "sd_memory_card",
     "category": "CC_OTHER",
     "subcategory": "CSC_OTHER_OTHER",
     "skill_used": "computer",
     "difficulty": 2,
     "time": "20 m",
     "using": [ [ "coding_standard", 120 ], [ "utility_software_standard", -1 ] ],
-    "components": [ [ [ "mobile_memory_card", 1 ], [ "mobile_memory_card_encrypted", 1 ] ] ]
+    "components": [ [ [ "sd_memory_card", 1 ] ] ]
   },
   {
     "result": "software_medical",
@@ -665,7 +725,7 @@
     "time": "6 h",
     "book_learn": [ [ "reference_firstaid1", 8 ] ],
     "using": [ [ "coding_standard", 120 ], [ "math_software_standard", -1 ] ],
-    "components": [ [ [ "usb_drive", 1 ], [ "mobile_memory_card_used", 1 ] ] ]
+    "components": [ [ [ "usb_drive", 1 ], [ "sd_memory_card", 1 ] ] ]
   },
   {
     "result": "software_math",
@@ -682,7 +742,7 @@
     "time": "6 h",
     "book_learn": [ [ "reference_cooking", 8 ] ],
     "using": [ [ "coding_standard", 120 ] ],
-    "components": [ [ [ "usb_drive", 1 ], [ "mobile_memory_card_used", 1 ] ] ]
+    "components": [ [ [ "usb_drive", 1 ], [ "sd_memory_card", 1 ] ] ]
   },
   {
     "result": "software_useless",
@@ -697,7 +757,7 @@
     "autolearn": true,
     "time": "1 h",
     "using": [ [ "coding_standard", 120 ] ],
-    "components": [ [ [ "usb_drive", 1 ], [ "mobile_memory_card_used", 1 ] ] ]
+    "components": [ [ [ "usb_drive", 1 ], [ "sd_memory_card", 1 ] ] ]
   },
   {
     "type": "recipe",
@@ -705,10 +765,11 @@
     "category": "CC_OTHER",
     "subcategory": "CSC_OTHER_OTHER",
     "skill_used": "computer",
-    "difficulty": 8,
+    "difficulty": 10,
+    "container": "usb_drive",
     "time": "4 h",
     "using": [ [ "coding_standard", 120 ], [ "hacking_standard", -1 ] ],
-    "components": [ [ [ "paper", 25 ] ] ]
+    "components": [ [ [ "usb_drive", 1 ] ] ]
   },
   {
     "result": "cot",

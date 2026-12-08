@@ -1,5 +1,35 @@
-#include "mattack_common.h" // IWYU pragma: associated
 #include "monstergenerator.h" // IWYU pragma: associated
+
+#include "utils/assign.h"
+#include "game/bodypart.h"
+#include "calendar.h"
+#include "catacharset.h"
+#include "character.h"
+#include "creature.h"
+#include "game/damage.h"
+#include "debug.h"
+#include "utils/enum_conversions.h"
+#include "game.h"
+#include "utils/generic_factory.h"
+#include "item.h"
+#include "item_group.h"
+#include "json.h"
+#include "map/legacy_pathfinding.h"
+#include "mattack_actors.h"
+#include "mattack_common.h" // IWYU pragma: associated
+#include "monattack.h"
+#include "mondeath.h"
+#include "mondefense.h"
+#include "game/monfaction.h"
+#include "monster.h"
+#include "mtype.h"
+#include "options.h"
+#include "rng.h"
+#include "skill.h"
+#include "utils/string_id.h"
+#include "translations.h"
+#include "type_id_implement.h"
+#include "units.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,33 +37,7 @@
 #include <optional>
 #include <set>
 #include <utility>
-
-#include "assign.h"
-#include "bodypart.h"
-#include "calendar.h"
-#include "catacharset.h"
-#include "creature.h"
-#include "damage.h"
-#include "debug.h"
-#include "enum_conversions.h"
-#include "game.h"
-#include "generic_factory.h"
-#include "item.h"
-#include "item_group.h"
-#include "json.h"
-#include "mattack_actors.h"
-#include "monattack.h"
-#include "mondeath.h"
-#include "mondefense.h"
-#include "monfaction.h"
-#include "monster.h"
-#include "mtype.h"
-#include "options.h"
-#include "legacy_pathfinding.h"
-#include "rng.h"
-#include "string_id.h"
-#include "translations.h"
-#include "units.h"
+#include <vector>
 
 namespace io
 {
@@ -80,6 +84,7 @@ std::string enum_to_string<m_flag>( m_flag data )
         case MF_NOHEAD: return "NOHEAD";
         case MF_HARDTOSHOOT: return "HARDTOSHOOT";
         case MF_GRABS: return "GRABS";
+        case MF_GRAB_IMMUNE: return "GRAB_IMMUNE";
         case MF_BASHES: return "BASHES";
         case MF_GROUP_BASH: return "GROUP_BASH";
         case MF_DESTROYS: return "DESTROYS";
@@ -159,21 +164,27 @@ std::string enum_to_string<m_flag>( m_flag data )
         case MF_GROUP_MORALE: return "GROUP_MORALE";
         case MF_INTERIOR_AMMO: return "INTERIOR_AMMO";
         case MF_NIGHT_INVISIBILITY: return "NIGHT_INVISIBILITY";
+        case MF_CAMOUFLAGE: return "CAMOUFLAGE";
+        case MF_UNCANNY_DODGE: return "UNCANNY_DODGE";
         case MF_REVIVES_HEALTHY: return "REVIVES_HEALTHY";
         case MF_NO_NECRO: return "NO_NECRO";
         case MF_PACIFIST: return "PACIFIST";
+        case MF_KEEP_DISTANCE: return "KEEP_DISTANCE";
         case MF_PUSH_MON: return "PUSH_MON";
         case MF_PUSH_VEH: return "PUSH_VEH";
         case MF_AVOID_DANGER_1: return "PATH_AVOID_DANGER_1";
         case MF_AVOID_DANGER_2: return "PATH_AVOID_DANGER_2";
         case MF_AVOID_FALL: return "PATH_AVOID_FALL";
+        case MF_NO_SLIP: return "NO_SLIP";
         case MF_AVOID_FIRE: return "PATH_AVOID_FIRE";
         case MF_PRIORITIZE_TARGETS: return "PRIORITIZE_TARGETS";
         case MF_NOT_HALLU: return "NOT_HALLUCINATION";
         case MF_CANPLAY: return "CANPLAY";
         case MF_PET_MOUNTABLE: return "PET_MOUNTABLE";
         case MF_PET_HARNESSABLE: return "PET_HARNESSABLE";
+        case MF_CAN_FETCH: return "CAN_FETCH";
         case MF_DOGFOOD: return "DOGFOOD";
+        case MF_DOG_WHISTLE: return "DOG_WHISTLE";
         case MF_MILKABLE: return "MILKABLE";
         case MF_SHEARABLE: return "SHEARABLE";
         case MF_NO_BREED: return "NO_BREED";
@@ -207,6 +218,9 @@ std::string enum_to_string<m_flag>( m_flag data )
         case MF_FACTION_MEMORY: return "FACTION_MEMORY";
         case MF_COMBAT_MOUNT: return "COMBAT_MOUNT";
         case MF_CANT_TRAIN: return "CANT_TRAIN";
+        case MF_POLICE_EYEBOT: return "POLICE_EYEBOT";
+        case MF_IRRADIATED: return "IRRADIATED";
+        case MF_NO_VEHICLE_COLLISION: return "NO_VEHICLE_COLLISION";
         // *INDENT-ON*
         case m_flag::MF_MAX:
             break;
@@ -217,40 +231,34 @@ std::string enum_to_string<m_flag>( m_flag data )
 
 } // namespace io
 
-/** @relates string_id */
-template<>
-const mtype &string_id<mtype>::obj() const
+namespace
 {
-    return MonsterGenerator::generator().mon_templates->obj( *this );
+
+auto add_death_drop_group( std::vector<item_group_id> &death_drops,
+                           const JsonObject &jo, const std::string &member_name ) -> void
+{
+    if( !jo.has_member( member_name ) ) {
+        return;
+    }
+
+    const auto death_drop = item_group::load_item_group( jo.get_member( member_name ),
+                            "distribution" );
+    if( death_drop ) {
+        death_drops.push_back( death_drop );
+    }
 }
 
-/** @relates string_id */
-template<>
-bool string_id<mtype>::is_valid() const
-{
-    return MonsterGenerator::generator().mon_templates->is_valid( *this );
-}
+generic_factory<mtype> mon_templates( "Monster types", "MONSTER" );
+generic_factory<species_type> mon_species( "Species", "SPECIES" );
+} // namespace
 
-/** @relates string_id */
-template<>
-const species_type &string_id<species_type>::obj() const
-{
-    return MonsterGenerator::generator().mon_species->obj( *this );
-}
-
-/** @relates string_id */
-template<>
-bool string_id<species_type>::is_valid() const
-{
-    return MonsterGenerator::generator().mon_species->is_valid( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( mtype, mon_templates );
+IMPLEMENT_STRING_AND_INT_IDS( species_type, mon_species );
 
 MonsterGenerator::MonsterGenerator()
-    : mon_templates( "monster type" )
-    , mon_species( "species" )
 {
-    mon_templates->insert( mtype() );
-    mon_species->insert( species_type() );
+    mon_templates.insert( mtype() );
+    mon_species.insert( species_type() );
     init_phases();
     init_attack();
     init_defense();
@@ -261,11 +269,9 @@ MonsterGenerator::~MonsterGenerator() = default;
 
 void MonsterGenerator::reset()
 {
-    mon_templates->reset();
-    mon_templates->insert( mtype() );
+    mon_templates.insert( mtype() );
 
-    mon_species->reset();
-    mon_species->insert( species_type() );
+    mon_species.insert( species_type() );
 
     hallucination_monsters.clear();
 
@@ -374,87 +380,69 @@ static void build_behavior_tree( mtype &type )
     }
 }
 
-void MonsterGenerator::finalize_mtypes()
+void mtype::finalize()
 {
-
-    mon_templates->finalize();
-    for( const auto &elem : mon_templates->get_all() ) {
-        mtype &mon = const_cast<mtype &>( elem );
-        apply_species_attributes( mon );
-        set_species_ids( mon );
-        mon.size = volume_to_size( mon.volume );
-
-        if( !mon.has_flag( MF_RIDEABLE_MECH ) ) {
-            // adjust for worldgen difficulty parameters
-            mon.speed *= get_option<int>( "MONSTER_SPEED" )      / 100.0;
-            mon.hp    *= get_option<int>( "MONSTER_RESILIENCE" ) / 100.0;
-        }
-
-        for( monster_adjustment adj : adjustments ) {
-            adj.apply( mon );
-        }
-
-        if( mon.bash_skill < 0 ) {
-            mon.bash_skill = calc_bash_skill( mon );
-        }
-
-        if( mon.armor_bash < 0 ) {
-            mon.armor_bash = 0;
-        }
-        if( mon.armor_cut < 0 ) {
-            mon.armor_cut = 0;
-        }
-        if( mon.armor_stab < 0 ) {
-            mon.armor_stab = mon.armor_cut * 0.8;
-        }
-        if( mon.armor_bullet < 0 ) {
-            mon.armor_bullet = 0;
-        }
-        if( mon.armor_acid < 0 ) {
-            mon.armor_acid = mon.armor_cut * 0.5;
-        }
-        if( mon.armor_fire < 0 ) {
-            mon.armor_fire = 0;
-        }
-        if( mon.armor_cold < 0 ) {
-            mon.armor_cold = 0;
-        }
-        if( mon.armor_electric < 0 ) {
-            mon.armor_electric = 0;
-        }
-
-        // Lower bound for hp scaling
-        mon.hp = std::max( mon.hp, 1 );
-
-        build_behavior_tree( mon );
-        mon.setup_pathfinding_deferred();
-    }
-
-    for( const auto &mon : mon_templates->get_all() ) {
-        if( !mon.has_flag( MF_NOT_HALLU ) ) {
-            hallucination_monsters.push_back( mon.id );
-        }
-
-        for( auto &attack : mon.special_attacks ) {
-            const mattack_actor &actor = *attack.second;
-            mattack_actor &actor_nonconst_hack = const_cast<mattack_actor &>( actor );
-            actor_nonconst_hack.finalize();
-        }
-    }
-}
-
-void MonsterGenerator::apply_species_attributes( mtype &mon )
-{
-    for( const auto &spec : mon.species ) {
+    // Species attributes
+    for( const auto &spec : species ) {
         if( !spec.is_valid() ) {
             continue;
         }
         const species_type &mspec = spec.obj();
 
-        mon.flags |= mspec.flags;
-        mon.anger |= mspec.anger;
-        mon.fear |= mspec.fear;
-        mon.placate |= mspec.placate;
+        flags |= mspec.flags;
+        anger |= mspec.anger;
+        fear |= mspec.fear;
+        placate |= mspec.placate;
+        if( spec.is_valid() ) {
+            species_ptrs.insert( &spec.obj() );
+        } else {
+            debugmsg( "Tried to assign species %s to monster %s, but no entry for the species exists",
+                      spec.c_str(), id.c_str() );
+        }
+    }
+
+    size = volume_to_size( volume );
+
+    if( !has_flag( MF_RIDEABLE_MECH ) ) {
+        // adjust for worldgen difficulty parameters
+        hp    *= get_option<int>( "MONSTER_RESILIENCE" ) / 100.0;
+    }
+
+    for( monster_adjustment adj : adjustments ) {
+        adj.apply( *this );
+    }
+
+    if( bash_skill < 0 ) {
+        bash_skill = calc_bash_skill( *this );
+    }
+
+    armor_bash = std::max( armor_bash, 0 );
+    armor_cut = std::max( armor_cut, 0 );
+    armor_bullet = std::max( armor_bullet, 0 );
+    armor_fire = std::max( armor_fire, 0 );
+    armor_cold = std::max( armor_cold, 0 );
+    armor_electric = std::max( armor_electric, 0 );
+    if( armor_stab < 0 ) {
+        armor_stab = armor_cut * 0.8;
+    }
+    if( armor_acid < 0 ) {
+        armor_acid = armor_cut * 0.5;
+    }
+
+    // Lower bound for hp scaling
+    hp = std::max( hp, 1 );
+
+    build_behavior_tree( *this );
+    setup_pathfinding_deferred();
+
+    if( !has_flag( MF_NOT_HALLU ) ) {
+        MonsterGenerator::generator().hallucination_monsters.push_back( id );
+    }
+
+    for( auto &attack : special_attacks ) {
+        const mattack_actor &actor = *attack.second;
+        mattack_actor &actor_nonconst_hack = const_cast<mattack_actor &>( actor );
+        actor_nonconst_hack.finalize();
     }
 }
 
@@ -665,23 +653,6 @@ void MonsterGenerator::init_defense()
     defense_map["REVENGE_AGGRO"] = &mdefense::revenge_aggro;
 }
 
-void MonsterGenerator::set_species_ids( mtype &mon )
-{
-    for( const auto &s : mon.species ) {
-        if( s.is_valid() ) {
-            mon.species_ptrs.insert( &s.obj() );
-        } else {
-            debugmsg( "Tried to assign species %s to monster %s, but no entry for the species exists",
-                      s.c_str(), mon.id.c_str() );
-        }
-    }
-}
-
-void MonsterGenerator::load_monster( const JsonObject &jo, const std::string &src )
-{
-    mon_templates->load( jo, src );
-}
-
 mon_effect_data load_mon_effect_data( const JsonObject &e )
 {
     bool permanent = e.get_bool( "permanent", false );
@@ -723,6 +694,13 @@ void pet_food_data::load( const JsonObject &jo )
     optional( jo, was_loaded, "feed", feed );
     optional( jo, was_loaded, "pet", pet );
     optional( jo, was_loaded, "tamer_traits", tamer_traits );
+    optional( jo, was_loaded, "tame_skill", tame_skill, skill_id( "survival" ) );
+    optional( jo, was_loaded, "tame_min_skill", tame_min_skill );
+}
+
+auto pet_food_data::tame_skill_requirement_met( const Character &ch ) const -> bool
+{
+    return tame_min_skill <= 0 || ch.get_skill_level( tame_skill ) >= tame_min_skill;
 }
 
 void pet_food_data::deserialize( JsonIn &jsin )
@@ -775,8 +753,11 @@ void mtype::load( const JsonObject &jo, const std::string &src )
     assign( jo, "speed", speed, strict, 0 );
     assign( jo, "aggression", agro, strict, -100, 100 );
     assign( jo, "morale", morale, strict );
+    assign( jo, "tracking_distance", tracking_distance, strict, 0 );
 
     assign( jo, "mountable_weight_ratio", mountable_weight_ratio, strict );
+
+    optional( jo, was_loaded, "mountable_pixels_up", mountable_pixels_up, 6 );
 
     assign( jo, "attack_cost", attack_cost, strict, 0 );
     assign( jo, "melee_skill", melee_skill, strict, 0 );
@@ -784,6 +765,7 @@ void mtype::load( const JsonObject &jo, const std::string &src )
     assign( jo, "melee_dice_sides", melee_sides, strict, 0 );
 
     assign( jo, "grab_strength", grab_strength, strict, 0 );
+    assign( jo, "uncanny_dodge_cost", uncanny_dodge_cost, strict, 0 );
 
     assign( jo, "dodge", sk_dodge, strict, 0 );
     assign( jo, "armor_bash", armor_bash, strict, 0 );
@@ -800,6 +782,8 @@ void mtype::load( const JsonObject &jo, const std::string &src )
 
     assign( jo, "vision_day", vision_day, strict, 0 );
     assign( jo, "vision_night", vision_night, strict, 0 );
+    optional( jo, was_loaded, "clairvoyance", clairvoyance, 0 );
+
     optional( jo, was_loaded, "preferred_z", preferred_z );
 
     optional( jo, was_loaded, "regenerates", regenerates, 0 );
@@ -832,6 +816,8 @@ void mtype::load( const JsonObject &jo, const std::string &src )
     optional( jo, was_loaded, "mech_str_bonus", mech_str_bonus, 0 );
     optional( jo, was_loaded, "mech_battery", mech_battery, itype_id() );
     optional( jo, was_loaded, "aggro_character", aggro_character, true );
+    assign( jo, "lua_attitude", lua_attitude );
+    assign( jo, "lua_ai", lua_ai );
 
     // TODO: make this work with `was_loaded`
     if( jo.has_array( "melee_damage" ) ) {
@@ -842,6 +828,29 @@ void mtype::load( const JsonObject &jo, const std::string &src )
 
     // Load pet food data
     optional( jo, was_loaded, "petfood", petfood );
+    optional( jo, was_loaded, "diet", diet, auto_flags_reader<material_id> {} );
+
+    if( jo.has_object( "pet_training" ) ) {
+        JsonObject pt = jo.get_object( "pet_training" );
+        pet_training_multipliers ptm;
+        pt.read( "hp_mult", ptm.hp );
+        pt.read( "melee_mult", ptm.melee );
+        pt.read( "dodge_mult", ptm.dodge );
+        pt.read( "max_level", ptm.max_level );
+        pt.read( "min_skill", ptm.min_skill );
+        pt.read( "skill", ptm.skill );
+        if( pt.has_array( "level_flags" ) ) {
+            for( JsonObject lf_obj : pt.get_array( "level_flags" ) ) {
+                pet_training_level_flags lf;
+                lf_obj.read( "level", lf.level );
+                for( const std::string &flag_str : lf_obj.get_array( "flags" ) ) {
+                    lf.flags.push_back( io::string_to_enum<m_flag>( flag_str ) );
+                }
+                ptm.level_flags.push_back( std::move( lf ) );
+            }
+        }
+        pet_training = ptm;
+    }
 
     if( jo.has_array( "scents_tracked" ) ) {
         for( const std::string line : jo.get_array( "scents_tracked" ) ) {
@@ -861,9 +870,18 @@ void mtype::load( const JsonObject &jo, const std::string &src )
         melee_damage.add_damage( DT_CUT, bonus_cut );
     }
 
+    if( jo.has_member( "monster_weapon" ) ) {
+        monster_weapon = item_group::load_item_group( jo.get_member( "monster_weapon" ),
+                         "distribution" );
+    }
     if( jo.has_member( "death_drops" ) ) {
-        death_drops = item_group::load_item_group( jo.get_member( "death_drops" ),
-                      "distribution" );
+        death_drops.clear();
+        add_death_drop_group( death_drops, jo, "death_drops" );
+    }
+    if( jo.has_object( "extend" ) ) {
+        auto tmp = jo.get_object( "extend" );
+        tmp.allow_omitted_members();
+        add_death_drop_group( death_drops, tmp, "death_drops" );
     }
 
     assign( jo, "harvest", harvest );
@@ -902,7 +920,7 @@ void mtype::load( const JsonObject &jo, const std::string &src )
         if( !mon_spawns.empty() ) {
             on_death.emplace_back( [mon_spawns]( monster & z ) {
                 for( const auto &pair : mon_spawns ) {
-                    g->place_critter_around( pair.second, z.pos(), pair.first );
+                    g->place_critter_around( pair.second, z.bub_pos(), pair.first );
                 }
             } );
         }
@@ -1239,11 +1257,6 @@ void mtype::setup_pathfinding_deferred()
     this->recorded_path_settings.clear();
 }
 
-void MonsterGenerator::load_species( const JsonObject &jo, const std::string &src )
-{
-    mon_species->load( jo, src );
-}
-
 void species_type::load( const JsonObject &jo, const std::string & )
 {
     name.make_plural();
@@ -1264,7 +1277,7 @@ void species_type::load( const JsonObject &jo, const std::string & )
 
 const std::vector<mtype> &MonsterGenerator::get_all_mtypes() const
 {
-    return mon_templates->get_all();
+    return mon_templates.get_all();
 }
 
 mtype_id MonsterGenerator::get_valid_hallucination() const
@@ -1510,7 +1523,7 @@ void mtype::remove_regeneration_modifiers( const JsonObject &jo, const std::stri
 
 void MonsterGenerator::check_monster_definitions() const
 {
-    for( const auto &mon : mon_templates->get_all() ) {
+    for( const auto &mon : mon_templates.get_all() ) {
         if( !mon.harvest && !mon.has_flag( MF_ELECTRONIC ) && mon.id ) {
             debugmsg( "monster %s has no harvest entry", mon.id.c_str(), mon.harvest.c_str() );
         }
@@ -1531,13 +1544,20 @@ void MonsterGenerator::check_monster_definitions() const
                 debugmsg( "monster %s has invalid species %s", mon.id.c_str(), spec.c_str() );
             }
         }
-        if( mon.death_drops && !item_group::group_is_defined( mon.death_drops ) ) {
-            debugmsg( "monster %s has unknown death drop item group: %s", mon.id.c_str(),
-                      mon.death_drops.c_str() );
+        for( const item_group_id &death_drop : mon.death_drops ) {
+            if( !item_group::group_is_defined( death_drop ) ) {
+                debugmsg( "monster %s has unknown death drop item group: %s", mon.id.c_str(),
+                          death_drop.c_str() );
+            }
         }
         for( auto &m : mon.mat ) {
             if( m.str() == "null" || !m.is_valid() ) {
                 debugmsg( "monster %s has unknown material: %s", mon.id.c_str(), m.c_str() );
+            }
+        }
+        for( const auto &m : mon.diet ) {
+            if( !m.is_valid() ) {
+                debugmsg( "monster %s has unknown diet material: %s", mon.id.c_str(), m.c_str() );
             }
         }
         if( !mon.revert_to_itype.is_empty() && !mon.revert_to_itype.is_valid() ) {
@@ -1551,6 +1571,10 @@ void MonsterGenerator::check_monster_definitions() const
         if( !mon.mech_battery.is_empty() && !mon.mech_battery.is_valid() ) {
             debugmsg( "monster %s has unknown mech_battery: %s", mon.id.c_str(),
                       mon.mech_battery.c_str() );
+        }
+        if( mon.monster_weapon && !item_group::group_is_defined( mon.monster_weapon ) ) {
+            debugmsg( "monster %s has unknown monster weapon item group: %s", mon.id.c_str(),
+                      mon.monster_weapon.c_str() );
         }
         for( const scenttype_id &s_id : mon.scents_tracked ) {
             if( !s_id.is_empty() && !s_id.is_valid() ) {
@@ -1624,6 +1648,20 @@ void MonsterGenerator::check_monster_definitions() const
                 debugmsg( "item_id %s of monster %s is not a valid item id",
                           mon.baby_egg.c_str(), mon.id.c_str() );
             }
+        }
+        for( const auto &[_, special] : mon.special_attacks ) {
+            special->check( mon.id );
+        }
+    }
+}
+
+void MonsterGenerator::resolve_lua_monster_callbacks(
+    const std::map<std::string, std::unique_ptr<lua_monster_callback_actor>> &actors )
+{
+    for( const mtype &mt : mon_templates.get_all() ) {
+        auto it = actors.find( mt.id.str() );
+        if( it != actors.end() ) {
+            mt.lua_callbacks = it->second.get();
         }
     }
 }

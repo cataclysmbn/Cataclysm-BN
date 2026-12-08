@@ -1,0 +1,61 @@
+name: Build Linux CI Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/docker/linux-ci.Dockerfile
+      - .github/workflows/ci-image.yml
+      - build-scripts/Shadercross.cmake
+      - build-scripts/shadercross/**
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/docker/linux-ci.Dockerfile
+      - .github/workflows/ci-image.yml
+      - build-scripts/Shadercross.cmake
+      - build-scripts/shadercross/**
+  schedule:
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Compute image name
+        id: meta
+        run: echo "image=ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/cataclysm-bn-ci:ubuntu-24.04-llvm22" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: .github/docker/linux-ci.Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

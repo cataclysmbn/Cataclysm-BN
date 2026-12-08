@@ -306,6 +306,31 @@
     "requirements": { "install": { "skills": [ [ "mechanics", 4 ], [ "rifle", 2 ] ] }, "removal": { "skills": [ [ "mechanics", 2 ] ] } }
   },
   {
+    "id": "mounted_1919browning",
+    "copy-from": "turret",
+    "type": "vehicle_part",
+    "name": { "str": "mounted M1919A4 Browning" },
+    "item": "m1919browning",
+    "color": "green",
+    "broken_color": "green",
+    "looks_like": "mounted_browning",
+    "breaks_into": [ { "item": "scrap", "count": 80 }, { "item": "steel_chunk", "count": 48 }, { "item": "steel_lump", "count": 18 } ],
+    "requirements": { "install": { "skills": [ [ "mechanics", 4 ], [ "rifle", 2 ] ] }, "removal": { "skills": [ [ "mechanics", 2 ] ] } }
+  },
+  {
+    "id": "mounted_m1919browning_stinger",
+    "copy-from": "turret",
+    "type": "vehicle_part",
+    "name": { "str": "mounted .30 caliber 'Stinger'" },
+    "item": "m1919browning_stinger",
+    "folded_volume": "3500 ml",
+    "looks_like": "mounted_browning",
+    "color": "green",
+    "broken_color": "green",
+    "breaks_into": [ { "item": "scrap", "count": 40 }, { "item": "steel_chunk", "count": 24 }, { "item": "steel_lump", "count": 9 } ],
+    "requirements": { "install": { "skills": [ [ "mechanics", 3 ], [ "rifle", 1 ] ] }, "removal": { "skills": [ [ "mechanics", 1 ] ] } }
+  },
+  {
     "id": "mounted_browning",
     "copy-from": "turret",
     "type": "vehicle_part",
@@ -376,6 +401,32 @@
     "color": "cyan",
     "broken_color": "cyan",
     "breaks_into": [ { "item": "scrap", "count": 24 }, { "item": "steel_chunk", "count": 10 }, { "item": "steel_lump", "count": 6 } ],
+    "requirements": { "install": { "skills": [ [ "mechanics", 4 ], [ "rifle", 2 ] ] }, "removal": { "skills": [ [ "mechanics", 2 ] ] } }
+  },
+  {
+    "id": "mounted_PKM",
+    "copy-from": "turret",
+    "type": "vehicle_part",
+    "name": { "str": "mounted PKM" },
+    "item": "PKM",
+    "folded_volume": "3500 ml",
+    "color": "cyan",
+    "broken_color": "cyan",
+    "looks_like": "mounted_m60",
+    "breaks_into": [ { "item": "scrap", "count": 24 }, { "item": "steel_chunk", "count": 10 }, { "item": "steel_lump", "count": 6 } ],
+    "requirements": { "install": { "skills": [ [ "mechanics", 4 ], [ "rifle", 2 ] ] }, "removal": { "skills": [ [ "mechanics", 2 ] ] } }
+  },
+  {
+    "id": "mounted_m250",
+    "copy-from": "turret",
+    "type": "vehicle_part",
+    "name": { "str": "mounted M250" },
+    "item": "m250",
+    "folded_volume": "3 L",
+    "color": "cyan",
+    "broken_color": "cyan",
+    "looks_like": "mounted_m240",
+    "breaks_into": [ { "item": "scrap", "count": 28 }, { "item": "steel_chunk", "count": 12 }, { "item": "steel_lump", "count": 7 } ],
     "requirements": { "install": { "skills": [ [ "mechanics", 4 ], [ "rifle", 2 ] ] }, "removal": { "skills": [ [ "mechanics", 2 ] ] } }
   },
   {
@@ -1011,6 +1062,22 @@
     "requirements": {
       "install": {
         "skills": [ [ "mechanics", 5 ], [ "launcher", 3 ], [ "electronics", 3 ] ],
+        "time": "60 m",
+        "using": [ [ "vehicle_bolt", 1 ], [ "welding_standard", 10 ] ]
+      }
+    }
+  },
+  {
+    "type": "vehicle_part",
+    "id": "hellfire_turret",
+    "looks_like": "tow_launcher",
+    "copy-from": "turret_tank",
+    "name": "Hellfire missile rack",
+    "item": "hellfire_launcher",
+    "breaks_into": [ { "item": "steel_lump", "count": [ 25, 50 ] }, { "item": "steel_chunk", "count": [ 125, 250 ] } ],
+    "requirements": {
+      "install": {
+        "skills": [ [ "mechanics", 5 ], [ "launcher", 5 ], [ "electronics", 4 ] ],
         "time": "60 m",
         "using": [ [ "vehicle_bolt", 1 ], [ "welding_standard", 10 ] ]
       }

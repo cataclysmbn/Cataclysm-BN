@@ -19,11 +19,13 @@
     "damage": { "damage_type": "bullet", "amount": 62, "armor_penetration": 27 },
     "dispersion": 20,
     "recoil": 3800,
+    "loudness": 162,
+    "speed": 850,
     "effects": [ "COOKOFF" ]
   },
   {
     "id": "3006_incendiary",
-    "copy-from": "3006",
+    "copy-from": "3006fmj",
     "type": "AMMO",
     "name": { "str": ".30-06 M14A1 tracer" },
     "description": "Armor piercing incendiary .30-06 M14A1 ammunition containing tracer rounds to help keep the weapon they are fired from on target.  It penetrates all but the strongest body armor with ease.",

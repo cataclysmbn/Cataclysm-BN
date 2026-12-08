@@ -10,12 +10,13 @@
 #include "cata_utility.h"
 #include "debug.h"
 #include "enums.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "int_id.h"
 #include "json.h"
 #include "messages.h"
 #include "rng.h"
 #include "type_id.h"
+#include "type_id_implement.h"
 #include "weighted_list.h"
 
 anatomy_id human_anatomy( "human_anatomy" );
@@ -23,45 +24,16 @@ anatomy_id human_anatomy( "human_anatomy" );
 namespace
 {
 
-generic_factory<anatomy> anatomy_factory( "anatomy" );
+generic_factory<anatomy> anatomy_factory( "anatomy", "anatomy" );
 
 } // namespace
 
-template<>
-bool anatomy_id::is_valid() const
-{
-    return anatomy_factory.is_valid( *this );
-}
-
-template<>
-const anatomy &anatomy_id::obj() const
-{
-    return anatomy_factory.obj( *this );
-}
-
-void anatomy::load_anatomy( const JsonObject &jo, const std::string &src )
-{
-    anatomy_factory.load( jo, src );
-}
+IMPLEMENT_STRING_AND_INT_IDS( anatomy, anatomy_factory );
 
 void anatomy::load( const JsonObject &jo, const std::string & )
 {
     mandatory( jo, was_loaded, "id", id );
     mandatory( jo, was_loaded, "parts", unloaded_bps );
-}
-
-void anatomy::reset()
-{
-    anatomy_factory.reset();
-}
-
-void anatomy::finalize_all()
-{
-    // For some weird reason, generic_factory::finalize doesn't call finalize
-    anatomy_factory.finalize();
-    for( const anatomy &an : anatomy_factory.get_all() ) {
-        const_cast<anatomy &>( an ).finalize();
-    }
 }
 
 void anatomy::finalize()
@@ -82,7 +54,6 @@ void anatomy::finalize()
 
 void anatomy::check_consistency()
 {
-    anatomy_factory.check();
     if( !human_anatomy.is_valid() ) {
         debugmsg( "Could not load human anatomy, expect crash" );
     }

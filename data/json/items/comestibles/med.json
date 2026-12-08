@@ -3,16 +3,45 @@
     "id": "1st_aid",
     "type": "GENERIC",
     "category": "drugs",
-    "name": { "str": "first aid kit" },
-    "description": "A full medical kit, with bandages, local anesthetics, and rapid healing agents.  Used for healing large amounts of damage.  Disassemble to get its content.",
-    "weight": "2000 g",
-    "volume": "1250 ml",
+    "name": { "str": "compact first aid kit" },
+    "description": "A compact medical kit containing bandages and antiseptic.  Used for healing large amounts of damage.  Disassemble to get its contents.",
+    "weight": "1500 g",
+    "volume": "1 L",
     "price": "30 USD",
     "price_postapoc": "30 USD",
     "material": "plastic",
     "symbol": "!",
     "color": "red",
-    "use_action": "DISASSEMBLE",
+    "use_action": { "type": "unpack", "group": "pocket_first_aid_kit" },
+    "flags": [ "NO_REPAIR", "NO_SALVAGE" ]
+  },
+  {
+    "id": "1st_aid_deluxe",
+    "copy-from": "1st_aid",
+    "type": "GENERIC",
+    "category": "drugs",
+    "name": { "str": "first aid kit" },
+    "description": "A full medical kit, with bandages, antiseptic, local analgesics, and basic medical tools.  Used for healing large amounts of damage.  Disassemble to get its contents.",
+    "weight": "2000 g",
+    "volume": "1500 ml",
+    "price": "45 USD",
+    "price_postapoc": "45 USD",
+    "use_action": { "type": "unpack", "group": "deluxe_first_aid_kit" }
+  },
+  {
+    "id": "1st_aid_ifak",
+    "type": "GENERIC",
+    "category": "drugs",
+    "name": { "str": "individual first aid kit" },
+    "description": "A small medical kit containing bandages, antiseptic, and hemostatic powder.  Issued to soldiers and police, it is meant to stabilize battlefield wounds before proper medical care.  Disassemble to get its contents.",
+    "weight": "600 g",
+    "volume": "300 ml",
+    "price": "20 USD",
+    "price_postapoc": "20 USD",
+    "material": "nylon",
+    "symbol": "!",
+    "color": "green",
+    "use_action": { "type": "unpack", "group": "individual_first_aid_kit" },
     "flags": [ "NO_REPAIR", "NO_SALVAGE" ]
   },
   {
@@ -32,6 +61,25 @@
       "type": "consume_drug",
       "activation_message": "You pop a melatonin tablet.",
       "effects": [ { "id": "melatonin", "duration": "16 h" } ]
+    }
+  },
+  {
+    "id": "fungal_painkiller",
+    "type": "COMESTIBLE",
+    "comestible_type": "MED",
+    "name": "nerve dampening tablet",
+    "description": "A chemical that suppresses pain response, made from alien fungal tissues.  Without a central nervous system, the only thing fungus can feel is rage.  Seems to be safe from spore infection, though there still might be unpleasant effects after it wears off…",
+    "weight": "15 g",
+    "volume": "250 ml",
+    "price": "400 USD",
+    "price_postapoc": "100 USD",
+    "stack_size": 3,
+    "symbol": "!",
+    "color": "red",
+    "use_action": {
+      "type": "consume_drug",
+      "activation_message": "You pop a nerve dampening tablet.",
+      "effects": [ { "id": "fungal_rage", "duration": "20 m" } ]
     }
   },
   {
@@ -173,27 +221,27 @@
     "description": "Simple cloth bandages.  Better than nothing.",
     "price_postapoc": "1 USD",
     "flags": [ "NO_INGEST" ],
-    "use_action": { "type": "heal", "bandages_power": 2, "bleed": 0.9, "move_cost": 300 }
+    "use_action": { "type": "heal", "bandages_power": 2, "bleed": 0.75, "move_cost": 300 }
   },
   {
     "id": "bandages_makeshift_bleached",
     "type": "COMESTIBLE",
     "name": { "str": "bleached makeshift bandage" },
     "copy-from": "bandages",
-    "description": "Simple cloth bandages.  It is white, as real bandages should be.",
+    "description": "Simple cloth bandages.  They are white, as real bandages should be.",
     "price_postapoc": "150 cent",
     "flags": [ "NO_INGEST" ],
-    "use_action": { "type": "heal", "bandages_power": 3, "bleed": 0.9, "move_cost": 300 }
+    "use_action": { "type": "heal", "bandages_power": 3, "bleed": 0.75, "move_cost": 300 }
   },
   {
     "id": "bandages_makeshift_boiled",
     "type": "COMESTIBLE",
     "name": { "str": "boiled makeshift bandage" },
     "copy-from": "bandages",
-    "description": "Simple cloth bandages.  It was boiled to make it more sterile.",
+    "description": "Simple cloth bandages.  They were boiled to make them more sterile.",
     "price_postapoc": "150 cent",
     "flags": [ "NO_INGEST" ],
-    "use_action": { "type": "heal", "bandages_power": 3, "bleed": 0.9, "move_cost": 300 }
+    "use_action": { "type": "heal", "bandages_power": 3, "bleed": 0.75, "move_cost": 300 }
   },
   {
     "id": "bfipowder",
@@ -415,7 +463,7 @@
     "material": "powder",
     "symbol": "!",
     "color": "white",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "fatigue_mod": 15,
     "stim": 20,
     "healthy": -2,
@@ -425,7 +473,7 @@
     "use_action": {
       "type": "consume_drug",
       "activation_message": "You snort a bump of coke.",
-      "effects": [ { "id": "cocaine_high", "duration": "60 minutes" } ],
+      "effects": [ { "id": "cocaine_high", "duration": "300 minutes" } ],
       "stat_adjustments": { "hunger": -10 }
     }
   },
@@ -453,7 +501,7 @@
     "volume": "250 ml",
     "phase": "liquid",
     "charges": 4,
-    "flags": [ "EATEN_COLD" ],
+    "flags": [ "EATEN_COLD", "UNSAFE_CONSUME" ],
     "fun": 30,
     "vitamins": [ [ "junk_allergen", 1 ] ]
   },
@@ -489,9 +537,9 @@
     "material": "cotton",
     "symbol": "*",
     "color": "white",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "flags": [ "NO_INGEST", "TINDER" ],
-    "use_action": { "type": "heal", "bandages_power": 2, "bleed": 0.9, "move_cost": 300 }
+    "use_action": { "type": "heal", "bandages_power": 2, "bleed": 0.5, "move_cost": 300 }
   },
   {
     "id": "crack",
@@ -507,7 +555,7 @@
     "material": "powder",
     "symbol": "!",
     "color": "white",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "fatigue_mod": 20,
     "stim": 40,
     "healthy": -2,
@@ -518,9 +566,9 @@
       "type": "consume_drug",
       "activation_message": "You smoke your crack rocks.  Mother would be proud.",
       "effects": [
-        { "id": "cocaine_high", "duration": "10 minutes" },
-        { "id": "cocaine_high", "duration": "10 minutes" },
-        { "id": "cocaine_high", "duration": "10 minutes" }
+        { "id": "cocaine_high", "duration": "100 minutes" },
+        { "id": "cocaine_high", "duration": "100 minutes" },
+        { "id": "cocaine_high", "duration": "100 minutes" }
       ],
       "stat_adjustments": { "hunger": -10 },
       "fields_produced": { "fd_cracksmoke": 2 },
@@ -572,7 +620,7 @@
     "copy-from": "disinfectant",
     "description": "Makeshift antiseptic made from ethanol.  Can be used to disinfect a wound.",
     "flags": [ "NO_INGEST" ],
-    "use_action": { "type": "heal", "disinfectant_power": 3, "bite": 0.95, "move_cost": 100 }
+    "use_action": { "type": "heal", "disinfectant_power": 3, "bite": 0.8, "move_cost": 100 }
   },
   {
     "id": "diazepam",
@@ -600,13 +648,15 @@
     "comestible_type": "MED",
     "name": { "str": "saline eye drop" },
     "description": "Sterile saline eye drops.  Can be used to treat dry eyes, or to wash out contaminants.",
-    "volume": "10 ml",
-    "weight": "3 g",
+    "volume": "250 ml",
+    "weight": "25 g",
     "price": "3 USD",
     "price_postapoc": "3 USD",
     "charges": 10,
     "symbol": "!",
     "color": "light_blue",
+    "phase": "liquid",
+    "container": "bottle_plastic_small",
     "use_action": "EYEDROPS",
     "flags": [ "NO_INGEST", "NPC_SAFE" ]
   },
@@ -702,7 +752,7 @@
     "material": "powder",
     "symbol": "!",
     "color": "light_gray",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "stim": -10,
     "healthy": -5,
     "fun": 50,
@@ -796,7 +846,7 @@
       "smoking_duration": 4,
       "do_weed_msg": true,
       "charges_needed": { "fire": 1 },
-      "effects": [ { "id": "weed_high", "duration": "15 s" }, { "id": "pkill1", "duration": "12 m" } ],
+      "effects": [ { "id": "weed_high", "duration": "90 m" }, { "id": "pkill1", "duration": "12 m" } ],
       "fields_produced": { "fd_weedsmoke": 2 }
     }
   },
@@ -827,12 +877,34 @@
       "charges_needed": { "fire": 1 },
       "do_weed_msg": true,
       "effects": [
-        { "id": "weed_high", "duration": "15 s" },
+        { "id": "weed_high", "duration": "120 m" },
         { "id": "cig", "duration": "15 s" },
         { "id": "pkill1", "duration": "12 m" }
       ],
       "fields_produced": { "fd_weedsmoke": 2 },
       "addiction_type_too_much": [ [ "cig", "nicotine" ] ]
+    }
+  },
+  {
+    "id": "lactaid",
+    "type": "COMESTIBLE",
+    "comestible_type": "MED",
+    "name": { "str": "Lactaid" },
+    "description": "Capsules containing lactase, an enzyme essential to the digestion of milk products for those who are lactose intolerant.  Take to temporarily remove the downsides of lactose intolerance.",
+    "weight": "1 g",
+    "volume": "250 ml",
+    "price": "15 USD",
+    "price_postapoc": "50 USD",
+    "charges": 20,
+    "stack_size": 200,
+    "material": "powder",
+    "symbol": "!",
+    "color": "white",
+    "looks_like": "aspirin",
+    "use_action": {
+      "type": "consume_drug",
+      "activation_message": "You take some lactaid.",
+      "effects": [ { "id": "lactaid", "duration": "25 m" } ]
     }
   },
   {
@@ -887,7 +959,7 @@
     "material": "powder",
     "symbol": "!",
     "color": "light_cyan",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "stim": 20,
     "healthy": -7,
     "fun": 10,
@@ -990,6 +1062,7 @@
     "phase": "liquid",
     "container": "bottle_plastic_small",
     "stim": -7,
+    "fun": 8,
     "addiction_potential": 20,
     "addiction_type": "sleeping pill",
     "use_action": "FLUSLEEP"
@@ -1129,6 +1202,7 @@
     "calories": 65,
     "addiction_potential": 45,
     "addiction_type": "opiate",
+    "flags": [ "UNSAFE_CONSUME" ],
     "use_action": {
       "type": "consume_drug",
       "activation_message": "You take a sip of purple.",
@@ -1189,16 +1263,16 @@
     "material": "powder",
     "symbol": "!",
     "color": "light_gray",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "flags": [ "NO_INGEST" ],
-    "use_action": { "type": "heal", "bleed": 0.9, "move_cost": 100 }
+    "use_action": { "type": "heal", "bleed": 0.99, "move_cost": 100 }
   },
   {
     "id": "saline",
     "type": "COMESTIBLE",
     "comestible_type": "MED",
     "name": "saline solution",
-    "description": "A solution of sterilized water and salt for intravenous infusion or washing contaminants from one's eyes.",
+    "description": "A solution of sterilized water and salt for intravenous infusion.  Can be used to flush contaminants from wounds.",
     "weight": "51 g",
     "volume": "250 ml",
     "price": "5 USD",
@@ -1208,7 +1282,7 @@
     "color": "light_cyan",
     "phase": "liquid",
     "container": "bottle_plastic_small",
-    "use_action": "EYEDROPS",
+    "use_action": { "type": "heal", "bite": 0.5, "move_cost": 200 },
     "flags": [ "NO_INGEST", "NPC_SAFE" ]
   },
   {
@@ -1242,7 +1316,7 @@
     "color": "yellow",
     "phase": "liquid",
     "flags": [ "NO_INGEST" ],
-    "use_action": { "type": "heal", "disinfectant_power": 3, "bite": 0.95, "move_cost": 100 }
+    "use_action": { "type": "heal", "disinfectant_power": 3, "bite": 0.8, "move_cost": 100 }
   },
   {
     "id": "tobacco",
@@ -1257,7 +1331,7 @@
     "charges": 20,
     "symbol": "!",
     "color": "brown",
-    "container": "bag_zipper",
+    "container": "bag_zipper_small",
     "stim": 1,
     "healthy": -2,
     "fun": 5,
@@ -1325,6 +1399,8 @@
     "price_postapoc": "20 USD",
     "charges": 20,
     "stack_size": 20,
+    "//": "This gives it a benefit even when Simplified Nutrition mod is used.",
+    "healthy": 5,
     "symbol": "!",
     "color": "magenta",
     "use_action": {
@@ -1396,7 +1472,9 @@
     "price_postapoc": "10 USD",
     "fun": 4,
     "charges": 10,
-    "stack_size": 10
+    "stack_size": 10,
+    "//": "This gives it a benefit even when Simplified Nutrition mod is used.",
+    "healthy": 4
   },
   {
     "id": "inj_vitb",
@@ -1463,7 +1541,7 @@
     "use_action": {
       "type": "consume_drug",
       "activation_message": "You smoke some weed.  Good stuff, man!",
-      "effects": [ { "id": "weed_high", "duration": 90 }, { "id": "pkill1", "duration": 360 } ],
+      "effects": [ { "id": "weed_high", "duration": "90 m" }, { "id": "pkill1", "duration": "6 m" } ],
       "stat_adjustments": { "hunger": 4, "thirst": 6 },
       "fields_produced": { "fd_weedsmoke": 2 },
       "charges_needed": { "fire": 1 },
@@ -1615,7 +1693,7 @@
     "use_action": {
       "type": "heal",
       "disinfectant_power": 3,
-      "bite": 0.75,
+      "bite": 0.8,
       "move_cost": 100,
       "effects": [ { "id": "pkill1", "duration": 720 } ]
     }
@@ -1633,7 +1711,7 @@
     "charges": 5,
     "symbol": "!",
     "color": "white",
-    "healthy": -10,
+    "healthy": -5,
     "flags": [ "NPC_SAFE" ],
     "use_action": { "type": "STRONG_ANTIBIOTIC" }
   }

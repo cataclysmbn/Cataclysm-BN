@@ -1,49 +1,53 @@
 #include "mattack_actors.h"
 
+#include "item/ammo_effect.h"
+#include "utils/assign.h"
+#include "avatar.h"
+#include "calendar.h"
+#include "creature.h"
+#include "game/creature_functions.h"
+#include "enums.h"
+#include "game.h"
+#include "utils/generic_factory.h"
+#include "gun_mode.h"
+#include "int_id.h"
+#include "item.h"
+#include "itype.h"
+#include "iuse_actor.h"
+#include "json.h"
+#include "math/line.h"
+#include "map/field_type.h"
+#include "map/map.h"
+#include "map/utils/map_functions.h"
+#include "map_iterator.h"
+#include "item/material.h"
+#include "messages.h"
+#include "monster.h"
+#include "mtype.h"
+#include "npc.h"
+#include "player.h"
+#include "math/point.h"
+#include "ranged.h"
+#include "rng.h"
+#include "sounds.h"
+#include "translations.h"
+#include "vehicle/vehicle.h"
+#include "vehicle/vehicle_part.h"
+#include "vehicle/vpart_range.h"
+
 #include <algorithm>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
 
-#include "ammo_effect.h"
-#include "avatar.h"
-#include "calendar.h"
-#include "creature.h"
-#include "creature_functions.h"
-#include "enums.h"
-#include "field_type.h"
-#include "game.h"
-#include "generic_factory.h"
-#include "gun_mode.h"
-#include "int_id.h"
-#include "itype.h"
-#include "iuse_actor.h"
-#include "item.h"
-#include "json.h"
-#include "line.h"
-#include "map.h"
-#include "map_iterator.h"
-#include "material.h"
-#include "messages.h"
-#include "monster.h"
-#include "mtype.h"
-#include "npc.h"
-#include "player.h"
-#include "point.h"
-#include "ranged.h"
-#include "rng.h"
-#include "sounds.h"
-#include "translations.h"
-#include "vehicle.h"
-#include "vehicle_part.h"
-#include "vpart_range.h"
-
 static const efftype_id effect_badpoison( "badpoison" );
 static const efftype_id effect_bite( "bite" );
 static const efftype_id effect_grabbed( "grabbed" );
+static const efftype_id effect_grabbing( "grabbing" );
 static const efftype_id effect_infected( "infected" );
 static const efftype_id effect_laserlocked( "laserlocked" );
+static const efftype_id effect_monster_disarmed( "monster_disarmed" );
 static const efftype_id effect_poison( "poison" );
 static const efftype_id effect_targeted( "targeted" );
 static const efftype_id effect_was_laserlocked( "was_laserlocked" );
@@ -54,15 +58,15 @@ static const trait_id trait_NORANGEDCRIT( "NO_RANGED_CRIT" );
 // Simplified version of the function in monattack.cpp
 static bool is_adjacent( const monster &z, const Creature &target )
 {
-    if( rl_dist( z.pos(), target.pos() ) != 1 ) {
+    if( rl_dist( z.bub_pos(), target.bub_pos() ) != 1 ) {
         return false;
     }
 
-    if( !z.can_squeeze_to( target.pos() ) ) {
+    if( !z.can_squeeze_to( target.bub_pos() ) ) {
         return false;
     }
 
-    return z.posz() == target.posz();
+    return z.bub_pos().z() == target.bub_pos().z();
 }
 
 void leap_actor::load_internal( const JsonObject &obj, const std::string & )
@@ -88,9 +92,9 @@ bool leap_actor::call( monster &z ) const
         return false;
     }
 
-    std::vector<tripoint> options;
-    tripoint target = z.move_target();
-    float best_float = trigdist ? trig_dist( z.pos(), target ) : square_dist( z.pos(), target );
+    std::vector<tripoint_bub_ms> options;
+    auto target = z.move_target();
+    float best_float = trigdist ? trig_dist( z.bub_pos(), target ) : square_dist( z.bub_pos(), target );
     if( best_float < min_consider_range || best_float > max_consider_range ) {
         return false;
     }
@@ -102,13 +106,13 @@ bool leap_actor::call( monster &z ) const
         return false;
     }
     map &here = get_map();
-    std::multimap<int, tripoint> candidates;
-    for( const tripoint &candidate : here.points_in_radius( z.pos(), max_range ) ) {
-        if( candidate == z.pos() ) {
+    std::multimap<int, tripoint_bub_ms> candidates;
+    for( const auto &candidate : here.points_in_radius( z.bub_pos(), max_range ) ) {
+        if( candidate == z.bub_pos() ) {
             continue;
         }
-        float leap_dist = trigdist ? trig_dist( z.pos(), candidate ) :
-                          square_dist( z.pos(), candidate );
+        float leap_dist = trigdist ? trig_dist( z.bub_pos(), candidate ) :
+                          square_dist( z.bub_pos(), candidate );
         if( leap_dist > max_range || leap_dist < min_range ) {
             continue;
         }
@@ -120,7 +124,7 @@ bool leap_actor::call( monster &z ) const
     }
     for( const auto &candidate : candidates ) {
         const int &cur_dist = candidate.first;
-        const tripoint &dest = candidate.second;
+        const tripoint_bub_ms &dest = candidate.second;
         if( cur_dist > best ) {
             break;
         }
@@ -132,8 +136,8 @@ bool leap_actor::call( monster &z ) const
         }
         bool blocked_path = false;
         // check if monster has a clear path to the proposed point
-        std::vector<tripoint> line = here.find_clear_path( z.pos(), dest );
-        tripoint prev_point = z.pos();
+        std::vector<tripoint_bub_ms> line = here.find_clear_path( z.bub_pos(), dest );
+        auto prev_point = z.bub_pos();
         for( auto &i : line ) {
             if( here.impassable( i ) || here.obstructed_by_vehicle_rotation( prev_point, i ) ) {
                 blocked_path = true;
@@ -158,7 +162,7 @@ bool leap_actor::call( monster &z ) const
     }
 
     z.moves -= move_cost;
-    const tripoint chosen = random_entry( options );
+    const auto chosen = random_entry( options );
     bool seen = g->u.sees( z ); // We can see them jump...
     z.setpos( chosen );
     seen |= g->u.sees( z ); // ... or we can see them land
@@ -177,21 +181,17 @@ std::unique_ptr<mattack_actor> mon_spellcasting_actor::clone() const
 void mon_spellcasting_actor::load_internal( const JsonObject &obj, const std::string & )
 {
     std::string sp_id;
-    fake_spell intermediate;
-    mandatory( obj, was_loaded, "spell_data", intermediate );
-    self = intermediate.self;
-    translation monster_message;
+    mandatory( obj, was_loaded, "spell_data", spell_data );
+    self = spell_data.self;
     optional( obj, was_loaded, "monster_message", monster_message,
               //~ "<Monster Display name> cast <Spell Name> on <Target name>!"
               to_translation( "%1$s casts %2$s at %3$s!" ) );
-    spell_data = intermediate.get_spell();
-    spell_data.set_message( monster_message );
 }
 
 void mon_spellcasting_actor::finalize()
 {
     avatar fake_player;
-    move_cost = spell_data.casting_time( fake_player );
+    move_cost = spell_data.get_spell().casting_time( fake_player );
 }
 
 bool mon_spellcasting_actor::call( monster &mon ) const
@@ -205,15 +205,17 @@ bool mon_spellcasting_actor::call( monster &mon ) const
         return false;
     }
 
-    const tripoint target = self ? mon.pos() : mon.attack_target()->pos();
+    const auto target = self ? mon.bub_pos() : mon.attack_target()->bub_pos();
 
-    std::string fx = spell_data.effect();
+    spell real_spell_data = spell_data.get_spell();
+    real_spell_data.set_message( monster_message );
+    std::string fx = real_spell_data.effect();
     // is the spell an attack that needs to hit the target?
     // examples of spells that don't: summons, teleport self
     const bool targeted_attack = fx == "target_attack" || fx == "projectile_attack" ||
                                  fx == "cone_attack" || fx == "line_attack";
 
-    if( targeted_attack && rl_dist( mon.pos(), target ) > spell_data.range() ) {
+    if( targeted_attack && rl_dist( mon.bub_pos(), target ) > real_spell_data.range() ) {
         return false;
     }
 
@@ -223,10 +225,10 @@ bool mon_spellcasting_actor::call( monster &mon ) const
     }
 
     if( g->u.sees( target ) ) {
-        add_msg( spell_data.message(), mon.disp_name(), spell_data.name(), target_name );
+        add_msg( real_spell_data.message(), mon.disp_name(), real_spell_data.name(), target_name );
     }
 
-    spell_data.cast_all_effects( mon, target );
+    real_spell_data.cast_all_effects( mon, target );
 
     return true;
 }
@@ -289,10 +291,10 @@ bool deployer_actor::call( monster &mon ) const
 
     itype_id att = *possible_attacks.pick();
 
-    std::vector<tripoint> empty_points_in_rad;
+    std::vector<tripoint_bub_ms> empty_points_in_rad;
 
-    auto points_in_rad = g->m.points_in_radius( mon.pos(), grenades.at( att ).range );
-    for( tripoint p : points_in_rad ) {
+    auto points_in_rad = g->m.points_in_radius( mon.bub_pos(), grenades.at( att ).range );
+    for( tripoint_bub_ms p : points_in_rad ) {
         if( g->is_empty( p ) ) {
             empty_points_in_rad.push_back( p );
         }
@@ -312,7 +314,7 @@ bool deployer_actor::call( monster &mon ) const
         return false;
     }
 
-    const tripoint where = empty_points_in_rad[ rng( 0, empty_points_in_rad.size() - 1 ) ];
+    const auto where = empty_points_in_rad[ rng( 0, empty_points_in_rad.size() - 1 ) ];
 
     if( monster *const hack = g->place_critter_at( actor->mtypeid, where ) ) {
         mon.ammo[att]--;
@@ -342,10 +344,14 @@ void melee_actor::load_internal( const JsonObject &obj, const std::string & )
         damage_max_instance = load_damage_instance( obj );
     }
 
-    min_mul = obj.get_float( "min_mul", 0.0f );
-    max_mul = obj.get_float( "max_mul", 1.0f );
-    move_cost = obj.get_int( "move_cost", 100 );
-    accuracy = obj.get_int( "accuracy", INT_MIN );
+    optional( obj, was_loaded, "min_mul", min_mul, 0.5f );
+    optional( obj, was_loaded, "max_mul", max_mul, 1.0f );
+    optional( obj, was_loaded, "move_cost", move_cost, 100 );
+    optional( obj, was_loaded, "accuracy", accuracy, INT_MIN );
+    optional( obj, was_loaded, "requires_grab", requires_grab, false );
+    optional( obj, was_loaded, "max_range", max_range, 1.0f );
+    optional( obj, was_loaded, "min_range", min_range, 1.0f );
+    optional( obj, was_loaded, "throw_strength", throw_strength, 0.0f );
 
     optional( obj, was_loaded, "miss_msg_u", miss_msg_u,
               to_translation( "The %s lunges at you, but you dodge!" ) );
@@ -353,12 +359,16 @@ void melee_actor::load_internal( const JsonObject &obj, const std::string & )
               to_translation( "The %1$s bites your %2$s, but fails to penetrate armor!" ) );
     optional( obj, was_loaded, "hit_dmg_u", hit_dmg_u,
               to_translation( "The %1$s bites your %2$s!" ) );
+    optional( obj, was_loaded, "bounce_msg_u", bounce_msg_u,
+              to_translation( "The %s lunges at you, but bounces off the %2$s!" ) );
     optional( obj, was_loaded, "miss_msg_npc", miss_msg_npc,
               to_translation( "The %s lunges at <npcname>, but they dodge!" ) );
     optional( obj, was_loaded, "no_dmg_msg_npc", no_dmg_msg_npc,
               to_translation( "The %1$s bites <npcname>'s %2$s, but fails to penetrate armor!" ) );
     optional( obj, was_loaded, "hit_dmg_npc", hit_dmg_npc,
               to_translation( "The %1$s bites <npcname>'s %2$s!" ) );
+    optional( obj, was_loaded, "bounce_msg_npc", bounce_msg_npc,
+              to_translation( "The %s lunges at <npcname>, but bounces off the %2$s!" ) );
 
     if( obj.has_array( "body_parts" ) ) {
         for( JsonArray sub : obj.get_array( "body_parts" ) ) {
@@ -382,7 +392,20 @@ Creature *melee_actor::find_target( monster &z ) const
     }
 
     Creature *target = z.attack_target();
-    if( target == nullptr || !is_adjacent( z, *target ) ) {
+    if( target == nullptr || ( min_range > 1 && is_adjacent( z, *target ) ) ) {
+        return nullptr;
+    }
+
+    if( max_range == 1 && !is_adjacent( z, *target ) ) {
+        return nullptr;
+    }
+
+    int distance = rl_dist( z.bub_pos(), target->bub_pos() );
+    if( distance < min_range || distance > max_range ) {
+        return nullptr;
+    }
+
+    if( map_funcs::physical_floor_between( g->m, z.bub_pos(), target->bub_pos() ) ) {
         return nullptr;
     }
 
@@ -396,18 +419,41 @@ bool melee_actor::call( monster &z ) const
         return false;
     }
 
+    if( requires_grab && !target->has_effect( effect_grabbed ) && !z.has_effect( effect_grabbing ) ) {
+        return false;
+    }
+
     z.mod_moves( -move_cost );
 
     add_msg( m_debug, "%s attempting to melee_attack %s", z.name(),
              target->disp_name() );
 
-    const int acc = accuracy >= 0 ? accuracy : z.type->melee_skill;
+    auto prev_point = z.bub_pos();
+    bool obstructed = false;
+    for( auto &pnt : g->m.find_clear_path( z.bub_pos(), target->bub_pos() ) ) {
+        if( g->m.obstructed_by_vehicle_rotation( prev_point, pnt ) ) {
+            obstructed = true;
+            if( one_in( 2 ) ) {
+                pnt.x() = prev_point.x();
+            } else {
+                pnt.y() = prev_point.y();
+            }
+        }
+        if( obstructed || g->m.impassable( pnt ) ) {
+            target->add_msg_player_or_npc( m_neutral, bounce_msg_u, bounce_msg_npc, z.name(),
+                                           g->m.obstacle_name( pnt ) );
+            return true;
+        }
+        prev_point = pnt;
+    }
+
+    const int acc = accuracy >= 0 ? accuracy : static_cast<int>( z.get_melee() );
     int hitspread = target->deal_melee_attack( &z, dice( acc, 10 ) );
 
-    if( hitspread < 0 ) {
+    if( hitspread < 0 || target->uncanny_dodge() ) {
         auto msg_type = target->is_avatar() ? m_warning : m_info;
-        sfx::play_variant_sound( "mon_bite", "bite_miss", sfx::get_heard_volume( z.pos() ),
-                                 sfx::get_heard_angle( z.pos() ) );
+        sfx::play_variant_sound( "mon_bite", "bite_miss", sfx::get_heard_volume( z.bub_pos(), 50 ),
+                                 sfx::get_heard_angle( z.bub_pos() ) );
         target->add_msg_player_or_npc( msg_type, miss_msg_u, miss_msg_npc, z.name() );
         return true;
     }
@@ -431,10 +477,27 @@ bool melee_actor::call( monster &z ) const
     if( damage_total > 0 ) {
         on_damage( z, *target, dealt_damage );
     } else {
-        sfx::play_variant_sound( "mon_bite", "bite_miss", sfx::get_heard_volume( z.pos() ),
-                                 sfx::get_heard_angle( z.pos() ) );
+        sfx::play_variant_sound( "mon_bite", "bite_miss", sfx::get_heard_volume( z.bub_pos(), 50 ),
+                                 sfx::get_heard_angle( z.bub_pos() ) );
         target->add_msg_player_or_npc( m_neutral, no_dmg_msg_u, no_dmg_msg_npc, z.name(),
                                        body_part_name_accusative( bp_hit ) );
+    }
+    // Deal radiation damage unless resisted/immune, bypass protection depending on if we broke through armor
+    if( z.has_flag( MF_IRRADIATED ) ) {
+        Character *ch = target->as_character();
+        if( ch != nullptr ) {
+            ch->irradiate( damage.total_damage(), damage_total > 0 );
+        }
+    }
+    if( throw_strength > 0 && !target->has_flag( MF_IMMOBILE ) ) {
+        auto msg_type = target->attitude_to( g->u ) == Attitude::A_FRIENDLY ? m_bad : m_neutral;
+        target->add_msg_player_or_npc( msg_type,
+                                       _( "The %s hits you with such a force that it sends you flying!" ),
+                                       _( "The %s hits <npcname> with such a force that it sends them flying!" ),
+                                       z.name() );
+        // TODO: Make this parabolic
+        g->fling_creature( target, coord_to_angle( z.bub_pos(), target->bub_pos() ),
+                           throw_strength );
     }
     target->on_hit( &z, bp_hit.id() );
     return true;
@@ -445,8 +508,8 @@ bool melee_actor::call( monster &z ) const
 void melee_actor::on_damage( monster &z, Creature &target, dealt_damage_instance &dealt ) const
 {
     if( target.is_player() ) {
-        sfx::play_variant_sound( "mon_bite", "bite_hit", sfx::get_heard_volume( z.pos() ),
-                                 sfx::get_heard_angle( z.pos() ) );
+        sfx::play_variant_sound( "mon_bite", "bite_hit", sfx::get_heard_volume( z.bub_pos(), 60 ),
+                                 sfx::get_heard_angle( z.bub_pos() ) );
         sfx::do_player_death_hurt( dynamic_cast<player &>( target ), false );
     }
     auto msg_type = target.attitude_to( g->u ) == Attitude::A_FRIENDLY ? m_bad : m_neutral;
@@ -511,7 +574,17 @@ void gun_actor::load_internal( const JsonObject &obj, const std::string & )
 {
     obj.read( "gun_type", gun_type, true );
 
-    obj.read( "ammo_type", ammo_type );
+    ammo_types.clear();
+    if( obj.has_array( "ammo_type" ) ) {
+        for( JsonValue ammo_entry : obj.get_array( "ammo_type" ) ) {
+            const auto ammo_id = itype_id( ammo_entry.get_string() );
+            if( !std::ranges::contains( ammo_types, ammo_id ) ) {
+                ammo_types.push_back( ammo_id );
+            }
+        }
+    } else if( obj.has_string( "ammo_type" ) ) {
+        ammo_types.push_back( itype_id( obj.get_string( "ammo_type" ) ) );
+    }
 
     if( obj.has_array( "fake_skills" ) ) {
         for( JsonArray cur : obj.get_array( "fake_skills" ) ) {
@@ -563,7 +636,8 @@ void gun_actor::load_internal( const JsonObject &obj, const std::string & )
         targeting_sound = _( "Beep." );
     }
 
-    obj.read( "targeting_volume", targeting_volume );
+    assign( obj, "targeting_volume", targeting_volume );
+    assign( obj, "targeting_volume_dB", targeting_volume );
 
     obj.read( "laser_lock", laser_lock );
 
@@ -572,6 +646,14 @@ void gun_actor::load_internal( const JsonObject &obj, const std::string & )
     obj.read( "require_sunlight", require_sunlight );
 
     obj.read( "no_crits", no_crits );
+}
+
+void gun_actor::check( const mtype_id &src ) const
+{
+    if( !gun_type.is_valid() ) {
+        throw JsonError( string_format( "item_id %s in gun actor for %s is invalid.", gun_type.str(),
+                                        src.str() ) );
+    }
 }
 
 std::unique_ptr<mattack_actor> gun_actor::clone() const
@@ -590,15 +672,15 @@ int gun_actor::get_max_range()  const
 namespace
 {
 
-auto find_target_vehicle( monster &z, int range ) -> std::optional<tripoint>
+auto find_target_vehicle( monster &z, int range ) -> std::optional<tripoint_bub_ms>
 {
-    const auto is_different_plane = []( const wrapped_vehicle & v, const monster & m ) -> bool {
-        return !fov_3d && v.pos.z != m.pos().z;
+    const auto is_different_plane = []( const wrapped_vehicle & /*v*/, const monster & /*m*/ ) -> bool {
+        return false;
     };
 
     map &here = get_map();
     bool found = false;
-    tripoint aim_at;
+    tripoint_bub_ms aim_at;
     for( wrapped_vehicle &v : here.get_vehicles() ) {
         if( is_different_plane( v, z ) || v.v->velocity == 0 ) {
             continue;
@@ -611,7 +693,7 @@ auto find_target_vehicle( monster &z, int range ) -> std::optional<tripoint>
                 continue;
             }
 
-            int new_dist = rl_dist( z.pos(), vp.pos() );
+            int new_dist = rl_dist( z.bub_pos(), vp.pos() );
             if( new_dist <= range ) {
                 aim_at = vp.pos();
                 range = new_dist;
@@ -622,15 +704,15 @@ auto find_target_vehicle( monster &z, int range ) -> std::optional<tripoint>
 
 
         if( !found_controls ) {
-            std::vector<tripoint> line = here.find_clear_path( z.pos(), v.v->global_pos3() );
-            tripoint prev_point = z.pos();
-            for( tripoint &i : line ) {
+            std::vector<tripoint_bub_ms> line = here.find_clear_path( z.bub_pos(), v.v->bub_ms_location() );
+            auto prev_point = z.bub_pos();
+            for( tripoint_bub_ms &i : line ) {
                 if( !z.sees( i ) ||  here.floor_between( prev_point, i ) ) {
                     break;
                 }
                 optional_vpart_position vp = here.veh_at( i );
                 if( vp && &vp->vehicle() == v.v ) {
-                    int new_dist = rl_dist( z.pos(), i );
+                    int new_dist = rl_dist( z.bub_pos(), i );
                     if( new_dist <= range ) {
                         aim_at = i;
                         range = new_dist;
@@ -648,7 +730,7 @@ auto find_target_vehicle( monster &z, int range ) -> std::optional<tripoint>
     if( found ) {
         return std::make_optional( aim_at );
     } else {
-        return std::optional<tripoint>();
+        return std::optional<tripoint_bub_ms>();
     }
 }
 
@@ -656,12 +738,15 @@ auto find_target_vehicle( monster &z, int range ) -> std::optional<tripoint>
 
 bool gun_actor::call( monster &z ) const
 {
+    if( z.type->monster_weapon && z.has_effect( effect_monster_disarmed ) ) {
+        return false;
+    }
     /// common firing logic.
     /// @param target_critter can be nullptr if shooting at a vehicle (untargeted).
-    auto attempt_shoot = [&]( const tripoint & aim_pos, Creature * target_critter ) {
+    auto attempt_shoot = [&]( const tripoint_bub_ms & aim_pos, Creature * target_critter ) {
         if( target_critter && z.attitude_to( *target_critter ) == Attitude::A_FRIENDLY ) { return false; }
 
-        const int dist = rl_dist( z.pos(), aim_pos );
+        const int dist = rl_dist( z.bub_pos(), aim_pos );
         for( const auto &entry : ranges ) {
             if( dist >= entry.first.first && dist <= entry.first.second ) {
                 // If target_critter is null, it's "untargeted" (vehicle), so we skip try_target.
@@ -683,7 +768,7 @@ bool gun_actor::call( monster &z ) const
 
         auto res = creature_functions::auto_find_hostile_target( z, { .range = max_range, .trail = has_trail, .area = 0 } );
         if( res ) {
-            return attempt_shoot( res.value().get().pos(), &res.value().get() );
+            return attempt_shoot( res.value().get().bub_pos(), &res.value().get() );
         }
         if( const int hostiles = res.error(); hostiles > 0 && g->u.sees( z ) ) {
             add_msg( m_warning, vgettext( "Pointed in your direction, the %s emits an IFF warning beep.",
@@ -696,7 +781,7 @@ bool gun_actor::call( monster &z ) const
     Creature *target = z.attack_target();
 
     if( target && ( target->is_monster() || z.aggro_character ) && z.sees( *target ) ) {
-        return attempt_shoot( target->pos(), target );
+        return attempt_shoot( target->bub_pos(), target );
     }
     if( target_moving_vehicles ) {
         if( const auto vehicle_pos = find_target_vehicle( z, get_max_range() ) ) {
@@ -708,7 +793,7 @@ bool gun_actor::call( monster &z ) const
 
 bool gun_actor::try_target( monster &z, Creature &target ) const
 {
-    if( require_sunlight && !g->is_in_sunlight( z.pos() ) ) {
+    if( require_sunlight && !g->is_in_sunlight( z.bub_pos() ) ) {
         if( one_in( 3 ) && g->u.sees( z ) ) {
             add_msg( _( failure_msg ), z.name() );
         }
@@ -723,9 +808,15 @@ bool gun_actor::try_target( monster &z, Creature &target ) const
                                   !target.has_effect( effect_was_laserlocked );
 
     if( not_targeted || not_laser_locked ) {
-        if( targeting_volume > 0 && !targeting_sound.empty() ) {
-            sounds::sound( z.pos(), targeting_volume, sounds::sound_t::alarm,
-                           _( targeting_sound ) );
+        if( targeting_volume > 0_dB && !targeting_sound.empty() ) {
+            sound_event se;
+            se.origin = z.bub_pos();
+            se.volume = units::to_decibel( targeting_volume );
+            se.category = sounds::sound_t::alarm;
+            se.description = _( targeting_sound );
+            se.from_monster = true;
+            se.monfaction = z.faction.id();
+            sounds::sound( se );
         }
         if( not_targeted ) {
             z.add_effect( effect_targeted, time_duration::from_turns( targeting_timeout ) );
@@ -752,7 +843,7 @@ bool gun_actor::try_target( monster &z, Creature &target ) const
     return true;
 }
 
-void gun_actor::shoot( monster &z, const tripoint &target, const gun_mode_id &mode,
+void gun_actor::shoot( monster &z, const tripoint_bub_ms &target, const gun_mode_id &mode,
                        int inital_recoil ) const
 {
     z.moves -= move_cost;
@@ -760,19 +851,28 @@ void gun_actor::shoot( monster &z, const tripoint &target, const gun_mode_id &mo
     detached_ptr<item> gun = item::spawn( gun_type );
     gun->gun_set_mode( mode );
 
-    itype_id ammo = ammo_type ? ammo_type : gun->ammo_default();
+    const auto ammo_slot = !ammo_types.empty() ? ammo_types.front() : gun->ammo_default();
+    const auto loaded_ammo = z.loaded_ammo_for_slot( ammo_slot );
+    const auto ammo = loaded_ammo.is_empty() ? ammo_slot : loaded_ammo;
     if( ammo ) {
         gun->ammo_set( ammo, z.ammo[ammo] );
     }
 
     if( !gun->ammo_sufficient() ) {
         if( !no_ammo_sound.empty() ) {
-            sounds::sound( z.pos(), 10, sounds::sound_t::combat, _( no_ammo_sound ) );
+            sound_event se;
+            se.origin = z.bub_pos();
+            se.volume = 60;
+            se.category = sounds::sound_t::combat;
+            se.description = _( no_ammo_sound );
+            se.from_monster = true;
+            se.monfaction = z.faction.id();
+            sounds::sound( se );
         }
         return;
     }
 
-    standard_npc tmp( _( "The " ) + z.name(), z.pos(), {}, 8,
+    standard_npc tmp( _( "The " ) + z.name(), z.bub_pos(), {}, 8,
                       fake_str, fake_dex, fake_int, fake_per );
     tmp.set_fake( true );
     if( z.friendly ) {

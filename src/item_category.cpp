@@ -2,27 +2,18 @@
 
 #include <set>
 
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "item.h"
 #include "json.h"
-#include "string_id.h"
+#include "utils/string_id.h"
+#include "type_id_implement.h"
 
 namespace
 {
-generic_factory<item_category> item_category_factory( "item_category" );
+generic_factory<item_category> item_category_factory( "Item Categories", "ITEM_CATEGORY" );
 } // namespace
 
-template<>
-const item_category &string_id<item_category>::obj() const
-{
-    return item_category_factory.obj( *this );
-}
-
-template<>
-bool string_id<item_category>::is_valid() const
-{
-    return item_category_factory.is_valid( *this );
-}
+IMPLEMENT_STRING_AND_INT_IDS( item_category, item_category_factory );
 
 void zone_priority_data::deserialize( JsonIn &jsin )
 {
@@ -34,11 +25,6 @@ void zone_priority_data::load( JsonObject &jo )
 {
     mandatory( jo, was_loaded, "id", id );
     optional( jo, was_loaded, "flags", flags );
-}
-
-void item_category::load_item_cat( const JsonObject &jo, const std::string &src )
-{
-    item_category_factory.load( jo, src );
 }
 
 void item_category::load( const JsonObject &jo, const std::string & )

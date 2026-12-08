@@ -1,13 +1,5 @@
 #include "diary.h"
 
-#include <string>
-#include <list>
-#include <iostream>
-#include <fstream>
-#include <algorithm>
-#include <string_view>
-#include <utility>
-
 #include "avatar.h"
 #include "bionics.h"
 #include "calendar.h"
@@ -17,18 +9,26 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "json.h"
-#include "magic.h"
-#include "mission.h"
+#include "magic/magic.h"
+#include "game/mission.h"
 #include "mtype.h"
 #include "mutation.h"
 #include "output.h"
-#include "path_info.h"
+#include "overmap/overmap_ui.h"
+#include "utils/path_info.h"
 #include "skill.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "type_id.h"
-#include "overmap_ui.h"
 #include "units.h"
 #include "world.h"
+
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <list>
+#include <string>
+#include <string_view>
+#include <utility>
 
 diary_page::diary_page() = default;
 
@@ -710,7 +710,7 @@ void diary::new_page()
     page->npc_kills = g->get_kill_tracker().npc_kills;
     avatar *u = &get_avatar();
 
-    page->overmap_position_str = overmap_ui::fmt_omt_coords( u->global_omt_location() );
+    page->overmap_position_str = overmap_ui::fmt_omt_coords( u->abs_omt_pos() );
     page->mission_completed = mission::to_uid_vector( u->get_completed_missions() );
     page->mission_active = mission::to_uid_vector( u->get_active_missions() );
     page->mission_failed = mission::to_uid_vector( u->get_failed_missions() );

@@ -76,12 +76,8 @@
       },
       { "type": "bite", "cooldown": 5 }
     ],
-    "death_drops": [
-      { "item": "lizardfolk_javelin", "prob": 30 },
-      { "item": "loincloth", "prob": 40 },
-      { "item": "spearsling", "prob": 20 },
-      { "item": "bone_human", "prob": 10 }
-    ]
+    "monster_weapon": "lizardfolk_monster_weapon",
+    "death_drops": [ { "item": "loincloth", "prob": 40 }, { "item": "spearsling", "prob": 20 }, { "item": "bone_human", "prob": 10 } ]
   },
   {
     "id": "mon_lizardfolk_shaman",
@@ -109,8 +105,8 @@
   {
     "id": "mon_lizardfolk_chieftan",
     "type": "MONSTER",
-    "name": "lizardfolk chieftan",
-    "description": "Among the lizardfolk, ambition is a rare quality.  Chieftans earn their place by exhibiting unusually high levels of ambition, often mistaken by outsiders as excessive, brutal violence.  This chief is the largest and strongest member of its tribe and carries a fierce trident to compliment its teeth and claws.",
+    "name": "lizardfolk chieftain",
+    "description": "Among the lizardfolk, ambition is a rare quality.  Chieftains earn their place by exhibiting unusually high levels of ambition, often mistaken by outsiders as excessive, brutal violence.  This chief is the largest and strongest member of its tribe and carries a fierce trident to complement its teeth and claws.",
     "copy-from": "mon_lizardfolk_warrior",
     "symbol": "L",
     "hp": 200,
