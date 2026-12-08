@@ -1827,13 +1827,13 @@ void explosion_funcs::shockwave( const queued_explosion &qe )
         }
     }
     // TODO: combine the two loops and the case for g->u using all_creatures()
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.bub_pos().z() != p.z() ) {
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.bub_pos().z() != p.z() ) {
             continue;
         }
-        if( rl_dist( guy.bub_pos(), p ) <= sw.radius ) {
-            add_msg( _( "%s is caught in the shockwave!" ), guy.name );
-            g->knockback( p, guy.bub_pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
+        if( rl_dist( npc_.bub_pos(), p ) <= sw.radius ) {
+            add_msg( _( "%s is caught in the shockwave!" ), npc_.name );
+            g->knockback( p, npc_.bub_pos(), sw.force, sw.stun, sw.dam_mult, qe.source );
         }
     }
     if( rl_dist( g->u.bub_pos(), p ) <= sw.radius && sw.affects_player &&

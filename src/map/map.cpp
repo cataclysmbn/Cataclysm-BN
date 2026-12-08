@@ -8991,7 +8991,7 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
                     build_sunlight_cache(zlev);
                     // Apply character/NPC lights serially to avoid racing on per-level caches.
                     apply_character_light(get_player_character());
-                    for (npc& guy : g->all_npcs()) { apply_character_light(guy); }
+                    for (npc& npc_ : g->all_npcs()) { apply_character_light(npc_); }
                     // Apply monster lights serially (all_monsters() uses non-atomic weak_ptr_fast
                     // refcounts, so iterating from worker threads would be a data race).
                     for (monster& critter : g->all_monsters()) {
@@ -9691,7 +9691,7 @@ auto map::current_lightmap_source_signature() -> std::size_t {
     });
 
     hash_character_light_state(seed, get_player_character());
-    for (npc& guy : g->all_npcs()) { hash_character_light_state(seed, guy); }
+    for (npc& npc_ : g->all_npcs()) { hash_character_light_state(seed, npc_); }
     for (monster& critter : g->all_monsters()) {
         if (critter.is_hallucination()) { continue; }
         const auto has_fire_light = critter.has_effect(effect_onfire);

@@ -27,7 +27,7 @@ auto cut_up_yields(const std::string& target) -> void {
     clear_avatar();
     // Nominal dex to avoid yield penalty.
     you.dex_cur = 12;
-    // guy.set_skill_level( skill_id( "fabrication" ), 10 );
+    // you.set_skill_level( skill_id( "fabrication" ), 10 );
     here.i_at(you.bub_pos()).clear();
 
     CAPTURE(target);

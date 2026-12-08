@@ -246,6 +246,7 @@ auto enchantment_condition_lua::check_item_character_condition(
         sol::state_view lua(item_character_func.lua_state());
         auto params = lua.create_table();
         params["you"] = &you;
+        params["guy"] = &you; // DEPRECATED: use `you` instead
         params["item"] = &it;
         params["condition_parameters"] = params;
         sol::protected_function_result res = item_character_func(params);
@@ -292,6 +293,7 @@ auto enchantment_condition_lua::check_character_condition(
         sol::state_view lua(character_func.lua_state());
         auto params = lua.create_table();
         params["you"] = &you;
+        params["guy"] = &you; // DEPRECATED: use `you` instead
         params["active"] = active;
         params["condition_parameters"] = params;
         sol::protected_function_result res = character_func(params);

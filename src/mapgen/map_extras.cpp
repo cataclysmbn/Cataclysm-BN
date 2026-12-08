@@ -2379,10 +2379,10 @@ static auto mx_mayhem(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offse
             m.spawn_item({16, 16}, itype_wheel, 1, 0, calendar::start_of_cataclysm, 4);
             m.spawn_item({16, 16}, itype_wrench);
 
-            if (one_in(2)) { // Unknown people killed and robbed the poor guy
+            if (one_in(2)) { // Unknown people killed and robbed the poor soul
                 m.put_items_from_loc(item_group_id("everyday_corpse"), {16, 15});
                 m.spawn_item({21, 15}, itype_id("shot_hull"));
-            } else { // Wolves charged to the poor guy...
+            } else { // Wolves charged to the poor soul...
                 m.add_corpse({16, 15});
                 m.add_splatter_trail(fd_gibs_flesh, {16, 13}, {16, 16});
                 m.add_field({15, 15}, fd_gibs_flesh, rng(1, 3));

@@ -337,10 +337,10 @@ static auto spell_damage(const spell_id sp_id, const int spell_level) -> int {
 }
 
 static auto spell_damage_character(
-    const spell_id sp_id, const int spell_level, const Character& guy) -> int {
+    const spell_id sp_id, const int spell_level, const Character& you) -> int {
     spell test_spell(sp_id);
     test_spell.set_level(spell_level);
-    return test_spell.get_damage_instance(guy).total_damage();
+    return test_spell.get_damage_instance(you).total_damage();
 }
 
 TEST_CASE("spell damage", "[magic][spell][damage]") {

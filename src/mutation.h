@@ -567,9 +567,9 @@ struct mutagen_attempt {
     int charges_used;
 };
 
-mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool strong,
+mutagen_attempt mutagen_common_checks( Character &you, const item &it, bool strong,
                                        mutagen_technique technique );
 
-void test_crossing_threshold( Character &guy, const mutation_category_trait &m_category,
+void test_crossing_threshold( Character &you, const mutation_category_trait &m_category,
                               const unsigned short tier );
 

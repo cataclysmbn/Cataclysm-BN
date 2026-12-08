@@ -192,7 +192,7 @@ class ma_buff
         float tg_armor_mult( const Character &u, damage_type dt ) const;
 
         // returns the armor bonus for various armor stats (equivalent to armor)
-        int armor_bonus( const Character &guy, damage_type dt ) const;
+        int armor_bonus( const Character &you, damage_type dt ) const;
 
         // returns the stat bonus for the various damage stats (for rolls)
         float damage_bonus( const Character &u, damage_type dt ) const;
