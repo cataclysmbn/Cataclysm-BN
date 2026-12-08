@@ -613,6 +613,7 @@ doc_gen_func.impl = function()
 ---@field on_drop? fun(params: ItemStateParams): boolean
 
 ---@class IconsumeFunctionTable
+---@field on_get_consume_values? fun(params: ItemGetConsumeValuesParams) @changes the values the game shows and applies for this item; runs often, must have no side effects
 ---@field on_try_consume? fun(params: ItemTryConsumeParams): boolean @runs before the food's edibility checks and eat-confirmation prompt, or before medication is applied (even before the required-tool check); return false to interrupt the consume, modify params.nutrition/params.thirst/params.fun/params.fun_max to override them, set params.skip_cannibalism to true to skip the human-flesh consequence (overrides also affect the "eat anyway?" warnings); callback side effects persist even if the checks fail or the player declines
 ---@field on_consume? fun(params: ItemConsumeParams) @runs after the food or medication has actually been consumed (charges deducted, effects applied); params carries the values the game applied (overrides and enchantments included), the return value is ignored
 
@@ -699,6 +700,42 @@ on_monster_try_move = {}
 ---@field mounted boolean
 ---@field mount Creature?
 on_character_try_move = {}
+
+--- Sets the values of a comestible for a character: the game shows them in the
+--- consume menu and item info, uses them to choose food (auto eat/drink, NPCs),
+--- and applies them when the item is consumed. It can run several times for each
+--- item, even when nothing is consumed, so it must have no side effects and show
+--- no messages. `nutrition`, `thirst`, `fun` and `fun_max` in the
+--- params are the values computed from the item.
+---@class OnCharacterGetConsumeValuesParams
+---@field char Character @the character that would consume the item
+---@field item Item @the comestible (food or medication)
+---@field nutrition integer @effective calories (kcal) the character would gain
+---@field thirst integer @thirst quenched by the item
+---@field fun integer @effective fun (joy) value, taking traits and rot into account
+---@field fun_max integer @maximum fun the joy would be capped at
+on_character_get_consume_values = {}
+
+--- Return nothing to keep the computed values. Omitted fields are kept too.
+---@class OnCharacterGetConsumeValuesResult
+---@field nutrition? integer @replaces the calories (kcal)
+---@field thirst? integer @replaces the thirst quenched
+---@field fun? integer @replaces the fun (joy) value
+---@field fun_max? integer @replaces the cap on the fun value
+---@field skip_cannibalism? boolean @true skips the human-flesh (cannibalism) warning and guilt
+on_character_get_consume_values_result = {}
+
+--- Values given to the `on_get_consume_values` item callback, which runs after
+--- the `on_character_get_consume_values` hook. Modify a field to replace it.
+---@class ItemGetConsumeValuesParams
+---@field char Character @the character that would consume the item
+---@field item Item @the comestible (food or medication)
+---@field nutrition integer @calories (kcal) the character would gain
+---@field thirst integer @thirst quenched by the item
+---@field fun integer @fun (joy) value
+---@field fun_max integer @maximum fun the joy would be capped at
+---@field skip_cannibalism boolean @true skips the human-flesh (cannibalism) warning and guilt
+item_get_consume_values_params = {}
 
 --- Runs before the food's edibility checks and eat-confirmation prompt, or
 --- before medication is applied (even before the required-tool check): hook

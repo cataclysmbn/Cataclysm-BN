@@ -1,10 +1,10 @@
 #pragma once
 
+#include "character.h"
+
 #include <optional>
 
-class Character;
 class item;
-struct consume_overrides;
 
 /// Values the game applied when a comestible was consumed, Lua overrides and
 /// enchantments included.
@@ -26,7 +26,30 @@ auto applied_fun_for(const Character& who, const item& food, const consume_overr
 auto consumed_med_values(const Character& who, const item& med, const consume_overrides& overrides)
     -> consumed_values;
 
-/// Returns std::nullopt when either one denies the consume.
+/// What a comestible is worth to a character before it is consumed.
+struct consume_values {
+    int kcal = 0;
+    int thirst = 0;
+    int fun = 0;
+    int fun_max = 0;
+    /// The members Lua set, for callers that treat them differently from the
+    /// computed values (a displayed 0, NPC heuristics).
+    consume_overrides overrides;
+};
+
+/// The values computed from @p food, replaced by the members of @p overrides
+/// that are set. All zero when @p food is not comestible.
+auto resolve_consume_values(
+    const Character& who, const item& food, const consume_overrides& overrides) -> consume_values;
+
+/// The single source of a comestible's values: computed, then changed by the
+/// `on_character_get_consume_values` hook and the `on_get_consume_values` item
+/// callback. Used to display, to choose and to consume, so neither may have side
+/// effects.
+auto effective_consume_values(const Character& who, const item& food) -> consume_values;
+
+/// Starts from `effective_consume_values`, then applies the try-consume hook and the
+/// item callback. Returns std::nullopt when either one denies the consume.
 auto run_try_consume_callbacks(Character& who, item& food) -> std::optional<consume_overrides>;
 
 /// @p applied carries the values the game applied; return values are ignored.

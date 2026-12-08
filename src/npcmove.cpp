@@ -1,4 +1,5 @@
 #include "action_time_scale.h"
+#include "catalua/consume_callbacks.h"
 #include "item/active_item_cache.h"
 #include "activity_handlers.h"
 #include "avatar.h"
@@ -4371,7 +4372,8 @@ void npc::use_painkiller()
 // Not be unhealthy
 // Not have side effects
 // Be eaten before it rots (favor soon-to-rot perishables)
-static float rate_food( const item &it, int want_nutr, int want_quench )
+static float rate_food( const item &it, int want_nutr, int want_quench,
+                        const consume_overrides &overrides )
 {
     const auto &food = it.get_comestible();
     if( !food ) {
@@ -4382,8 +4384,11 @@ static float rate_food( const item &it, int want_nutr, int want_quench )
         return 0.0;
     }
 
-    int nutr = food->get_default_nutr();
-    int quench = food->quench;
+    const int nutr = overrides.kcal
+                     ? static_cast<int>( *overrides.kcal / islot_comestible::kcal_per_nutr )
+                     : food->get_default_nutr();
+    const int quench = overrides.thirst.value_or( food->quench );
+    const int fun = overrides.fun.value_or( it.get_comestible_fun() );
 
     if( nutr <= 0 && quench <= 0 ) {
         // Not food - may be salt, drugs etc.
@@ -4415,9 +4420,9 @@ static float rate_food( const item &it, int want_nutr, int want_quench )
     }
 
     float weight = std::max( 1.0, 10.0 * relative_rot );
-    if( it.get_comestible_fun() < 0 ) {
+    if( fun < 0 ) {
         // This helps to avoid eating stuff like flour
-        weight /= ( -it.get_comestible_fun() ) + 1;
+        weight /= ( -fun ) + 1;
     }
 
     if( food->healthy < 0 ) {
@@ -4466,9 +4471,10 @@ bool npc::consume_food()
     for( size_t i = 0; i < slice.size(); i++ ) {
         const item &it = *slice[i]->front();
         if( const item *food_item = it.get_food() ) {
-            float cur_weight = rate_food( *food_item, want_hunger, want_quench );
+            const auto overrides = effective_consume_values( *this, *food_item ).overrides;
+            float cur_weight = rate_food( *food_item, want_hunger, want_quench, overrides );
             // Note: will_eat is expensive, avoid calling it if possible
-            if( cur_weight > best_weight && will_eat( *food_item ).success() ) {
+            if( cur_weight > best_weight && will_eat( *food_item, false, overrides ).success() ) {
                 best_weight = cur_weight;
                 index = i;
             }

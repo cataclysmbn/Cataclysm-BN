@@ -546,8 +546,8 @@ Several additional callback tables let you react to item events.
 
 Keyed by item id. `on_try_consume` runs before the food's edibility checks and
 eat-confirmation prompt, or before medication is applied (even before the
-required-tool check): modify the `params` fields to override the values the
-game applies, return `false` to interrupt the consume. Callback side effects
+required-tool check): return `false` to interrupt the consume, or modify the
+`params` fields to override the values the game applies. Callback side effects
 persist even if the checks then fail or the player declines, and the item is
 left alone unless the callback changed it — so the callback can implement its
 own consumption (`params.item:mod_charges( -1 )`) and return `false`.
@@ -556,14 +556,13 @@ own consumption (`params.item:mod_charges( -1 )`) and return `false`.
 | ---------------- | --------------------------------------------------------------------------- |
 | `on_try_consume` | `char`, `item`, `nutrition`, `thirst`, `fun`, `fun_max`, `skip_cannibalism` |
 | `on_consume`     | `char`, `item`, `nutrition`, `thirst`, `fun`, `fun_max`                     |
+| `on_get_consume_values` | `char`, `item`, `nutrition`, `thirst`, `fun`, `fun_max`, `skip_cannibalism` |
 
 ```lua
 game.iconsume_functions["blood"] = {
     on_try_consume = function( params )
-        -- Blood without the guilt.
-        params.skip_cannibalism = true
-        params.fun = 10
-        params.fun_max = 10
+        gapi.add_msg( MsgType.bad, "You cannot bring yourself to drink it." )
+        return false
     end
 }
 ```
@@ -572,6 +571,38 @@ The character-wide equivalent is the `on_character_try_consume` hook: it
 receives the same values in its `params` and returns a table with the override
 fields (`allowed`, `nutrition`, `thirst`, `fun`, `fun_max`, `skip_cannibalism`)
 instead of mutating `params`.
+
+To change what a comestible is worth to a character, use `on_get_consume_values`
+for one item or the `on_character_get_consume_values` hook for all of them. The
+consume menu and item info show these values, auto eat/drink and NPCs choose
+food with them, and consumption applies them. The hook runs first and returns a
+table with any of `nutrition`, `thirst`, `fun`, `fun_max` and
+`skip_cannibalism`, or nothing. The item callback runs second and modifies
+`params`.
+
+Both can run several times for each item, even when nothing is consumed, so they
+must not change anything or show messages.
+
+Use `on_try_consume` and `on_character_try_consume` to block or replace a
+consume. They can still change the values, but those changes are not shown to
+the player.
+
+```lua
+game.iconsume_functions["blood"] = {
+    on_get_consume_values = function( params )
+        params.nutrition = 0
+        params.fun = 10
+        params.fun_max = 10
+        params.skip_cannibalism = true
+    end
+}
+
+game.add_hook( "on_character_get_consume_values", function( params )
+    if params.item:get_type():str() == "blood" then
+        return { thirst = 0 }
+    end
+end )
+```
 
 `on_consume` is the post-consume counterpart: it runs after the item has
 actually been consumed (charges deducted, effects applied), receives the

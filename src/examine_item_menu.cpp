@@ -4,6 +4,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "avatar_functions.h"
+#include "catalua/consume_callbacks.h"
 #include "clothing_link.h"
 #include "crafting.h"
 #include "game_inventory.h"
@@ -439,7 +440,8 @@ hint_rating rate_action_eat( const avatar &you, const item &it )
         }
     }
 
-    const ret_val<edible_rating> rating = you.will_eat( it );
+    const ret_val<edible_rating> rating =
+        you.will_eat( it, false, effective_consume_values( you, it ).overrides );
     if( rating.success() ) {
         return hint_rating::good;
     } else if( rating.value() == edible_rating::inedible ||

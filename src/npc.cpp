@@ -3,6 +3,7 @@
 #include "action_time_scale.h"
 #include "auto_pickup.h"
 #include "avatar.h"
+#include "catalua/consume_callbacks.h"
 #include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
@@ -1736,8 +1737,10 @@ void npc::decide_needs()
     for( auto &i : slice ) {
         item &inventory_item = *i->front();
         if( const item *food = inventory_item.get_food() ) {
-            needrank[ need_food ] += nutrition_for( *food ) / 4.0;
-            needrank[ need_drink ] += food->get_comestible()->quench / 4.0;
+            const auto values = effective_consume_values( *this, *food );
+            needrank[ need_food ] += static_cast<int>( values.kcal / islot_comestible::kcal_per_nutr ) /
+                                     4.0;
+            needrank[ need_drink ] += values.thirst / 4.0;
         }
     }
     needs.clear();
@@ -2041,17 +2044,19 @@ int npc::value( const item &it, int market_price ) const
 
     if( it.is_food() ) {
         int comestval = 0;
-        if( nutrition_for( it ) > 0 || it.get_comestible()->quench > 0 ) {
+        const auto values = effective_consume_values( *this, it );
+        const auto nutr = static_cast<int>( values.kcal / islot_comestible::kcal_per_nutr );
+        if( nutr > 0 || values.thirst > 0 ) {
             comestval++;
         }
         if( max_stored_kcal() - get_stored_kcal() > 500 ) {
-            comestval += ( nutrition_for( it ) +
+            comestval += ( nutr +
                            ( max_stored_kcal() - get_stored_kcal() - 500 ) / 10 ) / 6;
         }
         if( get_thirst() > thirst_levels::thirsty ) {
-            comestval += ( it.get_comestible()->quench + get_thirst() - thirst_levels::thirsty ) / 4;
+            comestval += ( values.thirst + get_thirst() - thirst_levels::thirsty ) / 4;
         }
-        if( comestval > 0 && will_eat( it ).success() ) {
+        if( comestval > 0 && will_eat( it, false, values.overrides ).success() ) {
             ret += comestval;
         }
     }
@@ -3382,7 +3387,8 @@ bool npc::will_accept_from_player( const item &it ) const
 
     const auto &comest = it.is_container() ? it.get_contained() : it;
     if( comest.is_comestible() ) {
-        if( it.get_comestible_fun() < 0 || it.poison > 0 ) {
+        const auto fun = effective_consume_values( *this, comest ).overrides.fun;
+        if( fun.value_or( it.get_comestible_fun() ) < 0 || it.poison > 0 ) {
             return false;
         }
     }
