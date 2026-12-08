@@ -4372,9 +4372,21 @@ void npc::use_painkiller()
 // Not be unhealthy
 // Not have side effects
 // Be eaten before it rots (favor soon-to-rot perishables)
-static float rate_food( const item &it, int want_nutr, int want_quench,
-                        const consume_overrides &overrides )
+namespace
 {
+
+struct food_rating_options {
+    int want_nutr;
+    int want_quench;
+    /// Values set by Lua; they replace the item's own in the rating.
+    consume_overrides overrides;
+};
+
+} // namespace
+
+static float rate_food( const item &it, const food_rating_options &opts )
+{
+    const auto &[want_nutr, want_quench, overrides] = opts;
     const auto &food = it.get_comestible();
     if( !food ) {
         return 0.0f;
@@ -4471,8 +4483,12 @@ bool npc::consume_food()
     for( size_t i = 0; i < slice.size(); i++ ) {
         const item &it = *slice[i]->front();
         if( const item *food_item = it.get_food() ) {
-            const auto overrides = effective_consume_values( *this, *food_item ).overrides;
-            float cur_weight = rate_food( *food_item, want_hunger, want_quench, overrides );
+            const auto overrides = query_consume_overrides( *this, *food_item );
+            float cur_weight = rate_food( *food_item, {
+                .want_nutr = want_hunger,
+                .want_quench = want_quench,
+                .overrides = overrides
+            } );
             // Note: will_eat is expensive, avoid calling it if possible
             if( cur_weight > best_weight && will_eat( *food_item, false, overrides ).success() ) {
                 best_weight = cur_weight;

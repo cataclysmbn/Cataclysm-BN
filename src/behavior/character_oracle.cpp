@@ -87,7 +87,7 @@ auto character_oracle_t::has_food() const -> status_t {
     // Check if we know about food somewhere
     bool found_food = subject->has_item_with([this](const item& cand) {
         if (!cand.is_food()) { return false; }
-        const auto kcal = effective_consume_values(*subject, cand).overrides.kcal;
+        const auto kcal = query_consume_overrides(*subject, cand).kcal;
         return kcal ? *kcal > 0 : cand.get_comestible()->has_calories();
     });
     return found_food ? running : failure;

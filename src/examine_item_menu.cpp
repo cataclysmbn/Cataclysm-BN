@@ -441,7 +441,7 @@ hint_rating rate_action_eat( const avatar &you, const item &it )
     }
 
     const ret_val<edible_rating> rating =
-        you.will_eat( it, false, effective_consume_values( you, it ).overrides );
+        you.will_eat( it, false, query_consume_overrides( you, it ) );
     if( rating.success() ) {
         return hint_rating::good;
     } else if( rating.value() == edible_rating::inedible ||

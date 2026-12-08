@@ -370,11 +370,17 @@ lua_iconsume_actor::lua_iconsume_actor(
 
 namespace {
 
-/// Calls @p func with the values of @p it as params, then writes the ones it
-/// changed into @p overrides, which already holds those set earlier.
-auto call_with_value_params(
-    const sol::protected_function& func, Character& who, item& it, consume_overrides& overrides)
+struct value_call_options {
+    Character& who;
+    item& it;
+    /// Holds the values set earlier; receives the ones the function changes.
+    consume_overrides& overrides;
+};
+
+/// Calls @p func with the item's values as params and reads its changes back.
+auto call_with_value_params(const sol::protected_function& func, const value_call_options& opts)
     -> sol::protected_function_result {
+    auto& [who, it, overrides] = opts;
     const auto base = resolve_consume_values(who, it, overrides);
     sol::state_view lua(func.lua_state());
     auto params = lua.create_table();
@@ -408,7 +414,8 @@ auto lua_iconsume_actor::call_on_get_consume_values(
     Character& who, item& it, consume_overrides& overrides) const -> void {
     if (on_get_consume_values_func == sol::lua_nil) { return; }
     try {
-        call_with_value_params(on_get_consume_values_func, who, it, overrides);
+        call_with_value_params(
+            on_get_consume_values_func, {.who = who, .it = it, .overrides = overrides});
     } catch (std::runtime_error& e) {
         debugmsg("Failed to run iconsume on_get_consume_values for '%s': %s", item_id, e.what());
     }
@@ -418,7 +425,8 @@ auto lua_iconsume_actor::call_on_try_consume(
     Character& who, item& it, consume_overrides& overrides) const -> bool {
     if (on_try_consume_func == sol::lua_nil) { return true; }
     try {
-        const auto res = call_with_value_params(on_try_consume_func, who, it, overrides);
+        const auto res = call_with_value_params(
+            on_try_consume_func, {.who = who, .it = it, .overrides = overrides});
         const auto ret = res.get<sol::object>();
         if (ret.is<bool>()) {
             return ret.as<bool>();

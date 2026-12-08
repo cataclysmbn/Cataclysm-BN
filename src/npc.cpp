@@ -3387,7 +3387,7 @@ bool npc::will_accept_from_player( const item &it ) const
 
     const auto &comest = it.is_container() ? it.get_contained() : it;
     if( comest.is_comestible() ) {
-        const auto fun = effective_consume_values( *this, comest ).overrides.fun;
+        const auto fun = query_consume_overrides( *this, comest ).fun;
         if( fun.value_or( it.get_comestible_fun() ) < 0 || it.poison > 0 ) {
             return false;
         }

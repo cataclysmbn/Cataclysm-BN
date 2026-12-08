@@ -4808,7 +4808,7 @@ nc_color item::color_in_inventory( const player &p ) const
         // Yellow: will rot soon
         // Cyan: will rot eventually
         const ret_val<edible_rating> rating =
-            p.will_eat( *food, false, effective_consume_values( p, *food ).overrides );
+            p.will_eat( *food, false, query_consume_overrides( p, *food ) );
         // TODO: More colors
         switch( rating.value() ) {
             case edible_rating::edible:

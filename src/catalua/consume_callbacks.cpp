@@ -57,9 +57,9 @@ auto resolve_consume_values(
     };
 }
 
-auto effective_consume_values(const Character& who, const item& food) -> consume_values {
+auto query_consume_overrides(const Character& who, const item& food) -> consume_overrides {
     auto overrides = consume_overrides{};
-    if (!food.is_comestible()) { return {}; }
+    if (!food.is_comestible()) { return overrides; }
     // Lua usertypes are non-const; the hook and callback are documented as read-only.
     auto& lua_who = const_cast<Character&>(who);
     auto& lua_food = const_cast<item&>(food);
@@ -73,7 +73,11 @@ auto effective_consume_values(const Character& who, const item& food) -> consume
     if (const lua_iconsume_actor* iconsume_cb = food.type->iconsume_callbacks) {
         iconsume_cb->call_on_get_consume_values(lua_who, lua_food, overrides);
     }
-    return resolve_consume_values(who, food, overrides);
+    return overrides;
+}
+
+auto effective_consume_values(const Character& who, const item& food) -> consume_values {
+    return resolve_consume_values(who, food, query_consume_overrides(who, food));
 }
 
 auto applied_fun_for(const Character& who, const item& food, const consume_overrides& overrides)
@@ -95,7 +99,7 @@ auto consumed_med_values(const Character& who, const item& med, const consume_ov
 }
 
 auto run_try_consume_callbacks(Character& who, item& food) -> std::optional<consume_overrides> {
-    auto overrides = effective_consume_values(who, food).overrides;
+    auto overrides = query_consume_overrides(who, food);
     if (cata::has_hooks("on_character_try_consume")) {
         const auto& hook_results = cata::run_hooks(
             "on_character_try_consume",

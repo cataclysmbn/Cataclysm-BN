@@ -42,13 +42,17 @@ struct consume_values {
 auto resolve_consume_values(
     const Character& who, const item& food, const consume_overrides& overrides) -> consume_values;
 
-/// The single source of a comestible's values: computed, then changed by the
-/// `on_character_get_consume_values` hook and the `on_get_consume_values` item
-/// callback. Used to display, to choose and to consume, so neither may have side
-/// effects.
+/// Only the members set by the `on_character_get_consume_values` hook and the
+/// `on_get_consume_values` item callback. Computes nothing when neither is
+/// registered, so prefer it when the computed values are not needed.
+auto query_consume_overrides(const Character& who, const item& food) -> consume_overrides;
+
+/// The single source of a comestible's values: computed, then changed by
+/// `query_consume_overrides`. Used to display, to choose and to consume, so the
+/// hook and callback may not have side effects.
 auto effective_consume_values(const Character& who, const item& food) -> consume_values;
 
-/// Starts from `effective_consume_values`, then applies the try-consume hook and the
+/// Starts from `query_consume_overrides`, then applies the try-consume hook and the
 /// item callback. Returns std::nullopt when either one denies the consume.
 auto run_try_consume_callbacks(Character& who, item& food) -> std::optional<consume_overrides>;
 
