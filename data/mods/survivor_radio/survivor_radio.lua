@@ -2,9 +2,7 @@ local ui = require("lib.ui")
 local survivor_radio = {}
 local current_mod_id
 
-local function color_text(text, color)
-  return string.format("<color_%s>%s</color>", color, text)
-end
+local function color_text(text, color) return string.format("<color_%s>%s</color>", color, text) end
 
 local function add_line(lines, label, value, value_color)
   local label_clean = string.gsub(label, ":$", "")
@@ -23,22 +21,16 @@ local function get_audience_name(entry)
   return locale.gettext("unknown")
 end
 
-local function now_turn()
-  return gapi.current_turn():to_turn()
-end
+local function now_turn() return gapi.current_turn():to_turn() end
 
 local default_stay_hours = 6
 local cleanup_retry_turns = TimeDuration.from_minutes(10):to_turns()
 local cleanup_departure_distance = 60
 local spawn_retry_turns = TimeDuration.from_minutes(30):to_turns()
 
-local function debug_log(msg)
-  gdebug.log_info(string.format("survivor_radio: %s", msg))
-end
+local function debug_log(msg) gdebug.log_info(string.format("survivor_radio: %s", msg)) end
 
-local function pos_to_table(pos)
-  return { x = pos.x, y = pos.y, z = pos.z }
-end
+local function pos_to_table(pos) return { x = pos.x, y = pos.y, z = pos.z } end
 
 local function pos_from_table(pos)
   if not pos then return nil end
@@ -162,12 +154,12 @@ local function signal_definitions()
           stay_hours = 12,
           make_angry = true,
           is_primary = true,
-        }
+        },
       },
       duration_hours = 6,
       range = 60,
       start_msg = locale.gettext("You taunt raiders with a reckless broadcast."),
-    }
+    },
   }
 end
 
@@ -222,9 +214,7 @@ survivor_radio.clear_tracked_npc = function(npc_id)
   storage.survivor_radio_spawned = tracked
 end
 
-survivor_radio.cleanup_npc = function(npc_id)
-  return cleanup_npc_id(npc_id)
-end
+survivor_radio.cleanup_npc = function(npc_id) return cleanup_npc_id(npc_id) end
 
 local function queue_erase_npc_id(npc_id)
   local storage = resolve_storage()
@@ -256,18 +246,14 @@ local function cleanup_npc_id(npc_id)
     end
   end
   local removed = gapi.remove_npc_by_id(id)
-  if not removed then
-    queue_erase_npc_id(npc_id)
-  end
+  if not removed then queue_erase_npc_id(npc_id) end
   if removed then
     survivor_radio.clear_tracked_npc(npc_id)
     local storage = resolve_storage()
     local cleanup_at = storage.survivor_radio_cleanup_at or {}
     cleanup_at[npc_id] = nil
     storage.survivor_radio_cleanup_at = cleanup_at
-    if was_tracked then
-      gapi.add_msg(MsgType.info, locale.gettext("The survivor radio contact is cleaned up."))
-    end
+    if was_tracked then gapi.add_msg(MsgType.info, locale.gettext("The survivor radio contact is cleaned up.")) end
   end
   return removed
 end
@@ -277,9 +263,7 @@ local function erase_pending_npcs()
   local pending = storage.survivor_radio_pending_erase or {}
   for npc_id, should_erase in pairs(pending) do
     if should_erase then
-      if cleanup_npc_id(npc_id) then
-        pending[npc_id] = nil
-      end
+      if cleanup_npc_id(npc_id) then pending[npc_id] = nil end
     end
   end
   storage.survivor_radio_pending_erase = pending
@@ -312,17 +296,13 @@ local function is_in_bounds(here, pt)
   return pt.x >= 0 and pt.y >= 0 and pt.x < size and pt.y < size
 end
 
-is_active_npc = function(npc)
-  return gapi.get_npc_at(npc:get_pos_ms(), true) == npc
-end
+is_active_npc = function(npc) return gapi.get_npc_at(npc:get_pos_ms(), true) == npc end
 
 local function random_omt_offset(min_dist, max_dist)
   local dist = gapi.rng(min_dist, max_dist)
   local dx = gapi.rng(-dist, dist)
   local dy = gapi.rng(-dist, dist)
-  if dx == 0 and dy == 0 then
-    dx = dist
-  end
+  if dx == 0 and dy == 0 then dx = dist end
   if math.abs(dx) < min_dist and math.abs(dy) < min_dist then
     if math.abs(dx) < min_dist then
       dx = dx < 0 and -min_dist or min_dist
@@ -346,9 +326,7 @@ local function random_offset_in_radius(radius, radius_min)
     local dx = gapi.rng(-radius, radius)
     local dy = gapi.rng(-radius, radius)
     local dist = coords.rl_dist(Tripoint.new(0, 0, 0), Tripoint.new(dx, dy, 0))
-    if dist >= min_dist and dist <= radius then
-      return dx, dy
-    end
+    if dist >= min_dist and dist <= radius then return dx, dy end
   end
   return 0, 0
 end
@@ -427,9 +405,11 @@ local function spawn_audience(entry, broadcast)
     for _ = 1, 8 do
       local idx = gapi.rng(1, #points)
       local candidate = points[idx]
-      if is_in_bounds(here, candidate)
+      if
+        is_in_bounds(here, candidate)
         and coords.rl_dist(candidate, local_pos) >= spawn_radius_min
-        and not gapi.get_creature_at(candidate, true) then
+        and not gapi.get_creature_at(candidate, true)
+      then
         local min_npcs = entry.spawn_min_npcs or 1
         local spawn_count = gapi.rng(min_npcs, max_npcs)
         local cluster_points = here:points_in_radius(candidate, spawn_group_radius)
@@ -438,28 +418,19 @@ local function spawn_audience(entry, broadcast)
           if spawned >= spawn_count then break end
           local cluster_idx = gapi.rng(1, #cluster_points)
           local cluster_pos = cluster_points[cluster_idx]
-          if is_in_bounds(here, cluster_pos)
-            and not gapi.get_creature_at(cluster_pos, true) then
+          if is_in_bounds(here, cluster_pos) and not gapi.get_creature_at(cluster_pos, true) then
             local template = templates[gapi.rng(1, #templates)]
             local npc = here:place_npc(Point.new(cluster_pos.x, cluster_pos.y), template)
             if npc then
               npc:set_faction_id(FactionId.new(entry.faction_id))
               if entry.make_angry then npc:make_angry() end
               track_spawned_npc(npc, entry)
-              debug_log(string.format(
-                "spawned npc=%s audience=%s",
-                template,
-                entry.faction_id or "unknown"
-              ))
+              debug_log(string.format("spawned npc=%s audience=%s", template, entry.faction_id or "unknown"))
               spawned = spawned + 1
             end
           end
         end
-        debug_log(string.format(
-          "spawned group count=%d audience=%s",
-          spawned,
-          entry.faction_id or "unknown"
-        ))
+        debug_log(string.format("spawned group count=%d audience=%s", spawned, entry.faction_id or "unknown"))
         return true
       end
     end
@@ -473,27 +444,16 @@ local function spawn_audience(entry, broadcast)
       for _ = 1, 20 do
         if spawned >= spawn_count then break end
         local cluster_dx, cluster_dy = random_offset_in_radius(spawn_group_radius, 0)
-        local cluster_pos_abs = Tripoint.new(
-          candidate_abs.x + cluster_dx,
-          candidate_abs.y + cluster_dy,
-          candidate_abs.z
-        )
+        local cluster_pos_abs =
+          Tripoint.new(candidate_abs.x + cluster_dx, candidate_abs.y + cluster_dy, candidate_abs.z)
         local template = templates[gapi.rng(1, #templates)]
         local npc = spawn_npc_offmap(entry, template, cluster_pos_abs)
         if npc then
-          debug_log(string.format(
-            "spawned npc=%s audience=%s",
-            template,
-            entry.faction_id or "unknown"
-          ))
+          debug_log(string.format("spawned npc=%s audience=%s", template, entry.faction_id or "unknown"))
           spawned = spawned + 1
         end
       end
-      debug_log(string.format(
-        "spawned group count=%d audience=%s",
-        spawned,
-        entry.faction_id or "unknown"
-      ))
+      debug_log(string.format("spawned group count=%d audience=%s", spawned, entry.faction_id or "unknown"))
       return true
     end
   end
@@ -510,9 +470,7 @@ local function get_active_broadcast(storage)
   return saved
 end
 
-local function clear_pending_spawn(storage)
-  storage.survivor_radio_pending_spawn = nil
-end
+local function clear_pending_spawn(storage) storage.survivor_radio_pending_spawn = nil end
 
 local function schedule_spawn(storage, signal_id, audience_index, broadcast)
   local delay_hours = gapi.rng(4, 24)
@@ -526,7 +484,9 @@ local function schedule_spawn(storage, signal_id, audience_index, broadcast)
       speech = broadcast.speech,
     },
   }
-  debug_log(string.format("scheduled spawn signal=%s audience=%d delay_hours=%d", signal_id, audience_index, delay_hours))
+  debug_log(
+    string.format("scheduled spawn signal=%s audience=%d delay_hours=%d", signal_id, audience_index, delay_hours)
+  )
 end
 
 survivor_radio.debug_spawn_party = function()
@@ -563,17 +523,18 @@ survivor_radio.debug_spawn_party = function()
   local points = here:points_in_radius(anchor_local, 3)
   for _, pt in ipairs(points) do
     if spawned >= 3 then break end
-    if gapi.get_creature_at(pt, true) then goto continue end
-    local template = templates[((spawned) % #templates) + 1]
-    local npc = here:place_npc(Point.new(pt.x, pt.y), template)
-    if not npc then goto continue end
-    local world_pos = here:get_abs_ms(pt)
-    npc:set_pos_ms(world_pos)
-    npc:set_faction_id(FactionId.new(entry.faction_id))
-    if entry.make_angry then npc:make_angry() end
-    track_spawned_npc(npc, entry)
-    spawned = spawned + 1
-    ::continue::
+    if not gapi.get_creature_at(pt, true) then
+      local template = templates[(spawned % #templates) + 1]
+      local npc = here:place_npc(Point.new(pt.x, pt.y), template)
+      if npc then
+        local world_pos = here:get_abs_ms(pt)
+        npc:set_pos_ms(world_pos)
+        npc:set_faction_id(FactionId.new(entry.faction_id))
+        if entry.make_angry then npc:make_angry() end
+        track_spawned_npc(npc, entry)
+        spawned = spawned + 1
+      end
+    end
   end
 
   if spawned > 0 then
@@ -591,9 +552,7 @@ survivor_radio.menu = function(params)
   local abs_pos = here:get_abs_ms(pos)
   local who = params.user or gapi.get_avatar()
   local speech = 0
-  if who then
-    speech = who:get_skill_level(SkillId.new("speech"))
-  end
+  if who then speech = who:get_skill_level(SkillId.new("speech")) end
 
   local menu = UiList.new()
   menu:title(locale.gettext("Survivor Radio"))
@@ -610,17 +569,10 @@ survivor_radio.menu = function(params)
     local active_name = active_def and active_def.name or locale.gettext("Unknown")
     local cancel_entry = #signals
     menu:add_w_desc(cancel_entry, locale.gettext("Stop broadcasting"), locale.gettext("Clear the current signal."))
-    menu_text = string.format(
-      "%s\n\n%s",
-      menu_text,
-      string.format(locale.gettext("Current broadcast: %s"), active_name)
-    )
+    menu_text =
+      string.format("%s\n\n%s", menu_text, string.format(locale.gettext("Current broadcast: %s"), active_name))
   else
-    menu_text = string.format(
-      "%s\n\n%s",
-      menu_text,
-      locale.gettext("Current broadcast: none.")
-    )
+    menu_text = string.format("%s\n\n%s", menu_text, locale.gettext("Current broadcast: none."))
   end
   menu:text(menu_text)
 
@@ -663,11 +615,7 @@ survivor_radio.menu = function(params)
     local final = chance_for_audience(entry, speech)
     local base_text = color_text(string.format("%d%%", base), "light_gray")
     local final_text = color_text(string.format("%d%%", final), "yellow")
-    local chance_text = string.format(
-      locale.gettext("Base %s  \226\134\146  Final %s"),
-      base_text,
-      final_text
-    )
+    local chance_text = string.format(locale.gettext("Base %s  \226\134\146  Final %s"), base_text, final_text)
     local audience_name = get_audience_name(entry)
     local audience_color = entry.is_primary and "white" or "light_gray"
     add_line(confirm_lines, locale.gettext("Audience"), audience_name, audience_color)
@@ -711,9 +659,7 @@ function survivor_radio.register(mod)
 
     if pending and now >= pending.due_turn then
       local pending_def = get_signal_definition(pending.signal_id)
-      local pending_entry = pending_def
-        and pending_def.audiences
-        and pending_def.audiences[pending.audience_index]
+      local pending_entry = pending_def and pending_def.audiences and pending_def.audiences[pending.audience_index]
       local pending_broadcast = pending.broadcast or broadcast
       if pending_entry and pending_broadcast and spawn_audience(pending_entry, pending_broadcast) then
         clear_pending_spawn(storage)
@@ -735,9 +681,7 @@ function survivor_radio.register(mod)
     end
 
     local frequency_hours = broadcast.frequency_hours or 12
-    if not broadcast.next_tick then
-      broadcast.next_tick = now
-    end
+    if not broadcast.next_tick then broadcast.next_tick = now end
     if now < broadcast.next_tick then return end
     if frequency_hours <= 0 then
       storage.survivor_radio = nil
@@ -750,12 +694,7 @@ function survivor_radio.register(mod)
     for idx, entry in ipairs(audiences) do
       local spawn_chance = chance_for_audience(entry, speech)
       local roll = gapi.rng(1, 100)
-      debug_log(string.format(
-        "spawn roll=%d chance=%d audience=%s",
-        roll,
-        spawn_chance,
-        entry.faction_id or "unknown"
-      ))
+      debug_log(string.format("spawn roll=%d chance=%d audience=%s", roll, spawn_chance, entry.faction_id or "unknown"))
       if roll <= spawn_chance then
         schedule_spawn(storage, def.id, idx, broadcast)
         local audience_name = get_audience_name(entry)
@@ -775,17 +714,13 @@ function survivor_radio.register(mod)
   end
 
   mod.on_npc_unload = function(params)
-      local npc = params.npc
-      if npc then
-          local npc_id = npc:getID():get_value()
-          if mod.survivor_radio
-              and mod.survivor_radio.is_tracked_npc
-              and mod.survivor_radio.is_tracked_npc(npc_id) then
-              if not npc:is_player_ally() then
-                  cleanup_npc_id(npc_id)
-              end
-          end
+    local npc = params.npc
+    if npc then
+      local npc_id = npc:getID():get_value()
+      if mod.survivor_radio and mod.survivor_radio.is_tracked_npc and mod.survivor_radio.is_tracked_npc(npc_id) then
+        if not npc:is_player_ally() then cleanup_npc_id(npc_id) end
       end
+    end
   end
 
   game.add_hook("on_npc_unload", function(...) return mod.on_npc_unload(...) end)
@@ -818,12 +753,7 @@ function survivor_radio.register(mod)
     for _, entry in ipairs(audiences) do
       local roll = gapi.rng(1, 100)
       local chance = chance_for_audience(entry, speech)
-      debug_log(string.format(
-        "npc_spawn roll=%d chance=%d audience=%s",
-        roll,
-        chance,
-        entry.faction_id or "unknown"
-      ))
+      debug_log(string.format("npc_spawn roll=%d chance=%d audience=%s", roll, chance, entry.faction_id or "unknown"))
       if roll <= chance then
         npc:set_faction_id(FactionId.new(entry.faction_id))
         if entry.make_angry then npc:make_angry() end

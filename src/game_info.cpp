@@ -5,25 +5,29 @@
 #include "game_info.h"
 #include "options.h"
 #include "get_version.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "catalua.h"
 #include "cata_utility.h"
 #include "cached_options.h"
 #include "color.h"
 #include "cursesdef.h"
 #include "enum_bitset.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "input.h"
 #include "language.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "worldfactory.h"
+
+#if defined(__ANDROID__)
+#include <sys/system_properties.h>
+#endif
 
 #if defined(_WIN32)
 #   if 1 // HACK: Hack to prevent reordering of #include "platform_win.h" by IWYU

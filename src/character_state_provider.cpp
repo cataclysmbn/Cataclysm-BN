@@ -2,7 +2,7 @@
 
 #include "character.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "npc.h"
 #include "player_activity.h"
@@ -24,6 +24,8 @@ std::optional<std::string> get_character_state_for_group(
                 return "run";
             case CMM_CROUCH:
                 return "crouch";
+            case CMM_PRONE:
+                return "prone";
             default:
                 return "walk";
         }
@@ -39,9 +41,9 @@ std::optional<std::string> get_character_state_for_group(
 
     if( group_id == "activity" ) {
         if( ch.is_npc() ) {
-            const npc *guy = dynamic_cast<const npc *>( &ch );
-            if( guy && guy->current_activity_id ) {
-                return guy->current_activity_id.str();
+            const npc *npc_ = dynamic_cast<const npc *>( &ch );
+            if( npc_ && npc_->current_activity_id ) {
+                return npc_->current_activity_id.str();
             }
         } else if( ch.activity ) {
             return ch.activity->id().str();

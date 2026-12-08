@@ -6,6 +6,11 @@
   },
   {
     "type": "construction_group",
+    "id": "place_nanofab_portable",
+    "name": "Place Portable Nanofab"
+  },
+  {
+    "type": "construction_group",
     "id": "add_mattress_to_bed_frame",
     "name": "Add Mattress to Bed Frame"
   },
@@ -37,7 +42,7 @@
   {
     "type": "construction_group",
     "id": "build_a_bellow",
-    "name": "Build a bellow"
+    "name": "Build Bellows"
   },
   {
     "type": "construction_group",
@@ -143,6 +148,11 @@
     "type": "construction_group",
     "id": "build_chair",
     "name": "Build Chair"
+  },
+  {
+    "type": "construction_group",
+    "id": "build_ore_smelter",
+    "name": "Build Ore Smelter"
   },
   {
     "type": "construction_group",
@@ -736,6 +746,11 @@
   },
   {
     "type": "construction_group",
+    "id": "build_utility_shelf",
+    "name": "Build Utility Shelf"
+  },
+  {
+    "type": "construction_group",
     "id": "build_rain_collector",
     "name": "Build Rain Collector"
   },
@@ -1016,6 +1031,16 @@
   },
   {
     "type": "construction_group",
+    "id": "install_multicooker",
+    "name": "Plug In Multi Cooker"
+  },
+  {
+    "type": "construction_group",
+    "id": "install_multicooker_improved",
+    "name": "Plug In Improved Multi Cooker"
+  },
+  {
+    "type": "construction_group",
     "id": "install_refrigerator",
     "name": "Plug In Refrigerator"
   },
@@ -1226,13 +1251,28 @@
   },
   {
     "type": "construction_group",
+    "id": "constr_wall_paintable_standard",
+    "name": "Build Dark Plastered Wooden Wall"
+  },
+  {
+    "type": "construction_group",
     "id": "place_arc_welder",
     "name": "Plug In Arc Welder"
   },
   {
     "type": "construction_group",
+    "id": "place_firearm_kit",
+    "name": "Plug In Firearm Repair Kit"
+  },
+  {
+    "type": "construction_group",
     "id": "place_gunsmith_kit",
     "name": "Plug In Gunsmith Kit"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_con_mix",
+    "name": "Place Concrete Mixer"
   },
   {
     "type": "construction_group",
@@ -1286,6 +1326,21 @@
   },
   {
     "type": "construction_group",
+    "id": "place_analytical_set_basic",
+    "name": "Plug In Basic Analysis Kit"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_microcentrifuge",
+    "name": "Plug In Microcentrifuge"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_dna_editor",
+    "name": "Plug In Genome Workstation"
+  },
+  {
+    "type": "construction_group",
     "id": "place_food_dehydrator",
     "name": "Plug In Food Dehydrator"
   },
@@ -1293,6 +1348,11 @@
     "type": "construction_group",
     "id": "place_food_processor",
     "name": "Plug In Food Processor"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_coffeemaker",
+    "name": "Plug In Coffeemaker"
   },
   {
     "type": "construction_group",
@@ -1312,12 +1372,22 @@
   {
     "type": "construction_group",
     "id": "place_rv_kitchen_unit",
-    "name": "Place RV-kitchen unit"
+    "name": "Place RV-kitchen Unit"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_hotplate",
+    "name": "Plug In Hotplate"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_microwave",
+    "name": "Plug In Microwave"
   },
   {
     "type": "construction_group",
     "id": "place_soldering_iron",
-    "name": "Plug In soldering iron"
+    "name": "Plug In Soldering Iron"
   },
   {
     "type": "construction_group",
@@ -1332,7 +1402,12 @@
   {
     "type": "construction_group",
     "id": "place_vaccuum_sealer",
-    "name": "Plug In Vaccuum Sealer"
+    "name": "Plug In Vacuum Sealer"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_makeshift_sealer",
+    "name": "Plug In Makeshift Vacuum Sealer"
   },
   {
     "type": "construction_group",
@@ -1621,8 +1696,23 @@
   },
   {
     "type": "construction_group",
+    "id": "build_bathtub",
+    "name": "Build Bathtub"
+  },
+  {
+    "type": "construction_group",
     "id": "build_bathtub_money",
     "name": "Fill Bathtub with Money"
+  },
+  {
+    "type": "construction_group",
+    "id": "build_shower",
+    "name": "Build Shower Booth"
+  },
+  {
+    "type": "construction_group",
+    "id": "build_sink",
+    "name": "Build Sink"
   },
   {
     "type": "construction_group",
@@ -1633,6 +1723,11 @@
     "type": "construction_group",
     "id": "water_fill_pit",
     "name": "Fill Pit With Water"
+  },
+  {
+    "type": "construction_group",
+    "id": "salt_water_fill_pit",
+    "name": "Fill Pit With Salt Water"
   },
   {
     "type": "construction_group",
@@ -1868,5 +1963,10 @@
     "type": "construction_group",
     "id": "place_roulette",
     "name": "Place Roulette Table"
+  },
+  {
+    "type": "construction_group",
+    "id": "place_billybass",
+    "name": "Put Up Big Mouth Billy Bass"
   }
 ]

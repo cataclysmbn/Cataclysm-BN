@@ -6,6 +6,7 @@ import { titleCase } from "https://deno.land/x/case@2.1.1/mod.ts"
 import { fmtLink } from "./fmt_commit.ts"
 import { type CommitInfo, parseCommit } from "./parse_commit.ts"
 import { type Commit, readCommits } from "./read_commits.ts"
+import { fetchPrIndex, groupRebaseMerges } from "./merged_prs.ts"
 import { paragraph } from "./paragraph.ts"
 
 const asSections = (group: Record<string, string>): string =>
@@ -15,7 +16,13 @@ const asSections = (group: Record<string, string>): string =>
 
 const formatCommitList = (items: { commit: Commit; info: CommitInfo }[]): string =>
   items
-    .flatMap((x) => fmtLink({ subject: x.commit.subject, author: x.commit.author }))
+    .flatMap((x) =>
+      fmtLink({
+        subject: x.commit.subject,
+        author: x.commit.author,
+        coauthors: x.commit.coauthors,
+      })
+    )
     .toSorted((a, b) => a.pr - b.pr)
     .map(({ entry }) => entry)
     .join("\n")
@@ -39,12 +46,12 @@ const commitsSection = (changelog: Commit[]) => {
 
   Object.assign(messages, regularMessages)
 
-  return asSections(messages)
+  return asSections(messages) || "- no changes"
 }
 
 const authorsSection = (changelog: Commit[]) => {
   const byAuthors = mapValues(
-    Object.groupBy(changelog, (x) => x.author),
+    Object.groupBy(changelog.flatMap((x) => [x.author, ...x.coauthors]), (x) => x),
     (xs) => xs!.length,
   )
 
@@ -125,6 +132,7 @@ const main = new Command()
     "Same as git log --until. Accepts dates, SHAs, or tags (e.g., 2024-10-01, HEAD, v0.2)",
     { default: "today" },
   )
+  .option("-r, --range <rev>", "Same as git log revision range (e.g., v0.1..HEAD)")
   .option("-o, --output <file>", "Output file to save changelog to")
   .option("-q, --quiet", "Do not print the changelog to stdout")
   .option("-f, --format <format>", "Output format (reddit or default)", {
@@ -140,13 +148,16 @@ const main = new Command()
       Generate a changelog from git commits.
 
       usage (at project root): deno task changelog --since 2024-09-22 --until 2024-09-30
+      usage with revision range: deno task changelog --range 2024-09-22..HEAD
 
       For reddit format, switch to Markdown Editor when pasting the output into Reddit.
     `)
-  .action(async ({ since, until, output, quiet = false, format }) => {
+  .action(async ({ since, until, range, output, quiet = false, format }) => {
     const log = quiet ? () => {} : console.log
 
-    const commits = await readCommits({ since, until })
+    const raw = await readCommits(range ? { range } : { since, until })
+    const index = await fetchPrIndex({ repo: "cataclysmbn/Cataclysm-BN", commits: raw })
+    const commits = groupRebaseMerges({ commits: raw, ...index })
     log(`${commits.length} commits found`)
 
     const changelog = format === "reddit" ? redditTemplate(commits) : commitsSection(commits)

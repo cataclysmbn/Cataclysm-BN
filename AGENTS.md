@@ -1,130 +1,87 @@
 # Cataclysm: Bright Nights - Agent Guidelines
 
-- **MUST** FOLLOW for all code changes.
+Read `docs/` and `justfile` first. Large legacy codebase: search for an existing solution before writing one.
 
-## HARD CONSTRAINTS (NEVER VIOLATE)
-
-Before writing **ANY** code, verify:
-
-| ❌ VIOLATION                       | ✅ REQUIRED                                       |
-| ---------------------------------- | ------------------------------------------------- |
-| nested `for (auto x : collection)` | `std::ranges::*` or `collection \| std::views::*` |
-| `int foo()`                        | `auto foo() -> int`                               |
-| `Type x = value`                   | `auto x = value`                                  |
-| `void fn(a, b, c, d, e)`           | `void fn(options_struct)`                         |
-
-- **If you write a nested for-loop over a collection, your code is WRONG. Rewrite with `std::ranges`.**
-- single, unnested `for (auto x : collection)` loop is OK.
-
-## Coding Convention
+## C++ Conventions (NEVER VIOLATE)
 
 ```c++
-const auto foo = 3; //< **MUST** use `auto` for type. `const` **MUST** come before `auto`.
+const auto foo = 3; //< **MUST** use `auto`; `const` before `auto`.
 
-auto bar() -> int; //< **MUST** use trailing return types.
-using my_callback_t = std::function<auto( int ) -> bool>; //< **MUST** use trailing return types in type aliases.
-auto baz() -> int&; // *NOPAD*  //< **MUST** append `// *NOPAD*` for references/pointer returns to prevent astyle bugs.
-auto qux() -> int { return 42; } //< **MUST** use single-line functions when possible.
+auto bar() -> int; //< **MUST** use trailing return types, also in aliases: std::function<auto( int ) -> bool>.
+auto baz() -> int&; // *NOPAD*  //< **MUST** append `// *NOPAD*` to reference/pointer returns and `<=>` in astyle files (`src/*.cpp`, `src/*.h`; astyle bug). Never in clang-format files (subdirectories, `tests/`).
+auto qux() -> int { return 42; } //< **MUST** use single-line functions and lambdas whenever possible.
 
 auto qux = my_struct{ .a = 1, .b = 2 }; //< **MUST** use designated initializers.
-auto two_value() -> my_data; //< **MUST NOT** use `std::pair`/`std::tuple` for multiple return values. Create a struct instead.
-auto may_have_value() -> std::optional<int>; //< **MUST** use `std::optional` for functions that may not return a value.
-auto may_fail() -> std::expected<int, std::string>; //< **MUST** use `std::expected` for functions that may fail.
+auto two_value() -> my_data; //< **SHOULD NOT** return std::pair/std::tuple; use a struct.
+auto may_have_value() -> std::optional<int>; //< **MUST** use std::optional when a value may be absent.
+auto may_fail() -> std::expected<int, std::string>; //< **MUST** use std::expected when it may fail.
 
-/// **MUST** use triple slash for doc comments like rust's.
-/// **MUST** use snake_case for functions and variables.
+/// **MUST** use triple slash doc comments and snake_case names.
 struct comparable {
   int x;
   int y;
-  auto operator<=>( const comparable & ) const = default; // *NOPAD* //< **MUST** use `<=>` for comparisons and append `// *NOPAD*` at the end to prevent astyle bugs.
+  auto operator<=>( const comparable & ) const = default; // *NOPAD* //< **MUST** use `<=>` for comparisons.
 }
 
 auto values = xs
-  | std::views::filter( []( const auto & v ) { return v.is_valid(); } )
-  | std::views::transform( []( const auto & v ) { return v.get_value(); } )
-  | std::ranges::to<std::vector>(); //< **MUST** use `std::ranges` over for loops for collections.
+  | filter( []( const auto & v ) { return v.is_valid(); } ) //< **SHOULD** use `auto` lambda params
+  | transform( &value::get ) //< prefer member/function references over lambdas
+  | ranges::to<std::vector>();
 
-namespace { // **MUST** use anonymous namespace for internal linkage over `static`.
+namespace { // **MUST** use anonymous namespace over `static`.
 
-// **MUST** use options struct for functions with >3 parameters
-struct button_options {
+struct button_options { //< **MUST** use an options struct for >3 parameters.
   point pos;
   std::string text;
   nc_color fg = c_white;
-  nc_color bg = c_black;
-  bool enabled = true;
 };
 auto print_button( const catacurses::window &w, const button_options &opts ) -> void;
+// call site: print_button( w, { .pos = p, .text = "OK" } ); //< **MUST** use designated initializers; never spell button_options{ ... } when inferable.
 
 } // namespace
 ```
 
-- **SHOULD NOT** modify existing headers with >10 usages. Create new header with pure functions.
-- **MUST** use modern C++23 features.
-- **MUST** use options struct for functions with more than 3 parameters. Use designated initializers at call sites.
-- **SHOULD** search for existing solution because it's a large, legacy codebase.
+- Collections: **MUST** use `std::ranges`/`std::views`/`ranges::to`/`src/utils/algo.h` (`cata::ranges::flat_map`, `for_each`, `min_by`/`max_by`, `fold_left`) with function-local `using namespace std::views;` and `namespace ranges = std::ranges;`. No manual `it++` loops unless mutation requires it; keep a plain `for` when index access, early break, mutation, or nesting is clearer (no `iota` + `for_each` to avoid loops).
+- Modern C++23. Keep unused parameter names as comments: `bool /*is_avatar*/`.
+- Avoid modifying headers with >10 usages (SHOULD NOT); add a new header with pure functions.
+- New files go in a subdirectory so clang-format covers them.
+- After you move code into a subdirectory, run `just fmt-return <paths>` and `just fmt-auto <paths>` on the moved files.
+- Check matcher semantics before using string prefixes: `OtMatchType.PREFIX` / `is_ot_match` take the base token without trailing `_` (`"robofachq"`); the matcher itself requires the `_`.
+- Bug fixes keep requested behavior and visible content; fix the cause instead of disabling the feature, unless the user asks to remove it.
+
+## Lua
+
+- Type every function parameter with EmmyLua/LuaLS `---@param` (`---@class`/`---@field` for table shapes), including existing and local helpers; match the file's style. No `---@return` only for enforcement when inferable.
+- Fix missing binding types at the binding/doc-generation source, never by hard-coding classes in `data/raw/generate_types.lua`.
+- Test C++ Lua bindings with real bound objects; Lua-only mocks are supplementary.
 
 ## Workflow
 
-### WHEN given a link to an issue
+1. Issue link: fetch it with `gh`, then `git gtr new <type>/<issue-id>/<slug>` (`feat`, `fix`, `refactor`, `chore`, `build`, `ci`).
+2. Format touched files before building or testing (`just fmt-cpp <files>`, `just fmt-json <files>`, `deno fmt`, `deno task dprint fmt`). If only a broad target fits (`cmake --build build --target format` / `style-json-parallel`), revert unrelated formatter changes.
+3. Build the game and tests: `just build [tiles|curses|all] [--no-sound]`. Run with `just run [tiles|curses] [game args...]` (builds if missing).
+4. Add/update Catch2 tests in `tests/` and run checks:
+   ```sh
+   ./out/build/linux-full/tests/cata_test-tiles "[optional-filter]"
+   ./build-scripts/lint-json.sh
+   just run tiles --check-mods
+   deno task docs:gen  # when lua_annotations.lua or docs/en/mod/lua/reference/lua.md conflict
+   ```
+   UI regression tests follow the production refresh path; do not prepare layout or paging manually.
+   Each new test needs a short `///` comment that a developer new to that code can follow: what it checks, why, and how.
+5. Commit atomically with [Conventional Commits](./docs/en/contribute/changelog_guidelines.md); no body/footer unless critical.
+6. PR: [template](./.github/pull_request_template.md), no fluff, **SHOULD** use ASD-STE100 Simplified Technical English. `git push && gh pr create --web --fill`. Track `gh pr checks` until done; fix branch-owned failures, rerun or report transient ones with the failing job.
 
-- **Context**: Fetch issue details via GitHub MCP.
-- **Branch**: Use `coderabbitai/git-worktree-runner` to create branch: `git gtr new <type>/<issue-id>/<issue-slug>`
-  - type MUST be one of: `feat`, `fix`, `refactor`, `chore`, `build`, `ci`
-- **Code**: Refer to [code changes](#when-working-on-code-changes).
-- **PR**: Use [Template](./.github/pull_request_template.md). **DO NOT ADD fluff**. create via `git push && gh pr create --web --fill`.
+If a mistake is found during a task, update AGENTS.md or the skill and fix the current branch before summarizing.
 
-### WHEN working on code changes
+## i18n / PO
 
-- **Style**: Follow [Code Style](./docs/en/dev/explanation/code_style.md). Use `_( "text" )` for L10n.
-- **Format**: Format code before building/testing.
+- Do not reduce requested string/context coverage; handle every named meaning. Add loader support when JSON context needs it.
+- After touching PO files, fix every error from `msgfmt -f -c -o /tmp/ko.mo lang/po/ko.po` (Korean) and `./tools/check_po_printf_format.py`; never dismiss them as pre-existing.
+- Translating docs: look up the glossary first, e.g. `rg -C2 -i 'speedway' lang/po/ko.po | rg -v '^(#:|--)' | head -n 20`.
 
-```sh
-# Format C++ code
-cmake --build build --target astyle
-# Format JSON files
-cmake --build build --target style-json-parallel
-# Format scripts
-deno fmt
-deno task dprint fmt
-```
+## Data and Review
 
-- **Verify**: Build and fix any issues.
-
-```sh
-# Build project and tests
-cmake --preset linux-full
-cmake --build --preset linux-full --target cataclysm-bn-tiles cata_test-tiles
-```
-
-- **Test**: Create/update relevant `tests/` (Catch2).
-
-```sh
-# Run Tests
-./out/build/linux-full/tests/cata_test-tiles "[optional-filter]"
-
-# Validate JSON
-./build-scripts/lint-json.sh
-
-# Check Mods (validates mod JSON files)
-./out/build/linux-full/cataclysm-bn-tiles --check-mods
-
-# Generate Lua Documentation (if conflicts with lua_annotations.lua or docs/en/mod/lua/reference/lua.md)
-deno task docs:gen
-```
-
-- **Commit**: Commit **ATOMICALLY**. **MUST** Follow [Conventional Commits](./docs/en/contribute/changelog_guidelines.md). **MUST NOT** add body/footer unless critical.
-
-## WHEN translating docs
-
-When translating, MUST search for correct glossary, e.g
-
-```sh
-rg -C2 -i '<<TARGET>>' lang/po/<<LANG>>.po | rg -v '^(#:|--)' | head -n 20
-rg -C2 -i 'speedway' lang/po/ko.po | rg -v '^(#:|--)' | head -n 20
-```
-
-## References
-
-- **Docs**: [Building](./docs/en/dev/guides/building/cmake.md), [Formatting](./docs/en/dev/guides/formatting.md), [Dev Index](./docs/en/dev/).
-- **Review**: [LLM Guide](./.github/llm_review_guide.md).
+- Digital files keep at least 1 ml volume; zero-volume items are rejected, including scanned books.
+- When generated or pulled files stop being tracked, verify ignore rules (`git status --ignored` or run the generator) and that every CI and release consumer still gets them.
+- References: [Code Style](./docs/en/dev/explanation/code_style.md), [Building](./docs/en/dev/guides/building/cmake.md), [Formatting](./docs/en/dev/guides/formatting.md), [Dev Index](./docs/en/dev/), [LLM Review Guide](./.github/llm_review_guide.md). Use `_( "text" )` for L10n.

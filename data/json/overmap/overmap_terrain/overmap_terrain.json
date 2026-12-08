@@ -33,6 +33,12 @@
   },
   {
     "type": "overmap_terrain",
+    "abstract": "generic_city_building_roof",
+    "copy-from": "generic_city_building_no_sidewalk",
+    "extend": { "flags": [ "SIDEWALK" ] }
+  },
+  {
+    "type": "overmap_terrain",
     "id": "park",
     "name": "park",
     "sym": "O",
@@ -100,8 +106,18 @@
     "id": "lighthouse_basement",
     "name": "lighthouse cellar",
     "sym": "0",
+    "looks_like": "basement",
     "color": "yellow",
     "see_cost": 5
+  },
+  {
+    "type": "overmap_terrain",
+    "id": [ "island_sand_column", "island_sand_lakebed" ],
+    "name": "island",
+    "sym": "%",
+    "color": "light_gray",
+    "looks_like": "empty_rock",
+    "see_cost": 1
   },
   {
     "type": "overmap_terrain",
@@ -159,6 +175,16 @@
   },
   {
     "type": "overmap_terrain",
+    "id": "houseboat",
+    "name": "houseboat",
+    "sym": "+",
+    "color": "i_yellow",
+    "see_cost": 5,
+    "mondensity": 1,
+    "flags": [ "RISK_LOW", "SOURCE_SAFETY" ]
+  },
+  {
+    "type": "overmap_terrain",
     "id": [ "cabin_lake", "lake_cabin_boathouse", "cabin_strange" ],
     "name": "cabin",
     "sym": "C",
@@ -193,7 +219,19 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "cabin", "cabin_1", "cabin_2", "cabin_3", "cabin_4", "cabin_5", "cabin_6", "cabin_7", "cabin_lapin", "bandit_cabin" ],
+    "id": [
+      "cabin",
+      "cabin_1",
+      "cabin_2",
+      "cabin_3",
+      "cabin_4",
+      "cabin_5",
+      "cabin_6",
+      "cabin_7",
+      "cabin_lapin",
+      "bandit_cabin",
+      "bandit_island_4"
+    ],
     "name": "cabin",
     "sym": "C",
     "color": "i_green",
@@ -214,7 +252,8 @@
       "cabin_roof_6",
       "cabin_roof_7",
       "cabin_roof_lapin",
-      "bandit_cabin_roof"
+      "bandit_cabin_roof",
+      "bandit_island_4_roof"
     ],
     "name": "cabin roof",
     "sym": "C",
@@ -317,7 +356,7 @@
   {
     "type": "overmap_terrain",
     "id": [ "Cargoship1_0_0", "Cargoship1_1_0", "Cargoshipu_0_0", "Cargoshipu_1_0" ],
-    "name": "cargo ship",
+    "name": "river barge",
     "sym": "H",
     "color": "red",
     "see_cost": 5,
@@ -362,7 +401,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "bandit_camp_1", "bandit_camp_2", "bandit_camp_3", "bandit_camp_4" ],
+    "id": [ "bandit_camp_1", "bandit_camp_2", "bandit_camp_3", "bandit_camp_4", "bandit_island_1", "bandit_island_2" ],
     "name": "wooden fort",
     "sym": "+",
     "color": "brown",
@@ -372,7 +411,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "bandit_camp_1_roof", "bandit_camp_2_roof", "bandit_camp_4_roof" ],
+    "id": [ "bandit_camp_1_roof", "bandit_camp_2_roof", "bandit_camp_4_roof", "bandit_island_1_roof", "bandit_island_2_roof" ],
     "name": "wooden fort",
     "sym": "+",
     "color": "brown",
@@ -481,6 +520,14 @@
     "color": "light_blue",
     "see_cost": 5,
     "mondensity": 2
+  },
+  {
+    "type": "overmap_terrain",
+    "id": [ "survivor_forest_camp" ],
+    "name": "survivor forest camp",
+    "sym": "+",
+    "color": "green",
+    "see_cost": 5
   },
   {
     "type": "overmap_terrain",
@@ -781,7 +828,7 @@
     "sym": "#",
     "color": "white",
     "flags": [ "NO_ROTATE" ],
-    "see_cost": 5
+    "see_cost": 999
   },
   {
     "type": "overmap_terrain",
@@ -964,5 +1011,31 @@
     "sym": "%",
     "color": "light_gray",
     "see_cost": 5
+  },
+  {
+    "type": "overmap_terrain",
+    "id": "nether_lesser_incursion",
+    "copy-from": "generic_city_building",
+    "name": "lesser incursion",
+    "sym": "N",
+    "color": "light_red",
+    "extend": { "flags": [ "RISK_HIGH" ] }
+  },
+  {
+    "type": "overmap_terrain",
+    "id": "bandit_island_3",
+    "name": "field",
+    "sym": ".",
+    "color": "brown",
+    "looks_like": "field",
+    "see_cost": 1
+  },
+  {
+    "type": "overmap_terrain",
+    "id": [ "bandit_island_3_roof", "bandit_dock_1_roof" ],
+    "looks_like": "open_air",
+    "name": "open air",
+    "sym": ".",
+    "color": "blue"
   }
 ]
