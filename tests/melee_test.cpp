@@ -239,7 +239,7 @@ TEST_CASE(
     "offers_kicks_in_the_manual_technique_menu_while_holding_an_item", "[melee][martial_arts]") {
     clear_all_state();
     auto target = monster(mtype_id("mon_zombie"));
-    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    auto dude = standard_npc("TestCharacter", dude_pos(), {}, 5, 8, 8, 8, 8);
     const auto style_kicks = matype_id("test_style_kicks");
     const auto kick = matec_id("test_tec_kick");
     dude.martial_arts_data->add_martialart(style_kicks);
