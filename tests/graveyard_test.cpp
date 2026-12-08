@@ -4,8 +4,8 @@
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "path_info.h"
-#include "point.h"
+#include "math/point.h"
+#include "utils/path_info.h"
 #include "world.h"
 
 #include <string>

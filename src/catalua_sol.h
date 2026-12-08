@@ -17,7 +17,7 @@
 
 #undef CATALUA_SOL_WRAPPED
 
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 template <typename T>
 struct sol::unique_usertype_traits<detached_ptr<T>> {
     using type = T;

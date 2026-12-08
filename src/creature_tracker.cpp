@@ -6,8 +6,8 @@
 #include "mongroup.h"
 #include "monster.h"
 #include "mtype.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 #include "type_id.h"
 
 #include <algorithm>

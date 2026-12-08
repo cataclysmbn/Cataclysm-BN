@@ -6,16 +6,17 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game.h"
+#include "game/monster_hallucination.h"
 #include "game_constants.h"
 #include "item.h"
-#include "line.h"
 #include "map/field_type.h"
 #include "map/utils/map_functions.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "monattack.h"
 #include "monster.h"
 #include "monster_action.h"
-#include "monster_hallucination.h"
+#include "mtype.h"
 #include "options.h"
 #include "options_helpers.h"
 #include "player.h"
@@ -266,14 +267,13 @@ struct track {
     tripoint_bub_ms location;
 };
 
-static auto operator<<(std::ostream& os, track const& value) -> std::ostream& { // *NOPAD*
+static auto operator<<(std::ostream& os, track const& value) -> std::ostream& {
     os << value.participant << " l:" << value.location << " d:" << value.distance
        << " m:" << value.moves;
     return os;
 }
 
-static auto operator<<(std::ostream& os, const std::vector<track>& vec)
-    -> std::ostream& { // *NOPAD*
+static auto operator<<(std::ostream& os, const std::vector<track>& vec) -> std::ostream& {
     for (auto& track_instance : vec) { os << track_instance << " "; }
     return os;
 }
@@ -537,6 +537,24 @@ TEST_CASE("monster_move_through_vehicle_holes", "[.][monster]") {
     CHECK(m2 == nullptr);
 }
 
+/// Climbing monsters must climb a chain link fence with no roof over it. The climb used to
+/// check for support above the fence, and the fence itself counts as support.
+TEST_CASE("climbing_monster_climbs_fence_without_roof", "[monster]") {
+    clear_all_state();
+    move_player_out_of_the_way();
+    auto& here = get_map();
+    build_test_map(ter_id("t_dirt"));
+    const auto fence = tripoint_bub_ms(60, 60, 0);
+    here.ter_set(fence, ter_id("t_chainfence"));
+    const auto roofed = GENERATE(false, true);
+    if (roofed) { here.ter_set(fence + tripoint_above, ter_id("t_strong_roof")); }
+    here.build_map_cache(0);
+
+    auto& cat = spawn_test_monster("mon_cat", fence + tripoint_west);
+    CHECK(cat.will_move_to(fence) == !roofed);
+    CHECK(cat.move_to(fence, false, false, 0.0f) == !roofed);
+}
+
 TEST_CASE("monster_vertical_melee_respects_floors", "[monster][z-level]") {
     clear_all_state();
     clear_map();
@@ -751,4 +769,49 @@ TEST_CASE("zombie_technician_pull_uses_physical_clear_path", "[monster][z-level]
         CHECK_FALSE(mattack::pull_metal_weapon(&technician));
         CHECK(you.primary_weapon().typeId() == flaregun_id);
     }
+}
+
+/// Checks that monsters at the end of an evolution line do not upgrade.
+/// They copy an upgrade from the monster they evolve from, and `"upgrades": false` removes it.
+/// Without it, the hunter-killer zombie evolves into itself again and again.
+TEST_CASE("final_evolution_monsters_do_not_upgrade", "[monster]") {
+    const auto id =
+        GENERATE(as<std::string>{}, "mon_zombie_soldier_blackops_2", "mon_zombie_scientist_admin",
+                 "mon_zombie_vivisector", "mon_feral_soldier_rifle");
+    CAPTURE(id);
+    CHECK_FALSE(mtype_id(id).obj().upgrades);
+}
+
+/// Checks that the avatar swaps places with a friendly monster that has the ATTACKMON flag.
+/// A friendly mon_test_attackmon stands east of the avatar, and the avatar moves onto its tile.
+/// Expected: the avatar and the monster trade tiles.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/9599
+TEST_CASE("swaps_avatar_with_friendly_attackmon_monster", "[monster]") {
+    clear_all_state();
+    auto& u = get_avatar();
+    const auto origin = u.bub_pos();
+    const auto destination = origin + tripoint_rel_ms::east();
+    auto& attackmon = spawn_test_monster("mon_test_attackmon", destination);
+    attackmon.friendly = -1;
+    REQUIRE(attackmon.has_flag(MF_ATTACKMON));
+
+    g->place_player(destination);
+    CHECK(u.bub_pos() == destination);
+    CHECK(attackmon.bub_pos() == origin);
+}
+
+/// Reach attacks and ranged pulls use physical_floor_between on points 2+ tiles apart.
+/// Open air 2 z-levels up must not block them, and floors on the line must.
+TEST_CASE("physical_floor_between_checks_floors_along_the_line", "[monster][z-level]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto from = tripoint_bub_ms{60, 60, 0};
+    const auto to = from + tripoint(4, 0, 2);
+
+    CHECK_FALSE(map_funcs::physical_floor_between(here, from, to));
+
+    for (const auto x : std::views::iota(0, 4)) {
+        here.ter_set(from + tripoint(x, 0, 1), ter_id("t_strong_floor"));
+    }
+    CHECK(map_funcs::physical_floor_between(here, from, to));
 }

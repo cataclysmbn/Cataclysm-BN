@@ -8,7 +8,7 @@
 
 #include "coordinates.h"
 #include "enums.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -80,11 +80,6 @@ class start_location
 
 namespace start_locations
 {
-
-void load( const JsonObject &jo, const std::string &src );
-void finalize_all();
-void check_consistency();
-void reset();
 
 const std::vector<start_location> &get_all();
 

@@ -6,21 +6,27 @@
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "character.h"
+#include "character_turn.h"
 #include "coordinates.h"
 #include "enums.h"
 #include "game.h"
+#include "item.h"
 #include "itype.h"
 #include "iuse_actor.h"
+#include "map/field_type.h"
 #include "map_helpers.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "rng.h"
 #include "state_helpers.h"
+#include "trap.h"
 #include "type_id.h"
 #include "units_angle.h"
 #include "units_volume.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
+#include "weather/weather.h"
 
 #include <algorithm>
 
@@ -917,4 +923,139 @@ TEST_CASE("oxytorch", "[activity][oxytorch]") {
             }
         }
     }
+}
+
+/// Checks that the items cut from a wall land at the worker's feet when no tile near the wall can
+/// hold items. The avatar stands on "test_t_oxytorch_half_wall" and cuts the
+/// "test_t_oxytorch_wall" north of it into another half wall. Both terrains have the NOITEM flag.
+/// All other tiles within 3 are "test_t_oxytorch_wall". Before the fix, the items vanished.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6518
+TEST_CASE(
+    "drops_oxytorch_byproducts_at_the_feet_when_the_wall_has_no_room", "[activity][oxytorch]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos();
+    const auto target = pos + point_north;
+    const auto half_wall = ter_str_id("test_t_oxytorch_half_wall");
+    for (const auto& p : here.points_in_radius(target, 3)) {
+        here.ter_set(p, ter_str_id("test_t_oxytorch_wall"));
+    }
+    here.ter_set(pos, half_wall);
+    auto& torch = you.i_add(item::spawn(itype_test_oxytorch));
+    torch.ammo_set(itype_oxyacetylene, -1);
+    you.wield(torch);
+    auto act = std::make_unique<oxytorch_activity_actor>(target, safe_reference<item>(torch));
+    act->testing = true;
+    you.assign_activity(std::make_unique<player_activity>(std::move(act)));
+
+    process_activity(you);
+
+    REQUIRE(here.ter(target) == half_wall);
+    const auto count_at_feet = [&](const itype_id& id) {
+        auto count = 0;
+        for (const auto& it : here.i_at(pos)) { count += it->typeId() == id ? it->count() : 0; }
+        return count;
+    };
+    CHECK(count_at_feet(itype_id("test_rock")) == 3);
+    const auto planks = count_at_feet(itype_id("test_2x4"));
+    CHECK((7 <= planks && planks <= 9));
+}
+
+/// Checks that a player who hacks a card reader opens every locked metal door in a row that
+/// reaches within 3 tiles of it. A player who swipes an ID card opens the whole 4-connected row.
+/// Before the fix, a player who hacked the reader opened only the doors within 3 tiles.
+/// The test hacks a science card reader. A row of 8 locked doors is 2 tiles north of it, and 3 of
+/// these doors are more than 3 tiles away. A lone locked door 6 tiles east must stay locked.
+/// The test sets computer skill 10, intelligence 20 and a fixed seed so that the hack succeeds.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10117
+TEST_CASE("opens_the_whole_door_row_when_hacking_a_card_reader", "[activity][hacking]") {
+    clear_all_state();
+    rng_set_engine_seed(1);
+    auto& here = get_map();
+    auto& you = get_avatar();
+    you.set_skill_level(skill_id("computer"), 10);
+    you.int_cur = 20;
+    const auto locked = ter_str_id("t_door_metal_locked");
+    const auto reader = you.bub_pos() + point_north;
+    here.ter_set(reader, ter_str_id("t_card_science"));
+    auto row = std::vector<tripoint_bub_ms>();
+    for (auto x = -1; x <= 6; ++x) {
+        row.push_back(reader + point(x, -2));
+        here.ter_set(row.back(), locked);
+    }
+    const auto lone_door = reader + point(6, 2);
+    here.ter_set(lone_door, locked);
+    you.assign_activity(
+        std::make_unique<player_activity>(std::make_unique<hacking_activity_actor>()));
+    you.activity->placement = bub_to_abs(reader);
+
+    process_activity(you);
+
+    REQUIRE(here.ter(reader) == ter_str_id("t_card_reader_broken"));
+    CHECK(std::ranges::all_of(row, [&](const auto& p) {
+        return here.ter(p) == ter_str_id("t_door_metal_c");
+    }));
+    CHECK(here.ter(lone_door) == locked);
+}
+
+namespace {
+
+/// Puts the avatar at noon on the north-west corner tile of a submap. Tiles west of it are on the
+/// next submap.
+auto put_avatar_on_submap_corner() -> tripoint_bub_ms {
+    clear_all_state();
+    calendar::turn = calendar::turn_zero + 12_hours;
+    get_weather().weather_id = weather_type_id("clear");
+    get_weather().clear_temp_cache();
+    const auto pos = tripoint_bub_ms(SEEX * 5, SEEY * 5, 0);
+    g->u.setpos(pos);
+    g->reset_light_level();
+    // Without this the avatar keeps the seen_cache of an earlier test and does not see these tiles.
+    g->m.invalidate_map_cache(pos.z());
+    g->m.build_map_cache(pos.z());
+    g->m.update_visibility_cache(pos.z());
+    return pos;
+}
+
+} // namespace
+
+TEST_CASE("try_fuel_fire_feeds_a_fire_on_the_next_submap", "[activity][fire]") {
+    // A firewood source with 3 planks 1 tile east feeds 1 plank to a 20 minute old fire 1 tile
+    // west.
+    const auto pos = put_avatar_on_submap_corner();
+    const auto plank = itype_id("2x4");
+    g->m.trap_set(pos + point_east, trap_str_id("tr_firewood_source").id());
+    for (auto i = 0; i < 3; ++i) { g->m.add_item(pos + point_east, item::spawn(plank)); }
+    REQUIRE(g->m.add_field(pos + point_west, fd_fire, 1, 20_minutes));
+    auto act = player_activity(activity_id("ACT_WAIT"));
+    try_fuel_fire(act, g->u);
+    CHECK(g->m.i_at(pos + point_east).size() == 2);
+    CHECK(g->m.i_at(pos + point_west).size() == 1);
+}
+
+TEST_CASE("search_surroundings_spots_a_trap_on_the_next_submap", "[activity][trap]") {
+    // tr_pit has visibility 0, so the 8 perception of the avatar spots it on every roll.
+    const auto trap_pos = put_avatar_on_submap_corner() + point(-2, 0);
+    g->m.trap_set(trap_pos, tr_pit);
+    character_funcs::search_surroundings(g->u);
+    CHECK(g->u.knows_trap(trap_pos));
+}
+
+/// Checks that a player with a shovel can clear floating trash.
+/// The player stands west of "f_rubble_water" on "t_water_dp" and examines it.
+/// After the activity, the tile must have no furniture and must still be "t_water_dp".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/7318
+TEST_CASE("clears_floating_trash_with_a_shovel", "[activity][rubble]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos() + point_east;
+    const auto deep_water = ter_str_id("t_water_dp").id();
+    g->m.ter_set(pos, deep_water);
+    g->m.furn_set(pos, furn_str_id("f_rubble_water").id());
+    you.i_add(item::spawn(itype_id("shovel")));
+    g->m.examine(you, pos);
+    process_activity(you);
+    CHECK(g->m.furn(pos) == f_null);
+    CHECK(g->m.ter(pos) == deep_water);
 }

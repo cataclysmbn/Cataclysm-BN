@@ -8,11 +8,14 @@
 
 #include "catalua_sol.h"
 
+#include "addiction.h"
 #include "character.h"
 #include "debug.h"
 #include "flag.h"
 #include "item.h"
 #include "itype.h"
+#include "item/material.h"
+#include "pldata.h"
 #include "profile.h"
 #include "type_id.h"
 
@@ -44,6 +47,19 @@ auto lua_value_to_set( const LuaValue &val ) -> std::unordered_set<T>
         return out;
     }
     return { lua_value_to_id<T>( obj ) };
+}
+
+auto lua_value_to_addiction_set( const LuaValue &val ) -> std::unordered_set<addiction_type_id>
+{
+    const sol::object obj = val;
+    if( obj.get_type() == sol::type::table ) {
+        std::unordered_set<addiction_type_id> out;
+        for( auto &&[key, value] : obj.as<sol::table>() ) {
+            out.insert( addiction_type_from_lua( value ) );
+        }
+        return out;
+    }
+    return { addiction_type_from_lua( obj ) };
 }
 
 const std::unordered_map<std::string, std::function<item_predicate( LuaValue &val )>>
@@ -98,9 +114,37 @@ handlers = {
             };
         }
     },
+    {
+        "addiction_type", []( LuaValue & val ) -> item_predicate {
+            const auto types = lua_value_to_addiction_set( val );
+            return [types]( const item & it ) -> bool {
+                return it.is_comestible() && types.contains( it.get_comestible()->add );
+            };
+        }
+    },
+    {
+        "material", []( LuaValue & val ) -> item_predicate {
+            const auto materials = lua_value_to_set<material_id>( val );
+            return [materials]( const item & it ) -> bool {
+                return std::ranges::any_of( materials, [&it]( const material_id & mat ) { return it.made_of( mat ); } );
+            };
+        }
+    },
 };
 
 } // namespace
+
+auto addiction_type_from_lua( const sol::object &type ) -> addiction_type_id
+{
+    if( type.get_type() != sol::type::string ) {
+        return addiction_id_from_legacy( type.as<add_type>() );
+    }
+    const auto id = addiction_type_id( type.as<std::string>() );
+    if( !id.is_valid() ) {
+        debugmsg( "unknown addiction type \"%s\"", id.str() );
+    }
+    return id;
+}
 
 auto item_filters_from_lua( const sol::table &filters,
                             const std::vector<std::string> &ignored_keys ) -> lua_item_filters

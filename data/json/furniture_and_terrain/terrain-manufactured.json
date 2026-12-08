@@ -1232,6 +1232,7 @@
     "color": "dark_gray",
     "move_cost": 10,
     "coverage": 65,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "BASHABLE", "CONTAINER", "FLAMMABLE", "PLACE_ITEM", "ADV_DECONSTRUCT" ],
     "deconstruct": {
       "ter_set": "t_rock_floor",
@@ -1278,6 +1279,7 @@
     "color": "light_gray",
     "move_cost": 0,
     "coverage": 75,
+    "roof": "t_flat_roof",
     "flags": [ "BASHABLE", "CONTAINER", "SEALED", "PLACE_ITEM", "ADV_DECONSTRUCT" ],
     "deconstruct": {
       "ter_set": "t_rock_floor",
@@ -1330,6 +1332,7 @@
     "color": "brown",
     "move_cost": 4,
     "coverage": 55,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "BASHABLE", "CONTAINER", "FLAMMABLE", "PLACE_ITEM", "ADV_DECONSTRUCT" ],
     "deconstruct": {
       "ter_set": "t_rock_floor",
@@ -1380,6 +1383,7 @@
     "color": "yellow",
     "move_cost": 8,
     "coverage": 55,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "BASHABLE", "CONTAINER", "SEALED", "FLAMMABLE", "PLACE_ITEM", "ADV_DECONSTRUCT" ],
     "deconstruct": {
       "ter_set": "t_rock_floor",

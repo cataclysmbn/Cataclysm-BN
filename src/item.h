@@ -1,23 +1,24 @@
 #pragma once
 
 #include "calendar.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "dimension_info.h"
 #include "enums.h"
 #include "flat_set.h"
 #include "game_object.h"
 #include "gun_mode.h"
 #include "io_tags.h"
+#include "iuse.h" // use_function
 #include "item_contents.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "location_vector.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -978,6 +979,8 @@ class item : public location_visitable<item>, public game_object<item>
         auto update_rot( const tripoint_bub_ms &pos, temperature_flag temperature,
                          const weather_manager &weather_generator ) -> void;
         auto update_rot( const rot_context &context ) -> void;
+        /// Temperature that update_rot currently applies; unplaced items use @p fallback.
+        auto rot_temperature( temperature_flag fallback ) const -> units::temperature;
 
         /** Get @ref rot value relative to shelf life (or 0 if item does not spoil) */
         double get_relative_rot() const;
@@ -2040,6 +2043,12 @@ class item : public location_visitable<item>, public game_object<item>
          */
         int ammo_consume( int qty, const tripoint_bub_ms &pos );
 
+        /**
+         * Use UPS charges from this IS_UPS item, scaled by its ups_eff_mult.
+         * @return UPS charges used, between 0 and qty
+         */
+        auto use_ups_charges( int qty, const tripoint_bub_ms &pos ) -> int;
+
         /** Specific ammo data, returns nullptr if item is neither ammo nor loaded with any */
         const itype *ammo_data() const;
         /** Specific ammo type, returns "null" if item is neither ammo nor loaded with any */
@@ -2241,6 +2250,11 @@ class item : public location_visitable<item>, public game_object<item>
          * Returns true if the item has any use function.
          */
         bool has_use() const;
+        /**
+         * Returns use methods injected by flags present on this item (or its mods)
+         * but not on the item type itself, as declared via the flag's "use_method" field.
+         */
+        auto get_flag_injected_use_methods() const -> std::map<std::string, use_function>;
         /**
          * Returns the pointer to use_function with name use_name assigned to the type of
          * this item or any of its contents. Checks contents recursively.
@@ -2671,7 +2685,7 @@ bool item_ptr_compare_by_charges( const item *left, const item *right );
  */
 inline bool is_crafting_component( const item &component )
 {
-    return ( component.allow_crafting_component() || component.count_by_charges() );
+    return component.allow_crafting_component();
 }
 
 

@@ -36,7 +36,7 @@
 #include "color.h"
 #include "cursesdef.h"
 #include "enum_bitset.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "get_version.h"
 #include "input.h"
@@ -44,9 +44,9 @@
 #include "mod_manager.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
@@ -83,7 +83,7 @@
 #endif
 
 #if defined(TILES)
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #endif // TILES
 
 #if defined(__ANDROID__)

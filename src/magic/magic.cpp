@@ -10,23 +10,22 @@
 #include "crafting.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
-#include "enum_conversions.h"
 #include "enums.h"
-#include "event.h"
+#include "event/event.h"
 #include "faction.h"
 #include "flag.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/damage.h"
 #include "input.h"
 #include "inventory.h"
 #include "item.h"
 #include "json.h"
-#include "line.h"
 #include "map/field.h"
 #include "map/map.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
@@ -34,17 +33,18 @@
 #include "options.h"
 #include "output.h"
 #include "pldata.h"
-#include "point.h"
 #include "requirements.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <array>
@@ -165,14 +165,10 @@ template <> auto enum_to_string<spell_flag>(spell_flag data) -> std::string {
 // spell_type
 
 namespace {
-generic_factory<spell_type> spell_factory("spell");
+generic_factory<spell_type> spell_factory("Spells", "SPELL");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(spell_type, spell_factory);
-
-void spell_type::load_spell(const JsonObject& jo, const std::string& src) {
-    spell_factory.load(jo, src);
-}
 
 static auto energy_source_from_string(const std::string& str) -> energy_type {
     if (str == "MANA") {
@@ -438,86 +434,76 @@ static auto spell_infinite_loop_check(std::set<spell_id> spell_effects, const sp
     return false;
 }
 
-void spell_type::check_consistency() {
-    for (const spell_type& sp_t : get_all()) {
-        if ((sp_t.min_aoe > sp_t.max_aoe && sp_t.aoe_increment > 0)
-            || (sp_t.min_aoe < sp_t.max_aoe && sp_t.aoe_increment < 0)) {
-            debugmsg("ERROR: %s has higher min_aoe than max_aoe", sp_t.id.c_str());
+void spell_type::check() const {
+    if ((min_aoe > max_aoe && aoe_increment > 0) || (min_aoe < max_aoe && aoe_increment < 0)) {
+        debugmsg("ERROR: %s has higher min_aoe than max_aoe", id.c_str());
+    }
+    if ((min_damage > max_damage && damage_increment > 0)
+        || (min_damage < max_damage && damage_increment < 0)) {
+        debugmsg("ERROR: %s has higher min_damage than max_damage", id.c_str());
+    }
+    if ((min_range > max_range && range_increment > 0)
+        || (min_range < max_range && range_increment < 0)) {
+        debugmsg("ERROR: %s has higher min_range than max_range", id.c_str());
+    }
+    if ((min_dot > max_dot && dot_increment > 0) || (min_dot < max_dot && dot_increment < 0)) {
+        debugmsg("ERROR: %s has higher min_dot than max_dot", id.c_str());
+    }
+    if ((min_duration > max_duration && duration_increment > 0)
+        || (min_duration < max_duration && duration_increment < 0)) {
+        debugmsg("ERROR: %s has higher min_dot_time than max_dot_time", id.c_str());
+    }
+    if ((min_pierce > max_pierce && pierce_increment > 0)
+        || (min_pierce < max_pierce && pierce_increment < 0)) {
+        debugmsg("ERROR: %s has higher min_pierce than max_pierce", id.c_str());
+    }
+    if (casting_time_increment < 0.0f && base_casting_time < final_casting_time) {
+        debugmsg("ERROR: %s has negative increment and base_casting_time < final_casting_time",
+                 id.c_str());
+    }
+    if (casting_time_increment > 0.0f && base_casting_time > final_casting_time) {
+        debugmsg("ERROR: %s has positive increment and base_casting_time > final_casting_time",
+                 id.c_str());
+    }
+    if (effect_name == "summon_vehicle") {
+        if (!effect_str.empty() && !vproto_id(effect_str).is_valid()) {
+            debugmsg("ERROR %s specifies a vehicle to summon, but vehicle %s is not valid",
+                     id.c_str(), effect_str);
         }
-        if ((sp_t.min_damage > sp_t.max_damage && sp_t.damage_increment > 0)
-            || (sp_t.min_damage < sp_t.max_damage && sp_t.damage_increment < 0)) {
-            debugmsg("ERROR: %s has higher min_damage than max_damage", sp_t.id.c_str());
+    }
+    if (effect_name == "target_attack") {
+        if (!effect_str.empty() && !efftype_id(effect_str).is_valid()) {
+            debugmsg("ERROR %s specifies an effect, but effect %s is not valid", id.c_str(),
+                     effect_str);
         }
-        if ((sp_t.min_range > sp_t.max_range && sp_t.range_increment > 0)
-            || (sp_t.min_range < sp_t.max_range && sp_t.range_increment < 0)) {
-            debugmsg("ERROR: %s has higher min_range than max_range", sp_t.id.c_str());
+    }
+    std::set<spell_id> spell_effect_list;
+    if (spell_infinite_loop_check(spell_effect_list, id)) {
+        debugmsg("ERROR: %s has infinite loop in extra_effects", id.c_str());
+    }
+    if (field) {
+        if (field_chance <= 0) {
+            debugmsg("ERROR: %s must have a positive field chance.", id.c_str());
         }
-        if ((sp_t.min_dot > sp_t.max_dot && sp_t.dot_increment > 0)
-            || (sp_t.min_dot < sp_t.max_dot && sp_t.dot_increment < 0)) {
-            debugmsg("ERROR: %s has higher min_dot than max_dot", sp_t.id.c_str());
+        if (field_intensity_increment > 0 && max_field_intensity < min_field_intensity) {
+            debugmsg("ERROR: max_field_intensity must be greater than min_field_intensity with "
+                     "positive increment: %s",
+                     id.c_str());
+        } else if (field_intensity_increment < 0 && max_field_intensity > min_field_intensity) {
+            debugmsg("ERROR: min_field_intensity must be greater than max_field_intensity with "
+                     "negative increment: %s",
+                     id.c_str());
         }
-        if ((sp_t.min_duration > sp_t.max_duration && sp_t.duration_increment > 0)
-            || (sp_t.min_duration < sp_t.max_duration && sp_t.duration_increment < 0)) {
-            debugmsg("ERROR: %s has higher min_dot_time than max_dot_time", sp_t.id.c_str());
-        }
-        if ((sp_t.min_pierce > sp_t.max_pierce && sp_t.pierce_increment > 0)
-            || (sp_t.min_pierce < sp_t.max_pierce && sp_t.pierce_increment < 0)) {
-            debugmsg("ERROR: %s has higher min_pierce than max_pierce", sp_t.id.c_str());
-        }
-        if (sp_t.casting_time_increment < 0.0f
-            && sp_t.base_casting_time < sp_t.final_casting_time) {
-            debugmsg("ERROR: %s has negative increment and base_casting_time < final_casting_time",
-                     sp_t.id.c_str());
-        }
-        if (sp_t.casting_time_increment > 0.0f
-            && sp_t.base_casting_time > sp_t.final_casting_time) {
-            debugmsg("ERROR: %s has positive increment and base_casting_time > final_casting_time",
-                     sp_t.id.c_str());
-        }
-        if (sp_t.effect_name == "summon_vehicle") {
-            if (!sp_t.effect_str.empty() && !vproto_id(sp_t.effect_str).is_valid()) {
-                debugmsg("ERROR %s specifies a vehicle to summon, but vehicle %s is not valid",
-                         sp_t.id.c_str(), sp_t.effect_str);
-            }
-        }
-        if (sp_t.effect_name == "target_attack") {
-            if (!sp_t.effect_str.empty() && !efftype_id(sp_t.effect_str).is_valid()) {
-                debugmsg("ERROR %s specifies an effect, but effect %s is not valid",
-                         sp_t.id.c_str(), sp_t.effect_str);
-            }
-        }
-        std::set<spell_id> spell_effect_list;
-        if (spell_infinite_loop_check(spell_effect_list, sp_t.id)) {
-            debugmsg("ERROR: %s has infinite loop in extra_effects", sp_t.id.c_str());
-        }
-        if (sp_t.field) {
-            if (sp_t.field_chance <= 0) {
-                debugmsg("ERROR: %s must have a positive field chance.", sp_t.id.c_str());
-            }
-            if (sp_t.field_intensity_increment > 0
-                && sp_t.max_field_intensity < sp_t.min_field_intensity) {
-                debugmsg("ERROR: max_field_intensity must be greater than min_field_intensity with "
-                         "positive increment: %s",
-                         sp_t.id.c_str());
-            } else if (sp_t.field_intensity_increment < 0
-                       && sp_t.max_field_intensity > sp_t.min_field_intensity) {
-                debugmsg("ERROR: min_field_intensity must be greater than max_field_intensity with "
-                         "negative increment: %s",
-                         sp_t.id.c_str());
-            }
-        }
-        if (sp_t.spell_tags[spell_flag::WONDER] && sp_t.additional_spells.empty()) {
-            debugmsg("ERROR: %s has WONDER flag but no spells to choose from!", sp_t.id.c_str());
-        }
-        if (sp_t.max_level < sp_t.max_starting_level) {
-            debugmsg("ERROR: %s has higher starting level then max level!", sp_t.id.str());
-        }
+    }
+    if (spell_tags[spell_flag::WONDER] && additional_spells.empty()) {
+        debugmsg("ERROR: %s has WONDER flag but no spells to choose from!", id.c_str());
+    }
+    if (max_level < max_starting_level) {
+        debugmsg("ERROR: %s has higher starting level then max level!", id.str());
     }
 }
 
 auto spell_type::get_all() -> const std::vector<spell_type>& { return spell_factory.get_all(); }
-
-void spell_type::reset_all() { spell_factory.reset(); }
 
 auto spell_type::is_valid() const -> bool { return spell_factory.is_valid(this->id); }
 
@@ -2059,14 +2045,11 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
     const int info_width = menu->pad_right - 4;
     const int win_height = menu->w_height;
     const int h_col1 = h_offset + 1;
-    const int h_col2 = h_offset + (info_width / 2);
     const catacurses::window w_menu = menu->window;
     // various pieces of spell data mean different things depending on the effect of the spell
     const std::string fx = sp.effect();
-    int line = 2;
     nc_color gray = c_light_gray;
     nc_color light_green = c_light_green;
-    nc_color yellow = c_yellow;
 
     const auto spell_class = sp.spell_class();
     const auto spell_class_name =
@@ -2225,27 +2208,24 @@ auto spellcasting_callback::draw_spell_info(const spell& sp, const uilist* menu)
     std::vector<std::string> to_print_list = foldstring(oss.str(), info_width - 1);
 
     const int total_lines = to_print_list.size();
-    if (info_scroll > total_lines) {
+    if (info_scroll > total_lines - win_height + 3) {
         info_scroll = 0;
     } else if (info_scroll < 0) {
-        info_scroll = total_lines;
+        info_scroll = total_lines - win_height + 3;
     }
-    int start;
-    int end;
-    calcStartPos(start, info_scroll, win_height, total_lines);
-    end = std::min(total_lines, start + win_height - 3);
-    for (int i = start; i < end; ++i) {
-        auto dummy = c_white;
+    int info_scroll_max;
+    info_scroll_max = std::min(total_lines, info_scroll + win_height - 3);
+    for (int i = info_scroll; i < info_scroll_max; ++i) {
         trim_and_print(
-            w_menu, point(h_col1, i - start + 2), info_width - 1, c_white, to_print_list[i]);
+            w_menu, point(h_col1, i - info_scroll + 2), info_width - 1, c_white, to_print_list[i]);
     }
 
     if (total_lines > win_height) {
         scrollbar()
             .offset_x(h_col1 + info_width)
             .content_size(total_lines)
-            .viewport_pos(start)
-            .viewport_size(win_height)
+            .viewport_pos(info_scroll)
+            .viewport_size(win_height - 3)
             .apply(w_menu);
     }
 }
@@ -2389,8 +2369,9 @@ auto known_magic::select_spell(Character& guy) -> int {
 void known_magic::on_mutation_gain(const trait_id& mid, Character& guy) {
     for (const std::pair<const spell_id, int>& sp : mid->spells_learned) {
         learn_spell(sp.first, guy, true);
+        // Raise the spell to the granted level once; regaining the mutation must not stack levels.
         spell& temp_sp = get_spell(sp.first);
-        for (int level = 0; level < sp.second; level++) { temp_sp.gain_level(); }
+        temp_sp.gain_levels(sp.second - temp_sp.get_level());
     }
 }
 

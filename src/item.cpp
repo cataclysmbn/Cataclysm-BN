@@ -2,17 +2,17 @@
 
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
-#include "ammo.h"
-#include "ascii_art.h"
+#include "item/ammo.h"
+#include "game/ascii_art.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
-#include "cached_item_options.h"
+#include "game/bodypart.h"
+#include "utils/cached_item_options.h"
 #include "calendar.h"
 #include "catalua_hooks.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
@@ -20,22 +20,22 @@
 #include "character_martial_arts.h"
 #include "character_stat.h"
 #include "cloning_utils.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "color.h"
 #include "craft_command.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
 #include "dispersion.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "effect.h" // for weed_msg
 #include "enchantments/enchantment.h"
 #include "enums.h"
 #include "explosion.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "fire.h"
 #include "flag.h"
 #include "game.h"
@@ -44,22 +44,23 @@
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
+#include "item/sealed_charges.h"
 #include "item_category.h"
 #include "item_factory.h"
 #include "item_group.h"
-#include "iteminfo_format_utils.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_format_utils.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "magic/magic.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "melee.h"
 #include "messages.h"
 #include "mod_manager.h"
@@ -74,38 +75,39 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "rot.h"
+#include "rot/rot_calculation.h"
 #include "scores_ui.h"
 #include "skill.h"
 #include "sol/sol.hpp"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "string_id_utils.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
 #include "units_energy.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/string_to_int.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/wheel_dimensions.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 
@@ -141,8 +143,6 @@ static const ammo_effect_str_id ammo_effect_RECYCLED( "RECYCLED" );
 static const ammotype ammo_battery( "battery" );
 static const ammotype ammo_plutonium( "plutonium" );
 
-static const item_category_id itemcat_drugs( "drugs" );
-static const item_category_id itemcat_food( "food" );
 static const item_category_id itemcat_maps( "maps" );
 
 static const efftype_id effect_cig( "cig" );
@@ -189,6 +189,7 @@ static const trait_flag_str_id trait_flag_CANNIBAL( "CANNIBAL" );
 static const trait_id trait_CARNIVORE( "CARNIVORE" );
 static const trait_id trait_ILLITERATE( "ILLITERATE" );
 static const trait_id trait_LIGHTWEIGHT( "LIGHTWEIGHT" );
+static const trait_id trait_PROJUNK2( "PROJUNK2" );
 static const trait_id trait_TOLERANCE( "TOLERANCE" );
 static const trait_id trait_WOOLALLERGY( "WOOLALLERGY" );
 
@@ -253,38 +254,6 @@ item &null_item_reference()
     return result;
 }
 
-namespace item_internal
-{
-bool goes_bad_temp_cache = false;
-const item *goes_bad_temp_cache_for = nullptr;
-inline bool goes_bad_cache_fetch()
-{
-    return goes_bad_temp_cache;
-}
-inline void goes_bad_cache_set( const item *i )
-{
-    goes_bad_temp_cache = i->goes_bad();
-    goes_bad_temp_cache_for = i;
-}
-inline void goes_bad_cache_unset()
-{
-    goes_bad_temp_cache = false;
-    goes_bad_temp_cache_for = nullptr;
-}
-inline bool goes_bad_cache_is_for( const item *i )
-{
-    return goes_bad_temp_cache_for == i;
-}
-
-struct scoped_goes_bad_cache {
-    scoped_goes_bad_cache( item *i ) {
-        goes_bad_cache_set( i );
-    }
-    ~scoped_goes_bad_cache() {
-        goes_bad_cache_unset();
-    }
-};
-} // namespace item_internal
 
 const int item::INFINITE_CHARGES = INT_MAX;
 
@@ -359,7 +328,7 @@ item::item( const itype *type, time_point turn, int qty ) : type( type ),
 
     } else if( type->magazine ) {
         if( type->magazine->count > 0 ) {
-            put_in( item::spawn( type->magazine->default_ammo, calendar::turn, type->magazine->count ) );
+            ammo_set( type->magazine->default_ammo, type->magazine->count );
         }
 
     } else if( goes_bad() ) {
@@ -411,7 +380,7 @@ static const item *get_most_rotten_component( const item &craft )
 {
     const item *most_rotten = nullptr;
     for( const item * const &it : craft.get_components() ) {
-        if( it->goes_bad() ) {
+        if( it->get_shelf_life() > 0_turns ) {
             if( !most_rotten || it->get_relative_rot() > most_rotten->get_relative_rot() ) {
                 most_rotten = it;
             }
@@ -722,7 +691,6 @@ void item::ammo_set( const itype_id &ammo, int qty )
         detached_ptr<item> set_ammo = item::spawn( ammo, calendar::turn, std::min( qty,
                                       ammo_capacity() ) );
         if( has_flag( flag_NO_UNLOAD ) ) {
-            set_ammo->set_flag( flag_NO_DROP );
             set_ammo->set_flag( flag_IRREMOVABLE );
         }
         put_in( std::move( set_ammo ) );
@@ -809,7 +777,7 @@ void item::set_damage( int qty )
 
 auto item::vehicle_storage_temperature() const -> std::optional<temperature_flag>
 {
-    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *>( loc );
+    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *const>( current_location() );
     return vehicle_loc != nullptr ? std::optional( vehicle_loc->storage_temperature() ) : std::nullopt;
 }
 
@@ -829,12 +797,11 @@ auto item::prepare_for_location_removal() -> void
     }
 
     auto storage_temperature = temperature_flag::TEMP_NORMAL;
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
-    if( vehicle_loc != nullptr ) {
-        storage_temperature = vehicle_loc->storage_temperature();
+    if( const auto vehicle_temperature = vehicle_storage_temperature() ) {
+        storage_temperature = *vehicle_temperature;
     } else if( where() == item_location_type::map ) {
-        auto &buffer = MAPBUFFER_REGISTRY.get( loc->get_dimension( this ) );
-        const auto tile = buffer.get_abs_tile( loc->abs_pos( this ), {
+        auto &buffer = MAPBUFFER_REGISTRY.get( current_location()->get_dimension( this ) );
+        const auto tile = buffer.get_abs_tile( abs_pos(), {
             .mode = mapbuffer_lookup_mode::resident_only,
         } );
         if( tile ) {
@@ -925,9 +892,7 @@ bool item::attempt_split( int qty,
     const bool split_needs_rot_actualization = goes_bad() && is_loaded() && has_position() &&
             !split_from_preserving_container;
     const auto split_pos = split_needs_rot_actualization ? bub_pos() : tripoint_bub_ms::zero();
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
     const auto split_temperature = !split_needs_rot_actualization ? temperature_flag::TEMP_NORMAL :
-                                   vehicle_loc != nullptr ? vehicle_loc->storage_temperature() :
                                    rot::temp::for_location( get_map(), *this );
     detached_ptr<item> det = unsafe_split( qty );
     if( det && split_from_preserving_container ) {
@@ -963,7 +928,7 @@ bool item::attempt_split( int qty,
         changed = true;
     }
     if( changed ) {
-        contents_item_location *contents_loc = dynamic_cast<contents_item_location *>( &*loc );
+        const auto contents_loc = dynamic_cast<contents_item_location *>( current_location() );
         if( contents_loc ) {
             contents_loc->on_changed( this );
         }
@@ -1394,13 +1359,6 @@ static auto scale_by_rot_rate( const time_duration &d ) -> time_duration
     const auto rate = get_option<float>( "ROT_RATE" );
     return rate > 0.0f ? d / rate : calendar::INDEFINITELY_LONG_DURATION;
 }
-namespace
-{
-auto rot_temperature_at_location( const item &it,
-                                  temperature_flag fallback ) -> units::temperature;
-auto time_to_rot( time_duration remaining_rot, units::temperature temp ) -> time_duration;
-} // namespace
-
 // Generates a long-form description of the freshness of the given rottable food item.
 // NB: Doesn't check for non-rottable!
 static std::string get_freshness_description( const item &food_item,
@@ -1422,7 +1380,7 @@ static std::string get_freshness_description( const item &food_item,
     avatar &you = get_avatar();
     const auto real_time_left = food_item.is_in_preserving_container()
                                 ? calendar::INDEFINITELY_LONG_DURATION
-                                : time_to_rot( time_left, rot_temperature_at_location( food_item, temperature ) );
+                                : rot::time_to_rot( time_left, food_item.rot_temperature( temperature ) );
     if( real_time_left < calendar::INDEFINITELY_LONG_DURATION ) {
         time_left = real_time_left;
     } else if( you.can_estimate_rot() ) {
@@ -2062,10 +2020,10 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
-                               "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                               "", iteminfo::no_newline, min_nutr.kcal );
             if( max_nutr.kcal != min_nutr.kcal ) {
                 info.emplace_back( "FOOD", _( "-" ),
-                                   "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                                   "", iteminfo::no_newline, max_nutr.kcal );
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
@@ -2077,6 +2035,14 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     const std::pair<int, int> fun_for_food_item = you.fun_for( *food_item );
     if( fun_for_food_item.first != 0 && parts->test( iteminfo_parts::FOOD_JOY ) ) {
         info.emplace_back( "FOOD", _( "Enjoyability: " ), fun_for_food_item.first );
+    }
+
+    const auto healthy = food_item->get_comestible()->healthy;
+    // PROJUNK2 characters get no negative healthy effect, see Character::consume_effects
+    const auto ignores_healthy = healthy < 0 && you.has_trait( trait_PROJUNK2 ) &&
+                                 !food_item->has_flag( flag_NO_INGEST );
+    if( healthy != 0 && !ignores_healthy && parts->test( iteminfo_parts::FOOD_HEALTHY ) ) {
+        info.emplace_back( "FOOD", _( "Healthy: " ), healthy );
     }
 
     if( parts->test( iteminfo_parts::FOOD_PORTIONS ) ) {
@@ -4575,9 +4541,9 @@ void item::final_info( std::vector<iteminfo> &info, const iteminfo_query &parts_
     }
 }
 
-void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &parts_ref,
-                             int batch,
-                             bool debug ) const
+void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &/*parts_ref*/,
+                             int /*batch*/,
+                             bool /*debug*/ ) const
 {
     std::vector<enchantment> enchs = get_enchantments( true );
     std::vector<enchantment> enchs_2 = get_enchantments( false );
@@ -4586,16 +4552,33 @@ void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &
         return;
     }
     insert_separation_line( info );
-    for( const enchantment ench : enchs ) {
+    for( const enchantment &ench : enchs ) {
         for( std::string str : ench.get_effect_string( true ) ) {
             info.emplace_back( "DESCRIPTION", str );
         }
     }
     insert_separation_line( info );
 }
+
+namespace
+{
+
+/// Returns nullopt for items outside the reality bubble.
+auto storage_temperature( const item &it ) -> std::optional<temperature_flag>
+{
+    if( !it.is_loaded() ) {
+        return std::nullopt;
+    }
+    return rot::temp::for_location( get_map(), it );
+}
+
+} // namespace
+
 std::vector<iteminfo> item::info() const
 {
-    return info( iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL );
+    const auto temperature = storage_temperature( *this );
+    return temperature ? info( *temperature )
+           : info( iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL );
 }
 
 std::vector<iteminfo> item::info( int batch ) const
@@ -4693,7 +4676,8 @@ std::vector<iteminfo> item::info( const iteminfo_query &parts_ref, int batch,
 
 std::string item::info_string() const
 {
-    return info_string( iteminfo_query::all, 1 );
+    return info_string( iteminfo_query::all, 1,
+                        storage_temperature( *this ).value_or( temperature_flag::TEMP_NORMAL ) );
 }
 
 std::string item::info_string( const iteminfo_query &parts, int batch,
@@ -4919,6 +4903,13 @@ nc_color item::color_in_inventory( const player &p ) const
         } else {
             // "just for fun" book that they haven't read yet
             ret = c_magenta;
+        }
+    } else {
+        for( const auto flag : get_flags() ) {
+            if( flag->tag_color() != c_light_gray ) {
+                ret = flag->tag_color();
+                break;
+            }
         }
     }
     return ret;
@@ -5363,8 +5354,10 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
                   contents_item.charges > 1 )
                 ? contents_item.charges
                 : quantity;
-            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), labeltext,
+            // Put the burnt adjective of the container next to the container label.
+            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), burntext + labeltext,
                                       contents_item.tname( contents_count, with_prefix ) );
+            burntext.clear();
         } else if( !contents.empty() ) {
             maintext = string_format( vpgettext( "item name",
                                                  //~ %1$s: item name, %2$zd: content size
@@ -5397,8 +5390,12 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
             tagtext += _( " (scanned)" );
         }
     }
+    if( const auto paint = iuse_paint_stuff::try_get_paint_color( *this ); paint && *paint != RGBColor{} ) {
+        tagtext += string_format( " (%s)", paint->friendly_name() );
+    }
     if( has_flag( flag_ETHEREAL_ITEM ) ) {
-        tagtext += string_format( _( " (%s turns)" ), get_var( "ethereal" ) );
+        tagtext += string_format( _( " (%s turns)" ), std::to_string( static_cast<int>( get_var( "ethereal",
+                                  0.0 ) ) ) );
     } else if( goes_bad() || is_food() ) {
         if( has_own_flag( flag_DIRTY ) ) {
             tagtext += _( " (dirty)" );
@@ -6484,210 +6481,6 @@ int item::get_comestible_fun() const
     return static_cast<int>( get_var( "comestible_fun", static_cast<double>( fun ) ) );
 }
 
-bool item::goes_bad() const
-{
-    if( item_internal::goes_bad_cache_is_for( this ) ) {
-        return item_internal::goes_bad_cache_fetch();
-    }
-    if( has_flag( flag_PROCESSING ) ) {
-        return false;
-    }
-    if( is_corpse() ) {
-        // Corpses rot only if they are made of rotting materials
-        return made_of_any( materials::get_rotting() );
-    }
-    return is_food() && get_comestible()->spoils != 0_turns;
-}
-
-bool item::goes_bad_after_opening( bool strict ) const
-{
-    // check if this item is explicitly a canning-type item: eg, it preserves contents
-    if( strict ) {
-        if( type->container && type->container->preserves &&
-            !contents.empty() && contents.front().goes_bad() ) {
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    return goes_bad() || ( type->container && type->container->preserves &&
-                           !contents.empty() && contents.front().goes_bad() );
-}
-
-auto item::is_in_preserving_container() const -> bool
-{
-    for( const item *parent = parent_item(); parent != nullptr; parent = parent->parent_item() ) {
-        if( parent->type && parent->type->container && parent->type->container->preserves ) {
-            return true;
-        }
-    }
-    return false;
-}
-
-auto item::is_in_sealing_container() const -> bool
-{
-    for( const item *parent = parent_item(); parent != nullptr; parent = parent->parent_item() ) {
-        if( parent->type && parent->type->container && parent->type->container->seals ) {
-            return true;
-        }
-    }
-    return false;
-}
-
-auto item::mark_rot_checked_now() -> void
-{
-    last_rot_check = calendar::turn;
-}
-
-time_duration item::get_shelf_life() const
-{
-    if( goes_bad() ) {
-        if( is_food() ) {
-            return get_comestible()->spoils;
-        } else if( is_corpse() ) {
-            return 24_hours;
-        }
-    }
-    return 0_turns;
-}
-
-double item::get_relative_rot() const
-{
-    // Components are frozen in time, when they are returned they are new items
-    if( has_flag( flag_id( "COMPONENT" ) ) ) {
-        return rot / get_shelf_life();
-    }
-    if( goes_bad() ) {
-        const_cast<item *>( this )->update_rot_from_location( temperature_flag::TEMP_NORMAL );
-        return rot / get_shelf_life();
-    }
-    return 0;
-}
-
-void item::set_relative_rot( double val )
-{
-    if( goes_bad() ) {
-        rot = get_shelf_life() * val;
-        // calc_rot uses last_rot_check (when it's not turn_zero) instead of bday.
-        // this makes sure the rotting starts from now, not from bday.
-        // if this item is the result of smoking or milling don't do this, we want to start from bday.
-        if( !has_flag( flag_PROCESSING_RESULT ) ) {
-            last_rot_check = calendar::turn;
-        }
-    }
-}
-
-void item::set_rot( time_duration val )
-{
-    rot = val;
-}
-
-int item::spoilage_sort_order() const
-{
-    const item *subject;
-    constexpr int bottom = std::numeric_limits<int>::max();
-
-    if( type->container && !contents.empty() ) {
-        if( type->container->preserves ) {
-            return bottom - 3;
-        }
-        subject = &contents.front();
-    } else {
-        subject = this;
-    }
-
-    if( subject->goes_bad() ) {
-        return to_turns<int>( subject->get_shelf_life() - subject->rot );
-    }
-
-    if( subject->get_comestible() ) {
-        if( subject->get_category().get_id() == itemcat_food ) {
-            return bottom - 3;
-        } else if( subject->get_category().get_id() == itemcat_drugs ) {
-            return bottom - 2;
-        } else {
-            return bottom - 1;
-        }
-    }
-    return bottom;
-}
-
-namespace
-{
-
-/**
- * Hardcoded lookup table for food rots per hour calculation.
- *
- * IRL this tends to double every 10c a few degrees above freezing, but past a certain
- * point the rate decreases until even extremophiles find it too hot. Here we just stop
- * further acceleration at 40C.
- *
- * Original formula:
- * @see https://github.com/cataclysmbn/Cataclysm-BN/blob/033901af4b52ad0bfcfd6abfe06bca4e403d44b1/src/item.cpp#L5612-L5640
- */
-constexpr auto rot_chart = std::array<int, 44>
-{
-    0, 372, 744, 1118, 1219, 1273, 1388, 1514, 1651, 1800,
-    1880, 2050, 2235, 2438, 2658, 2776, 3027, 3301, 3600, 3926,
-    4100, 4471, 4875, 5317, 5798, 6054, 6602, 7200, 7852, 8562,
-    8941, 9751, 10633, 11595, 12645, 13205, 14400, 15703, 17125, 18674,
-    19501,
-};
-
-} // namespace
-
-/**
- * Get the hourly rot for a given temperature from the precomputed table.
- * @see rot_chart
- */
-auto get_hourly_rotpoints_at_temp( const units::temperature temp ) -> int
-{
-    /**
-     * Precomputed rot lookup table.
-     */
-    if( temp < temperatures::freezing ) {
-        return 0;
-    }
-    if( temp > 40_c ) {
-        return 21240;
-    }
-    // HACK: due to frequent fahrenheit <-> celsius conversion, 18C is actually 17.777C
-    // remove rounding after most of temperatures passed around are in `units::temperature`
-    const float temp_c = static_cast<float>( units::to_millidegree_celsius( temp ) ) / 1000;
-    return rot_chart[std::round( temp_c )];
-}
-
-auto item::calc_rot( time_point time, const units::temperature temp ) const -> time_duration
-{
-    // Avoid needlessly calculating already rotten things.  Corpses should
-    // always rot away and food rots away at twice the shelf life.  If the food
-    // is in a sealed container they won't rot away, this avoids needlessly
-    // calculating their rot in that case.
-    if( !is_corpse() && get_shelf_life() != 0_turns && rot / get_shelf_life() > 2.0 ) {
-        return 0_seconds;
-    }
-
-    // rot modifier
-    auto factor = get_option<float>( "ROT_RATE" );
-    if( is_corpse() && has_flag( flag_FIELD_DRESS ) ) {
-        factor *= 0.75f;
-    }
-
-    time_duration added_rot = 0_seconds;
-    // simulation of different age of food at the start of the game and good/bad storage
-    // conditions by applying starting variation bonus/penalty of +/- 20% of base shelf-life
-    // positive = food was produced some time before calendar::start and/or bad storage
-    // negative = food was stored in good conditions before calendar::start
-    if( last_rot_check <= calendar::start_of_cataclysm ) {
-        time_duration spoil_variation = get_shelf_life() * 0.2f;
-        added_rot += rng( -spoil_variation, spoil_variation );
-    }
-    time_duration time_delta = time - last_rot_check;
-    added_rot += factor * time_delta / 1_hours * get_hourly_rotpoints_at_temp( temp ) * 1_turns;
-    return added_rot;
-}
-
 namespace
 {
 
@@ -6708,26 +6501,7 @@ auto temperature_flag_to_highest_temperature( temperature_flag temperature ) -> 
     return units::temperature_max;
 }
 
-/// Real time for @p remaining_rot to accumulate at @p temp; INDEFINITELY_LONG_DURATION if it never does.
-auto time_to_rot( const time_duration remaining_rot,
-                  const units::temperature temp ) -> time_duration
-{
-    if( remaining_rot <= 0_turns ) {
-        return 0_turns;
-    }
-    const auto rot_per_hour = get_hourly_rotpoints_at_temp( temp );
-    if( rot_per_hour <= 0 ) {
-        return calendar::INDEFINITELY_LONG_DURATION;
-    }
-    // Rot is counted in room temperature turns, so scale it by the rot speed at temp.
-    const auto turns = to_turns<double>( remaining_rot ) * to_turns<double>( 1_hours ) / rot_per_hour;
-    return turns < to_turns<double>( calendar::INDEFINITELY_LONG_DURATION )
-           ? time_duration::from_turns( static_cast<int>( turns ) )
-           : calendar::INDEFINITELY_LONG_DURATION;
-}
-
 } // namespace
-
 
 time_duration item::minimum_freshness_duration( temperature_flag temperature ) const
 {
@@ -6737,20 +6511,9 @@ time_duration item::minimum_freshness_duration( temperature_flag temperature ) c
     if( !type->comestible ) {
         return calendar::INDEFINITELY_LONG_DURATION;
     }
-    const auto t = time_to_rot( type->comestible->spoils - rot,
-                                temperature_flag_to_highest_temperature( temperature ) );
+    const auto t = rot::time_to_rot( type->comestible->spoils - rot,
+                                     temperature_flag_to_highest_temperature( temperature ) );
     return t < calendar::INDEFINITELY_LONG_DURATION ? scale_by_rot_rate( t ) : t;
-}
-
-void item::mod_last_rot_check( time_duration processing_duration )
-{
-    if( !has_own_flag( flag_PROCESSING ) ) {
-        debugmsg( "mod_last_rot_check called on non smoking item: %s", tname() );
-        return;
-    }
-
-    // Apply no rot while smoking
-    last_rot_check += processing_duration;
 }
 
 units::volume item::get_storage() const
@@ -7886,8 +7649,7 @@ bool item::is_non_resealable_container() const
 
 bool item::is_in_container() const
 {
-    auto location = static_cast<item_location *>( &*loc );
-    return location->where() == item_location_type::container || ( parent_item() &&
+    return where() == item_location_type::container || ( parent_item() &&
             parent_item()->is_container() );
 }
 
@@ -8778,6 +8540,15 @@ bool item::ammo_sufficient( int qty ) const
     return ammo_remaining() >= ammo_required() * qty;
 }
 
+auto item::use_ups_charges( int qty, const tripoint_bub_ms &pos ) -> int
+{
+    const int ups_eff_mult = type->tool->ups_eff_mult;
+    const int used = std::min( qty, ammo_remaining() * ups_eff_mult );
+    const int rand_increase = x_in_y( used % ups_eff_mult, ups_eff_mult );
+    ammo_consume( used / ups_eff_mult + rand_increase, pos );
+    return used;
+}
+
 int item::ammo_consume( int qty, const tripoint_bub_ms &pos )
 {
     if( qty < 0 ) {
@@ -9267,7 +9038,37 @@ void item::gun_cycle_mode()
 
 bool item::has_use() const
 {
-    return type->has_use();
+    return type->has_use() || !get_flag_injected_use_methods().empty();
+}
+
+auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_function>
+{
+    auto result = std::map<std::string, use_function> {};
+    auto candidate_flags = item_tags;
+    auto mods = is_gun() ? gunmods() : toolmods();
+
+    // There's similar logic in has_flag, but it uses scary recursion and a nested function. Also,
+    // it checks if a specific flag exists on an item, where this method GETS all the flags on
+    // an item
+    for( const item *mod : mods ) {
+        for( const flag_id &f : mod->type->item_tags ) {
+            if( f->inherit() ) {
+                candidate_flags.insert( f );
+            }
+        }
+        for( const flag_id &f : mod->item_tags ) {
+            if( f->inherit() ) {
+                candidate_flags.insert( f );
+            }
+        }
+    }
+    for( const flag_id &f : candidate_flags ) {
+        if( type->has_flag( f ) || f->use_method().empty() ) {
+            continue;
+        }
+        result[f->use_method()] = item_controller->usage_from_string( f->use_method() );
+    }
+    return result;
 }
 
 const use_function *item::get_use( const std::string &use_name ) const
@@ -9834,6 +9635,15 @@ bool item::allow_crafting_component() const
         return false;
     }
 
+    namespace ranges = std::ranges;
+    if( ranges::any_of( get_flags(), []( const auto & flag ) { return flag->blocks_craft(); } ) ) {
+        return false;
+    }
+
+    if( count_by_charges() ) {
+        return true;
+    }
+
     // vehicle batteries are implemented as magazines of charge
     if( is_magazine() && ammo_types().contains( ammo_battery ) ) {
         return true;
@@ -9988,6 +9798,7 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
         self = handle_item( std::move( self ) );
     }
 
+    const auto sealed = sealed_charges( obj, what );
     obj.remove_items_with( [&qty, &filter, &handle_item]( detached_ptr<item> &&e ) {
         if( qty == 0 ) {
             // found sufficient charges
@@ -10003,6 +9814,7 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
         }
         return VisitResponse::NEXT;
     } );
+    sealed.unseal_used();
     return std::move( self );
 }
 
@@ -10135,40 +9947,6 @@ detached_ptr<item> item::detonate( detached_ptr<item> &&self, const tripoint_bub
         }
     }
 
-    return std::move( self );
-}
-bool item::has_rotten_away() const
-{
-    if( is_corpse() && !can_revive() ) {
-        return get_rot() > 10_days;
-    } else {
-        return is_food() && get_relative_rot() > 2.0;
-    }
-}
-
-auto item::process_rot( detached_ptr<item> &&self,
-                        const absolute_rot_process_options &options ) -> detached_ptr<item>
-{
-    if( !self ) {
-        return std::move( self );
-    }
-    if( self->is_in_preserving_container() ) {
-        self->mark_rot_checked_now();
-        return std::move( self );
-    }
-
-    self->update_rot( options.context );
-
-    auto rotted_away = false;
-    if( self->is_corpse() && !self->can_revive() ) {
-        rotted_away = self->rot > 10_days;
-    } else {
-        const auto shelf_life = self->get_shelf_life();
-        rotted_away = self->is_food() && shelf_life != 0_turns && self->rot / shelf_life > 2.0;
-    }
-    if( rotted_away && options.carrier == nullptr && !options.seals ) {
-        return detached_ptr<item>();
-    }
     return std::move( self );
 }
 
@@ -10400,158 +10178,6 @@ int item::processing_speed() const
     return speed;
 }
 
-auto item::process_rot( detached_ptr<item> &&self,
-                        const tripoint_bub_ms &pos ) -> detached_ptr<item>
-{
-    return process_rot( std::move( self ), false, pos, nullptr, temperature_flag::TEMP_NORMAL,
-                        get_weather() );
-}
-
-static units::temperature clip_by_temperature_flag( units::temperature temperature,
-        temperature_flag flag )
-{
-    switch( flag ) {
-        case temperature_flag::TEMP_NORMAL:
-            // Just use the temperature normally
-            return temperature;
-        case temperature_flag::TEMP_FRIDGE:
-            return std::min( temperature, temperatures::fridge );
-        case temperature_flag::TEMP_FREEZER:
-            return std::min( temperature, temperatures::freezer );
-        case temperature_flag::TEMP_HEATER:
-            return std::max( temperature, temperatures::normal );
-        case temperature_flag::TEMP_ROOT_CELLAR:
-            return temperatures::root_cellar;
-        default:
-            debugmsg( "Temperature flag enum not valid: %d.  Using current temperature.",
-                      static_cast<int>( flag ) );
-            break;
-    }
-    return temperature;
-}
-
-namespace
-{
-
-struct rot_location {
-    tripoint_bub_ms pos;
-    temperature_flag flag;
-};
-
-/// Where @p it rots and the storage flag there; unplaced items use @p fallback at the origin.
-auto rot_location_of( const item &it, const temperature_flag fallback ) -> rot_location
-{
-    if( it.is_loaded() && it.has_position() ) {
-        return { .pos = it.bub_pos(), .flag = rot::temp::for_location( get_map(), it ) };
-    }
-    return { .pos = tripoint_bub_ms::zero(), .flag = fallback };
-}
-
-/// Temperature that update_rot applies right now to an item rotting in @p context.
-auto current_rot_temperature( const item::rot_context &context ) -> units::temperature
-{
-    const auto &weather = context.weather == nullptr ? get_weather() : *context.weather;
-    return clip_by_temperature_flag( weather.get_temperature( context.position ),
-                                     context.temperature );
-}
-
-/// Temperature that update_rot currently applies to @p it.
-auto rot_temperature_at_location( const item &it,
-                                  const temperature_flag fallback ) -> units::temperature
-{
-    const auto loc = rot_location_of( it, fallback );
-    return current_rot_temperature( { .position = bub_to_abs( loc.pos ), .temperature = loc.flag } );
-}
-
-} // namespace
-
-void item::update_rot_from_location( const temperature_flag temperature )
-{
-    if( !goes_bad() || last_rot_check == calendar::turn ) {
-        return;
-    }
-    if( is_in_preserving_container() ) {
-        mark_rot_checked_now();
-        return;
-    }
-
-    const auto loc = rot_location_of( *this, temperature );
-    update_rot( loc.pos, loc.flag, get_weather() );
-}
-
-auto item::update_rot( const tripoint_bub_ms &pos, const temperature_flag flag,
-                       const weather_manager &weather ) -> void
-{
-    update_rot( {
-        .position = bub_to_abs( pos ),
-        .temperature = flag,
-        .weather = &weather,
-        .local_temperature = g != nullptr && !g->new_game ? get_map().get_temperature( pos ) : 0,
-    } );
-}
-
-auto item::update_rot( const rot_context &context ) -> void
-{
-    const auto now = calendar::turn;
-
-    // if player debug menu'd the time backward it breaks stuff, just reset the
-    // last_temp_check and last_rot_check in this case
-    if( now - last_rot_check < 0_turns ) {
-        last_rot_check = now;
-        return;
-    }
-
-    // process rot at most once every 100_turns (10 min)
-    // note we're also gated by item::processing_speed
-    static constexpr auto smallest_interval = 10_minutes;
-
-    const auto &weather = context.weather == nullptr ? get_weather() : *context.weather;
-    const auto temp = current_rot_temperature( context );
-
-    auto time = last_rot_check;
-    item_internal::scoped_goes_bad_cache _cache( this );
-
-    if( now - time > 1_hours ) {
-        // This code is for items that were left out of reality bubble for long time
-
-        const auto &wgen = weather.get_cur_weather_gen();
-        const auto seed = g != nullptr ? g->get_seed() : 0;
-        // It's a modifier, so we need to subtract 0_f
-        const auto local_mod = units::from_fahrenheit( g != nullptr && g->new_game ?
-                               0 : context.local_temperature ) - 0_f;
-
-        // Process the past of this item since the last time it was processed
-        while( now - time > 1_hours ) {
-            // Get the environment temperature
-            const auto time_delta = std::min( 1_hours, now - 1_hours - time );
-            time += time_delta;
-
-            const auto env_temperature_raw = [&]() {
-                if( context.position.z() >= 0 ) {
-                    const auto weather_temperature = wgen.get_weather_temperature( context.position, time,
-                                                     calendar::config, seed );
-                    return weather_temperature + local_mod;
-                }
-                return temperatures::annual_average + local_mod;
-            }
-            ();
-
-            auto env_temperature_clipped = clip_by_temperature_flag( env_temperature_raw,
-                                           context.temperature );
-
-            // Calculate item rot
-            rot += calc_rot( time, env_temperature_clipped );
-            last_rot_check = time;
-        }
-    }
-
-    // Remaining <1 h from above
-    // and items that are held near the player
-    if( now - time > smallest_interval ) {
-        rot += calc_rot( now, temp );
-        last_rot_check = now;
-    }
-}
 
 auto item::process_rot( detached_ptr<item> &&self, const bool seals,
                         const tripoint_bub_ms &pos,
@@ -10836,7 +10462,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
     bool precipitation = false;
     bool windtoostrong = false;
     bool in_veh = carrier != nullptr && carrier->in_vehicle;
-    int windpower = get_weather().windspeed;
+    const auto windpower = get_weather().windspeed;
     switch( get_weather().weather_id->precip ) {
         case precip_class::very_light:
             precipitation = one_in( 100 / ticks );
@@ -10863,7 +10489,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
         ( precipitation && !g->is_sheltered( pos ) ) ) {
         extinguish = true;
     }
-    if( in_inv && windpower > 5 && !g->is_sheltered( pos ) &&
+    if( in_inv && windpower > units::from_kmh( 8 ) && !g->is_sheltered( pos ) &&
         self->has_flag( flag_WIND_EXTINGUISH ) ) {
         windtoostrong = true;
         extinguish = true;
@@ -11349,8 +10975,8 @@ detached_ptr<item> item::process_internal( detached_ptr<item> &&self, player *ca
         if( !self->has_var( "ethereal" ) ) {
             return detached_ptr<item>();
         }
-        const auto ethereal_counter = string_utils::string_to_int( self->get_var( "ethereal" ) ).value_or(
-                                          0 ) - ticks;
+        // Accept a double counter from Lua set_var_num.
+        const auto ethereal_counter = static_cast<int>( self->get_var( "ethereal", 0.0 ) ) - ticks;
         self->set_var( "ethereal", ethereal_counter );
         const bool processed = ethereal_counter <= 0;
         if( processed && carrier != nullptr ) {
@@ -12007,14 +11633,12 @@ void item::update_clothing_mod_val()
 
 item_location_type item::where() const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to find where of an item without a location" );
-            return item_location_type::invalid;
-        }
-        return static_cast<item_location *>( &*saved_loc )->where();
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to find where of an item without a location" );
+        return item_location_type::invalid;
     }
-    return static_cast<item_location *>( &*loc )->where();
+    return static_cast<item_location *>( cur_loc )->where();
 }
 
 item &item::obtain( Character &ch, int qty, bool costs_moves )
@@ -12030,28 +11654,26 @@ item &item::obtain( Character &ch, int qty, bool costs_moves )
 
 int item::obtain_cost( const Character &ch, int qty ) const
 {
-    if( !loc ) {
+    if( !has_position() ) {
         debugmsg( "Tried to find obtain cost of an item without a location" );
         return 0;
     }
-    return static_cast<item_location *>( &*loc )->obtain_cost( ch, qty, this );
+    return static_cast<item_location *>( current_location() )->obtain_cost( ch, qty, this );
 }
 
 std::string item::describe_location( const Character *ch ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to describe the location of an item without a location" );
-            return "nowhere";
-        }
-        return saved_loc->describe( ch, this );
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to describe the location of an item without a location" );
+        return "nowhere";
     }
-    return loc->describe( ch, this );
+    return cur_loc->describe( ch, this );
 }
 
 item *item::parent_item() const
 {
-    const auto location = loc ? loc : saved_loc;
+    const auto location = current_location();
     auto *cont = dynamic_cast<contents_item_location *>( location );
     if( !cont ) {
         return nullptr;

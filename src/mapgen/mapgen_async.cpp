@@ -9,11 +9,11 @@
 #include "map/mapbuffer_registry.h"
 #include "map_extras.h"
 #include "mapgen_constructor.h"
+#include "math/point.h"
 #include "options.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <atomic>

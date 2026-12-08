@@ -1,50 +1,37 @@
 #include "enchantment_condition.h"
 
-#include "assign.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "character.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "item.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <optional>
 #include <vector>
 
 namespace {
-generic_factory<enchantment_condition> all_enchantment_conditions("Enchantment flags");
+generic_factory<enchantment_condition> all_enchantment_conditions(
+    "Enchantment conditions", "enchantment_condition");
 void reset_condition_functions();
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment_condition, all_enchantment_conditions);
 
-void enchantment_condition::load_enchantment_conditions(
-    const JsonObject& jo, const std::string& src) {
-    all_enchantment_conditions.load(jo, src);
-}
-
-void enchantment_condition::load(const JsonObject& jo, const std::string& src) {
+void enchantment_condition::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "condition_type", cond_type,
               enum_flags_reader<enchantment_condition_type>("enchantment_condition_type"));
     mandatory(jo, was_loaded, "condition_function", condition_function);
     mandatory(jo, was_loaded, "condition_info", condition_info);
 }
 
-void enchantment_condition::check() const {}
-
-void enchantment_condition::check_consistency() { all_enchantment_conditions.check(); }
-
-
 auto enchantment_condition::get_all() -> std::vector<enchantment_condition> {
     return all_enchantment_conditions.get_all();
 }
 
-void enchantment_condition::reset() {
-    all_enchantment_conditions.reset();
-    reset_condition_functions();
-}
-
+void enchantment_condition::reset() { reset_condition_functions(); }
 
 auto enchantment_condition::item_condition(const item& it) const -> bool {
     return condition_functions[condition_function]->check_item_condition(it);
@@ -78,6 +65,8 @@ auto enum_to_string<enchantment_condition_type>(enchantment_condition_type data)
             return "item_and_character";
         case enchantment_condition_type::GLOBAL:
             return "global";
+        case enchantment_condition_type::NUM_CONDITIONS:
+            break;
     }
     debugmsg("Invalid enchantment_condition_type; Defaulting to `global`");
     return "global";

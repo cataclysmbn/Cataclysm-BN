@@ -3,12 +3,12 @@
 #include <algorithm>
 
 #include "cached_options.h"
-#include "cata_libintl.h"
+#include "utils/cata_libintl.h"
 #include "catacharset.h"
 #include "json.h"
 #include "language.h"
 #include "rng.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 
 // int version/generation that is incremented each time language is changed
 // used to invalidate translation cache

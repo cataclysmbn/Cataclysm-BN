@@ -1,6 +1,7 @@
 #include "../src/map/map.h"
 #include "catch/catch.hpp"
 #include "enchantments/enchantment.h"
+#include "enchantments/enchantment_value.h"
 #include "item.h"
 #include "magic/magic.h"
 #include "map_helpers.h"
@@ -19,7 +20,7 @@ static void advance_turn(Character& guy) {
     calendar::turn += 1_turns;
 }
 
-static auto give_item(Character& guy, const std::string& item_id) -> item& { // *NOPAD*
+static auto give_item(Character& guy, const std::string& item_id) -> item& {
     detached_ptr<item> det = item::spawn(item_id);
     item& ret = *det;
     guy.i_add(std::move(det));
@@ -27,7 +28,7 @@ static auto give_item(Character& guy, const std::string& item_id) -> item& { // 
     return ret;
 }
 
-static auto wear_item(Character& guy, const std::string& item_id) -> item& { // *NOPAD*
+static auto wear_item(Character& guy, const std::string& item_id) -> item& {
     detached_ptr<item> det = item::spawn(item_id);
     item& ret = *det;
     guy.wear_item(std::move(det), false);
@@ -926,5 +927,16 @@ TEST_CASE("Climate Control enchantments", "[magic][enchantment]") {
 
         REQUIRE(guy.temp_corrected_by_climate_control(BODYTEMP_COLD, bodypart_id("hand_l"))
                 == BODYTEMP_COLD + 1_c_delta);
+    }
+}
+
+/// Checks the item info text of an enchantment value that JSON loads again to add an alias.
+/// TEST_DATA defines TEST_ARMOR_ELECTRIC from a suffix, then loads it again with alias
+/// TEST_ARMOR_ELEC. Both show "Affects Incoming Electric Damage", not a format error such as
+/// "invalid vector subscript" (issue #11107).
+TEST_CASE("Enchantment value description shows suffix name after reload", "[magic][enchantment]") {
+    for (const auto* id : {"TEST_ARMOR_ELECTRIC", "TEST_ARMOR_ELEC"}) {
+        CAPTURE(id);
+        CHECK(enchantment_value_id(id)->get_desc() == "Affects Incoming Electric Damage");
     }
 }

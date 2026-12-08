@@ -4,9 +4,9 @@
 #include "coordinates.h"
 #include "game_constants.h"
 #include "json.h"
-#include "lru_cache.h"
 #include "map_memory.h"
-#include "string_formatter.h"
+#include "utils/lru_cache.h"
+#include "utils/string_formatter.h"
 
 #include <cstdio>
 #include <sstream>
@@ -65,6 +65,22 @@ TEST_CASE("map_memory_forgets", "[map_memory]") {
     map_memory memory;
     memory.memorize_symbol(tripoint_abs_ms::zero(), 1);
     memory.memorize_symbol(p3, 1);
+}
+
+/// Checks that autodrive treats a tile as known after the player drives a vehicle off it.
+/// When the player drives off a tile, clear_memorized_overlay() erases its tile and symbol from
+/// map memory, and the terrain tile stays.
+/// Steps: memorize "t_pavement" at p2 as tile and terrain tile, clear the overlay, and expect
+/// has_memory_for_autodrive(p2) to be true. After clear_memorized_tile(), expect false.
+TEST_CASE("finds_autodrive_memory_after_vehicle_overlay_clear", "[map_memory][autodrive]") {
+    map_memory memory;
+    memory.prepare_region(p1, p2);
+    memory.memorize_tile(p2, "t_pavement", 0, 0);
+    memory.memorize_terrain_tile(p2, "t_pavement", 0, 0);
+    memory.clear_memorized_overlay(p2);
+    CHECK(memory.has_memory_for_autodrive(p2));
+    memory.clear_memorized_tile(p2);
+    CHECK(!memory.has_memory_for_autodrive(p2));
 }
 
 // TODO: map memory save / load

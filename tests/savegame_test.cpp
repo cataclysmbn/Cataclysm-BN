@@ -1,9 +1,19 @@
+#include "avatar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "craft_command.h"
 #include "debug.h"
 #include "filesystem.h"
 #include "game.h"
+#include "game_constants.h"
+#include "json.h"
+#include "map/map.h"
+#include "map/mapbuffer.h"
+#include "map/mapbuffer_registry.h"
+#include "npc.h"
+#include "recipe.h"
 #include "state_helpers.h"
+#include "trap.h"
 #include "world.h"
 #include "worldfactory.h"
 
@@ -38,6 +48,60 @@ TEST_CASE("failed save load blocks saving over the broken save", "[save][load]")
     CHECK(read_entire_file(save_path.string()) == before_load);
 }
 
+/// Loading a save used to load the map twice. The save sets the reality bubble size before it
+/// reads the player position. Changing the size reloads the map around the player, who still
+/// stands at the top-left corner of the old map. Then the load reads the position and loads the
+/// map around the player again.
+///
+/// The test unloads a submap that only the first, wasted reload would bring in: one bubble
+/// radius up and left of the map corner. After the load, that submap must still be unloaded.
+TEST_CASE("loading a save loads the map only around the saved player position", "[save][load]") {
+    clear_all_state();
+    // Move the player back so later tests do not find omt (100,100) in the reality bubble.
+    const auto start_omt = project_to<coords::omt>(get_avatar().abs_pos());
+    const auto cleanup = on_out_of_scope([start_omt]() {
+        g->place_player_overmap(start_omt);
+        clear_all_state();
+    });
+
+    const auto player_omt = tripoint_abs_omt(100, 100, 0);
+    g->place_player_overmap(player_omt);
+    REQUIRE(g->save(false));
+    const auto corner = get_map().get_abs_sub();
+    const auto wasted_sm =
+        tripoint_abs_sm(corner.x() - g_half_mapsize, corner.y() - g_half_mapsize, 0);
+    MAPBUFFER.unload_omt(project_to<coords::omt>(wasted_sm), false);
+    REQUIRE(MAPBUFFER.lookup_submap_in_memory(wasted_sm) == nullptr);
+
+    REQUIRE(g->load(save_t::from_save_id(get_avatar().get_save_id())));
+
+    CHECK(project_to<coords::omt>(get_avatar().abs_pos()) == player_omt);
+    CHECK(MAPBUFFER.lookup_submap_in_memory(wasted_sm) == nullptr);
+}
+
+/// "Craft as last time" crashed after save, quit to the main menu and load (#10083).
+/// Set a last craft, save, and load. The save does not store the last craft, so the
+/// loaded avatar must have no last craft, recipe, batch size or consumed item.
+TEST_CASE("clears the last craft when a save loads", "[save][load][crafting]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    auto& you = get_avatar();
+    const auto& rum = recipe_id("brew_rum").obj();
+    *you.last_craft = craft_command(&rum, 1, false, &you);
+    you.lastrecipe = rum.ident();
+    you.last_batch = 1;
+    you.lastconsumed = itype_id("2x4");
+    REQUIRE(g->save(false));
+
+    REQUIRE(g->load(save_t::from_save_id(you.get_save_id())));
+
+    CHECK(you.last_craft->empty());
+    CHECK(you.lastrecipe.is_empty());
+    CHECK(you.last_batch == 0);
+    CHECK(you.lastconsumed == itype_id("null"));
+}
+
 TEST_CASE("manual combat mode is serialized in save data", "[save]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
@@ -48,4 +112,30 @@ TEST_CASE("manual combat mode is serialized in save data", "[save]") {
     g->serialize(save_data);
 
     CHECK(save_data.str().find(R"("manual_combat_mode": true)") != std::string::npos);
+}
+
+/// Checks that a save drops known ledges and keeps other known traps.
+/// A ledge is always visible, so each known ledge only makes the save file bigger.
+/// The NPC knows a ledge at (60, 60, 0) and a bear trap at (61, 60, 0).
+/// After a save and a load it must know only the bear trap and still see the ledge.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3033
+TEST_CASE("drops known ledges when a save loads", "[save][trap]") {
+    clear_all_state();
+    const auto ledge_pos = tripoint_bub_ms(60, 60, 0);
+    const auto beartrap_pos = tripoint_bub_ms(61, 60, 0);
+    npc saved;
+    saved.add_known_trap(ledge_pos, tr_ledge.obj());
+    saved.add_known_trap(beartrap_pos, tr_beartrap.obj());
+    auto out = std::ostringstream();
+    auto jsout = JsonOut(out);
+    saved.serialize(jsout);
+
+    auto in = std::istringstream(out.str());
+    auto jsin = JsonIn(in);
+    npc loaded;
+    loaded.deserialize(jsin);
+
+    CHECK_FALSE(loaded.knows_trap(ledge_pos));
+    CHECK(loaded.knows_trap(beartrap_pos));
+    CHECK(tr_ledge.obj().can_see(ledge_pos, loaded));
 }

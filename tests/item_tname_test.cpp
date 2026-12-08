@@ -3,6 +3,7 @@
 #include "catch/catch.hpp"
 #include "flag.h"
 #include "game.h"
+#include "hsv_color.h"
 #include "item.h"
 #include "itype.h"
 #include "options_helpers.h"
@@ -316,5 +317,35 @@ TEST_CASE("weapon fouling", "[item][tname][fouling][dirt]") {
                 CHECK(gun.tname() == "<color_brown>\u2588</color>H&K MP5A4");
             }
         }
+    }
+}
+
+TEST_CASE("shows paint color in spray can tname", "[item][tname][paint]") {
+    clear_all_state();
+    item can("spray_can");
+    const auto red = RGBColor(255, 0, 0, 255);
+
+    CHECK(can.tname().find(red.friendly_name()) == std::string::npos);
+    can.set_var<RGBColor>("PAINT_COLOR", red);
+    CHECK(can.tname().find("(" + red.friendly_name() + ")") != std::string::npos);
+}
+
+/// Checks where tname puts "burnt" in the name of a container that holds one item.
+/// A weapon in a burnt backpack gets "test melee weapon 1 (burnt TEST backpack)".
+/// A burnt weapon in an intact backpack gets "burnt test melee weapon 1 (TEST backpack)".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3968
+TEST_CASE("shows burnt on the burnt part of a filled container", "[item][tname][burnt]") {
+    clear_all_state();
+    const auto opt = override_option("ITEM_HEALTH_BAR", "false");
+    auto& backpack = *item::spawn_temporary("test_backpack");
+    backpack.put_in(item::spawn("test_weapon1"));
+
+    SECTION("burnt container") {
+        backpack.burnt = 1;
+        CHECK(backpack.tname() == "test melee weapon 1 (burnt TEST backpack)");
+    }
+    SECTION("burnt content") {
+        backpack.contents.front().burnt = 1;
+        CHECK(backpack.tname() == "burnt test melee weapon 1 (TEST backpack)");
     }
 }

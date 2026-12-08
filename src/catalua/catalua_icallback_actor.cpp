@@ -1,12 +1,13 @@
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 
 #include "bionics.h"
-#include "catalua_coord.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_coord.h"
+#include "catalua/catalua_impl.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "creature.h"
-#include "damage.h"
 #include "debug.h"
+#include "game/damage.h"
 #include "item.h"
 #include "itype.h"
 #include "monster.h"
@@ -360,9 +361,11 @@ void lua_istate_actor::call_on_puff(Character& who, item& it) const {
 // --- lua_iconsume_actor ---
 
 lua_iconsume_actor::lua_iconsume_actor(
-    const std::string& item_id, sol::protected_function&& on_try_consume)
+    const std::string& item_id, sol::protected_function&& on_try_consume,
+    sol::protected_function&& on_consume)
     : lua_icallback_actor_base(item_id),
-      on_try_consume_func(std::move(on_try_consume)) {}
+      on_try_consume_func(std::move(on_try_consume)),
+      on_consume_func(std::move(on_consume)) {}
 
 auto lua_iconsume_actor::call_on_try_consume(
     Character& who, item& it, consume_overrides& overrides) const -> bool {
@@ -409,6 +412,25 @@ auto lua_iconsume_actor::call_on_try_consume(
         debugmsg("Failed to run iconsume on_try_consume for '%s': %s", item_id, e.what());
     }
     return true;
+}
+
+auto lua_iconsume_actor::call_on_consume(
+    Character& who, item& it, const consumed_values& applied) const -> void {
+    if (on_consume_func == sol::lua_nil) { return; }
+    try {
+        sol::state_view lua(on_consume_func.lua_state());
+        auto params = lua.create_table();
+        params["char"] = &who;
+        params["item"] = &it;
+        params["nutrition"] = applied.kcal;
+        params["thirst"] = applied.thirst;
+        params["fun"] = applied.fun;
+        params["fun_max"] = applied.fun_max;
+        sol::protected_function_result res = on_consume_func(params);
+        check_func_result(res);
+    } catch (std::runtime_error& e) {
+        debugmsg("Failed to run iconsume on_consume for '%s': %s", item_id, e.what());
+    }
 }
 
 // --- lua_imelee_actor ---
@@ -715,8 +737,7 @@ lua_itrap_actor::lua_itrap_actor(
       on_trigger_func(std::move(on_trigger)),
       on_trigger_aftermath_func(std::move(on_trigger_aftermath)) {}
 
-void lua_itrap_actor::call_on_trigger(
-    Character& who, trap& trap, const tripoint_bub_ms& loc) const {
+void lua_itrap_actor::call_on_trigger(Creature& who, trap& trap, const tripoint_bub_ms& loc) const {
     if (on_trigger_func == sol::lua_nil) { return; }
     try {
         sol::state_view lua(on_trigger_func.lua_state());
@@ -732,7 +753,7 @@ void lua_itrap_actor::call_on_trigger(
 }
 
 void lua_itrap_actor::call_on_trigger_aftermath(
-    Character& who, trap& trap, const tripoint_bub_ms& loc) const {
+    Creature& who, trap& trap, const tripoint_bub_ms& loc) const {
     if (on_trigger_aftermath_func == sol::lua_nil) { return; }
     try {
         sol::state_view lua(on_trigger_aftermath_func.lua_state());
@@ -748,7 +769,7 @@ void lua_itrap_actor::call_on_trigger_aftermath(
 }
 
 auto lua_itrap_actor::call_can_trigger(
-    const Character& who, const trap& trap, const tripoint_bub_ms& loc) const -> bool {
+    const Creature& who, const trap& trap, const tripoint_bub_ms& loc) const -> bool {
     if (can_trigger_func == sol::lua_nil) { return true; }
     try {
         sol::state_view lua(can_trigger_func.lua_state());
@@ -909,7 +930,7 @@ void lua_ispell_actor::call_on_cast(Character& who, spell& sp, tripoint_bub_ms& 
         auto params = lua.create_table();
         params["char"] = &who;
         params["spell"] = &sp;
-        params["target_pos"] = &target_pos;
+        params["target_pos"] = cata::detail::lua_coords::to_lua(target_pos);
         sol::protected_function_result res = on_cast_func(params);
         check_func_result(res);
     } catch (std::runtime_error& e) {

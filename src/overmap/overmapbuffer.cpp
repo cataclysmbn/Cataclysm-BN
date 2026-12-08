@@ -1,7 +1,6 @@
 #include "overmapbuffer.h"
 
 #include "avatar.h"
-#include "batch_turns.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "character_id.h"
@@ -14,11 +13,11 @@
 #include "game.h"
 #include "game_constants.h"
 #include "int_id.h"
-#include "line.h"
 #include "map/map.h"
 #include "map_iterator.h"
 #include "mapgen/map_extras.h"
 #include "mapgen/mapgendata.h"
+#include "math/line.h"
 #include "memory_fast.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -33,11 +32,12 @@
 #include "profile.h"
 #include "rng.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
 #include "thread_pool.h"
 #include "translations.h"
+#include "utils/batch_turns.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "world.h"
@@ -721,11 +721,12 @@ auto overmapbuffer::seen(const tripoint_abs_omt& p) -> bool {
 
 void overmapbuffer::set_seen(const tripoint_abs_omt& p, bool seen) {
     const overmap_with_local_coords om_loc = get_om_global(p);
-    if (is_ot_match("empty_rock", ter(p), ot_match_type::type)
-        && !(om_loc.om->seen(om_loc.local))) {
+    auto& seen_flag = om_loc.om->seen(om_loc.local);
+    // Check the seen flag first: most tiles are already seen, and the terrain match is slow.
+    if (!seen_flag && is_ot_match("empty_rock", ter(p), ot_match_type::type)) {
         om_loc.om->spawn_ores(p);
     }
-    om_loc.om->seen(om_loc.local) = seen;
+    seen_flag = seen;
 }
 
 auto overmapbuffer::ter(const tripoint_abs_omt& p) -> const oter_id& {

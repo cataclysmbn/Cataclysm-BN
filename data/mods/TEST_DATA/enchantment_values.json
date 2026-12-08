@@ -1,0 +1,16 @@
+[
+  {
+    "id": "TEST_ARMOR",
+    "type": "enchantment_value",
+    "suffixes": [ [ { "suffix": "ELECTRIC", "desc_insert": [ "Electric" ] } ] ],
+    "desc": "Affects Incoming %s Damage",
+    "desc_insert": [ "" ],
+    "increase_good": false
+  },
+  {
+    "id": "TEST_ARMOR_ELECTRIC",
+    "copy-from": "TEST_ARMOR_ELECTRIC",
+    "type": "enchantment_value",
+    "alias": [ "TEST_ARMOR_ELEC" ]
+  }
+]

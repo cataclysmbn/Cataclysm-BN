@@ -8,7 +8,7 @@
     "winter_temp": -14,
     "base_humidity": 70,
     "base_pressure": 1015,
-    "base_wind": 3.4,
+    "base_wind": "5 km/h",
     "base_wind_distrib_peaks": 80,
     "base_wind_season_variation": 50,
     "weather_types": [

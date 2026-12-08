@@ -1,4 +1,4 @@
-#include "monster_hallucination.h"
+#include "game/monster_hallucination.h"
 
 #include "monster.h"
 

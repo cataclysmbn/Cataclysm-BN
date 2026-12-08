@@ -4,8 +4,8 @@
 #include "character.h"
 #include "item.h"
 #include "json.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 
 class enchantment_condition_function {
@@ -63,13 +63,7 @@ class enchantment_condition {
 public:
     enchantment_condition() = default;
 
-    static void load_enchantment_conditions(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
-
-    void check() const;
 
     static auto get_all() -> std::vector<enchantment_condition>;
 

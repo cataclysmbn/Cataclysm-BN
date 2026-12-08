@@ -1,6 +1,6 @@
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
+#include "game/bodypart.h"
 #include "item.h"
 #include "morale.h"
 #include "morale_types.h"

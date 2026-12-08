@@ -1,11 +1,11 @@
 #include "catalua_serde.h"
 
 #include "catalua_bindings_coords_common.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "debug.h"
 #include "json.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <optional>

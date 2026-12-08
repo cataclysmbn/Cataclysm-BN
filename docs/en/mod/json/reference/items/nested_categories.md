@@ -1,6 +1,4 @@
----
-title: Nested Recipe Categories
----
+# Nested Recipe Categories
 
 ### Nested Recipe Categories
 
@@ -24,6 +22,7 @@ extra grouping layer without adding new craft tabs.
 | subcategory          | Crafting subcategory where the entry appears.                                                  |
 | description          | Optional description shown in the crafting UI.                                                 |
 | nested_category_data | Array of recipe IDs or nested category IDs to display under this entry.                        |
+| autolearn            | Optional. Defaults to `true`. See the notes below.                                             |
 
 ### Behavior Notes
 
@@ -32,6 +31,9 @@ extra grouping layer without adding new craft tabs.
   result item ID with any `id_suffix` applied.
 - Nested categories should not define `result`, components, tools, or time. They
   are UI-only entries and cannot be crafted.
+- Characters learn nested categories automatically, so existing saves see new ones.
+  To stop this, set `"autolearn": false` or `"never_learn": true`, or add the `SECRET` flag.
+  An entry with `copy-from` has the same `autolearn` value as its parent.
 - Avoid circular references between nested categories. Cycles are ignored in
   the UI and can hide entries.
 

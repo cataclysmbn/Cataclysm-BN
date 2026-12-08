@@ -1,5 +1,5 @@
 #include "crash.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 
 #if defined(BACKTRACE)
 
@@ -23,7 +23,7 @@
 
 #include "debug.h"
 #include "get_version.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 // signal handlers are expected to have C linkage, and only use the
 // common subset of C & C++

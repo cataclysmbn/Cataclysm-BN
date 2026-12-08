@@ -1,11 +1,11 @@
 #include "calendar.h"
-#include "cata_variant.h"
 #include "catch/catch.hpp"
 #include "character_id.h"
-#include "event.h"
-#include "event_bus.h"
-#include "string_id.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "type_id.h"
+#include "utils/cata_variant.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <string>

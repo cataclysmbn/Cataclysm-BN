@@ -4,19 +4,19 @@
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
 #include "creature.h"
 #include "creature_throw.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
@@ -29,7 +29,7 @@
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map/utils/map_functions.h"
@@ -45,15 +45,15 @@
 #include "output.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -718,9 +718,11 @@ auto technique_requirement_summary( const ma_technique &technique ) -> std::stri
     return summary;
 }
 
-auto technique_unavailable_reason( Character &self, Creature &target,
-                                   const Character::technique_query_options &options,
-                                   const ma_technique &tec ) -> std::string
+} // namespace
+
+auto melee::technique_unavailable_reason( Character &self, Creature &target,
+        const Character::technique_query_options &options,
+        const ma_technique &tec ) -> std::string
 {
     const bool downed = target.has_effect( effect_downed );
     const bool stunned = target.has_effect( effect_stunned );
@@ -784,14 +786,6 @@ auto technique_unavailable_reason( Character &self, Creature &target,
         return _( "human target only" );
     }
 
-    if( self.is_armed() && !tec.reqs.melee_allowed && tec.reqs.unarmed_allowed ) {
-        return _( "unarmed only" );
-    }
-
-    if( !self.is_armed() && !tec.reqs.unarmed_allowed && tec.reqs.melee_allowed ) {
-        return _( "requires a weapon" );
-    }
-
     if( !tec.aoe.empty() && !aoe_technique_is_valid( self, target, tec ) ) {
         return technique_aoe_reason( self, target, tec );
     }
@@ -810,6 +804,9 @@ auto technique_unavailable_reason( Character &self, Creature &target,
 
     return {};
 }
+
+namespace
+{
 
 auto show_technique_reference_popup( const std::string &text ) -> void
 {
@@ -926,7 +923,7 @@ auto choose_melee_technique( Character &self, Creature &target, const item &weap
                                   ? technique_menu_entry::source_group_t::weapon
                                   : technique_menu_entry::source_group_t::martial_art;
         const auto reason = technique.dummy ? _( "automatic defensive technique" ) :
-                            technique_unavailable_reason( self, target, options, technique );
+                            melee::technique_unavailable_reason( self, target, options, technique );
         const auto iter = entry_index_by_name.find( technique.name );
         if( iter == entry_index_by_name.end() ) {
             entry_index_by_name.emplace( technique.name, menu_entries.size() );
@@ -3124,10 +3121,10 @@ void Character::perform_special_attacks( Creature &t, dealt_damage_instance &dea
                 practiced = true;
                 as_player()->practice( skill_unarmed, rng( 0, 10 ) );
             }
-        }
-        int dam = dealt_dam.total_damage();
-        if( dam > 0 ) {
-            player_hit_message( this, att.text, t, dam );
+            int dam = dealt_dam.total_damage();
+            if( dam > 0 ) {
+                player_hit_message( this, att.text, t, dam );
+            }
         }
     }
 }

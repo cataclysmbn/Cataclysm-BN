@@ -1,11 +1,11 @@
 #pragma once
 
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "enum_bitset.h"
 #include "enums.h"
 #include "map/legacy_pathfinding.h"
@@ -24,6 +24,7 @@
 #include <vector>
 
 class lua_monster_callback_actor;
+class Character;
 class Creature;
 class monster;
 struct dealt_projectile_attack;
@@ -250,6 +251,13 @@ struct pet_food_data {
     std::set<TraitSet> tamer_traits;
     std::string pet;
     std::string feed;
+    /// Skill used when taming this monster; defaults to "survival".
+    skill_id tame_skill = skill_id( "survival" );
+    /// Minimum level of tame_skill required to tame this monster; 0 means no skill requirement.
+    int tame_min_skill = 0;
+
+    /// True when the character meets the taming skill requirement (always true when tame_min_skill is 0).
+    auto tame_skill_requirement_met( const Character &ch ) const -> bool;
 
     bool was_loaded = false;
     void load( const JsonObject &jo );
@@ -357,6 +365,8 @@ struct mtype {
 
         // Pet food category this monster is in
         pet_food_data petfood;
+        /// Materials of comestibles this monster will seek out and eat from the ground.
+        std::set<material_id> diet;
 
         struct pet_training_level_flags {
             int level = 0;
@@ -371,6 +381,8 @@ struct mtype {
             float dodge = 1.15f;
             int max_level = 3;
             int min_skill = 3;
+            /// Skill used when training this monster as a pet; defaults to "survival".
+            skill_id skill = skill_id( "survival" );
             std::vector<pet_training_level_flags> level_flags;
         };
         // Per-level stat multipliers when this monster is trained as a pet.
@@ -529,6 +541,7 @@ struct mtype {
 
         // Historically located in monstergenerator.cpp
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
         LUA_TYPE_OPS( mtype, id );
 };
 

@@ -111,6 +111,17 @@
   },
   {
     "type": "OPTION",
+    "name": "ACTIVITY_SKIP_NPC_AI_CADENCE",
+    "stype": "bool",
+    "scope": "global",
+    "page": "performance",
+    "group": "rem_act_perf",
+    "menu_text": "Calm NPC Danger Checks Every 5 Turns",
+    "tooltip": "During activity skip, NPCs without danger, target or sound alert reassess danger every 5 turns instead of every turn.",
+    "default": true
+  },
+  {
+    "type": "OPTION",
     "name": "ACTIVITY_SKIP_STAT_UPDATE_TICKS",
     "stype": "int",
     "scope": "global",
@@ -122,6 +133,19 @@
     "default_android": 300,
     "min": 1,
     "max": 300
+  },
+  {
+    "type": "OPTION",
+    "name": "ACTIVITY_REDRAW_INTERVAL_MS",
+    "stype": "int",
+    "scope": "global",
+    "page": "performance",
+    "group": "rem_act_perf",
+    "menu_text": "Activity Redraw Interval",
+    "tooltip": "Minimum real time in milliseconds between the map redraws of a long wait or activity.  0 redraws every 5 game minutes.",
+    "default": 250,
+    "min": 0,
+    "max": 5000
   },
   {
     "type": "OPTION_GROUP",
@@ -254,8 +278,8 @@
     "menu_text": "Activity Skip Monster Gate",
     "tooltip": "Highest real monster LOD tier allowed to run activity-skip AI.  Allowed monsters act one LOD tier less detailed than normal.  0 lets only Tier-0 monsters act as Tier-1.  1 lets Tier-0 and Tier-1 monsters act as Tier-1 and Tier-2,  which is the default.  2 also lets Tier-2 monsters run macro AI.",
     "min": 0,
-    "max": 1,
-    "default": 0,
+    "max": 2,
+    "default": 1,
     "deps": [ { "option": "MONSTER_LOD_ENABLED" } ]
   },
   {

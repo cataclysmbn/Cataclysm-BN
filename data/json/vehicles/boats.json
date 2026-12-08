@@ -1771,7 +1771,7 @@
     "parts": [
       {
         "x": -2,
-        "y": 0,
+        "y": 1,
         "parts": [
           "frame_horizontal",
           "aluminium_boat_hull",
@@ -1783,60 +1783,56 @@
           "aisle_horizontal"
         ]
       },
-      { "x": -1, "y": 0, "parts": [ "aluminium_boat_hull", "frame_cross", "roof_cloth", "aisle_horizontal" ] },
-      { "x": 0, "y": 0, "parts": [ "aluminium_boat_hull", "roof_cloth", "frame_vertical", "aisle_horizontal" ] },
+      { "x": -1, "y": 1, "parts": [ "aluminium_boat_hull", "frame_cross", "roof_cloth", "aisle_horizontal" ] },
+      { "x": 0, "y": 1, "parts": [ "aluminium_boat_hull", "roof_cloth", "frame_vertical", "aisle_horizontal" ] },
       {
         "x": 1,
-        "y": 0,
+        "y": 1,
         "parts": [ "aluminium_boat_hull", "frame_cross", "dashboard", "sonar_array", "controls", "seat", "seatbelt", "roof_cloth" ]
       },
-      { "x": -2, "y": 1, "parts": [ "frame_se", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
-      { "x": -1, "y": 1, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
-      { "x": 0, "y": 1, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_right" ] },
-      { "x": 1, "y": 1, "parts": [ "aluminium_boat_hull", "frame_vertical", "halfboard_vertical_right" ] },
-      { "x": -2, "y": -1, "parts": [ "frame_sw", "aluminium_boat_hull", "trunk_floor", "roof_cloth" ] },
-      { "x": 2, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "halfboard_horizontal" ] },
+      { "x": -2, "y": 2, "parts": [ "frame_se", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
+      { "x": -1, "y": 2, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
+      { "x": 0, "y": 2, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_right" ] },
+      { "x": 1, "y": 2, "parts": [ "aluminium_boat_hull", "frame_vertical", "halfboard_vertical_right" ] },
+      { "x": -2, "y": 0, "parts": [ "frame_sw", "aluminium_boat_hull", "trunk_floor", "roof_cloth" ] },
       { "x": 2, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "halfboard_horizontal" ] },
-      {
-        "x": 1,
-        "y": -1,
-        "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "trunk", "mountable_heater" ]
-      },
+      { "x": 2, "y": 1, "parts": [ "frame_cross", "aluminium_boat_hull", "halfboard_horizontal" ] },
+      { "x": 1, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "trunk", "mountable_heater" ] },
       {
         "x": 0,
-        "y": -1,
+        "y": 0,
         "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "folding_seat", "aisle_horizontal" ]
       },
-      { "x": -1, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "trunk_floor" ] },
-      { "x": -2, "y": -2, "parts": [ "frame_sw", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
-      { "x": 1, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
-      { "x": 0, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
-      { "x": -1, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
+      { "x": -1, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "trunk_floor" ] },
+      { "x": -2, "y": -1, "parts": [ "frame_sw", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
+      { "x": 1, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
+      { "x": 0, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
+      { "x": -1, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
       {
         "x": -3,
-        "y": 1,
+        "y": 2,
         "parts": [ "frame_vertical", "aluminium_boat_hull", { "part": "tank", "fuel": "gasoline" }, "xlhalfboard_vertical" ]
       },
-      { "x": -3, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
-      { "x": -4, "y": 1, "parts": [ "frame_se", "aluminium_boat_hull" ] },
+      { "x": -3, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
+      { "x": -4, "y": 2, "parts": [ "frame_se", "aluminium_boat_hull" ] },
+      { "x": -4, "y": 1, "parts": [ "frame_horizontal", "aluminium_boat_hull" ] },
       { "x": -4, "y": 0, "parts": [ "frame_horizontal", "aluminium_boat_hull" ] },
-      { "x": -4, "y": -1, "parts": [ "frame_horizontal", "aluminium_boat_hull" ] },
-      { "x": -3, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "trunk_floor" ] },
-      { "x": -3, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "folding_seat", "aisle_horizontal" ] },
-      { "x": -4, "y": -2, "parts": [ "frame_sw", "aluminium_boat_hull" ] },
-      { "x": 2, "y": 1, "parts": [ "frame_ne", "aluminium_boat_hull", "halfboard_ne" ] },
-      { "x": 2, "y": -2, "parts": [ "frame_nw", "aluminium_boat_hull", "halfboard_nw" ] },
-      { "x": 3, "y": -1, "parts": [ "frame_horizontal", "halfboard_nw" ] },
-      { "x": 3, "y": 0, "parts": [ "frame_horizontal", "halfboard_ne" ] }
+      { "x": -3, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "trunk_floor" ] },
+      { "x": -3, "y": 1, "parts": [ "frame_cross", "aluminium_boat_hull", "folding_seat", "aisle_horizontal" ] },
+      { "x": -4, "y": -1, "parts": [ "frame_sw", "aluminium_boat_hull" ] },
+      { "x": 2, "y": 2, "parts": [ "frame_ne", "aluminium_boat_hull", "halfboard_ne" ] },
+      { "x": 2, "y": -1, "parts": [ "frame_nw", "aluminium_boat_hull", "halfboard_nw" ] },
+      { "x": 3, "y": 0, "parts": [ "frame_horizontal", "halfboard_nw" ] },
+      { "x": 3, "y": 1, "parts": [ "frame_horizontal", "halfboard_ne" ] }
     ],
     "items": [
-      { "x": 1, "y": -1, "chance": 50, "items": [ "flotation_vest", "waterwaymap" ], "item_groups": [ "SUS_scuba_gear" ] },
-      { "x": 1, "y": -1, "chance": 33, "items": [ "scuba_tank", "scuba_tank" ] },
-      { "x": 1, "y": -1, "chance": 33, "items": [ "small_scuba_tank", "small_scuba_tank", "small_scuba_tank" ] },
-      { "x": 1, "y": -1, "chance": 33, "items": [ "rebreather", "rebreather_filter", "rebreather_filter" ] },
-      { "x": -1, "y": -1, "chance": 75, "item_groups": [ "SUS_scuba_gear" ] },
-      { "x": -2, "y": -1, "chance": 75, "item_groups": [ "SUS_scuba_gear" ] },
-      { "x": -3, "y": -1, "chance": 75, "item_groups": [ "SUS_scuba_gear" ] }
+      { "x": 1, "y": 0, "chance": 50, "items": [ "flotation_vest", "waterwaymap" ], "item_groups": [ "SUS_scuba_gear" ] },
+      { "x": 1, "y": 0, "chance": 33, "items": [ "scuba_tank", "scuba_tank" ] },
+      { "x": 1, "y": 0, "chance": 33, "items": [ "small_scuba_tank", "small_scuba_tank", "small_scuba_tank" ] },
+      { "x": 1, "y": 0, "chance": 33, "items": [ "rebreather", "rebreather_filter", "rebreather_filter" ] },
+      { "x": -1, "y": 0, "chance": 75, "item_groups": [ "SUS_scuba_gear" ] },
+      { "x": -2, "y": 0, "chance": 75, "item_groups": [ "SUS_scuba_gear" ] },
+      { "x": -3, "y": 0, "chance": 75, "item_groups": [ "SUS_scuba_gear" ] }
     ]
   },
   {
@@ -1849,7 +1845,7 @@
     "parts": [
       {
         "x": -2,
-        "y": 0,
+        "y": 1,
         "parts": [
           "frame_horizontal",
           "aluminium_boat_hull",
@@ -1861,59 +1857,59 @@
           "aisle_horizontal"
         ]
       },
-      { "x": -1, "y": 0, "parts": [ "aluminium_boat_hull", "frame_cross", "roof_cloth", "aisle_horizontal" ] },
-      { "x": 0, "y": 0, "parts": [ "aluminium_boat_hull", "roof_cloth", "frame_vertical", "aisle_horizontal" ] },
+      { "x": -1, "y": 1, "parts": [ "aluminium_boat_hull", "frame_cross", "roof_cloth", "aisle_horizontal" ] },
+      { "x": 0, "y": 1, "parts": [ "aluminium_boat_hull", "roof_cloth", "frame_vertical", "aisle_horizontal" ] },
       {
         "x": 1,
-        "y": 0,
+        "y": 1,
         "parts": [ "aluminium_boat_hull", "frame_cross", "dashboard", "sonar_array", "controls", "seat", "seatbelt", "roof_cloth" ]
       },
-      { "x": -2, "y": 1, "parts": [ "frame_se", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
-      { "x": -1, "y": 1, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
-      { "x": 0, "y": 1, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_right" ] },
-      { "x": 1, "y": 1, "parts": [ "aluminium_boat_hull", "frame_vertical", "halfboard_vertical_right" ] },
-      { "x": -2, "y": -1, "parts": [ "frame_sw", "aluminium_boat_hull", "trunk_floor", "roof_cloth" ] },
-      { "x": 2, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "halfboard_horizontal" ] },
+      { "x": -2, "y": 2, "parts": [ "frame_se", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
+      { "x": -1, "y": 2, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
+      { "x": 0, "y": 2, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_right" ] },
+      { "x": 1, "y": 2, "parts": [ "aluminium_boat_hull", "frame_vertical", "halfboard_vertical_right" ] },
+      { "x": -2, "y": 0, "parts": [ "frame_sw", "aluminium_boat_hull", "trunk_floor", "roof_cloth" ] },
       { "x": 2, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "halfboard_horizontal" ] },
-      { "x": 1, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "minifridge" ] },
+      { "x": 2, "y": 1, "parts": [ "frame_cross", "aluminium_boat_hull", "halfboard_horizontal" ] },
+      { "x": 1, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "minifridge" ] },
       {
         "x": 0,
-        "y": -1,
+        "y": 0,
         "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "folding_seat", "aisle_horizontal" ]
       },
-      { "x": -1, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "trunk_floor" ] },
-      { "x": -2, "y": -2, "parts": [ "frame_sw", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
-      { "x": 1, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
-      { "x": 0, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
-      { "x": -1, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
+      { "x": -1, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "roof_cloth", "trunk_floor" ] },
+      { "x": -2, "y": -1, "parts": [ "frame_sw", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
+      { "x": 1, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
+      { "x": 0, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull", "halfboard_vertical_left" ] },
+      { "x": -1, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull" ] },
       {
         "x": -3,
-        "y": 1,
+        "y": 2,
         "parts": [ "frame_vertical", "aluminium_boat_hull", { "part": "tank", "fuel": "gasoline" }, "xlhalfboard_vertical" ]
       },
-      { "x": -3, "y": -2, "parts": [ "frame_vertical", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
-      { "x": -4, "y": 1, "parts": [ "frame_se", "aluminium_boat_hull" ] },
+      { "x": -3, "y": -1, "parts": [ "frame_vertical", "aluminium_boat_hull", "xlhalfboard_vertical" ] },
+      { "x": -4, "y": 2, "parts": [ "frame_se", "aluminium_boat_hull" ] },
+      { "x": -4, "y": 1, "parts": [ "frame_horizontal", "aluminium_boat_hull" ] },
       { "x": -4, "y": 0, "parts": [ "frame_horizontal", "aluminium_boat_hull" ] },
-      { "x": -4, "y": -1, "parts": [ "frame_horizontal", "aluminium_boat_hull" ] },
-      { "x": -3, "y": -1, "parts": [ "frame_cross", "aluminium_boat_hull", "trunk_floor" ] },
-      { "x": -3, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "folding_seat", "aisle_horizontal" ] },
-      { "x": -4, "y": -2, "parts": [ "frame_sw", "aluminium_boat_hull" ] },
-      { "x": 2, "y": 1, "parts": [ "frame_ne", "aluminium_boat_hull", "halfboard_ne" ] },
-      { "x": 2, "y": -2, "parts": [ "frame_nw", "aluminium_boat_hull", "halfboard_nw" ] },
-      { "x": 3, "y": -1, "parts": [ "frame_horizontal", "halfboard_nw" ] },
-      { "x": 3, "y": 0, "parts": [ "frame_horizontal", "halfboard_ne" ] }
+      { "x": -3, "y": 0, "parts": [ "frame_cross", "aluminium_boat_hull", "trunk_floor" ] },
+      { "x": -3, "y": 1, "parts": [ "frame_cross", "aluminium_boat_hull", "folding_seat", "aisle_horizontal" ] },
+      { "x": -4, "y": -1, "parts": [ "frame_sw", "aluminium_boat_hull" ] },
+      { "x": 2, "y": 2, "parts": [ "frame_ne", "aluminium_boat_hull", "halfboard_ne" ] },
+      { "x": 2, "y": -1, "parts": [ "frame_nw", "aluminium_boat_hull", "halfboard_nw" ] },
+      { "x": 3, "y": 0, "parts": [ "frame_horizontal", "halfboard_nw" ] },
+      { "x": 3, "y": 1, "parts": [ "frame_horizontal", "halfboard_ne" ] }
     ],
     "items": [
-      { "x": 1, "y": -1, "chance": 100, "item_groups": [ "fishing_boat_fridge" ] },
-      { "x": -1, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -2, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -3, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -1, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -2, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -3, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -1, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -2, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] },
-      { "x": -3, "y": -1, "chance": 100, "item_groups": [ "fishing_items" ] }
+      { "x": 1, "y": 0, "chance": 100, "item_groups": [ "fishing_boat_fridge" ] },
+      { "x": -1, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -2, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -3, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -1, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -2, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -3, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -1, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -2, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] },
+      { "x": -3, "y": 0, "chance": 100, "item_groups": [ "fishing_items" ] }
     ]
   },
   {
@@ -1996,5 +1992,23 @@
       "'": [ "frame_carbon_horizontal", "windshield", "v_curtain" ],
       "S": [ "frame_carbon_vertical", "seat", "sail_large" ]
     }
+  },
+  {
+    "id": "buoy_navigation",
+    "type": "vehicle",
+    "name": "Navigation Buoy",
+    "blueprint": [
+      "OOO",
+      "X^X",
+      "OOO"
+    ],
+    "color_palette": "visibility_standard",
+    "blueprint_origin": { "x": 1, "y": 1 },
+    "palette": {
+      "O": [ "xlframe_horizontal", "plastic_boat_hull" ],
+      "X": [ "xlframe_horizontal", "plastic_boat_hull", "foldable_solar_panel" ],
+      "^": [ "xlframe_cross", "plastic_boat_hull", "small_storage_battery", "controls_electronic", "light_red" ]
+    },
+    "flags": [ "VEHICLE_ALWAYS_ENABLED_LIGHTS" ]
   }
 ]
