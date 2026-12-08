@@ -365,6 +365,7 @@ Used for all skill levels
 - `UNARMED`
 
 #### Damage Types
+
 - `BASH`
 - `CUT`
 - `DARK`
