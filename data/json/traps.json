@@ -531,7 +531,7 @@
     "name": "ledge",
     "color": "i_cyan",
     "symbol": " ",
-    "visibility": 0,
+    "visibility": -1,
     "avoidance": 99999,
     "difficulty": 99,
     "action": "ledge",

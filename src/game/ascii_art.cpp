@@ -13,16 +13,10 @@
 static const int ascii_art_width = 42;
 
 namespace {
-generic_factory<ascii_art> ascii_art_factory("ascii_art");
+generic_factory<ascii_art> ascii_art_factory("Ascii Art", "ascii_art");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(ascii_art, ascii_art_factory);
-
-void ascii_art::reset() { ascii_art_factory.reset(); }
-
-void ascii_art::load_ascii_art(const JsonObject& jo, const std::string& src) {
-    ascii_art_factory.load(jo, src);
-}
 
 void ascii_art::load(const JsonObject& jo, const std::string&) {
     assign(jo, "id", id);

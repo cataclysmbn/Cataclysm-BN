@@ -26,8 +26,37 @@
 namespace
 {
 
-generic_factory<hunting_habitat> habitat_factory( "hunting_habitat" );
-generic_factory<hunting_bait> bait_factory( "hunting_bait" );
+auto habitat_by_land_use = std::map<overmap_land_use_code_id, hunting_habitat_id> {};
+auto bait_by_item = std::map<itype_id, hunting_bait_id> {};
+
+class habitat_factory_type : public generic_factory<hunting_habitat>
+{
+        using generic_factory<hunting_habitat>::generic_factory;
+        auto finalize() -> void override {
+            generic_factory<hunting_habitat>::finalize();
+            hunting_habitat::build_lookup();
+        }
+        auto reset() -> void override {
+            generic_factory<hunting_habitat>::reset();
+            habitat_by_land_use.clear();
+        }
+};
+
+class bait_factory_type : public generic_factory<hunting_bait>
+{
+        using generic_factory<hunting_bait>::generic_factory;
+        auto finalize() -> void override {
+            generic_factory<hunting_bait>::finalize();
+            hunting_bait::build_lookup();
+        }
+        auto reset() -> void override {
+            generic_factory<hunting_bait>::reset();
+            bait_by_item.clear();
+        }
+};
+
+auto habitat_factory = habitat_factory_type( "hunting_habitat", "hunting_habitat" );
+auto bait_factory = bait_factory_type( "hunting_bait", "hunting_bait" );
 
 } // namespace
 
@@ -37,9 +66,6 @@ IMPLEMENT_STRING_AND_INT_IDS( hunting_bait, bait_factory )
 
 namespace
 {
-
-auto habitat_by_land_use = std::map<overmap_land_use_code_id, hunting_habitat_id> {};
-auto bait_by_item = std::map<itype_id, hunting_bait_id> {};
 
 const auto var_bait_pos = std::string( "hunting_bait_pos" );
 const auto var_bait_checked = std::string( "hunting_bait_checked" );
@@ -319,12 +345,7 @@ auto hunting_habitat::check() const -> void
     }
 }
 
-auto hunting_habitat::load_hunting_habitat( const JsonObject &jo, const std::string &src ) -> void
-{
-    habitat_factory.load( jo, src );
-}
-
-auto hunting_habitat::finalize() -> void
+auto hunting_habitat::build_lookup() -> void
 {
     habitat_by_land_use.clear();
     for( const auto &habitat : habitat_factory.get_all() ) {
@@ -336,17 +357,6 @@ auto hunting_habitat::finalize() -> void
             }
         }
     }
-}
-
-auto hunting_habitat::check_consistency() -> void
-{
-    habitat_factory.check();
-}
-
-auto hunting_habitat::reset() -> void
-{
-    habitat_factory.reset();
-    habitat_by_land_use.clear();
 }
 
 auto hunting_habitat::get_all() -> const std::vector<hunting_habitat> &
@@ -404,12 +414,7 @@ auto hunting_bait::lures( const mtype &prey ) const -> bool
     } );
 }
 
-auto hunting_bait::load_hunting_bait( const JsonObject &jo, const std::string &src ) -> void
-{
-    bait_factory.load( jo, src );
-}
-
-auto hunting_bait::finalize() -> void
+auto hunting_bait::build_lookup() -> void
 {
     bait_by_item.clear();
     for( const auto &bait : bait_factory.get_all() ) {
@@ -421,17 +426,6 @@ auto hunting_bait::finalize() -> void
             }
         }
     }
-}
-
-auto hunting_bait::check_consistency() -> void
-{
-    bait_factory.check();
-}
-
-auto hunting_bait::reset() -> void
-{
-    bait_factory.reset();
-    bait_by_item.clear();
 }
 
 auto hunting_bait::get_all() -> const std::vector<hunting_bait> &

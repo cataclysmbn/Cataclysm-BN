@@ -345,9 +345,9 @@ struct mutation_branch {
             const std::map<std::string, std::unique_ptr<lua_mutation_callback_actor>> &actors );
         // For init.cpp: load mutation data from json
         void load( const JsonObject &jo, const std::string &src );
-        static void load_trait( const JsonObject &jo, const std::string &src );
         // For init.cpp: check internal consistency (valid ids etc.) of all mutations
         static void check_consistency();
+        void check() const;
 
         /**
          * Load a trait blacklist specified by the given JSON object.
@@ -360,8 +360,8 @@ struct mutation_branch {
         static bool trait_is_blacklisted( const trait_id &tid );
 
         /** called after all JSON has been read and performs any necessary cleanup tasks */
-        static void finalize();
-        static void finalize_trait_blacklist();
+        void finalize();
+        static void finalize_all();
 
         /**
          * @name Trait groups
@@ -567,9 +567,9 @@ struct mutagen_attempt {
     int charges_used;
 };
 
-mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool strong,
+mutagen_attempt mutagen_common_checks( Character &you, const item &it, bool strong,
                                        mutagen_technique technique );
 
-void test_crossing_threshold( Character &guy, const mutation_category_trait &m_category,
+void test_crossing_threshold( Character &you, const mutation_category_trait &m_category,
                               const unsigned short tier );
 

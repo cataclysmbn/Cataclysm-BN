@@ -762,7 +762,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": "lake_dock_small",
+    "id": [ "lake_dock_small", "bandit_dock_2" ],
     "copy-from": "generic_recreation_water",
     "name": "dock",
     "sym": "d",
@@ -772,7 +772,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": "lake_shore_dock_small",
+    "id": [ "lake_shore_dock_small", "bandit_dock_1", "houseboat_dock" ],
     "copy-from": "generic_recreation_water",
     "name": "dock",
     "sym": "d",

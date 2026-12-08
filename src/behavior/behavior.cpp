@@ -60,15 +60,11 @@ struct node_data {
 };
 
 namespace {
-generic_factory<behavior::node_t> behavior_factory("behavior");
+generic_factory<behavior::node_t> behavior_factory("behavior", "behavior");
 std::list<node_data> temp_node_data;
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(behavior::node_t, behavior_factory);
-
-void behavior::load_behavior(const JsonObject& jo, const std::string& src) {
-    behavior_factory.load(jo, src);
-}
 
 node_t::node_t() { predicate = &return_running; }
 
@@ -118,10 +114,7 @@ void node_t::check() const {
     }
 }
 
-void behavior::reset() {
-    temp_node_data.clear();
-    behavior_factory.reset();
-}
+void behavior::reset() { temp_node_data.clear(); }
 
 void behavior::finalize() {
     for (const node_data& new_node : temp_node_data) {
@@ -130,8 +123,4 @@ void behavior::finalize() {
         }
     }
     temp_node_data.clear();
-}
-
-void behavior::check_consistency() {
-    for (const node_t& checked_node : behavior_factory.get_all()) { checked_node.check(); }
 }

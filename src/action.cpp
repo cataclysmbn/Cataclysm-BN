@@ -1324,21 +1324,22 @@ std::optional<tripoint_bub_ms> choose_adjacent( const std::string &message,
     return *dir + g->u.bub_pos();
 }
 
-std::optional<tripoint_bub_ms> choose_adjacent_highlight( const std::string &message,
-        const std::string &failure_message, const action_id action, bool allow_vertical )
+namespace
 {
-    const std::function<bool( const tripoint_bub_ms & )> f = [&action]( const tripoint_bub_ms & p ) {
-        return can_interact_at( action, p );
-    };
-    return choose_adjacent_highlight( message, failure_message, f, allow_vertical );
-}
 
-std::optional<tripoint_bub_ms> choose_adjacent_highlight(
-    const std::string &message,
-    const std::string &failure_message,
-    const std::function < auto( const tripoint_bub_ms & ) -> bool > &allowed,
-    const bool allow_vertical )
+struct adjacent_highlight_query {
+    const std::string &message;
+    const std::string &failure_message;
+    const std::function < auto( const tripoint_bub_ms & ) -> bool > &allowed;
+    bool allow_vertical = false;
+    /// Return any picked tile, not only a highlighted one. The caller checks the tile itself.
+    bool allow_any_tile = false;
+};
+
+auto choose_adjacent_highlighted( const adjacent_highlight_query &query ) ->
+std::optional<tripoint_bub_ms>
 {
+    const auto &[message, failure_message, allowed, allow_vertical, allow_any_tile] = query;
     std::vector<tripoint_bub_ms> valid;
     map &here = get_map();
     if( allowed ) {
@@ -1368,11 +1369,36 @@ std::optional<tripoint_bub_ms> choose_adjacent_highlight(
     }
 
     const auto selection = choose_adjacent( message, allow_vertical );
-    if( selection.has_value() && std::ranges::contains( valid, selection.value() ) ) {
+    if( selection.has_value() && ( allow_any_tile ||
+                                   std::ranges::contains( valid, selection.value() ) ) ) {
         return selection;
     }
 
     return std::nullopt;
+}
+
+} // namespace
+
+auto choose_adjacent_highlight( const std::string &message, const std::string &failure_message,
+                                const action_id action, bool allow_vertical ) -> std::optional<tripoint_bub_ms>
+{
+    const auto can_interact = [&action]( const tripoint_bub_ms & p ) {
+        return can_interact_at( action, p );
+    };
+    return choose_adjacent_highlighted( {
+        .message = message, .failure_message = failure_message, .allowed = can_interact,
+        .allow_vertical = allow_vertical, .allow_any_tile = true,
+    } );
+}
+
+auto choose_adjacent_highlight( const std::string &message, const std::string &failure_message,
+                                const std::function < auto( const tripoint_bub_ms & ) -> bool > &allowed,
+                                const bool allow_vertical ) -> std::optional<tripoint_bub_ms>
+{
+    return choose_adjacent_highlighted( {
+        .message = message, .failure_message = failure_message, .allowed = allowed,
+        .allow_vertical = allow_vertical,
+    } );
 }
 
 std::optional<tripoint_bub_ms> choose_adjacent_uilist(

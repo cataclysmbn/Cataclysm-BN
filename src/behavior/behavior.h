@@ -76,13 +76,6 @@ private:
     std::string _goal;
 };
 
-// Deserialization support.
-void load_behavior(const JsonObject& jo, const std::string& src);
-
 void reset();
-
 void finalize();
-
-void check_consistency();
-
 } // namespace behavior

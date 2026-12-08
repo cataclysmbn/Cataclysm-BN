@@ -37,10 +37,7 @@ class hunting_habitat
         auto load( const JsonObject &jo, const std::string &src ) -> void;
         auto check() const -> void;
 
-        static auto load_hunting_habitat( const JsonObject &jo, const std::string &src ) -> void;
-        static auto finalize() -> void;
-        static auto check_consistency() -> void;
-        static auto reset() -> void;
+        static auto build_lookup() -> void;
         static auto get_all() -> const std::vector<hunting_habitat> &; // *NOPAD*
         /// Habitat that claims @p code.
         static auto for_land_use( const overmap_land_use_code_id &code ) ->
@@ -66,10 +63,7 @@ class hunting_bait
         auto check() const -> void;
         auto lures( const mtype &prey ) const -> bool;
 
-        static auto load_hunting_bait( const JsonObject &jo, const std::string &src ) -> void;
-        static auto finalize() -> void;
-        static auto check_consistency() -> void;
-        static auto reset() -> void;
+        static auto build_lookup() -> void;
         static auto get_all() -> const std::vector<hunting_bait> &; // *NOPAD*
         /// Bait profile of item type @p type.
         static auto for_item( const itype_id &type ) -> std::optional<hunting_bait_id>;

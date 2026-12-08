@@ -1423,14 +1423,25 @@ auto process_fields_in_submap(
                             time_added += tick_duration * (5 - cur.get_field_intensity());
                             if (cur.get_field_intensity() > 1
                                 && one_in(200 - cur.get_field_intensity() * 50)) {
-                                sm.set_ter(local, t_dirt);
+                                // Burn the furniture first, keep the floor under it
+                                if (frn.is_basic_flammable()) {
+                                    mb.set_furn(project_combine(pos, local), f_null,
+                                                {.mode = mapbuffer_lookup_mode::resident_only});
+                                } else {
+                                    sm.set_ter(local, t_dirt);
+                                }
                             }
                         } else if ((ter.is_hard_flammable() || frn.is_hard_flammable())
                                    && one_in(3)) {
                             time_added += tick_duration * (4 - cur.get_field_intensity());
                             if (cur.get_field_intensity() > 1
                                 && one_in(200 - cur.get_field_intensity() * 50)) {
-                                sm.set_ter(local, t_dirt);
+                                if (frn.is_hard_flammable()) {
+                                    mb.set_furn(project_combine(pos, local), f_null,
+                                                {.mode = mapbuffer_lookup_mode::resident_only});
+                                } else {
+                                    sm.set_ter(local, t_dirt);
+                                }
                             }
                         } else if (ter.is_ash_flammable()) {
                             time_added += tick_duration * (5 - cur.get_field_intensity());

@@ -1601,8 +1601,8 @@ auto mapbuffer::creature_tracker() const -> const Creature_tracker& { return cre
 auto mapbuffer::find_active_npc(const tripoint_abs_ms& p) const -> shared_ptr_fast<npc> {
     const auto iter = active_npcs_by_location_.find(p);
     if (iter != active_npcs_by_location_.end()) {
-        const auto& guy = iter->second;
-        if (guy && !guy->is_dead()) { return guy; }
+        const auto& npc_ = iter->second;
+        if (npc_ && !npc_->is_dead()) { return npc_; }
     }
     return nullptr;
 }
@@ -1616,7 +1616,7 @@ auto mapbuffer::creature_at(const tripoint_abs_ms& p, const bool allow_hallucina
     if (g != nullptr && dimension_id_ == g->get_current_dimension_id() && g->u.abs_pos() == p) {
         return &g->u;
     }
-    if (const auto guy = find_active_npc(p)) { return guy.get(); }
+    if (const auto npc_ = find_active_npc(p)) { return npc_.get(); }
     return nullptr;
 }
 
@@ -1625,71 +1625,71 @@ auto mapbuffer::has_creature_at(const tripoint_abs_ms& p, const bool allow_hallu
     return creature_at(p, allow_hallucination) != nullptr;
 }
 
-auto mapbuffer::add_active_npc(const shared_ptr_fast<npc>& guy) -> bool {
-    if (!guy || guy->is_dead()) { return false; }
-    if (guy->get_dimension() != dimension_id_) {
+auto mapbuffer::add_active_npc(const shared_ptr_fast<npc>& npc_) -> bool {
+    if (!npc_ || npc_->is_dead()) { return false; }
+    if (npc_->get_dimension() != dimension_id_) {
         debugmsg("Tried to add NPC %s to dimension '%s' tracker, but NPC is in '%s'",
-                 guy->get_name(), dimension_id_.c_str(), guy->get_dimension().c_str());
+                 npc_->get_name(), dimension_id_.c_str(), npc_->get_dimension().c_str());
         return false;
     }
-    if (const auto existing = find_active_npc(guy->abs_pos())) {
-        if (existing.get() != guy.get()) {
-            debugmsg("Tried to add NPC %s to occupied active NPC tile %s", guy->get_name(),
-                     guy->abs_pos().to_string());
+    if (const auto existing = find_active_npc(npc_->abs_pos())) {
+        if (existing.get() != npc_.get()) {
+            debugmsg("Tried to add NPC %s to occupied active NPC tile %s", npc_->get_name(),
+                     npc_->abs_pos().to_string());
             return false;
         }
         return true;
     }
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == guy.get();
+        return existing.get() == npc_.get();
     });
-    if (iter == active_npcs_.end()) { active_npcs_.push_back(guy); }
-    active_npcs_by_location_[guy->abs_pos()] = guy;
+    if (iter == active_npcs_.end()) { active_npcs_.push_back(npc_); }
+    active_npcs_by_location_[npc_->abs_pos()] = npc_;
     return true;
 }
 
-auto mapbuffer::remove_active_npc_from_location_map(const npc& guy) -> void {
-    const auto pos_iter = active_npcs_by_location_.find(guy.abs_pos());
-    if (pos_iter != active_npcs_by_location_.end() && pos_iter->second.get() == &guy) {
+auto mapbuffer::remove_active_npc_from_location_map(const npc& npc_) -> void {
+    const auto pos_iter = active_npcs_by_location_.find(npc_.abs_pos());
+    if (pos_iter != active_npcs_by_location_.end() && pos_iter->second.get() == &npc_) {
         active_npcs_by_location_.erase(pos_iter);
         return;
     }
 
     const auto iter = std::ranges::find_if(
         active_npcs_by_location_, [&](const decltype(active_npcs_by_location_)::value_type& v) {
-            return v.second.get() == &guy;
+            return v.second.get() == &npc_;
         });
     if (iter != active_npcs_by_location_.end()) { active_npcs_by_location_.erase(iter); }
 }
 
-auto mapbuffer::update_active_npc_pos(const npc& guy, const tripoint_abs_ms& new_pos) -> bool {
-    if (guy.is_dead()) {
-        remove_active_npc_from_location_map(guy);
+auto mapbuffer::update_active_npc_pos(const npc& npc_, const tripoint_abs_ms& new_pos) -> bool {
+    if (npc_.is_dead()) {
+        remove_active_npc_from_location_map(npc_);
         return true;
     }
 
     if (const auto existing = find_active_npc(new_pos)) {
-        if (existing.get() != &guy) {
-            debugmsg("Tried to move NPC %s to occupied active NPC tile %s", guy.get_name(),
+        if (existing.get() != &npc_) {
+            debugmsg("Tried to move NPC %s to occupied active NPC tile %s", npc_.get_name(),
                      new_pos.to_string());
             return false;
         }
     }
 
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == &guy;
+        return existing.get() == &npc_;
     });
     if (iter == active_npcs_.end()) { return false; }
 
-    remove_active_npc_from_location_map(guy);
+    remove_active_npc_from_location_map(npc_);
     active_npcs_by_location_[new_pos] = *iter;
     return true;
 }
 
-auto mapbuffer::remove_active_npc(const npc& guy) -> void {
-    remove_active_npc_from_location_map(guy);
+auto mapbuffer::remove_active_npc(const npc& npc_) -> void {
+    remove_active_npc_from_location_map(npc_);
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == &guy;
+        return existing.get() == &npc_;
     });
     if (iter != active_npcs_.end()) { active_npcs_.erase(iter); }
 }
