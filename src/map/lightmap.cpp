@@ -1943,6 +1943,8 @@ auto map::apparent_light_helper(
     const float vis = std::
         max(map_cache.seen_cache[map_cache.idx(p.x(), p.y())],
             map_cache.camera_cache[map_cache.idx(p.x(), p.y())]);
+    // Return early when no ray reaches the tile: its scaled visibility and apparent light are 0.
+    if (vis <= LIGHT_TRANSPARENCY_SOLID) { return {.obstructed = true, .apparent_light = 0.0f}; }
     // Use the hard view cutoff so the visible area remains circular inside the loaded square.
     const bool obstructed = vis <= LIGHT_TRANSPARENCY_SOLID + g_visible_threshold;
 
