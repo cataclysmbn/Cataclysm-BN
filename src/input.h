@@ -288,12 +288,11 @@ class input_manager
          */
         std::string get_keyname( int ch, input_event_t inp_type, bool portable = false ) const;
 
-        /**
-         * curses getch() replacement.
-         *
-         * Defined in the respective platform wrapper, e.g. sdlcurse.cpp
-         */
-        input_event get_input_event();
+        /// curses getch() replacement.
+        auto get_input_event() -> input_event;
+        /// Reads the next input from the client. Does not set the previously pressed key.
+        /// Defined in the platform wrapper, e.g. sdltiles.cpp.
+        auto read_input_event() -> input_event;
         /**
          * Resize & refresh if necessary, process all pending window events, and ignore keypresses
          */

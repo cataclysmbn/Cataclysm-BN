@@ -130,7 +130,7 @@ static int WindowWidth;        //Width of the actual window, not the curses wind
 static int WindowHeight;       //Height of the actual window, not the curses window
 // input from various input sources. Each input source sets the type and
 // the actual input value (key pressed, mouse button clicked, ...)
-// This value is finally returned by input_manager::get_input_event.
+// This value is finally returned by input_manager::read_input_event.
 static input_event last_input;
 
 static constexpr int ERR = -1;
@@ -3903,10 +3903,9 @@ void input_manager::pump_events()
 
 // This is how we're actually going to handle input events, SDL getch
 // is simply a wrapper around this.
-input_event input_manager::get_input_event()
+auto input_manager::read_input_event() -> input_event
 {
-    ZoneScopedN( "sdl_input_get_input_event" );
-    previously_pressed_key = 0;
+    ZoneScopedN( "sdl_input_read_input_event" );
 
     // standards note: getch is sometimes required to call refresh
     // see, e.g., http://linux.die.net/man/3/getch
@@ -3956,7 +3955,6 @@ input_event input_manager::get_input_event()
         last_input.mouse_pos.x = static_cast<int>( mx );
         last_input.mouse_pos.y = static_cast<int>( my );
     } else if( last_input.type == input_event_t::keyboard ) {
-        previously_pressed_key = last_input.get_first_input();
 #if defined(__ANDROID__)
         android_vibrate();
 #endif
