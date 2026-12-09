@@ -2422,6 +2422,15 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
             const auto process_z_level = [&](int z) {
                 auto& zc = get_cache(z);
 
+                // Skip a level where cast_zlight lit no tile and no tile has an open vertical path
+                // to a seen tile on the origin level. Such a level stays dark.
+                const auto can_change =
+                    std::ranges::any_of(std::views::iota(0, cache_sz), [&](int idx) {
+                        return zc.seen_cache[idx] > 0.0f
+                            || (!vert_blocked[idx] && new_origin_seen[idx] > 0.0f);
+                    });
+                if (!can_change) { return; }
+
                 // Accurate path: 2D cast at the target level gates both the DDA check
                 // and the blind-spot fill; only tiles reachable at their own level are kept.
                 if (use_3d_shadowcasting) {
