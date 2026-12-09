@@ -6,6 +6,7 @@
 
 struct json_source_location {
     shared_ptr_fast<std::string> path;
+    /// A JsonIn position in the parsed file, see "Positions" in json.h.
     int offset = 0;
 };
 

@@ -5,6 +5,7 @@
 #include "game/bodypart.h"
 #include "json.h"
 #include "type_id.h"
+#include "utils/json_dom.h"
 #include "utils/memory_stream.h"
 #include "utils/string_formatter.h"
 
@@ -372,8 +373,10 @@ TEST_CASE("jsonin_get_string", "[json]") {
     test_get_string("\xe2\x80\xa6", R"("…")");
     test_get_string("\u00A0", R"("\u00A0")");
     test_get_string("\u00A0", R"("\u00a0")");
-    // read escaped unicode
+    // read escaped unicode: a surrogate pair is one 4-byte UTF-8 character, "\u0000" a NUL byte
     test_get_string("…", R"("\u2026")");
+    test_get_string("\xF0\x9F\x98\x80", R"("\ud83d\ude00")");
+    test_get_string(std::string("a\0b", 3), R"("a\u0000b")");
     // read utf8 sequence
     test_get_string("…", "\"\xe2\x80\xa6\"");
     // read newline
@@ -390,10 +393,10 @@ TEST_CASE("jsonin_get_string", "[json]") {
             "Json error: <unknown source file>:EOF: couldn't find end of string, "
             "reached EOF."),
         std::string());
-    // no starting quote
+    // malformed strings: the error shows the yyjson message and points at the bad byte
     test_get_string_throws_matches(
         Catch::Message(
-            R"(Json error: <unknown source file>:1:1: expected string but got 'a')"
+            R"(Json error: <unknown source file>:1:1: unexpected character, expected a JSON value)"
             "\n"
             R"()"
             "\n"
@@ -404,59 +407,33 @@ TEST_CASE("jsonin_get_string", "[json]") {
             R"( bc)"
             "\n"),
         R"(abc)");
-    // no ending quote
     test_get_string_throws_matches(
         Catch::Message(
-            "Json error: <unknown source file>:EOF: couldn't find end of string, "
-            "reached EOF."),
-        R"(")");
-    test_get_string_throws_matches(
-        Catch::Message(
-            "Json error: <unknown source file>:EOF: couldn't find end of string, "
-            "reached EOF."),
-        R"("foo)");
-    // incomplete escape sequence and no ending quote
-    test_get_string_throws_matches(
-        Catch::Message(
-            "Json error: <unknown source file>:EOF: couldn't find end of string, "
-            "reached EOF."),
-        R"("\)");
-    test_get_string_throws_matches(
-        Catch::Message(
-            "Json error: <unknown source file>:EOF: couldn't find end of string, "
-            "reached EOF."),
-        R"("\u12)");
-    // incorrect escape sequence
-    test_get_string_throws_matches(
-        Catch::Message(
-            R"(Json error: <unknown source file>:1:3: invalid escape sequence)"
+            R"(Json error: <unknown source file>:1:5: unexpected end of data)"
             "\n"
             R"()"
             "\n"
-            R"("\.)"
+            R"("foo)"
             "\n"
-            R"(  ^)"
+            R"(    ^)"
+            "\n"),
+        R"("foo)");
+    test_get_string_throws_matches(
+        Catch::Message(
+            R"(Json error: <unknown source file>:1:2: invalid escaped sequence in string)"
             "\n"
-            R"(   ")"
+            R"()"
+            "\n"
+            R"("\)"
+            "\n"
+            R"( ^)"
+            "\n"
+            R"(  .")"
             "\n"),
         R"("\.")");
     test_get_string_throws_matches(
         Catch::Message(
-            R"(Json error: <unknown source file>:1:7: expected hex digit)"
-            "\n"
-            R"()"
-            "\n"
-            R"("\uDEFG)"
-            "\n"
-            R"(      ^)"
-            "\n"
-            R"(       ")"
-            "\n"),
-        R"("\uDEFG")");
-    // not a valid utf8 sequence
-    test_get_string_throws_matches(
-        Catch::Message(
-            R"(Json error: <unknown source file>:1:2: invalid utf8 sequence)"
+            R"(Json error: <unknown source file>:1:2: invalid UTF-8 encoding in string)"
             "\n"
             R"()"
             "\n"
@@ -468,42 +445,7 @@ TEST_CASE("jsonin_get_string", "[json]") {
         "\"\x80\"");
     test_get_string_throws_matches(
         Catch::Message(
-            R"(Json error: <unknown source file>:1:4: invalid utf8 sequence)"
-            "\n"
-            R"()"
-            "\n"
-            "\"\xFC\x80\"\n"
-            R"(   ^)"
-            "\n"),
-        "\"\xFC\x80\"");
-    test_get_string_throws_matches(
-        Catch::Message(
-            R"(Json error: <unknown source file>:1:7: invalid unicode codepoint)"
-            "\n"
-            R"()"
-            "\n"
-            "\"\xFD\x80\x80\x80\x80\x80\n"
-            R"(      ^)"
-            "\n"
-            R"(       ")"
-            "\n"),
-        "\"\xFD\x80\x80\x80\x80\x80\"");
-    test_get_string_throws_matches(
-        Catch::Message(
-            R"(Json error: <unknown source file>:1:7: invalid utf8 sequence)"
-            "\n"
-            R"()"
-            "\n"
-            "\"\xFC\x80\x80\x80\x80\xC0\n"
-            R"(      ^)"
-            "\n"
-            R"(       ")"
-            "\n"),
-        "\"\xFC\x80\x80\x80\x80\xC0\"");
-    // end of line
-    test_get_string_throws_matches(
-        Catch::Message(
-            R"(Json error: <unknown source file>:1:3: reached end of line without closing string)"
+            R"(Json error: <unknown source file>:1:3: unexpected control character in string)"
             "\n"
             R"()"
             "\n"
@@ -514,19 +456,24 @@ TEST_CASE("jsonin_get_string", "[json]") {
             R"(")"
             "\n"),
         "\"a\n\"");
-    test_get_string_throws_matches(
-        Catch::Message(
-            R"(Json error: <unknown source file>:1:3: reached end of line without closing string)"
-            "\n"
-            R"()"
-            "\n"
-            R"("b)"
-            "\n"
-            R"(  ^)"
-            "\n"
-            R"(")"
-            "\n"),
-        "\"b\r\""); // NOLINT(cata-text-style)
+    const auto bad_strings = std::vector<std::pair<std::string, std::string>>{
+        {R"(")", "1:2: unexpected end of data"},
+        {R"("\)", "1:3: unexpected end of data"},
+        {R"("\u12)", "1:6: unexpected end of data"},
+        {R"("\uDEFG")", "1:2: invalid escaped sequence in string"},
+        {R"("\ud800")", "1:2: no low surrogate in string"},
+        {"\"\xFC\x80\"", "1:2: invalid UTF-8 encoding in string"},
+        {"\"\xFD\x80\x80\x80\x80\x80\"", "1:2: invalid UTF-8 encoding in string"},
+        {"\"\xFC\x80\x80\x80\x80\xC0\"", "1:2: invalid UTF-8 encoding in string"},
+        {"\"b\r\"", "1:3: unexpected control character in string"}, // NOLINT(cata-text-style)
+    };
+    for (const auto& [json, error] : bad_strings) {
+        CAPTURE(json);
+        auto iss = std::istringstream(json);
+        auto jsin = JsonIn(iss);
+        CHECK_THROWS_WITH(
+            jsin.get_string(), Catch::StartsWith("Json error: <unknown source file>:" + error));
+    }
 
     // test throwing error after the given number of unicode characters
     // ascii
@@ -829,6 +776,34 @@ TEST_CASE("truncate_doubles", "[json]") {
     }
 }
 
+/// yyjson reads the numbers "1.", ".5", "+1" and "0x10". The test reads each one as a float.
+/// JsonIn must give 1 and 0.5 for the first two, and errors that point at the "+" and the "x"
+/// for the other two. It also reads "[.5]" through JsonArray and an object with "+1" in a "//"
+/// member, which must work, and "[.]", "[-]" and "[1e]", which must be errors.
+TEST_CASE("reads_bare_decimal_points_and_rejects_plus_signs_and_hex_numbers", "[json]") {
+    const auto restore_format = restore_on_out_of_scope<error_log_format_t>(error_log_format);
+    error_log_format = error_log_format_t::human_readable;
+    const auto read = [](const std::string& text) {
+        auto is = std::istringstream(text);
+        auto jsin = JsonIn(is);
+        return jsin.get_float();
+    };
+    CHECK(read("1.") == 1.0);
+    CHECK(read(".5") == 0.5);
+    CHECK_THROWS_WITH(read("+1"), Catch::Contains("1:1: expecting number but found '+'"));
+    CHECK_THROWS_WITH(read("0x10"), Catch::Contains("1:2: missing comma"));
+    const auto read_first = [](const std::string& text) {
+        auto is = std::istringstream(text);
+        auto jsin = JsonIn(is);
+        return jsin.get_array().get_float(0);
+    };
+    CHECK(read_first("[.5]") == 0.5);
+    for (const auto* bad : {"[.]", "[-]", "[1e]"}) { CHECK_THROWS_AS(read_first(bad), JsonError); }
+    auto is = std::istringstream(R"({ "//": +1 })");
+    auto jsin = JsonIn(is);
+    CHECK(jsin.get_object().size() == 1);
+}
+
 TEST_CASE("serialize_doubles", "[json]") {
     // 64-bit IEEE 754 float -> text -> float roundtrip is only guaranteed for 15 decimal digits
     constexpr double eps = 1E-15;
@@ -920,8 +895,7 @@ TEST_CASE("serialize_doubles", "[json]") {
 
 namespace {
 
-/// Sample file for the parser tests. Its members are not in name order. "a" and "c" are longer
-/// than 64 bytes, so the parser remembers where they end when it skips them.
+/// Sample file for the parser tests. Its members are not in name order.
 const auto parse_sample = std::string(R"({
   "d": -1.5e3,
   "a": {
@@ -970,10 +944,11 @@ auto parse_sample_from(std::istream& stream) -> parsed_sample {
 
 } // namespace
 
-/// The game reads data files into memory_istream. The parser has a faster path for it that reads
-/// the buffer directly. The test parses the same text through std::istringstream and through
-/// memory_istream, and both must give the same values.
-TEST_CASE("json_memory_stream_parses_like_string_stream", "[json]") {
+/// Reads the sample through JsonObject and JsonArray: the member names in order, a number with
+/// an exponent, nested objects and arrays, and escapes in a string must give the written values.
+/// The test reads the sample through std::istringstream and through memory_istream, and both must
+/// give the same values.
+TEST_CASE("json_parses_sample_values", "[json]") {
     auto string_stream = std::istringstream(parse_sample);
     auto memory_stream = memory_istream(parse_sample);
 
@@ -988,19 +963,18 @@ TEST_CASE("json_memory_stream_parses_like_string_stream", "[json]") {
     CHECK(parse_sample_from(memory_stream) == expected);
 }
 
-/// When the parser skips a long value, it remembers where the value ends. Two readers on the
-/// same memory_istream share these records. Deferred data loading uses a second reader like
-/// this. The test skips "a" in the first reader, reads "a" in a second reader, and then
-/// continues in the first. Both must read the correct values.
-TEST_CASE("json_reader_reuses_values_skipped_by_another_reader", "[json]") {
-    auto stream = memory_istream(parse_sample);
-    auto first = JsonIn(stream, std::string("sample.json"));
+/// Deferred data loading reads an object again from its source location, with a second reader
+/// of the same parsed document. The test skips "a" in the first reader, reads "a" in a second
+/// reader at the location of "a", and then continues in the first. Both must read the correct
+/// values.
+TEST_CASE("json_reader_reads_member_again_from_source_location", "[json]") {
+    const auto doc = parse_json_dom(parse_sample);
+    auto first = JsonIn(doc, std::string("sample.json"));
     const auto top = first.get_object();
     top.allow_omitted_members();
     const auto a_location = top.get_member_source_location("a");
 
-    // A second reader over the same buffer, as deferred data loading does.
-    auto second = JsonIn(stream, a_location);
+    auto second = JsonIn(doc, a_location);
     auto out = parsed_sample{};
     read_nested_a(second.get_object(), out);
     CHECK(out.x_sum == 253);
@@ -1020,8 +994,83 @@ TEST_CASE("json_object_rejects_duplicate_members", "[json]") {
     CHECK_THROWS_WITH(jsin.get_object(), Catch::Contains("duplicate entry in json object"));
 }
 
-/// When a JsonObject is destroyed, it reports the members that the code did not read. Read
-/// members are marked by their position in the sorted list. The test reads "a" and "c" and
+/// Checks that text after the root value is an error. json_formatter writes back only the root
+/// value, so it would delete such text. The test skips an object and an array with "x", a second
+/// array or a stray "]" after them and expects an error at that text. Then it skips values with a
+/// comment and spaces after them and expects no error.
+TEST_CASE("rejects_text_after_the_root_value", "[json]") {
+    const auto restore_format = restore_on_out_of_scope<error_log_format_t>(error_log_format);
+    error_log_format = error_log_format_t::human_readable;
+    const auto skip = [](const std::string& text) {
+        auto stream = std::istringstream(text);
+        auto jsin = JsonIn(stream);
+        jsin.skip_value();
+    };
+    CHECK_THROWS_WITH(skip(R"({ "id": "a" } x)"), Catch::Contains("1:15: unexpected content"));
+    CHECK_THROWS_WITH(skip("[1] x"), Catch::Contains("1:5: unexpected content"));
+    CHECK_THROWS_WITH(skip("[1]\n[2]"), Catch::Contains("2:1: unexpected content"));
+    CHECK_THROWS_WITH(skip("[1] ]"), Catch::Contains("1:5: unexpected content"));
+    CHECK_NOTHROW(skip("{ \"id\": \"a\" }\n// note\n/* end */ \n"));
+    CHECK_NOTHROW(skip("[1] // note"));
+}
+
+/// Checks strings with a raw control character, invalid UTF-8 or an invalid escape. yyjson rejects
+/// a whole text with such a string, but JsonIn must give the error only for a string that it
+/// reads. Third-party mods and old saves can have such strings in "//" comment members, which no
+/// code reads. Reads an object with such strings in "//" members and in a skipped object, then
+/// reads such a string as a member value and as a member name. Only the reads must fail, at the
+/// bad byte. A raw line break or a lone surrogate escape in any string is an error for the whole
+/// text.
+TEST_CASE("rejects_invalid_strings_only_when_they_are_read", "[json]") {
+    const auto restore_format = restore_on_out_of_scope<error_log_format_t>(error_log_format);
+    error_log_format = error_log_format_t::human_readable;
+    {
+        auto stream = std::istringstream(
+            "{ \"//\": \"a\tb\", \"//2\": \"c\x80\", \"//3\": { \"d\x80\": 1 }, \"id\": \"x\" }");
+        auto jsin = JsonIn(stream);
+        CHECK(jsin.get_object().get_string("id") == "x");
+    }
+    const auto read_id = [](const std::string& text) {
+        auto stream = std::istringstream(text);
+        auto jsin = JsonIn(stream);
+        auto jo = jsin.get_object();
+        jo.allow_omitted_members();
+        return jo.get_string("id");
+    };
+    CHECK_THROWS_WITH(read_id("{ \"id\": \"a\tb\" }"),
+                      Catch::Contains("1:11: unexpected control character in string"));
+    CHECK_THROWS_WITH(
+        read_id("{ \"id\": \"a\x80\" }"),
+        Catch::Contains("1:11: invalid utf-8 encoding in string", Catch::CaseSensitive::No));
+    CHECK_THROWS_WITH(
+        read_id("{ \"i\x80\": 1, \"id\": \"x\" }"),
+        Catch::Contains("1:5: invalid utf-8 encoding in string", Catch::CaseSensitive::No));
+    CHECK(read_id("{ \"//\": \"data\\json\\items\", \"id\": \"ok\" }") == "ok");
+    CHECK_THROWS_WITH(read_id("{ \"id\": \"data\\json\\items\" }"),
+                      Catch::Contains("1:14: invalid escaped sequence in string"));
+    CHECK_THROWS_WITH(read_id("{ \"//\": \"a\nb\", \"id\": \"x\" }"),
+                      Catch::Contains("1:11: unexpected control character in string"));
+    CHECK_THROWS_WITH(read_id("{ \"//\": \"\\ud800\", \"id\": \"x\" }"),
+                      Catch::Contains("1:10: no low surrogate in string"));
+}
+
+/// Checks the member list of a JsonObject. Its member names are views of the keys in the parsed
+/// document, and JsonObject sorts the list by name after it reads the object. The test reads "xz",
+/// looks up the missing "y", a prefix of "yz", and iterates the members. "y" must not be found, and
+/// the members must come in the name order "x", "xz", "yz".
+TEST_CASE("json_object_finds_exact_names_and_iterates_by_name", "[json]") {
+    auto stream = std::istringstream(R"({ "yz": 1, "xz": 2, "x": 3 })");
+    auto jsin = JsonIn(stream);
+    const auto jo = jsin.get_object();
+    CHECK(jo.get_int("xz") == 2);
+    CHECK_FALSE(jo.has_member("y"));
+    auto names = std::vector<std::string>{};
+    for (const JsonMember member : jo) { names.push_back(member.name()); }
+    CHECK(names == std::vector<std::string>{"x", "xz", "yz"});
+}
+
+/// When a JsonObject is destroyed, it reports the members that the code did not read. JsonObject
+/// marks each read member in its entry of the member list. The test reads "a" and "c" and
 /// leaves "b". Only "b" must be reported. Members that start with "//" are comments.
 TEST_CASE("json_object_reports_only_unvisited_members", "[json]") {
     const auto message = capture_debugmsg_during([]() {

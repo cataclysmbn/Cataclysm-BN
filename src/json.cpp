@@ -1,13 +1,11 @@
 #include "json.h"
 
 #include <algorithm>
-#include <array>
 #include <bitset>
 #include <cmath> // pow
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib> // strtoul
-#include <cstring> // strcmp
 #include <exception>
 #include <iterator>
 #include <limits>
@@ -15,7 +13,6 @@
 #include <set>
 #include <sstream>
 #include <string>
-#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -23,7 +20,7 @@
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "debug.h"
-#include "utils/memory_stream.h"
+#include "utils/json_dom.h"
 #include "utils/string_formatter.h"
 #include "utils/string_utils.h"
 
@@ -33,207 +30,139 @@
 namespace
 {
 
-/// Like std::istream::get(), but reads straight from the buffer while the stream is good.
-auto consume_char( std::istream &s ) -> void
+/// Reads the digits of a number that yyjson accepted into number_sci_notation one by one. The
+/// integer reads and get_float() need these parts for exact double bits and overflow errors.
+auto number_from_text( const std::string_view text ) -> number_sci_notation
 {
-    if( !s.good() ) {
-        s.get();
-        return;
+    auto ret = number_sci_notation{};
+    auto next = size_t{ 0 };
+    // ',' ends the number.
+    const auto read = [&]() {
+        return next < text.size() ? text[next++] : ',';
+    };
+    auto ch = read();
+    auto mod_e = 0;
+    ret.negative = ch == '-';
+    if( ret.negative ) {
+        ch = read();
     }
-    if( s.rdbuf()->sbumpc() == std::char_traits<char>::eof() ) {
-        s.setstate( std::ios_base::eofbit | std::ios_base::failbit );
+    for( ; ch >= '0' && ch <= '9'; ch = read() ) {
+        ret.integral *= 10;
+        ret.integral += ( ch - '0' );
     }
-}
-
-/// Like std::istream::get( ch ), but reads straight from the buffer while the stream is good.
-auto read_char( std::istream &s, char &ch ) -> void
-{
-    if( !s.good() ) {
-        s.get( ch );
-        return;
-    }
-    const auto c = s.rdbuf()->sbumpc();
-    if( c == std::char_traits<char>::eof() ) {
-        s.setstate( std::ios_base::eofbit | std::ios_base::failbit );
-        return;
-    }
-    ch = static_cast<char>( c );
-}
-
-/// The stream's buffer if it is a memory_streambuf, whose unread bytes can be scanned directly.
-auto memory_buffer( std::istream &s ) -> memory_streambuf *
-{
-    auto *const buf = s.rdbuf();
-    if( buf != nullptr && typeid( *buf ) == typeid( memory_streambuf ) ) {
-        return static_cast<memory_streambuf *>( buf );
-    }
-    return nullptr;
-}
-
-/// Length of the leading run of `text` for which `pred` holds.
-template<typename Pred>
-auto run_length( const std::string_view text, Pred pred ) -> size_t
-{
-    return static_cast<size_t>( std::ranges::find_if_not( text, pred ) - text.begin() );
-}
-
-/// Length of the UTF-8 sequence starting `text`, or 0 if get_escaped_or_unicode would reject it.
-auto utf8_sequence_length( const std::string_view text ) -> size_t
-{
-    if( text.empty() ) {
-        return 0;
-    }
-    const auto lead = static_cast<unsigned char>( text.front() );
-    const auto [continuations, mask] = [&]() -> std::array<uint32_t, 2> {
-        if( lead >= 0xFC )
-        {
-            return { 5, 0x01 };
-        } else if( lead >= 0xF8 )
-        {
-            return { 4, 0x03 };
-        } else if( lead >= 0xF0 )
-        {
-            return { 3, 0x07 };
-        } else if( lead >= 0xE0 )
-        {
-            return { 2, 0x0f };
-        } else if( lead >= 0xC0 )
-        {
-            return { 1, 0x1f };
+    if( ch == '.' ) {
+        for( ch = read(); ch >= '0' && ch <= '9'; ch = read() ) {
+            ret.fract *= 10;
+            ret.fract += ( ch - '0' );
+            mod_e -= 1;
         }
-        return { 0, 0 };
-    }();
-    if( continuations == 0 || text.size() <= continuations ) {
-        return 0;
     }
-    auto unicode = static_cast<uint32_t>( lead & mask );
-    for( size_t i = 1; i <= continuations; ++i ) {
-        const auto uc = static_cast<unsigned char>( text[i] );
-        if( uc < 0x80 || uc >= 0xC0 ) {
-            return 0;
+    if( ch == 'e' || ch == 'E' ) {
+        ch = read();
+        const auto neg = ch == '-';
+        if( neg || ch == '+' ) {
+            ch = read();
         }
-        unicode = ( unicode << 6 ) | ( uc & 0x3f );
+        for( ; ch >= '0' && ch <= '9'; ch = read() ) {
+            ret.integral_exp *= 10;
+            ret.integral_exp += ( ch - '0' );
+        }
+        if( neg ) {
+            ret.integral_exp *= -1;
+        }
     }
-    return unicode > 0x10FFFF ? 0 : continuations + 1;
+    ret.fract_exp += ret.integral_exp + mod_e;
+    return ret;
 }
 
-/// Like `static_cast<bool>( std::istream::get( ch ) )`, but reads straight from the buffer while the stream is good.
-auto read_char_ok( std::istream &s, char &ch ) -> bool
+/// The kinds of JsonIn positions, see json.h.
+constexpr auto pos_before = 0;
+constexpr auto pos_at = 1;
+constexpr auto pos_open = 2;
+constexpr auto pos_close = 3;
+
+auto make_pos( const uint32_t idx, const int kind ) -> int { return static_cast<int>( idx * 4 ) + kind; }
+auto index_of( const int pos ) -> uint32_t { return static_cast<uint32_t>( pos ) >> 2; }
+auto kind_of( const int pos ) -> int { return pos & 3; }
+auto end_pos( const json_dom_doc &doc ) -> int { return make_pos( doc.count, pos_before ); }
+auto value_at( const json_dom_doc &doc, const uint32_t idx ) -> const yyjson_val * { return doc.root + idx; } // *NOPAD*
+
+/// The index after value `idx` and everything in it.
+auto subtree_end( const json_dom_doc &doc, const uint32_t idx ) -> uint32_t
 {
-    read_char( s, ch );
-    return !s.fail();
+    return static_cast<uint32_t>( unsafe_yyjson_get_next( value_at( doc, idx ) ) - doc.root );
+}
+
+/// The position right inside array or object `idx`.
+auto inside( const yyjson_val *const v, const uint32_t idx ) -> int
+{
+    return unsafe_yyjson_get_len( v ) == 0 ? make_pos( idx, pos_open ) :
+           make_pos( idx + 1, pos_before );
+}
+
+auto has_type( const yyjson_val *const v, const yyjson_type type ) -> bool
+{
+    return v != nullptr && unsafe_yyjson_get_type( v ) == type;
+}
+
+/// Whether `pos` is the closing bracket of a container of `type`.
+auto closes( const json_dom_doc &doc, const int pos, const yyjson_type type ) -> bool
+{
+    return pos < end_pos( doc ) && kind_of( pos ) == pos_close &&
+           has_type( value_at( doc, index_of( pos ) ), type );
+}
+
+/// Why string value `idx` must not be read, or nullptr, see json_dom_doc::string_errors.
+auto string_error_of( const json_dom_doc &doc,
+                      const uint32_t idx ) -> const json_dom_doc::string_error * // *NOPAD*
+{
+    if( doc.string_errors.empty() ) {
+        return nullptr;
+    }
+    const auto found = doc.string_errors.find( idx );
+    return found == doc.string_errors.end() ? nullptr : &found->second;
+}
+
+/// The first character of `v` in the text.
+auto first_char( const yyjson_val *const v ) -> char
+{
+    switch( unsafe_yyjson_get_type( v ) ) {
+        case YYJSON_TYPE_OBJ:
+            return '{';
+        case YYJSON_TYPE_ARR:
+            return '[';
+        case YYJSON_TYPE_STR:
+            return '"';
+        case YYJSON_TYPE_NULL:
+            return 'n';
+        case YYJSON_TYPE_BOOL:
+            return unsafe_yyjson_get_bool( v ) ? 't' : 'f';
+        default:
+            return unsafe_yyjson_get_raw( v )[0];
+    }
+}
+
+/// The byte offset in the text where a text reader would be at `pos`.
+auto byte_offset( const json_dom_doc &doc, const int pos ) -> int
+{
+    if( pos < 0 || pos >= end_pos( doc ) ) {
+        return static_cast<int>( doc.text.size() );
+    }
+    const auto &offsets = doc.offsets();
+    const auto idx = index_of( pos );
+    switch( kind_of( pos ) ) {
+        case pos_before:
+            return offsets.before[idx];
+        case pos_at:
+            return offsets.at[idx];
+        case pos_open:
+            return offsets.at[idx] + 1;
+        default:
+            return offsets.close[idx];
+    }
 }
 
 } // namespace
-
-static bool is_whitespace( char ch )
-{
-    // These are all the valid whitespace characters allowed by RFC 4627.
-    return ( ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r' );
-}
-
-/// Skips comments and the whitespace after each of them in `mem`, which starts at the '/' of a comment.
-/// Like JsonIn::eat_whitespace, lets the '\0' after the unread bytes stop each scan.
-/// Out of line, so that plain JSON does not pay for it in JsonIn::eat_whitespace.
-[[gnu::noinline]] static void skip_comments( JsonIn &jsin, memory_streambuf &mem )
-{
-    const auto text = mem.unread();
-    const auto *const end = text.data() + text.size();
-    const auto *next = text.data();
-    while( *next == '/' ) {
-        const auto *const start = next;
-        if( next[1] == '/' ) {
-            next = static_cast<const char *>( std::memchr( next + 2, '\n', end - next - 2 ) );
-            next = next == nullptr ? end : next + 1;
-        } else if( next[1] == '*' ) {
-            // Start after "/*", so that "/*/" does not end the comment.
-            next += 2;
-            while( ( next = static_cast<const char *>( std::memchr( next, '*', end - next ) ) ) != nullptr &&
-                   next[1] != '/' ) {
-                ++next;
-            }
-            if( next == nullptr ) {
-                mem.advance( start - text.data() );
-                jsin.error( "unterminated block comment" );
-            }
-            next += 2;
-        } else {
-            mem.advance( start - text.data() );
-            jsin.error( "expected '//' or '/*' comment" );
-        }
-        while( is_whitespace( *next ) ) {
-            ++next;
-        }
-    }
-    mem.advance( next - text.data() );
-}
-
-/// Skips comments and the whitespace after each of them in `s`, which starts at the '/' of a comment.
-[[gnu::noinline]] static void skip_comments( JsonIn &jsin, std::istream &s )
-{
-    constexpr auto all = std::numeric_limits<std::streamsize>::max();
-    do {
-        s.get();
-        const auto kind = s.get();
-        if( kind == '/' ) {
-            s.ignore( all, '\n' );
-        } else if( kind == '*' ) {
-            do {
-                s.ignore( all, '*' );
-            } while( s.good() && s.peek() != '/' );
-            if( s.get() != '/' ) {
-                jsin.error( "unterminated block comment" );
-            }
-        } else {
-            jsin.error( "expected '//' or '/*' comment" );
-        }
-        while( is_whitespace( static_cast<char>( s.peek() ) ) ) {
-            consume_char( s );
-        }
-    } while( s.peek() == '/' );
-}
-
-// for parsing \uxxxx escapes
-static std::string utf16_to_utf8( uint32_t ch )
-{
-    char out[5];
-    char *buf = out;
-    static const unsigned char utf8FirstByte[7] = { 0x00, 0x00, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC };
-    int utf8Bytes;
-    if( ch < 0x80 ) {
-        utf8Bytes = 1;
-    } else if( ch < 0x800 ) {
-        utf8Bytes = 2;
-    } else if( ch < 0x10000 ) {
-        utf8Bytes = 3;
-    } else if( ch <= 0x10FFFF ) {
-        utf8Bytes = 4;
-    } else {
-        std::stringstream err;
-        err << "unknown unicode: " << ch;
-        throw std::runtime_error( err.str() );
-    }
-
-    buf += utf8Bytes;
-    switch( utf8Bytes ) {
-        case 4:
-            *--buf = ( ch | 0x80 ) & 0xBF;
-            ch >>= 6;
-        /* fallthrough */
-        case 3:
-            *--buf = ( ch | 0x80 ) & 0xBF;
-            ch >>= 6;
-        /* fallthrough */
-        case 2:
-            *--buf = ( ch | 0x80 ) & 0xBF;
-            ch >>= 6;
-        /* fallthrough */
-        case 1:
-            *--buf = ch | utf8FirstByte[utf8Bytes];
-    }
-    out[utf8Bytes] = '\0';
-    return out;
-}
 
 /* class JsonObject
  * represents a JSON object,
@@ -244,19 +173,15 @@ JsonObject::JsonObject( JsonIn &j )
     jsin = &j;
     start = jsin->tell();
     // cache the position of the value for each member
-    jsin->start_object();
-    while( !jsin->end_object() ) {
-        auto n = jsin->get_member_name();
-        const auto p = jsin->tell();
-        const auto iter = std::ranges::lower_bound( positions, n, std::less<>(),
-                          &json_member_position::name );
-        if( iter != positions.end() && iter->name == n ) {
-            j.error( "duplicate entry in json object" );
-        }
-        positions.insert( iter, json_member_position{ .name = std::move( n ), .offset = p } );
-        jsin->skip_value();
+    positions = jsin->get_members();
+    std::ranges::sort( positions, std::less<>(), &json_member_position::name );
+    const auto dup = std::ranges::adjacent_find( positions, std::equal_to<>(),
+                     &json_member_position::name );
+    if( dup != positions.end() ) {
+        // Point the error at the second duplicate in the text.
+        j.seek( std::max( dup->offset, std::next( dup )->offset ) );
+        j.error( "duplicate entry in json object" );
     }
-    visited_members.assign( positions.size(), false );
     end_ = jsin->tell();
     final_separator = jsin->get_ate_separator();
 }
@@ -272,18 +197,11 @@ std::vector<json_member_position>::const_iterator
     return positions.end();
 }
 
-void JsonObject::mark_visited_at( const size_t index ) const
-{
-    if( index < visited_members.size() ) {
-        visited_members[index] = true;
-    }
-}
-
 void JsonObject::mark_visited( const std::string &name ) const
 {
     const auto iter = find_member( name );
     if( iter != positions.end() ) {
-        mark_visited_at( static_cast<size_t>( iter - positions.begin() ) );
+        iter->visited = true;
     }
 }
 
@@ -296,9 +214,9 @@ void JsonObject::report_unvisited() const
         && !std::uncaught_exceptions()
     ) {
         reported_unvisited_members = true;
-        for( size_t i = 0; i < positions.size(); ++i ) {
-            const std::string &name = positions[i].name;
-            if( !visited_members[i] && !name.starts_with( "//" ) ) {
+        for( const auto &p : positions ) {
+            if( !p.visited && !p.name.starts_with( "//" ) ) {
+                const auto name = std::string( p.name );
                 try {
                     throw_error( string_format( "Invalid or misplaced field name \"%s\" in JSON data", name ), name );
                 } catch( const JsonError &e ) {
@@ -332,6 +250,8 @@ void JsonObject::allow_omitted_members() const
     report_unvisited_members = false;
 }
 
+// Without throw_exception, return 0 for a missing member. Position 0 is before the root value,
+// never at a member value (see Positions in JsonIn).
 int JsonObject::verify_position( const std::string &name,
                                  const bool throw_exception ) const
 {
@@ -339,8 +259,6 @@ int JsonObject::verify_position( const std::string &name,
         if( throw_exception ) {
             throw JsonError( std::string( "member lookup on empty object: " ) + name );
         }
-        // 0 is always the opening brace,
-        // so it will never indicate a valid member position
         return 0;
     }
     const auto iter = find_member( name );
@@ -349,8 +267,6 @@ int JsonObject::verify_position( const std::string &name,
             jsin->seek( start );
             jsin->error( "member not found: " + name );
         }
-        // 0 is always the opening brace,
-        // so it will never indicate a valid member position
         return 0;
     }
     return iter->offset;
@@ -373,8 +289,8 @@ std::string JsonObject::str() const
     // complain about unvisited members.
     allow_omitted_members();
 
-    if( jsin && end_ >= start ) {
-        return jsin->substr( start, end_ - start );
+    if( jsin && end_ >= 0 ) {
+        return jsin->substr( start, end_ );
     } else {
         return "{}";
     }
@@ -743,7 +659,7 @@ bool JsonArray::empty()
 std::string JsonArray::str()
 {
     if( jsin ) {
-        return jsin->substr( start, end_ - start );
+        return jsin->substr( start, end_ );
     } else {
         return "[]";
     }
@@ -978,537 +894,132 @@ void add_array_to_set( std::unordered_set<std::string> &s, const JsonObject &jso
     }
 }
 
-int JsonIn::tell()
+JsonIn::JsonIn( std::istream &s ) : doc( parse_json_dom( s ) ) {}
+
+JsonIn::JsonIn( std::istream &s, const std::string &path )
+    : doc( parse_json_dom( s ) ), path( make_shared_fast<std::string>( path ) ) {}
+
+JsonIn::JsonIn( std::shared_ptr<const json_dom_doc> doc, const std::string &path )
+    : doc( std::move( doc ) ), path( make_shared_fast<std::string>( path ) ) {}
+
+JsonIn::JsonIn( std::shared_ptr<const json_dom_doc> doc, const json_source_location &loc )
+    : doc( std::move( doc ) ), path( loc.path )
 {
-    if( stream->good() ) {
-        return static_cast<int>( stream->rdbuf()->pubseekoff( 0, std::ios_base::cur, std::ios_base::in ) );
-    }
-    return stream->tellg();
-}
-char JsonIn::peek()
-{
-    if( stream->good() ) {
-        const auto c = stream->rdbuf()->sgetc();
-        if( c != std::char_traits<char>::eof() ) {
-            return static_cast<char>( c );
-        }
-    }
-    return static_cast<char>( stream->peek() );
-}
-bool JsonIn::good()
-{
-    return stream->good();
+    seek( loc.offset );
 }
 
-void JsonIn::seek( int pos )
+auto JsonIn::tell() -> int
 {
-    stream->clear();
-    stream->seekg( pos );
+    if( eof || fail ) {
+        fail = true;
+        return -1;
+    }
+    return pos;
+}
+auto JsonIn::peek() -> char
+{
+    if( fail ) {
+        return static_cast<char>( EOF );
+    }
+    if( pos >= end_pos( *doc ) ) {
+        eof = true;
+        return static_cast<char>( EOF );
+    }
+    const auto *const v = value_at( *doc, index_of( pos ) );
+    const auto kind = kind_of( pos );
+    if( kind == pos_open || kind == pos_close ) {
+        return unsafe_yyjson_is_obj( v ) ? '}' : ']';
+    }
+    return first_char( v );
+}
+auto JsonIn::good() -> bool
+{
+    return !eof && !fail;
+}
+
+void JsonIn::seek( const int position )
+{
+    eof = false;
+    fail = position < 0 || position > end_pos( *doc );
+    pos = fail ? pos : position;
     ate_separator = false;
 }
 
-void JsonIn::eat_whitespace()
+auto JsonIn::eat_whitespace() -> void
 {
-    if( auto *const mem = stream->good() ? memory_buffer( *stream ) : nullptr ) {
-        // The '\0' after the unread bytes stops this scan, so it needs no bounds check.
-        const auto *const begin = mem->unread().data();
-        const auto *next = begin;
-        while( is_whitespace( *next ) ) {
-            ++next;
-        }
-        mem->advance( next - begin );
-        if( *next == '/' ) {
-            skip_comments( *this, *mem );
-            return;
-        }
-        if( *next != '\0' ) {
-            return;
-        }
-    } else if( stream->good() ) {
-        auto *const buf = stream->rdbuf();
-        for( auto c = buf->sgetc(); c != std::char_traits<char>::eof(); c = buf->sgetc() ) {
-            if( !is_whitespace( static_cast<char>( c ) ) ) {
-                if( c != '/' ) {
-                    return;
-                }
-                break;
-            }
-            buf->sbumpc();
-        }
+    if( fail ) {
+        return;
     }
-    while( is_whitespace( peek() ) ) {
-        consume_char( *stream );
-    }
-    if( peek() == '/' ) {
-        skip_comments( *this, *stream );
+    if( pos >= end_pos( *doc ) ) {
+        eof = true;
+    } else if( kind_of( pos ) == pos_before || kind_of( pos ) == pos_open ) {
+        ++pos;
     }
 }
 
-void JsonIn::uneat_whitespace()
-{
-    while( tell() > 0 ) {
-        stream->seekg( -1, std::istream::cur );
-        if( !is_whitespace( peek() ) ) {
-            break;
-        }
-    }
-}
-
-void JsonIn::end_value()
-{
-    ate_separator = false;
-    skip_separator();
-}
-
-void JsonIn::skip_member()
-{
-    skip_string();
-    skip_pair_separator();
-    skip_value();
-}
-
-void JsonIn::skip_separator()
+auto JsonIn::value_here() -> const yyjson_val * // *NOPAD*
 {
     eat_whitespace();
-    signed char ch = peek();
-    if( ch == ',' ) {
-        if( ate_separator ) {
-            error( "duplicate comma" );
-        }
-        consume_char( *stream );
-        ate_separator = true;
-    } else if( ch == ']' || ch == '}' || ch == ':' ) {
-        // okay
-        if( ate_separator ) {
-            std::stringstream err;
-            err << "comma should not be found before '" << ch << "'";
-            uneat_whitespace();
-            error( err.str() );
-        }
+    return eof || fail || kind_of( pos ) != pos_at ? nullptr : value_at( *doc, index_of( pos ) );
+}
+
+auto JsonIn::advance_past( const uint32_t idx ) -> void
+{
+    const auto parent = doc->parent[idx] & ~json_dom_doc::key_bit;
+    if( parent == json_dom_doc::no_parent ) {
+        pos = end_pos( *doc );
+        eof = true;
         ate_separator = false;
-    } else if( ch == EOF ) {
-        // that's okay too... probably
-        if( ate_separator ) {
-            uneat_whitespace();
-            error( "comma at end of file not allowed" );
-        }
-        ate_separator = false;
-    } else {
-        // not okay >:(
-        uneat_whitespace();
-        error( "missing comma", 1 );
+        return;
     }
-}
-
-void JsonIn::skip_pair_separator()
-{
-    char ch;
-    eat_whitespace();
-    read_char( *stream, ch );
-    if( ch != ':' ) {
-        std::stringstream err;
-        err << "expected pair separator ':', not '" << ch << "'";
-        error( err.str(), -1 );
-    } else if( ate_separator ) {
-        error( "duplicate pair separator ':' not allowed", -1 );
-    }
-    ate_separator = true;
-}
-
-void JsonIn::skip_string()
-{
-    char ch;
-    eat_whitespace();
-    read_char( *stream, ch );
-    if( ch != '"' ) {
-        std::stringstream err;
-        err << "expecting string but found '" << ch << "'";
-        error( err.str(), -1 );
-    }
-    if( auto *const mem = stream->good() ? memory_buffer( *stream ) : nullptr ) {
-        // Fast path: skip plain characters in one scan.
-        mem->advance( run_length( mem->unread(), []( const char c ) {
-            return c != '\\' && c != '"' && c != '\r' && c != '\n';
-        } ) );
-    } else if( stream->good() ) {
-        // Fast path: consume plain characters directly from the buffer.
-        auto *const buf = stream->rdbuf();
-        for( auto c = buf->sgetc(); c != std::char_traits<char>::eof(); c = buf->sgetc() ) {
-            if( c == '\\' || c == '"' || c == '\r' || c == '\n' ) {
-                break;
-            }
-            buf->sbumpc();
-        }
-    }
-    while( stream->good() ) {
-        read_char( *stream, ch );
-        if( ch == '\\' ) {
-            read_char( *stream, ch );
-            continue;
-        } else if( ch == '"' ) {
-            break;
-        } else if( ch == '\r' || ch == '\n' ) {
-            error( "string not closed before end of line", -1 );
-        }
-    }
-    end_value();
+    const auto next = subtree_end( *doc, idx );
+    ate_separator = next < subtree_end( *doc, parent );
+    pos = ate_separator ? make_pos( next, pos_before ) : make_pos( parent, pos_close );
 }
 
 void JsonIn::skip_value()
 {
-    eat_whitespace();
-    char ch = peek();
-    if( ( ch == '{' || ch == '[' ) && stream->good() ) {
-        const auto skip_remembered = [&]( auto & remembered ) {
-            using remembered_value = typename std::remove_reference_t<decltype( remembered )>::mapped_type;
-            const auto start = tell();
-            if( const auto found = remembered.find( start ); found != remembered.end() ) {
-                seek( found->second.end );
-                ate_separator = found->second.ate_separator;
-                return;
-            }
-            if( ch == '{' ) {
-                skip_object();
-            } else {
-                skip_array();
-            }
-            // Small values are cheaper to rescan than to remember.
-            constexpr auto min_remembered_size = 64;
-            if( stream->good() ) {
-                const auto end = tell();
-                if( end - start >= min_remembered_size ) {
-                    remembered.emplace( start, remembered_value{ .end = end, .ate_separator = ate_separator } );
-                }
-            }
-        };
-        // Memory buffers keep what was skipped across JsonIn instances, e.g. from loading to finalizing.
-        if( auto *const mem = memory_buffer( *stream ) ) {
-            skip_remembered( mem->skipped_json_values() );
-        } else {
-            skip_remembered( skipped_values );
-        }
-        return;
+    if( value_here() == nullptr ) {
+        error( "expected JSON value but got '" + std::string( 1, peek() ) + "'" );
     }
-    // it's either a string '"'
-    if( ch == '"' ) {
-        skip_string();
-        // or an object '{'
-    } else if( ch == '{' ) {
-        skip_object();
-        // or an array '['
-    } else if( ch == '[' ) {
-        skip_array();
-        // or a number (-0123456789)
-    } else if( ch == '-' || ( ch >= '0' && ch <= '9' ) ) {
-        skip_number();
-        // or "true", "false" or "null"
-    } else if( ch == 't' ) {
-        skip_true();
-    } else if( ch == 'f' ) {
-        skip_false();
-    } else if( ch == 'n' ) {
-        skip_null();
-        // or an error.
-    } else {
-        std::stringstream err;
-        err << "expected JSON value but got '" << ch << "'";
-        error( err.str() );
-    }
-    // skip_* end value automatically
-}
-
-void JsonIn::skip_object()
-{
-    start_object();
-    while( !end_object() ) {
-        skip_member();
-    }
-    // end_value called by end_object
-}
-
-void JsonIn::skip_array()
-{
-    start_array();
-    while( !end_array() ) {
-        skip_value();
-    }
-    // end_value called by end_array
-}
-
-void JsonIn::skip_true()
-{
-    char text[5];
-    eat_whitespace();
-    stream->get( text, 5 );
-    if( strcmp( text, "true" ) != 0 ) {
-        std::stringstream err;
-        err << R"(expected "true", but found ")" << text << "\"";
-        error( err.str(), -4 );
-    }
-    end_value();
-}
-
-void JsonIn::skip_false()
-{
-    char text[6];
-    eat_whitespace();
-    stream->get( text, 6 );
-    if( strcmp( text, "false" ) != 0 ) {
-        std::stringstream err;
-        err << R"(expected "false", but found ")" << text << "\"";
-        error( err.str(), -5 );
-    }
-    end_value();
+    advance_past( index_of( pos ) );
 }
 
 void JsonIn::skip_null()
 {
-    char text[5];
-    eat_whitespace();
-    stream->get( text, 5 );
-    if( strcmp( text, "null" ) != 0 ) {
-        std::stringstream err;
-        err << R"(expected "null", but found ")" << text << "\"";
-        error( err.str(), -4 );
-    }
-    end_value();
+    read_null( true );
 }
 
 void JsonIn::skip_number()
 {
-    eat_whitespace();
-    // skip all of (+-0123456789.eE)
-    const auto is_number_char = []( const int c ) {
-        return c == '+' || c == '-' || ( c >= '0' && c <= '9' ) || c == 'e' || c == 'E' || c == '.';
-    };
-    if( stream->good() ) {
-        auto *const buf = stream->rdbuf();
-        auto c = buf->sgetc();
-        for( ; is_number_char( c ); c = buf->sgetc() ) {
-            buf->sbumpc();
-        }
-        if( c == std::char_traits<char>::eof() ) {
-            stream->setstate( std::ios_base::eofbit | std::ios_base::failbit );
-        }
-    }
-    end_value();
+    get_any_number();
 }
 
 std::string JsonIn::get_member_name()
 {
-    std::string s = get_string();
-    skip_pair_separator();
+    const auto *const v = value_here();
+    const auto key = v != nullptr && ( doc->parent[index_of( pos )] & json_dom_doc::key_bit ) != 0;
+    auto s = get_string();
+    if( !key ) {
+        eat_whitespace();
+        error( "expected pair separator ':', not '" + std::string( 1, peek() ) + "'" );
+    }
     return s;
-}
-
-static bool get_escaped_or_unicode( std::istream &stream, std::string &s, std::string &err )
-{
-    if( !stream.good() ) {
-        err = "stream not good";
-        return false;
-    }
-    char ch;
-    stream.get( ch );
-    if( !stream.good() ) {
-        err = "read operation failed";
-        return false;
-    }
-    if( ch == '\\' ) {
-        // converting \", \\, \/, \b, \f, \n, \r, \t and \uxxxx according to JSON spec.
-        stream.get( ch );
-        if( !stream.good() ) {
-            err = "read operation failed";
-            return false;
-        }
-        switch( ch ) {
-            case '\\':
-                s += '\\';
-                break;
-            case '"':
-                s += '"';
-                break;
-            case '/':
-                s += '/';
-                break;
-            case 'b':
-                s += '\b';
-                break;
-            case 'f':
-                s += '\f';
-                break;
-            case 'n':
-                s += '\n';
-                break;
-            case 'r':
-                s += '\r';
-                break;
-            case 't':
-                s += '\t';
-                break;
-            case 'u': {
-                    uint32_t u = 0;
-                    for( int i = 0; i < 4; ++i ) {
-                        stream.get( ch );
-                        if( !stream.good() ) {
-                            err = "read operation failed";
-                            return false;
-                        }
-                        if( ch >= '0' && ch <= '9' ) {
-                            u = ( u << 4 ) | ( ch - '0' );
-                        } else if( ch >= 'a' && ch <= 'f' ) {
-                            u = ( u << 4 ) | ( ch - 'a' + 10 );
-                        } else if( ch >= 'A' && ch <= 'F' ) {
-                            u = ( u << 4 ) | ( ch - 'A' + 10 );
-                        } else {
-                            err = "expected hex digit";
-                            return false;
-                        }
-                    }
-                    try {
-                        s += utf16_to_utf8( u );
-                    } catch( const std::exception &e ) {
-                        err = e.what();
-                        return false;
-                    }
-                }
-                break;
-            default:
-                err = "invalid escape sequence";
-                return false;
-        }
-    } else if( ch == '\r' || ch == '\n' ) {
-        err = "reached end of line without closing string";
-        return false;
-    } else if( ch == '"' ) {
-        // the caller is supposed to handle the ending quote
-        err = "unexpected ending quote";
-        return false;
-    } else if( static_cast<unsigned char>( ch ) < 0x20 ) {
-        err = "invalid character inside string";
-        return false;
-    } else {
-        unsigned char uc = static_cast<unsigned char>( ch );
-        uint32_t unicode = 0;
-        int n = 0;
-        if( uc >= 0xFC ) {
-            unicode = uc & 0x01;
-            n = 5;
-        } else if( uc >= 0xF8 ) {
-            unicode = uc & 0x03;
-            n = 4;
-        } else if( uc >= 0xF0 ) {
-            unicode = uc & 0x07;
-            n = 3;
-        } else if( uc >= 0xE0 ) {
-            unicode = uc & 0x0f;
-            n = 2;
-        } else if( uc >= 0xC0 ) {
-            unicode = uc & 0x1f;
-            n = 1;
-        } else if( uc >= 0x80 ) {
-            err = "invalid utf8 sequence";
-            return false;
-        } else {
-            unicode = uc;
-            n = 0;
-        }
-        s += ch;
-        for( ; n > 0; --n ) {
-            stream.get( ch );
-            if( !stream.good() ) {
-                err = "read operation failed";
-                return false;
-            }
-            uc = static_cast<unsigned char>( ch );
-            if( uc < 0x80 || uc >= 0xC0 ) {
-                err = "invalid utf8 sequence";
-                return false;
-            }
-            unicode = ( unicode << 6 ) | ( uc & 0x3f );
-            s += ch;
-        }
-        if( unicode > 0x10FFFF ) {
-            err = "invalid unicode codepoint";
-            return false;
-        }
-    }
-    return true;
 }
 
 std::string JsonIn::get_string()
 {
-    eat_whitespace();
-    std::string s;
-    char ch;
-    std::string err;
-    bool success = false;
-    do {
-        // the first character had better be a '"'
-        read_char( *stream, ch );
-        if( !stream->good() ) {
-            err = "read operation failed";
-            break;
-        }
-        if( ch != '"' ) {
-            err = "expected string but got '" + std::string( 1, ch ) + "'";
-            break;
-        }
-        // add chars to the string, one at a time
-        do {
-            if( auto *const mem = stream->good() ? memory_buffer( *stream ) : nullptr ) {
-                // Fast path: append runs of printable ASCII and valid UTF-8 at once.
-                while( true ) {
-                    const auto unread = mem->unread();
-                    auto length = run_length( unread, []( const char c ) {
-                        return c >= 0x20 && c < 0x7f && c != '"' && c != '\\';
-                    } );
-                    while( length < unread.size() && static_cast<unsigned char>( unread[length] ) >= 0x80 ) {
-                        const auto sequence = utf8_sequence_length( unread.substr( length ) );
-                        if( sequence == 0 ) {
-                            break;
-                        }
-                        length += sequence;
-                    }
-                    s.append( unread.data(), length );
-                    mem->advance( length );
-                    if( length == 0 ) {
-                        break;
-                    }
-                }
-            } else if( stream->good() ) {
-                // Fast path: append printable ASCII directly from the buffer.
-                auto *const buf = stream->rdbuf();
-                for( auto c = buf->sgetc(); c >= 0x20 && c < 0x7f && c != '"' && c != '\\'; c = buf->sgetc() ) {
-                    s += static_cast<char>( c );
-                    buf->sbumpc();
-                }
-            }
-            ch = stream->peek();
-            if( !stream->good() ) {
-                err = "read operation failed";
-                break;
-            }
-            if( ch == '"' ) {
-                stream->ignore();
-                success = true;
-                break;
-            }
-            if( !get_escaped_or_unicode( *stream, s, err ) ) {
-                break;
-            }
-        } while( stream->good() );
-    } while( false );
-    if( success ) {
-        end_value();
-        return s;
+    const auto *const v = value_here();
+    if( !has_type( v, YYJSON_TYPE_STR ) ) {
+        error( eof ? std::string( "couldn't find end of string, reached EOF." ) :
+               "expected string but got '" + std::string( 1, peek() ) + "'" );
     }
-    if( stream->eof() ) {
-        error( "couldn't find end of string, reached EOF." );
-    } else if( stream->fail() ) {
-        error( "stream failure while reading string." );
-    } else {
-        error( err, -1 );
+    if( const auto *const bad = string_error_of( *doc, index_of( pos ) ) ) {
+        error_at_byte( bad->message, static_cast<int>( bad->offset ) );
     }
+    auto s = std::string( unsafe_yyjson_get_str( v ), unsafe_yyjson_get_len( v ) );
+    advance_past( index_of( pos ) );
+    return s;
 }
 
 // These functions get -INT_MIN and -INT64_MIN while very carefully avoiding any overflow.
@@ -1682,111 +1193,33 @@ double JsonIn::get_float()
 
 number_sci_notation JsonIn::get_any_number()
 {
-    // this could maybe be prettier?
-    number_sci_notation ret;
-    if( !stream ) {
-        return ret;
+    const auto *const v = value_here();
+    if( !has_type( v, YYJSON_TYPE_RAW ) ) {
+        error( eof ? std::string( "unexpected end of input" ) :
+               "expecting number but found '" + std::string( 1, peek() ) + "'" );
     }
-
-    char ch;
-    int mod_e = 0;
-    eat_whitespace();
-    if( !read_char_ok( *stream, ch ) ) {
-        error( "unexpected end of input", 0 );
+    const auto raw = std::string_view( unsafe_yyjson_get_raw( v ), unsafe_yyjson_get_len( v ) );
+    // Reject "+1" and "0x10". yyjson accepts them together with "1." and ".5", and JsonIn accepts
+    // only the last two.
+    if( raw.front() == '+' ) {
+        error( "expecting number but found '+'" );
     }
-    ret.negative = ch == '-';
-    if( ret.negative ) {
-        if( !read_char_ok( *stream, ch ) ) {
-            error( "unexpected end of input", 0 );
-        }
-    } else if( ch != '.' && ( ch < '0' || ch > '9' ) ) {
-        // not a valid float
-        std::stringstream err;
-        err << "expecting number but found '" << ch << "'";
-        error( err.str(), -1 );
+    if( const auto x = raw.find_first_of( "xX" ); x != std::string_view::npos ) {
+        error( "missing comma", static_cast<int>( x ) );
     }
-    if( ch == '0' ) {
-        // allow a single leading zero in front of a '.' or 'e'/'E'
-        if( read_char_ok( *stream, ch ) && ch >= '0' && ch <= '9' ) {
-            error( "leading zeros not allowed", -1 );
-        }
-    }
-    while( ch >= '0' && ch <= '9' ) {
-        ret.integral *= 10;
-        ret.integral += ( ch - '0' );
-        if( !read_char_ok( *stream, ch ) ) {
-            break;
-        }
-    }
-    if( ch == '.' ) {
-        while( read_char_ok( *stream, ch ) && ch >= '0' && ch <= '9' ) {
-            ret.fract *= 10;
-            ret.fract += ( ch - '0' );
-            mod_e -= 1;
-        }
-    }
-    if( *stream && ( ch == 'e' || ch == 'E' ) ) {
-        if( !read_char_ok( *stream, ch ) ) {
-            error( "unexpected end of input", 0 );
-        }
-        const bool neg = ch == '-';
-        if( neg || ch == '+' ) {
-            if( !read_char_ok( *stream, ch ) ) {
-                error( "unexpected end of input", 0 );
-            }
-        }
-        while( ch >= '0' && ch <= '9' ) {
-            ret.integral_exp *= 10;
-            ret.integral_exp += ( ch - '0' );
-            if( !read_char_ok( *stream, ch ) ) {
-                break;
-            }
-        }
-        if( neg ) {
-            ret.integral_exp *= -1;
-        }
-    }
-    // unget the final non-number character (probably a separator)
-    if( *stream && !stream->eof() &&
-        stream->rdbuf()->sungetc() == std::char_traits<char>::eof() ) {
-        stream->setstate( std::ios_base::badbit );
-    }
-    end_value();
-    ret.fract_exp += ret.integral_exp + mod_e;
-    return ret;
+    advance_past( index_of( pos ) );
+    return number_from_text( raw );
 }
 
 bool JsonIn::get_bool()
 {
-    char ch;
-    char text[5];
-    std::stringstream err;
-    eat_whitespace();
-    stream->get( ch );
-    if( ch == 't' ) {
-        stream->get( text, 4 );
-        if( strcmp( text, "rue" ) == 0 ) {
-            end_value();
-            return true;
-        } else {
-            err << R"(not a boolean.  expected "true", but got ")";
-            err << ch << text << "\"";
-            error( err.str(), -4 );
-        }
-    } else if( ch == 'f' ) {
-        stream->get( text, 5 );
-        if( strcmp( text, "alse" ) == 0 ) {
-            end_value();
-            return false;
-        } else {
-            err << R"(not a boolean.  expected "false", but got ")";
-            err << ch << text << "\"";
-            error( err.str(), -5 );
-        }
+    const auto *const v = value_here();
+    if( !has_type( v, YYJSON_TYPE_BOOL ) ) {
+        error( "not a boolean value!  expected 't' or 'f' but got '" + std::string( 1, peek() ) +
+               "'" );
     }
-    err << "not a boolean value!  expected 't' or 'f' but got '" << ch << "'";
-    error( err.str(), -1 );
-    throw JsonError( "warnings are silly" );
+    advance_past( index_of( pos ) );
+    return unsafe_yyjson_get_bool( v );
 }
 
 JsonObject JsonIn::get_object()
@@ -1800,104 +1233,101 @@ JsonArray JsonIn::get_array()
 
 void JsonIn::start_array()
 {
-    eat_whitespace();
-    if( peek() == '[' ) {
-        consume_char( *stream );
-        ate_separator = false;
-        return;
-    } else {
-        // expecting an array, so this is an error
-        std::stringstream err;
-        err << "tried to start array, but found '";
-        err << peek() << "', not '['";
-        error( err.str() );
+    const auto *const v = value_here();
+    if( !has_type( v, YYJSON_TYPE_ARR ) ) {
+        error( "tried to start array, but found '" + std::string( 1, peek() ) + "', not '['" );
     }
+    pos = inside( v, index_of( pos ) );
+    ate_separator = false;
 }
 
 bool JsonIn::end_array()
 {
     eat_whitespace();
-    if( peek() == ']' ) {
-        consume_char( *stream );
-        end_value();
-        return true;
-    } else {
-        // not the end yet, so just return false?
+    if( fail || !closes( *doc, pos, YYJSON_TYPE_ARR ) ) {
         return false;
     }
+    advance_past( index_of( pos ) );
+    return true;
 }
 
 void JsonIn::start_object()
 {
-    eat_whitespace();
-    if( peek() == '{' ) {
-        consume_char( *stream );
-        ate_separator = false; // not that we want to
-        return;
-    } else {
-        // expecting an object, so fail loudly
-        std::stringstream err;
-        err << "tried to start object, but found '";
-        err << peek() << "', not '{'";
-        error( err.str() );
+    const auto *const v = value_here();
+    if( !has_type( v, YYJSON_TYPE_OBJ ) ) {
+        error( "tried to start object, but found '" + std::string( 1, peek() ) + "', not '{'" );
     }
+    pos = inside( v, index_of( pos ) );
+    ate_separator = false;
+}
+
+auto JsonIn::get_members() -> std::vector<json_member_position>
+{
+    const auto *const v = value_here();
+    if( !has_type( v, YYJSON_TYPE_OBJ ) ) {
+        error( "tried to start object, but found '" + std::string( 1, peek() ) + "', not '{'" );
+    }
+    const auto idx = index_of( pos );
+    auto members = std::vector<json_member_position>();
+    members.reserve( unsafe_yyjson_get_len( v ) );
+    // Each key is followed by its value.
+    for( auto key = idx + 1; key < subtree_end( *doc, idx ); key = subtree_end( *doc, key + 1 ) ) {
+        const auto *const k = value_at( *doc, key );
+        if( const auto *const bad = string_error_of( *doc, key ) ) {
+            error_at_byte( bad->message, static_cast<int>( bad->offset ) );
+        }
+        members.push_back( {
+            .name = std::string_view( unsafe_yyjson_get_str( k ), unsafe_yyjson_get_len( k ) ),
+            .offset = make_pos( key + 1, pos_before ),
+        } );
+    }
+    advance_past( idx );
+    return members;
 }
 
 bool JsonIn::end_object()
 {
     eat_whitespace();
-    if( peek() == '}' ) {
-        consume_char( *stream );
-        end_value();
-        return true;
-    } else {
-        // not the end yet, so just return false?
+    if( fail || !closes( *doc, pos, YYJSON_TYPE_OBJ ) ) {
         return false;
     }
+    advance_past( index_of( pos ) );
+    return true;
 }
 
 bool JsonIn::test_null()
 {
-    eat_whitespace();
-    return peek() == 'n';
+    return has_type( value_here(), YYJSON_TYPE_NULL );
 }
 
 bool JsonIn::test_bool()
 {
-    eat_whitespace();
-    const char ch = peek();
-    return ch == 't' || ch == 'f';
+    return has_type( value_here(), YYJSON_TYPE_BOOL );
 }
 
 bool JsonIn::test_number()
 {
-    eat_whitespace();
-    const char ch = peek();
-    return ch == '-' || ch == '+' || ch == '.' || ( ch >= '0' && ch <= '9' );
+    return has_type( value_here(), YYJSON_TYPE_RAW );
 }
 
 bool JsonIn::test_string()
 {
-    eat_whitespace();
-    return peek() == '"';
+    return has_type( value_here(), YYJSON_TYPE_STR );
 }
 
 bool JsonIn::test_bitset()
 {
-    eat_whitespace();
-    return peek() == '"';
+    return test_string();
 }
 
 bool JsonIn::test_array()
 {
-    eat_whitespace();
-    return peek() == '[';
+    return has_type( value_here(), YYJSON_TYPE_ARR );
 }
 
 bool JsonIn::test_object()
 {
-    eat_whitespace();
-    return peek() == '{';
+    return has_type( value_here(), YYJSON_TYPE_OBJ );
 }
 
 /* non-fatal value setting by reference */
@@ -1907,14 +1337,7 @@ bool JsonIn::read_null( bool throw_on_error )
     if( !test_null() ) {
         return error_or_false( throw_on_error, "Expected null" );
     }
-    char text[5];
-    if( !stream->get( text, 5 ) ) {
-        error( "Unexpected end of stream reading null", 0 );
-    }
-    if( 0 != strcmp( text, "null" ) ) {
-        error( std::string( "Expected 'null', got '" ) + text + "'", -4 );
-    }
-    end_value();
+    advance_past( index_of( pos ) );
     return true;
 }
 
@@ -2177,64 +1600,175 @@ static std::string escape_data( std::string str )
     return str;
 }
 
+namespace
+{
+
+auto source_name( const shared_ptr_fast<std::string> &path ) -> std::string
+{
+    return escape_property( path ? normalize_relative_path( *path ) : "<unknown source file>" );
+}
+
+/// "name:line:column" of `byte` in `text`, or the form of GitHub annotations.
+auto source_position( const std::string &name, const std::string_view text,
+                      const int byte ) -> std::string
+{
+    auto line = 1;
+    auto column = 1;
+    for( auto i = size_t{ 0 }; static_cast<int>( i ) < byte && i < text.size(); ++i ) {
+        if( text[i] == '\r' || text[i] == '\n' ) {
+            column = 1;
+            ++line;
+            if( text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n' ) {
+                ++i;
+            }
+        } else {
+            ++column;
+        }
+    }
+    switch( error_log_format ) {
+        case error_log_format_t::human_readable:
+            break;
+        case error_log_format_t::github_action:
+            return "file=" + name + ",line=" + std::to_string( line ) + ",col=" +
+                   std::to_string( column );
+    }
+    return name + ":" + std::to_string( line ) + ":" + std::to_string( column );
+}
+
+auto error_header( const std::string &position ) -> std::string
+{
+    switch( error_log_format ) {
+        case error_log_format_t::human_readable:
+            break;
+        case error_log_format_t::github_action:
+            return "::error " + position + "::";
+    }
+    return "Json error: " + position + ": ";
+}
+
+/// The start of the line `max_lines` lines up from byte `p`, looking back at most 240 bytes.
+auto rewind( const std::string_view text, size_t p, const int max_lines ) -> size_t
+{
+    if( p == 0 ) {
+        return 0;
+    }
+    const auto ch = [&]( const size_t i ) {
+        return i < text.size() ? text[i] : '\0';
+    };
+    --p;
+    auto lines_found = 0;
+    for( auto i = 0; i < 240; ++i ) {
+        if( ch( p ) == '\n' ) {
+            ++lines_found;
+            if( p > 0 && ch( p - 1 ) == '\r' ) {
+                --p;
+            }
+        } else if( ch( p ) == '\r' ) {
+            ++lines_found;
+        }
+        if( lines_found == max_lines ) {
+            // don't include the last \n or \r
+            if( ch( p ) == '\r' && ch( p + 1 ) == '\n' ) {
+                ++p;
+            }
+            return p + 1;
+        }
+        if( p == 0 ) {
+            return 0;
+        }
+        --p;
+    }
+    return p;
+}
+
+/// The message for an error with a few lines of context around it.
+struct error_context_text {
+    std::string message;
+    /// Whether a stream reader that prints the context reads past the end of the text. Such a
+    /// reader fails and stays failed after the error.
+    bool reads_past_end = false;
+};
+
+/// The message for an error at byte `p` of `text`, with a few lines of context around it.
+auto error_context( const std::string &message, const std::string_view text,
+                    const size_t p ) -> error_context_text
+{
+    auto err = message + "\n\n";
+    auto it = rewind( text, p, 3 );
+    for( ; it < p && ( text[it] == '\r' || text[it] == '\n' ); ++it ) {
+        // skip starting newlines
+    }
+    for( ; it < p; ++it ) {
+        if( text[it] == '\r' ) {
+            err += '\n';
+            if( it + 1 < p && text[it + 1] == '\n' ) {
+                ++it;
+            }
+        } else {
+            err += text[it];
+        }
+    }
+    if( p < text.size() && !is_json_whitespace( text[p] ) ) {
+        err += text[p];
+    }
+    // display a pointer to the position
+    const auto line_start = rewind( text, p, 1 );
+    err += '\n';
+    err.append( p - line_start, ' ' );
+    err += "^\n";
+    // if that wasn't the end of the line, continue underneath pointer
+    auto next = p + 1;
+    if( p < text.size() && text[p] == '\r' ) {
+        if( next < text.size() && text[next] == '\n' ) {
+            ++next;
+        }
+    } else if( p < text.size() && text[p] != '\n' && next < text.size() && text[next] != '\r' &&
+               text[next] != '\n' ) {
+        err.append( p - line_start + 1, ' ' );
+    }
+    // print the next couple lines as well, until a stream reader would look at the end
+    auto reads_past_end = p >= text.size();
+    auto at_end = reads_past_end || ( text[p] != '\n' && next >= text.size() );
+    for( auto i = 0, line_count = 0; !at_end && line_count < 3 && i < 240; ++i ) {
+        if( next >= text.size() ) {
+            reads_past_end = true;
+            break;
+        }
+        auto c = text[next++];
+        if( c == '\r' || c == '\n' ) {
+            ++line_count;
+            if( c == '\r' ) {
+                at_end = next >= text.size();
+                next += !at_end && text[next] == '\n';
+            }
+            c = '\n';
+        }
+        err += c;
+    }
+    if( err.back() != '\n' ) {
+        err.push_back( '\n' );
+    }
+    return { .message = err, .reads_past_end = reads_past_end };
+}
+
+} // namespace
+
 /* error display */
 
 // WARNING: for occasional use only.
-std::string JsonIn::line_number( int offset_modifier )
+auto JsonIn::line_number( int offset_modifier ) -> std::string
 {
-    const std::string &name = escape_property( path ? normalize_relative_path( *path )
-                              : "<unknown source file>" );
-    if( stream && stream->eof() ) {
+    const auto name = source_name( path );
+    if( eof || fail ) {
+        const auto *const line = eof ? "EOF" : "???";
         switch( error_log_format ) {
             case error_log_format_t::human_readable:
-                return name + ":EOF";
+                return name + ":" + line;
             case error_log_format_t::github_action:
-                return "file=" + name + ",line=EOF";
-        }
-    } else if( !stream || stream->fail() ) {
-        switch( error_log_format ) {
-            case error_log_format_t::human_readable:
-                return name + ":???";
-            case error_log_format_t::github_action:
-                return "file=" + name + ",line=???";
-        }
-    } // else stream is fine
-    int pos = tell();
-    int line = 1;
-    int offset = 1;
-    char ch;
-    seek( 0 );
-    for( int i = 0; i < pos + offset_modifier; ++i ) {
-        stream->get( ch );
-        if( !stream->good() ) {
-            break;
-        }
-        if( ch == '\r' ) {
-            offset = 1;
-            ++line;
-            if( peek() == '\n' ) {
-                stream->get();
-                ++i;
-            }
-        } else if( ch == '\n' ) {
-            offset = 1;
-            ++line;
-        } else {
-            ++offset;
+                return "file=" + name + ",line=" + line;
         }
     }
-    seek( pos );
-    std::stringstream ret;
-    switch( error_log_format ) {
-        case error_log_format_t::human_readable:
-            ret << name << ":" << line << ":" << offset;
-            break;
-        case error_log_format_t::github_action:
-            ret.imbue( std::locale::classic() );
-            ret << "file=" << name << ",line=" << line << ",col=" << offset;
-            break;
-    }
-    return ret.str();
+    return source_position( name, doc->text, byte_offset( *doc, pos ) + offset_modifier );
 }
 
 void JsonIn::warn( const std::string &message, int offset, bool debug )
@@ -2248,180 +1782,68 @@ void JsonIn::warn( const std::string &message, int offset, bool debug )
 
 void JsonIn::error( const std::string &message, int offset )
 {
-    std::ostringstream err_header;
-    switch( error_log_format ) {
-        case error_log_format_t::human_readable:
-            err_header << "Json error: " << line_number( offset ) << ": ";
-            break;
-        case error_log_format_t::github_action:
-            err_header << "::error " << line_number( offset ) << "::";
-            break;
+    if( !doc->error.empty() ) {
+        error_at_byte( doc->error, static_cast<int>( doc->error_offset ) );
     }
-    // if we can't get more info from the stream don't try
-    if( !stream->good() ) {
-        throw JsonError( err_header.str() + escape_data( message ) );
+    // Past the end of the text or after a failed seek, there is no context to show.
+    if( eof || fail ) {
+        throw JsonError( error_header( line_number( offset ) ) + escape_data( message ) );
     }
-    // Seek to eof after throwing to avoid continue reading from the incorrect
-    // location. The calling code of json error methods is supposed to restore
-    // the stream location if it wishes to recover from the error.
-    on_out_of_scope seek_to_eof( [this]() {
-        stream->seekg( 0, std::istream::end );
-    } );
-    std::ostringstream err;
-    err << message;
-    // also print surrounding few lines of context, if not too large
-    err << "\n\n";
-    stream->seekg( offset, std::istream::cur );
-    size_t pos = tell();
-    rewind( 3, 240 );
-    size_t startpos = tell();
-    std::string buffer( pos - startpos, '\0' );
-    stream->read( buffer.data(), pos - startpos );
-    auto it = buffer.begin();
-    for( ; it < buffer.end() && ( *it == '\r' || *it == '\n' ); ++it ) {
-        // skip starting newlines
-    }
-    for( ; it < buffer.end(); ++it ) {
-        if( *it == '\r' ) {
-            err << '\n';
-            if( it + 1 < buffer.end() && *( it + 1 ) == '\n' ) {
-                ++it;
-            }
-        } else {
-            err << *it;
-        }
-    }
-    if( !is_whitespace( peek() ) ) {
-        err << peek();
-    }
-    // display a pointer to the position
-    rewind( 1, 240 );
-    startpos = tell();
-    err << '\n';
-    if( pos > startpos ) {
-        err << std::string( pos - startpos, ' ' );
-    }
-    err << "^\n";
-    seek( pos );
-    // if that wasn't the end of the line, continue underneath pointer
-    char ch = stream->get();
-    if( ch == '\r' ) {
-        if( peek() == '\n' ) {
-            stream->get();
-        }
-    } else if( ch == '\n' ) {
-        // pass
-    } else if( peek() != '\r' && peek() != '\n' && !stream->eof() ) {
-        for( size_t i = 0; i < pos - startpos + 1; ++i ) {
-            err << ' ';
-        }
-    }
-    // print the next couple lines as well
-    int line_count = 0;
-    for( int i = 0; line_count < 3 && stream->good() && i < 240; ++i ) {
-        stream->get( ch );
-        if( !stream->good() ) {
-            break;
-        }
-        if( ch == '\r' ) {
-            ch = '\n';
-            ++line_count;
-            if( stream->peek() == '\n' ) {
-                stream->get( ch );
-            }
-        } else if( ch == '\n' ) {
-            ++line_count;
-        }
-        err << ch;
-    }
-    std::string msg = err.str();
-    if( !msg.empty() && msg.back() != '\n' ) {
-        msg.push_back( '\n' );
-    }
-    throw JsonError( err_header.str() + escape_data( msg ) );
+    error_at_byte( message, byte_offset( *doc, pos ) + offset );
+}
+
+auto JsonIn::error_at_byte( const std::string &message, const int byte ) -> void
+{
+    // Move to the end, so that reading does not continue from the incorrect location. The calling
+    // code of json error methods is supposed to restore the location if it wishes to recover from
+    // the error.
+    const auto &text = doc->text;
+    const auto p = static_cast<size_t>( std::clamp( byte, 0, static_cast<int>( text.size() ) ) );
+    const auto context = error_context( message, text, p );
+    pos = end_pos( *doc );
+    eof = false;
+    fail = context.reads_past_end;
+    throw JsonError( error_header( source_position( source_name( path ), text, byte ) ) +
+                     escape_data( context.message ) );
 }
 
 void JsonIn::string_error( const std::string &message, const int offset )
 {
     if( test_string() ) {
-        // skip quote mark
-        stream->ignore();
-        std::string s;
-        std::string err;
-        for( int i = 0; i < offset; ++i ) {
-            if( !get_escaped_or_unicode( *stream, s, err ) ) {
+        // Move past `offset` characters or escapes of the string, or past its closing quote.
+        const auto &text = doc->text;
+        auto byte = static_cast<size_t>( byte_offset( *doc, pos ) ) + 1;
+        for( auto i = 0; i < offset && byte < text.size(); ++i ) {
+            const auto c = static_cast<unsigned char>( text[byte] );
+            if( c == '"' ) {
+                ++byte;
                 break;
             }
+            byte += c == '\\' ? ( text[byte + 1] == 'u' ? 6 : 2 ) :
+                    c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
         }
+        error_at_byte( message, static_cast<int>( byte ) - 1 );
     }
     error( message, -1 );
 }
 
-bool JsonIn::error_or_false( bool throw_, const std::string &message, int offset )
+auto JsonIn::error_or_false( bool throw_, const std::string &message ) -> bool
 {
     if( throw_ ) {
-        error( message, offset );
+        error( message );
     }
     return false;
 }
 
-void JsonIn::rewind( int max_lines, int max_chars )
+auto JsonIn::substr( const int from, const int to ) -> std::string
 {
-    if( max_lines < 0 && max_chars < 0 ) {
-        // just rewind to the beginning i guess
-        seek( 0 );
-        return;
-    }
-    if( tell() == 0 ) {
-        return;
-    }
-    int lines_found = 0;
-    stream->seekg( -1, std::istream::cur );
-    for( int i = 0; i < max_chars; ++i ) {
-        size_t tellpos = tell();
-        if( peek() == '\n' ) {
-            ++lines_found;
-            if( tellpos > 0 ) {
-                stream->seekg( -1, std::istream::cur );
-                if( peek() != '\r' ) {
-                    stream->seekg( 1, std::istream::cur );
-                } else {
-                    --tellpos;
-                }
-            }
-        } else if( peek() == '\r' ) {
-            ++lines_found;
-        }
-        if( lines_found == max_lines ) {
-            // don't include the last \n or \r
-            if( peek() == '\n' ) {
-                stream->seekg( 1, std::istream::cur );
-            } else if( peek() == '\r' ) {
-                stream->seekg( 1, std::istream::cur );
-                if( peek() == '\n' ) {
-                    stream->seekg( 1, std::istream::cur );
-                }
-            }
-            break;
-        } else if( tellpos == 0 ) {
-            break;
-        }
-        stream->seekg( -1, std::istream::cur );
-    }
-}
-
-std::string JsonIn::substr( size_t pos, size_t len )
-{
-    std::string ret;
-    if( len == std::string::npos ) {
-        stream->seekg( 0, std::istream::end );
-        size_t end = tell();
-        len = end - pos;
-    }
-    ret.resize( len );
-    stream->seekg( pos );
-    stream->read( ret.data(), len );
-    return ret;
+    const auto first = byte_offset( *doc, from );
+    const auto last = byte_offset( *doc, to );
+    // Stop after the returned text.
+    pos = to < 0 || to > end_pos( *doc ) ? end_pos( *doc ) : to;
+    eof = false;
+    fail = false;
+    return doc->text.substr( first, std::max( last - first, 0 ) );
 }
 
 JsonOut::JsonOut( std::ostream &s, bool pretty, int depth ) :
@@ -2677,6 +2099,6 @@ JsonValue JsonObject::get_member( const std::string &name ) const
     if( !jsin || iter == positions.end() ) {
         throw_error( "missing required field \"" + name + "\" in object: " + str() );
     }
-    mark_visited_at( static_cast<size_t>( iter - positions.begin() ) );
+    iter->visited = true;
     return JsonValue( *jsin, iter->offset );
 }

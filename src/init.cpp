@@ -31,7 +31,6 @@
 #include "json.h"
 #include "language.h"
 #include "loading_ui.h"
-#include "utils/lru_cache.h"
 #include "catalua/lua_sidebar_widgets.h"
 #include "map/emit.h"
 #include "map/map_feature_descriptions.h"
@@ -43,8 +42,8 @@
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
 #include "utils/generic_factory.h"
+#include "utils/json_dom.h"
 #include "utils/json_files.h"
-#include "utils/memory_stream.h"
 #include "game/mission.h"
 #include "mod_manager.h"
 #include "game/monfaction.h"
@@ -107,22 +106,44 @@
 namespace
 {
 
-/// Data files read since the last finalization. Finalization re-parses parts of them
-/// (deferred objects, mapgen), so keeping the streams lets it reuse both their contents
-/// and the JSON structure already scanned while loading.
-using loaded_files = std::unordered_map<std::string, shared_ptr_fast<memory_istream>>;
+/// Parsed documents of the data files read since the last finalization, by path. Finalization
+/// reads deferred objects and mapgen definitions again from them.
+struct loaded_json_doms {
+    std::mutex mutex;
+    std::unordered_map<std::string, std::shared_ptr<const json_dom_doc>> docs;
+};
 
-auto loaded_data_files() -> loaded_files & // *NOPAD*
+auto json_dom_registry() -> loaded_json_doms & // *NOPAD*
 {
-    static auto files = loaded_files{};
+    static auto files = loaded_json_doms{};
     return files;
+}
+
+auto register_json_dom( const std::string &path, std::shared_ptr<const json_dom_doc> doc ) -> void
+{
+    const auto lock = std::scoped_lock( json_dom_registry().mutex );
+    json_dom_registry().docs.insert_or_assign( path, std::move( doc ) );
+}
+
+auto clear_json_dom_registry() -> void
+{
+    const auto lock = std::scoped_lock( json_dom_registry().mutex );
+    json_dom_registry().docs.clear();
 }
 
 } // namespace
 
-struct DynamicDataLoader::cached_streams {
-    lru_cache<std::string, shared_ptr_fast<memory_istream>> cache;
-};
+auto find_json_dom( const std::string &path ) -> std::shared_ptr<const json_dom_doc>
+{
+    {
+        const auto lock = std::scoped_lock( json_dom_registry().mutex );
+        const auto &docs = json_dom_registry().docs;
+        if( const auto found = docs.find( path ); found != docs.end() ) {
+            return found->second;
+        }
+    }
+    return parse_json_dom( read_entire_file( path ) );
+}
 
 DynamicDataLoader::DynamicDataLoader()
 {
@@ -149,34 +170,6 @@ void DynamicDataLoader::load_object( const JsonObject &jo, const std::string &sr
     it->second( jo, src, base_path, full_path );
 }
 
-shared_ptr_fast<std::istream> DynamicDataLoader::get_cached_stream( const std::string &path )
-{
-    assert( !finalized && "Cannot open data file after finalization." );
-    assert( stream_cache && "Stream cache is only available during finalization" );
-    // Threads finalizing data in parallel each stick to their own files, so only
-    // files outside the registry need the lock.
-    if( const auto loaded = loaded_data_files().find( path ); loaded != loaded_data_files().end() ) {
-        // Only the registry holds it, so nobody else is reading from it.
-        if( loaded->second.use_count() == 1 ) {
-            return loaded->second;
-        }
-        return make_shared_fast<memory_istream>( loaded->second->contents() );
-    }
-    static auto cache_mutex = std::mutex{};
-    const auto lock = std::lock_guard( cache_mutex );
-    shared_ptr_fast<memory_istream> cached = stream_cache->cache.get( path, nullptr );
-    // Create a new stream if the file is not opened yet, or if some code is still
-    // using the previous stream (in such case, `cached` and `stream_cache` have
-    // two references to the stream, hence the test for > 2).
-    if( !cached ) {
-        cached = make_shared_fast<memory_istream>( read_entire_file( path ) );
-    } else if( cached.use_count() > 2 ) {
-        cached = make_shared_fast<memory_istream>( cached->contents() );
-    }
-    stream_cache->cache.insert( 8, path, cached );
-    return cached;
-}
-
 void DynamicDataLoader::load_deferred( deferred_json &data )
 {
     while( !data.empty() ) {
@@ -188,8 +181,7 @@ void DynamicDataLoader::load_deferred( deferred_json &data )
                 debugmsg( "JSON source location has null path, data may load incorrectly" );
             } else {
                 try {
-                    shared_ptr_fast<std::istream> stream = get_cached_stream( *it->first.path );
-                    JsonIn jsin( *stream, it->first );
+                    auto jsin = JsonIn( find_json_dom( *it->first.path ), it->first );
                     JsonObject jo = jsin.get_object();
                     load_object( jo, it->second );
                 } catch( const JsonError &err ) {
@@ -476,12 +468,11 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
     // iterate over each file
     for( auto &files_i : files ) {
         const std::string &file = files_i;
-        // read the whole file into ram
-        auto stream = make_shared_fast<memory_istream>( read_entire_file( file ) );
-        loaded_data_files().insert_or_assign( file, stream );
+        auto doc = parse_json_dom( read_entire_file( file ) );
+        register_json_dom( file, doc );
         try {
             // parse it
-            JsonIn jsin( *stream, file );
+            auto jsin = JsonIn( std::move( doc ), file );
             load_all_from_json( jsin, src, ui, path, file );
         } catch( const JsonError &err ) {
             throw std::runtime_error( err.what() );
@@ -498,11 +489,6 @@ void DynamicDataLoader::load_all_from_json( JsonIn &jsin, const std::string &src
         JsonObject jo = jsin.get_object();
         load_object( jo, src, base_path, full_path );
         jo.finish();
-        // if there's anything else in the file, it's an error.
-        jsin.eat_whitespace();
-        if( jsin.good() ) {
-            jsin.error( string_format( "expected single-object file but found '%c'", jsin.peek() ) );
-        }
     } else if( jsin.test_array() ) {
         jsin.start_array();
         // find type and dispatch each object until array close
@@ -521,7 +507,7 @@ void DynamicDataLoader::load_all_from_json( JsonIn &jsin, const std::string &src
 void DynamicDataLoader::unload_data()
 {
     finalized = false;
-    loaded_data_files().clear();
+    clear_json_dom_registry();
     get_options().external_overrides.clear();
 
     //Moved to the top as a temp hack until vehicles are made into game objects
@@ -593,13 +579,7 @@ void DynamicDataLoader::unload_data()
 void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 {
     assert( !finalized && "Can't finalize the data twice." );
-    assert( !stream_cache && "Expected stream cache to be null before finalization" );
-
-    on_out_of_scope reset_stream_cache( [this]() {
-        stream_cache.reset();
-        loaded_data_files().clear();
-    } );
-    stream_cache = std::make_unique<cached_streams>();
+    const auto clear_docs = on_out_of_scope( &clear_json_dom_registry );
 
     ui.new_context( _( "Finalizing" ) );
 
@@ -676,13 +656,6 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 void DynamicDataLoader::load_all_deferred( loading_ui &ui )
 {
     assert( !finalized && "Can't finalize the data twice." );
-    assert( !stream_cache && "Expected stream cache to be null before finalization" );
-
-    on_out_of_scope reset_stream_cache( [this]() {
-        stream_cache.reset();
-    } );
-    stream_cache = std::make_unique<cached_streams>();
-
     ui.new_context( _( "Loading Deferred" ) );
 
     for( const auto &[name, func] : generic_factory_base::get_all_deferred_loaders() ) {
