@@ -6,7 +6,6 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
-#include <future>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -218,11 +217,12 @@ auto choose_loading_image_paths() -> std::vector<std::string>
     return candidates;
 }
 
+using pending_image = std::shared_ptr<claimable_task<SDL_Surface_Ptr>>;
+
 /// Loading images being decoded on worker threads before they are shown, by path.
-auto pending_loading_images() -> std::unordered_map<std::string, std::future<SDL_Surface_Ptr>>
-        & // *NOPAD*
+auto pending_loading_images() -> std::unordered_map<std::string, pending_image> & // *NOPAD*
 {
-    static auto images = std::unordered_map<std::string, std::future<SDL_Surface_Ptr>> {};
+    static auto images = std::unordered_map<std::string, pending_image> {};
     return images;
 }
 
@@ -231,32 +231,25 @@ auto pending_loading_images() -> std::unordered_map<std::string, std::future<SDL
 /// Images decoded ahead earlier are dropped, except the one at `current_path`.
 auto decode_loading_image_ahead( const std::string &path,
 const std::string &current_path = {} ) -> void {
-    auto &pool = get_thread_pool();
-    if( pool.num_workers() == 0 )
-    {
-        return;
-    }
     std::erase_if( pending_loading_images(), [&]( const auto & pending )
     {
         return pending.first != path && pending.first != current_path;
     } );
     if( !pending_loading_images().contains( path ) )
     {
-        pending_loading_images().emplace( path, pool.submit_returning( [path]() {
+        pending_loading_images()[path] = get_thread_pool().submit_claimable( [path]() {
             return load_image( path.c_str() );
-        } ) );
+        } );
     }
 }
 
-/// The decoded image at `path`: the one decoded ahead if that is about done, else decoded now.
+/// The decoded image at `path`, either from @ref decode_loading_image_ahead or decoded right now.
+/// A pending image that no worker has started yet is decoded right now, so the main thread does
+/// not wait behind other tasks of the pool.
 auto take_loading_image( const std::string &path ) -> SDL_Surface_Ptr
 {
     if( auto pending = pending_loading_images().extract( path ) ) {
-        // Give a decode that is under way the time it takes, but do not queue behind other work.
-        constexpr auto patience = std::chrono::milliseconds( 100 );
-        if( pending.mapped().wait_for( patience ) == std::future_status::ready ) {
-            return pending.mapped().get();
-        }
+        return pending.mapped()->take();
     }
     return load_image( path.c_str() );
 }
