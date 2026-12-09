@@ -224,6 +224,18 @@ void glare(const weather_type_id& w);
  */
 auto incident_sunlight(const weather_type_id& wtype, const time_point& t = calendar::turn) -> int;
 
+/// Snapshot of the current weather, in the units Lua uses.
+struct weather_state {
+    weather_type_id weather_id;
+    double temperature = 0;   ///< Celsius.
+    double temperature_f = 0; ///< Fahrenheit.
+    int windspeed = 0;        ///< km/h.
+    int winddirection = 0;    ///< Degrees.
+    double humidity = 0;
+    double pressure = 0;
+    bool is_sheltered = false;
+};
+
 class weather_manager {
 public:
     weather_manager();
@@ -274,8 +286,10 @@ public:
     auto get_water_temperature(const tripoint_abs_ms& location) const -> units::temperature;
     void clear_temp_cache();
 
-    /// Writes the current weather into a Lua table: the keys the `on_weather_changed` and
-    /// `on_weather_updated` hooks pass, and the ones returned by `gapi.get_weather()`.
+    /// The current weather in the units Lua sees. Source of the `on_weather_changed` and
+    /// `on_weather_updated` hook params and of `gapi.get_weather()`.
+    auto get_state() const -> weather_state;
+    /// Writes `get_state()` into a hook params table.
     auto fill_lua_params(sol::table& params) const -> void;
 
     // Get precise weather data

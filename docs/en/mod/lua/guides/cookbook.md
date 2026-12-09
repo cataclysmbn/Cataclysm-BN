@@ -318,31 +318,30 @@ end
 
 ### Reading the current weather at any time
 
-`gapi.get_weather()` returns the current weather whenever you call it, for example from an item
-action. The hooks above only give it to you when it changes or every 5 minutes. The table has the
-same keys as the `on_weather_updated` hook: `weather_id`, `temperature` (°C), `temperature_f`,
-`windspeed` (km/h), `winddirection`, `humidity`, `pressure` and `is_sheltered`.
-
-`weather_id` is a string. Use `WeatherId` to get the data of that weather type from JSON:
+`gapi.get_weather()` returns a `WeatherState` with the current weather whenever you call it, for
+example from an item action. The hooks above only give it to you when it changes or every 5
+minutes. Its fields match the `on_weather_updated` hook params: `weather_id` (a string),
+`temperature` (°C), `temperature_f`, `windspeed` (km/h), `winddirection`, `humidity`, `pressure` and
+`is_sheltered`. It also has `type`, the `WeatherRaw` data of that weather from JSON:
 
 ```lua
 local w = gapi.get_weather()
-local wtype = WeatherId.new(w.weather_id):obj()
 
 gapi.add_msg(
     string.format(
-        "%s, %.1f°C, wind %d km/h, pressure %d%s",
-        wtype:name(),
+        "%s, %.1f°C, wind %d km/h, pressure %.0f%s",
+        w.type:name(),
         w.temperature,
         w.windspeed,
         w.pressure,
-        wtype.rains and ", rain" or ""
+        w.type.rains and ", rain" or ""
     )
 )
 ```
 
 `WeatherRaw` has these read-only fields: `id`, `ranged_penalty`, `sight_penalty`, `light_modifier`,
 `sound_attn`, `dangerous`, `precip`, `rains`, `acidic` and `sun_intensity`, and the function `name()`.
+The state is a snapshot: call `gapi.get_weather()` again for fresh values.
 
 This is the weather at the player's position, including a weather override set there with
 `gapi.set_omt_weather_override`. To read an override on another tile, use

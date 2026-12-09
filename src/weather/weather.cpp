@@ -1189,15 +1189,29 @@ void weather_manager::update_weather() {
     }
 }
 
+auto weather_manager::get_state() const -> weather_state {
+    return {
+        .weather_id = weather_id,
+        .temperature = units::to_celsius<double>(temperature),
+        .temperature_f = units::to_fahrenheit<double>(temperature),
+        .windspeed = static_cast<int>(std::lround(units::to_kmh(windspeed))),
+        .winddirection = winddirection,
+        .humidity = weather_precise.humidity,
+        .pressure = weather_precise.pressure,
+        .is_sheltered = !is_player_outside(),
+    };
+}
+
 auto weather_manager::fill_lua_params(sol::table& params) const -> void {
-    params["weather_id"] = weather_id.str();
-    params["temperature"] = units::to_celsius(temperature);
-    params["temperature_f"] = units::to_fahrenheit(temperature);
-    params["windspeed"] = std::lround(units::to_kmh(windspeed));
-    params["winddirection"] = winddirection; // 360 degrees
-    params["humidity"] = weather_precise.humidity;
-    params["pressure"] = weather_precise.pressure;
-    params["is_sheltered"] = !is_player_outside();
+    const auto s = get_state();
+    params["weather_id"] = s.weather_id.str();
+    params["temperature"] = s.temperature;
+    params["temperature_f"] = s.temperature_f;
+    params["windspeed"] = s.windspeed;
+    params["winddirection"] = s.winddirection;
+    params["humidity"] = s.humidity;
+    params["pressure"] = s.pressure;
+    params["is_sheltered"] = s.is_sheltered;
 }
 
 void weather_manager::set_nextweather(time_point t) {

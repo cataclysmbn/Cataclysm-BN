@@ -16,6 +16,7 @@
 #include "scenario.h"
 #include "type_id.h"
 #include "units_volume.h"
+#include "weather/weather.h"
 #include "weather/weather_type.h"
 #include "item/vitamin.h"
 
@@ -297,6 +298,29 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_FX( is_null );
         SET_FX_N( id, "vitamin_id" );
         SET_FX_N( type, "vitamin_type" );
+    }
+#undef UT_CLASS
+
+#define UT_CLASS weather_state
+    {
+        auto ut = luna::new_usertype<weather_state>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Id of the current weather, as a string like the hook params." );
+        luna::set_prop( ut, "weather_id", []( const UT_CLASS & x ) -> std::string { return x.weather_id.str(); } );
+        DOC( "Data of the current weather type." );
+        luna::set_prop( ut, "type", []( const UT_CLASS & x ) -> const weather_type* { return &x.weather_id.obj(); } );
+        DOC( "Air temperature in Celsius." );
+        SET_MEMB_RO( temperature );
+        DOC( "Air temperature in Fahrenheit." );
+        SET_MEMB_RO( temperature_f );
+        DOC( "Wind speed in km/h." );
+        SET_MEMB_RO( windspeed );
+        DOC( "Wind direction in degrees." );
+        SET_MEMB_RO( winddirection );
+        SET_MEMB_RO( humidity );
+        SET_MEMB_RO( pressure );
+        DOC( "Whether the player is sheltered from the weather." );
+        SET_MEMB_RO( is_sheltered );
     }
 #undef UT_CLASS
 
