@@ -37,7 +37,8 @@ clock value or the reverse, and mouse input from the other client. In tiles, a p
 over the window is mouse input. For a tiles recording that plays in curses, set the option "Hide
 mouse cursor" to "Hide" and use only the keyboard.
 
-Use the same version (commit) of the game, mods, system language and standard library. The
+Use the same version (commit) of the game, mods, system language and standard library. When the
+version or the language of the game differs from the recording, the stop message names both. The
 recording does not include the game or the mods in the user mod directory. Playback can stop when
 game code uses the order of memory addresses, which change in each run, or of ids that each client
 assigns. It can also stop when a Lua script reads the system date and time (`date_time`).
