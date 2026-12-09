@@ -1,4 +1,5 @@
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "game.h"
 #include "game/bodypart.h"
@@ -131,7 +132,7 @@ TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
         return ranges::contains(tiles, food_pos, &food_lure::lure_tile::pos);
     };
 
-    // A walking monster keeps its search turn.
+    // A monster that walks inside one overmap tile keeps its search turn.
     auto search_turns = 0;
     for (auto i = 0; i < food_lure::search_period; ++i) {
         weasel.setpos(mon_pos + tripoint_rel_ms(0, i % 2, 0));
@@ -146,6 +147,23 @@ TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
     while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
     weasel.set_goal(food_pos);
     CHECK(finds_food());
+}
+
+/// Checks that the search turn does not depend on the address of the monster. Eight copies of one
+/// test monster at one position differ only in their address. A replay of the same session has
+/// other addresses, so a search turn that depends on the address gives a food goal on another turn.
+TEST_CASE("gives_monsters_at_one_place_the_same_search_turn", "[monster][food_lure]") {
+    const auto restore_turn = restore_on_out_of_scope(calendar::turn);
+    clear_all_state();
+    const auto copies = std::vector<monster>(8, monster(mtype_id("mon_test_bash"), mon_pos));
+    for (auto i = 0; i < food_lure::search_period; ++i) {
+        const auto searching = food_lure::is_search_turn(copies.front());
+        const auto same_turn = [&](const auto& mon) {
+            return food_lure::is_search_turn(mon) == searching;
+        };
+        CHECK(std::ranges::all_of(copies, same_turn));
+        calendar::turn += 1_turns;
+    }
 }
 
 /// Checks that each food tile enters the snapshot once. The weasel heads for cattle fodder, which
