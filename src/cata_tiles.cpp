@@ -94,6 +94,7 @@
 #    include <future>
 #    include <iterator>
 #    include <limits>
+#    include <memory>
 #    include <optional>
 #    include <ranges>
 #    include <set>
@@ -1847,7 +1848,8 @@ namespace
 {
 
 /// Tilesheet images being decoded on worker threads ahead of their use, by path.
-using pending_image_map = std::unordered_map<std::string, std::future<SDL_Surface_Ptr>>;
+using pending_image_map =
+    std::unordered_map<std::string, std::shared_ptr<claimable_task<SDL_Surface_Ptr>>>;
 
 auto pending_images() -> pending_image_map & // *NOPAD*
 {
@@ -1859,13 +1861,11 @@ auto pending_images() -> pending_image_map & // *NOPAD*
 /// Decoding is a large part of loading a tileset and does not need the main thread.
 auto decode_images_ahead( const std::vector<std::string> &paths ) -> void
 {
-    auto &pool = get_thread_pool();
-    if( pool.num_workers() == 0 ) {
-        return;
-    }
     for( const auto &path : paths ) {
         if( !pending_images().contains( path ) ) {
-            pending_images().emplace( path, pool.submit_returning( [path]() { return load_image( path.c_str() ); } ) );
+            pending_images()[path] = get_thread_pool().submit_claimable( [path]() {
+                return load_image( path.c_str() );
+            } );
         }
     }
 }
@@ -1886,10 +1886,12 @@ auto tilesheet_image_paths( const JsonObject &config,
 }
 
 /// The decoded image at `path`, either from @ref decode_images_ahead or decoded right now.
+/// A pending image that no worker has started yet is decoded right now, so the caller does
+/// not wait behind other tasks of the pool.
 auto take_image( const std::string &path ) -> SDL_Surface_Ptr
 {
     if( auto pending = pending_images().extract( path ) ) {
-        return pending.mapped().get();
+        return pending.mapped()->take();
     }
     return load_image( path.c_str() );
 }
