@@ -33,7 +33,8 @@ At each input, playback compares the turn and the next random number with the re
 are different, playback stops with `Replay stopped at line N of replay.jsonl` and the game goes on
 live: the session went another way before line N. Playback also stops, with the cause in the
 message, at another terminal size, a line that is not valid, an input where the recording has a
-clock value or the reverse, and mouse input from the other client.
+clock value or the reverse, and mouse input from the other client. When the version or the
+language of the game differs from the recording, the message names both.
 
 ## Attach a replay to a bug report
 

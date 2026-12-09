@@ -2,8 +2,10 @@
 
 #include "calendar.h"
 #include "debug.h"
+#include "get_version.h"
 #include "input.h"
 #include "json.h"
+#include "language.h"
 #include "messages.h"
 #include "options.h"
 #include "output.h"
@@ -19,6 +21,7 @@
 #include <exception>
 #include <expected>
 #include <fstream>
+#include <locale>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -39,12 +42,15 @@ enum class mode { off, recording, playing };
 
 /// Line 1 of `replay.jsonl`. Playback loads `world`, seeds the main engine with `seed` and needs a
 /// terminal of `width` x `height`. `client` is "curses" or "tiles".
+/// `version` and `language` name the build and the language of the recording.
 struct header {
     std::string world;
     int seed = 0;
     int width = 0;
     int height = 0;
     std::string client;
+    std::string version;
+    std::string language;
 };
 
 /// A line of `replay.jsonl` after the header: an input, or a value when `value` is set.
@@ -65,19 +71,25 @@ struct session {
     std::ifstream in;
     /// The lines read in playback or written in recording. The header is line 1.
     int line = 0;
+    /// During playback, the recorded version and language that differ from this game.
+    std::string notes;
 };
 
 /// The session of this process. `record_to()` or `play_from()` sets it up, `start()` starts it.
 auto state = session{};
 
-/// Stops the session, then shows a debug message with the line number and `message`.
+/// The game language and the C++ locale. Menus sort by translated name in the locale's order.
+auto language() -> std::string { return get_language().id + " " + std::locale().name(); }
+
+/// Stops the session, then shows a debug message with the line number and `message`. The message
+/// also names the recorded version and language when they differ from this game.
 auto fail(const std::string& message) -> void {
     const auto what =
         state.active == mode::recording ? "Recording stopped after" : "Replay stopped at";
     // Stop before the message box opens, because the box reads a key from the player.
     const auto line = state.line;
     stop();
-    debugmsg("%s line %d of replay.jsonl: %s", what, line, message);
+    debugmsg("%s line %d of replay.jsonl: %s%s", what, line, message, state.notes);
 }
 
 /// Writes one line of `replay.jsonl`: a JSON object with the members that `members` writes. Stops
@@ -177,6 +189,8 @@ auto play_from(const fs::path& dir) -> std::expected<std::string, std::string> {
             .width = head.get_int("width"),
             .height = head.get_int("height"),
             .client = head.get_string("client"),
+            .version = head.get_string("version", ""),
+            .language = head.get_string("language", ""),
         };
         state.in = std::move(in);
         state.line = 1;
@@ -203,6 +217,7 @@ auto apply_terminal_size() -> void {
 }
 
 auto start() -> void {
+    state.notes.clear();
     state.active = state.requested;
     if (state.active == mode::off) { return; }
     if (state.active == mode::recording) {
@@ -210,15 +225,30 @@ auto start() -> void {
         state.head.width = TERMX;
         state.head.height = TERMY;
         state.head.client = client;
+        state.head.version = getVersionString();
+        state.head.language = language();
         write([](JsonOut& json) {
             json.member("world", state.head.world);
             json.member("seed", state.head.seed);
             json.member("width", state.head.width);
             json.member("height", state.head.height);
             json.member("client", state.head.client);
+            json.member("version", state.head.version);
+            json.member("language", state.head.language);
         });
         // fail() stopped the recording at the header. Skip the seed and the CPU light.
         if (state.active == mode::off) { return; }
+    } else {
+        // A recording made before the header had the version and the language has empty values.
+        // Skip them.
+        if (!state.head.version.empty() && state.head.version != getVersionString()) {
+            state.notes += string_format(
+                " (recorded with version %s, this is %s)", state.head.version, getVersionString());
+        }
+        if (!state.head.language.empty() && state.head.language != language()) {
+            state.notes += string_format(
+                " (recorded with language %s, this is %s)", state.head.language, language());
+        }
     }
     rng_set_engine_seed(state.head.seed);
     // Light the map on the CPU. GPU light and sight can be a little different, and the machine

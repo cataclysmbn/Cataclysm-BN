@@ -8,7 +8,9 @@
 #include "debug.h"
 #include "game.h"
 #include "game_constants.h"
+#include "get_version.h"
 #include "input.h"
+#include "language.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map_helpers.h"
@@ -25,6 +27,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <locale>
 #include <regex>
 #include <string>
 #include <vector>
@@ -157,7 +160,8 @@ TEST_CASE("plays_back_recorded_inputs_and_values_in_order", "[replay]") {
 /// Plays the recording of record() once per case. Steps: `k` reads a key, `d` draws a random
 /// number, `v` reads a value, `t` advances the turn and `w` widens the terminal. Earlier reads give
 /// the recorded `a` and 7. The last step differs from the recording, so playback stops there with
-/// the line and the cause, and that read and the next one give the client's input.
+/// the line and the cause, and that read and the next one give the client's input. The version and
+/// the language are the same, so the message does not name them.
 TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]") {
     const auto scope = replay_scope{};
     const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
@@ -203,6 +207,7 @@ TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]"
                 error,
                 Catch::Contains(string_format("Replay stopped at line %d of replay.jsonl", c.line))
                     && Catch::Contains(c.cause));
+            CHECK_THAT(error, !Catch::Contains("recorded with"));
             CHECK(read_key('y') == 'y');
         }
     }
@@ -312,6 +317,45 @@ TEST_CASE("stops_playback_at_mouse_input_from_another_client", "[replay]") {
     replay::start();
     const auto error = capture_debugmsg_during([] { CHECK(read_key('x') == 'x'); });
     CHECK_THAT(error, Catch::Contains("cannot play mouse input from other in"));
+}
+
+/// Writes version `v0` and language `xx C` into the header, and plays a recording that stops at
+/// line 4. The message names the recorded and the current version and language.
+TEST_CASE("names_the_recorded_version_and_language_when_playback_stops", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = record(scope.root);
+    const auto members = std::regex(R"("version":.*)");
+    rewrite_line(
+        dir, 0,
+        std::regex_replace(lines(dir).at(0), members, R"("version":"v0","language":"xx C"})"));
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+    CHECK(replay::value(0) == 7);
+    const auto error = capture_debugmsg_during([] { read_key('x'); });
+    CHECK_THAT(
+        error,
+        Catch::Contains(
+            string_format(" (recorded with version v0, this is %s)", getVersionString()))
+            && Catch::Contains(string_format(
+                " (recorded with language xx C, this is %s %s)", get_language().id,
+                std::locale().name())));
+}
+
+/// Recordings made before the header had the version and the language still play. Removes both
+/// from the header, and checks that playback gives `a`. Then reads a key where the value 7 was
+/// recorded, and checks that the stop message names no recorded version or language.
+TEST_CASE("plays_a_recording_without_a_version_or_a_language", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = record(scope.root);
+    const auto members = std::regex(R"re(,"(version|language)":"[^"]*")re");
+    rewrite_line(dir, 0, std::regex_replace(lines(dir).at(0), members, ""));
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+    const auto error = capture_debugmsg_during([] { read_key('x'); });
+    CHECK_THAT(error, Catch::Contains("Replay stopped at line 3"));
+    CHECK_THAT(error, !Catch::Contains("recorded with"));
 }
 
 /// The quit question after Ctrl-C reads its answer live. Reads `p` inside replay::paused while
