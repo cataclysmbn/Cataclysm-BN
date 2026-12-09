@@ -22,6 +22,17 @@
 #undef PI
 #define PI	(l_mathop(3.141592653589793238462643383279502884))
 
+/* Cataclysm: BN: math.random draws from the game RNG, so that scripts give the same numbers for
+   a seed. cata_lua_rand() is defined in catalua_impl.cpp. math.randomseed ignores its seed and
+   takes one number from the game RNG. */
+#if defined(__cplusplus)
+extern "C" unsigned int cata_lua_rand(void);
+#else
+unsigned int cata_lua_rand(void);
+#endif
+#define l_rand()	cata_lua_rand()
+#define l_srand(x)	((void)(x))
+#define L_RANDMAX	2147483647
 
 #if !defined(l_rand)		/* { */
 #if defined(LUA_USE_POSIX)

@@ -46,6 +46,7 @@
 #include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "rng.h"
 #include "scenario.h"
 #include "sqlite3.h"
 #include "state_helpers.h"
@@ -3748,4 +3749,35 @@ TEST_CASE("lua_trait_tick_cache_follows_mutation_changes", "[lua][morale]") {
     CHECK_FALSE(call("needs_trait_tick"));
     you.add_effect(efftype_id("depressants"), 10_turns);
     CHECK(call("needs_trait_tick"));
+}
+
+/// Draws math.random(1, 1000000000) in two scopes with seed 42, and checks that both draws are
+/// equal. Without cata_lua_rand(), Lua draws from the C library and gives two different numbers.
+TEST_CASE("lua_math_random_draws_from_the_game_rng", "[lua]") {
+    auto lua = make_lua_state();
+    const auto draw = [&lua] {
+        const auto scope = rng_scope(42);
+        return lua.script("return math.random(1, 1000000000)").get<int>();
+    };
+    CHECK(draw() == draw());
+}
+
+/// Fills a table with the same 50 string keys in two Lua states that live at the same time, and
+/// checks that `pairs` gives the keys in the same order. Without seed 0 for string hashes, each
+/// state mixes its own address into the seed, so the orders differ.
+TEST_CASE("lua_iterates_string_keys_in_the_same_order_in_every_state", "[lua]") {
+    const auto order = [](sol::state& lua) {
+        return lua
+            .script(R"(
+                local t = {}
+                for i = 1, 50 do t["key" .. i] = i end
+                local order = {}
+                for k in pairs(t) do order[#order + 1] = k end
+                return table.concat(order, ",")
+            )")
+            .get<std::string>();
+    };
+    auto first = make_lua_state();
+    auto second = make_lua_state();
+    CHECK(order(first) == order(second));
 }

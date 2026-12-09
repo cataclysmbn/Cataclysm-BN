@@ -5,6 +5,7 @@
 #include "catalua_bindings.h"
 #include "catalua_sol.h"
 #include "debug.h"
+#include "rng.h"
 #include "utils/string_formatter.h"
 
 #include <cmath>
@@ -12,6 +13,10 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+
+/// math.random in src/lua/lmathlib.c draws from here, so that scripts draw from the game RNG.
+/// math.randomseed ignores its seed.
+extern "C" auto cata_lua_rand() -> unsigned int { return rng_bits() >> 1; }
 
 auto make_lua_state() -> sol::state {
     sol::state lua;
