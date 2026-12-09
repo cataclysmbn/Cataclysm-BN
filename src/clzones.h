@@ -456,9 +456,11 @@ class zone_manager
             faction_id fac = your_fac;
             /// Also return tiles on other z-levels within @ref range.
             bool any_z = false;
+            /// Removes tiles from the tiles found, for example tiles that a character cannot walk to.
+            std::function < auto( std::unordered_set<tripoint_abs_ms> & ) -> void > prune;
         };
         auto get_near( const near_search &search ) const -> std::unordered_set<tripoint_abs_ms>;
-        /// Returns true when get_near would find a tile. Stops at the first match.
+        /// Returns true when get_near would find a tile.
         auto has_near( const near_search &search ) const -> bool;
     private:
         auto is_near( const near_search &search, const tripoint_abs_ms &point ) const -> bool;
@@ -467,6 +469,9 @@ class zone_manager
                 int range = MAX_DISTANCE, const faction_id &fac = your_fac ) const;
         zone_type_id get_near_zone_type_for_item( const item &it, const tripoint_abs_ms &where,
                 int range = MAX_DISTANCE ) const;
+        /// Returns the first loot zone type for the item that has a tile in search.
+        /// Ignores the type and the item of search.
+        auto get_near_zone_type_for_item( const item &it, const near_search &search ) const -> zone_type_id;
         std::vector<zone_data> get_zones( const zone_type_id &type, const tripoint_abs_ms &where,
                                           const faction_id &fac = your_fac ) const;
         const zone_data *get_zone_at( const tripoint_abs_ms &where ) const;
