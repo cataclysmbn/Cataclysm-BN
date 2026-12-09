@@ -13,6 +13,9 @@
 #include "character_id.h"
 #include "creature_tracker.h"
 #include "distribution_grid.h"
+#if defined(TILES)
+#include "lua_tiles.h"
+#endif
 #include "event/event.h"
 #include "event/event_bus.h"
 #include "event/kill_tracker.h"
@@ -1244,6 +1247,57 @@ void cata::detail::reg_game_api( sol::state &lua )
 
     reg_game_api_creature_queries( lib );
     reg_game_api_world_helpers( lib );
+
+#if defined(TILES)
+    DOC( "Add a tile drawn at an absolute world position (map squares). "
+         "Returns a numeric handle that can be used to remove the tile later. "
+         "duration_turns: number of turns to display (-1 = permanent; "
+         "WARNING: permanent tiles persist indefinitely and are never cleaned up "
+         "automatically, use with care to avoid memory leaks). "
+         "priority: controls draw order when multiple lua tiles overlap "
+         "(higher priority draws on top, default 0). "
+         "cleanup_outside_bubble: if true (default), tile is removed when it "
+         "leaves the reality bubble." );
+    luna::set_fx( lib, "add_lua_tile",
+                  []( const std::string & tile_id, sol::optional<color_tint_pair> tint,
+                      const tripoint_abs_ms & abs_pos,
+                      int duration_turns, sol::optional<int> priority,
+    sol::optional<bool> cleanup_outside_bubble ) -> int {
+        if( tile_id.empty() )
+        {
+            throw std::runtime_error( "add_lua_tile: tile_id must not be empty" );
+        }
+        if( duration_turns < -1 )
+        {
+            throw std::runtime_error(
+                "add_lua_tile: duration_turns must be -1 (permanent) or >= 0" );
+        }
+        return lua_tile_manager::get().add_tile(
+            tile_id, tint.value_or( std::nullopt ), abs_pos,
+            priority.value_or( 0 ),
+            duration_turns,
+            cleanup_outside_bubble.value_or( true )
+        );
+    } );
+
+    DOC( "Remove a specific lua tile by its handle. Returns true if found and removed." );
+    luna::set_fx( lib, "remove_lua_tile",
+    []( int handle ) -> bool {
+        return lua_tile_manager::get().remove_tile( handle );
+    } );
+
+    DOC( "Remove all lua tiles at the given absolute position. Returns count of removed tiles." );
+    luna::set_fx( lib, "remove_lua_tiles_at",
+    []( const tripoint_abs_ms & abs_pos ) -> int {
+        return lua_tile_manager::get().remove_tiles_at( abs_pos );
+    } );
+
+    DOC( "Remove all lua tiles." );
+    luna::set_fx( lib, "clear_lua_tiles",
+    []() {
+        lua_tile_manager::get().clear_all();
+    } );
+#endif
 
     luna::finalize_lib( lib );
 }

@@ -90,6 +90,9 @@
 #include "loading_ui.h"
 #include "location_vector.h"
 #include "locations.h"
+#if defined(TILES)
+#include "lua_tiles.h"
+#endif
 #include "magic/magic.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -2509,6 +2512,9 @@ bool game::do_turn()
     {
         ZoneScopedN( "do_turn_lua_every_x" );
         cata::run_on_every_x_hooks( *DynamicDataLoader::get_instance().lua );
+#if defined(TILES)
+        lua_tile_manager::get().cleanup();
+#endif
     }
 
     {
@@ -3069,6 +3075,9 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         {
             ZoneScopedN( "do_turn_lua_every_x" );
             cata::run_on_every_x_hooks( *DynamicDataLoader::get_instance().lua );
+#if defined(TILES)
+            lua_tile_manager::get().cleanup();
+#endif
         }
         explosion_handler::get_explosion_queue().execute();
         cleanup_dead();
@@ -4441,6 +4450,10 @@ bool game::load( const save_t &name )
     u.activity->init_all_moves( u );
 
     cata::load_world_lua_state( get_active_world(), "lua_state.json" );
+
+#if defined(TILES)
+    lua_tile_manager::get().clear_all();
+#endif
 
     // Build caches once so any immediate post-load draws don't use uninitialized lighting/visibility,
     // then re-invalidate so the first real in-game draw rebuilds everything again.

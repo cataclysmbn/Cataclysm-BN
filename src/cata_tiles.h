@@ -1,6 +1,9 @@
 #pragma once
 
 #include "animation.h"
+#include "catalua_bindings.h"
+#include "catalua_bindings_utils.h"
+#include "catalua_luna_doc.h"
 #include "coordinates.h"
 #include "enums.h"
 #include "hash_utils.h"
@@ -109,7 +112,8 @@ enum TILE_CATEGORY {
     C_WEATHER,
     C_OVERMAP_TERRAIN,
     C_OVERMAP_WEATHER,
-    C_OVERMAP_NOTE
+    C_OVERMAP_NOTE,
+    C_LUA
 };
 
 class tile_lookup_res
@@ -274,6 +278,12 @@ struct texture_result {
 constexpr int TILESET_NO_MASK = -1;
 constexpr SDL_Color TILESET_NO_COLOR = {0, 0, 0, 0};
 
+static auto SDL_Color_from_string( const std::string &str ) -> SDL_Color
+{
+    return static_cast<SDL_Color>( str.starts_with( '#' ) ? rgb_from_hex_string(
+                                       str ) : curses_color_to_RGB( color_from_string( str ) ) );
+}
+
 struct tint_config {
     SDL_Color color = TILESET_NO_COLOR;
     tint_blend_mode blend_mode = tint_blend_mode::tint;
@@ -302,10 +312,25 @@ struct tint_config {
     tint_config( const std::nullopt_t & ) : color( TILESET_NO_COLOR ) {}
     tint_config( const SDL_Color &c ) : color( c ) {}
     tint_config( const RGBColor &c ) : color( static_cast<SDL_Color>( c ) ) {}
+    tint_config( const HSVColor &c ) : color( static_cast<SDL_Color>( hsv2rgb( c ) ) ) {}
     tint_config( const nc_color &c ) : color( static_cast<SDL_Color>( curses_color_to_RGB( c ) ) ) {}
+    tint_config( const std::string &c ) : color( SDL_Color_from_string( c ) ) {}
+    tint_config( const color_id &c ) : color( static_cast<SDL_Color>( curses_id_to_RGB( c ) ) ) {}
 };
 
-using color_tint_pair = std::pair<tint_config, tint_config>;  // {bg, fg}
+struct color_tint_pair {
+    tint_config bg;
+    tint_config fg;
+
+    bool operator==( const color_tint_pair &other ) const {
+        return bg == other.bg
+               && fg == other.fg;
+    }
+    color_tint_pair() = default;
+    color_tint_pair( std::nullopt_t ) : bg( std::nullopt ), fg( std::nullopt ) {}
+    color_tint_pair( tint_config tint ) : bg( tint ), fg( tint ) {}
+    color_tint_pair( tint_config bg, tint_config fg ) : bg( bg ), fg( fg ) {}
+};
 
 struct render_light_tint {
     SDL_Color color = TILESET_NO_COLOR;
@@ -952,6 +977,8 @@ class cata_tiles
                              const bool ( &invisible )[5], int z_drop );
         bool draw_zombie_revival_indicators( const tripoint_bub_ms &pos, lit_level ll, int &height_3d,
                                              const bool ( &invisible )[5], int z_drop );
+        auto draw_lua_tiles( const tripoint_bub_ms &p, lit_level ll, int &height_3d,
+                             const bool ( &invisible )[5], int z_drop ) -> bool;
         void draw_entity_with_overlays( const Character &ch, const tripoint_bub_ms &p, lit_level ll,
                                         int &height_3d, bool as_independent_entity = false );
 

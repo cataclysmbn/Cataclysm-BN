@@ -102,6 +102,11 @@ auto curses_color_to_RGB( const nc_color &color ) -> RGBColor
 #endif
 }
 
+auto curses_id_to_RGB( const color_id &color ) -> RGBColor
+{
+    return curses_color_to_RGB( get_all_colors().get( color ) );
+}
+
 static auto median( const uint8_t a, const uint8_t b, const uint8_t c )
 {
     if( ( a > b ) ^ ( a > c ) ) {
@@ -287,7 +292,7 @@ void RGBColorPair::deserialize( JsonIn &jsin )
     }
 }
 
-static RGBColor rgb_from_hex_string( std::string str )
+auto rgb_from_hex_string( std::string str ) -> RGBColor
 {
     if( str.starts_with( "#" ) ) {
         str = str.substr( 1 );
@@ -388,4 +393,10 @@ bool detail::RGBColorConverter::operator()( const RGBColor &col,
 bool detail::RGBColorConverter::should_cache( const std::string &s, const RGBColor & )
 {
     return !s.starts_with( "!" );
+}
+
+std::string rgb_to_hex_string( const RGBColor &color )
+{
+    return "#" + std::format( "{:x}", color.r ) + std::format( "{:x}", color.g ) + std::format( "{:x}",
+            color.b );
 }

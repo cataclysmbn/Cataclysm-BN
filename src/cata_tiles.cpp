@@ -29,6 +29,7 @@
 #    include "item_factory.h"
 #    include "itype.h"
 #    include "json.h"
+#    include "lua_tiles.h"
 #    include "math/line.h"
 #    include "make_static.h"
 #    include "map/field.h"
@@ -137,7 +138,8 @@ static const std::array<std::string, 8> multitile_keys = {{
 extern int fontwidth;
 extern int fontheight;
 static const std::string empty_string;
-static const std::array<std::string, 14> TILE_CATEGORY_IDS = {{
+static const auto TILE_CATEGORY_IDS = std::array<std::string, 16>
+{{
         "", // C_NONE,
         "vehicle_part", // C_VEHICLE_PART,
         "terrain", // C_TERRAIN,
@@ -150,8 +152,10 @@ static const std::array<std::string, 14> TILE_CATEGORY_IDS = {{
         "bullet", // C_BULLET,
         "hit_entity", // C_HIT_ENTITY,
         "weather", // C_WEATHER,
-        "overmap_terrain",
-        "overmap_weather"
+        "overmap_terrain", // C_OVERMAP_TERRAIN,
+        "overmap_weather", // C_OVERMAP_WEATHER,
+        "overmap_note", // C_OVERMAP_NOTE,
+        "lua" // C_LUA
     }
 };
 
@@ -3933,6 +3937,11 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
             }
         }
 
+        // Lua tile overlays - drawn above all standard game layers
+        for( tile_render_info &p : draw_points ) {
+            draw_lua_tiles( p.pos, p.ll, p.height_3d, p.invisible, 0 );
+        }
+
         // display number of monsters to spawn in mapgen preview
         for( const tile_render_info &p : draw_points ) {
             const auto mon_override = monster_override.find( p.pos );
@@ -5794,8 +5803,7 @@ bool cata_tiles::draw_field_or_item( const tripoint_bub_ms &p, const lit_level l
         const auto it_override = item_override.find( p );
         const bool it_overridden = it_override != item_override.end();
 
-        tint_config bgCol;
-        tint_config fgCol;
+        color_tint_pair color_pair;
 
         itype_id it_id;
         mtype_id mon_id;
@@ -5845,7 +5853,7 @@ bool cata_tiles::draw_field_or_item( const tripoint_bub_ms &p, const lit_level l
                 hilite = tile.get_item_count() > 1;
                 it_type = itm.type;
 
-                std::tie( bgCol, fgCol ) = get_item_color( itm, here, p );
+                color_pair = get_item_color( itm, here, p );
             }
         } else {
             it_type = nullptr;
@@ -5862,7 +5870,7 @@ bool cata_tiles::draw_field_or_item( const tripoint_bub_ms &p, const lit_level l
 
             const tile_search_params tile { disp_id, C_ITEM, it_category, 0, 0 };
             ret_draw_items = draw_from_id_string(
-                                 tile, p, bgCol, fgCol,
+                                 tile, p, color_pair.bg, color_pair.fg,
                                  lit, nv, z_drop, false, height_3d );
             if( ret_draw_items && hilite ) {
                 draw_item_highlight( p );
@@ -5961,8 +5969,8 @@ bool cata_tiles::draw_vpart( const tripoint_bub_ms &p, lit_level ll, int &height
         };
         if( use_roof_variant ) {
             auto res = get_vpart_color( vp, here, p, true );
-            bgCol = res.first;
-            fgCol = res.second;
+            bgCol = res.bg;
+            fgCol = res.fg;
         }
         const vpart_id &vp_id = veh.part_id_string( veh_part, use_roof_variant, part_mod );
         const int subtile = part_mod == 1 ? open_ : part_mod == 2 ? broken : 0;
@@ -6044,8 +6052,8 @@ bool cata_tiles::draw_vpart( const tripoint_bub_ms &p, lit_level ll, int &height
                                           displayed_part_is_roof_hidden();
             if( use_roof_variant ) {
                 auto res = get_vpart_color( vp, here, p, true );
-                bgCol = res.first;
-                fgCol = res.second;
+                bgCol = res.bg;
+                fgCol = res.fg;
             }
             const vpart_id &vp_id = veh.part_id_string( veh_part, use_roof_variant, part_mod );
             const int subtile = part_mod == 1 ? open_ : part_mod == 2 ? broken : 0;
@@ -6307,6 +6315,45 @@ bool cata_tiles::draw_zombie_revival_indicators( const tripoint_bub_ms &pos, con
         }
     }
     return false;
+}
+
+auto cata_tiles::draw_lua_tiles( const tripoint_bub_ms &p, lit_level ll, int &height_3d,
+                                 const bool( &invisible )[5], int z_drop ) -> bool
+{
+    if( invisible[0] ) {
+        return false;
+    }
+
+    const lua_tile_manager &mgr = lua_tile_manager::get();
+    if( mgr.empty() ) {
+        return false;
+    }
+
+    static thread_local std::vector<const lua_tile_entry *> tiles_here;
+    mgr.get_tiles_at_local( p, tiles_here );
+
+    if( tiles_here.empty() ) {
+        return false;
+    }
+
+    bool drew_any = false;
+    for( const lua_tile_entry *entry : tiles_here ) {
+        // Lazy expiry check (complements periodic cleanup in game loop)
+        if( entry->duration_turns >= 0 ) {
+            time_point expiry = entry->created_at +
+                                time_duration::from_turns( entry->duration_turns );
+            if( calendar::turn >= expiry ) {
+                continue;
+            }
+        }
+
+        const tile_search_params tile { entry->tile_id, C_LUA, empty_string, 0, 0 };
+        drew_any |= draw_from_id_string(
+                        tile, p, entry->tint.bg, entry->tint.fg,
+                        ll, true, z_drop, false, height_3d );
+    }
+
+    return drew_any;
 }
 
 // Check if overlay matches any prefix in the list
@@ -6685,8 +6732,8 @@ void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_
 
         if( !found ) {
             auto pair = std::visit( get_overlay_color, entry );
-            overlay_bg_color = pair.first;
-            overlay_fg_color = pair.second;
+            overlay_bg_color = pair.bg;
+            overlay_fg_color = pair.fg;
             found = find_overlay_looks_like( ch.male, overlay_id, draw_id );
         }
         if( found ) {

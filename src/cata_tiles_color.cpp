@@ -262,7 +262,7 @@ auto cata_tiles::get_vpart_color(
 
     tint = tint_from_tileset( tileset_ptr, *vpp );
     auto [bg, fg] = vpp->get_color();
-    std::tie( tint.first.color, tint.second.color ) = std::make_pair( bg, fg );
+    std::tie( tint.bg.color, tint.fg.color ) = std::make_pair( bg, fg );
     return tint;
 }
 
