@@ -58,7 +58,6 @@ set(LANGUAGES "" CACHE STRING
 option(DYNAMIC_LINKING
         "Use dynamic linking. Or use static to remove MinGW dependency instead." "ON")
 option(USE_UNITY_BUILD "Use unity build." "OFF")
-option(JSON_FORMAT "Build JSON formatter" "OFF")
 option(CATA_CCACHE "Try to find and build with ccache" "ON")
 option(TESTS "Compile Cata's tests" "ON")
 find_program(DENO_BINARY deno)
@@ -810,9 +809,6 @@ if(TESTS)
     add_subdirectory(tests)
 endif()
 
-if (JSON_FORMAT)
-    add_subdirectory(tools/format)
-endif()
 if (CATA_CLANG_TIDY_PLUGIN)
     add_subdirectory(tools/clang-tidy-plugin)
 endif()

@@ -118,12 +118,11 @@ branch or copy the configuration with a new name.
 
 ### Useful variables
 
-| Variable      | Default                    | Effect                        |
-| ------------- | -------------------------- | ----------------------------- |
-| `TESTS`       | `OFF` (ON in Tests config) | Build the test suite          |
-| `JSON_FORMAT` | `ON`                       | Build the JSON formatter tool |
-| `LOCALIZE`    | `ON`                       | Build translation support     |
-| `SOUND`       | `ON`                       | Build audio support           |
+| Variable   | Default                    | Effect                    |
+| ---------- | -------------------------- | ------------------------- |
+| `TESTS`    | `OFF` (ON in Tests config) | Build the test suite      |
+| `LOCALIZE` | `ON`                       | Build translation support |
+| `SOUND`    | `ON`                       | Build audio support       |
 
 ---
 

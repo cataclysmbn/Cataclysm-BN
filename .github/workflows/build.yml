@@ -570,7 +570,6 @@ jobs:
             "-DTESTS=$tests" `
             "-DRELEASE=$release" `
             "-DCATA_MSVC_FAST_LINK=$fastLink" `
-            -DJSON_FORMAT=OFF `
             -DCATA_FORMAT_TARGETS=OFF `
             -DCMAKE_INSTALL_MESSAGE=NEVER
 
