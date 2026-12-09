@@ -1384,6 +1384,29 @@ void map::generate_lightmap_worker(const int zlev) {
         };
         std::vector<smx_acc> smx_accs(my_MAPSIZE);
 
+        // The loop below checks the sky of up to 20 tiles for each tile under a roof or floor.
+        // Look up the sky of each tile once, before that loop.
+        auto lit_through_opening = [&](int idx) {
+            return !outside_cache[idx]
+                || (!top_floor
+                    && (prev_map_cache.floor_cache[idx] || prev_map_cache.vehicle_floor_cache[idx]));
+        };
+        auto sky = std::vector<char>{};
+        const auto cells = map_cache.cache_x * map_cache.cache_y;
+        if (!top_floor && std::ranges::any_of(std::views::iota(0, cells), lit_through_opening)) {
+            sky.resize(cells);
+            const auto fill_sky_column = [&](int x) {
+                for (const auto y : std::views::iota(0, map_cache.cache_y)) {
+                    sky[map_cache.idx(x, y)] = has_direct_sunlight_at(point_bub_ms{x, y}, zlev);
+                }
+            };
+            if (parallel_enabled && parallel_map_cache && !is_pool_worker_thread()) {
+                parallel_for(0, map_cache.cache_x, fill_sky_column);
+            } else {
+                for (int x = 0; x < map_cache.cache_x; ++x) { fill_sky_column(x); }
+            }
+        }
+
         auto process_smx = [&](int smx) {
             auto& local = smx_accs[smx];
             for (int smy = 0; smy < my_MAPSIZE; ++smy) {
@@ -1394,13 +1417,9 @@ void map::generate_lightmap_worker(const int zlev) {
                 for (const auto sm_ms : submap_tiles()) {
                     const auto p = project_combine(sm_pos, sm_ms);
                     // Project light into any openings into buildings.
-                    auto has_floor_above = [&](int idx) {
-                        return prev_map_cache.floor_cache[idx]
-                            || prev_map_cache.vehicle_floor_cache[idx];
-                    };
                     const int cur_idx = map_cache.idx(p.x(), p.y());
                     auto direct_sky = [&](const point_bub_ms& tile) {
-                        return top_floor || has_direct_sunlight_at(tile, zlev);
+                        return top_floor || sky[map_cache.idx(tile.x(), tile.y())] != 0;
                     };
                     auto inbounds_light_neighbour = [&](const auto& neighbour) {
                         if (neighbour.x() < 0 || neighbour.y() < 0
@@ -1417,7 +1436,7 @@ void map::generate_lightmap_worker(const int zlev) {
                         return inbounds_light_neighbour(neighbour) && direct_sky(neighbour);
                     };
 
-                    if (!outside_cache[cur_idx] || (!top_floor && has_floor_above(cur_idx))) {
+                    if (lit_through_opening(cur_idx)) {
                         // Apply light sources for external/internal divide.
                         // Skip outdoor tiles (outside_cache=true) unless they have a ceiling above
                         // without this guard every z=10 tile (all outside) enters the loop.
