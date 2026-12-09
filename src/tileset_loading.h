@@ -5,11 +5,14 @@
 namespace tileset_loading
 {
 
-/// Starts decoding the images of the tilesets in use (TILES and OVERMAP_TILES) on worker
-/// threads, except a tileset that is loaded already. The tileset picks the decoded images up when it loads.
-auto decode_images_ahead() -> void;
-/// Drops the images decoded ahead that no tileset picked up.
-auto discard_images_decoded_ahead() -> void;
+/// Starts loading the tilesets in use (TILES and OVERMAP_TILES) on worker threads, except a
+/// tileset that is loaded already. With a dynamic atlas, the base phase of the TILES tileset is
+/// loaded on a worker. Without one, only the tilesheet images are decoded there. The tileset load
+/// picks that work up.
+auto start_ahead() -> void;
+/// Drops the work started ahead that no tileset picked up. A base phase that still runs uses
+/// the dropped loader, so this waits for its end.
+auto discard_ahead() -> void;
 /// Loads the tileset for the active world. load_tileset() then finds it loaded.
 auto load_for_active_world() -> void;
 
