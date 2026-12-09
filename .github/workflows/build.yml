@@ -173,6 +173,10 @@ jobs:
       - if: inputs.bundle-registry-mods || (runner.os == 'Linux' && matrix.artifact == 'linux-tiles-x64')
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
 
+      - if: runner.os == 'Linux' && matrix.artifact == 'linux-tiles-x64'
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        with: { tool: dprint@0.66.3 }
+
       - name: Create VERSION.TXT
         shell: bash
         run: |

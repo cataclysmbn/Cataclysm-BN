@@ -8,7 +8,7 @@ import { deepMerge } from "@std/collections"
 
 /**
  * @module
- * example usage: `scripts/monster_girls_mutations/main.ts && tools/format/json_formatter.cgi data/mods/Monster_Girls/vanilla_mutations.json`
+ * example usage: `scripts/monster_girls_mutations/main.ts && just fmt data/mods/Monster_Girls/vanilla_mutations.json`
  */
 
 const THRESHOLD_CONVERSION: Record<string, string> = {
