@@ -964,7 +964,9 @@ Flags used to describe monsters and define their properties and abilities.
 ### Categories
 
 - `CLASSIC` Only monsters we expect in a classic zombie movie.
+- `FERAL` Feral humans. Add this category to a `MONSTER_BLACKLIST` to remove all feral humans.
 - `NULL` No category.
+- `WASP` Giant wasps and dermatiks. Add this category to a `MONSTER_BLACKLIST` to remove them.
 - `WILDLIFE` Natural animals.
 
 ### Death Functions
