@@ -696,3 +696,35 @@ TEST_CASE("npc_climbs_fence_without_roof", "[npc]") {
     }
     CHECK((npc_.bub_pos() == fence) == !roofed);
 }
+/// Checks that a follower pulps a zombie corpse 6 tiles from the player in 30 turns (issue #193).
+/// If the follower looks for corpses on only one turn in three, it walks back to the player on the
+/// other turns. Then it walks back and forth and pulps almost nothing. The follower starts next to
+/// the player.
+TEST_CASE("follower_finishes_pulping_a_corpse_away_from_the_player", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    // Clear random traits, because a near-sighted follower cannot see the corpse
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    REQUIRE(follower.rules.has_flag(ally_rule::allow_pulp));
+    const auto corpse_pos = you.bub_pos() + point(6, 0);
+    get_map().add_item(corpse_pos, item::make_corpse(mtype_id("mon_zombie")));
+    auto& corpse = get_map().i_at(corpse_pos).only_item();
+    REQUIRE(corpse.can_revive());
+    g->m.build_map_cache(0);
+    REQUIRE(follower.sees(corpse_pos));
+
+    for (auto turn = 0; turn < 30 && corpse.can_revive(); ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+    }
+    CAPTURE(follower.bub_pos());
+    CHECK_FALSE(corpse.can_revive());
+}

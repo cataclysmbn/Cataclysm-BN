@@ -2371,7 +2371,8 @@ npc_action npc::address_needs( float danger )
         return npc_noop;
     }
 
-    if( one_in( 3 ) && find_corpse_to_pulp() ) {
+    // Keep pulping a found corpse, or the NPC walks back to the player before it is done
+    if( ( pulp_location || one_in( 3 ) ) && find_corpse_to_pulp() ) {
         if( !do_pulp() ) {
             move_to_next();
         }
@@ -3848,7 +3849,9 @@ bool npc::find_corpse_to_pulp()
         }
     }
 
-    if( corpse != nullptr && corpse != old_target && is_walking_with() ) {
+    if( corpse == nullptr ) {
+        pulp_location.reset();
+    } else if( corpse != old_target && is_walking_with() ) {
         say( _( "Hold on, I want to pulp that %s." ), corpse->tname() );
     }
 
