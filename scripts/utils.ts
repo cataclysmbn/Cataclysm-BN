@@ -1,6 +1,7 @@
 import * as v from "@valibot/valibot"
 
 import { walk, WalkEntry } from "@std/fs"
+import { parse as parseJsonc } from "@std/jsonc"
 import type { BaseIssue, BaseSchema, InferOutput } from "@valibot/valibot"
 import * as jsonMap from "@scarf/json-map"
 import { deepSort } from "./deep_sort.ts"
@@ -124,6 +125,20 @@ export const writeMany = (xs: (WalkEntry & { data: unknown[] })[]) =>
     xs.map((x) => Deno.writeTextFile(x.path, jsonMap.prettyPrint(x.data))),
   )
 
+const toMaps = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(toMaps)
+    : value !== null && typeof value === "object"
+    ? new Map(Object.entries(value).map(([key, child]) => [key, toMaps(child)]))
+    : value
+
+/** Read `.jsonc` files with comments and trailing commas. Read other files as JSON. Objects become Maps. */
+const parseFile = (path: string, text: string) =>
+  (path.endsWith(".jsonc") ? toMaps(parseJsonc(text)) : jsonMap.parse(text)) as Map<
+    string,
+    unknown
+  >[]
+
 export interface JSONFileEntry extends WalkEntry {
   data: Map<string, unknown>[]
 }
@@ -135,8 +150,8 @@ async function* walkFileOrDirectory(path: string): AsyncIterableIterator<WalkEnt
     yield await createWalkEntry(path)
   } else {
     yield* walk(path, {
-      exts: [".json"],
-      skip: [/(modinfo|default|replacements|mod_tileset)\.json/],
+      exts: [".json", ".jsonc"],
+      skip: [/(modinfo|default|replacements|mod_tileset)\.jsonc?$/],
     })
   }
 }
@@ -153,7 +168,7 @@ export const recursivelyReadJSON = async (...paths: string[]): Promise<JSONFileE
     try {
       return ({
         ...entry,
-        data: jsonMap.parse(await Deno.readTextFile(entry.path)) as Map<string, unknown>[],
+        data: parseFile(entry.path, await Deno.readTextFile(entry.path)),
       })
     } catch (e) {
       console.error(entry.path, e)

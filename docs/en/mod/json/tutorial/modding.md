@@ -20,7 +20,8 @@ their appropriate fields is available in [JSON_INFO](../reference/json_info.md).
 
 A mod is created by creating a folder within Cataclysm's `data/mods` directory. The mod's properties
 are set by the `modinfo.json` file that is present within that folder. In order for Cataclysm to
-recognize the folder as a mod, it **must** have a `modinfo.json` file present within it.
+recognize the folder as a mod, it **must** have a `modinfo.json` or `modinfo.jsonc` file present
+within it.
 
 <!--I know this isn't strictly true. A mod will function as long as there's a JSON file with a MOD_INFO structure in it. The file doesn't need to be called "modinfo.json"-->
 

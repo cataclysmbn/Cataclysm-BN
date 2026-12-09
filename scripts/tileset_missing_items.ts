@@ -15,6 +15,7 @@
 import { Command } from "@cliffy/command"
 import { walk } from "@std/fs"
 import { isAbsolute, join, relative, resolve } from "@std/path"
+import { parse as parseJsonc } from "@std/jsonc"
 import * as jsonMap from "@scarf/json-map"
 import { partition } from "jsr:@std/collections@^1.1.3"
 import * as v from "jsr:@valibot/valibot@^1.1.0"
@@ -26,7 +27,7 @@ const DEFAULT_TILESETS = [
   "data/mods",
 ]
 const DEFAULT_INPUTS = ["data/json"]
-const SKIP_INPUT_JSON = [/(modinfo|default|replacements|mod_tileset)\.json/]
+const SKIP_INPUT_JSON = [/(modinfo|default|replacements|mod_tileset)\.jsonc?$/]
 const REPORTABLE_TYPES = [
   "AMMO",
   "ARMOR",
@@ -349,8 +350,8 @@ const explicitIgnoredItemIdsFromValue = (value: unknown): string[] => {
 export const collectExplicitIgnoredItemIds = (entries: readonly unknown[]): Set<string> =>
   new Set(entries.flatMap(explicitIgnoredItemIdsFromValue))
 
-const parseJsonMaps = (content: string): unknown[] => {
-  const parsed = jsonMap.parse(content)
+const parseJsonMaps = (content: string, path: string): unknown[] => {
+  const parsed = path.endsWith(".jsonc") ? parseJsonc(content) : jsonMap.parse(content)
 
   if (Array.isArray(parsed)) {
     return parsed
@@ -378,7 +379,7 @@ export const readJsonPaths = async (
     for await (
       const entry of walk(resolvedInput, {
         includeDirs: false,
-        exts: [".json"],
+        exts: [".json", ".jsonc"],
         skip: skipPatterns,
       })
     ) {
@@ -415,7 +416,7 @@ const toDefinition = (value: unknown, path: string): ItemDefinition | null => {
 const loadDefinitions = async (inputs: readonly string[]) => {
   const loaded = await Promise.all(
     (await readJsonPaths(inputs)).map(async (path) => {
-      const entries = parseJsonMaps(await Deno.readTextFile(path)).map(mapToObject)
+      const entries = parseJsonMaps(await Deno.readTextFile(path), path).map(mapToObject)
       return {
         ignoredItemIds: Array.from(collectExplicitIgnoredItemIds(entries)),
         definitions: entries.flatMap((rawEntry) => {

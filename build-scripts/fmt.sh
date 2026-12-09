@@ -99,6 +99,9 @@ staged_files() {
 }
 
 if [[ "$mode" == staged ]]; then
+    if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+        build-scripts/rename-new-json.sh --cached
+    fi
     while IFS= read -r -d '' file; do
         file="${file#./}"
         if [[ ! -f "$file" ]]; then

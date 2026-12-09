@@ -35,6 +35,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The parent of the merge commit is the base branch, for the files that the PR adds.
+          fetch-depth: 2
 
       - env: { DEBIAN_FRONTEND: noninteractive }
         run: |
@@ -50,6 +53,9 @@ jobs:
 
       - uses: taiki-e/install-action@v2
         with: { tool: "dprint@0.66.3,just" }
+
+      - name: rename JSON files that the PR adds to JSONC
+        run: build-scripts/rename-new-json.sh HEAD^
 
       - name: format all files
         run: just fmt --all
