@@ -204,7 +204,7 @@ Before submitting:
 
 ```sh
 deno check your-script.ts
-deno fmt your-script.ts
+just fmt your-script.ts
 deno lint your-script.ts
 ```
 
@@ -242,7 +242,7 @@ Add to `deno.jsonc` tasks if the script should be easily runnable:
 1. **NEVER** use Zod (use Valibot)
 2. **NEVER** use npm: imports (use jsr:)
 3. **NEVER** forget to add required permissions in shebang
-4. **NEVER** commit without running `deno check` and `deno fmt`
+4. **NEVER** commit without running `deno check` and `just fmt`
 5. **NEVER** use `@ts-ignore` or `@ts-expect-error`
 6. **NEVER** leave scripts non-executable
 

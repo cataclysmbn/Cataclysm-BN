@@ -10,7 +10,7 @@ with default configuration.
 To format lua files, run:
 
 ```sh
-deno task dprint fmt
+just fmt <files>
 ```
 
 ### Formatting Lua files in VSCode

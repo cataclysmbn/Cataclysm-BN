@@ -84,5 +84,5 @@ drag&drop: drag the json file onto the `json_formatter` icon, then wait a few se
 
 ### On *nix
 
-Run `just fmt-json` in the main repo directory. If `just` is unavailable, run
-`build-scripts/format-json.sh` instead.
+Run `just fmt` in the main repo directory. If `just` is unavailable, run
+`dprint fmt` instead.
