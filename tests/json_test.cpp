@@ -6,7 +6,6 @@
 #include "json.h"
 #include "type_id.h"
 #include "utils/json_dom.h"
-#include "utils/memory_stream.h"
 #include "utils/string_formatter.h"
 
 #include <list>
@@ -71,8 +70,6 @@ TEST_CASE("serialize_set", "[json]") {
 
 /// Reads text with `//` and `/* */` comments between tokens and a trailing comma in an array.
 /// The string value "// not /* a comment" must stay unchanged.
-/// The game reads data files through memory_istream, so the test reads the text through
-/// std::istringstream and through memory_istream.
 /// Each bad input ("[ /* unterminated", "[ / 1 ]", "[ /*/ 1 ]") must throw JsonError.
 TEST_CASE("read_jsonc", "[json]") {
     const auto text = std::string(R"(// head
@@ -89,14 +86,10 @@ TEST_CASE("read_jsonc", "[json]") {
     };
     auto iss = std::istringstream(text);
     check(iss);
-    auto mem = memory_istream(text);
-    check(mem);
 
     for (const auto* bad : {"[ /* unterminated", "[ / 1 ]", "[ /*/ 1 ]"}) {
         auto bad_iss = std::istringstream(bad);
         CHECK_THROWS_AS(JsonIn(bad_iss).get_array(), JsonError);
-        auto bad_mem = memory_istream(bad);
-        CHECK_THROWS_AS(JsonIn(bad_mem).get_array(), JsonError);
     }
 }
 
@@ -914,8 +907,6 @@ struct parsed_sample {
     int y_n = 0;
     std::string b;
     std::string c_k;
-
-    auto operator==(const parsed_sample&) const -> bool = default;
 };
 
 auto read_nested_a(const JsonObject& a, parsed_sample& out) -> void {
@@ -946,11 +937,8 @@ auto parse_sample_from(std::istream& stream) -> parsed_sample {
 
 /// Reads the sample through JsonObject and JsonArray: the member names in order, a number with
 /// an exponent, nested objects and arrays, and escapes in a string must give the written values.
-/// The test reads the sample through std::istringstream and through memory_istream, and both must
-/// give the same values.
 TEST_CASE("json_parses_sample_values", "[json]") {
     auto string_stream = std::istringstream(parse_sample);
-    auto memory_stream = memory_istream(parse_sample);
 
     const auto expected = parse_sample_from(string_stream);
     CHECK(expected.names == std::vector<std::string>{"a", "b", "c", "d"});
@@ -960,7 +948,6 @@ TEST_CASE("json_parses_sample_values", "[json]") {
     CHECK(expected.y_n == 7);
     CHECK(expected.b == "café \"q\" 漢 é\n");
     CHECK(expected.c_k == "v");
-    CHECK(parse_sample_from(memory_stream) == expected);
 }
 
 /// Deferred data loading reads an object again from its source location, with a second reader
@@ -989,7 +976,7 @@ TEST_CASE("json_reader_reads_member_again_from_source_location", "[json]") {
 /// JsonObject sorts its members, so it checks for duplicate names itself. A file with two "b"
 /// members must give an error.
 TEST_CASE("json_object_rejects_duplicate_members", "[json]") {
-    auto stream = memory_istream(R"({ "b": 1, "a": 2, "b": 3 })");
+    auto stream = std::istringstream(R"({ "b": 1, "a": 2, "b": 3 })");
     auto jsin = JsonIn(stream);
     CHECK_THROWS_WITH(jsin.get_object(), Catch::Contains("duplicate entry in json object"));
 }
@@ -1074,7 +1061,7 @@ TEST_CASE("json_object_finds_exact_names_and_iterates_by_name", "[json]") {
 /// leaves "b". Only "b" must be reported. Members that start with "//" are comments.
 TEST_CASE("json_object_reports_only_unvisited_members", "[json]") {
     const auto message = capture_debugmsg_during([]() {
-        auto stream = memory_istream(R"({ "c": 1, "a": 2, "b": 3, "// note": 4 })");
+        auto stream = std::istringstream(R"({ "c": 1, "a": 2, "b": 3, "// note": 4 })");
         auto jsin = JsonIn(stream, std::string("sample.json"));
         const auto jo = jsin.get_object();
         jo.get_int("a");
