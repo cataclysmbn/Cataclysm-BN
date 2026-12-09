@@ -523,6 +523,8 @@ void reg_item( sol::state &lua )
 
         SET_FX( ammo_data );
         SET_FX( ammo_required );
+        DOC( "Whether the item holds enough ammo or charges for `qty` uses. Defaults to 1." );
+        luna::set_fx( ut, "ammo_sufficient", []( const UT_CLASS & it, sol::optional<int> qty ) -> bool { return it.ammo_sufficient( qty.value_or( 1 ) ); } );
         SET_FX( ammo_current );
 
         SET_FX( ammo_consume );
