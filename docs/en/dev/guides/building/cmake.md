@@ -183,7 +183,7 @@ This will place the executable into `out/build/linux-slim/src/` or `out/build/os
 
 > [!TIP]
 > To build with [clang-tidy plugin](../../reference/tooling.md#clang-tidy) and tracy profiler support, try `linux-full`.
-> On Linux, `just build [tiles|curses|all] [--no-sound]` builds with `linux-full`, and `just run [tiles|curses] [game args...]` runs the game (building if missing).
+> `just build [tiles|curses|all] [--no-sound]` builds with `linux-full` on Linux and `osx-arm-slim` on macOS (Apple Silicon), and `just run [tiles|curses] [game args...]` runs the game (building if missing). `just test [tiles|curses] [Catch2 args...]` runs the tests with the SDL `offscreen` video driver, on any display server (building if missing).
 
 > [!NOTE]
 > You can build multiple targets at once with:
