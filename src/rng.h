@@ -27,16 +27,30 @@ using cata_default_random_engine = std::minstd_rand0;
 cata_default_random_engine &rng_get_engine();
 unsigned int rng_bits();
 
+/// While it lives, this thread draws from an engine seeded with `seed`. Seed work for another
+/// thread from its input, such as a location, so that the result is the same on any thread.
+class rng_scope
+{
+    public:
+        explicit rng_scope( unsigned int seed );
+        ~rng_scope();
+        rng_scope( const rng_scope & ) = delete;
+        auto operator=( const rng_scope & ) -> rng_scope & = delete; // *NOPAD*
+
+    private:
+        cata_default_random_engine *previous;
+        cata_default_random_engine engine;
+};
+
 /**
  * Thread-local RNG support for worker threads.
  *
- * Call rng_set_worker_seed() once on each worker thread before dispatching
- * compute_plan() work.  All subsequent rng()/one_in()/x_in_y() calls on that
- * thread will use an independent per-thread engine, leaving the main thread's
- * engine state undisturbed.
+ * Each worker thread calls rng_set_worker_seed() once when it starts. A worker
+ * then draws from its own time-seeded engine unless the work opens an
+ * rng_scope, and its draws leave the main thread's engine undisturbed.
  *
- * The main thread must never call rng_set_worker_seed(); it always uses the
- * global engine returned by rng_get_engine().
+ * The main thread must never call rng_set_worker_seed(). Outside an
+ * rng_scope it draws from the main engine.
  */
 void rng_set_worker_seed( unsigned int seed );
 

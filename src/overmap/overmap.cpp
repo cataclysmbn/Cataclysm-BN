@@ -25,6 +25,7 @@
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
 #include "math/line.h"
+#include "math/rng_seed.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -2740,6 +2741,12 @@ overmap::~overmap() = default;
 
 auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enabled_specials)
     -> void {
+    // Overmaps can generate on any thread in any order. Seed each one from its location.
+    const auto scope = rng_scope(rng_seed({
+        .seed = g->get_seed(),
+        .dimension = dim_id.str(),
+        .pos = tripoint(loc.raw(), 0),
+    }));
     try {
         open(dim_id, enabled_specials);
     } catch (const std::exception& err) {
@@ -6077,7 +6084,7 @@ void overmap::spawn_ores(const tripoint_abs_omt& p) {
         add_note(local_pos, string_format("Signs of %s ore nearby.", note_text));
         if (!(MAPBUFFER_REGISTRY.get(dimension_id_).lookup_submap(target_sub))) {
             // No overmap to replace, set the terrain and bail.
-            ter_set(local_pos, oter_id("omt_ore_vein_" + chosen + directions[rand() % 4]));
+            ter_set(local_pos, oter_id("omt_ore_vein_" + chosen + directions[rng(0, 3)]));
             return;
         }
         /* Theres already overmap there, crap, hacky replace time!
@@ -6085,7 +6092,7 @@ void overmap::spawn_ores(const tripoint_abs_omt& p) {
          * function, if there is one, I couldnt find it. Bascially "regenerates" an OM tile.
          */
         map& here = get_map();
-        owning_omb.ter_set(p, oter_id("omt_ore_vein_" + chosen + directions[rand() % 4]));
+        owning_omb.ter_set(p, oter_id("omt_ore_vein_" + chosen + directions[rng(0, 3)]));
         mapbuffer generated_buffer;
         generated_buffer.set_dimension_id(dimension_id_);
         mapgen_constructor generated_map(generated_buffer);

@@ -7,6 +7,7 @@
 #include "generic_readers.h"
 #include "json.h"
 #include "math/point.h"
+#include "math/rng_seed.h"
 #include "math/simplexnoise.h"
 #include "math_defines.h"
 #include "rng.h"
@@ -46,13 +47,6 @@ struct wind_draw_options {
     /// `base_wind_distrib_peaks` of the base weather.
     int max_peaks;
 };
-
-auto splitmix64(std::uint64_t x) -> std::uint64_t {
-    x += 0x9e3779b97f4a7c15;
-    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
-    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
-    return x ^ (x >> 31);
-}
 
 /// Draws the random factors of the wind formula for one hour.
 /// Use it in place of the global RNG, so that the random factors change only once per hour and

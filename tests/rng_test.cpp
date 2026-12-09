@@ -1,4 +1,5 @@
 #include "catch/catch.hpp"
+#include "math/rng_seed.h"
 #include "rng.h"
 #include "test_statistics.h"
 
@@ -85,4 +86,16 @@ TEST_CASE("normal_roll returns the mean when stddev is zero or negative", "[rng]
 
 TEST_CASE("rng_normal returns the bound when both bounds are equal", "[rng]") {
     CHECK(rng_normal(5, 5) == 5);
+}
+
+/// Checks that the same input gives the same seed, that another dimension at the same
+/// coordinates gives another seed, and that swapped coordinates {1, 2, 0} and {2, 1, 0} give
+/// other seeds. Overmaps use these seeds.
+TEST_CASE("gives_another_seed_for_another_dimension_or_position", "[rng]") {
+    const auto seed = [](const std::string_view dimension, const tripoint& pos) {
+        return rng_seed({.seed = 7, .dimension = dimension, .pos = pos});
+    };
+    CHECK(seed("", {1, 2, 0}) == seed("", {1, 2, 0}));
+    CHECK(seed("", {1, 2, 0}) != seed("pocket", {1, 2, 0}));
+    CHECK(seed("", {1, 2, 0}) != seed("", {2, 1, 0}));
 }

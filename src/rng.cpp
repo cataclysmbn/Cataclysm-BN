@@ -3,10 +3,13 @@
 
 #include <cmath>
 #include <chrono>
+#include <cstdint>
+#include <initializer_list>
 #include <utility>
 
 #include "calendar.h"
 #include "cata_utility.h"
+#include "math/rng_seed.h"
 #include "units.h"
 
 unsigned int rng_bits()
@@ -143,18 +146,18 @@ static cata_default_random_engine &main_rng_engine()
     return eng;
 }
 
-// Per-worker-thread engine.  Inactive (flag=false) on the main thread.
-// NOLINTNEXTLINE(cata-determinism)
-static thread_local bool tl_is_worker = false;
+// Per-worker-thread engine.
 // NOLINTNEXTLINE(cata-determinism)
 static thread_local cata_default_random_engine tl_worker_engine;
+namespace
+{
+// This thread's engine when it is not the main engine: the worker engine or an rng_scope's.
+thread_local auto *tl_engine = static_cast<cata_default_random_engine *>( nullptr );
+} // namespace
 
 cata_default_random_engine &rng_get_engine()
 {
-    if( tl_is_worker ) {
-        return tl_worker_engine;
-    }
-    return main_rng_engine();
+    return tl_engine != nullptr ? *tl_engine : main_rng_engine();
 }
 
 void rng_set_engine_seed( unsigned int seed )
@@ -166,8 +169,40 @@ void rng_set_engine_seed( unsigned int seed )
 
 void rng_set_worker_seed( unsigned int seed )
 {
-    tl_is_worker = true;
     tl_worker_engine.seed( seed );
+    tl_engine = &tl_worker_engine;
+}
+
+// NOLINTNEXTLINE(cata-determinism)
+rng_scope::rng_scope( unsigned int seed ) : previous( tl_engine ), engine( seed )
+{
+    tl_engine = &engine;
+}
+
+rng_scope::~rng_scope()
+{
+    tl_engine = previous;
+}
+
+auto splitmix64( std::uint64_t x ) -> std::uint64_t
+{
+    x += 0x9e3779b97f4a7c15;
+    x = ( x ^ ( x >> 30 ) ) * 0xbf58476d1ce4e5b9;
+    x = ( x ^ ( x >> 27 ) ) * 0x94d049bb133111eb;
+    return x ^ ( x >> 31 );
+}
+
+auto rng_seed( const rng_seed_options &opts ) -> unsigned int
+{
+    const auto mix = []( std::uint64_t h, std::uint64_t v ) { return splitmix64( h + v ); };
+    auto h = mix( opts.seed, 0 );
+    for( const auto c : opts.dimension ) {
+        h = mix( h, static_cast<unsigned char>( c ) );
+    }
+    for( const auto v : { opts.pos.x, opts.pos.y, opts.pos.z } ) {
+        h = mix( h, static_cast<std::uint32_t>( v ) );
+    }
+    return static_cast<unsigned int>( h );
 }
 
 namespace weighted_list_detail
