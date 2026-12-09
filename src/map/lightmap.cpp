@@ -1497,6 +1497,7 @@ void map::generate_lightmap_worker(const int zlev) {
                             map_data_light_color(furniture.obj()).value_or(0u));
                     }
 
+                    if (cur_submap->field_count == 0) { continue; }
                     std::ranges::for_each(cur_submap->get_field(sm_ms), [&](auto& fld) {
                         if (!fld.first.is_valid()) {
                             debugmsg(
