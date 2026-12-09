@@ -520,6 +520,10 @@ void DynamicDataLoader::load_all_from_json( JsonIn &jsin, const std::string &src
 
 void DynamicDataLoader::unload_data()
 {
+#if defined(TILES)
+    // Quitting the game during the load unloads the data while a pool worker loads the tileset.
+    tileset_loading::discard_ahead();
+#endif
     finalized = false;
     loaded_data_files().clear();
     get_options().external_overrides.clear();
@@ -800,10 +804,10 @@ static void load_and_finalize_packs( loading_ui &ui, const std::string &msg,
     DynamicDataLoader &loader = DynamicDataLoader::get_instance();
 
 #if defined(TILES)
-    // The tileset loads last, but decoding its images can start now on idle threads.
-    tileset_loading::decode_images_ahead();
-    const auto discard_tileset_images = on_out_of_scope(
-                                            &tileset_loading::discard_images_decoded_ahead );
+    const auto discard_tileset_ahead = on_out_of_scope( &tileset_loading::discard_ahead );
+    // Loading the tileset comes last. Queue its base phase, which needs no game data and no main
+    // thread renderer calls, on the thread pool now.
+    tileset_loading::start_ahead();
 #endif
 
     cata::lua_sidebar_widgets::clear_widgets();
