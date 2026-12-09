@@ -7273,7 +7273,7 @@
     ],
     "mut_enchantments": [ { "flags": [ "BLIND" ] } ]
   }
-  {
+  ,{
   "type": "mutation",
   "id": "MANSBESTFRIEND",
   "name": {
