@@ -6440,6 +6440,12 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
         level_cache& vc_cache = get_cache(z);
         auto& visibility_cache = vc_cache.visibility_cache;
         const auto dz = std::abs(z - player_pos.z());
+        // Skip a clean level that clairvoyance cannot reach: apparent_light_at would only copy its
+        // cached values. Every tile of the level is at least dz away from the player.
+        if (z != zlev && !vc_cache.visibility_cache_dirty
+            && dz > visibility_variables_cache.u_clairvoyance) {
+            continue;
+        }
 
         // Fill visibility_cache.  apparent_light_at is read-only per tile.
         if (parallel_enabled && parallel_map_cache) {

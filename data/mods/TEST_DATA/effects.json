@@ -74,5 +74,10 @@
     "type": "effect_type",
     "id": "test_hurt_heal",
     "base_mods": { "hurt_amount": [ -10 ] }
+  },
+  {
+    "type": "effect_type",
+    "id": "test_clairvoyance",
+    "flags": [ "EFFECT_CLAIRVOYANCE_PLUS" ]
   }
 ]
