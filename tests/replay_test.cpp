@@ -6,6 +6,7 @@
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "debug.h"
+#include "filesystem.h"
 #include "game.h"
 #include "game_constants.h"
 #include "get_version.h"
@@ -48,6 +49,8 @@ struct replay_scope {
     fs::path root = fs::path(PATH_INFO::user_dir() + "replay_test/");
     std::string savedir = PATH_INFO::savedir();
     std::string config_dir = PATH_INFO::config_dir();
+    std::string options = PATH_INFO::options();
+    std::string autopickup = PATH_INFO::autopickup();
     std::string memorialdir = PATH_INFO::memorialdir();
     std::string graveyarddir = PATH_INFO::graveyarddir();
     restore_on_out_of_scope<cata_default_random_engine> rng = {rng_get_engine()};
@@ -65,6 +68,8 @@ struct replay_scope {
         replay::stop();
         PATH_INFO::set_savedir(savedir);
         PATH_INFO::set_config_dir(config_dir);
+        PATH_INFO::set_options(options);
+        PATH_INFO::set_autopickup(autopickup);
         PATH_INFO::set_memorialdir(memorialdir);
         PATH_INFO::set_graveyarddir(graveyarddir);
         preload_config::set_compute_accel(accel);
@@ -484,4 +489,29 @@ TEST_CASE("refuses_to_record_without_a_world_or_into_a_bad_directory", "[replay]
     PATH_INFO::set_config_dir((scope.root / "missing").string() + "/");
     CHECK(refusal(dir, "w") != "recorded");
     CHECK_FALSE(fs::exists(dir));
+}
+
+/// Records with --optionfile set to a file that does not exist, while the config directory has an
+/// options.json. The session runs on default options, so the recording must not have the
+/// options.json of the config directory.
+TEST_CASE("leaves_out_the_options_of_a_missing_option_file", "[replay]") {
+    const auto scope = replay_scope{};
+    std::ofstream(scope.root / "config" / "options.json") << "[]";
+    PATH_INFO::set_options((scope.root / "missing.json").string());
+    const auto dir = record(scope.root);
+    CHECK_FALSE(fs::exists(dir / "config" / "options.json"));
+}
+
+/// Records with --optionfile and --autopickupfile set to other files, and checks that the
+/// recording has those files.
+TEST_CASE("records_the_files_of_optionfile_and_autopickupfile", "[replay]") {
+    const auto scope = replay_scope{};
+    fs::create_directories(scope.root / "other");
+    std::ofstream(scope.root / "other" / "options.json") << "[]";
+    std::ofstream(scope.root / "other" / "auto_pickup.json") << "[1]";
+    PATH_INFO::set_options((scope.root / "other" / "options.json").string());
+    PATH_INFO::set_autopickup((scope.root / "other" / "auto_pickup.json").string());
+    const auto dir = record(scope.root);
+    CHECK(read_entire_file((dir / "config" / "options.json").string()) == "[]");
+    CHECK(read_entire_file((dir / "config" / "auto_pickup.json").string()) == "[1]");
 }
