@@ -1,16 +1,23 @@
 #include "../src/map/map.h"
 #include "avatar.h"
 #include "catch/catch.hpp"
+#include "creature_tracker.h"
 #include "game.h"
 #include "game/bodypart.h"
 #include "game/monfaction.h"
 #include "item.h"
 #include "map_helpers.h"
+#include "memory_fast.h"
 #include "monster.h"
 #include "mtype.h"
 #include "npc.h"
 #include "options.h"
 #include "state_helpers.h"
+
+#include <algorithm>
+#include <functional>
+#include <ranges>
+#include <vector>
 
 TEST_CASE("monster_faction_attitude_to_npc_faction", "[monster][faction][npc]") {
     clear_all_state();
@@ -273,4 +280,42 @@ TEST_CASE("monster_faction_memory_friend_attacked", "[monster][faction][anger]")
 
     // Tank2's global anger should remain 0
     CHECK(tank2.anger == 0);
+}
+
+/// Monster plans walk the members of a faction, and memory addresses differ between runs. Add 4
+/// zombies in descending address order. Check that the faction lists them in the order they were
+/// added, after the second one is removed, and after one leaves the faction and comes back.
+TEST_CASE("lists_faction_members_in_the_order_they_were_added", "[monster][faction]") {
+    namespace ranges = std::ranges;
+    using namespace std::views;
+    const auto address = [](const auto& ptr) { return ptr.get(); };
+    auto monsters =
+        iota(0, 4) | transform([](const auto x) {
+            return make_shared_fast<monster>(mtype_id("mon_zombie"), tripoint_bub_ms(x, 0, 0));
+        })
+        | ranges::to<std::vector>();
+    ranges::sort(monsters, ranges::greater{}, address);
+
+    auto tracker = Creature_tracker();
+    for (const auto& mon : monsters) { REQUIRE(tracker.add(mon)); }
+    const auto faction = monsters.front()->faction;
+    const auto members = [&] {
+        return tracker.factions().at(faction)
+             | transform([](const auto& member) { return member.lock().get(); })
+             | ranges::to<std::vector>();
+    };
+    const auto added = [&] { return monsters | transform(address) | ranges::to<std::vector>(); };
+    CHECK(members() == added());
+
+    tracker.remove(*monsters[1]);
+    monsters.erase(monsters.begin() + 1);
+    CHECK(members() == added());
+
+    // Move the first monster to the player faction and back. It is then the last member.
+    monsters.front()->friendly = -1;
+    tracker.update_faction(*monsters.front());
+    monsters.front()->friendly = 0;
+    tracker.update_faction(*monsters.front());
+    ranges::rotate(monsters, monsters.begin() + 1);
+    CHECK(members() == added());
 }

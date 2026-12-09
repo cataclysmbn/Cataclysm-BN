@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <memory>
-#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -19,18 +18,12 @@ class Creature_tracker
     private:
 
         void add_to_faction_map( const shared_ptr_fast<monster> &critter );
+        /// Removes `critter` from the members of its faction. Does nothing when it is not a member.
+        auto remove_from_faction_map( const shared_ptr_fast<monster> &critter ) -> void;
 
-        class weak_ptr_comparator
-        {
-            public:
-                bool operator()( const weak_ptr_fast<monster> &lhs,
-                                 const weak_ptr_fast<monster> &rhs ) const {
-                    return lhs.lock().get() < rhs.lock().get();
-                }
-        };
-
-        std::unordered_map<mfaction_id, std::set<weak_ptr_fast<monster>, weak_ptr_comparator>>
-                monster_faction_map_;
+        /// The members of each faction, in the order they were added. Monster plans walk the members
+        /// in this order. Do not order them by address: memory addresses differ between runs.
+        std::unordered_map<mfaction_id, std::vector<weak_ptr_fast<monster>>> monster_faction_map_;
 
         /**
          * Creatures that get removed via @ref remove are stored here until the end of the turn.
