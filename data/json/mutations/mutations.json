@@ -7296,32 +7296,18 @@
   {
   "type": "mutation",
   "id": "PACK_HUNTER",
-  "name": {
-    "str": "Pack Hunter"
-  },
+  "name": {"str": "Pack Hunter"},
   "description": "Puny as they may seem, a hunter needs a pack, and some of those hairless bipeds may yet prove some worth.  You continue to gain combat skills at an elevated rate, and maintain a level of critical thinking that supports cooperation.",
-  "category": [
-    "LUPINE"
-  ],
-  "types": [
-    "PREDATION"
-  ],
-  "prereqs": [
-    "CARNIVORE"
-  ],
-  "prereqs2": [
-    "PRED3"
-  ],
-  "threshreq": [
-    "THRESH_LUPINE"
-  ],
+  "category": ["LUPINE"],
+  "types": ["PREDATION"],
+  "prereqs": ["CARNIVORE"],
+  "prereqs2": ["PRED3"],
+  "threshreq": ["THRESH_LUPINE"],
   "strict_threshreq": true,
   "points": 4,
   "purifiable": false,
   "vitamin_cost": 160,
-  "flags": [
-    "PRED3"
-  ],
+  "flags": ["PRED3"],
   "social_modifiers": {
     "intimidate": 4
   }
