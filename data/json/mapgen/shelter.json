@@ -104,7 +104,7 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down" },
-      "furniture": { "¥": "f_standing_tank_plumbed" },
+      "furniture": { "¥": "f_standing_tank_plumbed", "M": "f_solar_unit" },
       "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
       "place_items": [ { "item": "roof_trash", "x": [ 5, 17 ], "y": [ 9, 22 ], "chance": 50, "repeat": [ 1, 3 ] } ]
     }
@@ -185,7 +185,7 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down" },
-      "furniture": { "¥": "f_standing_tank_plumbed" },
+      "furniture": { "¥": "f_standing_tank_plumbed", "M": "f_solar_unit" },
       "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
       "place_items": [ { "item": "roof_trash", "x": [ 5, 17 ], "y": [ 11, 22 ], "chance": 50, "repeat": [ 1, 3 ] } ]
     }
@@ -276,7 +276,7 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down" },
-      "furniture": { "¥": "f_standing_tank_plumbed" },
+      "furniture": { "¥": "f_standing_tank_plumbed", "M": "f_solar_unit" },
       "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
       "place_items": [ { "item": "roof_trash", "x": [ 8, 15 ], "y": [ 7, 22 ], "chance": 50, "repeat": [ 1, 3 ] } ]
     }
