@@ -6573,7 +6573,10 @@ void map::draw(const catacurses::window& w, const tripoint_bub_ms& center) {
 
     g->reset_light_level();
 
-    update_visibility_cache(center.z());
+    // Update the visibility cache only when it is dirty or was built for another z-level.
+    if (visibility_caches_dirty() || center.z() != g->visibility_cache_z()) {
+        update_visibility_cache(center.z());
+    }
     const visibility_variables& cache = get_visibility_variables_cache();
 
     const level_cache& draw_lc = get_cache_ref(center.z());
