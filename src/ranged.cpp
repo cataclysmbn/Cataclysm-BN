@@ -2014,10 +2014,16 @@ static void do_aim( avatar &you, const item &relevant, const double min_recoil )
     }
 }
 
+auto ranged::aim_is_ready( const avatar &you, const aim_until_ready_options &opts ) -> bool
+{
+    // Without a visible creature at the target, min_recoil is the angle of one tile.
+    // It can be above the threshold, and recoil from earlier aim can already be below it.
+    return you.recoil <= opts.threshold || you.recoil - opts.sight_dispersion <= opts.min_recoil;
+}
+
 auto ranged::aim_until_ready( avatar &you, const aim_until_ready_options &opts ) -> void
 {
-    while( you.moves > 0 && you.recoil > opts.threshold &&
-           you.recoil - opts.sight_dispersion > opts.min_recoil ) {
+    while( you.moves > 0 && !aim_is_ready( you, opts ) ) {
         do_aim( you, opts.relevant, opts.min_recoil );
     }
 }
@@ -3995,21 +4001,14 @@ bool target_ui::action_aim_and_shoot( const std::string &action )
     int aim_threshold = it->threshold;
     set_last_target();
     apply_aim_turning_penalty();
-    const double min_recoil = ranged::calculate_aim_cap( *you, dst );
-    ranged::aim_until_ready( *you, {
+    const auto opts = ranged::aim_until_ready_options{
         .relevant = relevant ? *relevant : null_item_reference(),
         .threshold = aim_threshold,
         .sight_dispersion = sight_dispersion,
-        .min_recoil = min_recoil,
-    } );
-
-    // If we made it under the aim threshold, go ahead and fire.
-    // Also fire if we're at our best aim level already.
-    // If no critter is at dst then sight dispersion does not apply,
-    // so it would lock into an infinite loop.
-    bool done_aiming = you->recoil <= aim_threshold || you->recoil - sight_dispersion == min_recoil ||
-                       ( !g->critter_at( dst ) && you->recoil == min_recoil );
-    return done_aiming;
+        .min_recoil = ranged::calculate_aim_cap( *you, dst ),
+    };
+    ranged::aim_until_ready( *you, opts );
+    return ranged::aim_is_ready( *you, opts );
 }
 
 void target_ui::draw_terrain_overlay()
