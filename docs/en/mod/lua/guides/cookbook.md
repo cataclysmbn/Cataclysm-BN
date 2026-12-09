@@ -297,29 +297,35 @@ local mod = game.mod_runtime[game.current_mod]
 mod.weather_changed_alert = function(params)
     local msg = string.format(
         "Weather changed from %s to %s!",
-        params.old_weather_id:str(),
-        params.weather.weather_id:str()
+        params.old_weather_id,
+        params.weather_id
     )
     gdebug.log_info(msg)
 end
 
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
-    local w = params.weather
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %.0f%%",
-        w.weather_id:str(),
-        w.temperature,
-        w.windspeed,
-        w.humidity
+        "Current Weather: %s, Temperature: %d°C, Wind: %d km/h, Humidity: %.0f%%",
+        params.weather_id,
+        params.temperature,
+        params.windspeed,
+        params.humidity
     )
     gdebug.log_info(msg)
 end
 ```
 
-Both hooks receive `params.weather`, a `WeatherState`; `on_weather_changed` also receives
-`params.old_weather_id`, a `WeatherId`. The ids are objects, not strings: compare with
-`params.weather.weather_id:str() == "rain"`.
+The ids (`weather_id`, `old_weather_id`) are strings and `temperature` and `temperature_f` are whole
+degrees. Both hooks also pass `params.weather`, a `WeatherState` with the exact temperature and
+the `WeatherRaw` data of the weather (see below):
+
+```lua
+mod.weather_report = function(params)
+    local w = params.weather
+    gdebug.log_info(string.format("%s: %.1f°C", w.type:name(), w.temperature))
+end
+```
 
 ### Reading the current weather at any time
 

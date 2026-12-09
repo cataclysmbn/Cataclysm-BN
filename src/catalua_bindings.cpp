@@ -623,14 +623,30 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
 
     DOC( "Called when the weather has changed.  " );
     DOC( "The hook receives a table with keys:  " );
-    DOC( "* `weather` (WeatherState): Current weather  " );
-    DOC( "* `old_weather_id` (WeatherId): Previous weather ID  " );
+    DOC( "* `weather` (WeatherState): Current weather, same as `gapi.get_weather()`  " );
+    DOC( "* `weather_id` (string): Current weather ID  " );
+    DOC( "* `old_weather_id` (string): Previous weather ID  " );
+    DOC( "* `temperature` (integer): Current temperature in Celsius, whole degrees  " );
+    DOC( "* `temperature_f` (integer): Current temperature in Fahrenheit, whole degrees  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
+    DOC( "* `winddirection` (integer): Wind direction in degrees  " );
+    DOC( "* `humidity` (float): Humidity percentage  " );
+    DOC( "* `pressure` (float): Atmospheric pressure  " );
+    DOC( "* `is_sheltered` (boolean): Whether player is sheltered  " );
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_weather_changed", []( const sol::table & ) {} );
 
     DOC( "Called every 5 minutes when weather data is updated.  " );
     DOC( "The hook receives a table with keys:  " );
-    DOC( "* `weather` (WeatherState): Current weather  " );
+    DOC( "* `weather` (WeatherState): Current weather, same as `gapi.get_weather()`  " );
+    DOC( "* `weather_id` (string): Current weather ID  " );
+    DOC( "* `temperature` (integer): Current temperature in Celsius, whole degrees  " );
+    DOC( "* `temperature_f` (integer): Current temperature in Fahrenheit, whole degrees  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
+    DOC( "* `winddirection` (integer): Wind direction in degrees  " );
+    DOC( "* `humidity` (float): Humidity percentage  " );
+    DOC( "* `pressure` (float): Atmospheric pressure  " );
+    DOC( "* `is_sheltered` (boolean): Whether player is sheltered  " );
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_weather_updated", []( const sol::table & ) {} );
 

@@ -289,8 +289,9 @@ public:
     /// The current weather in the units Lua sees. Source of the `on_weather_changed` and
     /// `on_weather_updated` hook params and of `gapi.get_weather()`.
     auto get_state() const -> weather_state;
-    /// Sets `params.weather` to `get_state()`: the params of both weather hooks.
-    /// `old_weather_id` is set for `on_weather_changed` only.
+    /// Fills the params of both weather hooks: the flat keys mods already use, plus `weather`
+    /// (the same `WeatherState` as `gapi.get_weather()`). `old_weather_id` is for
+    /// `on_weather_changed` only.
     auto fill_lua_params(
         sol::table& params,
         const std::optional<weather_type_id>& old_weather_id = std::nullopt) const -> void;

@@ -3311,7 +3311,8 @@ static auto init_test_lua_hook_state(cata::lua_state& state) -> void {
     lua.globals()["cata"] = cata_tbl;
 }
 
-/// Checks the params of the weather hooks: `params.weather` is the same `WeatherState` that
+/// Checks the params of the weather hooks. The flat keys mods already use must stay as they were
+/// (string ids, whole-degree temperature), and `params.weather` is the same `WeatherState` that
 /// `gapi.get_weather()` returns. Runs the production params filler through a test hook list.
 TEST_CASE("lua_weather_hook_params_carry_weather_state", "[lua][weather]") {
     clear_all_state();
@@ -3324,13 +3325,14 @@ TEST_CASE("lua_weather_hook_params_carry_weather_state", "[lua][weather]") {
 
     lua.globals()["game"]["hooks"]["on_weather_updated"] = lua.create_table();
     lua.safe_script(R"(game.add_hook("on_weather_updated", function(params)
-  game.cata_internal.seen = params.weather.weather_id:str() .. ":" .. params.weather.type:name()
-    .. ":" .. (params.old_weather_id and params.old_weather_id:str() or "none")
+  game.cata_internal.seen = params.weather_id .. ":" .. params.weather.type:name() .. ":"
+    .. params.weather.weather_id:str() .. ":" .. (params.old_weather_id or "none")
+    .. ":" .. math.type(params.temperature)
 end))");
     cata::run_hooks("on_weather_updated", [&](sol::table& params) { wm.fill_lua_params(params); },
                     {.state = &state});
     CHECK(lua.globals()["game"]["cata_internal"]["seen"].get<std::string>()
-          == "rain:" + weather_type_id("rain")->name.translated() + ":none");
+          == "rain:" + weather_type_id("rain")->name.translated() + ":rain:none:integer");
 
     // `on_weather_changed` also gets the previous weather id.
     cata::run_hooks(
@@ -3339,7 +3341,7 @@ end))");
         {.state = &state});
 
     CHECK(lua.globals()["game"]["cata_internal"]["seen"].get<std::string>()
-          == "rain:" + weather_type_id("rain")->name.translated() + ":clear");
+          == "rain:" + weather_type_id("rain")->name.translated() + ":rain:clear:integer");
 }
 
 TEST_CASE("lua_has_hooks_tracks_registered_entries", "[lua]") {

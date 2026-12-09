@@ -1203,8 +1203,19 @@ auto weather_manager::get_state() const -> weather_state {
 
 auto weather_manager::fill_lua_params(
     sol::table& params, const std::optional<weather_type_id>& old_weather_id) const -> void {
-    params["weather"] = get_state();
-    if (old_weather_id) { params["old_weather_id"] = *old_weather_id; }
+    const auto s = get_state();
+    // The flat keys are kept as they were, so existing mods keep working: ids are strings and
+    // the temperatures are whole degrees. `weather` has the exact values.
+    params["weather_id"] = s.weather_id.str();
+    params["temperature"] = units::to_celsius(temperature);
+    params["temperature_f"] = units::to_fahrenheit(temperature);
+    params["windspeed"] = s.windspeed;
+    params["winddirection"] = s.winddirection;
+    params["humidity"] = s.humidity;
+    params["pressure"] = s.pressure;
+    params["is_sheltered"] = s.is_sheltered;
+    params["weather"] = s;
+    if (old_weather_id) { params["old_weather_id"] = old_weather_id->str(); }
 }
 
 void weather_manager::set_nextweather(time_point t) {
