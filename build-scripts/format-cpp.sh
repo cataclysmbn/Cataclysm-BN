@@ -26,7 +26,7 @@ append_clang_format_source() {
             ;;
     esac
 
-    if [[ "$file" == src/*/* || "$file" == tests/* || "$file" == tools/format/* || "$file" == tools/clang-tidy-plugin/* ]]; then
+    if [[ "$file" == src/*/* || "$file" == tests/* || "$file" == tools/clang-tidy-plugin/* ]]; then
         case "$file" in
             *.cpp|*.h|*.hpp)
                 clang_format_sources+=( "$file" )
@@ -63,7 +63,7 @@ else
 
     while IFS= read -r -d '' file; do
         append_clang_format_source "$file"
-    done < <(find tests tools/format tools/clang-tidy-plugin -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) -print0)
+    done < <(find tests tools/clang-tidy-plugin -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) -print0)
 
     while IFS= read -r -d '' file; do
         append_astyle_source "$file"

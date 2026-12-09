@@ -383,8 +383,8 @@ matching opposite); These editors will also respect escaped characters properly.
 feature. On Linux, there are a plethora of options, and you probably already have a preferred one 🙂
 
 You may also want to use some online or offline JSON validator, e.g.
-https://dev.narc.ro/cataclysm/format.html , or `json_formatter` bundled with every release of the
-game (just drag-and-drop the .json file on it).
+https://dev.narc.ro/cataclysm/format.html , or the dprint playground linked from
+[dprint-plugin-bn-json](https://github.com/cataclysmbn/dprint-plugin-bn-json).
 
 ## Addendum
 

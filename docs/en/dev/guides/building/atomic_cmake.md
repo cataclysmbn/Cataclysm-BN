@@ -75,7 +75,6 @@ cmake \
   -DCMAKE_C_COMPILER=clang \
   -DCMAKE_CXX_COMPILER=clang++ \
   -DCMAKE_INSTALL_PREFIX=$HOME/.local/share \
-  -DJSON_FORMAT=ON \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCURSES=OFF \
   -DTILES=ON \
