@@ -1,0 +1,22 @@
+{
+  "tile_info": [
+    { "width": 16, "height": 16 }
+  ],
+  "tiles-new": [
+    {
+      "file": "tiles.png",
+      "tiles": [
+        { "id": "test_named_tint", "fg": 0, "default_tint": "Test named tint" },
+        { "id": "test_hex_tint", "fg": 0, "default_tint": "#102030" },
+        { "id": "test_array_tint", "fg": 0, "default_tint": [ 1, 2, 3 ] },
+        {
+          "id": "test_random_tint",
+          "fg": 0,
+          "default_tint": "!",
+          "multitile": true,
+          "additional_tiles": [ { "id": "center", "fg": 0 }, { "id": "corner", "fg": 0 }, { "id": "edge", "fg": 0 }, { "id": "end_piece", "fg": 0 } ]
+        }
+      ]
+    }
+  ]
+}
