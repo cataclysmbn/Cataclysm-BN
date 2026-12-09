@@ -1189,11 +1189,17 @@ std::unordered_set<tripoint_abs_ms>
     };
     add_near( get_point_set( search.type, search.fac ) );
     add_near( get_vzone_set( search.type, search.fac ) );
+    if( search.prune ) {
+        search.prune( near_point_set );
+    }
     return near_point_set;
 }
 
 auto zone_manager::has_near( const near_search &search ) const -> bool
 {
+    if( search.prune ) {
+        return !get_near( search ).empty();
+    }
     const auto nearby = [&]( const auto & point ) { return is_near( search, point ); };
     return std::ranges::any_of( get_point_set( search.type, search.fac ), nearby ) ||
            std::ranges::any_of( get_vzone_set( search.type, search.fac ), nearby );
@@ -1248,10 +1254,19 @@ std::optional<tripoint_abs_ms> zone_manager::get_nearest( const zone_type_id &ty
 zone_type_id zone_manager::get_near_zone_type_for_item( const item &it,
         const tripoint_abs_ms &where, int range ) const
 {
-    const item_category &cat = it.get_category();
     // Search loot zones on every z-level.
+    return get_near_zone_type_for_item( it, { .where = where, .range = range, .any_z = true } );
+}
+
+auto zone_manager::get_near_zone_type_for_item( const item &it,
+        const near_search &search ) const -> zone_type_id
+{
+    const auto &cat = it.get_category();
     const auto has_dest = [&]( const zone_type_id & type, const item *filter = nullptr ) {
-        return has_near( { .type = type, .where = where, .range = range, .it = filter, .any_z = true } );
+        auto typed = search;
+        typed.type = type;
+        typed.it = filter;
+        return has_near( typed );
     };
 
     if( has_dest( zone_LOOT_CUSTOM, &it ) ) {
