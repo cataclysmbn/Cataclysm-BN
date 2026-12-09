@@ -447,6 +447,52 @@ TEST_CASE("waits_for_skipped_timeouts_in_a_blocking_read", "[replay]") {
     CHECK(inp_mngr.get_timeout() == -1);
 }
 
+/// Widens the terminal by one column during the read of `a` while recording. The game acts on `a`
+/// at the new size, so the recording stops with "Recording stopped after line 1" and leaves `a`
+/// out. replay.jsonl has only the header.
+TEST_CASE("leaves_out_an_input_read_while_the_terminal_size_changes", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto restore_width = restore_on_out_of_scope(TERMX);
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    const auto widen_and_read = [] {
+        TERMX += 1;
+        return key('a');
+    };
+    const auto error = capture_debugmsg_during([&] {
+        CHECK(replay::input(widen_and_read).get_first_input() == 'a');
+    });
+    CHECK_THAT(error, Catch::Contains("Recording stopped after line 1 of replay.jsonl"));
+    CHECK(lines(dir).size() == 1);
+}
+
+/// Plays a recording of `a` and widens the terminal by one column during the wait for `a`. The
+/// client sends `b` during the wait and `c` at the next read. The game would act on `a` at the new
+/// size, so playback stops with "Replay stopped at line 2", reads the client again and gives `c` in
+/// place of `a`.
+TEST_CASE("stops_playback_when_the_terminal_size_changes_during_the_wait", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto restore_width = restore_on_out_of_scope(TERMX);
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    const auto wider = TERMX + 1;
+    auto next_key = 'b';
+    const auto widen_and_read = [&] {
+        TERMX = wider;
+        return key(next_key++);
+    };
+    const auto error = capture_debugmsg_during([&] {
+        CHECK(replay::input(widen_and_read).get_first_input() == 'c');
+    });
+    CHECK_THAT(error, Catch::Contains("Replay stopped at line 2 of replay.jsonl"));
+}
+
 /// Widens the terminal by one column, or sends the writes of replay.jsonl to /dev/full as on a full
 /// disk, from the header or from input `a` on. Checks that the recording stops with the line and
 /// the cause, and that `b`, `c` and the value 7 then come from the client without std::bad_cast.
