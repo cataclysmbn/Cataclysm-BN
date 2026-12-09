@@ -1943,6 +1943,8 @@ auto map::apparent_light_helper(
     const float vis = std::
         max(map_cache.seen_cache[map_cache.idx(p.x(), p.y())],
             map_cache.camera_cache[map_cache.idx(p.x(), p.y())]);
+    // Return early when no ray reaches the tile: its scaled visibility and apparent light are 0.
+    if (vis <= LIGHT_TRANSPARENCY_SOLID) { return {.obstructed = true, .apparent_light = 0.0f}; }
     // Use the hard view cutoff so the visible area remains circular inside the loaded square.
     const bool obstructed = vis <= LIGHT_TRANSPARENCY_SOLID + g_visible_threshold;
 
@@ -2399,6 +2401,15 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
             // Process one z-level using the current vert_blocked state.
             const auto process_z_level = [&](int z) {
                 auto& zc = get_cache(z);
+
+                // Skip a level where cast_zlight lit no tile and no tile has an open vertical path
+                // to a seen tile on the origin level. Such a level stays dark.
+                const auto can_change =
+                    std::ranges::any_of(std::views::iota(0, cache_sz), [&](int idx) {
+                        return zc.seen_cache[idx] > 0.0f
+                            || (!vert_blocked[idx] && new_origin_seen[idx] > 0.0f);
+                    });
+                if (!can_change) { return; }
 
                 // Accurate path: 2D cast at the target level gates both the DDA check
                 // and the blind-spot fill; only tiles reachable at their own level are kept.
