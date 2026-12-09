@@ -20,6 +20,7 @@
 #include "monster.h"
 #include "options_helpers.h"
 #include "state_helpers.h"
+#include "trap.h"
 #include "type_id.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -500,6 +501,9 @@ TEST_CASE("vehicle speed control free in cruise mode", "[vehicle][speed]") {
     CHECK(you.get_moves() == 25);
 }
 
+/// Checks one autodrive step of a car toward the next OMT east over grass.
+/// The step returns ok on open grass. It returns abort when two columns of known bear traps, pits,
+/// open air, walls, deep water or tables block the way.
 TEST_CASE("can autodrive", "[vehicle][autodrive]") {
     clear_all_state();
     set_time(calendar::turn_zero + 12_hours);
@@ -535,7 +539,41 @@ TEST_CASE("can autodrive", "[vehicle][autodrive]") {
     here.invalidate_visibility_caches();
     REQUIRE(here.visibility_caches_dirty());
 
-    CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+    // Block every tile of two columns 6 and 7 tiles east of the car, so no route goes around.
+    const auto place_wall = [](const auto& place) {
+        for (const auto x : {66, 67}) {
+            for (const auto y : iota(0, MAPSIZE_Y)) { place(tripoint_bub_ms(x, y, 0)); }
+        }
+    };
+
+    SECTION("drives over open grass") { CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok); }
+    SECTION("stops before known bear traps") {
+        place_wall([&](const auto& p) {
+            here.trap_set(p, tr_beartrap);
+            you.add_known_trap(p, tr_beartrap.obj());
+        });
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
+    SECTION("stops before pits") {
+        place_wall([&](const auto& p) { here.ter_set(p, t_pit); });
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
+    SECTION("stops before open air") {
+        place_wall([&](const auto& p) { here.ter_set(p, t_open_air); });
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
+    SECTION("stops before walls") {
+        place_wall([&](const auto& p) { here.ter_set(p, t_wall); });
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
+    SECTION("stops before deep water") {
+        place_wall([&](const auto& p) { here.ter_set(p, t_water_dp); });
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
+    SECTION("stops before tables") {
+        place_wall([&](const auto& p) { here.furn_set(p, f_table); });
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
 }
 
 /// Checks the autodrive cruise speed when the look-ahead area covers the bus itself.
@@ -838,6 +876,7 @@ TEST_CASE("plows_dirt_mounds_without_clanging", "[vehicle]") {
 /// Checks one autodrive step of a flying gyrocopter at z=1 toward the next OMT.
 /// Every open air tile has a ledge trap that is always visible.
 /// Autodrive must not mark these tiles as obstacles for an aircraft, so the step returns ok.
+/// Two columns of walls at the same height still make the step return abort.
 TEST_CASE("autodrives_flying_vehicle_over_open_air", "[vehicle][autodrive]") {
     clear_all_state();
     set_time(calendar::turn_zero + 12_hours);
@@ -865,5 +904,13 @@ TEST_CASE("autodrives_flying_vehicle_over_open_air", "[vehicle][autodrive]") {
     veh_ptr->is_autodriving = true;
     here.invalidate_visibility_caches();
 
-    CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+    SECTION("flies over open air") { CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok); }
+    SECTION("stops before walls at its height") {
+        for (const auto x : {66, 67}) {
+            for (const auto y : std::views::iota(0, MAPSIZE_Y)) {
+                here.ter_set(tripoint_bub_ms(x, y, 1), t_wall);
+            }
+        }
+        CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
 }
