@@ -1,0 +1,4 @@
+NAME: test_named_tint
+VIEW: Test named tint
+JSON: tile_config.json
+TILESET: tiles.png
