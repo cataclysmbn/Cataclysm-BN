@@ -159,6 +159,15 @@ auto record_to(const fs::path& dir, const std::string& world) -> std::expected<v
     try {
         if (fs::exists(dir)) { return std::unexpected(dir.string() + " already exists"); }
         if (!fs::exists(world_dir)) { return std::unexpected("no world named " + world); }
+        // A copy into its own directory goes on until the path is too long.
+        for (const auto& from : {world_dir, fs::path(PATH_INFO::config_dir())}) {
+            const auto relative =
+                fs::weakly_canonical(fs::absolute(dir))
+                    .lexically_relative(fs::weakly_canonical(from));
+            if (!relative.empty() && *relative.begin() != "..") {
+                return std::unexpected(dir.string() + " is inside " + from.string());
+            }
+        }
     } catch (const std::exception& err) { return std::unexpected(err.what()); }
     try {
         fs::create_directories(dir / "world");

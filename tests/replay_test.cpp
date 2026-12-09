@@ -42,11 +42,12 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// Makes a world named `w` in a fresh directory in the test user directory. On exit, removes the
-/// directory, ends the replay, restores what a replay changes (the user paths, the RNG, the compute
-/// acceleration and the input timeout) and clears the message log.
+/// Makes a world named `w` in a fresh directory in the test user directory. Uses absolute paths, so
+/// that a test can change the current directory. On exit, removes the directory, ends the replay,
+/// restores what a replay changes (the user paths, the RNG, the compute acceleration and the input
+/// timeout) and clears the message log.
 struct replay_scope {
-    fs::path root = fs::path(PATH_INFO::user_dir() + "replay_test/");
+    fs::path root = fs::absolute(PATH_INFO::user_dir() + "replay_test/");
     std::string savedir = PATH_INFO::savedir();
     std::string config_dir = PATH_INFO::config_dir();
     std::string options = PATH_INFO::options();
@@ -78,6 +79,13 @@ struct replay_scope {
         auto error = std::error_code{};
         fs::remove_all(root, error);
     }
+};
+
+/// Makes `dir` the current directory until the end of the scope.
+struct current_dir_scope {
+    fs::path before = fs::current_path();
+    explicit current_dir_scope(const fs::path& dir) { fs::current_path(dir); }
+    ~current_dir_scope() { fs::current_path(before); }
 };
 
 auto key(int ch) -> input_event { return input_event(ch, input_event_t::keyboard); }
@@ -481,8 +489,11 @@ TEST_CASE("stops_the_recording_when_the_size_changes_or_a_write_fails", "[replay
 }
 
 /// Records with no world name, into a directory that exists, from the world `nope` that does not
-/// exist, and with a config directory that does not exist, so the copy fails. record_to refuses
-/// each with a message and leaves no replay directory, so that a retry with it works.
+/// exist, and into a directory inside the config directory. Then records into `replays/bug1` with
+/// the config directory as the current directory. `replays` does not exist yet, so weakly_canonical
+/// alone returns a relative path. Last, records with a config directory that does not exist, so the
+/// copy fails. record_to refuses each with a message and leaves no replay directory, so that a
+/// retry with it works.
 TEST_CASE("refuses_to_record_without_a_world_or_into_a_bad_directory", "[replay]") {
     const auto scope = replay_scope{};
     const auto refusal = [](const fs::path& dir, const std::string& world) {
@@ -494,6 +505,14 @@ TEST_CASE("refuses_to_record_without_a_world_or_into_a_bad_directory", "[replay]
     CHECK(refusal(scope.root, "w") == scope.root.string() + " already exists");
     CHECK(refusal(dir, "nope") == "no world named nope");
     CHECK_FALSE(fs::exists(dir));
+    const auto inside = scope.root / "config" / "replays" / "bug1";
+    CHECK(refusal(inside, "w") == inside.string() + " is inside " + PATH_INFO::config_dir());
+    CHECK_FALSE(fs::exists(inside));
+    {
+        const auto cwd = current_dir_scope(scope.root / "config");
+        CHECK(refusal("replays/bug1", "w") == "replays/bug1 is inside " + PATH_INFO::config_dir());
+    }
+    CHECK_FALSE(fs::exists(inside));
     PATH_INFO::set_config_dir((scope.root / "missing").string() + "/");
     CHECK(refusal(dir, "w") != "recorded");
     CHECK_FALSE(fs::exists(dir));
