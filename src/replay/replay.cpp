@@ -302,6 +302,9 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         const auto begin = clock::now();
         const auto event = read_client();
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - begin);
+        // The player resized the terminal during this read. The game acts on the input at the new
+        // size.
+        if (!same_size()) { return event; }
         write([&](JsonOut& json) {
             json.member("turn", turn);
             json.member("rng", peek);
@@ -346,6 +349,8 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
     inp_mngr.set_timeout(std::max(recorded->ms + skipped_ms, 0));
     read_client();
     inp_mngr.set_timeout(timeout);
+    // The player resized the terminal during the wait.
+    if (!same_size()) { return read_client(); }
     return recorded->event;
 }
 
