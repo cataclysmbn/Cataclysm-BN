@@ -74,7 +74,7 @@
 #    include "trap.h"
 #    include "travel/travel_destination.h"
 #    include "type_id.h"
-#    include "utils/memory_stream.h"
+#    include "utils/json_dom.h"
 #    include "vehicle/veh_type.h"
 #    include "vehicle/vehicle.h"
 #    include "vehicle/vehicle_part.h"
@@ -2361,10 +2361,7 @@ auto tileset_loader::load_base( const base_options &opts ) -> void
     if( !file_exist( json_path ) ) {
         throw std::runtime_error( std::string( "Failed to open tile info json: " ) + json_path );
     }
-    // Tile configs are big; reading from memory lets the JSON parser scan them directly.
-    memory_istream config_file( read_entire_file( json_path ) );
-
-    JsonIn config_json( config_file );
+    auto config_json = JsonIn( parse_json_dom( read_entire_file( json_path ) ), json_path );
     JsonObject config = config_json.get_object();
 
     // "tile_info" section must exist.
@@ -2416,9 +2413,7 @@ auto tileset_loader::finish_load( const bool pump_events ) -> void
         if( !file_exist( json_path ) ) {
             throw std::runtime_error( std::string( "Failed to open tile info json: " ) + json_path );
         }
-        memory_istream mod_config_file( read_entire_file( json_path ) );
-
-        JsonIn mod_config_json( mod_config_file );
+        auto mod_config_json = JsonIn( parse_json_dom( read_entire_file( json_path ) ), json_path );
 
         const auto mark_visited = []( const JsonObject & jobj ) {
             // These fields have been visited in load_mod_tileset
@@ -2526,8 +2521,7 @@ auto decode_tileset_images_ahead( const cata_tiles *const context,
         return;
     }
     try {
-        memory_istream config_file( read_entire_file( json_path ) );
-        JsonIn config_json( config_file );
+        auto config_json = JsonIn( parse_json_dom( read_entire_file( json_path ) ), json_path );
         const auto config = config_json.get_object();
         config.allow_omitted_members();
         if( config.has_array( "tiles-new" ) ) {
