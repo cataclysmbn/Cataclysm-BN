@@ -199,6 +199,67 @@ TEST_CASE("atlas_cpu_copy_matches_gpu_for_sprites_made_inside_and_outside_a_batc
     CHECK(rect.w == 0);
 }
 
+/// Checks sprites placed while their sheet has no texture yet. A tileset can then place its
+/// sprites on a worker thread, where no renderer call is allowed, and create the sheet textures on
+/// the main thread in end_batch. Places 20 sprites of 16 x 16 inside a batch, into 2 sheets of
+/// 64 x 64 on the gpu renderer. On the software renderer each sprite gets a sheet of its own, so
+/// the test checks the sheet count on gpu only. Sprite n is one flat color (n, 255 - n, 7n). No
+/// sheet has a texture before end_batch. After it, each sprite has the texture of its own sheet and
+/// the placed rectangle, its color is in the CPU copy, and the GPU sheet has the same pixels.
+TEST_CASE(
+    "atlas_sprites_placed_before_their_sheet_has_a_texture_resolve_after_the_batch", "[tiles]") {
+    const auto kind = GENERATE(as<std::string>{}, "software", "gpu");
+    const auto renderer = renderer_scope(kind);
+    if (!renderer.valid()) {
+        WARN("skipped: this environment cannot make a headless " << kind << " renderer");
+        return;
+    }
+    auto atlas = dynamic_atlas(64, 64, 16, 16);
+    atlas.start_batch();
+    auto placed = std::vector<atlas_sprite>{};
+    for (auto i = 0; i < 20; ++i) {
+        const auto n = static_cast<Uint8>(i);
+        placed.push_back(atlas.place_sprite({
+            .width = 16,
+            .height = 16,
+            .blit =
+                [&](SDL_Surface* const surf, const SDL_Rect* const dst) {
+                    SDL_FillSurfaceRect(surf, dst, SDL_MapSurfaceRGBA(surf, n, 255 - n, n * 7, 255));
+                },
+        }));
+    }
+    CHECK(std::ranges::none_of(atlas, [](const auto& s) { return s.texture != nullptr; }));
+    atlas.end_batch();
+    if (kind == "gpu") { CHECK(std::ranges::distance(atlas) == 2); }
+
+    auto made = std::vector<texture>{};
+    for (auto n = 0; n < static_cast<int>(placed.size()); ++n) {
+        const auto [tex, rect] = atlas.sprite_texture(placed[n]);
+        const auto& sheet = *std::ranges::next(atlas.begin(), placed[n].sheet);
+        REQUIRE(tex != nullptr);
+        CHECK(tex == sheet.texture);
+        CHECK(rect == placed[n].rect);
+        made.emplace_back(tex, rect);
+        const auto [found, surf, found_rect] = atlas.readback_find(made.back());
+        REQUIRE(found);
+        CHECK(surf == sheet.surface.get());
+        CHECK(found_rect == rect);
+        auto r = Uint8{};
+        auto g = Uint8{};
+        auto b = Uint8{};
+        auto a = Uint8{};
+        SDL_ReadSurfacePixel(surf, rect.x + 15, rect.y + 15, &r, &g, &b, &a);
+        CHECK(r == n);
+        CHECK(g == 255 - n);
+        CHECK(b == static_cast<Uint8>(n * 7));
+    }
+    check_cpu_copy_equals_gpu(
+        atlas,
+        made | std::views::transform([](const auto& t) {
+            return &t;
+        }) | std::ranges::to<std::vector>());
+}
+
 /// Benchmark for many distinct tinted sprites. Loads UltimateCataclysm on the renderer named by
 /// PROFILE_RENDERER (default "gpu", the offscreen SDL GPU renderer). Each frame draws 2000 sprites
 /// into a 1920 x 1080 target, builds 50 new tinted sprites and submits the frame. Tinted sprite k
