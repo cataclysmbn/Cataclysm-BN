@@ -172,7 +172,7 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
         return;
     }
     avatar &you = get_avatar();
-	if( pending_reload_moves > 0 && pending_reload_target && pending_reload_ammo ) {
+    if( pending_reload_moves > 0 && pending_reload_target && pending_reload_ammo ) {
         const int spend = std::min( you.moves, pending_reload_moves );
         you.moves -= spend;
         pending_reload_moves -= spend;
@@ -181,10 +181,10 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
             return;   // keep reloading next turn
         }
         pending_reload_target->reload( you, *pending_reload_ammo, pending_reload_qty );
-		pending_reload_target = safe_reference<item>();
+        pending_reload_target = safe_reference<item>();
         pending_reload_ammo = safe_reference<item>();
         pending_reload_qty = 0;
-		// Verify the deferred reload actually worked.  If not, abort rather than loop.
+        // Verify the deferred reload actually worked.  If not, abort rather than loop.
         if( !get_weapon() || !get_weapon()->ammo_sufficient() ) {
             aborted = true;
             progress.pop();
@@ -192,7 +192,7 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
         }
         // fall through to normal logic — practice branch fires this turn
     }
-	item *weapon = get_weapon();
+    item *weapon = get_weapon();
     if( !weapon ) {
         aborted = true;
         progress.pop();
@@ -243,19 +243,19 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
             return;
         }
     }
-	// Practice mode: subsequent shots fire at the stored target without re-prompting.
+    // Practice mode: subsequent shots fire at the stored target without re-prompting.
     // Careful: spend up to half the needed moves this turn, then fire regardless.
     // Precise: keep steadying across turns until recoil reaches 0, then fire.
     // Safety: if no moves were available at all, fire anyway (cannot stall).
     if( practice_shots_remaining > 0 && practice_target.has_value() ) {
         const double target_recoil = practice_aim_mode == 2 ? 0.0
-                                   : practice_aim_mode == 1 ? you.recoil / 2.0
-                                   : you.recoil;
+                                     : practice_aim_mode == 1 ? you.recoil / 2.0
+                                     : you.recoil;
         const double need = you.recoil - target_recoil;
         const bool can_aim = need > 0.01 && you.moves > 0;
         if( can_aim ) {
             const int spend = std::min( you.moves,
-                std::max( 1, static_cast<int>( std::ceil( need ) ) ) );
+                                        std::max( 1, static_cast<int>( std::ceil( need ) ) ) );
             you.moves -= spend;
             you.recoil = std::max( target_recoil, you.recoil - spend );
         }
@@ -269,7 +269,7 @@ void aim_activity_actor::do_turn( player_activity &act, Character &who )
         act.interruptable_with_kb = true;
         return;
     }
-	
+
     g->temp_exit_fullscreen();
     target_handler::trajectory trajectory;
     if( const auto shape_gen = ranged::get_shape_factory( *weapon ) ) {
@@ -305,7 +305,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
     }
     if( aborted ) {
         if( reload_requested ) {
-			// Reload the gun / select different arrows
+            // Reload the gun / select different arrows
             // May assign ACT_RELOAD
             avatar_action::reload_wielded( true );
         }
@@ -315,13 +315,13 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
 
     // Fire!
     gun_mode gun = weapon->gun_current_mode();
-	
+
     item *ammo_loc = reload_loc ? &*reload_loc : nullptr;
-	
+
     int shots_fired = ranged::fire_gun( who, fin_trajectory.back(), gun.qty, *gun, ammo_loc );
 
     if( shots_fired > 0 ) {
-		// TODO: bionic power cost of firing should be derived from a value of the relevant weapon.
+        // TODO: bionic power cost of firing should be derived from a value of the relevant weapon.
         if( bp_cost_per_shot > 0_J ) {
             who.mod_power_level( -bp_cost_per_shot * shots_fired );
         }
@@ -330,8 +330,8 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         }
     }
 
-	if( practice_shots_remaining > 0 ) {
-		if( shots_fired <= 0 ) {
+    if( practice_shots_remaining > 0 ) {
+        if( shots_fired <= 0 ) {
             if( weapon->ammo_sufficient() ) {
                 // Jammed or misfired with ammo present — reload cannot help.
                 add_msg( m_info, _( "Practice interrupted: gun jammed or misfired." ) );
@@ -352,8 +352,8 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
                 aim_actor->bp_cost_per_shot = bp_cost_per_shot;
                 aim_actor->stamina_cost_per_shot = stamina_cost_per_shot;
                 aim_actor->initial_view_offset = initial_view_offset;
-				
-						   
+
+
                 if( opt.moves() <= who.moves ) {
                     // Sync: try it, verify the gun can actually fire afterwards.
                     who.moves -= opt.moves();
@@ -383,8 +383,8 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
             restore_view();
             return;
         }
-		
-		// ===== LEVEL 2 REPLACEMENT ENDS HERE =====
+
+        // ===== LEVEL 2 REPLACEMENT ENDS HERE =====
 
         if( --practice_shots_remaining == 0 ) {
             add_msg( m_info, _( "Practice complete." ) );
@@ -409,14 +409,14 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         return;
     }
 
-	// re-enter aiming UI with same parameters
+    // re-enter aiming UI with same parameters
     std::unique_ptr<aim_activity_actor> aim_actor = std::make_unique<aim_activity_actor>();
     aim_actor->abort_if_no_targets = true;
     aim_actor->fake_weapon = std::move( this->fake_weapon );
     aim_actor->bp_cost_per_shot = this->bp_cost_per_shot;
     aim_actor->initial_view_offset = this->initial_view_offset;
 
-	// if invalid target or it's dead - reset it so a new one is acquired
+    // if invalid target or it's dead - reset it so a new one is acquired
     shared_ptr_fast<Creature> last_target = who.last_target.lock();
     if( last_target && last_target->is_dead_state() ) {
         who.last_target.reset();

@@ -133,7 +133,7 @@ std::string io::enum_to_string<action_id>( action_id data )
             PAIR( ACTION_THROW )
             PAIR( ACTION_FIRE )
             PAIR( ACTION_FIRE_BURST )
-			PAIR( ACTION_FIRING_PRACTICE )
+            PAIR( ACTION_FIRING_PRACTICE )
             PAIR( ACTION_SELECT_FIRE_MODE )
             PAIR( ACTION_SELECT_DEFAULT_AMMO )
             PAIR( ACTION_CAST_SPELL )
@@ -384,9 +384,9 @@ std::string action_ident( action_id act )
         case ACTION_FIRE:
             return "fire";
         case ACTION_FIRE_BURST:
-			return "fire_burst";
-		case ACTION_FIRING_PRACTICE:
-			return "firing_practice";
+            return "fire_burst";
+        case ACTION_FIRING_PRACTICE:
+            return "firing_practice";
         case ACTION_CAST_SPELL:
             return "cast_spell";
         case ACTION_CAST_LAST_SPELL:

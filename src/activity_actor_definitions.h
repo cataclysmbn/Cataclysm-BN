@@ -29,7 +29,7 @@ class aim_activity_actor : public activity_actor
         units::energy bp_cost_per_shot = 0_J;
         int stamina_cost_per_shot = 0;
 
-	public:
+    public:
         std::vector<tripoint_bub_ms> fin_trajectory;
         std::string action;
         int aif_duration = 0; // Counts aim-and-fire duration
@@ -64,8 +64,8 @@ class aim_activity_actor : public activity_actor
         std::optional<tripoint_bub_ms> practice_target;
         /** Practice mode: 0 = regular, 1 = careful (half steady), 2 = precise (fully steady) */
         int practice_aim_mode = 0;
-		
-		/** Pending reload: target item to receive ammo (gun or magazine). */
+
+        /** Pending reload: target item to receive ammo (gun or magazine). */
         safe_reference<item> pending_reload_target;
         /** Pending reload: source of ammo. */
         safe_reference<item> pending_reload_ammo;

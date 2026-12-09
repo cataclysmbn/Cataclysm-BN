@@ -1941,7 +1941,7 @@ static void firing_practice( avatar &you )
         return;
     }
 
-	int max_shots = 100;
+    int max_shots = 100;
     {
         itype_id gun_ammo = gun.ammo_current();
         if( gun_ammo == itype_id::NULL_ID() ) {
@@ -2750,9 +2750,9 @@ bool game::handle_action()
                 }
                 break;
             }
-			case ACTION_FIRING_PRACTICE:
-				firing_practice( get_avatar() );
-				break;
+            case ACTION_FIRING_PRACTICE:
+                firing_practice( get_avatar() );
+                break;
 
             case ACTION_SELECT_FIRE_MODE:
                 if( u.is_armed() && u.primary_weapon().is_gun() && !u.primary_weapon().is_gunmod() ) {
