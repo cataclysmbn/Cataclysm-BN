@@ -8,10 +8,11 @@ Record a session that shows a bug. Then play it back to see the bug again.
 cataclysm-bn-tiles --world MyWorld --record ~/bn-replays/bug1
 ```
 
-The curses binary is `cataclysm-bn`. The directory must not exist. The game copies the world and the
-config directory into it, then loads the world. Choose **Save and Quit** (default `S`) to end the
-recording and save your progress in the original world. The game writes each input at once, so a
-crash keeps the recording. Do not resize the window or the terminal during recording.
+The curses binary is `cataclysm-bn`. The directory must not exist. The game copies the world, the
+config directory, the options file and the auto-pickup file into it, then loads the world. Choose
+**Save and Quit** (default `S`) to end the recording and save your progress in the original world.
+The game writes each input at once, so a crash keeps the recording. Do not resize the window or the
+terminal during recording.
 
 ## Play
 
