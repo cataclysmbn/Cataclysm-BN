@@ -834,3 +834,36 @@ TEST_CASE("plows_dirt_mounds_without_clanging", "[vehicle]") {
     CHECK(here.ter(origin) == ter_str_id("t_dirtmound"));
     CHECK(sounds_from_plowing("t_pavement") == 1);
 }
+
+/// Checks one autodrive step of a flying gyrocopter at z=1 toward the next OMT.
+/// Every open air tile has a ledge trap that is always visible.
+/// Autodrive must not mark these tiles as obstacles for an aircraft, so the step returns ok.
+TEST_CASE("autodrives_flying_vehicle_over_open_air", "[vehicle][autodrive]") {
+    clear_all_state();
+    set_time(calendar::turn_zero + 12_hours);
+
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto origin = tripoint_bub_ms(60, 60, 1);
+    you.setpos(origin);
+    you.clear_map_memory();
+    you.set_moves(1000);
+
+    auto* veh_ptr = here.add_vehicle(
+        vproto_id("helicopter_gyro_test"), origin, 0_degrees, 100, 0, true, false, true);
+    REQUIRE(veh_ptr != nullptr);
+    REQUIRE(here.ter(origin + tripoint_rel_ms(12, 0, 0)) == ter_id("t_open_air"));
+    here.board_vehicle(origin, &you);
+    veh_ptr->start_engines(true, true);
+    veh_ptr->engine_on = true;
+    veh_ptr->set_flying(true);
+    REQUIRE(veh_ptr->is_aircraft());
+    REQUIRE(veh_ptr->player_in_control(you));
+
+    const auto current_omt = project_to<coords::omt>(veh_ptr->abs_ms_location());
+    you.omt_path = {current_omt + tripoint_rel_omt(1, 0, 0)};
+    veh_ptr->is_autodriving = true;
+    here.invalidate_visibility_caches();
+
+    CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok);
+}
