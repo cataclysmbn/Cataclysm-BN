@@ -4,6 +4,7 @@
 #include "artifact.h"
 #include "game/bodypart.h"
 #include "calendar.h"
+#include "weather/weather_type.h"
 #include "catalua.h"
 #include "catalua_bindings_utils.h"
 #include "catalua/catalua_log.h"
@@ -551,6 +552,8 @@ void cata::detail::reg_enums( sol::state &lua )
     reg_enum<art_effect_passive>( lua );
     reg_enum<vitamin_type>( lua );
     reg_enum<moon_phase>( lua );
+    reg_enum<precip_class>( lua );
+    reg_enum<sun_intensity_type>( lua );
 }
 
 static const auto lowercase = []( std::string t )

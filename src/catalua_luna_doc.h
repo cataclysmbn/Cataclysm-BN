@@ -36,6 +36,8 @@ enum art_effect_passive : int;
 enum vitamin_type : int;
 enum class ot_match_type : int;
 enum moon_phase : int;
+enum class precip_class : int;
+enum class sun_intensity_type : int;
 
 namespace sfx
 {
@@ -98,6 +100,7 @@ struct omt_find_params;
 struct oter_t;
 struct species_type;
 struct trap;
+struct weather_type;
 class MonsterGroup;
 struct uilist_entry;
 struct book_recipe;
@@ -285,6 +288,7 @@ LUNA_ID( species_type, "SpeciesType" )
 LUNA_ID( spell_type, "SpellType" )
 LUNA_ID( ter_t, "Ter" )
 LUNA_ID( trap, "Trap" )
+LUNA_ID( weather_type, "Weather" )
 LUNA_ID( MonsterGroup, "MonsterGroup" )
 LUNA_ID( perk, "Perk" )
 LUNA_ID( weapon_category, "WeaponCategory" )
@@ -319,6 +323,8 @@ LUNA_ENUM( art_effect_passive, "ArtifactEffectActive" )
 LUNA_ENUM( phase_id, "Phase" )
 LUNA_ENUM( vitamin_type, "VitaminType" )
 LUNA_ENUM( moon_phase, "MoonPhase" );
+LUNA_ENUM( precip_class, "PrecipClass" )
+LUNA_ENUM( sun_intensity_type, "SunIntensity" )
 
 // ISlot
 LUNA_VAL( islot_container, "IslotContainer" );

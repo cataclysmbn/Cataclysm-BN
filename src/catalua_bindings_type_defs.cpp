@@ -16,6 +16,7 @@
 #include "scenario.h"
 #include "type_id.h"
 #include "units_volume.h"
+#include "weather/weather_type.h"
 #include "item/vitamin.h"
 
 #include <algorithm>
@@ -296,6 +297,34 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_FX( is_null );
         SET_FX_N( id, "vitamin_id" );
         SET_FX_N( type, "vitamin_type" );
+    }
+#undef UT_CLASS
+
+#define UT_CLASS weather_type
+    {
+        auto ut = luna::new_usertype<weather_type>( lua, luna::no_bases, luna::no_constructor );
+
+        SET_MEMB_RO( id );
+        DOC( "Translated display name of the weather." );
+        luna::set_fx( ut, "name", []( const weather_type & w ) -> std::string { return w.name.translated(); } );
+        DOC( "Penalty to ranged attacks." );
+        SET_MEMB_RO( ranged_penalty );
+        DOC( "Multiplier on per-tile visibility." );
+        SET_MEMB_RO( sight_penalty );
+        DOC( "Modification to ambient light." );
+        SET_MEMB_RO( light_modifier );
+        DOC( "Sound attenuation." );
+        SET_MEMB_RO( sound_attn );
+        DOC( "Whether this weather interrupts activities." );
+        SET_MEMB_RO( dangerous );
+        DOC( "Amount of precipitation." );
+        SET_MEMB_RO( precip );
+        DOC( "Whether precipitation falls as rain." );
+        SET_MEMB_RO( rains );
+        DOC( "Whether precipitation is acidic." );
+        SET_MEMB_RO( acidic );
+        DOC( "Sunlight intensity." );
+        SET_MEMB_RO( sun_intensity );
     }
 #undef UT_CLASS
 }

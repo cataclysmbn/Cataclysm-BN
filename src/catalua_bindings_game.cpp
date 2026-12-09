@@ -833,6 +833,15 @@ void cata::detail::reg_game_api( sol::state &lua )
         get_weather().clear_all_omt_weather_overrides();
         get_weather().set_nextweather( calendar::turn );
     } );
+    DOC( "Get the current weather as a table, at any time (not only when it changes).  " );
+    DOC( "Keys are the same as in the `on_weather_updated` hook:  " );
+    DOC( "`weather_id` (string), `temperature` (C), `temperature_f`, `windspeed` (km/h), `winddirection`, `humidity`, `pressure`, `is_sheltered`.  " );
+    DOC( "Use `WeatherId.new( weather_id ):obj()` to get the `WeatherRaw` data." );
+    luna::set_fx( lib, "get_weather", []( sol::this_state lua_this ) -> sol::table {
+        auto params = sol::state_view( lua_this ).create_table();
+        get_weather().fill_lua_params( params );
+        return params;
+    } );
     DOC( "Get the current OMT weather override at a location, or nil if none is set." );
     luna::set_fx( lib, "get_omt_weather_override",
     []( const tripoint_abs_omt & location ) -> sol::optional<std::string> {

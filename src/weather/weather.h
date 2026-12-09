@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calendar.h"
+#include "catalua_sol_fwd.h"
 #include "color.h"
 #include "coordinates.h"
 #include "math/point.h"
@@ -272,6 +273,10 @@ public:
     // Returns water temperature of given location (in local coords).
     auto get_water_temperature(const tripoint_abs_ms& location) const -> units::temperature;
     void clear_temp_cache();
+
+    /// Writes the current weather into a Lua table: the keys the `on_weather_changed` and
+    /// `on_weather_updated` hooks pass, and the ones returned by `gapi.get_weather()`.
+    auto fill_lua_params(sol::table& params) const -> void;
 
     // Get precise weather data
     auto get_precise() const -> const w_point& { return weather_precise; }

@@ -508,6 +508,37 @@ test_data["weather_after"] = tostring(gapi.get_omt_weather_override(test_data["c
     CHECK_FALSE(get_weather().has_omt_weather_override(center));
 }
 
+/// Checks `gapi.get_weather()` and `WeatherId:obj()`. The table must match the weather manager at
+/// the moment of the call, even when no weather update or change happened in between, and the
+/// weather type fields must match the loaded JSON type.
+TEST_CASE("lua_get_weather_returns_current_weather", "[lua][weather]") {
+    clear_all_state();
+    sol::state lua = make_lua_state();
+    auto& wm = get_weather();
+    const auto restore_id = restore_on_out_of_scope<weather_type_id>(wm.weather_id);
+    const auto restore_temp = restore_on_out_of_scope<units::temperature>(wm.temperature);
+
+    for (const auto* id : {"clear", "rain"}) {
+        wm.weather_id = weather_type_id(id);
+        wm.temperature = units::from_celsius(7);
+        const sol::table w = lua.safe_script("return gapi.get_weather()");
+        CHECK(w.get<std::string>("weather_id") == id);
+        CHECK(w.get<double>("temperature") == Approx(7.0));
+        CHECK(w.get<int>("windspeed") == std::lround(units::to_kmh(wm.windspeed)));
+        CHECK(w.get<int>("winddirection") == wm.winddirection);
+        CHECK(w.get<double>("humidity") == Approx(wm.get_precise().humidity));
+        CHECK(w.get<double>("pressure") == Approx(wm.get_precise().pressure));
+        CHECK(w.get<sol::object>("is_sheltered").get_type() == sol::type::boolean);
+    }
+
+    const sol::table t = lua.safe_script(
+        R"(local t = WeatherId.new(gapi.get_weather().weather_id):obj()
+return { name = t:name(), rains = t.rains, sight = t.sight_penalty })");
+    CHECK(t.get<std::string>("name") == weather_type_id("rain")->name.translated());
+    CHECK(t.get<bool>("rains"));
+    CHECK(t.get<float>("sight") == Approx(weather_type_id("rain")->sight_penalty));
+}
+
 TEST_CASE("lua_map_create_item_at_places_without_returning_owned_item", "[lua][map]") {
     clear_all_state();
     auto lua = make_lua_state();
