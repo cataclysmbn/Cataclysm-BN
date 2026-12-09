@@ -7296,7 +7296,6 @@
     "prereqs": [ "CARNIVORE" ],
     "prereqs2": [ "PRED3" ],
     "threshreq": [ "THRESH_LUPINE" ],
-    "strict_threshreq": true,
     "points": 4,
     "purifiable": false,
     "flags": [ "PRED3" ],
