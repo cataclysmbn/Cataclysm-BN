@@ -48,6 +48,18 @@
     "category": "spare_parts"
   },
   {
+    "type": "GENERIC",
+    "id": "test_lamp",
+    "name": "TEST lamp",
+    "description": "A lamp that is always on, to light a tile in tests.",
+    "weight": "1 kg",
+    "color": "yellow",
+    "symbol": "*",
+    "material": [ "steel" ],
+    "volume": "1 L",
+    "flags": [ "LIGHT_20" ]
+  },
+  {
     "id": "test_rag",
     "type": "TOOL",
     "category": "spare_parts",

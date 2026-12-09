@@ -665,6 +665,7 @@ void editmap::update_view_with_help( const std::string &txt, const std::string &
                map_cache.seen_cache[map_cache.idx( target.x(), target.y() )],
                map_cache.camera_cache[map_cache.idx( target.x(), target.y() )]
              );
+    here.ensure_lightmap( target.z() );
     const auto &visibility_cache = here.get_visibility_variables_cache();
     const auto al = map::apparent_light_helper( map_cache, target,
                     visibility_cache.visibility_scale_factor );

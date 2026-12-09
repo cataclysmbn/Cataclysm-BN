@@ -238,6 +238,15 @@ void hash_character_light_state(std::size_t& seed, const Character& who) {
     cata::hash_combine(seed, has_cached_light);
 }
 
+/// True if the player sees a tile of the level directly or through a vehicle camera or mirror.
+/// apparent_light_at reads the lightmap only on such tiles. Skip caches that are known dark:
+/// most levels are dark, and a scan of each one costs time on every turn.
+auto has_seen_tile(const level_cache& c) -> bool {
+    const auto visible = [](const float v) { return v > LIGHT_TRANSPARENCY_SOLID; };
+    return (c.seen_cache_lit && std::ranges::any_of(c.seen_cache, visible))
+        || (c.camera_cache_lit && std::ranges::any_of(c.camera_cache, visible));
+}
+
 } // namespace
 
 #define dbg(x) DebugLog((x), DC::Map)
@@ -6446,6 +6455,7 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             && dz > visibility_variables_cache.u_clairvoyance) {
             continue;
         }
+        if (vc_cache.lightmap_deferred && has_seen_tile(vc_cache)) { ensure_lightmap(z); }
 
         // Fill visibility_cache.  apparent_light_at is read-only per tile.
         if (parallel_enabled && parallel_map_cache) {
@@ -8967,87 +8977,26 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
         } else
 #endif
         {
-            if (!dirty_lightmap_levels.empty()) {
-                auto colored_light_levels = std::vector<int>{};
-                std::ranges::copy(std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1),
-                                  std::back_inserter(colored_light_levels));
-                for (const auto z : colored_light_levels) {
-                    auto& c = get_cache(z);
-                    std::ranges::fill(c.colored_light_cache, 0u);
-                    c.colored_light_cache_active = false;
+            // Build now the lightmaps that are read before the next invalidation: the requested
+            // level, the player's level, levels with characters and levels the player sees.
+            // Defer the others: ensure_lightmap builds a deferred level on its first read.
+            auto character_levels = std::bitset<OVERMAP_LAYERS>{};
+            character_levels.set(p.z() + OVERMAP_DEPTH);
+            for (const npc& npc_ : g->all_npcs()) {
+                if (inbounds_z(npc_.bub_pos().z())) {
+                    character_levels.set(npc_.bub_pos().z() + OVERMAP_DEPTH);
                 }
-
-                if (dirty_lightmap_levels.size() > 1 && parallel_enabled && parallel_map_cache) {
-                    // Multiple dirty levels: hoist shared initialization outside the
-                    // parallel loop so worker threads never race on cross-level writes.
-                    //
-                    // Clear sm, light_source_buffer, and lm for every dirty level.
-                    // lm must be zeroed because build_sunlight_cache only writes outdoor tiles.
-                    for (const int z : dirty_lightmap_levels) {
-                        auto& c = get_cache(z);
-                        std::fill(c.sm.begin(), c.sm.end(), 0.0f);
-                        std::fill(c.light_source_buffer.begin(), c.light_source_buffer.end(), 0.0f);
-                        std::fill(c.colored_light_source_buffer.begin(),
-                                  c.colored_light_source_buffer.end(), 0.0f);
-                        std::fill(c.light_source_color_buffer.begin(),
-                                  c.light_source_color_buffer.end(), 0u);
-                        c.light_source_points.clear();
-                        std::ranges::fill(c.lm, 0.0f);
-                        c.lm_cpu_cache_valid = false;
-                        ++c.lm_cpu_cache_generation;
-                    }
-                    // Build sunlight (all z-levels, top-to-bottom; serial).
-                    build_sunlight_cache(zlev);
-                    // Apply character/NPC lights serially to avoid racing on per-level caches.
-                    apply_character_light(get_player_character());
-                    for (npc& npc_ : g->all_npcs()) { apply_character_light(npc_); }
-                    // Apply monster lights serially (all_monsters() uses non-atomic weak_ptr_fast
-                    // refcounts, so iterating from worker threads would be a data race).
-                    for (monster& critter : g->all_monsters()) {
-                        if (critter.is_hallucination()) { continue; }
-                        const auto& mp = critter.bub_pos();
-                        if (inbounds(mp)) {
-                            if (critter.has_effect(effect_onfire)) { apply_light_source(mp, 8); }
-                            if (critter.type->luminance > 0) {
-                                apply_light_source(mp, critter.type->luminance);
-                            }
-                        }
-                    }
-                    // Generate per-level dynamic lighting in parallel.
-                    // skip_shared_init=true: workers only process entities on their own z-level.
-                    // Pre-warm the vehicle list cache serially to avoid heap corruption
-                    // from concurrent writes to last_full_vehicle_list.
-                    get_vehicles();
-                    parallel_for(0, static_cast<int>(dirty_lightmap_levels.size()), [&](int i) {
-                        generate_lightmap_worker(dirty_lightmap_levels[i]);
-                    });
+            }
+            auto levels = std::bitset<OVERMAP_LAYERS>{};
+            for (const int z : dirty_lightmap_levels) {
+                if (z == zlev || character_levels.test(z + OVERMAP_DEPTH)
+                    || has_seen_tile(get_cache_ref(z))) {
+                    levels.set(z + OVERMAP_DEPTH);
                 } else {
-                    // Single dirty level: run serially using the standard full path.
-                    for (const int level : dirty_lightmap_levels) { generate_lightmap(level); }
+                    get_cache(z).lightmap_deferred = true;
                 }
-
-                if (colored_lighting) {
-                    for (const auto z : colored_light_levels) {
-                        auto& c = get_cache(z);
-                        c.colored_light_cache_active =
-                            std::ranges::any_of(c.colored_light_cache, [](const auto packed) {
-                                return packed != 0u;
-                            });
-                    }
-                }
-
-                // Mark each regenerated level clean so subsequent redraws this turn skip it.
-                // Also mark visibility dirty: the lightmap just changed, so any visibility
-                // cache computed before this rebuild (e.g. from handle_action's unconditional
-                // update_visibility_cache call) is now stale and must be rebuilt in game::draw.
-                std::ranges::for_each(dirty_lightmap_levels, [this](int z) {
-                    auto& c = get_cache(z);
-                    c.lightmap_dirty = false;
-                    c.lm_cpu_cache_valid = true;
-                    mark_visibility_cache_dirty(z);
-                });
-
-            } // end if( !dirty_lightmap_levels.empty() )
+            }
+            generate_lightmaps({.levels = levels, .pzlev = zlev, .refresh_effects = true});
         }
     }
 }
