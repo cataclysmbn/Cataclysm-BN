@@ -13,6 +13,7 @@
 #include "math/line.h"
 #include "math/point.h"
 #include "options.h"
+#include "reachable_adjacent.h"
 #include "submap.h"
 #include "trap.h"
 #include "type_id.h"
@@ -29,6 +30,7 @@
 #include <queue>
 #include <ranges>
 #include <set>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -279,42 +281,39 @@ auto get_pf_special_abs(const map& here, const tripoint_abs_ms& p) -> pf_special
     return tile ? get_pf_special_from_tile(*tile) : PF_WALL;
 }
 
-auto map::route(
-    const tripoint_abs_ms& f, const tripoint_abs_ms& t, const pathfinding_settings& settings,
-    const std::set<tripoint_abs_ms>& pre_closed) const -> std::vector<tripoint_abs_ms> {
-    /* TODO: If the origin or destination is out of bound, figure out the closest
-     * in-bounds point and go to that, then to the real origin/destination.
-     */
-    std::vector<tripoint_abs_ms> ret;
-    auto& buffer = MAPBUFFER_REGISTRY.get(get_bound_dimension());
+namespace {
 
-    if (f == t || !inbounds(abs_to_map_local(*this, f))) { return ret; }
+template <typename Heuristic, typename Stop> struct astar_search_options {
+    const map& here;
+    tripoint_abs_ms from;
+    /// The search can enter this tile even when pre_closed contains it.
+    tripoint_abs_ms goal;
+    /// Opposite corners of the box around the start and every goal. The search adds padding.
+    tripoint_abs_ms lo;
+    tripoint_abs_ms hi;
+    const pathfinding_settings& settings;
+    const std::set<tripoint_abs_ms>& pre_closed;
+    /// Returns the estimated cost from a tile to the goal.
+    Heuristic heuristic;
+    /// Receives each tile the search closes. Return true to end the search.
+    Stop stop;
+};
 
-    if (!inbounds(abs_to_map_local(*this, t))) { return ret; }
-    // First, check for a simple straight line on flat ground
-    // Except when the line contains a pre-closed tile - we need to do regular pathing then
+struct astar_search_result {
+    pathfinder pf;
+    bool done = false;
+    int max_length = 0;
+};
+
+/// Runs the A* loop of map::route. reachable_adjacent uses the same loop, so both follow the same
+/// rules.
+template <typename Heuristic, typename Stop>
+auto astar_search(const astar_search_options<Heuristic, Stop>& o) -> astar_search_result {
+    const auto& settings = o.settings;
+    auto& buffer = MAPBUFFER_REGISTRY.get(o.here.get_bound_dimension());
     static const auto non_normal = PF_SLOW | PF_WALL | PF_VEHICLE | PF_TRAP | PF_SHARP;
-    if (f.z() == t.z()) {
-        const auto line_path = line_to(f, t);
-        // Check all points for any special case (including just hard terrain)
-        if (!(get_pf_special_abs(*this, f) & non_normal)
-            && std::ranges::all_of(line_path, [this](const tripoint_abs_ms& p) {
-                   return !(get_pf_special_abs(*this, p) & non_normal);
-               })) {
-            const std::set<tripoint_abs_ms> sorted_line(line_path.begin(), line_path.end());
-
-            if (is_disjoint(sorted_line, pre_closed)) { return line_path; }
-        }
-    }
-
-    // Apply the global distance cap from settings.  min() naturally handles both the normal case
-    // (monster has an explicit max_dist already smaller than the cap) and the unlimited case
-    // (max_dist == INT_MAX from mods that remove the per-monster limit).
-    const int dist_cap = get_option<int>("PATHFINDING_MAX_DIST");
-    // If expected path length is greater than max distance, allow only line path, like above
-    if (rl_dist(f, t) > std::min(settings.max_dist, dist_cap)) { return ret; }
-
-    int max_length = std::min(settings.max_length, dist_cap * 5);
+    const auto max_length =
+        std::min(settings.max_length, get_option<int>("PATHFINDING_MAX_DIST") * 5);
     int bash = settings.bash_strength;
     int climb_cost = settings.climb_cost;
     bool doors = settings.allow_open_doors;
@@ -325,11 +324,9 @@ auto map::route(
     // Search-area inflation: at least 16 tiles, scaled with bubble radius so pathfinders
     // can route around obstacles near the bubble boundary at large bubble sizes.
     const int pad = std::max(16, 4 * g_half_mapsize);
-    auto min = tripoint_abs_ms(
-        std::min(f.x(), t.x()) - pad, std::min(f.y(), t.y()) - pad, std::min(f.z(), t.z()));
-    auto max = tripoint_abs_ms(
-        std::max(f.x(), t.x()) + pad, std::max(f.y(), t.y()) + pad, std::max(f.z(), t.z()));
-    const auto origin = project_to<coords::ms>(get_abs_sub());
+    auto min = tripoint_abs_ms(o.lo.x() - pad, o.lo.y() - pad, o.lo.z());
+    auto max = tripoint_abs_ms(o.hi.x() + pad, o.hi.y() + pad, o.hi.z());
+    const auto origin = project_to<coords::ms>(o.here.get_abs_sub());
     const auto bounds_max = origin + point_rel_ms(g_mapsize_x - 1, g_mapsize_y - 1);
     min.x() = std::max(min.x(), origin.x());
     min.y() = std::max(min.y(), origin.y());
@@ -341,16 +338,16 @@ auto map::route(
     pathfinder pf(min.xy(), max.xy(), origin);
     // Make NPCs not want to path through player
     // But don't make player pathing stop working
-    for (const auto& p : pre_closed) {
+    for (const auto& p : o.pre_closed) {
         if (p.x() >= min.x() && p.x() <= max.x() && p.y() >= min.y() && p.y() <= max.y()) {
             pf.close_point(p);
         }
     }
 
     // Start and end must not be closed
-    pf.unclose_point(f);
-    pf.unclose_point(t);
-    pf.add_point(0, 0, f, f);
+    pf.unclose_point(o.from);
+    pf.unclose_point(o.goal);
+    pf.add_point(0, 0, o.from, o.from);
 
     bool done = false;
 
@@ -364,17 +361,17 @@ auto map::route(
 
         if (layer.gscore[parent_index] > max_length) {
             // Shortest path would be too long, return empty vector
-            return std::vector<tripoint_abs_ms>();
+            return {.pf = std::move(pf), .max_length = max_length};
         }
 
-        if (cur == t) {
+        if (o.stop(cur)) {
             done = true;
             break;
         }
 
         cur_state = ASL_CLOSED;
 
-        const auto cur_tile = get_legacy_pathfinding_tile(*this, cur);
+        const auto cur_tile = get_legacy_pathfinding_tile(o.here, cur);
         if (!cur_tile) { continue; }
         const auto cur_special = get_pf_special_from_tile(*cur_tile);
         const auto* cur_veh = cur_tile->vehicle_ptr();
@@ -395,7 +392,7 @@ auto map::route(
 
             if (layer.state[index] == ASL_CLOSED) { continue; }
 
-            const auto p_tile = get_legacy_pathfinding_tile(*this, p);
+            const auto p_tile = get_legacy_pathfinding_tile(o.here, p);
             if (!p_tile) {
                 layer.state[index] = ASL_CLOSED;
                 continue;
@@ -439,7 +436,7 @@ auto map::route(
                 const int rating =
                     (bash == 0 || cost != 0)
                         ? -1
-                        : bash_rating_internal(bash, furniture, terrain, false, veh, part);
+                        : o.here.bash_rating_internal(bash, furniture, terrain, false, veh, part);
 
                 // A part is a door only when the opened part can be walked through.
                 const auto ter_door = terrain.open && terrain.open.obj().movecost > 0;
@@ -461,7 +458,7 @@ auto map::route(
                         doors && is_door
                         && ((!(ter_door && terrain.has_flag("OPENCLOSE_INSIDE"))
                              && !(furn_door && furniture.has_flag("OPENCLOSE_INSIDE")))
-                            || !is_outside(abs_to_map_local(*this, cur)))) {
+                            || !o.here.is_outside(abs_to_map_local(o.here, cur)))) {
                         // Only try to open INSIDE doors from the inside
                         // To open and then move onto the tile
                         newg += 4;
@@ -533,7 +530,7 @@ auto map::route(
                                     // From cur, not p, because we won't be walking on air
                                     pf.add_point(
                                         layer.gscore[parent_index] + 10,
-                                        layer.score[parent_index] + 10 + 2 * rl_dist(below, t), cur,
+                                        layer.score[parent_index] + 10 + o.heuristic(below), cur,
                                         below);
                                 }
 
@@ -556,14 +553,14 @@ auto map::route(
             // If not visited, add as open
             // If visited, add it only if we can do so with better score
             if (layer.state[index] == ASL_NONE || newg < layer.gscore[index]) {
-                pf.add_point(newg, newg + 2 * rl_dist(p, t), cur, p);
+                pf.add_point(newg, newg + o.heuristic(p), cur, p);
             }
         }
 
-        if (const auto dest = rope_ladder_destination(*this, cur);
+        if (const auto dest = rope_ladder_destination(o.here, cur);
             dest && settings.allow_climb_stairs && dest->z() >= min.z() && dest->z() <= max.z()) {
             const auto newg = layer.gscore[parent_index] + 2;
-            pf.add_point(newg, newg + 2 * rl_dist(*dest, t), cur, *dest);
+            pf.add_point(newg, newg + o.heuristic(*dest), cur, *dest);
         }
 
         if (!(cur_special & PF_UPDOWN) || !settings.allow_climb_stairs) {
@@ -576,19 +573,19 @@ auto map::route(
         if (settings.allow_climb_stairs && cur.z() > min.z()
             && parent_terrain.has_flag(TFLAG_GOES_DOWN)) {
             tripoint_abs_ms dest(cur.xy(), cur.z() - 1);
-            if (vertical_move_destination<TFLAG_GOES_UP>(*this, dest)) {
+            if (vertical_move_destination<TFLAG_GOES_UP>(o.here, dest)) {
                 auto& layer = pf.get_layer(dest.z());
                 pf.add_point(layer.gscore[parent_index] + 2,
-                             layer.score[parent_index] + 2 * rl_dist(dest, t), cur, dest);
+                             layer.score[parent_index] + o.heuristic(dest), cur, dest);
             }
         }
         if (settings.allow_climb_stairs && cur.z() < max.z()
             && parent_terrain.has_flag(TFLAG_GOES_UP)) {
             tripoint_abs_ms dest(cur.xy(), cur.z() + 1);
-            if (vertical_move_destination<TFLAG_GOES_DOWN>(*this, dest)) {
+            if (vertical_move_destination<TFLAG_GOES_DOWN>(o.here, dest)) {
                 auto& layer = pf.get_layer(dest.z());
                 pf.add_point(layer.gscore[parent_index] + 2,
-                             layer.score[parent_index] + 2 * rl_dist(dest, t), cur, dest);
+                             layer.score[parent_index] + o.heuristic(dest), cur, dest);
             }
         }
         if (cur.z() < max.z() && parent_terrain.has_flag(TFLAG_RAMP)
@@ -598,7 +595,7 @@ auto map::route(
                 const tripoint_abs_ms
                     above(cur.x() + x_offset[it], cur.y() + y_offset[it], cur.z() + 1);
                 pf.add_point(layer.gscore[parent_index] + 4,
-                             layer.score[parent_index] + 4 + 2 * rl_dist(above, t), cur, above);
+                             layer.score[parent_index] + 4 + o.heuristic(above), cur, above);
             }
         }
         if (cur.z() < max.z() && parent_terrain.has_flag(TFLAG_RAMP_UP)
@@ -609,7 +606,7 @@ auto map::route(
                 const tripoint_abs_ms
                     above(cur.x() + x_offset[it], cur.y() + y_offset[it], cur.z() + 1);
                 pf.add_point(layer.gscore[parent_index] + 4,
-                             layer.score[parent_index] + 4 + 2 * rl_dist(above, t), cur, above);
+                             layer.score[parent_index] + 4 + o.heuristic(above), cur, above);
             }
         }
         if (cur.z() > min.z() && parent_terrain.has_flag(TFLAG_RAMP_DOWN)
@@ -620,11 +617,64 @@ auto map::route(
                 const tripoint_abs_ms
                     below(cur.x() + x_offset[it], cur.y() + y_offset[it], cur.z() - 1);
                 pf.add_point(layer.gscore[parent_index] + 4,
-                             layer.score[parent_index] + 4 + 2 * rl_dist(below, t), cur, below);
+                             layer.score[parent_index] + 4 + o.heuristic(below), cur, below);
             }
         }
 
     } while (!done && !pf.empty());
+
+    return {.pf = std::move(pf), .done = done, .max_length = max_length};
+}
+
+} // namespace
+
+auto map::route(
+    const tripoint_abs_ms& f, const tripoint_abs_ms& t, const pathfinding_settings& settings,
+    const std::set<tripoint_abs_ms>& pre_closed) const -> std::vector<tripoint_abs_ms> {
+    /* TODO: If the origin or destination is out of bound, figure out the closest
+     * in-bounds point and go to that, then to the real origin/destination.
+     */
+    std::vector<tripoint_abs_ms> ret;
+
+    if (f == t || !inbounds(abs_to_map_local(*this, f))) { return ret; }
+
+    if (!inbounds(abs_to_map_local(*this, t))) { return ret; }
+    // First, check for a simple straight line on flat ground
+    // Except when the line contains a pre-closed tile - we need to do regular pathing then
+    static const auto non_normal = PF_SLOW | PF_WALL | PF_VEHICLE | PF_TRAP | PF_SHARP;
+    if (f.z() == t.z()) {
+        const auto line_path = line_to(f, t);
+        // Check all points for any special case (including just hard terrain)
+        if (!(get_pf_special_abs(*this, f) & non_normal)
+            && std::ranges::all_of(line_path, [this](const tripoint_abs_ms& p) {
+                   return !(get_pf_special_abs(*this, p) & non_normal);
+               })) {
+            const auto sorted_line = std::set<tripoint_abs_ms>(line_path.begin(), line_path.end());
+
+            if (is_disjoint(sorted_line, pre_closed)) { return line_path; }
+        }
+    }
+
+    // Apply the global distance cap from settings.  min() naturally handles both the normal case
+    // (monster has an explicit max_dist already smaller than the cap) and the unlimited case
+    // (max_dist == INT_MAX from mods that remove the per-monster limit).
+    const auto dist_cap = get_option<int>("PATHFINDING_MAX_DIST");
+    // If expected path length is greater than max distance, allow only line path, like above
+    if (rl_dist(f, t) > std::min(settings.max_dist, dist_cap)) { return ret; }
+
+    auto [pf, done, max_length] = astar_search(astar_search_options{
+        .here = *this,
+        .from = f,
+        .goal = t,
+        .lo =
+            tripoint_abs_ms(std::min(f.x(), t.x()), std::min(f.y(), t.y()), std::min(f.z(), t.z())),
+        .hi =
+            tripoint_abs_ms(std::max(f.x(), t.x()), std::max(f.y(), t.y()), std::max(f.z(), t.z())),
+        .settings = settings,
+        .pre_closed = pre_closed,
+        .heuristic = [&](const tripoint_abs_ms& p) { return 2 * rl_dist(p, t); },
+        .stop = [&](const tripoint_abs_ms& cur) { return cur == t; },
+    });
 
     if (done) {
         ret.reserve(rl_dist(f, t) * 2);
@@ -674,4 +724,51 @@ auto map::route(
     result.reserve(abs_route.size());
     for (const tripoint_abs_ms& p : abs_route) { result.push_back(abs_to_map_local(*this, p)); }
     return result;
+}
+
+auto reachable_adjacent(const map& here, const reachable_adjacent_options& o)
+    -> std::unordered_set<tripoint_abs_ms> {
+    auto found = std::unordered_set<tripoint_abs_ms>();
+    const auto cap = std::min(o.settings.max_dist, get_option<int>("PATHFINDING_MAX_DIST"));
+    const auto in_reach = [&](const tripoint_abs_ms& t) {
+        return here.inbounds(abs_to_map_local(here, t)) && rl_dist(o.from, t) <= cap;
+    };
+    const auto targets =
+        o.targets | std::views::filter(in_reach)
+        | std::ranges::to<std::unordered_set<tripoint_abs_ms>>();
+    if (targets.empty() || !here.inbounds(abs_to_map_local(here, o.from))) { return found; }
+    auto lo = o.from;
+    auto hi = o.from;
+    for (const auto& t : targets) {
+        lo = tripoint_abs_ms(
+            std::min(lo.x(), t.x()), std::min(lo.y(), t.y()), std::min(lo.z(), t.z()));
+        hi = tripoint_abs_ms(
+            std::max(hi.x(), t.x()), std::max(hi.y(), t.y()), std::max(hi.z(), t.z()));
+    }
+    static const auto no_tiles = std::set<tripoint_abs_ms>();
+    astar_search(astar_search_options{
+        .here = here,
+        .from = o.from,
+        .goal = o.from,
+        .lo = lo,
+        .hi = hi,
+        .settings = o.settings,
+        .pre_closed = no_tiles,
+        .heuristic = [](const tripoint_abs_ms&) { return 0; },
+        .stop =
+            [&](const tripoint_abs_ms& cur) {
+                const auto stand = abs_to_map_local(here, cur);
+                if (cur != o.from && !here.passable(stand)) { return false; }
+                for (const auto& d : eight_horizontal_neighbors) {
+                    const auto t = cur + tripoint_rel_ms(d);
+                    if (targets.contains(t)
+                        && !here.obstructed_by_vehicle_rotation(abs_to_map_local(here, t), stand)) {
+                        found.insert(t);
+                    }
+                }
+                if (targets.contains(cur)) { found.insert(cur); }
+                return found.size() == targets.size();
+            },
+    });
+    return found;
 }

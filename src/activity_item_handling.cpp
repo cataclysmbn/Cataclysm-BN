@@ -33,6 +33,7 @@
 #include "map/map.h"
 #include "map/map_selector.h"
 #include "map/mapdata.h"
+#include "map/reachable_adjacent.h"
 #include "map/submap.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
@@ -2448,6 +2449,50 @@ static bool chop_plank_activity( player &p, const tripoint_bub_ms &src_loc )
     return false;
 }
 
+namespace
+{
+
+/// Loot zone tiles that one sorter can or cannot walk next to, from one tile.
+/// The sorter can walk to the same tiles after it moves items, so keep the entries until it moves
+/// or starts the next source tile.
+struct sort_reach {
+    /// The sorter and its tile that the entries of reachable belong to.
+    std::pair<character_id, tripoint_abs_ms> key;
+    /// True for a tile that the sorter can walk next to. A tile not searched yet has no entry.
+    std::unordered_map<tripoint_abs_ms, bool> reachable;
+
+    /// Removes the tiles that p cannot walk next to from tiles.
+    /// One route search covers every tile that has no entry yet.
+    auto drop_unreachable( const player &p, std::unordered_set<tripoint_abs_ms> &tiles ) -> void {
+        using namespace std::views;
+        namespace ranges = std::ranges;
+        const auto now = std::pair{ p.getID(), p.abs_pos() };
+        if( key != now ) {
+            key = now;
+            reachable.clear();
+        }
+        const auto fresh = tiles
+        | filter( [&]( const auto & tile ) { return !reachable.contains( tile ); } )
+        | ranges::to<std::unordered_set>();
+        if( !fresh.empty() ) {
+            // The sorter does not drag a grabbed object to the zone. Allow rough terrain.
+            auto settings = p.get_legacy_pathfinding_settings();
+            settings.avoid_rough_terrain = false;
+            const auto found = reachable_adjacent( get_map(), {
+                .from = p.abs_pos(), .targets = fresh, .settings = settings
+            } );
+            for( const auto &tile : fresh ) {
+                reachable.emplace( tile, found.contains( tile ) );
+            }
+        }
+        std::erase_if( tiles, [&]( const auto & tile ) { return !reachable.at( tile ); } );
+    }
+};
+
+auto loot_reach = sort_reach {};
+
+} // namespace
+
 void activity_on_turn_move_loot( player_activity &act, player &p )
 {
     enum activity_stage : int {
@@ -2481,6 +2526,8 @@ void activity_on_turn_move_loot( player_activity &act, player &p )
     }
 
     if( stage == THINK ) {
+        // Search again for each source tile, because the map can change during a pause.
+        loot_reach.reachable.clear();
         //initialize num_processed
         num_processed = 0;
         const auto &src_set = act.coord_set;
@@ -2632,8 +2679,13 @@ void activity_on_turn_move_loot( player_activity &act, player &p )
                 continue;
             }
 
-            const zone_type_id id = mgr.get_near_zone_type_for_item( thisitem, abspos,
-                                    ACTIVITY_SEARCH_DISTANCE );
+            // Use only the zones that the sorter can walk to.
+            const auto reach = [&]( std::unordered_set<tripoint_abs_ms> &tiles ) {
+                loot_reach.drop_unreachable( p, tiles );
+            };
+            const auto id = mgr.get_near_zone_type_for_item( thisitem, {
+                .where = abspos, .range = ACTIVITY_SEARCH_DISTANCE, .any_z = true, .prune = reach
+            } );
 
             // checks whether the item is already on correct loot zone or not
             // if it is, we can skip such item, if not we move the item to correct pile
@@ -2643,7 +2695,8 @@ void activity_on_turn_move_loot( player_activity &act, player &p )
             }
 
             auto dests = mgr.get_near( {
-                .type = id, .where = abspos, .range = ACTIVITY_SEARCH_DISTANCE, .it = &thisitem, .any_z = true
+                .type = id, .where = abspos, .range = ACTIVITY_SEARCH_DISTANCE, .it = &thisitem,
+                .any_z = true, .prune = reach
             } ) | std::ranges::to<std::vector>();
             // Try zones on the nearest level first.
             std::ranges::sort( dests, {}, [&]( const auto & dest ) { return std::abs( dest.z() - abspos.z() ); } );
