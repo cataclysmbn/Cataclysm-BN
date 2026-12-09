@@ -833,6 +833,9 @@ void cata::detail::reg_game_api( sol::state &lua )
         get_weather().clear_all_omt_weather_overrides();
         get_weather().set_nextweather( calendar::turn );
     } );
+    DOC( "Get the current weather at the player's position, at any time (not only when it changes).  " );
+    DOC( "Same object as `params.weather` in the weather hooks." );
+    luna::set_fx( lib, "get_weather", []() -> weather_state { return get_weather().get_state(); } );
     DOC( "Get the current OMT weather override at a location, or nil if none is set." );
     luna::set_fx( lib, "get_omt_weather_override",
     []( const tripoint_abs_omt & location ) -> sol::optional<std::string> {

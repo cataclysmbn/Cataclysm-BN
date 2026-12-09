@@ -4,6 +4,7 @@
 #include "artifact.h"
 #include "game/bodypart.h"
 #include "calendar.h"
+#include "weather/weather_type.h"
 #include "catalua.h"
 #include "catalua_bindings_utils.h"
 #include "catalua/catalua_log.h"
@@ -551,6 +552,8 @@ void cata::detail::reg_enums( sol::state &lua )
     reg_enum<art_effect_passive>( lua );
     reg_enum<vitamin_type>( lua );
     reg_enum<moon_phase>( lua );
+    reg_enum<precip_class>( lua );
+    reg_enum<sun_intensity_type>( lua );
 }
 
 static const auto lowercase = []( std::string t )
@@ -620,10 +623,11 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
 
     DOC( "Called when the weather has changed.  " );
     DOC( "The hook receives a table with keys:  " );
+    DOC( "* `weather` (WeatherState): Current weather, same as `gapi.get_weather()`  " );
     DOC( "* `weather_id` (string): Current weather ID  " );
     DOC( "* `old_weather_id` (string): Previous weather ID  " );
-    DOC( "* `temperature` (float): Current temperature in Celsius  " );
-    DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
+    DOC( "* `temperature` (integer): Current temperature in Celsius, whole degrees  " );
+    DOC( "* `temperature_f` (integer): Current temperature in Fahrenheit, whole degrees  " );
     DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
@@ -634,9 +638,10 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
 
     DOC( "Called every 5 minutes when weather data is updated.  " );
     DOC( "The hook receives a table with keys:  " );
+    DOC( "* `weather` (WeatherState): Current weather, same as `gapi.get_weather()`  " );
     DOC( "* `weather_id` (string): Current weather ID  " );
-    DOC( "* `temperature` (float): Current temperature in Celsius  " );
-    DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
+    DOC( "* `temperature` (integer): Current temperature in Celsius, whole degrees  " );
+    DOC( "* `temperature_f` (integer): Current temperature in Fahrenheit, whole degrees  " );
     DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );

@@ -16,6 +16,8 @@
 #include "scenario.h"
 #include "type_id.h"
 #include "units_volume.h"
+#include "weather/weather.h"
+#include "weather/weather_type.h"
 #include "item/vitamin.h"
 
 #include <algorithm>
@@ -296,6 +298,60 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_FX( is_null );
         SET_FX_N( id, "vitamin_id" );
         SET_FX_N( type, "vitamin_type" );
+    }
+#undef UT_CLASS
+
+#define UT_CLASS weather_state
+    {
+        auto ut = luna::new_usertype<weather_state>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Id of the current weather." );
+        SET_MEMB_RO( weather_id );
+        DOC( "Data of the current weather type, or nil if the weather is not set yet." );
+        luna::set_prop( ut, "type", []( const UT_CLASS & x ) -> const weather_type* { return x.weather_id.is_valid() ? &x.weather_id.obj() : nullptr; } );
+        DOC( "Air temperature in Celsius." );
+        SET_MEMB_RO( temperature );
+        DOC( "Air temperature in Fahrenheit." );
+        SET_MEMB_RO( temperature_f );
+        DOC( "Wind speed in km/h." );
+        SET_MEMB_RO( windspeed );
+        DOC( "Wind direction in degrees." );
+        SET_MEMB_RO( winddirection );
+        DOC( "Humidity percentage." );
+        SET_MEMB_RO( humidity );
+        DOC( "Atmospheric pressure." );
+        SET_MEMB_RO( pressure );
+        DOC( "Whether the player is sheltered from the weather." );
+        SET_MEMB_RO( is_sheltered );
+    }
+#undef UT_CLASS
+
+#define UT_CLASS weather_type
+    {
+        auto ut = luna::new_usertype<weather_type>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Id of this weather type." );
+        SET_MEMB_RO( id );
+        DOC( "Translated display name of the weather." );
+        luna::set_fx( ut, "name", []( const weather_type & w ) -> std::string { return w.name.translated(); } );
+        DOC( "Penalty to ranged attacks." );
+        SET_MEMB_RO( ranged_penalty );
+        DOC( "Multiplier on per-tile visibility." );
+        SET_MEMB_RO( sight_penalty );
+        DOC( "Modification to ambient light." );
+        SET_MEMB_RO( light_modifier );
+        DOC( "Sound attenuation." );
+        SET_MEMB_RO( sound_attn );
+        DOC( "Whether this weather interrupts activities." );
+        SET_MEMB_RO( dangerous );
+        DOC( "Amount of precipitation." );
+        SET_MEMB_RO( precip );
+        DOC( "Whether precipitation falls as rain." );
+        SET_MEMB_RO( rains );
+        DOC( "Whether precipitation is acidic." );
+        SET_MEMB_RO( acidic );
+        DOC( "Sunlight intensity." );
+        SET_MEMB_RO( sun_intensity );
     }
 #undef UT_CLASS
 }

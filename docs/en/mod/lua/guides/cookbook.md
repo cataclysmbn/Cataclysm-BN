@@ -306,7 +306,7 @@ end
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %d%%",
+        "Current Weather: %s, Temperature: %d°C, Wind: %d km/h, Humidity: %.0f%%",
         params.weather_id,
         params.temperature,
         params.windspeed,
@@ -315,6 +315,48 @@ mod.weather_report = function(params)
     gdebug.log_info(msg)
 end
 ```
+
+The ids (`weather_id`, `old_weather_id`) are strings and `temperature` and `temperature_f` are whole
+degrees. Both hooks also pass `params.weather`, a `WeatherState` with the exact temperature and
+the `WeatherRaw` data of the weather (see below):
+
+```lua
+mod.weather_report = function(params)
+    local w = params.weather
+    gdebug.log_info(string.format("%s: %.1f°C", w.type:name(), w.temperature))
+end
+```
+
+### Reading the current weather at any time
+
+`gapi.get_weather()` returns the same `WeatherState` as `params.weather` in the hooks above, but
+whenever you call it, for example from an item action. The hooks only give it to you when the
+weather changes or every 5 minutes. Its fields are `weather_id` (a `WeatherId`), `temperature` (°C),
+`temperature_f`, `windspeed` (km/h), `winddirection`, `humidity`, `pressure` and `is_sheltered`. It
+also has `type`, the `WeatherRaw` data of that weather from JSON:
+
+```lua
+local w = gapi.get_weather()
+
+gapi.add_msg(
+    string.format(
+        "%s, %.1f°C, wind %d km/h, pressure %.0f%s",
+        w.type:name(),
+        w.temperature,
+        w.windspeed,
+        w.pressure,
+        w.type.rains and ", rain" or ""
+    )
+)
+```
+
+`WeatherRaw` has these read-only fields: `id`, `ranged_penalty`, `sight_penalty`, `light_modifier`,
+`sound_attn`, `dangerous`, `precip`, `rains`, `acidic` and `sun_intensity`, and the function `name()`.
+The state is a snapshot: call `gapi.get_weather()` again for fresh values.
+
+This is the weather at the player's position, including a weather override set there with
+`gapi.set_omt_weather_override`. To read an override on another tile, use
+`gapi.get_omt_weather_override`.
 
 ## Combat Ranged
 
