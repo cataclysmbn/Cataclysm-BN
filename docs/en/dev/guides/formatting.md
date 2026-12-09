@@ -70,6 +70,10 @@ JSON and JSONC files in `data/` are formatted by [dprint](https://dprint.dev/) w
 just fmt data/json/items/tool/science.json
 ```
 
+New `.json` files in `data/json/` and in mod folders are renamed to `.jsonc` when you commit with the
+pre-commit hook, and by autofix in pull requests. A moved `.json` file also becomes `.jsonc` if git
+still finds the move after the JSONC formatting.
+
 > [!NOTE]
 > The `data/names/` directory is excluded from formatting because name files have special formatting
 > requirements.
@@ -120,9 +124,9 @@ prek install
 just hooks-setup
 ```
 
-When you commit, the hook runs `just fmt`: dprint and the C++ formatters format only the staged
-created/updated files. Formatted staged files are re-added so the commit includes the formatted
-result.
+When you commit, the hook runs `just fmt`: it renames new `.json` data files to `.jsonc`, and dprint
+and the C++ formatters format only the staged created/updated files. Formatted staged
+files are re-added so the commit includes the formatted result.
 
 To run the same formatting manually against staged files:
 
