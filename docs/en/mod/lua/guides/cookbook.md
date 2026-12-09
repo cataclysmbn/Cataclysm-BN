@@ -297,32 +297,37 @@ local mod = game.mod_runtime[game.current_mod]
 mod.weather_changed_alert = function(params)
     local msg = string.format(
         "Weather changed from %s to %s!",
-        params.old_weather_id,
-        params.weather_id
+        params.old_weather_id:str(),
+        params.weather.weather_id:str()
     )
     gdebug.log_info(msg)
 end
 
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
+    local w = params.weather
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %d%%",
-        params.weather_id,
-        params.temperature,
-        params.windspeed,
-        params.humidity
+        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %.0f%%",
+        w.weather_id:str(),
+        w.temperature,
+        w.windspeed,
+        w.humidity
     )
     gdebug.log_info(msg)
 end
 ```
 
+Both hooks receive `params.weather`, a `WeatherState`; `on_weather_changed` also receives
+`params.old_weather_id`, a `WeatherId`. The ids are objects, not strings: compare with
+`params.weather.weather_id:str() == "rain"`.
+
 ### Reading the current weather at any time
 
-`gapi.get_weather()` returns a `WeatherState` with the current weather whenever you call it, for
-example from an item action. The hooks above only give it to you when it changes or every 5
-minutes. Its fields match the `on_weather_updated` hook params: `weather_id` (a string),
-`temperature` (°C), `temperature_f`, `windspeed` (km/h), `winddirection`, `humidity`, `pressure` and
-`is_sheltered`. It also has `type`, the `WeatherRaw` data of that weather from JSON:
+`gapi.get_weather()` returns the same `WeatherState` as `params.weather` in the hooks above, but
+whenever you call it, for example from an item action. The hooks only give it to you when the
+weather changes or every 5 minutes. Its fields are `weather_id` (a `WeatherId`), `temperature` (°C),
+`temperature_f`, `windspeed` (km/h), `winddirection`, `humidity`, `pressure` and `is_sheltered`. It
+also has `type`, the `WeatherRaw` data of that weather from JSON:
 
 ```lua
 local w = gapi.get_weather()

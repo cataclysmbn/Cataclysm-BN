@@ -524,7 +524,7 @@ TEST_CASE("lua_get_weather_returns_current_weather", "[lua][weather]") {
         const auto expected = wm.get_state();
         const sol::table w = lua.safe_script(
             R"(local w = gapi.get_weather()
-return { id = w.weather_id, temp = w.temperature, temp_f = w.temperature_f, wind = w.windspeed,
+return { id = w.weather_id:str(), temp = w.temperature, temp_f = w.temperature_f, wind = w.windspeed,
   dir = w.winddirection, hum = w.humidity, pres = w.pressure, shelter = w.is_sheltered,
   type_name = w.type:name(), rains = w.type.rains, sight = w.type.sight_penalty })");
         CHECK(w.get<std::string>("id") == id);
@@ -3309,6 +3309,28 @@ static auto init_test_lua_hook_state(cata::lua_state& state) -> void {
         return cata::run_hooks(name, nullptr, {.exit_early = true, .state = &state});
     });
     lua.globals()["cata"] = cata_tbl;
+}
+
+/// Checks the params of the weather hooks: `params.weather` is the same `WeatherState` that
+/// `gapi.get_weather()` returns. Runs the production params filler through a test hook list.
+TEST_CASE("lua_weather_hook_params_carry_weather_state", "[lua][weather]") {
+    clear_all_state();
+    cata::lua_state state;
+    init_test_lua_hook_state(state);
+    sol::state& lua = state.lua;
+    auto& wm = get_weather();
+    const auto restore_id = restore_on_out_of_scope<weather_type_id>(wm.weather_id);
+    wm.weather_id = weather_type_id("rain");
+
+    lua.globals()["game"]["hooks"]["on_weather_updated"] = lua.create_table();
+    lua.safe_script(R"(game.add_hook("on_weather_updated", function(params)
+  game.cata_internal.seen = params.weather.weather_id:str() .. ":" .. params.weather.type:name()
+end))");
+    cata::run_hooks("on_weather_updated", [&](sol::table& params) { wm.fill_lua_params(params); },
+                    {.state = &state});
+
+    CHECK(lua.globals()["game"]["cata_internal"]["seen"].get<std::string>()
+          == "rain:" + weather_type_id("rain")->name.translated());
 }
 
 TEST_CASE("lua_has_hooks_tracks_registered_entries", "[lua]") {

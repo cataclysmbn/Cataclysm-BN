@@ -1179,7 +1179,7 @@ void weather_manager::update_weather() {
     if (weather_id != old_weather && old_weather != weather_type_id::NULL_ID()) {
         cata::run_hooks("on_weather_changed", [&, this](auto& params) {
             fill_lua_params(params);
-            params["old_weather_id"] = old_weather.str();
+            params["old_weather_id"] = old_weather;
         });
     }
 
@@ -1203,15 +1203,7 @@ auto weather_manager::get_state() const -> weather_state {
 }
 
 auto weather_manager::fill_lua_params(sol::table& params) const -> void {
-    const auto s = get_state();
-    params["weather_id"] = s.weather_id.str();
-    params["temperature"] = s.temperature;
-    params["temperature_f"] = s.temperature_f;
-    params["windspeed"] = s.windspeed;
-    params["winddirection"] = s.winddirection;
-    params["humidity"] = s.humidity;
-    params["pressure"] = s.pressure;
-    params["is_sheltered"] = s.is_sheltered;
+    params["weather"] = get_state();
 }
 
 void weather_manager::set_nextweather(time_point t) {

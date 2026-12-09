@@ -305,8 +305,8 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
     {
         auto ut = luna::new_usertype<weather_state>( lua, luna::no_bases, luna::no_constructor );
 
-        DOC( "Id of the current weather, as a string like the hook params." );
-        luna::set_prop( ut, "weather_id", []( const UT_CLASS & x ) -> std::string { return x.weather_id.str(); } );
+        DOC( "Id of the current weather." );
+        SET_MEMB_RO( weather_id );
         DOC( "Data of the current weather type." );
         luna::set_prop( ut, "type", []( const UT_CLASS & x ) -> const weather_type* { return &x.weather_id.obj(); } );
         DOC( "Air temperature in Celsius." );

@@ -289,7 +289,7 @@ public:
     /// The current weather in the units Lua sees. Source of the `on_weather_changed` and
     /// `on_weather_updated` hook params and of `gapi.get_weather()`.
     auto get_state() const -> weather_state;
-    /// Writes `get_state()` into a hook params table.
+    /// Sets `params.weather` to `get_state()`: the params of both weather hooks.
     auto fill_lua_params(sol::table& params) const -> void;
 
     // Get precise weather data
