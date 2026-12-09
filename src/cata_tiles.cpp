@@ -502,10 +502,6 @@ void cata_tiles::load_tileset(
       ) {
         return;
     }
-    // TODO: move into clear or somewhere else.
-    // reset the overlay ordering from the previous loaded tileset
-    tileset_mutation_overlay_ordering.clear();
-
     // Load the tileset into a separate instance and only set this->tileset_ptr
     // when the loading has succeeded.
     std::unique_ptr<tileset> new_tileset_ptr = std::make_unique<tileset>();
@@ -516,6 +512,7 @@ void cata_tiles::load_tileset(
     tile_iso = tileset_ptr->is_iso();
     if( tilecontext.get() == this ) {
         ::tile_iso = tile_iso;
+        tileset_mutation_overlay_ordering = tileset_ptr->get_mutation_overlay_ordering();
     }
 
     set_draw_scale( 16 );
@@ -2545,7 +2542,7 @@ void tileset_loader::load_internal( const JsonObject &config, const std::string 
 
     // allows a tileset to override the order of mutation images being applied to a character
     if( config.has_array( "overlay_ordering" ) ) {
-        load_overlay_ordering_into_array( config, tileset_mutation_overlay_ordering );
+        load_overlay_ordering_into_array( config, ts.mutation_overlay_ordering );
     }
 
     // offset should be the total number of sprites loaded from every tileset image

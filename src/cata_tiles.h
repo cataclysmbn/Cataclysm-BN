@@ -368,6 +368,9 @@ class tileset
         };
 
         std::string tileset_id;
+        /// "overlay_ordering" of the tileset configs. cata_tiles::load_tileset copies it to
+        /// tileset_mutation_overlay_ordering for the main tile context.
+        std::map<std::string, int> mutation_overlay_ordering;
 
         int tile_width;
         int tile_height;
@@ -442,6 +445,9 @@ class tileset
             return zlevel_height;
         }
         auto is_iso() const -> bool { return iso; }
+        auto get_mutation_overlay_ordering() const -> const std::map<std::string, int> & { // *NOPAD*
+            return mutation_overlay_ordering;
+        }
         auto get_prevent_occlusion_min_dist() const -> float {
             return prevent_occlusion_min_dist;
         }
