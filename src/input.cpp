@@ -1455,6 +1455,20 @@ int input_manager::get_previously_pressed_key() const
     return previously_pressed_key;
 }
 
+auto input_manager::get_input_event() -> input_event
+{
+    const auto event = read_input_event();
+    previously_pressed_key = 0;
+    if( event.type == input_event_t::keyboard ) {
+        // Store the code point of the key. ncurses puts only the first byte of a multi-byte key in
+        // the sequence, so read the code point from the text.
+        const auto code_point = event.text.empty() ? UNKNOWN_UNICODE : UTF8_getch( event.text );
+        previously_pressed_key = code_point != UNKNOWN_UNICODE ? static_cast<int>( code_point ) :
+                                 event.get_first_input();
+    }
+    return event;
+}
+
 void input_manager::wait_for_any_key()
 {
 #if defined(__ANDROID__)
