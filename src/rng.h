@@ -27,12 +27,20 @@ using cata_default_random_engine = std::minstd_rand0;
 cata_default_random_engine &rng_get_engine();
 unsigned int rng_bits();
 
-/// While it lives, this thread draws from an engine seeded with `seed`. Seed work for another
-/// thread from its input, such as a location, so that the result is the same on any thread.
+/// This thread's engine for presentation: redraws, animations, sound effects and loading images.
+/// It is seeded from the clock. Curses and tiles draw different things a different number of
+/// times. Open `rng_scope( rng_gfx_engine() )` around such draws, so that the game engine gives
+/// the same numbers in both clients.
+auto rng_gfx_engine() -> cata_default_random_engine &; // *NOPAD*
+
+/// While it lives, this thread draws from an engine seeded with `seed`, or from `source`. Seed
+/// work for another thread from its input, such as a location, so that the result is the same on
+/// any thread.
 class rng_scope
 {
     public:
         explicit rng_scope( unsigned int seed );
+        explicit rng_scope( cata_default_random_engine &source );
         ~rng_scope();
         rng_scope( const rng_scope & ) = delete;
         auto operator=( const rng_scope & ) -> rng_scope & = delete; // *NOPAD*

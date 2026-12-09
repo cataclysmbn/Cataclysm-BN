@@ -1,3 +1,4 @@
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "math/rng_seed.h"
 #include "rng.h"
@@ -97,6 +98,18 @@ TEST_CASE("gives_the_same_normal_roll_from_the_same_engine_state", "[rng]") {
         return normal_roll(0, 1);
     };
     CHECK(roll() == roll());
+}
+
+/// Draws a number in an rng_gfx_engine() scope, and checks that the game engine does not change.
+/// Curses and tiles redraw a different number of times.
+TEST_CASE("draws_for_presentation_do_not_change_the_game_rng", "[rng]") {
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    rng_set_engine_seed(1234);
+    {
+        const auto scope = rng_scope(rng_gfx_engine());
+        rng(0, 9);
+    }
+    CHECK(rng_get_engine() == cata_default_random_engine(1234));
 }
 
 /// Checks that the same input gives the same seed, that another dimension at the same

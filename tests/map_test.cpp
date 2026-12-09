@@ -12,6 +12,7 @@
 #include "computer.h"
 #include "construction_partial.h"
 #include "coordinates.h"
+#include "cursesdef.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "enums.h"
@@ -37,6 +38,7 @@
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "projectile.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "units.h"
@@ -1962,4 +1964,19 @@ TEST_CASE("displays_fire_then_toxic_gas_over_smoke", "[map][field]") {
     CHECK(fields.displayed_field_type() == fd_fire);
     REQUIRE(fields.remove_field(fd_fire));
     CHECK(fields.displayed_field_type() == fd_toxic_gas);
+}
+
+/// Curses draws a field with the symbol `*` as a random symbol, also outside a redraw, for example
+/// along a shrapnel line. Tiles does not. Draws such a field east of the avatar in a curses window,
+/// and checks that the game RNG does not change, so that both clients draw the same game numbers.
+TEST_CASE("draws_a_random_field_symbol_without_changing_the_game_rng", "[map][rng]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto pos = get_avatar().bub_pos() + point_east;
+    REQUIRE(here.add_field(pos, field_type_id("test_fd_random_symbol"), 1));
+    const auto w = catacurses::newwin(3, 3, point_zero);
+    const auto engine = rng_get_engine();
+    here.drawsq(w, pos, drawsq_params().center(pos));
+    CHECK(rng_get_engine() == engine);
+    here.remove_field(pos, field_type_id("test_fd_random_symbol"));
 }

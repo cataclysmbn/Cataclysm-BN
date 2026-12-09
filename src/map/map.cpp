@@ -6707,6 +6707,12 @@ auto map::dont_draw_lower_floor(const tripoint_bub_ms& p) -> bool {
 auto map::draw_maptile(
     const catacurses::window& w, const tripoint_bub_ms& p, const maptile& curr_maptile,
     const drawsq_params& params) const -> bool {
+    // Curses also draws here outside a redraw, for example along a shrapnel line, and tiles does
+    // not. Draw the random symbol of a trap or a field from the presentation engine.
+    const auto random_symbol = [] {
+        const auto scope = rng_scope(rng_gfx_engine());
+        return "*08&+"[rng(0, 4)];
+    };
     drawsq_params param = params;
     nc_color tercol;
     const ter_t& curr_ter = curr_maptile.get_ter_t();
@@ -6740,23 +6746,7 @@ auto map::draw_maptile(
     if (curr_trap.can_see(p, g->u)) {
         tercol = curr_trap.color;
         if (curr_trap.sym == '%') {
-            switch (rng(1, 5)) {
-                case 1:
-                    sym = '*';
-                    break;
-                case 2:
-                    sym = '0';
-                    break;
-                case 3:
-                    sym = '8';
-                    break;
-                case 4:
-                    sym = '&';
-                    break;
-                case 5:
-                    sym = '+';
-                    break;
-            }
+            sym = random_symbol();
         } else {
             sym = curr_trap.sym;
         }
@@ -6769,23 +6759,7 @@ auto map::draw_maptile(
             // Do nothing, a '&' indicates invisible fields.
         } else if (field_symbol == "*") {
             // A random symbol.
-            switch (rng(1, 5)) {
-                case 1:
-                    sym = '*';
-                    break;
-                case 2:
-                    sym = '0';
-                    break;
-                case 3:
-                    sym = '8';
-                    break;
-                case 4:
-                    sym = '&';
-                    break;
-                case 5:
-                    sym = '+';
-                    break;
-            }
+            sym = random_symbol();
         } else {
             // A field symbol '%' indicates the field should not hide
             // items/terrain. When the symbol is not '%' it will

@@ -147,6 +147,14 @@ static cata_default_random_engine &main_rng_engine()
     return eng;
 }
 
+auto rng_gfx_engine() -> cata_default_random_engine & // *NOPAD*
+{
+    // NOLINTNEXTLINE(cata-determinism)
+    static thread_local auto eng = cata_default_random_engine(
+                                       std::chrono::high_resolution_clock::now().time_since_epoch().count() );
+    return eng;
+}
+
 // Per-worker-thread engine.
 // NOLINTNEXTLINE(cata-determinism)
 static thread_local cata_default_random_engine tl_worker_engine;
@@ -178,6 +186,12 @@ void rng_set_worker_seed( unsigned int seed )
 rng_scope::rng_scope( unsigned int seed ) : previous( tl_engine ), engine( seed )
 {
     tl_engine = &engine;
+}
+
+// NOLINTNEXTLINE(cata-determinism)
+rng_scope::rng_scope( cata_default_random_engine &source ) : previous( tl_engine )
+{
+    tl_engine = &source;
 }
 
 rng_scope::~rng_scope()
