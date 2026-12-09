@@ -3,7 +3,6 @@
 #include "cata_utility.h"
 #include "debug.h"
 #include "init.h"
-#include "input.h"
 #include "item.h"
 #include "item/iteminfo_query.h"
 #include "item_factory.h"
@@ -528,10 +527,7 @@ auto recipe_dictionary::is_item_on_loop(const itype_id& i) const -> bool {
 }
 
 void recipe_dictionary::finalize_internal(std::map<recipe_id, recipe>& obj) {
-    for (auto& elem : obj) {
-        elem.second.finalize();
-        inp_mngr.pump_events();
-    }
+    for (auto& elem : obj) { elem.second.finalize(); }
     // remove any blacklisted or invalid recipes...
     delete_if([](const recipe& elem) {
         if (elem.is_blacklisted()) { return true; }
@@ -586,9 +582,11 @@ void recipe_dictionary::find_items_on_loops() {
     }
 }
 
-void recipe_dictionary::finalize() {
+auto recipe_dictionary::load_deferred() -> void {
     DynamicDataLoader::get_instance().load_deferred(deferred);
+}
 
+void recipe_dictionary::finalize() {
     // remove abstract recipes
     delete_if([](const recipe& element) { return element.abstract; });
 

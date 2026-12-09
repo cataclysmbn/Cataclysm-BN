@@ -1279,6 +1279,13 @@ void vehicle_prototype::finalize() {
                 debugmsg("Invalid spawn location (no CARGO vpart) in %s (%d, %d, %d): %d%%",
                          proto.name, i.pos.x(), i.pos.y(), i.pos.z(), i.chance);
             }
+        }
+    }
+}
+
+auto vehicle_prototype::check_item_spawns() -> void {
+    for (const auto& [id, proto] : vtypes) {
+        for (const auto& i : proto.item_spawns) {
             for (auto& j : i.item_ids) {
                 if (!j.is_valid()) {
                     debugmsg("unknown item %s in spawn list of %s", j.c_str(), id.c_str());

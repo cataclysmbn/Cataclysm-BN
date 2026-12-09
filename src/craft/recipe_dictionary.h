@@ -44,6 +44,9 @@ public:
     static void load_nested_category(const JsonObject& jo, const std::string& src);
     static void load_uncraft(const JsonObject& jo, const std::string& src);
 
+    /// Loads the recipes whose copy-from base was not read yet. Call it on the main thread before
+    /// finalize: finalize runs on a pool worker, and JSON objects are loaded on the main thread.
+    static auto load_deferred() -> void;
     static void finalize();
     static void reset();
 

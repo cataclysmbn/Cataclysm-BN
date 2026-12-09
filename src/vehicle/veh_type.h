@@ -480,6 +480,9 @@ struct vehicle_prototype {
     static const std::unordered_set<vproto_id> get_vehicle_blacklist();
     static void reset();
     static void finalize();
+    /// Checks the item ids and groups that the prototypes spawn. Do not call it from finalize:
+    /// finalize runs on a pool worker while mapgen setup still adds item groups.
+    static auto check_item_spawns() -> void;
 
     static auto get_all() -> std::vector<vproto_id>;
 };
