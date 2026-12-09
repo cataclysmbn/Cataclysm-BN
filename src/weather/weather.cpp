@@ -1178,8 +1178,7 @@ void weather_manager::update_weather() {
     // Only call on_weather_changed if old_weather was a valid weather type (not initial state)
     if (weather_id != old_weather && old_weather != weather_type_id::NULL_ID()) {
         cata::run_hooks("on_weather_changed", [&, this](auto& params) {
-            fill_lua_params(params);
-            params["old_weather_id"] = old_weather;
+            fill_lua_params(params, old_weather);
         });
     }
 
@@ -1202,8 +1201,10 @@ auto weather_manager::get_state() const -> weather_state {
     };
 }
 
-auto weather_manager::fill_lua_params(sol::table& params) const -> void {
+auto weather_manager::fill_lua_params(
+    sol::table& params, const std::optional<weather_type_id>& old_weather_id) const -> void {
     params["weather"] = get_state();
+    if (old_weather_id) { params["old_weather_id"] = *old_weather_id; }
 }
 
 void weather_manager::set_nextweather(time_point t) {

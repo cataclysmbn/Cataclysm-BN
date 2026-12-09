@@ -3,7 +3,7 @@ local mod = game.mod_runtime[game.current_mod]
 mod.charge_per_tick_joule = 5000
 
 mod.on_weather_updated = function(params)
-  if params.weather_id ~= "geomagnetic_storm" then return end
+  if params.weather.weather_id:str() ~= "geomagnetic_storm" then return end
 
   local player = gapi.get_avatar()
   if not player or not player:has_bionics() then return end

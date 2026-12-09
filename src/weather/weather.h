@@ -290,7 +290,10 @@ public:
     /// `on_weather_updated` hook params and of `gapi.get_weather()`.
     auto get_state() const -> weather_state;
     /// Sets `params.weather` to `get_state()`: the params of both weather hooks.
-    auto fill_lua_params(sol::table& params) const -> void;
+    /// `old_weather_id` is set for `on_weather_changed` only.
+    auto fill_lua_params(
+        sol::table& params,
+        const std::optional<weather_type_id>& old_weather_id = std::nullopt) const -> void;
 
     // Get precise weather data
     auto get_precise() const -> const w_point& { return weather_precise; }

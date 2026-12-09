@@ -307,8 +307,8 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
 
         DOC( "Id of the current weather." );
         SET_MEMB_RO( weather_id );
-        DOC( "Data of the current weather type." );
-        luna::set_prop( ut, "type", []( const UT_CLASS & x ) -> const weather_type* { return &x.weather_id.obj(); } );
+        DOC( "Data of the current weather type, or nil if the weather is not set yet." );
+        luna::set_prop( ut, "type", []( const UT_CLASS & x ) -> const weather_type* { return x.weather_id.is_valid() ? &x.weather_id.obj() : nullptr; } );
         DOC( "Air temperature in Celsius." );
         SET_MEMB_RO( temperature );
         DOC( "Air temperature in Fahrenheit." );
@@ -317,7 +317,9 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_MEMB_RO( windspeed );
         DOC( "Wind direction in degrees." );
         SET_MEMB_RO( winddirection );
+        DOC( "Humidity percentage." );
         SET_MEMB_RO( humidity );
+        DOC( "Atmospheric pressure." );
         SET_MEMB_RO( pressure );
         DOC( "Whether the player is sheltered from the weather." );
         SET_MEMB_RO( is_sheltered );
@@ -328,6 +330,7 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
     {
         auto ut = luna::new_usertype<weather_type>( lua, luna::no_bases, luna::no_constructor );
 
+        DOC( "Id of this weather type." );
         SET_MEMB_RO( id );
         DOC( "Translated display name of the weather." );
         luna::set_fx( ut, "name", []( const weather_type & w ) -> std::string { return w.name.translated(); } );
