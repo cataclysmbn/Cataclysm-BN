@@ -3749,3 +3749,77 @@ TEST_CASE("lua_trait_tick_cache_follows_mutation_changes", "[lua][morale]") {
     you.add_effect(efftype_id("depressants"), 10_turns);
     CHECK(call("needs_trait_tick"));
 }
+
+/// Checks the gun bindings that let Lua aim, fire and reload without the aiming UI.
+/// Steps: fire one round of a loaded test shotgun at an empty tile, expect 0 shots from a melee
+/// weapon and from the emptied shotgun, then start a reload with spare shells in the inventory.
+/// Then run the reload activity to the end and expect a full shotgun.
+TEST_CASE("lua_fire_and_reload_gun", "[lua][ranged]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& you = get_avatar();
+    arm_character(you, "test_shotgun", {}, "test_birdshot");
+    auto& gun = you.primary_weapon();
+    REQUIRE(gun.ammo_remaining() == gun.ammo_capacity());
+    you.i_add(item::spawn(itype_id("test_birdshot"), calendar::turn, gun.ammo_capacity()));
+
+    auto lua = make_lua_state();
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    test_data["you"] = &you;
+    test_data["club"] = &you.i_add(item::spawn(itype_id("test_weapon1")));
+    test_data["target"] = you.bub_pos() + point(5, 0);
+
+    run_lua_test_script(lua, "gun_bindings_test.lua");
+
+    CHECK(test_data.get<double>("recoil_written") == 600);
+    CHECK(test_data.get<double>("aim_per_move") > 0);
+    CHECK(test_data.get<bool>("can_fire"));
+    CHECK(test_data.get<int>("shots_fired") == 1);
+    CHECK(test_data.get<int>("ammo_used") == 1);
+    CHECK(test_data.get<int>("moves_spent") > 0);
+    CHECK(test_data.get<int>("non_gun_shots") == 0);
+    CHECK_FALSE(test_data.get<bool>("empty_sufficient"));
+    CHECK(test_data.get<int>("empty_shots") == 0);
+    REQUIRE(test_data.get<bool>("reload_started"));
+    process_activity(you);
+    CHECK(gun.ammo_remaining() == gun.ammo_capacity());
+}
+
+/// Checks that `fire_gun` returns 0 without side effects for requests it cannot satisfy.
+/// Steps: ask a loaded test shotgun for 0 and -1 shots, and a loaded test UPS shotgun for one shot
+/// while the character carries no UPS. Expect 0 shots fired, no ammo used and no moves spent.
+TEST_CASE("lua_fire_gun_rejects_invalid_requests", "[lua][ranged]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& you = get_avatar();
+
+    const auto fire = [&](const int shots) {
+        auto lua = make_lua_state();
+        auto test_data = lua.create_table();
+        lua.globals()["test_data"] = test_data;
+        test_data["you"] = &you;
+        test_data["target"] = you.bub_pos() + point(5, 0);
+        test_data["shots"] = shots;
+        run_lua_test_script(lua, "gun_invalid_request_test.lua");
+        CHECK(test_data.get<int>("fired") == 0);
+        CHECK(test_data.get<int>("ammo_used") == 0);
+        CHECK(test_data.get<int>("moves_spent") == 0);
+    };
+
+    SECTION("shots below one") {
+        arm_character(you, "test_shotgun", {}, "test_birdshot");
+        REQUIRE(you.primary_weapon().ammo_sufficient());
+        fire(0);
+        fire(-1);
+    }
+
+    SECTION("UPS gun without UPS") {
+        arm_character(you, "test_ups_shotgun", {}, "test_birdshot");
+        const auto& gun = you.primary_weapon();
+        REQUIRE(gun.ammo_sufficient());
+        REQUIRE(gun.get_gun_ups_drain() > 0);
+        REQUIRE(you.charges_of(itype_id("UPS")) == 0);
+        fire(1);
+    }
+}

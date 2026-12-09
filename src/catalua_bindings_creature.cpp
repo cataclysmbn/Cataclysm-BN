@@ -1,5 +1,6 @@
 #include "activity_type.h"
 #include "avatar.h"
+#include "avatar_action.h"
 #include "bionics.h"
 #include "game/bodypart.h"
 #include "calendar.h"
@@ -39,6 +40,7 @@
 #include "npc.h"
 #include "player.h"
 #include "player_activity.h"
+#include "ranged.h"
 #include "pldata.h"
 #include "recipe.h"
 #include "requirements.h"
@@ -1326,6 +1328,38 @@ void cata::detail::reg_character( sol::state &lua )
             c.assign_activity( make_lua_activity( parse_lua_activity_options( opts ) ) );
         } );
 
+        DOC( "Aim dispersion in arcminutes. Aiming lowers it toward 0, and firing raises it." );
+        SET_MEMB( recoil );
+
+        DOC( "Recoil removed by one move of aiming `gun` at the given recoil." );
+        luna::set_fx( ut, "aim_per_move", []( const UT_CLASS & c, const item & gun,
+        double recoil ) -> double { return ranged::aim_per_move( c, gun, recoil ); } );
+
+        DOC( "Fires a gun without the aiming UI and returns the number of shots fired.  " );
+        DOC( "Spends the attack's moves and adds recoil, like a normal shot. Skips the checks of `can_fire_weapon`.  " );
+        DOC( "Returns 0 without firing when the item is not a gun, `shots` is below 1, or the character lacks the ammo or UPS charges for one shot.  " );
+        DOC( "Takes a table with keys:  " );
+        DOC( "* `target` (TripointBubMs): Where the first shot is aimed.  " );
+        DOC( "* `shots` (integer, optional): Maximum number of shots. Defaults to 1.  " );
+        DOC( "* `gun` (Item, optional): Gun to fire. Defaults to the primary weapon." );
+        luna::set_fx( ut, "fire_gun", []( UT_CLASS & c, const sol::table & opts ) -> int {
+            const auto target = cata::detail::lua_coords::as_cpp<tripoint_bub_ms>( opts.get<sol::object>( "target" ) );
+            if( !target )
+            {
+                debugmsg( "fire_gun: target option is not a TripointBubMs coordinate" );
+                return 0;
+            }
+            auto gun_opt = opts.get<sol::optional<item &>>( "gun" );
+            auto &gun = gun_opt ? *gun_opt : c.primary_weapon();
+            const int shots = opts.get_or( "shots", 1 );
+            if( shots < 1 || !gun.is_gun() || !gun.ammo_sufficient() ||
+                c.charges_of( itype_id( "UPS" ) ) < gun.get_gun_ups_drain() )
+            {
+                return 0;
+            }
+            return ranged::fire_gun( c, *target, shots, gun, nullptr );
+        } );
+
         luna::set_fx( ut, "get_activity", []( UT_CLASS & c ) -> player_activity * {
             return c.activity.get();
         } );
@@ -1788,6 +1822,23 @@ void cata::detail::reg_avatar( sol::state &lua )
         SET_FX_T( get_active_missions, std::vector<mission *>() const );
         SET_FX_T( get_completed_missions, std::vector<mission *>() const );
         SET_FX_T( get_failed_missions, std::vector<mission *>() const );
+
+        DOC( "Whether the avatar can fire `gun` now. Prints the reason when it cannot." );
+        luna::set_fx( ut, "can_fire_weapon", []( UT_CLASS & you, const item & gun ) -> bool {
+            return avatar_action::can_fire_weapon( you, get_map(), gun );
+        } );
+
+        DOC( "Starts reloading an item with the same ammo choice as the reload key.  " );
+        DOC( "Takes an optional table with keys:  " );
+        DOC( "* `item` (Item, optional): Item to reload. Defaults to the primary weapon.  " );
+        DOC( "* `prompt` (boolean, optional): Always show the ammo menu. Defaults to false.  " );
+        DOC( "* `empty` (boolean, optional): Offer empty magazines. Defaults to true." );
+        luna::set_fx( ut, "reload", []( UT_CLASS & you, sol::optional<sol::table> opts ) -> void {
+            auto target = opts ? opts->get<sol::optional<item &>>( "item" ) : sol::nullopt;
+            avatar_action::reload( target ? *target : you.primary_weapon(),
+                                   opts ? opts->get_or( "prompt", false ) : false,
+                                   opts ? opts->get_or( "empty", true ) : true );
+        } );
 
     }
 #undef UT_CLASS // #define UT_CLASS npc_opinion
