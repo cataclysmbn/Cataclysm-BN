@@ -305,6 +305,8 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
     }
     if( aborted ) {
         if( reload_requested ) {
+			// Reload the gun / select different arrows
+            // May assign ACT_RELOAD
             avatar_action::reload_wielded( true );
         }
         restore_view();
@@ -313,10 +315,13 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
 
     // Fire!
     gun_mode gun = weapon->gun_current_mode();
+	
     item *ammo_loc = reload_loc ? &*reload_loc : nullptr;
+	
     int shots_fired = ranged::fire_gun( who, fin_trajectory.back(), gun.qty, *gun, ammo_loc );
 
     if( shots_fired > 0 ) {
+		// TODO: bionic power cost of firing should be derived from a value of the relevant weapon.
         if( bp_cost_per_shot > 0_J ) {
             who.mod_power_level( -bp_cost_per_shot * shots_fired );
         }
@@ -404,12 +409,14 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         return;
     }
 
+	// re-enter aiming UI with same parameters
     std::unique_ptr<aim_activity_actor> aim_actor = std::make_unique<aim_activity_actor>();
     aim_actor->abort_if_no_targets = true;
     aim_actor->fake_weapon = std::move( this->fake_weapon );
     aim_actor->bp_cost_per_shot = this->bp_cost_per_shot;
     aim_actor->initial_view_offset = this->initial_view_offset;
 
+	// if invalid target or it's dead - reset it so a new one is acquired
     shared_ptr_fast<Creature> last_target = who.last_target.lock();
     if( last_target && last_target->is_dead_state() ) {
         who.last_target.reset();
