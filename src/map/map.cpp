@@ -6953,9 +6953,9 @@ auto map::sees(
         bresenham_slope = 0;
         return false; // Out of range!
     }
-    // Cannonicalize the order of the tripoints so the cache is reflexive.
-    const tripoint_bub_ms& min = F < T ? F : T;
-    const tripoint_bub_ms& max = !(F < T) ? F : T;
+    // The line from F to T can pass other tiles than the line from T to F or a line with another
+    // start offset. Cache only lines with start offset 0, and key them in query order.
+    const auto cached = bresenham_slope == 0;
     // Pack two tripoints into one int64_t: 29 bits each (12 x + 12 y + 5 z).
     // Handles coordinates up to 4095 — safe for g_mapsize up to ~340.
     auto pack_tp = [](const tripoint_bub_ms& p) -> int64_t {
@@ -6963,11 +6963,11 @@ auto map::sees(
              | (static_cast<int64_t>(p.y()) & 0xFFF) << 5
              | (static_cast<int64_t>(p.z() + OVERMAP_DEPTH) & 0x1F);
     };
-    const int64_t key = (pack_tp(min) << 29) | pack_tp(max);
+    const auto key = (pack_tp(F) << 29) | pack_tp(T);
     // P-6 / PERF-LOSS-1: shared_lock for the cache lookup so concurrent readers
     // don't serialize against each other.  The ray trace runs fully unlocked.
     const auto slot_idx = std::hash<int64_t>{}(key) & (vision_cache_slots - 1);
-    {
+    if (cached) {
         std::shared_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         const auto& slot = skew_vision_cache[slot_idx];
         if (slot.key == key && slot.generation == skew_vision_generation) { return slot.value > 0; }
@@ -6994,7 +6994,7 @@ auto map::sees(
                       last_point = point_bub_ms(new_point);
                       return true;
                   });
-        {
+        if (cached) {
             std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
             skew_vision_cache[slot_idx] =
                 {.key = key,
@@ -7033,7 +7033,7 @@ auto map::sees(
             last_point = tripoint_bub_ms(new_point);
             return true;
         });
-    {
+    if (cached) {
         std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         skew_vision_cache[slot_idx] =
             {.key = key,
