@@ -164,6 +164,13 @@ auto record_to(const fs::path& dir, const std::string& world) -> std::expected<v
         fs::create_directories(dir / "world");
         fs::copy(world_dir, dir / "world" / world, fs::copy_options::recursive);
         fs::copy(PATH_INFO::config_dir(), dir / "config", fs::copy_options::recursive);
+        // --optionfile and --autopickupfile can name other files than the ones in the directory.
+        const auto copy_config = [&](const fs::path& from, const std::string& name) {
+            fs::remove(dir / "config" / name);
+            if (fs::exists(from)) { fs::copy_file(from, dir / "config" / name); }
+        };
+        copy_config(PATH_INFO::options(), "options.json");
+        copy_config(PATH_INFO::autopickup(), "auto_pickup.json");
         state.out.open(dir / "replay.jsonl");
         if (!state.out.is_open()) { throw std::runtime_error("cannot write " + dir.string()); }
     } catch (const std::exception& err) {
