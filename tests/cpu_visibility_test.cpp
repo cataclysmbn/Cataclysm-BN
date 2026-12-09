@@ -1,6 +1,7 @@
 #include "../src/map/map.h"
 #include "avatar.h"
 #include "cached_options.h"
+#include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "compute/compute_backend.h"
@@ -9,11 +10,58 @@
 #include "game_constants.h"
 #include "item.h"
 #include "map/lightmap.h"
+#include "map/mapdata.h"
+#include "map_helpers.h"
 #include "math/line.h"
 #include "state_helpers.h"
 #include "type_id.h"
 
 #include <algorithm>
+
+#if !defined(TILES) && !defined(_WIN32)
+/// Step out from behind a wall and back without drawing a frame. Only the middle
+/// view reveals the floor, so its symbol must survive the return to cover.
+TEST_CASE("queued_walking_remembers_a_glimpse", "[walking][map_memory]") {
+    clear_all_state();
+    const auto old_pos = get_avatar().abs_pos();
+    const auto cleanup = on_out_of_scope([&] {
+        get_avatar().setpos(old_pos);
+        clear_all_state();
+    });
+    set_time(calendar::turn_zero + 12_hours);
+    auto& you = get_avatar();
+    auto& here = get_map();
+    const auto start = tripoint_bub_ms(g_half_mapsize_x + 4, g_half_mapsize_y + 4, 0);
+    const auto side = start + tripoint_rel_ms::east();
+    const auto target = side + tripoint_rel_ms(0, -5, 0);
+    here.ter_set(start + tripoint_rel_ms::north(), ter_id("t_wall"));
+    here.ter_set(target, ter_id("t_floor"));
+    you.setpos(start);
+    const auto pos = bub_to_abs(target);
+    you.clear_memorized_tile(pos);
+    here.set_memory_seen_cache_dirty(target);
+    const auto visit = [&](const auto& p) {
+        you.setpos(p);
+        here.build_map_cache(0);
+        here.update_visibility_cache(0);
+        return here.pl_sees(target, -1);
+    };
+    REQUIRE_FALSE(visit(start));
+    REQUIRE(you.get_memorized_symbol(pos) == 0);
+    REQUIRE(visit(side));
+    REQUIRE_FALSE(visit(start));
+    const auto original = here.ter(target)->symbol();
+    CHECK(you.get_memorized_symbol(pos) == original);
+
+    // A change in cover stays hidden until the cached side view sees it again.
+    REQUIRE(here.ter_set(target, ter_id("t_pavement_y")));
+    REQUIRE(here.ter(target)->symbol() != original);
+    REQUIRE_FALSE(visit(start));
+    CHECK(you.get_memorized_symbol(pos) == original);
+    REQUIRE(visit(side));
+    CHECK(you.get_memorized_symbol(pos) == here.ter(target)->symbol());
+}
+#endif
 
 /// Check the CPU sight cache two levels up. Either a floor or opaque furniture in the
 /// intervening open air must hide the tile that is visible through the empty sky.
