@@ -162,12 +162,15 @@ endfunction()
 
 cata_split_frontend_sources("${CATACLYSM_BN_SOURCES}" CATACLYSM_BN_FRONTEND_SOURCES CATACLYSM_BN_SHARED_SOURCES)
 
+include(Yyjson)
+
 # Sources that compile the same for tiles and curses build once for both.
 if (TILES OR CURSES)
     add_library(cataclysm-bn-game OBJECT
             ${CATACLYSM_BN_SHARED_SOURCES}
             ${CATACLYSM_BN_HEADERS})
     target_include_directories(cataclysm-bn-game PUBLIC ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(cataclysm-bn-game PUBLIC yyjson::yyjson)
     setup_common_target_properties(cataclysm-bn-game)
     cata_guard_shared_sources(cataclysm-bn-game)
     if (CATA_SDL)
