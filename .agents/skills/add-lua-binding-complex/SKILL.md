@@ -308,7 +308,7 @@ cmake --build --preset linux-full --target cataclysm-bn-tiles cata_test-tiles
 cmake --build build --target format
 
 # Test
-./out/build/linux-full/tests/cata_test-tiles "[lua]"
+just test tiles "[lua]"
 ```
 
 ## Common Patterns Reference

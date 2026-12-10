@@ -446,6 +446,23 @@ class zone_manager
         std::unordered_set<tripoint_abs_ms> get_near( const zone_type_id &type,
                 const tripoint_abs_ms &where,
                 int range = MAX_DISTANCE, const item *it = nullptr, const faction_id &fac = your_fac ) const;
+        /// Zone tiles that get_near looks for.
+        struct near_search {
+            zone_type_id type;
+            tripoint_abs_ms where;
+            int range = MAX_DISTANCE;
+            /// Skip custom loot zones whose filter rejects this item.
+            const item *it = nullptr;
+            faction_id fac = your_fac;
+            /// Also return tiles on other z-levels within @ref range.
+            bool any_z = false;
+        };
+        auto get_near( const near_search &search ) const -> std::unordered_set<tripoint_abs_ms>;
+        /// Returns true when get_near would find a tile. Stops at the first match.
+        auto has_near( const near_search &search ) const -> bool;
+    private:
+        auto is_near( const near_search &search, const tripoint_abs_ms &point ) const -> bool;
+    public:
         std::optional<tripoint_abs_ms> get_nearest( const zone_type_id &type, const tripoint_abs_ms &where,
                 int range = MAX_DISTANCE, const faction_id &fac = your_fac ) const;
         zone_type_id get_near_zone_type_for_item( const item &it, const tripoint_abs_ms &where,

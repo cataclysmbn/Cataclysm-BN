@@ -31,6 +31,7 @@ Example:
     // If the author(s) abandoned the mod for some reason, this entry lists current maintainers.
     "maintainers": ["Mr. BugFixer", "BugFixer Jr."],
     // Optional loading screen image paths. Entries may name an image file or a directory to search recursively.
+    // Default: ["loading/"]. Put images in the mod's loading/ directory to show them without this entry.
     // Paths are resolved relative to the mod's "path" directory when present, and the modinfo.json directory is also searched for compatibility.
     // Supported image extensions are .png, .jpg, .jpeg, .bmp, .gif, and .webp.
     // The author credit is taken from the image filename before the first underscore, e.g. "foo_rest.png" displays "by foo" in white text with a black outline.

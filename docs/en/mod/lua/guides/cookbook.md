@@ -306,7 +306,7 @@ end
 -- Called every 5 minutes with current weather data
 mod.weather_report = function(params)
     local msg = string.format(
-        "Current Weather: %s, Temperature: %.1f°C, Wind: %d km/h, Humidity: %d%%",
+        "Current Weather: %s, Temperature: %d°C, Wind: %d km/h, Humidity: %.0f%%",
         params.weather_id,
         params.temperature,
         params.windspeed,
@@ -315,6 +315,48 @@ mod.weather_report = function(params)
     gdebug.log_info(msg)
 end
 ```
+
+The ids (`weather_id`, `old_weather_id`) are strings and `temperature` and `temperature_f` are whole
+degrees. Both hooks also pass `params.weather`, a `WeatherState` with the exact temperature and
+the `WeatherRaw` data of the weather (see below):
+
+```lua
+mod.weather_report = function(params)
+    local w = params.weather
+    gdebug.log_info(string.format("%s: %.1f°C", w.type:name(), w.temperature))
+end
+```
+
+### Reading the current weather at any time
+
+`gapi.get_weather()` returns the same `WeatherState` as `params.weather` in the hooks above, but
+whenever you call it, for example from an item action. The hooks only give it to you when the
+weather changes or every 5 minutes. Its fields are `weather_id` (a `WeatherId`), `temperature` (°C),
+`temperature_f`, `windspeed` (km/h), `winddirection`, `humidity`, `pressure` and `is_sheltered`. It
+also has `type`, the `WeatherRaw` data of that weather from JSON:
+
+```lua
+local w = gapi.get_weather()
+
+gapi.add_msg(
+    string.format(
+        "%s, %.1f°C, wind %d km/h, pressure %.0f%s",
+        w.type:name(),
+        w.temperature,
+        w.windspeed,
+        w.pressure,
+        w.type.rains and ", rain" or ""
+    )
+)
+```
+
+`WeatherRaw` has these read-only fields: `id`, `ranged_penalty`, `sight_penalty`, `light_modifier`,
+`sound_attn`, `dangerous`, `precip`, `rains`, `acidic` and `sun_intensity`, and the function `name()`.
+The state is a snapshot: call `gapi.get_weather()` again for fresh values.
+
+This is the weather at the player's position, including a weather override set there with
+`gapi.set_omt_weather_override`. To read an override on another tile, use
+`gapi.get_omt_weather_override`.
 
 ## Combat Ranged
 
@@ -1008,3 +1050,85 @@ end
 
 Pass the id string or an `AddictionType` value to `add_addiction`,
 `rem_addiction`, `has_addiction`, `addiction_level` and item filters.
+
+## Sprite Overrides
+
+Draw a creature with another tile, for a disguise or a transformation. Only the picture changes: the
+creature behaves as before.
+
+```lua
+local you = gapi.get_avatar()
+you:set_sprite_override("mon_zombie_dog") -- any monster id or tile id
+print(you:get_sprite_override()) -- mon_zombie_dog
+you:clear_sprite_override()
+```
+
+This works for the player, NPCs and monsters, and is saved with them.
+
+- The sprite replaces the whole picture, including clothes and weapons. It is flipped to match the
+  direction the creature faces.
+- A tile id without a sprite in the active tileset is ignored, so the creature looks normal.
+- The overmap also shows the replacement for the player and NPCs, if the overmap tileset has the
+  sprite.
+- Special senses such as infrared, the minimap, the character preview and the text-only build still
+  show the original creature.
+
+## Monster Evolution
+
+### Speeding up evolution
+
+`gapi.set_evolution_day_offset( days )` moves monster evolution ahead of the
+calendar (or behind it, with a negative value), by at most 3650 days. It is saved
+with the world. The calendar, food rot, weather and growing animals do not change.
+A monster that is already loaded reacts the next time the game loads it.
+
+Set it from a game hook. A value set while your mod's scripts load is replaced by
+the value of the world.
+
+The call replaces the previous value, so add to the current one. Other mods can
+change the same value.
+
+```lua
+-- Every killed brute moves evolution one day ahead.
+table.insert( game.hooks.on_mon_death, function( params )
+    if params.mon:get_type() == MonsterTypeId.new( "mon_zombie_brute" ) then
+        gapi.set_evolution_day_offset( gapi.get_evolution_day_offset() + 1 )
+    end
+end )
+```
+
+The offset changes nothing when the world option "Monster evolution scaling
+factor" is 0.
+
+### Denying or redirecting an evolution
+
+The `on_monster_try_evolve` hook runs before each upgrade step of a monster.
+`params` has `monster`, `from` and `into`. Return `false` to deny the step, or a
+table with `into` to pick another type.
+
+```lua
+table.insert( game.hooks.on_monster_try_evolve, function( params )
+    -- Pets stay as they are.
+    if params.monster.friendly ~= 0 then return false end
+    -- Plain zombies always become tough zombies.
+    if params.from == MonsterTypeId.new( "mon_zombie" ) then
+        return { into = MonsterTypeId.new( "mon_zombie_tough" ) }
+    end
+end )
+```
+
+A denied upgrade stays due, so the game asks again later (for pets, every turn).
+To stop the questions, call `params.monster:set_upgrades_enabled( false )` or
+move the date with `params.monster:set_upgrade_time( day )`.
+
+Monster groups can also spawn monsters that are already evolved. The hook does
+not run for those, but the offset affects them.
+
+### Reading upgrade data
+
+```lua
+local mtype = MonsterTypeId.new( "mon_zombie" ):obj()
+if mtype.upgrades and not mtype.upgrade_group:is_null() then
+    gdebug.log_info( "upgrades into group " .. mtype.upgrade_group:str() )
+end
+```

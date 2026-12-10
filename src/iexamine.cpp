@@ -55,12 +55,12 @@
 #include "event/event_bus.h"
 #include "flag.h"
 #include "flat_set.h"
-#include "flood_fill.h"
 #include "fluid_grid.h"
 #include "fungal_effects.h"
 #include "game.h"
 #include "game_constants.h"
 #include "game_inventory.h"
+#include "gates.h"
 #include "handle_liquid.h"
 #include "item/harvest.h"
 #include "input.h"
@@ -1216,24 +1216,13 @@ static bool try_start_hacking( player &p, const tripoint_bub_ms &examp )
  */
 void iexamine::cardreader( player &p, const tripoint_bub_ms &examp )
 {
-    bool open = false;
     map &here = get_map();
     itype_id card_type = ( here.ter( examp ) == t_card_science ? itype_id_science :
                            here.ter( examp ) == t_card_military ? itype_id_military :
                            itype_id_industrial );
     if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
         p.mod_moves( -to_turns<int>( 1_seconds ) );
-        for( const tripoint_bub_ms &tmp : here.points_in_radius( examp, 3 ) ) {
-            if( here.ter( tmp ) == t_door_metal_locked ) {
-                const auto is_door = [&here]( const tripoint_bub_ms & pos ) -> bool { return here.ter( pos ) == t_door_metal_locked; };
-
-                std::unordered_set<tripoint_bub_ms> visited;
-                for( const tripoint_bub_ms &tmp2 : ff::point_flood_fill_4_connected( tmp, visited, is_door ) ) {
-                    here.ter_set( tmp2, t_door_metal_c );
-                    open = true;
-                }
-            }
-        }
+        const auto open = doors::open_locked_door_rows( here, examp );
         for( monster &critter : g->all_monsters() ) {
             // Check 1) same overmap coords, 2) turret, 3) hostile
             if( project_to<coords::omt>( critter.abs_pos() ) == project_to<coords::omt>(
@@ -1335,8 +1324,9 @@ void iexamine::cardreader_foodplace( player &p, const tripoint_bub_ms &examp )
 
 void iexamine::intercom( player &p, const tripoint_bub_ms &examp )
 {
-    const std::vector<npc *> intercom_npcs = g->get_npcs_if( [examp]( const npc & guy ) {
-        return guy.myclass == npc_class_id( "NC_ROBOFAC_INTERCOM" ) && rl_dist( guy.bub_pos(), examp ) < 10;
+    const std::vector<npc *> intercom_npcs = g->get_npcs_if( [examp]( const npc & npc_ ) {
+        return npc_.myclass == npc_class_id( "NC_ROBOFAC_INTERCOM" ) &&
+               rl_dist( npc_.bub_pos(), examp ) < 10;
     } );
     if( intercom_npcs.empty() ) {
         p.add_msg_if_player( m_info, _( "No one responds." ) );
@@ -3267,7 +3257,7 @@ void iexamine::autoclave_empty( player &p, const tripoint_bub_ms & )
 {
     item *bionic = game_menus::inv::sterilize_cbm( p );
     if( bionic ) {
-        avatar_funcs::mend_item( *p.as_avatar(), *bionic );
+        avatar_funcs::mend_item( *p.as_avatar(), *bionic, false );
     } else {
         add_msg( _( "Never mind." ) );
     }

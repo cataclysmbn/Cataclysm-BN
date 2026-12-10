@@ -1213,7 +1213,10 @@ void complete_craft( Character &who, item &craft )
 
         // Don't store components for things that ignores components (e.g wow 'conjured bread')
         if( ignore_component ) {
-            food_contained.set_flag( flag_NUTRIENT_OVERRIDE );
+            // Only food uses NUTRIENT_OVERRIDE. On other items, the flag prevents stacking.
+            if( food_contained.is_food() ) {
+                food_contained.set_flag( flag_NUTRIENT_OVERRIDE );
+            }
         } else if( recipe_dictionary::get_uncraft( making.result() ) &&
                    !food_contained.count_by_charges() &&
                    making.is_reversible() ) {

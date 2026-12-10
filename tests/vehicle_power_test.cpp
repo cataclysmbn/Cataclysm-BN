@@ -11,6 +11,7 @@
 #include "item.h"
 #include "map_helpers.h"
 #include "overmap/overmapbuffer.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "ui.h"
@@ -447,4 +448,35 @@ TEST_CASE("gives wind turbine epower in W per m/s", "[vehicle][power]") {
     get_weather().windspeed = units::from_kmh(36);
 
     CHECK(veh_ptr->total_wind_epower_w() == 10 * veh_ptr->part_info(turbine).epower);
+}
+
+/// Checks that vehicle lights turn off when the battery is empty.
+/// "test_aisle_lights" draw 10 W, less than one battery unit per turn. In most turns the draw
+/// rounded to zero, so the game found no deficit and left the lights on. The test turns the light
+/// on and runs one power turn with an empty battery and with a charged battery. The light must turn
+/// off only with the empty battery. The test fixes the seed so that the draw rounds to zero.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/9811
+TEST_CASE("turns_lights_off_once_the_battery_is_empty", "[vehicle][power]") {
+    const auto charged = GENERATE(true, false);
+    CAPTURE(charged);
+    clear_all_state();
+    build_test_map(ter_id("t_pavement"));
+    rng_set_engine_seed(1);
+    auto* const veh =
+        get_map().add_vehicle(vproto_id("none"), tripoint_bub_ms(10, 10, 0), 0_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("frame_vertical"), true) >= 0);
+    const auto battery =
+        veh->install_part(tripoint_mnt_veh::zero(), vpart_id("test_storage_battery"), true);
+    const auto light =
+        veh->install_part(tripoint_mnt_veh::zero(), vpart_id("test_aisle_lights"), true);
+    REQUIRE(battery >= 0);
+    REQUIRE(light >= 0);
+    if (charged) { veh->part(battery).ammo_set(fuel_type_battery, 100); }
+    REQUIRE((veh->fuel_left(fuel_type_battery) > 0) == charged);
+    veh->part(light).enabled = true;
+
+    veh->power_parts();
+
+    CHECK(veh->part(light).enabled == charged);
 }

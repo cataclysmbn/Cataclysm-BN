@@ -894,12 +894,15 @@ bool Character::eat( item &food, bool force )
     }
 
     int charges_used = 0;
-    if( food.type->has_use() ) {
-        if( !food.type->can_use( "PETFOOD" ) ) {
-            charges_used = food.type->invoke( *this->as_player(), food, bub_pos() );
-            if( charges_used <= 0 ) {
-                return false;
-            }
+    // PETFOOD is for feeding animals. Run the first other use action, such as MYCUS.
+    const auto &uses = food.type->use_methods;
+    const auto use = std::ranges::find_if( uses, []( const auto & m ) {
+        return m.first != "PETFOOD";
+    } );
+    if( use != uses.end() ) {
+        charges_used = food.type->invoke( *this->as_player(), food, bub_pos(), use->first );
+        if( charges_used <= 0 ) {
+            return false;
         }
     }
 

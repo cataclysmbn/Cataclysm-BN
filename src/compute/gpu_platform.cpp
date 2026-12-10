@@ -29,6 +29,10 @@ auto compute_shader_entrypoint(SDL_GPUShaderFormat const format) -> char const* 
     return format == SDL_GPU_SHADERFORMAT_MSL ? "main0" : "main";
 }
 
+auto keep_device(const bool shaders_usable, const bool gpu_required) -> bool {
+    return shaders_usable || gpu_required;
+}
+
 namespace {
 
 SDL_GPUDevice* s_device = nullptr;
@@ -443,14 +447,14 @@ auto select_shader_format(SDL_GPUShaderFormat const formats)
 
 auto probe_shader(
     SDL_GPUDevice* const device, SDL_GPUShaderFormat const fmt, std::string_view const ext)
-    -> void {
+    -> bool {
     auto const path = PATH_INFO::shaders() + "test_compute" + std::string{ext};
     auto const blob = read_file_bytes(path);
     if (blob.empty()) {
         DebugLog(DL::Info, DC::Main)
             << "SDL_GPU: shader blob not found: " << path
             << " (run a build with shadercross to compile shaders)";
-        return;
+        return false;
     }
 
     SDL_GPUComputePipelineCreateInfo const info{
@@ -474,11 +478,12 @@ auto probe_shader(
     if (pipeline == nullptr) {
         DebugLog(DL::Warn, DC::Main)
             << "SDL_GPU: compute pipeline creation failed for " << path << ": " << SDL_GetError();
-        return;
+        return false;
     }
 
     DebugLog(DL::Info, DC::Main) << "SDL_GPU: shader probe OK (" << path << ")";
     SDL_ReleaseGPUComputePipeline(device, pipeline);
+    return true;
 }
 
 } // namespace
@@ -505,6 +510,7 @@ auto init() -> void {
 
     auto const require_software_device =
         accel == compute_accel::gpu_software || backend_str == "software";
+    const auto require_gpu_device = accel == compute_accel::gpu || require_software_device;
     if (require_software_device) { pin_lavapipe_icd_for_software_mode(); }
 
     if (!backend_str.empty()) {
@@ -538,7 +544,6 @@ auto init() -> void {
                "hardware and a working system Vulkan loader";
         return;
 #    else
-        auto const require_gpu_device = accel == compute_accel::gpu || require_software_device;
         auto const level = require_gpu_device ? DL::Error : DL::Warn;
         DebugLog(level, DC::Main) << "SDL_GPU: device creation failed; "
                                   << (require_gpu_device ? "selected GPU compute backend is "
@@ -554,13 +559,21 @@ auto init() -> void {
     DebugLog(DL::Info, DC::Main) << "SDL_GPU: driver=" << (driver != nullptr ? driver : "unknown")
                                  << "  formats=" << shader_formats_to_string(formats);
     log_gpu_device_info(selected_device_info);
+
+    auto const [fmt, ext] = select_shader_format(formats);
+    const auto shaders_usable =
+        fmt != SDL_GPU_SHADERFORMAT_INVALID && probe_shader(device, fmt, ext);
+    if (!keep_device(shaders_usable, require_gpu_device)) {
+        DebugLog(DL::Warn, DC::Main)
+            << "SDL_GPU: the device cannot use the compute shaders; "
+               "CPU compute fallback will be selected";
+        SDL_DestroyGPUDevice(device);
+        return;
+    }
+
     DebugLog(DL::Info, DC::Main) << "Compute backend selected: "
                                  << (require_software_device ? "sdl_gpu_software"
                                                              : "sdl_gpu_hardware");
-
-    auto const [fmt, ext] = select_shader_format(formats);
-    if (fmt != SDL_GPU_SHADERFORMAT_INVALID) { probe_shader(device, fmt, ext); }
-
     s_device = device;
 }
 

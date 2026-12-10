@@ -78,7 +78,7 @@ struct MOD_INFORMATION {
         std::set<std::string> maintainers;
 
         /** Mod-relative loading screen image file or directory paths */
-        std::set<std::string> loading_images;
+        std::set<std::string> loading_images = { "loading/" };
 
         /**
          * Arbitrary string that should help maintainers in figuring out

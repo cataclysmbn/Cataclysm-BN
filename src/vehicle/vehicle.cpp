@@ -1196,8 +1196,8 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
         }
         bool its_a_pet = false;
         if (g->critter_at(tripoint_bub_ms(elem, abs_sm_pos.z()))) {
-            npc* guy = g->critter_at<npc>(tripoint_bub_ms(elem, abs_sm_pos.z()));
-            if (guy && !guy->in_vehicle) {
+            npc* npc_ = g->critter_at<npc>(tripoint_bub_ms(elem, abs_sm_pos.z()));
+            if (npc_ && !npc_->in_vehicle) {
                 stop = true;
                 break;
             }
@@ -5379,6 +5379,14 @@ void vehicle::power_parts(int turns) {
     } else if (epower < 0) {
         // draw epower deficit from battery
         battery_deficit = discharge_battery(std::abs(delta_energy_bat));
+        // A draw under one battery unit per turn often rounds to zero, so check for empty storage.
+        // A running reactor covers the draw without storage.
+        const auto reactor_on = std::ranges::any_of(reactors, [this](const int p) {
+            return is_part_on(p);
+        });
+        if (battery_deficit == 0 && !reactor_on && fuel_left(fuel_type_battery, true) == 0) {
+            battery_deficit = 1;
+        }
     }
 
     if (battery_deficit != 0) {
@@ -7700,6 +7708,22 @@ auto vehicle::has_item_stored(vehicle_part* part) -> bool {
     return false;
 }
 
+namespace {
+/// Drop `it` from the cargo `part` onto the first tile with a floor at or below `pos`.
+/// If `it` has a `place_monster` use, spawn its monster next to that tile.
+auto drop_from_cargo(vehicle_part& part, item& it, tripoint_bub_ms pos) -> void {
+    auto& here = get_map();
+    while (here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, pos)) { pos.z() -= 1; }
+    if (it.get_use("transform")) { g->u.invoke_item(&it, "transform"); }
+    auto dropped = part.remove_item(it);
+    if (const auto* deploy = dropped->get_use("place_monster")) {
+        dropped->activate();
+        if (deploy->call(g->u, *dropped, false, pos) > 0) { return; }
+    }
+    here.add_item_or_charges(pos, std::move(dropped));
+}
+} // namespace
+
 void vehicle::item_dropper_drop(std::vector<vehicle_part*> droppers, bool single) {
     if (single) {
         vehicle_part* part = get_cargo_part(droppers[0]);
@@ -7711,25 +7735,15 @@ void vehicle::item_dropper_drop(std::vector<vehicle_part*> droppers, bool single
         }
         const int idx = uilist(_("Drop which item?"), option_names);
         if (idx < 0) { return; }
-        map& here = get_map();
-        auto pos = bub_part_location(index_of_part(part));
-        while (here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, pos)) { pos.z() -= 1; }
-        item* dropper = options[idx];
-        if (dropper->get_use("transform")) { g->u.invoke_item(dropper, "transform"); }
-        g->m.add_item_or_charges(pos, part->remove_item(*dropper));
+        drop_from_cargo(*part, *options[idx], bub_part_location(index_of_part(part)));
     } else {
         for (vehicle_part* d : droppers) {
             vehicle_part* part = get_cargo_part(d);
-            map& here = get_map();
             if (part) {
-                auto pos = bub_part_location(index_of_part(part));
-                while (here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, pos)) { pos.z() -= 1; }
+                const auto pos = bub_part_location(index_of_part(part));
                 // DANGER: DO NOT PUT THIS IN THE FOR LOOP
                 const std::vector<item*> items = part->get_items();
-                for (item* it : items) {
-                    if (it->get_use("transform")) { g->u.invoke_item(it, "transform"); }
-                    g->m.add_item_or_charges(pos, part->remove_item(*it));
-                }
+                for (item* it : items) { drop_from_cargo(*part, *it, pos); }
             }
         }
     }

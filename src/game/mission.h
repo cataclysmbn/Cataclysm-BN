@@ -137,7 +137,7 @@ struct mission_target_params {
     bool create_if_necessary = true;
     int search_range = OMAPX * 14;
     std::optional<int> z;
-    npc* guy = nullptr;
+    npc* npc_ = nullptr;
 };
 
 namespace mission_util {

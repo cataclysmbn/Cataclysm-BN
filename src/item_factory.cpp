@@ -2204,6 +2204,7 @@ void Item_factory::load( islot_armor &slot, const JsonObject &jo, const std::str
 
     if( jo.has_array( "armor_portion_data" ) ) {
         slot.data.clear();
+        slot.sided = false;
         for( const JsonObject &obj : jo.get_array( "armor_portion_data" ) ) {
             armor_portion_data tempData;
             body_part_set temp_cover_data;
@@ -2260,9 +2261,11 @@ void Item_factory::load( islot_armor &slot, const JsonObject &jo, const std::str
 
             assign( jo, "coverage", slot.data[0].coverage, strict );
             body_part_set temp_cover_data;
-            assign_coverage_from_json( jo, "covers", temp_cover_data, slot.sided );
-            if( temp_cover_data.any() ) {
+            auto sided = false;
+            if( assign_coverage_from_json( jo, "covers", temp_cover_data, sided ) ) {
                 slot.data[0].covers = temp_cover_data;
+                // Other armor portions keep the sides they have.
+                slot.sided = sided || ( slot.data.size() > 1 && slot.sided );
             }
         }
     }
