@@ -1,8 +1,14 @@
+#include "../src/map/map.h"
+#include "../src/map/submap_load_manager.h"
+#include "avatar.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "debug.h"
+#include "game_constants.h"
 #include "input.h"
+#include "map/mapbuffer.h"
+#include "map/mapbuffer_registry.h"
 #include "messages.h"
 #include "output.h"
 #include "preload_config.h"
@@ -179,6 +185,29 @@ TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]"
                     && Catch::Contains(c.cause));
             CHECK(read_key('y') == 'y');
         }
+    }
+}
+
+/// Tiles defers the map at the edge of the loaded area to the redraw, and curses loads it in the
+/// turn. Requests the map 40 overmap tiles east and south of the avatar from a new load manager
+/// during a recording, and updates the manager with deferral on. The manager keeps no deferred
+/// work, because a replay loads the map in the turn in both clients.
+TEST_CASE("loads_the_map_border_in_the_turn_during_a_replay", "[replay]") {
+    const auto scope = replay_scope{};
+    REQUIRE(replay::record_to(scope.root / "replay", "w"));
+    replay::start();
+    const auto dim = get_map().get_bound_dimension();
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(40, 40, 0);
+    const auto begin = project_to<coords::sm>(omt.xy());
+    auto loader = submap_load_manager{};
+    const auto handle = loader.request_load(
+        load_request_source::lazy_border, dim, begin, begin + point_rel_sm(2, 2));
+    loader.update(true);
+    CHECK_FALSE(loader.has_deferred_lazy_border_work());
+    loader.release_load(handle);
+    loader.drain_lazy_loads();
+    for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+        MAPBUFFER_REGISTRY.get(dim).unload_omt({omt.xy(), z}, false);
     }
 }
 

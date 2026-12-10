@@ -33,6 +33,7 @@
 #include "overmapbuffer_registry.h"
 #include "popup.h"
 #include "profile.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "simple_pathfinding.h"
 #include "thread_pool.h"
@@ -1201,7 +1202,9 @@ struct find_task_generator {
 auto overmapbuffer::find_all(const tripoint_abs_omt& origin, const omt_find_params& params)
     -> std::vector<tripoint_abs_omt> {
     const auto concurrency = std::max(1u, std::thread::hardware_concurrency() - 1);
-    if (params.force_sync || concurrency == 1) {
+    // An async search can stop early, and a faster machine would generate more overmaps before it
+    // stops.
+    if (params.force_sync || concurrency == 1 || replay::active()) {
         return find_all_sync(origin, params);
     } else {
         return find_all_async(origin, params);
