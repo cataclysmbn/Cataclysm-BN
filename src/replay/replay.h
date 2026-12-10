@@ -31,6 +31,8 @@ auto apply_terminal_size() -> void;
 auto start() -> void;
 /// Ends the recording or the playback, and gives map lighting back to the option.
 auto stop() -> void;
+/// Runs `ask` with recording and playback off, so that its keys are read live.
+auto paused(const std::function<auto()->void>& ask) -> void;
 /// Whether a session is being recorded or played.
 auto active() -> bool;
 /// Records the input that `read_client` gives, or gives the recorded input.

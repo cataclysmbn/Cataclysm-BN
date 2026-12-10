@@ -320,6 +320,21 @@ TEST_CASE("replaying_again_preserves_the_previous_save", "[replay]") {
     CHECK_FALSE(fs::exists(fs::path(PATH_INFO::savedir()) / "w" / "first.sav"));
 }
 
+/// The quit question after Ctrl-C reads its answer live. Reads `p` inside replay::paused while
+/// recording, then `a`. Playback gives `a` first, so `p` is not in the recording.
+TEST_CASE("leaves_reads_inside_paused_out_of_the_recording", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::paused([] { CHECK(read_key('p') == 'p'); });
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+}
+
 /// Tiles reads keys with a timeout where curses blocks. Records a timeout and then `a`. A blocking
 /// read in playback skips the timeout and gives `a`. A read with a 50 ms timeout gives the
 /// timeout and then `a`.
