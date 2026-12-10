@@ -7273,32 +7273,60 @@
     ],
     "mut_enchantments": [ { "flags": [ "BLIND" ] } ]
   },
-  {
-    "type": "mutation",
-    "id": "MANSBESTFRIEND",
-    "name": { "str": "Man's Best Friend" },
-    "description": "Man's oldest and most well known friends are all Lupines.  Somehow you've mutated something that reminds other survivors of your more domestic relatives.  A softer edge around the eyes, maybe.",
-    "category": [ "LUPINE" ],
-    "types": [ "EYES" ],
-    "prereqs": [ "THRESH_LUPINE" ],
-    "points": 1,
-    "mixed_effect": true,
-    "social_modifiers": { "lie": -5, "persuade": 5, "intimidate": -5 }
+{
+  "type": "mutation",
+  "id": "MANSBESTFRIEND",
+  "name": {
+    "str": "Man's Best Friend"
   },
-  {
-    "type": "mutation",
-    "id": "PACK_HUNTER",
-    "name": { "str": "Pack Hunter" },
-    "description": "Puny as they may seem, a hunter needs a pack, and some of those hairless bipeds may yet prove some worth.  You continue to gain combat skills at an elevated rate, and maintain a level of critical thinking that supports cooperation.",
-    "category": [ "LUPINE" ],
-    "types": [ "PREDATION" ],
-    "prereqs": [ "CARNIVORE" ],
-    "prereqs2": [ "PRED3" ],
-    "threshreq": [ "THRESH_LUPINE" ],
-    "points": 4,
-    "purifiable": false,
-    "flags": [ "PRED3" ],
-    "social_modifiers": { "intimidate": 4 },
-    "//": "This basically replaces Apex Predator, and has a similar boost to Predator regarding combat skills but doesn't have the social and intelligence debuffs."
+  "description": "Man's oldest and most well known friends are all Lupines.  Somehow you've mutated something that reminds other survivors of your more domestic relatives.  A softer edge around the eyes, maybe.",
+  "category": [
+    "LUPINE"
+  ],
+  "types": [
+    "EYES"
+  ],
+  "prereqs": [
+    "THRESH_LUPINE"
+  ],
+  "points": 1,
+  "mixed_effect": true,
+  "social_modifiers": {
+    "lie": -5,
+    "persuade": 5,
+    "intimidate": -5
   }
+}
+{
+  "type": "mutation",
+  "id": "PACK_HUNTER",
+  "name": {
+    "str": "Pack Hunter"
+  },
+  "description": "Puny as they may seem, a hunter needs a pack, and some of those hairless bipeds may yet prove some worth.  You continue to gain combat skills at an elevated rate, and maintain a level of critical thinking that supports cooperation.",
+  "category": [
+    "LUPINE"
+  ],
+  "types": [
+    "PREDATION"
+  ],
+  "prereqs": [
+    "CARNIVORE"
+  ],
+  "prereqs2": [
+    "PRED3"
+  ],
+  "threshreq": [
+    "THRESH_LUPINE"
+  ],
+  "points": 4,
+  "purifiable": false,
+  "flags": [
+    "PRED3"
+  ],
+  "social_modifiers": {
+    "intimidate": 4
+  },
+  "//": "This basically replaces Apex Predator, and has a similar boost to Predator regarding combat skills but doesn't have the social and intelligence debuffs."
+
 ]
