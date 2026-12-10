@@ -6726,7 +6726,9 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     std::vector<monster_plan_t> precomputed( plannable.size() );
     {
         ZoneScopedN( "monmove_compute_plans" );
-        if( parallel_enabled && parallel_monster_planning ) {
+        // A replay plans on this thread. Each worker draws from its own engine, which is seeded
+        // from the clock.
+        if( parallel_enabled && parallel_monster_planning && !replay::active() ) {
             ZoneScopedN( "monmove_compute_plans_parallel" );
             parallel_for_chunked( 0, static_cast<int>( plannable.size() ),
             monster_plan_chunk_size, [&]( int i ) {

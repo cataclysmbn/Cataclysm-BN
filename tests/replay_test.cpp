@@ -1,13 +1,25 @@
+#include "../src/map/map.h"
+#include "../src/map/submap_load_manager.h"
+#include "avatar.h"
+#include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "debug.h"
+#include "game.h"
+#include "game_constants.h"
 #include "input.h"
+#include "map/mapbuffer.h"
+#include "map/mapbuffer_registry.h"
+#include "map_helpers.h"
 #include "messages.h"
+#include "options_helpers.h"
 #include "output.h"
 #include "preload_config.h"
 #include "replay/replay.h"
 #include "rng.h"
+#include "state_helpers.h"
+#include "thread_pool.h"
 #include "utils/path_info.h"
 #include "utils/string_formatter.h"
 
@@ -180,6 +192,69 @@ TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]"
             CHECK(read_key('y') == 'y');
         }
     }
+}
+
+/// Tiles defers the map at the edge of the loaded area to the redraw, and curses loads it in the
+/// turn. Requests the map 40 overmap tiles east and south of the avatar from a new load manager
+/// during a recording, and updates the manager with deferral on. The manager keeps no deferred
+/// work, because a replay loads the map in the turn in both clients.
+TEST_CASE("loads_the_map_border_in_the_turn_during_a_replay", "[replay]") {
+    const auto scope = replay_scope{};
+    REQUIRE(replay::record_to(scope.root / "replay", "w"));
+    replay::start();
+    const auto dim = get_map().get_bound_dimension();
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(40, 40, 0);
+    const auto begin = project_to<coords::sm>(omt.xy());
+    auto loader = submap_load_manager{};
+    const auto handle = loader.request_load(
+        load_request_source::lazy_border, dim, begin, begin + point_rel_sm(2, 2));
+    loader.update(true);
+    CHECK_FALSE(loader.has_deferred_lazy_border_work());
+    loader.release_load(handle);
+    loader.drain_lazy_loads();
+    for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+        MAPBUFFER_REGISTRY.get(dim).unload_omt({omt.xy(), z}, false);
+    }
+}
+
+/// Each pool worker draws from its own engine, which is seeded from the clock. Puts two monsters
+/// that get angry near the player next to the avatar, so that their plans draw random numbers.
+/// Runs one turn from seed 1 during a recording, with monster planning on the pool and on the main
+/// thread. Expects the same main engine after both turns, because a replay plans on the main
+/// thread. Without pool workers, the game always plans on the main thread, so the test returns.
+TEST_CASE("plans_monster_moves_on_the_main_thread_during_a_replay", "[replay]") {
+    if (get_thread_pool().num_workers() == 0) { return; }
+    const auto scope = replay_scope{};
+    REQUIRE(replay::record_to(scope.root / "replay", "w"));
+    replay::start();
+    const auto restore_parallel = restore_on_out_of_scope(parallel_enabled);
+    const auto restore_planning = restore_on_out_of_scope(parallel_monster_planning);
+    const auto restore_chunk = restore_on_out_of_scope(monster_plan_chunk_size);
+    // With the default size, do_turn() resizes the bubble, and later tests get a shifted map.
+    const auto bubble_size =
+        override_option("REALITY_BUBBLE_SIZE", std::to_string(g_reality_bubble_size));
+    parallel_enabled = true;
+    monster_plan_chunk_size = 1;
+    const auto engine_after_turn = [](const bool parallel) {
+        parallel_monster_planning = parallel;
+        clear_all_state();
+        for (const auto dx : {-1, 1}) {
+            spawn_test_monster("mon_test_angry_near_player", get_avatar().bub_pos() + point(dx, 0));
+        }
+        get_avatar().set_moves(-1000);
+        rng_set_engine_seed(1);
+        REQUIRE_FALSE(g->do_turn());
+        return rng_get_engine();
+    };
+    // clear_all_state() leaves some game state that the first two turns change, so these turns
+    // draw other numbers. Run them first. Then check that two turns on the main thread give the
+    // same engine, and compare a turn on the pool with them.
+    engine_after_turn(false);
+    engine_after_turn(false);
+    const auto serial = engine_after_turn(false);
+    REQUIRE(serial == engine_after_turn(false));
+    CHECK(engine_after_turn(true) == serial);
+    clear_all_state();
 }
 
 /// Records a mouse event, then names another client in the header. Playback stops at the mouse

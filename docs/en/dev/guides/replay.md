@@ -39,5 +39,6 @@ recording does not include the game or the mods in the user mod directory. Playb
 game code uses the order of memory addresses, which change in each run, or of ids that each client
 assigns. It can also stop when a Lua script reads the system date and time (`date_time`).
 
-While a session records or plays, paste and input from file do nothing. The game lights the map on
-the CPU. A bug in GPU lighting does not show.
+While a session records or plays, paste and input from file do nothing. The game makes overmaps and
+the map at the edge of the loaded area, searches the overmap and plans monster moves on the main
+thread, and lights the map on the CPU. A bug in that work or in GPU lighting does not show.
