@@ -2014,10 +2014,16 @@ static void do_aim( avatar &you, const item &relevant, const double min_recoil )
     }
 }
 
+auto ranged::aim_is_ready( const avatar &you, const aim_until_ready_options &opts ) -> bool
+{
+    // Without a visible creature at the target, min_recoil is the angle of one tile.
+    // It can be above the threshold, and recoil from earlier aim can already be below it.
+    return you.recoil <= opts.threshold || you.recoil - opts.sight_dispersion <= opts.min_recoil;
+}
+
 auto ranged::aim_until_ready( avatar &you, const aim_until_ready_options &opts ) -> void
 {
-    while( you.moves > 0 && you.recoil > opts.threshold &&
-           you.recoil - opts.sight_dispersion > opts.min_recoil ) {
+    while( you.moves > 0 && !aim_is_ready( you, opts ) ) {
         do_aim( you, opts.relevant, opts.min_recoil );
     }
 }
@@ -3082,9 +3088,15 @@ target_handler::trajectory target_ui::run()
     tripoint_bub_ms initial_dst = src;
     if( reentered ) {
         if( !try_reacquire_target( resume_critter, initial_dst ) ) {
-            // Target lost
+            // Target lost: stop without firing and move the cursor to the closest hostile, if any.
             action.clear();
             attack_was_confirmed = false;
+            const auto hostile = std::ranges::find_if( targets, [this]( const Creature * c ) {
+                return c->attitude_to( *you ) == Attitude::A_HOSTILE;
+            } );
+            if( hostile != targets.end() ) {
+                initial_dst = ( *hostile )->bub_pos();
+            }
         }
     } else {
         initial_dst = initial_target.value_or( choose_initial_target() );
@@ -3592,8 +3604,9 @@ bool target_ui::try_reacquire_target( bool critter, tripoint_bub_ms &new_dst )
 {
     // Prefer creature identity over the saved tile.  If aiming_at_critter was
     // lost for one UI pass, last_target still tells us what the aim was tracking.
+    // last_target can still hold a target that died during the aim: treat it as lost.
     const auto cr = you->last_target.lock();
-    if( cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
+    if( cr && !cr->is_dead_state() && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
         new_dst = cr->bub_pos();
         return true;
     }
@@ -3995,21 +4008,14 @@ bool target_ui::action_aim_and_shoot( const std::string &action )
     int aim_threshold = it->threshold;
     set_last_target();
     apply_aim_turning_penalty();
-    const double min_recoil = ranged::calculate_aim_cap( *you, dst );
-    ranged::aim_until_ready( *you, {
+    const auto opts = ranged::aim_until_ready_options{
         .relevant = relevant ? *relevant : null_item_reference(),
         .threshold = aim_threshold,
         .sight_dispersion = sight_dispersion,
-        .min_recoil = min_recoil,
-    } );
-
-    // If we made it under the aim threshold, go ahead and fire.
-    // Also fire if we're at our best aim level already.
-    // If no critter is at dst then sight dispersion does not apply,
-    // so it would lock into an infinite loop.
-    bool done_aiming = you->recoil <= aim_threshold || you->recoil - sight_dispersion == min_recoil ||
-                       ( !g->critter_at( dst ) && you->recoil == min_recoil );
-    return done_aiming;
+        .min_recoil = ranged::calculate_aim_cap( *you, dst ),
+    };
+    ranged::aim_until_ready( *you, opts );
+    return ranged::aim_is_ready( *you, opts );
 }
 
 void target_ui::draw_terrain_overlay()

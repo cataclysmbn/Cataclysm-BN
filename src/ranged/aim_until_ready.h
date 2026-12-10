@@ -13,7 +13,10 @@ struct aim_until_ready_options {
     double min_recoil;
 };
 
-/// Spends moves on aiming until recoil reaches the aim mode threshold or the aim cap.
+/// True when recoil is at or under the aim mode threshold, or when more aim cannot lower it.
+auto aim_is_ready(const avatar& you, const aim_until_ready_options& opts) -> bool;
+
+/// Spends moves on aiming until aim_is_ready.
 auto aim_until_ready(avatar& you, const aim_until_ready_options& opts) -> void;
 
 } // namespace ranged
