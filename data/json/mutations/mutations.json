@@ -7283,7 +7283,6 @@
     "prereqs": [ "THRESH_LUPINE" ],
     "points": 1,
     "mixed_effect": true,
-    
     "social_modifiers": { "lie": -5, "persuade": 5, "intimidate": -5 }
   },
   {
