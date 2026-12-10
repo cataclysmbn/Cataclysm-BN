@@ -233,6 +233,12 @@ auto stop() -> void {
     state.line = 0;
 }
 
+auto paused(const std::function<auto()->void>& ask) -> void {
+    const auto active = std::exchange(state.active, mode::off);
+    ask();
+    state.active = active;
+}
+
 auto active() -> bool { return state.active != mode::off; }
 
 auto input(const std::function<auto()->input_event>& read_client) -> input_event {

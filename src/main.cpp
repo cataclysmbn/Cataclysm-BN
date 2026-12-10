@@ -136,7 +136,11 @@ static void signal_handler( int signal )
     if( signal == SIGINT ) {
         const int old_timeout = inp_mngr.get_timeout();
         inp_mngr.reset_timeout();
-        const auto confirmed = query_yn( _( "Really Quit?  All unsaved changes will be lost." ) );
+        auto confirmed = false;
+        // Read the answer live. After "no", the recording or playback goes on.
+        replay::paused( [&] {
+            confirmed = query_yn( _( "Really Quit?  All unsaved changes will be lost." ) );
+        } );
         inp_mngr.set_timeout( old_timeout );
         ui_manager::redraw_invalidated();
         catacurses::doupdate();

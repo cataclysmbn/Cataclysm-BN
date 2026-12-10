@@ -322,6 +322,21 @@ TEST_CASE("stops_playback_at_mouse_input_from_another_client", "[replay]") {
     CHECK_THAT(error, Catch::Contains("cannot play mouse input from other in"));
 }
 
+/// The quit question after Ctrl-C reads its answer live. Reads `p` inside replay::paused while
+/// recording, then `a`. Playback gives `a` first, so `p` is not in the recording.
+TEST_CASE("leaves_reads_inside_paused_out_of_the_recording", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::paused([] { CHECK(read_key('p') == 'p'); });
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+}
+
 /// Tiles reads keys with a timeout where curses blocks. Records a timeout and then `a`. A blocking
 /// read in playback skips the timeout and gives `a`. A read with a 50 ms timeout gives the
 /// timeout and then `a`.
