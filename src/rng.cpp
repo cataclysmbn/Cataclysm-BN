@@ -48,8 +48,9 @@ double normal_roll( double mean, double stddev )
     if( stddev <= 0.0 ) {
         return mean;
     }
-    static std::normal_distribution<double> rng_normal_dist;
-    return rng_normal_dist( rng_get_engine(), std::normal_distribution<>::param_type( mean, stddev ) );
+    // Make a new distribution for each roll. A std::normal_distribution makes two values at a time
+    // and keeps the second for its next roll, which can be on another engine or thread.
+    return std::normal_distribution<double>( mean, stddev )( rng_get_engine() );
 }
 
 double exponential_roll( double lambda )

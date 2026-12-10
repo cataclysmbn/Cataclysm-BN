@@ -88,6 +88,17 @@ TEST_CASE("rng_normal returns the bound when both bounds are equal", "[rng]") {
     CHECK(rng_normal(5, 5) == 5);
 }
 
+/// Rolls once in each of two scopes with seed 42, and checks that both rolls are equal. Overmaps
+/// generate in scopes seeded from their location. A distribution shared between rolls keeps a
+/// second value and gives it to the next roll.
+TEST_CASE("gives_the_same_normal_roll_from_the_same_engine_state", "[rng]") {
+    const auto roll = [] {
+        const auto scope = rng_scope(42);
+        return normal_roll(0, 1);
+    };
+    CHECK(roll() == roll());
+}
+
 /// Checks that the same input gives the same seed, that another dimension at the same
 /// coordinates gives another seed, and that swapped coordinates {1, 2, 0} and {2, 1, 0} give
 /// other seeds. Overmaps use these seeds.
