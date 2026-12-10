@@ -110,8 +110,8 @@ TEST_CASE("aim_until_ready_keeps_moves_when_already_aimed", "[ranged][aiming]") 
 /// Checks that precise aim at an empty tile is ready when aim stops at the aim cap.
 /// Without a visible creature the cap is the angle of one tile, above the precise threshold.
 /// Recoil starts 1 below the cap, so aim_until_ready spends no moves and aim must be ready.
-/// When aim is not ready and moves are left, the game opens the aim UI 10 times in the same turn
-/// and then drops the shot.
+/// When aim is not ready and moves are left, one press of `p` runs aim-and-fire 12 times in the
+/// same turn and then drops the shot.
 /// https://github.com/cataclysmbn/Cataclysm-BN/issues/10445
 TEST_CASE("precise_aim_at_empty_tile_is_ready_at_aim_cap", "[ranged][aiming]") {
     auto& you = set_up_shooter();
