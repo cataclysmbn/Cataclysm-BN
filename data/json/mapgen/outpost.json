@@ -162,15 +162,8 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": {
-        ".": "t_metal_floor_no_roof",
-        "=": "t_metal_floor_no_roof",
-        "A": "t_metal_floor_no_roof",
-        "R": "t_radio_tower",
-        "X": "t_metal_floor_no_roof"
-      },
-      "furniture": { "P": "f_water_purifier" }
+      "terrain": { ".": "t_metal_floor_no_roof", " ": "t_open_air", "R": "t_radio_tower" },
+      "furniture": { "X": "f_small_satelitte_dish", "=": "f_vent_pipe", "A": "f_air_conditioner", "P": "f_water_purifier" }
     }
   },
   {
@@ -338,15 +331,8 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": {
-        ".": "t_metal_floor_no_roof",
-        "=": "t_metal_floor_no_roof",
-        "A": "t_metal_floor_no_roof",
-        "R": "t_radio_tower",
-        "X": "t_metal_floor_no_roof"
-      },
-      "furniture": { "P": "f_water_purifier" }
+      "terrain": { ".": "t_metal_floor_no_roof", " ": "t_open_air", "R": "t_radio_tower" },
+      "furniture": { "X": "f_small_satelitte_dish", "=": "f_vent_pipe", "A": "f_air_conditioner", "P": "f_water_purifier" }
     }
   }
 ]

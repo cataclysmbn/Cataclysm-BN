@@ -1133,6 +1133,7 @@
   {
     "id": "mon_feral_summoner",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "maddened wanderer" },
     "description": "Torn robes cover a shuffling human form, still breathing despite its zombie-like unsteadiness.  Gripped by raving madness, a strange aura gathers around it as it clutches a tarnished silver talisman.",
     "default_faction": "cult",

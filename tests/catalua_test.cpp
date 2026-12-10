@@ -1,5 +1,6 @@
 #include "../src/map/map.h"
 #include "../src/map/mapdata.h"
+#include "../src/utils/sprite_override.h"
 #include "avatar.h"
 #include "bionics.h"
 #include "calendar.h"
@@ -21,6 +22,7 @@
 #include "debug_log_capture.h"
 #include "dimension_info.h"
 #include "effect.h"
+#include "event/kill_tracker.h"
 #include "faction.h"
 #include "filesystem.h"
 #include "flag.h"
@@ -460,22 +462,6 @@ TEST_CASE("lua_scenario_binding", "[lua]") {
     // round-trips with "Tried to use non-existent scenario '(null)'".
     const auto scen_cleanup = on_out_of_scope([]() { set_scenario(scenario::generic()); });
 
-    // Use a dedicated test scenario so the checks below do not depend on the
-    // point balance of real scenarios such as "hunted_start".
-    const auto test_scenario_json = std::string(R"({
-        "id": "test_lua_binding",
-        "name": "Test Scenario",
-        "points": -3,
-        "description": "Scenario used to test the Lua scenario bindings.",
-        "start_name": "Test Start",
-        "allowed_locs": [ "sloc_house" ],
-        "forced_traits": [ "HAS_NEMESIS" ],
-        "flags": [ "LONE_START" ]
-    })");
-    auto stream = std::istringstream(test_scenario_json);
-    auto jsin = JsonIn(stream);
-    scenario::load_scenario(jsin.get_object(), "test");
-
     set_scenario(&string_id<scenario>("test_lua_binding").obj());
     run_lua_test_script(lua, "scenario_binding_test.lua");
     CHECK(test_data.get<bool>("has_scenario"));
@@ -520,6 +506,39 @@ test_data["weather_after"] = tostring(gapi.get_omt_weather_override(test_data["c
     CHECK_FALSE(test_data.get<bool>("has_after"));
     CHECK(test_data.get<std::string>("weather_after") == "nil");
     CHECK_FALSE(get_weather().has_omt_weather_override(center));
+}
+
+/// Checks `gapi.get_weather()`. The returned `WeatherState` must match the weather manager at the
+/// moment of the call, even when no weather update or change happened in between, and its `type`
+/// must be the loaded JSON weather type.
+TEST_CASE("lua_get_weather_returns_current_weather", "[lua][weather]") {
+    clear_all_state();
+    sol::state lua = make_lua_state();
+    auto& wm = get_weather();
+    const auto restore_id = restore_on_out_of_scope<weather_type_id>(wm.weather_id);
+    const auto restore_temp = restore_on_out_of_scope<units::temperature>(wm.temperature);
+
+    for (const auto* id : {"clear", "rain"}) {
+        wm.weather_id = weather_type_id(id);
+        wm.temperature = units::from_celsius(7);
+        const auto expected = wm.get_state();
+        const sol::table w = lua.safe_script(
+            R"(local w = gapi.get_weather()
+return { id = w.weather_id:str(), temp = w.temperature, temp_f = w.temperature_f, wind = w.windspeed,
+  dir = w.winddirection, hum = w.humidity, pres = w.pressure, shelter = w.is_sheltered,
+  type_name = w.type:name(), rains = w.type.rains, sight = w.type.sight_penalty })");
+        CHECK(w.get<std::string>("id") == id);
+        CHECK(w.get<double>("temp") == Approx(7.0));
+        CHECK(w.get<double>("temp_f") == Approx(expected.temperature_f));
+        CHECK(w.get<int>("wind") == expected.windspeed);
+        CHECK(w.get<int>("dir") == expected.winddirection);
+        CHECK(w.get<double>("hum") == Approx(expected.humidity));
+        CHECK(w.get<double>("pres") == Approx(expected.pressure));
+        CHECK(w.get<bool>("shelter") == expected.is_sheltered);
+        CHECK(w.get<std::string>("type_name") == wm.weather_id->name.translated());
+        CHECK(w.get<bool>("rains") == wm.weather_id->rains);
+        CHECK(w.get<float>("sight") == Approx(wm.weather_id->sight_penalty));
+    }
 }
 
 TEST_CASE("lua_map_create_item_at_places_without_returning_owned_item", "[lua][map]") {
@@ -934,6 +953,53 @@ TEST_CASE("lua_gapi_get_items_if_filters_map_items", "[lua][item][map]") {
 
     here.i_clear(pos);
     here.i_clear(far_pos);
+}
+
+/// Runs the examples from the gapi.get_kill_count documentation and checks the documented results.
+/// Setup: 2 mon_zombie kills (species ZOMBIE and HUMAN) and 1 mon_dog kill.
+/// Sums: { zombie } gives 2, and { ZOMBIE, HUMAN } gives 4 because each zombie kill matches both
+/// species. A missing or non-Character `who` and a `mon_ids` or `species_ids` value that is not a
+/// list of ids give a Lua error with the key name. A misspelled key (`mon_id`) adds nothing and
+/// gives a debug message.
+TEST_CASE("lua_gapi_get_kill_count_sums_kills", "[lua]") {
+    clear_all_state();
+    auto& tracker = g->get_kill_tracker();
+    const auto cleanup = on_out_of_scope([&tracker]() {
+        tracker.clear();
+        clear_all_state();
+    });
+    auto lua = make_lua_state();
+
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+
+    tracker.clear();
+    tracker.add_monster(mtype_id("mon_zombie"));
+    tracker.add_monster(mtype_id("mon_zombie"));
+    tracker.add_monster(mtype_id("mon_dog"));
+
+    const auto dmsg = capture_debugmsg_during([&]() {
+        run_lua_test_script(lua, "gapi_get_kill_count_test.lua");
+    });
+    CHECK_THAT(dmsg, Catch::Contains("unknown key mon_id"));
+
+    CHECK(test_data.get<int>("zombie") == 2);
+    CHECK(test_data.get<int>("zombie_and_dog") == 3);
+    CHECK(test_data.get<int>("zombie_species") == 2);
+    CHECK(test_data.get<int>("zombie_and_human_species") == 4);
+    CHECK(test_data.get<int>("zombie_both_lists") == 4);
+    CHECK(test_data.get<int>("zombie_listed_twice") == 4);
+    CHECK(test_data.get<int>("no_ids") == 0);
+    CHECK(test_data.get<int>("misspelled_key") == 0);
+    const auto who_error = "`who` must be a Character";
+    CHECK_THAT(test_data.get<std::string>("error_without_who"), Catch::Contains(who_error));
+    CHECK_THAT(test_data.get<std::string>("error_with_number_who"), Catch::Contains(who_error));
+    CHECK_THAT(test_data.get<std::string>("error_with_single_id"),
+               Catch::Contains("`mon_ids` must be a list of ids"));
+    CHECK_THAT(test_data.get<std::string>("error_with_number_ids"),
+               Catch::Contains("`species_ids` must be a list of ids"));
+    CHECK_THAT(test_data.get<std::string>("error_with_string_ids"),
+               Catch::Contains("`mon_ids` must be a list of ids"));
 }
 
 TEST_CASE("lua_get_items_if_addiction_type_and_material_filters", "[lua][item]") {
@@ -2438,6 +2504,39 @@ TEST_CASE("lua_map_tile_vars", "[lua][map]") {
     CHECK_FALSE(here.ter_vars(pos)->contains("lua_key"));
 }
 
+/// A tileset can have seasonal variants of a sprite, but a lookup only accepts the base name. An
+/// override must hand the base name to the renderer, or the variant is not found. Checks the helper
+/// that removes the suffix.
+TEST_CASE("sprite_override_season_suffix", "[sprite_override]") {
+    CHECK(without_season_suffix("mon_hare_season_spring") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_summer") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_autumn") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare_season_winter") == "mon_hare");
+    CHECK(without_season_suffix("mon_hare") == "mon_hare");
+    CHECK(without_season_suffix("mon_season_winter_wolf") == "mon_season_winter_wolf");
+}
+
+/// A sprite override only changes how a creature is drawn. Sets, reads and clears it from Lua on
+/// a real character, and checks that it is kept as a creature value, which is what gets saved.
+TEST_CASE("lua_creature_sprite_override", "[lua][sprite_override]") {
+    clear_all_state();
+    auto& you = get_avatar();
+
+    auto lua = make_lua_state();
+    auto test_data = lua.create_table();
+    test_data["target"] = static_cast<Creature*>(&you);
+    lua.globals()["test_data"] = test_data;
+
+    run_lua_test_script(lua, "sprite_override_test.lua");
+
+    CHECK(test_data.get<bool>("none_before"));
+    CHECK(test_data.get<std::string>("after_set") == "mon_zombie_dog");
+    CHECK(test_data.get<std::string>("value_after_set") == "mon_zombie_dog");
+    CHECK(test_data.get<bool>("none_after_clear"));
+    CHECK(test_data.get<bool>("none_after_empty"));
+    CHECK(you.get_value("sprite_override").empty());
+}
+
 TEST_CASE("lua_mapgen_tile_vars", "[lua][mapgen]") {
     clear_all_state();
 
@@ -3210,6 +3309,39 @@ static auto init_test_lua_hook_state(cata::lua_state& state) -> void {
         return cata::run_hooks(name, nullptr, {.exit_early = true, .state = &state});
     });
     lua.globals()["cata"] = cata_tbl;
+}
+
+/// Checks the params of the weather hooks. The flat keys mods already use must stay as they were
+/// (string ids, whole-degree temperature), and `params.weather` is the same `WeatherState` that
+/// `gapi.get_weather()` returns. Runs the production params filler through a test hook list.
+TEST_CASE("lua_weather_hook_params_carry_weather_state", "[lua][weather]") {
+    clear_all_state();
+    cata::lua_state state;
+    init_test_lua_hook_state(state);
+    sol::state& lua = state.lua;
+    auto& wm = get_weather();
+    const auto restore_id = restore_on_out_of_scope<weather_type_id>(wm.weather_id);
+    wm.weather_id = weather_type_id("rain");
+
+    lua.globals()["game"]["hooks"]["on_weather_updated"] = lua.create_table();
+    lua.safe_script(R"(game.add_hook("on_weather_updated", function(params)
+  game.cata_internal.seen = params.weather_id .. ":" .. params.weather.type:name() .. ":"
+    .. params.weather.weather_id:str() .. ":" .. (params.old_weather_id or "none")
+    .. ":" .. math.type(params.temperature)
+end))");
+    cata::run_hooks("on_weather_updated", [&](sol::table& params) { wm.fill_lua_params(params); },
+                    {.state = &state});
+    CHECK(lua.globals()["game"]["cata_internal"]["seen"].get<std::string>()
+          == "rain:" + weather_type_id("rain")->name.translated() + ":rain:none:integer");
+
+    // `on_weather_changed` also gets the previous weather id.
+    cata::run_hooks(
+        "on_weather_updated",
+        [&](sol::table& params) { wm.fill_lua_params(params, weather_type_id("clear")); },
+        {.state = &state});
+
+    CHECK(lua.globals()["game"]["cata_internal"]["seen"].get<std::string>()
+          == "rain:" + weather_type_id("rain")->name.translated() + ":rain:clear:integer");
 }
 
 TEST_CASE("lua_has_hooks_tracks_registered_entries", "[lua]") {

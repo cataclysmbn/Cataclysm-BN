@@ -210,6 +210,13 @@
     "color": "yellow"
   },
   {
+    "id": "LOOT_CATEGORIES",
+    "type": "LOOT_ZONE",
+    "name": "Loot: Categories",
+    "description": "Destination for loot of every category you select, as if you made one loot zone for each.",
+    "color": "yellow"
+  },
+  {
     "id": "LOOT_IGNORE",
     "type": "LOOT_ZONE",
     "name": "Loot: Ignore",

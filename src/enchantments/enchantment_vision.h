@@ -20,17 +20,11 @@ class enchantment_vision {
 public:
     enchantment_vision() = default;
 
-    static void load_enchantment_vision(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
 
     void check() const;
 
     static auto get_all() -> std::vector<enchantment_vision>;
-
-    static void reset();
 
     enchantment_vision_id id;
     bool was_loaded = false;

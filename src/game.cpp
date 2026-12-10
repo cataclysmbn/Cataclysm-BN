@@ -117,6 +117,7 @@
 #include "game/monfaction.h"
 #include "monster.h"
 #include "monster_action.h"
+#include "monster_evolution/monster_evolution.h"
 #include "game/monster_hallucination.h"
 #include "monster_plan.h"
 #include "monstergenerator.h"
@@ -748,8 +749,8 @@ void game::setup( bool load_world_modfiles )
     sounds::reset_sounds();
     clear_zombies();
     coming_to_stairs.clear();
-    for( const auto &guy : active_npc ) {
-        guy->get_mapbuffer().remove_active_npc( *guy );
+    for( const auto &npc_ : active_npc ) {
+        npc_->get_mapbuffer().remove_active_npc( *npc_ );
     }
     active_npc.clear();
     // Leave the dimension of the last session, so that a new game starts in the overworld.
@@ -774,6 +775,8 @@ void game::setup( bool load_world_modfiles )
     remoteveh_cache = nullptr;
 
     token_provider_ptr->clear();
+    // The loaded world sets its own value in unserialize_master.
+    monster_evolution::set_day_offset( 0 );
     // back to menu for save loading, new game etc
 }
 
@@ -1591,8 +1594,8 @@ void game::reload_npcs()
     load_npcs();
 
     //needs to have all npcs loaded
-    for( Character &guy : all_npcs() ) {
-        guy.activity->init_all_moves( guy );
+    for( Character &you : all_npcs() ) {
+        you.activity->init_all_moves( you );
     }
 }
 
@@ -2167,12 +2170,12 @@ bool game::do_turn()
         TracyPlot( "Total Monsters", static_cast<int64_t>( critter_tracker->size() ) );
         auto total_npcs = int64_t{ 0 };
         auto simulated_npcs = int64_t{ 0 };
-        for( const shared_ptr_fast<npc> &guy : active_npc ) {
-            if( !guy || guy->is_dead() ) {
+        for( const shared_ptr_fast<npc> &npc_ : active_npc ) {
+            if( !npc_ || npc_->is_dead() ) {
                 continue;
             }
             ++total_npcs;
-            if( guy->is_simulated() ) {
+            if( npc_->is_simulated() ) {
                 ++simulated_npcs;
             }
         }
@@ -2814,14 +2817,12 @@ auto game::can_activity_fixed_window_skip( const time_duration &duration ) -> bo
         return false;
     }
     if( !u.in_sleep_state() ) {
-        if( !u.activity || !*u.activity || u.activity->complete() || u.has_destination() ||
-            u.is_mounted() ) {
+        // Skip time with an autowalk target too. Auto mining sets one, and the avatar walks there
+        // after the activity ends.
+        if( !u.activity || !*u.activity || u.activity->complete() || u.is_mounted() ) {
             if( log_activity_skip_state ) {
                 if( !u.activity || !*u.activity || u.activity->complete() ) {
                     add_msg( "Activity is null" );
-                }
-                if( u.has_destination() ) {
-                    add_msg( "You have autowalk target" );
                 }
                 if( u.is_mounted() ) {
                     add_msg( "You are currently mounted on something" );
@@ -2998,8 +2999,8 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         tick_vehicle_portal_taps();
 
         const auto has_active_npcs = std::ranges::any_of( active_npc,
-        []( const shared_ptr_fast<npc> &guy ) {
-            return guy && !guy->is_dead();
+        []( const shared_ptr_fast<npc> &npc_ ) {
+            return npc_ && !npc_->is_dead();
         } );
         if( !window_ends ) {
             if( !sound_skip ) {
@@ -3037,19 +3038,19 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
                         end_window( "NPC or monster added, cannot skip time" );
                     }
                 } else {
-                    for( npc &guy : g->all_npcs() ) {
+                    for( npc &npc_ : g->all_npcs() ) {
                         // Don't process NPCs in unloaded submaps like a LEMON
                         ZoneScopedN( "activity_skip_npc_process_turn" );
-                        if( !guy.is_simulated() ) {
+                        if( !npc_.is_simulated() ) {
                             continue;
                         }
-                        if( !guy.has_effect( effect_npc_suspend ) ) {
+                        if( !npc_.has_effect( effect_npc_suspend ) ) {
                             // A bit more expensive then players & idle, but still
                             // A ton cheaper then NPCs normally
                             // While not messing any activities up
-                            guy.process_turn();
-                            if( guy.has_player_activity() ) {
-                                guy.execute_action( "npc_player_activity" );
+                            npc_.process_turn();
+                            if( npc_.has_player_activity() ) {
+                                npc_.execute_action( "npc_player_activity" );
                             }
                         }
                     }
@@ -3136,8 +3137,8 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     }
     if( activity_skip_npc_skip ) {
         ZoneScopedN( "do_npc_process_items" );
-        for( npc &guy : g->all_npcs() ) {
-            guy.process_items( skipped_turns );
+        for( npc &npc_ : g->all_npcs() ) {
+            npc_.process_items( skipped_turns );
         }
     }
 
@@ -3555,11 +3556,11 @@ void game::remove_npc_follower( const character_id &id )
     u.follower_ids.erase( id );
 }
 
-static void update_faction_api( npc *guy )
+static void update_faction_api( npc *npc_ )
 {
-    if( guy->get_faction_ver() < 2 ) {
-        guy->set_fac( your_followers );
-        guy->set_faction_ver( 2 );
+    if( npc_->get_faction_ver() < 2 ) {
+        npc_->set_fac( your_followers );
+        npc_->set_faction_ver( 2 );
     }
 }
 
@@ -3600,20 +3601,20 @@ void game::validate_mounted_npcs()
 void game::validate_npc_followers()
 {
     // Make sure visible followers are in the list.
-    const std::vector<npc *> visible_followers = get_npcs_if( [&]( const npc & guy ) {
-        return guy.is_player_ally();
+    const std::vector<npc *> visible_followers = get_npcs_if( [&]( const npc & npc_ ) {
+        return npc_.is_player_ally();
     } );
-    for( npc *guy : visible_followers ) {
-        update_faction_api( guy );
-        add_npc_follower( guy->getID() );
+    for( npc *npc_ : visible_followers ) {
+        update_faction_api( npc_ );
+        add_npc_follower( npc_->getID() );
     }
     // Make sure overmapbuffered NPC followers are in the list.
-    for( const auto &temp_guy : get_overmapbuffer( current_dimension_id_ ).get_npcs_near_player(
+    for( const auto &npc_ptr : get_overmapbuffer( current_dimension_id_ ).get_npcs_near_player(
              300 ) ) {
-        npc *guy = temp_guy.get();
-        if( guy->is_player_ally() ) {
-            update_faction_api( guy );
-            add_npc_follower( guy->getID() );
+        npc *npc_ = npc_ptr.get();
+        if( npc_->is_player_ally() ) {
+            update_faction_api( npc_ );
+            add_npc_follower( npc_->getID() );
         }
     }
     // Make sure that serialized player followers sync up with game list
@@ -4674,8 +4675,8 @@ void game::disp_NPC_epilogues()
 {
     // TODO: This search needs to be expanded to all NPCs
     for( auto elem : follower_ids ) {
-        shared_ptr_fast<npc> guy = get_overmapbuffer( current_dimension_id_ ).find_npc( elem );
-        if( !guy ) {
+        shared_ptr_fast<npc> npc_ = get_overmapbuffer( current_dimension_id_ ).find_npc( elem );
+        if( !npc_ ) {
             continue;
         }
         const auto new_win = []() {
@@ -4683,7 +4684,7 @@ void game::disp_NPC_epilogues()
                                        point( std::max( 0, ( TERMX - FULL_SCREEN_WIDTH ) / 2 ),
                                               std::max( 0, ( TERMY - FULL_SCREEN_HEIGHT ) / 2 ) ) );
         };
-        scrollable_text( new_win, guy->disp_name(), guy->get_epilogue() );
+        scrollable_text( new_win, npc_->disp_name(), npc_->get_epilogue() );
     }
 }
 
@@ -5915,16 +5916,16 @@ auto game::mon_info_update() -> void
         if( !npc_ptr || npc_ptr->is_dead() ) {
             return;
         }
-        npc &guy = *npc_ptr;
-        const auto npc_dist = rl_dist( u.bub_pos(), guy.bub_pos() );
-        if( u.bub_pos() == guy.bub_pos() || npc_dist > g_mapsize_x || !u.sees( guy ) ) {
+        npc &npc_ = *npc_ptr;
+        const auto npc_dist = rl_dist( u.bub_pos(), npc_.bub_pos() );
+        if( u.bub_pos() == npc_.bub_pos() || npc_dist > g_mapsize_x || !u.sees( npc_ ) ) {
             return;
         }
-        const auto [index, compass_index] = visible_info( guy.bub_pos() );
+        const auto [index, compass_index] = visible_info( npc_.bub_pos() );
         mon_visible.visible_count_by_dir[compass_index]++;
 
         // Accumulate hostile counts for danger music and combat bubble.
-        if( u.attitude_to( guy ) == Attitude::A_HOSTILE ) {
+        if( u.attitude_to( npc_ ) == Attitude::A_HOSTILE ) {
             mon_visible.nearby_hostile_count++;
             if( npc_dist <= combat_bubble_range ) {
                 mon_visible.combat_hostile_count++;
@@ -5933,22 +5934,22 @@ auto game::mon_info_update() -> void
 
         //Safe mode NPC check
         const auto safemode_state = get_safemode().check_monster( get_safemode().npc_type_name(),
-                                    guy.attitude_to( u ), npc_dist );
+                                    npc_.attitude_to( u ), npc_dist );
 
         if( ( !safemode_empty && safemode_state == RULE_BLACKLISTED ) || ( safemode_empty &&
-                guy.get_attitude() == NPCATT_KILL ) ) {
+                npc_.get_attitude() == NPCATT_KILL ) ) {
             if( !safemode_empty || npc_dist <= iProxyDist ) {
                 newseen++;
             }
         }
-        unique_types[index].push_back( &guy );
+        unique_types[index].push_back( &npc_ );
     };
 
     for( const shared_ptr_fast<monster> &critter : critter_tracker->get_monsters_list() ) {
         process_monster( critter );
     }
-    for( const shared_ptr_fast<npc> &guy : active_npc ) {
-        process_npc( guy );
+    for( const shared_ptr_fast<npc> &npc_ : active_npc ) {
+        process_npc( npc_ );
     }
 
     if( newseen > mostseen ) {
@@ -6394,9 +6395,9 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         npc_refs.reserve( active_npc.size() );
         std::ranges::copy( active_npc, std::back_inserter( npc_refs ) );
         npc_snap_local.reserve( npc_refs.size() );
-        for( const shared_ptr_fast<npc> &guy : npc_refs ) {
-            if( guy && !guy->is_dead() ) {
-                npc_snap_local.push_back( guy.get() );
+        for( const shared_ptr_fast<npc> &npc_ : npc_refs ) {
+            if( npc_ && !npc_->is_dead() ) {
+                npc_snap_local.push_back( npc_.get() );
             }
         }
 
@@ -7010,44 +7011,44 @@ void game::npcmove()
     processing_npcs_ = true;
     const bool has_creature_do_turn_hooks = cata::has_hooks( "on_creature_do_turn" );
     const bool has_npc_do_turn_hooks = cata::has_hooks( "on_npc_do_turn" );
-    for( npc &guy : g->all_npcs() ) {
+    for( npc &npc_ : g->all_npcs() ) {
         // Don't process NPCs in unloaded submaps like a LEMON
-        if( !guy.is_simulated() ) {
+        if( !npc_.is_simulated() ) {
             continue;
         }
         if( has_creature_do_turn_hooks || has_npc_do_turn_hooks ) {
             ZoneScopedN( "npc_turn_hooks" );
             if( has_creature_do_turn_hooks ) {
-                cata::run_hooks( "on_creature_do_turn", [&guy]( sol::table & params ) {
-                    params["creature"] = static_cast<Creature *>( &guy );
+                cata::run_hooks( "on_creature_do_turn", [&npc_]( sol::table & params ) {
+                    params["creature"] = static_cast<Creature *>( &npc_ );
                 } );
             }
             if( has_npc_do_turn_hooks ) {
-                cata::run_hooks( "on_npc_do_turn", [&guy]( sol::table & params ) {
-                    params["npc"] = &guy;
+                cata::run_hooks( "on_npc_do_turn", [&npc_]( sol::table & params ) {
+                    params["npc"] = &npc_;
                 } );
             }
         }
 
         int turns = 0;
-        if( guy.is_mounted() ) {
-            guy.check_mount_is_spooked();
+        if( npc_.is_mounted() ) {
+            npc_.check_mount_is_spooked();
         }
-        m.creature_in_field( guy );
+        m.creature_in_field( npc_ );
         {
             ZoneScopedN( "npc_process_turn" );
-            if( !guy.has_effect( effect_npc_suspend ) ) {
-                guy.process_turn();
-                guy.process_items();
+            if( !npc_.has_effect( effect_npc_suspend ) ) {
+                npc_.process_turn();
+                npc_.process_items();
             }
         }
-        while( !guy.is_dead() && guy.moves > 0 && turns < 10 &&
-               ( !guy.in_sleep_state() || guy.activity->id() == ACT_OPERATION )
+        while( !npc_.is_dead() && npc_.moves > 0 && turns < 10 &&
+               ( !npc_.in_sleep_state() || npc_.activity->id() == ACT_OPERATION )
              ) {
             ZoneScopedN( "npc_move_iter" );
-            int moves = guy.moves;
-            guy.move();
-            if( moves == guy.moves ) {
+            int moves = npc_.moves;
+            npc_.move();
+            if( moves == npc_.moves ) {
                 // Count every time we exit npc::move() without spending any moves.
                 turns++;
             }
@@ -7057,7 +7058,7 @@ void game::npcmove()
             // there will be no meaningful debug output.
             if( turns == 9 ) {
                 debugmsg( "NPC %s entered infinite loop.  Turning on debug mode",
-                          guy.name );
+                          npc_.name );
                 debug_mode = true;
             }
         }
@@ -7065,12 +7066,12 @@ void game::npcmove()
         // If we spun too long trying to decide what to do (without spending moves),
         // Invoke cognitive suspension to prevent an infinite loop.
         if( turns == 10 ) {
-            add_msg( _( "%s faints!" ), guy.name );
-            guy.reboot();
+            add_msg( _( "%s faints!" ), npc_.name );
+            npc_.reboot();
         }
 
-        if( !guy.is_dead() ) {
-            guy.npc_update_body();
+        if( !npc_.is_dead() ) {
+            npc_.npc_update_body();
         }
     }
     processing_npcs_ = false;
@@ -7091,42 +7092,42 @@ void game::sleep_skip_npc_process()
     // sleep need is satisfied or whose player has woken up.  Otherwise, renew
     // their lying-down effect for another 30-minute window.
     if( action_time_scale::once_every_this_tick( 30_minutes ) ) {
-        for( npc &guy : g->all_npcs() ) {
-            if( guy.is_dead() || !guy.in_sleep_state() ) {
+        for( npc &npc_ : g->all_npcs() ) {
+            if( npc_.is_dead() || !npc_.in_sleep_state() ) {
                 continue;
             }
             // Wake threshold: fatigue <= 25 mirrors the natural wake-up check in
             // player_hardcoded_effects.cpp (effect_sleep handler).
             const bool player_awake = !u.in_sleep_state();
-            const bool npc_rested   = guy.get_fatigue() <= 25;
+            const bool npc_rested   = npc_.get_fatigue() <= 25;
             if( player_awake || npc_rested ) {
-                guy.wake_up();
+                npc_.wake_up();
             } else {
                 // Renew for another 30 minutes so the effect does not expire mid-sleep.
-                guy.add_effect( effect_lying_down, 30_minutes, bodypart_str_id::NULL_ID(), 1 );
+                npc_.add_effect( effect_lying_down, 30_minutes, bodypart_str_id::NULL_ID(), 1 );
             }
         }
     }
 
-    for( npc &guy : g->all_npcs() ) {
-        if( guy.is_dead() ) {
+    for( npc &npc_ : g->all_npcs() ) {
+        if( npc_.is_dead() ) {
             continue;
         }
 
-        if( !guy.in_sleep_state() ) {
+        if( !npc_.in_sleep_state() ) {
             // If the NPC has an active non-suspendable activity, leave them alone.
-            if( *guy.activity && !guy.activity->is_suspendable() ) {
+            if( *npc_.activity && !npc_.activity->is_suspendable() ) {
                 continue;
             }
             // Cancel any suspendable activity (it goes to the backlog for later
             // resumption) and begin sleep via effect_lying_down.
-            if( *guy.activity ) {
-                guy.cancel_activity();
+            if( *npc_.activity ) {
+                npc_.cancel_activity();
             }
             // Only put the NPC to sleep if they still need rest.  This avoids
             // re-sleeping NPCs that were just woken because their fatigue was satisfied.
-            if( !guy.has_effect( effect_lying_down ) && guy.get_fatigue() > 25 ) {
-                guy.add_effect( effect_lying_down, 30_minutes, bodypart_str_id::NULL_ID(), 1 );
+            if( !npc_.has_effect( effect_lying_down ) && npc_.get_fatigue() > 25 ) {
+                npc_.add_effect( effect_lying_down, 30_minutes, bodypart_str_id::NULL_ID(), 1 );
             }
         }
 
@@ -7134,15 +7135,15 @@ void game::sleep_skip_npc_process()
         // field damage, effect ticking via process_turn(), and sleep-recovery
         // body updates (fatigue, healing, etc.) via npc_update_body().
         // The move loop is intentionally skipped — sleeping NPCs don't move.
-        if( guy.is_mounted() ) {
-            guy.check_mount_is_spooked();
+        if( npc_.is_mounted() ) {
+            npc_.check_mount_is_spooked();
         }
-        m.creature_in_field( guy );
-        if( !guy.has_effect( effect_npc_suspend ) ) {
-            guy.process_turn();
-            guy.process_items();
+        m.creature_in_field( npc_ );
+        if( !npc_.has_effect( effect_npc_suspend ) ) {
+            npc_.process_turn();
+            npc_.process_items();
         }
-        guy.npc_update_body();
+        npc_.npc_update_body();
     }
     processing_npcs_ = false;
     cleanup_dead();
@@ -7263,8 +7264,8 @@ void game::knockback( std::vector<tripoint_bub_ms> &traj, int stun, int dam_mult
                 if( critter_at<monster>( traj.front() ) ) {
                     add_msg( _( "%s collided with something else and sent it flying!" ),
                              targ->name() );
-                } else if( npc *const guy = critter_at<npc>( traj.front() ) ) {
-                    if( guy->male ) {
+                } else if( npc *const npc_ = critter_at<npc>( traj.front() ) ) {
+                    if( npc_->male ) {
                         add_msg( _( "%s collided with someone else and sent him flying!" ),
                                  targ->name() );
                     } else {
@@ -7344,8 +7345,8 @@ void game::knockback( std::vector<tripoint_bub_ms> &traj, int stun, int dam_mult
                 if( critter_at<monster>( traj_front ) ) {
                     add_msg( _( "%s collided with something else and sent it flying!" ),
                              targ->name );
-                } else if( npc *const guy = critter_at<npc>( traj_front ) ) {
-                    if( guy->male ) {
+                } else if( npc *const npc_ = critter_at<npc>( traj_front ) ) {
+                    if( npc_->male ) {
                         add_msg( _( "%s collided with someone else and sent him flying!" ),
                                  targ->name );
                     } else {
@@ -7435,8 +7436,8 @@ void game::knockback( std::vector<tripoint_bub_ms> &traj, int stun, int dam_mult
                 traj.erase( traj.begin(), traj.begin() + i );
                 if( critter_at<monster>( traj.front() ) ) {
                     add_msg( _( "You collided with something and sent it flying!" ) );
-                } else if( npc *const guy = critter_at<npc>( traj.front() ) ) {
-                    if( guy->male ) {
+                } else if( npc *const npc_ = critter_at<npc>( traj.front() ) ) {
+                    if( npc_->male ) {
                         add_msg( _( "You collided with someone and sent him flying!" ) );
                     } else {
                         add_msg( _( "You collided with someone and sent her flying!" ) );
@@ -7526,9 +7527,9 @@ T *game::critter_at( const tripoint_bub_ms &p, bool allow_hallucination )
         }
     }
     if constexpr( wants_npc ) {
-        if( const auto guy = MAPBUFFER_REGISTRY.get( current_dimension_id_ ).find_active_npc(
-                                 bub_to_abs( p ) ) ) {
-            return dynamic_cast<T *>( guy.get() );
+        if( const auto npc_ = MAPBUFFER_REGISTRY.get( current_dimension_id_ ).find_active_npc(
+                                  bub_to_abs( p ) ) ) {
+            return dynamic_cast<T *>( npc_.get() );
         }
     }
     return nullptr;
@@ -7568,8 +7569,8 @@ auto game::critter_at( const tripoint_abs_ms &p, bool allow_hallucination ) -> T
         }
     }
     if constexpr( wants_npc ) {
-        if( const auto guy = MAPBUFFER_REGISTRY.get( current_dimension_id_ ).find_active_npc( p ) ) {
-            return dynamic_cast<T *>( guy.get() );
+        if( const auto npc_ = MAPBUFFER_REGISTRY.get( current_dimension_id_ ).find_active_npc( p ) ) {
+            return dynamic_cast<T *>( npc_.get() );
         }
     }
     return nullptr;
@@ -9714,11 +9715,11 @@ void game::zones_manager()
         w_zones_border = catacurses::newwin( w_zone_height, width,
                                              point( offsetX, 0 ) );
         w_zones_info = catacurses::newwin( zone_ui_height - zone_options_height - 1,
-                                           width - 2, point( offsetX + 1, w_zone_height ) );
+                                           width - 2, point( offsetX + 1, w_zone_height + zone_options_height ) );
         w_zones_info_border = catacurses::newwin( zone_ui_height, width,
                               point( offsetX, w_zone_height ) );
         w_zones_options = catacurses::newwin( zone_options_height - 1, width - 2,
-                                              point( offsetX + 1, TERMY - zone_options_height ) );
+                                              point( offsetX + 1, w_zone_height ) );
 
         ui.position( point( offsetX, 0 ), point( width, TERMY ) );
     } );
@@ -9775,18 +9776,12 @@ void game::zones_manager()
         if( zone_cnt > 0 ) {
             const auto &zone = zones[active_index].get();
 
-            if( zone.has_options() ) {
-                const auto &descriptions = zone.get_options().get_descriptions();
+            mvwprintz( w_zones_options, point_east, c_white, mgr.get_name_from_type( zone.get_type() ) );
 
-                // NOLINTNEXTLINE(cata-use-named-point-constants)
-                mvwprintz( w_zones_options, point( 1, 0 ), c_white, _( "Options" ) );
-
-                int y = 1;
-                for( const auto &desc : descriptions ) {
-                    mvwprintz( w_zones_options, point( 3, y ), c_white, desc.first );
-                    mvwprintz( w_zones_options, point( 20, y ), c_white, desc.second );
-                    y++;
-                }
+            auto y = 1;
+            for( const auto &desc : zone.get_options().get_descriptions() ) {
+                y += fold_and_print( w_zones_options, point( 3, y ), width - 6, c_white, "%s",
+                                     desc.first + desc.second );
             }
         }
 
@@ -9913,11 +9908,7 @@ void game::zones_manager()
 
                     //Draw Zone name
                     mvwprintz( w_zones, point( 3, iNum - start_index ), colorLine,
-                               trim_by_length( zone.get_name(), 15 ) );
-
-                    //Draw Type name
-                    mvwprintz( w_zones, point( 20, iNum - start_index ), colorLine,
-                               mgr.get_name_from_type( zone.get_type() ) );
+                               trim_by_length( zone.get_name(), 28 ) );
 
                     auto center = zone.get_center_point();
 
@@ -10434,10 +10425,8 @@ look_around_result game::look_around( bool show_window, tripoint_bub_ms &center,
                 continue;
             }
 
-            auto route = m.route( u.bub_pos(), lp, u.get_legacy_pathfinding_settings(),
-                                  u.get_legacy_path_avoid() );
-            if( route.size() > 1 ) {
-                route.pop_back();
+            const auto route = route_next_to( u, lp );
+            if( !route.empty() ) {
                 u.set_destination( route );
             } else {
                 add_msg( m_info, _( "You can't travel there." ) );
@@ -11685,10 +11674,8 @@ game::vmenu_ret game::list_items( const std::vector<map_item_stack> &item_list )
                 add_msg( _( "You don't know that destination." ) );
                 continue;
             }
-            auto route = m.route( u.bub_pos(), u.bub_pos() + active_pos, u.get_legacy_pathfinding_settings(),
-                                  u.get_legacy_path_avoid() );
-            if( route.size() > 1 ) {
-                route.pop_back();
+            const auto route = route_next_to( u, u.bub_pos() + active_pos );
+            if( !route.empty() ) {
                 u.set_destination( route );
                 recalc_unread = highlight_unread_items;
                 break;
@@ -13695,6 +13682,11 @@ void game::place_player_overmap( const tripoint_abs_omt &om_dest )
 {
     // if player is teleporting around, they don't bring their horse with them
     if( u.is_mounted() ) {
+        const auto &mount = *u.mounted_creature;
+        if( mount.has_flag( MF_RIDEABLE_MECH ) && !mount.type->mech_weapon.is_empty() &&
+            u.primary_weapon().typeId() == mount.type->mech_weapon ) {
+            u.remove_item( u.primary_weapon() );
+        }
         u.remove_effect( effect_riding );
         u.mounted_creature->remove_effect( effect_ridden );
         u.mounted_creature = nullptr;
@@ -14979,14 +14971,14 @@ void game::vertical_move( int movez, bool force, bool peeking )
         bool player_displace = false;
         std::optional<tripoint_bub_ms> displace = find_empty_spot_nearby( u.bub_pos() );
         if( displace.has_value() ) {
-            npc *guy = g->critter_at<npc>( u.bub_pos(), true );
-            if( guy ) {
-                crit_name = guy->get_name();
-                auto old_pos = guy->bub_pos();
-                if( !guy->is_enemy() ) {
-                    guy->move_away_from( u.bub_pos(), true );
-                    if( old_pos != guy->bub_pos() ) {
-                        add_msg( _( "%s moves out of the way for you." ), guy->get_name() );
+            npc *npc_ = g->critter_at<npc>( u.bub_pos(), true );
+            if( npc_ ) {
+                crit_name = npc_->get_name();
+                auto old_pos = npc_->bub_pos();
+                if( !npc_->is_enemy() ) {
+                    npc_->move_away_from( u.bub_pos(), true );
+                    if( old_pos != npc_->bub_pos() ) {
+                        add_msg( _( "%s moves out of the way for you." ), npc_->get_name() );
                     }
                 } else {
                     player_displace = true;
@@ -15528,13 +15520,13 @@ std::optional<tripoint_bub_ms> game::find_stairs( map &mp, const int z_after, bo
 
     if( stairs.has_value() ) {
         if( Creature *blocking_creature = critter_at( stairs.value() ) ) {
-            npc *guy = dynamic_cast<npc *>( blocking_creature );
+            npc *npc_ = dynamic_cast<npc *>( blocking_creature );
             monster *mon = dynamic_cast<monster *>( blocking_creature );
-            bool would_move = ( guy && !guy->is_enemy() ) || ( mon && mon->friendly == -1 );
+            bool would_move = ( npc_ && !npc_->is_enemy() ) || ( mon && mon->friendly == -1 );
             bool can_displace = find_empty_spot_nearby( *stairs ).has_value();
             std::string cr_name = blocking_creature->get_name();
             std::string msg;
-            if( guy ) {
+            if( npc_ ) {
                 //~ %s is the name of hostile NPC
                 msg = string_format( _( "%s is in the way!" ), cr_name );
             } else {
@@ -16217,7 +16209,7 @@ void game::perhaps_add_random_npc()
         const oter_id oter = get_overmapbuffer( current_dimension_id_ ).ter( spawn_point );
         // Shouldn't spawn on lakes or rivers.
         // TODO: Prefer greater distance
-        if( !is_river_or_lake( oter ) || rl_dist( u_omt.xy(), spawn_point.xy() ) < 30 ) {
+        if( !is_river_or_lake( oter ) ) {
             spawn_allowed = true;
         }
         counter += 1;
@@ -17069,9 +17061,9 @@ overmap &game::get_cur_om() const
 
 std::vector<npc *> game::allies()
 {
-    return get_npcs_if( [&]( const npc & guy ) {
-        if( !guy.is_hallucination() ) {
-            return guy.is_ally( g->u );
+    return get_npcs_if( [&]( const npc & npc_ ) {
+        if( !npc_.is_hallucination() ) {
+            return npc_.is_ally( g->u );
         } else {
             return false;
         }
@@ -17093,9 +17085,9 @@ std::vector<Creature *> game::get_creatures_if( const std::function<bool( const 
 std::vector<npc *> game::get_npcs_if( const std::function<bool( const npc & )> &pred )
 {
     std::vector<npc *> result;
-    for( npc &guy : all_npcs() ) {
-        if( pred( guy ) ) {
-            result.push_back( &guy );
+    for( npc &npc_ : all_npcs() ) {
+        if( pred( npc_ ) ) {
+            result.push_back( &npc_ );
         }
     }
     return result;
@@ -17105,10 +17097,10 @@ std::vector<weak_ptr_fast<npc>> game::get_npcs_pointers_if( const std::function<
                              &pred )
 {
     std::vector<weak_ptr_fast<npc>> result;
-    for( weak_ptr_fast<npc> guy : *all_npcs().items ) {
-        if( shared_ptr_fast<npc> true_guy = guy.lock() ) {
-            if( pred( *true_guy ) ) {
-                result.push_back( guy );
+    for( weak_ptr_fast<npc> npc_ : *all_npcs().items ) {
+        if( shared_ptr_fast<npc> npc_ptr = npc_.lock() ) {
+            if( pred( *npc_ptr ) ) {
+                result.push_back( npc_ );
             }
         }
     }

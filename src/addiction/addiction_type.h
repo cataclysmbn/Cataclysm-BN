@@ -58,10 +58,6 @@ public:
     // addiction; 0 ticks every turn (the legacy behavior).
     time_duration withdrawal_interval = 0_turns;
 
-    static void load_type(const JsonObject& jo, const std::string& src);
-    static void check_all();
-    static void reset();
-
     void load(const JsonObject& jo, const std::string& src);
     void check() const;
 

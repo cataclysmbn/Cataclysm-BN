@@ -1,5 +1,7 @@
 #include "avatar.h"
 #include "calendar.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "enums.h"
 #include "flag.h"
@@ -97,6 +99,36 @@ TEST_CASE("ethereal_item_with_malformed_counter_expires_without_throwing", "[ite
     CHECK_NOTHROW(
         ethereal = item::process(std::move(ethereal), nullptr, tripoint_bub_ms::zero(), false, 1));
     CHECK_FALSE(ethereal);
+}
+
+/// Checks the "ethereal" countdown of an item when Lua sets the counter with set_var_num.
+/// This is the call in the E-Ink tablet mod. The player saw -1 turns on a loaded e-book, and the
+/// e-book disappeared at once.
+/// Set "ethereal" to 601 from Lua and process the item for 1 turn.
+/// Expected: the item stays, and its "ethereal" counter is 600.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10015
+TEST_CASE("counts_down_ethereal_counter_set_from_lua_number", "[item][lua]") {
+    auto ethereal = item::spawn("rock");
+    ethereal->set_flag(flag_ETHEREAL_ITEM);
+    auto lua = make_lua_state();
+    lua["test_item"] = &*ethereal;
+    REQUIRE(lua.safe_script(R"(test_item:set_var_num("ethereal", 601))").valid());
+
+    ethereal = item::process(std::move(ethereal), nullptr, tripoint_bub_ms::zero(), false, 1);
+    REQUIRE(ethereal);
+    CHECK(ethereal->get_var("ethereal", 0) == 600);
+}
+
+/// Checks the name of an ethereal item whose "ethereal" var was stored from a double, as Lua
+/// set_var_num does for a book printed from the e-ink tablet (ebook_lua mod).
+/// The var is "3601.000000000000000". The name must show "(3601 turns)".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10759
+TEST_CASE("ethereal_item_with_double_counter_shows_whole_turns", "[item]") {
+    auto ethereal = item::spawn("rock");
+    ethereal->set_flag(flag_ETHEREAL_ITEM);
+    ethereal->set_var("ethereal", 3601.0);
+    CAPTURE(ethereal->get_var("ethereal"));
+    CHECK(ethereal->tname().contains("(3601 turns)"));
 }
 
 TEST_CASE("gun_cycle_mode_wraps_from_last_to_first", "[item]") {
@@ -549,4 +581,19 @@ TEST_CASE("unseals_a_container_when_crafting_uses_its_charges", "[item][containe
         CHECK(carried.contents.empty() == (left == 0));
         CHECK(untouched.typeId() == itype_id("jar_glass_sealed"));
     }
+}
+
+/// Loads TEST_DATA copies of a shield that covers one arm and one hand.
+/// Expects copies that cover only the torso to lose the "either side" mark,
+/// and copies that still cover one arm to keep it.
+/// Before the fix, the loader only added the mark, so a torso item copied from a shield
+/// said it "can be worn on either side of the body".
+TEST_CASE("reads_sides_from_own_covers_for_copied_armor", "[item][armor][issue_2939]") {
+    const auto sided = [](const char* id) { return item::spawn_temporary(id)->is_sided(); };
+    REQUIRE(sided("test_sided_shield"));
+    CHECK_FALSE(sided("test_torso_from_sided"));
+    CHECK_FALSE(sided("test_portions_from_sided"));
+    CHECK(sided("test_arm_leg_from_sided"));
+    CHECK(sided("test_inherit_from_sided"));
+    CHECK(sided("test_head_from_sided_portions"));
 }

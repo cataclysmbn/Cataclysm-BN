@@ -121,10 +121,6 @@ public:
 
 namespace materials {
 
-void load(const JsonObject& jo, const std::string& src);
-void check();
-void reset();
-
 auto get_all() -> material_list;
 auto get_compactable() -> material_list;
 auto get_rotting() -> std::set<material_id>;

@@ -55,11 +55,6 @@ public:
 
 namespace ammo_effects {
 
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void check_consistency();
-void reset();
-
 auto get_all() -> const std::vector<ammo_effect>&;
 
 } // namespace ammo_effects

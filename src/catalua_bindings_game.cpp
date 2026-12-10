@@ -16,6 +16,7 @@
 #include "distribution_grid.h"
 #include "event/event.h"
 #include "event/event_bus.h"
+#include "event/kill_tracker.h"
 #include "game.h"
 #include "iexamine.h"
 #include "init.h"
@@ -27,6 +28,7 @@
 #include "event/memorial_logger.h"
 #include "messages.h"
 #include "monster.h"
+#include "monster_evolution/monster_evolution.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
@@ -117,6 +119,25 @@ auto read_optional( const sol::table &opts, const char *key ) -> std::optional<T
 {
     const auto value = opts.get<sol::optional<T>>( key );
     return value ? std::optional<T>( *value ) : std::nullopt;
+}
+
+/// Reads a list of ids from a Lua value, or raises a Lua error that names `key`.
+template<typename Id>
+auto read_kill_ids( const sol::object &value, const std::string &key ) -> std::vector<Id>
+{
+    const auto error = std::runtime_error( string_format( "get_kill_count: `%s` must be a list of ids",
+                                           key ) );
+    if( value.get_type() != sol::type::table ) {
+        throw error;
+    }
+    auto ids = std::vector<Id> {};
+    for( const auto &[_, id] : value.as<sol::table>() ) {
+        if( !id.is<Id>() ) {
+            throw error;
+        }
+        ids.push_back( id.as<Id>() );
+    }
+    return ids;
 }
 
 auto is_dense_lua_array( const sol::table &table ) -> bool
@@ -830,6 +851,9 @@ void cata::detail::reg_game_api( sol::state &lua )
         get_weather().clear_all_omt_weather_overrides();
         get_weather().set_nextweather( calendar::turn );
     } );
+    DOC( "Get the current weather at the player's position, at any time (not only when it changes).  " );
+    DOC( "Same object as `params.weather` in the weather hooks." );
+    luna::set_fx( lib, "get_weather", []() -> weather_state { return get_weather().get_state(); } );
     DOC( "Get the current OMT weather override at a location, or nil if none is set." );
     luna::set_fx( lib, "get_omt_weather_override",
     []( const tripoint_abs_omt & location ) -> sol::optional<std::string> {
@@ -1046,6 +1070,54 @@ void cata::detail::reg_game_api( sol::state &lua )
     bool controlled ) {
         g->fling_creature( &c, dir, force, controlled );
     } );
+
+    DOC( "Counts monster kills by monster type and by species.  " );
+    DOC( "Takes a table with these keys. The game shows a debug message for any other key.  " );
+    DOC( "* `who` (Character): Whose kills to count. Required. The game records only the avatar's kills, so every `who` gets the avatar's count.  " );
+    DOC( "* `mon_ids` (MonsterTypeId[], optional): Adds the kills of each monster type.  " );
+    DOC( "* `species_ids` (SpeciesTypeId[], optional): Adds the kills of each species.  " );
+    DOC( "The result is the sum of the counts of all entries. A kill that matches two entries counts twice.  " );
+    DOC( "Examples after the avatar kills 2 `mon_zombie` (species `ZOMBIE` and `HUMAN`) and 1 `mon_dog`:" );
+    DOC( "```lua" );
+    DOC( "local you = gapi.get_avatar()" );
+    DOC( "local zombie, dog = MonsterTypeId.new(\"mon_zombie\"), MonsterTypeId.new(\"mon_dog\")" );
+    DOC( "local ZOMBIE, HUMAN = SpeciesTypeId.new(\"ZOMBIE\"), SpeciesTypeId.new(\"HUMAN\")" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie } }) -- 2" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie, dog } }) -- 3" );
+    DOC( "gapi.get_kill_count({ who = you, species_ids = { ZOMBIE } }) -- 2" );
+    DOC( "gapi.get_kill_count({ who = you, species_ids = { ZOMBIE, HUMAN } }) -- 4, each zombie is in both species" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie }, species_ids = { ZOMBIE } }) -- 4" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = { zombie, zombie } }) -- 4" );
+    DOC( "gapi.get_kill_count({ who = you }) -- 0" );
+    DOC( "gapi.get_kill_count({ mon_ids = { zombie } }) -- error: `who` must be a Character" );
+    DOC( "gapi.get_kill_count({ who = you, mon_ids = zombie }) -- error: `mon_ids` must be a list of ids" );
+    DOC( "```" );
+    luna::set_fx( lib, "get_kill_count", []( sol::table opts ) -> int {
+        // Require `who` so scripts already pass it once each character has its own kill tracker.
+        if( !opts.get<sol::object>( "who" ).is<Character>() )
+        {
+            throw std::runtime_error( "get_kill_count: `who` must be a Character" );
+        }
+        const auto &kill_tracker = g->get_kill_tracker();
+        auto result = 0;
+        for( auto &&[key, value] : opts )
+        {
+            const auto name = key.is<std::string>() ? key.as<std::string>() : std::string( "<non-string>" );
+            if( name == "mon_ids" ) {
+                for( const auto &id : read_kill_ids<mtype_id>( value, name ) ) {
+                    result += kill_tracker.kill_count( id );
+                }
+            } else if( name == "species_ids" ) {
+                for( const auto &id : read_kill_ids<species_id>( value, name ) ) {
+                    result += kill_tracker.kill_count( id );
+                }
+            } else if( name != "who" ) {
+                debugmsg( "get_kill_count: unknown key %s", name );
+            }
+        }
+        return result;
+    } );
+
     DOC( "Opens an item selection menu listing the player's inventory and nearby items that pass a filter, and returns the chosen item or nil.  " );
     DOC( "Takes a table with keys:  " );
     DOC( "* `title` (string): Menu title.  " );
@@ -1183,6 +1255,13 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "get_option_float", []( std::string name ) -> float {
         return get_option<float>( name );
     } );
+
+    DOC( "Days by which monster evolution is ahead of the calendar. Saved with the world." );
+    luna::set_fx( lib, "get_evolution_day_offset", &monster_evolution::day_offset );
+    DOC( "Moves monster evolution ahead (positive) or behind (negative) the calendar. Replaces the previous value and is clamped to 3650 days either way. Changes monster upgrades and the time limits of monster groups, not `age_grow`. A monster that is already loaded reacts when it is next loaded." );
+    luna::set_fx( lib, "set_evolution_day_offset", &monster_evolution::set_day_offset );
+    DOC( "Current day of the evolution clock: the calendar day plus the offset. Comparable with `Monster:get_upgrade_time`." );
+    luna::set_fx( lib, "get_evolution_day", &monster_evolution::today );
 
     reg_game_api_creature_queries( lib );
     reg_game_api_world_helpers( lib );

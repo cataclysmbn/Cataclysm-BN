@@ -12,6 +12,7 @@
 #include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
+#include "monster_evolution/monster_evolution.h"
 #include "mtype.h"
 #include "options.h"
 #include "rng.h"
@@ -22,7 +23,8 @@
 namespace
 {
 // Default id & alias name, legacy id name is `name`
-generic_factory<MonsterGroup> all_monster_groups( "Monster Groups", "id", "alias", "name" );
+generic_factory<MonsterGroup> all_monster_groups( "Monster Groups", "monstergroup", "id", "alias",
+        "name" );
 std::unordered_set<std::string> monster_blacklist;
 std::unordered_set<std::string> monster_whitelist;
 std::unordered_set<std::string> monster_categories_blacklist;
@@ -83,7 +85,7 @@ const MonsterGroup &MonsterGroupManager::GetUpgradedMonsterGroup( const mongroup
         const time_duration replace_time = groupptr->monster_group_time *
                                            get_option<float>( "MONSTER_UPGRADE_FACTOR" );
         while( groupptr->replace_monster_group &&
-               calendar::turn - time_point( calendar::start_of_cataclysm ) > replace_time ) {
+               monster_evolution::now() - time_point( calendar::start_of_cataclysm ) > replace_time ) {
             groupptr = &groupptr->new_monster_group.obj();
         }
     }
@@ -126,14 +128,15 @@ std::vector<MonsterGroupResult> MonsterGroupManager::GetResultFromGroup(
     const time_point sunset = ::sunset( calendar::turn );
     const time_point sunrise = ::sunrise( calendar::turn );
     const season_type season = season_of_year( calendar::turn );
+    const auto evolution_now = monster_evolution::now();
     // Step through spawn definitions from the monster group until one is found or
     for( auto it = group.monsters.begin(); it != group.monsters.end() && !monster_found; ++it ) {
         // There's a lot of conditions to work through to see if this spawn definition is valid
         bool valid_entry = true;
         //Insure that the time is not before the spawn first appears or after it stops appearing
-        valid_entry = valid_entry && ( calendar::start_of_cataclysm + it->starts < calendar::turn );
+        valid_entry = valid_entry && ( calendar::start_of_cataclysm + it->starts < evolution_now );
         valid_entry = valid_entry && ( it->lasts_forever() ||
-                                       calendar::start_of_cataclysm + it->ends > calendar::turn );
+                                       calendar::start_of_cataclysm + it->ends > evolution_now );
 
         std::vector<std::pair<time_point, time_point> > valid_times_of_day;
         bool season_limited = false;
@@ -436,14 +439,8 @@ void MonsterGroup::load( const JsonObject &jo, const std::string & /*src*/ )
     }
 }
 
-void MonsterGroup::load_monster_groups( const JsonObject &jo, const std::string &src )
-{
-    all_monster_groups.load( jo, src );
-}
-
 void MonsterGroup::reset()
 {
-    all_monster_groups.reset();
     monster_blacklist.clear();
     monster_whitelist.clear();
     monster_whitelist_is_exclusive = false;
@@ -471,7 +468,6 @@ void MonsterGroup::finalize_all()
     null.id = mongroup_id::NULL_ID();
     null.defaultMonster = mtype_id::NULL_ID();
     all_monster_groups.insert( null );
-    all_monster_groups.finalize();
 }
 
 std::vector<MonsterGroup> MonsterGroup::get_all()
@@ -491,7 +487,6 @@ void MonsterGroup::check_consistency()
             debugmsg( "monster on blacklist %s does not exist", mtid.c_str() );
         }
     }
-    all_monster_groups.check();
 }
 
 void MonsterGroup::check() const

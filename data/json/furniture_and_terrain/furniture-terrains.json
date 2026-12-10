@@ -831,6 +831,7 @@
       "SHORT",
       "RUBBLE"
     ],
+    "examine_action": "rubble",
     "bash": {
       "str_min": 8,
       "str_max": 20,

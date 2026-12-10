@@ -1,5 +1,7 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
+preset := if os() == "macos" { "osx-arm-slim" } else { "linux-full" }
+
 default:
     @just --list
 
@@ -8,7 +10,7 @@ default:
 build *args:
     #!/usr/bin/env bash
     set -euo pipefail
-    frontend=tiles sound=ON dir=out/build/linux-full
+    frontend=tiles sound=ON dir=out/build/{{preset}}
     for arg in "$@"; do
         case $arg in
             tiles | curses | all) frontend=$arg ;;
@@ -25,7 +27,7 @@ build *args:
     # Drop ccache masquerade dirs so clang resolves to one path in every shell. The preset's ccache launcher still
     # wraps the compiler.
     PATH=$(tr : '\n' <<<"$PATH" | sed '\#/ccache$#d' | paste -sd: -)
-    configure() { cmake --preset linux-full -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
+    configure() { cmake --preset {{preset}} -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
     configure
     # When the compiler path changes, CMake deletes the cache and configures without the preset values.
     cache=$dir/CMakeCache.txt
@@ -43,10 +45,27 @@ run frontend="tiles" *args:
         curses) bin=cataclysm-bn ;;
         *) echo "usage: just run [tiles|curses] [game args...]" >&2; exit 2 ;;
     esac
-    bin=out/build/linux-full/src/$bin
+    bin=out/build/{{preset}}/src/$bin
     [[ -x $bin ]] || {{ quote(just_executable()) }} build "$1"
     shift
     exec "$bin" "$@"
+
+# Run this checkout's tests off-screen, building them first if missing: just test [tiles|curses] [Catch2 args...].
+[positional-arguments]
+test frontend="tiles" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case $1 in
+        tiles) bin=cata_test-tiles ;;
+        curses) bin=cata_test ;;
+        *) echo "usage: just test [tiles|curses] [Catch2 args...]" >&2; exit 2 ;;
+    esac
+    bin=out/build/{{preset}}/tests/$bin
+    [[ -x $bin ]] || {{ quote(just_executable()) }} build "$1"
+    shift
+    # Use the GPU when the PC has one, else the CPU. Set CATA_TEST_COMPUTE_ACCELERATION to choose a backend.
+    export CATA_TEST_COMPUTE_ACCELERATION=${CATA_TEST_COMPUTE_ACCELERATION:-auto}
+    exec env -u SDL_VIDEODRIVER SDL_VIDEO_DRIVER=offscreen "$bin" -w NoTests "$@"
 
 fmt *ARGS:
     build-scripts/fmt.sh {{ARGS}}

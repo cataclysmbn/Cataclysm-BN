@@ -101,7 +101,7 @@
     "method": "json",
     "om_terrain": "radio_tower_roof_1",
     "object": {
-      "fill_ter": "t_metal_floor_no_roof",
+      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "                        ",
@@ -128,8 +128,17 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down", "&": "t_flat_roof" }
+      "terrain": {
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "R": "t_radio_tower",
+        "a": "t_railing",
+        ",": "t_metal_floor_no_roof",
+        "±": "t_ladder_up_down"
+      },
+      "furniture": { "&": "f_roof_turbine_vent" }
     }
   },
   {
@@ -164,8 +173,8 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down" }
+      "terrain": { " ": "t_open_air", "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down" },
+      "furniture": { ":": "f_cellphone_booster", "X": "f_small_satelitte_dish" }
     }
   },
   {
@@ -200,8 +209,8 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down" }
+      "terrain": { " ": "t_open_air", "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down" },
+      "furniture": { ":": "f_cellphone_booster", "X": "f_small_satelitte_dish" }
     }
   },
   {
@@ -236,8 +245,8 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down" }
+      "terrain": { " ": "t_open_air", "R": "t_radio_tower", "a": "t_railing", ",": "t_metal_floor_no_roof", "±": "t_ladder_up_down" },
+      "furniture": { ":": "f_cellphone_booster", "X": "f_small_satelitte_dish" }
     }
   },
   {
@@ -272,8 +281,8 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
+        " ": "t_open_air",
         "I": "t_metal_floor_no_roof",
         "R": "t_radio_tower",
         "a": "t_railing",

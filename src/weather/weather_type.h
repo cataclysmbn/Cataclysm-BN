@@ -1,6 +1,7 @@
 #pragma once
 
 #include "catacharset.h"
+#include "catalua_type_operators.h"
 #include "color.h"
 #include "hsv_color.h"
 #include "translations.h"
@@ -115,6 +116,8 @@ public:
     sun_intensity_type sun_intensity = sun_intensity_type::none;
     weather_requirements requirements = {};
 
+    LUA_TYPE_OPS(weather_type, id);
+
     weather_type() = default;
 
     void load(const JsonObject& jo, const std::string& src);
@@ -125,12 +128,4 @@ public:
 namespace weather_types {
 /** Get all currently loaded weather types */
 auto get_all() -> const std::vector<weather_type>&;
-/** Finalize all loaded weather types */
-void finalize_all();
-/** Clear all loaded weather types (invalidating any pointers) */
-void reset();
-/** Load weather type from JSON definition */
-void load(const JsonObject& jo, const std::string& src);
-/** Checks all loaded from JSON are valid */
-void check_consistency();
 } // namespace weather_types

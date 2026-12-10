@@ -347,6 +347,19 @@
     "flags": [ "VARSIZE" ]
   },
   {
+    "id": "test_cotton_blanket",
+    "type": "ARMOR",
+    "copy-from": "test_longshirt",
+    "name": "TEST cotton blanket",
+    "weight": "1400 g"
+  },
+  {
+    "id": "test_battery_cell",
+    "type": "MAGAZINE",
+    "copy-from": "light_battery_cell",
+    "name": { "str": "TEST battery cell" }
+  },
+  {
     "id": "test_ear_plugs",
     "type": "ARMOR",
     "name": { "str": "TEST pair of ear plugs", "str_pl": "TEST pairs of ear plugs" },
@@ -1052,5 +1065,80 @@
     "name": { "str": "TEST tool with charges without ammo" },
     "description": "Tool that stores its own charges and accepts no ammo.",
     "max_charges": 10
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_bread_light",
+    "name": { "str_sp": "TEST light bread" },
+    "description": "A bread with few calories.",
+    "weight": "60 g",
+    "volume": "250 ml",
+    "color": "brown",
+    "symbol": "%",
+    "comestible_type": "FOOD",
+    "calories": 84,
+    "charges": 2
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_bread_heavy",
+    "copy-from": "test_bread_light",
+    "name": { "str_sp": "TEST heavy bread" },
+    "description": "A bread with many calories.",
+    "calories": 152
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_spread",
+    "name": { "str_sp": "TEST spread" },
+    "description": "A spread for a sandwich.",
+    "weight": "50 g",
+    "volume": "250 ml",
+    "color": "brown",
+    "symbol": "%",
+    "comestible_type": "FOOD",
+    "calories": 190,
+    "charges": 8
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_sandwich",
+    "name": { "str": "TEST sandwich" },
+    "description": "A sandwich with a choice of bread.",
+    "weight": "300 g",
+    "volume": "500 ml",
+    "color": "brown",
+    "symbol": "%",
+    "comestible_type": "FOOD",
+    "calories": 107,
+    "charges": 4
+  },
+  {
+    "type": "BIONIC_ITEM",
+    "id": "test_bionic",
+    "copy-from": "bionic_general",
+    "name": { "str": "TEST CBM" },
+    "description": "A CBM for install checks.",
+    "difficulty": 1
+  },
+  {
+    "type": "bionic",
+    "id": "test_bionic",
+    "name": { "str": "TEST bionic" },
+    "description": "A bionic that has no effect.",
+    "occupied_bodyparts": [ [ "torso", 1 ] ]
+  },
+  {
+    "type": "COMESTIBLE",
+    "id": "test_honeycomb",
+    "copy-from": "honeycomb",
+    "name": "TEST honey comb",
+    "use_action": [ "HONEYCOMB", "PETFOOD" ]
+  },
+  {
+    "type": "CONTAINER",
+    "id": "test_ammo_box",
+    "copy-from": "box_small",
+    "name": "TEST ammo box"
   }
 ]

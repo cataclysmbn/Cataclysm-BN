@@ -1149,11 +1149,11 @@ void cata_tiles::draw_om( point dest, const tripoint_abs_omt &center_abs_omt, bo
     auto npcs_near_player = ACTIVE_OVERMAP_BUFFER.get_npcs_near_player( sight_points );
 
     // draw nearby seen npcs
-    for( const shared_ptr_fast<npc> &guy : npcs_near_player ) {
-        const tripoint_abs_omt &guy_loc = guy->abs_omt_pos();
-        if( guy_loc.z() == center_abs_omt.z() && ( has_debug_vision ||
-                ACTIVE_OVERMAP_BUFFER.seen( guy_loc ) ) ) {
-            draw_entity_with_overlays( *guy, global_omt_to_draw_position( guy_loc ), lit_level::LIT,
+    for( const shared_ptr_fast<npc> &npc_ : npcs_near_player ) {
+        const tripoint_abs_omt &npc_loc = npc_->abs_omt_pos();
+        if( npc_loc.z() == center_abs_omt.z() && ( has_debug_vision ||
+                ACTIVE_OVERMAP_BUFFER.seen( npc_loc ) ) ) {
+            draw_entity_with_overlays( *npc_, global_omt_to_draw_position( npc_loc ), lit_level::LIT,
                                        height_3d );
         }
     }

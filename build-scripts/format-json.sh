@@ -4,12 +4,18 @@ set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
+stdin=false
+if [[ "${1:-}" == --stdin ]]; then
+    stdin=true
+    shift
+fi
+
 json_files=()
 if (( $# > 0 )); then
     for file in "$@"; do
         file="${file#"$repo_root/"}"
         file="${file#./}"
-        if [[ -f "$file" && "$file" == *.json && "$file" != data/names/* && "$file" != .vscode/* ]]; then
+        if [[ ( "$stdin" == true || -f "$file" ) && "$file" == *.json && "$file" != data/names/* && "$file" != .vscode/* ]]; then
             json_files+=( "$file" )
         fi
     done
@@ -20,6 +26,9 @@ else
 fi
 
 if (( ${#json_files[@]} == 0 )); then
+    if [[ "$stdin" == true ]]; then
+        exec cat
+    fi
     exit 0
 fi
 
@@ -51,8 +60,12 @@ elif command -v ninja >/dev/null 2>&1; then
     cmake_args+=( -G Ninja )
 fi
 
-cmake "${cmake_args[@]}"
-cmake --build "$build_dir" --target json_formatter --parallel "$jobs"
+cmake "${cmake_args[@]}" >&2
+cmake --build "$build_dir" --target json_formatter --parallel "$jobs" >&2
+
+if [[ "$stdin" == true ]]; then
+    exec "$json_formatter"
+fi
 
 json_status=0
 for file in "${json_files[@]}"; do

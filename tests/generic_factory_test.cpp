@@ -1,5 +1,20 @@
+#include "avatar.h"
+#include "cached_options.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "construction.h"
+#include "event/stats_tracker.h"
+#include "game.h"
+#include "init.h"
+#include "item/clothing_mod.h"
+#include "loading_ui.h"
+#include "map/map.h"
+#include "map/mapbuffer.h"
+#include "map/submap_load_manager.h"
+#include "overmap/overmapbuffer.h"
+#include "state_helpers.h"
 #include "utils/generic_factory.h"
+#include "worldfactory.h"
 #include "xor_rand.h"
 
 #include <unordered_set>
@@ -16,6 +31,8 @@ using test_obj_id = string_id<test_obj>;
 struct test_obj {
     test_obj_id id;
     std::string value;
+    bool was_loaded = false;
+    void load(const JsonObject& /*jo*/, const std::string /*src*/) {}
 };
 
 } // namespace
@@ -25,7 +42,7 @@ TEST_CASE("generic_factory_insert_convert_valid", "[generic_factory]") {
     test_obj_id id_1("id_1");
     test_obj_id id_2("id_2");
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TESTING_DONT_REFERENCE_THIS");
 
     REQUIRE_FALSE(test_factory.is_valid(id_0));
     REQUIRE_FALSE(test_factory.is_valid(id_1));
@@ -75,7 +92,7 @@ TEST_CASE("generic_factory_insert_convert_valid", "[generic_factory]") {
 
 TEST_CASE("generic_factory_repeated_overwrite", "[generic_factory]") {
     test_obj_id id_1("id_1");
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE2");
     REQUIRE_FALSE(test_factory.is_valid(id_1));
 
     test_factory.insert({test_obj_id("id_1"), "1"});
@@ -90,7 +107,7 @@ TEST_CASE("generic_factory_repeated_overwrite", "[generic_factory]") {
 TEST_CASE("generic_factory_repeated_invalidation", "[generic_factory]") {
     // if id is static, factory must be static (or singleton by other means)
     static test_obj_id id_1("id_1");
-    static generic_factory<test_obj> test_factory("test_factory");
+    static generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE3");
 
     for (int i = 0; i < 10; i++) {
         INFO("iteration: " << i);
@@ -112,7 +129,7 @@ TEST_CASE("generic_factory_common_null_ids", "[generic_factory]") {
 }
 
 TEST_CASE("generic_factory_version_wrapper", "[generic_factory]") {
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE4");
     generic_factory<test_obj>::Version v1;
     generic_factory<test_obj>::Version v2;
 
@@ -147,7 +164,7 @@ TEST_CASE("string_ids_comparison", "[generic_factory][string_id]") {
     test_obj_id id1("id1");
     test_obj_id id2((equal ? "id1" : "id2"));
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE7");
 
     // both ids must be inserted first and then cached for the test to be valid
     // as `insert` invalidates the cache
@@ -186,7 +203,7 @@ TEST_CASE("string_ids_comparison", "[generic_factory][string_id]") {
 TEST_CASE("generic_factory_lookup_benchmark", "[.][generic_factory][benchmark]") {
     test_obj_id id_200("id_200");
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE5");
 
     for (int i = 0; i < 1000; ++i) {
         std::string id = "id_" + std::to_string(i);
@@ -206,7 +223,7 @@ TEST_CASE("string_id_compare_benchmark", "[.][generic_factory][string_id][benchm
     test_obj_id id_200_(prefix + "id_200");
     test_obj_id id_300(prefix + "id_300");
 
-    generic_factory<test_obj> test_factory("test_factory");
+    generic_factory<test_obj> test_factory("test_factory", "TEST_DONT_REFERENCE8");
 
     CHECK(id_200 == id_200_);
     BENCHMARK("ids are equal, invalid version") { return id_200 == id_200_; };
@@ -236,12 +253,13 @@ using dyn_str_id = string_id<dyn_test_obj>;
 struct stat_test_obj {
     string_id<stat_test_obj> id;
     bool was_loaded = false;
+    void load(const JsonObject& /*jo*/, const std::string /*src*/) {}
 };
 using stat_str_id = string_id<stat_test_obj>;
 using stat_int_id = int_id<stat_test_obj>;
 int_id<stat_test_obj> stat_int_id_null(-1);
 
-generic_factory<stat_test_obj> stat_test_obj_factory("stat_test_obj");
+generic_factory<stat_test_obj> stat_test_obj_factory("stat_test_obj", "TEST_DONT_REFERENCE6");
 } // namespace
 
 // standard "generic_factory" methods to support the benchmark below
@@ -402,4 +420,59 @@ TEST_CASE("string_and_int_ids_benchmark", "[.][generic_factory][int_id][string_i
         const std::vector<stat_int_id>& v = item.vector_int_ids;
         return std::find(v.begin(), v.end(), test_flags[(i++) % test_flags_size]) != v.end();
     };
+}
+
+/// Verifies that unloading and reloading world data clears side caches owned by
+/// generic-factory modules (clothing_mods_by_type and constructions_sorted).
+/// Populates both caches, runs DynamicDataLoader::unload_data(), checks that
+/// clothing_mods::get_all_with() is empty while unloaded, then reloads the
+/// active world and checks that both caches match their pre-reload state.
+/// Also checks that the reload keeps the new map simulated. place_player_overmap() with the
+/// pre-load border on makes the load requests that an earlier test can leave. A pre-load border
+/// request that stays after the reload stopped item processing on the new map, so a later test
+/// got no mill output.
+TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_reload]") {
+    clear_all_state();
+    const auto restore_lazy_border = restore_on_out_of_scope(lazy_border_enabled);
+    lazy_border_enabled = true;
+    g->place_player_overmap(tripoint_abs_omt::zero());
+
+    const auto mods_before = clothing_mods::get_all_with(clothing_mod_type_warmth).size();
+    REQUIRE(mods_before > 0);
+    const auto constructions_before = constructions::get_all_sorted();
+    REQUIRE_FALSE(constructions_before.empty());
+
+    const auto reload_world = []() {
+        auto ui = loading_ui(false);
+        init::load_world_modfiles(ui, g->get_active_world(), SAVE_ARTIFACTS);
+        get_active_overmapbuffer().clear();
+        g->u = avatar();
+        g->u.create(character_type::NOW);
+        g->release_active_load_regions();
+        g->m = map();
+        // Use game::load_map to move the lazy border request to the new map. With a stale border
+        // request, the bubble is not simulated and later tests process no items.
+        g->load_map(g->m.get_abs_sub());
+        clear_all_state();
+    };
+
+    auto reloaded = false;
+    const auto ensure_reloaded = on_out_of_scope([&]() {
+        if (!reloaded) { reload_world(); }
+    });
+
+    // Clear every cached submap and overmap before unload_data() frees itypes, and stats that
+    // point to event transformations.
+    MAPBUFFER.clear();
+    get_active_overmapbuffer().clear();
+    g->stats().clear();
+    DynamicDataLoader::get_instance().unload_data();
+    CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).empty());
+
+    reload_world();
+    reloaded = true;
+
+    CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).size() == mods_before);
+    CHECK(constructions::get_all_sorted() == constructions_before);
+    CHECK(submap_loader.is_simulated(g->m.get_bound_dimension(), g->m.get_abs_sub()));
 }

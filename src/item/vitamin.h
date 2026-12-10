@@ -53,20 +53,12 @@ public:
     /** Get intensity of deficiency or zero if not deficient for specified qty */
     auto severity(int qty) const -> int;
 
-    /** Load vitamin from JSON definition */
-    static void load_vitamin(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
 
     /** Get all currently loaded vitamins */
     static auto all() -> const std::vector<vitamin>&;
 
-    /** Check consistency of all loaded vitamins */
-    static void check_consistency();
     void check() const;
-
-    /** Clear all loaded vitamins (invalidating any pointers) */
-    static void reset();
 
     vitamin_id id = vitamin_id::NULL_ID();
 
