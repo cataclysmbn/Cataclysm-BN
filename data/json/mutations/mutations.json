@@ -1402,8 +1402,8 @@
     "ugliness": 5,
     "description": "Your eyes still bulge, yet your pupils look different somehow.  Water doesn't seem to cause any trouble at all, though.",
     "leads_to": [ "NIGHTVISION3" ],
-    "cancels": [ "BIRD_EYE", "LIZ_EYE", "FEL_EYE", "URSINE_EYE", "COMPOUND_EYES", "ELFAEYES" ],
     "category": [ "CEPHALOPOD" ],
+    "types": [ "EYES" ],
     "mut_enchantments": [ { "flags": [ "UNDERWATER_SIGHT" ] } ]
   },
   {
@@ -1413,9 +1413,9 @@
     "points": 1,
     "description": "Your eyes have turned… green.  It's tough to tell the exact shade as it seems to shift.  The effect is… pleasant.",
     "valid": false,
-    "cancels": [ "BIRD_EYE", "LIZ_EYE", "FEL_EYE", "URSINE_EYE", "COMPOUND_EYES" ],
     "leads_to": [ "NIGHTVISION2" ],
     "category": [ "ELFA" ],
+    "types": [ "EYES" ],
     "social_modifiers": { "lie": 5, "persuade": 5, "intimidate": -5 }
   },
   {
@@ -1428,8 +1428,8 @@
     "description": "Your eyes have mutated, now having a slitted pupil and glittering in light, much like those of cats.  This is visually striking, but it isn't helping you see at night.",
     "social_modifiers": { "lie": 2, "persuade": 2 },
     "prereqs": [ "NIGHTVISION" ],
-    "cancels": [ "ELFAEYES", "LIZ_EYE", "BIRD_EYE", "URSINE_EYE", "COMPOUND_EYES" ],
-    "category": [ "FELINE", "BEAST" ]
+    "category": [ "FELINE", "BEAST" ],
+    "types": [ "EYES" ]
   },
   {
     "type": "mutation",
@@ -1438,10 +1438,10 @@
     "points": 5,
     "visibility": 1,
     "description": "Your vision has become particularly acute: you suspect you could pick out zombies much farther away.  Perception +4.",
-    "cancels": [ "ELFAEYES", "FEL_EYE", "LIZ_EYE", "URSINE_EYE", "COMPOUND_EYES" ],
     "prereqs": [ "PER_UP_2" ],
     "threshreq": [ "THRESH_BIRD" ],
     "category": [ "BIRD" ],
+    "types": [ "EYES" ],
     "mut_enchantments": [ { "values": [ { "value": "PERCEPTION_PERMANENT", "add": 4 } ] } ]
   },
   {
@@ -1466,8 +1466,8 @@
     "description": "Your eyes have mutated, with a brilliant iris and slitted pupil similar to that of a lizard.  This is visually striking, but doesn't seem to affect your vision.",
     "social_modifiers": { "persuade": -1, "intimidate": 1 },
     "leads_to": [ "LIZ_IR" ],
-    "cancels": [ "ELFAEYES", "FEL_EYE", "URSINE_EYE", "BIRD_EYE", "COMPOUND_EYES" ],
-    "category": [ "LIZARD", "SERPENT", "RAPTOR" ]
+    "category": [ "LIZARD", "SERPENT", "RAPTOR" ],
+    "types": [ "EYES" ]
   },
   {
     "type": "mutation",
@@ -1624,7 +1624,7 @@
     "visibility": 1,
     "ugliness": 2,
     "description": "You have a set of clear lenses which lower over your eyes while underwater, allowing you to see as though you were wearing goggles.  Slightly decreases wet penalties.",
-    "prereqs": [ "EYEBULGE" ],
+    "prereqs": [ "EYEBULGE", "SEESLEEP" ],
     "category": [ "LIZARD", "FISH" ],
     "wet_protection": [ { "part": "eyes", "neutral": 1 } ],
     "mut_enchantments": [ { "flags": [ "UNDERWATER_SIGHT" ] } ]
@@ -2855,7 +2855,7 @@
     "visibility": 9,
     "ugliness": 5,
     "description": "Your eyes are compound, like those of an insect.  This increases your Perception by 2 whenever you aren't wearing eyewear.",
-    "cancels": [ "ELFAEYES", "FEL_EYE", "URSINE_EYE", "BIRD_EYE", "LIZ_EYE" ],
+    "types": [ "EYES" ],
     "prereqs": [ "EYEBULGE" ],
     "leads_to": [ "NIGHTVISION2" ],
     "category": [ "INSECT" ]
@@ -3573,6 +3573,7 @@
     "points": 2,
     "description": "You've had a revelation: by killing the weaker creatures, who would only die anyway, you preserve resources for those better able to survive.  You are less bothered by the deaths of others: their own weakness invited these fates upon them.",
     "purifiable": false,
+    "types": [ "PREDATION" ],
     "changes_to": [ "PRED2" ],
     "prereqs": [ "CARNIVORE", "THRESH_URSINE" ],
     "threshreq": [
@@ -3598,6 +3599,7 @@
     "description": "Your brain has a lot more in common with a predatory animal than a human, making it easier to control misplaced reactions to the death of your prey.  Additionally, combat skills, which you use to hunt, are easier to learn and maintain.",
     "social_modifiers": { "intimidate": 3 },
     "purifiable": false,
+    "types": [ "PREDATION" ],
     "prereqs": [ "CARNIVORE", "THRESH_URSINE" ],
     "prereqs2": [ "PRED1" ],
     "changes_to": [ "PRED3" ],
@@ -3625,6 +3627,7 @@
     "social_modifiers": { "intimidate": 4 },
     "valid": false,
     "purifiable": false,
+    "types": [ "PREDATION" ],
     "prereqs": [ "CARNIVORE", "THRESH_URSINE" ],
     "prereqs2": [ "PRED2" ],
     "leads_to": [ "SAPIOVORE" ],
@@ -3654,6 +3657,7 @@
     "social_modifiers": { "intimidate": 5 },
     "valid": false,
     "purifiable": false,
+    "types": [ "PREDATION" ],
     "prereqs": [ "CARNIVORE", "THRESH_URSINE" ],
     "prereqs2": [ "PRED3" ],
     "cancels": [ "PACIFIST" ],
@@ -4527,6 +4531,7 @@
     "visibility": 8,
     "ugliness": 4,
     "description": "Your eyes bulge out several inches from your skull.  This does not affect your vision in any way.",
+    "types": [ "EYES" ],
     "leads_to": [ "MEMBRANE" ],
     "changes_to": [ "COMPOUND_EYES" ]
   },
@@ -6456,6 +6461,7 @@
     "ugliness": 4,
     "description": "Like a true fish, your eyes lack eyelids, and are instead covered by a translucent, protective membrane that blocks irritants and water, and provides 3 cut and 1 bash armor.  It also allows you to sleep with your eyes open!  Activate to cause the approach of hostile creatures to wake you up.",
     "category": [ "FISH" ],
+    "types": [ "EYES" ],
     "threshreq": [ "THRESH_FISH" ],
     "armor": [ { "parts": "eyes", "cut": 3, "bash": 1 } ],
     "active": true,
@@ -7279,7 +7285,6 @@
     "name": { "str": "Man's Best Friend" },
     "description": "Man's oldest and most well known friends are all Lupines.  Somehow you've mutated something that reminds other survivors of your more domestic relatives.  A softer edge around the eyes, maybe.",
     "category": [ "LUPINE" ],
-    "types": [ "EYES" ],
     "prereqs": [ "THRESH_LUPINE" ],
     "points": 1,
     "mixed_effect": true,
