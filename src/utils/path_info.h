@@ -66,6 +66,9 @@ void set_datadir(const std::string& datadir);
 void set_config_dir(const std::string& config_dir);
 void set_savedir(const std::string& savedir);
 void set_memorialdir(const std::string& memorialdir);
+/// Sets the directory that graveyarddir() gives. set_standard_filenames() sets `graveyard/` in the
+/// user directory, and playback sets one in the replay directory.
+void set_graveyarddir(const std::string& graveyarddir);
 void set_options(const std::string& options);
 void set_autopickup(const std::string& autopickup);
 void set_motd(const std::string& motd);
