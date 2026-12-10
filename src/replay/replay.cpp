@@ -13,6 +13,8 @@
 #include "utils/path_info.h"
 #include "utils/string_formatter.h"
 
+#include <algorithm>
+#include <chrono>
 #include <climits>
 #include <exception>
 #include <expected>
@@ -49,6 +51,7 @@ struct header {
 struct record {
     int turn = 0;
     int rng = 0;
+    int ms = 0;
     input_event event{};
     std::optional<int> value{};
 };
@@ -120,7 +123,8 @@ auto next() -> std::optional<record> {
         const auto json = jsin.get_object();
         json.allow_omitted_members();
         if (json.has_member("value")) { return record{.value = json.get_int("value")}; }
-        auto result = record{.turn = json.get_int("turn"), .rng = json.get_int("rng")};
+        auto result = record{
+            .turn = json.get_int("turn"), .rng = json.get_int("rng"), .ms = json.get_int("ms")};
         result.event.type = static_cast<input_event_t>(json.get_int("type"));
         result.event.modifiers = json.get_int_array("modifiers");
         result.event.sequence = json.get_int_array("sequence");
@@ -250,10 +254,14 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
     const auto turn = to_turn<int>(calendar::turn);
     const auto peek = static_cast<int>(rng_peek());
     if (state.active == mode::recording) {
+        using clock = std::chrono::steady_clock;
+        const auto begin = clock::now();
         const auto event = read_client();
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - begin);
         write([&](JsonOut& json) {
             json.member("turn", turn);
             json.member("rng", peek);
+            json.member("ms", static_cast<int>(ms.count()));
             json.member("type", static_cast<int>(event.type));
             json.member("modifiers", event.modifiers);
             json.member("sequence", event.sequence);
@@ -266,10 +274,12 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         return event;
     }
     auto recorded = next();
+    auto skipped_ms = 0;
     // Tiles polls with a timeout where curses blocks. A blocking read never gives a timeout, and a
-    // timeout there makes the player wait a turn.
+    // timeout there makes the player wait a turn. Wait as long as the skipped timeouts did.
     while (recorded && !recorded->value && recorded->event.type == input_event_t::timeout
            && inp_mngr.get_timeout() < 0) {
+        skipped_ms += recorded->ms;
         recorded = next();
     }
     if (!recorded || !same_size()) { return read_client(); }
@@ -287,9 +297,9 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         fail(string_format("cannot play mouse input from %s in %s", state.head.client, client));
         return read_client();
     }
-    // Read the client with no wait to draw the screen and handle window events.
+    // Wait as long as the player did, so that playback has the speed of the recording.
     const auto timeout = inp_mngr.get_timeout();
-    inp_mngr.set_timeout(0);
+    inp_mngr.set_timeout(std::max(recorded->ms + skipped_ms, 0));
     read_client();
     inp_mngr.set_timeout(timeout);
     return recorded->event;

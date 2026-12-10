@@ -351,20 +351,43 @@ TEST_CASE("skips_a_recorded_timeout_in_a_blocking_read", "[replay]") {
     REQUIRE(replay::play_from(dir));
     replay::start();
     inp_mngr.reset_timeout();
-    auto timeout = -1;
-    const auto read_timeout = [&timeout] {
-        timeout = inp_mngr.get_timeout();
-        return key('x');
-    };
-    CHECK(replay::input(read_timeout).get_first_input() == 'a');
-    CHECK(timeout == 0);
-    CHECK(inp_mngr.get_timeout() == -1);
+    CHECK(read_key('x') == 'a');
     replay::stop();
     REQUIRE(replay::play_from(dir));
     replay::start();
     inp_mngr.set_timeout(50);
     CHECK(replay::input([] { return key('x'); }).type == input_event_t::timeout);
     CHECK(read_key('x') == 'a');
+}
+
+/// Records two timeouts and `a`, and sets their waits to 30, 40 and 5 ms. A blocking read in
+/// playback skips both timeouts and waits 75 ms for `a`, as long as the player did.
+TEST_CASE("waits_for_skipped_timeouts_in_a_blocking_read", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::input([] { return input_event(0, input_event_t::timeout); });
+    replay::input([] { return input_event(0, input_event_t::timeout); });
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    const auto ms = std::regex(R"("ms":\d+)");
+    for (const auto& [index, wait] : {std::pair{1, 30}, std::pair{2, 40}, std::pair{3, 5}}) {
+        rewrite_line(
+            dir, index,
+            std::regex_replace(lines(dir).at(index), ms, string_format(R"("ms":%d)", wait)));
+    }
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    inp_mngr.reset_timeout();
+    auto wait = 0;
+    const auto event = replay::input([&wait] {
+        wait = inp_mngr.get_timeout();
+        return key('x');
+    });
+    CHECK(event.get_first_input() == 'a');
+    CHECK(wait == 75);
+    CHECK(inp_mngr.get_timeout() == -1);
 }
 
 /// Widens the terminal by one column, or sends the writes of replay.jsonl to /dev/full as on a full
