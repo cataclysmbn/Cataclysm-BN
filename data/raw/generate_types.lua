@@ -930,6 +930,17 @@ on_creature_spawn = {}
 ---@field monster Monster
 on_monster_spawn = {}
 
+---@class OnMonsterTryEvolveParams
+---@field monster Monster
+---@field from MonsterTypeId
+---@field into MonsterTypeId @the type the game picked
+on_monster_try_evolve = {}
+
+---@class OnMonsterTryEvolveResult
+---@field allowed? boolean @defaults to true; false denies the evolution for now
+---@field into? MonsterTypeId @replaces the type the game picked
+on_monster_try_evolve_result = {}
+
 ---@class OnNpcSpawnParams
 ---@field npc Npc
 on_npc_spawn = {}

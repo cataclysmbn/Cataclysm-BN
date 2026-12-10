@@ -1066,6 +1066,7 @@
   {
     "id": "mon_wasp_larva",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "wasp larva", "str_pl": "wasp larvae" },
     "description": "A white grub the size of a large cat, featureless apart from a vestigial mouthpart.  It hangs upside-down in its cell, and regurgitates sweet-smelling fluid in return for the scraps of viscera fed to it by the workers below.",
     "symbol": "a",
@@ -1086,6 +1087,7 @@
   {
     "id": "mon_wasp_pupa",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "wasp pupa", "str_pl": "wasp pupae" },
     "description": "A wasp larva undergoing metamorphosis into a full-grown giant wasp.  It looks like a strangely immobile adult coated in a thin white membrane, its legs and wings packed tightly into its cell.",
     "symbol": "8",
@@ -1104,6 +1106,7 @@
   {
     "id": "mon_wasp_small",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "wasp" },
     "description": "A mutant wasp the size of a dog with bright yellow markings on her jet-black carapace and a threatening stinger.  It flies around erratically, searching for smaller prey.",
     "default_faction": "wasp",
@@ -1191,6 +1194,7 @@
   {
     "id": "mon_wasp",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "giant wasp" },
     "description": "A gigantic wasp worker, scouring the landscape for an easy meal to feed the next generation.  Its abdomen glowers with ominous yellow stripes and ends in a half-hidden stinger the size of a kitchen knife.",
     "default_faction": "wasp",
@@ -1365,6 +1369,7 @@
   {
     "id": "mon_dermatik",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "dermatik" },
     "description": "A colorful parasitoid wasp grown to the size of a dog, with a huge ovipositor extruding from her abdomen.  It darts around in search of a suitable home for her many, many children.",
     "default_faction": "dermatik",
@@ -1397,6 +1402,7 @@
   {
     "id": "mon_dermatik_larva",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "dermatik larva", "str_pl": "dermatik larvae" },
     "description": "A fat white grub as big as a squirrel, with a pair of large, spadelike mandibles.",
     "default_faction": "dermatik",
@@ -1438,6 +1444,7 @@
   },
   {
     "id": "mon_dermatik_incubator_deer",
+    "extend": { "categories": [ "WASP" ] },
     "type": "MONSTER",
     "name": { "str": "motionless deer" },
     "description": "A paralyzed, emaciated deer.  It spasms as it notices your presence, terrified eyes darting around the muddy chamber when it fails to stand and flee.",

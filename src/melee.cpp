@@ -3223,16 +3223,18 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
         sounds::sound( se );
         // Dump its contents on the ground
         weap.contents.spill_contents( bub_pos() );
+        const auto two_handed = weap.is_two_handed( *this );
+        // Destroy it before the cuts, which can make the wielder drop it.
+        remove_primary_weapon();
         // Take damage
         deal_damage( nullptr, bodypart_id( "arm_r" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                      0 ) );
-        if( weap.is_two_handed( *this ) ) { // Hurt left arm too, if it was big
+        if( two_handed ) { // Hurt left arm too, if it was big
             //redeclare shatter_dam because deal_damage mutates it
             deal_damage( nullptr, bodypart_id( "arm_l" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                          0 ) );
         }
         d.add_damage( DT_CUT, rng( 0, 5 + static_cast<int>( vol * 1.5 ) ) ); // Hurt the monster extra
-        remove_primary_weapon();
     }
 
     if( !t.is_hallucination() ) {

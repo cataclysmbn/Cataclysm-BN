@@ -62,7 +62,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 3. Build the game and tests: `just build [tiles|curses|all] [--no-sound]`. Run with `just run [tiles|curses] [game args...]` (builds if missing).
 4. Add/update Catch2 tests in `tests/` and run checks:
    ```sh
-   ./out/build/linux-full/tests/cata_test-tiles "[optional-filter]"
+   just test tiles "[optional-filter]"  # builds the tests if missing
    ./build-scripts/lint-json.sh
    just run tiles --check-mods
    deno task docs:gen  # when lua_annotations.lua or docs/en/mod/lua/reference/lua.md conflict

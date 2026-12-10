@@ -1055,8 +1055,10 @@ void move_items_activity_actor::do_turn( player_activity &act, Character &who )
         quantities.pop_back();
 
         if( !target ) {
-            //TODO!: might not be appropriate to debugmsg just because something was destroyed/unloaded
-            debugmsg( "Lost target item of ACT_MOVE_ITEMS" );
+            // Skip a destroyed item, such as food that rotted away during the move.
+            if( !target.is_destroyed() ) {
+                debugmsg( "Lost target item of ACT_MOVE_ITEMS" );
+            }
             continue;
         }
 

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "test_charged_sheath",
+    "type": "TOOL",
+    "name": { "str": "TEST charged sheath" },
+    "description": "A sheath that holds a knife and stores battery charges.",
+    "weight": "200 g",
+    "volume": "500 ml",
+    "material": [ "leather" ],
+    "symbol": "[",
+    "color": "brown",
+    "ammo": "battery",
+    "max_charges": 100,
+    "use_action": { "type": "holster", "max_volume": "500 ml", "draw_cost": 50 }
+  }
+]

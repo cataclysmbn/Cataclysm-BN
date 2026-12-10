@@ -2,6 +2,7 @@
   {
     "id": "mon_feral_human_pipe",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral human" },
     "description": "Their pupils are dilated and what remains to be seen of the iris and sclera are bloodshot.  This pipe-wielding maniac still breathes, but the zombies treat them like one of their own.",
     "default_faction": "zombie",
@@ -96,6 +97,7 @@
   {
     "id": "mon_feral_scientist_scalpel",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral scientist" },
     "description": "A researcher who has stared too long into the abyss, and now shambles about muttering nonsense under their breath.  For some reason, the zombies don't seem to mind that this person is obviously still alive.  They're clutching a tiny but razor-sharp blade in one shaky hand.",
     "default_faction": "zombie",
@@ -142,6 +144,7 @@
   {
     "id": "mon_feral_labsecurity_9mm",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral security guard" },
     "description": "This security guard still breathes, but has been lost to some terrible madness.  They move among the undead, handgun at the ready and dilated pupils scanning for threats in a mockery of their former duty.",
     "default_faction": "zombie",
@@ -210,6 +213,7 @@
   {
     "id": "mon_feral_labsecurity_flashlight",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral security guard" },
     "description": "At first glance, this disheveled figure could almost pass for a survivor, but the bloodshot eyes give them away as one of those to have gone feral.  Their uniform suggests that this was at some point a security guard, brandishing a stun gun in one hand while clutching a flashlight in the other.",
     "default_faction": "zombie",
@@ -275,6 +279,7 @@
   {
     "id": "mon_feral_jackboot",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral biker" },
     "description": "A rough-looking feral human, clad in black leather and wielding a pump-action shotgun.  It seems body-armor wasn't one of their priorities however.",
     "default_faction": "zombie",
@@ -340,6 +345,7 @@
   {
     "id": "mon_feral_maid_broom",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral servant" },
     "description": "Once a fancy servant of some rich family, this maniac walks around with broom in hand, searching for a victim to clean from its life.",
     "default_faction": "zombie",
@@ -473,6 +479,7 @@
   {
     "id": "mon_feral_prepper",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral prepper" },
     "description": "A quick glance would show that this person was prepared for times like these.  Unfortunately, their bloodshot eyes, and lack of attention from the undead shows that they have turned feral.  One of their hands clasps the handle of a makeshift club, while the other grips a pistol.",
     "default_faction": "zombie",
@@ -541,6 +548,7 @@
   {
     "id": "mon_feral_survivalist",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral survivalist" },
     "description": "Grasping a razor-sharp weapon, this feral prepper has an athletic body, a sign of intense training before they turned feral.  In addition to holding a flashlight, they seem to have a greater sense of self-preservation for a feral, a hint of leftover survival instincts kicking in.",
     "default_faction": "zombie",
@@ -594,6 +602,7 @@
   {
     "id": "mon_feral_militia",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral militia" },
     "description": "Wearing a camo uniform with a kevlar vest, this person was a militia member turned feral.  Their hands grip a rifle as bloodshot eyes scan around; a headlamp above them illuminating their surroundings.",
     "default_faction": "zombie",
@@ -664,6 +673,7 @@
   {
     "id": "mon_feral_soldier",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral soldier" },
     "description": "Wearing a military uniform with a ballistic vest, this person seems to be a highly trained military professional, now turned feral.  Tense, dirty hands grip a combat knife as their bloodshot eyes scan for threats.",
     "default_faction": "zombie",
@@ -841,6 +851,7 @@
   {
     "id": "mon_feral_pa_boss",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral armored bio-operator" },
     "description": "Wearing an advanced suit of power armor, this person seems to be a highly trained military professional, now turned feral.  Worse, the faint electrical crackling that emanates from their body indicates heavy bionic augmentation.",
     "default_faction": "zombie",
@@ -903,6 +914,7 @@
   {
     "id": "mon_feral_pa_boss_melee",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral armored bio-operator" },
     "description": "Wearing an advanced suit of power armor, this person seems to be a highly trained military professional, now turned feral.  Worse, the faint electrical crackling that emanates from their body indicates heavy bionic augmentation.  Bionic claws extend from its hands, and it seems to maintain a martial arts stance.",
     "default_faction": "zombie",
@@ -968,6 +980,7 @@
   {
     "id": "mon_feral_pa_boss_shotgun",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral armored bio-operator" },
     "description": "Wearing an advanced suit of power armor, this person seems to be a highly trained military professional, now turned feral.  Worse, the faint electrical crackling that emanates from their body indicates heavy bionic augmentation.  A bionic shotgun extends from its arm.",
     "default_faction": "zombie",
@@ -1045,6 +1058,7 @@
   {
     "id": "mon_feral_pa_boss_grenade",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral armored bio-operator" },
     "description": "Wearing an advanced suit of power armor, this person seems to be a highly trained military professional, now turned feral.  Worse, the faint electrical crackling that emanates from their body indicates heavy bionic augmentation.  A bionic grenade launcher extends from its arm.",
     "default_faction": "zombie",
@@ -1122,6 +1136,7 @@
   {
     "id": "mon_feral_pa_boss_blaster",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral armored bio-operator" },
     "description": "Wearing an advanced suit of power armor, this person seems to be a highly trained military professional, now turned feral.  Worse, the faint electrical crackling that emanates from their body indicates heavy bionic augmentation.  A bionic fusion blaster extends from its arm.",
     "default_faction": "zombie",
@@ -1269,6 +1284,7 @@
   {
     "id": "mon_feral_blackops_boss_commander",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral black-ops" },
     "description": "Dressed in a suit of unmarked black armor and surrounded by a shadowy field, this heavily armed feral looks to be part of an elite unit. Now that you've stumbled upon their operation, you're just another loose thread to clean up...",
     "default_faction": "zombie",
@@ -1345,6 +1361,7 @@
   {
     "id": "mon_feral_blackops_boss_bioop",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral black-ops" },
     "description": "Dressed in a suit of unmarked black armor and surrounded by a shadowy field, this heavily armed feral looks to be part of an elite unit. Now that you've stumbled upon their operation, you're just another loose thread to clean up...",
     "default_faction": "zombie",
@@ -1408,6 +1425,7 @@
   {
     "id": "mon_feral_blackops_boss_technician",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral black-ops" },
     "description": "Dressed in a suit of unmarked black armor and surrounded by a shadowy field, this heavily armed feral looks to be part of an elite unit. Now that you've stumbled upon their operation, you're just another loose thread to clean up...",
     "default_faction": "zombie",
@@ -1484,6 +1502,7 @@
   {
     "id": "mon_feral_blackops_boss_sniper",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral black-ops" },
     "description": "Dressed in a suit of unmarked black armor and surrounded by a shadowy field, this heavily armed feral looks to be part of an elite unit. Now that you've stumbled upon their operation, you're just another loose thread to clean up...",
     "default_faction": "zombie",
@@ -1557,6 +1576,7 @@
   {
     "id": "mon_feral_swat_boss_commander",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral SWAT officer" },
     "description": "Wearing a black uniform with heavy armor adorned with a silver badge, this person was a member of an elite police team turned feral.  Their hands grip a rifle.",
     "default_faction": "cop_zombie",
@@ -1630,6 +1650,7 @@
   {
     "id": "mon_feral_swat_boss_shieldman",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral SWAT shieldbearer" },
     "description": "Wearing a black uniform with heavy armor adorned with a silver badge, this person was a member of an elite police team turned feral.  They hold a heavy ballistic shield in one hand and a pistol in the other.  It looks like you won't be able to smack this shield away like the others though.",
     "default_faction": "cop_zombie",
@@ -1704,6 +1725,7 @@
   {
     "id": "mon_feral_swat_boss_grenadier",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral SWAT grenadier" },
     "description": "Wearing a black uniform with heavy armor adorned with a silver badge and a belt of tear gas grenades, this person was a member of an elite police team turned feral.  They hold a tear gas grenade at the ready.",
     "default_faction": "cop_zombie",
@@ -1778,6 +1800,7 @@
   {
     "id": "mon_feral_swat_boss_cloaker",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral SWAT cloaker" },
     "//2": "payday cloaker reference :)",
     "description": "Wearing a black uniform with heavy armor adorned with a silver badge, this person was a member of an elite police team turned feral.  Darkness shrouds their fast approach, and a shrill, electronic wailing emanates from the figure.",
@@ -1836,6 +1859,7 @@
   {
     "id": "mon_feral_fpf_boss",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "feral FPF commander" },
     "description": "This feral is heavily armored and wearing an exo-suit, marking them as the commander for this site's Federal Protective Force.  Glowing white blades extend from their wrists as they bound with unnatural speed.  Before the Cataclysm, they defended this facility and its nuclear material, and they seem to have no intention to abandon this duty now.",
     "default_faction": "zombie",

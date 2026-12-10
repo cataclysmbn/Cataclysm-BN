@@ -56,6 +56,7 @@ constexpr auto hook_names = std::array
     "on_monster_examine_menu_entry",
     "on_monster_spawn",
     "on_monster_tame",
+    "on_monster_try_evolve",
     "on_monster_try_move",
     "on_npc_do_turn",
     "on_npc_interaction",

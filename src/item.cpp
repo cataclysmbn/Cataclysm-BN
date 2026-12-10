@@ -903,8 +903,9 @@ bool item::attempt_split( int qty,
         det = actualize_rot( std::move( det ), split_pos, split_temperature, get_weather() );
     }
     if( !det ) {
+        // Destroy the emptied original, so references to it see an item destroyed by rot.
         if( charges == 0 && has_position() ) {
-            detach().release();
+            detach();
         }
         return false;
     }

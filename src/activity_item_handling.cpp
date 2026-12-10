@@ -2642,10 +2642,12 @@ void activity_on_turn_move_loot( player_activity &act, player &p )
                 continue;
             }
 
-            const std::unordered_set<tripoint_abs_ms> &dest_set = mgr.get_near( id, abspos,
-                    ACTIVITY_SEARCH_DISTANCE,
-                    &thisitem );
-            for( const auto &dest : dest_set ) {
+            auto dests = mgr.get_near( {
+                .type = id, .where = abspos, .range = ACTIVITY_SEARCH_DISTANCE, .it = &thisitem, .any_z = true
+            } ) | std::ranges::to<std::vector>();
+            // Try zones on the nearest level first.
+            std::ranges::sort( dests, {}, [&]( const auto & dest ) { return std::abs( dest.z() - abspos.z() ); } );
+            for( const auto &dest : dests ) {
                 const auto dest_loc = abs_to_bub( dest );
 
                 //Check destination for cargo part

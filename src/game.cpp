@@ -117,6 +117,7 @@
 #include "game/monfaction.h"
 #include "monster.h"
 #include "monster_action.h"
+#include "monster_evolution/monster_evolution.h"
 #include "game/monster_hallucination.h"
 #include "monster_plan.h"
 #include "monstergenerator.h"
@@ -774,6 +775,8 @@ void game::setup( bool load_world_modfiles )
     remoteveh_cache = nullptr;
 
     token_provider_ptr->clear();
+    // The loaded world sets its own value in unserialize_master.
+    monster_evolution::set_day_offset( 0 );
     // back to menu for save loading, new game etc
 }
 
@@ -9712,11 +9715,11 @@ void game::zones_manager()
         w_zones_border = catacurses::newwin( w_zone_height, width,
                                              point( offsetX, 0 ) );
         w_zones_info = catacurses::newwin( zone_ui_height - zone_options_height - 1,
-                                           width - 2, point( offsetX + 1, w_zone_height ) );
+                                           width - 2, point( offsetX + 1, w_zone_height + zone_options_height ) );
         w_zones_info_border = catacurses::newwin( zone_ui_height, width,
                               point( offsetX, w_zone_height ) );
         w_zones_options = catacurses::newwin( zone_options_height - 1, width - 2,
-                                              point( offsetX + 1, TERMY - zone_options_height ) );
+                                              point( offsetX + 1, w_zone_height ) );
 
         ui.position( point( offsetX, 0 ), point( width, TERMY ) );
     } );
@@ -9773,18 +9776,12 @@ void game::zones_manager()
         if( zone_cnt > 0 ) {
             const auto &zone = zones[active_index].get();
 
-            if( zone.has_options() ) {
-                const auto &descriptions = zone.get_options().get_descriptions();
+            mvwprintz( w_zones_options, point_east, c_white, mgr.get_name_from_type( zone.get_type() ) );
 
-                // NOLINTNEXTLINE(cata-use-named-point-constants)
-                mvwprintz( w_zones_options, point( 1, 0 ), c_white, _( "Options" ) );
-
-                int y = 1;
-                for( const auto &desc : descriptions ) {
-                    mvwprintz( w_zones_options, point( 3, y ), c_white, desc.first );
-                    mvwprintz( w_zones_options, point( 20, y ), c_white, desc.second );
-                    y++;
-                }
+            auto y = 1;
+            for( const auto &desc : zone.get_options().get_descriptions() ) {
+                y += fold_and_print( w_zones_options, point( 3, y ), width - 6, c_white, "%s",
+                                     desc.first + desc.second );
             }
         }
 
@@ -9911,11 +9908,7 @@ void game::zones_manager()
 
                     //Draw Zone name
                     mvwprintz( w_zones, point( 3, iNum - start_index ), colorLine,
-                               trim_by_length( zone.get_name(), 15 ) );
-
-                    //Draw Type name
-                    mvwprintz( w_zones, point( 20, iNum - start_index ), colorLine,
-                               mgr.get_name_from_type( zone.get_type() ) );
+                               trim_by_length( zone.get_name(), 28 ) );
 
                     auto center = zone.get_center_point();
 

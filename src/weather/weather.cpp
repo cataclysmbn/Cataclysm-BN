@@ -1178,31 +1178,44 @@ void weather_manager::update_weather() {
     // Only call on_weather_changed if old_weather was a valid weather type (not initial state)
     if (weather_id != old_weather && old_weather != weather_type_id::NULL_ID()) {
         cata::run_hooks("on_weather_changed", [&, this](auto& params) {
-            params["weather_id"] = weather_id.str();
-            params["old_weather_id"] = old_weather.str();
-            params["temperature"] = units::to_celsius(temperature);
-            params["temperature_f"] = units::to_fahrenheit(temperature);
-            params["windspeed"] = std::lround(units::to_kmh(windspeed));
-            params["winddirection"] = winddirection; // 360 degrees
-            params["humidity"] = w.humidity;
-            params["pressure"] = w.pressure;
-            params["is_sheltered"] = !is_player_outside();
+            fill_lua_params(params, old_weather);
         });
     }
 
     // Only call on_weather_updated if old_weather was valid (not initial state)
     if (old_weather != weather_type_id::NULL_ID()) {
-        cata::run_hooks("on_weather_updated", [&, this](auto& params) {
-            params["weather_id"] = weather_id.str();
-            params["temperature"] = units::to_celsius(temperature);
-            params["temperature_f"] = units::to_fahrenheit(temperature);
-            params["windspeed"] = std::lround(units::to_kmh(windspeed));
-            params["winddirection"] = winddirection;
-            params["humidity"] = w.humidity;
-            params["pressure"] = w.pressure;
-            params["is_sheltered"] = !is_player_outside();
-        });
+        cata::run_hooks("on_weather_updated", [this](auto& params) { fill_lua_params(params); });
     }
+}
+
+auto weather_manager::get_state() const -> weather_state {
+    return {
+        .weather_id = weather_id,
+        .temperature = units::to_celsius<double>(temperature),
+        .temperature_f = units::to_fahrenheit<double>(temperature),
+        .windspeed = static_cast<int>(std::lround(units::to_kmh(windspeed))),
+        .winddirection = winddirection,
+        .humidity = weather_precise.humidity,
+        .pressure = weather_precise.pressure,
+        .is_sheltered = !is_player_outside(),
+    };
+}
+
+auto weather_manager::fill_lua_params(
+    sol::table& params, const std::optional<weather_type_id>& old_weather_id) const -> void {
+    const auto s = get_state();
+    // The flat keys are kept as they were, so existing mods keep working: ids are strings and
+    // the temperatures are whole degrees. `weather` has the exact values.
+    params["weather_id"] = s.weather_id.str();
+    params["temperature"] = units::to_celsius(temperature);
+    params["temperature_f"] = units::to_fahrenheit(temperature);
+    params["windspeed"] = s.windspeed;
+    params["winddirection"] = s.winddirection;
+    params["humidity"] = s.humidity;
+    params["pressure"] = s.pressure;
+    params["is_sheltered"] = s.is_sheltered;
+    params["weather"] = s;
+    if (old_weather_id) { params["old_weather_id"] = old_weather_id->str(); }
 }
 
 void weather_manager::set_nextweather(time_point t) {
