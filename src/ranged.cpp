@@ -3088,9 +3088,15 @@ target_handler::trajectory target_ui::run()
     tripoint_bub_ms initial_dst = src;
     if( reentered ) {
         if( !try_reacquire_target( resume_critter, initial_dst ) ) {
-            // Target lost
+            // Target lost: stop without firing and move the cursor to the closest hostile, if any.
             action.clear();
             attack_was_confirmed = false;
+            const auto hostile = std::ranges::find_if( targets, [this]( const Creature * c ) {
+                return c->attitude_to( *you ) == Attitude::A_HOSTILE;
+            } );
+            if( hostile != targets.end() ) {
+                initial_dst = ( *hostile )->bub_pos();
+            }
         }
     } else {
         initial_dst = initial_target.value_or( choose_initial_target() );
@@ -3598,8 +3604,9 @@ bool target_ui::try_reacquire_target( bool critter, tripoint_bub_ms &new_dst )
 {
     // Prefer creature identity over the saved tile.  If aiming_at_critter was
     // lost for one UI pass, last_target still tells us what the aim was tracking.
+    // last_target can still hold a target that died during the aim: treat it as lost.
     const auto cr = you->last_target.lock();
-    if( cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
+    if( cr && !cr->is_dead_state() && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
         new_dst = cr->bub_pos();
         return true;
     }
