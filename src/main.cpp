@@ -8,6 +8,7 @@
 #include <cstring>
 #include <ctime>
 #include <exception>
+#include <expected>
 #include <functional>
 #include <iostream>
 #include <locale>
@@ -41,6 +42,7 @@
 #include "options.h"
 #include "output.h"
 #include "utils/path_info.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "type_id.h"
 #include "ui_manager.h"
@@ -134,7 +136,7 @@ static void signal_handler( int signal )
     if( signal == SIGINT ) {
         const int old_timeout = inp_mngr.get_timeout();
         inp_mngr.reset_timeout();
-        bool confirmed = query_yn( _( "Really Quit?  All unsaved changes will be lost." ) );
+        const auto confirmed = query_yn( _( "Really Quit?  All unsaved changes will be lost." ) );
         inp_mngr.set_timeout( old_timeout );
         ui_manager::redraw_invalidated();
         catacurses::doupdate();
@@ -235,6 +237,18 @@ int main( int argc, char *argv[] )
     dump_mode dmode = dump_mode::TSV;
     std::vector<std::string> opts;
     std::string world; /** if set try to load first save in this world on startup */
+    auto record_dir = std::filesystem::path{};
+    auto replay_dir = std::filesystem::path{};
+    const auto set_dir = []( std::filesystem::path & dir ) {
+        return [&dir]( int n, const char *params[] ) -> int {
+            if( n < 1 )
+            {
+                return -1;
+            }
+            dir = params[0];
+            return 1;
+        };
+    };
 
 #if defined(__ANDROID__)
     // Start the standard output logging redirector
@@ -270,7 +284,7 @@ int main( int argc, char *argv[] )
         const char *section_default = nullptr;
         const char *section_map_sharing = "Map sharing";
         const char *section_user_directory = "User directories";
-        const std::array<arg_handler, 17> first_pass_arguments = {{
+        const auto first_pass_arguments = std::array<arg_handler, 19> {{
                 {
                     "--seed", "<string of letters and or numbers>",
                     "Sets the random number generator's seed value",
@@ -362,6 +376,16 @@ int main( int argc, char *argv[] )
                         world = params[0];
                         return 1;
                     }
+                },
+                {
+                    "--record", "<directory>",
+                    "Record the session of --world to a new replay directory",
+                    section_default, set_dir( record_dir )
+                },
+                {
+                    "--replay", "<directory>",
+                    "Play back a session recorded with --record",
+                    section_default, set_dir( replay_dir )
                 },
                 {
                     "--basepath", "<path>",
@@ -688,6 +712,20 @@ int main( int argc, char *argv[] )
         }
     }
 
+    auto started = std::expected<std::string, std::string>( world );
+    if( !record_dir.empty() && !replay_dir.empty() ) {
+        started = std::unexpected( "--record and --replay cannot be used together" );
+    } else if( !record_dir.empty() ) {
+        started = replay::record_to( record_dir, world ).transform( [&] { return world; } );
+    } else if( !replay_dir.empty() ) {
+        started = replay::play_from( replay_dir );
+    }
+    if( !started ) {
+        cata_printf( "%s\n", started.error() );
+        return 1;
+    }
+    world = *started;
+
     preload_config::load();
 
     std::string current_path = std::filesystem::current_path().string();
@@ -911,6 +949,7 @@ int main( int argc, char *argv[] )
 
     while( true ) {
         if( !world.empty() ) {
+            replay::start();
             if( !g->load( world ) ) {
                 break;
             }
@@ -926,6 +965,7 @@ int main( int argc, char *argv[] )
         shared_ptr_fast<ui_adaptor> ui = g->create_or_get_main_ui_adaptor();
         options_manager::cache_balance_options();
         while( !g->do_turn() );
+        replay::stop();
     }
 
     exit_handler( -999 );

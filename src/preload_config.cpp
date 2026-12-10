@@ -15,6 +15,7 @@ namespace
 
 struct state_t {
     compute_accel accel{ compute_accel::auto_select };
+    std::optional<compute_accel> accel_override;
     std::string gpu_backend;
     bool gpu_backend_override_set = false;
     tristate texture_streaming { tristate::auto_select };
@@ -80,8 +81,15 @@ auto save() -> void
     }, "preload config" );
 }
 
-auto get_compute_accel() -> compute_accel                         { return s_state.accel; }
+auto get_compute_accel() -> compute_accel
+{
+    return s_state.accel_override.value_or( s_state.accel );
+}
 auto set_compute_accel( compute_accel val ) -> void               { s_state.accel = val; }
+auto override_compute_accel( std::optional<compute_accel> val ) -> void
+{
+    s_state.accel_override = val;
+}
 
 auto get_gpu_backend_override() -> std::string_view               { return s_state.gpu_backend; }
 auto set_gpu_backend_override( std::string_view s ) -> void

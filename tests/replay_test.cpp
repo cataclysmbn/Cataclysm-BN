@@ -1,0 +1,270 @@
+#include "calendar.h"
+#include "cata_utility.h"
+#include "catch/catch.hpp"
+#include "debug.h"
+#include "input.h"
+#include "messages.h"
+#include "output.h"
+#include "preload_config.h"
+#include "replay/replay.h"
+#include "rng.h"
+#include "utils/path_info.h"
+#include "utils/string_formatter.h"
+
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+namespace {
+
+/// Makes a world named `w` in a fresh directory in the test user directory. On exit, removes the
+/// directory, ends the replay, restores what a replay changes (the user paths, the RNG, the compute
+/// acceleration and the input timeout) and clears the message log.
+struct replay_scope {
+    fs::path root = fs::path(PATH_INFO::user_dir() + "replay_test/");
+    std::string savedir = PATH_INFO::savedir();
+    std::string config_dir = PATH_INFO::config_dir();
+    std::string memorialdir = PATH_INFO::memorialdir();
+    std::string graveyarddir = PATH_INFO::graveyarddir();
+    restore_on_out_of_scope<cata_default_random_engine> rng = {rng_get_engine()};
+    preload_config::compute_accel accel = preload_config::get_compute_accel();
+    int timeout = inp_mngr.get_timeout();
+    replay_scope() {
+        fs::remove_all(root);
+        fs::create_directories(root / "save" / "w");
+        std::ofstream(root / "save" / "w" / "master.gsav") << "{}";
+        fs::create_directories(root / "config");
+        PATH_INFO::set_savedir((root / "save").string() + "/");
+        PATH_INFO::set_config_dir((root / "config").string() + "/");
+    }
+    ~replay_scope() {
+        replay::stop();
+        PATH_INFO::set_savedir(savedir);
+        PATH_INFO::set_config_dir(config_dir);
+        PATH_INFO::set_memorialdir(memorialdir);
+        PATH_INFO::set_graveyarddir(graveyarddir);
+        preload_config::set_compute_accel(accel);
+        inp_mngr.set_timeout(timeout);
+        Messages::clear_messages();
+        auto error = std::error_code{};
+        fs::remove_all(root, error);
+    }
+};
+
+auto key(int ch) -> input_event { return input_event(ch, input_event_t::keyboard); }
+
+auto read_key(int ch) -> int {
+    return replay::input([ch] { return key(ch); }).get_first_input();
+}
+
+auto lines(const fs::path& dir) -> std::vector<std::string> {
+    auto result = std::vector<std::string>();
+    auto in = std::ifstream(dir / "replay.jsonl");
+    for (auto line = std::string{}; std::getline(in, line);) { result.push_back(line); }
+    return result;
+}
+
+/// Replaces line `index` of `dir/replay.jsonl` with `text`. Index 0 is the header.
+auto rewrite_line(const fs::path& dir, const size_t index, const std::string& text) -> void {
+    auto all = lines(dir);
+    all.at(index) = text;
+    auto out = std::ofstream(dir / "replay.jsonl");
+    for (const auto& line : all) { out << line << '\n'; }
+}
+
+/// Records input `a`, one random draw, the value 7 and input `b` from the world `w`. The lines
+/// of replay.jsonl are the header, `a`, 7 and `b`. The key `z` before start() is not recorded,
+/// as the language prompt and startup messages read keys before the world loads.
+auto record(const fs::path& root) -> fs::path {
+    const auto dir = root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    CHECK(read_key('z') == 'z');
+    replay::start();
+    CHECK(read_key('a') == 'a');
+    rng(0, 9);
+    CHECK(replay::value(7) == 7);
+    CHECK(read_key('b') == 'b');
+    replay::stop();
+    return dir;
+}
+
+} // namespace
+
+/// Records `a`, a draw, 7 and `b`, then plays them back from a copy of the world while the client
+/// sends `x`. Playback gives `a`, 7 and `b`, keeps the memorial and graveyard in the replay
+/// directory, and uses CPU compute also after the options set GPU compute. Keys before start() and
+/// after the last record come from the client, and the option applies again after the replay. Each
+/// line gets the member `extra`, which playback does not read, and playback shows no debug message.
+TEST_CASE("plays_back_recorded_inputs_and_values_in_order", "[replay]") {
+    using preload_config::compute_accel;
+    const auto scope = replay_scope{};
+    preload_config::set_compute_accel(compute_accel::gpu_software);
+    const auto dir = record(scope.root);
+    CHECK(preload_config::get_compute_accel() == compute_accel::gpu_software);
+    for (auto index = size_t{0}; index < 4; ++index) {
+        rewrite_line(dir, index,
+                     std::regex_replace(lines(dir)[index], std::regex("}$"), ",\"extra\":1}"));
+    }
+    const auto error = capture_debugmsg_during([&] {
+        CHECK(replay::play_from(dir).value() == "w");
+        CHECK(fs::exists(dir / "play" / "world" / "w" / "master.gsav"));
+        CHECK(PATH_INFO::memorialdir() == (dir / "play" / "memorial").string() + "/");
+        CHECK(PATH_INFO::graveyarddir() == (dir / "play" / "graveyard").string() + "/");
+        CHECK(read_key('x') == 'x');
+        replay::start();
+        preload_config::set_compute_accel(compute_accel::gpu);
+        CHECK(preload_config::get_compute_accel() == compute_accel::cpu);
+        CHECK(read_key('x') == 'a');
+        rng(0, 9);
+        CHECK(replay::value(0) == 7);
+        CHECK(read_key('x') == 'b');
+        CHECK(read_key('x') == 'x');
+    });
+    CHECK(error.empty());
+    CHECK(preload_config::get_compute_accel() == compute_accel::gpu);
+}
+
+/// Plays the recording of record() once per case. Steps: `k` reads a key, `d` draws a random
+/// number, `v` reads a value, `t` advances the turn and `w` widens the terminal. Earlier reads give
+/// the recorded `a` and 7. The last step differs from the recording, so playback stops there with
+/// the line and the cause, and that read and the next one give the client's input.
+TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
+    const auto restore_width = restore_on_out_of_scope(TERMX);
+    const auto dir = record(scope.root);
+    const auto turn = to_turn<int>(calendar::turn);
+    struct stop_case {
+        std::string steps;
+        int line = 0;
+        std::string cause;
+        std::string line_3; ///< Replaces line 3, the value 7, before playback.
+    };
+    const auto cases = std::vector<stop_case>{
+        {.steps = "kvk", .line = 4, .cause = string_format("the game is at turn %d and RNG", turn)},
+        {.steps = "kdvtk",
+         .line = 4,
+         .cause = string_format("the game is at turn %d and RNG", turn + 1)},
+        {.steps = "kdk", .line = 3, .cause = "a value was recorded here"},
+        {.steps = "v", .line = 2, .cause = "an input was recorded here"},
+        {.steps = "wk",
+         .line = 2,
+         .cause = string_format(
+             "the terminal is %dx%d, the recording is %dx%d", TERMX + 1, TERMY, TERMX, TERMY)},
+        {.steps = "kdv", .line = 3, .line_3 = R"({"value":)"},
+    };
+    for (const auto& c : cases) {
+        DYNAMIC_SECTION(c.steps) {
+            if (!c.line_3.empty()) { rewrite_line(dir, 2, c.line_3); }
+            REQUIRE(replay::play_from(dir));
+            replay::start();
+            const auto error = capture_debugmsg_during([&] {
+                for (auto i = size_t{0}; i < c.steps.size(); ++i) {
+                    const auto live = i + 1 == c.steps.size();
+                    const auto step = c.steps[i];
+                    if (step == 'k') { CHECK(read_key('x') == (live ? 'x' : 'a')); }
+                    if (step == 'v') { CHECK(replay::value(0) == (live ? 0 : 7)); }
+                    if (step == 'd') { rng(0, 9); }
+                    if (step == 't') { calendar::turn += 1_turns; }
+                    if (step == 'w') { TERMX += 1; }
+                }
+            });
+            CHECK_THAT(
+                error,
+                Catch::Contains(string_format("Replay stopped at line %d of replay.jsonl", c.line))
+                    && Catch::Contains(c.cause));
+            CHECK(read_key('y') == 'y');
+        }
+    }
+}
+
+/// Records a mouse event, then names another client in the header. Playback stops at the mouse
+/// event, because curses and tiles give other mouse positions.
+TEST_CASE("stops_playback_at_mouse_input_from_another_client", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::input([] { return input_event(0, input_event_t::mouse); });
+    replay::stop();
+    rewrite_line(
+        dir, 0,
+        std::regex_replace(
+            lines(dir).at(0), std::regex(R"("client":"\w+")"), R"("client":"other")"));
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    const auto error = capture_debugmsg_during([] { CHECK(read_key('x') == 'x'); });
+    CHECK_THAT(error, Catch::Contains("cannot play mouse input from other in"));
+}
+
+/// Tiles reads keys with a timeout where curses blocks. Records a timeout and then `a`. A blocking
+/// read in playback skips the timeout and gives `a`. A read with a 50 ms timeout gives the
+/// timeout and then `a`.
+TEST_CASE("skips_a_recorded_timeout_in_a_blocking_read", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::input([] { return input_event(0, input_event_t::timeout); });
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    inp_mngr.reset_timeout();
+    auto timeout = -1;
+    const auto read_timeout = [&timeout] {
+        timeout = inp_mngr.get_timeout();
+        return key('x');
+    };
+    CHECK(replay::input(read_timeout).get_first_input() == 'a');
+    CHECK(timeout == 0);
+    CHECK(inp_mngr.get_timeout() == -1);
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    inp_mngr.set_timeout(50);
+    CHECK(replay::input([] { return key('x'); }).type == input_event_t::timeout);
+    CHECK(read_key('x') == 'a');
+}
+
+/// Widens the terminal by one column before input `a`. Checks that the recording stops with the
+/// line and the cause, and that `a`, `b`, `c` and the value 7 then come from the client.
+TEST_CASE("stops_the_recording_when_the_terminal_size_changes", "[replay]") {
+    using preload_config::compute_accel;
+    const auto scope = replay_scope{};
+    const auto restore_width = restore_on_out_of_scope(TERMX);
+    preload_config::set_compute_accel(compute_accel::gpu_software);
+    REQUIRE(replay::record_to(scope.root / "replay", "w"));
+    replay::start();
+    TERMX += 1;
+    const auto error = capture_debugmsg_during([] { CHECK(read_key('a') == 'a'); });
+    CHECK_THAT(error, Catch::Contains("after line 1 of replay.jsonl: the terminal is"));
+    CHECK_FALSE(replay::active());
+    CHECK(preload_config::get_compute_accel() == compute_accel::gpu_software);
+    CHECK(read_key('b') == 'b');
+    CHECK(read_key('c') == 'c');
+    CHECK(replay::value(7) == 7);
+}
+
+/// Records with no world name, into a directory that exists, from the world `nope` that does not
+/// exist, and with a config directory that does not exist, so the copy fails. record_to refuses
+/// each with a message and leaves no replay directory, so that a retry with it works.
+TEST_CASE("refuses_to_record_without_a_world_or_into_a_bad_directory", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto refusal = [](const fs::path& dir, const std::string& world) {
+        const auto result = replay::record_to(dir, world);
+        return result ? std::string("recorded") : result.error();
+    };
+    const auto dir = scope.root / "replay";
+    CHECK(refusal(dir, "") == "--record needs --world");
+    CHECK(refusal(scope.root, "w") == scope.root.string() + " already exists");
+    CHECK(refusal(dir, "nope") == "no world named nope");
+    CHECK_FALSE(fs::exists(dir));
+    PATH_INFO::set_config_dir((scope.root / "missing").string() + "/");
+    CHECK(refusal(dir, "w") != "recorded");
+    CHECK_FALSE(fs::exists(dir));
+}

@@ -182,6 +182,13 @@ void rng_set_worker_seed( unsigned int seed )
     tl_engine = &tl_worker_engine;
 }
 
+auto rng_peek() -> unsigned int
+{
+    // NOLINTNEXTLINE(cata-determinism)
+    auto engine = main_rng_engine();
+    return engine();
+}
+
 // NOLINTNEXTLINE(cata-determinism)
 rng_scope::rng_scope( unsigned int seed ) : previous( tl_engine ), engine( seed )
 {

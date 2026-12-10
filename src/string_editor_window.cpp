@@ -15,6 +15,7 @@
 #include "sdltiles.h"
 #endif
 
+#include "replay/replay.h"
 #include "utils/wcwidth.h"
 #include "ui_manager.h"
 
@@ -699,9 +700,11 @@ std::pair<bool, std::string> string_editor_window::query_string()
                    || !ev.text.empty() || ch == '\n' ) {
             // paste, input from file, or text input
             std::string entered;
+            // A replay records the key, not the clipboard or input.txt. Insert nothing while a
+            // session records or plays, so that playback gives the same text.
             if( action == "TEXT.PASTE" ) {
 #if defined(TILES)
-                if( edit.empty() ) {
+                if( edit.empty() && !replay::active() ) {
                     char *const clip = SDL_GetClipboardText();
                     if( clip ) {
                         entered = clip;
@@ -710,7 +713,7 @@ std::pair<bool, std::string> string_editor_window::query_string()
                 }
 #endif
             } else if( action == "TEXT.INPUT_FROM_FILE" ) {
-                if( edit.empty() ) {
+                if( edit.empty() && !replay::active() ) {
                     entered = get_input_string_from_file();
                 }
             } else if( ch == '\n' ) {

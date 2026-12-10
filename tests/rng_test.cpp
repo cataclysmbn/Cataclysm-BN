@@ -123,3 +123,18 @@ TEST_CASE("gives_another_seed_for_another_dimension_or_position", "[rng]") {
     CHECK(seed("", {1, 2, 0}) != seed("pocket", {1, 2, 0}));
     CHECK(seed("", {1, 2, 0}) != seed("", {2, 1, 0}));
 }
+
+/// Seeds the main engine with 1234, and peeks inside an rng_scope(42) and outside it. Both peeks
+/// give the next value of the main engine, and the main engine stays at its seed. A replay records
+/// this value at each key read, also inside the presentation scope of a redraw.
+TEST_CASE("peeks_the_main_engine_without_advancing_it", "[rng]") {
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    rng_set_engine_seed(1234);
+    const auto next = cata_default_random_engine(1234)();
+    {
+        const auto scope = rng_scope(42);
+        CHECK(rng_peek() == next);
+    }
+    CHECK(rng_peek() == next);
+    CHECK(rng_get_engine() == cata_default_random_engine(1234));
+}

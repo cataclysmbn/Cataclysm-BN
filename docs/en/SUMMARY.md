@@ -22,6 +22,7 @@
     - [Formatting & Linting](dev/guides/formatting.md)
     - [Items Cookbook](dev/guides/items.md)
     - [C++20 Range Compatibility](dev/guides/ranges.md)
+    - [Recording and replaying a session](dev/guides/replay.md)
     - [Recording terminal captures](dev/guides/terminal_capture.md)
     - [Testing Cataclysm](dev/guides/testing.md)
     - [Profiling with tracy](dev/guides/tracy.md)

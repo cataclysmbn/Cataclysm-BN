@@ -147,6 +147,7 @@
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "ret_val.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "rot.h"
 #include "safemode_ui.h"
@@ -2630,7 +2631,7 @@ void game::process_voluntary_act_interrupt()
     int64_t difference = std::chrono::duration_cast<std::chrono::milliseconds>
                          ( now - last_poll ).count();
 
-    if( difference > 100 ) {
+    if( replay::value( difference > 100 ) ) {
         handle_key_blocking_activity();
         last_poll = now;
     }
@@ -3713,7 +3714,7 @@ std::pair<tripoint_rel_ms, tripoint_rel_ms> game::mouse_edge_scrolling( input_co
     ( void ) iso;
 #if (defined TILES || defined _WIN32 || defined WINDOWS)
     auto now = std::chrono::steady_clock::now();
-    if( now < last_mouse_edge_scroll + std::chrono::milliseconds( rate ) ) {
+    if( replay::value( now < last_mouse_edge_scroll + std::chrono::milliseconds( rate ) ) ) {
         return ret;
     } else {
         last_mouse_edge_scroll = now;
@@ -16481,7 +16482,8 @@ void game::quickload()
 void game::autosave()
 {
     //Don't autosave if the min-autosave interval has not passed since the last autosave/quicksave.
-    if( time( nullptr ) < last_save_timestamp + 60 * get_option<int>( "AUTOSAVE_MINUTES" ) ) {
+    if( replay::value( time( nullptr ) < last_save_timestamp + 60 *
+                       get_option<int>( "AUTOSAVE_MINUTES" ) ) ) {
         return;
     }
     quicksave();    //Driving checks are handled by quicksave()
