@@ -43,7 +43,7 @@ extern melee_statistic_data melee_stats;
  * @param acc Final to-hit of the attack minus attacker's dodge
  * See @ref melee_hit_range
  */
-float hit_chance( float acc );
+double hit_chance( double to_hit, double dodge );
 auto is_technique_prompt_suppressed() -> bool;
 
 struct mutation_attack_prompt_entry {

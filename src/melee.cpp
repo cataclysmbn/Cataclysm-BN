@@ -3817,10 +3817,11 @@ float melee::melee_hit_range( float accuracy )
     return normal_roll( accuracy * accuracy_roll_stddev, accuracy_roll_stddev * accuracy_roll_stddev );
 }
 
-float melee::hit_chance( float accuracy )
+double melee::hit_chance( double to_hit, double dodge )
 {
-    return 0.5 * ( 1 + erf( -( accuracy * accuracy_roll_stddev ) / ( accuracy_roll_stddev *
-                            M_SQRT2 ) ) );
+    const double sd = accuracy_roll_stddev;
+    const double mean = to_hit * sd;
+    return 0.5 * std::erfc( ( dodge - mean ) / ( sd * M_SQRT2 ) );
 }
 
 melee_statistic_data melee::get_stats()
@@ -3842,7 +3843,7 @@ double expected_damage( const Character &c, const item &weapon, const attack_sta
 double melee::expected_damage( const Character &c, const item &weapon,
                                const attack_statblock &attack, const monster &target )
 {
-    float chance = c.hit_roll( weapon, attack );
+    double chance = hit_chance( c.get_melee_hit( weapon, attack ), target.get_dodge() );
     resistances resists = target.resists();
 
     // TODO: Proper calculation here, dont just copy an average of random rolls
