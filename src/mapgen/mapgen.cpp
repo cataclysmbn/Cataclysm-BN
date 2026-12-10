@@ -3353,7 +3353,11 @@ void mapgen_palette::load(const JsonObject& jo, const std::string& src) {
     mapgen_palette ret = load_internal(jo, src, "", true, false);
     if (ret.id.is_empty()) { jo.throw_error("Named palette needs an id"); }
 
-    palettes[ret.id] = ret;
+    // Emplacement fails if ret.id already exists
+    if (!palettes.try_emplace(ret.id, ret).second) {
+        jo.throw_error(
+            string_format("Named palette needs a unique id. Found existing [%s]", ret.id.c_str()));
+    }
 }
 
 auto mapgen_palette::get(const palette_id& id) -> const mapgen_palette& {
