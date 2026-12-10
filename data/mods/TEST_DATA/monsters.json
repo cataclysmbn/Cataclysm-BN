@@ -71,6 +71,16 @@
     "grab_strength": 5
   },
   {
+    "id": "mon_test_angry_near_player",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "test monster that gets angry near the player" },
+    "description": "This monster exists only for testing purposes.",
+    "vision_day": 40,
+    "vision_night": 40,
+    "anger_triggers": [ "PLAYER_CLOSE" ]
+  },
+  {
     "id": "mon_test_bash",
     "copy-from": "debug_mon",
     "type": "MONSTER",

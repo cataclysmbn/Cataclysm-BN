@@ -30,6 +30,7 @@
 #include "overmapbuffer_registry.h"
 #include "popup.h"
 #include "profile.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "simple_pathfinding.h"
 #include "thread_pool.h"
@@ -116,6 +117,11 @@ void overmapbuffer::create_custom_overmap(const point_abs_om& p, overmap_special
 }
 
 void overmapbuffer::generate(const std::vector<point_abs_om>& locs) {
+    // On workers, the specials each overmap sees and the neighbours it reads depend on timing.
+    if (replay::active()) {
+        std::ranges::for_each(locs, [this](const auto& loc) { get(loc); });
+        return;
+    }
     struct pending {
         point_abs_om loc;
         std::future<std::unique_ptr<overmap>> future;
@@ -1169,7 +1175,9 @@ struct find_task_generator {
 auto overmapbuffer::find_all(const tripoint_abs_omt& origin, const omt_find_params& params)
     -> std::vector<tripoint_abs_omt> {
     const auto concurrency = std::max(1u, std::thread::hardware_concurrency() - 1);
-    if (params.force_sync || concurrency == 1) {
+    // An async search can stop early, and a faster machine would generate more overmaps before it
+    // stops.
+    if (params.force_sync || concurrency == 1 || replay::active()) {
         return find_all_sync(origin, params);
     } else {
         return find_all_async(origin, params);

@@ -43,8 +43,9 @@ options, key bindings and `debug.log`. Examine it before you share it.
 
 - The recording does not include the game or the mods in the user mod directory. Replays work only
   with the same version, mods, system language and standard library.
-- While a session records or plays, the game lights the map on the CPU. A bug in GPU lighting does
-  not show.
+- While a session records or plays, the game makes overmaps and the map at the edge of the loaded
+  area, searches the overmap and plans monster moves on the main thread, and lights the map on the
+  CPU. A bug in that background work or in GPU lighting does not show.
 - Paste and input from file do nothing while a session records or plays.
 - A recording with mouse input plays only in the client that made it.
 - Some game code uses the order of memory addresses, which change in each run, or of ids that each
