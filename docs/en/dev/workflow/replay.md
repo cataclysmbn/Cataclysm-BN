@@ -20,13 +20,14 @@ cataclysm-bn-tiles --replay ~/bn-replays/bug1
 ```
 
 Curses needs a terminal of the recorded size: `width` and `height` in line 1 of `replay.jsonl`.
-Tiles sets the window to that size, so the screen must fit it. Playback does not wait between
-inputs. A recorded **Save and Quit** saves the replay copy and returns to the main menu. If the
-inputs end while the world is open, the message log shows "The replay has ended." and you can
-play on. Each playback starts from a new `play/` directory, or `play-1/`, `play-2/` and so on if
-earlier playback directories exist. These directories contain the saves, memorials, graveyard and
-`config/debug.log`. Attach the replay directory without the playback directories to a bug report.
-`config/` has your options, key bindings and `debug.log`. Examine it before you share it.
+Tiles sets the window to that size, so the screen must fit it. Playback waits as long as the
+player did. Press a key or use the mouse to end the current wait. A recorded **Save and Quit** saves
+the replay copy and returns to the main menu. If the inputs end while the world is open, the message
+log shows "The replay has ended." and you can play on. Each playback starts from a new `play/`
+directory, or `play-1/`, `play-2/` and so on if earlier playback directories exist. These
+directories contain the saves, memorials, graveyard and `config/debug.log`. Attach the replay
+directory without the playback directories to a bug report. `config/` has your options, key bindings
+and `debug.log`. Examine it before you share it.
 
 ## Limits
 
