@@ -3708,13 +3708,24 @@ std::pair<tripoint_rel_ms, tripoint_rel_ms> game::mouse_edge_scrolling( input_co
     ( void ) speed;
     ( void ) iso;
 #if (defined TILES || defined _WIN32 || defined WINDOWS)
+    const auto event = ctxt.get_raw_input();
     auto now = std::chrono::steady_clock::now();
-    if( replay::value( now < last_mouse_edge_scroll + std::chrono::milliseconds( rate ) ) ) {
+    const auto throttled = now < last_mouse_edge_scroll + std::chrono::milliseconds( rate );
+    // Only the mouse scrolls: a mouse event, or a timeout while the last mouse event still
+    // scrolls. Other events restart the throttle but record no value, so a session without mouse
+    // input plays in curses.
+    if( event.type != input_event_t::mouse &&
+        !( event.type == input_event_t::timeout && last != tripoint_rel_ms::zero() ) ) {
+        if( !throttled ) {
+            last_mouse_edge_scroll = now;
+        }
+        return ret;
+    }
+    if( replay::value( throttled ) ) {
         return ret;
     } else {
         last_mouse_edge_scroll = now;
     }
-    const input_event event = ctxt.get_raw_input();
     if( event.type == input_event_t::mouse ) {
         const point threshold( projected_window_width() / 100, projected_window_height() / 100 );
         if( event.mouse_pos.x <= threshold.x ) {

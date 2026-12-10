@@ -271,6 +271,30 @@ TEST_CASE("plans_monster_moves_on_the_main_thread_during_a_replay", "[replay]") 
     clear_all_state();
 }
 
+/// Only the mouse scrolls the view at the window edge, so that curses plays a keyboard-only
+/// recording of tiles. Records `a`, a timeout and `b`, and plays them through an input context.
+/// After `a` and after the timeout with no scroll, edge scrolling reads no recorded value, so the
+/// next read gives `b`.
+TEST_CASE("reads_no_edge_scroll_value_after_a_key_or_a_timeout", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    CHECK(read_key('a') == 'a');
+    replay::input([] { return input_event(0, input_event_t::timeout); });
+    CHECK(read_key('b') == 'b');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    auto ctxt = input_context("DEFAULTMODE");
+    ctxt.register_action("ANY_INPUT");
+    CHECK(ctxt.handle_input() == "ANY_INPUT");
+    g->mouse_edge_scrolling_terrain(ctxt);
+    CHECK(ctxt.handle_input(0) == "TIMEOUT");
+    g->mouse_edge_scrolling_terrain(ctxt);
+    CHECK(read_key('x') == 'b');
+}
+
 /// Records a mouse event, then names another client in the header. Playback stops at the mouse
 /// event, because curses and tiles give other mouse positions.
 TEST_CASE("stops_playback_at_mouse_input_from_another_client", "[replay]") {

@@ -47,7 +47,9 @@ options, key bindings and `debug.log`. Examine it before you share it.
   area, searches the overmap and plans monster moves on the main thread, and lights the map on the
   CPU. A bug in that background work or in GPU lighting does not show.
 - Paste and input from file do nothing while a session records or plays.
-- A recording with mouse input plays only in the client that made it.
+- Curses and tiles play each other's recordings only when they have no mouse input. In tiles, a
+  pointer that moves over the window is mouse input. For a tiles recording that plays in curses, set
+  the option "Hide mouse cursor" to "Hide" and use only the keyboard.
 - Some game code uses the order of memory addresses, which change in each run, or of ids that each
   client assigns. A session that depends on such an order stops in playback.
 - A Lua script that reads the system date and time (`date_time`) can make playback stop.
