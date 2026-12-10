@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string_view>
 
 namespace preload_config
@@ -22,6 +23,10 @@ auto save()  -> void;
 
 auto get_compute_accel()                -> compute_accel;
 auto set_compute_accel( compute_accel ) -> void;
+/// While set, get_compute_accel() gives this value. set_compute_accel() then changes the value
+/// that applies once the override is cleared with std::nullopt. A replay uses it to keep CPU
+/// compute.
+auto override_compute_accel( std::optional<compute_accel> ) -> void;
 
 auto get_gpu_backend_override()                   -> std::string_view;
 auto set_gpu_backend_override( std::string_view ) -> void;

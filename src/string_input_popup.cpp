@@ -9,6 +9,7 @@
 #include "input.h"
 #include "output.h"
 #include "math/point.h"
+#include "replay/replay.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
@@ -538,9 +539,11 @@ const std::string &string_input_popup::query_string( const bool loop, const bool
             // bail out early if already at length limit
             if( _max_length <= 0 || ret.display_width() < static_cast<size_t>( _max_length ) ) {
                 std::string entered;
+                // A replay records the key, not the clipboard or input.txt. Insert nothing while a
+                // session records or plays, so that playback gives the same text.
                 if( action == "TEXT.PASTE" ) {
 #if defined(TILES)
-                    if( edit.empty() ) {
+                    if( edit.empty() && !replay::active() ) {
                         char *const clip = SDL_GetClipboardText();
                         if( clip ) {
                             entered = clip;
@@ -549,7 +552,7 @@ const std::string &string_input_popup::query_string( const bool loop, const bool
                     }
 #endif
                 } else if( action == "TEXT.INPUT_FROM_FILE" ) {
-                    if( edit.empty() ) {
+                    if( edit.empty() && !replay::active() ) {
                         entered = get_input_string_from_file();
                     }
                 } else {

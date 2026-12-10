@@ -39,6 +39,7 @@
 #    include "math/point.h"
 #    include "profile.h"
 #    include "regional_settings.h"
+#    include "replay/replay.h"
 #    include "rng.h"
 #    include "runtime_handlers.h"
 #    include "sdl/window_texture_cache.h"
@@ -3729,6 +3730,7 @@ void catacurses::init_interface()
     get_options().init();
     get_options().load();
     get_options().save();
+    replay::apply_terminal_size();
 
     font_loader fl;
     fl.load();
