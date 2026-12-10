@@ -13,6 +13,7 @@
 #include "utils/path_info.h"
 #include "utils/string_formatter.h"
 
+#include <algorithm>
 #include <chrono>
 #include <climits>
 #include <exception>
@@ -271,10 +272,12 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         return event;
     }
     auto recorded = next();
+    auto skipped_ms = 0;
     // Tiles polls with a timeout where curses blocks. A blocking read never gives a timeout, and a
-    // timeout there makes the player wait a turn.
+    // timeout there makes the player wait a turn. Wait as long as the skipped timeouts did.
     while (recorded && !recorded->value && recorded->event.type == input_event_t::timeout
            && inp_mngr.get_timeout() < 0) {
+        skipped_ms += recorded->ms;
         recorded = next();
     }
     if (!recorded || !same_size()) { return read_client(); }
@@ -292,9 +295,9 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         fail(string_format("cannot play mouse input from %s in %s", state.head.client, client));
         return read_client();
     }
-    // Read the client with no wait to draw the screen and handle window events.
+    // Wait as long as the player did, so that playback has the speed of the recording.
     const auto timeout = inp_mngr.get_timeout();
-    inp_mngr.set_timeout(0);
+    inp_mngr.set_timeout(std::max(recorded->ms + skipped_ms, 0));
     read_client();
     inp_mngr.set_timeout(timeout);
     return recorded->event;
