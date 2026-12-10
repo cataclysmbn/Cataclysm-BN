@@ -77,13 +77,19 @@ auto fail(const std::string& message) -> void {
     debugmsg("%s line %d of replay.jsonl: %s", what, line, message);
 }
 
-/// Writes one line of `replay.jsonl`: a JSON object with the members that `members` writes.
+/// Writes one line of `replay.jsonl`: a JSON object with the members that `members` writes. Stops
+/// the recording when the write fails.
 auto write(const auto& members) -> void {
     auto json = JsonOut(state.out);
     json.start_object();
     members(json);
     json.end_object();
     state.out << '\n' << std::flush;
+    // Stop at the first failed write. Another JsonOut on the stream would throw std::bad_cast.
+    if (!state.out) {
+        fail("cannot write the file");
+        return;
+    }
     ++state.line;
 }
 
@@ -209,6 +215,8 @@ auto start() -> void {
             json.member("height", state.head.height);
             json.member("client", state.head.client);
         });
+        // fail() stopped the recording at the header. Skip the seed and the CPU light.
+        if (state.active == mode::off) { return; }
     }
     rng_set_engine_seed(state.head.seed);
     // Light the map on the CPU. GPU light and sight can be a little different, and the machine

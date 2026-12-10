@@ -29,6 +29,11 @@
 #include <string>
 #include <vector>
 
+#if defined(__linux__)
+#    include <fcntl.h>
+#    include <unistd.h>
+#endif
+
 namespace fs = std::filesystem;
 
 namespace {
@@ -103,6 +108,23 @@ auto record(const fs::path& root) -> fs::path {
     replay::stop();
     return dir;
 }
+
+#if defined(__linux__)
+/// Points the open `dir/replay.jsonl` at /dev/full, so that each later write fails as on a full
+/// disk.
+auto fill_disk(const fs::path& dir) -> void {
+    const auto file = fs::canonical(dir / "replay.jsonl");
+    auto found = 0;
+    for (const auto& fd : fs::directory_iterator("/proc/self/fd")) {
+        auto error = std::error_code{};
+        if (fs::read_symlink(fd.path(), error) != file) { continue; }
+        const auto full = open("/dev/full", O_WRONLY);
+        found += dup2(full, std::stoi(fd.path().filename().string())) != -1;
+        close(full);
+    }
+    REQUIRE(found == 1);
+}
+#endif
 
 } // namespace
 
@@ -330,18 +352,40 @@ TEST_CASE("skips_a_recorded_timeout_in_a_blocking_read", "[replay]") {
     CHECK(read_key('x') == 'a');
 }
 
-/// Widens the terminal by one column before input `a`. Checks that the recording stops with the
-/// line and the cause, and that `a`, `b`, `c` and the value 7 then come from the client.
-TEST_CASE("stops_the_recording_when_the_terminal_size_changes", "[replay]") {
+/// Widens the terminal by one column, or sends the writes of replay.jsonl to /dev/full as on a full
+/// disk, from the header or from input `a` on. Checks that the recording stops with the line and
+/// the cause, and that `b`, `c` and the value 7 then come from the client without std::bad_cast.
+TEST_CASE("stops_the_recording_when_the_size_changes_or_a_write_fails", "[replay]") {
     using preload_config::compute_accel;
     const auto scope = replay_scope{};
     const auto restore_width = restore_on_out_of_scope(TERMX);
+    const auto dir = scope.root / "replay";
     preload_config::set_compute_accel(compute_accel::gpu_software);
-    REQUIRE(replay::record_to(scope.root / "replay", "w"));
-    replay::start();
-    TERMX += 1;
-    const auto error = capture_debugmsg_during([] { CHECK(read_key('a') == 'a'); });
-    CHECK_THAT(error, Catch::Contains("after line 1 of replay.jsonl: the terminal is"));
+    REQUIRE(replay::record_to(dir, "w"));
+    SECTION("at a size change") {
+        replay::start();
+        TERMX += 1;
+        const auto error = capture_debugmsg_during([] { CHECK(read_key('a') == 'a'); });
+        CHECK_THAT(error, Catch::Contains("after line 1 of replay.jsonl: the terminal is"));
+    }
+    // /dev/full and /proc/self/fd exist only on Linux.
+#if defined(__linux__)
+    SECTION("at the header") {
+        fill_disk(dir);
+        const auto error = capture_debugmsg_during([] { replay::start(); });
+        CHECK_THAT(error,
+                   Catch::Contains(
+                       "Recording stopped after line 0 of replay.jsonl: cannot write the file"));
+    }
+    SECTION("at an input") {
+        replay::start();
+        fill_disk(dir);
+        const auto error = capture_debugmsg_during([] { CHECK(read_key('a') == 'a'); });
+        CHECK_THAT(error,
+                   Catch::Contains(
+                       "Recording stopped after line 1 of replay.jsonl: cannot write the file"));
+    }
+#endif
     CHECK_FALSE(replay::active());
     CHECK(preload_config::get_compute_accel() == compute_accel::gpu_software);
     CHECK(read_key('b') == 'b');
