@@ -22,6 +22,7 @@
 #include "value_ptr.h"
 
 #include <array>
+#include <climits>
 #include <iosfwd>
 #include <map>
 #include <memory>
@@ -923,6 +924,8 @@ class islot_milling
 
 struct attack_statblock {
     int to_hit = 0;
+    int min_range = 0;
+    int max_range = INT_MAX;
     damage_instance damage;
 };
 

@@ -730,11 +730,14 @@
     "price_postapoc": "10 USD",
     "material": "wood",
     "techniques": [ "WBLOCK_2", "RAPID", "SWEEP" ],
-    "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR" ],
+    "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR", "REACH_ATTACK" ],
     "weight": "1250 g",
     "volume": "1750 ml",
-    "bashing": 20,
-    "to_hit": 3
+    "to_hit": 3,
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
+      { "id": "BASH_FAR", "to_hit": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 8 } ] } }
+    ]
   },
   {
     "id": "i_staff",
@@ -747,7 +750,10 @@
     "material": [ "wood", "iron" ],
     "extend": { "flags": [ "NONCONDUCTIVE" ] },
     "weight": "1275 g",
-    "bashing": 30,
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 30 } ] } },
+      { "id": "BASH_FAR", "to_hit": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 12 } ] } }
+    ],
     "qualities": [ [ "HAMMER", 1 ] ]
   },
   {
@@ -785,9 +791,15 @@
     "//": "Roughly +25% electric damage",
     "attacks": [
       {
-        "id": "BASH",
+        "id": "BASH_NEAR",
         "to_hit": 3,
+        "max_range": 1,
         "damage": { "values": [ { "damage_type": "bash", "amount": 30 }, { "damage_type": "electric", "amount": 8 } ] }
+      },
+      {
+        "id": "BASH_FAR",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 12 }, { "damage_type": "electric", "amount": 8 } ] }
       }
     ],
     "extend": { "flags": [ "TRADER_AVOID", "COMBAT_NPC_ON" ] },

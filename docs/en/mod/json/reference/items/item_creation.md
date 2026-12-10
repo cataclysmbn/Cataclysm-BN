@@ -44,7 +44,10 @@
 "attacks": [                                 // (Optional) New attack statblock, WIP feature
   { "id": "BASH",                            // ID of the attack.  Attack with ID "DEFAULT" will be replaced by calculated data (this can be used to remove custom attacks on "copy-from" item)
     "to_hit": 1,                             // To-hit bonus of this attack
-    "damage": { "values": [ { "damage_type": "bash", "amount": 50 } ] } }, // Damage of this attack, using `damage_instance` syntax (see below)
+    "damage": { "values": [ { "damage_type": "bash", "amount": 50 } ] } // Damage of this attack, using `damage_instance` syntax (see below)
+    "min_range": 0, // The minimum range this attack can trigger; With only 1 it will always, ignores character enchantments
+    "max_range": 1000 // The maximum range this attack can trigger; With only 1 it will always, both ignore character enchantments
+  },
   { "id": "THRUST", "damage": { "values": [ { "damage_type": "stab", "amount": 45 } ] } }
 ],
 "flags": ["VARSIZE"],                        // Indicates special effects, see json_flags.md
