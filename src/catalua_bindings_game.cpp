@@ -29,6 +29,7 @@
 #include "monster.h"
 #include "npc.h"
 #include "options.h"
+#include "output.h"
 #include "overmap/overmapbuffer.h"
 #include "scenario.h"
 #include "utils/string_utils.h"
@@ -784,6 +785,10 @@ void cata::detail::reg_game_api( sol::state &lua )
     const std::string & female_msg ) { g->memorial().add( male_msg, female_msg ); } );
     DOC( "Marks the main game screen for a redraw. Call it before a popup so the popup shows the messages that were just added." );
     luna::set_fx( lib, "invalidate_main_ui", []() { g->invalidate_main_ui_adaptor(); } );
+    DOC( "Asks a yes/no question the way the built-in prompts do: \"No\" is selected first and the `FORCE_CAPITAL_YN` option applies. Returns true for yes. Use it to confirm an action the player could regret; `lib.ui.query_yn` selects \"Yes\" first." );
+    luna::set_fx( lib, "query_yn", []( const std::string & text ) -> bool { return query_yn( text ); } );
+    DOC( "Shows `text` in a popup the way the built-in popups do: it waits for a confirm or cancel key, so a held movement key does not close it." );
+    luna::set_fx( lib, "popup", []( const std::string & text ) -> void { popup( text ); } );
     DOC( "True on the turns where the game clock crosses a multiple of `frequency`. Use it for things that should happen once every `frequency`, even when turns are skipped." );
     luna::set_fx( lib, "once_every", []( const time_duration & frequency ) -> bool { return action_time_scale::once_every_this_tick( frequency ); } );
     DOC( "Override weather for all OMTs in a radius around center. Radius is in OMT tiles.  Optionally expires at a given time_point." );

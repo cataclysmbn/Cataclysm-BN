@@ -624,9 +624,6 @@ void cata::detail::reg_map( sol::state &lua )
         sol::optional<Creature *> origin ) {
             fungal_effects( *g, m ).create_spores( p, origin.value_or( nullptr ) );
         } );
-        DOC( "Spawns `quantity` items of a type at a position, each with `charges` charges (0 for the default), born now." );
-        luna::set_fx( ut, "spawn_item", []( map & m, const tripoint_bub_ms & p, const itype_id & type,
-        int quantity, int charges ) { m.spawn_item( p, type, quantity, charges, calendar::turn ); } );
         DOC( "Name of the furniture at a position. For a plant it includes the planted seed, for example `harvestable plant (fungal flower)`." );
         luna::set_fx( ut, "furn_name_at", []( map & m, const tripoint_bub_ms & p ) -> std::string { return m.furnname( p ); } );
         luna::set_fx( ut, "has_furn_flag_at",

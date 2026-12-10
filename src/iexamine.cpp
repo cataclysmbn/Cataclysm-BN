@@ -127,7 +127,6 @@
 
 using plant_examine::can_drink_nectar;
 using plant_examine::handle_harvest;
-using plant_examine::pick_plant;
 
 static const activity_id ACT_ATM( "ACT_ATM" );
 static const activity_id ACT_CLEAR_RUBBLE( "ACT_CLEAR_RUBBLE" );
@@ -4360,8 +4359,9 @@ detached_ptr<item> iexamine::pour_into_keg( const tripoint_bub_ms &pos,
 }
 
 auto plant_examine::pick_plant( player &p, const tripoint_bub_ms &examp,
-                                const itype_id &itemType, const ter_id &new_ter, bool seeds ) -> void
+                                const pick_plant_options &opts ) -> void
 {
+    const itype_id &itemType = opts.item_type;
     map &here = get_map();
     bool auto_forage = get_option<bool>( "AUTO_FEATURES" ) &&
                        get_option<std::string>( "AUTO_FORAGING" ) != "off";
@@ -4381,13 +4381,13 @@ auto plant_examine::pick_plant( player &p, const tripoint_bub_ms &examp,
 
     here.spawn_item( p.bub_pos(), itemType, plantCount, 0, calendar::turn );
 
-    if( seeds ) {
+    if( opts.seeds ) {
         // FIXME: shouldn't derive seed type by string manipulation
         here.spawn_item( p.bub_pos(), itype_id( "seed_" + itemType.str() ), 1,
                          rng( plantCount / 4, plantCount / 2 ), calendar::turn );
     }
 
-    here.ter_set( examp, new_ter );
+    here.ter_set( examp, opts.new_ter );
 }
 
 void iexamine::tree_hickory( player &p, const tripoint_bub_ms &examp )

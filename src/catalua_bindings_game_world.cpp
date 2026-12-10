@@ -12,6 +12,8 @@
 #include "player.h"
 
 #include <stdexcept>
+#include <string>
+#include <type_traits>
 #include <vector>
 
 namespace
@@ -26,10 +28,32 @@ auto as_player_or_throw( Character &who ) -> player & // *NOPAD*
     return *p;
 }
 
-} // namespace
-
-namespace
+/// Reads a required field of a Lua options table; throws a Lua error naming the field.
+template<typename T>
+auto required_option( const sol::table &opts, const char *key ) -> T
 {
+    const auto value = opts.get<sol::optional<T>>( key );
+    auto missing = !value;
+    if constexpr( std::is_pointer_v<T> ) {
+        missing = missing || *value == nullptr;
+    }
+    if( missing ) {
+        throw std::runtime_error( std::string( "missing or invalid option '" ) + key + "'" );
+    }
+    return *value;
+}
+
+/// Like required_option for a TripointBubMs. Reads it through the coord helper:
+/// sol::optional<tripoint_bub_ms> silently drops the value on MSVC.
+auto required_pos_option( const sol::table &opts, const char *key ) -> tripoint_bub_ms
+{
+    const sol::object raw = opts[key];
+    const auto pos = cata::detail::lua_coords::as_cpp<tripoint_bub_ms>( raw );
+    if( !pos ) {
+        throw std::runtime_error( std::string( "missing or invalid option '" ) + key + "'" );
+    }
+    return *pos;
+}
 
 auto direction_from_relative_delta( const cata::detail::lua_coords::lua_tripoint_coord &delta ) ->
 direction
@@ -62,10 +86,17 @@ auto reg_game_api_world_helpers( luna::userlib &lib ) -> void
     []( const std::string & examine_id, Character & who, const tripoint_bub_ms & pos ) -> void {
         iexamine_function_from_string( examine_id )( as_player_or_throw( who ), pos );
     } );
-    DOC( "Picks a wild plant like the built-in bush and tree examine actions: asks first unless auto-foraging, gives `item_type` by survival skill (and its `seed_` item when `seeds` is true), then turns the plant into `new_ter`." );
+    DOC( "Picks a wild plant at `pos` like the built-in bush and tree examine actions: asks first unless auto-foraging, gives items by survival skill, then turns the plant into other terrain. `opts` fields:  " );
+    DOC( "* `item_type` (ItypeId): Item given.  " );
+    DOC( "* `new_ter` (TerIntId): Terrain the plant turns into.  " );
+    DOC( "* `seeds` (boolean, optional): Also give the `seed_` item of `item_type`. Defaults to false." );
     luna::set_fx( lib, "pick_plant", []( Character & who, const tripoint_bub_ms & pos,
-    const itype_id & item_type, const ter_id & new_ter, sol::optional<bool> seeds ) -> void {
-        plant_examine::pick_plant( as_player_or_throw( who ), pos, item_type, new_ter, seeds.value_or( false ) );
+    const sol::table & opts ) -> void {
+        plant_examine::pick_plant( as_player_or_throw( who ), pos, {
+            .item_type = required_option<itype_id>( opts, "item_type" ),
+            .new_ter = required_option<ter_id>( opts, "new_ter" ),
+            .seeds = opts.get_or( "seeds", false ),
+        } );
     } );
     DOC( "True if `who` can drink `nectar` from a flower: an active proboscis or hummingbird beak, room for its calories, and nothing worn over the mouth." );
     luna::set_fx( lib, "can_drink_nectar", []( Character & who, const item & nectar ) -> bool {
@@ -76,15 +107,17 @@ auto reg_game_api_world_helpers( luna::userlib &lib ) -> void
     bool force_drop ) -> void {
         plant_examine::handle_harvest( as_player_or_throw( who ), item_id, force_drop );
     } );
-    DOC( "Runs the use action registered as `iuse_id` (built-in or Lua) on `it`, as if `who` used it at `pos`. The item does not need that use action itself. Returns the charges the action used; nothing is deducted from the item." );
+    DOC( "Runs the use action registered as `iuse_id` (built-in or Lua) as if `params.user` used `params.item` at `params.pos`. `params` has the fields of `ItemUseParams`, so a use action can pass its own params on. The item does not need that use action itself. Returns the charges the action used; nothing is deducted from the item." );
     luna::set_fx( lib, "call_iuse",
-    []( const std::string & iuse_id, Character & who, item & it, const tripoint_bub_ms & pos ) -> int {
+    []( const std::string & iuse_id, const sol::table & params ) -> int {
         const auto *use = item_controller->get_iuse( iuse_id );
         if( use == nullptr )
         {
             throw std::runtime_error( "unknown use action '" + iuse_id + "'" );
         }
-        return use->call( as_player_or_throw( who ), it, false, pos );
+        auto *const who = required_option<Character *>( params, "user" );
+        auto *const it = required_option<item *>( params, "item" );
+        return use->call( as_player_or_throw( *who ), *it, false, required_pos_option( params, "pos" ) );
     } );
 
     DOC( "Get direction from a relative tripoint coordinate delta." );

@@ -6,8 +6,6 @@
 -- The use actions keep their names (MARLOSS, MARLOSS_SEED, MARLOSS_GEL, MYCUS): the
 -- mutagen code recognizes these names as safe for the Mycus.
 
-local ui = require("lib.ui")
-
 local mycus = {}
 
 local trait_marloss = MutationBranchId.new("MARLOSS")
@@ -179,7 +177,7 @@ local function marloss_common(who, it, pos, current_color)
     gapi.add_msg(MsgType.good, locale.gettext("You feel better all over."))
     who:mod_painkiller(30)
     -- The mutagen checks see this Marloss item, which they accept as safe.
-    gapi.call_iuse("PURIFIER", who, it, pos)
+    gapi.call_iuse("PURIFIER", { user = who, item = it, pos = pos })
     if effect == 6 then who:set_rad(0) end
   elseif effect == 7 then
     gapi.add_msg(MsgType.good, locale.gettext("It is delicious, and very filling!"))
@@ -254,7 +252,7 @@ local function marloss_use(current_color, ask_first)
     local it = params.item
     if
       ask_first
-      and not ui.query_yn(
+      and not gapi.query_yn(
         string.format(
           locale.gettext("Sure you want to eat the %s?  You could plant it in a mound of dirt."),
           it:color_in_inventory_tag() .. item_name(it) .. "</color>"
@@ -280,7 +278,7 @@ local function ascend(who, it, pos)
   gapi.add_msg(MsgType.good, locale.gettext("You feel better all over."))
   who:mod_painkiller(30)
   -- Clears out some of the goo floating around.
-  gapi.call_iuse("PURIFIER", who, it, pos)
+  gapi.call_iuse("PURIFIER", { user = who, item = it, pos = pos })
   who:set_rad(0)
   -- Can't make you a whole new person, but not for lack of trying.
   who:healall(4)
@@ -305,14 +303,14 @@ local function ascend(who, it, pos)
   --~ The Mycus does not use the term (or encourage the concept of) "you".  The PC is a local/native organism, but is now the Mycus.
   --~ It still understands the concept, but uninitelligent fungaloids and mind-bent symbiotes should not need it.
   --~ We are the Mycus.
-  ui.popup(locale.gettext("We welcome into us.  We have endured long in this forbidding world."))
+  gapi.popup(locale.gettext("We welcome into us.  We have endured long in this forbidding world."))
   gapi.add_msg(" ")
   gapi.add_msg(
     MsgType.good,
     locale.gettext("A sea of white caps, waving gently.  A haze of spores wafting silently over a forest.")
   )
   gapi.invalidate_main_ui()
-  ui.popup(locale.gettext('The natives have a saying: "E Pluribus Unum."  Out of many, one.'))
+  gapi.popup(locale.gettext('The natives have a saying: "E Pluribus Unum."  Out of many, one.'))
   gapi.add_msg(" ")
   gapi.add_msg(
     MsgType.good,
@@ -321,7 +319,7 @@ local function ascend(who, it, pos)
     )
   )
   gapi.invalidate_main_ui()
-  ui.popup(
+  gapi.popup(
     locale.gettext(
       "We welcome the union of our lines in our local guide.  We will prosper, and unite this world.  Even now, our fruits adapt to better serve local physiology."
     )
@@ -334,7 +332,7 @@ local function ascend(who, it, pos)
     )
   )
   gapi.invalidate_main_ui()
-  ui.popup(locale.gettext("As, in time, shall we adapt to better welcome those who have not received us."))
+  gapi.popup(locale.gettext("As, in time, shall we adapt to better welcome those who have not received us."))
   gapi.add_msg(" ")
   gapi.add_msg(
     MsgType.good,
@@ -343,7 +341,7 @@ local function ascend(who, it, pos)
     )
   )
   gapi.invalidate_main_ui()
-  ui.popup(locale.gettext("We are the Mycus."))
+  gapi.popup(locale.gettext("We are the Mycus."))
 
   local here = gapi.get_map()
   for _, nearby in ipairs(here:points_in_radius(who:bub_pos(), 3)) do
@@ -419,7 +417,7 @@ function mycus.examine_flower_marloss(params)
   local nectar = gapi.create_item(itype_nectar, 1)
   if gapi.can_drink_nectar(who, nectar) then
     if
-      not ui.query_yn(
+      not gapi.query_yn(
         string.format(locale.gettext("You feel out of place as you explore the %s. Drink?"), here:furn_name_at(pos))
       )
     then
@@ -431,12 +429,12 @@ function mycus.examine_flower_marloss(params)
     -- If you can drink flowers, you're post-thresh and the Mycus does not want you.
     who:add_effect(effect_teleglow, TimeDuration.from_minutes(10), nil, nil)
   end
-  if not ui.query_yn(string.format(locale.gettext("Pick %s?"), here:furn_name_at(pos))) then
+  if not gapi.query_yn(string.format(locale.gettext("Pick %s?"), here:furn_name_at(pos))) then
     gapi.call_builtin_examine("none", who, pos)
     return
   end
   here:set_furn_at(pos, furn_null:int_id())
-  here:spawn_item(who:bub_pos(), itype_marloss_seed, 1, 3)
+  here:create_item_at(who:bub_pos(), itype_marloss_seed, 3)
   gapi.handle_harvest(who, "withered", false)
 end
 
@@ -446,14 +444,14 @@ function mycus.examine_shrub_marloss(params)
   local who = params.user
   local pos = params.pos
   if who:has_trait(trait_thresh_mycus) then
-    gapi.pick_plant(who, pos, itype_mycus_fruit, ter_shrub_fungal:int_id())
+    gapi.pick_plant(who, pos, { item_type = itype_mycus_fruit, new_ter = ter_shrub_fungal:int_id() })
   elseif who:has_trait(trait_thresh_marloss) then
     local here = gapi.get_map()
-    here:spawn_item(who:bub_pos(), itype_mycus_fruit, 1, 0)
+    here:create_item_at(who:bub_pos(), itype_mycus_fruit, 1)
     here:set_ter_at(pos, ter_fungus:int_id())
     gapi.add_msg(MsgType.info, locale.gettext("The shrub offers up a fruit, then crumbles into a fungal bed."))
   else
-    gapi.pick_plant(who, pos, itype_marloss_berry, ter_shrub_fungal:int_id())
+    gapi.pick_plant(who, pos, { item_type = itype_marloss_berry, new_ter = ter_shrub_fungal:int_id() })
   end
 end
 
@@ -464,7 +462,7 @@ function mycus.examine_tree_marloss(params)
   local pos = params.pos
   local here = gapi.get_map()
   if who:has_trait(trait_thresh_mycus) then
-    gapi.pick_plant(who, pos, itype_mycus_fruit, ter_tree_fungal:int_id())
+    gapi.pick_plant(who, pos, { item_type = itype_mycus_fruit, new_ter = ter_tree_fungal:int_id() })
     if who:has_trait(trait_m_dependent) and gapi.one_in(3) then
       -- Folks have a better shot at keeping fed.
       gapi.add_msg(
@@ -475,11 +473,11 @@ function mycus.examine_tree_marloss(params)
       here:set_ter_at(pos, ter_marloss_tree:int_id())
     end
   elseif who:has_trait(trait_thresh_marloss) then
-    here:spawn_item(who:bub_pos(), itype_mycus_fruit, 1, 0)
+    here:create_item_at(who:bub_pos(), itype_mycus_fruit, 1)
     here:set_ter_at(pos, ter_tree_fungal:int_id())
     gapi.add_msg(MsgType.info, locale.gettext("The tree offers up a fruit, then shrivels into a fungal tree."))
   else
-    gapi.pick_plant(who, pos, itype_marloss_berry, ter_tree_fungal:int_id())
+    gapi.pick_plant(who, pos, { item_type = itype_marloss_berry, new_ter = ter_tree_fungal:int_id() })
   end
 end
 

@@ -359,7 +359,8 @@ TEST_CASE("mycus_fruit_branches", "[mycus]") {
 
 /// The small bindings the Lua port relies on, called from Lua on real game objects:
 /// rng helpers, map helpers, the memorial log, the item's color tag, and running a named
-/// use action (PURIFIER) on an item that doesn't have it.
+/// use action (PURIFIER) on an item that doesn't have it, which rejects a params table
+/// without a user before it runs. Also calls the C++ prompt bindings (query_yn, popup).
 TEST_CASE("mycus_port_lua_bindings", "[lua][mycus]") {
     clear_all_state();
     build_test_map(ter_id("t_grass"));
@@ -387,8 +388,11 @@ TEST_CASE("mycus_port_lua_bindings", "[lua][mycus]") {
         gapi.add_memorial_entry( "Tested the memorial (m).", "Tested the memorial (f)." )
         local berry = gapi.create_item( ItypeId.new( "marloss_berry" ), 1 )
         color_tag = berry:color_in_inventory_tag()
-        purifier_charges = gapi.call_iuse( "PURIFIER", you, berry, center )
-        unknown_ok, unknown_err = pcall( gapi.call_iuse, "NOT_A_USE_ACTION", you, berry, center )
+        purifier_charges = gapi.call_iuse( "PURIFIER", { user = you, item = berry, pos = center } )
+        unknown_ok, unknown_err = pcall( gapi.call_iuse, "NOT_A_USE_ACTION", { user = you, item = berry, pos = center } )
+        missing_ok, missing_err = pcall( gapi.call_iuse, "PURIFIER", { item = berry, pos = center } )
+        query_answer = gapi.query_yn( "Test question?" )
+        gapi.popup( "Test popup." )
         for _, p in ipairs( points ) do
             if p:rl_dist( center ) == 1 and here:passable( p ) then here:marlossify( p ) end
         end
@@ -404,6 +408,10 @@ TEST_CASE("mycus_port_lua_bindings", "[lua][mycus]") {
     CHECK_FALSE(lua.get<bool>("unknown_ok"));
     CHECK(lua.get<std::string>("unknown_err").find("unknown use action 'NOT_A_USE_ACTION'")
           != std::string::npos);
+    CHECK_FALSE(lua.get<bool>("missing_ok"));
+    CHECK(lua.get<std::string>("missing_err").find("'user'") != std::string::npos);
+    // Prompts answer "no" in test mode; this checks the bindings exist and return.
+    CHECK_FALSE(lua.get<bool>("query_answer"));
     const auto fungal =
         std::ranges::count_if(get_map().points_in_radius(center, 1), [](const auto& p) {
             return get_map().has_flag_ter("FUNGUS", p) || get_map().ter(p) == ter_id("t_marloss");
