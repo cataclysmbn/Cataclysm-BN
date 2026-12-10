@@ -32,7 +32,9 @@ At each input, playback compares the turn and the next random number with the re
 are different, playback stops with `Replay stopped at line N of replay.jsonl` and the game goes on
 live: the session went another way before line N. Playback also stops, with the cause in the
 message, at another terminal size, a line that is not valid, an input where the recording has a
-clock value or the reverse, and mouse input from the other client.
+clock value or the reverse, and mouse input from the other client. In tiles, a pointer that moves
+over the window is mouse input. For a tiles recording that plays in curses, set the option "Hide
+mouse cursor" to "Hide" and use only the keyboard.
 
 Use the same version (commit) of the game, mods, system language and standard library. The
 recording does not include the game or the mods in the user mod directory. Playback can stop when
