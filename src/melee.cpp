@@ -3854,7 +3854,10 @@ double melee::expected_damage( const Character &c, const item &weapon,
         return acc + std::max( 0.0f, du.amount - resists.get_effective_resist( du ) );
     } );
 
-    return chance * reduced_damage_sum;
+
+    float capped_near_hp = std::min( 2.0f + 1.1f * target.get_hp(), reduced_damage_sum );
+
+    return chance * capped_near_hp;
 }
 
 const attack_statblock &melee::default_attack( const item &it )
