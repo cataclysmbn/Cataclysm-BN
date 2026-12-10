@@ -40,6 +40,7 @@ local itype_marloss_berry = ItypeId.new("marloss_berry")
 local itype_marloss_seed = ItypeId.new("marloss_seed")
 local itype_mycus_fruit = ItypeId.new("mycus_fruit")
 local itype_nectar = ItypeId.new("nectar")
+local itype_withered = ItypeId.new("withered")
 local bp_torso = BodyPartTypeId.new("torso"):int_id()
 
 ---@class MarlossColor
@@ -411,7 +412,7 @@ function mycus.examine_flower_marloss(params)
   local who = params.user
   local pos = params.pos
   local here = gapi.get_map()
-  if gapi.current_turn():season_id() == "WINTER" then
+  if gapi.current_turn():season_of_year() == Season.winter then
     gapi.add_msg(MsgType.info, locale.gettext("This flower is still alive, despite the harsh conditions…"))
   end
   local nectar = gapi.create_item(itype_nectar, 1)
@@ -435,7 +436,7 @@ function mycus.examine_flower_marloss(params)
   end
   here:set_furn_at(pos, furn_null:int_id())
   here:create_item_at(who:bub_pos(), itype_marloss_seed, 3)
-  gapi.handle_harvest(who, "withered", false)
+  gapi.handle_harvest(who, itype_withered, false)
 end
 
 ---A Marloss bush gives Marloss berries, or mycus fruit to those the Mycus accepts.

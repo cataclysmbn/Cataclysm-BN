@@ -103,9 +103,9 @@ auto reg_game_api_world_helpers( luna::userlib &lib ) -> void
         return plant_examine::can_drink_nectar( as_player_or_throw( who ), nectar );
     } );
     DOC( "Gives `who` one `item_id` from a harvest, dropped at their feet if it doesn't fit or `force_drop` is true. Foraged items may be secretly poisonous or hallucinogenic." );
-    luna::set_fx( lib, "handle_harvest", []( Character & who, const std::string & item_id,
+    luna::set_fx( lib, "handle_harvest", []( Character & who, const itype_id & item_id,
     bool force_drop ) -> void {
-        plant_examine::handle_harvest( as_player_or_throw( who ), item_id, force_drop );
+        plant_examine::handle_harvest( as_player_or_throw( who ), item_id.str(), force_drop );
     } );
     DOC( "Runs the use action registered as `iuse_id` (built-in or Lua) as if `params.user` used `params.item` at `params.pos`. `params` has the fields of `ItemUseParams`, so a use action can pass its own params on. The item does not need that use action itself. Returns the charges the action used; nothing is deducted from the item." );
     luna::set_fx( lib, "call_iuse",

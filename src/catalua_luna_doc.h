@@ -326,6 +326,7 @@ LUNA_ENUM( phase_id, "Phase" )
 LUNA_ENUM( vitamin_type, "VitaminType" )
 LUNA_ENUM( moon_phase, "MoonPhase" );
 LUNA_ENUM( precip_class, "PrecipClass" )
+LUNA_ENUM( season_type, "Season" )
 LUNA_ENUM( sun_intensity_type, "SunIntensity" )
 
 // ISlot
