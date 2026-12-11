@@ -1757,7 +1757,7 @@ bool Character::consume_med( item &target )
     }
 
     int amount_used = 1;
-    if( target.type->has_use() ) {
+    if( target.has_use() ) {
         amount_used = target.type->invoke( *this->as_player(), target, bub_pos() );
         if( amount_used <= 0 ) {
             return false;

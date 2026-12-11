@@ -444,7 +444,7 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
 
     const auto reload_world = []() {
         auto ui = loading_ui(false);
-        init::load_world_modfiles(ui, g->get_active_world(), SAVE_ARTIFACTS);
+        init::load_world_modfiles(ui, g->get_active_world());
         get_active_overmapbuffer().clear();
         g->u = avatar();
         g->u.create(character_type::NOW);
