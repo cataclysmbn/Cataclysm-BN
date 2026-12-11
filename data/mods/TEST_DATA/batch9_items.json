@@ -78,5 +78,21 @@
     "flags": [ "SEALED", "CONTAINER", "NOITEM" ],
     "examine_action": "reload_furniture",
     "max_volume": "5 L"
+  },
+  {
+    "id": "test_spell_drink",
+    "type": "COMESTIBLE",
+    "name": { "str": "TEST spell drink" },
+    "description": "A drink that casts a spell when you drink it.",
+    "use_action": { "type": "cast_spell", "spell_id": "test_relic_act", "no_fail": true, "level": 1 },
+    "weight": "250 g",
+    "volume": "250 ml",
+    "quench": 10,
+    "calories": 75,
+    "charges": 1,
+    "symbol": "~",
+    "color": "light_blue",
+    "comestible_type": "DRINK",
+    "flags": [ "EATEN_COLD" ]
   }
 ]

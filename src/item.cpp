@@ -6289,25 +6289,35 @@ bool item::has_flag( const flag_id &f ) const
     return has_own_flag( f );
 }
 
-bool item::has_vitamin( const vitamin_id &v ) const
+namespace
 {
-    if( !this->is_comestible() ) {
-        return false;
+// Amount of a vitamin in an item, including its components, for a character without traits.
+// Sum the components like Character::compute_effective_nutrients, without a character.
+// Keep the two in sync.
+// A character is slow to build, and the eat menu checks many items.
+auto vitamin_amount( const item &it, const vitamin_id &v ) -> int
+{
+    if( !it.is_comestible() ) {
+        return 0;
     }
-    // We need this function to get all vitamins including from inheritance.
-    // But we don't care about calories, so we can just pass a dummy.
-    npc dummy;
-    const nutrients food_item = dummy.compute_effective_nutrients( *this );
-    for( auto const& [vit_id, amount] : food_item.vitamins ) {
-        if( vit_id == v ) {
-            if( amount > 0 ) {
-                return true;
-            } else {
-                break;
-            }
-        }
+    const auto &components = it.get_components().as_vector();
+    if( components.empty() || it.has_flag( flag_NUTRIENT_OVERRIDE ) ) {
+        const auto &vitamins = it.get_comestible()->default_nutrition.vitamins;
+        const auto found = vitamins.find( v );
+        return found == vitamins.end() ? 0 : found->second;
     }
-    return false;
+    auto tally = 0;
+    for( const item *component : components ) {
+        const auto amount = vitamin_amount( *component, v ) * component->charges;
+        tally += component->has_flag( flag_BYPRODUCT ) ? -amount : amount;
+    }
+    return divide_round_up( tally, it.recipe_charges );
+}
+} // namespace
+
+auto item::has_vitamin( const vitamin_id &v ) const -> bool
+{
+    return vitamin_amount( *this, v ) > 0;
 }
 
 void item::set_flag( const flag_id &flag )

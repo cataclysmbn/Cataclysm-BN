@@ -1185,12 +1185,35 @@ bool Character::mutate_towards( const trait_id &mut )
         if( !has_trait( cancel[i] ) ) {
             cancel.erase( cancel.begin() + i );
             i--;
+        } else if( enchantment_cache->get_mutations().contains( cancel[i] ) ) {
+            // Stop if an enchantment grants this trait. unset_mutation does not remove such a trait.
+            return false;
         } else if( has_base_trait( cancel[i] ) && !get_option<bool>( "canmutprofmut" ) ) {
             //If we have the trait, but it's a base trait, don't allow it to be removed normally
             canceltrait.push_back( cancel[i] );
             cancel.erase( cancel.begin() + i );
             i--;
         }
+    }
+
+    // Skip prerequisites that a kept trait prevents
+    const auto not_prevented = [&]( const trait_id & id ) {
+        return std::ranges::none_of( get_mutations(), [&]( const trait_id & m ) {
+            return !std::ranges::contains( cancel, m ) && m->prevents.contains( id );
+        } );
+    };
+    const auto allowed = [&]( const std::vector<trait_id> &ids ) {
+        return ids | std::views::filter( not_prevented ) | std::ranges::to<std::vector>();
+    };
+    // Stop before a trait is removed if every missing prerequisite is prevented
+    const auto has = [this]( const trait_id & id ) {
+        return has_trait( id );
+    };
+    const auto blocked = [&]( const std::vector<trait_id> &ids ) {
+        return !ids.empty() && std::ranges::none_of( ids, has ) && allowed( ids ).empty();
+    };
+    if( blocked( prereq ) || blocked( prereqs2 ) ) {
+        return false;
     }
 
     for( size_t i = 0; i < cancel.size(); i++ ) {
@@ -1223,9 +1246,9 @@ bool Character::mutate_towards( const trait_id &mut )
 
     if( !has_prereqs && ( !prereq.empty() || !prereqs2.empty() ) ) {
         if( !prereq1 && !prereq.empty() ) {
-            return mutate_towards( prereq );
+            return mutate_towards( allowed( prereq ) );
         } else if( !prereq2 && !prereqs2.empty() ) {
-            return mutate_towards( prereqs2 );
+            return mutate_towards( allowed( prereqs2 ) );
         }
     }
 
@@ -1424,19 +1447,21 @@ void Character::remove_mutation( const trait_id &mut, bool silent )
 
     // See if this mutation is canceled by a base trait
     //Only if there's no prerequisite to shrink to, thus we're at the bottom of the trait line
+    // mutate_towards also removes a base trait of the same type, so check the types too
+    // Check cancels in both directions. CARNIVORE cancels VEGETARIAN, but VEGETARIAN does not
+    // cancel CARNIVORE.
+    const auto base_trait_conflicts = []( const trait_id & base, const trait_id & other ) {
+        return are_opposite_traits( base, other ) || are_opposite_traits( other, base ) ||
+               are_same_type_traits( base, other );
+    };
     if( !replacing ) {
         //Check each mutation until we reach the end or find a trait to revert to
         for( auto &iter : mutation_branch::get_all() ) {
             //See if it's in our list of base traits but not active
             if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
                 //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut ) {
-                            replacing = ( iter.id );
-                        }
-                    }
+                if( base_trait_conflicts( iter.id, mut ) ) {
+                    replacing = iter.id;
                 }
             }
             if( replacing ) {
@@ -1445,20 +1470,16 @@ void Character::remove_mutation( const trait_id &mut, bool silent )
         }
     }
 
-    // Duplicated for prereq2
+    // Find a second trait to revert to. Skip a base trait that conflicts with the first one
     if( !replacing2 ) {
         //Check each mutation until we reach the end or find a trait to revert to
         for( auto &iter : mutation_branch::get_all() ) {
             //See if it's in our list of base traits but not active
             if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
                 //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing2 && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut && ( iter.id ) != replacing ) {
-                            replacing2 = ( iter.id );
-                        }
-                    }
+                if( base_trait_conflicts( iter.id, mut ) &&
+                    !( replacing && base_trait_conflicts( iter.id, replacing ) ) ) {
+                    replacing2 = iter.id;
                 }
             }
             if( replacing2 ) {

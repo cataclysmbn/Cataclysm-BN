@@ -419,3 +419,23 @@ TEST_CASE("who will eat human flesh", "[will_eat][edible_rating][cannibal]") {
         }
     }
 }
+
+/// Checks that an item gets the vitamins of its components.
+/// test_sandwich has no vitamins of its own. A sandwich made from test_pine_nuts has
+/// nut_allergen, and a sandwich made from test_spread does not. Carnivores and the eat menu
+/// use this check, so it must work without a character.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/7331
+TEST_CASE("food gets the vitamins of its components", "[can_eat][vitamin]") {
+    clear_all_state();
+    auto& plain = *item::spawn_temporary("test_sandwich");
+    CHECK_FALSE(plain.has_vitamin(vitamin_nut_allergen));
+
+    auto& with_spread = *item::spawn_temporary("test_sandwich");
+    with_spread.add_component(item::spawn("test_spread"));
+    CHECK_FALSE(with_spread.has_vitamin(vitamin_nut_allergen));
+
+    auto& with_nuts = *item::spawn_temporary("test_sandwich");
+    with_nuts.add_component(item::spawn("test_spread"));
+    with_nuts.add_component(item::spawn("test_pine_nuts"));
+    CHECK(with_nuts.has_vitamin(vitamin_nut_allergen));
+}

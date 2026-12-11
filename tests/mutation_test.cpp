@@ -1,14 +1,19 @@
+#include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "game/bodypart.h"
 #include "item.h"
+#include "map/field.h"
+#include "map/map.h"
 #include "mutation.h"
 #include "npc.h"
 #include "options.h"
 #include "player.h"
 #include "player_helpers.h"
+#include "state_helpers.h"
 #include "type_id.h"
 #include "utils/string_id.h"
+#include "vehicle/vehicle.h"
 
 #include <algorithm>
 #include <map>
@@ -211,4 +216,131 @@ TEST_CASE("Mutating marloss does not crash on missing category data", "[mutation
 
     CHECK(dummy.mutate_towards(trait_marloss));
     CHECK(dummy.has_trait(trait_marloss));
+}
+
+/// Checks the "prevents" list on the path through prerequisites.
+/// test_prevents_blocker prevents test_prevents_base. test_prevents_child needs test_prevents_base.
+/// A character with test_prevents_blocker mutates towards test_prevents_child.
+/// The call returns false and the character gets neither trait.
+/// test_prevents_child cancels test_prevents_victim. The failed call must keep
+/// test_prevents_victim. See https://github.com/cataclysmbn/Cataclysm-BN/issues/8100
+TEST_CASE("skips a prevented prerequisite when mutating towards its child", "[mutations]") {
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.set_mutation(trait_id("test_prevents_blocker"));
+    dummy.set_mutation(trait_id("test_prevents_victim"));
+
+    CHECK_FALSE(dummy.mutate_towards(trait_id("test_prevents_child")));
+    CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_base")));
+    CHECK_FALSE(dummy.has_trait(trait_id("test_prevents_child")));
+    CHECK(dummy.has_trait(trait_id("test_prevents_victim")));
+}
+
+/// Checks that a purge of a mutation gives back the starting trait that it replaced.
+/// The character starts with test_innate_skin. test_ench_skin_new has the same type, so a
+/// mutation to it removes test_innate_skin. Removal of test_ench_skin_new must give back
+/// test_innate_skin, because a starting trait stays with the character.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("restores a starting trait when its replacement is removed", "[mutations]") {
+    const auto innate = trait_id("test_innate_skin");
+    const auto mutated = trait_id("test_ench_skin_new");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(innate);
+    REQUIRE(dummy.has_base_trait(innate));
+
+    REQUIRE(dummy.mutate_towards(mutated));
+    REQUIRE_FALSE(dummy.has_trait(innate));
+
+    dummy.remove_mutation(mutated);
+    CHECK_FALSE(dummy.has_trait(mutated));
+    CHECK(dummy.has_trait(innate));
+}
+
+/// Checks that a purge gives back a starting trait when only the mutation lists it in cancels.
+/// test_diet_mutation cancels test_diet_base like CARNIVORE cancels VEGETARIAN, but not the other
+/// way around. The character starts with test_diet_base and mutates to test_diet_mutation.
+/// Removal of test_diet_mutation must give back test_diet_base.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("restores a starting trait that only its replacement cancels", "[mutations]") {
+    const auto base = trait_id("test_diet_base");
+    const auto mutated = trait_id("test_diet_mutation");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(base);
+
+    REQUIRE(dummy.mutate_towards(mutated));
+    REQUIRE_FALSE(dummy.has_trait(base));
+
+    dummy.remove_mutation(mutated);
+    CHECK_FALSE(dummy.has_trait(mutated));
+    CHECK(dummy.has_trait(base));
+}
+
+/// Checks that a purge steps one trait down a line that starts from a starting trait.
+/// test_heal_1, test_heal_2 and test_heal_3 copy FASTHEALER, FASTHEALER2 and REGEN. They share one
+/// type. The character starts with test_heal_1 and mutates to test_heal_3. Removal of test_heal_3
+/// must give back only test_heal_2. Removal of test_heal_2 then gives back test_heal_1.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/191
+TEST_CASE("steps down one trait when a mutation line starts from a starting trait", "[mutations]") {
+    const auto heal_1 = trait_id("test_heal_1");
+    const auto heal_2 = trait_id("test_heal_2");
+    const auto heal_3 = trait_id("test_heal_3");
+    auto dummy = npc{};
+    dummy.set_fake(true);
+    clear_character(dummy);
+    dummy.toggle_trait(heal_1);
+    // Each call takes one step along the line.
+    for (auto i = 0; i < 2 && !dummy.has_trait(heal_3); i++) { dummy.mutate_towards(heal_3); }
+    REQUIRE(dummy.has_trait(heal_3));
+    REQUIRE_FALSE(dummy.has_trait(heal_1));
+
+    dummy.remove_mutation(heal_3);
+    CHECK(dummy.has_trait(heal_2));
+    CHECK_FALSE(dummy.has_trait(heal_1));
+
+    dummy.remove_mutation(heal_2);
+    CHECK(dummy.has_trait(heal_1));
+    CHECK_FALSE(dummy.has_trait(heal_2));
+}
+
+/// Checks that Web Weaver and Web Spinner spin webs in a parked vehicle and not in a moving one.
+/// The player sits on a seat of a test golf cart with the trait. Web Weaver is turned on.
+/// The test calls suffer() up to 30 times, then applies the field effects of the tile.
+/// Web Spinner adds a web on 1 call in 3.
+/// With speed 0 and vertical speed 0, a web must appear on that tile.
+/// With speed 1000 or vertical speed -1000, no web may appear, because the vehicle leaves the web
+/// behind.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/8242
+TEST_CASE("web_weaver_spins_webs_in_parked_vehicle", "[mutations][vehicle]") {
+    const auto trait = trait_id(GENERATE("WEB_WEAVER", "WEB_SPINNER"));
+    const auto [velocity, vertical_velocity, spins] = GENERATE(
+        table<int, int, bool>({{0, 0, true}, {1000, 0, false}, {0, -1000, false}}));
+    CAPTURE(trait, velocity, vertical_velocity);
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = tripoint_bub_ms(60, 60, 0);
+    auto* const veh = here.add_vehicle(vproto_id("golf_cart_4seat_test"), pos, 0_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    veh->velocity = velocity;
+    veh->vertical_velocity = vertical_velocity;
+    you.setpos(pos);
+    here.board_vehicle(pos, &you);
+    REQUIRE(you.in_vehicle);
+    you.set_mutation(trait);
+    you.my_mutations[trait].powered = true;
+
+    const auto has_web = [&] {
+        const auto* const web = here.get_field(pos, field_type_id("fd_web"));
+        return web != nullptr && web->is_field_alive();
+    };
+    for (auto i = 0; i < 30 && !has_web(); i++) { you.suffer(); }
+    // Field effects run every turn too, and must keep the web.
+    here.creature_in_field(you);
+
+    CHECK(has_web() == spins);
 }

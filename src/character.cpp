@@ -1497,6 +1497,13 @@ bool Character::is_mounted() const
     return has_effect( effect_riding ) && mounted_creature;
 }
 
+auto Character::in_moving_vehicle() const -> bool
+{
+    const vehicle *const veh = in_vehicle ? veh_pointer_or_null( get_map().veh_at( bub_pos() ) ) :
+                               nullptr;
+    return veh != nullptr && ( veh->velocity != 0 || veh->vertical_velocity != 0 );
+}
+
 void Character::forced_dismount()
 {
     remove_effect( effect_riding );
