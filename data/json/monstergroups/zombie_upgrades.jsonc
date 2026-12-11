@@ -235,12 +235,13 @@
     "type": "monstergroup",
     "name": "GROUP_FERAL_SOLDIER_UPGRADE",
     "default": "mon_zombie_soldier",
-    "//": "Upgrades for soldier ferals.  25% chance they don't make it (becoming a zombie soldier), otherwise get a gun.",
+    "//": "Upgrades for soldier ferals.  20% chance they don't make it (becoming a zombie soldier), otherwise get a gun.",
     "monsters": [
       { "monster": "mon_feral_soldier_rifle", "freq": 250, "cost_multiplier": 1 },
       { "monster": "mon_feral_soldier_lmg", "freq": 200, "cost_multiplier": 1 },
       { "monster": "mon_feral_soldier_shotgun", "freq": 200, "cost_multiplier": 1 },
       { "monster": "mon_feral_soldier_sniper", "freq": 100, "cost_multiplier": 1 },
+      { "monster": "mon_feral_soldier_flamer", "freq": 50, "cost_multiplier": 1 },
     ],
   },
 ]
