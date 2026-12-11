@@ -14,7 +14,7 @@ namespace {
 
 auto blocks_wind(mapbuffer& mb, const tripoint_abs_ms& p) -> bool {
     const auto split = project_remain<coords::sm>(p);
-    const auto* sm = mb.lookup_submap_in_memory(split.quotient_tripoint);
+    const auto* sm = mb.find_resident_submap(split.quotient_tripoint);
     return sm
         && (sm->get_ter(split.remainder).obj().has_flag(TFLAG_BLOCK_WIND)
             || sm->get_furn(split.remainder).obj().has_flag(TFLAG_BLOCK_WIND));

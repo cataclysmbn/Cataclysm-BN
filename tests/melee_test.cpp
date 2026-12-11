@@ -90,21 +90,21 @@ static void check_near(float prob, const float expected, const float tolerance) 
 
 static const int num_iters = 10000;
 
-static const tripoint_bub_ms dude_pos(g_half_mapsize_x, g_half_mapsize_y, 0);
+static auto dude_pos() -> tripoint_abs_ms { return test_origin; }
 
 TEST_CASE("Character attacking a zombie", "[.melee]") {
     monster zed(mtype_id("mon_zombie"));
     INFO("Zombie has get_dodge() == " + std::to_string(zed.get_dodge()));
 
     SECTION("8/8/8/8, no skills, unarmed") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         const float prob = brute_probability(dude, zed, num_iters);
         INFO(full_attack_details(dude));
         check_near(prob, 0.6f, 0.1f);
     }
 
     SECTION("8/8/8/8, 3 all skills, two-by-four") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 3, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 3, 8, 8, 8, 8);
         dude.set_primary_weapon(item::spawn("2x4"));
         const float prob = brute_probability(dude, zed, num_iters);
         INFO(full_attack_details(dude));
@@ -112,7 +112,7 @@ TEST_CASE("Character attacking a zombie", "[.melee]") {
     }
 
     SECTION("10/10/10/10, 8 all skills, katana") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 8, 10, 10, 10, 10);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 8, 10, 10, 10, 10);
         dude.set_primary_weapon(item::spawn("katana"));
         const float prob = brute_probability(dude, zed, num_iters);
         INFO(full_attack_details(dude));
@@ -155,7 +155,7 @@ TEST_CASE("manual technique queries include counter techniques", "[melee]") {
     clear_all_state();
 
     auto target = monster(mtype_id("mon_zombie"));
-    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    auto dude = standard_npc("TestCharacter", dude_pos(), {}, 5, 8, 8, 8, 8);
     const auto style_brawling = matype_id("style_brawling");
     const auto counter = matec_id("tec_brawl_counter_melee");
     const auto defensive = matec_id("tec_brawl_feint_melee");
@@ -188,7 +188,7 @@ TEST_CASE("manual technique queries require enough moves", "[melee]") {
     clear_all_state();
 
     auto target = monster(mtype_id("mon_zombie"));
-    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    auto dude = standard_npc("TestCharacter", dude_pos(), {}, 5, 8, 8, 8, 8);
     const auto style_brawling = matype_id("style_brawling");
     const auto defensive = matec_id("tec_brawl_feint_melee");
 
@@ -222,7 +222,7 @@ TEST_CASE("manual technique prompt includes mutation attacks", "[melee]") {
 
     const auto fangs = trait_id("FANGS");
     auto target = monster(mtype_id("mon_zombie"));
-    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    auto dude = standard_npc("TestCharacter", dude_pos(), {}, 5, 8, 8, 8, 8);
 
     dude.set_mutation(fangs);
 
@@ -242,7 +242,7 @@ TEST_CASE(
     "offers_kicks_in_the_manual_technique_menu_while_holding_an_item", "[melee][martial_arts]") {
     clear_all_state();
     auto target = monster(mtype_id("mon_zombie"));
-    auto dude = standard_npc("TestCharacter", dude_pos, {}, 5, 8, 8, 8, 8);
+    auto dude = standard_npc("TestCharacter", dude_pos(), {}, 5, 8, 8, 8, 8);
     const auto style_kicks = matype_id("test_style_kicks");
     const auto kick = matec_id("test_tec_kick");
     dude.martial_arts_data->add_martialart(style_kicks);
@@ -264,10 +264,11 @@ TEST_CASE("stunning techniques stun regardless of knockback", "[melee][martial_a
 
     const auto effect_stunned = efftype_id("stunned");
     auto& dude = g->u;
-    dude.setpos(dude_pos);
+    dude.setpos(dude_pos());
 
     const auto check_stuns = [&dude, &effect_stunned](const matec_id& tec) {
-        auto& target = spawn_test_monster("mon_zombie", dude_pos + tripoint_rel_ms::east());
+        auto& target =
+            spawn_test_monster("mon_zombie", abs_to_bub(dude_pos() + tripoint_rel_ms::east()));
         REQUIRE(tec->stun_dur > 0);
         REQUIRE_FALSE(target.has_effect(effect_stunned));
 
@@ -297,14 +298,14 @@ TEST_CASE("Character attacking a manhack", "[.melee]") {
     INFO("Manhack has get_dodge() == " + std::to_string(manhack.get_dodge()));
 
     SECTION("8/8/8/8, no skills, unarmed") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         const float prob = brute_probability(dude, manhack, num_iters);
         INFO(full_attack_details(dude));
         check_near(prob, 0.2f, 0.05f);
     }
 
     SECTION("8/8/8/8, 3 all skills, two-by-four") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 3, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 3, 8, 8, 8, 8);
         dude.set_primary_weapon(item::spawn("2x4"));
         const float prob = brute_probability(dude, manhack, num_iters);
         INFO(full_attack_details(dude));
@@ -312,7 +313,7 @@ TEST_CASE("Character attacking a manhack", "[.melee]") {
     }
 
     SECTION("10/10/10/10, 8 all skills, katana") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 8, 10, 10, 10, 10);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 8, 10, 10, 10, 10);
         dude.set_primary_weapon(item::spawn("katana"));
         const float prob = brute_probability(dude, manhack, num_iters);
         INFO(full_attack_details(dude));
@@ -325,7 +326,7 @@ TEST_CASE("Zombie attacking a character", "[.melee]") {
     INFO("Zombie has get_hit() == " + std::to_string(zed.get_hit()));
 
     SECTION("8/8/8/8, no skills, unencumbered") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         const float prob = brute_probability(zed, dude, num_iters);
         INFO("Has get_dodge() == " + std::to_string(dude.get_dodge()));
         THEN("Character has no significant dodge bonus or penalty") {
@@ -343,7 +344,7 @@ TEST_CASE("Zombie attacking a character", "[.melee]") {
 
     SECTION("10/10/10/10, 3 all skills, good cotton armor") {
         standard_npc dude(
-            "TestCharacter", dude_pos,
+            "TestCharacter", dude_pos(),
             {"hoodie", "jeans", "long_underpants", "long_undertop", "longshirt"}, 3, 10, 10, 10,
             10);
         const float prob = brute_probability(zed, dude, num_iters);
@@ -352,7 +353,7 @@ TEST_CASE("Zombie attacking a character", "[.melee]") {
     }
 
     SECTION("10/10/10/10, 8 all skills, survivor suit") {
-        standard_npc dude("TestCharacter", dude_pos, {"survivor_suit"}, 8, 10, 10, 10, 10);
+        standard_npc dude("TestCharacter", dude_pos(), {"survivor_suit"}, 8, 10, 10, 10, 10);
         const float prob = brute_probability(zed, dude, num_iters);
         INFO("Has get_dodge() == " + std::to_string(dude.get_dodge()));
         check_near(prob, 0.025f, 0.0125f);
@@ -364,7 +365,7 @@ TEST_CASE("Manhack attacking a character", "[.melee]") {
     INFO("Manhack has get_hit() == " + std::to_string(manhack.get_hit()));
 
     SECTION("8/8/8/8, no skills, unencumbered") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         const float prob = brute_probability(manhack, dude, num_iters);
         INFO("Has get_dodge() == " + std::to_string(dude.get_dodge()));
         THEN("Character has no significant dodge bonus or penalty") {
@@ -377,7 +378,7 @@ TEST_CASE("Manhack attacking a character", "[.melee]") {
 
     SECTION("10/10/10/10, 3 all skills, good cotton armor") {
         standard_npc dude(
-            "TestCharacter", dude_pos,
+            "TestCharacter", dude_pos(),
             {"hoodie", "jeans", "long_underpants", "long_undertop", "longshirt"}, 3, 10, 10, 10,
             10);
         const float prob = brute_probability(manhack, dude, num_iters);
@@ -386,7 +387,7 @@ TEST_CASE("Manhack attacking a character", "[.melee]") {
     }
 
     SECTION("10/10/10/10, 8 all skills, survivor suit") {
-        standard_npc dude("TestCharacter", dude_pos, {"survivor_suit"}, 8, 10, 10, 10, 10);
+        standard_npc dude("TestCharacter", dude_pos(), {"survivor_suit"}, 8, 10, 10, 10, 10);
         const float prob = brute_probability(manhack, dude, num_iters);
         INFO("Has get_dodge() == " + std::to_string(dude.get_dodge()));
         check_near(prob, 0.25f, 0.05f);
@@ -398,7 +399,7 @@ TEST_CASE("Hulk smashing a character", "[.], [melee], [monattack]") {
     INFO("Hulk has get_hit() == " + std::to_string(zed.get_hit()));
 
     SECTION("8/8/8/8, no skills, unencumbered") {
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         const float prob = brute_special_probability(zed, dude, num_iters);
         INFO("Has get_dodge() == " + std::to_string(dude.get_dodge()));
         THEN("Character has no significant dodge bonus or penalty") {
@@ -411,7 +412,7 @@ TEST_CASE("Hulk smashing a character", "[.], [melee], [monattack]") {
 
     SECTION("10/10/10/10, 3 all skills, good cotton armor") {
         standard_npc dude(
-            "TestCharacter", dude_pos,
+            "TestCharacter", dude_pos(),
             {"hoodie", "jeans", "long_underpants", "long_undertop", "longshirt"}, 3, 10, 10, 10,
             10);
         const float prob = brute_special_probability(zed, dude, num_iters);
@@ -420,7 +421,7 @@ TEST_CASE("Hulk smashing a character", "[.], [melee], [monattack]") {
     }
 
     SECTION("10/10/10/10, 8 all skills, survivor suit") {
-        standard_npc dude("TestCharacter", dude_pos, {"survivor_suit"}, 8, 10, 10, 10, 10);
+        standard_npc dude("TestCharacter", dude_pos(), {"survivor_suit"}, 8, 10, 10, 10, 10);
         const float prob = brute_special_probability(zed, dude, num_iters);
         INFO("Has get_dodge() == " + std::to_string(dude.get_dodge()));
         check_near(prob, 0.2f, 0.05f);
@@ -430,7 +431,7 @@ TEST_CASE("Hulk smashing a character", "[.], [melee], [monattack]") {
 TEST_CASE("Character selects best attack against creature", "[multiattack][melee]") {
     SECTION("Monster with huge bash armor") {
         monster target(mtype_id("mon_test_bash"));
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         dude.set_primary_weapon(item::spawn("test_lucern_hammer"));
         const item& weapon = dude.primary_weapon();
         const attack_statblock& attack = melee::pick_attack(dude, weapon, target);
@@ -440,7 +441,7 @@ TEST_CASE("Character selects best attack against creature", "[multiattack][melee
 
     SECTION("Monster with huge stab armor") {
         monster target(mtype_id("mon_test_stab"));
-        standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
+        standard_npc dude("TestCharacter", dude_pos(), {}, 0, 8, 8, 8, 8);
         dude.set_primary_weapon(item::spawn("test_lucern_hammer"));
         const item& weapon = dude.primary_weapon();
         const attack_statblock& attack = melee::pick_attack(dude, weapon, target);
