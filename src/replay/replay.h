@@ -16,8 +16,8 @@ struct input_event;
 namespace replay {
 
 /// Copies `world` and the configuration into `dir`, and opens `dir/replay.jsonl`. The recording
-/// begins at `start()`. Fails when `world` is empty or missing, or when `dir` exists. Removes `dir`
-/// when a copy fails.
+/// begins at `start()`. Fails when `world` is empty or missing, or when `dir` exists or is inside
+/// the world or config directory. Removes `dir` when a copy fails.
 auto record_to(const std::filesystem::path& dir, const std::string& world)
     -> std::expected<void, std::string>;
 /// Copies `dir/world` and `dir/config` to a new `dir/play/`, and moves the save, config, memorial
@@ -31,6 +31,8 @@ auto apply_terminal_size() -> void;
 auto start() -> void;
 /// Ends the recording or the playback, and gives map lighting back to the option.
 auto stop() -> void;
+/// Runs `ask` with recording and playback off, so that its keys are read live.
+auto paused(const std::function<auto()->void>& ask) -> void;
 /// Whether a session is being recorded or played.
 auto active() -> bool;
 /// Records the input that `read_client` gives, or gives the recorded input.

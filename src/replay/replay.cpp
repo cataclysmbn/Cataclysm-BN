@@ -2,8 +2,10 @@
 
 #include "calendar.h"
 #include "debug.h"
+#include "get_version.h"
 #include "input.h"
 #include "json.h"
+#include "language.h"
 #include "messages.h"
 #include "options.h"
 #include "output.h"
@@ -13,11 +15,13 @@
 #include "utils/path_info.h"
 #include "utils/string_formatter.h"
 
+#include <algorithm>
 #include <chrono>
 #include <climits>
 #include <exception>
 #include <expected>
 #include <fstream>
+#include <locale>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -38,12 +42,15 @@ enum class mode { off, recording, playing };
 
 /// Line 1 of `replay.jsonl`. Playback loads `world`, seeds the main engine with `seed` and needs a
 /// terminal of `width` x `height`. `client` is "curses" or "tiles".
+/// `version` and `language` name the build and the language of the recording.
 struct header {
     std::string world;
     int seed = 0;
     int width = 0;
     int height = 0;
     std::string client;
+    std::string version;
+    std::string language;
 };
 
 /// A line of `replay.jsonl` after the header: an input, or a value when `value` is set.
@@ -64,19 +71,25 @@ struct session {
     std::ifstream in;
     /// The lines read in playback or written in recording. The header is line 1.
     int line = 0;
+    /// During playback, the recorded version and language that differ from this game.
+    std::string notes;
 };
 
 /// The session of this process. `record_to()` or `play_from()` sets it up, `start()` starts it.
 auto state = session{};
 
-/// Stops the session, then shows a debug message with the line number and `message`.
+/// The game language and the C++ locale. Menus sort by translated name in the locale's order.
+auto language() -> std::string { return get_language().id + " " + std::locale().name(); }
+
+/// Stops the session, then shows a debug message with the line number and `message`. The message
+/// also names the recorded version and language when they differ from this game.
 auto fail(const std::string& message) -> void {
     const auto what =
         state.active == mode::recording ? "Recording stopped after" : "Replay stopped at";
     // Stop before the message box opens, because the box reads a key from the player.
     const auto line = state.line;
     stop();
-    debugmsg("%s line %d of replay.jsonl: %s", what, line, message);
+    debugmsg("%s line %d of replay.jsonl: %s%s", what, line, message, state.notes);
 }
 
 /// Writes one line of `replay.jsonl`: a JSON object with the members that `members` writes. Stops
@@ -145,11 +158,27 @@ auto record_to(const fs::path& dir, const std::string& world) -> std::expected<v
     try {
         if (fs::exists(dir)) { return std::unexpected(dir.string() + " already exists"); }
         if (!fs::exists(world_dir)) { return std::unexpected("no world named " + world); }
+        // A copy into its own directory goes on until the path is too long.
+        for (const auto& from : {world_dir, fs::path(PATH_INFO::config_dir())}) {
+            const auto relative =
+                fs::weakly_canonical(fs::absolute(dir))
+                    .lexically_relative(fs::weakly_canonical(from));
+            if (!relative.empty() && *relative.begin() != "..") {
+                return std::unexpected(dir.string() + " is inside " + from.string());
+            }
+        }
     } catch (const std::exception& err) { return std::unexpected(err.what()); }
     try {
         fs::create_directories(dir / "world");
         fs::copy(world_dir, dir / "world" / world, fs::copy_options::recursive);
         fs::copy(PATH_INFO::config_dir(), dir / "config", fs::copy_options::recursive);
+        // --optionfile and --autopickupfile can name other files than the ones in the directory.
+        const auto copy_config = [&](const fs::path& from, const std::string& name) {
+            fs::remove(dir / "config" / name);
+            if (fs::exists(from)) { fs::copy_file(from, dir / "config" / name); }
+        };
+        copy_config(PATH_INFO::options(), "options.json");
+        copy_config(PATH_INFO::autopickup(), "auto_pickup.json");
         state.out.open(dir / "replay.jsonl");
         if (!state.out.is_open()) { throw std::runtime_error("cannot write " + dir.string()); }
     } catch (const std::exception& err) {
@@ -176,6 +205,8 @@ auto play_from(const fs::path& dir) -> std::expected<std::string, std::string> {
             .width = head.get_int("width"),
             .height = head.get_int("height"),
             .client = head.get_string("client"),
+            .version = head.get_string("version", ""),
+            .language = head.get_string("language", ""),
         };
         state.in = std::move(in);
         state.line = 1;
@@ -202,6 +233,7 @@ auto apply_terminal_size() -> void {
 }
 
 auto start() -> void {
+    state.notes.clear();
     state.active = state.requested;
     if (state.active == mode::off) { return; }
     if (state.active == mode::recording) {
@@ -209,15 +241,30 @@ auto start() -> void {
         state.head.width = TERMX;
         state.head.height = TERMY;
         state.head.client = client;
+        state.head.version = getVersionString();
+        state.head.language = language();
         write([](JsonOut& json) {
             json.member("world", state.head.world);
             json.member("seed", state.head.seed);
             json.member("width", state.head.width);
             json.member("height", state.head.height);
             json.member("client", state.head.client);
+            json.member("version", state.head.version);
+            json.member("language", state.head.language);
         });
         // fail() stopped the recording at the header. Skip the seed and the CPU light.
         if (state.active == mode::off) { return; }
+    } else {
+        // A recording made before the header had the version and the language has empty values.
+        // Skip them.
+        if (!state.head.version.empty() && state.head.version != getVersionString()) {
+            state.notes += string_format(
+                " (recorded with version %s, this is %s)", state.head.version, getVersionString());
+        }
+        if (!state.head.language.empty() && state.head.language != language()) {
+            state.notes += string_format(
+                " (recorded with language %s, this is %s)", state.head.language, language());
+        }
     }
     rng_set_engine_seed(state.head.seed);
     // Light the map on the CPU. GPU light and sight can be a little different, and the machine
@@ -232,6 +279,12 @@ auto stop() -> void {
     state.out.close();
     state.in.close();
     state.line = 0;
+}
+
+auto paused(const std::function<auto()->void>& ask) -> void {
+    const auto active = std::exchange(state.active, mode::off);
+    ask();
+    state.active = active;
 }
 
 auto active() -> bool { return state.active != mode::off; }
@@ -249,6 +302,9 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         const auto begin = clock::now();
         const auto event = read_client();
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - begin);
+        // The player resized the terminal during this read. The game acts on the input at the new
+        // size.
+        if (!same_size()) { return event; }
         write([&](JsonOut& json) {
             json.member("turn", turn);
             json.member("rng", peek);
@@ -265,10 +321,12 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         return event;
     }
     auto recorded = next();
+    auto skipped_ms = 0;
     // Tiles polls with a timeout where curses blocks. A blocking read never gives a timeout, and a
-    // timeout there makes the player wait a turn.
+    // timeout there makes the player wait a turn. Wait as long as the skipped timeouts did.
     while (recorded && !recorded->value && recorded->event.type == input_event_t::timeout
            && inp_mngr.get_timeout() < 0) {
+        skipped_ms += recorded->ms;
         recorded = next();
     }
     if (!recorded || !same_size()) { return read_client(); }
@@ -286,11 +344,13 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
         fail(string_format("cannot play mouse input from %s in %s", state.head.client, client));
         return read_client();
     }
-    // Read the client with no wait to draw the screen and handle window events.
+    // Wait as long as the player did, so that playback has the speed of the recording.
     const auto timeout = inp_mngr.get_timeout();
-    inp_mngr.set_timeout(0);
+    inp_mngr.set_timeout(std::max(recorded->ms + skipped_ms, 0));
     read_client();
     inp_mngr.set_timeout(timeout);
+    // The player resized the terminal during the wait.
+    if (!same_size()) { return read_client(); }
     return recorded->event;
 }
 

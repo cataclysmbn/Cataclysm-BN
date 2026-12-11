@@ -6,9 +6,12 @@
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "debug.h"
+#include "filesystem.h"
 #include "game.h"
 #include "game_constants.h"
+#include "get_version.h"
 #include "input.h"
+#include "language.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "map_helpers.h"
@@ -25,6 +28,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <locale>
 #include <regex>
 #include <string>
 #include <vector>
@@ -38,13 +42,16 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// Makes a world named `w` in a fresh directory in the test user directory. On exit, removes the
-/// directory, ends the replay, restores what a replay changes (the user paths, the RNG, the compute
-/// acceleration and the input timeout) and clears the message log.
+/// Makes a world named `w` in a fresh directory in the test user directory. Uses absolute paths, so
+/// that a test can change the current directory. On exit, removes the directory, ends the replay,
+/// restores what a replay changes (the user paths, the RNG, the compute acceleration and the input
+/// timeout) and clears the message log.
 struct replay_scope {
-    fs::path root = fs::path(PATH_INFO::user_dir() + "replay_test/");
+    fs::path root = fs::absolute(PATH_INFO::user_dir() + "replay_test/");
     std::string savedir = PATH_INFO::savedir();
     std::string config_dir = PATH_INFO::config_dir();
+    std::string options = PATH_INFO::options();
+    std::string autopickup = PATH_INFO::autopickup();
     std::string memorialdir = PATH_INFO::memorialdir();
     std::string graveyarddir = PATH_INFO::graveyarddir();
     restore_on_out_of_scope<cata_default_random_engine> rng = {rng_get_engine()};
@@ -62,6 +69,8 @@ struct replay_scope {
         replay::stop();
         PATH_INFO::set_savedir(savedir);
         PATH_INFO::set_config_dir(config_dir);
+        PATH_INFO::set_options(options);
+        PATH_INFO::set_autopickup(autopickup);
         PATH_INFO::set_memorialdir(memorialdir);
         PATH_INFO::set_graveyarddir(graveyarddir);
         preload_config::set_compute_accel(accel);
@@ -70,6 +79,13 @@ struct replay_scope {
         auto error = std::error_code{};
         fs::remove_all(root, error);
     }
+};
+
+/// Makes `dir` the current directory until the end of the scope.
+struct current_dir_scope {
+    fs::path before = fs::current_path();
+    explicit current_dir_scope(const fs::path& dir) { fs::current_path(dir); }
+    ~current_dir_scope() { fs::current_path(before); }
 };
 
 auto key(int ch) -> input_event { return input_event(ch, input_event_t::keyboard); }
@@ -157,7 +173,8 @@ TEST_CASE("plays_back_recorded_inputs_and_values_in_order", "[replay]") {
 /// Plays the recording of record() once per case. Steps: `k` reads a key, `d` draws a random
 /// number, `v` reads a value, `t` advances the turn and `w` widens the terminal. Earlier reads give
 /// the recorded `a` and 7. The last step differs from the recording, so playback stops there with
-/// the line and the cause, and that read and the next one give the client's input.
+/// the line and the cause, and that read and the next one give the client's input. The version and
+/// the language are the same, so the message does not name them.
 TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]") {
     const auto scope = replay_scope{};
     const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
@@ -203,6 +220,7 @@ TEST_CASE("stops_playback_where_the_game_differs_from_the_recording", "[replay]"
                 error,
                 Catch::Contains(string_format("Replay stopped at line %d of replay.jsonl", c.line))
                     && Catch::Contains(c.cause));
+            CHECK_THAT(error, !Catch::Contains("recorded with"));
             CHECK(read_key('y') == 'y');
         }
     }
@@ -314,6 +332,60 @@ TEST_CASE("stops_playback_at_mouse_input_from_another_client", "[replay]") {
     CHECK_THAT(error, Catch::Contains("cannot play mouse input from other in"));
 }
 
+/// Writes version `v0` and language `xx C` into the header, and plays a recording that stops at
+/// line 4. The message names the recorded and the current version and language.
+TEST_CASE("names_the_recorded_version_and_language_when_playback_stops", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = record(scope.root);
+    const auto members = std::regex(R"("version":.*)");
+    rewrite_line(
+        dir, 0,
+        std::regex_replace(lines(dir).at(0), members, R"("version":"v0","language":"xx C"})"));
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+    CHECK(replay::value(0) == 7);
+    const auto error = capture_debugmsg_during([] { read_key('x'); });
+    CHECK_THAT(
+        error,
+        Catch::Contains(
+            string_format(" (recorded with version v0, this is %s)", getVersionString()))
+            && Catch::Contains(string_format(
+                " (recorded with language xx C, this is %s %s)", get_language().id,
+                std::locale().name())));
+}
+
+/// Recordings made before the header had the version and the language still play. Removes both
+/// from the header, and checks that playback gives `a`. Then reads a key where the value 7 was
+/// recorded, and checks that the stop message names no recorded version or language.
+TEST_CASE("plays_a_recording_without_a_version_or_a_language", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = record(scope.root);
+    const auto members = std::regex(R"re(,"(version|language)":"[^"]*")re");
+    rewrite_line(dir, 0, std::regex_replace(lines(dir).at(0), members, ""));
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+    const auto error = capture_debugmsg_during([] { read_key('x'); });
+    CHECK_THAT(error, Catch::Contains("Replay stopped at line 3"));
+    CHECK_THAT(error, !Catch::Contains("recorded with"));
+}
+
+/// The quit question after Ctrl-C reads its answer live. Reads `p` inside replay::paused while
+/// recording, then `a`. Playback gives `a` first, so `p` is not in the recording.
+TEST_CASE("leaves_reads_inside_paused_out_of_the_recording", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::paused([] { CHECK(read_key('p') == 'p'); });
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    CHECK(read_key('x') == 'a');
+}
+
 /// Tiles reads keys with a timeout where curses blocks. Records a timeout and then `a`. A blocking
 /// read in playback skips the timeout and gives `a`. A read with a 50 ms timeout gives the
 /// timeout and then `a`.
@@ -328,20 +400,89 @@ TEST_CASE("skips_a_recorded_timeout_in_a_blocking_read", "[replay]") {
     REQUIRE(replay::play_from(dir));
     replay::start();
     inp_mngr.reset_timeout();
-    auto timeout = -1;
-    const auto read_timeout = [&timeout] {
-        timeout = inp_mngr.get_timeout();
-        return key('x');
-    };
-    CHECK(replay::input(read_timeout).get_first_input() == 'a');
-    CHECK(timeout == 0);
-    CHECK(inp_mngr.get_timeout() == -1);
+    CHECK(read_key('x') == 'a');
     replay::stop();
     REQUIRE(replay::play_from(dir));
     replay::start();
     inp_mngr.set_timeout(50);
     CHECK(replay::input([] { return key('x'); }).type == input_event_t::timeout);
     CHECK(read_key('x') == 'a');
+}
+
+/// Records two timeouts and `a`, and sets their waits to 30, 40 and 5 ms. A blocking read in
+/// playback skips both timeouts and waits 75 ms for `a`, as long as the player did.
+TEST_CASE("waits_for_skipped_timeouts_in_a_blocking_read", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    replay::input([] { return input_event(0, input_event_t::timeout); });
+    replay::input([] { return input_event(0, input_event_t::timeout); });
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    const auto ms = std::regex(R"("ms":\d+)");
+    for (const auto& [index, wait] : {std::pair{1, 30}, std::pair{2, 40}, std::pair{3, 5}}) {
+        rewrite_line(
+            dir, index,
+            std::regex_replace(lines(dir).at(index), ms, string_format(R"("ms":%d)", wait)));
+    }
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    inp_mngr.reset_timeout();
+    auto wait = 0;
+    const auto event = replay::input([&wait] {
+        wait = inp_mngr.get_timeout();
+        return key('x');
+    });
+    CHECK(event.get_first_input() == 'a');
+    CHECK(wait == 75);
+    CHECK(inp_mngr.get_timeout() == -1);
+}
+
+/// Widens the terminal by one column during the read of `a` while recording. The game acts on `a`
+/// at the new size, so the recording stops with "Recording stopped after line 1" and leaves `a`
+/// out. replay.jsonl has only the header.
+TEST_CASE("leaves_out_an_input_read_while_the_terminal_size_changes", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto restore_width = restore_on_out_of_scope(TERMX);
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    const auto widen_and_read = [] {
+        TERMX += 1;
+        return key('a');
+    };
+    const auto error = capture_debugmsg_during([&] {
+        CHECK(replay::input(widen_and_read).get_first_input() == 'a');
+    });
+    CHECK_THAT(error, Catch::Contains("Recording stopped after line 1 of replay.jsonl"));
+    CHECK(lines(dir).size() == 1);
+}
+
+/// Plays a recording of `a` and widens the terminal by one column during the wait for `a`. The
+/// client sends `b` during the wait and `c` at the next read. The game would act on `a` at the new
+/// size, so playback stops with "Replay stopped at line 2", reads the client again and gives `c` in
+/// place of `a`.
+TEST_CASE("stops_playback_when_the_terminal_size_changes_during_the_wait", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto restore_width = restore_on_out_of_scope(TERMX);
+    const auto dir = scope.root / "replay";
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    CHECK(read_key('a') == 'a');
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    const auto wider = TERMX + 1;
+    auto next_key = 'b';
+    const auto widen_and_read = [&] {
+        TERMX = wider;
+        return key(next_key++);
+    };
+    const auto error = capture_debugmsg_during([&] {
+        CHECK(replay::input(widen_and_read).get_first_input() == 'c');
+    });
+    CHECK_THAT(error, Catch::Contains("Replay stopped at line 2 of replay.jsonl"));
 }
 
 /// Widens the terminal by one column, or sends the writes of replay.jsonl to /dev/full as on a full
@@ -386,8 +527,11 @@ TEST_CASE("stops_the_recording_when_the_size_changes_or_a_write_fails", "[replay
 }
 
 /// Records with no world name, into a directory that exists, from the world `nope` that does not
-/// exist, and with a config directory that does not exist, so the copy fails. record_to refuses
-/// each with a message and leaves no replay directory, so that a retry with it works.
+/// exist, and into a directory inside the config directory. Then records into `replays/bug1` with
+/// the config directory as the current directory. `replays` does not exist yet, so weakly_canonical
+/// alone returns a relative path. Last, records with a config directory that does not exist, so the
+/// copy fails. record_to refuses each with a message and leaves no replay directory, so that a
+/// retry with it works.
 TEST_CASE("refuses_to_record_without_a_world_or_into_a_bad_directory", "[replay]") {
     const auto scope = replay_scope{};
     const auto refusal = [](const fs::path& dir, const std::string& world) {
@@ -399,7 +543,40 @@ TEST_CASE("refuses_to_record_without_a_world_or_into_a_bad_directory", "[replay]
     CHECK(refusal(scope.root, "w") == scope.root.string() + " already exists");
     CHECK(refusal(dir, "nope") == "no world named nope");
     CHECK_FALSE(fs::exists(dir));
+    const auto inside = scope.root / "config" / "replays" / "bug1";
+    CHECK(refusal(inside, "w") == inside.string() + " is inside " + PATH_INFO::config_dir());
+    CHECK_FALSE(fs::exists(inside));
+    {
+        const auto cwd = current_dir_scope(scope.root / "config");
+        CHECK(refusal("replays/bug1", "w") == "replays/bug1 is inside " + PATH_INFO::config_dir());
+    }
+    CHECK_FALSE(fs::exists(inside));
     PATH_INFO::set_config_dir((scope.root / "missing").string() + "/");
     CHECK(refusal(dir, "w") != "recorded");
     CHECK_FALSE(fs::exists(dir));
+}
+
+/// Records with --optionfile set to a file that does not exist, while the config directory has an
+/// options.json. The session runs on default options, so the recording must not have the
+/// options.json of the config directory.
+TEST_CASE("leaves_out_the_options_of_a_missing_option_file", "[replay]") {
+    const auto scope = replay_scope{};
+    std::ofstream(scope.root / "config" / "options.json") << "[]";
+    PATH_INFO::set_options((scope.root / "missing.json").string());
+    const auto dir = record(scope.root);
+    CHECK_FALSE(fs::exists(dir / "config" / "options.json"));
+}
+
+/// Records with --optionfile and --autopickupfile set to other files, and checks that the
+/// recording has those files.
+TEST_CASE("records_the_files_of_optionfile_and_autopickupfile", "[replay]") {
+    const auto scope = replay_scope{};
+    fs::create_directories(scope.root / "other");
+    std::ofstream(scope.root / "other" / "options.json") << "[]";
+    std::ofstream(scope.root / "other" / "auto_pickup.json") << "[1]";
+    PATH_INFO::set_options((scope.root / "other" / "options.json").string());
+    PATH_INFO::set_autopickup((scope.root / "other" / "auto_pickup.json").string());
+    const auto dir = record(scope.root);
+    CHECK(read_entire_file((dir / "config" / "options.json").string()) == "[]");
+    CHECK(read_entire_file((dir / "config" / "auto_pickup.json").string()) == "[1]");
 }
