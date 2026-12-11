@@ -8,15 +8,15 @@
     "symbol": ".",
     "color": "red",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAMMABLE", "FLAT" ],
+    "flags": ["TRANSPARENT", "FLAMMABLE", "FLAT"],
     "bash": {
       "str_min": 1,
       "str_max": 1,
       "ter_set": "t_strong_roof",
       "sound": "crash!",
       "sound_fail": "whump!",
-      "bash_below": true
-    }
+      "bash_below": true,
+    },
   },
   {
     "type": "terrain",
@@ -27,8 +27,8 @@
     "symbol": ".",
     "color": "blue",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAMMABLE", "FLAT" ],
-    "bash": { "str_min": 999, "str_max": 999, "sound": "crash!", "sound_fail": "whump!", "bash_below": true }
+    "flags": ["TRANSPARENT", "FLAMMABLE", "FLAT"],
+    "bash": { "str_min": 999, "str_max": 999, "sound": "crash!", "sound_fail": "whump!", "bash_below": true },
   },
   {
     "type": "terrain",
@@ -40,7 +40,7 @@
     "color": "red",
     "move_cost": 0,
     "roof": "t_fragile_roof",
-    "bash": { "str_min": 1, "str_max": 1, "sound": "crash!", "sound_fail": "whump!", "ter_set": "t_null" }
+    "bash": { "str_min": 1, "str_max": 1, "sound": "crash!", "sound_fail": "whump!", "ter_set": "t_null" },
   },
   {
     "type": "terrain",
@@ -53,7 +53,7 @@
     "move_cost": 0,
     "coverage": 100,
     "roof": "t_flat_roof",
-    "flags": [ "NOITEM", "SUPPORTS_ROOF", "WALL", "NO_SCENT", "AUTO_WALL_SYMBOL" ]
+    "flags": ["NOITEM", "SUPPORTS_ROOF", "WALL", "NO_SCENT", "AUTO_WALL_SYMBOL"],
   },
   {
     "type": "terrain",
@@ -64,7 +64,7 @@
     "symbol": ".",
     "color": "red",
     "roof": "t_fragile_roof",
-    "bash": { "sound": "SMASH!", "ter_set": "t_strong_floor", "str_min": 1, "str_max": 1 }
+    "bash": { "sound": "SMASH!", "ter_set": "t_strong_floor", "str_min": 1, "str_max": 1 },
   },
   {
     "type": "terrain",
@@ -75,7 +75,7 @@
     "symbol": ".",
     "color": "green",
     "roof": "t_strong_roof",
-    "bash": { "sound": "SMASH!", "ter_set": "t_null", "str_min": 1000, "str_max": 1000 }
+    "bash": { "sound": "SMASH!", "ter_set": "t_null", "str_min": 1000, "str_max": 1000 },
   },
   {
     "type": "terrain",
@@ -85,8 +85,15 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 2,
-    "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true },
-    "boltcut": { "result": "t_dirt", "duration": "10 seconds" }
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_null",
+      "str_min": 50,
+      "str_max": 100,
+      "str_min_supported": 100,
+      "bash_below": true,
+    },
+    "boltcut": { "result": "t_dirt", "duration": "10 seconds" },
   },
   {
     "type": "terrain",
@@ -96,12 +103,19 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 2,
-    "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true },
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_null",
+      "str_min": 50,
+      "str_max": 100,
+      "str_min_supported": 100,
+      "bash_below": true,
+    },
     "boltcut": {
       "result": "t_dirt",
       "duration": "5 seconds",
-      "byproducts": [ { "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [ 7, 9 ] } ]
-    }
+      "byproducts": [{ "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [7, 9] }],
+    },
   },
   {
     "type": "terrain",
@@ -111,8 +125,15 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 2,
-    "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true },
-    "hacksaw": { "result": "t_dirt", "duration": "10 minutes" }
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_null",
+      "str_min": 50,
+      "str_max": 100,
+      "str_min_supported": 100,
+      "bash_below": true,
+    },
+    "hacksaw": { "result": "t_dirt", "duration": "10 minutes" },
   },
   {
     "type": "terrain",
@@ -122,12 +143,19 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 2,
-    "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true },
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_null",
+      "str_min": 50,
+      "str_max": 100,
+      "str_min_supported": 100,
+      "bash_below": true,
+    },
     "hacksaw": {
       "result": "t_dirt",
       "duration": "5 minutes",
-      "byproducts": [ { "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [ 7, 9 ] } ]
-    }
+      "byproducts": [{ "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [7, 9] }],
+    },
   },
   {
     "type": "terrain",
@@ -137,8 +165,15 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 2,
-    "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true },
-    "oxytorch": { "result": "t_dirt", "duration": "10 seconds" }
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_null",
+      "str_min": 50,
+      "str_max": 100,
+      "str_min_supported": 100,
+      "bash_below": true,
+    },
+    "oxytorch": { "result": "t_dirt", "duration": "10 seconds" },
   },
   {
     "type": "terrain",
@@ -148,12 +183,19 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 2,
-    "bash": { "sound": "thump", "ter_set": "t_null", "str_min": 50, "str_max": 100, "str_min_supported": 100, "bash_below": true },
+    "bash": {
+      "sound": "thump",
+      "ter_set": "t_null",
+      "str_min": 50,
+      "str_max": 100,
+      "str_min_supported": 100,
+      "bash_below": true,
+    },
     "oxytorch": {
       "result": "t_dirt",
       "duration": "5 seconds",
-      "byproducts": [ { "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [ 7, 9 ] } ]
-    }
+      "byproducts": [{ "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [7, 9] }],
+    },
   },
   {
     "type": "terrain",
@@ -164,8 +206,8 @@
     "symbol": ".",
     "color": "yellow",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAT" ],
-    "flammable": true
+    "flags": ["TRANSPARENT", "FLAT"],
+    "flammable": true,
   },
   {
     "type": "terrain",
@@ -176,7 +218,7 @@
     "symbol": ".",
     "color": "red",
     "move_cost": 2,
-    "flags": [ "TRANSPARENT", "FLAT", "FLAMMABLE_HARD" ]
+    "flags": ["TRANSPARENT", "FLAT", "FLAMMABLE_HARD"],
   },
   {
     "type": "terrain",
@@ -186,7 +228,7 @@
     "description": "A test-only floor that removes its inherited flammability flag.",
     "symbol": ".",
     "color": "red",
-    "delete": { "flags": [ "FLAMMABLE_HARD" ] }
+    "delete": { "flags": ["FLAMMABLE_HARD"] },
   },
   {
     "type": "terrain",
@@ -196,8 +238,8 @@
     "description": "A test-only floor that replaces its inherited flammability flag.",
     "symbol": ".",
     "color": "red",
-    "delete": { "flags": [ "FLAMMABLE_HARD" ] },
-    "extend": { "flags": [ "FLAMMABLE_ASH" ] }
+    "delete": { "flags": ["FLAMMABLE_HARD"] },
+    "extend": { "flags": ["FLAMMABLE_ASH"] },
   },
   {
     "type": "terrain",
@@ -206,7 +248,7 @@
     "name": "inherited flammable test floor",
     "description": "A test-only floor that inherits explicit flammability.",
     "symbol": ".",
-    "color": "yellow"
+    "color": "yellow",
   },
   {
     "type": "terrain",
@@ -216,8 +258,8 @@
     "description": "A test-only floor with a legacy flag overridden by an explicit false.",
     "symbol": ".",
     "color": "yellow",
-    "flags": [ "TRANSPARENT", "FLAT", "FLAMMABLE_HARD" ],
-    "flammable": false
+    "flags": ["TRANSPARENT", "FLAT", "FLAMMABLE_HARD"],
+    "flammable": false,
   },
   {
     "type": "terrain",
@@ -226,7 +268,7 @@
     "name": "inherited nonflammable test floor",
     "description": "A test-only floor that inherits explicit nonflammability.",
     "symbol": ".",
-    "color": "yellow"
+    "color": "yellow",
   },
   {
     "type": "terrain",
@@ -236,8 +278,8 @@
     "description": "A test-only floor that changes flags while retaining explicit nonflammability.",
     "symbol": ".",
     "color": "yellow",
-    "delete": { "flags": [ "FLAMMABLE_HARD" ] },
-    "extend": { "flags": [ "FLAMMABLE_ASH" ] }
+    "delete": { "flags": ["FLAMMABLE_HARD"] },
+    "extend": { "flags": ["FLAMMABLE_ASH"] },
   },
   {
     "type": "terrain",
@@ -247,7 +289,7 @@
     "description": "A test-only floor that explicitly restores flammability.",
     "symbol": ".",
     "color": "yellow",
-    "flammable": true
+    "flammable": true,
   },
   {
     "type": "terrain",
@@ -258,14 +300,14 @@
     "color": "green",
     "move_cost": 2,
     "examine_action": "lua:test_lua_examine",
-    "forage_class": "bushes"
+    "forage_class": "bushes",
   },
   {
     "type": "terrain",
     "id": "t_test_lua_examine_copy",
     "copy-from": "t_test_lua_examine",
     "name": "test lua examine terrain copy",
-    "description": "Inherits the Lua examine action of t_test_lua_examine through copy-from."
+    "description": "Inherits the Lua examine action of t_test_lua_examine through copy-from.",
   },
   {
     "type": "terrain",
@@ -277,7 +319,7 @@
     "move_cost": 0,
     "examine_action": "harvest_ter",
     "transforms_into": "t_dirt",
-    "harvest_by_season": [ { "seasons": [ "autumn" ], "entries": [ { "drop": "apple", "base_num": [ 1, 2 ] } ] } ]
+    "harvest_by_season": [{ "seasons": ["autumn"], "entries": [{ "drop": "apple", "base_num": [1, 2] }] }],
   },
   {
     "type": "terrain",
@@ -287,12 +329,12 @@
     "symbol": "#",
     "color": "blue",
     "move_cost": 0,
-    "flags": [ "NOITEM", "WALL" ],
+    "flags": ["NOITEM", "WALL"],
     "oxytorch": {
       "result": "test_t_oxytorch_half_wall",
       "duration": "5 seconds",
-      "byproducts": [ { "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [ 7, 9 ] } ]
-    }
+      "byproducts": [{ "item": "test_rock", "count": 3 }, { "item": "test_2x4", "count": [7, 9] }],
+    },
   },
   {
     "type": "terrain",
@@ -302,6 +344,6 @@
     "symbol": "t",
     "color": "blue",
     "move_cost": 4,
-    "flags": [ "NOITEM" ]
-  }
+    "flags": ["NOITEM"],
+  },
 ]
