@@ -1,10 +1,12 @@
 #pragma once
 
 #include "calendar.h"
+#include "catalua_threaded_hook_types.h"
 #include "coordinates.h"
 #include "type_id.h"
 
 #include <string>
+#include <vector>
 
 namespace cata {
 struct lua_state;
@@ -26,6 +28,9 @@ struct deferred_mapgen_hook {
     dimension_id dim;
     tripoint_abs_omt omt_pos;
     time_point when;
+    /// Results from threaded hook pre-passes run on the worker thread.
+    /// Empty when no threaded on_mapgen_postprocess hooks are registered.
+    std::vector<cata::hook_pre_result> pre_results;
 };
 
 /**

@@ -94,7 +94,7 @@ struct mapgen_hook_batch_item {
 void run_on_mapgen_postprocess_hooks_batch( lua_state &state, mapgen_constructor &constructor,
         std::span<const mapgen_hook_batch_item> items );
 
-/** Return true if at least one on_mapgen_postprocess hook is registered. */
+/** Return true if at least one serial on_mapgen_postprocess hook is registered. */
 bool has_mapgen_postprocess_hooks( lua_state &state );
 void reg_lua_icallback_actors( lua_state &state, Item_factory &ifactory );
 void resolve_extra_lua_callbacks();

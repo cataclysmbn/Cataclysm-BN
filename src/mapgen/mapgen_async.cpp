@@ -3,6 +3,9 @@
 #include "../overmap/overmapbuffer.h"
 #include "auto_note.h"
 #include "catalua.h"
+#include "catalua/catalua_coord.h"
+#include "catalua_sol.h"
+#include "catalua_threaded_hooks.h"
 #include "color.h"
 #include "init.h"
 #include "map/map.h"
@@ -32,7 +35,7 @@ std::vector<deferred_mapgen_hook> g_hooks;
 std::mutex g_autonote_mutex;
 std::vector<deferred_autonote> g_autonotes;
 
-// Cached flag: are any on_mapgen_postprocess hooks registered?
+// Cached flag: are any on_mapgen_postprocess hooks registered (serial OR threaded)?
 // Written on the main thread after mod load; read from worker threads.
 // Plain std::atomic<bool> — no Android-specific fallback needed
 // (the atomic_ref<float> workaround in shadowcasting.cpp does not apply here).
@@ -43,12 +46,27 @@ std::atomic<bool> g_has_mapgen_hooks{false};
 void push_deferred_mapgen_hook(deferred_mapgen_hook h) {
     // Fast path: skip the lock and the queue entirely when no hooks exist.
     if (!g_has_mapgen_hooks.load(std::memory_order_relaxed)) { return; }
+
+    // Run the threaded hook pre-pass on this worker thread before queuing.
+    // The pre-pass is a no-op when no threaded hooks are registered.
+    if (cata::has_threaded_mapgen_hooks()) {
+        const auto& omt = h.omt_pos;
+        h.pre_results =
+            cata::run_threaded_hook_pre("on_mapgen_postprocess", [&omt](sol::table& params) {
+                params["pos_x"] = omt.raw().x;
+                params["pos_y"] = omt.raw().y;
+                params["pos_z"] = omt.raw().z;
+            });
+    }
+
     std::lock_guard<std::mutex> lk(g_hook_mutex);
     g_hooks.push_back(std::move(h));
 }
 
 void refresh_mapgen_postprocess_hook_presence(cata::lua_state& state) {
-    g_has_mapgen_hooks.store(cata::has_mapgen_postprocess_hooks(state), std::memory_order_relaxed);
+    g_has_mapgen_hooks
+        .store(cata::has_mapgen_postprocess_hooks(state) || cata::has_threaded_mapgen_hooks(),
+               std::memory_order_relaxed);
 }
 
 auto mapgen_hooks_registered() -> bool {
@@ -112,12 +130,24 @@ void run_deferred_mapgen_hooks() {
     auto cur_dim = std::optional<dimension_id>();
     std::vector<cata::mapgen_hook_batch_item> batch;
     batch.reserve(pending.size());
+    // Run the threaded post-pass for these entries after the serial batch.
+    std::vector<const deferred_mapgen_hook*> threaded;
 
+    auto& lua_instance = *DynamicDataLoader::get_instance().lua;
     const auto flush = [&]() {
-        if (batch.empty()) { return; }
-        cata::run_on_mapgen_postprocess_hooks_batch(
-            *DynamicDataLoader::get_instance().lua, *constructor, batch);
-        batch.clear();
+        if (!batch.empty()) {
+            cata::run_on_mapgen_postprocess_hooks_batch(lua_instance, *constructor, batch);
+            batch.clear();
+        }
+        std::ranges::for_each(threaded, [&](const deferred_mapgen_hook* h) {
+            constructor->bind_omt_for_hook(h->omt_pos);
+            cata::run_threaded_hook_post(lua_instance, h->pre_results, [&](sol::table& params) {
+                params["map"] = constructor.get();
+                params["omt"] = cata::detail::lua_coords::to_lua(h->omt_pos);
+                params["when"] = h->when;
+            });
+        });
+        threaded.clear();
     };
 
     std::ranges::for_each(pending, [&](const auto& h) {
@@ -130,6 +160,7 @@ void run_deferred_mapgen_hooks() {
             .omt_pos = h.omt_pos,
             .when = h.when,
         });
+        if (!h.pre_results.empty()) { threaded.push_back(&h); }
     });
     flush();
 }
