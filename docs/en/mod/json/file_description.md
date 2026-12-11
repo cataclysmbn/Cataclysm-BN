@@ -56,7 +56,7 @@ not comprehensive, but covers the broad strokes.
 | skills.json                | skill descriptions and ID's                                           |
 | snippets.json              | flier/poster descriptions                                             |
 | species.json               | monster species                                                       |
-| speech.json                | monster vocalizations                                                 |
+| speech.jsonc               | monster vocalizations                                                 |
 | statistics.json            | statistics and transformations used to define scores and achievements |
 | start_locations.json       | starting locations for scenarios                                      |
 | techniques.json            | generic for items and martial arts                                    |

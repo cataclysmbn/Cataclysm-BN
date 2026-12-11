@@ -228,7 +228,7 @@ placeholder for any valid furniture ID (as in the furniture definition JSON).
 - `shout default|scream|scream_tortured|roar|squeak|shriek|wail|howl`
 
   # speach, it is currently linked with either item or monster id, or is special `NPC` or `NPC_loud`
-  # TODO: full vocalization of speech.json
+  # TODO: full vocalization of speech.jsonc
 - `speech <item_id>` # examples: talking_doll, creepy_doll, Granade,
 - `speech <monster_id>` # examples: eyebot, minitank, mi-go, many robots
 - `speech NPC_m|NPC_f|NPC_m_loud|NPC_f_loud` # special for NPCs
