@@ -441,8 +441,12 @@ auto map::route(
                         ? -1
                         : bash_rating_internal(bash, furniture, terrain, false, veh, part);
 
-                if (cost == 0 && rating <= 0 && (!doors || !terrain.open || !furniture.open)
-                    && veh == nullptr && climb_cost <= 0) {
+                // A part is a door only when the opened part can be walked through.
+                const auto ter_door = terrain.open && terrain.open.obj().movecost > 0;
+                const auto furn_door = furniture.open && furniture.open.obj().movecost >= 0;
+                const auto is_door = ter_door || furn_door;
+                if (cost == 0 && rating <= 0 && (!doors || !is_door) && veh == nullptr
+                    && climb_cost <= 0) {
                     layer.state[index] = ASL_CLOSED; // Close it so that next time we won't try to
                                                      // calculate costs
                     continue;
@@ -454,9 +458,9 @@ auto map::route(
                         // Climbing fences
                         newg += climb_cost;
                     } else if (
-                        doors && (terrain.open || furniture.open)
-                        && (!terrain.has_flag("OPENCLOSE_INSIDE")
-                            || !furniture.has_flag("OPENCLOSE_INSIDE")
+                        doors && is_door
+                        && ((!(ter_door && terrain.has_flag("OPENCLOSE_INSIDE"))
+                             && !(furn_door && furniture.has_flag("OPENCLOSE_INSIDE")))
                             || !is_outside(abs_to_map_local(*this, cur)))) {
                         // Only try to open INSIDE doors from the inside
                         // To open and then move onto the tile
@@ -501,7 +505,7 @@ auto map::route(
                         newg += 500;
                     } else {
                         // Unbashable and unopenable from here
-                        if (!doors || !terrain.open || !furniture.open) {
+                        if (!doors || !is_door) {
                             // Or anywhere else for that matter
                             layer.state[index] = ASL_CLOSED;
                         }
