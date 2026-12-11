@@ -4,6 +4,7 @@
  * Generates markdown documentation for the game executable.
  */
 import { chunk } from "@std/collections"
+import { dirname } from "@std/path"
 
 export type Flag = { option: string; desc: string }
 export type Section = { title: string; flags: Flag[] }
@@ -66,5 +67,6 @@ if (import.meta.main) {
   const text = new TextDecoder().decode(stdout)
 
   const result = toMarkdown(text)
+  await Deno.mkdir(dirname(output), { recursive: true })
   await Deno.writeTextFile(output, result)
 }
