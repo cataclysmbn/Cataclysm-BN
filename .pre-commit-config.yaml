@@ -6,7 +6,7 @@ repos:
         name: Format staged files
         entry: build-scripts/fmt.sh
         language: system
-        files: \.(cpp|h|hpp|json|lua|md|ts)$
+        files: \.(cpp|css|h|hpp|js|jsonc?|lua|md|ts|yml)$
         pass_filenames: false
         stages: [pre-commit]
       - id: test-data-ids

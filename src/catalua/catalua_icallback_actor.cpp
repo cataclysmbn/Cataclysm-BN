@@ -362,45 +362,71 @@ void lua_istate_actor::call_on_puff(Character& who, item& it) const {
 
 lua_iconsume_actor::lua_iconsume_actor(
     const std::string& item_id, sol::protected_function&& on_try_consume,
-    sol::protected_function&& on_consume)
+    sol::protected_function&& on_consume, sol::protected_function&& on_get_consume_values)
     : lua_icallback_actor_base(item_id),
       on_try_consume_func(std::move(on_try_consume)),
-      on_consume_func(std::move(on_consume)) {}
+      on_consume_func(std::move(on_consume)),
+      on_get_consume_values_func(std::move(on_get_consume_values)) {}
+
+namespace {
+
+struct value_call_options {
+    Character& who;
+    item& it;
+    /// Holds the values set earlier; receives the ones the function changes.
+    consume_overrides& overrides;
+};
+
+/// Calls @p func with the item's values as params and reads its changes back.
+auto call_with_value_params(const sol::protected_function& func, const value_call_options& opts)
+    -> sol::protected_function_result {
+    auto& [who, it, overrides] = opts;
+    const auto base = resolve_consume_values(who, it, overrides);
+    sol::state_view lua(func.lua_state());
+    auto params = lua.create_table();
+    params["char"] = &who;
+    params["item"] = &it;
+    params["nutrition"] = base.kcal;
+    params["thirst"] = base.thirst;
+    params["fun"] = base.fun;
+    params["fun_max"] = base.fun_max;
+    params["skip_cannibalism"] = overrides.skip_cannibalism;
+    sol::protected_function_result res = func(params);
+    check_func_result(res);
+
+    if (params.get_or("nutrition", base.kcal) != base.kcal) {
+        overrides.kcal = params.get<int>("nutrition");
+    }
+    if (params.get_or("thirst", base.thirst) != base.thirst) {
+        overrides.thirst = params.get<int>("thirst");
+    }
+    if (params.get_or("fun", base.fun) != base.fun) { overrides.fun = params.get<int>("fun"); }
+    if (params.get_or("fun_max", base.fun_max) != base.fun_max) {
+        overrides.fun_max = params.get<int>("fun_max");
+    }
+    overrides.skip_cannibalism = params.get_or("skip_cannibalism", overrides.skip_cannibalism);
+    return res;
+}
+
+} // namespace
+
+auto lua_iconsume_actor::call_on_get_consume_values(
+    Character& who, item& it, consume_overrides& overrides) const -> void {
+    if (on_get_consume_values_func == sol::lua_nil) { return; }
+    try {
+        call_with_value_params(
+            on_get_consume_values_func, {.who = who, .it = it, .overrides = overrides});
+    } catch (std::runtime_error& e) {
+        debugmsg("Failed to run iconsume on_get_consume_values for '%s': %s", item_id, e.what());
+    }
+}
 
 auto lua_iconsume_actor::call_on_try_consume(
     Character& who, item& it, consume_overrides& overrides) const -> bool {
     if (on_try_consume_func == sol::lua_nil) { return true; }
-    const auto base_kcal = who.compute_effective_nutrients(it).kcal;
-    const auto base_thirst = it.get_comestible()->quench;
     try {
-        sol::state_view lua(on_try_consume_func.lua_state());
-        auto params = lua.create_table();
-        params["char"] = &who;
-        params["item"] = &it;
-        params["nutrition"] = base_kcal;
-        params["thirst"] = base_thirst;
-        const auto fun = who.fun_for(it);
-        params["fun"] = fun.first;
-        params["fun_max"] = fun.second;
-        params["skip_cannibalism"] = false;
-        sol::protected_function_result res = on_try_consume_func(params);
-        check_func_result(res);
-
-        // Read back values the callback may have overridden.
-        if (params.get_or("nutrition", base_kcal) != base_kcal) {
-            overrides.kcal = params.get<int>("nutrition");
-        }
-        if (params.get_or("thirst", base_thirst) != base_thirst) {
-            overrides.thirst = params.get<int>("thirst");
-        }
-        if (params.get_or("fun", fun.first) != fun.first) {
-            overrides.fun = params.get<int>("fun");
-        }
-        if (params.get_or("fun_max", fun.second) != fun.second) {
-            overrides.fun_max = params.get<int>("fun_max");
-        }
-        if (params.get_or("skip_cannibalism", false)) { overrides.skip_cannibalism = true; }
-
+        const auto res = call_with_value_params(
+            on_try_consume_func, {.who = who, .it = it, .overrides = overrides});
         const auto ret = res.get<sol::object>();
         if (ret.is<bool>()) {
             return ret.as<bool>();

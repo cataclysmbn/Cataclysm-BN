@@ -135,7 +135,7 @@ debug individual tests from the unit test sessions.
 
 ### Code style
 
-Run `just fmt-cpp` before committing C++ changes. The CMake `format` target is also available from Visual Studio when `bash` is on `PATH`.
+Run `just fmt` before committing C++ changes. The CMake `format` target is also available from Visual Studio when `bash` is on `PATH`.
 
 As of October 2022, the code style check is run automatically on each PR on GitHub, so if you forgot
 to style your changes you'll see the corresponding check failing.

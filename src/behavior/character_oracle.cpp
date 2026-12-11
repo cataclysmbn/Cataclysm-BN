@@ -1,6 +1,7 @@
 #include "behavior/character_oracle.h"
 
 #include "behavior/behavior.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "game/bodypart.h"
 #include "inventory.h"
@@ -76,16 +77,18 @@ auto character_oracle_t::can_take_shelter() const -> status_t {
 
 auto character_oracle_t::has_water() const -> status_t {
     // Check if we know about water somewhere
-    bool found_water = subject->has_item_with([](const item& cand) {
-        return cand.is_food() && cand.get_comestible()->quench > 0;
+    bool found_water = subject->has_item_with([this](const item& cand) {
+        return cand.is_food() && effective_consume_values(*subject, cand).thirst > 0;
     });
     return found_water ? running : failure;
 }
 
 auto character_oracle_t::has_food() const -> status_t {
     // Check if we know about food somewhere
-    bool found_food = subject->has_item_with([](const item& cand) {
-        return cand.is_food() && cand.get_comestible()->has_calories();
+    bool found_food = subject->has_item_with([this](const item& cand) {
+        if (!cand.is_food()) { return false; }
+        const auto kcal = query_consume_overrides(*subject, cand).kcal;
+        return kcal ? *kcal > 0 : cand.get_comestible()->has_calories();
     });
     return found_food ? running : failure;
 }

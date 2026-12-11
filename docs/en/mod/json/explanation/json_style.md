@@ -4,14 +4,10 @@ Like in [C++ Code Style](../../../dev/explanation/code_style.md), the JSON styli
 update JSON as it is added or edited, and in relatively small chunks otherwise in order to prevent
 undue disruption to development.
 
-## Why do we have a homegrown JSON formatter?
+## JSONC files
 
-DDA wrote their own JSON parser. It lives in `tools/format/format.cpp` and it leverages
-`src/json.cpp`to parse and emit JSON.
-
-This isn't optimal solution as it makes using existing JSON formatters (e.g `deno fmt`) impossible,
-but [last attempt](https://github.com/cataclysmbn/Cataclysm-BN/pull/3118) proved that the
-disadvantages outweighed possible benefits.
+`.jsonc` files can have `//` and `/* */` comments and trailing commas. They use the standard
+[dprint JSON style](https://dprint.dev/plugins/json/), not the style below.
 
 ## JSON Example
 
@@ -53,36 +49,9 @@ or entries.
 
 ## Formatting tool
 
-The formatting tool can be invoked through the CMake `style-json` target, directly as
-`tools/format/json_formatter.cgi`, or via cgi at http://dev.narc.ro/cataclysm/format.html
+[dprint](https://dprint.dev/) formats the JSON files in `data/` with
+[dprint-plugin-bn-json](https://github.com/cataclysmbn/dprint-plugin-bn-json). Run `just fmt`
+in the main repo directory to format the staged files, or give paths to format some files:
+`just fmt data/json/items/tool/science.json`. If `just` is unavailable, run `dprint fmt` instead.
 
-If you're using the Visual Studio solution, you can configure Visual Studio with commands to format
-all of the JSON in the project.
-
-1. Build the JsonFormatter project by either building the entire solution or just that project. This
-   will create a `tools/format/json_formatter.exe` binary.
-2. Add a new external tool entry ( `Tools` > `External Tools..` > `Add` ) and configure it as
-   follows:
-   - Title: `Lint All JSON`
-   - Command: `C:\windows\system32\windowspowershell\v1.0\powershell.exe`
-   - Arguments: `-file $(SolutionDir)\style-json.ps1`
-   - Initial Directory: `$(SolutionDir)`
-   - Use Output window: _checked_
-
-At this point, you can use the menu ( `Tools` > `Lint All JSON` ) to invoke the command and can look
-in the Output Window for the output of running it. Additionally, you can configure a keybinding for
-this command by navigating to `Tools` > `Options` > `Environment` > `Keyboard`, searching for
-commands containing `Tools.ExternalCommand` and pick the one that corresponds to the position of
-your command in the list (e.g. `Tools.ExternalCommand1` if it's the top item in the list) and then
-assign shortcut keys to it.
-
-### For Single file
-
-To style one JSON file you can run `json_formatter.exe path/to/file.json`. This will style that one
-file. If it prints "needs linting", the file wasn't styled, but now should be. You can use
-drag&drop: drag the json file onto the `json_formatter` icon, then wait a few seconds.
-
-### On *nix
-
-Run `just fmt-json` in the main repo directory. If `just` is unavailable, run
-`build-scripts/format-json.sh` instead.
+You can also paste JSON into the dprint playground that the plugin's README links to.

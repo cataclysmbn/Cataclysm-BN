@@ -2,13 +2,12 @@
   "tasks": {
     "docs:gen": {
       "description": "automated documentation generation for CLI and Lua API",
-      "command": "deno fmt",
+      "command": "dprint fmt docs/en/dev/reference/cli_options.md docs/en/mod/lua/reference/lua.md",
       "dependencies": ["docs:gen:cli", "docs:gen:lua"],
     },
     "docs:gen:cli": "deno run --allow-run=$CATA_EXE --allow-env=CATA_EXE --allow-write=docs ./scripts/gen_cli_docs.ts --output docs/en/dev/reference/cli_options.md",
     "docs:gen:lua": "$CATA_EXE --lua-doc docs/en/mod/lua/reference/lua.md --lua-types lua_annotations.lua",
     "migrate-unit": "deno run -A scripts/migrations/3312.migrate_legacy_unit.ts --paths data/json data/mods",
-    "dprint": "deno run -A npm:dprint",
     "changelog:reddit": {
       "description": "creates a weekly reddit changelog template",
       "command": "deno run -A scripts/changelog/main.ts --format reddit",
@@ -24,15 +23,7 @@
     "include": ["scripts", "build-scripts", ".agents"],
     "rules": { "exclude": ["no-unversioned-import", "no-import-prefix"] },
   },
-  "unstable": ["raw-imports", "fmt-component", "temporal"],
-  "fmt": {
-    "exclude": [".claude", "doc", "**/*.svg", "build-scripts/problem-matchers"],
-    "include": ["scripts", "build-scripts", ".agents", "doc", "docs", "*.md", ".github", ".claude"],
-    "semiColons": false,
-    "json.trailingCommas": "jsonc",
-    "lineWidth": 100,
-    "proseWrap": "preserve",
-  },
+  "unstable": ["raw-imports", "temporal"],
   "imports": {
     "$asynciter/": "https://deno.land/x/asynciter@0.0.18/",
     "$catjazz/": "https://deno.land/x/catjazz@v0.0.6/",
@@ -49,6 +40,7 @@
     "@std/fmt": "jsr:@std/fmt@^1.0.8",
     "@std/front-matter": "jsr:@std/front-matter@^1.0.9",
     "@std/fs": "jsr:@std/fs@^1.0.19",
+    "@std/jsonc": "jsr:@std/jsonc@^1.0.2",
     "@std/path": "jsr:@std/path@^1.1.2",
     "@std/yaml": "jsr:@std/yaml@^1.0.10",
     "@valibot/valibot": "jsr:@valibot/valibot@^1.1.0",

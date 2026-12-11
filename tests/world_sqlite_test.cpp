@@ -17,9 +17,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <filesystem>
 #include <istream>
+#include <iterator>
 #include <memory>
 #include <ostream>
+#include <random>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -95,6 +98,31 @@ auto check_dimension_save_records(world& w, const std::string& dim_id, bool expe
     CHECK(w.read_overmap(dim_id, dimension_save_om, read_text) == expected);
     check_player_dimension_records(w, dim_id, expected);
     CHECK(w.file_exist(dimension_data_file(dim_id)) == expected);
+}
+
+/// Write 16 KiB of random letters so that each record uses several database pages after
+/// compression.
+auto write_noise(std::ostream& out) -> void {
+    static auto engine = std::mt19937{42};
+    std::ranges::generate_n(std::ostream_iterator<char>(out), 16384, [] {
+        return static_cast<char>('a' + engine() % 26);
+    });
+}
+
+/// Run the statements in `sql` on the database at `path` and return the first column of the
+/// last row they return, or -1.
+auto sqlite_exec(const std::string& path, const std::string& sql) -> int {
+    auto* db = static_cast<sqlite3*>(nullptr);
+    REQUIRE(sqlite3_open(path.c_str(), &db) == SQLITE_OK);
+    auto value = -1;
+    for (auto* tail = sql.c_str(); *tail != '\0';) {
+        auto* stmt = static_cast<sqlite3_stmt*>(nullptr);
+        REQUIRE(sqlite3_prepare_v2(db, tail, -1, &stmt, &tail) == SQLITE_OK);
+        while (sqlite3_step(stmt) == SQLITE_ROW) { value = sqlite3_column_int(stmt, 0); }
+        sqlite3_finalize(stmt);
+    }
+    sqlite3_close(db);
+    return value;
 }
 
 } // namespace
@@ -346,6 +374,92 @@ TEST_CASE("delete_dimension_data removes sqlite dimension save data", "[world][s
     w->release_player_db();
     g->u.set_save_id(original_save_id);
     REQUIRE(w->delete_dimension_data(sibling_dim_id));
+}
+
+/// Checks that delete_dimension_data leaves no free pages in the sqlite files.
+/// SQLite keeps the pages of deleted rows in the file until a vacuum runs.
+/// The test writes 64 records of 16 KiB to the map database and to a player database
+/// made without auto_vacuum, as older builds made it. The world runs one VACUUM on that player
+/// database when it opens it. The test deletes the dimension once inside a save transaction and
+/// expects the records to be gone. Then it deletes the dimension again outside the transaction
+/// and expects freelist_count 0 in both files, auto_vacuum 2 in the player database, and an empty
+/// map WAL file.
+TEST_CASE("delete_dimension_data returns freed sqlite pages", "[world][sqlite]") {
+    auto* const w = g->get_active_world();
+    REQUIRE(w != nullptr);
+    REQUIRE(w->info->world_save_format == save_format::V2_COMPRESSED_SQLITE3);
+    const auto dim_id = "sqlite_reclaim_dimension_" + get_pid_string();
+    const auto original_save_id = g->u.get_save_id();
+    const auto other_save_id = "sqlite_reclaim_other_player_" + get_pid_string();
+    const auto original_world_saves = w->info->world_saves;
+    const auto map_db_path = w->info->folder_path() + "/map.sqlite3";
+    const auto other_db_path =
+        w->info->folder_path() + "/" + base64_encode(other_save_id) + ".sqlite3";
+    const auto restore_player = on_out_of_scope([&]() {
+        w->rollback_save_tx();
+        w->release_player_db();
+        g->u.set_save_id(original_save_id);
+        w->info->world_saves = original_world_saves;
+        if (file_exist(other_db_path)) { remove_file(other_db_path); }
+    });
+    w->info->add_save(save_t::from_save_id(other_save_id));
+
+    sqlite_exec(
+        other_db_path,
+        "CREATE TABLE files (path TEXT PRIMARY KEY NOT NULL, "
+        "parent TEXT NOT NULL, compression TEXT, data BLOB NOT NULL)");
+    REQUIRE(sqlite_exec(other_db_path, "PRAGMA auto_vacuum") == 0);
+
+    for (auto i = 0; i < 64; ++i) {
+        REQUIRE(w->write_map_omt(dim_id, concurrent_test_omt(i), write_noise));
+    }
+    w->release_player_db();
+    g->u.set_save_id(other_save_id);
+    for (auto i = 0; i < 64; ++i) {
+        REQUIRE(w->write_overmap_player_visibility(dim_id, point_abs_om(i, 0), write_noise));
+    }
+
+    w->start_save_tx();
+    REQUIRE(w->delete_dimension_data(dim_id));
+    w->commit_save_tx();
+    CHECK_FALSE(w->read_map_omt(dim_id, concurrent_test_omt(0), read_empty_json));
+    CHECK_FALSE(w->read_overmap_player_visibility(dim_id, point_abs_om(0, 0), read_text));
+    w->release_player_db();
+    g->u.set_save_id(original_save_id);
+
+    REQUIRE(w->delete_dimension_data(dim_id));
+    CHECK(std::filesystem::file_size(map_db_path + "-wal") == 0);
+    CHECK(sqlite_exec(map_db_path, "PRAGMA freelist_count") == 0);
+    CHECK(sqlite_exec(other_db_path, "PRAGMA freelist_count") == 0);
+    CHECK(sqlite_exec(other_db_path, "PRAGMA auto_vacuum") == 2);
+}
+
+/// Checks that loading a world compacts a map database made by older builds.
+/// Older builds made map.sqlite3 without auto_vacuum, so deleted rows left free pages in the file.
+/// The world runs one VACUUM when it opens such a database. A dimension delete does not run it,
+/// because VACUUM rewrites the whole file. The test makes a WAL map database with 64 deleted
+/// records of 16 KiB, opens a world on it, and expects auto_vacuum 2, freelist_count 0 and an
+/// empty WAL file.
+TEST_CASE("loading a world compacts a legacy sqlite map database", "[world][sqlite]") {
+    auto info = WORLDINFO();
+    info.world_name = "sqlite_legacy_map_" + get_pid_string();
+    const auto map_db_path = info.folder_path() + "/map.sqlite3";
+    const auto remove_world = on_out_of_scope([&]() { remove_tree(info.folder_path()); });
+    REQUIRE(assure_dir_exist(info.folder_path()));
+    sqlite_exec(
+        map_db_path,
+        "PRAGMA journal_mode=WAL; CREATE TABLE files (path TEXT PRIMARY KEY NOT NULL, "
+        "parent TEXT NOT NULL, compression TEXT, data BLOB NOT NULL); "
+        "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 63) "
+        "INSERT INTO files SELECT 'f' || i, '', NULL, randomblob(16384) FROM n; "
+        "DELETE FROM files");
+    REQUIRE(sqlite_exec(map_db_path, "PRAGMA auto_vacuum") == 0);
+    REQUIRE(sqlite_exec(map_db_path, "PRAGMA freelist_count") > 0);
+
+    const auto loaded = world(&info);
+    CHECK(std::filesystem::file_size(map_db_path + "-wal") == 0);
+    CHECK(sqlite_exec(map_db_path, "PRAGMA freelist_count") == 0);
+    CHECK(sqlite_exec(map_db_path, "PRAGMA auto_vacuum") == 2);
 }
 
 TEST_CASE("delete_dimension_data removes legacy dimension save data", "[world]") {

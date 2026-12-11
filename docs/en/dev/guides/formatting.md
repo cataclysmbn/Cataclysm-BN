@@ -4,16 +4,23 @@ This guide explains how to format and lint code in Cataclysm: Bright Nights.
 
 ## Quick Reference
 
-| Scope           | Tool                | Command          |
-| --------------- | ------------------- | ---------------- |
-| Staged files    | all formatters      | `just fmt`       |
-| All files       | all formatters      | `just fmt --all` |
-| C++ (`.cpp/.h`) | astyle/clang-format | `just fmt-cpp`   |
-| JSON            | json_formatter      | `just fmt-json`  |
-| Markdown/TS     | deno fmt            | `just fmt-docs`  |
-| Lua             | dprint              | `just fmt-lua`   |
+| Scope        | Command               |
+| ------------ | --------------------- |
+| Staged files | `just fmt`            |
+| All files    | `just fmt --all`      |
+| Some files   | `just fmt <files...>` |
 
-`just fmt --stdin path` prints stdin formatted as the file at `path`.
+`just fmt` picks the formatter by file type: astyle or clang-format for C++, and dprint for JSON,
+JSONC, Markdown, TypeScript, JavaScript, YAML, CSS and Lua. `just fmt --stdin path` prints stdin
+formatted as the file at `path`.
+
+Install [just](https://just.systems/) and [dprint](https://dprint.dev/install/) first:
+
+```sh
+curl -fsSL https://dprint.dev/install.sh | sh -s 0.66.3
+```
+
+`dprint.json` lists the formatter plugins. dprint downloads them on the first run.
 
 ## Automated Formatting
 
@@ -44,28 +51,28 @@ brew install astyle clang-format
 ### Using the helper
 
 ```sh
-just fmt-cpp
-# or, for all staged file types
-just fmt
+just fmt src/game.cpp
 ```
 
 If you already have a CMake build tree with `bash` available, `cmake --build <build-dir> --target format` calls the same C++ helper. The style configurations are in `.astylerc` and `.clang-format` at the repository root.
 
 ## JSON Formatting
 
-JSON files are formatted with `json_formatter`, a custom tool built from the project source.
+JSON and JSONC files in `data/` are formatted by [dprint](https://dprint.dev/) with
+[dprint-plugin-bn-json](https://github.com/cataclysmbn/dprint-plugin-bn-json):
 
-### Using the script
+- `.json` files get the Cataclysm JSON style: the top level and its direct children always wrap, and a
+  deeper array or object stays on one line if it is at most 120 bytes long, not counting its key and
+  indentation.
+- `.jsonc` files get the standard dprint JSON style. They can have comments and trailing commas.
 
 ```sh
-just fmt-json
-# or
-build-scripts/format-json.sh
+just fmt data/json/items/tool/science.json
 ```
 
-The script builds `json_formatter` in `out/build/json-format` and formats JSON files. It does not
-require a configured game build or a CMake preset. Override the helper build directory with
-`CATA_JSON_FORMAT_BUILD_DIR` if needed.
+New `.json` files in `data/json/` and in mod folders are renamed to `.jsonc` when you commit with the
+pre-commit hook, and by autofix in pull requests. A moved `.json` file also becomes `.jsonc` if git
+still finds the move after the JSONC formatting.
 
 > [!NOTE]
 > The `data/names/` directory is excluded from formatting because name files have special formatting
@@ -83,23 +90,20 @@ This runs Python's `json.tool` on all JSON files to catch syntax errors.
 
 ## Markdown & TypeScript Formatting
 
-Markdown and TypeScript files are formatted with [Deno](https://deno.land/).
+dprint formats Markdown, TypeScript, JavaScript, YAML and CSS files in `docs/`, `scripts/`,
+`build-scripts/`, `.github/`, `.agents/` and the repository root.
 
 ```sh
-# Install Deno
-curl -fsSL https://deno.land/install.sh | sh
-
-# Format Markdown and TypeScript
-deno fmt
+just fmt docs/en/dev/guides/formatting.md
 ```
 
 ## Lua Formatting
 
-Lua files are formatted with [dprint](https://dprint.dev/) via Deno.
+dprint formats Lua files with
+[dprint-plugin-stylua](https://github.com/RubixDev/dprint-plugin-stylua).
 
 ```sh
-# Format Lua files
-deno task dprint fmt
+just fmt data/lua/lib/ui.lua
 ```
 
 ## Dialogue Validation
@@ -120,9 +124,9 @@ prek install
 just hooks-setup
 ```
 
-When you commit, the hook runs `just fmt`: Deno and dprint run normally, while C++ and JSON formatters
-run only on staged created/updated files. Formatted staged files are re-added so the commit includes
-the formatted result.
+When you commit, the hook runs `just fmt`: it renames new `.json` data files to `.jsonc`, and dprint
+and the C++ formatters format only the staged created/updated files. Formatted staged
+files are re-added so the commit includes the formatted result.
 
 To run the same formatting manually against staged files:
 
@@ -145,7 +149,7 @@ just fmt --all
 The CI pipeline runs these checks automatically:
 
 1. **JSON syntax validation** - `build-scripts/lint-json.sh`
-2. **JSON formatting** - `build-scripts/format-json.sh`
+2. **Formatting** - `dprint check`, except `.github/`, which autofix cannot change
 3. **Dialogue validation** - `tools/dialogue_validator.py`
 
 If any check fails, the build will fail. Use the commands above to fix issues locally before
@@ -155,10 +159,10 @@ pushing.
 
 ### VS Code
 
-Use the repository helper for C++ and the Deno extension for Markdown/TypeScript:
+Use the repository helper for C++ and the dprint extension for the other files:
 
-- **C++**: run `just fmt-cpp`
-- **Deno**: [Deno](https://marketplace.visualstudio.com/items?itemName=denoland.vscode-deno)
+- **C++**: run `just fmt <files>`
+- **dprint**: [dprint](https://marketplace.visualstudio.com/items?itemName=dprint.dprint)
 
 ### Visual Studio
 
@@ -184,7 +188,7 @@ After installing the tools:
 3. Open **View > Other Windows > CMake Targets View**.
 4. Build the `format` target before committing.
 
-Visual Studio's normal **Format Document** command does not run repository style. Run `just fmt-cpp`
+Visual Studio's normal **Format Document** command does not run repository style. Run `just fmt <files>`
 in a terminal; the CMake `format` target is a wrapper for environments with `bash` available.
 
 ### Vim/Neovim
@@ -192,19 +196,10 @@ in a terminal; the CMake `format` target is a wrapper for environments with `bas
 Use the helper instead of calling astyle or clang-format directly:
 
 ```vim
-autocmd BufWritePre *.cpp,*.h !just fmt-cpp %
-autocmd BufWritePre *.md,*.ts !deno fmt %
+autocmd BufWritePre *.cpp,*.h,*.json,*.jsonc,*.lua,*.md,*.ts !just fmt %
 ```
 
 ## Troubleshooting
-
-### "json_formatter not found"
-
-Run the JSON formatter script. It configures and builds the formatter helper automatically:
-
-```sh
-build-scripts/format-json.sh
-```
 
 ### C++ formatter not found
 
@@ -230,5 +225,5 @@ build-scripts/format-cpp.sh
 Use the repository helper from the repository root so each file goes through the right formatter:
 
 ```sh
-just fmt-cpp
+just fmt <files>
 ```

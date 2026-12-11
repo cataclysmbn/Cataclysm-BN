@@ -54,8 +54,8 @@ through the right formatter.
 
 ```sh
 just fmt
-# or, for C++ only
-just fmt-cpp
+# or, for some files
+just fmt src/game.cpp
 ```
 
 ### Invoking C++ formatting through CMake
@@ -76,7 +76,7 @@ just hooks-setup
 
 ### Astyle extensions for Visual Studio
 
-Use these only for top-level `src/*.cpp` and `src/*.h`; use `just fmt-cpp` for repository style.
+Use these only for top-level `src/*.cpp` and `src/*.h`; use `just fmt <files>` for repository style.
 There are astyle extensions in the Visual Studio Marketplace, but none of them have been confirmed
 (yet) to correctly work for our purposes on VS2019 or VS2022.
 

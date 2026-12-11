@@ -241,7 +241,6 @@ This creates a self-contained directory with the following structure:
 cataclysmbn-linux-tiles/
 ├── cataclysm-bn-tiles     # Game executable
 ├── cataclysm-launcher     # Launcher script
-├── json_formatter         # JSON formatting tool
 ├── data/                  # Game data files
 ├── gfx/                   # Tilesets
 ├── lang/                  # Translations
@@ -397,7 +396,6 @@ Installation prefix for binaries, resources, and documentation files.
 | `USE_HOME_DIR`        | `ON` (`OFF` on WIN32)                   | Use $HOME directory for save and config files.                                    |
 | `USE_XDG_DIR`         | `OFF`                                   | Use XDG directories for save and config files.                                    |
 | `USE_PREFIX_DATA_DIR` | `OFF`                                   | Use UNIX system directories for game data in release build.                       |
-| `JSON_FORMAT`         | `OFF`                                   | Build JSON formatter.                                                             |
 | `CATA_CCACHE`         | `ON`                                    | Try to find and build with ccache.                                                |
 | `BUILD_SDL3`          | `OFF`                                   | Force Build SDL3 instead of using system libraries.                               |
 | `BUILD_SHADERCROSS`   | `ON`                                    | Build SDL_shadercross from source when shadercross is not on PATH.                |
@@ -427,7 +425,6 @@ Check the [cmake docs](https://cmake.org/cmake/help/latest/manual/cmake-presets.
 | `osx-tiles-dist`           | macOS Distribution (Tiles, Sounds, Languages)       |
 | `osx-arm-slim`             | macOS ARM Slim Build (Tiles, Sounds)                |
 | `osx-arm-dist`             | macOS ARM Distribution (Tiles, Sounds, Languages)   |
-| `lint`                     | Lint and Format Only                                |
 | `ci`                       | CI Build (Tiles, Curses, Sound)                     |
 
 > [!NOTE]

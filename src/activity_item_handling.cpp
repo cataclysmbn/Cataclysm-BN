@@ -3,6 +3,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "calendar.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_functions.h"
 #include "clzones.h"
@@ -3740,8 +3741,9 @@ bool find_auto_consume( player &p, const consume_type type )
         {
             return false;
         }
+        const auto values = effective_consume_values( p, comest );
         /* not enjoyable.         */
-        if( p.fun_for( comest ).first < -5 )
+        if( values.fun < -5 )
         {
             return false;
         }
@@ -3751,7 +3753,7 @@ bool find_auto_consume( player &p, const consume_type type )
             return false;
         }
         /* wont eat, e.g cannibal */
-        if( !p.will_eat( comest, false ).success() )
+        if( !p.will_eat( comest, false, values.overrides ).success() )
         {
             return false;
         }
@@ -3761,7 +3763,8 @@ bool find_auto_consume( player &p, const consume_type type )
             return false;
         }
         /* not quenching enough or won't sate auto-eat   */
-        if( ( type == consume_type::DRINK && comest.get_comestible()->quench < 15 ) || ( type == consume_type::FOOD && p.compute_effective_nutrients( comest ).kcal < 1 ) )
+        if( ( type == consume_type::DRINK && values.thirst < 15 ) ||
+            ( type == consume_type::FOOD && values.kcal < 1 ) )
         {
             return false;
         }
