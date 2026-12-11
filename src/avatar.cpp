@@ -1584,6 +1584,9 @@ bool avatar::invoke_item( item *used, const tripoint_bub_ms &pt )
 {
     std::map<std::string, use_function> use_methods;
     use_methods.insert( used->type->use_methods.begin(), used->type->use_methods.end() );
+    if( !used->gunmods().empty() ) {
+        use_methods["detach_gunmods"] = *used->get_use( "detach_gunmods" );
+    }
     const auto flag_injected = used->get_flag_injected_use_methods();
     use_methods.insert( flag_injected.begin(), flag_injected.end() );
     if( use_methods.empty() ) {
