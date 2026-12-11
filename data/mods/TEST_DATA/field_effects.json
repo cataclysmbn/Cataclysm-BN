@@ -80,5 +80,12 @@
     "id": "test_fd_palette_tint_inherited",
     "type": "field_type",
     "copy-from": "test_fd_palette_tint"
+  },
+  {
+    "id": "test_fd_random_symbol",
+    "type": "field_type",
+    "intensity_levels": [ { "name": "test random symbol field", "sym": "*", "color": "light_gray" } ],
+    "half_life": "1 turn",
+    "display_field": true
   }
 ]

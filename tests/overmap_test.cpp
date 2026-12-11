@@ -370,11 +370,6 @@ TEST_CASE("Exactly one endgame lab finale is generated in 0,0 overmap", "[overma
     do_lab_finale_test();
 }
 
-TEST_CASE("Brute force default batch generation to check for RNG bugs", "[.][overmap][slow]") {
-    clear_all_state();
-    for (auto i = 0; i < 3; ++i) { do_lab_finale_test(); }
-}
-
 TEST_CASE("is_ot_match", "[overmap][terrain]") {
     clear_all_state();
     SECTION("exact match") {

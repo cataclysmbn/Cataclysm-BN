@@ -6607,8 +6607,8 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     // they are guaranteed to run on the following turn.
     // -----------------------------------------------------------------------
     // Build eligible list paired with pre-computed distances so each monster's
-    // distance is calculated exactly once.  The pair is (dist, monster*) so
-    // the default comparator orders by distance first.
+    // distance is calculated exactly once.  The pair is (dist, monster*).  Order
+    // by the distance only, because the address differs between runs.
     std::vector<std::pair<int, monster *>> eligible;
     if( activity_skip_ai && cache != nullptr ) {
         ZoneScopedN( "monmove_build_eligible" );
@@ -6623,7 +6623,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
                                                      critter->bub_pos(), player_pos ), critter );
                 }
             }
-            std::ranges::sort( eligible_order );
+            std::ranges::sort( eligible_order, {}, &std::pair<int, monster *>::first );
             cache->eligible_order = std::move( eligible_order );
             cache->valid = true;
             use_activity_cache = true;
@@ -6673,9 +6673,8 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         if( effective_budget > 0 &&
             static_cast<int>( eligible.size() ) > effective_budget ) {
             ZoneScopedN( "monmove_apply_budget" );
-            std::nth_element( eligible.begin(),
-                              eligible.begin() + effective_budget,
-                              eligible.end() );
+            std::ranges::nth_element( eligible, eligible.begin() + effective_budget, {},
+                                      &std::pair<int, monster *>::first );
             // Drain moves for budget-cut monsters to prevent accumulation.
             // Without this, a monster deferred for N turns accumulates N turns
             // of moves from process_turn(), then bursts through N actions when

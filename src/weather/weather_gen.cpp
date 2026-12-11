@@ -7,6 +7,7 @@
 #include "generic_readers.h"
 #include "json.h"
 #include "math/point.h"
+#include "math/rng_seed.h"
 #include "math/simplexnoise.h"
 #include "math_defines.h"
 #include "rng.h"
@@ -47,13 +48,6 @@ struct wind_draw_options {
     int max_peaks;
 };
 
-auto splitmix64(std::uint64_t x) -> std::uint64_t {
-    x += 0x9e3779b97f4a7c15;
-    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
-    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
-    return x ^ (x >> 31);
-}
-
 /// Draws the random factors of the wind formula for one hour.
 /// Use it in place of the global RNG, so that the random factors change only once per hour and
 /// other RNG calls do not change them. The result depends only on the seed and the hour. The global
@@ -77,8 +71,6 @@ auto get_wind_draws(const wind_draw_options& opts) -> wind_draws {
 } // namespace
 
 weather_generator::weather_generator() = default;
-// TODO: Remove this disgusting static variable!
-int weather_generator::current_winddir = 1000;
 
 template <> bool string_id<weather_pattern>::is_valid() const {
     return weather_pattern_factory.is_valid(*this);
@@ -242,21 +234,9 @@ auto weather_generator::get_weather(
         static_cast<int>(
             units::to_kmh(base_wind) * d.base_mult / std::pow((P + W) / 1014.78, d.peaks)
             + -cgyf * 1.6 / base_wind_season_variation * d.season_mult));
-    // Initial static variable
-    if (current_winddir == 1000) {
-        current_winddir = get_wind_direction(season);
-        current_winddir = convert_winddir(current_winddir);
-    } else {
-        // When wind strength is low, wind direction is more variable
-        const auto changedir = one_in(W * 1342);
-        if (changedir) {
-            current_winddir = get_wind_direction(season);
-            current_winddir = convert_winddir(current_winddir);
-        }
-    }
     const auto wind_desc = get_wind_desc(units::from_kmh(W));
     const double acid_content = base_acid * A;
-    auto result = w_point{T, H, P, W, wind_desc, current_winddir, acid_content >= 1.0, {}};
+    auto result = w_point{T, H, P, W, wind_desc, 0, acid_content >= 1.0, {}};
     apply_weather_patterns(*this, common, result);
     result.humidity = std::clamp(result.humidity, 0.0, 100.0);
     result.windpower = std::max(0.0, result.windpower);
@@ -348,7 +328,7 @@ auto weather_generator::get_weather_conditions(const w_point& w) const -> const 
 }
 
 auto weather_generator::get_wind_direction(const season_type season) const -> int {
-    cata_default_random_engine& wind_dir_gen = rng_get_engine();
+    auto& wind_dir_gen = rng_get_engine();
     // Assign chance to angle direction
     if (season == SPRING) {
         std::discrete_distribution<int>
@@ -373,7 +353,7 @@ auto weather_generator::get_wind_direction(const season_type season) const -> in
 
 auto weather_generator::convert_winddir(const int inputdir) const -> int {
     // Convert from discrete distribution output to angle
-    float finputdir = inputdir * 22.5;
+    const auto finputdir = static_cast<float>(inputdir * 22.5);
     return static_cast<int>(finputdir);
 }
 
@@ -419,7 +399,7 @@ void weather_generator::test_weather(unsigned seed = 1000) const {
         "weather.output",
         [&](std::ostream& testfile) {
             testfile << "|;year;season;day;hour;minute;temperature(F);humidity(%);pressure(mB);"
-                        "weatherdesc;windspeed(km/h);winddirection"
+                        "weatherdesc;windspeed(km/h)"
                      << '\n';
 
             const time_point begin = calendar::turn;
@@ -441,8 +421,7 @@ void weather_generator::test_weather(unsigned seed = 1000) const {
                 }
                 testfile << "|;" << year << ";" << season_of_year(i) << ";" << day << ";" << hour
                          << ";" << minute << ";" << w.temperature << ";" << w.humidity << ";"
-                         << w.pressure << ";" << conditions->name << ";" << w.windpower << ";"
-                         << w.winddirection << '\n';
+                         << w.pressure << ";" << conditions->name << ";" << w.windpower << '\n';
             }
         },
         "weather test file");

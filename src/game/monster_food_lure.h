@@ -51,7 +51,7 @@ auto matches_diet(const mtype& type, const item& food) -> bool;
 auto seeks_food(const monster& mon) -> bool;
 
 /// Whether the monster scans its surroundings for food on the current turn. The turn depends on
-/// the monster instance, not its position, so that a walking monster still searches once per
+/// the overmap tile of the monster, so a monster that stays in one overmap tile searches once per
 /// period.
 auto is_search_turn(const monster& mon) -> bool;
 

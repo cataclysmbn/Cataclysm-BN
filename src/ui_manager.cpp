@@ -13,6 +13,7 @@
 #include "math/point.h"
 #include "sdltiles.h"
 #include "profile.h"
+#include "rng.h"
 
 using ui_stack_t = std::vector<std::reference_wrapper<ui_adaptor>>;
 
@@ -328,6 +329,8 @@ void ui_adaptor::redraw_invalidated()
     if( test_mode || ui_stack.empty() ) {
         return;
     }
+    // Curses and tiles draw different things, and redraw a different number of times.
+    const auto scope = rng_scope( rng_gfx_engine() );
 
     restore_on_out_of_scope<bool> prev_redraw_in_progress( redraw_in_progress );
     restore_on_out_of_scope<bool> prev_restart_redrawing( restart_redrawing );

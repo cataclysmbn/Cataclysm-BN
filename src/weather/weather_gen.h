@@ -24,6 +24,7 @@ struct w_point {
     /// Wind speed in km/h.
     double windpower = 0;
     std::string wind_desc;
+    /// Wind direction in degrees, set by weather_manager::update_weather(). get_weather() gives 0.
     int winddirection = 0;
     bool acidic = false;
     std::unordered_map<weather_pattern_id, double> pattern_values;
@@ -56,8 +57,6 @@ public:
     // Half the difference between coldest point in 3D coords and warmest one
     units::temperature temperature_noise_amplitude = 8_c;
 
-    // TODO: Remove this horrible static variable!
-    static int current_winddir;
     std::vector<weather_type_id> weather_types;
     std::vector<weather_pattern_id> weather_patterns;
     weather_generator();

@@ -15,8 +15,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
-#include <cstdint>
 #include <functional>
 #include <ranges>
 #include <string>
@@ -196,14 +194,10 @@ auto collect_lure_tiles_near(map& here, const monster& mon, const tripoint_bub_m
 }
 
 auto is_search_turn(const monster& mon) -> bool {
-    // Monsters have no persistent id. The address spreads them over the period, so they do not
-    // all search on one turn, and it stays the same while the monster lives, however it moves.
-    // Alignment leaves the low bits zero, so they are dropped.
-    auto hash = static_cast<std::uint32_t>(std::bit_cast<std::uintptr_t>(&mon) >> 4);
-    hash ^= hash >> 16;
-    hash *= 0x45d9f3bu;
-    hash ^= hash >> 16;
-    const auto offset = static_cast<int>(hash % search_period);
+    // Monsters have no persistent id, and their addresses differ between runs. Use the overmap tile
+    // to spread them over the period, so that not all monsters search on one turn.
+    const auto omt = project_to<coords::omt>(mon.abs_pos());
+    const auto offset = static_cast<int>(std::hash<tripoint_abs_omt>{}(omt) % search_period);
     return (to_turn<int>(calendar::turn) + offset) % search_period == 0;
 }
 

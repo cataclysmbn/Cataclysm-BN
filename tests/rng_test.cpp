@@ -1,4 +1,6 @@
+#include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "math/rng_seed.h"
 #include "rng.h"
 #include "test_statistics.h"
 
@@ -85,4 +87,39 @@ TEST_CASE("normal_roll returns the mean when stddev is zero or negative", "[rng]
 
 TEST_CASE("rng_normal returns the bound when both bounds are equal", "[rng]") {
     CHECK(rng_normal(5, 5) == 5);
+}
+
+/// Rolls once in each of two scopes with seed 42, and checks that both rolls are equal. Overmaps
+/// generate in scopes seeded from their location. A distribution shared between rolls keeps a
+/// second value and gives it to the next roll.
+TEST_CASE("gives_the_same_normal_roll_from_the_same_engine_state", "[rng]") {
+    const auto roll = [] {
+        const auto scope = rng_scope(42);
+        return normal_roll(0, 1);
+    };
+    CHECK(roll() == roll());
+}
+
+/// Draws a number in an rng_gfx_engine() scope, and checks that the game engine does not change.
+/// Curses and tiles redraw a different number of times.
+TEST_CASE("draws_for_presentation_do_not_change_the_game_rng", "[rng]") {
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    rng_set_engine_seed(1234);
+    {
+        const auto scope = rng_scope(rng_gfx_engine());
+        rng(0, 9);
+    }
+    CHECK(rng_get_engine() == cata_default_random_engine(1234));
+}
+
+/// Checks that the same input gives the same seed, that another dimension at the same
+/// coordinates gives another seed, and that swapped coordinates {1, 2, 0} and {2, 1, 0} give
+/// other seeds. Overmaps use these seeds.
+TEST_CASE("gives_another_seed_for_another_dimension_or_position", "[rng]") {
+    const auto seed = [](const std::string_view dimension, const tripoint& pos) {
+        return rng_seed({.seed = 7, .dimension = dimension, .pos = pos});
+    };
+    CHECK(seed("", {1, 2, 0}) == seed("", {1, 2, 0}));
+    CHECK(seed("", {1, 2, 0}) != seed("pocket", {1, 2, 0}));
+    CHECK(seed("", {1, 2, 0}) != seed("", {2, 1, 0}));
 }

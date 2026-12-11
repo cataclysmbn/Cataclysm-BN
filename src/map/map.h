@@ -1039,7 +1039,7 @@ private:
      * @param range Vision range of F
      * @param bresenham_slope Indicates the start offset of Bresenham line used to connect
      * the two points, and may subsequently be used to form a path between them.
-     * Set to zero if the function returns false.
+     * Set to zero if F or T is out of range or out of bounds.
      **/
     auto sees(const tripoint_bub_ms& F, const tripoint_bub_ms& T, int range, int& bresenham_slope)
         const -> bool;
