@@ -2617,7 +2617,7 @@ public:
         // The default access denied message is defined in computer's constructor
         if (!access_denied.empty()) { cpu->set_access_denied_msg(access_denied.translated()); }
     }
-    void check(const std::string& oter_name, const mapgen_parameters&) const override {
+    auto check(const std::string& oter_name, const mapgen_parameters&) const -> void override {
         auto& state = *DynamicDataLoader::get_instance().lua;
         const auto check_callback = [&](const std::string& table, const std::string& action) {
             if (action != "null" && cata::get_lua_callback(state, table, action) == sol::lua_nil) {

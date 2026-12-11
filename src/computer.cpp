@@ -1,5 +1,6 @@
 #include "computer.h"
 
+#include <algorithm>
 #include <array>
 #include <locale>
 #include <sstream>
@@ -70,8 +71,8 @@ void computer::add_option( const computer_option &opt )
     options.emplace_back( opt );
 }
 
-void computer::add_option( const std::string &opt_name, const std::string &action,
-                           int security )
+auto computer::add_option( const std::string &opt_name, const std::string &action,
+                           int security ) -> void
 {
     add_option( computer_option( opt_name, action, security ) );
 }
@@ -81,7 +82,7 @@ void computer::add_failure( const computer_failure &failure )
     failures.emplace_back( failure );
 }
 
-void computer::add_failure( const std::string &action )
+auto computer::add_failure( const std::string &action ) -> void
 {
     add_failure( computer_failure( action ) );
 }
@@ -261,13 +262,11 @@ void computer::deserialize( JsonIn &jin )
     }
 }
 
-void computer::remove_option( const std::string &action )
+auto computer::remove_option( const std::string &action ) -> void
 {
-    for( auto it = options.begin(); it != options.end(); ++it ) {
-        if( it->action == action ) {
-            options.erase( it );
-            break;
-        }
+    const auto it = std::ranges::find( options, action, &computer_option::action );
+    if( it != options.end() ) {
+        options.erase( it );
     }
 }
 

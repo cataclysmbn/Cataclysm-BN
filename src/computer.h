@@ -46,9 +46,9 @@ class computer
         // Initialization
         void set_security( int Security );
         void add_option( const computer_option &opt );
-        void add_option( const std::string &opt_name, const std::string &action, int security );
+        auto add_option( const std::string &opt_name, const std::string &action, int security ) -> void;
         void add_failure( const computer_failure &failure );
-        void add_failure( const std::string &action );
+        auto add_failure( const std::string &action ) -> void;
         void set_access_denied_msg( const std::string &new_msg );
         void set_mission( int id );
         // Save/load
@@ -77,7 +77,7 @@ class computer
         // consequences like secubots spawning.
         std::string access_denied;
 
-        void remove_option( const std::string &action );
+        auto remove_option( const std::string &action ) -> void;
 };
 
 

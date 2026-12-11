@@ -16,42 +16,42 @@ class computer_session
         computer_session( computer &comp );
 
         /** Handles player use of a computer */
-        void use();
+        auto use() -> void;
 
         /// Runs `game.computer_functions[action]` after the base 30 move cost.
-        void activate_function( const std::string &action );
+        auto activate_function( const std::string &action ) -> void;
         /// Runs `game.computer_failure_functions[action]`.
-        void activate_failure( const std::string &action );
+        auto activate_failure( const std::string &action ) -> void;
 
         /// Terminal output for the Lua actions. Text is printed as is, without formatting.
-        void reset_terminal();
-        void print_newline();
-        void print_gibberish_line();
-        void print_line( const std::string &text );
+        auto reset_terminal() -> void;
+        auto print_newline() -> void;
+        auto print_gibberish_line() -> void;
+        auto print_line( const std::string &text ) -> void;
         /// Like print_line, but in red.
-        void print_error( const std::string &text );
+        auto print_error( const std::string &text ) -> void;
         /// Wraps and prints a block of text with a 1-space indent.
-        void print_text( const std::string &text );
+        auto print_text( const std::string &text ) -> void;
         /// Prints the text and waits for Y/N/Q. Returns true for yes.
         auto query_bool( const std::string &text ) -> bool;
         /// Prints the text and waits for any key.
-        void query_any( const std::string &text );
+        auto query_any( const std::string &text ) -> void;
         /// Waits for any key without new output.
-        void query_any();
+        auto query_any() -> void;
         /// Draws the terminal now, for output shown before a slow step.
-        void redraw();
+        auto redraw() -> void;
 
         auto get_alerts() const -> int;
-        void set_alerts( int alerts );
+        auto set_alerts( int alerts ) -> void;
         /// The mission this computer belongs to, or nullptr.
         auto get_mission() const -> mission *; // *NOPAD*
-        void add_option( const std::string &name, const std::string &action, int security );
-        void remove_option( const std::string &action );
-        void clear_options();
-        void add_failure( const std::string &action );
+        auto add_option( const std::string &name, const std::string &action, int security ) -> void;
+        auto remove_option( const std::string &action ) -> void;
+        auto clear_options() -> void;
+        auto add_failure( const std::string &action ) -> void;
         /// Security level of the login. 0 means no hacking is needed. Each option has its own.
         auto get_security() const -> int;
-        void set_security( int security );
+        auto set_security( int security ) -> void;
 
     private:
         computer &comp;
@@ -73,11 +73,11 @@ class computer_session
         auto warn_if_unhackable( const Character &who, int security ) -> void;
 
         // Generally called when we fail a hack attempt
-        void activate_random_failure();
+        auto activate_random_failure() -> void;
 
         // Actually displaying the terminal window
-        void refresh();
-        void print_indented_line( int indent, int text_width, const std::string &text );
+        auto refresh() -> void;
+        auto print_indented_line( int indent, int text_width, const std::string &text ) -> void;
         enum class ynq {
             yes,
             no,

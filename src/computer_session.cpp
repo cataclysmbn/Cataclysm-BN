@@ -58,15 +58,15 @@ auto run_lua_callback( computer_session &session, const std::string &table,
     return true;
 }
 
-} // namespace
-
-static catacurses::window init_window()
+auto init_window() -> catacurses::window
 {
-    const int width = FULL_SCREEN_WIDTH;
-    const int height = FULL_SCREEN_HEIGHT;
-    const point p( std::max( 0, ( TERMX - width ) / 2 ), std::max( 0, ( TERMY - height ) / 2 ) );
+    const auto width = FULL_SCREEN_WIDTH;
+    const auto height = FULL_SCREEN_HEIGHT;
+    const auto p = point( std::max( 0, ( TERMX - width ) / 2 ), std::max( 0, ( TERMY - height ) / 2 ) );
     return catacurses::newwin( height, width, p );
 }
+
+} // namespace
 
 computer_session::computer_session( computer &comp ) : comp( comp ),
     win( init_window() ), left( 1 ), top( 1 ), width( getmaxx( win ) - 2 ),
@@ -74,7 +74,7 @@ computer_session::computer_session( computer &comp ) : comp( comp ),
 {
 }
 
-void computer_session::use()
+auto computer_session::use() -> void
 {
     ui_adaptor ui;
     ui.on_screen_resize( [this]( ui_adaptor & ui ) {
@@ -211,7 +211,7 @@ auto computer_session::warn_if_unhackable( const Character &who, const int secur
     }
 }
 
-void computer_session::activate_function( const std::string &action )
+auto computer_session::activate_function( const std::string &action ) -> void
 {
     if( action == "null" ) {
         return;
@@ -222,14 +222,14 @@ void computer_session::activate_function( const std::string &action )
     }
 }
 
-void computer_session::activate_random_failure()
+auto computer_session::activate_random_failure() -> void
 {
     comp.next_attempt = calendar::turn + 45_minutes;
     static const auto default_failure = computer_failure( "shutdown" );
     activate_failure( random_entry( comp.failures, default_failure ).action );
 }
 
-void computer_session::activate_failure( const std::string &action )
+auto computer_session::activate_failure( const std::string &action ) -> void
 {
     if( action != "null" ) {
         run_lua_callback( *this, "computer_failure_functions", action );
@@ -241,19 +241,19 @@ auto computer_session::query_bool( const std::string &text ) -> bool
     return query_ynq( text ) == ynq::yes;
 }
 
-void computer_session::query_any( const std::string &text )
+auto computer_session::query_any( const std::string &text ) -> void
 {
     print_line( text );
     query_any();
 }
 
-void computer_session::query_any()
+auto computer_session::query_any() -> void
 {
     ui_manager::redraw();
     inp_mngr.wait_for_any_key();
 }
 
-void computer_session::redraw()
+auto computer_session::redraw() -> void
 {
     ui_manager::redraw();
     refresh_display();
@@ -264,7 +264,7 @@ auto computer_session::get_alerts() const -> int
     return comp.alerts;
 }
 
-void computer_session::set_alerts( const int alerts )
+auto computer_session::set_alerts( const int alerts ) -> void
 {
     comp.alerts = alerts;
 }
@@ -274,23 +274,23 @@ auto computer_session::get_mission() const -> mission * // *NOPAD*
     return mission::find( comp.mission_id );
 }
 
-void computer_session::add_option( const std::string &name, const std::string &action,
-                                   const int security )
+auto computer_session::add_option( const std::string &name, const std::string &action,
+                                   const int security ) -> void
 {
     comp.add_option( name, action, security );
 }
 
-void computer_session::remove_option( const std::string &action )
+auto computer_session::remove_option( const std::string &action ) -> void
 {
     comp.remove_option( action );
 }
 
-void computer_session::clear_options()
+auto computer_session::clear_options() -> void
 {
     comp.options.clear();
 }
 
-void computer_session::add_failure( const std::string &action )
+auto computer_session::add_failure( const std::string &action ) -> void
 {
     comp.add_failure( action );
 }
@@ -300,7 +300,7 @@ auto computer_session::get_security() const -> int
     return comp.security;
 }
 
-void computer_session::set_security( const int security )
+auto computer_session::set_security( const int security ) -> void
 {
     comp.security = security;
 }
@@ -340,7 +340,7 @@ auto computer_session::query_ynq( const std::string &text ) -> ynq
     } while( true );
 }
 
-void computer_session::refresh()
+auto computer_session::refresh() -> void
 {
     werase( win );
     draw_border( win );
@@ -352,8 +352,8 @@ void computer_session::refresh()
     wnoutrefresh( win );
 }
 
-void computer_session::print_indented_line( const int indent, const int text_width,
-        const std::string &text )
+auto computer_session::print_indented_line( const int indent, const int text_width,
+        const std::string &text ) -> void
 {
     if( text_width <= 0 || height <= 0 ) {
         return;
@@ -372,23 +372,23 @@ void computer_session::print_indented_line( const int indent, const int text_wid
     }
 }
 
-void computer_session::print_line( const std::string &text )
+auto computer_session::print_line( const std::string &text ) -> void
 {
     print_indented_line( 0, width, text );
 }
 
-void computer_session::print_error( const std::string &text )
+auto computer_session::print_error( const std::string &text ) -> void
 {
     print_indented_line( 0, width, colorize( text, c_red ) );
 }
 
-void computer_session::print_text( const std::string &text )
+auto computer_session::print_text( const std::string &text ) -> void
 {
     print_indented_line( 1, width - 2, text );
     print_newline();
 }
 
-void computer_session::print_gibberish_line()
+auto computer_session::print_gibberish_line() -> void
 {
     std::string gibberish;
     int length = rng( 50, 70 );
@@ -410,12 +410,12 @@ void computer_session::print_gibberish_line()
     print_indented_line( 0, width, colorize( gibberish, c_yellow ) );
 }
 
-void computer_session::reset_terminal()
+auto computer_session::reset_terminal() -> void
 {
     lines.clear();
 }
 
-void computer_session::print_newline()
+auto computer_session::print_newline() -> void
 {
     if( height <= 0 ) {
         return;
