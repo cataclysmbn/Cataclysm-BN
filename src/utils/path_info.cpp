@@ -40,6 +40,7 @@ static std::string savedir_value;
 static std::string autopickup_value;
 static std::string options_value;
 static std::string memorialdir_value;
+static std::string graveyarddir_value;
 
 void PATH_INFO::init_base_path(std::string path) { base_path_value = as_norm_dir(path); }
 
@@ -127,6 +128,7 @@ void PATH_INFO::set_standard_filenames() {
 
     savedir_value = user_dir_value + "save/";
     memorialdir_value = user_dir_value + "memorial/";
+    graveyarddir_value = user_dir_value + "graveyard/";
 
 #if defined(USE_XDG_DIR)
     const char* user_dir;
@@ -179,7 +181,7 @@ auto PATH_INFO::user_fontdir() -> std::string { return user_dir_value + "font/";
 auto PATH_INFO::language_defs_file() -> std::string {
     return datadir_value + "raw/" + "languages.json";
 }
-auto PATH_INFO::graveyarddir() -> std::string { return user_dir_value + "graveyard/"; }
+auto PATH_INFO::graveyarddir() -> std::string { return graveyarddir_value; }
 auto PATH_INFO::help() -> std::string { return datadir_value + "help/" + "texts.json"; }
 auto PATH_INFO::keybindingsdir() -> std::string { return datadir_value + "raw/keybindings/"; }
 auto PATH_INFO::main_menu_tips() -> std::string { return datadir_value + "raw/" + "tips.json"; }
@@ -262,6 +264,10 @@ void PATH_INFO::set_config_dir(const std::string& config_dir) {
 void PATH_INFO::set_savedir(const std::string& savedir) { savedir_value = savedir; }
 
 void PATH_INFO::set_memorialdir(const std::string& memorialdir) { memorialdir_value = memorialdir; }
+
+void PATH_INFO::set_graveyarddir(const std::string& graveyarddir) {
+    graveyarddir_value = graveyarddir;
+}
 
 void PATH_INFO::set_options(const std::string& options) { options_value = options; }
 

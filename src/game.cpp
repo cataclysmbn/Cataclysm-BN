@@ -147,6 +147,7 @@
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "ret_val.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "rot.h"
 #include "safemode_ui.h"
@@ -2625,7 +2626,7 @@ void game::process_voluntary_act_interrupt()
     int64_t difference = std::chrono::duration_cast<std::chrono::milliseconds>
                          ( now - last_poll ).count();
 
-    if( difference > 100 ) {
+    if( replay::value( difference > 100 ) ) {
         handle_key_blocking_activity();
         last_poll = now;
     }
@@ -3707,13 +3708,24 @@ std::pair<tripoint_rel_ms, tripoint_rel_ms> game::mouse_edge_scrolling( input_co
     ( void ) speed;
     ( void ) iso;
 #if (defined TILES || defined _WIN32 || defined WINDOWS)
+    const auto event = ctxt.get_raw_input();
     auto now = std::chrono::steady_clock::now();
-    if( now < last_mouse_edge_scroll + std::chrono::milliseconds( rate ) ) {
+    const auto throttled = now < last_mouse_edge_scroll + std::chrono::milliseconds( rate );
+    // Only the mouse scrolls: a mouse event, or a timeout while the last mouse event still
+    // scrolls. Other events restart the throttle but record no value, so a session without mouse
+    // input plays in curses.
+    if( event.type != input_event_t::mouse &&
+        !( event.type == input_event_t::timeout && last != tripoint_rel_ms::zero() ) ) {
+        if( !throttled ) {
+            last_mouse_edge_scroll = now;
+        }
+        return ret;
+    }
+    if( replay::value( throttled ) ) {
         return ret;
     } else {
         last_mouse_edge_scroll = now;
     }
-    const input_event event = ctxt.get_raw_input();
     if( event.type == input_event_t::mouse ) {
         const point threshold( projected_window_width() / 100, projected_window_height() / 100 );
         if( event.mouse_pos.x <= threshold.x ) {
@@ -6720,7 +6732,9 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     std::vector<monster_plan_t> precomputed( plannable.size() );
     {
         ZoneScopedN( "monmove_compute_plans" );
-        if( parallel_enabled && parallel_monster_planning ) {
+        // A replay plans on this thread. Each worker draws from its own engine, which is seeded
+        // from the clock.
+        if( parallel_enabled && parallel_monster_planning && !replay::active() ) {
             ZoneScopedN( "monmove_compute_plans_parallel" );
             parallel_for_chunked( 0, static_cast<int>( plannable.size() ),
             monster_plan_chunk_size, [&]( int i ) {
@@ -16476,7 +16490,8 @@ void game::quickload()
 void game::autosave()
 {
     //Don't autosave if the min-autosave interval has not passed since the last autosave/quicksave.
-    if( time( nullptr ) < last_save_timestamp + 60 * get_option<int>( "AUTOSAVE_MINUTES" ) ) {
+    if( replay::value( time( nullptr ) < last_save_timestamp + 60 *
+                       get_option<int>( "AUTOSAVE_MINUTES" ) ) ) {
         return;
     }
     quicksave();    //Driving checks are handled by quicksave()
