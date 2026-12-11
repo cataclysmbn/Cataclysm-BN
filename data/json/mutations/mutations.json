@@ -7285,7 +7285,7 @@
     "name": { "str": "Man's Best Friend" },
     "description": "Man's oldest and most well known friends are all Lupines.  Somehow you've mutated something that reminds other survivors of your more domestic relatives.  A softer edge around the eyes, maybe.",
     "category": [ "LUPINE" ],
-    "prereqs": [ "THRESH_LUPINE" ],
+    "threshreq": [ "THRESH_LUPINE" ],
     "points": 1,
     "mixed_effect": true,
     "social_modifiers": { "lie": -5, "persuade": 5, "intimidate": -5 }
