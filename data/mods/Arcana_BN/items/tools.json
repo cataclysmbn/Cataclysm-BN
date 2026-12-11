@@ -1732,6 +1732,20 @@
     "to_hit": 2,
     "bashing": 16,
     "cutting": 37,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "cut", "amount": 37 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "stab", "amount": 29 } ] }
+      }
+    ],
     "material": [ "steel", "essencemat" ],
     "symbol": "/",
     "color": "light_gray",
@@ -1762,7 +1776,7 @@
     },
     "techniques": [ "WBLOCK_1", "WIDE", "BRUTAL", "SWEEP" ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 4 ] ],
-    "flags": [ "UNBREAKABLE_MELEE", "NO_SALVAGE", "MAGIC_FOCUS", "NONCONDUCTIVE", "SHEATH_SWORD" ]
+    "flags": [ "UNBREAKABLE_MELEE", "NO_SALVAGE", "MAGIC_FOCUS", "NONCONDUCTIVE", "SHEATH_SWORD", "REACH_ATTACK" ]
   },
   {
     "id": "draconic_heart_mutator",
@@ -1886,9 +1900,20 @@
     "volume": "3 L",
     "price": "45000 USD",
     "price_postapoc": "120 USD",
-    "to_hit": 2,
-    "bashing": 16,
-    "cutting": 37,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "cut", "amount": 37 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "stab", "amount": 29 } ] }
+      }
+    ],
     "color": "dark_gray",
     "max_charges": 9,
     "ammo": "essence_blood_type",
@@ -1939,12 +1964,25 @@
     "to_hit": 2,
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
+        "max_range": 1,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 16 },
             { "damage_type": "cut", "amount": 37 },
+            { "damage_type": "dark", "amount": 14 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 16 },
+            { "damage_type": "stab", "amount": 29 },
             { "damage_type": "dark", "amount": 14 }
           ]
         }
