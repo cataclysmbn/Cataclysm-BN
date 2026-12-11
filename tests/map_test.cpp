@@ -1109,6 +1109,148 @@ TEST_CASE("auto_stair_travel_route_continues_with_vertical_move", "[map][stair][
     you.clear_destination();
 }
 
+namespace {
+
+/// Builds a room of t_wall around `center` with walls 2 tiles away, and puts `opening` in the
+/// middle of the south wall. Returns the tile 2 tiles south of the opening, outside the room.
+auto build_room(const tripoint_bub_ms& center, const char* opening) -> tripoint_bub_ms {
+    auto& here = get_map();
+    for (const auto& wall : here.points_in_radius(center, 2)) {
+        if (square_dist(wall, center) == 2) { here.ter_set(wall, ter_id("t_wall")); }
+    }
+    here.ter_set(center + point(0, 2), ter_id(opening));
+    return center + point(0, 4);
+}
+
+/// Puts a t_floor roof over the room that build_room made around `center`, so the tiles inside are
+/// not outside.
+auto add_roof(const tripoint_bub_ms& center) -> void {
+    auto& here = get_map();
+    for (const auto& tile : here.points_in_radius(center, 2)) {
+        here.ter_set(tile + tripoint_rel_ms::above(), ter_id("t_floor"));
+    }
+    here.build_map_cache(0);
+}
+
+} // namespace
+
+/// Checks that a walker who can open doors finds a path into a room through a closed t_door_c.
+/// Build a walled room with a closed door and route from outside to the middle of the room.
+/// Expect a path that goes through the door tile.
+TEST_CASE("route_goes_through_closed_doors", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_c");
+
+    const auto route = here.route(start, center, g->u.get_legacy_pathfinding_settings(), {});
+
+    REQUIRE_FALSE(route.empty());
+    CHECK(std::ranges::contains(route, center + point(0, 2)));
+}
+
+/// Checks that a walker does not open a door that opens only from the inside (t_door_locked has
+/// OPENCLOSE_INSIDE) when it stands outside. The test map has no roof, so every tile is outside.
+/// Build a walled room with that door and route from outside to the middle of the room. Expect no
+/// path.
+TEST_CASE("route_does_not_open_inside_only_doors_from_outside", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_locked");
+
+    CHECK(here.route(start, center, g->u.get_legacy_pathfinding_settings(), {}).empty());
+}
+
+/// Checks that a walker opens a door that opens only from the inside (t_door_locked) when it stands
+/// inside. Build a walled room with that door and a roof, and route from the middle of the room
+/// to a tile outside. Expect a path.
+TEST_CASE("route_opens_inside_only_doors_from_inside", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto outside = build_room(center, "t_door_locked");
+    add_roof(center);
+    REQUIRE_FALSE(here.is_outside(center));
+
+    CHECK_FALSE(here.route(center, outside, g->u.get_legacy_pathfinding_settings(), {}).empty());
+}
+
+/// Checks that a walker who cannot open doors does not path through a closed t_door_c. Build a
+/// walled room with a closed door and route from outside with allow_open_doors off. Expect no
+/// path.
+TEST_CASE("route_does_not_open_doors_without_allow_open_doors", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_c");
+    auto settings = g->u.get_legacy_pathfinding_settings();
+    settings.allow_open_doors = false;
+
+    CHECK(here.route(start, center, settings, {}).empty());
+}
+
+/// Checks that a walker does not plan a path through an opening that stays blocked after it opens
+/// it. Each opening below opens into a tile that nobody can walk through: shutters, barred windows,
+/// curtains behind a grate (t_test_curtain_grate also opens from outside), and a safe. Build a
+/// roofed room with the opening and route from the middle of the room to a tile outside, so even
+/// openings that open only from the inside count. Expect no path for each opening.
+TEST_CASE("route_does_not_enter_openings_that_stay_blocked", "[map][pathfinding]") {
+    for (const auto* opening :
+         {"t_reinforced_glass_shutter", "t_window_bars_curtains", "t_test_curtain_grate",
+          "f_safe_c"}) {
+        CAPTURE(opening);
+        clear_all_state();
+        auto& here = get_map();
+        const auto center = tripoint_bub_ms(60, 60, 0);
+        const auto is_furniture = std::string_view(opening).starts_with("f_");
+        const auto outside = build_room(center, is_furniture ? "t_floor" : opening);
+        if (is_furniture) { here.furn_set(center + point(0, 2), furn_id(opening)); }
+        add_roof(center);
+
+        CHECK(here.route(center, outside, g->u.get_legacy_pathfinding_settings(), {}).empty());
+    }
+    clear_all_state();
+}
+
+/// Checks that a walker opens a door made of furniture (f_canvas_door on a floor). Build a walled
+/// room with that door and route from outside to the middle of the room. Expect a path that goes
+/// through the door tile.
+TEST_CASE("route_goes_through_closed_furniture_doors", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_floor");
+    here.furn_set(center + point(0, 2), furn_id("f_canvas_door"));
+
+    const auto route = here.route(start, center, g->u.get_legacy_pathfinding_settings(), {});
+
+    REQUIRE_FALSE(route.empty());
+    CHECK(std::ranges::contains(route, center + point(0, 2)));
+}
+
+/// Checks that a walker who can climb (climb_cost 3, as NPCs have) still does not open a door
+/// that opens only from the inside (t_door_locked) when it stands outside. Build a walled room with
+/// that door and route from outside with climb_cost 3 and no bashing. Expect no path.
+TEST_CASE(
+    "route_does_not_open_inside_only_doors_from_outside_when_climbing", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_locked");
+    auto settings = g->u.get_legacy_pathfinding_settings();
+    settings.climb_cost = 3;
+    settings.bash_strength = 0;
+
+    CHECK(here.route(start, center, settings, {}).empty());
+}
+
 TEST_CASE("mapbuffer_resident_lookup_uses_absolute_coordinates") {
     clear_all_state();
 
