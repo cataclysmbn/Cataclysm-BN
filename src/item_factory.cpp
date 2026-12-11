@@ -1019,6 +1019,12 @@ void Item_factory::add_actor( std::unique_ptr<iuse_actor> ptr )
     iuse_function_list[ type ] = use_function( std::move( ptr ) );
 }
 
+auto Item_factory::get_iuse( const item_action_id &type ) const -> const use_function * // *NOPAD*
+{
+    const auto found = iuse_function_list.find( type );
+    return found != iuse_function_list.end() ? &found->second : nullptr;
+}
+
 void Item_factory::add_item_type( const itype &def )
 {
     if( m_runtimes.contains( def.id ) ) {
@@ -1123,9 +1129,6 @@ void Item_factory::init()
     add_iuse( "PLAY_GAME", &iuse::play_game );
     add_iuse( "MAKEMOUND", &iuse::makemound );
     add_iuse( "DIG_CHANNEL", &iuse::dig_channel );
-    add_iuse( "MARLOSS", &iuse::marloss );
-    add_iuse( "MARLOSS_GEL", &iuse::marloss_gel );
-    add_iuse( "MARLOSS_SEED", &iuse::marloss_seed );
     add_iuse( "MA_MANUAL", &iuse::ma_manual );
     add_iuse( "MEDITATE", &iuse::meditate );
     add_iuse( "METH", &iuse::meth );
@@ -1133,7 +1136,6 @@ void Item_factory::init()
     add_iuse( "MOLOTOV_LIT", &iuse::molotov_lit );
     add_iuse( "MOP", &iuse::mop );
     add_iuse( "MP3_ON", &iuse::mp3_on );
-    add_iuse( "MYCUS", &iuse::mycus );
     add_iuse( "NOISE_EMITTER_OFF", &iuse::noise_emitter_off );
     add_iuse( "NOISE_EMITTER_ON", &iuse::noise_emitter_on );
     add_iuse( "NOTE_BIONICS", &iuse::note_bionics );

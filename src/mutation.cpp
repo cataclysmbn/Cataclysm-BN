@@ -57,7 +57,6 @@ static const trait_id trait_GLASSJAW( "GLASSJAW" );
 static const trait_id trait_M_BLOOM( "M_BLOOM" );
 static const trait_id trait_M_BLOSSOMS( "M_BLOSSOMS" );
 static const trait_id trait_M_FERTILE( "M_FERTILE" );
-static const trait_id trait_M_PROVENANCE( "M_PROVENANCE" );
 static const trait_id trait_M_SPORES( "M_SPORES" );
 static const trait_id trait_MUTAGEN_AVOID( "MUTAGEN_AVOID" );
 static const trait_id trait_NAUSEA( "NAUSEA" );
@@ -550,19 +549,6 @@ void Character::activate_mutation( const trait_id &mut )
         return;
     } else if( mut == trait_NAUSEA || mut == trait_VOMITOUS ) {
         vomit();
-        tdata.powered = false;
-        return;
-    } else if( mut == trait_M_FERTILE ) {
-        spores();
-        tdata.powered = false;
-        return;
-    } else if( mut == trait_M_BLOOM ) {
-        blossoms();
-        tdata.powered = false;
-        return;
-    } else if( mut == trait_M_PROVENANCE ) {
-        spores(); // double trouble!
-        blossoms();
         tdata.powered = false;
         return;
     } else if( mut == trait_TREE_COMMUNION ) {

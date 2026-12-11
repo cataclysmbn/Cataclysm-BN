@@ -1170,15 +1170,11 @@ auto default_forage_class(const iexamine_function examine) -> forage_class {
     const auto combine = [](forage_class a, forage_class b) {
         return static_cast<forage_class>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b));
     };
-    if (examine == &iexamine::shrub_marloss || examine == &iexamine::shrub_wildveggies) {
-        return forage_class::bushes;
-    }
+    if (examine == &iexamine::shrub_wildveggies) { return forage_class::bushes; }
     if (examine == &iexamine::harvest_ter_nectar) {
         return combine(forage_class::bushes, forage_class::trees);
     }
-    if (examine == &iexamine::tree_marloss || examine == &iexamine::harvest_ter) {
-        return forage_class::trees;
-    }
+    if (examine == &iexamine::harvest_ter) { return forage_class::trees; }
     if (examine == &iexamine::harvest_furn || examine == &iexamine::harvest_furn_nectar) {
         return forage_class::flowers;
     }
