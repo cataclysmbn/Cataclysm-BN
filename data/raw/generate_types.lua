@@ -920,6 +920,28 @@ on_monster_loaded = {}
 ---@field npc Npc
 on_npc_loaded = {}
 
+---@class EnchantmentConditionItemCharacterParams
+---@field guy Character
+---@field item Item
+---@field condition_parameters table
+enchantment_condition_character_item_params = {}
+
+---@class EnchantmentConditionItemParams
+---@field item Item
+---@field condition_parameters table
+enchantment_condition_item_params = {}
+
+---@class EnchantmentConditionCharacterParams
+---@field active boolean
+---@field guy Character
+---@field condition_parameters table
+enchantment_condition_character_params = {}
+
+---@class EnchantmentConditionGenericParams
+---@field active boolean
+---@field condition_parameters table
+enchantment_condition_generic_params = {}
+
 ]]
 
   ---@diagnostic disable-next-line: undefined-global
