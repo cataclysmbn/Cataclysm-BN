@@ -3550,4 +3550,10 @@
     "sound": "\"Wave goodbye to your head!\"",
     "volume": 70,
   },
+  {
+    "type": "speech",
+    "speaker": "mon_feral_soldier_flamer",
+    "sound": "\"Hudda hudda huh!\"",
+    "volume": 60,
+  },
 ]
