@@ -1194,9 +1194,9 @@ std::unordered_set<tripoint_abs_ms>
 
 auto zone_manager::has_near( const near_search &search ) const -> bool
 {
-    const auto near = [&]( const auto & point ) { return is_near( search, point ); };
-    return std::ranges::any_of( get_point_set( search.type, search.fac ), near ) ||
-           std::ranges::any_of( get_vzone_set( search.type, search.fac ), near );
+    const auto nearby = [&]( const auto & point ) { return is_near( search, point ); };
+    return std::ranges::any_of( get_point_set( search.type, search.fac ), nearby ) ||
+           std::ranges::any_of( get_vzone_set( search.type, search.fac ), nearby );
 }
 
 auto zone_manager::is_near( const near_search &search, const tripoint_abs_ms &point ) const -> bool
