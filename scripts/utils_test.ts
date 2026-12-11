@@ -1,4 +1,4 @@
-import { alias, omitEmpty } from "./utils.ts"
+import { alias, omitEmpty, recursivelyReadJSON } from "./utils.ts"
 import { assertEquals } from "@std/assert"
 
 Deno.test("omitEmpty() omits empty", () => {
@@ -42,4 +42,19 @@ Deno.test("alias() renames keys", () => {
   const renames = { a: "A", b: "B" }
   const expected = { A: 1, B: 2, c: 3 }
   assertEquals(alias(input, renames), expected)
+})
+
+Deno.test("recursivelyReadJSON() reads .json and .jsonc files and skips modinfo.jsonc", async () => {
+  const dir = await Deno.makeTempDir()
+  try {
+    await Deno.writeTextFile(`${dir}/a.json`, `[{"id": "a"}]`)
+    await Deno.writeTextFile(`${dir}/b.jsonc`, `[\n  // comment\n  {"id": "b",},\n]`)
+    await Deno.writeTextFile(`${dir}/modinfo.jsonc`, `[{"id": "skipped"}]`)
+
+    const entries = await recursivelyReadJSON(dir)
+    const ids = entries.flatMap((x) => x.data.map((o) => o.get("id"))).sort()
+    assertEquals(ids, ["a", "b"])
+  } finally {
+    await Deno.remove(dir, { recursive: true })
+  }
 })

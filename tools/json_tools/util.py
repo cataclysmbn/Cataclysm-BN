@@ -17,6 +17,14 @@ JSON_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "data", "json")
 JSON_FNMATCH = "*.json"
 
 
+def strip_jsonc(text):
+    "Drop comments and trailing commas outside strings."
+    text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/',
+                  lambda m: m.group(1) or " ", text, flags=re.S)
+    return re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[]}])',
+                  lambda m: m.group(1) or "", text)
+
+
 
 def import_data(json_dir=JSON_DIR, json_fmatch=JSON_FNMATCH):
     """Use a UNIX like file match expression to weed out the JSON files.
@@ -30,11 +38,11 @@ def import_data(json_dir=JSON_DIR, json_fmatch=JSON_FNMATCH):
     for d_descriptor in os.walk(json_dir):
         d = d_descriptor[0]
         for f in d_descriptor[2]:
-            if fnmatch(f, json_fmatch):
+            if fnmatch(f, json_fmatch) or fnmatch(f, json_fmatch + "c"):
                 json_file = os.path.join(d, f)
                 with open(json_file, "r") as file:
                     try:
-                        candidates = json.load(file, object_pairs_hook=OrderedDict)
+                        candidates = json.loads(strip_jsonc(file.read()), object_pairs_hook=OrderedDict)
                     except Exception as err:
                         errors.append(f"Problem reading file {json_file}, reason: {err}")
                     if type(candidates) != list:

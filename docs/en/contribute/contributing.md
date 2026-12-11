@@ -56,30 +56,31 @@ C++ style is enforced by the repository formatter helpers. Run `just fmt` before
 
 ### JSON
 
-JSON files are formatted using custom formatter available in `tools/format`. Visit
+JSON files are formatted with [dprint](https://dprint.dev/) and
+[dprint-plugin-bn-json](https://github.com/cataclysmbn/dprint-plugin-bn-json). Visit
 [JSON Style Guide](../mod/json/explanation/json_style.md) for details.
 
 ### Markdown
 
-Markdown files such as `doc/` are formatted using [`deno`](https://deno.com)'s built-in formatter.
-Run [`deno fmt`](https://deno.land/manual/tools/formatter) anywhere to format markdown files. On
-VSCode, you can set following configuration to auto-format markdown files on save:
+Markdown files such as `docs/` are formatted using [`dprint`](https://dprint.dev). Run `just fmt`
+anywhere to format markdown files. On VSCode, you can set following configuration to auto-format
+markdown files on save:
 
 ```json
 // .vscode/settings.json
 {
   "[markdown]": {
     "editor.formatOnSave": true,
-    "editor.defaultFormatter": "denoland.vscode-deno"
+    "editor.defaultFormatter": "dprint.dprint"
   }
 }
 ```
 
 ### Lua
 
-Lua files are formatted using [`dprint`](https://dprint.dev)'s built-in formatter. Run
-[`deno task dprint fmt`](https://github.com/RubixDev/dprint-plugin-stylua) anywhere to format Lua files. For details,
-see [Lua Style Guide](../mod/lua/explanation/lua_style.md).
+Lua files are formatted using [`dprint`](https://dprint.dev) with
+[dprint-plugin-stylua](https://github.com/RubixDev/dprint-plugin-stylua). Run `just fmt` anywhere to
+format Lua files. For details, see [Lua Style Guide](../mod/lua/explanation/lua_style.md).
 
 ## Translations
 

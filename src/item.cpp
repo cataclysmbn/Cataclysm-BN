@@ -13,6 +13,7 @@
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua/catalua_icallback_actor.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
@@ -1965,13 +1966,16 @@ void item::med_info( const item *med_item, std::vector<iteminfo> &info, const it
                      int batch, bool ) const
 {
     const cata::value_ptr<islot_comestible> &med_com = med_item->get_comestible();
-    if( med_com->quench != 0 && parts->test( iteminfo_parts::MED_QUENCH ) ) {
-        info.emplace_back( "MED", _( "Quench: " ), med_com->quench );
+    // Values set by Lua are shown even when they are 0.
+    const auto values = effective_consume_values( get_avatar(), *med_item );
+    if( ( values.thirst != 0 || values.overrides.thirst ) &&
+        parts->test( iteminfo_parts::MED_QUENCH ) ) {
+        info.emplace_back( "MED", _( "Quench: " ), values.thirst );
     }
 
-    if( med_item->get_comestible_fun() != 0 && parts->test( iteminfo_parts::MED_JOY ) ) {
-        info.emplace_back( "MED", _( "Enjoyability: " ),
-                           get_avatar().fun_for( *med_item ).first );
+    if( ( med_item->get_comestible_fun() != 0 || values.overrides.fun ) &&
+        parts->test( iteminfo_parts::MED_JOY ) ) {
+        info.emplace_back( "MED", _( "Enjoyability: " ), values.fun );
     }
 
     if( med_com->stim != 0 && parts->test( iteminfo_parts::MED_STIMULATION ) ) {
@@ -2006,6 +2010,13 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
             you.compute_nutrient_range( *food_item, recipe_id( recipe_exemplar ) );
     }
 
+    // Values set by Lua replace the computed ones and are shown even when they are 0.
+    const auto values = effective_consume_values( you, *food_item );
+    const auto &overrides = values.overrides;
+    if( overrides.kcal ) {
+        min_nutr.kcal = max_nutr.kcal = values.kcal;
+    }
+
     bool show_nutr = parts->test( iteminfo_parts::FOOD_NUTRITION ) ||
                      parts->test( iteminfo_parts::FOOD_VITAMINS );
     if( show_nutr && !food_item->has_flag( flag_NUTRIENT_OVERRIDE ) ) {
@@ -2019,7 +2030,7 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     }
 
     const std::string space = "  ";
-    if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
+    if( max_nutr.kcal != 0 || values.thirst != 0 || overrides.kcal || overrides.thirst ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
                                "", iteminfo::no_newline, min_nutr.kcal );
@@ -2029,14 +2040,12 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
-            info.emplace_back( "FOOD", space + _( "Quench: " ),
-                               food_item->get_comestible()->quench );
+            info.emplace_back( "FOOD", space + _( "Quench: " ), values.thirst );
         }
     }
 
-    const std::pair<int, int> fun_for_food_item = you.fun_for( *food_item );
-    if( fun_for_food_item.first != 0 && parts->test( iteminfo_parts::FOOD_JOY ) ) {
-        info.emplace_back( "FOOD", _( "Enjoyability: " ), fun_for_food_item.first );
+    if( ( values.fun != 0 || overrides.fun ) && parts->test( iteminfo_parts::FOOD_JOY ) ) {
+        info.emplace_back( "FOOD", _( "Enjoyability: " ), values.fun );
     }
 
     const auto healthy = food_item->get_comestible()->healthy;
@@ -4820,7 +4829,8 @@ nc_color item::color_in_inventory( const player &p ) const
         // Red: morale penalty
         // Yellow: will rot soon
         // Cyan: will rot eventually
-        const ret_val<edible_rating> rating = p.will_eat( *food );
+        const ret_val<edible_rating> rating =
+            p.will_eat( *food, false, query_consume_overrides( p, *food ) );
         // TODO: More colors
         switch( rating.value() ) {
             case edible_rating::edible:

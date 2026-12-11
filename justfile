@@ -67,14 +67,9 @@ test frontend="tiles" *args:
     export CATA_TEST_COMPUTE_ACCELERATION=${CATA_TEST_COMPUTE_ACCELERATION:-auto}
     exec env -u SDL_VIDEODRIVER SDL_VIDEO_DRIVER=offscreen "$bin" -w NoTests "$@"
 
+# Format the staged files, every file (--all) or the given files.
 fmt *ARGS:
     build-scripts/fmt.sh {{ARGS}}
-
-fmt-cpp *FILES:
-    build-scripts/fmt.sh cpp {{FILES}}
-
-fmt-json *FILES:
-    build-scripts/fmt.sh json {{FILES}}
 
 fmt-return *PATHS:
     build-scripts/format-trailing-return.sh {{PATHS}}
@@ -83,16 +78,10 @@ fmt-return *PATHS:
 fmt-auto *PATHS:
     TIDY_CHECK=modernize-use-auto build-scripts/format-trailing-return.sh {{PATHS}}
 
-fmt-docs:
-    build-scripts/fmt.sh docs
-
 # Serve the docs site at http://localhost:3000 and rebuild on change. Needs mdbook.
 docs:
     build-scripts/fetch-highlight-js.sh
     mdbook serve docs
-
-fmt-lua:
-    build-scripts/fmt.sh lua
 
 lint: lint-json lint-dialogue
 

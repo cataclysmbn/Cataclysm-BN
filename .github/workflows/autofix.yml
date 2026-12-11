@@ -5,13 +5,17 @@ on:
     paths:
       [
         "**.json",
+        "**.jsonc",
         "**.cpp",
         "**.hpp",
         "**.h",
         "**.c",
+        "**.css",
+        "**.js",
         "**.md",
         "**.ts",
         "**.lua",
+        "**.yml",
       ]
   pull_request_target:
     types: [opened, edited, reopened, synchronize]
@@ -31,31 +35,30 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The parent of the merge commit is the base branch, for the files that the PR adds.
+          fetch-depth: 2
 
       - env: { DEBIAN_FRONTEND: noninteractive }
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends astyle gettext cmake ninja-build g++-14 pipx
+          sudo apt-get install -y --no-install-recommends astyle gettext pipx
           pipx install clang-format==${{ env.CLANG_FORMAT_VERSION }}
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "CXX=g++-14" >> "$GITHUB_ENV"
 
       - name: Show clang-format version
         run: clang-format --version
 
       - uses: denoland/setup-deno@v2
 
-      - name: format C++ files
-        run: build-scripts/format-cpp.sh
+      - uses: taiki-e/install-action@v2
+        with: { tool: "dprint@0.66.3,just" }
 
-      - name: format Markdown and TypeScript files
-        run: deno fmt
+      - name: rename JSON files that the PR adds to JSONC
+        run: build-scripts/rename-new-json.sh HEAD^
 
-      - name: format Lua files
-        run: deno task dprint fmt
-
-      - name: format JSON
-        run: build-scripts/format-json.sh
+      - name: format all files
+        run: just fmt --all
 
       # autofix.ci cannot edit .github directory due to security reasons
       - name: unstage .github

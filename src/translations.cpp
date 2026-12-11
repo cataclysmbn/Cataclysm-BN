@@ -160,14 +160,11 @@ void translation::deserialize( JsonIn &jsin )
     cached_language_version = INVALID_LANGUAGE_VERSION;
     cached_translation = nullptr;
 
-#ifndef CATA_IN_TOOL
     bool check_style = false;
     std::function<void( const std::string &msg, int offset )> log_error;
     bool auto_plural = false;
     bool is_str_sp = false;
-#endif
     if( jsin.test_string() ) {
-#ifndef CATA_IN_TOOL
         if( test_mode ) {
             const int origin = jsin.tell();
             check_style = true;
@@ -184,7 +181,6 @@ void translation::deserialize( JsonIn &jsin )
                 jsin.seek( previous_pos );
             };
         }
-#endif
         ctxt = nullptr;
         raw = jsin.get_string();
         // if plural form is enabled
@@ -233,7 +229,6 @@ void translation::deserialize( JsonIn &jsin )
             }
         }
         needs_translation = true;
-#ifndef CATA_IN_TOOL
         if( test_mode ) {
             check_style = !jsobj.has_member( "//NOLINT(cata-text-style)" );
             // Copying jsobj to avoid use-after-free
@@ -249,9 +244,7 @@ void translation::deserialize( JsonIn &jsin )
                 }
             };
         }
-#endif
     }
-#ifndef CATA_IN_TOOL
     // Check text style in translatable json strings.
     if( test_mode && check_style ) {
         if( raw_pl && !auto_plural && *raw_pl == raw + "s" ) {
@@ -265,7 +258,6 @@ void translation::deserialize( JsonIn &jsin )
                        0 );
         }
     }
-#endif
 }
 
 std::string translation::translated( const int num ) const

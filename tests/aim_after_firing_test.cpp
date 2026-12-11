@@ -8,6 +8,7 @@
 #include "options_helpers.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "ranged.h"
 #include "ranged/aim_until_ready.h"
 #include "state_helpers.h"
 
@@ -104,6 +105,36 @@ TEST_CASE("aim_until_ready_keeps_moves_when_already_aimed", "[ranged][aiming]") 
         {.relevant = you.primary_weapon(), .threshold = 3, .sight_dispersion = 0, .min_recoil = 5});
 
     CHECK(you.get_moves() == 100);
+}
+
+/// Checks that precise aim at an empty tile is ready when aim stops at the aim cap.
+/// Without a visible creature the cap is the angle of one tile, above the precise threshold.
+/// Recoil starts 1 below the cap, so aim_until_ready spends no moves and aim must be ready.
+/// When aim is not ready and moves are left, one press of `p` runs aim-and-fire 12 times in the
+/// same turn and then drops the shot.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10445
+TEST_CASE("precise_aim_at_empty_tile_is_ready_at_aim_cap", "[ranged][aiming]") {
+    auto& you = set_up_shooter();
+    arm_character(you, "glock_19");
+    const auto& gun = you.primary_weapon();
+    const auto precise = ranged::get_aim_types(you, gun).back();
+    REQUIRE(precise.action == "PRECISE_SHOT");
+    const auto opts = ranged::aim_until_ready_options{
+        .relevant = gun,
+        .threshold = precise.threshold,
+        .sight_dispersion = ranged::effective_dispersion(you, gun.sight_dispersion()),
+        .min_recoil = ranged::calculate_aim_cap(you, shooter_pos + point(5, 0)),
+    };
+    REQUIRE(opts.min_recoil > precise.threshold + 1);
+    you.recoil = MAX_RECOIL;
+    CHECK_FALSE(ranged::aim_is_ready(you, opts));
+    you.recoil = opts.min_recoil - 1;
+    you.set_moves(100);
+
+    ranged::aim_until_ready(you, opts);
+
+    CHECK(you.get_moves() == 100);
+    CHECK(ranged::aim_is_ready(you, opts));
 }
 
 /// Checks that aim mode after a bionic gun shot needs bionic power for the next shot.

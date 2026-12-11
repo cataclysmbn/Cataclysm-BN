@@ -46,7 +46,6 @@ test_user_dir*
 /src/prefix.h
 /sound/
 /templates/
-/tools/format/json_formatter.cgi
 CataclysmWin.cscope_file_list
 CataclysmWin.depend
 CataclysmWin.layout
@@ -56,7 +55,6 @@ cataclysm
 cataclysm-bn
 cataclysm-tiles
 cataclysm-bn-tiles
-json_formatter
 *.exe.manifest
 cataclysm-vcpkg
 cataclysmdda-*

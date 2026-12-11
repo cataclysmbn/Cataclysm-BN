@@ -20,7 +20,8 @@ their appropriate fields is available in [JSON_INFO](../reference/json_info.md).
 
 A mod is created by creating a folder within Cataclysm's `data/mods` directory. The mod's properties
 are set by the `modinfo.json` file that is present within that folder. In order for Cataclysm to
-recognize the folder as a mod, it **must** have a `modinfo.json` file present within it.
+recognize the folder as a mod, it **must** have a `modinfo.json` or `modinfo.jsonc` file present
+within it.
 
 <!--I know this isn't strictly true. A mod will function as long as there's a JSON file with a MOD_INFO structure in it. The file doesn't need to be called "modinfo.json"-->
 
@@ -382,8 +383,8 @@ matching opposite); These editors will also respect escaped characters properly.
 feature. On Linux, there are a plethora of options, and you probably already have a preferred one 🙂
 
 You may also want to use some online or offline JSON validator, e.g.
-https://dev.narc.ro/cataclysm/format.html , or `json_formatter` bundled with every release of the
-game (just drag-and-drop the .json file on it).
+https://dev.narc.ro/cataclysm/format.html , or the dprint playground linked from
+[dprint-plugin-bn-json](https://github.com/cataclysmbn/dprint-plugin-bn-json).
 
 ## Addendum
 

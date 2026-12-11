@@ -10,6 +10,11 @@ Deno.test("jsonIds reads id and alias strings and lists", () => {
   assertEquals(jsonIds(text), ["ARMOR_ELECTRIC", "ARMOR_ELEC", "base_gun", "old_gun"])
 })
 
+Deno.test("jsonIds reads a .jsonc file with comments and trailing commas", () => {
+  const text = '[\n  // a rock\n  { "id": "rock", "alias": ["stone",], },\n]\n'
+  assertEquals(jsonIds(text), ["rock", "stone"])
+})
+
 Deno.test("addedLines reports new line numbers per file and skips removed lines", () => {
   const diff = [
     "+++ b/tests/a_test.cpp",
