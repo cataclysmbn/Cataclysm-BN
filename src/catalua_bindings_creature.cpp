@@ -1353,7 +1353,8 @@ void cata::detail::reg_character( sol::state &lua )
             auto &gun = gun_opt ? *gun_opt : c.primary_weapon();
             const int shots = opts.get_or( "shots", 1 );
             if( shots < 1 || !gun.is_gun() || !gun.ammo_sufficient() ||
-                c.charges_of( itype_id( "UPS" ) ) < gun.get_gun_ups_drain() )
+                ( !gun.has_flag( flag_VEHICLE ) &&
+                  c.charges_of( itype_id( "UPS" ) ) < gun.get_gun_ups_drain() ) )
             {
                 return 0;
             }

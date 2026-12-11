@@ -3801,7 +3801,7 @@ TEST_CASE("lua_fire_gun_rejects_invalid_requests", "[lua][ranged]") {
         test_data["you"] = &you;
         test_data["target"] = you.bub_pos() + point(5, 0);
         test_data["shots"] = shots;
-        run_lua_test_script(lua, "gun_invalid_request_test.lua");
+        run_lua_test_script(lua, "fire_gun_request_test.lua");
         CHECK(test_data.get<int>("fired") == 0);
         CHECK(test_data.get<int>("ammo_used") == 0);
         CHECK(test_data.get<int>("moves_spent") == 0);
@@ -3822,4 +3822,27 @@ TEST_CASE("lua_fire_gun_rejects_invalid_requests", "[lua][ranged]") {
         REQUIRE(you.charges_of(itype_id("UPS")) == 0);
         fire(1);
     }
+}
+
+/// Checks that Lua `fire_gun` fires a VEHICLE gun when the character carries no UPS.
+/// Turret guns use vehicle power, so skip the carried UPS check for them, like `ranged::fire_gun`
+/// does. Steps: flag a loaded test UPS shotgun as VEHICLE, fire 1 shot with no UPS carried, and
+/// expect 1 shot fired and 1 shell used.
+TEST_CASE("lua_fire_gun_skips_carried_ups_check_for_vehicle_gun", "[lua][ranged]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& you = get_avatar();
+    arm_character(you, "test_ups_shotgun", {}, "test_birdshot");
+    you.primary_weapon().set_flag(flag_VEHICLE);
+    REQUIRE(you.charges_of(itype_id("UPS")) == 0);
+
+    auto lua = make_lua_state();
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    test_data["you"] = &you;
+    test_data["target"] = you.bub_pos() + point(5, 0);
+    test_data["shots"] = 1;
+    run_lua_test_script(lua, "fire_gun_request_test.lua");
+    CHECK(test_data.get<int>("fired") == 1);
+    CHECK(test_data.get<int>("ammo_used") == 1);
 }
