@@ -435,8 +435,15 @@
     "volume": "2 L",
     "price": "50 USD",
     "price_postapoc": "30 USD",
-    "to_hit": 3,
-    "bashing": 24,
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 24 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+      }
+    ],
     "material": [ "superalloy", "steel" ],
     "symbol": "/",
     "color": "light_gray",
@@ -451,7 +458,7 @@
       "need_charges_msg": "The L-stick(tm)'s batteries are empty.",
       "type": "transform"
     },
-    "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR" ],
+    "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR", "REACH_ATTACK" ],
     "magazines": [ [ "battery", [ "medium_plus_battery_cell", "medium_battery_cell" ] ] ],
     "magazine_well": "500 ml"
   },
@@ -733,7 +740,6 @@
     "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR", "REACH_ATTACK" ],
     "weight": "1250 g",
     "volume": "1750 ml",
-    "to_hit": 3,
     "attacks": [
       { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
       {
@@ -1004,10 +1010,17 @@
     "name": { "str": "extendable quarterstaff (extended)", "str_pl": "extendable quarterstaves (extended)" },
     "description": "A custom-made telescoping steel quarterstaff, capable of shrinking down to the size of a baton for easy storage.  Its hollow nature makes it more lightweight but less sturdy than a more traditional staff.  It is currently extended.",
     "volume": "1750 ml",
-    "flags": [ "SHEATH_SPEAR" ],
+    "flags": [ "SHEATH_SPEAR", "REACH_ATTACK" ],
     "techniques": [ "WBLOCK_2", "RAPID", "SWEEP" ],
-    "bashing": 30,
-    "to_hit": 3,
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 30 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 12 } ] }
+      }
+    ],
     "use_action": { "menu_text": "Retract", "type": "transform", "target": "qstaff_retracted", "msg": "You retract your staff." }
   },
   {
@@ -1048,6 +1061,20 @@
     "description": "A wooden staff with metal bands or a length of wire wrapped onto both ends and various nails or spikes attached to it, including a single wicked spike at the top.  Makeshift weapons have a long history throughout warfare, from the trench clubs of World War 1 to the staffs used by medieval peasants, and hopefully it will help you survive too.",
     "bashing": 27,
     "cutting": 8,
+    "attacks": [
+      {
+        "id": "BASH_NEAR",
+        "to_hit": 3,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 27 }, { "damage_type": "stab", "amount": 8 } ] }
+      },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 11 }, { "damage_type": "stab", "amount": 8 } ] }
+      }
+    ],
     "weight": "1625 g",
     "extend": { "flags": [ "STAB" ] }
   },
