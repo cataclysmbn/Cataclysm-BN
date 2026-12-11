@@ -267,6 +267,7 @@ const flag_id flag_PROCESSING_RESULT( "PROCESSING_RESULT" );
 const flag_id flag_PSEUDO( "PSEUDO" );
 const flag_id flag_PSI_IMMUNE( "PSI_IMMUNE" );
 const flag_id flag_PSYSHIELD_PARTIAL( "PSYSHIELD_PARTIAL" );
+const flag_id flag_PSYSHIELD_FULL( "PSYSHIELD_FULL" );
 const flag_id flag_PULPED( "PULPED" );
 const flag_id flag_PUMP_ACTION( "PUMP_ACTION" );
 const flag_id flag_PUMP_RAIL_COMPATIBLE( "PUMP_RAIL_COMPATIBLE" );
