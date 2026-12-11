@@ -3,13 +3,13 @@
     "type": "LOOT_ZONE_GROUP",
     "id": "food",
     "name": "Food and drinks",
-    "categories": [ "LOOT_FOOD", "LOOT_PFOOD", "LOOT_DRINK", "LOOT_PDRINK", "LOOT_COOKING_INGREDIENTS" ]
+    "categories": ["LOOT_FOOD", "LOOT_PFOOD", "LOOT_DRINK", "LOOT_PDRINK", "LOOT_COOKING_INGREDIENTS"],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "weapons",
     "name": "Weapons and ammunition",
-    "categories": [ "LOOT_GUNS", "LOOT_WEAPONS", "LOOT_AMMO", "LOOT_MAGAZINES", "LOOT_MODS" ]
+    "categories": ["LOOT_GUNS", "LOOT_WEAPONS", "LOOT_AMMO", "LOOT_MAGAZINES", "LOOT_MODS"],
   },
   {
     "type": "LOOT_ZONE_GROUP",
@@ -21,8 +21,8 @@
       "LOOT_COOKING_TOOLS",
       "LOOT_CHEMISTRY_TOOLS",
       "LOOT_FARM_TOOLS",
-      "LOOT_TOOLS"
-    ]
+      "LOOT_TOOLS",
+    ],
   },
   {
     "type": "LOOT_ZONE_GROUP",
@@ -34,43 +34,49 @@
       "LOOT_SCRAP_PLASTIC",
       "LOOT_SCRAP_GLASS",
       "LOOT_SCRAP_CERAMICS",
-      "LOOT_SCRAP_FABRIC"
-    ]
+      "LOOT_SCRAP_FABRIC",
+    ],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "technology",
     "name": "Technology and spare parts",
-    "categories": [ "LOOT_VEHICLE_PARTS", "LOOT_SPARE_PARTS", "LOOT_BATTERY", "LOOT_ELECTRONICS", "LOOT_SCRAP_ELECTRONICS" ]
+    "categories": [
+      "LOOT_VEHICLE_PARTS",
+      "LOOT_SPARE_PARTS",
+      "LOOT_BATTERY",
+      "LOOT_ELECTRONICS",
+      "LOOT_SCRAP_ELECTRONICS",
+    ],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "household",
     "name": "Household and belongings",
-    "categories": [ "LOOT_CLOTHING", "LOOT_DEPLOYABLES", "LOOT_VALUABLES", "LOOT_CONTAINERS", "LOOT_OTHER" ]
+    "categories": ["LOOT_CLOTHING", "LOOT_DEPLOYABLES", "LOOT_VALUABLES", "LOOT_CONTAINERS", "LOOT_OTHER"],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "medicine",
     "name": "Medicine and enhancements",
-    "categories": [ "LOOT_DRUGS", "LOOT_BIONICS", "LOOT_MUTAGENS" ]
+    "categories": ["LOOT_DRUGS", "LOOT_BIONICS", "LOOT_MUTAGENS"],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "books",
     "name": "Books and maps",
-    "categories": [ "LOOT_BOOKS", "LOOT_MAP" ]
+    "categories": ["LOOT_BOOKS", "LOOT_MAP"],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "special",
     "name": "Special items",
-    "categories": [ "LOOT_ARTIFACTS", "LOOT_SPELLBOOKS" ]
+    "categories": ["LOOT_ARTIFACTS", "LOOT_SPELLBOOKS"],
   },
   {
     "type": "LOOT_ZONE_GROUP",
     "id": "supplies",
     "name": "Raw materials and supplies",
-    "categories": [ "LOOT_SOIL", "LOOT_WOOD", "LOOT_ROCKS", "LOOT_SEEDS", "LOOT_CHEMICAL", "LOOT_FUEL", "LOOT_CORPSE" ]
-  }
+    "categories": ["LOOT_SOIL", "LOOT_WOOD", "LOOT_ROCKS", "LOOT_SEEDS", "LOOT_CHEMICAL", "LOOT_FUEL", "LOOT_CORPSE"],
+  },
 ]
