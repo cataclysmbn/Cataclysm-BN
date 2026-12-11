@@ -293,14 +293,25 @@ jobs:
         if: runner.os == 'Windows'
         run: vcpkg integrate install
 
+      # Pin ccache 4.9. With ccache 4.13, MSVC fails on test files that use a PCH (error C1010).
+      # ccache-action skips its own install when ccache is on PATH. Its install needs unzip, and windows-2022 images from 20261207 have no unzip.
+      - name: Install ccache (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $dir = "$env:RUNNER_TEMP\ccache-4.9-windows-x86_64"
+          Invoke-WebRequest https://github.com/ccache/ccache/releases/download/v4.9/ccache-4.9-windows-x86_64.zip -OutFile "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $env:RUNNER_TEMP
+          $sha = (Get-FileHash "$dir\ccache.exe" -Algorithm SHA256).Hash.ToLower()
+          if ($sha -ne "cf18d274a54b49dcd77f6c289c26eeb89d180cb8329711e607478ed5ef74918c") { throw "ccache.exe SHA256 is $sha" }
+          $dir >> $env:GITHUB_PATH
+
       - name: Setup ccache (Windows)
         if: runner.os == 'Windows'
-        # v1.2.20 installs ccache 4.9. With ccache 4.13, MSVC fails on test files that use a PCH (error C1010).
         uses: hendrikmuhs/ccache-action@5ebbd400eff9e74630f759d94ddd7b6c26299639 # v1.2.20
         with:
           # Share this cache between CI and release builds. Both compile the same objects with the Release config.
           # Save it only from CI builds. Release builds do not compile tests, and evict-old-files would drop the test objects.
-          # Change the ccache version in the key and in "Delete old ccache copy" together with the action.
+          # Change the ccache version in the key and in "Delete old ccache copy" together with "Install ccache (Windows)".
           key: windows-ccache4.9-${{ matrix.artifact }}-${{ github.ref_name }}
           restore-keys: |
             windows-ccache4.9-${{ matrix.artifact }}-${{ github.ref_name }}
