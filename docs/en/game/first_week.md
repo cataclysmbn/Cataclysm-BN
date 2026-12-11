@@ -1,4 +1,4 @@
-# first week
+# First week
 
 > [!TIP]
 >

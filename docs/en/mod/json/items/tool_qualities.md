@@ -1,4 +1,4 @@
-### Tool Qualities
+# Tool Qualities
 
 > [!NOTE]
 >
@@ -17,7 +17,7 @@ Tool qualities define named capability tiers used by recipes and other systems. 
 }
 ```
 
-#### Fields
+## Fields
 
 - `id`: Unique quality id.
 - `name`: Display name for the quality.
@@ -27,7 +27,7 @@ Tool qualities define named capability tiers used by recipes and other systems. 
 - `crafting_speed_level_offset`: Optional (default = 0). Minimum quality level at which
   `crafting_speed_bonus_per_level` starts to apply, even if recipes require lower levels.
 
-#### Crafting Usage
+## Crafting Usage
 
 Tool qualities are used in recipes to group many equivalent items under a single capability. Any
 item that lists a quality in its `qualities` array can satisfy a recipe `qualities` requirement at

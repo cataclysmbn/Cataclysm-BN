@@ -1,4 +1,4 @@
-# allergies
+# Allergies
 
 ## Basic Info
 
