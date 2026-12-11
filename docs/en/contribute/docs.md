@@ -55,6 +55,8 @@ Open `http://localhost:3000`. The page reloads when you save a file.
 
 Add each new page to [`docs/en/SUMMARY.md`](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/docs/en/SUMMARY.md). The sidebar shows only the pages listed there.
 
+Put the page in the folder of its topic, such as `mod/json/items/` for an item JSON reference or guide. When you move or rename a page, add its old URL to `[output.html.redirect]` in `docs/book.toml`. Readers who open the old URL then go to the new page.
+
 ### Automated page generation
 
 Lua and CLI docs are generated automatically from the source code. To generate them, go to project root and run:
