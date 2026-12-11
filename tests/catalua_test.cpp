@@ -3825,6 +3825,7 @@ TEST_CASE("lua_fire_and_reload_gun", "[lua][ranged]") {
 /// Checks that `fire_gun` returns 0 without side effects for requests it cannot satisfy.
 /// Steps: ask a loaded test shotgun for 0 and -1 shots, and a loaded test UPS shotgun for one shot
 /// while the character carries no UPS. Expect 0 shots fired, no ammo used and no moves spent.
+/// A VEHICLE gun uses vehicle power, so the same UPS shotgun with that flag fires 1 shot.
 TEST_CASE("lua_fire_gun_rejects_invalid_requests", "[lua][ranged]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
@@ -3837,7 +3838,7 @@ TEST_CASE("lua_fire_gun_rejects_invalid_requests", "[lua][ranged]") {
         test_data["you"] = &you;
         test_data["target"] = you.bub_pos() + point(5, 0);
         test_data["shots"] = shots;
-        run_lua_test_script(lua, "gun_invalid_request_test.lua");
+        run_lua_test_script(lua, "fire_gun_request_test.lua");
         CHECK(test_data.get<int>("fired") == expected);
         CHECK(test_data.get<int>("ammo_used") == expected);
         CHECK((test_data.get<int>("moves_spent") > 0) == (expected > 0));
@@ -3857,5 +3858,12 @@ TEST_CASE("lua_fire_gun_rejects_invalid_requests", "[lua][ranged]") {
         REQUIRE(gun.get_gun_ups_drain() > 0);
         REQUIRE(you.charges_of(itype_id("UPS")) == 0);
         fire(1, 0);
+    }
+
+    SECTION("VEHICLE gun without UPS") {
+        arm_character(you, "test_ups_shotgun", {}, "test_birdshot");
+        you.primary_weapon().set_flag(flag_VEHICLE);
+        REQUIRE(you.charges_of(itype_id("UPS")) == 0);
+        fire(1, 1);
     }
 }
