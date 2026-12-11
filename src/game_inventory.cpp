@@ -6,6 +6,7 @@
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
@@ -535,16 +536,17 @@ class comestible_inventory_preset : public inventory_selector_preset
         comestible_inventory_preset( const player &p ) : p( p ) {
 
             append_cell( [ &p, this ]( const item * loc ) {
-                const nutrients nutr = p.compute_effective_nutrients( get_consumable_item( loc ) );
-                return good_bad_none( nutr.kcal );
+                return good_bad_none( effective_consume_values( p, get_consumable_item( loc ) ).kcal );
             }, _( "CALORIES" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return good_bad_none( get_edible_comestible( loc ).quench );
+            append_cell( [ &p, this ]( const item * loc ) {
+                const item &food = get_consumable_item( loc );
+                return good_bad_none( p.can_eat( food ).success()
+                                      ? effective_consume_values( p, food ).thirst : 0 );
             }, _( "QUENCH" ) );
 
             append_cell( [ &p, this ]( const item * loc ) {
-                const int consume_fun = p.fun_for( get_consumable_item( loc ) ).first;
+                const int consume_fun = effective_consume_values( p, get_consumable_item( loc ) ).fun;
                 if( consume_fun < 0 && p.has_active_bionic( bio_taste_blocker ) &&
                     p.get_power_level() > units::from_kilojoule( -consume_fun ) ) {
                     return string_format( "<color_light_gray>[%d]</color>", consume_fun );
