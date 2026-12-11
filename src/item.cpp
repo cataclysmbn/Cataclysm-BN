@@ -116,6 +116,7 @@
 #include <array>
 #include <cassert>
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
@@ -3872,6 +3873,12 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 damage_statblock_info( info, attack.damage, line_by_line );
             }
 
+            if( attack.min_range != 0 ) {
+                info.emplace_back( "BASE", string_format( _( "Minimum range: %s" ), attack.min_range ), "" );
+            }
+            if( attack.max_range != INT_MAX ) {
+                info.emplace_back( "BASE", string_format( _( "Maximum range: %s" ), attack.max_range ), "" );
+            }
             if( parts->test( iteminfo_parts::BASE_TOHIT ) ) {
                 info.emplace_back( "BASE", _( "To-hit bonus: " ), "",
                                    iteminfo::show_plus, attack.to_hit + get_melee_hit_bonus() );

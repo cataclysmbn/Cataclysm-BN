@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <iterator>
@@ -2886,6 +2887,8 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
             att.to_hit = jo.get_int( "to_hit", att.to_hit );
             JsonObject damage = jo.get_object( "damage" );
             att.damage = load_damage_instance_inherit( damage, att.damage );
+            optional( jo, def.was_loaded, "min_range", att.min_range, 0 );
+            optional( jo, def.was_loaded, "max_range", att.max_range, INT_MAX );
             def.attacks[id] = att;
         }
     }

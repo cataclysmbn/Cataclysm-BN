@@ -23,8 +23,16 @@
     "copy-from": "q_staff",
     "looks_like": "q_staff",
     "name": "quarterstaff +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 4, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 22 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -32,8 +40,16 @@
     "copy-from": "q_staff",
     "looks_like": "q_staff",
     "name": "quarterstaff +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 5, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 24 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -42,7 +58,16 @@
     "looks_like": "i_staff",
     "name": "ironshod quarterstaff +1",
     "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "relative": { "to_hit": 1 },
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 4, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 33 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -51,7 +76,16 @@
     "looks_like": "i_staff",
     "name": "ironshod quarterstaff +2",
     "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "relative": { "to_hit": 2 },
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 5, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 36 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -839,12 +873,11 @@
     "name": { "str": "springstaff(staff)", "str_pl": "springstaves(staff)" },
     "description": "This versatile weapon uses Technomancy-enhanced springs to keep the staff tips from retracting while in staff configuration.  Activate to extend.",
     "weight": "1800 g",
-    "to_hit": 3,
     "color": "dark_gray",
     "symbol": "/",
     "material": [ "steel", "plastic" ],
     "techniques": [ "WBLOCK_2", "RAPID", "SWEEP" ],
-    "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR" ],
+    "flags": [ "DURABLE_MELEE", "SHEATH_SPEAR", "REACH_ATTACK" ],
     "use_action": {
       "menu_text": "Retract to baton",
       "type": "transform",
@@ -854,7 +887,15 @@
       "need_wielding": true
     },
     "volume": "3 L",
-    "bashing": 19,
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 19 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 } ] }
+      }
+    ],
     "price": "340 USD"
   }
 ]
