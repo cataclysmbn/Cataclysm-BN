@@ -736,7 +736,12 @@
     "to_hit": 3,
     "attacks": [
       { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
-      { "id": "BASH_REACH", "to_hit": 1, "min_range": 2, "damage": { "values": [ { "damage_type": "bash", "amount": 8 } ] } }
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 } ] }
+      }
     ]
   },
   {
@@ -752,7 +757,12 @@
     "weight": "1275 g",
     "attacks": [
       { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 30 } ] } },
-      { "id": "BASH_REACH", "to_hit": 1, "min_range": 2, "damage": { "values": [ { "damage_type": "bash", "amount": 12 } ] } }
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 12 } ] }
+      }
     ],
     "qualities": [ [ "HAMMER", 1 ] ]
   },
