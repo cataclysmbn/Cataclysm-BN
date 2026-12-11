@@ -3870,6 +3870,7 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 } else {
                     info.emplace_back( "BASE", space, "", iteminfo::no_newline );
                 }
+                damage_statblock_info( info, attack.damage, line_by_line );
             }
 
             if( attack.min_range != 0 ) {
