@@ -31,6 +31,21 @@ auto add_stairs(const tripoint_bub_ms& bottom) -> void {
     g->m.ter_set(bottom + tripoint_rel_ms::above(), ter_str_id("t_stairs_down"));
 }
 
+/// Puts a dump zone in a room 5 tiles north of the avatar, with walls and one door on the south
+/// side, and 3 rocks in an unsorted pile next to the avatar. Returns the dump zone tile.
+auto add_dump_room(const char* door) -> tripoint_bub_ms {
+    const auto unsorted = g->u.bub_pos() + point_east;
+    const auto dump = g->u.bub_pos() + tripoint(0, -5, 0);
+    add_zone("LOOT_UNSORTED", unsorted);
+    add_zone("LOOT_DUMP", dump);
+    for (const auto& wall : g->m.points_in_radius(dump, 2)) {
+        if (square_dist(wall, dump) == 2) { g->m.ter_set(wall, ter_str_id("t_wall")); }
+    }
+    g->m.ter_set(dump + point(0, 2), ter_str_id(door));
+    g->m.add_item(unsorted, item::spawn(itype_id("rock"), calendar::turn, 3));
+    return dump;
+}
+
 /// Runs "Sort out my loot" until the avatar stops.
 auto sort_loot() -> void {
     g->u.assign_activity(activity_id("ACT_MOVE_LOOT"));
@@ -184,4 +199,32 @@ TEST_CASE(
     CHECK(contents(food).empty());
     CHECK(contents(dump) == "apple:3 ");
     CHECK(contents(unsorted).empty());
+}
+
+/// Checks that the avatar can sort loot into a room behind a closed door, because it can open the
+/// door. Put a dump zone in a walled room with a closed door. The avatar sorts 3 rocks. Expect the
+/// rocks in the dump zone.
+TEST_CASE("zone_sort_moves_loot_through_closed_doors", "[zones][activity]") {
+    clear_all_state();
+    clear_items(1);
+    zone_manager::reset_manager();
+    const auto dump = add_dump_room("t_door_c");
+
+    sort_loot();
+
+    CHECK(contents(dump) == "rock:3 ");
+}
+
+/// Checks that the avatar does not sort loot through a door it can open only from the inside. The
+/// test map is outdoors, so the avatar is outside the door. Put a dump zone in a walled room with
+/// such a door. The avatar sorts 3 rocks. Expect the dump zone empty.
+TEST_CASE("zone_sort_leaves_loot_behind_doors_that_open_from_the_inside", "[zones][activity]") {
+    clear_all_state();
+    clear_items(1);
+    zone_manager::reset_manager();
+    const auto dump = add_dump_room("t_door_locked");
+
+    sort_loot();
+
+    CHECK(contents(dump).empty());
 }
