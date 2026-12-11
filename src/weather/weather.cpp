@@ -300,7 +300,8 @@ auto funnel_charges_per_turn(const double surface_area_mm2, const double rain_de
     return charges_per_turn;
 }
 
-auto trap::funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> double {
+static auto trap_funnel_turns_per_charge(double rain_depth_mm_per_hour, int funnel_radius_mm)
+    -> double {
     // 1mm rain on 1m^2 == 1 liter water == 1000ml
     // 1 liter == 4 volume
     // 1 volume == 250ml: containers
@@ -318,43 +319,119 @@ auto trap::funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> doubl
     return 0.0;
 }
 
+auto trap::funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> double {
+    return trap_funnel_turns_per_charge(rain_depth_mm_per_hour, funnel_radius_mm);
+}
+
+/**
+ * Terrain-trap and Map-trap funnel caches.
+ */
+std::vector<std::pair<ter_id, int>> terrain_funnel_cache;
+std::vector<std::pair<trap_id, int>> trap_funnel_cache;
+
+/**
+ * Generates a 144-bit scan using ter_id and trap_id funnel caches
+ */
+static std::array<uint64_t, 3> scan_submap_funnels(
+    std::span<const ter_id, 144> terrain, std::span<const trap_id, 144> traps) {
+    std::array<uint64_t, 3> mask = {0, 0, 0};
+
+    constexpr size_t offsets[3] = {0, 64, 128}; // 0..63, 64..127, 128..143
+    constexpr size_t counts[3] = {64, 64, 16};
+
+    for (size_t w = 0; w < 3; ++w) {
+        uint64_t wmask = 0;
+        const size_t base = offsets[w];
+        const size_t len = counts[w];
+
+        for (size_t bit = 0; bit < len; ++bit) {
+            const size_t idx = base + bit;
+            const auto t_id = terrain[idx];
+            const auto tr_id = traps[idx];
+
+            bool hit = false;
+            for (const auto& v : terrain_funnel_cache) { hit |= (v.first == t_id); }
+            for (const auto& v : trap_funnel_cache) { hit |= (v.first == tr_id); }
+
+            wmask |= (uint64_t{hit} << bit);
+        }
+        mask[w] = wmask;
+    }
+    return mask;
+}
+
 /**
  * Main routine for filling funnels from weather effects.
  */
 /**
  * Fill funnels and makeshift funnels from weather effects.
- * Iterates map::funnel_locations_ — a persistent list of known funnel positions —
+ * Iterates map::funnel_locations_ — a persistent list of known funnel-containing submaps —
  * so no mapbuffer scan is required. Covers funnels at player bases and other
  * loaded-but-out-of-bubble locations.
+ * Removes submap locations if they no longer contain a funnel.
  */
 static void fill_water_collectors(int mmPerHour, bool acid) {
     ZoneScopedN("fill_water_collectors");
     auto& mbuf = MAPBUFFER_REGISTRY.get(g->m.get_bound_dimension());
-    std::ranges::for_each(
-        g->m.get_funnel_locations(), [&](const std::pair<tripoint_abs_sm, point_sm_ms>& entry) {
-            const auto sm_abs = tripoint_abs_sm(entry.first);
-            const auto& lp = point_sm_ms(entry.second);
-            auto* sm = mbuf.lookup_submap_in_memory(sm_abs);
-            if (!sm) { return; }
-            // Resolve the effective trap: terrain-attached funnels (e.g. gutter
-            // downspouts) live in ter_t::trap, not the standalone trp array.
-            const trap& tr = sm->get_effective_trap(lp).obj();
-            if (!tr.is_funnel()) { return; }
-            if (!one_in(tr.funnel_turns_per_charge(mmPerHour))) { return; }
-            const auto loc = project_combine(sm_abs, lp);
-            // Put the rain in the largest container here which is either empty or
-            // contains some mixture of impure water and acid.
-            units::volume maxcontains = 0_ml;
-            map_stack items = g->m.i_at(abs_to_bub(loc));
-            auto container = items.end();
-            for (auto candidate = items.begin(); candidate != items.end(); ++candidate) {
-                if ((*candidate)->is_funnel_container(maxcontains)) { container = candidate; }
+    std::erase_if(g->m.get_funnel_locations(), [&](const tripoint_abs_sm sm_location) -> bool {
+        auto* sm = mbuf.lookup_submap_in_memory(sm_location);
+        if (!sm) { return true; } // Remove unloaded submaps
+        // scan terrain and trap spans for funnels
+
+        auto ter_view = sm->get_ter_view();
+        auto trap_view = sm->get_trap_view();
+        auto funnel_mask = scan_submap_funnels(ter_view, trap_view);
+
+        if ((funnel_mask[0] | funnel_mask[1] | funnel_mask[2]) == 0) { return true; }
+
+        // We've gotten here so now we have to process each tile with a [terrain] trap on it!
+        // We have at least one so no matter what happens we're going to keep the chunk
+        for (size_t w = 0; w < 3; ++w) {
+            uint64_t funnels = funnel_mask[w];
+            while (funnels != 0) {
+                const size_t bit = std::countr_zero(funnels);
+                const size_t tile_idx = w * 64 + bit;
+                const int lx = static_cast<int>(tile_idx / 12);
+                const int ly = static_cast<int>(tile_idx % 12);
+                const point_sm_ms lp(lx, ly);
+                funnels &= (funnels - 1); // Clear lowest set bit
+
+                // Process the single tile
+                // 1. Figure out funnel's radius
+                const auto ter = ter_view[tile_idx];
+                const auto tr = trap_view[tile_idx];
+                int funnel_radius_mm = 0;
+                for (const auto& t : terrain_funnel_cache) {
+                    funnel_radius_mm += (t.first == ter) * t.second;
+                }
+                for (const auto& t : trap_funnel_cache) {
+                    funnel_radius_mm += (t.first == tr) * t.second;
+                }
+
+                if (funnel_radius_mm == 0) {
+                    continue;
+                } // paranoia check: for some reason this one did not have a valid funnel?
+                if (!one_in(trap_funnel_turns_per_charge(mmPerHour, funnel_radius_mm))) {
+                    continue;
+                }
+                const auto loc = project_combine(sm_location, lp);
+                // Put the rain in the largest container here which is either empty or
+                // contains some mixture of impure water and acid.
+                units::volume maxcontains = 0_ml;
+                map_stack items = g->m.i_at(abs_to_bub(loc));
+                auto container = items.end();
+                for (auto candidate = items.begin(); candidate != items.end(); ++candidate) {
+                    if ((*candidate)->is_funnel_container(maxcontains)) { container = candidate; }
+                }
+                if (container != items.end()) {
+                    (*container)->add_rain_to_container(acid, 1);
+                    (*container)->set_age(0_turns);
+                }
             }
-            if (container != items.end()) {
-                (*container)->add_rain_to_container(acid, 1);
-                (*container)->set_age(0_turns);
-            }
-        });
+        }
+
+        return false;
+    });
 }
 
 /**
