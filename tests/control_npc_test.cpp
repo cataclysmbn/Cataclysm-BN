@@ -210,6 +210,25 @@ TEST_CASE("validate_npc_followers_drops_saved_followers_who_left", "[npc]") {
     CHECK_FALSE(you.follower_ids.contains(stranger.getID()));
 }
 
+/// Checks that an NPC saves and loads focus, vehicle control and the portal tap link.
+/// These move with the body, so an NPC can hold them after control_npc.
+TEST_CASE("npc_saves_body_state_of_a_former_avatar", "[npc]") {
+    clear_all_state();
+    auto& follower = spawn_follower(get_avatar().bub_pos() + point_east * 2);
+    follower.focus_pool = 42;
+    follower.controlling_vehicle = true;
+    follower.bio_portal_tap_linked = true;
+    follower.bio_portal_tap_pos = tripoint_abs_ms(1, 2, 0);
+
+    auto loaded = npc();
+    deserialize(loaded, serialize(follower));
+
+    CHECK(loaded.focus_pool == 42);
+    CHECK(loaded.controlling_vehicle);
+    CHECK(loaded.bio_portal_tap_linked);
+    CHECK(loaded.bio_portal_tap_pos == tripoint_abs_ms(1, 2, 0));
+}
+
 /// Checks that control_npc keeps the vitamin levels with the bodies when NO_VITAMINS is on.
 /// vitamin_get returns 0 then, so moving the levels set both bodies to 0.
 /// The avatar has the test vitamin at -60. After control_npc with NO_VITAMINS, the released body
