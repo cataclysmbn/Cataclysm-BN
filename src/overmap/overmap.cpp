@@ -5434,15 +5434,17 @@ auto overmap::build_connection(
     const pf::directed_node<point_om_omt> start = path.nodes.front();
     const pf::directed_node<point_om_omt> end = path.nodes.back();
 
-    // Clear the cache before laying a road so that roads are consistent and new road types
-    // are randomly chosen per road, not per load / game
-    connection.clear_subtype_cache();
+    // Pick the subtype for each ground once per road, so that one road uses one subtype on the
+    // same ground, and another road picks again.
+    auto road_subtypes = std::unordered_map<oter_id, const overmap_connection::subtype*>{};
 
     for (const auto& node : path.nodes) {
         const tripoint_om_omt pos(node.pos, z);
         const oter_id& ter_id = ter(pos);
         const om_direction::type new_dir = node.dir;
-        const overmap_connection::subtype* subtype = connection.pick_subtype_for(ter_id);
+        const auto [picked, is_new] = road_subtypes.try_emplace(ter_id, nullptr);
+        if (is_new) { picked->second = connection.pick_subtype_for(ter_id, rng_bits()); }
+        const auto* subtype = picked->second;
 
         if (!subtype) {
             debugmsg("No suitable subtype of connection \"%s\" found for \"%s\".",

@@ -2,6 +2,7 @@
 
 #include "omdata.h"
 #include "type_id.h"
+#include "weighted_list.h"
 
 #include <list>
 #include <mutex>
@@ -55,8 +56,9 @@ public:
     overmap_connection(overmap_connection&& other) noexcept;
     auto operator=(overmap_connection&& other) noexcept -> overmap_connection&;
 
-    auto pick_subtype_for(const oter_id& ground) const -> const subtype*;
-    void clear_subtype_cache() const;
+    /// The subtype to lay on `ground`, or nullptr when none fits. Picks by weight with `randi`
+    /// among the subtypes with the lowest cost. The default 0 picks the first of them.
+    auto pick_subtype_for(const oter_id& ground, unsigned int randi = 0) const -> const subtype*;
     auto can_start_at(const oter_id& ground) const -> bool;
     auto has(const oter_id& oter) const -> bool;
 
@@ -73,15 +75,10 @@ public:
     oter_type_str_id default_terrain;
 
 private:
-    struct cache {
-        const subtype* value = nullptr;
-        bool assigned = false;
-        explicit operator bool() const { return assigned; }
-    };
-
     overmap_connection_layout layout;
     std::vector<subtype> subtypes;
-    mutable std::unordered_map<oter_id, cache> cached_subtypes;
+    /// The indexes in @ref subtypes of the lowest-cost subtypes for each ground, with weights.
+    mutable std::unordered_map<oter_id, weighted_int_list<std::size_t>> cached_subtypes;
     mutable std::mutex mutex;
 };
 

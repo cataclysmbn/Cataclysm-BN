@@ -115,10 +115,23 @@ void overmapbuffer::create_custom_overmap(const point_abs_om& p, overmap_special
     new_om->populate(dimension_id_, specials);
 }
 
+namespace {
+/// The unique specials that the overmap on this worker places, while generate() runs it.
+thread_local auto* worker_unique_specials = static_cast<std::unordered_set<overmap_special_id>*>(
+    nullptr);
+} // namespace
+
 void overmapbuffer::generate(const std::vector<point_abs_om>& locs) {
+    // The result must not depend on the timing of the workers. Each worker sees only the overmaps
+    // and the unique specials from before this call, and keeps its own unique specials. This
+    // thread then adds the overmaps in the order of `locs`.
+    struct generated {
+        std::unique_ptr<overmap> om;
+        std::unordered_set<overmap_special_id> unique_specials;
+    };
     struct pending {
         point_abs_om loc;
-        std::future<std::unique_ptr<overmap>> future;
+        std::future<generated> future;
     };
     std::vector<pending> futures;
     futures.reserve(locs.size());
@@ -133,53 +146,51 @@ void overmapbuffer::generate(const std::vector<point_abs_om>& locs) {
         auto dim_id = dimension_id_;
         futures.push_back(
             {loc, get_thread_pool().submit_returning([loc, dim_id] {
-                 auto om = std::make_unique<overmap>(loc, dim_id);
-                 om->populate(dim_id);
-                 return om;
+                 auto result =
+                     generated{.om = std::make_unique<overmap>(loc, dim_id), .unique_specials = {}};
+                 worker_unique_specials = &result.unique_specials;
+                 result.om->populate(dim_id);
+                 worker_unique_specials = nullptr;
+                 return result;
              })});
     }
 
-    // Non-blocking scan: insert each overmap as soon as its future is ready rather
-    // than waiting for all futures to complete before any insertion occurs.
-    // This reduces peak memory (overmaps are freed as inserted) and allows early
-    // results to be visible to subsequent generate() calls.
     auto popup = make_shared_fast<throbber_popup>(_("Please wait..."));
-    while (!futures.empty()) {
-        futures.erase(
-            std::remove_if(
-                futures.begin(), futures.end(),
-                [&](pending& p) {
-                    if (p.future.wait_for(std::chrono::milliseconds(0))
-                        != std::future_status::ready) {
-                        return false;
-                    }
-                    auto om = p.future.get();
-                    overmap* om_ptr;
-                    bool inserted;
-                    {
-                        write_lock<std::shared_mutex> _l(mutex);
-                        auto [it, ins] = overmaps.emplace(p.loc, std::move(om));
-                        om_ptr = it->second.get();
-                        inserted = ins;
-                    }
-                    // Run fix passes after releasing the write lock.
-                    // fix_mongroups / fix_nemesis / fix_npcs all call get() or has(),
-                    // which acquire the mutex themselves.  Holding the write lock here
-                    // causes same-thread deadlock on the non-recursive std::shared_mutex.
-                    //
-                    // Only run if we won the insertion race.  If another path (e.g.
-                    // get() called from a neighbour's fix_nemesis) already inserted
-                    // this overmap, it already ran the fix passes; running them again
-                    // can corrupt mongroup data for the already-fixed entry.
-                    if (inserted) {
-                        fix_mongroups(*om_ptr);
-                        fix_nemesis(*om_ptr);
-                        fix_npcs(*om_ptr);
-                    }
-                    return true;
-                }),
-            futures.end());
-        popup->refresh();
+    for (auto& p : futures) {
+        while (p.future.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready) {
+            popup->refresh();
+        }
+    }
+    for (auto& p : futures) {
+        auto result = p.future.get();
+        // An earlier overmap in `locs` placed one of the same unique specials. Generate this one
+        // again here, where it sees the specials of the earlier overmaps.
+        if (std::ranges::any_of(result.unique_specials, [this](const auto& id) {
+                return contains_unique_special(id);
+            })) {
+            get(p.loc);
+            continue;
+        }
+        placed_unique_specials.insert(result.unique_specials.begin(), result.unique_specials.end());
+        const auto [it, inserted] = [&] {
+            const auto _l = write_lock<std::shared_mutex>(mutex);
+            return overmaps.emplace(p.loc, std::move(result.om));
+        }();
+        auto* const om_ptr = it->second.get();
+        // Run fix passes after releasing the write lock.
+        // fix_mongroups / fix_nemesis / fix_npcs all call get() or has(),
+        // which acquire the mutex themselves.  Holding the write lock here
+        // causes same-thread deadlock on the non-recursive std::shared_mutex.
+        //
+        // Only run if we won the insertion race.  If another path (e.g.
+        // get() called from a neighbour's fix_nemesis) already inserted
+        // this overmap, it already ran the fix passes; running them again
+        // can corrupt mongroup data for the already-fixed entry.
+        if (inserted) {
+            fix_mongroups(*om_ptr);
+            fix_nemesis(*om_ptr);
+            fix_npcs(*om_ptr);
+        }
     }
 }
 
@@ -1052,11 +1063,13 @@ void overmapbuffer::add_unique_special(const overmap_special_id& id) {
     if (contains_unique_special(id)) {
         debugmsg("Unique overmap special placed more than once: %s", id.str());
     }
-    placed_unique_specials.emplace(id);
+    (worker_unique_specials != nullptr ? *worker_unique_specials : placed_unique_specials)
+        .emplace(id);
 }
 
 auto overmapbuffer::contains_unique_special(const overmap_special_id& id) const -> bool {
-    return placed_unique_specials.contains(id);
+    return placed_unique_specials.contains(id)
+        || (worker_unique_specials != nullptr && worker_unique_specials->contains(id));
 }
 
 auto overmapbuffer::is_findable_location(
