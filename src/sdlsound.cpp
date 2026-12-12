@@ -8,6 +8,7 @@ bool sounds::sound_enabled = false;
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -462,45 +463,60 @@ static auto get_sfx_resource( const int resource_id ) -> MIX_Audio *
 {
     sound_effect_resource &resource = sfx_resources.resource[resource_id];
     if( !resource.audio ) {
-        const std::string path = current_soundpack_path + "/" + resource.path;
         // SFX are predecoded for low-latency playback.
-        resource.audio.reset( MIX_LoadAudio( g_mixer, path.c_str(), true ) );
+        resource.audio.reset( MIX_LoadAudio( g_mixer, resource.path.c_str(), true ) );
         if( !resource.audio ) {
-            debugmsg( "Failed to load sfx audio file %s: %s", path.c_str(), SDL_GetError() );
+            debugmsg( "Failed to load sfx audio file %s: %s", resource.path.c_str(), SDL_GetError() );
         }
     }
     return resource.audio.get();
 }
 
-static auto add_sfx_path( const std::string &path ) -> int
+static auto resolve_sound_path( const std::string &path,
+                                const std::string &base_path ) -> std::string
 {
-    const auto find_result = unique_paths.find( path );
+    auto candidate = std::filesystem::path( path );
+    if( !candidate.is_absolute() ) {
+        candidate = std::filesystem::path( base_path ) / candidate;
+    }
+    candidate = candidate.lexically_normal();
+    return candidate.generic_string();
+}
+
+static auto add_sfx_path( const std::string &path, const std::string &base_path ) -> int
+{
+    const auto resolved_path = resolve_sound_path( path, base_path );
+    const auto find_result = unique_paths.find( resolved_path );
     if( find_result != unique_paths.end() ) {
         return find_result->second;
     }
     const int result = sfx_resources.resource.size();
     sound_effect_resource new_resource;
-    new_resource.path = path;
+    new_resource.path = resolved_path;
     sfx_resources.resource.push_back( std::move( new_resource ) );
-    unique_paths[path] = result;
+    unique_paths[resolved_path] = result;
     return result;
 }
 
 // ── sfx:: JSON loading ────────────────────────────────────────────────────────
 
-auto sfx::load_sound_effects( const JsonObject &jsobj ) -> void
+auto sfx::load_sound_effects( const JsonObject &jsobj, const std::string &,
+                              const std::string &base_path, const std::string &full_path ) -> void
 {
     if( !sound_init_success ) {
         return;
     }
     const id_and_variant key( jsobj.get_string( "id" ), jsobj.get_string( "variant", "default" ) );
     const int volume = jsobj.get_int( "volume", 100 );
+    const auto json_parent = std::filesystem::path( full_path ).parent_path();
+    const auto sound_root = json_parent.empty() ? base_path : json_parent.generic_string();
+    const auto &sound_base = sound_root.empty() ? current_soundpack_path : sound_root;
     auto &effects = sfx_resources.sound_effects[key];
 
     for( const std::string file : jsobj.get_array( "files" ) ) {
         sound_effect new_sound_effect;
         new_sound_effect.volume      = volume;
-        new_sound_effect.resource_id = add_sfx_path( file );
+        new_sound_effect.resource_id = add_sfx_path( file, sound_base );
         effects.push_back( new_sound_effect );
     }
 }
