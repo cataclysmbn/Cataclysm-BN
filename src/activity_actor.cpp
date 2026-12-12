@@ -2283,7 +2283,7 @@ void craft_activity_actor::refresh_speed( player_activity &act, const Character 
     const recipe &making = *rec;
     const float tools_mult = cached_tools_mult != 0.0f ? cached_tools_mult
                              : crafting_tools_speed_multiplier( who, making );
-    act.speed.light        = lighting_crafting_speed_multiplier( who, making );
+    act.speed.vision       = lighting_crafting_speed_multiplier( who, making );
     act.speed.bench_factor = workbench_crafting_speed_multiplier( craft_item, resolved_bench );
     act.speed.morale       = morale_crafting_speed_multiplier( who, making );
     act.speed.tools        = tools_mult;
@@ -2482,7 +2482,7 @@ act_progress_message craft_activity_actor::get_progress_message(
     mults_desc += string_format( " - %s: %s\n", _( "Total" ),
                                  colorize( std::to_string( total_pct ) + '%', total_col ) );
     mults_desc += fmt_spd( act.speed.player_speed, _( "Speed" ) );
-    mults_desc += fmt_spd( act.speed.light, pgettext( "crafting speed multiplier", "Light" ) );
+    mults_desc += fmt_spd( act.speed.vision, pgettext( "crafting speed multiplier", "Vision" ) );
     mults_desc += fmt_spd( act.speed.bench_factor, _( "Workbench" ) );
     mults_desc += fmt_spd( act.speed.morale, _( "Morale" ) );
     mults_desc += fmt_spd( act.speed.tools, _( "Tools" ) );

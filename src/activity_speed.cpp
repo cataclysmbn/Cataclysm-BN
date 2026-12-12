@@ -68,8 +68,8 @@ auto activity_speed::calendar_moves_per_turn() const -> int
 
 void activity_speed::calc_moves( const Character &who )
 {
-    if( type->light_affected() ) {
-        calc_light_factor( who );
+    if( type->vision_affected() ) {
+        calc_vision_factor( who );
     }
     if( type->speed_affected() ) {
         player_speed = who.get_speed() / 100.0f;
@@ -115,8 +115,8 @@ void activity_speed::calc_all_moves( Character &who, activity_reqs_adapter &reqs
         calc_assistants_factor( who, reqs.target );
     }
     // Use target-aware versions for all calculations
-    if( type->light_affected() ) {
-        calc_light_factor( who, reqs.target );
+    if( type->vision_affected() ) {
+        calc_vision_factor( who, reqs.target );
     }
     if( type->speed_affected() ) {
         player_speed = who.get_speed() / 100.0f;
@@ -131,10 +131,10 @@ void activity_speed::calc_all_moves( Character &who, activity_reqs_adapter &reqs
 
 
 
-void activity_speed::calc_light_factor( const Character &who )
+void activity_speed::calc_vision_factor( const Character &who )
 {
     if( character_funcs::can_see_fine_details( who ) ) {
-        light = 1.0f;
+        vision = 1.0f;
         return;
     }
 
@@ -142,26 +142,26 @@ void activity_speed::calc_light_factor( const Character &who )
     const float darkness =
         (
             character_funcs::fine_detail_vision_mod( who ) -
-            character_funcs::FINE_VISION_THRESHOLD
+            character_funcs::Vision::FINE
         ) / 7.0f;
-    light = limit_factor( 1.0f - darkness, 0.05f );
+    vision = limit_factor( 1.0f - darkness, 0.05f );
 }
 
-void activity_speed::calc_light_factor( const Character &who, const activity_target &target )
+void activity_speed::calc_vision_factor( const Character &who, const activity_target &target )
 {
     if( character_funcs::can_see_fine_details( who ) ) {
-        light = 1.0f;
+        vision = 1.0f;
         return;
     }
 
     const float darkness = ( character_funcs::fine_detail_vision_mod( who ) -
-                             character_funcs::FINE_VISION_THRESHOLD ) / 7.0f;
+                             character_funcs::Vision::FINE ) / 7.0f;
 
     if( const recipe * const *rec_ptr = std::get_if<const recipe *>( &target ) ) {
         const recipe *rec = *rec_ptr;
         if( rec != nullptr ) {
             if( rec->has_flag( flag_BLIND_NO_EFFECT ) ) {
-                light = 1.0f;
+                vision = 1.0f;
                 return;
             }
 
@@ -196,35 +196,35 @@ void activity_speed::calc_light_factor( const Character &who, const activity_tar
             if( rec->has_flag( flag_BLIND_IMPOSSIBLE ) ) {
                 // Auto-blocks at minimal light (~0.5 darkness) or worse
                 if( darkness >= 0.5f ) {
-                    light = 0.0f;
+                    vision = 0.0f;
                     return;
                 }
                 // In good light: 100% base penalty means mathematically blocks at full dark
                 // No explicit blocking - relies on mathematical blocking (result <= 0)
                 // deficit_scale=5 gives steep falloff with deficit
-                light = calc_light_with_blocking( 1000.0f, 1.0f, 5.0f );
+                vision = calc_light_with_blocking( 1000.0f, 1.0f, 5.0f );
                 return;
             } else if( rec->has_flag( flag_BLIND_NEARLY_IMPOSSIBLE ) ) {
                 // Very harsh: blocks at deficit >= 3*darkness, 25% base at full dark
-                light = calc_light_with_blocking( 3.0f, 0.75f, 10.0f );
+                vision = calc_light_with_blocking( 3.0f, 0.75f, 10.0f );
                 return;
             } else if( rec->has_flag( flag_BLIND_HARD ) ) {
                 // Harsh: blocks at deficit >= 6*darkness, 40% base at full dark
-                light = calc_light_with_blocking( 6.0f, 0.60f, 14.0f );
+                vision = calc_light_with_blocking( 6.0f, 0.60f, 14.0f );
                 return;
             } else if( rec->has_flag( flag_BLIND_EASY ) ) {
                 // Lenient: blocks at deficit >= 20*darkness, 75% base at full dark
-                light = calc_light_with_blocking( 20.0f, 0.25f, 27.0f );
+                vision = calc_light_with_blocking( 20.0f, 0.25f, 27.0f );
                 return;
             } else {
                 // Default: blocks at deficit >= 12*darkness, 60% base at full dark
-                light = calc_light_with_blocking( 12.0f, 0.40f, 20.0f );
+                vision = calc_light_with_blocking( 12.0f, 0.40f, 20.0f );
                 return;
             }
         }
     }
     // Construction or monostate: use default with 5% min (20x max slowdown)
-    light = limit_factor( 1.0f - darkness, 0.05f );
+    vision = limit_factor( 1.0f - darkness, 0.05f );
 }
 
 void activity_speed::calc_skill_factor( const Character &who, const skill_reqs &skill_req )

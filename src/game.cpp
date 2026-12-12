@@ -3173,7 +3173,7 @@ auto game::run_activity_cadence_boundary() -> void
     // Sunlight also reaches open tiles below ground, so read the daylight of z-level 0.
     const auto daylight_step = static_cast<int>( std::lround( natural_light_level( 0 ) * 4 ) );
     if( daylight_step != activity_skip_daylight_step_ ||
-        ( u.activity && u.activity->light_affected() ) ) {
+        ( u.activity && u.activity->vision_affected() ) ) {
         activity_skip_daylight_step_ = daylight_step;
         m.build_map_cache( get_levz() );
     } else {

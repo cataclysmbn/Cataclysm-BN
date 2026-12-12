@@ -1,17 +1,20 @@
 #pragma once
 
-#include <string>
 #include <optional>
+#include <string>
 
 #include "catalua_type_operators.h"
+#include "character_stat.h"
 #include "enum_traits.h"
+#include "ret_val.h"
 #include "utils/string_id.h"
 #include "translations.h"
-#include "character_stat.h"
 #include "type_id.h"
 
 class JsonObject;
+class activity_speed;
 class activity_type;
+class Character;
 class player;
 class player_activity;
 using activity_id = string_id<activity_type>;
@@ -85,15 +88,18 @@ class activity_type
         bool time_skip_ = false;
         bool complex_moves_ = false;
         bool bench_affected_ = false;
-        bool light_affected_ = false;
+        bool vision_affected_ = false;
         bool skill_affected_ = false;
         bool speed_affected_ = false;
         bool stats_affected_ = false;
         bool tools_affected_ = false;
         bool morale_affected_ = false;
-        bool morale_blocked_ = false;
         bool verbose_tooltip_ = true;
         unsigned short max_assistants_ = 0;
+        std::optional<float> vision_interrupts_ = std::nullopt;
+        std::optional<int16_t> morale_interrupts_ = std::nullopt;
+        std::optional<int16_t> total_speed_interrupts_ = std::nullopt;
+        bool has_interrupts_ = vision_interrupts_ || morale_interrupts_ || total_speed_interrupts_;
         float rest_amount_ = 0.0f;
         bool suppress_comfort_lines_ = false;
         activity_bubble_effect bubble_effect_ = activity_bubble_effect::none;
@@ -143,8 +149,8 @@ class activity_type
         inline bool bench_affected() const {
             return bench_affected_;
         }
-        inline bool light_affected() const {
-            return light_affected_;
+        inline bool vision_affected() const {
+            return vision_affected_;
         }
         inline bool skill_affected() const {
             return skill_affected_;
@@ -161,9 +167,6 @@ class activity_type
         inline bool morale_affected() const {
             return morale_affected_;
         }
-        inline bool morale_blocked() const {
-            return morale_blocked_;
-        }
         inline bool verbose_tooltip() const {
             return verbose_tooltip_;
         }
@@ -175,6 +178,19 @@ class activity_type
         }
         inline activity_bubble_effect bubble_effect() const {
             return bubble_effect_;
+        }
+
+        auto has_interrupts() const {
+            return has_interrupts_;
+        }
+        auto vision_interrupts() const {
+            return vision_interrupts_;
+        }
+        auto morale_interrupts() const {
+            return morale_interrupts_;
+        }
+        auto total_speed_interrupts() const {
+            return total_speed_interrupts_;
         }
 
         inline unsigned short max_assistants() const {
@@ -195,6 +211,8 @@ class activity_type
         void call_do_turn( player_activity *, player * ) const;
         /** Returns whether it had a finish function or not */
         bool call_finish( player_activity *, player * ) const;
+
+        ret_val<bool> check_interrupts( const Character &, const activity_speed * ) const;
 
         /** JSON stuff */
         static void load( const JsonObject &jo );
