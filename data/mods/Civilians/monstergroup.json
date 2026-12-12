@@ -32,6 +32,16 @@
   },
   {
     "type": "monstergroup",
+    "name": "GROUP_LUA_PRISON_HUMANS",
+    "default": "mon_civilian_prisoner",
+    "monsters": [
+      { "monster": "mon_civilian_prisoner", "freq": 300, "cost_multiplier": 0 },
+      { "monster": "mon_civilian_zombiefighter", "freq": 150, "cost_multiplier": 0 },
+      { "monster": "mon_civilian_police", "freq": 300, "cost_multiplier": 0 },
+    ]
+  },
+  {
+    "type": "monstergroup",
     "name": "GROUP_LUA_RARE_HUMANS",
     "default": "mon_civilian_zombiefighter",
     "monsters": [
