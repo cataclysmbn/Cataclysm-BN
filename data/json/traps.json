@@ -13,6 +13,186 @@
   },
   {
     "type": "trap",
+    "id": "tr_tutorial_1",
+    "name": "look around tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_2",
+    "name": "movement modes tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_3",
+    "name": "melee tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_4",
+    "name": "reach attack tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_5",
+    "name": "wear items tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_6",
+    "name": "firearms tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_7",
+    "name": "inventory tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_8",
+    "name": "flashlight tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_9",
+    "name": "water container tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_10",
+    "name": "remote use tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_11",
+    "name": "crafting tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_12",
+    "name": "construction tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_13",
+    "name": "pain management tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_14",
+    "name": "throwing tutorial",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
+    "id": "tr_tutorial_15",
+    "name": "tutorial finale",
+    "color": "white",
+    "symbol": "x",
+    "visibility": 99,
+    "avoidance": 99,
+    "difficulty": 99,
+    "action": "none",
+    "benign": true
+  },
+  {
+    "type": "trap",
     "id": "tr_bubblewrap",
     "name": "bubble wrap",
     "color": "light_cyan",
@@ -565,8 +745,7 @@
     "visibility": 99,
     "avoidance": 99,
     "difficulty": 99,
-    "action": "temple_toggle",
-    "always_invisible": true
+    "action": "temple_toggle"
   },
   {
     "type": "trap",
@@ -577,8 +756,7 @@
     "visibility": 99,
     "avoidance": 99,
     "difficulty": 99,
-    "action": "glow",
-    "always_invisible": true
+    "action": "glow"
   },
   {
     "type": "trap",
@@ -589,8 +767,7 @@
     "visibility": 99,
     "avoidance": 99,
     "difficulty": 99,
-    "action": "hum",
-    "always_invisible": true
+    "action": "hum"
   },
   {
     "type": "trap",
@@ -601,8 +778,7 @@
     "visibility": 99,
     "avoidance": 99,
     "difficulty": 99,
-    "action": "shadow",
-    "always_invisible": true
+    "action": "shadow"
   },
   {
     "type": "trap",
@@ -613,8 +789,7 @@
     "visibility": 99,
     "avoidance": 99,
     "difficulty": 99,
-    "action": "drain",
-    "always_invisible": true
+    "action": "drain"
   },
   {
     "type": "trap",
@@ -625,8 +800,7 @@
     "visibility": 99,
     "avoidance": 99,
     "difficulty": 99,
-    "action": "snake",
-    "always_invisible": true
+    "action": "snake"
   },
   {
     "type": "trap",
