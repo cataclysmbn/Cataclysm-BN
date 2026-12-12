@@ -235,7 +235,9 @@ auto pick_lure_goal(const lure_goal_query& query) -> std::optional<tripoint_bub_
         food_tiles =
             query.tiles | filter(in_reach) | filter(has_wanted) | transform(&lure_tile::pos)
             | ranges::to<std::vector>();
-        ranges::sort(food_tiles, {}, [&](const auto& p) { return rl_dist(pos, p); });
+        // Keep the order of tiles at one distance: std::sort orders them differently with each
+        // standard library.
+        ranges::stable_sort(food_tiles, {}, [&](const auto& p) { return rl_dist(pos, p); });
     }
 
     if (!food_tiles.empty() && food_tiles.front() == pos) { return pos; }

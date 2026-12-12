@@ -259,4 +259,11 @@
     "name": { "str": "close anger test monster" },
     "description": "This monster exists only for testing purposes.  It can get angry at a close player.",
   },
+  {
+    "id": "mon_test_food_seeker",
+    "copy-from": "mon_weasel",
+    "type": "MONSTER",
+    "name": { "str": "food seeker test monster" },
+    "description": "This monster exists only for testing purposes.  It walks to food in its diet.",
+  },
 ]

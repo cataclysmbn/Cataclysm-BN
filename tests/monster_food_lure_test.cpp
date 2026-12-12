@@ -1,3 +1,4 @@
+#include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
@@ -14,6 +15,8 @@
 #include "type_id.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <ranges>
 #include <vector>
 
 namespace {
@@ -187,7 +190,7 @@ TEST_CASE("spreads_monsters_in_one_overmap_tile_over_the_period", "[monster][foo
 /// Checks that the search turn does not depend on the address of the monster. Eight copies of one
 /// test monster at one position differ only in their address. A replay of the same session has
 /// other addresses, so a search turn that depends on the address gives a food goal on another turn.
-TEST_CASE("gives_monsters_at_one_place_the_same_search_turn", "[monster][food_lure]") {
+TEST_CASE("gives_copies_of_a_monster_the_same_search_turn", "[monster][food_lure]") {
     const auto restore_turn = restore_on_out_of_scope(calendar::turn);
     clear_all_state();
     const auto copies = std::vector<monster>(8, monster(mtype_id("mon_test_bash"), mon_pos));
@@ -215,6 +218,34 @@ TEST_CASE("food_tile_enters_the_snapshot_once", "[monster][food_lure]") {
     const auto critters = std::vector<monster*>{&weasel};
     const auto tiles = food_lure::collect_lure_tiles(get_map(), critters);
     CHECK(std::ranges::count(tiles, food_pos, &food_lure::lure_tile::pos) == 1);
+}
+
+/// The sort of food tiles by distance must keep the order of tiles at the same distance, because an
+/// unstable sort orders them differently with each standard library. Puts flesh on the 24 tiles 3
+/// tiles from a test monster, and expects the first of them in the snapshot that it sees as its
+/// goal. Square distances keep all 24 tiles at distance 3.
+TEST_CASE("picks_the_first_food_tile_of_the_nearest_ones", "[monster][food_lure]") {
+    const auto restore_trigdist = restore_on_out_of_scope(trigdist);
+    trigdist = false;
+    prepare_daylight_map();
+    auto& seeker = spawn_test_monster("mon_test_food_seeker", mon_pos);
+    for (auto dx = -3; dx <= 3; ++dx) {
+        for (auto dy = -3; dy <= 3; ++dy) {
+            if (std::max(std::abs(dx), std::abs(dy)) == 3) {
+                place_food(mon_pos + tripoint_rel_ms(dx, dy, 0), "test_rot_food");
+            }
+        }
+    }
+    while (!food_lure::is_search_turn(seeker)) { calendar::turn += 1_turns; }
+    const auto critters = std::vector<monster*>{&seeker};
+    const auto tiles = food_lure::collect_lure_tiles(get_map(), critters);
+    REQUIRE(tiles.size() == 24);
+    const auto nearest = tiles | std::views::take(food_lure::max_sight_checks);
+    const auto first_seen = std::ranges::find_if(nearest, [&](const auto& tile) {
+        return seeker.sees(tile.pos);
+    });
+    REQUIRE(first_seen != nearest.end());
+    CHECK(food_lure::pick_lure_goal({.mon = seeker, .tiles = tiles}) == first_seen->pos);
 }
 
 TEST_CASE("animal_looks_again_when_its_food_is_gone", "[monster][food_lure]") {
