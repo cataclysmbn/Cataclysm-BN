@@ -11,6 +11,7 @@
 #include "cata_utility.h"
 #include "catalua.h"
 #include "catalua/catalua_impl.h"
+#include "catalua_data_reg.h"
 #include "clzones.h"
 #include "construction.h"
 #include "crafting_gui.h"
@@ -829,6 +830,9 @@ static void load_and_finalize_packs( loading_ui &ui, const std::string &msg,
 
     cata::reg_lua_icallback_actors( *loader.lua, *item_controller );
 
+    // Register Lua-defined data from preload phase (game.define.*)
+    cata::reg_lua_data_definitions( *loader.lua );
+
     for( const mod_id &mod : available ) {
         loader.load_data_from_path( mod->path, mod.str(), ui, false );
         ui.proceed();
@@ -854,6 +858,9 @@ static void load_and_finalize_packs( loading_ui &ui, const std::string &msg,
             cata::run_mod_finalize_script( *loader.lua, mod );
         }
     }
+
+    // Register Lua-defined data from finalize phase (game.define.finalize_*)
+    cata::reg_lua_finalize_definitions( *loader.lua );
 
     loader.check_consistency( ui );
 

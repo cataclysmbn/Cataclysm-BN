@@ -16,11 +16,13 @@
 #include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
+#include "lua_table_wrapper.h"
 #include "messages.h"
 #include "output.h"
 #include "profile.h"
 #include "player.h"
 #include "rng.h"
+#include "schema.h"
 #include "utils/string_formatter.h"
 #include "utils/string_id.h"
 #include "units.h"
@@ -1295,6 +1297,46 @@ static const std::unordered_set<efftype_id> hardcoded_movement_impairing = {{
     }
 };
 
+// Unified field loading for effect_type - works with JSON and Lua
+SCHEMA_FIELDS_BEGIN( effect_type )
+{
+    // String fields
+    SCHEMA_FIELD_OPTIONAL( "apply_message", apply_message, std::string() )
+    SCHEMA_FIELD_OPTIONAL( "remove_message", remove_message, std::string() )
+    SCHEMA_FIELD_OPTIONAL( "apply_memorial_log", apply_memorial_log, std::string() )
+    SCHEMA_FIELD_OPTIONAL( "remove_memorial_log", remove_memorial_log, std::string() )
+    SCHEMA_FIELD_OPTIONAL( "blood_analysis_description", blood_analysis_description, std::string() )
+    SCHEMA_FIELD_OPTIONAL( "looks_like", looks_like, std::string() )
+    SCHEMA_FIELD_OPTIONAL( "speed_name", speed_mod_name, std::string() )
+
+    // Integer fields
+    SCHEMA_FIELD_OPTIONAL( "max_intensity", max_intensity, 1 )
+    SCHEMA_FIELD_OPTIONAL( "max_effective_intensity", max_effective_intensity, 0 )
+    SCHEMA_FIELD_OPTIONAL( "dur_add_perc", dur_add_perc, 100 )
+    SCHEMA_FIELD_OPTIONAL( "int_add_val", int_add_val, 0 )
+    SCHEMA_FIELD_OPTIONAL( "int_decay_step", int_decay_step, -1 )
+    SCHEMA_FIELD_OPTIONAL( "int_decay_tick", int_decay_tick, 0 )
+
+    // Boolean fields
+    SCHEMA_FIELD_OPTIONAL( "part_descs", part_descs, false )
+    SCHEMA_FIELD_OPTIONAL( "main_parts_only", main_parts_only, false )
+    SCHEMA_FIELD_OPTIONAL( "show_in_info", show_in_info, false )
+    SCHEMA_FIELD_OPTIONAL( "permanent", permanent, false )
+    SCHEMA_FIELD_OPTIONAL( "pkill_addict_reduces", pkill_addict_reduces, false )
+    SCHEMA_FIELD_OPTIONAL( "pain_sizing", pain_sizing, false )
+    SCHEMA_FIELD_OPTIONAL( "hurt_sizing", hurt_sizing, false )
+    SCHEMA_FIELD_OPTIONAL( "harmful_cough", harmful_cough, false )
+
+    // Duration fields (time_duration)
+    SCHEMA_FIELD_OPTIONAL( "max_duration", max_duration, 0_turns )
+    SCHEMA_FIELD_OPTIONAL( "int_dur_factor", int_dur_factor, 0_turns )
+    SCHEMA_FIELDS_END()
+}
+
+// Explicit template instantiations for JSON and Lua loading
+template void effect_type::load_fields<JsonObject>( const JsonObject &, bool );
+template void effect_type::load_fields<LuaTableWrapper>( const LuaTableWrapper &, bool );
+
 namespace
 {
 
@@ -1454,6 +1496,11 @@ const std::vector<effect_type> &effect_type::get_all()
 bool effect::has_flag( const flag_id &flag ) const
 {
     return eff_type->has_flag( flag );
+}
+
+void register_lua_effect_type( effect_type eff )
+{
+    all_effect_types.insert( eff );
 }
 
 void effect_type::register_ma_buff_effect( const effect_type &eff )
