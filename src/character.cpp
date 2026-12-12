@@ -5835,7 +5835,12 @@ void Character::update_body( const time_duration &duration, const bool regen_sta
         update_health( has_trait( trait_RADIOGENIC ) ? 0 : -get_rad() );
     }
 
+    // Skip vitamin use for NO_NPC_FOOD NPCs. They absorb no vitamins from food.
+    const auto npc_no_food = is_npc() && get_option<bool>( "NO_NPC_FOOD" );
     for( const auto &v : vitamin::all() ) {
+        if( npc_no_food && v.type() == vitamin_type::VITAMIN ) {
+            continue;
+        }
         const time_duration rate = vitamin_rate( v.id );
         if( rate > 0_turns ) {
             int qty = calendar::ticks_between( duration, rate );
