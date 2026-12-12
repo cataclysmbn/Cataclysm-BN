@@ -59,10 +59,10 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
 
 1. Issue link: fetch it with `gh`, then `git gtr new <type>/<issue-id>/<slug>` (`feat`, `fix`, `refactor`, `chore`, `build`, `ci`).
 2. Format touched files before building or testing (`just fmt <files>`). If only a broad target fits (`cmake --build build --target format`), revert unrelated formatter changes.
-3. Build the game and tests: `just build [tiles|curses|all] [--no-sound]`. Run with `just run [tiles|curses] [game args...]` (builds if missing).
+3. Build the game: `just build [tiles|curses|all] [--tests] [--no-sound]`. Add `--tests` to build the tests instead. Use `just run [tiles|curses] [game args...]` and `just test` to rebuild and run.
 4. Add/update Catch2 tests in `tests/` and run checks:
    ```sh
-   just test tiles "[optional-filter]"  # builds the tests if missing
+   just test tiles "[optional-filter]"  # rebuild the tests, then run them
    ./build-scripts/lint-json.sh
    just run tiles --check-mods
    deno task docs:gen  # when lua_annotations.lua or docs/en/mod/lua/reference/lua.md conflict

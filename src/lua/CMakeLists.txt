@@ -1,5 +1,5 @@
-file(GLOB LUA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/*.c)
-file(GLOB LUA_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
+file(GLOB LUA_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.c)
+file(GLOB LUA_HEADERS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 
 # We compile Lua C sources with C++ compiler so we don't have to bother
 # with defining 2 different compilers.
