@@ -2554,6 +2554,12 @@
   },
   {
     "type": "keybinding",
+    "name": "Practice Firing Wielded Gun",
+    "category": "DEFAULTMODE",
+    "id": "firing_practice"
+  },
+  {
+    "type": "keybinding",
     "name": "Craft as long as possible",
     "category": "DEFAULTMODE",
     "id": "long_craft"

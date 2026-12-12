@@ -1,4 +1,5 @@
 #include "action.h"
+#include "activity_actor_definitions.h"
 #include "advanced_inv.h"
 #include "animation.h"
 #include "armor_layers.h"
@@ -57,6 +58,7 @@
 #include "map/map_selector.h"
 #include "map/mapdata.h"
 #include "map_memory.h"
+#include "reload/reload.h"
 #include "utils/mapsharing.h"
 #include "messages.h"
 #include "monster.h"
@@ -1928,6 +1930,84 @@ void game::open_consume_item_menu()
     }
 }
 
+static void firing_practice( avatar &you )
+{
+    item &gun = you.primary_weapon();
+    if( !gun.is_gun() ) {
+        add_msg( m_info, _( "You need to wield a gun to practice firing." ) );
+        return;
+    }
+    if( !you.get_hostile_creatures( g_max_view_distance ).empty() &&
+        !query_yn( _( "There are hostiles nearby.  Practice anyway?" ) ) ) {
+        return;
+    }
+
+    int max_shots = 100;
+    {
+        itype_id gun_ammo = gun.ammo_current();
+        if( gun_ammo == itype_id::NULL_ID() ) {
+            gun_ammo = gun.ammo_default();
+        }
+        if( gun_ammo != itype_id::NULL_ID() && gun.ammo_required() > 0 ) {
+            int available = gun.ammo_remaining();
+            for( const item *it : you.all_items() ) {
+                if( it == &gun ) {
+                    continue;
+                }
+                if( it->is_magazine() && it->ammo_remaining() > 0 &&
+                    it->ammo_current() == gun_ammo ) {
+                    available += it->ammo_remaining();
+                } else if( it->is_ammo() && it->typeId() == gun_ammo ) {
+                    available += it->count();
+                }
+            }
+            max_shots = std::clamp( available / gun.ammo_required(), 1, 100 );
+        }
+    }
+
+    int shots = 10;
+    if( !query_int( shots, 10,
+                    string_format( _( "How many practice shots? (1-%d)" ), max_shots ) ) ) {
+        return;
+    }
+    shots = std::clamp( shots, 1, max_shots );
+
+    uilist amenu;
+    amenu.text = _( "How carefully do you aim before each shot?" );
+    amenu.addentry( 0, true, 'r', _( "Regular aim (fire as soon as ready)" ) );
+    amenu.addentry( 1, true, 'c', _( "Careful aim (steady halfway)" ) );
+    amenu.addentry( 2, true, 'p', _( "Precise aim (fully steady)" ) );
+    amenu.query();
+    if( amenu.ret < 0 ) {
+        return;
+    }
+
+    auto actor = aim_activity_actor::use_wielded();
+    actor->practice_shots_remaining = shots;
+    actor->practice_aim_mode = amenu.ret;
+
+    // If the gun is empty, queue a reload to happen before the first shot.
+    if( !gun.ammo_sufficient() ) {
+        auto result = reload::discover_ammo( you, gun );
+        for( const item_reload_option &opt : result.options ) {
+            if( !opt ) {
+                continue;
+            }
+            actor->pending_reload_target = safe_reference<item>( opt.target );
+            actor->pending_reload_ammo   = safe_reference<item>( opt.ammo );
+            actor->pending_reload_qty    = opt.qty();
+            actor->pending_reload_moves  = opt.moves();
+            break;
+        }
+        if( !actor->pending_reload_target ) {
+            add_msg( m_info, _( "No ammo available for practice." ) );
+            return;
+        }
+    }
+
+    you.assign_activity( std::make_unique<player_activity>( std::move( actor ) ), false );
+}
+
 bool game::handle_action()
 {
     ZoneScopedN( "handle_action" );
@@ -2671,6 +2751,9 @@ bool game::handle_action()
                 }
                 break;
             }
+            case ACTION_FIRING_PRACTICE:
+                firing_practice( get_avatar() );
+                break;
 
             case ACTION_SELECT_FIRE_MODE:
                 if( u.is_armed() && u.primary_weapon().is_gun() && !u.primary_weapon().is_gunmod() ) {

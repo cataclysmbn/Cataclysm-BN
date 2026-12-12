@@ -58,6 +58,22 @@ class aim_activity_actor : public activity_actor
          */
         std::vector<weak_ptr_fast<Creature>> acceptable_losses;
 
+        /** Practice mode: 0 = normal behavior, N = N shots left including current */
+        int practice_shots_remaining = 0;
+        /** Practice mode: fixed target for subsequent shots (set after first shot) */
+        std::optional<tripoint_bub_ms> practice_target;
+        /** Practice mode: 0 = regular, 1 = careful (half steady), 2 = precise (fully steady) */
+        int practice_aim_mode = 0;
+
+        /** Pending reload: target item to receive ammo (gun or magazine). */
+        safe_reference<item> pending_reload_target;
+        /** Pending reload: source of ammo. */
+        safe_reference<item> pending_reload_ammo;
+        /** Pending reload: quantity to transfer. */
+        int pending_reload_qty = 0;
+        /** Pending reload: moves remaining before the transfer completes. */
+        int pending_reload_moves = 0;
+
         aim_activity_actor();
 
         /** Aiming wielded gun */
