@@ -1370,7 +1370,6 @@ skill_id attack_statblock::melee_skill() const
             res = sk;
         }
     }
-    add_msg( m_info, _( "res in attack_statblock::melee_skill is: %s" ), res );
     return res;
 }
 
@@ -1398,7 +1397,6 @@ float Character::get_melee_hit( const item &weapon, const attack_statblock &atta
 {
     // Dexterity, skills, weapon and martial arts
     float hit = Character::get_hit_base() + get_hit_weapon( weapon, attack ) + mabuff_tohit_bonus();
-    add_msg( m_info, _( "Baseline hit in Character::get_melee_hit is: %s" ), hit );
 
     // Farsightedness makes us hit worse
     if( has_trait( trait_HYPEROPIC ) && !worn_with_flag( flag_FIX_FARSIGHT ) &&
