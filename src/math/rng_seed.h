@@ -13,6 +13,8 @@ auto splitmix64(std::uint64_t x) -> std::uint64_t;
 struct rng_seed_options {
     /// The parent seed, for example the world seed.
     unsigned int seed = 0;
+    /// The number of earlier attempts at the same work. Another attempt gets another seed.
+    int attempt = 0;
     /// The id of the dimension. The same position in another dimension gets another seed.
     std::string_view dimension;
     /// The position of the work, for example of an overmap.

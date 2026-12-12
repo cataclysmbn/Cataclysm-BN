@@ -728,6 +728,7 @@ void game::setup( bool load_world_modfiles )
 
     next_npc_id = character_id( 1 );
     next_mission_id = 1;
+    map_rerolls_ = 0;
     new_game = true;
     next_activity_fixed_window_check_ = calendar::turn_zero;
     activity_fixed_window_force_normal_turn_ = false;
@@ -1095,13 +1096,12 @@ bool game::start_game()
                                       u.start_location.obj();
     tripoint_abs_omt omtstart = overmap::invalid_tripoint;
 
-    // Overmaps get their seed from the game seed. Draw a new game seed for each retry, so that the
-    // retry generates another map. Keep the seed of a world that already has a master save.
-    const auto can_reroll_seed = !get_active_world()->file_exist( SAVE_MASTER );
-    const auto query_gen_failed = [&]() -> bool {
+    // Overmap seeds include the reroll count. Count each retry, so that the retry generates another
+    // map. The game seed stays, because the weather and the forests of saved overmaps use it.
+    const auto query_gen_failed = [this]() -> bool {
         const auto retry = query_yn(
             _( "Try again?\n\nIt may require several attempts until the game finds a valid starting location." ) );
-        seed = retry && can_reroll_seed ? rng_bits() : seed;
+        map_rerolls_ += retry ? 1 : 0;
         return retry;
     };
 
@@ -3437,6 +3437,11 @@ bool game::cancel_activity_query( const std::string &text )
 unsigned int game::get_seed() const
 {
     return seed;
+}
+
+auto game::get_map_rerolls() const -> int
+{
+    return map_rerolls_;
 }
 
 void game::set_npcs_dirty()
@@ -15175,7 +15180,13 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
     return true;
 }
 
-auto game::reset_dimension( const dimension_id &dim_id ) -> bool { return delete_dimension( dim_id, false ); }
+auto game::reset_dimension( const dimension_id &dim_id ) -> bool
+{
+    // Overmap seeds include the reroll count, so that the dimension generates with other results.
+    const auto reset = delete_dimension( dim_id, false );
+    map_rerolls_ += reset ? 1 : 0;
+    return reset;
+}
 
 auto game::set_active_dimension_id( const dimension_id &dim_id ) -> void
 {

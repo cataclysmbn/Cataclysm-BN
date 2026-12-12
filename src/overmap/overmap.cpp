@@ -2744,6 +2744,7 @@ auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enable
     // Overmaps can generate on any thread in any order. Seed each one from its location.
     const auto scope = rng_scope(rng_seed({
         .seed = g->get_seed(),
+        .attempt = g->get_map_rerolls(),
         .dimension = dim_id.str(),
         .pos = tripoint(loc.raw(), 0),
     }));

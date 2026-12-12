@@ -210,7 +210,7 @@ auto splitmix64( std::uint64_t x ) -> std::uint64_t
 auto rng_seed( const rng_seed_options &opts ) -> unsigned int
 {
     const auto mix = []( std::uint64_t h, std::uint64_t v ) { return splitmix64( h + v ); };
-    auto h = mix( opts.seed, 0 );
+    auto h = mix( mix( opts.seed, 0 ), static_cast<std::uint32_t>( opts.attempt ) );
     for( const auto c : opts.dimension ) {
         h = mix( h, static_cast<unsigned char>( c ) );
     }

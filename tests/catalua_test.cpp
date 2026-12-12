@@ -1931,7 +1931,12 @@ TEST_CASE("lua_pocket_dimension_api", "[lua]") {
     REQUIRE(active_world->write_map_omt(
         unloaded_reset_dimension_id, unloaded_reset_omt, write_empty_array));
 
+    // The script resets a dimension twice and has more resets that fail. Each reset that
+    // succeeds adds one to the map reroll count, so that the dimension generates again with
+    // other seeds.
+    const auto map_rerolls = g->get_map_rerolls();
     run_lua_test_script(lua, "pocket_dimension_api_test.lua");
+    CHECK(g->get_map_rerolls() == map_rerolls + 2);
 
     CHECK_FALSE(active_world->read_map_omt(
         unloaded_delete_dimension_id, unloaded_delete_omt, read_empty_array));
