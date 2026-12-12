@@ -122,12 +122,12 @@ auto physical_clear_path(const physical_clear_path_opts& opts) -> bool {
 
 auto physical_floor_between(const map& m, const tripoint_bub_ms& from, const tripoint_bub_ms& to)
     -> bool {
-    if (from.z() == to.z()) { return false; }
+    if (from.z() == to.z()) { return m.floor_between(from, to); }
     auto prev = from;
     return std::ranges::any_of(line_to(from, to), [&](const auto& p) {
         const auto step_from = std::exchange(prev, p);
-        return step_from.z() != p.z()
-            && (m.floor_between(step_from, p) || vehicle_vertical_barrier_between(m, step_from, p));
+        return m.floor_between(step_from, p)
+            || (step_from.z() != p.z() && vehicle_vertical_barrier_between(m, step_from, p));
     });
 }
 
