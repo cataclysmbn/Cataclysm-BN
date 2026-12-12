@@ -12,9 +12,9 @@
         "id": "test",
         "cooldown": 7,
         "move_cost": 23,
-        "damage_max_instance": [ { "damage_type": "bash", "amount": 0 } ]
-      }
-    ]
+        "damage_max_instance": [{ "damage_type": "bash", "amount": 0 }],
+      },
+    ],
   },
   {
     "id": "mon_test_lua_attitude_recursion",
@@ -30,9 +30,9 @@
         "id": "test",
         "cooldown": 7,
         "move_cost": 10,
-        "damage_max_instance": [ { "damage_type": "bash", "amount": 0 } ]
-      }
-    ]
+        "damage_max_instance": [{ "damage_type": "bash", "amount": 0 }],
+      },
+    ],
   },
   {
     "id": "mon_test_special_attack_pair",
@@ -47,16 +47,16 @@
         "id": "alpha",
         "cooldown": 7,
         "move_cost": 10,
-        "damage_max_instance": [ { "damage_type": "bash", "amount": 0 } ]
+        "damage_max_instance": [{ "damage_type": "bash", "amount": 0 }],
       },
       {
         "type": "melee",
         "id": "beta",
         "cooldown": 9,
         "move_cost": 10,
-        "damage_max_instance": [ { "damage_type": "bash", "amount": 0 } ]
-      }
-    ]
+        "damage_max_instance": [{ "damage_type": "bash", "amount": 0 }],
+      },
+    ],
   },
   {
     "id": "mon_test_lua_read_bindings",
@@ -67,8 +67,8 @@
     "clairvoyance": 10,
     "melee_dice": 2,
     "melee_dice_sides": 3,
-    "melee_damage": [ { "damage_type": "cut", "amount": 4 } ],
-    "grab_strength": 5
+    "melee_damage": [{ "damage_type": "cut", "amount": 4 }],
+    "grab_strength": 5,
   },
   {
     "id": "mon_test_bash",
@@ -76,7 +76,7 @@
     "type": "MONSTER",
     "name": { "str": "unbashable monster" },
     "description": "This monster exists only for testing purposes.",
-    "armor_bash": 1000
+    "armor_bash": 1000,
   },
   {
     "id": "mon_test_stab",
@@ -84,7 +84,7 @@
     "type": "MONSTER",
     "name": { "str": "unstabbable monster" },
     "description": "This monster exists only for testing purposes.",
-    "armor_stab": 1000
+    "armor_stab": 1000,
   },
   {
     "id": "mon_test_glowing",
@@ -92,7 +92,7 @@
     "type": "MONSTER",
     "name": { "str": "glowing test monster" },
     "description": "This monster exists only for testing purposes.",
-    "luminance": 25
+    "luminance": 25,
   },
   {
     "id": "mon_test_lua_upgrade_zombie",
@@ -101,9 +101,9 @@
     "name": { "str": "Lua upgrade test zombie" },
     "description": "This monster exists only for testing purposes.",
     "default_faction": "zombie",
-    "species": [ "ZOMBIE", "HUMAN" ],
+    "species": ["ZOMBIE", "HUMAN"],
     "symbol": "Z",
-    "upgrades": { "age_grow": 14, "into": "mon_zombie" }
+    "upgrades": { "age_grow": 14, "into": "mon_zombie" },
   },
   {
     "id": "mon_test_evolve_first",
@@ -111,14 +111,14 @@
     "type": "MONSTER",
     "name": { "str": "first stage test monster" },
     "description": "This monster exists only for testing purposes.",
-    "upgrades": { "half_life": 10, "into": "mon_test_evolve_second" }
+    "upgrades": { "half_life": 10, "into": "mon_test_evolve_second" },
   },
   {
     "id": "mon_test_evolve_second",
     "copy-from": "debug_mon",
     "type": "MONSTER",
     "name": { "str": "second stage test monster" },
-    "description": "This monster exists only for testing purposes."
+    "description": "This monster exists only for testing purposes.",
   },
   {
     "id": "mon_test_evolve_young",
@@ -126,7 +126,7 @@
     "type": "MONSTER",
     "name": { "str": "young test monster" },
     "description": "This monster exists only for testing purposes.",
-    "upgrades": { "age_grow": 14, "into": "mon_test_evolve_first" }
+    "upgrades": { "age_grow": 14, "into": "mon_test_evolve_first" },
   },
   {
     "id": "mon_test_evolve_regress",
@@ -134,13 +134,13 @@
     "type": "MONSTER",
     "name": { "str": "regressing test monster" },
     "description": "This monster exists only for testing purposes.",
-    "upgrades": { "half_life": 10, "into": "mon_test_evolve_young" }
+    "upgrades": { "half_life": 10, "into": "mon_test_evolve_young" },
   },
   {
     "type": "monstergroup",
     "name": "GROUP_TEST_EVOLVE_LATE",
     "default": "mon_test_evolve_first",
-    "monsters": [ { "monster": "mon_test_evolve_second", "weight": 100, "starts": "30 days" } ]
+    "monsters": [{ "monster": "mon_test_evolve_second", "weight": 100, "starts": "30 days" }],
   },
   {
     "type": "monstergroup",
@@ -148,19 +148,19 @@
     "default": "mon_test_evolve_first",
     "replace_monster_group": true,
     "new_monster_group_id": "GROUP_TEST_EVOLVE_LATE",
-    "replacement_time": "30 days"
+    "replacement_time": "30 days",
   },
   {
     "type": "item_group",
     "id": "test_monster_death_drop_base",
     "subtype": "collection",
-    "items": [ "rock" ]
+    "items": ["rock"],
   },
   {
     "type": "item_group",
     "id": "test_monster_death_drop_append",
     "subtype": "collection",
-    "items": [ "stick" ]
+    "items": ["stick"],
   },
   {
     "id": "mon_test_death_drops_append",
@@ -168,13 +168,13 @@
     "type": "MONSTER",
     "name": { "str": "death drop append test monster" },
     "description": "This monster exists only for testing purposes.",
-    "death_drops": "test_monster_death_drop_base"
+    "death_drops": "test_monster_death_drop_base",
   },
   {
     "id": "mon_test_death_drops_append",
     "copy-from": "mon_test_death_drops_append",
     "type": "MONSTER",
-    "extend": { "death_drops": "test_monster_death_drop_append" }
+    "extend": { "death_drops": "test_monster_death_drop_append" },
   },
   {
     "id": "mon_test_death_drops_clear",
@@ -182,13 +182,13 @@
     "type": "MONSTER",
     "name": { "str": "death drop clear test monster" },
     "description": "This monster exists only for testing purposes.",
-    "death_drops": "test_monster_death_drop_base"
+    "death_drops": "test_monster_death_drop_base",
   },
   {
     "id": "mon_test_death_drops_clear",
     "copy-from": "mon_test_death_drops_clear",
     "type": "MONSTER",
-    "death_drops": ""
+    "death_drops": "",
   },
   {
     "id": "mon_test_ammo_variants",
@@ -196,7 +196,7 @@
     "type": "MONSTER",
     "name": { "str": "ammo variants test turret" },
     "description": "This monster exists only for testing purposes.",
-    "flags": [ "DROPS_AMMO" ],
+    "flags": ["DROPS_AMMO"],
     "starting_ammo": { "9mmfmj": 10 },
     "special_attacks": [
       {
@@ -204,13 +204,13 @@
         "cooldown": 1,
         "move_cost": 100,
         "gun_type": "glock_19",
-        "ammo_type": [ "9mmfmj", "9mm" ],
-        "fake_skills": [ [ "gun", 4 ], [ "pistol", 4 ] ],
+        "ammo_type": ["9mmfmj", "9mm"],
+        "fake_skills": [["gun", 4], ["pistol", 4]],
         "fake_str": 8,
         "fake_dex": 8,
-        "ranges": [ [ 0, 12, "DEFAULT" ] ]
-      }
-    ]
+        "ranges": [[0, 12, "DEFAULT"]],
+      },
+    ],
   },
   {
     "id": "mon_test_gun_ammo_compat",
@@ -218,7 +218,7 @@
     "type": "MONSTER",
     "name": { "str": "gun ammo compatibility test turret" },
     "description": "This monster exists only for testing purposes.",
-    "flags": [ "DROPS_AMMO" ],
+    "flags": ["DROPS_AMMO"],
     "starting_ammo": { "9mmfmj": 10 },
     "special_attacks": [
       {
@@ -226,12 +226,12 @@
         "cooldown": 1,
         "move_cost": 100,
         "gun_type": "glock_19",
-        "fake_skills": [ [ "gun", 4 ], [ "pistol", 4 ] ],
+        "fake_skills": [["gun", 4], ["pistol", 4]],
         "fake_str": 8,
         "fake_dex": 8,
-        "ranges": [ [ 0, 12, "DEFAULT" ] ]
-      }
-    ]
+        "ranges": [[0, 12, "DEFAULT"]],
+      },
+    ],
   },
   {
     "id": "mon_test_nemesis",
@@ -241,7 +241,7 @@
     "description": "This monster exists only for testing purposes.",
     "vision_day": 50,
     "vision_night": 8,
-    "flags": [ "SEES", "NEMESIS" ]
+    "flags": ["SEES", "NEMESIS"],
   },
   {
     "id": "mon_test_attackmon",
@@ -249,14 +249,14 @@
     "type": "MONSTER",
     "name": { "str": "attack monster test monster" },
     "description": "This monster exists only for testing purposes.",
-    "delete": { "flags": [ "IMMOBILE" ] },
-    "extend": { "flags": [ "ATTACKMON" ] }
+    "delete": { "flags": ["IMMOBILE"] },
+    "extend": { "flags": ["ATTACKMON"] },
   },
   {
     "id": "mon_test_angry_when_close",
     "copy-from": "mon_ant_soldier",
     "type": "MONSTER",
     "name": { "str": "close anger test monster" },
-    "description": "This monster exists only for testing purposes.  It can get angry at a close player."
-  }
+    "description": "This monster exists only for testing purposes.  It can get angry at a close player.",
+  },
 ]
