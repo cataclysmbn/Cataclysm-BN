@@ -282,12 +282,16 @@ void overmapbuffer::fix_npcs(overmap& new_overmap) {
 }
 
 auto overmapbuffer::save(const dimension_id& dim_id) -> void {
-    read_lock<std::shared_mutex> _l(mutex);
+    // Save the overmaps in parallel on the thread pool. Each overmap writes to its own files.
+    // This may throw io errors from std::ofstream.
+    const auto loaded = loaded_overmaps();
+    parallel_for(0, static_cast<int>(loaded.size()), [&](int i) { loaded[i]->save(dim_id); });
+}
 
-    for (auto& omp : overmaps) {
-        // Note: this may throw io errors from std::ofstream
-        omp.second->save(dim_id);
-    }
+auto overmapbuffer::loaded_overmaps() -> std::vector<overmap*> {
+    const auto _l = read_lock<std::shared_mutex>(mutex);
+    return overmaps | std::views::values | std::views::transform(&std::unique_ptr<overmap>::get)
+         | std::ranges::to<std::vector>();
 }
 
 void overmapbuffer::clear() {

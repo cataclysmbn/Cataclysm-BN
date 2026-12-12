@@ -177,10 +177,13 @@ public:
 
     /**
      * Save every loaded overmap to disk using @p dim_id for path resolution.
-     * Thread-safe when different dimensions save concurrently: distinct paths
-     * guarantee no file-level contention.
+     * Drain the lazy loads first: a worker that loads an overmap during the save
+     * changes overmaps that the save reads.
      */
     auto save(const dimension_id& dim_id) -> void;
+
+    /// The loaded overmaps, copied under the lock.
+    auto loaded_overmaps() -> std::vector<overmap*>;
 
     void clear();
     void create_custom_overmap(const point_abs_om&, overmap_special_batch& specials);

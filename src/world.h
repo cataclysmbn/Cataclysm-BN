@@ -219,5 +219,6 @@ class world
         sqlite3 *save_db = nullptr;
         std::string last_save_id = "";
         sqlite3 *get_player_db();
+        auto write_to_player_db( const std::string &path, file_write_fn writer ) -> void;
 };
 

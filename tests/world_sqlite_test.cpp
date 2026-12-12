@@ -256,6 +256,72 @@ TEST_CASE("sqlite partial save commits release transactions for retry", "[world]
     CHECK(w->read_player_mm_omt(dim, dimension_save_mmr, read_empty_json));
 }
 
+/// Checks that an overmap write does not commit when another write fails during it and SQLite
+/// rolls back the save transaction. SQLite does this itself on errors such as SQLITE_FULL. Here a
+/// trigger with RAISE(ROLLBACK) fails a map or map memory write inside the overmap writer
+/// callback. After the save rolls back, the overmap record must not exist.
+TEST_CASE("discards save writes after sqlite rolls back the transaction", "[world][sqlite]") {
+    const auto player_db = GENERATE(false, true);
+    CAPTURE(player_db);
+    auto* const w = g->get_active_world();
+    REQUIRE(w != nullptr);
+    REQUIRE(w->info->world_save_format == save_format::V2_COMPRESSED_SQLITE3);
+    const auto dim = "sqlite_rolled_back_" + get_pid_string();
+    auto* db = static_cast<sqlite3*>(nullptr);
+    const auto cleanup = on_out_of_scope([&]() {
+        sqlite3_exec(db, "DROP TRIGGER IF EXISTS fail_save_write", nullptr, nullptr, nullptr);
+        sqlite3_close(db);
+        w->rollback_save_tx();
+        CHECK(w->delete_dimension_data(dim));
+    });
+    // Opens the player database before the trigger is added to it.
+    CHECK_FALSE(w->read_player_mm_omt(dim, dimension_save_mmr, read_empty_json));
+    const auto db_name = player_db ? base64_encode(get_avatar().get_save_id()) : "map";
+    REQUIRE(sqlite3_open((w->info->folder_path() + "/" + db_name + ".sqlite3").c_str(), &db)
+            == SQLITE_OK);
+    REQUIRE(
+        sqlite3_exec(
+            db,
+            "CREATE TRIGGER fail_save_write BEFORE INSERT ON files "
+            "WHEN NEW.path LIKE '%.map' OR NEW.path LIKE '%.mmr' "
+            "BEGIN SELECT RAISE(ROLLBACK, 'forced save failure'); END;",
+            nullptr, nullptr, nullptr)
+        == SQLITE_OK);
+    // Fail a write inside the overmap writer callback, as a parallel write would.
+    const auto write_after_failure = [&](std::ostream& out) {
+        if (player_db) {
+            CHECK_THROWS(w->write_player_mm_omt(dim, dimension_save_mmr, write_empty_json));
+        } else {
+            CHECK_THROWS(w->write_map_omt(dim, dimension_save_omt, write_empty_json));
+            // A map write after the failure must not serialize its data.
+            auto serialized = false;
+            CHECK_THROWS(w->write_map_omt(dim, dimension_save_omt, [&](std::ostream& stream) {
+                serialized = true;
+                write_empty_json(stream);
+            }));
+            CHECK_FALSE(serialized);
+        }
+        write_text(out);
+    };
+    w->start_save_tx();
+    const auto errors = capture_debug_errors_during([&]() {
+        try {
+            if (player_db) {
+                w->write_overmap_player_visibility(dim, dimension_save_om, write_after_failure);
+            } else {
+                w->write_overmap(dim, dimension_save_om, write_after_failure);
+            }
+        } catch (const std::runtime_error&) {}
+    });
+    CHECK(errors == "Failed to execute query: forced save failure\n\n");
+    w->rollback_save_tx();
+    if (player_db) {
+        CHECK_FALSE(w->read_overmap_player_visibility(dim, dimension_save_om, read_text));
+    } else {
+        CHECK_FALSE(w->read_overmap(dim, dimension_save_om, read_text));
+    }
+}
+
 TEST_CASE("dimension prefix queries report SQLite errors", "[world][sqlite]") {
     const auto operation = GENERATE(as<std::string>{}, "prepare", "bind", "read", "delete");
     auto* db = static_cast<sqlite3*>(nullptr);

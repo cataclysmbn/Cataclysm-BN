@@ -603,6 +603,8 @@ class sqlite_map_db
         std::string path_;
         sqlite3 *writer_db_ = nullptr;
         mutable std::mutex write_mutex_;
+        /// True after a write fails in the open transaction. Skip other writes until it ends.
+        bool transaction_failed_ = false;
         mutable std::mutex readers_mutex_;
         mutable std::unordered_map<std::thread::id, sqlite3 *> reader_dbs_;
 };
@@ -633,18 +635,21 @@ sqlite_map_db::~sqlite_map_db()
 auto sqlite_map_db::begin_transaction() -> void
 {
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    transaction_failed_ = false;
     exec_sql( writer_db_, "BEGIN TRANSACTION" );
 }
 
 auto sqlite_map_db::commit_transaction() -> void
 {
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    transaction_failed_ = false;
     exec_sql( writer_db_, "COMMIT" );
 }
 
 auto sqlite_map_db::rollback_transaction() -> void
 {
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    transaction_failed_ = false;
     if( !sqlite3_get_autocommit( writer_db_ ) ) {
         exec_sql( writer_db_, "ROLLBACK" );
     }
@@ -652,9 +657,29 @@ auto sqlite_map_db::rollback_transaction() -> void
 
 auto sqlite_map_db::write( const std::string &path, file_write_fn writer ) -> void
 {
+    // Overmaps are saved in parallel, so other writes can wait behind a failed one. On some
+    // errors, such as SQLITE_FULL and SQLITE_IOERR, SQLite rolls back the whole transaction
+    // itself. Writes after that would each commit on their own. So after a write fails in a
+    // transaction, skip all other writes until the transaction ends. The error is then logged once.
+    // Check before the serialization too, so a skipped write does not serialize its data.
+    const auto throw_if_failed = [this]() {
+        if( transaction_failed_ ) {
+            throw std::runtime_error( "DB query failed" );
+        }
+    };
+    auto lock = std::unique_lock<std::mutex>( write_mutex_ );
+    throw_if_failed();
+    lock.unlock();
     const auto payload = make_db_write_payload( path, writer );
-    const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
-    write_payload_to_db( writer_db_, payload );
+    lock.lock();
+    throw_if_failed();
+    const auto in_transaction = !sqlite3_get_autocommit( writer_db_ );
+    try {
+        write_payload_to_db( writer_db_, payload );
+    } catch( ... ) {
+        transaction_failed_ = in_transaction;
+        throw;
+    }
 }
 
 auto sqlite_map_db::delete_prefix( const std::string &path_prefix ) -> void
@@ -945,8 +970,7 @@ bool world::write_overmap_player_visibility( const std::string &dim_id, const po
 {
     const auto fname = get_overmap_player_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        sqlite3 *playerdb = get_player_db();
-        write_to_db( playerdb, fname, writer );
+        write_to_player_db( fname, writer );
         return true;
     } else {
         return write_to_player_file( fname, writer );
@@ -1039,8 +1063,7 @@ bool world::write_player_mm_omt( const std::string &dim_id, const tripoint_abs_m
 {
     const auto fname = get_mm_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        sqlite3 *playerdb = get_player_db();
-        write_to_db( playerdb, fname, writer );
+        write_to_player_db( fname, writer );
         return true;
     } else {
         const std::string mm_dir = get_player_path() + ".mm1/" + dim_prefix_path( dim_id );
@@ -1121,6 +1144,18 @@ sqlite3 *world::get_player_db()
         exec_sql( save_db, "BEGIN TRANSACTION" );
     }
     return save_db;
+}
+
+auto world::write_to_player_db( const std::string &path, file_write_fn writer ) -> void
+{
+    const auto payload = make_db_write_payload( path, writer );
+    // Overmaps are saved in parallel. If SQLite rolls back the save transaction after a failed
+    // write, get_player_db() begins a new transaction. Hold the lock from get_player_db() until
+    // the write ends. Otherwise a write can run between the rollback and the new transaction and
+    // commit on its own.
+    static std::mutex player_write_mutex;
+    const auto lock = std::lock_guard<std::mutex>( player_write_mutex );
+    write_payload_to_db( get_player_db(), payload );
 }
 
 bool world::player_file_exist( const std::string &path )
