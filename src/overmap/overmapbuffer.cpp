@@ -171,7 +171,6 @@ void overmapbuffer::generate(const std::vector<point_abs_om>& locs) {
             get(p.loc);
             continue;
         }
-        placed_unique_specials.insert(result.unique_specials.begin(), result.unique_specials.end());
         const auto [it, inserted] = [&] {
             const auto _l = write_lock<std::shared_mutex>(mutex);
             return overmaps.emplace(p.loc, std::move(result.om));
@@ -187,6 +186,8 @@ void overmapbuffer::generate(const std::vector<point_abs_om>& locs) {
         // this overmap, it already ran the fix passes; running them again
         // can corrupt mongroup data for the already-fixed entry.
         if (inserted) {
+            placed_unique_specials
+                .insert(result.unique_specials.begin(), result.unique_specials.end());
             fix_mongroups(*om_ptr);
             fix_nemesis(*om_ptr);
             fix_npcs(*om_ptr);
