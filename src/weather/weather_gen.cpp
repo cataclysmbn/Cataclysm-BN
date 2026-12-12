@@ -16,11 +16,11 @@
 #include "weather.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <numeric>
 #include <ostream>
-#include <random>
 #include <string>
 
 namespace {
@@ -67,6 +67,41 @@ auto get_wind_draws(const wind_draw_options& opts) -> wind_draws {
         .peaks = lo + static_cast<int>((h >> 2) % static_cast<std::uint64_t>(hi - lo + 1)),
         .season_mult = 1 + static_cast<int>((h >> 1) & 1),
     };
+}
+
+/// Input of wind_direction_at().
+struct wind_direction_options {
+    /// World seed.
+    unsigned seed;
+    /// Any time in the block to draw for.
+    time_point time;
+    season_type season;
+};
+
+/// Chances of the 16 wind directions, 22.5 degrees apart, in each season. The index is
+/// `season_type`.
+constexpr auto wind_direction_weights = std::array<std::array<int, 16>, NUM_SEASONS>{{
+    {3, 3, 5, 8, 11, 10, 5, 2, 5, 6, 6, 5, 8, 10, 8, 6},
+    {3, 4, 4, 8, 8, 9, 8, 3, 7, 8, 10, 7, 7, 7, 5, 3},
+    {4, 6, 6, 7, 6, 5, 4, 3, 5, 6, 8, 8, 10, 10, 8, 5},
+    {5, 3, 2, 3, 2, 2, 2, 2, 4, 6, 10, 8, 12, 19, 13, 9},
+}};
+
+/// Draws the wind direction in degrees for a block of 6 hours, from the options only. Use it in
+/// place of the global RNG, so that other RNG calls leave the direction alone. Returns 0 for a
+/// season outside the four.
+/// Example: the same direction for `.time` at `turn_zero + 6_hours` and at `turn_zero + 11_hours`.
+auto wind_direction_at(const wind_direction_options& opts) -> int {
+    if (opts.season < 0 || opts.season >= NUM_SEASONS) { return 0; }
+    const auto hours = to_hours<std::int64_t>(opts.time - calendar::turn_zero);
+    const auto block = static_cast<std::uint64_t>(hours / 6);
+    const auto& weights = wind_direction_weights[opts.season];
+    const auto total = std::reduce(weights.begin(), weights.end());
+    auto pick = static_cast<int>(
+        splitmix64(splitmix64(opts.seed) + block) % static_cast<std::uint64_t>(total));
+    auto index = 0;
+    while (pick >= weights[index]) { pick -= weights[index++]; }
+    return static_cast<int>(index * 22.5);
 }
 } // namespace
 
@@ -240,6 +275,7 @@ auto weather_generator::get_weather(
     apply_weather_patterns(*this, common, result);
     result.humidity = std::clamp(result.humidity, 0.0, 100.0);
     result.windpower = std::max(0.0, result.windpower);
+    result.winddirection = wind_direction_at({.seed = seed, .time = t, .season = season});
     return result;
 }
 
@@ -327,36 +363,6 @@ auto weather_generator::get_weather_conditions(const w_point& w) const -> const 
     return current_conditions->obj().id;
 }
 
-auto weather_generator::get_wind_direction(const season_type season) const -> int {
-    auto& wind_dir_gen = rng_get_engine();
-    // Assign chance to angle direction
-    if (season == SPRING) {
-        std::discrete_distribution<int>
-            distribution{3, 3, 5, 8, 11, 10, 5, 2, 5, 6, 6, 5, 8, 10, 8, 6};
-        return distribution(wind_dir_gen);
-    } else if (season == SUMMER) {
-        std::discrete_distribution<int>
-            distribution{3, 4, 4, 8, 8, 9, 8, 3, 7, 8, 10, 7, 7, 7, 5, 3};
-        return distribution(wind_dir_gen);
-    } else if (season == AUTUMN) {
-        std::discrete_distribution<int>
-            distribution{4, 6, 6, 7, 6, 5, 4, 3, 5, 6, 8, 8, 10, 10, 8, 5};
-        return distribution(wind_dir_gen);
-    } else if (season == WINTER) {
-        std::discrete_distribution<int>
-            distribution{5, 3, 2, 3, 2, 2, 2, 2, 4, 6, 10, 8, 12, 19, 13, 9};
-        return distribution(wind_dir_gen);
-    } else {
-        return 0;
-    }
-}
-
-auto weather_generator::convert_winddir(const int inputdir) const -> int {
-    // Convert from discrete distribution output to angle
-    const auto finputdir = static_cast<float>(inputdir * 22.5);
-    return static_cast<int>(finputdir);
-}
-
 auto weather_generator::get_water_temperature(
     const tripoint_abs_ms& location, const time_point& time, const calendar_config& calendar_config,
     unsigned seed) const -> units::temperature {
@@ -399,7 +405,7 @@ void weather_generator::test_weather(unsigned seed = 1000) const {
         "weather.output",
         [&](std::ostream& testfile) {
             testfile << "|;year;season;day;hour;minute;temperature(F);humidity(%);pressure(mB);"
-                        "weatherdesc;windspeed(km/h)"
+                        "weatherdesc;windspeed(km/h);winddirection"
                      << '\n';
 
             const time_point begin = calendar::turn;
@@ -421,7 +427,8 @@ void weather_generator::test_weather(unsigned seed = 1000) const {
                 }
                 testfile << "|;" << year << ";" << season_of_year(i) << ";" << day << ";" << hour
                          << ";" << minute << ";" << w.temperature << ";" << w.humidity << ";"
-                         << w.pressure << ";" << conditions->name << ";" << w.windpower << '\n';
+                         << w.pressure << ";" << conditions->name << ";" << w.windpower << ";"
+                         << w.winddirection << '\n';
             }
         },
         "weather test file");

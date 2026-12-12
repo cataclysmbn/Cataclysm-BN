@@ -24,7 +24,7 @@ struct w_point {
     /// Wind speed in km/h.
     double windpower = 0;
     std::string wind_desc;
-    /// Wind direction in degrees, set by weather_manager::update_weather(). get_weather() gives 0.
+    /// Wind direction in degrees, drawn by get_weather() from the world seed and the time.
     int winddirection = 0;
     bool acidic = false;
     std::unordered_map<weather_pattern_id, double> pattern_values;
@@ -80,8 +80,6 @@ public:
     auto get_weather_conditions(const tripoint_abs_ms&, const time_point&, unsigned seed) const
         -> const weather_type_id&;
     auto get_weather_conditions(const w_point&) const -> const weather_type_id&;
-    auto get_wind_direction(season_type) const -> int;
-    auto convert_winddir(int) const -> int;
     void test_weather(unsigned) const;
 
     auto get_weather_temperature(

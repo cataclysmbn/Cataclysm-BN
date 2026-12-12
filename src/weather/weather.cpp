@@ -1129,17 +1129,8 @@ void weather_manager::update_weather() {
     }
 
     const weather_generator& weather_gen = get_cur_weather_gen();
-    const auto old_winddirection = w.winddirection;
     w = weather_gen.get_weather(current_pos, calendar::turn, g->get_seed());
     weather_type_id old_weather = weather_id;
-    // Draw the wind direction only in this function, because redraws also call get_weather(). Draw
-    // it at the first update of a game. At each later update, draw it again with a chance of 1 in
-    // 1342 times the wind speed in km/h, and always at 0 km/h.
-    w.winddirection =
-        !old_weather || one_in(static_cast<int>(w.windpower) * 1342)
-            ? weather_gen.convert_winddir(
-                  weather_gen.get_wind_direction(season_of_year(calendar::turn)))
-            : old_winddirection;
     if (const weather_type_id* omt_override =
             get_omt_weather_override(project_to<coords::omt>(current_pos), calendar::turn)) {
         weather_id = *omt_override;
