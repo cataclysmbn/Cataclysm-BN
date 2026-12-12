@@ -13,6 +13,7 @@
 #include "math/point.h"
 #include "overmap/omdata.h"
 #include "profile.h"
+#include "rng.h"
 #include "thread_pool.h"
 
 #include <algorithm>
@@ -340,6 +341,8 @@ auto submap_load_manager::load_lazy_omt_zlevel_data(
 
     result.dirty = mb.preload_omt(omt_addr);
     if (!is_omt_zlevel_loaded(mb, omt_addr)) {
+        // The time of this work differs between threads and clients: tiles does it while it draws.
+        const auto scope = rng_scope(mapgen_rng_seed(mb.get_dimension_id(), omt_addr));
         // Partial z-levels are rare, but resolving them can discard duplicate
         // generated submaps; keep that on the main thread.
         if (is_pool_worker_thread() && is_any_omt_zlevel_loaded(mb, omt_addr)) { return result; }

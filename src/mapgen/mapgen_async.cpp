@@ -4,12 +4,14 @@
 #include "auto_note.h"
 #include "catalua.h"
 #include "color.h"
+#include "game.h"
 #include "init.h"
 #include "map/map.h"
 #include "map/mapbuffer_registry.h"
 #include "map_extras.h"
 #include "mapgen_constructor.h"
 #include "math/point.h"
+#include "math/rng_seed.h"
 #include "options.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "utils/string_formatter.h"
@@ -92,6 +94,15 @@ void run_deferred_autonotes() {
     });
 }
 
+auto mapgen_rng_seed(const dimension_id& dim, const tripoint_abs_omt& omt) -> unsigned int {
+    return rng_seed({
+        .seed = g->get_seed(),
+        .attempt = g->get_map_rerolls(),
+        .dimension = dim.str(),
+        .pos = omt.raw(),
+    });
+}
+
 void run_deferred_mapgen_hooks() {
     // Drain under the lock, then process without holding it.
     std::vector<deferred_mapgen_hook> pending;
@@ -129,6 +140,7 @@ void run_deferred_mapgen_hooks() {
         batch.push_back({
             .omt_pos = h.omt_pos,
             .when = h.when,
+            .seed = mapgen_rng_seed(h.dim, h.omt_pos),
         });
     });
     flush();

@@ -8,6 +8,8 @@
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "computer.h"
 #include "construction_partial.h"
@@ -20,6 +22,7 @@
 #include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
+#include "init.h"
 #include "item.h"
 #include "iuse_actor.h"
 #include "map/field.h"
@@ -28,6 +31,7 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap_fields.h"
 #include "map_helpers.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
 #include "math/point.h"
 #include "messages.h"
@@ -1984,4 +1988,55 @@ TEST_CASE("draws_a_random_field_symbol_without_changing_the_game_rng", "[map][rn
     here.drawsq(w, pos, drawsq_params().center(pos));
     CHECK(rng_get_engine() == engine);
     here.remove_field(pos, field_type_id("test_fd_random_symbol"));
+}
+
+/// Tiles makes the map at the edge of the loaded area while it draws, in the presentation RNG
+/// scope of the draw. Map generation and its Lua postprocess hooks must not draw from the
+/// presentation engine, which is seeded from the clock. Adds one submap of an overmap tile 40
+/// tiles away, so that the rest of that tile generates on this thread, and a hook that draws a
+/// number. Defers the edge work for that tile, runs it in presentation scopes until the tile is
+/// made, and expects the hook to run and the presentation engine unchanged.
+TEST_CASE("makes_the_deferred_map_border_without_the_presentation_rng", "[map][rng]") {
+    clear_all_state();
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(40, 40, 0);
+    const auto sm_pos = project_to<coords::sm>(omt);
+    auto loader = submap_load_manager{};
+    auto handle = load_request_handle{};
+    auto& state = *DynamicDataLoader::get_instance().lua;
+    auto hooks = state.lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_mapgen_postprocess"].get<sol::object>();
+    auto hook_calls = 0;
+    auto mapgen_hooks = state.lua.create_table();
+    mapgen_hooks[1] = [&](sol::table /*params*/) {
+        rng(0, 9);
+        ++hook_calls;
+    };
+    hooks["on_mapgen_postprocess"] = mapgen_hooks;
+    refresh_mapgen_postprocess_hook_presence(state);
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_mapgen_postprocess"] = previous_hooks;
+        refresh_mapgen_postprocess_hook_presence(state);
+        loader.release_load(handle);
+        loader.drain_lazy_loads();
+        for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+            buffer.unload_omt({omt.xy(), z}, false);
+        }
+    });
+    REQUIRE(add_absolute_test_submap(buffer, sm_pos, ter_id("t_fragile_floor")) != nullptr);
+    handle = loader.request_load(
+        load_request_source::lazy_border, buffer.get_dimension_id(), sm_pos.xy(),
+        sm_pos.xy() + point_rel_sm(1, 1));
+    const auto presentation = rng_gfx_engine();
+    // Each pass starts a few of the jobs, one per z-level of the tile.
+    for (auto pass = 0; pass < 100 && !buffer.lookup_submap_in_memory(sm_pos + point_east);
+         ++pass) {
+        loader.update(true);
+        REQUIRE(loader.has_deferred_lazy_border_work());
+        const auto scope = rng_scope(rng_gfx_engine());
+        loader.process_deferred_lazy_border_work();
+    }
+    REQUIRE(buffer.lookup_submap_in_memory(sm_pos + point_east) != nullptr);
+    CHECK(hook_calls > 0);
+    CHECK(rng_gfx_engine() == presentation);
 }
