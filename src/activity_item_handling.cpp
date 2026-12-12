@@ -3866,10 +3866,15 @@ void try_fuel_fire( player_activity &act, player &p, const bool starting_fire )
 
     // We need to move fuel from stash to fire
     map_stack potential_fuel = here.i_at( *refuel_spot );
+    const auto fire_free_volume = here.free_volume( *best_fire );
     item *found = nullptr;
     item *found_tinder = nullptr;
     for( item *&it : potential_fuel ) {
         if( it->made_of( LIQUID ) ) {
+            continue;
+        }
+        // Skip fuel when not even 1 item or charge fits on the fire tile, such as a log for an oven.
+        if( it->charges_per_volume( fire_free_volume ) == 0 ) {
             continue;
         }
         // If we specifically need tinder to start this fire, grab it the instant it's found and ignore any other fuel
@@ -3899,14 +3904,16 @@ void try_fuel_fire( player_activity &act, player &p, const bool starting_fire )
             break;
         }
     }
+    const auto move_volume = std::min( 250_ml, fire_free_volume );
     // Only use tinder if we didn't find any other valid fuel to use
     if( found ) {
-        const int quantity = std::max( 1, std::min( found->charges, found->charges_per_volume( 250_ml ) ) );
+        const auto quantity = std::max( 1, std::min( found->charges,
+                                        found->charges_per_volume( move_volume ) ) );
         // Note: move_item() handles messages (they're the generic "you drop x")
         move_item( p, *found, quantity, *refuel_spot, *best_fire );
     } else if( found_tinder ) {
-        const int quantity = std::max( 1, std::min( found_tinder->charges,
-                                       found_tinder->charges_per_volume( 250_ml ) ) );
+        const auto quantity = std::max( 1, std::min( found_tinder->charges,
+                                        found_tinder->charges_per_volume( move_volume ) ) );
         move_item( p, *found_tinder, quantity, *refuel_spot, *best_fire );
     }
 }

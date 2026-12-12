@@ -692,12 +692,20 @@ void set_components( item &of, const std::vector<item *> &used,
     }
     // This count does *not* include items counted by charges!
     size_t non_charges_counter = 0;
+    // The first result that gets a remainder, so that the remainders go to all results in turn.
+    auto remainder_start = 0;
     for( auto &tmp : used ) {
         if( tmp->count_by_charges() ) {
+            // Give each result an equal share of the stack, and the remainder to the next results.
+            const auto remainder = tmp->charges % batch_size;
+            const auto pos = ( static_cast<int>( offset ) - remainder_start + batch_size ) % batch_size;
+            const auto share = tmp->charges / batch_size + ( pos < remainder ? 1 : 0 );
+            remainder_start = ( remainder_start + remainder ) % batch_size;
+            if( share == 0 ) {
+                continue;
+            }
             components.push_back( item::spawn( *tmp ) );
-            // This assumes all (count-by-charges) items of the same type have been merged into one,
-            // which has a charges value that can be evenly divided by batch_size.
-            components.back()->charges = tmp->charges / batch_size;
+            components.back()->charges = share;
             components.back()->set_flag( flag_id( "COMPONENT" ) );
         } else {
             if( ( non_charges_counter + offset ) % batch_size == 0 ) {
@@ -1306,6 +1314,30 @@ void complete_craft( Character &who, item &craft )
     who.inv_restack( );
 }
 
+namespace
+{
+
+/// Checks that the source selected for a charged tool has the charges of the selection
+auto has_selected_tool_charges( Character &who, const comp_selection<tool_comp> &tool,
+                                const inventory &map_inv ) -> bool
+{
+    switch( tool.use_from ) {
+        case usage_from::player:
+            return who.has_charges( tool.comp.type, tool.comp.count );
+        case usage_from::map:
+            return map_inv.has_charges( tool.comp.type, tool.comp.count );
+        case usage_from::both:
+            return who.crafting_inventory().has_charges( tool.comp.type, tool.comp.count );
+        case usage_from::none:
+        case usage_from::cancel:
+        case usage_from::num_usages_from:
+            break;
+    }
+    return true;
+}
+
+} // namespace
+
 bool Character::can_continue_craft( item &craft )
 {
     if( !craft.is_craft() ) {
@@ -1318,9 +1350,22 @@ bool Character::can_continue_craft( item &craft )
 
     const recipe &rec = craft.get_making();
 
-    const requirement_data continue_reqs = craft.get_continue_reqs();
+    // Check tool qualities on each continue. Cached tool selections do not include qualities.
+    const auto quality_reqs = requirement_data( {}, rec.simple_requirements().get_qualities(), {} );
+    if( !quality_reqs.can_make_with_inventory( crafting_inventory(), return_true<item> ) ) {
+        if( is_avatar() ) {
+            popup( _( "You don't have the necessary tools to continue crafting!" ) + std::string( "\n" ) +
+                   quality_reqs.list_missing(), PF_NONE );
+        } else {
+            add_msg_if_npc( _( "<npcname> don't have the necessary tools to continue crafting!" ) );
+        }
+        return false;
+    }
 
-    // Avoid building an inventory from the map if we don't have to, as it is expensive
+    inventory map_inv;
+    map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
+
+    const requirement_data continue_reqs = craft.get_continue_reqs();
     if( !continue_reqs.is_empty() ) {
 
         std::function<bool( const item & )> filter = rec.get_component_filter();
@@ -1358,9 +1403,6 @@ bool Character::can_continue_craft( item &craft )
             }
         }
 
-        inventory map_inv;
-        map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
-
         std::vector<comp_selection<item_comp>> item_selections;
         for( const auto &it : continue_reqs.get_components() ) {
             comp_selection<item_comp> is = select_item_component( it, batch_size, map_inv, true, filter );
@@ -1379,23 +1421,52 @@ bool Character::can_continue_craft( item &craft )
         }
     }
 
-    if( !craft.has_tools_to_continue() ) {
+    // Adjust the charges of a tool for the next 5% progress of all batches
+    const auto for_next_step = [&craft]( tool_comp tool ) {
+        if( tool.count > 0 ) {
+            tool.count = std::max( crafting::charges_for_continuing( tool.count * craft.charges ), 1 );
+        }
+        return tool;
+    };
 
-        const std::vector<std::vector<tool_comp>> &tool_reqs = rec.simple_requirements().get_tools();
+    // Select the tools again if a cached tool is gone, for example a fire that went out.
+    // A fully prepaid craft paid all of its charges at the start.
+    // Check a charged tool at its selected source, as craft_consume_tools does.
+    const auto prepaid = craft.get_var( "craft_tools_fully_prepaid", 0 ) == 1;
+    const auto has_cached_tool = [&]( const comp_selection<tool_comp> &sel ) {
+        if( sel.comp.count > 0 ) {
+            return prepaid ||
+                   has_selected_tool_charges( *this, { sel.use_from, for_next_step( sel.comp ) }, map_inv );
+        }
+        return requirement_data( { { sel.comp } }, {}, {} ).can_make_with_inventory(
+            crafting_inventory(), return_true<item> );
+    };
+    auto kept_tools = craft.get_cached_tool_selections();
+    if( craft.has_tools_to_continue() && !std::ranges::all_of( kept_tools, has_cached_tool ) ) {
+        craft.set_tools_to_continue( false );
+    }
+
+    if( !craft.has_tools_to_continue() ) {
+        std::erase_if( kept_tools, std::not_fn( has_cached_tool ) );
+
+        // Select tools only for the groups without a kept tool
+        std::vector<std::vector<tool_comp>> tool_reqs;
+        for( const std::vector<tool_comp> &alternatives : rec.simple_requirements().get_tools() ) {
+            if( std::ranges::none_of( kept_tools, [&]( const comp_selection<tool_comp> &sel ) {
+            return std::ranges::any_of( alternatives, [&]( const tool_comp & tool ) {
+                return tool.type == sel.comp.type;
+            } );
+            } ) ) {
+                tool_reqs.push_back( alternatives );
+            }
+        }
         const int batch_size = craft.charges;
 
         std::vector<std::vector<tool_comp>> adjusted_tool_reqs;
         for( const std::vector<tool_comp> &alternatives : tool_reqs ) {
             std::vector<tool_comp> adjusted_alternatives;
             for( const tool_comp &alternative : alternatives ) {
-                tool_comp adjusted_alternative = alternative;
-                if( adjusted_alternative.count > 0 ) {
-                    adjusted_alternative.count *= batch_size;
-                    // Only for the next 5% progress
-                    adjusted_alternative.count = std::max(
-                                                     crafting::charges_for_continuing( adjusted_alternative.count ), 1 );
-                }
-                adjusted_alternatives.push_back( adjusted_alternative );
+                adjusted_alternatives.push_back( for_next_step( alternative ) );
             }
             adjusted_tool_reqs.push_back( adjusted_alternatives );
         }
@@ -1416,9 +1487,6 @@ bool Character::can_continue_craft( item &craft )
             return false;
         }
 
-        inventory map_inv;
-        map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
-
         std::vector<comp_selection<tool_comp>> new_tool_selections;
         for( const std::vector<tool_comp> &alternatives : tool_reqs ) {
             comp_selection<tool_comp> selection =
@@ -1430,6 +1498,16 @@ bool Character::can_continue_craft( item &craft )
             new_tool_selections.push_back( selection );
         }
 
+        // Charge a new charged tool each step. Keep the prepaid tools at 0 charges.
+        if( prepaid && std::ranges::any_of( new_tool_selections, []( const auto & sel ) {
+        return sel.comp.count > 0;
+    } ) ) {
+            for( comp_selection<tool_comp> &sel : kept_tools ) {
+                sel.comp.count = std::min( sel.comp.count, 0 );
+            }
+            craft.set_var( "craft_tools_fully_prepaid", 0 );
+        }
+        new_tool_selections.insert( new_tool_selections.begin(), kept_tools.begin(), kept_tools.end() );
         craft.set_cached_tool_selections( new_tool_selections );
         craft.set_tools_to_continue( true );
     }
@@ -1742,14 +1820,20 @@ std::vector<detached_ptr<item>> Character::consume_items( map &m,
                         std::make_move_iterator( tmp.end() ) );
         }
     }
-    // condense those items into one
+    // Merge stacks with the same components into one, so crafted food gets the calories of each stack.
     if( by_charges && ret.size() > 1 ) {
-        std::vector<detached_ptr<item>>::iterator b = ret.begin();
-        b++;
-        while( ret.size() > 1 ) {
-            ret.front()->charges += ( *b )->charges;
-            b = ret.erase( b );
+        std::vector<detached_ptr<item>> merged;
+        for( detached_ptr<item> &it : ret ) {
+            const auto same = std::ranges::find_if( merged, [&it]( const detached_ptr<item> &m ) {
+                return m->get_uncraft_components() == it->get_uncraft_components();
+            } );
+            if( same == merged.end() ) {
+                merged.push_back( std::move( it ) );
+            } else {
+                ( *same )->merge_charges( std::move( it ), true );
+            }
         }
+        ret = std::move( merged );
     }
     lastconsumed = selected_comp.type;
     empty_buckets( *this );
@@ -1991,27 +2075,13 @@ bool Character::craft_consume_tools( item &craft, int mulitplier, bool start_cra
     inventory map_inv;
     map_inv.form_from_map( bub_pos(), PICKUP_RANGE, this );
 
+    // A tool at 0 charges was prepaid, so the craft no longer needs it.
     for( const comp_selection<tool_comp> &tool_sel : cached_tool_selections ) {
         itype_id type = tool_sel.comp.type;
         if( tool_sel.comp.count > 0 ) {
-            const int count = calc_charges( tool_sel.comp.count );
-            bool enough = true;
-            switch( tool_sel.use_from ) {
-                case usage_from::player:
-                    enough = has_charges( type, count );
-                    break;
-                case usage_from::map:
-                    enough = map_inv.has_charges( type, count );
-                    break;
-                case usage_from::both:
-                    enough = crafting_inventory().has_charges( type, count );
-                    break;
-                case usage_from::none:
-                case usage_from::cancel:
-                case usage_from::num_usages_from:
-                    break;
-            }
-            if( !enough ) {
+            auto to_check = tool_sel;
+            to_check.comp.count = calc_charges( tool_sel.comp.count );
+            if( !has_selected_tool_charges( *this, to_check, map_inv ) ) {
                 add_msg_player_or_npc(
                     _( "You have insufficient %s charges and can't continue crafting" ),
                     _( "<npcname> has insufficient %s charges and can't continue crafting" ),
@@ -2019,7 +2089,7 @@ bool Character::craft_consume_tools( item &craft, int mulitplier, bool start_cra
                 craft.set_tools_to_continue( false );
                 return false;
             }
-        } else if( !has_amount( type, 1 ) && !map_inv.has_tools( type, 1 ) ) {
+        } else if( tool_sel.comp.count < 0 && !has_amount( type, 1 ) && !map_inv.has_tools( type, 1 ) ) {
             add_msg_player_or_npc(
                 _( "You no longer have a %s and can't continue crafting" ),
                 _( "<npcname> no longer has a %s and can't continue crafting" ),
