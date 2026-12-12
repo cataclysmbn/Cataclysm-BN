@@ -1367,8 +1367,10 @@ skill_id attack_statblock::melee_skill() const
         const skill_id &sk  = skill_by_dt( dt.type );
         if( sk ) {
             high = std::max( dt.amount, high );
+            res = sk;
         }
     }
+    add_msg( m_info, _( "res in attack_statblock::melee_skill is: %s" ), res );
     return res;
 }
 
@@ -1378,7 +1380,7 @@ float Character::get_hit_weapon( const item &weap, const attack_statblock &attac
     /** @EFFECT_BASHING improves hit chance for bashing weapons */
     /** @EFFECT_CUTTING improves hit chance for cutting weapons */
     /** @EFFECT_STABBING improves hit chance for piercing weapons */
-    auto skill = get_skill_level( attack.melee_skill() );
+    auto skill = ( !is_armed() || weap.has_flag( flag_UNARMED_WEAPON ) ) ? get_skill_level( skill_unarmed ) : get_skill_level( attack.melee_skill() );
 
     // CQB bionic acts as a lower bound providing item uses a weapon skill
     if( skill < BIO_CQB_LEVEL && has_active_bionic( bio_cqb ) ) {
@@ -1394,6 +1396,7 @@ float Character::get_melee_hit( const item &weapon, const attack_statblock &atta
 {
     // Dexterity, skills, weapon and martial arts
     float hit = Character::get_hit_base() + get_hit_weapon( weapon, attack ) + mabuff_tohit_bonus();
+    add_msg( m_info, _( "Baseline hit in Character::get_melee_hit is: %s" ), hit );
 
     // Farsightedness makes us hit worse
     if( has_trait( trait_HYPEROPIC ) && !worn_with_flag( flag_FIX_FARSIGHT ) &&
