@@ -135,6 +135,10 @@ class monster : public Creature, public location_visitable<monster>
         int get_upgrade_time() const;
         void allow_upgrade();
         void try_upgrade( bool pin_time );
+        /// Sets the day on which the next upgrade is due. A negative day rolls a new date from today.
+        void set_upgrade_time( int day );
+        /// Freezes or unfreezes upgrades. Types without an upgrade path stay frozen.
+        void set_upgrades_enabled( bool enabled );
         /// Check if monster is ready to reproduce and do so if possible, refreshing baby timer.
         void try_reproduce();
         /// Immediatly spawn an offspring without mutating baby timer.
@@ -862,6 +866,8 @@ class monster : public Creature, public location_visitable<monster>
         int next_upgrade_time();
         bool upgrades;
         int upgrade_time;
+        /// Stops an evolution hook from starting a second upgrade of the same monster.
+        bool is_upgrading = false;
         bool reproduces;
         std::optional<time_point> baby_timer;
         time_point udder_timer;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calendar.h"
+#include "catalua_sol_fwd.h"
 #include "color.h"
 #include "coordinates.h"
 #include "math/point.h"
@@ -223,6 +224,18 @@ void glare(const weather_type_id& w);
  */
 auto incident_sunlight(const weather_type_id& wtype, const time_point& t = calendar::turn) -> int;
 
+/// Snapshot of the current weather, in the units Lua uses.
+struct weather_state {
+    weather_type_id weather_id;
+    double temperature = 0;   ///< Celsius.
+    double temperature_f = 0; ///< Fahrenheit.
+    int windspeed = 0;        ///< km/h.
+    int winddirection = 0;    ///< Degrees.
+    double humidity = 0;
+    double pressure = 0;
+    bool is_sheltered = false;
+};
+
 class weather_manager {
 public:
     weather_manager();
@@ -272,6 +285,16 @@ public:
     // Returns water temperature of given location (in local coords).
     auto get_water_temperature(const tripoint_abs_ms& location) const -> units::temperature;
     void clear_temp_cache();
+
+    /// The current weather in the units Lua sees. Source of the `on_weather_changed` and
+    /// `on_weather_updated` hook params and of `gapi.get_weather()`.
+    auto get_state() const -> weather_state;
+    /// Fills the params of both weather hooks: the flat keys mods already use, plus `weather`
+    /// (the same `WeatherState` as `gapi.get_weather()`). `old_weather_id` is for
+    /// `on_weather_changed` only.
+    auto fill_lua_params(
+        sol::table& params,
+        const std::optional<weather_type_id>& old_weather_id = std::nullopt) const -> void;
 
     // Get precise weather data
     auto get_precise() const -> const w_point& { return weather_precise; }

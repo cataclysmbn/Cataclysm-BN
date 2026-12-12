@@ -308,7 +308,7 @@ cmake --build --preset linux-full --target cataclysm-bn-tiles cata_test-tiles
 cmake --build build --target format
 
 # Test
-./out/build/linux-full/tests/cata_test-tiles "[lua]"
+just test tiles "[lua]"
 ```
 
 ## Common Patterns Reference
@@ -368,4 +368,4 @@ luna::set_fx( ut, "to_gram", &units::to_gram<std::int64_t> );
 - Example with items: `src/catalua_bindings_item.cpp`
 - Luna system: `src/catalua_luna.h`
 - Utility macros: `src/catalua_bindings_utils.h`
-- Integration docs: `docs/en/mod/lua/explanation/lua_integration.md`
+- Integration docs: `docs/en/dev/code/lua_integration.md`

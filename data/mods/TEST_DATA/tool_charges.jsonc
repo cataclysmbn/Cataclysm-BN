@@ -1,0 +1,18 @@
+[
+  {
+    "id": "test_glowstick_lit",
+    "type": "TOOL",
+    "name": "TEST active glowstick",
+    "description": "A light that uses one charge every 30 turns.",
+    "weight": "29 g",
+    "volume": "250 ml",
+    "material": "plastic",
+    "symbol": ";",
+    "color": "light_green",
+    "initial_charges": 1400,
+    "max_charges": 1400,
+    "turns_per_charge": 30,
+    "revert_to": "test_rag",
+    "flags": ["LIGHT_8"],
+  },
+]

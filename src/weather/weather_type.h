@@ -1,6 +1,7 @@
 #pragma once
 
 #include "catacharset.h"
+#include "catalua_type_operators.h"
 #include "color.h"
 #include "hsv_color.h"
 #include "translations.h"
@@ -114,6 +115,8 @@ public:
     weather_sound_category sound_category = weather_sound_category::silent;
     sun_intensity_type sun_intensity = sun_intensity_type::none;
     weather_requirements requirements = {};
+
+    LUA_TYPE_OPS(weather_type, id);
 
     weather_type() = default;
 

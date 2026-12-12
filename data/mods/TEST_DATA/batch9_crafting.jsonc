@@ -1,0 +1,28 @@
+[
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "spread_tool",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "tools": [[["test_spread", 3]]],
+    "components": [[["test_rock", 1]]],
+  },
+  {
+    "type": "furniture",
+    "id": "test_f_forge",
+    "copy-from": "f_forge",
+  },
+  {
+    "type": "furniture",
+    "id": "test_f_clay_kiln",
+    "copy-from": "f_clay_kiln",
+  },
+  {
+    "type": "furniture",
+    "id": "test_f_char_purifier",
+    "copy-from": "f_char_purifier",
+  },
+]

@@ -58,6 +58,7 @@
 #    include "profile.h"
 #    include "rect_range.h"
 #    include "scent_map.h"
+#    include "utils/sprite_override.h"
 #    include "sdl/temperature_heatmap.h"
 #    include "sdl_utils.h"
 #    include "sdl/sdl_wrappers.h"
@@ -6187,7 +6188,13 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
                         }
                     }
 
-                    const auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
+                    auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
+                    if( const auto sprite_id = sprite_override_tile( *m ) ) {
+                        chosen_id = *sprite_id;
+                        // The colors of this monster do not belong on another sprite.
+                        bgCol = {};
+                        fgCol = {};
+                    }
 
                     const tile_search_params tile { chosen_id, ent_category, ent_subcategory, subtile, rot_facing };
                     result = draw_from_id_string(
@@ -6479,10 +6486,32 @@ std::tuple<SDL_Surface_Ptr, point> cata_tiles::build_composite_uv_modifier( cons
     return build_composite_uv_modifier( ch, width, height, {} );
 }
 
+auto cata_tiles::sprite_override_tile( const Creature &critter ) const -> std::optional<std::string>
+{
+    const auto sprite_id = critter.get_value( sprite_override_key );
+    if( sprite_id.empty() ) {
+        return std::nullopt;
+    }
+    auto found = find_tile_looks_like( sprite_id, C_MONSTER );
+    if( !found ) {
+        return std::nullopt;
+    }
+    // A seasonal variant is found by its base name only, so return that.
+    return without_season_suffix( found->id() );
+}
+
 void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_bub_ms &p,
         lit_level ll,
         int &height_3d, const bool as_independent_entity )
 {
+    // A sprite override replaces the body, clothes and weapon, on the map and on the overmap.
+    // Character previews keep the real look.
+    if( const auto sprite_id = as_independent_entity ? std::nullopt : sprite_override_tile( ch ) ) {
+        const tile_search_params tile { *sprite_id, C_MONSTER, empty_string, corner, ch.facing == FD_LEFT ? 4 : 0 };
+        draw_from_id_string( tile, p, std::nullopt, std::nullopt, ll, false, 0, false, height_3d );
+        return;
+    }
+
     std::string ent_name;
 
     if( ch.is_npc() ) {

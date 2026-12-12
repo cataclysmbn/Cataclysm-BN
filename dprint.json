@@ -1,5 +1,14 @@
 {
+  "incremental": false,
   "includes": [
+    "/*.md",
+    ".agents/**",
+    ".github/**",
+    "build-scripts/**",
+    "docs/**",
+    "scripts/**",
+    "data/**/*.json",
+    "data/**/*.jsonc",
     "data/json/*.lua",
     "data/lua/**/*.lua",
     "data/raw/**/*.lua",
@@ -7,12 +16,46 @@
     "tests/**/*.lua"
   ],
   "excludes": [
-
+    "build-scripts/problem-matchers/**",
+    "data/names/**"
   ],
+  "typescript": {
+    "deno": true,
+    "lineWidth": 100,
+    "semiColons": "asi"
+  },
+  "markdown": {
+    "deno": true,
+    "lineWidth": 100,
+    "textWrap": "maintain"
+  },
+  "json": {
+    "associations": ["**/*.{json,jsonc}", "!data/**"],
+    "deno": true,
+    "lineWidth": 100,
+    "trailingCommas": "jsonc"
+  },
+  "bnJson": {
+    "associations": ["data/**/*.{json,jsonc}"],
+    "trailingCommas": "jsonc"
+  },
+  "yaml": {
+    "printWidth": 100
+  },
+  "css": {
+    "lineWidth": 100
+  },
   "stylua": {
+    "associations": ["data/**/*.lua", "tests/**/*.lua"],
     "collapseSimpleStatement": "Always"
   },
   "plugins": [
+    "https://plugins.dprint.dev/typescript-0.96.1.wasm",
+    "https://plugins.dprint.dev/markdown-0.20.0.wasm",
+    "https://plugins.dprint.dev/json-0.21.3.wasm",
+    "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.5.0.wasm",
+    "https://plugins.dprint.dev/bartlomieju/lax-css-0.3.0.wasm",
+    "https://plugins.dprint.dev/cataclysmbn/bn-json-v0.2.0.wasm@602999e1f212d55597d5dafce106aef2b66392a574d9e0236ddba3cc9d18441c",
     "https://plugins.dprint.dev/RubixDev/stylua-v0.2.1.wasm"
   ]
 }

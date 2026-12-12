@@ -5,7 +5,7 @@ description: Record a before or after capture of the curses build for a PR witho
 
 # Terminal capture
 
-Follow [Recording terminal captures](../../../docs/en/dev/guides/terminal_capture.md) with these
+Follow [Recording terminal captures](../../../docs/en/dev/workflow/terminal_capture.md) with these
 changes.
 
 ## Record

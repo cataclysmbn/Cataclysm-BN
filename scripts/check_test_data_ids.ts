@@ -13,6 +13,7 @@
  */
 
 import { walk } from "@std/fs"
+import { parse } from "@std/jsonc"
 
 export type AddedLine = { file: string; line: number; text: string }
 
@@ -23,9 +24,9 @@ const toList = (value: unknown): string[] =>
     ? value.filter((x) => typeof x === "string")
     : []
 
-/** Returns every `id` and `alias` of the objects in one JSON file. */
+/** Returns every `id` and `alias` of the objects in one JSON or JSONC file. */
 export const jsonIds = (text: string): string[] => {
-  const parsed: unknown = JSON.parse(text)
+  const parsed: unknown = parse(text)
   return (Array.isArray(parsed) ? parsed : [parsed])
     .flatMap((obj) => [obj?.id, obj?.alias].flatMap(toList))
 }
@@ -62,7 +63,7 @@ export const findContentIds = (
 
 const collectIds = async (root: string, skip?: string): Promise<Set<string>> => {
   const ids = new Set<string>()
-  for await (const { path } of walk(root, { exts: [".json"], includeDirs: false })) {
+  for await (const { path } of walk(root, { exts: [".json", ".jsonc"], includeDirs: false })) {
     if (skip && path.startsWith(skip)) continue
     try {
       jsonIds(await Deno.readTextFile(path)).forEach((id) => ids.add(id))

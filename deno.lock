@@ -39,6 +39,8 @@
     "jsr:@std/internal@^1.0.9": "1.0.12",
     "jsr:@std/io@0.225": "0.225.2",
     "jsr:@std/io@0.225.0": "0.225.0",
+    "jsr:@std/json@^1.1.0": "1.1.0",
+    "jsr:@std/jsonc@^1.0.2": "1.0.3",
     "jsr:@std/path@*": "1.1.4",
     "jsr:@std/path@1": "1.1.2",
     "jsr:@std/path@1.0.8": "1.0.8",
@@ -57,7 +59,6 @@
     "jsr:@valibot/valibot@^1.1.0": "1.1.0",
     "jsr:@zip-js/zip-js@2.7.53": "2.7.53",
     "jsr:@zip-js/zip-js@^2.8.26": "2.8.26",
-    "npm:dprint@*": "0.47.5",
     "npm:json-order@*": "1.1.3",
     "npm:sharp@~0.33.5": "0.33.5",
     "npm:ts-pattern@5.0.5": "5.0.5",
@@ -222,6 +223,15 @@
         "jsr:@std/bytes@^1.0.5"
       ]
     },
+    "@std/json@1.1.0": {
+      "integrity": "93330d3ed4054d6b1ffe54b075432c80a5f671be77277b978931e018014cb1cc"
+    },
+    "@std/jsonc@1.0.3": {
+      "integrity": "9a4bb168c6b64e8e89944e45f96390a6e6e6865f59f02f0a70b24653911f2d64",
+      "dependencies": [
+        "jsr:@std/json"
+      ]
+    },
     "@std/path@1.0.8": {
       "integrity": "548fa456bb6a04d3c1a1e7477986b6cffbce95102d0bb447c67c4ee70e0364be"
     },
@@ -272,46 +282,6 @@
     }
   },
   "npm": {
-    "@dprint/darwin-arm64@0.47.5": {
-      "integrity": "sha512-aVa3F//dkvEeNA7DCSlVcLxB0CV6zXpfbJZ/xsd+xgbayCXFuFr7qt0M6T4WP3gkQn5D7Zu8/pbXfRXQXo9qlQ==",
-      "os": ["darwin"],
-      "cpu": ["arm64"]
-    },
-    "@dprint/darwin-x64@0.47.5": {
-      "integrity": "sha512-84lmSLM/idIQ4UBkBHU1chP0WTldRjzLOEN22/XbdB1JGOIVN1pJIIU0lsmVWXaNI4SvGfty+thhGn73SSlQwA==",
-      "os": ["darwin"],
-      "cpu": ["x64"]
-    },
-    "@dprint/linux-arm64-glibc@0.47.5": {
-      "integrity": "sha512-Zk7Ut9Trgl2ssGWx0u3YegnRQFXivKaK1fPEimg/uMwdaLtWFGvNs6DACAJk34d883zmDkTQvllqY1kc78CeBg==",
-      "os": ["linux"],
-      "cpu": ["arm64"]
-    },
-    "@dprint/linux-arm64-musl@0.47.5": {
-      "integrity": "sha512-KmCu1yX5+/2MbT9n0iAgSK1gc6sQBcDayq8QRO7TRSs+gTDAZ/yQXHkhLdlk5fWsTR1mDQPVRG+2nAjHDhk8EA==",
-      "os": ["linux"],
-      "cpu": ["arm64"]
-    },
-    "@dprint/linux-x64-glibc@0.47.5": {
-      "integrity": "sha512-oBwENMikvcM+eT6JdliMIM+TOiV4VuBJGK+AN1sTOW45VeiYvmzGPOQwCxVeFq4MnZkMfrycC/PAY3C7Vcuh6w==",
-      "os": ["linux"],
-      "cpu": ["x64"]
-    },
-    "@dprint/linux-x64-musl@0.47.5": {
-      "integrity": "sha512-B1IGyaP0k25JDhqmR/UpvgyNtnclBoXV7ZNQbvygehBkTeC69afwzpUxjQ2pKj2F9bl1Rby//fhsAFOg60PzsA==",
-      "os": ["linux"],
-      "cpu": ["x64"]
-    },
-    "@dprint/win32-arm64@0.47.5": {
-      "integrity": "sha512-tKSPwGWsKc+QAdsx6UQav9AY8WXm+B5Mx23ujliJJMRss6Dnlmg17NjbAnSBSqXSrfqaMeQx6d4gujPpOS3F9A==",
-      "os": ["win32"],
-      "cpu": ["arm64"]
-    },
-    "@dprint/win32-x64@0.47.5": {
-      "integrity": "sha512-ljbrGv5rDR00ziBFY6V+qLhtLHm2dsjgiFG9OU7kr3vHEj4eN31nwxU5W2mh0eMoRk7IbcJ5ahTJDLgoYdvfgw==",
-      "os": ["win32"],
-      "cpu": ["x64"]
-    },
     "@emnapi/runtime@1.7.1": {
       "integrity": "sha512-PVtJr5CmLwYAU9PZDMITZoR5iAOShYREoR45EyyLrbntV50mdePTgUn4AmOw90Ifcj+x2kRjdzr1HP3RrNiHGA==",
       "dependencies": [
@@ -464,21 +434,6 @@
     },
     "detect-libc@2.1.2": {
       "integrity": "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="
-    },
-    "dprint@0.47.5": {
-      "integrity": "sha512-EAP3OLYZXiW66HKMlhu6Gu0o7mzBVTWyMyuAAgT7dBtMX+W+pPJmIwyRUnTRQNyyFO4S7bAaa21rzIgo97Bg9A==",
-      "optionalDependencies": [
-        "@dprint/darwin-arm64",
-        "@dprint/darwin-x64",
-        "@dprint/linux-arm64-glibc",
-        "@dprint/linux-arm64-musl",
-        "@dprint/linux-x64-glibc",
-        "@dprint/linux-x64-musl",
-        "@dprint/win32-arm64",
-        "@dprint/win32-x64"
-      ],
-      "scripts": true,
-      "bin": true
     },
     "is-arrayish@0.3.2": {
       "integrity": "sha512-eVRqCvVlZbuw3GrM63ovNSNAeA1K16kaR/LRY/92w0zxQ5/1YzwblUX652i4Xs9RwAGjW9d9y6X88t8OaAJfWQ=="
@@ -800,6 +755,7 @@
       "jsr:@std/fmt@^1.0.8",
       "jsr:@std/front-matter@^1.0.9",
       "jsr:@std/fs@^1.0.19",
+      "jsr:@std/jsonc@^1.0.2",
       "jsr:@std/path@^1.1.2",
       "jsr:@std/yaml@^1.0.10",
       "jsr:@valibot/valibot@^1.1.0",

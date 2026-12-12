@@ -1128,6 +1128,7 @@ void mapbuffer::clear() {
     std::lock_guard<std::mutex> pw_lk(pending_writes_mutex_);
     pending_writes_.clear();
     transaction_pending_writes_.clear();
+    missing_omts_.clear();
 }
 
 auto mapbuffer::add_submap(const tripoint_abs_sm& p, std::unique_ptr<submap>& sm) -> bool {
@@ -1309,6 +1310,8 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
         if (it != pending_writes_.end()) {
             pending_data = std::move(it->second);
             pending_writes_.erase(it);
+        } else if (missing_omts_.contains(omt_addr)) {
+            return nullptr;
         }
     }
 
@@ -1330,7 +1333,11 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
                     deserialize_into_vec(jsin, loaded, already_loaded);
                 });
         }
-        if (!found) { return nullptr; }
+        if (!found) {
+            const auto pw_lk = std::lock_guard<std::mutex>(pending_writes_mutex_);
+            missing_omts_.insert(omt_addr);
+            return nullptr;
+        }
     } catch (const std::exception& err) {
         debugmsg("Failed to load submap %s: %s", p.to_string(), err.what());
         return nullptr;
@@ -2948,6 +2955,12 @@ auto mapbuffer::invalidate_active_terrain_set_caches(
     here.set_pathfinding_cache_dirty(*local);
     here.support_dirty(tripoint_bub_ms(local->xy(), local->z() + 1));
     here.invalidate_lightmap_caches();
+
+    const auto sm_abs = project_to<coords::sm>(p);
+
+    if (new_terrain.trap->is_funnel() && !std::ranges::contains(here.funnel_locations_, sm_abs)) {
+        here.funnel_locations_.emplace_back(sm_abs);
+    }
 }
 
 auto mapbuffer::sync_furniture_change_side_tables(
@@ -3034,16 +3047,11 @@ auto mapbuffer::sync_active_trap_change_side_tables(
     auto& here = g->m;
     const auto sm_abs = project_to<coords::sm>(p);
 
-    if (old_id != tr_null) {
-        g->u.add_known_trap(*local, tr_null.obj());
-        if (old_id.obj().is_funnel()) {
-            std::erase_if(here.funnel_locations_, [&](const auto& entry) {
-                return entry.first == sm_abs && entry.second == local_tile;
-            });
-        }
-    }
+    if (old_id != tr_null) { g->u.add_known_trap(*local, tr_null.obj()); }
 
-    if (new_id.obj().is_funnel()) { here.funnel_locations_.emplace_back(sm_abs, local_tile); }
+    if (new_id.obj().is_funnel() && !std::ranges::contains(here.funnel_locations_, sm_abs)) {
+        here.funnel_locations_.emplace_back(sm_abs);
+    }
 }
 
 auto mapbuffer::invalidate_active_field_add_caches(
@@ -3193,6 +3201,9 @@ void mapbuffer::save(bool delete_after_save, bool notify_tracker, bool show_prog
                 });
         }
     });
+    // save() wrote OMTs to disk, so entries for them are stale.
+    const auto pw_lk = std::lock_guard<std::mutex>(pending_writes_mutex_);
+    missing_omts_.clear();
 }
 
 auto mapbuffer::finish_save_tx(bool committed) -> void {
@@ -3202,6 +3213,9 @@ auto mapbuffer::finish_save_tx(bool committed) -> void {
         pending_writes_.merge(transaction_pending_writes_);
     }
     transaction_pending_writes_.clear();
+    // Clear the set again. During the transaction, lookup_submap() reads through another
+    // connection, so it records the OMTs that this transaction wrote as missing.
+    missing_omts_.clear();
 }
 
 void mapbuffer::save_omt(

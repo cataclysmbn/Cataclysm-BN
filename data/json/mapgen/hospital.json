@@ -224,9 +224,10 @@
         "-......................................................................-",
         "------------------------------------------------------------------------"
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
         ">": "t_stairs_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
         "#": "t_wall",
         "_": "t_floor",
         ",": "t_concrete_y",
@@ -236,7 +237,9 @@
         ";": "t_door_locked",
         "x": "t_wall_glass",
         "4": "t_sidewalk",
-        "E": "t_elevator_control"
+        "E": "t_elevator_control",
+        "-": "t_gutter",
+        "5": "t_gutter_drop"
       },
       "place_nested": [
         {

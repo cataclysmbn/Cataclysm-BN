@@ -773,8 +773,9 @@ ret_val<edible_rating> Character::will_eat( const item &food, bool interactive,
 
     const bool edible = comest->comesttype == comesttype_FOOD || food.has_flag( flag_USE_EAT_VERB );
 
-    int food_kcal = overrides.kcal ? *overrides.kcal : compute_effective_nutrients( food ).kcal;
-    const int quench = overrides.thirst ? *overrides.thirst : comest->quench;
+    const auto values = resolve_consume_values( *this, food, overrides );
+    const int food_kcal = values.kcal;
+    const int quench = values.thirst;
     if( food_kcal > 0 && has_effect( effect_nausea ) ) {
         add_consequence( _( "You still feel nauseous and will probably puke it all up again." ),
                          edible_rating::nausea );
@@ -882,12 +883,9 @@ bool Character::eat( item &food, bool force )
         return false;
     }
 
-    const auto food_kcal = lua_overrides.kcal ? *lua_overrides.kcal
-                           : compute_effective_nutrients( food ).kcal;
-    const auto quench = lua_overrides.thirst ? *lua_overrides.thirst
-                        : food.get_comestible()->quench;
+    const auto values = resolve_consume_values( *this, food, lua_overrides );
     if( has_effect( effect_bloated ) &&
-        ( food_kcal > 0 || quench > 0 ) &&
+        ( values.kcal > 0 || values.thirst > 0 ) &&
         !food.has_flag( flag_NO_BLOAT ) ) {
         add_msg_if_player( _( "You force yourself to vomit to make space for %s." ), food.tname() );
         vomit();
@@ -909,9 +907,7 @@ bool Character::eat( item &food, bool force )
     // Note: the block below assumes we decided to eat it
     // No coming back from here
 
-    const auto nutr = lua_overrides.kcal
-                      ? static_cast<int>( *lua_overrides.kcal / islot_comestible::kcal_per_nutr )
-                      : nutrition_for( food );
+    const auto nutr = static_cast<int>( values.kcal / islot_comestible::kcal_per_nutr );
     const bool spoiled = food.rotten();
 
     // The item is solid food
@@ -1041,8 +1037,8 @@ bool Character::eat( item &food, bool force )
     }
 
     run_consume_callbacks( *this, food, {
-        .kcal = food_kcal,
-        .thirst = quench,
+        .kcal = values.kcal,
+        .thirst = values.thirst,
         .fun = applied_fun.fun,
         .fun_max = applied_fun.fun_max,
     } );
@@ -1281,9 +1277,8 @@ bool Character::consume_effects( item &food, const consume_overrides &overrides 
     }
 
     // Used in hibernation messages.
-    const auto nutr = overrides.kcal
-                      ? static_cast<int>( *overrides.kcal / islot_comestible::kcal_per_nutr )
-                      : nutrition_for( food );
+    const auto nutr = static_cast<int>( resolve_consume_values( *this, food, overrides ).kcal /
+                                        islot_comestible::kcal_per_nutr );
     const bool skip_health = has_trait( trait_PROJUNK2 ) && comest.healthy < 0;
     // We can handle junk just fine
     if( !skip_health ) {

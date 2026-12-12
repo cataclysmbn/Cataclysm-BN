@@ -59,6 +59,7 @@
 #include <ostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -91,7 +92,15 @@ bool s_sdl_platform_initialized = false;
 auto test_compute_accel() -> preload_config::compute_accel {
     auto const* const env_accel = std::getenv("CATA_TEST_COMPUTE_ACCELERATION");
     if (env_accel != nullptr && env_accel[0] != '\0') {
-        return preload_config::compute_accel_from_string(env_accel);
+        const auto accel = preload_config::compute_accel_from_string(env_accel);
+        // The parser maps every unknown text to auto_select, so reject a typo here.
+        if (accel == preload_config::compute_accel::auto_select
+            && std::string_view(env_accel) != "auto") {
+            throw std::runtime_error(string_format(
+                "Unknown CATA_TEST_COMPUTE_ACCELERATION value \"%s\"; use auto, cpu, gpu or gpu_software",
+                env_accel));
+        }
+        return accel;
     }
 
     if (get_options().has_option("COMPUTE_ACCELERATION")) {
@@ -116,7 +125,8 @@ auto init_test_sdl_gpu() -> void {
     preload_config::set_compute_accel(accel);
 
     cata_gpu::init();
-    if (cata_gpu::get_device() == nullptr && accel != preload_config::compute_accel::cpu) {
+    if (cata_gpu::get_device() == nullptr && accel != preload_config::compute_accel::cpu
+        && accel != preload_config::compute_accel::auto_select) {
         throw std::runtime_error(
             "SDL_GPU test initialization failed; install or enable the requested GPU compute "
             "backend, or set CATA_TEST_COMPUTE_ACCELERATION=cpu for CPU compute tests");

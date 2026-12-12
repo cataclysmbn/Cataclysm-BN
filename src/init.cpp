@@ -204,11 +204,11 @@ void DynamicDataLoader::load_deferred( deferred_json &data )
         if( data.size() == n ) {
             for( const auto &elem : data ) {
                 if( !elem.first.path ) {
-                    debugmsg( "JSON source location has null path when reporting circular dependency" );
+                    debugmsg( "JSON source location has null path when reporting circular/missing dependency" );
                 } else {
                     try {
                         throw_error_at_json_loc( elem.first,
-                                                 "JSON contains circular dependency, this object is discarded" );
+                                                 "JSON contains circular/missing dependency, this object is discarded" );
                     } catch( const JsonError &err ) {
                         debugmsg( "(json-error)\n%s", err.what() );
                     }

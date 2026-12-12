@@ -69,6 +69,14 @@
   },
   {
     "type": "mutation_type",
+    "id": "PREDATION"
+  },
+  {
+    "type": "mutation_type",
+    "id": "EYES"
+  },
+  {
+    "type": "mutation_type",
     "id": "skin_tone",
     "mandatory_one": true,
     "default_trait": "SKIN_LIGHTER"

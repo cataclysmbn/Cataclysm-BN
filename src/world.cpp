@@ -25,6 +25,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <sstream>
 #include <thread>
 #include <unordered_map>
@@ -56,6 +57,38 @@ auto exec_sql( sqlite3 *db, const char *sql ) -> void
     sqlite3_free( sql_err_msg );
 }
 
+/// Run `sql` and return the first column of its first row, or nothing if it fails.
+auto query_int( sqlite3 *db, const char *sql ) -> std::optional<int>
+{
+    auto *stmt = static_cast<sqlite3_stmt *>( nullptr );
+    sqlite3_prepare_v2( db, sql, -1, &stmt, nullptr );
+    const auto row = sqlite3_step( stmt ) == SQLITE_ROW;
+    const auto value = row ? std::optional( sqlite3_column_int( stmt, 0 ) ) : std::nullopt;
+    sqlite3_finalize( stmt );
+    return value;
+}
+
+/// Give the freed pages of `db` back to the file system and truncate its WAL file.
+/// With `upgrade`, run one full VACUUM to switch a database made without auto_vacuum to
+/// incremental mode. Do it only when the world loads, because VACUUM rewrites the whole file.
+/// Skip a database inside a transaction, where VACUUM and checkpoints fail.
+auto compact_db( sqlite3 *db, bool upgrade ) -> void
+{
+    if( !sqlite3_get_autocommit( db ) ) {
+        return;
+    }
+    const auto incremental = query_int( db, "PRAGMA auto_vacuum" ) == 2;
+    if( ( incremental || upgrade ) &&
+        sqlite3_exec( db, incremental ? "PRAGMA incremental_vacuum" :
+                      "PRAGMA auto_vacuum = INCREMENTAL; VACUUM", nullptr, nullptr, nullptr ) != SQLITE_OK ) {
+        dbg( DL::Warn ) << "Failed to vacuum sqlite database: " << sqlite3_errmsg( db );
+    }
+    // After a failed VACUUM the WAL file can be as large as the database. Truncate it then too.
+    if( query_int( db, "PRAGMA wal_checkpoint(TRUNCATE)" ) != 0 ) {
+        dbg( DL::Warn ) << "Failed to truncate sqlite WAL file: " << sqlite3_errmsg( db );
+    }
+}
+
 auto open_db( const std::string &path ) -> sqlite3 *
 {
     sqlite3 *db = nullptr;
@@ -77,6 +110,7 @@ auto open_db( const std::string &path ) -> sqlite3 *
     set_db_busy_timeout( db );
 
     auto sql = R"sql(
+        PRAGMA auto_vacuum = INCREMENTAL;
         CREATE TABLE IF NOT EXISTS files (
             path           TEXT PRIMARY KEY NOT NULL,
             parent         TEXT NOT NULL,
@@ -443,6 +477,7 @@ auto delete_from_db_by_prefix( sqlite3 *db, const std::string &path_prefix ) -> 
         dbg( DL::Error ) << result.error();
         throw std::runtime_error( "DB query failed" );
     }
+    compact_db( db, false );
 }
 
 auto read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
@@ -577,6 +612,7 @@ sqlite_map_db::sqlite_map_db( const std::string &path )
     , writer_db_( open_db( path ) )
 {
     exec_sql( writer_db_, "PRAGMA journal_mode=WAL" );
+    compact_db( writer_db_, true );
 }
 
 sqlite_map_db::~sqlite_map_db()
@@ -1076,6 +1112,7 @@ sqlite3 *world::get_player_db()
             );
         }
         save_db = open_db( info->folder_path() + "/" + get_player_path() + ".sqlite3" );
+        compact_db( save_db, true );
         last_save_id = g->u.get_save_id();
     }
 

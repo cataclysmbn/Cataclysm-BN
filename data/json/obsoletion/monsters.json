@@ -220,6 +220,7 @@
   {
     "id": "mon_wasp_small",
     "type": "MONSTER",
+    "categories": [ "WASP" ],
     "name": { "str": "wasp" },
     "description": "A slender-bodied flying insect, with a painful sting.  They can be somewhat aggressive if disturbed.",
     "default_faction": "vermin",

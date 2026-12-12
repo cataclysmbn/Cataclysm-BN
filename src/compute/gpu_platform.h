@@ -16,6 +16,12 @@ auto get_device() -> SDL_GPUDevice*;
 // backends keep the HLSL entry point name.
 auto compute_shader_entrypoint(SDL_GPUShaderFormat format) -> char const*;
 
+/// Returns true when init() keeps a created GPU device. If the device cannot use the compute
+/// shaders, init() drops it and the game uses the CPU compute fallback. init() keeps the device
+/// if the user requires a GPU backend: compute acceleration `gpu` or `gpu_software`, or the
+/// `software` backend override.
+auto keep_device(bool shaders_usable, bool gpu_required) -> bool;
+
 } // namespace cata_gpu
 
 #endif // defined( CATA_SDL )

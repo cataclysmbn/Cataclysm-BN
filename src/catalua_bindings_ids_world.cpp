@@ -8,6 +8,7 @@
 #include "recipe.h"
 #include "skill.h"
 #include "trap.h"
+#include "weather/weather_type.h"
 
 auto cata::detail::reg_game_ids_world( sol::state &lua ) -> void
 {
@@ -20,5 +21,6 @@ auto cata::detail::reg_game_ids_world( sol::state &lua ) -> void
     reg_id<spell_type, false>( lua );
     reg_id<ter_t, true>( lua );
     reg_id<trap, true>( lua );
+    reg_id<weather_type, true>( lua );
     reg_id<ammo_effect, true>( lua );
 }

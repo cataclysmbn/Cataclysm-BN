@@ -61,7 +61,7 @@
     "hp": 4,
     "speed": 140,
     "material": [ "flesh" ],
-    "diet": [ "flesh", "egg", "veggy", "fruit", "nut", "wheat", "bean", "iflesh" ],
+    "diet": [ "flesh", "veggy", "fruit", "nut", "wheat", "bean", "iflesh" ],
     "symbol": "v",
     "color": "dark_gray",
     "aggression": -99,

@@ -992,6 +992,8 @@ static void smash()
                 rng( 0, vol + 3 ) < vol ) {
                 add_msg( m_bad, _( "Your %s shatters!" ), weapon.tname() );
                 weapon.spill_contents( u.bub_pos() );
+                // Destroy it before the cuts, which can make the player drop it.
+                u.remove_primary_weapon();
                 sound_event se;
                 se.origin = u.bub_pos();
                 se.volume = 70;
@@ -1007,7 +1009,6 @@ static void smash()
                     u.deal_damage( nullptr, bodypart_id( "hand_l" ), damage_instance( DT_CUT, rng( 0,
                                    static_cast<int>( vol * .5 ) ) ) );
                 }
-                u.remove_primary_weapon();
                 u.check_dead_state();
             }
         }

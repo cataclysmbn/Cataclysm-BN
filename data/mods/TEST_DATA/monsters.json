@@ -106,6 +106,51 @@
     "upgrades": { "age_grow": 14, "into": "mon_zombie" }
   },
   {
+    "id": "mon_test_evolve_first",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "first stage test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "upgrades": { "half_life": 10, "into": "mon_test_evolve_second" }
+  },
+  {
+    "id": "mon_test_evolve_second",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "second stage test monster" },
+    "description": "This monster exists only for testing purposes."
+  },
+  {
+    "id": "mon_test_evolve_young",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "young test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "upgrades": { "age_grow": 14, "into": "mon_test_evolve_first" }
+  },
+  {
+    "id": "mon_test_evolve_regress",
+    "copy-from": "debug_mon",
+    "type": "MONSTER",
+    "name": { "str": "regressing test monster" },
+    "description": "This monster exists only for testing purposes.",
+    "upgrades": { "half_life": 10, "into": "mon_test_evolve_young" }
+  },
+  {
+    "type": "monstergroup",
+    "name": "GROUP_TEST_EVOLVE_LATE",
+    "default": "mon_test_evolve_first",
+    "monsters": [ { "monster": "mon_test_evolve_second", "weight": 100, "starts": "30 days" } ]
+  },
+  {
+    "type": "monstergroup",
+    "name": "GROUP_TEST_EVOLVE_REPLACED",
+    "default": "mon_test_evolve_first",
+    "replace_monster_group": true,
+    "new_monster_group_id": "GROUP_TEST_EVOLVE_LATE",
+    "replacement_time": "30 days"
+  },
+  {
     "type": "item_group",
     "id": "test_monster_death_drop_base",
     "subtype": "collection",

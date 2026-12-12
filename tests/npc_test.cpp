@@ -486,6 +486,7 @@ TEST_CASE("control_npc_updates_positions_and_reality_bubble", "[npc][control]") 
     follower.set_fac(faction_id("your_followers"));
     follower.set_attitude(NPCATT_FOLLOW);
     REQUIRE(follower.is_player_ally());
+    const auto guard = control_npc_guard(follower);
 
     const auto previous_avatar_pos = you.abs_pos();
     const auto controlled_npc_pos = follower.abs_pos();
@@ -512,6 +513,7 @@ TEST_CASE("rebinds_the_last_craft_crafter_on_control_npc", "[npc][control][craft
     follower.set_fac(faction_id("your_followers"));
     follower.set_attitude(NPCATT_FOLLOW);
     *follower.last_craft = craft_command(&recipe_id("brew_rum").obj(), 1, false, &follower);
+    const auto guard = control_npc_guard(follower);
 
     you.control_npc(follower);
 

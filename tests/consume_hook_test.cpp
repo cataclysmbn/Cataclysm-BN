@@ -4,13 +4,17 @@
 #include "catalua.h"
 #include "catalua/catalua_icallback_actor.h"
 #include "catalua/catalua_impl.h"
+#include "catalua/consume_callbacks.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
+#include "character.h"
 #include "init.h"
 #include "item.h"
+#include "item/iteminfo_query.h"
 #include "item_factory.h"
 #include "itype.h"
 #include "morale_types.h"
+#include "output.h"
 #include "state_helpers.h"
 #include "type_id.h"
 
@@ -558,4 +562,130 @@ TEST_CASE("consume hooks fire for medication", "[consume_hook][lua]") {
         CHECK(aspirin.charges == 20);
         CHECK_FALSE(lua.globals()["med_post_seen"].get<sol::object>().valid());
     }
+}
+
+/// Checks that values from `on_character_get_consume_values` are what the player
+/// sees and what eating applies. Registers a hook that rewrites blood, reads the
+/// item info text, then eats the blood and compares the values the post-consume
+/// hook reports.
+TEST_CASE("on_character_get_consume_values hook", "[consume_hook][lua]") {
+    clear_all_state();
+    sol::state& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto hooks = lua["game"]["hooks"].get<sol::table>();
+    const auto previous_values = hooks["on_character_get_consume_values"].get<sol::object>();
+    const auto previous_try = hooks["on_character_try_consume"].get<sol::object>();
+    const auto previous_consume = hooks["on_character_consume"].get<sol::object>();
+    const auto restore = on_out_of_scope([&]() {
+        hooks["on_character_get_consume_values"] = previous_values;
+        hooks["on_character_try_consume"] = previous_try;
+        hooks["on_character_consume"] = previous_consume;
+        lua.globals()["consume_hook_seen"] = sol::lua_nil;
+        lua.globals()["consume_hook_applied"] = sol::lua_nil;
+        clear_all_state();
+    });
+    const auto register_hook = [&](const std::string& name, const std::string& chunk) {
+        const auto result = lua.safe_script(chunk, sol::script_pass_on_error);
+        REQUIRE(result.valid());
+        auto hook_table = lua.create_table();
+        hook_table[1] = result.get<sol::function>();
+        hooks[name] = hook_table;
+    };
+
+    register_hook("on_character_get_consume_values", R"(
+        return function( params )
+            return { nutrition = 0, thirst = -1, fun = 0, fun_max = 0, skip_cannibalism = true }
+        end
+    )");
+    register_hook("on_character_consume", R"(
+        return function( params )
+            consume_hook_applied = {
+                nutrition = params.nutrition, thirst = params.thirst, fun = params.fun,
+            }
+        end
+    )");
+
+    avatar& you = get_avatar();
+    item& blood = *item::spawn_temporary("blood", calendar::turn, 10);
+
+    SECTION("item info shows the values, including zeroes") {
+        const auto query = iteminfo_query(std::vector<iteminfo_parts>{
+            iteminfo_parts::FOOD_NUTRITION, iteminfo_parts::FOOD_QUENCH, iteminfo_parts::FOOD_JOY});
+        const auto text = remove_color_tags(blood.info_string(query));
+        CAPTURE(text);
+        CHECK(text.find("Calories (kcal): 0") != std::string::npos);
+        CHECK(text.find("Quench: -1") != std::string::npos);
+        CHECK(text.find("Enjoyability: 0") != std::string::npos);
+    }
+
+    SECTION("eating applies the values") {
+        // Not forced: skip_cannibalism must also pass the edibility checks.
+        REQUIRE(
+            you.will_eat(blood, false, effective_consume_values(you, blood).overrides).success());
+        REQUIRE(you.eat(blood, true));
+        const auto applied = lua.globals()["consume_hook_applied"].get<sol::table>();
+        REQUIRE(applied.valid());
+        CHECK(applied["nutrition"].get<int>() == 0);
+        CHECK(applied["thirst"].get<int>() == -1);
+        CHECK(applied["fun"].get<int>() == 0);
+        CHECK(you.get_morale(MORALE_FOOD_BAD) == 0);
+        CHECK(you.get_morale(MORALE_CANNIBAL) == 0);
+    }
+
+    SECTION("the try hook receives the values and can replace them") {
+        register_hook("on_character_try_consume", R"(
+            return function( params )
+                consume_hook_seen = params.thirst
+                return { fun = 7, fun_max = 7 }
+            end
+        )");
+        REQUIRE(you.eat(blood, true));
+        CHECK(lua.globals()["consume_hook_seen"].get<int>() == -1);
+        const auto applied = lua.globals()["consume_hook_applied"].get<sol::table>();
+        CHECK(applied["fun"].get<int>() == 7);
+        CHECK(applied["thirst"].get<int>() == -1);
+    }
+}
+
+/// Checks the per-item `on_get_consume_values` callback: it runs after the
+/// character hook and its values are the ones resolved and eaten. Installs a
+/// callback on blood, then compares the resolved values and the eaten result.
+TEST_CASE("on_get_consume_values item callback", "[consume_hook][lua]") {
+    clear_all_state();
+    sol::state& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto hooks = lua["game"]["hooks"].get<sol::table>();
+    const auto previous = hooks["on_character_get_consume_values"].get<sol::object>();
+    auto& blood_type = const_cast<itype&>(*itype_id("blood"));
+    const auto* previous_callbacks = blood_type.iconsume_callbacks;
+    const auto restore = on_out_of_scope([&]() {
+        hooks["on_character_get_consume_values"] = previous;
+        blood_type.iconsume_callbacks = previous_callbacks;
+        clear_all_state();
+    });
+
+    const auto hook = lua.safe_script(
+        "return function( params ) return { nutrition = 100, thirst = 3 } end",
+        sol::script_pass_on_error);
+    REQUIRE(hook.valid());
+    auto hook_table = lua.create_table();
+    hook_table[1] = hook.get<sol::function>();
+    hooks["on_character_get_consume_values"] = hook_table;
+
+    const auto callback = lua.safe_script(
+        "return function( params ) params.nutrition = params.nutrition + 1; params.fun = 4; params.fun_max = 4 end",
+        sol::script_pass_on_error);
+    REQUIRE(callback.valid());
+    const auto actor = lua_iconsume_actor(
+        "blood", sol::lua_nil, sol::lua_nil, callback.get<sol::protected_function>());
+    blood_type.iconsume_callbacks = &actor;
+
+    avatar& you = get_avatar();
+    item& blood = *item::spawn_temporary("blood", calendar::turn, 10);
+
+    const auto values = effective_consume_values(you, blood);
+    CHECK(values.kcal == 101);
+    CHECK(values.thirst == 3);
+    CHECK(values.fun == 4);
+
+    REQUIRE(you.eat(blood, true));
+    CHECK(you.get_morale(MORALE_FOOD_GOOD) == 4);
 }

@@ -3,6 +3,7 @@
 import json
 import argparse
 import os
+import re
 
 # no one references these, but we may want them again some day
 OBSOLETE_TOPICS = [
@@ -22,6 +23,14 @@ args.add_argument("dialogue_json", nargs="+", action="store",
                   "to validate the dialogue in the vanilla game.")
 argsDict = vars(args.parse_args())
 
+def strip_jsonc(text):
+    "Drop comments and trailing commas outside strings."
+    text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/',
+                  lambda m: m.group(1) or " ", text, flags=re.S)
+    return re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[]}])',
+                  lambda m: m.group(1) or "", text)
+
+
 def get_dialogue_from_json():
     dialogue = []
 
@@ -33,9 +42,9 @@ def get_dialogue_from_json():
                path = f"{subdir_path}/{filename}"
                if path == "data/json/npcs/TALK_TEST.json":
                    continue
-               if path.endswith(".json"):
+               if path.endswith((".json", ".jsonc")):
                    with open(path) as dialogue_file:
-                       dialogue += json.load(dialogue_file)
+                       dialogue += json.loads(strip_jsonc(dialogue_file.read()))
  
     return dialogue
 

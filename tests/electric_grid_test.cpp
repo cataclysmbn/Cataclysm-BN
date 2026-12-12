@@ -21,6 +21,8 @@
 #include "weather/weather.h"
 #include "weather/wind_power.h"
 
+#include <algorithm>
+#include <memory>
 #include <sstream>
 #include <vector>
 
@@ -652,4 +654,76 @@ TEST_CASE("recharge_station_charges_battery_in_tool_without_ammo_type", "[grids]
     charger->update(charger->get_last_updated() + 200_seconds, charger_abs, grid);
 
     CHECK(tool_ref.ammo_remaining() == tool_ref.ammo_capacity());
+}
+
+namespace {
+
+/// Places a battery 13 tiles east and 10 tiles south of the map corner and returns its position.
+auto place_battery_in_bubble() -> tripoint_abs_ms {
+    const auto local = tripoint_bub_ms(13, 10, g->u.abs_pos().z());
+    get_map().furn_set(local, f_battery);
+    return tripoint_abs_ms(map_local_to_abs(get_map(), local));
+}
+
+/// A submap 1000 submaps west of `p`. No test generates it, so it is not in memory or on disk.
+auto far_west_of(const tripoint_abs_ms& p) -> tripoint_abs_sm {
+    return project_to<coords::sm>(p) + tripoint(-1000, 0, 0);
+}
+
+} // namespace
+
+/// Builds a grid whose first submap is missing and whose second submap holds a battery.
+/// The grid must still list the battery. Before the fix, the grid stopped at the missing submap
+/// and was empty.
+TEST_CASE("keeps_grid_tiles_after_a_missing_submap", "[grids]") {
+    clear_all_state();
+    const auto battery_abs = place_battery_in_bubble();
+    const auto missing = far_west_of(battery_abs);
+    REQUIRE(MAPBUFFER.lookup_submap(missing) == nullptr);
+
+    const auto grid = distribution_grid({missing, project_to<coords::sm>(battery_abs)}, MAPBUFFER);
+
+    CHECK(std::ranges::contains(grid.get_contents(), battery_abs));
+}
+
+/// Builds a grid over a far submap and the bubble, each with a battery, then unloads the far
+/// submap without saving it. An update must still reach the battery in the bubble. Before the
+/// fix, the update stopped at the unloaded submap, which comes first in the grid.
+TEST_CASE("updates_grid_tiles_after_a_submap_unloads", "[grids]") {
+    clear_all_state();
+    calendar::turn = calendar::turn_zero;
+    const auto battery_abs = place_battery_in_bubble();
+    const auto far = far_west_of(battery_abs);
+    auto far_sm = std::make_unique<submap>(far, get_map().get_bound_dimension());
+    REQUIRE(MAPBUFFER.add_submap(far, far_sm));
+    auto tf_queue = grid_furn_transform_queue();
+    tf_queue.add(project_combine(far, point_sm_ms(0, 0)), f_battery, "");
+    tf_queue.apply(MAPBUFFER, get_distribution_grid_tracker(), get_player_character(), get_map());
+
+    auto grid = distribution_grid({far, project_to<coords::sm>(battery_abs)}, MAPBUFFER);
+    REQUIRE(grid.get_contents().size() == 2);
+    MAPBUFFER.unload_omt(project_to<coords::omt>(far), false);
+    grid.update(calendar::turn + 1_hours);
+
+    auto* battery = active_tiles::furn_at<battery_tile>(battery_abs);
+    REQUIRE(battery);
+    CHECK(battery->get_last_updated() == calendar::turn + 1_hours);
+}
+
+/// Queues a lamp on a missing submap, then a lamp in the bubble. Applying the queue must still
+/// place the lamp in the bubble. Before the fix, the queue stopped at the missing submap and
+/// dropped the rest.
+TEST_CASE("applies_queued_furniture_after_a_missing_submap", "[grids]") {
+    clear_all_state();
+    const auto local = tripoint_bub_ms(22, 7, g->u.abs_pos().z());
+    const auto lamp_abs = tripoint_abs_ms(map_local_to_abs(get_map(), local));
+    const auto missing = far_west_of(lamp_abs);
+    REQUIRE(MAPBUFFER.lookup_submap(missing) == nullptr);
+
+    auto tf_queue = grid_furn_transform_queue();
+    tf_queue.add(project_combine(missing, point_sm_ms(0, 0)), f_floor_lamp_on, "");
+    tf_queue.add(lamp_abs, f_floor_lamp_on, "");
+    tf_queue.apply(MAPBUFFER, get_distribution_grid_tracker(), get_player_character(), get_map());
+
+    CHECK(get_map().furn(local).id() == f_floor_lamp_on);
 }

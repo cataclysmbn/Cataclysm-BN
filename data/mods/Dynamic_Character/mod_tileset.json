@@ -71,7 +71,7 @@
             "override": false,
             "use_offset": false,
             "blacklist": [ "wielded_" ],
-            "tiles": [ { "id": "walk", "fg": null }, { "id": "crouch", "fg": 2 }, { "id": "run", "fg": null } ]
+            "tiles": [ { "id": "walk", "fg": null }, { "id": "crouch", "fg": 2 }, { "id": "prone", "fg": 4 }, { "id": "run", "fg": null } ]
           },
           {
             "id": "movement_mode",

@@ -519,18 +519,21 @@
         "      -------------------------------------------------------------     ",
         "                                                                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
-        ">": [ "t_stairs_down" ],
+        ">": "t_stairs_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
         "#": "t_adobe_brick_wall",
         "_": "t_thconc_floor",
         "+": "t_door_metal_c",
         "D": "t_chaingate_l",
         "%": "t_chainfence",
-        "H": "t_generator_broken"
+        "H": "t_generator_broken",
+        "-": "t_gutter",
+        "5": "t_gutter_drop"
       },
-      "furniture": { "Y": "f_standing_tank", "6": "f_water_heater", "7": "f_roof_turbine_vent" },
-      "liquids": { "6": { "liquid": "water", "amount": [ 0, 100 ] }, "Y": { "liquid": "water_clean", "amount": [ 100, 1000 ] } },
+      "furniture": { "Y": "f_standing_tank", "6": "f_water_heater", "A": "f_air_conditioner" },
+      "liquids": { "Y": { "liquid": "water_clean", "amount": [ 100, 1000 ] }, "6": { "liquid": "water", "amount": [ 0, 100 ] } },
       "place_monsters": [
         { "monster": "GROUP_ROOF_ZOMBIE", "x": [ 7, 23 ], "y": [ 0, 22 ], "repeat": 2 },
         { "monster": "GROUP_ROOF_ZOMBIE", "x": [ 24, 47 ], "y": [ 23, 3 ], "repeat": 2 },

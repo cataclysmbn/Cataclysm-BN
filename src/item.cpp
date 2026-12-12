@@ -13,6 +13,7 @@
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua/catalua_icallback_actor.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
@@ -115,6 +116,7 @@
 #include <array>
 #include <cassert>
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
@@ -453,6 +455,7 @@ item::item( const item &source ) : game_object<item>( source ), contents( this )
     snip_id = source.snip_id;
     irradiation = source.irradiation;
     item_counter = source.item_counter;
+    turns_active = source.turns_active;
     mission_id = source.mission_id;
     player_id = source.player_id;
     encumbrance_update_ = source.encumbrance_update_;
@@ -505,6 +508,7 @@ item &item::operator=( const item &source )
     snip_id = source.snip_id;
     irradiation = source.irradiation;
     item_counter = source.item_counter;
+    turns_active = source.turns_active;
     mission_id = source.mission_id;
     player_id = source.player_id;
     encumbrance_update_ = source.encumbrance_update_;
@@ -593,9 +597,7 @@ void item::deactivate()
 
     active = false;
     invalidate_processing_cache_upwards();
-    if( is_tool() ) {
-        type->tool->turns_active = 0;
-    }
+    turns_active = 0;
 }
 
 void item::activate()
@@ -902,8 +904,9 @@ bool item::attempt_split( int qty,
         det = actualize_rot( std::move( det ), split_pos, split_temperature, get_weather() );
     }
     if( !det ) {
+        // Destroy the emptied original, so references to it see an item destroyed by rot.
         if( charges == 0 && has_position() ) {
-            detach().release();
+            detach();
         }
         return false;
     }
@@ -1963,13 +1966,16 @@ void item::med_info( const item *med_item, std::vector<iteminfo> &info, const it
                      int batch, bool ) const
 {
     const cata::value_ptr<islot_comestible> &med_com = med_item->get_comestible();
-    if( med_com->quench != 0 && parts->test( iteminfo_parts::MED_QUENCH ) ) {
-        info.emplace_back( "MED", _( "Quench: " ), med_com->quench );
+    // Values set by Lua are shown even when they are 0.
+    const auto values = effective_consume_values( get_avatar(), *med_item );
+    if( ( values.thirst != 0 || values.overrides.thirst ) &&
+        parts->test( iteminfo_parts::MED_QUENCH ) ) {
+        info.emplace_back( "MED", _( "Quench: " ), values.thirst );
     }
 
-    if( med_item->get_comestible_fun() != 0 && parts->test( iteminfo_parts::MED_JOY ) ) {
-        info.emplace_back( "MED", _( "Enjoyability: " ),
-                           get_avatar().fun_for( *med_item ).first );
+    if( ( med_item->get_comestible_fun() != 0 || values.overrides.fun ) &&
+        parts->test( iteminfo_parts::MED_JOY ) ) {
+        info.emplace_back( "MED", _( "Enjoyability: " ), values.fun );
     }
 
     if( med_com->stim != 0 && parts->test( iteminfo_parts::MED_STIMULATION ) ) {
@@ -2004,6 +2010,13 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
             you.compute_nutrient_range( *food_item, recipe_id( recipe_exemplar ) );
     }
 
+    // Values set by Lua replace the computed ones and are shown even when they are 0.
+    const auto values = effective_consume_values( you, *food_item );
+    const auto &overrides = values.overrides;
+    if( overrides.kcal ) {
+        min_nutr.kcal = max_nutr.kcal = values.kcal;
+    }
+
     bool show_nutr = parts->test( iteminfo_parts::FOOD_NUTRITION ) ||
                      parts->test( iteminfo_parts::FOOD_VITAMINS );
     if( show_nutr && !food_item->has_flag( flag_NUTRIENT_OVERRIDE ) ) {
@@ -2017,7 +2030,7 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     }
 
     const std::string space = "  ";
-    if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
+    if( max_nutr.kcal != 0 || values.thirst != 0 || overrides.kcal || overrides.thirst ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
                                "", iteminfo::no_newline, min_nutr.kcal );
@@ -2027,14 +2040,12 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
-            info.emplace_back( "FOOD", space + _( "Quench: " ),
-                               food_item->get_comestible()->quench );
+            info.emplace_back( "FOOD", space + _( "Quench: " ), values.thirst );
         }
     }
 
-    const std::pair<int, int> fun_for_food_item = you.fun_for( *food_item );
-    if( fun_for_food_item.first != 0 && parts->test( iteminfo_parts::FOOD_JOY ) ) {
-        info.emplace_back( "FOOD", _( "Enjoyability: " ), fun_for_food_item.first );
+    if( ( values.fun != 0 || overrides.fun ) && parts->test( iteminfo_parts::FOOD_JOY ) ) {
+        info.emplace_back( "FOOD", _( "Enjoyability: " ), values.fun );
     }
 
     const auto healthy = food_item->get_comestible()->healthy;
@@ -3862,6 +3873,12 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 damage_statblock_info( info, attack.damage, line_by_line );
             }
 
+            if( attack.min_range != 0 ) {
+                info.emplace_back( "BASE", string_format( _( "Minimum range: %s" ), attack.min_range ), "" );
+            }
+            if( attack.max_range != INT_MAX ) {
+                info.emplace_back( "BASE", string_format( _( "Maximum range: %s" ), attack.max_range ), "" );
+            }
             if( parts->test( iteminfo_parts::BASE_TOHIT ) ) {
                 info.emplace_back( "BASE", _( "To-hit bonus: " ), "",
                                    iteminfo::show_plus, attack.to_hit + get_melee_hit_bonus() );
@@ -4798,7 +4815,8 @@ nc_color item::color_in_inventory( const player &p ) const
         // Red: morale penalty
         // Yellow: will rot soon
         // Cyan: will rot eventually
-        const ret_val<edible_rating> rating = p.will_eat( *food );
+        const ret_val<edible_rating> rating =
+            p.will_eat( *food, false, query_consume_overrides( p, *food ) );
         // TODO: More colors
         switch( rating.value() ) {
             case edible_rating::edible:
@@ -10726,11 +10744,13 @@ detached_ptr<item> item::process_tool( detached_ptr<item> &&self, player *carrie
     const bool uses_UPS = self->has_flag( flag_USE_UPS );
     bool revert_destroy = false;
     if( self->type->tool->turns_per_charge > 0 ) {
-        while( self->type->tool->turns_active >= self->type->tool->turns_per_charge ) {
-            energy = std::max( self->ammo_required(), 1 );
-            self->type->tool->turns_active -= self->type->tool->turns_per_charge;
+        // Use a charge each time the count goes past turns_per_charge.
+        // Batched turns then use the same charges as single turns.
+        self->turns_active += ticks;
+        while( self->turns_active > self->type->tool->turns_per_charge ) {
+            energy += std::max( self->ammo_required(), 1 );
+            self->turns_active -= self->type->tool->turns_per_charge;
         }
-        self->type->tool->turns_active += ticks;
     } else if( self->type->tool->power_draw > 0 ) {
         // power_draw in mW / 1000000 to give kJ (battery unit) per second
         energy = ( ( self->type->tool->power_draw * ticks ) / 1000000 );

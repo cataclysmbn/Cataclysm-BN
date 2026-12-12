@@ -6,7 +6,6 @@
 import argparse
 import json
 import os
-import subprocess
 
 # stupid stinking Python 2 versus Python 3 syntax
 def write_to_json(pathname, data):
@@ -15,11 +14,6 @@ def write_to_json(pathname, data):
             json.dump(data, fp)
         except ValueError:
             fp.write(json.dumps(data))
-
-    json_formatter = "./tools/format/json_formatter.cgi"
-    if os.path.isfile(json_formatter):
-        cmd = [json_formatter, pathname]
-        subprocess.call(cmd)
 
 
 def convert_index(old_index, old_name, new_name):

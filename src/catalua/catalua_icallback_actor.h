@@ -137,11 +137,20 @@ class lua_iconsume_actor: public lua_icallback_actor_base {
 private:
     sol::protected_function on_try_consume_func;
     sol::protected_function on_consume_func;
+    sol::protected_function on_get_consume_values_func;
 
 public:
     lua_iconsume_actor(
         const std::string& item_id, sol::protected_function&& on_try_consume,
-        sol::protected_function&& on_consume);
+        sol::protected_function&& on_consume,
+        sol::protected_function&& on_get_consume_values = sol::lua_nil);
+
+    /**
+     * Runs the on_get_consume_values callback. Values modified in the Lua
+     * params table are written into @p overrides. It must have no side effects.
+     */
+    auto call_on_get_consume_values(Character& who, item& it, consume_overrides& overrides) const
+        -> void;
 
     /**
      * Runs the on_try_consume callback for the item being consumed.

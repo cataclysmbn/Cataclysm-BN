@@ -416,5 +416,11 @@
     "id": "ore_smelter_fuel",
     "type": "requirement",
     "components": [ [ [ "charcoal", 16 ] ] ]
+  },
+  {
+    "id": "soap_any",
+    "type": "requirement",
+    "//": "Any soap or detergent except soapy water.  Slightly more efficient to use soap flakes over soap bars.",
+    "components": [ [ [ "soap", 1 ], [ "soap_flakes", 15 ], [ "detergent", 1 ], [ "shimmer", 1 ] ] ]
   }
 ]

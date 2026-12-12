@@ -101,6 +101,20 @@ jobs:
           path: data/shaders/
           if-no-files-found: error
 
+  # Check formatting in every PR, also in PRs that skip the builds. Skip .github: autofix cannot fix it.
+  format:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/dprint
+          key: dprint-${{ hashFiles('dprint.json') }}
+      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        with: { tool: dprint@0.66.3 }
+      - run: dprint check --excludes '.github/**'
+
   varied_builds:
     needs: [skip-duplicates, shader-artifacts]
     if: ${{ !cancelled() && needs.shader-artifacts.result != 'failure' && needs.skip-duplicates.outputs.code != 'false' }}
@@ -158,9 +172,10 @@ jobs:
           verbose: 2
           save: ${{ github.event_name != 'pull_request' }}
 
-      - name: run JSON syntax validation
+      - name: run JSON syntax and dialogue checks
         run: |
           build-scripts/lint-json.sh
+          tools/dialogue_validator.py data/json/npcs/* data/json/npcs/*/* data/json/npcs/*/*/*
 
       - name: Configure and Build with CMake
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
@@ -171,12 +186,6 @@ jobs:
           # The largest file needs about 2.5 GB to compile, so four jobs fit in the 16 GB runner.
           # The link pool above lets only one link run at a time.
           buildPresetAdditionalArgs: "['-j', '4']"
-
-      - name: run JSON formatting check
-        run: |
-          build-scripts/format-json.sh
-          git diff --exit-code -- '*.json'
-          tools/dialogue_validator.py data/json/npcs/* data/json/npcs/*/* data/json/npcs/*/*/*
 
       - name: Download loading screens
         continue-on-error: true
@@ -399,7 +408,7 @@ jobs:
 
   # Require this check on main. Fail when a needed job failed or was cancelled. Treat skipped jobs as passed.
   ci-ok:
-    needs: [shader-artifacts, varied_builds, linux-tests, windows-builds, builds]
+    needs: [format, shader-artifacts, varied_builds, linux-tests, windows-builds, builds]
     if: ${{ always() }}
     runs-on: ubuntu-slim
     steps:

@@ -824,8 +824,16 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { ".": "t_tile_flat_roof", "|": "t_wall_metal", "+": "t_door_metal_c" }
+      "terrain": {
+        ">": "t_stairs_down",
+        ".": "t_tile_flat_roof",
+        " ": "t_open_air",
+        "|": "t_wall_metal",
+        "+": "t_door_metal_c",
+        "-": "t_gutter",
+        "5": "t_gutter_drop"
+      },
+      "furniture": { "&": "f_roof_turbine_vent", "A": "f_air_conditioner" }
     }
   }
 ]

@@ -50,6 +50,7 @@
 #include "mondefense.h"
 #include "game/monfaction.h"
 #include "mongroup.h"
+#include "monster_evolution/monster_evolution.h"
 #include "morale_types.h"
 #include "mtype.h"
 #include "mutation.h"
@@ -611,6 +612,21 @@ void monster::allow_upgrade()
     upgrade_time = 0;
 }
 
+void monster::set_upgrade_time( const int day )
+{
+    upgrade_time = std::max( day, -1 );
+    // Roll now: the roll in try_upgrade counts from the cataclysm, to let new monsters catch up.
+    if( day < 0 && type->upgrades && ( type->half_life || type->age_grow ) ) {
+        const auto days = next_upgrade_time();
+        upgrade_time = days < 0 ? -1 : monster_evolution::upgrade_day( *type ) + days;
+    }
+}
+
+void monster::set_upgrades_enabled( const bool enabled )
+{
+    upgrades = enabled && type->upgrades && ( type->half_life || type->age_grow );
+}
+
 // This will disable upgrades in case max iters have been reached.
 // Checking for return value of -1 is necessary.
 int monster::next_upgrade_time()
@@ -647,11 +663,14 @@ int monster::next_upgrade_time()
 
 void monster::try_upgrade( bool pin_time )
 {
-    if( !can_upgrade() ) {
+    if( !can_upgrade() || is_upgrading ) {
         return;
     }
+    const auto upgrading = restore_on_out_of_scope<bool>( is_upgrading );
+    is_upgrading = true;
 
-    const int current_day = to_days<int>( calendar::turn - calendar::turn_zero );
+    // Follows `type`, which changes with each upgrade.
+    const auto current_day = [&]() { return monster_evolution::upgrade_day( *type ); };
     //This should only occur when a monster is created or upgraded to a new form
     if( upgrade_time < 0 ) {
         upgrade_time = next_upgrade_time();
@@ -660,7 +679,7 @@ void monster::try_upgrade( bool pin_time )
         }
         if( pin_time || type->age_grow > 0 ) {
             // offset by today, always true for growing creatures
-            upgrade_time += current_day;
+            upgrade_time += current_day();
         } else {
             // offset by starting season
             // TODO: revisit this and make it simpler
@@ -681,22 +700,28 @@ void monster::try_upgrade( bool pin_time )
             effective_upgrade_time = ( upgrade_time - original_grow_time ) + accelerated_grow_time;
         }
 
-        if( effective_upgrade_time > current_day ) {
+        if( effective_upgrade_time > current_day() ) {
             // not yet
             return;
         }
 
-        if( type->upgrade_into ) {
-            //If we upgrade into a blacklisted monster, treat it as though we are non-upgradeable
-            if( MonsterGroupManager::monster_is_blacklisted( type->upgrade_into ) ) {
+        //If we upgrade into a blacklisted monster, treat it as though we are non-upgradeable
+        if( type->upgrade_into && MonsterGroupManager::monster_is_blacklisted( type->upgrade_into ) ) {
+            return;
+        }
+        const mtype_id new_type = type->upgrade_into ? type->upgrade_into
+                                  : MonsterGroupManager::GetRandomMonsterFromGroup( type->upgrade_group );
+        if( new_type ) {
+            const auto target = monster_evolution::run_try_evolve_hooks( *this, new_type );
+            // A denied upgrade stays due, so it is tried again later.
+            if( !target || is_dead_state() ||
+                ( *target != new_type && MonsterGroupManager::monster_is_blacklisted( *target ) ) ) {
                 return;
             }
-            poly( type->upgrade_into );
-        } else {
-            const mtype_id &new_type = MonsterGroupManager::GetRandomMonsterFromGroup( type->upgrade_group );
-            if( new_type ) {
-                poly( new_type );
-            }
+            const auto day_before = current_day();
+            poly( *target );
+            // The new type can use the other clock, so move the due date to it.
+            upgrade_time += current_day() - day_before;
         }
 
         if( !upgrades ) {
@@ -1498,7 +1523,9 @@ std::string monster::extended_description() const
 
         ss += string_format( _( "Upgrade Time: %1$d (turns left: %2$d) %3$s" ),
                              upgrade_time,
-                             to_turns<int>( time_duration::from_days( upgrade_time ) - current_time ),
+                             to_turns<int>( time_duration::from_days( upgrade_time ) - current_time -
+                                            ( type->age_grow > 0 ? 0_turns
+                                              : time_duration::from_days( monster_evolution::day_offset() ) ) ),
                              can_upgrade() ? "" : _( "<color_red>(can't upgrade)</color>" ) ) + "\n";
 
         if( baby_timer.has_value() ) {

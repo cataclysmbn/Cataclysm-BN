@@ -950,12 +950,10 @@ class JsonObject
         int start;
         int end_;
         bool final_separator = false;
-#ifndef CATA_IN_TOOL
         /// Parallel to `positions`.
         mutable std::vector<bool> visited_members;
         mutable bool report_unvisited_members = true;
         mutable bool reported_unvisited_members = false;
-#endif
         void mark_visited( const std::string &name ) const;
         void mark_visited_at( size_t index ) const;
         void report_unvisited() const;

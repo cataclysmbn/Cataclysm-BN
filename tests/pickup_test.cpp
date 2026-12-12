@@ -1,12 +1,16 @@
 #include "../src/map/map.h"
 #include "../src/vehicle/vpart_position.h"
+#include "activity_actor_definitions.h"
 #include "auto_pickup.h"
+#include "avatar.h"
 #include "catch/catch.hpp"
+#include "debug.h"
 #include "game.h"
 #include "item.h"
 #include "item_factory.h"
 #include "itype.h"
 #include "pickup.h"
+#include "player_activity.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "vehicle/vehicle.h"
@@ -76,4 +80,33 @@ TEST_CASE("matches_M_filter_only_for_items_made_only_of_material", "[pickup][aut
         CAPTURE(type->get_id().str());
         CHECK_FALSE(type->materials.empty());
     }
+}
+
+/// Hauls an apple and a TEST rock one tile east. The apple rots away before the move:
+/// it gets relative rot 3.0, one hour passes, and the map processes its items.
+/// Expects the rock to arrive with no error message.
+/// Before the fix, the rotted apple showed the "Lost target item of ACT_MOVE_ITEMS" error.
+TEST_CASE("skips_a_hauled_item_that_is_gone", "[pickup][activity][issue_4733]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos();
+    here.add_item(pos, item::spawn("test_rock"));
+    here.add_item(pos, item::spawn("apple"));
+    auto stack = here.i_at(pos);
+    const auto items = std::vector<item*>(stack.begin(), stack.end());
+    REQUIRE(items.size() == 2);
+
+    you.assign_activity(
+        std::make_unique<player_activity>(std::make_unique<move_items_activity_actor>(
+            items, std::vector<int>{0, 0}, false, tripoint_rel_ms(1, 0, 0))));
+    items.back()->set_relative_rot(3.0);
+    calendar::turn += 1_hours;
+    here.process_items();
+    REQUIRE(here.i_at(pos).size() == 1);
+    you.set_moves(1000);
+
+    CHECK(capture_debugmsg_during([&] { you.activity->do_turn(you); }).empty());
+    CHECK(here.i_at(pos).empty());
+    CHECK(here.i_at(pos + point_east).size() == 1);
 }

@@ -25,6 +25,7 @@
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "item.h"
+#include "item/stomach.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "iuse.h"
@@ -142,6 +143,8 @@ static const enchantment_value_id
 ench_val_ITEM_ARMOR_PENETRATION_STAB( "ITEM_ARMOR_PENETRATION_STAB" );
 static const enchantment_value_id
 ench_val_MELEE_ARMOR_PENETRATION_STAB( "MELEE_ARMOR_PENETRATION_STAB" );
+static const enchantment_value_id
+ench_val_REACH_RANGE_ARMED( "REACH_RANGE_ARMED" );
 
 static const enchantment_value_id ench_val_MELEE_HIT( "MELEE_HIT" );
 
@@ -3223,16 +3226,18 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
         sounds::sound( se );
         // Dump its contents on the ground
         weap.contents.spill_contents( bub_pos() );
+        const auto two_handed = weap.is_two_handed( *this );
+        // Destroy it before the cuts, which can make the wielder drop it.
+        remove_primary_weapon();
         // Take damage
         deal_damage( nullptr, bodypart_id( "arm_r" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                      0 ) );
-        if( weap.is_two_handed( *this ) ) { // Hurt left arm too, if it was big
+        if( two_handed ) { // Hurt left arm too, if it was big
             //redeclare shatter_dam because deal_damage mutates it
             deal_damage( nullptr, bodypart_id( "arm_l" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                          0 ) );
         }
         d.add_damage( DT_CUT, rng( 0, 5 + static_cast<int>( vol * 1.5 ) ) ); // Hurt the monster extra
-        remove_primary_weapon();
     }
 
     if( !t.is_hallucination() ) {
@@ -3812,10 +3817,11 @@ float melee::melee_hit_range( float accuracy )
     return normal_roll( accuracy * accuracy_roll_stddev, accuracy_roll_stddev * accuracy_roll_stddev );
 }
 
-float melee::hit_chance( float accuracy )
+double melee::hit_chance( double to_hit, double dodge )
 {
-    return 0.5 * ( 1 + erf( -( accuracy * accuracy_roll_stddev ) / ( accuracy_roll_stddev *
-                            M_SQRT2 ) ) );
+    const double sd = accuracy_roll_stddev;
+    const double mean = to_hit * sd;
+    return 0.5 * std::erfc( ( dodge - mean ) / ( sd * M_SQRT2 ) );
 }
 
 melee_statistic_data melee::get_stats()
@@ -3837,17 +3843,18 @@ double expected_damage( const Character &c, const item &weapon, const attack_sta
 double melee::expected_damage( const Character &c, const item &weapon,
                                const attack_statblock &attack, const monster &target )
 {
-    float to_hit = c.get_melee_hit( weapon, attack );
-    float hit_difference = to_hit - target.get_dodge();
-    float chance = hit_chance( hit_difference );
+    double chance = hit_chance( c.get_melee_hit( weapon, attack ), target.get_dodge() );
     resistances resists = target.resists();
 
-    // TODO: Proper calculation here
+    // TODO: Proper calculation here, dont just copy an average of random rolls
     // TODO: Crits
-    float reduced_damage_sum = std::accumulate( attack.damage.begin(), attack.damage.end(),
+    damage_instance calced_attack;
+    roll_all_damage( c, false, calced_attack, true, weapon, attack );
+    float reduced_damage_sum = std::accumulate( calced_attack.begin(), calced_attack.end(),
     0.0, [&resists]( double acc, const damage_unit & du ) {
         return acc + std::max( 0.0f, du.amount - resists.get_effective_resist( du ) );
     } );
+
 
     float capped_near_hp = std::min( 2.0f + 1.1f * target.get_hp(), reduced_damage_sum );
 
@@ -3882,16 +3889,23 @@ const attack_statblock &melee::pick_attack( const Character &c, const item &weap
     }
 
     double best_dmg = 0.0;
-    const attack_statblock *best_attack = nullptr;
+    const attack_statblock *best_attack = &default_attack( weapon );
+    // Subtract out character enchantment range
+    // Otherwise there would be lots of errors
+    int range = rl_dist( c.bub_pos(), target.bub_pos() ) -
+                c.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED );
+    bool needs_swapped_range = best_attack->min_range > range || best_attack->max_range < range;
     for( const auto &pr : weapon.type->attacks ) {
-        double attack_dmg = melee::expected_damage( c, weapon, pr.second, target );
-        if( attack_dmg > best_dmg ) {
-            best_dmg = attack_dmg;
-            best_attack = &pr.second;
+        if( range >= pr.second.min_range && range <= pr.second.max_range ) {
+            double attack_dmg = melee::expected_damage( c, weapon, pr.second, target );
+            if( attack_dmg > best_dmg || needs_swapped_range ) {
+                best_dmg = attack_dmg;
+                best_attack = &pr.second;
+                needs_swapped_range = false;
+            }
         }
     }
 
-    assert( best_attack != nullptr );
     return *best_attack;
 }
 
