@@ -18,6 +18,7 @@
 #include "color.h"
 #include "debug.h"
 #include "item/digital_media.h"
+#include "item/vitamin.h"
 #include "diary.h"
 #include "effect.h"
 #include "enums.h"
@@ -172,15 +173,31 @@ void avatar::control_npc( npc &np )
     // move shadow npc character data into avatar
     swap_character( *shadow_npc, tmp );
     set_save_id( save_id );
-    // Swappy the thirst and kcal so swapping is not infinite food with no food
+    // Move the needs with the controller, so that swapping bodies gives no free food or rest
     if( get_option<bool>( "NO_NPC_FOOD" ) ) {
-        // You're stomachs become one thing :)
-        stomach = np.stomach;
+        // The controller keeps its stomach contents
+        std::swap( stomach, np.stomach );
         set_thirst( np.get_thirst( ) );
         set_stored_kcal( np.get_stored_kcal() );
-        // NPCs can't whine about a lack of food or water after you leave their body
+        set_fatigue( np.get_fatigue() );
+        set_sleep_deprivation( np.get_sleep_deprivation() );
+        // Move only VITAMIN levels. Leave toxins and counters in the body.
+        // With NO_VITAMINS, vitamin_get returns 0. Do not move the levels then, or both bodies get 0.
+        // NPCs do not update vitamin effects, so remove the effects from the NPC body here.
+        const auto move_vitamins = !get_option<bool>( "NO_VITAMINS" );
+        for( const auto &v : vitamin::all() ) {
+            if( move_vitamins && v.type() == vitamin_type::VITAMIN ) {
+                vitamin_set( v.id, np.vitamin_get( v.id ) );
+                np.vitamin_set( v.id, 0 );
+                np.remove_effect( v.deficiency() );
+                np.remove_effect( v.excess() );
+            }
+        }
+        // NPCs can't whine about a lack of food, water or sleep after you leave their body
         np.set_stored_kcal( np.max_stored_kcal() - 100 );
         np.set_thirst( 0 );
+        np.set_fatigue( 0 );
+        np.set_sleep_deprivation( 0 );
     }
     for( auto &pr : np.get_body() ) {
         pr.second.set_location( new wield_item_location( &np ) );
