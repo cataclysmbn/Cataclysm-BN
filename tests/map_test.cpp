@@ -35,6 +35,7 @@
 #include "npc.h"
 #include "options.h"
 #include "options_helpers.h"
+#include "output.h"
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "projectile.h"
@@ -1967,10 +1968,14 @@ TEST_CASE("displays_fire_then_toxic_gas_over_smoke", "[map][field]") {
 }
 
 /// Curses draws a field with the symbol `*` as a random symbol, also outside a redraw, for example
-/// along a shrapnel line. Tiles does not. Draws such a field east of the avatar in a curses window,
-/// and checks that the game RNG does not change, so that both clients draw the same game numbers.
+/// along a shrapnel line. Tiles does not. Turns tiles off, draws such a field east of the avatar in
+/// a curses window, and checks that the game RNG does not change, so that both clients draw the
+/// same game numbers.
 TEST_CASE("draws_a_random_field_symbol_without_changing_the_game_rng", "[map][rng]") {
     clear_all_state();
+    const auto restore_tiles = restore_on_out_of_scope(use_tiles);
+    use_tiles = false;
+    REQUIRE_FALSE(is_draw_tiles_mode());
     auto& here = get_map();
     const auto pos = get_avatar().bub_pos() + point_east;
     REQUIRE(here.add_field(pos, field_type_id("test_fd_random_symbol"), 1));
