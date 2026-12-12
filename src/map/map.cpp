@@ -568,8 +568,9 @@ void map::on_submap_loaded(const tripoint_abs_sm& p, const dimension_id& dim_id)
     if (sm != nullptr && !sm->trap_cache.empty()) {
         for (const point_sm_ms& lp : sm->trap_cache) {
             if (sm->get_effective_trap(lp).obj().is_funnel()) {
-                if (!std::ranges::contains(funnel_locations_, std::pair(p, lp))) {
-                    funnel_locations_.emplace_back(p, lp);
+                if (!std::ranges::contains(funnel_locations_, p)) {
+                    funnel_locations_.emplace_back(p);
+                    break;
                 }
             }
         }
@@ -590,9 +591,6 @@ void map::on_submap_unloaded(const tripoint_abs_sm& pos, const dimension_id& dim
 
     // Stop tracking active items for this submap.
     get_mapbuffer().forget_active_item_submap_index(pos);
-
-    // Remove any funnel locations belonging to this submap.
-    std::erase_if(funnel_locations_, [&](const auto& e) { return e.first == pos; });
 }
 
 void map::set_transparency_cache_dirty(const int zlev) {
