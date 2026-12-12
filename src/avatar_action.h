@@ -93,7 +93,8 @@ bool will_fire_turret( avatar &you, const turret_data &turret );
 bool can_fire_turret( avatar &you, const map &m, const turret_data &turret );
 
 /** Checks if the wielded weapon is a gun and can be fired then starts interactive aiming */
-void fire_wielded_weapon( avatar &you );
+void fire_wielded_weapon( avatar &you,
+                          std::optional<tripoint_bub_ms> initial_target = std::nullopt );
 
 /** Designates worn gun and starts interactive aiming */
 void fire_ranged_gear( avatar &you, item *gun );

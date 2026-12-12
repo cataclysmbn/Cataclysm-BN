@@ -1882,6 +1882,13 @@ void options_manager::add_options_interface()
          false
        );
 
+    add( "RETARGET_MODE", interface, translate_marker( "Initial aim target" ),
+    translate_marker( "Choose where to put the crosshair when you start aiming." ), {
+        { "CLOSEST", translate_marker( "Closest creature" ) },
+        { "LAST", translate_marker( "Last target" ) },
+    },
+    "LAST" );
+
     add( "AIM_AFTER_FIRING", interface, translate_marker( "Reaim after firing" ),
          translate_marker( "If true, after firing automatically aim again if targets are available." ),
          true
