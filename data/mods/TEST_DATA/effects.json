@@ -74,5 +74,13 @@
     "type": "effect_type",
     "id": "test_hurt_heal",
     "base_mods": { "hurt_amount": [ -10 ] }
+  },
+  {
+    "type": "effect_type",
+    "id": "test_vitamin_deficiency",
+    "name": [ "Test vitamin deficiency" ],
+    "desc": [ "A lack of the test vitamin." ],
+    "rating": "bad",
+    "permanent": true
   }
 ]
