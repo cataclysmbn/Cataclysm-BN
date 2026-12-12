@@ -973,6 +973,8 @@ class game : public submap_load_listener
         void place_player_overmap( const tripoint_abs_omt &om_dest );
 
         unsigned int get_seed() const;
+        /// The number of map rerolls. Overmap seeds include it.
+        auto get_map_rerolls() const -> int;
 
         /** If invoked, NPCs will be reloaded before next turn. */
         void set_npcs_dirty();
@@ -1224,7 +1226,7 @@ class game : public submap_load_listener
 
         auto clear_turn_los_blocker_cache() -> void;
         // True means terrain LOS is blocked between these two positions.
-        // The key is canonicalized, so a check from either end warms both directions.
+        // Each direction has its own cache entry, because the answer can differ by direction.
         // It is not a creature visibility or perception result.
         auto terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
                                                const tripoint_bub_ms &to ) -> bool;
@@ -1289,6 +1291,9 @@ class game : public submap_load_listener
 
         /** Seed for all the random numbers that should have consistent randomness (weather). */
         unsigned int seed = 0;
+        /// Counts the new-game retries and the Lua dimension resets. Overmap seeds include this
+        /// count, so that a reroll generates another map.
+        int map_rerolls_ = 0;
 
         // Preview for auto move route
         std::vector<tripoint_bub_ms> destination_preview;

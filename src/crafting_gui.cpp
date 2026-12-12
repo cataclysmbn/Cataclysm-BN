@@ -34,6 +34,7 @@
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "requirements.h"
+#include "rng.h"
 #include "skill.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"
@@ -722,6 +723,8 @@ const recipe *select_crafting_recipe( int &batch_size_out, Character &crafter )
         if( item_info_cache.last_recipe != rec || item_info_cache.batch_size != count ) {
             item_info_cache.last_recipe = rec;
             item_info_cache.batch_size = count;
+            // The dummy is only for display. Give it the same random properties in every run.
+            const auto scope = rng_scope( 0 );
             item_info_cache.dummy = rec->create_result();
             item_info_cache.dummy->set_var( "recipe_exemplar", rec->ident().str() );
             apply_craft_result_hooks( {

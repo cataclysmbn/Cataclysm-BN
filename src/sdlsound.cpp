@@ -542,6 +542,8 @@ static auto find_random_effect( const id_and_variant &id_variants_pair ) -> cons
     if( iter == sfx_resources.sound_effects.end() ) {
         return nullptr;
     }
+    // Only clients with sound play effects.
+    const auto scope = rng_scope( rng_gfx_engine() );
     return &random_entry_ref( iter->second );
 }
 

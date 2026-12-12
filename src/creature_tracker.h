@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <memory>
-#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -19,18 +18,27 @@ class Creature_tracker
     private:
 
         void add_to_faction_map( const shared_ptr_fast<monster> &critter );
+        /// Empties the slot of `critter` in its faction. Does nothing when it is not a member.
+        auto remove_from_faction_map( const monster &critter ) -> void;
+        /// Drops the empty slots from every faction and keeps the order of the other members. Does
+        /// nothing when no slot is empty.
+        auto compact_faction_map() -> void;
 
-        class weak_ptr_comparator
-        {
-            public:
-                bool operator()( const weak_ptr_fast<monster> &lhs,
-                                 const weak_ptr_fast<monster> &rhs ) const {
-                    return lhs.lock().get() < rhs.lock().get();
-                }
+        /// The members of each faction, in the order they were added. Monster plans walk the members
+        /// in this order. Do not order them by address: memory addresses differ between runs.
+        /// Removed members stay as empty slots until remove_dead() at the end of the turn.
+        std::unordered_map<mfaction_id, std::vector<weak_ptr_fast<monster>>> monster_faction_map_;
+
+        /// The place of a monster in @ref monster_faction_map_.
+        struct faction_slot {
+            mfaction_id faction;
+            std::size_t index;
         };
-
-        std::unordered_map<mfaction_id, std::set<weak_ptr_fast<monster>, weak_ptr_comparator>>
-                monster_faction_map_;
+        /// The slot of each faction member, to remove it without a search. Only look up monsters here.
+        /// Never walk this map. Its order depends on the addresses.
+        std::unordered_map<const monster *, faction_slot> faction_slots_;
+        /// True when @ref monster_faction_map_ has empty slots for compact_faction_map() to drop.
+        bool has_empty_faction_slots_ = false;
 
         /**
          * Creatures that get removed via @ref remove are stored here until the end of the turn.
@@ -95,6 +103,8 @@ class Creature_tracker
         }
 
     private:
+        /// Number for the next added monster, see monster::spawn_order.
+        int next_spawn_order_ = 0;
         std::vector<shared_ptr_fast<monster>> monsters_list;
         std::unordered_map<tripoint_abs_ms, shared_ptr_fast<monster>> monsters_by_location;
         /** Remove the monsters entry in @ref monsters_by_location */

@@ -25,6 +25,7 @@
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
 #include "math/line.h"
+#include "math/rng_seed.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -2740,6 +2741,13 @@ overmap::~overmap() = default;
 
 auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enabled_specials)
     -> void {
+    // Overmaps can generate on any thread in any order. Seed each one from its location.
+    const auto scope = rng_scope(rng_seed({
+        .seed = g->get_seed(),
+        .attempt = g->get_map_rerolls(),
+        .dimension = dim_id.str(),
+        .pos = tripoint(loc.raw(), 0),
+    }));
     try {
         open(dim_id, enabled_specials);
     } catch (const std::exception& err) {
@@ -5426,15 +5434,17 @@ auto overmap::build_connection(
     const pf::directed_node<point_om_omt> start = path.nodes.front();
     const pf::directed_node<point_om_omt> end = path.nodes.back();
 
-    // Clear the cache before laying a road so that roads are consistent and new road types
-    // are randomly chosen per road, not per load / game
-    connection.clear_subtype_cache();
+    // Pick the subtype for each ground once per road, so that one road uses one subtype on the
+    // same ground, and another road picks again.
+    auto road_subtypes = std::unordered_map<oter_id, const overmap_connection::subtype*>{};
 
     for (const auto& node : path.nodes) {
         const tripoint_om_omt pos(node.pos, z);
         const oter_id& ter_id = ter(pos);
         const om_direction::type new_dir = node.dir;
-        const overmap_connection::subtype* subtype = connection.pick_subtype_for(ter_id);
+        const auto [picked, is_new] = road_subtypes.try_emplace(ter_id, nullptr);
+        if (is_new) { picked->second = connection.pick_subtype_for(ter_id, rng_bits()); }
+        const auto* subtype = picked->second;
 
         if (!subtype) {
             debugmsg("No suitable subtype of connection \"%s\" found for \"%s\".",
@@ -6077,7 +6087,7 @@ void overmap::spawn_ores(const tripoint_abs_omt& p) {
         add_note(local_pos, string_format("Signs of %s ore nearby.", note_text));
         if (!(MAPBUFFER_REGISTRY.get(dimension_id_).lookup_submap(target_sub))) {
             // No overmap to replace, set the terrain and bail.
-            ter_set(local_pos, oter_id("omt_ore_vein_" + chosen + directions[rand() % 4]));
+            ter_set(local_pos, oter_id("omt_ore_vein_" + chosen + directions[rng(0, 3)]));
             return;
         }
         /* Theres already overmap there, crap, hacky replace time!
@@ -6085,7 +6095,7 @@ void overmap::spawn_ores(const tripoint_abs_omt& p) {
          * function, if there is one, I couldnt find it. Bascially "regenerates" an OM tile.
          */
         map& here = get_map();
-        owning_omb.ter_set(p, oter_id("omt_ore_vein_" + chosen + directions[rand() % 4]));
+        owning_omb.ter_set(p, oter_id("omt_ore_vein_" + chosen + directions[rng(0, 3)]));
         mapbuffer generated_buffer;
         generated_buffer.set_dimension_id(dimension_id_);
         mapgen_constructor generated_map(generated_buffer);

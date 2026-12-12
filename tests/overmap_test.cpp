@@ -370,9 +370,42 @@ TEST_CASE("Exactly one endgame lab finale is generated in 0,0 overmap", "[overma
     do_lab_finale_test();
 }
 
-TEST_CASE("Brute force default batch generation to check for RNG bugs", "[.][overmap][slow]") {
+/// Generates the 3x3 overmaps around 0,0 in rings, as a map item does, three times. Checks that
+/// every run gives the same ground terrain and the same unique specials. The workers that
+/// generate the overmaps finish in another order on each run.
+TEST_CASE("generates_the_same_overmaps_on_every_run", "[overmap][slow]") {
     clear_all_state();
-    for (auto i = 0; i < 3; ++i) { do_lab_finale_test(); }
+    const auto rings = std::vector<std::vector<point_abs_om>>{
+        {{0, 0}},
+        {{1, 0}, {0, 1}, {-1, 0}, {0, -1}},
+        {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}},
+    };
+    const auto generate = [&] {
+        ACTIVE_OVERMAP_BUFFER.clear();
+        std::ranges::for_each(rings, [](const auto& ring) {
+            ACTIVE_OVERMAP_BUFFER.generate(ring);
+        });
+        auto terrain = std::vector<oter_id>{};
+        for (const auto& ring : rings) {
+            for (const auto& loc : ring) {
+                const auto& om = *ACTIVE_OVERMAP_BUFFER.get_existing(loc);
+                for (auto x = 0; x < OMAPX; ++x) {
+                    for (auto y = 0; y < OMAPY; ++y) { terrain.push_back(om.ter({x, y, 0})); }
+                }
+            }
+        }
+        auto uniques = std::vector<bool>{};
+        for (const auto& special : overmap_specials::get_all()) {
+            uniques.push_back(ACTIVE_OVERMAP_BUFFER.contains_unique_special(special.id));
+        }
+        return std::pair{terrain, uniques};
+    };
+    const auto first = generate();
+    for (auto run = 1; run < 3; ++run) {
+        const auto again = generate();
+        CHECK(again.first == first.first);
+        CHECK(again.second == first.second);
+    }
 }
 
 TEST_CASE("is_ot_match", "[overmap][terrain]") {

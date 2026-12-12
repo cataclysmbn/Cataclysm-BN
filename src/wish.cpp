@@ -21,6 +21,7 @@
 #include "output.h"
 #include "player.h"
 #include "math/point.h"
+#include "rng.h"
 #include "skill.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"
@@ -43,6 +44,19 @@
 #include <set>
 #include <string>
 #include <vector>
+
+namespace
+{
+
+/// An item of `type` to show in a menu. It has the same random properties in every run and in
+/// both clients, and the game RNG stays as it is.
+auto display_item( const itype *type, const time_point &birthday ) -> item * // *NOPAD*
+{
+    const auto scope = rng_scope( 0 );
+    return item::spawn_temporary( type, birthday );
+}
+
+} // namespace
 
 class wish_mutate_callback: public uilist_callback
 {
@@ -666,13 +680,13 @@ class wish_item_callback: public uilist_callback
                 return;
             }
             const auto *selected_type = standard_itype_ids[menu->selected];
-            const auto selected_item = item::spawn_temporary( selected_type, calendar::turn );
+            const auto selected_item = display_item( selected_type, calendar::turn );
             auto containers = item_controller->all()
             | filter( []( const auto * type ) {
                 return type->container != nullptr || type->has_flag( flag_id( "DIGITAL_STORAGE" ) );
             } )
             | filter( [&]( const auto * type ) {
-                const auto candidate = item::spawn_temporary( type, calendar::turn );
+                const auto candidate = display_item( type, calendar::turn );
                 return candidate->can_contain( *selected_item ) &&
                        ( is_digital_file( *selected_item ) ||
                          ( selected_item->volume() > 0_ml &&
@@ -686,7 +700,7 @@ class wish_item_callback: public uilist_callback
             container_menu.text = _( "Select a container" );
             container_menu.addentry( 0, true, 0, _( "None (no container)" ) );
             for( size_t index = 0; index < containers.size(); ++index ) {
-                const auto candidate = item::spawn_temporary( containers[index], calendar::turn );
+                const auto candidate = display_item( containers[index], calendar::turn );
                 container_menu.addentry( static_cast<int>( index + 1 ), true, 0, candidate->tname() );
             }
             container_menu.query();
@@ -733,7 +747,7 @@ class wish_item_callback: public uilist_callback
             mvwhline( menu->window, point( startx, 1 ), ' ', menu->pad_right - 1 );
             const int entnum = menu->selected;
             if( entnum >= 0 && static_cast<size_t>( entnum ) < standard_itype_ids.size() ) {
-                item &tmp = *item::spawn_temporary( standard_itype_ids[entnum], calendar::turn );
+                auto &tmp = *display_item( standard_itype_ids[entnum], calendar::turn );
                 const std::string header = string_format( "#%d: %s%s%s", entnum,
                                            standard_itype_ids[entnum]->get_id().c_str(),
                                            incontainer ? string_format( _( " (in %s)" ),
@@ -792,7 +806,7 @@ void debug_menu::wishitem( Character *who, const tripoint_bub_ms &pos )
     std::vector<std::pair<std::string, const itype *>> opts;
     for( const itype *i : item_controller->all() ) {
         //TODO!: push up
-        auto it = item::spawn_temporary( i, calendar::turn );
+        auto it = display_item( i, calendar::turn );
         if( it->has_flag( flag_VARSIZE ) ) {
             it->set_flag( flag_FIT );
         }
@@ -821,7 +835,7 @@ void debug_menu::wishitem( Character *who, const tripoint_bub_ms &pos )
 
     for( size_t i = 0; i < opts.size(); i++ ) {
         //TODO!: push up
-        item &ity = *item::spawn_temporary( opts[i].second, calendar::start_of_cataclysm );
+        auto &ity = *display_item( opts[i].second, calendar::start_of_cataclysm );
         wmenu.addentry( i, true, 0, opts[i].first );
         mvwzstr &entry_extra_text = wmenu.entries[i].extratxt;
         entry_extra_text.txt = ity.symbol();

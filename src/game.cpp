@@ -115,6 +115,7 @@
 #include "monattack.h"
 #include "monexamine.h"
 #include "game/monfaction.h"
+#include "game/monster_plans.h"
 #include "monster.h"
 #include "monster_action.h"
 #include "monster_evolution/monster_evolution.h"
@@ -728,6 +729,7 @@ void game::setup( bool load_world_modfiles )
 
     next_npc_id = character_id( 1 );
     next_mission_id = 1;
+    map_rerolls_ = 0;
     new_game = true;
     next_activity_fixed_window_check_ = calendar::turn_zero;
     activity_fixed_window_force_normal_turn_ = false;
@@ -1095,9 +1097,13 @@ bool game::start_game()
                                       u.start_location.obj();
     tripoint_abs_omt omtstart = overmap::invalid_tripoint;
 
-    constexpr auto query_gen_failed = []() {
-        return query_yn(
-                   _( "Try again?\n\nIt may require several attempts until the game finds a valid starting location." ) );
+    // Overmap seeds include the reroll count. Count each retry, so that the retry generates another
+    // map. The game seed stays, because the weather and the forests of saved overmaps use it.
+    const auto query_gen_failed = [this]() -> bool {
+        const auto retry = query_yn(
+            _( "Try again?\n\nIt may require several attempts until the game finds a valid starting location." ) );
+        map_rerolls_ += retry ? 1 : 0;
+        return retry;
     };
 
     //Reset character safe mode/pickup rules
@@ -3432,6 +3438,11 @@ bool game::cancel_activity_query( const std::string &text )
 unsigned int game::get_seed() const
 {
     return seed;
+}
+
+auto game::get_map_rerolls() const -> int
+{
+    return map_rerolls_;
 }
 
 void game::set_npcs_dirty()
@@ -6276,13 +6287,6 @@ void game::world_tick()
     }
 }
 
-static auto turn_los_blocker_key( const tripoint_bub_ms &from,
-                                  const tripoint_bub_ms &to ) ->
-std::pair<tripoint_bub_ms, tripoint_bub_ms>
-{
-    return from < to ? std::make_pair( from, to ) : std::make_pair( to, from );
-}
-
 auto game::clear_turn_los_blocker_cache() -> void
 {
     auto lock = std::unique_lock<std::shared_mutex>( turn_los_blocker_cache_mutex_ );
@@ -6292,7 +6296,8 @@ auto game::clear_turn_los_blocker_cache() -> void
 auto game::terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
         const tripoint_bub_ms &to ) -> bool
 {
-    const auto key = turn_los_blocker_key( from, to );
+    // Keep the query order in the key: the line back from `to` can cross other tiles.
+    const auto key = std::make_pair( from, to );
     {
         auto lock = std::shared_lock<std::shared_mutex>( turn_los_blocker_cache_mutex_ );
         const auto it = turn_los_blocker_cache_.find( key );
@@ -6615,8 +6620,8 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     // they are guaranteed to run on the following turn.
     // -----------------------------------------------------------------------
     // Build eligible list paired with pre-computed distances so each monster's
-    // distance is calculated exactly once.  The pair is (dist, monster*) so
-    // the default comparator orders by distance first.
+    // distance is calculated exactly once.  The pair is (dist, monster*).  Order
+    // by the distance only, because the address differs between runs.
     std::vector<std::pair<int, monster *>> eligible;
     if( activity_skip_ai && cache != nullptr ) {
         ZoneScopedN( "monmove_build_eligible" );
@@ -6631,7 +6636,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
                                                      critter->bub_pos(), player_pos ), critter );
                 }
             }
-            std::ranges::sort( eligible_order );
+            sort_by_distance( eligible_order );
             cache->eligible_order = std::move( eligible_order );
             cache->valid = true;
             use_activity_cache = true;
@@ -6675,15 +6680,11 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         // this turn; next_turn is NOT advanced for them so they are highest-
         // priority next turn (no starvation).
         //
-        // nth_element is O(M) average — it partitions the N closest to the front
-        // without fully ordering them, which is all we need for the budget cut.
         // Only pay the ordering cost when the budget actually fires.
         if( effective_budget > 0 &&
             static_cast<int>( eligible.size() ) > effective_budget ) {
             ZoneScopedN( "monmove_apply_budget" );
-            std::nth_element( eligible.begin(),
-                              eligible.begin() + effective_budget,
-                              eligible.end() );
+            sort_by_distance( eligible );
             // Drain moves for budget-cut monsters to prevent accumulation.
             // Without this, a monster deferred for N turns accumulates N turns
             // of moves from process_turn(), then bursts through N actions when
@@ -6726,21 +6727,15 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         ZoneScopedN( "monmove_collect_lure_tiles" );
         lure_tiles = food_lure::collect_lure_tiles( m, plannable );
     }
-    std::vector<monster_plan_t> precomputed( plannable.size() );
+    auto precomputed = std::vector<monster_plan_t> {};
     {
         ZoneScopedN( "monmove_compute_plans" );
-        if( parallel_enabled && parallel_monster_planning ) {
-            ZoneScopedN( "monmove_compute_plans_parallel" );
-            parallel_for_chunked( 0, static_cast<int>( plannable.size() ),
-            monster_plan_chunk_size, [&]( int i ) {
-                precomputed[i] = plannable[i]->compute_plan( plan_ctx );
-            } );
-        } else {
-            ZoneScopedN( "monmove_compute_plans_serial" );
-            for( const auto index : std::views::iota( size_t{ 0 }, plannable.size() ) ) {
-                precomputed[index] = plannable[index]->compute_plan( plan_ctx );
-            }
-        }
+        precomputed = compute_monster_plans( {
+            .monsters = plannable,
+            .context = plan_ctx,
+            .seed = rng_bits(),
+            .parallel = parallel_enabled && parallel_monster_planning,
+        } );
     }
 
     {
@@ -15179,7 +15174,13 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
     return true;
 }
 
-auto game::reset_dimension( const dimension_id &dim_id ) -> bool { return delete_dimension( dim_id, false ); }
+auto game::reset_dimension( const dimension_id &dim_id ) -> bool
+{
+    // Overmap seeds include the reroll count, so that the dimension generates with other results.
+    const auto reset = delete_dimension( dim_id, false );
+    map_rerolls_ += reset ? 1 : 0;
+    return reset;
+}
 
 auto game::set_active_dimension_id( const dimension_id &dim_id ) -> void
 {

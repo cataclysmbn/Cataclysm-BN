@@ -710,3 +710,88 @@ TEST_CASE("lighting_circular_distances", "[shadowcasting][vision]") {
     CHECK(circular.cardinal > circular.diagonal);
     CHECK(square.diagonal > circular.diagonal);
 }
+
+namespace {
+
+/// Whether every tile between `from` and `to` on the line with start offset 0 is transparent.
+/// The end tile is not checked, as in map::sees.
+auto line_is_clear(const tripoint_bub_ms& from, const tripoint_bub_ms& to) -> bool {
+    const auto& here = get_map();
+    auto line = line_to(from, to);
+    line.pop_back();
+    return std::ranges::all_of(line, [&](const auto& p) { return here.is_transparent(p); });
+}
+
+} // namespace
+
+/// map::sees caches its answers. With a wall at A + (2,1) and B = A + (4,1), the line from A to B
+/// is (1,0), (2,1), (3,1) and hits the wall. The line from B to A is (3,1), (2,0), (1,0) and is
+/// clear. The test queries one direction, then the other, and checks that the second query gives
+/// the answer of its own line. It uses one copy of the layout for each query order, so that the
+/// two orders do not share cache entries.
+TEST_CASE("keeps_map_sees_answers_independent_of_query_order", "[vision]") {
+    clear_map();
+    auto& here = get_map();
+    const auto a1 = tripoint_bub_ms(50, 50, 0);
+    const auto a2 = tripoint_bub_ms(50, 55, 0);
+    const auto to_b = point_rel_ms(4, 1);
+    const auto to_wall = point_rel_ms(2, 1);
+    here.ter_set(a1 + to_wall, t_wall);
+    here.ter_set(a2 + to_wall, t_wall);
+    here.invalidate_map_cache(0);
+    here.build_map_cache(0);
+    REQUIRE_FALSE(line_is_clear(a1, a1 + to_b));
+    REQUIRE(line_is_clear(a1 + to_b, a1));
+
+    // B asks first and sees A, then A asks and does not see B.
+    CHECK(here.sees(a1 + to_b, a1, 60));
+    CHECK_FALSE(here.sees(a1, a1 + to_b, 60));
+    // A asks first and does not see B, then B asks and sees A.
+    CHECK_FALSE(here.sees(a2, a2 + to_b, 60));
+    CHECK(here.sees(a2 + to_b, a2, 60));
+}
+
+/// Monsters check terrain line of sight to targets through a cache that lives for one turn.
+/// Monsters plan on several threads, so the order of the checks changes between runs. The test uses
+/// the layout of the test above, queries the cache in both directions in both orders, and checks
+/// that each query gives the answer of map::sees for its own direction.
+TEST_CASE("keeps_turn_los_answers_independent_of_query_order", "[vision]") {
+    clear_map();
+    auto& here = get_map();
+    const auto a1 = tripoint_bub_ms(50, 50, 0);
+    const auto a2 = tripoint_bub_ms(50, 55, 0);
+    const auto to_b = point_rel_ms(4, 1);
+    const auto to_wall = point_rel_ms(2, 1);
+    here.ter_set(a1 + to_wall, t_wall);
+    here.ter_set(a2 + to_wall, t_wall);
+    here.invalidate_map_cache(0);
+    here.build_map_cache(0);
+    g->clear_turn_los_blocker_cache();
+
+    // B asks first and is not blocked, then A asks and is blocked.
+    CHECK_FALSE(g->terrain_los_blocks_sight_between(a1 + to_b, a1));
+    CHECK(g->terrain_los_blocks_sight_between(a1, a1 + to_b));
+    // A asks first and is blocked, then B asks and is not blocked.
+    CHECK(g->terrain_los_blocks_sight_between(a2, a2 + to_b));
+    CHECK_FALSE(g->terrain_los_blocks_sight_between(a2 + to_b, a2));
+    g->clear_turn_los_blocker_cache();
+}
+
+/// find_clear_path tries several start offsets for the line and returns the first clear line.
+/// With a wall at S + (1,0) and D = S + (4,1), the line with offset 0 hits the wall. The line with
+/// offset 1 is (1,1), (2,1), (3,1) and is clear. The test calls map::sees from S to D first, as a
+/// redraw does, and checks that find_clear_path still returns the clear line with offset 1.
+TEST_CASE("ignores_an_earlier_sees_answer_in_find_clear_path", "[vision]") {
+    clear_map();
+    auto& here = get_map();
+    const auto source = tripoint_bub_ms(50, 50, 0);
+    const auto destination = source + point_rel_ms(4, 1);
+    here.ter_set(source + point_rel_ms(1, 0), t_wall);
+    here.invalidate_map_cache(0);
+    here.build_map_cache(0);
+    REQUIRE_FALSE(here.sees(source, destination, 60));
+
+    const auto path = here.find_clear_path(source, destination);
+    CHECK(path == line_to(source, destination, 1, 0));
+    CHECK(std::ranges::all_of(path, [&](const auto& p) { return here.is_transparent(p); }));
+}

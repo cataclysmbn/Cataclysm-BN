@@ -1,6 +1,7 @@
 #include "../src/map/map.h"
 #include "avatar.h"
 #include "calendar.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game.h"
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -506,6 +508,46 @@ TEST_CASE("wind_speed_repeats_for_same_seed_and_time", "[weather]") {
         rng_set_engine_seed(2);
         CHECK(wgen.get_weather(pos, t, seed).windpower == first);
     }
+}
+
+/// Checks that get_weather() gives the wind direction from the seed, the season and the 6-hour
+/// block of the time, and that the weather manager shows the same value.
+/// With seed 37 at the avatar position, expects: 100 calls at one time give one direction and leave
+/// the main engine as it was; the 6 hours of each of 120 blocks give one direction; the 120 blocks
+/// give more than one direction; after set_nextweather(), get_precise().winddirection equals
+/// get_weather() for the same position, time and world seed.
+TEST_CASE("wind_direction_repeats_for_same_seed_and_time", "[weather]") {
+    clear_all_state();
+    const auto restore_turn = restore_on_out_of_scope(calendar::turn);
+    auto& weather = get_weather();
+    const auto& wgen = weather.get_cur_weather_gen();
+    const auto pos = get_avatar().abs_pos();
+    const auto seed = 37U;
+    const auto at = [&](const time_point& t) {
+        return wgen.get_weather(pos, t, seed).winddirection;
+    };
+
+    const auto engine = rng_get_engine();
+    const auto first = at(calendar::turn_zero + 10_hours);
+    for (auto i = 0; i < 100; ++i) { CHECK(at(calendar::turn_zero + 10_hours) == first); }
+    CHECK(rng_get_engine() == engine);
+
+    auto block_directions = std::set<int>{};
+    for (auto block = 0; block < 30 * 4; ++block) {
+        auto in_block = std::set<int>{};
+        for (auto hour = 0; hour < 6; ++hour) {
+            in_block.insert(at(calendar::turn_zero + time_duration::from_hours(block * 6 + hour)));
+        }
+        CAPTURE(block);
+        CHECK(in_block.size() == 1);
+        block_directions.insert(in_block.begin(), in_block.end());
+    }
+    CHECK(block_directions.size() > 1);
+
+    calendar::turn = calendar::turn_zero + 100_hours;
+    weather.set_nextweather(calendar::turn);
+    CHECK(weather.get_precise().winddirection
+          == wgen.get_weather(pos, calendar::turn, g->get_seed()).winddirection);
 }
 
 /// Checks that wind speed in JSON reads from a legacy mph number and from a metric unit string.

@@ -14,6 +14,7 @@
 #include <cassert>
 #include <iterator>
 #include <ostream>
+#include <ranges>
 #include <string>
 #include <utility>
 
@@ -93,6 +94,7 @@ bool Creature_tracker::add( const shared_ptr_fast<monster> &critter_ptr )
         return false;
     }
 
+    critter.spawn_order = next_spawn_order_++;
     monsters_list.emplace_back( critter_ptr );
     monsters_by_location[critter.abs_pos()] = critter_ptr;
     add_to_faction_map( critter_ptr );
@@ -105,12 +107,11 @@ void Creature_tracker::add_to_faction_map( const shared_ptr_fast<monster> &critt
     monster &critter = *critter_ptr;
 
     // Only 1 faction per mon at the moment.
-    if( critter.friendly == 0 ) {
-        monster_faction_map_[ critter.faction ].insert( critter_ptr );
-    } else {
-        static const mfaction_str_id playerfaction( "player" );
-        monster_faction_map_[ playerfaction ].insert( critter_ptr );
-    }
+    static const auto playerfaction = mfaction_str_id( "player" );
+    const auto faction = critter.friendly == 0 ? critter.faction : mfaction_id( playerfaction );
+    auto &members = monster_faction_map_[faction];
+    faction_slots_[&critter] = { .faction = faction, .index = members.size() };
+    members.push_back( critter_ptr );
 }
 
 void Creature_tracker::update_faction( const monster &critter )
@@ -127,18 +128,36 @@ void Creature_tracker::update_faction( const monster &critter )
 
     // remove existing entry from monster_faction_map.
     // it's just a weak ptr, the shared_ptr is still valid through monsters_list.
-    for( auto &pair : monster_faction_map_ ) {
-        auto &faction_monster_set = pair.second;
-        const auto fac_iter = faction_monster_set.find( *critter_ptr );
-        if( fac_iter != faction_monster_set.end() ) {
-            faction_monster_set.erase( fac_iter );
-            break;
-        }
-    }
+    remove_from_faction_map( critter );
 
     // finally, rely on existing logic to re-add critter to the appropriate faction
     // in the monster_faction_map
     add_to_faction_map( *critter_ptr );
+}
+
+auto Creature_tracker::remove_from_faction_map( const monster &critter ) -> void
+{
+    const auto slot = faction_slots_.find( &critter );
+    if( slot == faction_slots_.end() ) {
+        return;
+    }
+    monster_faction_map_[slot->second.faction][slot->second.index].reset();
+    faction_slots_.erase( slot );
+    has_empty_faction_slots_ = true;
+}
+
+auto Creature_tracker::compact_faction_map() -> void
+{
+    if( !has_empty_faction_slots_ ) {
+        return;
+    }
+    has_empty_faction_slots_ = false;
+    for( auto &members : monster_faction_map_ | std::views::values ) {
+        std::erase_if( members, []( const weak_ptr_fast<monster> &member ) { return member.expired(); } );
+        for( auto i = std::size_t{ 0 }; i < members.size(); ++i ) {
+            faction_slots_[members[i].lock().get()].index = i;
+        }
+    }
 }
 
 size_t Creature_tracker::size() const
@@ -218,15 +237,9 @@ void Creature_tracker::remove( const monster &critter )
         return;
     }
 
-    for( auto &pair : monster_faction_map_ ) {
-        const auto fac_iter = pair.second.find( *iter );
-        if( fac_iter != pair.second.end() ) {
-            // Need to do this manually because the shared pointer containing critter is kept valid
-            // within removed_ and so the weak pointer in monster_faction_map_ is also valid.
-            pair.second.erase( fac_iter );
-            break;
-        }
-    }
+    // Need to do this manually because the shared pointer containing critter is kept valid
+    // within removed_ and so the weak pointer in monster_faction_map_ is also valid.
+    remove_from_faction_map( critter );
     remove_from_location_map( critter );
     removed_.push_back( *iter );
     monsters_list.erase( iter );
@@ -244,13 +257,18 @@ void Creature_tracker::clear()
     monsters_list.clear();
     monsters_by_location.clear();
     monster_faction_map_.clear();
+    faction_slots_.clear();
+    has_empty_faction_slots_ = false;
     removed_.clear();
+    next_spawn_order_ = 0;
 }
 
 void Creature_tracker::rebuild_cache()
 {
     monsters_by_location.clear();
     monster_faction_map_.clear();
+    faction_slots_.clear();
+    has_empty_faction_slots_ = false;
     for( const shared_ptr_fast<monster> &mon_ptr : monsters_list ) {
         if( !mon_ptr ) {
             debugmsg( "Monster stored in creature cache was invalid." );
@@ -332,6 +350,7 @@ void Creature_tracker::remove_dead()
         if( critter.is_dead() ) {
             explosions.invalidate_source( &critter );
             remove_from_location_map( critter );
+            remove_from_faction_map( critter );
             iter = monsters_list.erase( iter );
         } else {
             ++iter;
@@ -342,4 +361,5 @@ void Creature_tracker::remove_dead()
         explosions.invalidate_source( mon_ptr.get() );
     }
     removed_.clear();
+    compact_faction_map();
 }
