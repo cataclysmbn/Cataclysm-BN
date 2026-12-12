@@ -90,6 +90,44 @@ TEST_CASE("npc_without_needs_keeps_vitamin_levels", "[npc]") {
     CHECK(follower.vitamin_get(vitamin_c) == 0);
 }
 
+/// Checks the saved follower list of the avatar (the Character member) before and after
+/// control_npc. After control_npc it must hold the released body and not the new body.
+/// Before the fix an avatar member hid it, so the avatar saved an empty list.
+TEST_CASE("control_npc_saves_the_followers_of_the_avatar", "[npc][control]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    const auto& saved = static_cast<const Character&>(you).follower_ids;
+    auto& follower = spawn_follower(you.bub_pos() + point_east * 2);
+    const auto guard = control_npc_guard(follower);
+    auto& other = spawn_follower(you.bub_pos() + point_west * 2);
+    CHECK(saved.contains(follower.getID()));
+    CHECK(saved.contains(other.getID()));
+
+    you.control_npc(follower);
+
+    CHECK(saved.contains(follower.getID()));
+    CHECK(saved.contains(other.getID()));
+    CHECK_FALSE(saved.contains(you.getID()));
+}
+
+/// Checks that a saved follower who is no longer an ally does not come back on load.
+/// Saves from before the fix hold a stale list. An NPC that left must not show up as a follower
+/// in the saved list or in the game list.
+TEST_CASE("validate_npc_followers_drops_saved_followers_who_left", "[npc]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& follower = spawn_follower(you.bub_pos() + point_east * 2);
+    auto& stranger = spawn_npc(you.bub_pos() + point_west * 2, "test_talker");
+    REQUIRE_FALSE(stranger.is_player_ally());
+    g->add_npc_follower(stranger.getID());
+
+    g->validate_npc_followers();
+
+    CHECK(g->get_follower_list().contains(follower.getID()));
+    CHECK_FALSE(g->get_follower_list().contains(stranger.getID()));
+    CHECK_FALSE(you.follower_ids.contains(stranger.getID()));
+}
+
 /// Checks that control_npc keeps the vitamin levels with the bodies when NO_VITAMINS is on.
 /// vitamin_get returns 0 then, so moving the levels set both bodies to 0.
 /// The avatar has the test vitamin at -60. After control_npc with NO_VITAMINS, the released body

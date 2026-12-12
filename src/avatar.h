@@ -337,8 +337,6 @@ class avatar : public player
         vproto_id starting_vehicle = vproto_id::NULL_ID();
         std::vector<mtype_id> starting_pets;
 
-        std::set<character_id> follower_ids;
-
         bool in_skip_state = false;
 };
 

@@ -173,6 +173,8 @@ void avatar::control_npc( npc &np )
     // move shadow npc character data into avatar
     swap_character( *shadow_npc, tmp );
     set_save_id( save_id );
+    // Keep the follower list with the controller
+    std::swap( follower_ids, np.follower_ids );
     // Move the needs with the controller, so that swapping bodies gives no free food or rest
     if( get_option<bool>( "NO_NPC_FOOD" ) ) {
         // The controller keeps its stomach contents
