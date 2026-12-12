@@ -1359,13 +1359,29 @@ bool Character::handle_melee_wear( item &shield, float wear_multiplier )
     return true;
 }
 
+skill_id attack_statblock::melee_skill() const
+{
+    float high = INT_MIN;
+    skill_id res = skill_id::NULL_ID();
+    for( const auto dt : damage ) {
+        const skill_id &sk  = skill_by_dt( dt.type );
+        if( sk ) {
+            high = std::max( dt.amount, high );
+            res = sk;
+        }
+    }
+    return res;
+}
+
 float Character::get_hit_weapon( const item &weap, const attack_statblock &attack ) const
 {
     /** @EFFECT_UNARMED improves hit chance for unarmed weapons */
     /** @EFFECT_BASHING improves hit chance for bashing weapons */
     /** @EFFECT_CUTTING improves hit chance for cutting weapons */
     /** @EFFECT_STABBING improves hit chance for piercing weapons */
-    auto skill = get_skill_level( weap.melee_skill() );
+    auto skill = ( !is_armed() ||
+                   weap.has_flag( flag_UNARMED_WEAPON ) ) ? get_skill_level( skill_unarmed ) : get_skill_level(
+                     attack.melee_skill() );
 
     // CQB bionic acts as a lower bound providing item uses a weapon skill
     if( skill < BIO_CQB_LEVEL && has_active_bionic( bio_cqb ) ) {
@@ -1448,23 +1464,39 @@ void melee::roll_all_damage( const Character &c, bool crit, damage_instance &di,
     }
 }
 
-static void melee_train( Character &p, int lo, int hi, const item &weap )
+static void melee_train( Character &p, int lo, int hi, const item &weap,
+                         const attack_statblock &attack )
 {
     player &u = *p.as_player();
     u.practice( skill_melee, std::ceil( rng( lo, hi ) / 2.0 ), hi );
 
     // allocate XP proportional to damage stats
     // Pure unarmed needs a special case because it has 0 weapon damage
-    int cut = weap.damage_melee( DT_CUT );
-    int stab = weap.damage_melee( DT_STAB );
-    int bash = weap.damage_melee( DT_BASH ) + ( weap.is_null() ? 1 : 0 );
-
-    float total = std::max( cut + stab + bash, 1 );
+    int cut = 0;
+    int stab = 0;
+    int bash = weap.is_null() ? 1 : 0;
 
     // Unarmed may deal cut, stab, and bash damage depending on the weapon
     if( weap.is_unarmed_weapon() ) {
         u.practice( skill_unarmed, std::ceil( 1 * rng( lo, hi ) ), hi );
     } else {
+        for( const auto dt : attack.damage ) {
+            switch( dt.type ) {
+                case DT_BASH:
+                    bash += dt.amount;
+                    break;
+                case DT_STAB:
+                    stab += dt.amount;
+                    break;
+                case DT_CUT:
+                    cut += dt.amount;
+                    break;
+                default:
+                    break;
+            }
+        }
+        float total = std::max( cut + stab + bash, 1 );
+
         u.practice( skill_cutting, std::ceil( cut / total * rng( lo, hi ) ), hi );
         u.practice( skill_stabbing, std::ceil( stab / total * rng( lo, hi ) ), hi );
         u.practice( skill_bashing, std::ceil( bash / total * rng( lo, hi ) ), hi );
@@ -1581,7 +1613,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
 
         // Practice melee and relevant weapon skill (if any) except when using CQB bionic
         if( !has_active_bionic( bio_cqb ) ) {
-            melee_train( *this, 2, 5, cur_weapon );
+            melee_train( *this, 2, 5, cur_weapon, attack );
         }
 
         // Cap stumble penalty, heavy weapons are quite weak already
@@ -1726,7 +1758,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
 
             // Practice melee and relevant weapon skill (if any) except when using CQB bionic
             if( !has_active_bionic( bio_cqb ) ) {
-                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference() );
+                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference(), attack );
             }
 
             if( dam >= 5 && has_artifact_with( AEP_SAP_LIFE ) ) {
@@ -1943,7 +1975,7 @@ double Character::crit_chance( float roll_hit, float target_dodge, const item &w
     /** @EFFECT_CUTTING increases critical chance with cutting weapons */
     /** @EFFECT_STABBING increases critical chance with piercing weapons */
     /** @EFFECT_UNARMED increases critical chance with unarmed weapons */
-    int sk = get_skill_level( weap.melee_skill() );
+    int sk = get_skill_level( attack.melee_skill() );
     if( has_active_bionic( bio_cqb ) ) {
         sk = std::max( sk, BIO_CQB_LEVEL );
     }

@@ -331,7 +331,7 @@ auto name_by_dt(const damage_type& dt) -> std::string {
     return err_msg;
 }
 
-auto skill_by_dt(damage_type dt) -> const skill_id& {
+auto skill_by_dt(const damage_type dt) -> const skill_id& {
     static skill_id skill_bashing("bashing");
     static skill_id skill_cutting("cutting");
     static skill_id skill_stabbing("stabbing");
