@@ -373,7 +373,26 @@
         "sprite_height": 32,
         "sprite_offset_x": 0,
         "sprite_offset_y": 0
-      }
+      },
+	  {
+        "file": "gfx/prison.png",
+        "tiles": [
+          {
+            "id": "mon_civilian_prisoner",
+            "fg": [
+              { "weight": 3, "sprite": 86 },
+              { "weight": 3, "sprite": 87 },
+              { "weight": 3, "sprite": 88 },
+              { "weight": 3, "sprite": 89 }
+            ],
+            "rotates": true
+          }
+        ],
+        "sprite_width": 32,
+        "sprite_height": 32,
+        "sprite_offset_x": 0,
+        "sprite_offset_y": 0
+      },
     ]
   }
 ]

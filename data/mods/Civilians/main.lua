@@ -28,7 +28,7 @@ local NPC_TERRAINS = {
   "mil_base",
   "bunker",
   "outpost",
-  "prison",
+
   "aircraft_carrier",
 
   -- MOD location
@@ -43,6 +43,10 @@ local NPC_TERRAINS = {
   "forest_slaghter", -- Forest slaughterhouse
   "makeshift_command_center", -- Makeshift command center
   "Plain_Slaughter", -- Plain slaughterhouse
+}
+
+local SPECIAL_TERRAIN_GROUPS = {
+  prison = "GROUP_LUA_PRISON_HUMANS",
 }
 
 -- Furniture list where civilians can spawn
@@ -84,7 +88,9 @@ local CAN_PULP_CIVILIANS = {
 -- Corpse Pulping Function Area
 -- ============================================================================
 
-local function pos_as_key(tripoint) return string.format("%d:%d:%d", tripoint.x, tripoint.y, tripoint.z) end
+local function pos_as_key(tripoint)
+  return string.format("%d:%d:%d", tripoint.x, tripoint.y, tripoint.z)
+end
 
 --- Process civilian corpse pulping behavior
 local function process_civilian_corpse_pulping(monster, map, checked_positions)
@@ -118,10 +124,14 @@ local function process_civilian_corpse_pulping(monster, map, checked_positions)
         end
       end
     end
-    if found_corpse then break end
+    if found_corpse then
+      break
+    end
   end
 
-  if not found_corpse or found_corpse == nil or not corpse_pos or corpse_pos == nil then return end
+  if not found_corpse or found_corpse == nil or not corpse_pos or corpse_pos == nil then
+    return
+  end
   ---@cast corpse_pos TripointBubMs
 
   -- 3. Determine distance and execute action
@@ -149,13 +159,19 @@ end
 
 -- Execute corpse pulping check for all civilians every 10 turns
 function mod.on_every_10_turns_civilian_update()
-  if not options.pulping_enabled.get_value() then return end
+  if not options.pulping_enabled.get_value() then
+    return
+  end
   local map = gapi.get_map()
-  if not map then return end
+  if not map then
+    return
+  end
   local pulping_civ_limit = options.pulping_civ_limit.get_value()
   local civilians = gapi.get_monsters_if({ ["faction_ids"] = { faction_civ_id }, ["limit"] = pulping_civ_limit })
   -- Dont process if no civilians in sight
-  if not civilians then return end
+  if not civilians then
+    return
+  end
 
   local hostiles = gapi.get_monsters_if({
     ["faction_ids"] = { faction_zombie_id },
@@ -166,7 +182,9 @@ function mod.on_every_10_turns_civilian_update()
   })
 
   -- Dont process if hostiles in sight
-  if hostiles and #hostiles > 0 then return end
+  if hostiles and #hostiles > 0 then
+    return
+  end
 
   local pulping_chance = options.pulping_chance.get_value()
   local checked_positions = {}
@@ -176,7 +194,9 @@ function mod.on_every_10_turns_civilian_update()
       -- Only civilians in the whitelist will execute corpse pulping
       if CAN_PULP_CIVILIANS[mon_id] then
         -- This means not all civilians will be pulping at the same time
-        if gapi.rng(1, 100) <= pulping_chance then process_civilian_corpse_pulping(mon, map, checked_positions) end
+        if gapi.rng(1, 100) <= pulping_chance then
+          process_civilian_corpse_pulping(mon, map, checked_positions)
+        end
       end
     end
   end
@@ -188,7 +208,9 @@ end
 
 local function is_valid_spawn_spot(map, p)
   local ter_id = map:get_ter_at(p)
-  if ter_id:obj():get_movecost() <= 0 then return false end
+  if ter_id:obj():get_movecost() <= 0 then
+    return false
+  end
   return true
 end
 
@@ -201,7 +223,9 @@ local function find_nearby_free_tile(map, center_p)
     local ty = center_p.y + dy
     if tx >= 0 and tx < map_size and ty >= 0 and ty < map_size then
       local p = PointOmtMs.new(tx, ty)
-      if is_valid_spawn_spot(map, p) then return p end
+      if is_valid_spawn_spot(map, p) then
+        return p
+      end
     end
   end
   return nil
@@ -214,7 +238,9 @@ local function decide_spawn_group()
   local survival_chance = vanish_base_rate ^ (days / vanish_period_days)
   local rare_chance = options.rare_chance.get_value()
 
-  if gapi.rng(1, 10000) > (survival_chance * 10000) then return nil end
+  if gapi.rng(1, 10000) > (survival_chance * 10000) then
+    return nil
+  end
   if gapi.rng(1, 100) <= rare_chance then
     return "GROUP_LUA_RARE_HUMANS"
   else
@@ -229,7 +255,16 @@ mod.on_mapgen_postprocess = function(params)
   -- Check if the currently generated map matches any NPC exclusive area prefix, if so skip directly
   if omt_pos then
     for _, prefix in ipairs(NPC_TERRAINS) do
-      if overmapbuffer.check_ot(prefix, OtMatchType.CONTAINS, omt_pos) then return end
+      if overmapbuffer.check_ot(prefix, OtMatchType.CONTAINS, omt_pos) then
+        return
+      end
+    end
+  end
+
+  local special_group = nil
+  for prefix, group in pairs(SPECIAL_TERRAIN_GROUPS) do
+    if overmapbuffer.check_ot(prefix, OtMatchType.CONTAINS, omt_pos) then
+      special_group = group
     end
   end
 
@@ -244,10 +279,15 @@ mod.on_mapgen_postprocess = function(params)
         local furn_str = furn:str_id():str()
         if TARGET_FURNITURE[furn_str] then
           if gapi.rng(1, 100) <= current_chance then
-            local group_id = decide_spawn_group()
+            local group_id = special_group
+            if group_id == nil then
+              group_id = decide_spawn_group()
+            end
             if group_id then
               local spawn_local_p = find_nearby_free_tile(map, local_p)
-              if spawn_local_p then map:place_spawns(group_id, 1, spawn_local_p, spawn_local_p, 1.0, true) end
+              if spawn_local_p then
+                map:place_spawns(group_id, 1, spawn_local_p, spawn_local_p, 1.0, true)
+              end
             end
           end
         end
@@ -276,16 +316,28 @@ local prompt_setting = function(opt)
     prompt:title(opt.name)
     value = prompt:query_str()
     value = tonumber(value)
-    if value == 0 or value == nil then return current_value end
-    if value < opt.min_val then return nil end
-    if value > opt.max_val then return nil end
+    if value == 0 or value == nil then
+      return current_value
+    end
+    if value < opt.min_val then
+      return nil
+    end
+    if value > opt.max_val then
+      return nil
+    end
   elseif opt.type == "boolean" then
     local prompt = QueryPopup.new()
     prompt:message(string.format("%s\n--------\n%s", opt.name, opt.desc))
     value = prompt:query_ynq()
-    if value == "QUIT" then return nil end
-    if value == "YES" then return true end
-    if value == "NO" then return false end
+    if value == "QUIT" then
+      return nil
+    end
+    if value == "YES" then
+      return true
+    end
+    if value == "NO" then
+      return false
+    end
   end
 
   return value
@@ -304,10 +356,14 @@ mod.configure_options = function()
     end
 
     local choice = menu:query()
-    if choice < 0 then return end
+    if choice < 0 then
+      return
+    end
     local chosen_option = id_map[choice]
     local value = prompt_setting(chosen_option)
-    if value ~= nil then chosen_option.set_value(value) end
+    if value ~= nil then
+      chosen_option.set_value(value)
+    end
   end
 end
 

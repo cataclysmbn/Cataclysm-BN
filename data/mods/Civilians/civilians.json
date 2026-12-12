@@ -130,6 +130,22 @@
     "death_drops": { "subtype": "collection", "items": [ { "group": "default_civilian_death_drops", "prob": 100 } ] }
   },
   {
+    "id": "mon_civilian_prisoner",
+    "type": "MONSTER",
+    "name": { "str": "furious prisoner" },
+    "description": "This prisoner seems rabid with rage, trying to beat the undead with their own hands.",
+    "copy-from": "mon_civilian_panic",
+    "diff": 3,
+    "aggression": 100,
+    "morale": 100,
+    "melee_skill": 2,
+    "melee_dice": 2,
+    "melee_dice_sides": 3,
+	"melee_damage": [ { "damage_type": "bash", "amount": 5 } ],
+    "zombify_into": "mon_zombie_prisoner",
+    "death_drops": { "subtype": "collection", "items": [ { "group": "default_civilian_death_drops", "prob": 100 } ] }
+  },
+  {
     "id": "mon_civilian_icu",
     "type": "MONSTER",
     "name": { "str": "hospitalized human" },
