@@ -401,6 +401,43 @@ mod.on_throw_fun = function(params)
 end
 ```
 
+### Aiming, firing and reloading a gun
+
+Call `fire_gun` to shoot without the aiming UI. Call `reload` to start the same reload activity as
+the reload key.
+
+```lua
+local you = gapi.get_avatar()
+local gun = you:wielded_items()[1]
+if not gun or not gun:is_gun() then
+    return
+end
+
+if not gun:ammo_sufficient() then
+    you:reload()
+    return
+end
+
+-- Show why the avatar cannot fire, like the fire key does.
+if not you:can_fire_weapon(gun) then
+    return
+end
+
+-- Spend 1 move per aim step and remove `aim_per_move` recoil, like the aim key does.
+while you:get_moves() > 0 and you.recoil > 0 do
+    local step = you:aim_per_move(gun, you.recoil)
+    if step <= 0 then
+        break
+    end
+    you:mod_moves(-1)
+    you.recoil = math.max(0, you.recoil - step)
+end
+
+local p = you:get_pos_ms():raw()
+local shots = you:fire_gun({ target = TripointBubMs.new(p.x + 5, p.y, p.z), shots = 3 })
+gdebug.log_info(string.format("Fired %d shots.", shots))
+```
+
 ## Overmap Queries
 
 ### Finding and manipulating items on the overmap
