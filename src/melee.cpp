@@ -1362,7 +1362,7 @@ bool Character::handle_melee_wear( item &shield, float wear_multiplier )
 skill_id attack_statblock::melee_skill() const
 {
     float high = INT_MIN;
-    skill_id res;
+    skill_id res = skill_id::NULL_ID();
     for( const auto dt : damage ) {
         const skill_id &sk  = skill_by_dt( dt.type );
         if( sk ) {
