@@ -109,9 +109,7 @@ void Creature_tracker::add_to_faction_map( const shared_ptr_fast<monster> &critt
     // Only 1 faction per mon at the moment.
     static const auto playerfaction = mfaction_str_id( "player" );
     const auto faction = critter.friendly == 0 ? critter.faction : mfaction_id( playerfaction );
-    auto &members = monster_faction_map_[faction];
-    faction_slots_[&critter] = { .faction = faction, .index = members.size() };
-    members.push_back( critter_ptr );
+    monster_faction_map_[faction].emplace( critter.spawn_order, critter_ptr );
 }
 
 void Creature_tracker::update_faction( const monster &critter )
@@ -137,25 +135,12 @@ void Creature_tracker::update_faction( const monster &critter )
 
 auto Creature_tracker::remove_from_faction_map( const monster &critter ) -> void
 {
-    const auto slot = faction_slots_.find( &critter );
-    if( slot == faction_slots_.end() ) {
-        return;
-    }
-    monster_faction_map_[slot->second.faction][slot->second.index].reset();
-    faction_slots_.erase( slot );
-    has_empty_faction_slots_ = true;
-}
-
-auto Creature_tracker::compact_faction_map() -> void
-{
-    if( !has_empty_faction_slots_ ) {
-        return;
-    }
-    has_empty_faction_slots_ = false;
+    // The faction of `critter` can have changed since it was added, so look in every faction.
     for( auto &members : monster_faction_map_ | std::views::values ) {
-        std::erase_if( members, []( const weak_ptr_fast<monster> &member ) { return member.expired(); } );
-        for( auto i = std::size_t{ 0 }; i < members.size(); ++i ) {
-            faction_slots_[members[i].lock().get()].index = i;
+        const auto member = members.find( critter.spawn_order );
+        if( member != members.end() && member->second.lock().get() == &critter ) {
+            members.erase( member );
+            return;
         }
     }
 }
@@ -257,8 +242,6 @@ void Creature_tracker::clear()
     monsters_list.clear();
     monsters_by_location.clear();
     monster_faction_map_.clear();
-    faction_slots_.clear();
-    has_empty_faction_slots_ = false;
     removed_.clear();
     next_spawn_order_ = 0;
 }
@@ -267,8 +250,6 @@ void Creature_tracker::rebuild_cache()
 {
     monsters_by_location.clear();
     monster_faction_map_.clear();
-    faction_slots_.clear();
-    has_empty_faction_slots_ = false;
     for( const shared_ptr_fast<monster> &mon_ptr : monsters_list ) {
         if( !mon_ptr ) {
             debugmsg( "Monster stored in creature cache was invalid." );
@@ -361,5 +342,4 @@ void Creature_tracker::remove_dead()
         explosions.invalidate_source( mon_ptr.get() );
     }
     removed_.clear();
-    compact_faction_map();
 }

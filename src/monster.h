@@ -269,10 +269,13 @@ class monster : public Creature, public location_visitable<monster>
          * If a pointer is null, compute_plan() falls back to the live collections
          * or faction map — safe only on the main thread.
          */
-        /// faction id → raw monster pointers; avoids weak_ptr_fast::lock() on workers.
-        using faction_snap_t = std::unordered_map<mfaction_id, std::vector<monster *>>;
-        /// faction id → list of faction ids that are hostile to it (pre-filtered per tick).
-        using hostile_fac_map_t = std::unordered_map<mfaction_id, std::vector<mfaction_id>>;
+        /// faction id → raw monster pointers; avoids weak_ptr_fast::lock() on workers. Ordered by id,
+        /// because monster plans walk it and `std::unordered_map` order differs between standard
+        /// libraries.
+        using faction_snap_t = std::map<mfaction_id, std::vector<monster *>>;
+        /// faction id → list of faction ids that are hostile to it (pre-filtered per tick). Ordered
+        /// by id for the same reason as @ref faction_snap_t.
+        using hostile_fac_map_t = std::map<mfaction_id, std::vector<mfaction_id>>;
         struct compute_plan_context {
             const std::vector<monster *> *monsters;
             const std::vector<npc *> *npcs;

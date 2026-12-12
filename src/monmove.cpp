@@ -782,7 +782,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                     if( faction_att == MFA_NEUTRAL || faction_att == MFA_FRIENDLY ) {
                         continue;
                     }
-                    std::ranges::for_each( fac.second,
+                    std::ranges::for_each( fac.second | std::views::values,
                     [&]( const weak_ptr_fast<monster> &weak ) {
                         const shared_ptr_fast<monster> shared = weak.lock();
                         if( shared ) {
@@ -836,7 +836,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                 }
             } else {
                 // Main-thread fallback: use the live faction map with weak_ptr.
-                std::ranges::for_each( myfaction_iter->second,
+                std::ranges::for_each( myfaction_iter->second | std::views::values,
                 [&]( const weak_ptr_fast<monster> &weak ) {
                     const shared_ptr_fast<monster> shared = weak.lock();
                     if( shared ) {

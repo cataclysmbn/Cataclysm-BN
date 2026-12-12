@@ -284,9 +284,8 @@ TEST_CASE("monster_faction_memory_friend_attacked", "[monster][faction][anger]")
 
 /// Monster plans walk the members of a faction, and memory addresses differ between runs. Add 4
 /// zombies in descending address order. Check that the faction lists them in the order they were
-/// added, after the second one is removed, after the end-of-turn cleanup drops its empty slot, and
-/// after one leaves the faction and comes back. The last step uses the slots that the cleanup
-/// numbered again, so a wrong number empties the slot of another zombie.
+/// added, after the second one is removed, after the end-of-turn cleanup, and after the new second
+/// one leaves the faction and comes back. It comes back to its old place.
 TEST_CASE("lists_faction_members_in_the_order_they_were_added", "[monster][faction]") {
     namespace ranges = std::ranges;
     using namespace std::views;
@@ -302,9 +301,9 @@ TEST_CASE("lists_faction_members_in_the_order_they_were_added", "[monster][facti
     for (const auto& mon : monsters) { REQUIRE(tracker.add(mon)); }
     const auto faction = monsters.front()->faction;
     const auto members = [&] {
-        return tracker.factions().at(faction)
+        return tracker.factions().at(faction) | values
              | transform([](const auto& member) { return member.lock().get(); })
-             | filter([](const auto* mon) { return mon != nullptr; }) | ranges::to<std::vector>();
+             | ranges::to<std::vector>();
     };
     const auto added = [&] { return monsters | transform(address) | ranges::to<std::vector>(); };
     CHECK(members() == added());
@@ -312,19 +311,16 @@ TEST_CASE("lists_faction_members_in_the_order_they_were_added", "[monster][facti
     tracker.remove(*monsters[1]);
     monsters.erase(monsters.begin() + 1);
     CHECK(members() == added());
-    CHECK(tracker.factions().at(faction).size() == 4);
+    CHECK(tracker.factions().at(faction).size() == 3);
 
     tracker.remove_dead();
     CHECK(members() == added());
-    CHECK(tracker.factions().at(faction).size() == 3);
 
-    // Move the second monster to the player faction and back. Its slot moved from 2 to 1 in the
-    // cleanup. It is then the last member.
     auto& second = *monsters[1];
     second.friendly = -1;
     tracker.update_faction(second);
+    CHECK(tracker.factions().at(faction).size() == 2);
     second.friendly = 0;
     tracker.update_faction(second);
-    ranges::rotate(monsters.begin() + 1, monsters.begin() + 2, monsters.end());
     CHECK(members() == added());
 }
