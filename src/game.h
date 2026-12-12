@@ -1226,7 +1226,7 @@ class game : public submap_load_listener
 
         auto clear_turn_los_blocker_cache() -> void;
         // True means terrain LOS is blocked between these two positions.
-        // The key is canonicalized, so a check from either end warms both directions.
+        // Each direction has its own cache entry, because the answer can differ by direction.
         // It is not a creature visibility or perception result.
         auto terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
                                                const tripoint_bub_ms &to ) -> bool;

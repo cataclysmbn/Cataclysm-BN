@@ -6278,13 +6278,6 @@ void game::world_tick()
     }
 }
 
-static auto turn_los_blocker_key( const tripoint_bub_ms &from,
-                                  const tripoint_bub_ms &to ) ->
-std::pair<tripoint_bub_ms, tripoint_bub_ms>
-{
-    return from < to ? std::make_pair( from, to ) : std::make_pair( to, from );
-}
-
 auto game::clear_turn_los_blocker_cache() -> void
 {
     auto lock = std::unique_lock<std::shared_mutex>( turn_los_blocker_cache_mutex_ );
@@ -6294,7 +6287,8 @@ auto game::clear_turn_los_blocker_cache() -> void
 auto game::terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
         const tripoint_bub_ms &to ) -> bool
 {
-    const auto key = turn_los_blocker_key( from, to );
+    // Keep the query order in the key: the line back from `to` can cross other tiles.
+    const auto key = std::make_pair( from, to );
     {
         auto lock = std::shared_lock<std::shared_mutex>( turn_los_blocker_cache_mutex_ );
         const auto it = turn_los_blocker_cache_.find( key );

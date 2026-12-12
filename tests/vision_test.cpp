@@ -751,6 +751,32 @@ TEST_CASE("keeps_map_sees_answers_independent_of_query_order", "[vision]") {
     CHECK(here.sees(a2 + to_b, a2, 60));
 }
 
+/// Monsters check terrain line of sight to targets through a cache that lives for one turn.
+/// Monsters plan on several threads, so the order of the checks changes between runs. The test uses
+/// the layout of the test above, queries the cache in both directions in both orders, and checks
+/// that each query gives the answer of map::sees for its own direction.
+TEST_CASE("keeps_turn_los_answers_independent_of_query_order", "[vision]") {
+    clear_map();
+    auto& here = get_map();
+    const auto a1 = tripoint_bub_ms(50, 50, 0);
+    const auto a2 = tripoint_bub_ms(50, 55, 0);
+    const auto to_b = point_rel_ms(4, 1);
+    const auto to_wall = point_rel_ms(2, 1);
+    here.ter_set(a1 + to_wall, t_wall);
+    here.ter_set(a2 + to_wall, t_wall);
+    here.invalidate_map_cache(0);
+    here.build_map_cache(0);
+    g->clear_turn_los_blocker_cache();
+
+    // B asks first and is not blocked, then A asks and is blocked.
+    CHECK_FALSE(g->terrain_los_blocks_sight_between(a1 + to_b, a1));
+    CHECK(g->terrain_los_blocks_sight_between(a1, a1 + to_b));
+    // A asks first and is blocked, then B asks and is not blocked.
+    CHECK(g->terrain_los_blocks_sight_between(a2, a2 + to_b));
+    CHECK_FALSE(g->terrain_los_blocks_sight_between(a2 + to_b, a2));
+    g->clear_turn_los_blocker_cache();
+}
+
 /// find_clear_path tries several start offsets for the line and returns the first clear line.
 /// With a wall at S + (1,0) and D = S + (4,1), the line with offset 0 hits the wall. The line with
 /// offset 1 is (1,1), (2,1), (3,1) and is clear. The test calls map::sees from S to D first, as a
