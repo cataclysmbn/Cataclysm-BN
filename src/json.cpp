@@ -256,9 +256,7 @@ JsonObject::JsonObject( JsonIn &j )
         positions.insert( iter, json_member_position{ .name = std::move( n ), .offset = p } );
         jsin->skip_value();
     }
-#ifndef CATA_IN_TOOL
     visited_members.assign( positions.size(), false );
-#endif
     end_ = jsin->tell();
     final_separator = jsin->get_ate_separator();
 }
@@ -276,13 +274,9 @@ std::vector<json_member_position>::const_iterator
 
 void JsonObject::mark_visited_at( const size_t index ) const
 {
-#ifndef CATA_IN_TOOL
     if( index < visited_members.size() ) {
         visited_members[index] = true;
     }
-#else
-    static_cast<void>( index );
-#endif
 }
 
 void JsonObject::mark_visited( const std::string &name ) const
@@ -295,7 +289,6 @@ void JsonObject::mark_visited( const std::string &name ) const
 
 void JsonObject::report_unvisited() const
 {
-#ifndef CATA_IN_TOOL
     if(
         json_report_strict
         && report_unvisited_members
@@ -314,7 +307,6 @@ void JsonObject::report_unvisited() const
             }
         }
     }
-#endif
 }
 
 void JsonObject::finish()
@@ -337,9 +329,7 @@ bool JsonObject::empty() const
 
 void JsonObject::allow_omitted_members() const
 {
-#ifndef CATA_IN_TOOL
     report_unvisited_members = false;
-#endif
 }
 
 int JsonObject::verify_position( const std::string &name,
@@ -438,75 +428,48 @@ void JsonObject::throw_error( const std::string &err ) const
 
 void JsonObject::show_warning( const std::string &err, bool debug ) const
 {
-#ifndef CATA_IN_TOOL
     try {
         throw_error( err );
     } catch( const std::exception &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
-#else
-    ( void )err;
-    ( void )debug;
-#endif // CATA_IN_TOOL
 }
 
 void JsonObject::show_warning( const std::string &err, const std::string &name,
                                const bool debug ) const
 {
-#ifndef CATA_IN_TOOL
     try {
         throw_error( err, name );
     } catch( const std::exception &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
-#else
-    ( void )err;
-    ( void )name;
-    ( void )debug;
-#endif // CATA_IN_TOOL
 }
 
 void JsonArray::show_warning( const std::string &err, const bool debug )
 {
-#ifndef CATA_IN_TOOL
     try {
         throw_error( err );
     } catch( const std::exception &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
-#else
-    ( void )err;
-    ( void )debug;
-#endif // CATA_IN_TOOL
 }
 
 void JsonArray::show_warning( const std::string &err, int idx, const bool debug )
 {
-#ifndef CATA_IN_TOOL
     try {
         throw_error( err, idx );
     } catch( const std::exception &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
-#else
-    ( void )err;
-    ( void )idx;
-    ( void )debug;
-#endif // CATA_IN_TOOL
 }
 
 void JsonValue::show_warning( const std::string &err, const bool debug ) const
 {
-#ifndef CATA_IN_TOOL
     try {
         throw_error( err );
     } catch( const std::exception &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
-#else
-    ( void )err;
-    ( void )debug;
-#endif // CATA_IN_TOOL
 }
 
 JsonIn *JsonObject::get_raw( const std::string &name ) const
@@ -2276,17 +2239,11 @@ std::string JsonIn::line_number( int offset_modifier )
 
 void JsonIn::warn( const std::string &message, int offset, bool debug )
 {
-#ifndef CATA_IN_TOOL
     try {
         error( message, offset );
     } catch( const JsonError &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
-#else
-    ( void )message;
-    ( void )offset;
-    ( void )debug;
-#endif // CATA_IN_TOOL
 }
 
 void JsonIn::error( const std::string &message, int offset )

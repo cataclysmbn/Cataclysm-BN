@@ -620,9 +620,6 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt, bool body
     Creature* critter = g->critter_at(pt, true);
     if (critter && driver.sees(*critter)) { return false; }
 
-    // don't drive over visible traps
-    if (!body && here.can_see_trap_at(pt, driver)) { return false; }
-
     // check for furniture that hinders movement; furniture with 0 move cost
     // can be driven on
     const furn_id furniture = here.furn(pt);
@@ -634,6 +631,9 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt, bool body
     // open air is an obstacle to non-flying vehicles; it is drivable
     // for flying vehicles
     if (terrain == t_open_air) { return data.air_ok; }
+    // Do not drive over visible traps. Check them after open air, because every open air
+    // tile has a ledge trap that is always visible.
+    if (here.can_see_trap_at(pt, driver)) { return false; }
     const ter_t& terrain_type = terrain.obj();
     // watercraft can drive on water
     if (data.water_ok && terrain_type.has_flag(TFLAG_SWIMMABLE)) { return true; }

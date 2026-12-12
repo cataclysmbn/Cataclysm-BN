@@ -299,15 +299,15 @@
     "object": {
       "rows": [
         "      III               ",
-        "    IIIoIII............ ",
-        "    IoooooI............ ",
-        "   IIoooooII........... ",
-        "   IoooooooI........... ",
-        "   IIoooooII........... ",
-        "    IoooooI............ ",
-        "    IIIoIII............ ",
+        "    III^III............ ",
+        "    I^^^^^I............ ",
+        "   II^^^^^II........... ",
+        "   I^^^^^^^I........... ",
+        "   II^^^^^II........... ",
+        "    I^^^^^I............ ",
+        "    III^III............ ",
         "      III  ............ ",
-        "       ≷                ",
+        "       ±                ",
         "                        ",
         "                        ",
         "                        ",
@@ -323,8 +323,13 @@
         "                        ",
         "                        "
       ],
-      "terrain": { "I": "t_wall_metal", "o": "t_open_air_rooved", "≷": "t_ladder_up_down", ".": "t_shingle_flat_roof" },
-      "palettes": [ "roof_palette" ]
+      "terrain": {
+        "I": "t_wall_metal",
+        "^": "t_open_air_rooved",
+        "±": "t_ladder_up_down",
+        ".": "t_shingle_flat_roof",
+        " ": "t_open_air"
+      }
     }
   },
   {
@@ -334,15 +339,15 @@
     "object": {
       "rows": [
         "      III               ",
-        "    IIIoIII             ",
-        "    IoooooI             ",
-        "   IIoooooII            ",
-        "   IoooooooI            ",
-        "   IIoooooII            ",
-        "    IoooooI             ",
-        "    IIIoIII             ",
+        "    III^III             ",
+        "    I^^^^^I             ",
+        "   II^^^^^II            ",
+        "   I^^^^^^^I            ",
+        "   II^^^^^II            ",
+        "    I^^^^^I             ",
+        "    III^III             ",
         "      III               ",
-        "       ≷                ",
+        "       ±                ",
         "                        ",
         "                        ",
         "                        ",
@@ -358,8 +363,7 @@
         "                        ",
         "                        "
       ],
-      "terrain": { "I": "t_wall_metal", "o": "t_open_air_rooved", "≷": "t_ladder_up_down" },
-      "palettes": [ "roof_palette" ]
+      "terrain": { "I": "t_wall_metal", "^": "t_open_air_rooved", "±": "t_ladder_up_down", " ": "t_open_air" }
     }
   },
   {
@@ -377,7 +381,7 @@
         "    .......             ",
         "    .......             ",
         "      ...               ",
-        "       v                ",
+        "       >                ",
         "                        ",
         "                        ",
         "                        ",
@@ -393,8 +397,7 @@
         "                        ",
         "                        "
       ],
-      "terrain": { ".": "t_shingle_flat_roof" },
-      "palettes": [ "roof_palette" ]
+      "terrain": { ">": "t_ladder_down", ".": "t_shingle_flat_roof", " ": "t_open_air" }
     }
   },
   {

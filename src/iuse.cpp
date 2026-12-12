@@ -7835,7 +7835,7 @@ int iuse::foodperson( player *p, item *it, bool t, const tripoint_bub_ms &pos )
     }
 
     time_duration shift = time_duration::from_turns( it->magazine_current()->ammo_remaining() *
-                          it->type->tool->turns_per_charge - it->type->tool->turns_active );
+                          it->type->tool->turns_per_charge - it->turns_active );
 
     p->add_msg_if_player( m_info, _( "Your HUD lights-up: \"Your shift ends in %s\"." ),
                           to_string( shift ) );

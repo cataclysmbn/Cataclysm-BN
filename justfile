@@ -1,22 +1,28 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
+preset := if os() == "macos" { "osx-arm-slim" } else { "linux-full" }
+
 default:
     @just --list
 
-# Build the game and its tests: just build [tiles|curses|all] [--no-sound].
+# Build the game, or its tests with --tests: just build [tiles|curses|all] [--tests] [--no-sound].
 [positional-arguments]
 build *args:
     #!/usr/bin/env bash
     set -euo pipefail
-    frontend=tiles sound=ON dir=out/build/linux-full
+    frontend=tiles sound=ON tests=false dir=out/build/{{preset}}
     for arg in "$@"; do
         case $arg in
             tiles | curses | all) frontend=$arg ;;
+            --tests) tests=true ;;
             --no-sound) sound=OFF ;;
-            *) echo "usage: just build [tiles|curses|all] [--no-sound]" >&2; exit 2 ;;
+            # For just run and just test: reuse the sound setting of the last build to avoid a full rebuild.
+            --keep-sound) sound=keep ;;
+            *) echo "usage: just build [tiles|curses|all] [--tests] [--no-sound]" >&2; exit 2 ;;
         esac
     done
-    tiles="cataclysm-bn-tiles cata_test-tiles" curses="cataclysm-bn cata_test"
+    tiles=cataclysm-bn-tiles curses=cataclysm-bn
+    if $tests; then tiles=cata_test-tiles curses=cata_test; fi
     case $frontend in
         tiles) targets=$tiles ;;
         curses) targets=$curses ;;
@@ -25,15 +31,19 @@ build *args:
     # Drop ccache masquerade dirs so clang resolves to one path in every shell. The preset's ccache launcher still
     # wraps the compiler.
     PATH=$(tr : '\n' <<<"$PATH" | sed '\#/ccache$#d' | paste -sd: -)
-    configure() { cmake --preset linux-full -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
+    cache=$dir/CMakeCache.txt
+    if [[ $sound == keep ]]; then
+        cached=$( (sed -n 's/^SOUND:BOOL=//p' "$cache" 2>/dev/null || true) | tr a-z A-Z)
+        [[ $cached =~ ^(OFF|FALSE|NO|N|0)$ ]] && sound=OFF || sound=ON
+    fi
+    configure() { cmake --preset {{preset}} -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
     configure
     # When the compiler path changes, CMake deletes the cache and configures without the preset values.
-    cache=$dir/CMakeCache.txt
     [[ -f $cache && $(< "$cache") == *TILES:BOOL=ON* ]] || configure
     cmake --build "$dir" --target $targets
-    echo "binaries: $dir/src, tests: $dir/tests"
+    echo "binaries: $dir/$($tests && echo tests || echo src)"
 
-# Run this checkout's game, building it first if missing: just run [tiles|curses] [game args...].
+# Build and run this checkout's game: just run [tiles|curses] [game args...].
 [positional-arguments]
 run frontend="tiles" *args:
     #!/usr/bin/env bash
@@ -43,19 +53,31 @@ run frontend="tiles" *args:
         curses) bin=cataclysm-bn ;;
         *) echo "usage: just run [tiles|curses] [game args...]" >&2; exit 2 ;;
     esac
-    bin=out/build/linux-full/src/$bin
-    [[ -x $bin ]] || {{ quote(just_executable()) }} build "$1"
+    {{ quote(just_executable()) }} build "$1" --keep-sound
+    bin=out/build/{{preset}}/src/$bin
     shift
     exec "$bin" "$@"
 
+# Build and run this checkout's tests off-screen: just test [tiles|curses] [Catch2 args...].
+[positional-arguments]
+test frontend="tiles" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case $1 in
+        tiles) bin=cata_test-tiles ;;
+        curses) bin=cata_test ;;
+        *) echo "usage: just test [tiles|curses] [Catch2 args...]" >&2; exit 2 ;;
+    esac
+    {{ quote(just_executable()) }} build "$1" --tests --keep-sound
+    bin=out/build/{{preset}}/tests/$bin
+    shift
+    # Use the GPU when the PC has one, else the CPU. Set CATA_TEST_COMPUTE_ACCELERATION to choose a backend.
+    export CATA_TEST_COMPUTE_ACCELERATION=${CATA_TEST_COMPUTE_ACCELERATION:-auto}
+    exec env -u SDL_VIDEODRIVER SDL_VIDEO_DRIVER=offscreen "$bin" -w NoTests "$@"
+
+# Format the staged files, every file (--all) or the given files.
 fmt *ARGS:
     build-scripts/fmt.sh {{ARGS}}
-
-fmt-cpp *FILES:
-    build-scripts/fmt.sh cpp {{FILES}}
-
-fmt-json *FILES:
-    build-scripts/fmt.sh json {{FILES}}
 
 fmt-return *PATHS:
     build-scripts/format-trailing-return.sh {{PATHS}}
@@ -64,16 +86,10 @@ fmt-return *PATHS:
 fmt-auto *PATHS:
     TIDY_CHECK=modernize-use-auto build-scripts/format-trailing-return.sh {{PATHS}}
 
-fmt-docs:
-    build-scripts/fmt.sh docs
-
 # Serve the docs site at http://localhost:3000 and rebuild on change. Needs mdbook.
 docs:
     build-scripts/fetch-highlight-js.sh
     mdbook serve docs
-
-fmt-lua:
-    build-scripts/fmt.sh lua
 
 lint: lint-json lint-dialogue
 

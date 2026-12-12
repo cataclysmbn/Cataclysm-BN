@@ -1,5 +1,7 @@
+#include "../src/map/map.h"
 #include "avatar.h"
 #include "avatar_action.h"
+#include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "character_martial_arts.h"
 #include "coordinates.h"
@@ -17,6 +19,7 @@
 #include "monster.h"
 #include "npc.h"
 #include "player.h"
+#include "player_helpers.h"
 #include "state_helpers.h"
 #include "type_id.h"
 
@@ -424,7 +427,7 @@ TEST_CASE("Hulk smashing a character", "[.], [melee], [monattack]") {
     }
 }
 
-TEST_CASE("Character selects best attack against creature", "[melee]") {
+TEST_CASE("Character selects best attack against creature", "[multiattack][melee]") {
     SECTION("Monster with huge bash armor") {
         monster target(mtype_id("mon_test_bash"));
         standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);
@@ -444,4 +447,35 @@ TEST_CASE("Character selects best attack against creature", "[melee]") {
         REQUIRE(weapon.type->attacks.count("BASH") == 1);
         CHECK(attack.damage == weapon.type->attacks.at("BASH").damage);
     }
+}
+
+/// Checks that a glass pane that shatters on a melee hit is destroyed (#2925).
+/// The shatter cuts the arms. A broken arm makes the wielder drop a two-handed weapon.
+/// The test sets the right arm to 1 HP and hits until the arm breaks.
+/// Then it expects 0 glass panes on the ground and no wielded weapon.
+TEST_CASE("destroys a shattered two-handed glass weapon instead of dropping it", "[melee]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& you = get_avatar();
+    auto& here = get_map();
+    const auto arm_r = bodypart_id("arm_r");
+    auto target = monster(mtype_id("mon_zombie"));
+
+    auto arm_broken = false;
+    for (auto i = 0; i < 100 && !arm_broken; i++) {
+        clear_avatar();
+        here.i_clear(you.bub_pos());
+        you.set_primary_weapon(item::spawn("test_glass_pane"));
+        REQUIRE(you.primary_weapon().is_two_handed(you));
+        you.set_part_hp_cur(arm_r, 1);
+        damage_instance d;
+        you.melee_special_effects(target, d, you.primary_weapon());
+        arm_broken = you.get_part_hp_cur(arm_r) == 0;
+    }
+    REQUIRE(arm_broken);
+    CHECK_FALSE(you.is_armed());
+    const auto panes = std::ranges::count_if(here.i_at(you.bub_pos()), [](const item* it) {
+        return it->typeId() == itype_id("test_glass_pane");
+    });
+    CHECK(panes == 0);
 }

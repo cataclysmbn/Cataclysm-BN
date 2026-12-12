@@ -80,3 +80,29 @@ Deno.test("bundle extracts mods, skips excluded soundpacks, and writes credits",
     await terminateWorkers()
   }
 })
+
+// A registry mod may name its mod info file modinfo.jsonc, which the game also loads.
+// The test bundles an archive that has only "JsoncMod/modinfo.jsonc" and expects the file in data/mods.
+Deno.test("bundle accepts a mod with modinfo.jsonc", async () => {
+  const outputRoot = await Deno.makeTempDir()
+  try {
+    const url = await zipUrl({ "JsoncMod/modinfo.jsonc": "// comment\n[]" })
+    await bundle({
+      locks: [{ id: "jsonc_mod", version: "1.0.0", url }],
+      registry: [{
+        id: "jsonc_mod",
+        version: "1.0.0",
+        display_name: "JSONC Mod",
+        package_type: "mod" as const,
+        license: "CC0",
+        source: { extract_path: "JsoncMod" },
+      }],
+      outputRoot,
+    })
+
+    assertEquals(await exists(join(outputRoot, "data/mods/JsoncMod/modinfo.jsonc")), true)
+  } finally {
+    await Deno.remove(outputRoot, { recursive: true })
+    await terminateWorkers()
+  }
+})

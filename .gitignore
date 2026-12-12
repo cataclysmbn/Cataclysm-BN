@@ -46,7 +46,6 @@ test_user_dir*
 /src/prefix.h
 /sound/
 /templates/
-/tools/format/json_formatter.cgi
 CataclysmWin.cscope_file_list
 CataclysmWin.depend
 CataclysmWin.layout
@@ -56,14 +55,13 @@ cataclysm
 cataclysm-bn
 cataclysm-tiles
 cataclysm-bn-tiles
-json_formatter
 *.exe.manifest
 cataclysm-vcpkg
 cataclysmdda-*
 debug.log
 logg.txt
 
-# Generated docs (see `deno task docs:gen`)
+# Generated docs (see docs/en/contribute/docs.md)
 /docs/en/dev/reference/cli_options.md
 /docs/en/mod/lua/reference/lua.md
 /lua_annotations.lua

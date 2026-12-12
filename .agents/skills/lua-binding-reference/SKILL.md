@@ -461,8 +461,8 @@ player:add_msg("Hello from Lua!")
 
 ## Key References
 
-- **Integration Docs**: `docs/en/mod/lua/explanation/lua_integration.md`
-- **Style Guide**: `docs/en/mod/lua/explanation/lua_style.md`
+- **Integration Docs**: `docs/en/dev/code/lua_integration.md`
+- **Style Guide**: `docs/en/mod/lua/lua_style.md`
 - **Luna System**: `src/catalua_luna.h`
 - **Examples**: `src/catalua_bindings_creature.cpp`, `src/catalua_bindings_item.cpp`
 - **Sol2 Docs**: https://sol2.readthedocs.io/

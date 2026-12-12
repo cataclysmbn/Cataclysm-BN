@@ -357,7 +357,8 @@
           { "id": "mon_signal_maw", "fg": 247 },
           { "id": "assorted_bugs", "fg": 250 },
           { "id": [ "overalls", "overlay_wielded_overalls" ], "fg": 251 },
-          { "id": "overlay_worn_overalls", "fg": 252 }
+          { "id": "overlay_worn_overalls", "fg": 252 },
+          { "id": "mon_feral_soldier_flamer", "fg": 253 }
         ],
         "sprite_width": 32,
         "sprite_height": 32

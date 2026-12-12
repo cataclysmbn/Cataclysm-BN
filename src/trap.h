@@ -135,6 +135,12 @@ struct trap {
             return always_invisible;
         }
         /**
+         * Public getter for private \ref funnel_radius_mm
+         */
+        int get_funnel_radius_mm() const {
+            return funnel_radius_mm;
+        }
+        /**
          * How easy it is to spot the trap. Smaller values means it's easier to spot.
          */
         int get_visibility() const {

@@ -582,3 +582,18 @@ TEST_CASE("unseals_a_container_when_crafting_uses_its_charges", "[item][containe
         CHECK(untouched.typeId() == itype_id("jar_glass_sealed"));
     }
 }
+
+/// Loads TEST_DATA copies of a shield that covers one arm and one hand.
+/// Expects copies that cover only the torso to lose the "either side" mark,
+/// and copies that still cover one arm to keep it.
+/// Before the fix, the loader only added the mark, so a torso item copied from a shield
+/// said it "can be worn on either side of the body".
+TEST_CASE("reads_sides_from_own_covers_for_copied_armor", "[item][armor][issue_2939]") {
+    const auto sided = [](const char* id) { return item::spawn_temporary(id)->is_sided(); };
+    REQUIRE(sided("test_sided_shield"));
+    CHECK_FALSE(sided("test_torso_from_sided"));
+    CHECK_FALSE(sided("test_portions_from_sided"));
+    CHECK(sided("test_arm_leg_from_sided"));
+    CHECK(sided("test_inherit_from_sided"));
+    CHECK(sided("test_head_from_sided_portions"));
+}

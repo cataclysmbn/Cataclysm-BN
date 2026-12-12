@@ -1265,7 +1265,9 @@ int place_monster_iuse::use( player &p, item &it, bool, const tripoint_bub_ms &p
     mtype_id spawn_id = mtypeid;
 
     int diff_mod = 1;
-    bool place_random = place_randomly;
+    // Thrown and dropped items are active.
+    // Place their monster next to `pos` without asking for a direction.
+    auto place_random = place_randomly || it.is_active();
     // ugly hack, sorry
     if( it.has_var( "place_monster_override" ) ) {
         spawn_id = mtype_id( it.get_var( "place_monster_override" ) );

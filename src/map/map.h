@@ -2433,11 +2433,12 @@ private:
 
     /**
      * Flat list of all funnel trap locations in this dimension's loaded submaps.
-     * Each entry is (abs_sm position, local tile point_bub_ms & within that submap).
-     * Populated by on_submap_loaded() and trap_set(); pruned by on_submap_unloaded()
-     * and remove_trap(). Lets fill_water_collectors() skip the mapbuffer scan entirely.
+     * Each entry is (abs_sm position).
+     * Populated by on_submap_loaded(), ter_set() and trap_set(); pruned after
+     * unloading or final funnel trap removed. Lets fill_water_collectors() skip
+     * the mapbuffer scan entirely.
      */
-    std::vector<std::pair<tripoint_abs_sm, point_sm_ms>> funnel_locations_;
+    std::vector<tripoint_abs_sm> funnel_locations_;
 
     /**
      * Direct-mapped cache of coordinate pairs recently checked for visibility.
@@ -2541,10 +2542,7 @@ public:
 
     void update_submap_active_item_status(const tripoint_bub_ms& p);
 
-    auto get_funnel_locations() const
-        -> const std::vector<std::pair<tripoint_abs_sm, point_sm_ms>>& {
-        return funnel_locations_;
-    }
+    auto get_funnel_locations() -> std::vector<tripoint_abs_sm>& { return funnel_locations_; }
 
     // Just exposed for unit test introspection.
     auto get_submaps_with_active_items() const -> const std::set<tripoint_abs_sm>& {
