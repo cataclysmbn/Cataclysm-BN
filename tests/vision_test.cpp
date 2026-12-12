@@ -713,6 +713,9 @@ TEST_CASE("lighting_circular_distances", "[shadowcasting][vision]") {
 
 namespace {
 
+/// An opaque wall from TEST_DATA.
+const auto test_wall = ter_str_id("t_test_indestructible_wall");
+
 /// Whether every tile between `from` and `to` on the line with start offset 0 is transparent.
 /// The end tile is not checked, as in map::sees.
 auto line_is_clear(const tripoint_bub_ms& from, const tripoint_bub_ms& to) -> bool {
@@ -736,8 +739,8 @@ TEST_CASE("keeps_map_sees_answers_independent_of_query_order", "[vision]") {
     const auto a2 = tripoint_bub_ms(50, 55, 0);
     const auto to_b = point_rel_ms(4, 1);
     const auto to_wall = point_rel_ms(2, 1);
-    here.ter_set(a1 + to_wall, t_wall);
-    here.ter_set(a2 + to_wall, t_wall);
+    here.ter_set(a1 + to_wall, test_wall.id());
+    here.ter_set(a2 + to_wall, test_wall.id());
     here.invalidate_map_cache(0);
     here.build_map_cache(0);
     REQUIRE_FALSE(line_is_clear(a1, a1 + to_b));
@@ -762,8 +765,8 @@ TEST_CASE("keeps_turn_los_answers_independent_of_query_order", "[vision]") {
     const auto a2 = tripoint_bub_ms(50, 55, 0);
     const auto to_b = point_rel_ms(4, 1);
     const auto to_wall = point_rel_ms(2, 1);
-    here.ter_set(a1 + to_wall, t_wall);
-    here.ter_set(a2 + to_wall, t_wall);
+    here.ter_set(a1 + to_wall, test_wall.id());
+    here.ter_set(a2 + to_wall, test_wall.id());
     here.invalidate_map_cache(0);
     here.build_map_cache(0);
     g->clear_turn_los_blocker_cache();
@@ -786,7 +789,7 @@ TEST_CASE("ignores_an_earlier_sees_answer_in_find_clear_path", "[vision]") {
     auto& here = get_map();
     const auto source = tripoint_bub_ms(50, 50, 0);
     const auto destination = source + point_rel_ms(4, 1);
-    here.ter_set(source + point_rel_ms(1, 0), t_wall);
+    here.ter_set(source + point_rel_ms(1, 0), test_wall.id());
     here.invalidate_map_cache(0);
     here.build_map_cache(0);
     REQUIRE_FALSE(here.sees(source, destination, 60));

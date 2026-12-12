@@ -297,9 +297,8 @@ class monster : public Creature, public location_visitable<monster>
 
         /**
          * Pure planning pass: reads game state and returns a fully-described
-         * plan without mutating *this.  Safe to call from a worker thread once
-         * P-5 (thread-local RNG), P-6 (vision cache mutex), and ctx snapshots
-         * are in place.
+         * plan without mutating *this.  Safe to call from a worker thread with
+         * ctx snapshots.  It draws from this thread's engine, see compute_monster_plans().
          */
         monster_plan_t compute_plan( const compute_plan_context &ctx = compute_plan_context{} ) const;
         /**

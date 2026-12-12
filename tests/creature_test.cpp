@@ -179,11 +179,11 @@ TEST_CASE("Check distribution of attacks to body parts for larger attacker.") {
         creature_size::medium, creature_size::small, 100, expected_larger.max);
 }
 
-/// Copies a zombie with bash bonus 3, cut bonus 5 and size bonus 1, and checks that the copy has
-/// the same bonuses and size. Without these copies, the copy's bonuses are uninitialized memory, so
-/// its saves and fights differ between runs.
+/// Copies a test monster with bash bonus 3, cut bonus 5 and size bonus 1, and checks that the copy
+/// has the same bonuses and size. Without these copies, the copy's bonuses are uninitialized
+/// memory, so its saves and fights differ between runs.
 TEST_CASE("copies_melee_bonuses_with_the_creature", "[creature]") {
-    auto original = monster(mtype_id("mon_zombie"));
+    auto original = monster(mtype_id("mon_test_bash"));
     original.mod_bash_bonus(3);
     original.mod_cut_bonus(5);
     original.mod_size_bonus(1);

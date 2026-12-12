@@ -283,16 +283,16 @@ TEST_CASE("monster_faction_memory_friend_attacked", "[monster][faction][anger]")
 }
 
 /// Monster plans walk the members of a faction, and memory addresses differ between runs. Add 4
-/// zombies in descending address order. Check that the faction lists them in the order they were
-/// added, after the second one is removed, after the end-of-turn cleanup, and after the new second
-/// one leaves the faction and comes back. It comes back to its old place.
+/// test monsters in descending address order. Check that the faction lists them in the order they
+/// were added, after the second one is removed, after the end-of-turn cleanup, and after the new
+/// second one leaves the faction and comes back. It comes back to its old place.
 TEST_CASE("lists_faction_members_in_the_order_they_were_added", "[monster][faction]") {
     namespace ranges = std::ranges;
     using namespace std::views;
     const auto address = [](const auto& ptr) { return ptr.get(); };
     auto monsters =
         iota(0, 4) | transform([](const auto x) {
-            return make_shared_fast<monster>(mtype_id("mon_zombie"), tripoint_bub_ms(x, 0, 0));
+            return make_shared_fast<monster>(mtype_id("mon_test_bash"), tripoint_bub_ms(x, 0, 0));
         })
         | ranges::to<std::vector>();
     ranges::sort(monsters, ranges::greater{}, address);

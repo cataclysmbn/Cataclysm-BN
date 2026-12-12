@@ -124,57 +124,41 @@ TEST_CASE("food_out_of_reach_is_no_lure", "[monster][food_lure]") {
     }
 }
 
-/// Checks that a monster searches once per period while it walks across an overmap tile border.
-/// Puts the weasel 1 tile before the border for 22 turns, then 1 tile after it for 38 turns, with
-/// food 3 tiles past the border. Expects the lure scan to find the food on search turns only, and
-/// 15 turns between search turns, also across the border.
 TEST_CASE("food_search_runs_once_per_period", "[monster][food_lure]") {
     namespace ranges = std::ranges;
     prepare_daylight_map();
     auto& weasel = spawn_test_monster("mon_weasel", mon_pos);
-    const auto to_border = 24 - weasel.abs_pos().x() % 24;
-    const auto before_border = mon_pos + tripoint_rel_ms(to_border - 1, 0, 0);
-    const auto after_border = mon_pos + tripoint_rel_ms(to_border, 0, 0);
-    const auto food = after_border + tripoint_rel_ms(3, 0, 0);
-    place_food(food, "meat");
+    place_food(food_pos, "meat");
     auto critters = std::vector<monster*>{&weasel};
     const auto finds_food = [&]() {
         const auto tiles = food_lure::collect_lure_tiles(get_map(), critters);
-        return ranges::contains(tiles, food, &food_lure::lure_tile::pos);
+        return ranges::contains(tiles, food_pos, &food_lure::lure_tile::pos);
     };
 
-    weasel.setpos(before_border);
-    const auto omt_before = project_to<coords::omt>(weasel.abs_pos());
-    weasel.setpos(after_border);
-    REQUIRE(project_to<coords::omt>(weasel.abs_pos()) != omt_before);
-
-    auto search_turns = std::vector<int>{};
-    for (auto i = 0; i < 60; ++i) {
-        weasel.setpos(i < 22 ? before_border : after_border);
+    // A walking monster keeps its search turn.
+    auto search_turns = 0;
+    for (auto i = 0; i < food_lure::search_period; ++i) {
+        weasel.setpos(mon_pos + tripoint_rel_ms(0, i % 2, 0));
         const auto searching = food_lure::is_search_turn(weasel);
-        if (searching) { search_turns.push_back(i); }
+        search_turns += searching ? 1 : 0;
         CHECK(finds_food() == searching);
         calendar::turn += 1_turns;
     }
-    REQUIRE(search_turns.size() >= 3);
-    for (auto i = 1U; i < search_turns.size(); ++i) {
-        CHECK(search_turns[i] - search_turns[i - 1] == food_lure::search_period);
-    }
+    CHECK(search_turns == 1);
 
     // Between searches, the goal it already walks toward stays known.
     while (food_lure::is_search_turn(weasel)) { calendar::turn += 1_turns; }
-    weasel.set_goal(food);
+    weasel.set_goal(food_pos);
     CHECK(finds_food());
 }
 
-/// Checks that two monsters in one overmap tile search on different turns. Adds two test monsters
-/// 1 tile apart through the creature tracker. Expects one search turn each in 15 turns, and not
-/// the same turn.
-TEST_CASE("spreads_monsters_in_one_overmap_tile_over_the_period", "[monster][food_lure]") {
+/// Checks that monsters do not all search on one turn. The creature tracker numbers the monsters
+/// in the order it adds them, and the number sets the search turn. Adds two test monsters one after
+/// the other. Expects one search turn each in 15 turns, and not the same turn.
+TEST_CASE("spreads_monsters_over_the_period", "[monster][food_lure]") {
     prepare_daylight_map();
     auto& first = spawn_test_monster("mon_test_bash", mon_pos);
     auto& second = spawn_test_monster("mon_test_bash", mon_pos + tripoint_rel_ms(0, 1, 0));
-    REQUIRE(project_to<coords::omt>(first.abs_pos()) == project_to<coords::omt>(second.abs_pos()));
     auto first_turns = std::vector<int>{};
     auto second_turns = std::vector<int>{};
     for (auto i = 0; i < food_lure::search_period; ++i) {

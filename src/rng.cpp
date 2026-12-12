@@ -157,7 +157,7 @@ auto rng_gfx_engine() -> cata_default_random_engine & // *NOPAD*
 static thread_local cata_default_random_engine tl_worker_engine;
 namespace
 {
-// This thread's engine when it is not the main engine: the worker engine or an rng_scope's.
+/// This thread's engine when it is not the main engine: the worker engine or an rng_scope's.
 thread_local auto *tl_engine = static_cast<cata_default_random_engine *>( nullptr );
 } // namespace
 

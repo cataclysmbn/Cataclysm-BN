@@ -10,7 +10,6 @@
 #include "math/rng_seed.h"
 #include "math/simplexnoise.h"
 #include "math_defines.h"
-#include "rng.h"
 #include "utils/assign.h"
 #include "utils/generic_factory.h"
 #include "weather.h"

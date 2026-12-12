@@ -114,7 +114,8 @@ TEST_CASE("draws_for_presentation_do_not_change_the_game_rng", "[rng]") {
 
 /// Checks that the same input gives the same seed, that another dimension at the same
 /// coordinates gives another seed, that swapped coordinates {1, 2, 0} and {2, 1, 0} give
-/// other seeds, and that attempt 1 gives another seed than attempt 0 and than seed 8.
+/// other seeds, and that seed 7 at attempt 1 differs from seed 7 at attempt 0 and from seed 8 at
+/// attempt 0.
 /// Overmaps use these seeds.
 TEST_CASE("gives_another_seed_for_another_dimension_position_or_attempt", "[rng]") {
     const auto seed = [](const std::string_view dimension, const tripoint& pos) {
@@ -123,9 +124,9 @@ TEST_CASE("gives_another_seed_for_another_dimension_position_or_attempt", "[rng]
     CHECK(seed("", {1, 2, 0}) == seed("", {1, 2, 0}));
     CHECK(seed("", {1, 2, 0}) != seed("pocket", {1, 2, 0}));
     CHECK(seed("", {1, 2, 0}) != seed("", {2, 1, 0}));
-    const auto attempt = [](const unsigned int seed, const int attempt) {
-        return rng_seed({.seed = seed, .attempt = attempt});
+    const auto seed_at = [](const unsigned int parent, const int attempt) {
+        return rng_seed({.seed = parent, .attempt = attempt});
     };
-    CHECK(attempt(7, 1) != attempt(7, 0));
-    CHECK(attempt(7, 1) != attempt(8, 0));
+    CHECK(seed_at(7, 1) != seed_at(7, 0));
+    CHECK(seed_at(7, 1) != seed_at(8, 0));
 }
