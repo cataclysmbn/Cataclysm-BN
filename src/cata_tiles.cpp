@@ -239,6 +239,7 @@ auto colored_light_tint_for_tile( const colored_light_tint_options &opt ) -> ren
         return {};
     }
 
+    opt.here.ensure_lightmap( opt.pos.z() );
     const auto &lc = opt.here.get_cache_ref( opt.pos.z() );
     if( !lc.colored_light_cache_active || !lc.inbounds( opt.pos.xy() ) ) {
         return {};
@@ -5948,6 +5949,7 @@ bool cata_tiles::draw_vpart( const tripoint_bub_ms &p, lit_level ll, int &height
                 }
             };
             const auto sample_level = [&]( const int z, const int x, const int y ) {
+                here.ensure_lightmap( z );
                 const auto &cache = here.access_cache( z );
                 if( cache.inbounds( { x, y } ) ) {
                     use_if_brighter( lit_level_for_light( cache.lm[cache.idx( x, y )] ) );

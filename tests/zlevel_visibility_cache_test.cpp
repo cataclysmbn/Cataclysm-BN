@@ -140,6 +140,42 @@ TEST_CASE("opening_floor_rebuilds_below_visibility", "[vision][zlevel]") {
           != lit_level::BLANK);
 }
 
+/// Checks that a player with clairvoyance sees the tile below through a floor. Clairvoyance does
+/// not mark the level below dirty, so update_visibility_cache must not skip that clean level. The
+/// test puts a floor between the player and the tile below, builds the caches, gives the player
+/// clairvoyance and expects BRIGHT below.
+TEST_CASE("clairvoyance_reaches_a_clean_level_below", "[vision][zlevel]") {
+    clear_all_state();
+
+    auto& here = get_map();
+    g->place_player(tripoint_bub_ms(60, 60, 1));
+    calendar::turn = calendar::turn_zero + 12_hours;
+    g->reset_light_level();
+
+    const auto player_pos = g->u.bub_pos();
+    const auto below_pos = player_pos + tripoint_below;
+    here.ter_set(player_pos, ter_id("t_floor"));
+    here.ter_set(below_pos, ter_id("t_floor"));
+    here.invalidate_map_cache(player_pos.z());
+    here.invalidate_map_cache(below_pos.z());
+    here.build_map_cache(player_pos.z());
+    here.update_visibility_cache(player_pos.z());
+
+    const auto& below_cache = here.access_cache(below_pos.z());
+    const auto below_idx = below_cache.idx(below_pos.x(), below_pos.y());
+    REQUIRE(below_cache.visibility_cache[below_idx] == lit_level::BLANK);
+
+    g->u.add_effect(efftype_id("test_clairvoyance"), 1_hours);
+    g->u.recalc_sight_limits();
+    REQUIRE(g->u.clairvoyance() >= 1);
+    here.build_map_cache(player_pos.z());
+    REQUIRE_FALSE(below_cache.visibility_cache_dirty);
+
+    here.update_visibility_cache(player_pos.z());
+
+    CHECK(below_cache.visibility_cache[below_idx] == lit_level::BRIGHT);
+}
+
 TEST_CASE("map_cache_build_clears_seen_cache_dirty", "[vision][zlevel]") {
     // If the flag stays set, every later build_map_cache call rebuilds the seen cache again.
     clear_all_state();
