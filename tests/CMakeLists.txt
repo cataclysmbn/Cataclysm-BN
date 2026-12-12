@@ -1,5 +1,5 @@
 if (BUILD_TESTING AND (TILES OR CURSES))
-    file(GLOB CATACLYSM_BN_TEST_SOURCES CONFIGURE_DEPENDS
+    file(GLOB CATACLYSM_BN_TEST_SOURCES
             ${CMAKE_SOURCE_DIR}/tests/*.cpp)
 
     # Enabling benchmarks

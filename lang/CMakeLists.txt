@@ -25,7 +25,7 @@ endif ()
 
 if (LANGUAGES STREQUAL all)
     set(LANGUAGES "")
-    file(GLOB PO_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/lang/po/*.po)
+    file(GLOB PO_FILES ${CMAKE_SOURCE_DIR}/lang/po/*.po)
     foreach (PO_FILE ${PO_FILES})
         get_filename_component(LANG ${PO_FILE} NAME_WE)
         if (NOT LANG STREQUAL "placeholder")

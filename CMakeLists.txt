@@ -110,8 +110,11 @@ git_describe(GIT_VERSION --tags --always --match "[0-9A-Z]*.[0-9A-Z]*")
 if (NOT "${GIT_VERSION}" MATCHES "GIT-NOTFOUND")
     string(REPLACE "-NOTFOUND" "" GIT_VERSION ${GIT_VERSION})
     string(TIMESTAMP _timestamp %Y-%m-%d-%H%M)
-    file(WRITE ${CMAKE_SOURCE_DIR}/src/version.h
-         "// NOLINT(cata-header-guard)\n\#define VERSION \"${GIT_VERSION}\"\n\#define BUILD_TIMESTAMP \"${_timestamp}\"\n")
+    string(TIMESTAMP _build_date %Y-%m-%d)
+    # Rewrite version.h only for a new version or date. The game shows only the date, and a rewrite forces a relink.
+    file(CONFIGURE OUTPUT ${CMAKE_SOURCE_DIR}/src/version.h
+         CONTENT "// NOLINT(cata-header-guard)\n\#define VERSION \"@GIT_VERSION@\"\n\#define BUILD_TIMESTAMP \"@_build_date@\"\n"
+         @ONLY)
     message(STATUS "${PROJECT_NAME} build version is: ${GIT_VERSION}")
     add_definitions(-DGIT_VERSION)
 

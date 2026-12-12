@@ -31,29 +31,15 @@ build *args:
     # Drop ccache masquerade dirs so clang resolves to one path in every shell. The preset's ccache launcher still
     # wraps the compiler.
     PATH=$(tr : '\n' <<<"$PATH" | sed '\#/ccache$#d' | paste -sd: -)
-    cache=$dir/CMakeCache.txt stamp=$dir/just-configured.stamp
+    cache=$dir/CMakeCache.txt
     if [[ $sound == keep ]]; then
         cached=$( (sed -n 's/^SOUND:BOOL=//p' "$cache" 2>/dev/null || true) | tr a-z A-Z)
         [[ $cached =~ ^(OFF|FALSE|NO|N|0)$ ]] && sound=OFF || sound=ON
     fi
-    # Each configure writes the commit and build time to src/version.h, and the game then relinks. Configure only when
-    # the version, the date, the options, XDG_DATA_HOME or the presets differ from the last configure. The stamp file
-    # records them.
-    version=$(git describe --tags --always --match "[0-9A-Z]*.[0-9A-Z]*" 2>/dev/null || true)
-    key="$version $(date +%Y-%m-%d) SOUND=$sound XDG_DATA_HOME=${XDG_DATA_HOME:-}"
-    configure() {
-        cmake --preset {{preset}} -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null &&
-            echo "$key" > "$stamp"
-    }
-    configured() {
-        [[ -f $cache && -f $stamp && $(< "$stamp") == "$key" && CMakePresets.json -ot $stamp ]] || return 1
-        [[ ! -f CMakeUserPresets.json || CMakeUserPresets.json -ot $stamp ]] || return 1
-        local c=$(< "$cache")
-        [[ $c == *$'\nTILES:BOOL=ON\n'* && $c == *$'\nCURSES:BOOL=ON\n'* && $c == *$'\nSOUND:BOOL='$sound$'\n'* ]]
-    }
-    configured || configure
+    configure() { cmake --preset {{preset}} -B "$dir" -DTILES=ON -DCURSES=ON -DSOUND="$sound" > /dev/null; }
+    configure
     # When the compiler path changes, CMake deletes the cache and configures without the preset values.
-    configured || configure
+    [[ -f $cache && $(< "$cache") == *TILES:BOOL=ON* ]] || configure
     cmake --build "$dir" --target $targets
     echo "binaries: $dir/$($tests && echo tests || echo src)"
 
