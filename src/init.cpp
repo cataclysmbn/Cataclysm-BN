@@ -31,7 +31,6 @@
 #include "json.h"
 #include "language.h"
 #include "loading_ui.h"
-#include "utils/lru_cache.h"
 #include "catalua/lua_sidebar_widgets.h"
 #include "map/emit.h"
 #include "map/map_feature_descriptions.h"
@@ -43,8 +42,8 @@
 #include "mapgen/mapgen_color_palette.h"
 #include "martialarts.h"
 #include "utils/generic_factory.h"
+#include "utils/json_dom.h"
 #include "utils/json_files.h"
-#include "utils/memory_stream.h"
 #include "game/mission.h"
 #include "mod_manager.h"
 #include "game/monfaction.h"
@@ -65,6 +64,7 @@
 #include "craft/recipe_dictionary.h"
 #include "regional_settings.h"
 #include "requirements.h"
+#include "rng.h"
 #include "sdl/rotatable_symbols.h"
 #include "scenario.h"
 #include "sdltiles.h"
@@ -74,6 +74,7 @@
 #include "start_location.h"
 #include "utils/string_formatter.h"
 #include "text_snippets.h"
+#include "thread_pool.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
@@ -88,6 +89,7 @@
 #include <cstddef>
 #include <exception>
 #include <fstream>
+#include <future>
 #include <iterator>
 #include <memory>
 #include <mutex>
@@ -107,22 +109,121 @@
 namespace
 {
 
-/// Data files read since the last finalization. Finalization re-parses parts of them
-/// (deferred objects, mapgen), so keeping the streams lets it reuse both their contents
-/// and the JSON structure already scanned while loading.
-using loaded_files = std::unordered_map<std::string, shared_ptr_fast<memory_istream>>;
+/// Parsed documents of the data files read since the last finalization, by path. Finalization
+/// reads deferred objects and mapgen definitions again from them.
+struct loaded_json_doms {
+    std::mutex mutex;
+    std::unordered_map<std::string, std::shared_ptr<const json_dom_doc>> docs;
+};
 
-auto loaded_data_files() -> loaded_files & // *NOPAD*
+auto json_dom_registry() -> loaded_json_doms & // *NOPAD*
 {
-    static auto files = loaded_files{};
+    static auto files = loaded_json_doms{};
     return files;
+}
+
+auto register_json_dom( const std::string &path, std::shared_ptr<const json_dom_doc> doc ) -> void
+{
+    const auto lock = std::scoped_lock( json_dom_registry().mutex );
+    json_dom_registry().docs.insert_or_assign( path, std::move( doc ) );
+}
+
+auto clear_json_dom_registry() -> void
+{
+    const auto lock = std::scoped_lock( json_dom_registry().mutex );
+    json_dom_registry().docs.clear();
+}
+
+/// The JSON files of a content pack or of its mod interactions, in load order.
+auto data_files_of( const std::string &path,
+                    const bool mod_interactions ) -> std::vector<std::string>
+{
+    // get a list of all files in the directory
+    auto files = std::vector<std::string> {};
+    if( mod_interactions ) {
+        const auto general_mod_interact_path = path + "/mod_interactions";
+        if( dir_exist( general_mod_interact_path ) ) {
+            auto &mods = world_generator->active_world->info->active_mod_order;
+            for( mod_id mod_info_id : mods ) {
+                const auto mod_interact_path = general_mod_interact_path + "/" + mod_info_id.str();
+                if( dir_exist( mod_interact_path ) ) {
+                    std::ranges::copy( get_json_files( mod_interact_path ), std::back_inserter( files ) );
+                }
+            }
+        }
+        if( files.empty() ) {
+            return files;
+        }
+    } else {
+        files = get_files_from_path_exclude( ".json", "mod_interactions", path, true )
+                | std::views::filter( is_json_file ) | std::ranges::to<std::vector>();
+    }
+
+    if( files.empty() ) {
+        const auto tmp = std::ifstream( path.c_str(), std::ios::in );
+        if( tmp ) {
+            // path is actually a file, don't checking the extension,
+            // assume we want to load this file anyway
+            files.push_back( path );
+        }
+    }
+    return files;
+}
+
+/// A data file being read and parsed with yyjson on a pool worker.
+using json_dom_task = std::shared_ptr<claimable_task<std::shared_ptr<const json_dom_doc>>>;
+
+/// Data files being read and parsed with yyjson on pool workers ahead of the main thread, by path.
+/// Each file is a pool task of its own, queued in load order. The main thread takes each file by
+/// path, and parses a file that no worker has started itself, so it never waits behind queued
+/// files. Main thread only.
+auto json_dom_prefetch() -> std::unordered_map<std::string, json_dom_task> & // *NOPAD*
+{
+    static auto files = std::unordered_map<std::string, json_dom_task> {};
+    return files;
+}
+
+/// Starts parsing the data files of `packs` on the thread pool, for take_json_dom_file.
+auto start_json_dom_prefetch( const std::vector<mod_id> &packs ) -> void
+{
+    auto &pool = get_thread_pool();
+    // Without workers, the main thread parses each file anyway. Skip listing the files twice.
+    if( pool.num_workers() == 0 ) {
+        return;
+    }
+    for( const auto mod_interactions : { false, true } ) {
+        for( const mod_id &mod : packs ) {
+            for( const auto &path : data_files_of( mod->path, mod_interactions ) ) {
+                json_dom_prefetch().try_emplace( path, pool.submit_claimable( [path]() {
+                    return parse_json_dom( read_entire_file( path ) );
+                } ) );
+            }
+        }
+    }
+}
+
+/// The data file at `path` parsed, by a pool worker or now.
+auto take_json_dom_file( const std::string &path ) -> std::shared_ptr<const json_dom_doc>
+{
+    if( auto file = json_dom_prefetch().extract( path ) ) {
+        return file.mapped()->take();
+    }
+    return parse_json_dom( read_entire_file( path ) );
 }
 
 } // namespace
 
-struct DynamicDataLoader::cached_streams {
-    lru_cache<std::string, shared_ptr_fast<memory_istream>> cache;
-};
+auto find_json_dom( const std::string &path ) -> std::shared_ptr<const json_dom_doc>
+{
+    {
+        const auto lock = std::scoped_lock( json_dom_registry().mutex );
+        const auto &docs = json_dom_registry().docs;
+        if( const auto found = docs.find( path ); found != docs.end() ) {
+            return found->second;
+        }
+    }
+    return parse_json_dom( read_entire_file( path ) );
+}
 
 DynamicDataLoader::DynamicDataLoader()
 {
@@ -149,34 +250,6 @@ void DynamicDataLoader::load_object( const JsonObject &jo, const std::string &sr
     it->second( jo, src, base_path, full_path );
 }
 
-shared_ptr_fast<std::istream> DynamicDataLoader::get_cached_stream( const std::string &path )
-{
-    assert( !finalized && "Cannot open data file after finalization." );
-    assert( stream_cache && "Stream cache is only available during finalization" );
-    // Threads finalizing data in parallel each stick to their own files, so only
-    // files outside the registry need the lock.
-    if( const auto loaded = loaded_data_files().find( path ); loaded != loaded_data_files().end() ) {
-        // Only the registry holds it, so nobody else is reading from it.
-        if( loaded->second.use_count() == 1 ) {
-            return loaded->second;
-        }
-        return make_shared_fast<memory_istream>( loaded->second->contents() );
-    }
-    static auto cache_mutex = std::mutex{};
-    const auto lock = std::lock_guard( cache_mutex );
-    shared_ptr_fast<memory_istream> cached = stream_cache->cache.get( path, nullptr );
-    // Create a new stream if the file is not opened yet, or if some code is still
-    // using the previous stream (in such case, `cached` and `stream_cache` have
-    // two references to the stream, hence the test for > 2).
-    if( !cached ) {
-        cached = make_shared_fast<memory_istream>( read_entire_file( path ) );
-    } else if( cached.use_count() > 2 ) {
-        cached = make_shared_fast<memory_istream>( cached->contents() );
-    }
-    stream_cache->cache.insert( 8, path, cached );
-    return cached;
-}
-
 void DynamicDataLoader::load_deferred( deferred_json &data )
 {
     while( !data.empty() ) {
@@ -188,8 +261,7 @@ void DynamicDataLoader::load_deferred( deferred_json &data )
                 debugmsg( "JSON source location has null path, data may load incorrectly" );
             } else {
                 try {
-                    shared_ptr_fast<std::istream> stream = get_cached_stream( *it->first.path );
-                    JsonIn jsin( *stream, it->first );
+                    auto jsin = JsonIn( find_json_dom( *it->first.path ), it->first );
                     JsonObject jo = jsin.get_object();
                     load_object( jo, it->second );
                 } catch( const JsonError &err ) {
@@ -444,44 +516,13 @@ void DynamicDataLoader::load_data_from_path( const std::string &path, const std:
     // the first loaded mode might provide a vehicle that uses that frame
     // But not the other way round.
 
-    // get a list of all files in the directory
-    str_vec files;
-    if( mod_interactions ) {
-        std::string general_mod_interact_path = path + "/mod_interactions";
-        if( dir_exist( general_mod_interact_path ) ) {
-            auto &mods = world_generator->active_world->info->active_mod_order;
-            for( mod_id mod_info_id : mods ) {
-                std::string mod_interact_path = general_mod_interact_path + "/" + mod_info_id.str();
-                if( dir_exist( mod_interact_path ) ) {
-                    std::ranges::copy( get_json_files( mod_interact_path ), std::back_inserter( files ) );
-                }
-            }
-        }
-        if( files.empty() ) {
-            return;
-        }
-    } else {
-        files = get_files_from_path_exclude( ".json", "mod_interactions", path, true )
-                | std::views::filter( is_json_file ) | std::ranges::to<std::vector>();
-    }
-
-    if( files.empty() ) {
-        std::ifstream tmp( path.c_str(), std::ios::in );
-        if( tmp ) {
-            // path is actually a file, don't checking the extension,
-            // assume we want to load this file anyway
-            files.push_back( path );
-        }
-    }
     // iterate over each file
-    for( auto &files_i : files ) {
-        const std::string &file = files_i;
-        // read the whole file into ram
-        auto stream = make_shared_fast<memory_istream>( read_entire_file( file ) );
-        loaded_data_files().insert_or_assign( file, stream );
+    for( const auto &file : data_files_of( path, mod_interactions ) ) {
+        auto doc = take_json_dom_file( file );
+        register_json_dom( file, doc );
         try {
             // parse it
-            JsonIn jsin( *stream, file );
+            auto jsin = JsonIn( std::move( doc ), file );
             load_all_from_json( jsin, src, ui, path, file );
         } catch( const JsonError &err ) {
             throw std::runtime_error( err.what() );
@@ -498,11 +539,6 @@ void DynamicDataLoader::load_all_from_json( JsonIn &jsin, const std::string &src
         JsonObject jo = jsin.get_object();
         load_object( jo, src, base_path, full_path );
         jo.finish();
-        // if there's anything else in the file, it's an error.
-        jsin.eat_whitespace();
-        if( jsin.good() ) {
-            jsin.error( string_format( "expected single-object file but found '%c'", jsin.peek() ) );
-        }
     } else if( jsin.test_array() ) {
         jsin.start_array();
         // find type and dispatch each object until array close
@@ -521,7 +557,7 @@ void DynamicDataLoader::load_all_from_json( JsonIn &jsin, const std::string &src
 void DynamicDataLoader::unload_data()
 {
     finalized = false;
-    loaded_data_files().clear();
+    clear_json_dom_registry();
     get_options().external_overrides.clear();
 
     //Moved to the top as a temp hack until vehicles are made into game objects
@@ -593,18 +629,22 @@ void DynamicDataLoader::unload_data()
 void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 {
     assert( !finalized && "Can't finalize the data twice." );
-    assert( !stream_cache && "Expected stream cache to be null before finalization" );
-
-    on_out_of_scope reset_stream_cache( [this]() {
-        stream_cache.reset();
-        loaded_data_files().clear();
-    } );
-    stream_cache = std::make_unique<cached_streams>();
+    const auto clear_docs = on_out_of_scope( &clear_json_dom_registry );
 
     ui.new_context( _( "Finalizing" ) );
 
-    using named_entry = std::pair<std::string, std::function<void()>>;
-    const std::vector<named_entry> entries = {{
+    struct finalize_entry {
+        std::string name;
+        /// Runs on the main thread.
+        std::function < auto() -> void > run = nullptr;
+        /// Runs on a pool worker after `run`. Until the join, it must not write data that the main
+        /// thread steps or the other pool tasks (mapgen setup) use, and must not read data that
+        /// they write. Its exception is thrown at the join.
+        std::function < auto() -> void > on_worker = nullptr;
+        /// Wait for the worker steps before this step.
+        bool after_workers = false;
+    };
+    const auto entries = std::vector<finalize_entry> {{
             { _( "Emissions" ), &emit::finalize },
             {
                 _( "Items" ), []()
@@ -625,7 +665,16 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Furniture" ), &finalize_furn },
             { _( "Overmap terrain" ), &overmap_terrains::finalize },
             { _( "Zone manager" ), &zone_manager::reset_manager },
-            { _( "Vehicle prototypes" ), &vehicle_prototype::finalize },
+            { .name = _( "Vehicle prototypes" ), .on_worker = &vehicle_prototype::finalize },
+            {
+                // Recipes need the final items, requirements and overmap terrain.
+                // An exception to the rule of on_worker: Item_factory::find_template reads the
+                // recipe dictionary for an item id that names no item but an overmap terrain. Only
+                // bad data has such ids. The vehicle step or mapgen setup can then read the recipe
+                // dictionary while this step writes it.
+                .name = _( "Crafting recipes" ), .run = &recipe_dictionary::load_deferred,
+                .on_worker = &recipe_dictionary::finalize
+            },
             {
                 _( "Mapgen weights" ), []()
                 {
@@ -641,28 +690,61 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
             { _( "Monster groups" ), &MonsterGroup::finalize_all },
             { _( "Monster factions" ), &monfactions::finalize },
             { _( "Factions" ), &npc_factions::finalize },
-            { _( "Crafting recipes" ), &recipe_dictionary::finalize },
             { _( "Missions" ), &mission_type::finalize_all },
             { _( "Behaviors" ), &behavior::finalize },
             { _( "Harvest lists" ), &harvest_list::finalize_all },
             { _( "Mutations" ), &mutation_branch::finalize_all },
-            { _( "Localization" ), &l10n_data::load_mod_catalogues },
+            {
+                // Wait for the worker steps: they read the translation library, and loading the
+                // mod catalogues replaces it.
+                .name = _( "Localization" ), .run = &l10n_data::load_mod_catalogues,
+                .after_workers = true
+            },
 #if defined(TILES)
             { _( "Tileset" ), &load_tileset },
 #endif
         }
     };
 
-    for( const named_entry &e : entries ) {
-        ui.add_entry( e.first );
+    for( const finalize_entry &e : entries ) {
+        ui.add_entry( e.name );
     }
     for( const auto &[name, func] : generic_factory_base::get_all_finalizers() ) {
         ui.add_entry( name );
     }
 
+    auto on_workers = std::vector<std::future<void>> {};
+    // Wait for the worker steps also after an exception, because the game data that they use
+    // is unloaded then.
+    const auto wait_for_workers = on_out_of_scope( [&on_workers]() {
+        for( auto &done : on_workers ) {
+            if( done.valid() ) {
+                done.wait();
+            }
+        }
+    } );
     ui.show();
-    for( const named_entry &e : entries ) {
-        e.second();
+    for( const finalize_entry &e : entries ) {
+        if( e.after_workers ) {
+            for( auto &done : on_workers ) {
+                done.get();
+            }
+            drain_worker_thread_debugmsgs();
+        }
+        if( e.run ) {
+            e.run();
+        }
+        if( e.on_worker ) {
+            // Draw one seed from the main engine for each step, and seed the engine of the thread
+            // that runs the step with it until the step ends. Then the draws of these steps do not
+            // depend on the number of workers or on scheduling.
+            const auto seed = rng_get_engine()();
+            on_workers.emplace_back( get_thread_pool().submit_returning( [&e, seed]() {
+                const auto restore_rng = restore_on_out_of_scope( rng_get_engine() );
+                rng_get_engine().seed( seed );
+                e.on_worker();
+            } ) );
+        }
         ui.proceed();
     }
     for( const auto &[name, func] : generic_factory_base::get_all_finalizers() ) {
@@ -676,13 +758,6 @@ void DynamicDataLoader::finalize_loaded_data( loading_ui &ui )
 void DynamicDataLoader::load_all_deferred( loading_ui &ui )
 {
     assert( !finalized && "Can't finalize the data twice." );
-    assert( !stream_cache && "Expected stream cache to be null before finalization" );
-
-    on_out_of_scope reset_stream_cache( [this]() {
-        stream_cache.reset();
-    } );
-    stream_cache = std::make_unique<cached_streams>();
-
     ui.new_context( _( "Loading Deferred" ) );
 
     for( const auto &[name, func] : generic_factory_base::get_all_deferred_loaders() ) {
@@ -719,6 +794,7 @@ void DynamicDataLoader::check_consistency( loading_ui &ui )
             },
             { _( "Engine faults" ), &fault::check_consistency },
             { _( "Vehicle groups" ), &VehicleGroup::check },
+            { _( "Vehicle prototypes" ), &vehicle_prototype::check_item_spawns },
             { _( "Mapgen definitions" ), &check_mapgen_definitions },
             { _( "Mapgen palettes" ), &mapgen_palette::check_definitions },
             {
@@ -799,11 +875,20 @@ static void load_and_finalize_packs( loading_ui &ui, const std::string &msg,
 
     DynamicDataLoader &loader = DynamicDataLoader::get_instance();
 
+    const auto stop_ahead_loads = on_out_of_scope( []() {
+        // Stop the prefetch first: the base phase of the tileset can wait in the pool behind it.
+        // The queued task of a file that no worker started skips the file, and a parse in
+        // progress finishes.
+        json_dom_prefetch().clear();
 #if defined(TILES)
-    // The tileset loads last, but decoding its images can start now on idle threads.
-    tileset_loading::decode_images_ahead();
-    const auto discard_tileset_images = on_out_of_scope(
-                                            &tileset_loading::discard_images_decoded_ahead );
+        tileset_loading::discard_ahead();
+#endif
+    } );
+    start_json_dom_prefetch( available );
+#if defined(TILES)
+    // Loading the tileset comes last. Queue its base phase, which needs no game data and no main
+    // thread renderer calls, on the thread pool now, behind the prefetch tasks.
+    tileset_loading::start_ahead();
 #endif
 
     cata::lua_sidebar_widgets::clear_widgets();

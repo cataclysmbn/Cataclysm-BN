@@ -110,11 +110,15 @@ static inline local_translation_cache<std::string> get_local_translation_cache(
 
 } // namespace detail
 
+/// Declared here so that this header does not include thread_pool.h. Defined in thread_pool.cpp.
+auto is_pool_worker_thread() -> bool;
+
 // Note: in case of std::string argument, the result is copied, this is intended (for safety)
+// Skip the cache of the call site on pool workers: the main thread can write it at the same time.
 #define _( msg ) \
     ( ( []( const auto & arg ) { \
         static auto cache = ::detail::get_local_translation_cache( arg ); \
-        return cache( arg ); \
+        return is_pool_worker_thread() ? ::detail::_translate_internal( arg ) : cache( arg ); \
     } )( msg ) )
 
 const char *vgettext( const char *msgid, const char *msgid_plural,

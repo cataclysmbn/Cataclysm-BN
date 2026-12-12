@@ -11,6 +11,7 @@
 #include "options.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
+#include "sdl/dynamic_atlas.h"
 #include "sdl/sdl_geometry.h"
 #include "sdl_utils.h"
 #include "sdl/sdl_wrappers.h"
@@ -37,7 +38,6 @@ using mutation = std::pair<const trait_id, char_trait_data>;
 class monster;
 class JsonObject;
 class pixel_minimap;
-class dynamic_atlas;
 class field;
 class item;
 class optional_vpart_position;
@@ -368,6 +368,9 @@ class tileset
         };
 
         std::string tileset_id;
+        /// "overlay_ordering" of the tileset configs. cata_tiles::load_tileset copies it to
+        /// tileset_mutation_overlay_ordering for the main tile context.
+        std::map<std::string, int> mutation_overlay_ordering;
 
         int tile_width;
         int tile_height;
@@ -438,10 +441,16 @@ class tileset
         float get_tile_pixelscale() const {
             return tile_pixelscale;
         }
+        auto get_tile_ids() const -> const std::unordered_map<std::string, tile_type> & { // *NOPAD*
+            return tile_ids;
+        }
         auto get_zlevel_height() const -> int {
             return zlevel_height;
         }
         auto is_iso() const -> bool { return iso; }
+        auto get_mutation_overlay_ordering() const -> const std::map<std::string, int> & { // *NOPAD*
+            return mutation_overlay_ordering;
+        }
         auto get_prevent_occlusion_min_dist() const -> float {
             return prevent_occlusion_min_dist;
         }
@@ -525,6 +534,23 @@ class tileset_loader
         tileset &ts;
         const SDL_Renderer_Ptr &renderer;
 
+        /// Image of the base config, also used by mod configs with a single "tiles" array.
+        std::string base_img_path;
+        /// Color names of "default_tint" in read order, looked up in finish_load: the named colors
+        /// are game data, which the main thread may still be reading during load_base.
+        std::vector<std::string> tint_names;
+        /// Tile id -> index in tint_names.
+        std::unordered_map<std::string, size_t> tint_of_tile;
+#if defined(DYNAMIC_ATLAS)
+        struct placed_sprite {
+            int index;
+            atlas_sprite sprite;
+        };
+        /// Sprites placed in the atlas, added to the tile lookup in finish_load once their
+        /// sheets have textures.
+        std::vector<placed_sprite> placed_sprites;
+#endif
+
         point sprite_offset;
         point sprite_offset_retracted;
         float sprite_pixelscale = 1.0f;
@@ -602,6 +628,7 @@ class tileset_loader
         tileset_loader( tileset &ts, const SDL_Renderer_Ptr &r ) : ts( ts ), renderer( r ) {
         }
         /**
+         * load_base, then finish_load unless @p precheck.
          * @throw std::exception On any error.
          * @param tileset_id Ident of the tileset, as it appears in the options.
          * @param precheck If tue, only loads the meta data of the tileset (tile dimensions).
@@ -610,6 +637,21 @@ class tileset_loader
          *        executing if you set it to true.
          */
         void load( const std::string &tileset_id, bool precheck, bool pump_events = false );
+        /// Arguments of @ref load_base, see @ref load.
+        struct base_options {
+            std::string tileset_id;
+            bool precheck = false;
+            bool pump_events = false;
+        };
+        /// Loads the tile info and the base config with its sprites. With DYNAMIC_ATLAS and
+        /// without `pump_events`, it reads no game data and calls only renderer functions that
+        /// SDL allows on any thread: safe on a pool worker while the main thread reads the game data.
+        /// @throw std::exception On any error.
+        auto load_base( const base_options &opts ) -> void;
+        /// Loads the mod tilesets, which need the game data, then creates the textures.
+        /// Main thread only, after load_base.
+        /// @throw std::exception On any error.
+        auto finish_load( bool pump_events ) -> void;
 };
 
 enum class text_alignment : int {
@@ -1079,6 +1121,9 @@ class cata_tiles
             bool force = false,
             bool pump_events = false
         );
+        /// False when the loaded tileset is kept by @ref load_tileset without force.
+        auto needs_tileset_load( const std::string &tileset_id,
+                                 const std::vector<mod_id> &mod_list ) const -> bool;
         /**
          * Reinitializes the current tileset, like @ref init, but using the original screen information.
          * @throw std::exception On any error.

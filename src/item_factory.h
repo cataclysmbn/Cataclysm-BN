@@ -4,6 +4,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -254,6 +255,10 @@ class Item_factory
         std::unordered_map<itype_id, itype> m_templates;
 
         mutable std::map<itype_id, std::unique_ptr<itype>> m_runtimes;
+        /// Lock it for every access of m_runtimes, except in clear and finalize, which no other
+        /// thread runs at the same time. Pool workers add to m_runtimes in find_template for a
+        /// missing id, and in add_item_type for an artifact that mapgen spawns.
+        mutable std::mutex m_runtimes_mutex;
 
         using GroupMap = std::map<item_group_id, std::unique_ptr<Item_spawn_data>>;
         GroupMap m_template_groups;

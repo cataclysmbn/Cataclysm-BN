@@ -1022,7 +1022,9 @@ void Item_factory::add_actor( std::unique_ptr<iuse_actor> ptr )
 
 void Item_factory::add_item_type( const itype &def )
 {
+    auto lock = std::unique_lock( m_runtimes_mutex );
     if( m_runtimes.contains( def.id ) ) {
+        lock.unlock();
         // Do NOT allow overwriting it, it's undefined behavior
         debugmsg( "Tried to add runtime type %s, but it exists already", def.id.c_str() );
         return;
@@ -1030,6 +1032,7 @@ void Item_factory::add_item_type( const itype &def )
 
     auto &new_item_ptr = m_runtimes[ def.id ];
     new_item_ptr = std::make_unique<itype>( def );
+    lock.unlock();
     if( frozen ) {
         finalize_pre( *new_item_ptr );
         finalize_post( *new_item_ptr );
@@ -1814,31 +1817,31 @@ const itype *Item_factory::find_template( const itype_id &id ) const
         return &found->second;
     }
 
-    auto rt = m_runtimes.find( id );
-    if( rt != m_runtimes.end() ) {
-        return rt->second.get();
+    {
+        const auto lock = std::lock_guard( m_runtimes_mutex );
+        const auto rt = m_runtimes.find( id );
+        if( rt != m_runtimes.end() ) {
+            return rt->second.get();
+        }
     }
 
+    auto def = std::make_unique<itype>();
+    def->id = id;
     //If we didn't find the item maybe it is a building instead!
     const recipe_id &making_id = recipe_id( id.c_str() );
     if( oter_str_id( id.c_str() ).is_valid() ) {
-        itype *def = new itype();
-        def->id = id;
         def->name = no_translation( string_format( "DEBUG: %s", id.c_str() ) );
         def->description = making_id.obj().description;
-        m_runtimes[ id ].reset( def );
-        return def;
+    } else {
+        // Call debugmsg without the lock: on the main thread it redraws the UI, which can look up
+        // items.
+        debugmsg( "Missing item definition: %s", id.c_str() );
+        def->name = no_translation( string_format( "undefined-%s", id.c_str() ) );
+        def->description = no_translation( string_format( "Missing item definition for %s.", id.c_str() ) );
     }
-
-    debugmsg( "Missing item definition: %s", id.c_str() );
-
-    itype *def = new itype();
-    def->id = id;
-    def->name = no_translation( string_format( "undefined-%s", id.c_str() ) );
-    def->description = no_translation( string_format( "Missing item definition for %s.", id.c_str() ) );
-
-    m_runtimes[ id ].reset( def );
-    return def;
+    // Keep the entry of another thread that added the same id meanwhile, because it can be in use.
+    const auto lock = std::lock_guard( m_runtimes_mutex );
+    return m_runtimes.try_emplace( id, std::move( def ) ).first->second.get();
 }
 
 Item_spawn_data *Item_factory::get_group( const item_group_id &item_group_id )
@@ -3941,7 +3944,11 @@ void item_group::debug_spawn()
 
 bool Item_factory::has_template( const itype_id &id ) const
 {
-    return m_templates.contains( id ) || m_runtimes.contains( id );
+    if( m_templates.contains( id ) ) {
+        return true;
+    }
+    const auto lock = std::lock_guard( m_runtimes_mutex );
+    return m_runtimes.contains( id );
 }
 
 std::vector<const itype *> Item_factory::all() const
@@ -3951,6 +3958,7 @@ std::vector<const itype *> Item_factory::all() const
         assert( frozen );
     }
 
+    const auto lock = std::lock_guard( m_runtimes_mutex );
     std::vector<const itype *> res;
     res.reserve( m_templates.size() + m_runtimes.size() );
 
@@ -3966,6 +3974,7 @@ std::vector<const itype *> Item_factory::all() const
 
 std::vector<const itype *> Item_factory::get_runtime_types() const
 {
+    const auto lock = std::lock_guard( m_runtimes_mutex );
     std::vector<const itype *> res;
     res.reserve( m_runtimes.size() );
     for( const auto &e : m_runtimes ) {
@@ -3991,8 +4000,8 @@ std::vector<const itype *> Item_factory::find( const std::function<bool( const i
             res.push_back( i );
         }
     }
-    for( const auto &e : m_runtimes ) {
-        const itype *i = e.second.get();
+    // Call func without the lock, because it can look up item types.
+    for( const itype *i : get_runtime_types() ) {
         if( func( *i ) ) {
             res.push_back( i );
         }
@@ -4004,7 +4013,11 @@ std::vector<const itype *> Item_factory::find( const std::function<bool( const i
 itype_id Item_factory::create_artifact_id() const
 {
     itype_id id;
-    int i = m_runtimes.size();
+    auto i = 0;
+    {
+        const auto lock = std::lock_guard( m_runtimes_mutex );
+        i = static_cast<int>( m_runtimes.size() );
+    }
     do {
         id = itype_id( string_format( "artifact_%d", i ) );
         ++i;

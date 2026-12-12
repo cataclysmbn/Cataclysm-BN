@@ -63,6 +63,10 @@ Examples:
 "//" : "comment", // Preferred method of leaving comments inside json files.
 ```
 
+Keep a comment string valid JSON. A lone surrogate escape such as `\ud800`, `\x` without two hex
+digits, `\1` to `\9`, a `\u` with fewer than four hex digits, or a line break, also after a
+backslash, makes the whole file fail to load. Text after the root value of a file is an error too.
+
 The game also loads `.jsonc` files. Put `//` and `/* */` comments and trailing commas in `.jsonc`
 files. If you format a `.json` file with the JSON formatter, you lose its comments.
 

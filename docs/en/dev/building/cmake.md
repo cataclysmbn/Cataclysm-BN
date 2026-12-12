@@ -15,6 +15,7 @@ CataclysmBN:
   - `sqlite3`
   - `SDL` >= 3.0.0 *
   - `SDL_shadercross` >= 3.0.0 *
+  - `yyjson` 0.13.0 *
 - Curses
   - `ncurses`
 - Tiles
@@ -28,7 +29,10 @@ CataclysmBN:
   - `libz`
 
 > [!NOTE]
-> Dependancies marked with * will be built automatically if missing.
+> Dependancies marked with * will be built automatically if missing. CMake downloads their source
+> when it configures the build. CMake does not use an installed yyjson of another version. For an
+> offline build, install yyjson 0.13.0, or set `FETCHCONTENT_SOURCE_DIR_YYJSON` to the unpacked
+> yyjson 0.13.0 source.
 
 In order to compile localization files, you'll also need `gettext` package.
 

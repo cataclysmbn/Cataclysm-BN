@@ -46,7 +46,6 @@
 #include "units_mass.h"
 #include "utils/batch_turns.h"
 #include "utils/detached_ptr.h"
-#include "utils/memory_stream.h"
 #include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -1320,7 +1319,7 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
     try {
         bool found = false;
         if (!pending_data.empty()) {
-            memory_istream iss(pending_data);
+            auto iss = std::istringstream(std::move(pending_data));
             JsonIn jsin(iss);
             deserialize_into_vec(jsin, loaded, already_loaded);
             found = true;
@@ -3344,7 +3343,7 @@ auto mapbuffer::preload_omt(const tripoint_abs_omt& omt_addr) -> bool {
     }
 
     if (!pending_data.empty()) {
-        memory_istream iss(pending_data);
+        auto iss = std::istringstream(std::move(pending_data));
         JsonIn jsin(iss);
         deserialize_into_vec(jsin, loaded, already_loaded);
     } else {
