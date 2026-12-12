@@ -65,7 +65,7 @@ auto print_button( const catacurses::window &w, const button_options &opts ) -> 
    just test tiles "[optional-filter]"  # builds the tests if missing
    ./build-scripts/lint-json.sh
    just run tiles --check-mods
-   deno task docs:gen  # when lua_annotations.lua or docs/en/mod/lua/reference/lua.md conflict
+   just build tiles  # regenerates lua_annotations.lua and docs/en/mod/lua/reference/lua.md when the binary relinks
    ```
    UI regression tests follow the production refresh path; do not prepare layout or paging manually.
    Each new test needs a short `///` comment that a developer new to that code can follow: what it checks, why, and how.

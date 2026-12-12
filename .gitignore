@@ -61,7 +61,7 @@ cataclysmdda-*
 debug.log
 logg.txt
 
-# Generated docs (see `deno task docs:gen`)
+# Generated docs (see docs/en/contribute/docs.md)
 /docs/en/dev/reference/cli_options.md
 /docs/en/mod/lua/reference/lua.md
 /lua_annotations.lua
