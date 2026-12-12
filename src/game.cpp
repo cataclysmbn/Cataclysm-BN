@@ -15116,6 +15116,9 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
     }
     const auto was_kept = kept_pocket_dimension_id_ == dim_id;
 
+    // A reset generates the dimension again. Overmap and map seeds include the reroll count, so
+    // that it generates with other results. Count it before the save, so that the saved game has it.
+    map_rerolls_ += remove_zones ? 0 : 1;
     // Save while the destination metadata is still intact.  If data deletion fails or the process
     // stops during cleanup, the next load can still recover the dimension's generation settings.
     if( !save( false ) ) {
@@ -15163,14 +15166,7 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
     return true;
 }
 
-auto game::reset_dimension( const dimension_id &dim_id ) -> bool
-{
-    // Overmap seeds include the reroll count, so that the dimension generates with other results.
-    // Count the reroll before delete_dimension() saves, so that the saved game has it. A reset that
-    // fails also counts: the count only changes seeds, and the saved count then matches memory.
-    ++map_rerolls_;
-    return delete_dimension( dim_id, false );
-}
+auto game::reset_dimension( const dimension_id &dim_id ) -> bool { return delete_dimension( dim_id, false ); }
 
 auto game::set_active_dimension_id( const dimension_id &dim_id ) -> void
 {
