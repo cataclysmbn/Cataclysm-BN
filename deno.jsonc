@@ -2,10 +2,10 @@
   "tasks": {
     "docs:gen": {
       "description": "automated documentation generation for CLI and Lua API",
-      "command": "dprint fmt docs/en/dev/reference/cli_options.md docs/en/mod/lua/reference/lua.md",
+      "command": "dprint check docs/en/dev/reference/cli_options.md docs/en/mod/lua/reference/lua.md",
       "dependencies": ["docs:gen:cli", "docs:gen:lua"],
     },
-    "docs:gen:cli": "deno run --allow-run=$CATA_EXE --allow-env=CATA_EXE --allow-write=docs ./scripts/gen_cli_docs.ts --output docs/en/dev/reference/cli_options.md",
+    "docs:gen:cli": "$CATA_EXE --cli-doc docs/en/dev/reference/cli_options.md",
     "docs:gen:lua": "$CATA_EXE --lua-doc docs/en/mod/lua/reference/lua.md --lua-types lua_annotations.lua",
     "changelog:reddit": {
       "description": "creates a weekly reddit changelog template",
