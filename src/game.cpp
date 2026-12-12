@@ -11337,7 +11337,10 @@ void game::list_items_monsters()
     }
 
     if( ret == game::vmenu_ret::FIRE ) {
-        avatar_action::fire_wielded_weapon( u );
+        // last_target holds the creature picked in list_monsters
+        const auto picked = u.last_target.lock();
+        avatar_action::fire_wielded_weapon( u, picked ? std::optional( picked->bub_pos() ) :
+                                            std::nullopt );
     }
     reenter_fullscreen();
 }
