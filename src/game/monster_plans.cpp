@@ -10,6 +10,10 @@
 #include <cstdint>
 #include <ranges>
 
+auto sort_by_distance(std::vector<std::pair<int, monster*>>& monsters) -> void {
+    std::ranges::stable_sort(monsters, {}, &std::pair<int, monster*>::first);
+}
+
 auto compute_monster_plans(const monster_plans_options& opts) -> std::vector<monster_plan_t> {
     auto plans = std::vector<monster_plan_t>(opts.monsters.size());
     const auto plan = [&](const std::size_t index) {

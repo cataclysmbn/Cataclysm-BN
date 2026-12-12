@@ -6628,7 +6628,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
                                                      critter->bub_pos(), player_pos ), critter );
                 }
             }
-            std::ranges::sort( eligible_order, {}, &std::pair<int, monster *>::first );
+            sort_by_distance( eligible_order );
             cache->eligible_order = std::move( eligible_order );
             cache->valid = true;
             use_activity_cache = true;
@@ -6672,14 +6672,11 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         // this turn; next_turn is NOT advanced for them so they are highest-
         // priority next turn (no starvation).
         //
-        // nth_element is O(M) average — it partitions the N closest to the front
-        // without fully ordering them, which is all we need for the budget cut.
         // Only pay the ordering cost when the budget actually fires.
         if( effective_budget > 0 &&
             static_cast<int>( eligible.size() ) > effective_budget ) {
             ZoneScopedN( "monmove_apply_budget" );
-            std::ranges::nth_element( eligible, eligible.begin() + effective_budget, {},
-                                      &std::pair<int, monster *>::first );
+            sort_by_distance( eligible );
             // Drain moves for budget-cut monsters to prevent accumulation.
             // Without this, a monster deferred for N turns accumulates N turns
             // of moves from process_turn(), then bursts through N actions when

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <ranges>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -55,4 +56,19 @@ TEST_CASE("gives_monster_plans_the_same_random_numbers_on_any_thread", "[monster
     REQUIRE(std::ranges::contains(serial, true));
     REQUIRE(std::ranges::contains(serial, false));
     CHECK(plan_aggro(ants, true) == serial);
+}
+
+/// The budget of monster turns keeps the monsters nearest to the avatar, and sort_by_distance puts
+/// them first. std::ranges::sort may put monsters at the same distance in another order with
+/// another standard library. The test sorts 40 entries with 4 distances, and checks that the
+/// entries at each distance keep the order of the input.
+TEST_CASE("keeps_the_order_of_monsters_at_the_same_distance", "[monster]") {
+    auto monsters = std::vector<monster>(40);
+    auto entries = std::vector<std::pair<int, monster*>>{};
+    for (auto i = 0; i < 40; ++i) { entries.emplace_back(3 - i % 4, &monsters[i]); }
+    auto expected = entries;
+    std::ranges::stable_sort(expected, {}, &std::pair<int, monster*>::first);
+
+    sort_by_distance(entries);
+    CHECK(entries == expected);
 }

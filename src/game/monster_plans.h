@@ -4,7 +4,12 @@
 #include "monster_plan.h"
 
 #include <span>
+#include <utility>
 #include <vector>
+
+/// Sorts @p monsters by their distance to the avatar. Monsters at the same distance keep their
+/// order, so the result is the same with any standard library.
+auto sort_by_distance(std::vector<std::pair<int, monster*>>& monsters) -> void;
 
 struct monster_plans_options {
     /// The monsters to plan for, in turn order.
