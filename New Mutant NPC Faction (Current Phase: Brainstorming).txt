@@ -1,0 +1,13 @@
+Work on the hypothetical mutation-focused NPC faction goes here. Feel free to chip in if ya want.
+
+Current idea:
+
+- Faction is comprised mostly of escaped lab subjects, like the Unwilling Mutant profession, who escaped either during or shortly before the Cataclysm
+- Primarily composed of the "real world animal" based mutations - possible tie in with the planned Gene Therapy clinics and minor mutations being freely available?
+- Their base can be found in a deep woodland area, with a lot of trails to signify it isn't as empty as it looks. Any minor outposts and such will also be located in more rural areas.
+- Diplomatic Relations : Basically don't have any when first encountered, beyond "fuck bandits". Quest line will involve helping bridge the gap between them and the other friendly factions.
+- REALLY not a fan of lab techs and researchers. For hopefully obvious reasons.
+
+Other Faction:
+- A second faction representing the more hostile, less talkative kinds of mutants. Most likely a monster faction with *maybe* a handful of associated NPCs. Think the Experimental Mutant and Alpha Mutant monster.
+- Would be comprised of those who were either sociopaths to start with or went insane from the experiments done to them, leading to them violently attacking normal humans. Where most Chimeras end up.
