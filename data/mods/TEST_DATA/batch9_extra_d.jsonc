@@ -10,6 +10,6 @@
     "weight": "5000 g",
     "volume": "2000 ml",
     "bashing": 4,
-    "to_hit": -5
-  }
+    "to_hit": -5,
+  },
 ]

@@ -6,39 +6,39 @@
     "description": "A shield worn on one arm and hand.",
     "weight": "1000 g",
     "volume": "1 L",
-    "material": [ "wood" ],
+    "material": ["wood"],
     "symbol": "[",
     "color": "brown",
-    "covers": [ "arm_either", "hand_either" ],
+    "covers": ["arm_either", "hand_either"],
     "coverage": 50,
-    "encumbrance": 5
+    "encumbrance": 5,
   },
   {
     "id": "test_torso_from_sided",
     "copy-from": "test_sided_shield",
     "type": "ARMOR",
     "name": { "str": "TEST torso guard from sided shield" },
-    "covers": [ "torso" ]
+    "covers": ["torso"],
   },
   {
     "id": "test_portions_from_sided",
     "copy-from": "test_sided_shield",
     "type": "ARMOR",
     "name": { "str": "TEST torso portions from sided shield" },
-    "armor_portion_data": [ { "covers": [ "torso" ], "coverage": 50, "encumbrance": 5 } ]
+    "armor_portion_data": [{ "covers": ["torso"], "coverage": 50, "encumbrance": 5 }],
   },
   {
     "id": "test_arm_leg_from_sided",
     "copy-from": "test_sided_shield",
     "type": "ARMOR",
     "name": { "str": "TEST arm and leg guard from sided shield" },
-    "covers": [ "arm_either", "leg_either" ]
+    "covers": ["arm_either", "leg_either"],
   },
   {
     "id": "test_inherit_from_sided",
     "copy-from": "test_sided_shield",
     "type": "ARMOR",
-    "name": { "str": "TEST copy of sided shield" }
+    "name": { "str": "TEST copy of sided shield" },
   },
   {
     "id": "test_sided_portions",
@@ -47,19 +47,19 @@
     "description": "A vest with a sleeve for one arm.",
     "weight": "1000 g",
     "volume": "1 L",
-    "material": [ "cotton" ],
+    "material": ["cotton"],
     "symbol": "[",
     "color": "brown",
     "armor_portion_data": [
-      { "covers": [ "torso" ], "coverage": 50, "encumbrance": 5 },
-      { "covers": [ "arm_either" ], "coverage": 50, "encumbrance": 5 }
-    ]
+      { "covers": ["torso"], "coverage": 50, "encumbrance": 5 },
+      { "covers": ["arm_either"], "coverage": 50, "encumbrance": 5 },
+    ],
   },
   {
     "id": "test_head_from_sided_portions",
     "copy-from": "test_sided_portions",
     "type": "ARMOR",
     "name": { "str": "TEST hood with one sleeve" },
-    "covers": [ "head" ]
-  }
+    "covers": ["head"],
+  },
 ]
