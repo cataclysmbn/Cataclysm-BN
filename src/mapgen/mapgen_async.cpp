@@ -94,12 +94,13 @@ void run_deferred_autonotes() {
     });
 }
 
-auto mapgen_rng_seed(const dimension_id& dim, const tripoint_abs_omt& omt) -> unsigned int {
+auto mapgen_rng_seed(const mapgen_rng_seed_options& opts) -> unsigned int {
     return rng_seed({
         .seed = g->get_seed(),
         .attempt = g->get_map_rerolls(),
-        .dimension = dim.str(),
-        .pos = omt.raw(),
+        .dimension = opts.dim.str(),
+        .pos = opts.omt.raw(),
+        .purpose = static_cast<int>(opts.use),
     });
 }
 
@@ -140,7 +141,7 @@ void run_deferred_mapgen_hooks() {
         batch.push_back({
             .omt_pos = h.omt_pos,
             .when = h.when,
-            .seed = mapgen_rng_seed(h.dim, h.omt_pos),
+            .seed = mapgen_rng_seed({.dim = h.dim, .omt = h.omt_pos, .use = mapgen_rng_use::hooks}),
         });
     });
     flush();

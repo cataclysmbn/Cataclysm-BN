@@ -19,6 +19,8 @@ struct rng_seed_options {
     std::string_view dimension;
     /// The position of the work, for example of an overmap.
     tripoint pos;
+    /// The kind of work. Two kinds of work at one position get other seeds.
+    int purpose = 0;
 };
 
 /// A seed for work at one place, the same on any thread and in any order.

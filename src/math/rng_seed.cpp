@@ -14,7 +14,7 @@ auto rng_seed(const rng_seed_options& opts) -> unsigned int {
     const auto mix = [](std::uint64_t h, std::uint64_t v) { return splitmix64(h + v); };
     auto h = mix(mix(opts.seed, 0), static_cast<std::uint32_t>(opts.attempt));
     for (const auto c : opts.dimension) { h = mix(h, static_cast<unsigned char>(c)); }
-    for (const auto v : {opts.pos.x, opts.pos.y, opts.pos.z}) {
+    for (const auto v : {opts.pos.x, opts.pos.y, opts.pos.z, opts.purpose}) {
         h = mix(h, static_cast<std::uint32_t>(v));
     }
     return static_cast<unsigned int>(h);

@@ -1,0 +1,31 @@
+[
+  {
+    "type": "overmap_terrain",
+    "id": "test_random_map",
+    "name": "random test map",
+    "sym": "x",
+    "color": "white",
+    "see_cost": 2,
+    "flags": [ "NO_ROTATE" ]
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "om_terrain": [ "test_random_map" ],
+    "weight": 100,
+    "object": {
+      "fill_ter": "t_fragile_floor",
+      "place_terrain": [ { "ter": "t_fragile_wall", "x": [ 0, 23 ], "y": [ 0, 23 ], "repeat": 20 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "om_terrain": [ "test_random_map" ],
+    "weight": 100,
+    "object": {
+      "fill_ter": "t_strong_roof",
+      "place_terrain": [ { "ter": "t_fragile_wall", "x": [ 0, 23 ], "y": [ 0, 23 ], "repeat": 20 } ]
+    }
+  }
+]

@@ -40,6 +40,8 @@
 #include "options.h"
 #include "options_helpers.h"
 #include "output.h"
+#include "overmap/overmapbuffer.h"
+#include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "projectile.h"
@@ -2039,4 +2041,36 @@ TEST_CASE("makes_the_deferred_map_border_without_the_presentation_rng", "[map][r
     REQUIRE(buffer.lookup_submap_in_memory(sm_pos + point_east) != nullptr);
     CHECK(hook_calls > 0);
     CHECK(rng_gfx_engine() == presentation);
+}
+
+/// The map of an overmap tile must not depend on the game RNG, because the lazy map edge makes it
+/// on a worker or while tiles draws, and the main thread makes it at another time in curses. The
+/// test tile has two mapgen variants with other floors and 20 walls at random places. Makes the
+/// tile on the main thread with game engine seed 1, and as a worker job with seed 2, and checks
+/// that both maps have the same terrain.
+TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 50, 0);
+    const auto sm_pos = project_to<coords::sm>(omt);
+    const auto cleanup = on_out_of_scope([&]() { buffer.unload_omt(omt, false); });
+    get_overmapbuffer(buffer.get_dimension_id()).ter_set(omt, oter_id("test_random_map"));
+    const auto make = [&](const unsigned int engine_seed, const bool worker_safe) {
+        buffer.unload_omt(omt, false);
+        rng_set_engine_seed(engine_seed);
+        REQUIRE(buffer.generate_omt(omt, {.worker_safe = worker_safe}).is_generated());
+        auto terrain = std::vector<ter_id>{};
+        for (const auto offset : {point_zero, point_east, point_south, point_south_east}) {
+            const auto* const sm = buffer.lookup_submap_in_memory(sm_pos + offset);
+            REQUIRE(sm != nullptr);
+            for (auto x = 0; x < SEEX; ++x) {
+                for (auto y = 0; y < SEEY; ++y) { terrain.push_back(sm->get_ter({x, y})); }
+            }
+        }
+        return terrain;
+    };
+    CHECK(make(1, false) == make(2, true));
 }

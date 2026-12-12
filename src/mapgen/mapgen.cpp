@@ -157,9 +157,16 @@ auto mapgen_constructor::generate(
                 .selected_mapgen = draw_options.selected_mapgen,
             };
         }
-    } else if (draw_options.worker_safe) {
+    } else {
+        // Pick on every path from the same seed, so that a worker and the main thread pick alike.
+        const auto scope = rng_scope(mapgen_rng_seed({
+            .dim = get_bound_dimension(),
+            .omt = omt_pos,
+            .use = mapgen_rng_use::pick,
+        }));
         draw_options.selected_mapgen = pick_mapgen_func(function_key);
-        if (mapgen_function_needs_main_thread(draw_options.selected_mapgen)) {
+        if (draw_options.worker_safe
+            && mapgen_function_needs_main_thread(draw_options.selected_mapgen)) {
             return {
                 .status = mapgen_result_status::needs_main_thread,
                 .selected_mapgen = draw_options.selected_mapgen,
