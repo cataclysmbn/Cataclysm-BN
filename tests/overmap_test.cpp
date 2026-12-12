@@ -380,6 +380,10 @@ TEST_CASE("generates_the_same_overmaps_on_every_run", "[overmap][slow]") {
         {{1, 0}, {0, 1}, {-1, 0}, {0, -1}},
         {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}},
     };
+    struct generated {
+        std::vector<oter_id> terrain;
+        std::vector<bool> uniques;
+    };
     const auto generate = [&] {
         ACTIVE_OVERMAP_BUFFER.clear();
         std::ranges::for_each(rings, [](const auto& ring) {
@@ -398,13 +402,13 @@ TEST_CASE("generates_the_same_overmaps_on_every_run", "[overmap][slow]") {
         for (const auto& special : overmap_specials::get_all()) {
             uniques.push_back(ACTIVE_OVERMAP_BUFFER.contains_unique_special(special.id));
         }
-        return std::pair{terrain, uniques};
+        return generated{.terrain = terrain, .uniques = uniques};
     };
     const auto first = generate();
     for (auto run = 1; run < 3; ++run) {
         const auto again = generate();
-        CHECK(again.first == first.first);
-        CHECK(again.second == first.second);
+        CHECK(again.terrain == first.terrain);
+        CHECK(again.uniques == first.uniques);
     }
 }
 

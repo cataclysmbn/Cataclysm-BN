@@ -388,9 +388,9 @@ void monster::wander_to( const tripoint_bub_ms &p, int f )
 // positions, and a true result means the real sight check can be rejected early.
 // A false result is not visibility; callers still have to run Creature::sees().
 //
-// LOGIC-2 / P-5 note: compute_monster_plans() seeds the engine of each plan from
-// the turn and the place of the monster in the list, so random rolls inside
-// compute_plan() give the same results on any thread.
+// compute_monster_plans() seeds the engine of each plan from one game random
+// number per game::monmove() call and the place of the monster in the list, so
+// random rolls inside compute_plan() give the same results on any thread.
 static auto terrain_los_cache_blocks_current_positions( const Creature &seer,
         const Creature &target ) -> bool
 {
@@ -550,7 +550,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                         local_anger += angers_hostile_near;
                     }
                     if( angers_hostile_near ) {
-                        // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                        // The engine of this plan, see the note above the LOS blocker cache.
                         if( x_in_y( local_anger, 100 ) ) {
                             result.aggro_triggers.push_back( "proximity" );
                         }
@@ -575,7 +575,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                             } else {
                                 local_anger += angers_mating_season;
                             }
-                            // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                            // The engine of this plan, see the note above the LOS blocker cache.
                             if( x_in_y( local_anger, 100 ) ) {
                                 result.aggro_triggers.push_back( "mating season" );
                             }
@@ -706,7 +706,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                         } else {
                             local_anger += angers_mating_season;
                         }
-                        // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                        // The engine of this plan, see the note above the LOS blocker cache.
                         if( x_in_y( local_anger, 100 ) ) {
                             result.aggro_triggers.push_back( "mating season" );
                         }
@@ -939,7 +939,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                     local_anger += anger_amount;
                 }
                 if( local_anger <= 40 ) {
-                    // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                    // The engine of this plan, see the note above the LOS blocker cache.
                     if( x_in_y( local_anger, 100 ) ) {
                         result.aggro_triggers.push_back( "weakness" );
                     }

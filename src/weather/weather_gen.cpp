@@ -271,11 +271,11 @@ auto weather_generator::get_weather(
             + -cgyf * 1.6 / base_wind_season_variation * d.season_mult));
     const auto wind_desc = get_wind_desc(units::from_kmh(W));
     const double acid_content = base_acid * A;
-    auto result = w_point{T, H, P, W, wind_desc, 0, acid_content >= 1.0, {}};
+    const auto direction = wind_direction_at({.seed = seed, .time = t, .season = season});
+    auto result = w_point{T, H, P, W, wind_desc, direction, acid_content >= 1.0, {}};
     apply_weather_patterns(*this, common, result);
     result.humidity = std::clamp(result.humidity, 0.0, 100.0);
     result.windpower = std::max(0.0, result.windpower);
-    result.winddirection = wind_direction_at({.seed = seed, .time = t, .season = season});
     return result;
 }
 

@@ -6357,7 +6357,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     // shared writes are:
     //   - skew_vision_cache (protected by skew_vision_cache_mutex, P-6)
     //   - turn_los_blocker_cache_ (protected by turn_los_blocker_cache_mutex_)
-    //   - per-thread RNG (thread-local engine, P-5)
+    //   - the RNG engine of each plan (rng_scope in compute_monster_plans())
     // This makes the parallel phase data-race-free.
     //
     // The planning pass is intentionally after process_turn(); checking moves
@@ -6712,9 +6712,6 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         }
     }
 
-    // parallel_for_chunked with a small chunk size gives the pool a queue of
-    // fine-grained tasks.  Workers that finish a cheap monster immediately pull
-    // the next chunk rather than sitting idle behind a costly monster.
     {
         ZoneScopedN( "monmove_collect_lure_tiles" );
         lure_tiles = food_lure::collect_lure_tiles( m, plannable );

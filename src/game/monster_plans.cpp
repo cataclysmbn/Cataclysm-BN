@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <ranges>
 
 auto sort_by_distance(std::vector<std::pair<int, monster*>>& monsters) -> void {
     std::ranges::stable_sort(monsters, {}, &std::pair<int, monster*>::first);
@@ -22,11 +21,13 @@ auto compute_monster_plans(const monster_plans_options& opts) -> std::vector<mon
         plans[index] = opts.monsters[index]->compute_plan(opts.context);
     };
     if (opts.parallel) {
+        // A small chunk size gives the pool a queue of small tasks. A worker that finishes a cheap
+        // monster takes the next chunk and does not wait behind a costly monster.
         parallel_for_chunked(
             0, static_cast<int>(plans.size()), monster_plan_chunk_size,
             [&](const int index) { plan(static_cast<std::size_t>(index)); });
     } else {
-        std::ranges::for_each(std::views::iota(std::size_t{0}, plans.size()), plan);
+        for (auto index = std::size_t{0}; index < plans.size(); ++index) { plan(index); }
     }
     return plans;
 }

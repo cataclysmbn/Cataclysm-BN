@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <unordered_map>
@@ -24,8 +25,7 @@ class Creature_tracker
         /// The members of each faction, by faction id and then by monster::spawn_order. Monster plans
         /// walk them in this order, so it must be the same in every run and with every standard
         /// library: memory addresses differ between runs, and `std::unordered_map` order differs
-        /// between standard libraries. Keyed by spawn order, a removal needs no slot index or
-        /// compaction pass.
+        /// between standard libraries.
         std::map<mfaction_id, std::map<int, weak_ptr_fast<monster>>> monster_faction_map_;
 
         /**

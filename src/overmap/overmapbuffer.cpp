@@ -149,8 +149,8 @@ void overmapbuffer::generate(const std::vector<point_abs_om>& locs) {
                  auto result =
                      generated{.om = std::make_unique<overmap>(loc, dim_id), .unique_specials = {}};
                  worker_unique_specials = &result.unique_specials;
+                 const auto reset = on_out_of_scope([] { worker_unique_specials = nullptr; });
                  result.om->populate(dim_id);
-                 worker_unique_specials = nullptr;
                  return result;
              })});
     }
