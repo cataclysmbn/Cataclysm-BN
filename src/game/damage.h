@@ -147,7 +147,7 @@ auto get_dt_map() -> const std::map<std::string, damage_type>&;
 auto dt_by_name(const std::string& name) -> damage_type;
 auto name_by_dt(const damage_type& dt) -> std::string;
 
-auto skill_by_dt(const damage_type& dt) -> const skill_id&;
+auto skill_by_dt(const damage_type dt) -> const skill_id&;
 
 auto load_damage_instance(const JsonObject& jo) -> damage_instance;
 auto load_damage_instance(const JsonArray& jarr) -> damage_instance;
