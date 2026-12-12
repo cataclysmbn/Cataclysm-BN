@@ -18,12 +18,24 @@ class Creature_tracker
     private:
 
         void add_to_faction_map( const shared_ptr_fast<monster> &critter );
-        /// Removes `critter` from the members of its faction. Does nothing when it is not a member.
-        auto remove_from_faction_map( const shared_ptr_fast<monster> &critter ) -> void;
+        /// Empties the slot of `critter` in its faction. Does nothing when it is not a member.
+        auto remove_from_faction_map( const monster &critter ) -> void;
+        /// Drops the empty slots from every faction and keeps the order of the other members.
+        auto compact_faction_map() -> void;
 
         /// The members of each faction, in the order they were added. Monster plans walk the members
         /// in this order. Do not order them by address: memory addresses differ between runs.
+        /// Removed members stay as empty slots until remove_dead() at the end of the turn.
         std::unordered_map<mfaction_id, std::vector<weak_ptr_fast<monster>>> monster_faction_map_;
+
+        /// The place of a monster in @ref monster_faction_map_.
+        struct faction_slot {
+            mfaction_id faction;
+            std::size_t index;
+        };
+        /// The slot of each faction member, to remove it without a search. Only look up monsters here.
+        /// Never walk this map. Its order depends on the addresses.
+        std::unordered_map<const monster *, faction_slot> faction_slots_;
 
         /**
          * Creatures that get removed via @ref remove are stored here until the end of the turn.
