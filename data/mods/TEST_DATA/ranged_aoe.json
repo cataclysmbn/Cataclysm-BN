@@ -71,6 +71,14 @@
     "flags": [ "NEVER_JAMS" ]
   },
   {
+    "id": "test_ups_shotgun",
+    "type": "GUN",
+    "copy-from": "test_shotgun",
+    "name": { "str": "test UPS shotgun" },
+    "description": "A shotgun that needs UPS charges for each shot.",
+    "ups_charges": 10
+  },
+  {
     "id": "test_birdshot",
     "type": "AMMO",
     "name": { "str": "test birdshot" },
