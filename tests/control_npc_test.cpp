@@ -90,6 +90,88 @@ TEST_CASE("npc_without_needs_keeps_vitamin_levels", "[npc]") {
     CHECK(follower.vitamin_get(vitamin_c) == 0);
 }
 
+/// Checks the update time and dimension of a body that the avatar releases.
+/// The avatar controls a follower for 6 hours and then returns. The follower gets its own persona
+/// back from the shadow npc, with the update time from before the control. Before the fix, its
+/// next NPC turn added 6 more hours of fatigue.
+/// The follower's other dimension went to the shadow npc and came back with the return.
+TEST_CASE("control_npc_does_not_update_the_released_body_twice", "[npc][control]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& follower = spawn_follower(you.bub_pos() + point_east * 2);
+    const auto guard = control_npc_guard(follower);
+    follower.set_dimension(dimension_id("test_other_dimension"));
+    you.control_npc(follower);
+    calendar::turn += 6_hours;
+
+    you.control_npc(follower);
+    const auto fatigue = follower.get_fatigue();
+    follower.npc_update_body();
+
+    CHECK(follower.get_fatigue() == fatigue);
+    CHECK(follower.get_dimension() == you.get_dimension());
+    calendar::turn -= 6_hours;
+}
+
+/// Checks that body state moves with the body on control_npc: mutation category levels,
+/// threshold state, the portal tap link, the worn weight cache and the horse ridden by the body.
+/// Before the fix these stayed in the avatar object. Also checks that the grab ends, because the
+/// grab type stays in the avatar.
+TEST_CASE("control_npc_keeps_body_state_with_the_body", "[npc][control]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& follower = spawn_follower(you.bub_pos() + point_east * 2);
+    const auto guard = control_npc_guard(follower);
+    auto& horse = spawn_test_monster("mon_horse", you.bub_pos() + point_north);
+    you.mount_creature(horse);
+    const auto ursine = mutation_category_id("URSINE");
+    you.mutation_category_level[ursine] = 50;
+    you.thresh_category = ursine;
+    you.thresh_tier = 1;
+    you.bio_portal_tap_linked = true;
+    you.wear_item(item::spawn("test_longshirt"));
+    you.cached_weight_carried();
+    you.grab(OBJECT_VEHICLE, tripoint_rel_ms(1, 0, 0));
+
+    you.control_npc(follower);
+
+    CHECK_FALSE(you.mutation_category_level.contains(ursine));
+    CHECK(follower.mutation_category_level[ursine] == 50);
+    CHECK_FALSE(you.crossed_threshold());
+    CHECK(follower.crossed_threshold());
+    CHECK(follower.thresh_tier == 1);
+    CHECK_FALSE(you.bio_portal_tap_linked);
+    CHECK(follower.bio_portal_tap_linked);
+    CHECK(you.cached_weight_carried() == you.weight_carried());
+    CHECK(follower.cached_weight_carried() == follower.weight_carried());
+    CHECK(you.get_grab_type() == OBJECT_NONE);
+    CHECK(you.grab_point == tripoint_rel_ms::zero());
+    CHECK(horse.mounted_player == &follower);
+}
+
+/// Checks that the avatar keeps its mission after control_npc.
+/// The character id moves with the body, so the mission had the id of the released body.
+/// The failed mission must move to the failed list of the avatar.
+TEST_CASE("control_npc_keeps_missions_assigned_to_the_avatar", "[npc][control][mission]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& follower = spawn_follower(you.bub_pos() + point_east * 2);
+    const auto guard = control_npc_guard(follower);
+    // A test run with only this case leaves the avatar without an id.
+    you.setID(g->assign_npc_id(), true);
+    auto& giver = spawn_npc(you.bub_pos() + point_west * 2, "test_talker");
+    auto* miss = mission::reserve_new(mission_type_id("MISSION_GET_ANTIBIOTICS"), giver.getID());
+    REQUIRE(miss != nullptr);
+    miss->assign(you);
+
+    you.control_npc(follower);
+    CHECK(miss->get_assigned_player_id() == you.getID());
+    miss->fail();
+
+    CHECK(you.get_active_missions().empty());
+    CHECK(you.get_failed_missions().size() == 1);
+}
+
 /// Checks the saved follower list of the avatar (the Character member) before and after
 /// control_npc. After control_npc it must hold the released body and not the new body.
 /// Before the fix an avatar member hid it, so the avatar saved an empty list.

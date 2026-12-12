@@ -630,6 +630,16 @@ void Character::move_operator_common( Character &&source ) noexcept
     bio_soporific_powered_at_last_sleep_check = source.bio_soporific_powered_at_last_sleep_check ;
     my_traits = std::move( source.my_traits );
     cached_mutations = std::move( source.cached_mutations );
+    mutation_category_level = std::move( source.mutation_category_level );
+    thresh_category = source.thresh_category;
+    thresh_tier = source.thresh_tier;
+    bio_portal_tap_dim_id = source.bio_portal_tap_dim_id;
+    bio_portal_tap_pos = source.bio_portal_tap_pos;
+    bio_portal_tap_linked = source.bio_portal_tap_linked;
+    worn_weight_cache = source.worn_weight_cache;
+    worn_weight_cache_dirty = source.worn_weight_cache_dirty;
+    wielded_weight_cache = source.wielded_weight_cache;
+    wielded_weight_cache_drity = source.wielded_weight_cache_drity;
     _skills = std::move( source._skills );
     autolearn_skills_stamp = std::move( source.autolearn_skills_stamp );
     learned_recipes = std::move( source.learned_recipes );
@@ -683,6 +693,7 @@ void Character::move_operator_common( Character &&source ) noexcept
 
 
     enchantment_cache = std::move( source.enchantment_cache );
+    enchantment_sources = std::move( source.enchantment_sources );
 
     overmap_time = std::move( source.overmap_time );
 

@@ -153,6 +153,8 @@ void avatar::control_npc( npc &np )
     // Avatar's activity would transfer to NPC and reference invalid items/state
     cancel_activity();
     np.cancel_activity();
+    // Release the grab. grab_type and grab_point stay in the avatar object when the body changes.
+    grab( OBJECT_NONE );
     if( !shadow_npc ) {
         shadow_npc = std::make_unique<npc>();
         shadow_npc->op_of_u.trust = 10;
@@ -162,6 +164,7 @@ void avatar::control_npc( npc &np )
     const auto controlled_npc_pos = np.abs_pos();
     const auto previous_avatar_pos = abs_pos();
     const bool avatar_was_dead = Character::is_dead_state();
+    const auto previous_avatar_id = getID();
     npc tmp;
     std::string save_id = get_save_id();
     // move avatar character data into shadow npc
@@ -175,6 +178,9 @@ void avatar::control_npc( npc &np )
     set_save_id( save_id );
     // Keep the follower list with the controller
     std::swap( follower_ids, np.follower_ids );
+    // np now has the persona fields of the shadow npc. Reset its update time and dimension.
+    np.last_updated = calendar::turn;
+    np.set_dimension( get_dimension() );
     // Move the needs with the controller, so that swapping bodies gives no free food or rest
     if( get_option<bool>( "NO_NPC_FOOD" ) ) {
         // The controller keeps its stomach contents
@@ -200,6 +206,19 @@ void avatar::control_npc( npc &np )
         np.set_thirst( 0 );
         np.set_fatigue( 0 );
         np.set_sleep_deprivation( 0 );
+    }
+    for( auto *rider : std::array<Character *, 2> { this, &np } ) {
+        if( rider->mounted_creature ) {
+            rider->mounted_creature->mounted_player = rider;
+        }
+    }
+    // Missions stay in the avatar lists. Give them the id of the new body.
+    for( auto *missions : { &active_missions, &completed_missions, &failed_missions } ) {
+        for( auto *miss : *missions ) {
+            if( miss->get_assigned_player_id() == previous_avatar_id ) {
+                miss->set_assigned_player_id( getID() );
+            }
+        }
     }
     for( auto &pr : np.get_body() ) {
         pr.second.set_location( new wield_item_location( &np ) );
