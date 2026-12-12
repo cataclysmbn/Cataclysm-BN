@@ -388,12 +388,9 @@ void monster::wander_to( const tripoint_bub_ms &p, int f )
 // positions, and a true result means the real sight check can be rejected early.
 // A false result is not visibility; callers still have to run Creature::sees().
 //
-// LOGIC-2 / P-5 note: x_in_y aggro-chance rolls inside compute_plan() run on
-// worker-thread RNG (tl_worker_engine).  This is data-race-free (P-5), but it
-// means aggro probabilities are no longer tied to the main-thread minstd_rand0
-// sequence, silently breaking save-file determinism and shifting all subsequent
-// main-thread RNG draws.  If determinism is required, move the x_in_y calls
-// into apply_plan() so they execute on the main thread with the shared engine.
+// LOGIC-2 / P-5 note: compute_monster_plans() seeds the engine of each plan from
+// the turn and the place of the monster in the list, so random rolls inside
+// compute_plan() give the same results on any thread.
 static auto terrain_los_cache_blocks_current_positions( const Creature &seer,
         const Creature &target ) -> bool
 {

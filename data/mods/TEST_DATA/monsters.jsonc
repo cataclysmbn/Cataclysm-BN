@@ -251,5 +251,12 @@
     "description": "This monster exists only for testing purposes.",
     "delete": { "flags": [ "IMMOBILE" ] },
     "extend": { "flags": [ "ATTACKMON" ] }
+  },
+  {
+    "id": "mon_test_angry_when_close",
+    "copy-from": "mon_ant_soldier",
+    "type": "MONSTER",
+    "name": { "str": "close anger test monster" },
+    "description": "This monster exists only for testing purposes.  It can get angry at a close player."
   }
 ]

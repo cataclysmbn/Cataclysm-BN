@@ -115,6 +115,7 @@
 #include "monattack.h"
 #include "monexamine.h"
 #include "game/monfaction.h"
+#include "game/monster_plans.h"
 #include "monster.h"
 #include "monster_action.h"
 #include "monster_evolution/monster_evolution.h"
@@ -6721,21 +6722,15 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         ZoneScopedN( "monmove_collect_lure_tiles" );
         lure_tiles = food_lure::collect_lure_tiles( m, plannable );
     }
-    std::vector<monster_plan_t> precomputed( plannable.size() );
+    auto precomputed = std::vector<monster_plan_t> {};
     {
         ZoneScopedN( "monmove_compute_plans" );
-        if( parallel_enabled && parallel_monster_planning ) {
-            ZoneScopedN( "monmove_compute_plans_parallel" );
-            parallel_for_chunked( 0, static_cast<int>( plannable.size() ),
-            monster_plan_chunk_size, [&]( int i ) {
-                precomputed[i] = plannable[i]->compute_plan( plan_ctx );
-            } );
-        } else {
-            ZoneScopedN( "monmove_compute_plans_serial" );
-            for( const auto index : std::views::iota( size_t{ 0 }, plannable.size() ) ) {
-                precomputed[index] = plannable[index]->compute_plan( plan_ctx );
-            }
-        }
+        precomputed = compute_monster_plans( {
+            .monsters = plannable,
+            .context = plan_ctx,
+            .seed = rng_bits(),
+            .parallel = parallel_enabled && parallel_monster_planning,
+        } );
     }
 
     {
