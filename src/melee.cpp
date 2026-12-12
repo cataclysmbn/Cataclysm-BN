@@ -1380,7 +1380,9 @@ float Character::get_hit_weapon( const item &weap, const attack_statblock &attac
     /** @EFFECT_BASHING improves hit chance for bashing weapons */
     /** @EFFECT_CUTTING improves hit chance for cutting weapons */
     /** @EFFECT_STABBING improves hit chance for piercing weapons */
-    auto skill = ( !is_armed() || weap.has_flag( flag_UNARMED_WEAPON ) ) ? get_skill_level( skill_unarmed ) : get_skill_level( attack.melee_skill() );
+    auto skill = ( !is_armed() ||
+                   weap.has_flag( flag_UNARMED_WEAPON ) ) ? get_skill_level( skill_unarmed ) : get_skill_level(
+                     attack.melee_skill() );
 
     // CQB bionic acts as a lower bound providing item uses a weapon skill
     if( skill < BIO_CQB_LEVEL && has_active_bionic( bio_cqb ) ) {
