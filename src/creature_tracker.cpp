@@ -94,6 +94,7 @@ bool Creature_tracker::add( const shared_ptr_fast<monster> &critter_ptr )
         return false;
     }
 
+    critter.spawn_order = next_spawn_order_++;
     monsters_list.emplace_back( critter_ptr );
     monsters_by_location[critter.abs_pos()] = critter_ptr;
     add_to_faction_map( critter_ptr );
@@ -247,6 +248,7 @@ void Creature_tracker::clear()
     monsters_by_location.clear();
     monster_faction_map_.clear();
     removed_.clear();
+    next_spawn_order_ = 0;
 }
 
 void Creature_tracker::rebuild_cache()

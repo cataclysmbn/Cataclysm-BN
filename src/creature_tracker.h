@@ -88,6 +88,8 @@ class Creature_tracker
         }
 
     private:
+        /// Number for the next added monster, see monster::spawn_order.
+        int next_spawn_order_ = 0;
         std::vector<shared_ptr_fast<monster>> monsters_list;
         std::unordered_map<tripoint_abs_ms, shared_ptr_fast<monster>> monsters_by_location;
         /** Remove the monsters entry in @ref monsters_by_location */

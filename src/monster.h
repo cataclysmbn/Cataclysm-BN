@@ -647,6 +647,10 @@ class monster : public Creature, public location_visitable<monster>
         // Whether the last plan aimed the monster at food.  Not persisted; a loaded monster finds
         // its food again on its next search turn.
         bool heading_to_food = false;
+        /// Number the creature tracker gave the monster when it added it. Not saved: a load
+        /// numbers monsters again in load order. Use it in place of the address to spread work
+        /// over turns.
+        int spawn_order = 0;
 
         // LOD-1 scheduling: game turn on which this monster next enters the
         // move loop.  Default 0 → eligible immediately on first turn after

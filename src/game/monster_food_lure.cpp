@@ -194,10 +194,10 @@ auto collect_lure_tiles_near(map& here, const monster& mon, const tripoint_bub_m
 }
 
 auto is_search_turn(const monster& mon) -> bool {
-    // Monsters have no persistent id, and their addresses differ between runs. Use the overmap tile
-    // to spread them over the period, so that not all monsters search on one turn.
-    const auto omt = project_to<coords::omt>(mon.abs_pos());
-    const auto offset = static_cast<int>(std::hash<tripoint_abs_omt>{}(omt) % search_period);
+    // Monsters have no persistent id, and their addresses differ between runs. Take the number the
+    // creature tracker gave the monster to spread them over the period. The number stays when the
+    // monster moves.
+    const auto offset = mon.spawn_order % search_period;
     return (to_turn<int>(calendar::turn) + offset) % search_period == 0;
 }
 
