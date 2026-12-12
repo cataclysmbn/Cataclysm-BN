@@ -15166,11 +15166,10 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
 auto game::reset_dimension( const dimension_id &dim_id ) -> bool
 {
     // Overmap seeds include the reroll count, so that the dimension generates with other results.
-    // Count the reroll before delete_dimension() saves, so that the saved game has it.
+    // Count the reroll before delete_dimension() saves, so that the saved game has it. A reset that
+    // fails also counts: the count only changes seeds, and the saved count then matches memory.
     ++map_rerolls_;
-    const auto reset = delete_dimension( dim_id, false );
-    map_rerolls_ -= reset ? 0 : 1;
-    return reset;
+    return delete_dimension( dim_id, false );
 }
 
 auto game::set_active_dimension_id( const dimension_id &dim_id ) -> void
