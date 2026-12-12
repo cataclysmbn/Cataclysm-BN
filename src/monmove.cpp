@@ -2225,12 +2225,22 @@ int monster::calc_movecost( const tripoint_bub_ms &f, const tripoint_bub_ms &t )
         movecost = ( ( 50 * source_cost ) + ( 50 * dest_cost ) ) / 2.0;
     }
 
-    // If we're leading a pet around by a leash, make it a bit easier for them to catch up if they fall behind too much.
-    if( has_effect( effect_led_by_leash ) && rl_dist( f, g->u.bub_pos() ) > 4 ) {
-        // Only give a bonus if the destination gets them closer to the player
-        if( rl_dist( f, g->u.bub_pos() ) > rl_dist( t, g->u.bub_pos() ) ) {
+    // A pet led by a leash keeps pace with the player, with an extra bonus to catch up if it falls behind too much.
+    // Only applies if the destination gets them closer to the player.
+    if( has_effect( effect_led_by_leash ) &&
+        rl_dist( f, g->u.bub_pos() ) > rl_dist( t, g->u.bub_pos() ) ) {
+        // Turns needed to cross a flat tile
+        const auto player_time = g->u.run_cost( 100 ) / static_cast<float>( std::max( g->u.get_speed(),
+                                 1 ) );
+        const auto pet_time = 100.0f / std::max( get_speed(), 1 );
+        if( pet_time > player_time ) {
+            movecost = static_cast<int>( movecost * player_time / pet_time );
+        }
+        if( rl_dist( f, g->u.bub_pos() ) > 4 ) {
             movecost /= 2;
         }
+        // A cost of zero would cancel the move
+        movecost = std::max( movecost, 1 );
     }
 
     return movecost;
