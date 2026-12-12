@@ -229,6 +229,22 @@ TEST_CASE("npc_saves_body_state_of_a_former_avatar", "[npc]") {
     CHECK(loaded.bio_portal_tap_pos == tripoint_abs_ms(1, 2, 0));
 }
 
+/// Checks that an NPC gets its mutation category levels back on load. The levels move with the
+/// body on control_npc, but NPCs did not compute them on load. An avatar that returned to a
+/// loaded body had no levels until its next mutation.
+TEST_CASE("npc_computes_mutation_category_levels_on_load", "[npc][mutations]") {
+    clear_all_state();
+    auto& follower = spawn_follower(get_avatar().bub_pos() + point_east * 2);
+    follower.set_mutation(trait_id("TEST_CATEGORY_MUTATION"));
+    follower.set_highest_cat_level();
+    REQUIRE_FALSE(follower.mutation_category_level.empty());
+
+    auto loaded = npc();
+    deserialize(loaded, serialize(follower));
+
+    CHECK(loaded.mutation_category_level == follower.mutation_category_level);
+}
+
 /// Checks that control_npc keeps the vitamin levels with the bodies when NO_VITAMINS is on.
 /// vitamin_get returns 0 then, so moving the levels set both bodies to 0.
 /// The avatar has the test vitamin at -60. After control_npc with NO_VITAMINS, the released body
