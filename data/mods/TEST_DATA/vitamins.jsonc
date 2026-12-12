@@ -1,0 +1,12 @@
+[
+  {
+    "id": "test_vitamin",
+    "type": "vitamin",
+    "vit_type": "vitamin",
+    "name": { "str": "Test vitamin" },
+    "deficiency": "test_vitamin_deficiency",
+    "min": -100,
+    "rate": "0 s",
+    "disease": [[-50, -100]],
+  },
+]

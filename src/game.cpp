@@ -3617,7 +3617,15 @@ void game::validate_npc_followers()
             add_npc_follower( npc_->getID() );
         }
     }
-    // Make sure that serialized player followers sync up with game list
+    // Make sure that serialized player followers sync up with game list.
+    // Drop saved followers that are no longer allies.
+    const auto former_followers = u.follower_ids | std::views::filter( [&]( const auto & id ) {
+        const auto follower = get_overmapbuffer( current_dimension_id_ ).find_npc( id );
+        return follower && !follower->is_player_ally();
+    } ) | std::ranges::to<std::vector>();
+    for( const auto &id : former_followers ) {
+        remove_npc_follower( id );
+    }
     for( const auto &temp_id : u.follower_ids ) {
         add_npc_follower( temp_id );
     }

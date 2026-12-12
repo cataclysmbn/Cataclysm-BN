@@ -998,6 +998,15 @@ void player::store( JsonOut &json ) const
     // "Looks like I picked the wrong week to quit smoking." - Steve McCroskey
     json.member( "addictions", addictions );
     json.member( "followers", follower_ids );
+    json.member( "controlling_vehicle", controlling_vehicle );
+    json.member( "focus_pool", focus_pool );
+
+    // bio_portal_tap persistent link
+    if( bio_portal_tap_linked ) {
+        json.member( "bio_portal_tap_linked", bio_portal_tap_linked );
+        json.member( "bio_portal_tap_dim_id", bio_portal_tap_dim_id.str() );
+        json.member( "bio_portal_tap_pos", bio_portal_tap_pos.raw() );
+    }
 
     json.member( "worn", worn ); // also saves contents
     json.member( "inv" );
@@ -1055,6 +1064,19 @@ void player::load( const JsonObject &data )
         return add.type.is_empty() || !add.type.is_valid();
     } );
     data.read( "followers", follower_ids );
+    data.read( "controlling_vehicle", controlling_vehicle );
+    data.read( "focus_pool", focus_pool );
+
+    // bio_portal_tap persistent link
+    if( data.has_member( "bio_portal_tap_linked" ) ) {
+        data.read( "bio_portal_tap_linked", bio_portal_tap_linked );
+        auto raw_bio_portal_tap_dim_id = std::string{};
+        data.read( "bio_portal_tap_dim_id", raw_bio_portal_tap_dim_id );
+        bio_portal_tap_dim_id = dimension_id( raw_bio_portal_tap_dim_id );
+        auto raw = tripoint{};
+        data.read( "bio_portal_tap_pos", raw );
+        bio_portal_tap_pos = tripoint_abs_ms( raw );
+    }
 
     // Add the earplugs.
     if( has_bionic( bionic_id( "bio_ears" ) ) && !has_bionic( bionic_id( "bio_earplugs" ) ) ) {
@@ -1075,6 +1097,8 @@ void player::load( const JsonObject &data )
             }
         }
     }
+    set_highest_cat_level();
+    drench_mut_calc();
 
     int tmptar;
     int tmptartyp = 0;
@@ -1113,22 +1137,9 @@ void avatar::store( JsonOut &json ) const
     if( g->scen != nullptr ) {
         json.member( "scenario", g->scen->ident() );
     }
-    // someday, npcs may drive
-    json.member( "controlling_vehicle", controlling_vehicle );
-
     // shopping carts, furniture etc
     json.member( "grab_point", grab_point );
     json.member( "grab_type", obj_type_name[static_cast<int>( grab_type ) ] );
-
-    // misc player specific stuff
-    json.member( "focus_pool", focus_pool );
-
-    // bio_portal_tap persistent link
-    if( bio_portal_tap_linked ) {
-        json.member( "bio_portal_tap_linked", bio_portal_tap_linked );
-        json.member( "bio_portal_tap_dim_id", bio_portal_tap_dim_id.str() );
-        json.member( "bio_portal_tap_pos", bio_portal_tap_pos.raw() );
-    }
 
     if( shadow_npc ) {
         json.member( "shadow_npc", *shadow_npc );
@@ -1196,8 +1207,6 @@ void avatar::load( const JsonObject &data )
 {
     player::load( data );
 
-    data.read( "controlling_vehicle", controlling_vehicle );
-
     data.read( "grab_point", grab_point );
     std::string grab_typestr = "OBJECT_NONE";
     if( grab_point.x() != 0 || grab_point.y() != 0 ) {
@@ -1208,19 +1217,6 @@ void avatar::load( const JsonObject &data )
     grab( iter == obj_type_name.end() ?
           OBJECT_NONE : static_cast<object_type>( std::distance( obj_type_name.begin(), iter ) ),
           grab_point );
-
-    data.read( "focus_pool", focus_pool );
-
-    // bio_portal_tap persistent link
-    if( data.has_member( "bio_portal_tap_linked" ) ) {
-        data.read( "bio_portal_tap_linked", bio_portal_tap_linked );
-        auto raw_bio_portal_tap_dim_id = std::string{};
-        data.read( "bio_portal_tap_dim_id", raw_bio_portal_tap_dim_id );
-        bio_portal_tap_dim_id = dimension_id( raw_bio_portal_tap_dim_id );
-        tripoint raw;
-        data.read( "bio_portal_tap_pos", raw );
-        bio_portal_tap_pos = tripoint_abs_ms( raw );
-    }
 
     if( data.has_member( "shadow_npc" ) ) {
         shadow_npc = std::make_unique<npc>();
@@ -1243,8 +1239,6 @@ void avatar::load( const JsonObject &data )
 
     data.read( "magic", magic );
 
-    set_highest_cat_level();
-    drench_mut_calc();
     std::string scen_ident = "(null)";
     if( data.read( "scenario", scen_ident ) && string_id<scenario>( scen_ident ).is_valid() ) {
         g->scen = &string_id<scenario>( scen_ident ).obj();

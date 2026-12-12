@@ -1,0 +1,11 @@
+[
+  {
+    "type": "mutation",
+    "id": "TEST_CATEGORY_MUTATION",
+    "name": { "str": "TEST category mutation" },
+    "points": 0,
+    "description": "Adds to a mutation category level.",
+    "valid": false,
+    "category": ["URSINE"],
+  },
+]
