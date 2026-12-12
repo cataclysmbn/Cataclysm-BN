@@ -1884,7 +1884,7 @@ void options_manager::add_options_interface()
 
     add( "RETARGET_MODE", interface, translate_marker( "Initial aim target" ),
     translate_marker( "Choose where to put the crosshair when you start aiming." ), {
-        { "CLOSEST", translate_marker( "Closest creature" ) },
+        { "CLOSEST", translate_marker( "Closest target" ) },
         { "LAST", translate_marker( "Last target" ) },
     },
     "LAST" );
