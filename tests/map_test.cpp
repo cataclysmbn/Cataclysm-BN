@@ -33,6 +33,7 @@
 #include "map_helpers.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "mapgen/mapgendata.h"
 #include "math/point.h"
 #include "math/rng_scope.h"
 #include "messages.h"
@@ -41,6 +42,7 @@
 #include "options.h"
 #include "options_helpers.h"
 #include "output.h"
+#include "overmap/overmap_special.h"
 #include "overmap/overmapbuffer.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
@@ -2079,6 +2081,44 @@ TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
         return terrain;
     };
     CHECK(make(1, false) == make(2, true));
+}
+
+/// The tiles of one placement of an overmap special share its mapgen arguments, and the first
+/// tile to generate draws them. Which tile is first depends on the thread and the client. The
+/// special test_special_args has tiles A and B, and the mapgen of A has 2 parameters with 8
+/// terrains each. The test places the special in a new overmap, makes A then B, then does the same
+/// with B first. It checks that both orders give B the same arguments.
+TEST_CASE("gives_the_tiles_of_a_special_the_same_arguments_in_any_order", "[map][rng]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER;
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto a = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 54, 0);
+    const auto b = a + tripoint_east;
+    const auto unload = [&] {
+        buffer.unload_omt(a, false);
+        buffer.unload_omt(b, false);
+    };
+    const auto cleanup = on_out_of_scope([&]() {
+        unload();
+        overmaps.clear();
+    });
+    const auto args_of_b = [&](const tripoint_abs_omt& first, const tripoint_abs_omt& second) {
+        unload();
+        overmaps.clear();
+        REQUIRE(overmaps.place_special(
+            *overmap_special_id("test_special_args"), a, om_direction::type::north, false, true));
+        REQUIRE(buffer.generate_omt(first, {}).is_generated());
+        REQUIRE(buffer.generate_omt(second, {}).is_generated());
+        const auto* const args = overmaps.mapgen_args(b);
+        REQUIRE(args != nullptr);
+        REQUIRE(args->has_value());
+        return (*args)->map;
+    };
+    const auto a_first = args_of_b(a, b);
+    CHECK(a_first.size() == 2);
+    CHECK(args_of_b(b, a) == a_first);
 }
 
 /// A Lua postprocess hook runs right after mapgen on the main thread, or later from a queue, and

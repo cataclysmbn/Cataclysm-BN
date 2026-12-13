@@ -77,6 +77,8 @@ enum class mapgen_rng_use : int {
     generate,
     /// The Lua postprocess hooks of the tile, run at once or from the queue.
     hooks,
+    /// The mapgen parameters of an overmap special, which all tiles of one placement share.
+    special_args,
 };
 
 /// Input of mapgen_rng_seed().

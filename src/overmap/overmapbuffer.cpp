@@ -16,8 +16,11 @@
 #include "map/map.h"
 #include "map_iterator.h"
 #include "mapgen/map_extras.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgendata.h"
 #include "math/line.h"
+#include "math/rng_scope.h"
+#include "math/rng_seed.h"
 #include "memory_fast.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -803,6 +806,16 @@ auto overmapbuffer::get_or_init_mapgen_args(
                      terrain_type_id);
             return std::nullopt;
         }
+        // The first tile of the placement to generate makes the arguments of all its tiles, so
+        // draw them from a seed of the placement: its overmap and its index in the storage.
+        const auto scope = rng_scope(rng_seed({
+            .seed = g->get_seed(),
+            .attempt = g->get_map_rerolls(),
+            .dimension = dimension_id_.str(),
+            .pos = tripoint(om_loc.om->pos().raw(),
+                            static_cast<int>(slot.args - om_loc.om->mapgen_arg_storage.data())),
+            .purpose = static_cast<int>(mapgen_rng_use::special_args),
+        }));
         *slot.args = (**s).get_args(md);
 #if defined(__cpp_lib_atomic_ref)
         std::atomic_ref<char>(*slot.init_flag).store(1, std::memory_order_release);
