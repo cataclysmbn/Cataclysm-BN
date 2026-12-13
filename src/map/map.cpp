@@ -68,6 +68,7 @@
 #include "mapgen/mapgen_async.h"
 #include "math/line.h"
 #include "math/point.h"
+#include "math/rng_seed.h"
 #include "math/tileray.h"
 #include "math_defines.h"
 #include "memory_fast.h"
@@ -6708,10 +6709,14 @@ auto map::draw_maptile(
     const catacurses::window& w, const tripoint_bub_ms& p, const maptile& curr_maptile,
     const drawsq_params& params) const -> bool {
     // Curses also draws here outside a redraw, for example along a shrapnel line, and tiles does
-    // not. Draw the random symbol of a trap or a field from the presentation engine.
-    const auto random_symbol = [] {
-        const auto scope = rng_scope(rng_gfx_engine());
-        return "*08&+"[rng(0, 4)];
+    // not, and the map memory of the save keeps the symbol. Pick the random symbol of a trap or a
+    // field from its place and the turn, so that neither the game RNG nor the clock picks it.
+    const auto random_symbol = [&] {
+        const auto seed = rng_seed({
+            .seed = static_cast<unsigned int>(to_turn<int>(calendar::turn)),
+            .pos = map_local_to_abs(*this, p).raw(),
+        });
+        return "*08&+"[seed % 5];
     };
     drawsq_params param = params;
     nc_color tercol;
