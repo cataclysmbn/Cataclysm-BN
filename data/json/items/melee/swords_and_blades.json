@@ -954,15 +954,27 @@
     "volume": "3250 ml",
     "price": "1600 USD",
     "price_postapoc": "95 USD",
-    "to_hit": 2,
-    "bashing": 18,
-    "cutting": 39,
+    "//": "Idea is thrust is not really easy to use without the space for it",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "cut", "amount": 39 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "stab", "amount": 31 } ] }
+      }
+    ],
     "material": "steel",
     "symbol": "/",
     "color": "light_gray",
     "techniques": [ "WBLOCK_1", "WIDE", "BRUTAL", "SWEEP" ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 4 ] ],
-    "flags": [ "DURABLE_MELEE", "SHEATH_SWORD", "ALWAYS_TWOHAND", "NONCONDUCTIVE" ]
+    "flags": [ "DURABLE_MELEE", "SHEATH_SWORD", "ALWAYS_TWOHAND", "NONCONDUCTIVE", "REACH_ATTACK" ]
   },
   {
     "id": "zweihander_inferior",
@@ -973,8 +985,21 @@
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "zweihaender",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "cut", "amount": 32 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "stab", "amount": 26 } ] }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -988,8 +1013,21 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "zweihander",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 4 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 3 } ] }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -1528,8 +1566,16 @@
     "volume": "7500 ml",
     "price": "400 USD",
     "price_postapoc": "20 USD",
-    "to_hit": -3,
-    "bashing": 20,
+    "//": "Reach attack is half the damage as you're only hitting with one end",
+    "attacks": [
+      { "id": "CUT", "to_hit": -3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+      }
+    ],
     "material": [ "plastic", "steel" ],
     "symbol": "/",
     "color": "red",
@@ -1547,7 +1593,7 @@
       "transform_charges": 5,
       "need_dry": true
     },
-    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE" ]
+    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE", "REACH_ATTACK" ]
   },
   {
     "id": "cs_lajatang_on",
@@ -1555,9 +1601,21 @@
     "type": "TOOL",
     "name": { "str": "chainsaw lajatang (on)", "str_pl": "chainsaw lajatangs (on)" },
     "description": "A long wooden pole with chainsaws impractically attached to both ends.  They are currently on and draining gasoline; use this item to turn them off.",
-    "bashing": 4,
-    "cutting": 140,
-    "to_hit": -1,
+    "//": "Reach attack is half the damage as you're only hitting with one end",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": -1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 140 } ] }
+      },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 70 } ] }
+      }
+    ],
     "revert_to": "cs_lajatang_off",
     "revert_msg": "Your chainsaw lajatang goes quiet.",
     "use_action": [
@@ -1583,7 +1641,8 @@
       "ALWAYS_TWOHAND",
       "WATER_DISABLE",
       "COMBAT_NPC_USE",
-      "COMBAT_NPC_ON"
+      "COMBAT_NPC_ON",
+      "REACH_ATTACK"
     ]
   },
   {
@@ -1597,8 +1656,15 @@
     "volume": "7500 ml",
     "price": "400 USD",
     "price_postapoc": "20 USD",
-    "to_hit": -3,
-    "bashing": 20,
+    "attacks": [
+      { "id": "CUT", "to_hit": -3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+      }
+    ],
     "material": [ "plastic", "steel" ],
     "symbol": "/",
     "color": "red",
@@ -1615,7 +1681,7 @@
       "transform_charges": 1,
       "need_dry": true
     },
-    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE" ],
+    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE", "REACH_ATTACK" ],
     "magazines": [ [ "battery", [ "heavy_battery_cell" ] ] ],
     "magazine_well": "1000 ml"
   },
@@ -1625,9 +1691,20 @@
     "type": "TOOL",
     "name": { "str": "electric chainsaw lajatang (on)", "str_pl": "electric chainsaw lajatangs (on)" },
     "description": "A long wooden pole with electric chainsaws impractically attached to both ends.  They are currently on and draining power; use this item to turn them off.",
-    "to_hit": -1,
-    "bashing": 4,
-    "cutting": 140,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": -1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 140 } ] }
+      },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 70 } ] }
+      }
+    ],
     "power_draw": 340000,
     "charges_per_use": 0,
     "revert_to": "ecs_lajatang_off",
@@ -1653,7 +1730,8 @@
       "ALWAYS_TWOHAND",
       "WATER_DISABLE",
       "COMBAT_NPC_USE",
-      "COMBAT_NPC_ON"
+      "COMBAT_NPC_ON",
+      "REACH_ATTACK"
     ],
     "magazine_well": "1000 ml"
   },
@@ -2296,12 +2374,25 @@
     "//2": "Roughly +25% fire damage",
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
+        "max_range": 1,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 18 },
             { "damage_type": "cut", "amount": 39 },
+            { "damage_type": "heat", "amount": 15 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 18 },
+            { "damage_type": "stab", "amount": 31 },
             { "damage_type": "heat", "amount": 15 }
           ]
         }
