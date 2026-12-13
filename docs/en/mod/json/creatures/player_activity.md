@@ -46,6 +46,22 @@ who:assign_lua_activity({
 Use `data` for serializable Lua state. `pos` is supplied in bubble coordinates when assigning and
 is reported to callbacks as absolute map-square coordinates.
 
+Use `targets` for the items the activity works on. Callbacks read them with
+`params.activity.targets`, which leaves out items that no longer exist.
+
+The built-in butchery activities also take their corpses from `targets`:
+
+```lua
+who:assign_lua_activity({
+  type = ActivityTypeId.new("ACT_BUTCHER"),
+  duration = TimeDuration.from_turns(0), -- the activity sets its own duration
+  targets = { corpse },
+})
+```
+
+They check the tools, ask the player to confirm if necessary, and create the drops as usual. Do not
+give them `on_finish`: it replaces the built-in finish step, so the corpse is not butchered.
+
 ## JSON Properties
 
 - verb: A descriptive term to describe the activity to be used in the query to stop the activity,

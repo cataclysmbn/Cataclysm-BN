@@ -1118,6 +1118,90 @@ TEST_CASE("lua_corpse_monster_type_bindings", "[lua][item][monster]") {
     CHECK(test_data.get<bool>("rock_is_null"));
 }
 
+/// Checks the `targets` option of assign_lua_activity.
+/// The built-in butchery activities must work on the corpse given in `targets`: a skilled avatar
+/// with a butcher knife skins a dog corpse, which flags it, then butchers it, which replaces it
+/// with meat. Without a tool the corpse must stay. A custom activity must get its target back in
+/// on_finish.
+TEST_CASE("lua_activity_targets", "[lua][item][activity]") {
+    clear_all_state();
+    // Callbacks run in the live Lua state, so the test must use it too.
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto activities = lua.globals()["game"]["activity_functions"].get<sol::table>();
+    const auto cleanup = on_out_of_scope([&]() {
+        activities["TEST_TARGETS"] = sol::lua_nil;
+        lua.globals()["test_data"] = sol::lua_nil;
+        clear_all_state();
+    });
+    set_time(calendar::turn_zero + 12_hours);
+    auto& you = get_avatar();
+    clear_character(you);
+    you.set_skill_level(skill_id("survival"), 10);
+    auto& here = get_map();
+    const auto pos = you.bub_pos();
+    here.i_clear(pos);
+    here.add_item_or_charges(pos, item::make_corpse(mtype_id("mon_dog")));
+    const auto find_at_feet = [&](const auto& matches) -> item* {
+        for (auto* const it : here.i_at(pos)) {
+            if (matches(*it)) { return it; }
+        }
+        return nullptr;
+    };
+    const auto is_corpse = [](const item& it) { return it.is_corpse(); };
+    const auto is_meat = [](const item& it) { return it.typeId() == itype_id("meat"); };
+    REQUIRE(find_at_feet(is_corpse) != nullptr);
+
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    const auto run_activity_on_corpse = [&](const std::string& type, const bool use_callback) {
+        test_data["target"] = find_at_feet(is_corpse);
+        test_data["type"] = type;
+        test_data["use_callback"] = use_callback;
+        run_lua_test_script(lua, "activity_targets_test.lua");
+        REQUIRE(you.has_activity(activity_id(type)));
+        CHECK(test_data.get<int>("assigned_count") == 1);
+        process_activity(you);
+    };
+
+    SECTION("butchery with a knife") {
+        you.i_add(item::spawn("knife_butcher"));
+        run_activity_on_corpse("ACT_SKIN", false);
+        auto* const skinned = find_at_feet(is_corpse);
+        REQUIRE(skinned != nullptr);
+        CHECK(skinned->has_flag(flag_id("SKINNED")));
+        CHECK(find_at_feet(is_meat) == nullptr);
+
+        run_activity_on_corpse("ACT_BUTCHER", false);
+        CHECK(find_at_feet(is_corpse) == nullptr);
+        CHECK(find_at_feet(is_meat) != nullptr);
+    }
+
+    SECTION("butchery without a tool") {
+        run_activity_on_corpse("ACT_BUTCHER", false);
+        CHECK(find_at_feet(is_corpse) != nullptr);
+        CHECK(find_at_feet(is_meat) == nullptr);
+    }
+
+    SECTION("custom activity") {
+        run_activity_on_corpse("ACT_WAIT", true);
+        CHECK(test_data.get<int>("finish_count") == 1);
+        CHECK(test_data.get<std::string>("finish_type") == "mon_dog");
+        CHECK(find_at_feet(is_corpse) != nullptr);
+    }
+
+    SECTION("value that is not an item") {
+        const auto dmsg = capture_debugmsg_during([&]() {
+            lua.script(R"(gapi.get_avatar():assign_lua_activity({
+                type = ActivityTypeId.new("ACT_WAIT"),
+                duration = TimeDuration.from_turns(1),
+                targets = { "corpse" },
+            }))");
+        });
+        CHECK_THAT(dmsg, Catch::Contains("targets option must only contain items"));
+        CHECK(you.activity->targets.empty());
+    }
+}
+
 TEST_CASE("lua_get_items_if_addiction_type_and_material_filters", "[lua][item]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });

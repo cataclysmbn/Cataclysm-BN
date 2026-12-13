@@ -85,7 +85,25 @@ struct lua_activity_options {
     std::string name;
     bool interruptable = true;
     std::string data;
+    std::vector<item *> targets;
 };
+
+auto read_activity_targets( const sol::table &opts ) -> std::vector<item *>
+{
+    auto result = std::vector<item *> {};
+    const auto targets = opts.get<sol::optional<sol::table>>( "targets" );
+    if( !targets ) {
+        return result;
+    }
+    for( const auto &[_, value] : *targets ) {
+        if( value.is<item>() ) {
+            result.push_back( &value.as<item &>() );
+        } else {
+            debugmsg( "assign_lua_activity: targets option must only contain items" );
+        }
+    }
+    return result;
+}
 
 auto parse_lua_activity_options( const sol::table &opts ) -> lua_activity_options
 {
@@ -111,6 +129,7 @@ auto parse_lua_activity_options( const sol::table &opts ) -> lua_activity_option
         .name = opts.get_or<std::string>( "name", "" ),
         .interruptable = interruptable.value_or( true ),
         .data = {},
+        .targets = read_activity_targets( opts ),
     };
     const auto data = opts.get<sol::optional<sol::table>>( "data" );
     result.data = serialize_lua_activity_data( data );
@@ -131,6 +150,7 @@ auto make_lua_activity( const lua_activity_options &opts ) -> std::unique_ptr<pl
     if( !opts.data.empty() ) {
         act->str_values.push_back( std::string{ lua_activity_data_prefix } + opts.data );
     }
+    std::ranges::for_each( opts.targets, [&act]( item * it ) { act->targets.emplace_back( it ); } );
     auto append_pos = [&act]( const tripoint_bub_ms & pos ) -> tripoint_abs_ms {
         const auto abs_pos = bub_to_abs( pos );
         act->coords.push_back( abs_pos );
@@ -151,6 +171,17 @@ auto reg_player_activity( sol::state &lua ) -> void
     luna::set( ut, "name", &player_activity::name );
     luna::set_prop( ut, "coords", []( const player_activity & act ) -> std::vector<tripoint_abs_ms> {
         return act.coords;
+    } );
+    luna::doc( "Items this activity works on, such as the corpses to butcher. Leaves out items that no longer exist." );
+    luna::set_prop( ut, "targets", []( const player_activity & act ) -> std::vector<item *> {
+        auto result = std::vector<item *> {};
+        for( const auto &target : act.targets )
+        {
+            if( target ) {
+                result.push_back( &*target );
+            }
+        }
+        return result;
     } );
     luna::set_fx( ut, "id", []( const player_activity & act ) -> activity_id { return act.id(); } );
     luna::set_fx( ut, "id_str", []( const player_activity & act ) -> std::string {
@@ -1323,6 +1354,7 @@ void cata::detail::reg_character( sol::state &lua )
         DOC( "* `data` (table, optional): Serializable Lua state passed back to the callbacks as `params.data`.  " );
         DOC( "* `pos` (TripointBubMs, optional): Activity position. Callbacks receive it as `params.pos` in absolute coordinates.  " );
         DOC( "* `name` (string, optional): Activity name, passed to the callbacks as `params.name`.  " );
+        DOC( "* `targets` (Item[], optional): Items the activity works on. Read them in the callbacks with `params.activity.targets`. The built-in butchery activities, such as `ACT_BUTCHER` and `ACT_BLEED`, take their corpses from here and set their own duration. Do not give them `on_finish`, because it replaces the built-in finish step.  " );
         DOC( "* `interruptable` (boolean, optional): Whether a key press can interrupt the activity. Defaults to true." );
         luna::set_fx( ut, "assign_lua_activity", []( UT_CLASS & c, const sol::table & opts ) -> void {
             c.assign_activity( make_lua_activity( parse_lua_activity_options( opts ) ) );
