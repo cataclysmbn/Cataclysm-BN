@@ -16,6 +16,7 @@
 #include "int_id.h"
 #include "json.h"
 #include "event/kill_tracker.h"
+#include "map/bubble_origin.h"
 #include "map/map.h"
 #include "messages.h"
 #include "game/mission.h"
@@ -345,11 +346,8 @@ auto game::unserialize( std::istream &fin ) -> bool
             get_overmapbuffer( current_dimension_id_ ).set_pocket_info( pocket_info );
         }
 
-        // Absolute player position is authoritative when present.  Saves with
-        // reality_bubble_size can reconstruct the player submap from their saved
-        // bubble origin.  Older saves keep levx/levy/levz as the authoritative
-        // legacy origin so remaining bubble-space fields still decode against
-        // that offset.
+        // Activity targets and the set of active monsters belong to the saved grid.
+        // A step across a submap edge can leave its origin off-center.
         const auto saved_origin = tripoint_abs_sm( lev.x + com.x * OMAPX * 2,
                                   lev.y + com.y * OMAPY * 2, lev.z );
         auto load_origin = saved_origin;
@@ -357,7 +355,10 @@ auto game::unserialize( std::istream &fin ) -> bool
                               saved_origin + tripoint_rel_sm( g_half_mapsize, g_half_mapsize, 0 ) );
         if( has_saved_player_abs ) {
             player_pos = saved_player_abs;
-            load_origin = reality_bubble_origin_from_player( player_pos, g_reality_bubble_size );
+            if( !has_saved_reality_bubble_size ||
+                !player_fits_bubble_origin( player_pos, saved_origin.xy() ) ) {
+                load_origin = reality_bubble_origin_from_player( player_pos, g_reality_bubble_size );
+            }
         } else if( has_saved_reality_bubble_size ) {
             const auto saved_player_sm = reality_bubble_center_from_origin( saved_origin,
                                          saved_reality_bubble_size );
@@ -365,7 +366,8 @@ auto game::unserialize( std::istream &fin ) -> bool
             load_origin = reality_bubble_origin_from_player( player_pos, g_reality_bubble_size );
         }
         load_map( load_origin.xy(), /*pump_events=*/true );
-        u.setpos( player_pos );
+        // Restore position without triggering movement, map shifts or monster spawns.
+        u.Character::setpos( player_pos );
 
         safe_mode = static_cast<safe_mode_type>( tmprun );
         if( get_option<bool>( "SAFEMODE" ) && safe_mode == SAFE_MODE_OFF ) {

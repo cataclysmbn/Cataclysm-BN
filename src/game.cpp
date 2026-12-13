@@ -4439,8 +4439,13 @@ bool game::load( const save_t &name )
             despawn_monster( critter );
         }
     }
-    update_map( u );
-    discard_monster_map_for_loaded_bubble( m, current_dimension_id_ );
+    if( m.get_abs_sub() == player_reality_bubble_origin().xy() ) {
+        update_overmap_seen();
+    } else {
+        // Legacy saves can resolve the player position only after loading the grid.
+        update_map( u );
+        discard_monster_map_for_loaded_bubble( m, current_dimension_id_ );
+    }
     m.build_floor_cache( get_levz() );
     for( auto &e : u.inv_dump() ) {
         e->set_owner( g->u );
@@ -14152,19 +14157,10 @@ void game::resize_reality_bubble_to( int new_size )
     // Capture player's absolute submap position before any coordinate system changes.
     const auto player_abs_sm = project_to<coords::sm>( u.abs_pos() );
 
-    // The grid origin shifts by (old_half - new_half) submaps when the bubble changes size.
-    // Compute this before any globals change so we can use it for two purposes:
-    //   1. Deciding which monsters are outside the new bubble (shrink-only despawn).
-    //   2. Updating surviving monsters' local navigation state.
-    const auto old_half = static_cast<int>( g_half_mapsize );
+    const auto old_origin = m.get_abs_sub();
+    const auto old_half = g_half_mapsize;
     const auto new_half = new_size + 1;
-    // Positive when shrinking (old origin < new origin), negative when growing.
-    // Each monster's local navigation state must be translated by this many submaps
-    // in X and Y so it lines up with the new grid origin.
-    const auto grid_origin_delta_in_sm = old_half - new_half;
-
-    // When shrinking, despawn monsters that fall outside the new bubble radius.
-    if( grid_origin_delta_in_sm > 0 ) {
+    if( new_half < old_half ) {
         for( monster &critter : all_monsters() ) {
             const auto critter_sm = project_to<coords::sm>( critter.abs_pos() );
             const auto diff = critter_sm - player_abs_sm;
@@ -14219,7 +14215,9 @@ void game::resize_reality_bubble_to( int new_size )
     // Compute the new top-left abs_sub so load_map centers on the player.
     const auto new_abs_sub = player_abs_sm.xy() +
                              point_rel_sm( -g_half_mapsize, -g_half_mapsize );
-    sounds::shift_sound_positions( project_to<coords::ms>( m.get_abs_sub() - new_abs_sub ) );
+    // A deferred step across an edge can put the player outside the central submap.
+    const auto shift = new_abs_sub - old_origin;
+    sounds::shift_sound_positions( project_to<coords::ms>( -shift ) );
 
     // Reload the map around the player; this fills the submap cache, recreates load requests,
     // rebuilds distribution_grid_tracker and fluid_grid.
@@ -14230,9 +14228,9 @@ void game::resize_reality_bubble_to( int new_size )
     // Monster positions are absolute; only cached bubble-coordinate goals and paths
     // need re-anchoring here. Tracker keys are absolute, but rebuilding after the
     // bulk update keeps any stale edge-case entries normalized.
-    if( grid_origin_delta_in_sm != 0 ) {
+    if( shift != point_rel_sm::zero() ) {
         for( monster &critter : all_monsters() ) {
-            critter.shift( { grid_origin_delta_in_sm, grid_origin_delta_in_sm } );
+            critter.shift( shift );
             critter.clear_path();
         }
         critter_tracker->rebuild_cache();
@@ -14257,7 +14255,7 @@ void game::resize_reality_bubble_to( int new_size )
     // When the bubble grew, submaps outside the old (smaller) bubble just entered.
     // Their stored monsters are still in the overmap monster_map; spawn them now
     // so the expanded bubble isn't empty until the next boundary crossing.
-    if( grid_origin_delta_in_sm < 0 ) {
+    if( new_half > old_half ) {
         m.spawn_monsters( false );
     }
 

@@ -10,7 +10,14 @@
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
+#include "map_helpers.h"
+#include "monexamine.h"
+#include "monster.h"
 #include "npc.h"
+#include "overmap/overmap.h"
+#include "overmap/overmapbuffer.h"
+#include "overmap/overmapbuffer_registry.h"
+#include "player_activity.h"
 #include "recipe.h"
 #include "state_helpers.h"
 #include "trap.h"
@@ -27,6 +34,54 @@
 #include <string>
 
 namespace fs = std::filesystem;
+
+/// Save on the first step past an edge. Loading must keep the pet in reach and leave
+/// the next strip's stored monsters alone until the grid actually moves.
+TEST_CASE("loading_at_a_deferred_submap_edge", "[save][load][walking]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& here = get_map();
+    const auto start = project_to<coords::omt>(you.abs_pos());
+    const auto cleanup = on_out_of_scope([&] {
+        clear_creatures();
+        g->place_player_overmap(start);
+        clear_all_state();
+    });
+    g->place_player_overmap(tripoint_abs_omt(100, 100, 0));
+    const auto edge = tripoint_bub_ms(g_half_mapsize_x + SEEX - 1, g_half_mapsize_y, 0);
+    you.setpos(edge);
+    const auto origin = here.get_abs_sub();
+    you.setpos(edge + tripoint_rel_ms::east());
+    REQUIRE(here.get_abs_sub() == origin);
+    const auto pos = you.abs_pos();
+    const auto outside = monster(mtype_id("mon_dog"), tripoint_bub_ms(g_mapsize_x, edge.y(), 0));
+    const auto sm = project_to<coords::sm>(outside.abs_pos());
+    const auto bucket = project_remain<coords::om>(sm);
+    const auto stored = [&] {
+        return ACTIVE_OVERMAP_BUFFER.get(bucket.quotient)
+            .monster_map->count(bucket.remainder_tripoint);
+    };
+    const auto discard = on_out_of_scope([&] { ACTIVE_OVERMAP_BUFFER.discard_monster_map(sm); });
+    ACTIVE_OVERMAP_BUFFER.despawn_monster(outside);
+    REQUIRE(stored() == 1);
+    auto& pet = spawn_test_monster("mon_dog", edge);
+    pet.make_pet();
+    const auto pet_pos = pet.abs_pos();
+    monexamine::play_with(pet);
+    REQUIRE(g->save(false));
+    REQUIRE(g->load(save_t::from_save_id(you.get_save_id())));
+    CHECK(here.get_abs_sub() == origin);
+    CHECK(you.abs_pos() == pos);
+    CHECK(stored() == 1);
+    REQUIRE(you.activity->monsters.size() == 1);
+    const auto loaded_pet = you.activity->monsters.front().lock();
+    REQUIRE(loaded_pet);
+    CHECK(loaded_pet->abs_pos() == pet_pos);
+    you.set_moves(100);
+    you.activity->moves_left = 1;
+    you.activity->do_turn(you);
+    CHECK_FALSE(loaded_pet->has_effect(efftype_id("ai_waiting")));
+}
 
 TEST_CASE("failed save load blocks saving over the broken save", "[save][load]") {
     clear_all_state();
