@@ -100,8 +100,9 @@ auto run_mapgen_update_func(
 auto run_mapgen_func(const std::string& mapgen_id, mapgendata& dat) -> bool;
 auto pick_mapgen_func(const std::string& mapgen_id) -> std::shared_ptr<mapgen_function>;
 /// Picks the mapgen function of the overmap tile @p omt from a seed of the tile, so that every
-/// path and thread that makes the tile picks the same one. The map editor picks with
-/// pick_mapgen_func(), so that each regeneration can show another variant.
+/// path and thread that makes the tile picks the same one. The map editor makes the tile with
+/// mapgen_constructor::generate(), which picks from the game RNG, so that each regeneration can
+/// show another variant.
 auto pick_mapgen_func_at(const dimension_id& dim, const tripoint_abs_omt& omt)
     -> std::shared_ptr<mapgen_function>;
 auto mapgen_function_needs_main_thread(const std::shared_ptr<mapgen_function>& func) -> bool;

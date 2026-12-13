@@ -3440,10 +3440,7 @@ unsigned int game::get_seed() const
     return seed;
 }
 
-auto game::get_map_rerolls() const -> int
-{
-    return map_rerolls_;
-}
+auto game::get_map_rerolls() const -> int { return map_rerolls_; }
 
 void game::set_npcs_dirty()
 {

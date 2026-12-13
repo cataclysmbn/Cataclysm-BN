@@ -192,10 +192,7 @@ rng_scope::rng_scope( cata_default_random_engine &source ) : previous( tl_engine
     tl_engine = &source;
 }
 
-rng_scope::~rng_scope()
-{
-    tl_engine = previous;
-}
+rng_scope::~rng_scope() { tl_engine = previous; }
 
 namespace weighted_list_detail
 {

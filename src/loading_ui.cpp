@@ -25,7 +25,6 @@
 #include "output.h"
 #include "math/point.h"
 #include "math/rng_scope.h"
-#include "rng.h"
 #include "sdltiles.h"
 #include "sdl/sdl_wrappers.h"
 #include "utils/string_utils.h"
