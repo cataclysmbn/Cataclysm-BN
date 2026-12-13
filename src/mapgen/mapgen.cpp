@@ -49,6 +49,7 @@
 #include "mapgenformat.h"
 #include "math/line.h"
 #include "math/point.h"
+#include "math/rng_scope.h"
 #include "math/tileray.h"
 #include "memory_fast.h"
 #include "mod_manager.h"

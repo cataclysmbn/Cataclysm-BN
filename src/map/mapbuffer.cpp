@@ -26,6 +26,7 @@
 #include "mapdata.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/rng_scope.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"

@@ -1,3 +1,4 @@
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "weighted_list.h"
 

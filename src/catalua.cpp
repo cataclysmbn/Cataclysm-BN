@@ -18,6 +18,7 @@
 #include "monstergenerator.h"
 #include "craft/recipe_dictionary.h"
 #include "sol/sol.hpp"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "trap.h"
 #include "type_id.h"

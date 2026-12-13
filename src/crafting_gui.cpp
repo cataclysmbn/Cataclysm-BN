@@ -34,6 +34,7 @@
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "requirements.h"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "skill.h"
 #include "utils/string_formatter.h"

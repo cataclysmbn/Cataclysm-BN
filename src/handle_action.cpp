@@ -74,6 +74,7 @@
 #include "popup.h"
 #include "profile.h"
 #include "ranged.h"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "safemode_ui.h"
 #include "salvage.h"

@@ -31,6 +31,7 @@
 #include "math/line.h"
 #include "options.h"
 #include "popup.h"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"

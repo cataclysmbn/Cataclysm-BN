@@ -25,6 +25,7 @@
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
 #include "math/line.h"
+#include "math/rng_scope.h"
 #include "math/rng_seed.h"
 #include "math_defines.h"
 #include "messages.h"

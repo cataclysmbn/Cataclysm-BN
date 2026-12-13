@@ -24,6 +24,7 @@ bool sounds::sound_enabled = false;
 #include "messages.h"
 #include "options.h"
 #include "utils/path_info.h"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "units_angle.h"
 

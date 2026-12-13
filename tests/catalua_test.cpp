@@ -38,6 +38,7 @@
 #include "map/submap_load_manager.h"
 #include "map_helpers.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/rng_scope.h"
 #include "monster.h"
 #include "npc.h"
 #include "options.h"

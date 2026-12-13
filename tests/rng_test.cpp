@@ -1,5 +1,6 @@
 #include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "math/rng_scope.h"
 #include "math/rng_seed.h"
 #include "rng.h"
 #include "test_statistics.h"
