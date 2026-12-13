@@ -27,6 +27,11 @@ using cata_default_random_engine = std::minstd_rand0;
 cata_default_random_engine &rng_get_engine();
 unsigned int rng_bits();
 
+/// The next value of the main engine, without advancing it. It reads the main engine also inside
+/// an `rng_scope`: a replay records it at each key read, and a popup can read a key inside the
+/// presentation scope of a redraw.
+auto rng_peek() -> unsigned int;
+
 /**
  * Thread-local RNG support for worker threads.
  *
