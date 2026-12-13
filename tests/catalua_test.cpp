@@ -569,6 +569,35 @@ test_data["item_count"] = #map:get_items_at(test_data["pos"])
     here.i_clear(pos);
 }
 
+/// Lua code may keep a point from map:points_in_radius or coords.submap_tiles after it drops
+/// the list. The script keeps the first point of the 3x3 list around (60, 60, 0) and the last
+/// submap tile, drops both lists, runs a full garbage collection and builds two other lists.
+/// The kept points must still equal the first point of the 3x3 list and the last submap tile.
+/// With MALLOC_PERTURB_=85, a point that points into a freed list reads overwritten memory.
+TEST_CASE("lua_coord_list_point_outlives_its_list", "[lua][map]") {
+    auto lua = make_lua_state();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    lua["center"] = center;
+    const auto result = lua.safe_script(
+        R"(
+local here = gapi.get_map()
+local kept = here:points_in_radius(center, 1)[1]
+local tiles = coords.submap_tiles()
+local kept_tile = tiles[#tiles]
+tiles = nil
+collectgarbage("collect")
+collectgarbage("collect")
+local other = here:points_in_radius(TripointBubMs.new(10, 20, 0), 1)
+local other_tiles = coords.overmap_terrain_tiles()
+return kept, kept_tile.x, kept_tile.y, #other + #other_tiles
+)",
+        sol::script_pass_on_error);
+    REQUIRE(result.valid());
+    CHECK(result.get<tripoint_bub_ms>(0) == *get_map().points_in_radius(center, 1).begin());
+    CHECK(result.get<int>(1) == SEEX - 1);
+    CHECK(result.get<int>(2) == SEEY - 1);
+}
+
 TEST_CASE("lua_field_ids_expose_moppable_fields_on_real_map", "[lua][map][fluid_regression]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });

@@ -136,6 +136,13 @@ template <typename Coord> auto push_coord(lua_State* L, const Coord& coord) -> i
     return sol::stack::push(L, to_lua(coord));
 }
 
+/// Pushes a table of copies, like the coord_point vectors below.
+inline auto sol_lua_push(
+    sol::types<std::vector<lua_point_coord>>, lua_State* L,
+    const std::vector<lua_point_coord>& coords) -> int {
+    return sol::stack::push(L, sol::as_table_ref(coords));
+}
+
 } // namespace cata::detail::lua_coords
 
 namespace coords {
@@ -207,13 +214,8 @@ template <typename Point, origin Origin, scale Scale>
 auto sol_lua_push(
     sol::types<std::vector<coord_point<Point, Origin, Scale>>>, lua_State* L,
     const std::vector<coord_point<Point, Origin, Scale>>& coords) -> int {
-    using Coord = coord_point<Point, Origin, Scale>;
-    auto lua_values = std::vector<cata::detail::lua_coords::lua_coord_for_t<Coord>>{};
-    lua_values.reserve(coords.size());
-    std::ranges::transform(coords, std::back_inserter(lua_values), [](const Coord& coord) {
-        return cata::detail::lua_coords::to_lua(coord);
-    });
-    return sol::stack::push(L, std::move(lua_values));
+    // Push a table of copies. Indexing a sol container gives pointers into a freed vector.
+    return sol::stack::push(L, sol::as_table_ref(coords));
 }
 
 } // namespace coords
