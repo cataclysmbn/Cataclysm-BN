@@ -25,4 +25,8 @@ auto calculate_job_cost(const data_vars::data_set& vars, const recipe& rec, int 
 auto start_job(data_vars::data_set& vars, distribution_grid& grid, const recipe& rec, int batch)
     -> bool;
 
+/// Removes the job from @p vars. Refunds to @p grid the energy paid at the start for the
+/// minutes left.
+auto end_job(data_vars::data_set& vars, distribution_grid& grid) -> void;
+
 } // namespace multicooker

@@ -8633,12 +8633,7 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
 
     if( mc_stop == choice ) {
         if( query_yn( _( "Really stop?" ) ) ) {
-            vars->erase( "RESULT" );
-            vars->erase( "ACTIVE" );
-            vars->erase( "STARTTIME" );
-            vars->erase( "COOKTIME" );
-            vars->erase( "BATCHCOUNT" );
-            vars->erase( "RECIPE" );
+            multicooker::end_job( *vars, grid );
         }
         return;
     }
@@ -8660,12 +8655,7 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
             p.i_add( std::move( dish ) );
         }
 
-        vars->erase( "RESULT" );
-        vars->erase( "ACTIVE" );
-        vars->erase( "STARTTIME" );
-        vars->erase( "COOKTIME" );
-        vars->erase( "BATCHCOUNT" );
-        vars->erase( "RECIPE" );
+        multicooker::end_job( *vars, grid );
         p.add_msg_if_player( m_good, _( "You got the %s from the %s." ),
                              dish_name, furniture->name() );
 

@@ -92,3 +92,52 @@ TEST_CASE("improved_furniture_multicooker_is_faster", "[multicooker]") {
     CHECK(basic.duration == 15_minutes);
     CHECK(improved.duration == basic.duration * 0.75);
 }
+
+/// Checks that stopping a job refunds the minutes it did not cook, so the player loses only the
+/// start cost. Stops a 15 minute job after 5 minutes. Expects 10 charges back for each of the 10
+/// minutes left, and no refund of the 10 charges to start.
+TEST_CASE("refunds_unused_minutes_when_furniture_multicooker_stops", "[multicooker][grids]") {
+    auto setup = set_up_cooker(furn_multicooker);
+    setup.battery.mod_resource(1000);
+    REQUIRE(multicooker::start_job(setup.vars, setup.grid, *recipe_meat_cooked, 1));
+    REQUIRE(setup.battery.get_resource() == 1000 - 160);
+
+    calendar::turn += 5_minutes;
+    multicooker::end_job(setup.vars, setup.grid);
+
+    CHECK(setup.battery.get_resource() == 1000 - 160 + 100);
+    CHECK_FALSE(setup.vars.get("ACTIVE", false));
+    CHECK_FALSE(setup.vars.contains("STARTTIME"));
+}
+
+/// Checks that taking out the dish refunds nothing. The player can take it out long after the job
+/// is done. Ends a 15 minute job after 20 minutes and expects the battery to stay at 840.
+TEST_CASE("refunds_nothing_when_finished_furniture_multicooker_job_ends", "[multicooker][grids]") {
+    auto setup = set_up_cooker(furn_multicooker);
+    setup.battery.mod_resource(1000);
+    REQUIRE(multicooker::start_job(setup.vars, setup.grid, *recipe_meat_cooked, 1));
+
+    calendar::turn += 20_minutes;
+    multicooker::end_job(setup.vars, setup.grid);
+
+    CHECK(setup.battery.get_resource() == 1000 - 160);
+    CHECK_FALSE(setup.vars.get("ACTIVE", false));
+}
+
+/// Checks that stopping a job from an older save refunds nothing. In older saves, the player paid
+/// nothing for the minutes of a running job. Stores a 15 minute job in the variables as older saves
+/// do, stops it after 5 minutes and expects the battery to stay at 1000.
+TEST_CASE(
+    "refunds_nothing_when_furniture_multicooker_job_from_old_save_stops", "[multicooker][grids]") {
+    auto setup = set_up_cooker(furn_multicooker);
+    setup.battery.mod_resource(1000);
+    setup.vars.set("ACTIVE", true);
+    setup.vars.set("STARTTIME", to_turn<int>(calendar::turn));
+    setup.vars.set("COOKTIME", to_turns<int>(15_minutes));
+
+    calendar::turn += 5_minutes;
+    multicooker::end_job(setup.vars, setup.grid);
+
+    CHECK(setup.battery.get_resource() == 1000);
+    CHECK_FALSE(setup.vars.get("ACTIVE", false));
+}

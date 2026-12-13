@@ -32,7 +32,21 @@ auto start_job(
     vars.set("STARTTIME", to_turn<int>(calendar::turn));
     vars.set("COOKTIME", to_turns<int>(cost.duration));
     vars.set("BATCHCOUNT", rec.makes_amount() * batch);
+    vars.set("PAID_PER_MIN", vars.get("CHARGE_PER_MIN", 0.0));
     return true;
+}
+
+auto end_job(data_vars::data_set& vars, distribution_grid& grid) -> void {
+    const auto left =
+        vars.get("STARTTIME", 0) + vars.get("COOKTIME", 0) - to_turn<int>(calendar::turn);
+    if (left > 0) {
+        grid.mod_resource(
+            static_cast<int>(left / to_turns<double>(1_minutes) * vars.get("PAID_PER_MIN", 0.0)));
+    }
+    for (const auto* key :
+         {"RESULT", "ACTIVE", "STARTTIME", "COOKTIME", "BATCHCOUNT", "RECIPE", "PAID_PER_MIN"}) {
+        vars.erase(key);
+    }
 }
 
 } // namespace multicooker
