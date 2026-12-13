@@ -18,6 +18,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <numeric>
 #include <ostream>
 #include <string>
@@ -95,7 +96,7 @@ auto wind_direction_at(const wind_direction_options& opts) -> int {
     const auto hours = to_hours<std::int64_t>(opts.time - calendar::turn_zero);
     const auto block = static_cast<std::uint64_t>(hours / 6);
     const auto& weights = wind_direction_weights[opts.season];
-    const auto total = std::reduce(weights.begin(), weights.end());
+    const auto total = std::ranges::fold_left(weights, 0, std::plus{});
     auto pick = static_cast<int>(
         splitmix64(splitmix64(opts.seed) + block) % static_cast<std::uint64_t>(total));
     auto index = 0;

@@ -13,6 +13,7 @@
 #include "map/field.h"
 #include "map/lightmap.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "math/shadowcasting.h"
 #include "options_helpers.h"
 #include "player_helpers.h"
