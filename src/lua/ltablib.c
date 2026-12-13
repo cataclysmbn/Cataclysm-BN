@@ -242,6 +242,10 @@ typedef unsigned int IdxT;
 ** of a partition. (If you don't want/need this "randomness", ~0 is a
 ** good choice.)
 */
+/* Cataclysm: BN: pick the pivot without the clock, so that table.sort orders equal elements
+   the same way in every run. */
+#define l_randomizePivot()	(~0u)
+
 #if !defined(l_randomizePivot)		/* { */
 
 #include <time.h>

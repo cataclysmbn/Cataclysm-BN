@@ -8,10 +8,13 @@
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "computer.h"
 #include "construction_partial.h"
 #include "coordinates.h"
+#include "cursesdef.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "enums.h"
@@ -19,6 +22,7 @@
 #include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
+#include "init.h"
 #include "item.h"
 #include "iuse_actor.h"
 #include "map/field.h"
@@ -27,16 +31,24 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap_fields.h"
 #include "map_helpers.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "mapgen/mapgendata.h"
 #include "math/point.h"
+#include "math/rng_scope.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
 #include "options.h"
 #include "options_helpers.h"
+#include "output.h"
+#include "overmap/om_direction.h"
+#include "overmap/overmapbuffer.h"
+#include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "projectile.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "units.h"
@@ -2104,4 +2116,189 @@ TEST_CASE("displays_fire_then_toxic_gas_over_smoke", "[map][field]") {
     CHECK(fields.displayed_field_type() == fd_fire);
     REQUIRE(fields.remove_field(fd_fire));
     CHECK(fields.displayed_field_type() == fd_toxic_gas);
+}
+
+/// Curses draws a field with the symbol `*` as a random symbol, also outside a redraw, for example
+/// along a shrapnel line. Tiles does not. Turns tiles off, draws such a field east of the avatar in
+/// a curses window, and checks that the game RNG does not change, so that both clients draw the
+/// same game numbers.
+TEST_CASE("draws_a_random_field_symbol_without_changing_the_game_rng", "[map][rng]") {
+    clear_all_state();
+    const auto restore_tiles = restore_on_out_of_scope(use_tiles);
+    use_tiles = false;
+    REQUIRE_FALSE(is_draw_tiles_mode());
+    auto& here = get_map();
+    const auto pos = get_avatar().bub_pos() + point_east;
+    REQUIRE(here.add_field(pos, field_type_id("test_fd_random_symbol"), 1));
+    const auto w = catacurses::newwin(3, 3, point_zero);
+    // NOLINTNEXTLINE(cata-determinism)
+    const auto engine = rng_get_engine();
+    here.drawsq(w, pos, drawsq_params().center(pos));
+    CHECK(rng_get_engine() == engine);
+    here.remove_field(pos, field_type_id("test_fd_random_symbol"));
+}
+
+/// Tiles makes the map at the edge of the loaded area while it draws, in the presentation RNG
+/// scope of the draw. Map generation and its Lua postprocess hooks must not draw from the
+/// presentation engine, which is seeded from the clock. Adds one submap of an overmap tile 40
+/// tiles away, so that the rest of that tile generates on this thread, and a hook that draws a
+/// number. Defers the edge work for that tile, runs it in presentation scopes until the tile is
+/// made, and expects the hook to run and the presentation engine unchanged.
+TEST_CASE("makes_the_deferred_map_border_without_the_presentation_rng", "[map][rng]") {
+    clear_all_state();
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(40, 40, 0);
+    const auto sm_pos = project_to<coords::sm>(omt);
+    auto loader = submap_load_manager{};
+    auto handle = load_request_handle{};
+    auto& state = *DynamicDataLoader::get_instance().lua;
+    auto hooks = state.lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_mapgen_postprocess"].get<sol::object>();
+    auto hook_calls = 0;
+    auto mapgen_hooks = state.lua.create_table();
+    mapgen_hooks[1] = [&](sol::table /*params*/) {
+        rng(0, 9);
+        ++hook_calls;
+    };
+    hooks["on_mapgen_postprocess"] = mapgen_hooks;
+    refresh_mapgen_postprocess_hook_presence(state);
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_mapgen_postprocess"] = previous_hooks;
+        refresh_mapgen_postprocess_hook_presence(state);
+        loader.release_load(handle);
+        loader.drain_lazy_loads();
+        for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+            buffer.unload_omt({omt.xy(), z}, false);
+        }
+    });
+    REQUIRE(add_absolute_test_submap(buffer, sm_pos, ter_id("t_fragile_floor")) != nullptr);
+    handle = loader.request_load(
+        load_request_source::lazy_border, buffer.get_dimension_id(), sm_pos.xy(),
+        sm_pos.xy() + point_rel_sm(1, 1));
+    // NOLINTNEXTLINE(cata-determinism)
+    const auto presentation = rng_gfx_engine();
+    // Each pass starts a few of the jobs, one per z-level of the tile.
+    for (auto pass = 0; pass < 100 && !buffer.lookup_submap_in_memory(sm_pos + point_east);
+         ++pass) {
+        loader.update(true);
+        REQUIRE(loader.has_deferred_lazy_border_work());
+        const auto scope = rng_scope(rng_gfx_engine());
+        loader.process_deferred_lazy_border_work();
+    }
+    REQUIRE(buffer.lookup_submap_in_memory(sm_pos + point_east) != nullptr);
+    CHECK(hook_calls > 0);
+    CHECK(rng_gfx_engine() == presentation);
+}
+
+/// The map of an overmap tile must not depend on the game RNG, because the lazy map edge makes it
+/// on a worker or while tiles draws, and the main thread makes it at another time in curses. The
+/// test tile has two mapgen variants with other floors and 20 walls at random places. Makes the
+/// tile with game engine seed 1, then with seed 2 and worker_safe set as lazy jobs ask, and checks
+/// that both maps have the same terrain.
+TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 50, 0);
+    const auto sm_pos = project_to<coords::sm>(omt);
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto old_terrain = overmaps.ter(omt);
+    const auto cleanup = on_out_of_scope([&]() {
+        buffer.unload_omt(omt, false);
+        overmaps.ter_set(omt, old_terrain);
+    });
+    overmaps.ter_set(omt, oter_id("test_random_map"));
+    const auto make = [&](const unsigned int engine_seed, const bool worker_safe) {
+        buffer.unload_omt(omt, false);
+        rng_set_engine_seed(engine_seed);
+        REQUIRE(buffer.generate_omt(omt, {.worker_safe = worker_safe, .selected_mapgen = nullptr})
+                    .is_generated());
+        auto terrain = std::vector<ter_id>{};
+        for (const auto offset : {point_zero, point_east, point_south, point_south_east}) {
+            const auto* const sm = buffer.lookup_submap_in_memory(sm_pos + offset);
+            REQUIRE(sm != nullptr);
+            for (auto x = 0; x < SEEX; ++x) {
+                for (auto y = 0; y < SEEY; ++y) { terrain.push_back(sm->get_ter({x, y})); }
+            }
+        }
+        return terrain;
+    };
+    CHECK(make(1, false) == make(2, true));
+}
+
+/// The tiles of one placement of an overmap special share its mapgen arguments, and the first
+/// tile to generate draws them. Which tile is first depends on the thread and the client. The
+/// special test_special_args has tiles A and B, and the mapgen of A has 2 parameters with 8
+/// terrains each. The test places the special in a new overmap, makes A then B, then does the same
+/// with B first. It checks that both orders give B the same arguments.
+TEST_CASE("gives_the_tiles_of_a_special_the_same_arguments_in_any_order", "[map][rng]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER;
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto a = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 54, 0);
+    const auto b = a + tripoint_east;
+    const auto unload = [&] {
+        buffer.unload_omt(a, false);
+        buffer.unload_omt(b, false);
+    };
+    const auto cleanup = on_out_of_scope([&]() {
+        unload();
+        overmaps.clear();
+    });
+    const auto args_of_b = [&](const tripoint_abs_omt& first, const tripoint_abs_omt& second) {
+        unload();
+        overmaps.clear();
+        REQUIRE(overmaps.place_special(
+            *overmap_special_id("test_special_args"), a, om_direction::type::north, false, true));
+        REQUIRE(buffer.generate_omt(first, {}).is_generated());
+        REQUIRE(buffer.generate_omt(second, {}).is_generated());
+        const auto* const args = overmaps.mapgen_args(b);
+        REQUIRE(args != nullptr);
+        REQUIRE(args->has_value());
+        return (*args)->map;
+    };
+    const auto a_first = args_of_b(a, b);
+    CHECK(a_first.size() == 2);
+    CHECK(args_of_b(b, a) == a_first);
+}
+
+/// A Lua postprocess hook runs right after mapgen on the main thread, or later from a queue, and
+/// the path depends on the client and the thread that makes the tile. Both runs must draw the same
+/// numbers. Adds a hook that draws a number, makes the test tile once with the hook run at once
+/// and once with the hook queued and run after, and checks that both draws are equal.
+TEST_CASE("gives_a_postprocess_hook_the_same_numbers_on_either_path", "[map][rng][lua]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(52, 50, 0);
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto old_terrain = overmaps.ter(omt);
+    auto& state = *DynamicDataLoader::get_instance().lua;
+    auto hooks = state.lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_mapgen_postprocess"].get<sol::object>();
+    auto draws = std::vector<int>{};
+    auto mapgen_hooks = state.lua.create_table();
+    mapgen_hooks[1] = [&](sol::table /*params*/) { draws.push_back(rng(0, 1000000000)); };
+    hooks["on_mapgen_postprocess"] = mapgen_hooks;
+    refresh_mapgen_postprocess_hook_presence(state);
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_mapgen_postprocess"] = previous_hooks;
+        refresh_mapgen_postprocess_hook_presence(state);
+        buffer.unload_omt(omt, false);
+        overmaps.ter_set(omt, old_terrain);
+    });
+    overmaps.ter_set(omt, oter_id("test_random_map"));
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = false, .selected_mapgen = nullptr})
+                .is_generated());
+    buffer.unload_omt(omt, false);
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = true, .selected_mapgen = nullptr})
+                .is_generated());
+    run_deferred_mapgen_hooks();
+    REQUIRE(draws.size() == 2);
+    CHECK(draws[0] == draws[1]);
 }

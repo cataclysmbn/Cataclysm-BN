@@ -4804,7 +4804,9 @@ auto vehicle::k_traction(float wheel_traction_area) const -> float {
 }
 
 auto vehicle::static_drag(bool actual) const -> int {
-    return extra_drag + (actual && !engine_on && !is_towed() && brake_hold ? -1500 : 0);
+    // Locked wheels on asphalt slow a vehicle by about 0.7 g (687 cm/s each second).
+    constexpr auto brake_hold_drag = -687;
+    return extra_drag + (actual && !engine_on && !is_towed() && brake_hold ? brake_hold_drag : 0);
 }
 
 auto vehicle::strain() const -> float {

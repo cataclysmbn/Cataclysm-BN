@@ -50,8 +50,8 @@ auto matches_diet(const mtype& type, const item& food) -> bool;
 /// the player's stores.
 auto seeks_food(const monster& mon) -> bool;
 
-/// Whether the monster scans its surroundings for food on the current turn. The turn depends on
-/// the monster instance, not its position, so that a walking monster still searches once per
+/// Whether the monster scans its surroundings for food on the current turn. The turn comes from
+/// monster::spawn_order and not from the position, so a walking monster still searches once per
 /// period.
 auto is_search_turn(const monster& mon) -> bool;
 

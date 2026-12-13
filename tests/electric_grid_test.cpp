@@ -9,12 +9,14 @@
 #include "avatar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "coordinates.h"
 #include "distribution_grid.h"
 #include "flag.h"
 #include "game.h"
 #include "json.h"
 #include "map/mapbuffer.h"
 #include "map_helpers.h"
+#include "overmap/overmapbuffer_registry.h"
 #include "state_helpers.h"
 #include "stringmaker.h"
 #include "vehicle/vehicle.h"
@@ -117,9 +119,19 @@ struct grid_setup {
     battery_tile& battery;
 };
 
+/// Removes the grid links of every OMT that the map covers on its own z-level, 0. Specials such as
+/// a nuclear plant link their OMTs to the z-levels above and below. A grid that reaches an
+/// unloaded submap loses the furniture that the test places.
 static void clear_grid_connections(map& m) {
-    auto om = ACTIVE_OVERMAP_BUFFER.get_om_global(project_to<coords::omt>(m.get_abs_sub()));
-    om.om->set_electric_grid_connections(om.local, {});
+    const auto first = project_to<coords::omt>(m.get_abs_sub());
+    const auto last = project_to<coords::omt>(
+        m.get_abs_sub() + point(m.getmapsize() - 1, m.getmapsize() - 1));
+    for (auto x = first.x(); x <= last.x(); ++x) {
+        for (auto y = first.y(); y <= last.y(); ++y) {
+            auto om = ACTIVE_OVERMAP_BUFFER.get_om_global(point_abs_omt(x, y));
+            om.om->set_electric_grid_connections(om.local, {});
+        }
+    }
 }
 
 static auto set_up_grid(map& m) -> grid_setup {

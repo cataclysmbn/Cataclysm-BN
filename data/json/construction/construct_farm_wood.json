@@ -72,7 +72,7 @@
     "required_skills": [ [ "survival", 3 ] ],
     "time": "15 m",
     "qualities": [ [ { "id": "DIG", "level": 2 } ] ],
-    "components": [ [ [ "peanut_bush", 1 ] ], [ [ "water", 4 ], [ "water_clean", 4 ] ], [ [ "material_soil", 4 ] ] ],
+    "components": [ [ [ "peanut_bush_h", 1 ] ], [ [ "water", 4 ], [ "water_clean", 4 ] ], [ [ "material_soil", 4 ] ] ],
     "pre_terrain": "t_pit_shallow",
     "post_terrain": "t_shrub_peanut_harvested",
     "dark_craftable": true
