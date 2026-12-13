@@ -67,9 +67,9 @@ Bright Nights uses a [mod registry](https://mods.cataclysmbn.org/) for easier di
 
 Please read the official docs for details:
 
-- [building with cmake](docs/en/dev/guides/building/cmake.md)
-- [building with MSYS2](docs/en/dev/guides/building/msys.md)
-- [building with vcpkg](docs/en/dev/guides/building/vs_vcpkg.md)
+- [building with cmake](docs/en/dev/building/cmake.md)
+- [building with MSYS2](docs/en/dev/building/cmake.md#windows-environment-msys2)
+- [building with vcpkg](docs/en/dev/building/vs_vcpkg.md)
 
 ## Contributing
 

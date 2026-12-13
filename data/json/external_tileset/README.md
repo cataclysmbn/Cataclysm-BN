@@ -1,1 +1,1 @@
-../../../docs/en/mod/json/reference/graphics/external_tileset.md
+../../../docs/en/mod/json/graphics/external_tileset.md

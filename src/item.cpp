@@ -116,6 +116,7 @@
 #include <array>
 #include <cassert>
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
@@ -454,6 +455,7 @@ item::item( const item &source ) : game_object<item>( source ), contents( this )
     snip_id = source.snip_id;
     irradiation = source.irradiation;
     item_counter = source.item_counter;
+    turns_active = source.turns_active;
     mission_id = source.mission_id;
     player_id = source.player_id;
     encumbrance_update_ = source.encumbrance_update_;
@@ -506,6 +508,7 @@ item &item::operator=( const item &source )
     snip_id = source.snip_id;
     irradiation = source.irradiation;
     item_counter = source.item_counter;
+    turns_active = source.turns_active;
     mission_id = source.mission_id;
     player_id = source.player_id;
     encumbrance_update_ = source.encumbrance_update_;
@@ -594,9 +597,7 @@ void item::deactivate()
 
     active = false;
     invalidate_processing_cache_upwards();
-    if( is_tool() ) {
-        type->tool->turns_active = 0;
-    }
+    turns_active = 0;
 }
 
 void item::activate()
@@ -3872,6 +3873,12 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 damage_statblock_info( info, attack.damage, line_by_line );
             }
 
+            if( attack.min_range != 0 ) {
+                info.emplace_back( "BASE", string_format( _( "Minimum range: %s" ), attack.min_range ), "" );
+            }
+            if( attack.max_range != INT_MAX ) {
+                info.emplace_back( "BASE", string_format( _( "Maximum range: %s" ), attack.max_range ), "" );
+            }
             if( parts->test( iteminfo_parts::BASE_TOHIT ) ) {
                 info.emplace_back( "BASE", _( "To-hit bonus: " ), "",
                                    iteminfo::show_plus, attack.to_hit + get_melee_hit_bonus() );
@@ -10737,11 +10744,13 @@ detached_ptr<item> item::process_tool( detached_ptr<item> &&self, player *carrie
     const bool uses_UPS = self->has_flag( flag_USE_UPS );
     bool revert_destroy = false;
     if( self->type->tool->turns_per_charge > 0 ) {
-        while( self->type->tool->turns_active >= self->type->tool->turns_per_charge ) {
-            energy = std::max( self->ammo_required(), 1 );
-            self->type->tool->turns_active -= self->type->tool->turns_per_charge;
+        // Use a charge each time the count goes past turns_per_charge.
+        // Batched turns then use the same charges as single turns.
+        self->turns_active += ticks;
+        while( self->turns_active > self->type->tool->turns_per_charge ) {
+            energy += std::max( self->ammo_required(), 1 );
+            self->turns_active -= self->type->tool->turns_per_charge;
         }
-        self->type->tool->turns_active += ticks;
     } else if( self->type->tool->power_draw > 0 ) {
         // power_draw in mW / 1000000 to give kJ (battery unit) per second
         energy = ( ( self->type->tool->power_draw * ticks ) / 1000000 );

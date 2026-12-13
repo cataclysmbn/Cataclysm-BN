@@ -210,6 +210,9 @@ struct bash_results {
     bool success = false;
     // Did we bash furniture, terrain or vehicle
     bool bashed_solid = false;
+    /// Bash resistance of the furniture or terrain that was hit, after blocked and supported
+    /// strengths. 0 when no furniture or terrain was bashed.
+    int resistance = 0;
     // If there was recurrent bashing, it will be here
     std::vector<bash_results> subresults;
 
@@ -1039,7 +1042,7 @@ private:
      * @param range Vision range of F
      * @param bresenham_slope Indicates the start offset of Bresenham line used to connect
      * the two points, and may subsequently be used to form a path between them.
-     * Set to zero if the function returns false.
+     * Set to zero if F or T is out of range or out of bounds.
      **/
     auto sees(const tripoint_bub_ms& F, const tripoint_bub_ms& T, int range, int& bresenham_slope)
         const -> bool;
@@ -2424,11 +2427,12 @@ private:
 
     /**
      * Flat list of all funnel trap locations in this dimension's loaded submaps.
-     * Each entry is (abs_sm position, local tile point_bub_ms & within that submap).
-     * Populated by on_submap_loaded() and trap_set(); pruned by on_submap_unloaded()
-     * and remove_trap(). Lets fill_water_collectors() skip the mapbuffer scan entirely.
+     * Each entry is (abs_sm position).
+     * Populated by on_submap_loaded(), ter_set() and trap_set(); pruned after
+     * unloading or final funnel trap removed. Lets fill_water_collectors() skip
+     * the mapbuffer scan entirely.
      */
-    std::vector<std::pair<tripoint_abs_sm, point_sm_ms>> funnel_locations_;
+    std::vector<tripoint_abs_sm> funnel_locations_;
 
     /**
      * Direct-mapped cache of coordinate pairs recently checked for visibility.
@@ -2532,10 +2536,7 @@ public:
 
     void update_submap_active_item_status(const tripoint_bub_ms& p);
 
-    auto get_funnel_locations() const
-        -> const std::vector<std::pair<tripoint_abs_sm, point_sm_ms>>& {
-        return funnel_locations_;
-    }
+    auto get_funnel_locations() -> std::vector<tripoint_abs_sm>& { return funnel_locations_; }
 
     // Just exposed for unit test introspection.
     auto get_submaps_with_active_items() const -> const std::set<tripoint_abs_sm>& {

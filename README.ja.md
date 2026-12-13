@@ -68,12 +68,12 @@ Bright Nightsは、メインゲームに同梱されていないModを簡単に�
 
 ## ビルド方法
 
-- [CMake](docs/en/dev/guides/building/cmake.md)
+- [CMake](docs/en/dev/building/cmake.md)
 - [makefile](docs/en/dev/guides/building/makefile.md): Linux、macOS、BSDをサポート
-- [MSYS2](docs/en/dev/guides/building/msys.md)
-- [vcpkg](docs/en/dev/guides/building/vs_vcpkg.md)
+- [MSYS2](docs/en/dev/building/cmake.md#windows-environment-msys2)
+- [vcpkg](docs/en/dev/building/vs_vcpkg.md)
 
-詳細は[公式ドキュメント](https://docs.cataclysmbn.org/dev/guides/building/cmake/)をお読みください。
+詳細は[公式ドキュメント](https://docs.cataclysmbn.org/dev/building/cmake.html)をお読みください。
 
 ## 貢献
 

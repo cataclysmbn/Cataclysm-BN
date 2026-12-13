@@ -176,3 +176,9 @@ jobs:
           if [ "$AUTHOR" != "$REVIEWER" ]; then
             gh api "repos/$REPO/issues/$PR/assignees" -f "assignees[]=$REVIEWER" --silent
           fi
+
+      - name: Check author credit of ports
+        if: always()
+        uses: scarf005/port-credit@6998122fb3048162d56086cb52ef90e9c1c5da14 # v0.1.0
+        with:
+          guide-url: https://docs.cataclysmbn.org/contribute/changelog_guidelines/#port%3A-ports-from-dda-or-other-forks

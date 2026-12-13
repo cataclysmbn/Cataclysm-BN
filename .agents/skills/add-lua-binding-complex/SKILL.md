@@ -368,4 +368,4 @@ luna::set_fx( ut, "to_gram", &units::to_gram<std::int64_t> );
 - Example with items: `src/catalua_bindings_item.cpp`
 - Luna system: `src/catalua_luna.h`
 - Utility macros: `src/catalua_bindings_utils.h`
-- Integration docs: `docs/en/mod/lua/explanation/lua_integration.md`
+- Integration docs: `docs/en/dev/code/lua_integration.md`

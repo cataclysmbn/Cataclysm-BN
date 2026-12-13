@@ -68,6 +68,7 @@
 #include "mapgen/mapgen_async.h"
 #include "math/line.h"
 #include "math/point.h"
+#include "math/rng_seed.h"
 #include "math/tileray.h"
 #include "math_defines.h"
 #include "memory_fast.h"
@@ -568,8 +569,9 @@ void map::on_submap_loaded(const tripoint_abs_sm& p, const dimension_id& dim_id)
     if (sm != nullptr && !sm->trap_cache.empty()) {
         for (const point_sm_ms& lp : sm->trap_cache) {
             if (sm->get_effective_trap(lp).obj().is_funnel()) {
-                if (!std::ranges::contains(funnel_locations_, std::pair(p, lp))) {
-                    funnel_locations_.emplace_back(p, lp);
+                if (!std::ranges::contains(funnel_locations_, p)) {
+                    funnel_locations_.emplace_back(p);
+                    break;
                 }
             }
         }
@@ -590,9 +592,6 @@ void map::on_submap_unloaded(const tripoint_abs_sm& pos, const dimension_id& dim
 
     // Stop tracking active items for this submap.
     get_mapbuffer().forget_active_item_submap_index(pos);
-
-    // Remove any funnel locations belonging to this submap.
-    std::erase_if(funnel_locations_, [&](const auto& e) { return e.first == pos; });
 }
 
 void map::set_transparency_cache_dirty(const int zlev) {
@@ -1642,20 +1641,12 @@ auto map::vehicle_vehicle_collision(
         rl_vec2d final1 = (collision_axis_y * vel1_y_a + collision_axis_x * vel1_x_a) * 100.0;
         rl_vec2d final2 = (collision_axis_y * vel2_y_a + collision_axis_x * vel2_x_a) * 100.0;
 
-        veh.move.init(point_rel_ms(final1.as_point()));
-        if (final1.dot_product(veh.face_vec()) < 0) {
-            // Car is being pushed backwards. Make it move backwards
-            veh.velocity = -final1.magnitude();
-        } else {
-            veh.velocity = final1.magnitude();
-        }
-
-        veh2.move.init(point_rel_ms(final2.as_point()));
-        if (final2.dot_product(veh2.face_vec()) < 0) {
-            // Car is being pushed backwards. Make it move backwards
-            veh2.velocity = -final2.magnitude();
-        } else {
-            veh2.velocity = final2.magnitude();
+        // A vehicle moves along `move` times the sign of `velocity`. A vehicle that is pushed
+        // backwards gets a negative speed, so `move` points against its new velocity.
+        for (auto [v, vel] : {std::pair{&veh, final1}, std::pair{&veh2, final2}}) {
+            const auto backwards = vel.dot_product(v->face_vec()) < 0;
+            v->move.init(point_rel_ms((backwards ? vel * -1.0f : vel).as_point()));
+            v->velocity = backwards ? -vel.magnitude() : vel.magnitude();
         }
 
         // give veh2 the initiative to proceed next before veh1
@@ -1730,9 +1721,14 @@ auto map::vehicle_vehicle_collision(
         veh2.damage_all(dmg2_part / 2, dmg2_part, DT_BASH, tripoint_mnt_veh(epicenter2.raw()));
     }
 
-    if (dmg_veh1 > 800) { veh.skidding = true; }
-
-    if (dmg_veh2 > 800) { veh2.skidding = true; }
+    // Skid when the collision changes the speed of a vehicle by more than 5.3 m/s, the old limit of
+    // 800 damage for a 1500 kg car. A heavy vehicle that hits a light one keeps its course.
+    constexpr auto skid_delta_v_mps = 5.3f;
+    const auto skid_impulse = [](const vehicle& v) {
+        return skid_delta_v_mps * to_kilogram(v.total_mass());
+    };
+    if (dmg_veh1 > 0 && veh1_impulse > skid_impulse(veh)) { veh.skidding = true; }
+    if (dmg_veh2 > 0 && veh2_impulse > skid_impulse(veh2)) { veh2.skidding = true; }
 
     // Return the impulse of the collision
     return dmg_veh1;
@@ -4132,6 +4128,7 @@ auto map::bash_ter_furn(const tripoint_bub_ms& p, const bash_params& params) -> 
         }
         // Linear interpolation from str_min to str_max
         const int resistance = smin + (params.roll * (smax - smin));
+        result.resistance = resistance;
         if (params.strength >= resistance) { result.success = true; }
     }
 
@@ -4314,6 +4311,7 @@ auto bash_results::operator|=(const bash_results& other) -> bash_results& {
     did_bash |= other.did_bash;
     success |= other.success;
     bashed_solid |= other.bashed_solid;
+    resistance = std::max(resistance, other.resistance);
     subresults.push_back(other);
     return *this;
 }
@@ -5861,21 +5859,27 @@ static void use_charges_from_furn(
                 grid.mod_resource(quantity - initial_quantity);
             }
         } else if (itt.tool && !itt.tool->ammo_id.empty()) {
-            const itype_id ammo = ammotype(*itt.tool->ammo_id.begin())->default_ammotype();
-            if (itt.tool->subtype != type && type != ammo && itt.get_id() != type) { continue; }
-            auto stack = m->i_at(p);
-            auto iter = std::ranges::find_if(stack, [ammo](const item* const& i) {
-                return i->typeId() == ammo;
+            const auto& ammo_types = itt.tool->ammo_id;
+            const auto is_default_ammo = std::ranges::any_of(ammo_types, [&](const auto& at) {
+                return at->default_ammotype() == type;
             });
-            if (iter != stack.end()) {
-
-                (*iter)->attempt_detach(
-                    [&filter, &ammo, &quantity, &ret, &p](detached_ptr<item>&& it) {
-                        if (filter(*it)) {
-                            return item::use_charges(std::move(it), ammo, quantity, ret, p);
-                        }
-                        return std::move(it);
-                    });
+            if (itt.tool->subtype != type && !is_default_ammo && itt.get_id() != type) { continue; }
+            // Use every item of the ammo types, such as coal in a charcoal forge.
+            auto fuels = std::vector<item*>{};
+            std::ranges::copy_if(m->i_at(p), std::back_inserter(fuels), [&](const item* i) {
+                return is_default_ammo
+                         ? i->typeId() == type
+                         : i->is_ammo() && ammo_types.contains(i->ammo_type());
+            });
+            for (item* fuel : fuels) {
+                if (quantity <= 0) { break; }
+                const auto fuel_id = fuel->typeId();
+                fuel->attempt_detach([&](detached_ptr<item>&& it) {
+                    if (filter(*it)) {
+                        return item::use_charges(std::move(it), fuel_id, quantity, ret, p);
+                    }
+                    return std::move(it);
+                });
             }
         }
     }
@@ -6707,6 +6711,16 @@ auto map::dont_draw_lower_floor(const tripoint_bub_ms& p) -> bool {
 auto map::draw_maptile(
     const catacurses::window& w, const tripoint_bub_ms& p, const maptile& curr_maptile,
     const drawsq_params& params) const -> bool {
+    // Curses also draws here outside a redraw, for example along a shrapnel line, and tiles does
+    // not, and the map memory of the save keeps the symbol. Pick the random symbol of a trap or a
+    // field from its place and the turn, so that neither the game RNG nor the clock picks it.
+    const auto random_symbol = [&] {
+        const auto seed = rng_seed({
+            .seed = static_cast<unsigned int>(to_turn<int>(calendar::turn)),
+            .pos = map_local_to_abs(*this, p).raw(),
+        });
+        return "*08&+"[seed % 5];
+    };
     drawsq_params param = params;
     nc_color tercol;
     const ter_t& curr_ter = curr_maptile.get_ter_t();
@@ -6740,23 +6754,7 @@ auto map::draw_maptile(
     if (curr_trap.can_see(p, g->u)) {
         tercol = curr_trap.color;
         if (curr_trap.sym == '%') {
-            switch (rng(1, 5)) {
-                case 1:
-                    sym = '*';
-                    break;
-                case 2:
-                    sym = '0';
-                    break;
-                case 3:
-                    sym = '8';
-                    break;
-                case 4:
-                    sym = '&';
-                    break;
-                case 5:
-                    sym = '+';
-                    break;
-            }
+            sym = random_symbol();
         } else {
             sym = curr_trap.sym;
         }
@@ -6769,23 +6767,7 @@ auto map::draw_maptile(
             // Do nothing, a '&' indicates invisible fields.
         } else if (field_symbol == "*") {
             // A random symbol.
-            switch (rng(1, 5)) {
-                case 1:
-                    sym = '*';
-                    break;
-                case 2:
-                    sym = '0';
-                    break;
-                case 3:
-                    sym = '8';
-                    break;
-                case 4:
-                    sym = '&';
-                    break;
-                case 5:
-                    sym = '+';
-                    break;
-            }
+            sym = random_symbol();
         } else {
             // A field symbol '%' indicates the field should not hide
             // items/terrain. When the symbol is not '%' it will
@@ -6979,9 +6961,9 @@ auto map::sees(
         bresenham_slope = 0;
         return false; // Out of range!
     }
-    // Cannonicalize the order of the tripoints so the cache is reflexive.
-    const tripoint_bub_ms& min = F < T ? F : T;
-    const tripoint_bub_ms& max = !(F < T) ? F : T;
+    // The line from F to T can pass other tiles than the line from T to F or a line with another
+    // start offset. Cache only lines with start offset 0, and key them in query order.
+    const auto cached = bresenham_slope == 0;
     // Pack two tripoints into one int64_t: 29 bits each (12 x + 12 y + 5 z).
     // Handles coordinates up to 4095 — safe for g_mapsize up to ~340.
     auto pack_tp = [](const tripoint_bub_ms& p) -> int64_t {
@@ -6989,11 +6971,11 @@ auto map::sees(
              | (static_cast<int64_t>(p.y()) & 0xFFF) << 5
              | (static_cast<int64_t>(p.z() + OVERMAP_DEPTH) & 0x1F);
     };
-    const int64_t key = (pack_tp(min) << 29) | pack_tp(max);
+    const auto key = (pack_tp(F) << 29) | pack_tp(T);
     // P-6 / PERF-LOSS-1: shared_lock for the cache lookup so concurrent readers
     // don't serialize against each other.  The ray trace runs fully unlocked.
     const auto slot_idx = std::hash<int64_t>{}(key) & (vision_cache_slots - 1);
-    {
+    if (cached) {
         std::shared_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         const auto& slot = skew_vision_cache[slot_idx];
         if (slot.key == key && slot.generation == skew_vision_generation) { return slot.value > 0; }
@@ -7020,7 +7002,7 @@ auto map::sees(
                       last_point = point_bub_ms(new_point);
                       return true;
                   });
-        {
+        if (cached) {
             std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
             skew_vision_cache[slot_idx] =
                 {.key = key,
@@ -7059,7 +7041,7 @@ auto map::sees(
             last_point = tripoint_bub_ms(new_point);
             return true;
         });
-    {
+    if (cached) {
         std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         skew_vision_cache[slot_idx] =
             {.key = key,

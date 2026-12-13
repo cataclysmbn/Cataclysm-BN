@@ -788,7 +788,6 @@ void reg_islot( sol::state &lua )
         SET_MEMB_RO( revert_msg );
         SET_MEMB_RO( revert_to );
         SET_MEMB_RO( subtype );
-        SET_MEMB_RO( turns_active );
         SET_MEMB_RO( turns_per_charge );
         SET_MEMB_RO( ups_eff_mult );
         SET_MEMB_RO( ups_recharge_rate );

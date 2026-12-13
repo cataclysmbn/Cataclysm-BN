@@ -22,6 +22,7 @@
 #include "value_ptr.h"
 
 #include <array>
+#include <climits>
 #include <iosfwd>
 #include <map>
 #include <memory>
@@ -118,7 +119,6 @@ struct islot_tool {
     int charge_factor = 1;
     int charges_per_use = 0;
     int turns_per_charge = 0;
-    int turns_active = 0;
     int power_draw = 0;
     int ups_eff_mult = 1;
     int ups_recharge_rate = 5;
@@ -923,6 +923,8 @@ class islot_milling
 
 struct attack_statblock {
     int to_hit = 0;
+    int min_range = 0;
+    int max_range = INT_MAX;
     damage_instance damage;
 };
 

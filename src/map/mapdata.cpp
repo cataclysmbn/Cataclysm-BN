@@ -668,7 +668,7 @@ ter_id t_null,
     t_railroad_track_v_on_tie, t_railroad_track_d_on_tie, t_pd_border, t_rock_border;
 
 // TODO: Put this crap into an inclusion, which should be generated automatically using JSON data
-
+extern std::vector<std::pair<ter_id, int>> terrain_funnel_cache;
 void set_ter_ids() {
     t_null = ter_id("t_null");
     t_dirt = ter_id("t_dirt");
@@ -978,12 +978,16 @@ void set_ter_ids() {
     t_pd_border = ter_id("t_pd_border");
     t_rock_border = ter_id("t_rock_border");
 
+    terrain_funnel_cache.clear();
     for (auto& elem : terrain_data.get_all()) {
         ter_t& ter = const_cast<ter_t&>(elem);
         if (ter.trap_id_str.empty()) {
             ter.trap = tr_null;
         } else {
             ter.trap = trap_str_id(ter.trap_id_str);
+            if (ter.trap->get_funnel_radius_mm() > 0) {
+                terrain_funnel_cache.emplace_back(ter.id.id(), ter.trap->get_funnel_radius_mm());
+            }
         }
     }
 }

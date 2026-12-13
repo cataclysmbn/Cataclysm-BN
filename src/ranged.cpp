@@ -672,6 +672,7 @@ target_handler::trajectory target_handler::mode_fire( avatar &you, aim_activity_
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Fire;
     ui.activity = &activity;
+    ui.initial_target = activity.initial_target;
     ui.relevant = activity.get_weapon();
     if( ui.relevant != nullptr ) {
         ui.shape_gen = ranged::get_target_shape_factory( *ui.relevant );
@@ -811,6 +812,7 @@ target_handler::trajectory target_handler::mode_shaped( avatar &you, const shape
     ui.shape_gen = shape_fac;
     ui.range = shape_fac.get_range();
     ui.activity = &activity;
+    ui.initial_target = activity.initial_target;
     ui.relevant = activity.get_weapon();
 
     return ui.run();
@@ -3575,7 +3577,9 @@ tripoint_bub_ms target_ui::choose_initial_target()
 
     // Try previously targeted creature
     shared_ptr_fast<Creature> cr = you->last_target.lock();
-    if( cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
+    const auto keep_last = get_option<std::string>( "RETARGET_MODE" ) == "LAST" ||
+                           ( activity && activity->keep_last_target );
+    if( keep_last && cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
         return cr->bub_pos();
     }
 

@@ -1,1 +1,1 @@
-../../../../docs/en/mod/json/guides/map/lab.md
+../../../../docs/en/mod/json/map/lab.md

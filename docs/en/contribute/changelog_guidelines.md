@@ -103,7 +103,7 @@ feat(port): game store
 
 Changes to the Lua API, such as:
 
-- [adding new bindings](../mod/lua/guides/binding.md)
+- [adding new bindings](../dev/code/lua_binding.md)
 - improving lua documentation/API generation
 - [migrating hardcoded C++ features to lua](https://github.com/cataclysmbn/Cataclysm-BN/pull/6901)
 

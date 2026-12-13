@@ -48,8 +48,8 @@ Add a module-level JSDoc comment explaining the script's purpose:
 
 This pattern is used in existing scripts like:
 
-- `scripts/gen_cli_docs.ts`
-- `scripts/utils.ts`
+- `scripts/playtest.ts`
+- `scripts/check_test_data_ids.ts`
 - `scripts/affected_files.ts`
 
 ### 3. Import Conventions
@@ -179,10 +179,10 @@ console.error(colors.red("[ERROR] Failed"))
 
 Look at these existing scripts for patterns:
 
-1. **CLI Tool**: `scripts/gen_cli_docs.ts`
+1. **CLI Tool**: `scripts/playtest.ts`
    - Shows proper shebang, module docs, CLI parsing
-2. **Data Processing**: `scripts/utils.ts`
-   - Shows Valibot usage, type utilities
+2. **Data Processing**: `scripts/semantic.ts`
+   - Shows Valibot usage
 3. **GitHub API**: `scripts/affected_files.ts`
    - Shows async iteration, external API calls
 4. **Git Hooks**: `tools/hooks/pre-commit.ts`

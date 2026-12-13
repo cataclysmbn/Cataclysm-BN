@@ -412,6 +412,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
     // re-enter aiming UI with same parameters
     std::unique_ptr<aim_activity_actor> aim_actor = std::make_unique<aim_activity_actor>();
     aim_actor->abort_if_no_targets = true;
+    aim_actor->keep_last_target = true;
     aim_actor->fake_weapon = std::move( this->fake_weapon );
     aim_actor->bp_cost_per_shot = this->bp_cost_per_shot;
     aim_actor->initial_view_offset = this->initial_view_offset;
@@ -455,6 +456,7 @@ void aim_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "pending_reload_ammo", pending_reload_ammo );       // <-- NEW
     jsout.member( "pending_reload_qty", pending_reload_qty );         // <-- NEW
     jsout.member( "pending_reload_moves", pending_reload_moves );     // <-- NEW
+    jsout.member( "keep_last_target", keep_last_target );
 
     jsout.end_object();
 }
@@ -487,6 +489,7 @@ std::unique_ptr<activity_actor> aim_activity_actor::deserialize( JsonIn &jsin )
     data.read( "pending_reload_ammo", actor->pending_reload_ammo );       // <-- NEW
     data.read( "pending_reload_qty", actor->pending_reload_qty );         // <-- NEW
     data.read( "pending_reload_moves", actor->pending_reload_moves );     // <-- NEW
+    data.read( "keep_last_target", actor->keep_last_target );
 
     return actor;
 }
@@ -2557,7 +2560,9 @@ void craft_activity_actor::do_turn( player_activity &act, Character &who )
     if( five_percent_steps > 0 ) {
         who.craft_skill_gain( *craft_item, five_percent_steps );
 
-        if( !tools_prepaid && !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
+        // Read the var each step: can_continue_craft clears it when the player selects a new charged tool
+        if( craft_item->get_var( "craft_tools_fully_prepaid", 0 ) != 1 &&
+            !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
             act.set_to_null();
             return;
         }

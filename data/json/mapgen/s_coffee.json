@@ -150,8 +150,15 @@
         " 5--------------------- ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { ".": "t_tile_flat_roof", "|": "t_glass_railing", ">": "t_stairs_down" },
+      "terrain": {
+        ">": "t_stairs_down",
+        ".": "t_tile_flat_roof",
+        " ": "t_open_air",
+        "|": "t_glass_railing",
+        "-": "t_gutter",
+        "5": "t_gutter_drop"
+      },
+      "furniture": { "t": "f_table", "b": "f_bench" },
       "place_items": [
         { "item": "coffee_table", "x": [ 4, 5 ], "y": [ 18, 19 ], "chance": 50, "repeat": [ 1, 3 ] },
         { "item": "coffee_table", "x": 13, "y": [ 18, 19 ], "chance": 50, "repeat": [ 1, 3 ] },

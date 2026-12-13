@@ -308,7 +308,10 @@ LUA_API lua_State *lua_newstate (lua_Alloc f, void *ud) {
   g->frealloc = f;
   g->ud = ud;
   g->mainthread = L;
-  g->seed = makeseed(L);
+  /* Cataclysm: BN: seed string hashes with 0, so that tables with string keys iterate in the
+     same order in every run. makeseed() mixes in the time and addresses. Tables keyed by
+     tables, functions or userdata still order by address. */
+  g->seed = 0;
   g->gcrunning = 0;  /* no GC while building state */
   g->GCestimate = 0;
   g->strt.size = g->strt.nuse = 0;

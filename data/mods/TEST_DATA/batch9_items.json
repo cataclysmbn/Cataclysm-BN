@@ -12,5 +12,71 @@
     "ammo": "battery",
     "max_charges": 100,
     "use_action": { "type": "holster", "max_volume": "500 ml", "draw_cost": 50 }
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "two_tools",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "tools": [
+      [ [ "test_battery_tool", 10 ] ],
+      [ [ "test_hacksaw", -1 ], [ "test_boltcutter", -1 ], [ "test_charged_sheath", 10 ] ]
+    ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "screw_quality",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "qualities": [ { "id": "SCREW", "level": 1 } ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "type": "recipe",
+    "result": "test_rock",
+    "id_suffix": "battery_tool",
+    "category": "CC_OTHER",
+    "subcategory": "CSC_OTHER_OTHER",
+    "skill_used": "fabrication",
+    "time": "10 m",
+    "tools": [ [ [ "test_battery_tool", 10 ] ] ],
+    "components": [ [ [ "test_rock", 1 ] ] ]
+  },
+  {
+    "id": "test_fuel_forge_tool",
+    "type": "TOOL",
+    "name": { "str": "TEST forge tool" },
+    "description": "The crafting tool of a test forge.",
+    "weight": "1 kg",
+    "volume": "1 L",
+    "material": [ "stone" ],
+    "symbol": ";",
+    "color": "red",
+    "ammo": [ "charcoal", "coal" ],
+    "max_charges": 500,
+    "flags": [ "PSEUDO" ],
+    "charges_per_use": 5,
+    "use_action": "HAIRKIT"
+  },
+  {
+    "type": "furniture",
+    "id": "test_f_fuel_forge",
+    "name": "TEST forge",
+    "description": "A forge for tests.",
+    "symbol": "^",
+    "color": "red",
+    "move_cost_mod": -1,
+    "required_str": -1,
+    "crafting_pseudo_item": "test_fuel_forge_tool",
+    "flags": [ "SEALED", "CONTAINER", "NOITEM" ],
+    "examine_action": "reload_furniture",
+    "max_volume": "5 L"
   }
 ]

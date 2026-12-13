@@ -427,7 +427,7 @@ TEST_CASE("Hulk smashing a character", "[.], [melee], [monattack]") {
     }
 }
 
-TEST_CASE("Character selects best attack against creature", "[melee]") {
+TEST_CASE("Character selects best attack against creature", "[multiattack][melee]") {
     SECTION("Monster with huge bash armor") {
         monster target(mtype_id("mon_test_bash"));
         standard_npc dude("TestCharacter", dude_pos, {}, 0, 8, 8, 8, 8);

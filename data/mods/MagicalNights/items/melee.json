@@ -55,12 +55,24 @@
     "description": "Laevateinn, the staff of Loki.  Said to have been plucked from the gates of Hel by Loki.  Imbued with a mysterious magic, the magic of the trickster god himself.",
     "price": "1600 USD",
     "material": [ "steel", "gold", "orichalcum_metal" ],
-    "flags": [ "MAGIC_FOCUS" ],
+    "flags": [ "MAGIC_FOCUS", "REACH_ATTACK" ],
     "techniques": [ "WBLOCK_2", "SPIN", "RAPID", "SWEEP" ],
     "relic_data": { "passive_effects": [ { "id": "ench_laevateinn" } ] },
     "weight": "1860 g",
-    "bashing": 30,
-    "cutting": 10
+    "attacks": [
+      {
+        "id": "BASH_NEAR",
+        "to_hit": 3,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 30 }, { "damage_type": "cut", "amount": 10 } ] }
+      },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 12 }, { "damage_type": "cut", "amount": 4 } ] }
+      }
+    ]
   },
   {
     "copy-from": "knife_combat",

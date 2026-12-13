@@ -434,16 +434,6 @@ void inventory::restack( player &p )
 #endif
 }
 
-static int count_charges_in_list( const itype *type, const map_stack &items )
-{
-    for( const auto &candidate : items ) {
-        if( candidate->type == type ) {
-            return candidate->charges;
-        }
-    }
-    return 0;
-}
-
 void inventory::form_from_map( const tripoint_bub_ms &origin, int range, const Character *pl,
                                bool assign_invlet,
                                bool clear_path )
@@ -502,13 +492,17 @@ void inventory::form_from_map( map &m, std::vector<tripoint_bub_ms> pts, const C
                 for( const itype &type : tool_list ) {
                     item &furn_item = *item::spawn_temporary( type.get_id(), calendar::turn, 0 );
                     furn_item.set_flag( flag_PSEUDO );
-                    const itype_id &ammo = furn_item.ammo_default();
                     if( furn_item.has_flag( flag_USES_GRID_POWER ) ) {
                         // TODO: The grid tracker should correspond to map!
                         auto &grid = get_distribution_grid_tracker().grid_at( bub_to_abs( p ) );
                         furn_item.charges = grid.get_resource();
                     } else {
-                        furn_item.charges = ammo ? count_charges_in_list( &*ammo, m.i_at( p ) ) : 0;
+                        // Count every item of the ammo type, such as coal in a charcoal forge.
+                        for( const item *fuel : m.i_at( p ) ) {
+                            if( fuel->is_ammo() && furn_item.ammo_types().contains( fuel->ammo_type() ) ) {
+                                furn_item.charges += fuel->charges;
+                            }
+                        }
                     }
                     add_item_by_items_type_cache( furn_item, false, true, false );
                 }
