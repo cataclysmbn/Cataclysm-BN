@@ -31,6 +31,7 @@
 #include "math/line.h"
 #include "options.h"
 #include "popup.h"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"
@@ -1891,6 +1892,8 @@ void scrollingcombattext::add( point pos, direction p_oDir,
         return;
     }
     if( get_option<bool>( "ANIMATION_SCT" ) ) {
+        // Isometric tiles pick a direction in other cases than curses.
+        const auto scope = rng_scope( rng_gfx_engine() );
 
         int iCurStep = 0;
 

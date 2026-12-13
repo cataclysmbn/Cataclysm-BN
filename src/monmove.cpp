@@ -388,12 +388,9 @@ void monster::wander_to( const tripoint_bub_ms &p, int f )
 // positions, and a true result means the real sight check can be rejected early.
 // A false result is not visibility; callers still have to run Creature::sees().
 //
-// LOGIC-2 / P-5 note: x_in_y aggro-chance rolls inside compute_plan() run on
-// worker-thread RNG (tl_worker_engine).  This is data-race-free (P-5), but it
-// means aggro probabilities are no longer tied to the main-thread minstd_rand0
-// sequence, silently breaking save-file determinism and shifting all subsequent
-// main-thread RNG draws.  If determinism is required, move the x_in_y calls
-// into apply_plan() so they execute on the main thread with the shared engine.
+// compute_monster_plans() seeds the engine of each plan from one game random
+// number per game::monmove() call and the place of the monster in the list, so
+// random rolls inside compute_plan() give the same results on any thread.
 static auto terrain_los_cache_blocks_current_positions( const Creature &seer,
         const Creature &target ) -> bool
 {
@@ -553,7 +550,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                         local_anger += angers_hostile_near;
                     }
                     if( angers_hostile_near ) {
-                        // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                        // The engine of this plan, see the note above the LOS blocker cache.
                         if( x_in_y( local_anger, 100 ) ) {
                             result.aggro_triggers.push_back( "proximity" );
                         }
@@ -578,7 +575,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                             } else {
                                 local_anger += angers_mating_season;
                             }
-                            // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                            // The engine of this plan, see the note above the LOS blocker cache.
                             if( x_in_y( local_anger, 100 ) ) {
                                 result.aggro_triggers.push_back( "mating season" );
                             }
@@ -709,7 +706,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                         } else {
                             local_anger += angers_mating_season;
                         }
-                        // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                        // The engine of this plan, see the note above the LOS blocker cache.
                         if( x_in_y( local_anger, 100 ) ) {
                             result.aggro_triggers.push_back( "mating season" );
                         }
@@ -785,7 +782,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                     if( faction_att == MFA_NEUTRAL || faction_att == MFA_FRIENDLY ) {
                         continue;
                     }
-                    std::ranges::for_each( fac.second,
+                    std::ranges::for_each( fac.second | std::views::values,
                     [&]( const weak_ptr_fast<monster> &weak ) {
                         const shared_ptr_fast<monster> shared = weak.lock();
                         if( shared ) {
@@ -839,7 +836,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                 }
             } else {
                 // Main-thread fallback: use the live faction map with weak_ptr.
-                std::ranges::for_each( myfaction_iter->second,
+                std::ranges::for_each( myfaction_iter->second | std::views::values,
                 [&]( const weak_ptr_fast<monster> &weak ) {
                     const shared_ptr_fast<monster> shared = weak.lock();
                     if( shared ) {
@@ -942,7 +939,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                     local_anger += anger_amount;
                 }
                 if( local_anger <= 40 ) {
-                    // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                    // The engine of this plan, see the note above the LOS blocker cache.
                     if( x_in_y( local_anger, 100 ) ) {
                         result.aggro_triggers.push_back( "weakness" );
                     }

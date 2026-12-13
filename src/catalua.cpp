@@ -18,6 +18,7 @@
 #include "monstergenerator.h"
 #include "craft/recipe_dictionary.h"
 #include "sol/sol.hpp"
+#include "math/rng_scope.h"
 #include "trap.h"
 #include "type_id.h"
 
@@ -1410,6 +1411,7 @@ void run_on_mapgen_postprocess_hooks_batch( lua_state &state, mapgen_constructor
     params["map"] = &constructor;
 
     std::ranges::for_each( items, [&]( const mapgen_hook_batch_item & item ) {
+        const auto scope = rng_scope( item.seed );
         constructor.bind_omt_for_hook( item.omt_pos );
         params["prev"] = sol::lua_nil;
         params["omt"]  = cata::detail::lua_coords::to_lua( item.omt_pos );

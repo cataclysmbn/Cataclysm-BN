@@ -112,24 +112,22 @@ auto overmap_connection::operator=(overmap_connection&& other) noexcept -> overm
     return *this;
 }
 
-void overmap_connection::clear_subtype_cache() const {
-    auto _ = std::lock_guard{mutex};
-    cached_subtypes.clear();
-}
-
-auto overmap_connection::pick_subtype_for(const oter_id& ground) const
+auto overmap_connection::pick_subtype_for(const oter_id& ground, const unsigned int randi) const
     -> const overmap_connection::subtype* {
     if (!ground) { return nullptr; }
 
+    const auto pick = [&](const weighted_int_list<std::size_t>& candidates) -> const subtype* {
+        const auto* idx = candidates.pick(randi);
+        return idx != nullptr ? &subtypes[*idx] : nullptr;
+    };
     {
         auto _ = std::lock_guard{mutex};
         const auto it = cached_subtypes.find(ground);
-        if (it != cached_subtypes.end()) { return it->second.value; }
+        if (it != cached_subtypes.end()) { return pick(it->second); }
     }
 
     // Used below in find_if iteration
     auto passes = [&ground](const subtype& elem) { return elem.allows_terrain(ground); };
-    const overmap_connection::subtype* result = nullptr;
     // Weighted list for indexes in subtypes
     // Can't just use the subtype, because then we return a local var pointer
     // No segfaults if we return the pointer to subtypes
@@ -156,26 +154,14 @@ auto overmap_connection::pick_subtype_for(const oter_id& ground) const
             weighted_terrain.add(iter - subtypes.begin(), subtype->weight);
         }
     }
-    // Essentially get a random one out of the weights
-    // Only issue is we need to make sure it's not null
-    // Null happens when trying to place a road over a cabin for instance
-    size_t* idx = weighted_terrain.pick();
-    if (idx != nullptr) { result = &subtypes[*idx]; }
-    // Null subtypes are fine, and expected from this function
-    // This is the cache so long roads are easy
-
+    // Null subtypes are fine, and expected from this function.
+    // Null happens when trying to place a road over a cabin for instance.
+    // Cache the candidates, so that long roads are easy. Every thread finds the same candidates.
     {
         auto _ = std::lock_guard{mutex};
-        const auto it = cached_subtypes.find(ground);
-        if (it != cached_subtypes.end()) {
-            // Another thread has picked a value for this while this one was working
-            // discard current value and use that
-            return it->second.value;
-        }
-        cached_subtypes[ground] = cache{result, true};
+        cached_subtypes.emplace(ground, weighted_terrain);
     }
-
-    return result;
+    return pick(weighted_terrain);
 }
 
 auto overmap_connection::can_start_at(const oter_id& ground) const -> bool {
