@@ -1,6 +1,7 @@
 #include "replay/replay.h"
 
 #include "calendar.h"
+#include "cursesport.h"
 #include "debug.h"
 #include "input.h"
 #include "json.h"
@@ -239,14 +240,20 @@ auto input(const std::function<auto()->input_event>& read_client) -> input_event
     const auto peek = static_cast<int>(rng_peek());
     if (state.active == mode::recording) {
         const auto event = read_client();
+        auto mouse = event.mouse_pos;
+#if defined(TILES)
+        // SDL gives window pixels. Playback uses the same number of cells at 1x.
+        const auto scale = get_scaling_factor();
+        if (event.type == input_event_t::mouse && scale > 1) { mouse = mouse / scale; }
+#endif
         write([&](JsonOut& json) {
             json.member("turn", turn);
             json.member("rng", peek);
             json.member("type", static_cast<int>(event.type));
             json.member("modifiers", event.modifiers);
             json.member("sequence", event.sequence);
-            json.member("x", event.mouse_pos.x);
-            json.member("y", event.mouse_pos.y);
+            json.member("x", mouse.x);
+            json.member("y", mouse.y);
             json.member("text", event.text);
             json.member("edit", event.edit);
             json.member("edit_refresh", event.edit_refresh);
