@@ -3436,7 +3436,7 @@ std::string melee_message( const ma_technique &tec, Character &p, const dealt_da
             translate_marker( "You slash %s" ),
             translate_marker( "You mutilate %s" ),
             translate_marker( "You maim %s" ),
-            translate_marker( "You stab %s" ),
+            translate_marker( "You hack into %s" ),
             translate_marker( "You slice %s" ),
             translate_marker( "You cut %s" ),
             translate_marker( "You nick %s" )
@@ -3448,7 +3448,7 @@ std::string melee_message( const ma_technique &tec, Character &p, const dealt_da
             translate_marker( "<npcname> slashes %s" ),
             translate_marker( "<npcname> mutilates %s" ),
             translate_marker( "<npcname> maims %s" ),
-            translate_marker( "<npcname> stabs %s" ),
+            translate_marker( "<npcname> hack into %s" ),
             translate_marker( "<npcname> slices %s" ),
             translate_marker( "<npcname> cuts %s" ),
             translate_marker( "<npcname> nicks %s" )
