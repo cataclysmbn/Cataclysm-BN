@@ -48,6 +48,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cassert>
+#include <chrono>
 #include <climits>
 #include <cstdint>
 #include <future>

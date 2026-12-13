@@ -1989,6 +1989,7 @@ TEST_CASE("draws_a_random_field_symbol_without_changing_the_game_rng", "[map][rn
     const auto pos = get_avatar().bub_pos() + point_east;
     REQUIRE(here.add_field(pos, field_type_id("test_fd_random_symbol"), 1));
     const auto w = catacurses::newwin(3, 3, point_zero);
+    // NOLINTNEXTLINE(cata-determinism)
     const auto engine = rng_get_engine();
     here.drawsq(w, pos, drawsq_params().center(pos));
     CHECK(rng_get_engine() == engine);
@@ -2032,6 +2033,7 @@ TEST_CASE("makes_the_deferred_map_border_without_the_presentation_rng", "[map][r
     handle = loader.request_load(
         load_request_source::lazy_border, buffer.get_dimension_id(), sm_pos.xy(),
         sm_pos.xy() + point_rel_sm(1, 1));
+    // NOLINTNEXTLINE(cata-determinism)
     const auto presentation = rng_gfx_engine();
     // Each pass starts a few of the jobs, one per z-level of the tile.
     for (auto pass = 0; pass < 100 && !buffer.lookup_submap_in_memory(sm_pos + point_east);

@@ -186,7 +186,7 @@ rng_scope::rng_scope( unsigned int seed ) : previous( tl_engine ), engine( seed 
     tl_engine = &engine;
 }
 
-// NOLINTNEXTLINE(cata-determinism)
+// NOLINTNEXTLINE(cata-determinism,bugprone-random-generator-seed)
 rng_scope::rng_scope( cata_default_random_engine &source ) : previous( tl_engine )
 {
     tl_engine = &source;

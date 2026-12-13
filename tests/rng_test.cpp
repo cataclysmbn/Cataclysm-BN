@@ -111,6 +111,7 @@ TEST_CASE("draws_for_presentation_do_not_change_the_game_rng", "[rng]") {
         const auto scope = rng_scope(rng_gfx_engine());
         rng(0, 9);
     }
+    // NOLINTNEXTLINE(cata-determinism,bugprone-random-generator-seed)
     CHECK(rng_get_engine() == cata_default_random_engine(1234));
 }
 

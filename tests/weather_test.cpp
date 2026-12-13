@@ -527,6 +527,7 @@ TEST_CASE("wind_direction_repeats_for_same_seed_and_time", "[weather]") {
         return wgen.get_weather(pos, t, seed).winddirection;
     };
 
+    // NOLINTNEXTLINE(cata-determinism)
     const auto engine = rng_get_engine();
     const auto first = at(calendar::turn_zero + 10_hours);
     for (auto i = 0; i < 100; ++i) { CHECK(at(calendar::turn_zero + 10_hours) == first); }

@@ -16,7 +16,7 @@ struct rng_seed_options {
     /// The number of earlier attempts at the same work. Another attempt gets another seed.
     int attempt = 0;
     /// The id of the dimension. The same position in another dimension gets another seed.
-    std::string_view dimension = {};
+    std::string_view dimension = "";
     /// The position of the work, for example of an overmap.
     tripoint pos = {};
     /// The kind of work. Two kinds of work at one position get other seeds.

@@ -4,10 +4,12 @@
 #include "type_id.h"
 #include "weighted_list.h"
 
+#include <cstddef>
 #include <list>
 #include <mutex>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class JsonObject;
