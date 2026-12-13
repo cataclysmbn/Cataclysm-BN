@@ -148,31 +148,35 @@ auto spawn_eastbound(const char* proto) -> vehicle* {
 } // namespace
 
 /// A test wall with bash strength 100 in the way of a 6.9 t semi truck and a 1 t car, both at
-/// 5 m/s. Breaking the wall costs 30 kJ. The truck carries 86 kJ and drives through. The car
-/// carries 13 kJ and stops.
+/// 5 m/s. Breaking the wall costs 25 kJ. The truck carries 86 kJ and drives through. The car
+/// carries 13 kJ and stops. At 7.5 m/s the car carries 29 kJ and breaks the wall.
 TEST_CASE("heavy_vehicle_breaks_wall_that_stops_light_vehicle", "[vehicle]") {
     const auto wall_pos = tripoint_bub_ms(40, 60, 0);
-    const auto ram = [&](const char* proto) {
+    const auto ram = [&](const char* proto, const int velocity) {
         auto* veh = spawn_eastbound(proto);
         get_map().ter_set(wall_pos, ter_id("t_wall_ram_test"));
         get_map().build_map_cache(0, true);
-        return drive_east(veh, 500);
+        return drive_east(veh, velocity);
     };
 
     SECTION("semi truck") {
-        const auto result = ram("semi_truck_test");
+        const auto result = ram("semi_truck_test", 500);
         CHECK(get_map().ter(wall_pos) != ter_id("t_wall_ram_test"));
         CHECK(result.velocity > 0);
     }
     SECTION("car") {
-        const auto result = ram("car_test");
+        const auto result = ram("car_test", 500);
         CHECK(get_map().ter(wall_pos) == ter_id("t_wall_ram_test"));
         CHECK(result.velocity == 0);
+    }
+    SECTION("faster car") {
+        ram("car_test", 750);
+        CHECK(get_map().ter(wall_pos) != ter_id("t_wall_ram_test"));
     }
 }
 
 /// A test door with bash strength 30, or 60 with door blocking furniture next to it, in the way of
-/// a 6.9 t semi truck at 5 m/s. The truck carries 86 kJ, enough for strength 169. It breaks the
+/// a 6.9 t semi truck at 5 m/s. The truck carries 86 kJ, enough for strength 185. It breaks the
 /// blocked door, which needs 60, and drives on.
 TEST_CASE("heavy_vehicle_breaks_blocked_door", "[vehicle]") {
     auto* truck = spawn_eastbound("semi_truck_test");

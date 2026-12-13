@@ -496,8 +496,9 @@ static void terrain_collision_data(
 namespace {
 
 /// Energy in joules that breaks terrain with a given bash resistance, per resistance squared.
-/// With 3 J a 1500 kg car breaks an average brick wall (resistance 110) at 7 m/s.
-constexpr auto terrain_bash_joules_per_resistance_sq = 3.0f;
+/// With 2.5 J a 1 t car breaks an average brick wall (resistance 110) at 7.7 m/s, which matches how
+/// often a car broke brick walls with the old collision code.
+constexpr auto terrain_bash_joules_per_resistance_sq = 2.5f;
 /// Most terrain layers that one part breaks in one collision. Each break replaces the terrain.
 constexpr auto max_terrain_smashes = 8;
 
