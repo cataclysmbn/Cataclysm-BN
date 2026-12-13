@@ -3,7 +3,6 @@
 #include "cached_options.h"
 #include "math/rng_scope.h"
 #include "math/rng_seed.h"
-#include "rng.h"
 #include "thread_pool.h"
 
 #include <algorithm>

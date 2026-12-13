@@ -47,7 +47,6 @@
 #include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
 #include "player_helpers.h"
-#include "rng.h"
 #include "scenario.h"
 #include "sqlite3.h"
 #include "state_helpers.h"

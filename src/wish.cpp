@@ -22,7 +22,6 @@
 #include "player.h"
 #include "math/point.h"
 #include "math/rng_scope.h"
-#include "rng.h"
 #include "skill.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"

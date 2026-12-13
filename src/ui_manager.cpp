@@ -14,7 +14,6 @@
 #include "sdltiles.h"
 #include "profile.h"
 #include "math/rng_scope.h"
-#include "rng.h"
 
 using ui_stack_t = std::vector<std::reference_wrapper<ui_adaptor>>;
 
