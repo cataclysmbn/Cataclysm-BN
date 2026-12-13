@@ -14,6 +14,7 @@
 #include "catalua_type_operators.h"
 #include "creature.h"
 #include "game/damage.h"
+#include "data_reader.h"
 #include "hash_utils.h"
 #include "memory_fast.h"
 #include "pldata.h"
@@ -25,6 +26,7 @@
 
 class Character;
 class JsonObject;
+class LuaTableWrapper;
 class Trait_group;
 class item;
 class lua_mutation_callback_actor;
@@ -310,6 +312,12 @@ struct mutation_branch {
     public:
         std::string name() const;
         std::string desc() const;
+        void set_name( const translation &t ) {
+            raw_name = t;
+        }
+        void set_description( const translation &t ) {
+            raw_desc = t;
+        }
         std::string apperance_desc() const;
         /**
          * Returns the color to display the mutation name with.
@@ -345,6 +353,16 @@ struct mutation_branch {
             const std::map<std::string, std::unique_ptr<lua_mutation_callback_actor>> &actors );
         // For init.cpp: load mutation data from json
         void load( const JsonObject &jo, const std::string &src );
+        /**
+         * Load fields from any DataReader (JSON or Lua).
+         * Defined in mutation_data.cpp using schema macros.
+         * Explicit instantiations provided for JsonObject and LuaTableWrapper.
+         */
+        template<typename Reader>
+        requires DataReader<Reader>
+        void load_fields( const Reader &reader, bool was_loaded );
+        /** Register a Lua-defined mutation. */
+        static void register_lua_mutation( mutation_branch mut );
         // For init.cpp: check internal consistency (valid ids etc.) of all mutations
         static void check_consistency();
         void check() const;
