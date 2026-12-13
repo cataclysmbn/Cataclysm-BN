@@ -1,6 +1,7 @@
 // Associated headers here are the ones for which their only non-inline
 // functions are serialization functions.  This allows IWYU to check the
 // includes in such headers.
+#include "dimension_info.h"
 #include "item/active_item_cache.h"
 #include "addiction.h"
 #include "activity_actor.h"
@@ -2817,9 +2818,9 @@ void item::io( Archive &archive )
     if constexpr( Archive::is_input::value ) {
         auto dim = dimension_info{};
         if( archive.read( "pocket_dim", dim ) ) {
-            pocket_dim = dim;
+            pocket_dim = cata::make_value<dimension_info>( dim );
         }
-    } else if( pocket_dim.has_value() ) {
+    } else if( pocket_dim ) {
         archive.io( "pocket_dim", *pocket_dim );
     }
 
