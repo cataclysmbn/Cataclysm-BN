@@ -283,6 +283,21 @@ TEST_CASE("stops_playback_at_mouse_input_from_another_client", "[replay]") {
     CHECK_THAT(error, Catch::Contains("cannot play mouse input from other in"));
 }
 
+/// Save in one playback, then start another. The first save must survive on disk and the
+/// second playback must start from the original world.
+TEST_CASE("replaying_again_preserves_the_previous_save", "[replay]") {
+    const auto scope = replay_scope{};
+    const auto dir = record(scope.root);
+    REQUIRE(replay::play_from(dir));
+    const auto first_save = fs::path(PATH_INFO::savedir()) / "w" / "first.sav";
+    std::ofstream(first_save) << "{}";
+    REQUIRE(fs::exists(first_save));
+    replay::stop();
+    REQUIRE(replay::play_from(dir));
+    CHECK(fs::exists(first_save));
+    CHECK_FALSE(fs::exists(fs::path(PATH_INFO::savedir()) / "w" / "first.sav"));
+}
+
 /// Tiles reads keys with a timeout where curses blocks. Records a timeout and then `a`. A blocking
 /// read in playback skips the timeout and gives `a`. A read with a 50 ms timeout gives the
 /// timeout and then `a`.
