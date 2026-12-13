@@ -1,4 +1,5 @@
 #include "../src/map/map.h"
+#include "avatar.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
@@ -6,6 +7,7 @@
 #include "coordinates.h"
 #include "game.h"
 #include "game_constants.h"
+#include "item.h"
 #include "map/lightmap.h"
 #include "math/line.h"
 #include "state_helpers.h"
@@ -71,4 +73,56 @@ TEST_CASE("unseen_level_visibility_matches_apparent_light", "[vision][zlevel]") 
             }
         }
     }
+}
+
+/// A digging monster replaces grass with dirt. Keep the lightmap for that change, but
+/// invalidate it for a new wall, a hole to the next floor or a luminous tile.
+TEST_CASE("terrain_changes_invalidate_only_affected_lighting", "[lightmap][walking]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto p = get_avatar().bub_pos() + tripoint_rel_ms::east();
+    here.ter_set(p, ter_id("t_grass"));
+    here.build_map_cache(p.z());
+    const auto& cache = here.access_cache(p.z());
+    const auto generation = cache.lm_cpu_cache_generation;
+    REQUIRE(here.ter_set(p, ter_id("t_dirtmound")));
+    CHECK(cache.lm_cpu_cache_generation == generation);
+    SECTION("wall") { REQUIRE(here.ter_set(p, ter_id("t_wall"))); }
+    SECTION("hole") { REQUIRE(here.ter_set(p, ter_id("t_open_air"))); }
+    SECTION("light source") { REQUIRE(here.ter_set(p, ter_id("t_lava"))); }
+    CHECK(cache.lm_cpu_cache_generation != generation);
+}
+
+/// Walk back to the same tile. Compare its sight and brightness grids with a forced rebuild,
+/// both on an unchanged map and after a light source or an opaque wall appeared.
+TEST_CASE("backtracking_sees_current_light_and_obstacles", "[vision][walking]") {
+    if (!cata_compute::uses_cpu_compute()) { return; }
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto start = tripoint_bub_ms(g_half_mapsize_x + 4, g_half_mapsize_y + 4, 0);
+    const auto side = start + tripoint_rel_ms::east();
+    const auto refresh = [&](const auto& p) {
+        you.setpos(p);
+        here.invalidate_visibility_caches();
+        here.build_map_cache(0);
+        here.update_visibility_cache(0);
+    };
+    refresh(start);
+    refresh(side);
+    SECTION("unchanged") {}
+    SECTION("return around a square") {
+        refresh(side + tripoint_rel_ms::south());
+        refresh(start + tripoint_rel_ms::south());
+    }
+    SECTION("new wall") { here.ter_set(side, ter_id("t_wall")); }
+    SECTION("new light") { here.add_item(side, item::spawn("test_lamp")); }
+    refresh(start);
+    const auto& cache = here.access_cache(0);
+    const auto seen = cache.seen_cache;
+    const auto light = cache.visibility_cache;
+    here.invalidate_map_cache(0);
+    refresh(start);
+    CHECK((seen == cache.seen_cache));
+    CHECK((light == cache.visibility_cache));
 }

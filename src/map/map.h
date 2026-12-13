@@ -164,6 +164,7 @@ struct visibility_variables {
     float visibility_range = 60.0f;
     float detail_range = 60.0f;
     float visibility_scale_factor = 1.0f;
+    auto operator<=>(const visibility_variables&) const = default;
 };
 
 struct bash_params {
@@ -447,6 +448,24 @@ struct level_cache {
 
     // stores resulting apparent brightness to player, calculated by map::apparent_light_at
     std::vector<lit_level> visibility_cache;
+
+    struct visibility_key {
+        tripoint_bub_ms origin;
+        visibility_variables variables;
+        uint64_t light_generation;
+        bool circular;
+        auto operator<=>(const visibility_key&) const = default;
+    };
+    /// Sight and apparent light update at different times. Swap each grid only in its own
+    /// pass and check the brightness key separately, even when the sight grid is reusable.
+    struct saved_view {
+        std::vector<float> seen;
+        bool lit = false;
+        std::optional<visibility_key> key;
+        std::vector<lit_level> brightness;
+    };
+    std::optional<visibility_key> current_view;
+    std::vector<saved_view> recent_views;
 
     std::vector<uint32_t> colored_light_cache;
     bool colored_light_cache_active = false;
@@ -2256,6 +2275,10 @@ protected:
     // Reset to tripoint_min by invalidate_map_cache so any full-cache invalidation
     // forces a seen_cache rebuild regardless of whether the player moved.
     tripoint_bub_ms m_last_seen_cache_origin = tripoint_bub_ms(tripoint_min);
+    std::vector<tripoint_bub_ms> recent_origins;
+    std::size_t view_slot = 0;
+    std::size_t next_view_slot = 0;
+    bool reusable_sight = false;
     bool visibility_caches_dirty_ = true;
     std::size_t m_last_lightmap_source_signature = 0;
     bool m_last_lightmap_source_signature_valid = false;

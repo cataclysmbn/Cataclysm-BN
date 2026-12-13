@@ -6465,6 +6465,29 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
         const auto& vars = visibility_variables_cache;
         if (vc_cache.lightmap_deferred && has_seen_tile(vc_cache)) { ensure_lightmap(z); }
 
+        // Keep the previous brightness grid until lighting, sight or the viewer changes.
+        // A clean level already contains the values apparent_light_at would read.
+        auto reuse = false;
+        if (reusable_sight && m_last_seen_cache_origin == player_pos
+            && vc_cache.visibility_cache_dirty && !vc_cache.camera_cache_lit) {
+            const auto key = level_cache::visibility_key{
+                .origin = player_pos,
+                .variables = vars,
+                .light_generation = vc_cache.lm_cpu_cache_generation,
+                .circular = trigdist};
+            if (vc_cache.current_view && vc_cache.current_view->origin != player_pos
+                && view_slot < vc_cache.recent_views.size()) {
+                auto& view = vc_cache.recent_views[view_slot];
+                view.brightness.resize(visibility_cache.size());
+                view.brightness.swap(visibility_cache);
+                std::swap(vc_cache.current_view, view.key);
+            }
+            reuse = vc_cache.current_view == key;
+            vc_cache.current_view = key;
+        } else {
+            vc_cache.current_view.reset();
+        }
+
         // With no rays, cameras or clairvoyance, apparent_light_at returns BLANK within
         // unimpaired range and DARK beyond it. A column needs only two range boundaries.
         const auto unseen =
@@ -6505,9 +6528,9 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
                 }
             }
         };
-        if (parallel) {
-            parallel_for(0, vc_cache.cache_x, fill_column);
-            // Overmap discovery accumulation: serial, reads from the parallel-filled cache.
+        if (parallel || reuse) {
+            if (!reuse) { parallel_for(0, vc_cache.cache_x, fill_column); }
+            // Also count discovery when returning to a cached view.
             // Kept separate because sm_squares_seen is not thread-safe to write from workers.
             if (z == zlev) {
                 for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
@@ -8882,7 +8905,62 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
     const auto need_seen_rebuild =
         seen_cache_dirty || force_seen_rebuild_for_gpu_residency || m_last_seen_cache_origin != p;
     TracyPlot("Map Need Seen Rebuild", need_seen_rebuild ? int64_t{1} : int64_t{0});
+    // A terrain or vehicle change can affect rays from every saved origin.
+    // Cameras and remote vehicles have their own view origins.
+    if (sees_inputs_changed || gpu_vehicle_floor_dirty || force_seen_rebuild_for_gpu_residency
+        || m_last_seen_cache_origin == tripoint_bub_ms(tripoint_min)
+#if defined(CATA_SDL)
+        || use_sdl_gpu_compute
+#endif
+    ) {
+        reusable_sight = false;
+        recent_origins.clear();
+    }
     if (need_seen_rebuild) {
+        const auto rebuild_cpu_sight = [&] {
+            const auto ordinary =
+                zlev == p.z() && inbounds(p) && !g->remoteveh() && !veh_at(p)
+                && !g->u.movement_mode_is(CMM_CROUCH) && !g->u.movement_mode_is(CMM_PRONE);
+            const auto keep = ordinary && reusable_sight && m_last_seen_cache_origin.z() == p.z();
+            auto reuse = false;
+            if (keep) {
+                // Allow 16 MiB for recent CPU grids, keeping at least one step back even
+                // with the largest bubble. Evict in rotation without copying any tiles.
+                constexpr auto budget = std::size_t{16} * 1024 * 1024;
+                const auto cells = get_cache_ref(zlev).seen_cache.size() * OVERMAP_LAYERS;
+                const auto bytes = cells * (sizeof(float) + sizeof(lit_level));
+                const auto capacity = std::clamp<std::size_t>(budget / bytes, 1, 8);
+                recent_origins.resize(capacity, tripoint_bub_ms(tripoint_min));
+                const auto found = std::ranges::find(recent_origins, p);
+                reuse = found != recent_origins.end();
+                if (reuse) {
+                    view_slot = static_cast<std::size_t>(found - recent_origins.begin());
+                } else {
+                    view_slot = next_view_slot % capacity;
+                    next_view_slot = (view_slot + 1) % capacity;
+                }
+                recent_origins[view_slot] = m_last_seen_cache_origin;
+            } else {
+                recent_origins.clear();
+                next_view_slot = 0;
+            }
+            for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+                auto& c = get_cache(z);
+                if (keep) {
+                    c.recent_views.resize(recent_origins.size());
+                    auto& view = c.recent_views[view_slot];
+                    view.seen.resize(c.seen_cache.size());
+                    view.seen.swap(c.seen_cache);
+                    std::swap(view.lit, c.seen_cache_lit);
+                } else {
+                    c.current_view.reset();
+                    for (auto& view : c.recent_views) { view.key.reset(); }
+                }
+            }
+            if (!reuse) { build_seen_cache(p, zlev); }
+            reusable_sight = ordinary && !get_cache_ref(zlev).camera_cache_lit;
+            m_last_seen_cache_origin = p;
+        };
 #if defined(CATA_SDL)
         if (use_sdl_gpu_compute) {
             if (gpu_device == nullptr) {
@@ -8894,12 +8972,10 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
             m_last_seen_cache_origin = tripoint_bub_ms(tripoint_min);
             for (const int z : dirty_seen_cache_levels) { get_cache(z).seen_cache_dirty = false; }
         } else {
-            build_seen_cache(p, zlev);
-            m_last_seen_cache_origin = p;
+            rebuild_cpu_sight();
         }
 #else
-        build_seen_cache(p, zlev);
-        m_last_seen_cache_origin = p;
+        rebuild_cpu_sight();
 #endif
         // seen_cache changed (or will be updated by GPU pass); mark visibility stale.
         mark_visibility_cache_dirty(zlev);
@@ -9625,9 +9701,9 @@ auto map::current_lightmap_source_signature() -> std::size_t {
     }
 
     for (const auto& view : active_submap_views()) {
-        const auto grid = abs_to_bub(view.abs_pos());
         const submap& sm = view.get_submap();
-        if (sm.is_uniform) { continue; }
+        if (sm.is_uniform || sm.field_cache.empty()) { continue; }
+        const auto grid = abs_to_bub(view.abs_pos());
         for (const auto local : sm.field_cache) {
             const auto& curfield = sm.get_field(local);
             if (curfield.field_count() == 0) { continue; }

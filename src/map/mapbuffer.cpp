@@ -1458,8 +1458,12 @@ auto mapbuffer::for_each_simulated_submap_position(
 
 auto mapbuffer::for_each_simulated_submap(
     const std::function<void(const tripoint_abs_sm&, submap&)>& fn) -> void {
+    // The bubble already indexes its resident submaps. Keep the loader's iteration order
+    // and fall back to the buffer for other dimensions, remote regions and missing slots.
+    const auto active = g && g->m.has_active_load_region() && &g->m.get_mapbuffer() == this;
     for_each_simulated_submap_position([&](const tripoint_abs_sm& pos) {
-        auto* const sm = lookup_submap_in_memory(pos);
+        auto* sm = active ? g->m.active_submaps_.get_submap(pos) : nullptr;
+        if (!sm) { sm = lookup_submap_in_memory(pos); }
         if (sm != nullptr) { fn(pos, *sm); }
     });
 }
@@ -2956,7 +2960,14 @@ auto mapbuffer::invalidate_active_terrain_set_caches(
     here.set_memory_seen_cache_dirty(*local);
     here.set_pathfinding_cache_dirty(*local);
     here.support_dirty(tripoint_bub_ms(local->xy(), local->z() + 1));
-    here.invalidate_lightmap_caches();
+    // Digging can replace one transparent floor with another on every step. Above ground
+    // even a non-luminous edit can raise the starting level for the sunlight pass.
+    if (local->z() > 0 || old_terrain.light_emitted > 0 || new_terrain.light_emitted > 0
+        || old_terrain.transparent != new_terrain.transparent
+        || old_terrain.has_flag(TFLAG_NO_FLOOR) != new_terrain.has_flag(TFLAG_NO_FLOOR)
+        || old_terrain.has_flag(TFLAG_Z_TRANSPARENT) != new_terrain.has_flag(TFLAG_Z_TRANSPARENT)) {
+        here.invalidate_lightmap_caches();
+    }
 
     const auto sm_abs = project_to<coords::sm>(p);
 
