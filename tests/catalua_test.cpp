@@ -3588,7 +3588,7 @@ TEST_CASE("lua_hook_wiring_npc_loaded", "[lua]") {
     CHECK(*cre_ptr == static_cast<Creature*>(&spawned));
 }
 
-// ── Easy with test data (requires test_lua_effect in TEST_DATA/effects.json) ─
+// ── Easy with test data (requires test_lua_effect in TEST_DATA/effects.jsonc) ─
 
 TEST_CASE("lua_hook_wiring_character_effect_added", "[lua]") {
     clear_all_state();
