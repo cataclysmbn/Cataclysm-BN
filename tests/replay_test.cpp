@@ -11,12 +11,14 @@
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
 #include "messages.h"
+#include "name.h"
 #include "output.h"
 #include "preload_config.h"
 #include "replay/replay.h"
 #include "rng.h"
 #include "utils/path_info.h"
 #include "utils/string_formatter.h"
+#include "worldfactory.h"
 
 #include <filesystem>
 #include <fstream>
@@ -100,6 +102,32 @@ auto record(const fs::path& root) -> fs::path {
 }
 
 } // namespace
+
+/// Recording sees all saved worlds, but playback sees only the recorded one. Discover both
+/// sets with the same seed and check that the extra world consumes no game randomness.
+TEST_CASE("world_discovery_keeps_the_replay_rng_in_sync", "[replay][world]") {
+    const auto scope = replay_scope{};
+    Name::load_from_file("tests/data/name.json");
+    const auto clear_names = on_out_of_scope([] { Name::clear(); });
+    const auto dir = scope.root / "replay";
+    const auto other = scope.root / "save" / "other";
+    fs::create_directory(other);
+    std::ofstream(other / "master.gsav") << "{}";
+    auto factory = worldfactory{};
+    REQUIRE(replay::record_to(dir, "w"));
+    replay::start();
+    factory.init();
+    REQUIRE(factory.has_world("other"));
+    const auto expected = rng_peek();
+    replay::stop();
+
+    REQUIRE(replay::play_from(dir));
+    replay::start();
+    factory.init();
+    REQUIRE(factory.has_world("w"));
+    REQUIRE_FALSE(factory.has_world("other"));
+    CHECK(rng_peek() == expected);
+}
 
 /// Records `a`, a draw, 7 and `b`, then plays them back from a copy of the world while the client
 /// sends `x`. Playback gives `a`, 7 and `b`, keeps the memorial and graveyard in the replay

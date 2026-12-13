@@ -170,9 +170,10 @@ std::string WORLDINFO::folder_path() const
     return PATH_INFO::savedir() + world_name;
 }
 
-WORLDINFO::WORLDINFO()
+WORLDINFO::WORLDINFO() : WORLDINFO( world_generator->get_next_valid_worldname() ) {}
+
+WORLDINFO::WORLDINFO( const std::string &name ) : world_name( name )
 {
-    world_name = world_generator->get_next_valid_worldname();
     WORLD_OPTIONS = get_options().get_world_defaults();
     world_save_format = save_format::V2_COMPRESSED_SQLITE3;
 
