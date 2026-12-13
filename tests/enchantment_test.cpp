@@ -6,6 +6,7 @@
 #include "magic/magic.h"
 #include "map_helpers.h"
 #include "options.h"
+#include "options_helpers.h"
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
@@ -310,6 +311,11 @@ static void tests_move_cost(Character& you, int tile_move_cost, int move_cost, i
     WHEN("Character receives 15 relics") {
         for (int i = 0; i < 15; i++) { give_item(you, s_relic); }
         THEN("Move cost does not drop below 20") { CHECK(you.run_cost(tile_move_cost) == 20); }
+    }
+    WHEN("Character receives 15 relics with lowered minimum move cost") {
+        override_option opt("MIN_MOVE_COST", "1");
+        for (int i = 0; i < 15; i++) { give_item(you, s_relic); }
+        THEN("Move cost drops to 1") { CHECK(you.run_cost(tile_move_cost) == 1); }
     }
 }
 

@@ -12189,8 +12189,9 @@ int Character::run_cost( int base_cost, bool diag ) const
         movecost += bonus_from_enchantments( movecost, enchantment_value_id( "MOVE_COST" ) );
         movecost /= running_move_cost_modifier();
 
-        if( movecost < 20.0 ) {
-            movecost = 20.0;
+        const float min_movecost = static_cast<float>( std::max( 1, get_option<int>( "MIN_MOVE_COST" ) ) );
+        if( movecost < min_movecost ) {
+            movecost = min_movecost;
         }
     }
 

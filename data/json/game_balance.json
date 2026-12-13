@@ -36,6 +36,13 @@
   },
   {
     "type": "EXTERNAL_OPTION",
+    "name": "MIN_MOVE_COST",
+    "info": "Sets minimun allowed move cost while unmounted. Default: 20",
+    "stype": "int",
+    "value": 20
+  },
+  {
+    "type": "EXTERNAL_OPTION",
     "name": "PLAYER_HUNGER_RATE",
     "info": "Set base hunger rate per 5 minutes. Default: 1.0",
     "stype": "float",
