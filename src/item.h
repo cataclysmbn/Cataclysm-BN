@@ -2410,7 +2410,7 @@ class item : public location_visitable<item>, public game_object<item>
         void set_cached_tool_selections( const std::vector<comp_selection<tool_comp>> &selections );
         const std::vector<comp_selection<tool_comp>> &get_cached_tool_selections() const;
 
-        std::optional<dimension_info> pocket_dim;
+        cata::value_ptr<dimension_info> pocket_dim;
 
         bool add_enchantment( const enchantment_id &ench );
         bool add_enchantment( const enchantment &ench );

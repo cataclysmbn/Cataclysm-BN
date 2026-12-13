@@ -7875,7 +7875,7 @@ bool item::is_craft() const
 
 bool item::is_pocket_dimension_key() const
 {
-    return pocket_dim.has_value();
+    return !!pocket_dim;
 }
 
 bool item::is_funnel_container( units::volume &bigger_than ) const
