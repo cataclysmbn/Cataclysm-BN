@@ -1022,21 +1022,19 @@ void Item_factory::add_actor( std::unique_ptr<iuse_actor> ptr )
 
 void Item_factory::add_item_type( const itype &def )
 {
-    auto lock = std::unique_lock( m_runtimes_mutex );
-    if( m_runtimes.contains( def.id ) ) {
-        lock.unlock();
-        // Do NOT allow overwriting it, it's undefined behavior
-        debugmsg( "Tried to add runtime type %s, but it exists already", def.id.c_str() );
-        return;
-    }
-
-    auto &new_item_ptr = m_runtimes[ def.id ];
-    new_item_ptr = std::make_unique<itype>( def );
-    lock.unlock();
+    // Finalization can look up other types. Finish before publishing and outside the lock.
+    auto type = std::make_unique<itype>( def );
     if( frozen ) {
-        finalize_pre( *new_item_ptr );
-        finalize_post( *new_item_ptr );
+        finalize_pre( *type );
+        finalize_post( *type );
     }
+    {
+        const auto lock = std::lock_guard( m_runtimes_mutex );
+        if( m_runtimes.try_emplace( def.id, std::move( type ) ).second ) {
+            return;
+        }
+    }
+    debugmsg( "Tried to add runtime type %s, but it exists already", def.id.c_str() );
 }
 
 void Item_factory::init()
@@ -3246,6 +3244,7 @@ void Item_factory::clear()
     deferred.clear();
     m_abstracts.clear();
     m_runtimes.clear();
+    next_artifact_id = 0;
     m_template_groups.clear();
     m_templates.clear();
 
@@ -4012,12 +4011,12 @@ std::vector<const itype *> Item_factory::find( const std::function<bool( const i
 
 itype_id Item_factory::create_artifact_id() const
 {
-    itype_id id;
-    auto i = static_cast<int>( get_runtime_types().size() );
+    const auto lock = std::lock_guard( m_runtimes_mutex );
+    next_artifact_id = std::max( next_artifact_id, m_runtimes.size() );
+    auto id = itype_id{};
     do {
-        id = itype_id( string_format( "artifact_%d", i ) );
-        ++i;
-    } while( has_template( id ) );
+        id = itype_id( "artifact_" + std::to_string( next_artifact_id++ ) );
+    } while( m_templates.contains( id ) || m_runtimes.contains( id ) );
     return id;
 }
 

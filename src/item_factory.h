@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <list>
 #include <map>
@@ -237,7 +238,7 @@ class Item_factory
         std::vector<const itype *> find( const std::function<bool( const itype & )> &func );
 
         /**
-         * Create a new (and currently unused) item type id.
+         * Reserve an artifact ID until reset, even if another worker registers its item first.
          */
         itype_id create_artifact_id() const;
 
@@ -259,6 +260,7 @@ class Item_factory
         /// thread runs at the same time. Pool workers add to m_runtimes in find_template for a
         /// missing id, and in add_item_type for an artifact that mapgen spawns.
         mutable std::mutex m_runtimes_mutex;
+        mutable std::size_t next_artifact_id = 0;
 
         using GroupMap = std::map<item_group_id, std::unique_ptr<Item_spawn_data>>;
         GroupMap m_template_groups;
