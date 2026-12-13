@@ -2047,7 +2047,7 @@ TEST_CASE("makes_the_deferred_map_border_without_the_presentation_rng", "[map][r
 /// The map of an overmap tile must not depend on the game RNG, because the lazy map edge makes it
 /// on a worker or while tiles draws, and the main thread makes it at another time in curses. The
 /// test tile has two mapgen variants with other floors and 20 walls at random places. Makes the
-/// tile on the main thread with game engine seed 1, and as a worker job with seed 2, and checks
+/// tile with game engine seed 1, then with seed 2 and worker_safe set as lazy jobs ask, and checks
 /// that both maps have the same terrain.
 TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
     clear_all_state();
@@ -2057,8 +2057,13 @@ TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
     auto& buffer = MAPBUFFER;
     const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 50, 0);
     const auto sm_pos = project_to<coords::sm>(omt);
-    const auto cleanup = on_out_of_scope([&]() { buffer.unload_omt(omt, false); });
-    get_overmapbuffer(buffer.get_dimension_id()).ter_set(omt, oter_id("test_random_map"));
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto old_terrain = overmaps.ter(omt);
+    const auto cleanup = on_out_of_scope([&]() {
+        buffer.unload_omt(omt, false);
+        overmaps.ter_set(omt, old_terrain);
+    });
+    overmaps.ter_set(omt, oter_id("test_random_map"));
     const auto make = [&](const unsigned int engine_seed, const bool worker_safe) {
         buffer.unload_omt(omt, false);
         rng_set_engine_seed(engine_seed);
@@ -2074,4 +2079,39 @@ TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
         return terrain;
     };
     CHECK(make(1, false) == make(2, true));
+}
+
+/// A Lua postprocess hook runs right after mapgen on the main thread, or later from a queue, and
+/// the path depends on the client and the thread that makes the tile. Both runs must draw the same
+/// numbers. Adds a hook that draws a number, makes the test tile once with the hook run at once
+/// and once with the hook queued and run after, and checks that both draws are equal.
+TEST_CASE("gives_a_postprocess_hook_the_same_numbers_on_either_path", "[map][rng][lua]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(52, 50, 0);
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto old_terrain = overmaps.ter(omt);
+    auto& state = *DynamicDataLoader::get_instance().lua;
+    auto hooks = state.lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_mapgen_postprocess"].get<sol::object>();
+    auto draws = std::vector<int>{};
+    auto mapgen_hooks = state.lua.create_table();
+    mapgen_hooks[1] = [&](sol::table /*params*/) { draws.push_back(rng(0, 1000000000)); };
+    hooks["on_mapgen_postprocess"] = mapgen_hooks;
+    refresh_mapgen_postprocess_hook_presence(state);
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_mapgen_postprocess"] = previous_hooks;
+        refresh_mapgen_postprocess_hook_presence(state);
+        buffer.unload_omt(omt, false);
+        overmaps.ter_set(omt, old_terrain);
+    });
+    overmaps.ter_set(omt, oter_id("test_random_map"));
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = false}).is_generated());
+    buffer.unload_omt(omt, false);
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = true}).is_generated());
+    run_deferred_mapgen_hooks();
+    REQUIRE(draws.size() == 2);
+    CHECK(draws[0] == draws[1]);
 }

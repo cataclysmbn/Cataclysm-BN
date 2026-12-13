@@ -158,16 +158,9 @@ auto mapgen_constructor::generate(
                 .selected_mapgen = draw_options.selected_mapgen,
             };
         }
-    } else {
-        // Pick on every path from the same seed, so that a worker and the main thread pick alike.
-        const auto scope = rng_scope(mapgen_rng_seed({
-            .dim = get_bound_dimension(),
-            .omt = omt_pos,
-            .use = mapgen_rng_use::pick,
-        }));
+    } else if (draw_options.worker_safe) {
         draw_options.selected_mapgen = pick_mapgen_func(function_key);
-        if (draw_options.worker_safe
-            && mapgen_function_needs_main_thread(draw_options.selected_mapgen)) {
+        if (mapgen_function_needs_main_thread(draw_options.selected_mapgen)) {
             return {
                 .status = mapgen_result_status::needs_main_thread,
                 .selected_mapgen = draw_options.selected_mapgen,
@@ -268,6 +261,13 @@ auto mapgen_constructor::generate(
         if (is_pool_worker_thread() || draw_options.defer_postprocess_hooks) {
             push_deferred_mapgen_hook({get_bound_dimension(), omt_pos, when});
         } else {
+            // The same seed as a deferred run, so that the path that makes the tile does not
+            // matter.
+            const auto scope = rng_scope(mapgen_rng_seed({
+                .dim = get_bound_dimension(),
+                .omt = omt_pos,
+                .use = mapgen_rng_use::hooks,
+            }));
             cata::run_on_mapgen_postprocess_hooks(
                 *DynamicDataLoader::get_instance().lua, *this, omt_pos, when);
         }
@@ -6449,6 +6449,16 @@ auto run_mapgen_func(const std::string& mapgen_id, mapgendata& dat) -> bool {
 auto pick_mapgen_func(const std::string& mapgen_id) -> std::shared_ptr<mapgen_function> {
     ZoneScopedN("pick_mapgen_func");
     return oter_mapgen.pick(mapgen_id);
+}
+
+auto pick_mapgen_func_at(const dimension_id& dim, const tripoint_abs_omt& omt)
+    -> std::shared_ptr<mapgen_function> {
+    const auto scope = rng_scope(mapgen_rng_seed({
+        .dim = dim,
+        .omt = omt,
+        .use = mapgen_rng_use::pick,
+    }));
+    return pick_mapgen_func(get_overmapbuffer(dim).ter(omt)->get_mapgen_id());
 }
 
 auto mapgen_function_needs_main_thread(const std::shared_ptr<mapgen_function>& func) -> bool {

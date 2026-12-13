@@ -75,7 +75,7 @@ enum class mapgen_rng_use : int {
     pick = 1,
     /// The rest of the map of the tile.
     generate,
-    /// The deferred Lua postprocess hooks of the tile.
+    /// The Lua postprocess hooks of the tile, run at once or from the queue.
     hooks,
 };
 

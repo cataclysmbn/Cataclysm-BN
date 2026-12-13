@@ -3410,8 +3410,11 @@ auto mapbuffer::generate_omt(
             {
                 .defer_postprocess_hooks = options.defer_postprocess_hooks,
                 .worker_safe = options.worker_safe,
-                .use_selected_mapgen = options.use_selected_mapgen,
-                .selected_mapgen = options.selected_mapgen,
+                .use_selected_mapgen = true,
+                .selected_mapgen =
+                    options.use_selected_mapgen
+                        ? options.selected_mapgen
+                        : pick_mapgen_func_at(dimension_id_, omt_addr),
             });
         if (generate_result.needs_main_thread()) { return generate_result; }
         if (!generate_result.is_generated()) { return generate_result; }
