@@ -69,7 +69,8 @@ void refresh_mapgen_postprocess_hook_presence(cata::lua_state& state);
  */
 void run_deferred_mapgen_hooks();
 
-/// The kind of map work that a seed from mapgen_rng_seed() is for.
+/// The kind of map work that a seed is for. mapgen_rng_seed() takes the first three for a tile.
+/// The shared arguments of a special use rng_seed() directly, with the place of the placement.
 enum class mapgen_rng_use : int {
     /// The pick of the mapgen function of the tile.
     pick = 1,

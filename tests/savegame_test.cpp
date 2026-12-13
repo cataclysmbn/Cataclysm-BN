@@ -14,11 +14,14 @@
 #include "recipe.h"
 #include "state_helpers.h"
 #include "trap.h"
+#include "type_id.h"
 #include "world.h"
 #include "worldfactory.h"
 
 #include <filesystem>
+#include <istream>
 #include <iterator>
+#include <ostream>
 #include <regex>
 #include <sstream>
 #include <string>

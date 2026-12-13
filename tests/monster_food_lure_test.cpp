@@ -229,7 +229,8 @@ TEST_CASE("picks_the_first_food_tile_of_the_nearest_ones", "[monster][food_lure]
         return seeker.sees(tile.pos);
     });
     REQUIRE(first_seen != nearest.end());
-    CHECK(food_lure::pick_lure_goal({.mon = seeker, .tiles = tiles}) == first_seen->pos);
+    CHECK(food_lure::pick_lure_goal({.mon = seeker, .tiles = tiles, .current_goal = {}})
+          == first_seen->pos);
 }
 
 TEST_CASE("animal_looks_again_when_its_food_is_gone", "[monster][food_lure]") {

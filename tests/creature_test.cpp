@@ -5,6 +5,7 @@
 #include "mtype.h"
 #include "rng.h"
 #include "test_statistics.h"
+#include "type_id.h"
 
 #include <cstdlib>
 #include <map>

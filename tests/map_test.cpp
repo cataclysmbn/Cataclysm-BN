@@ -42,7 +42,7 @@
 #include "options.h"
 #include "options_helpers.h"
 #include "output.h"
-#include "overmap/overmap_special.h"
+#include "overmap/om_direction.h"
 #include "overmap/overmapbuffer.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
@@ -2069,7 +2069,8 @@ TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
     const auto make = [&](const unsigned int engine_seed, const bool worker_safe) {
         buffer.unload_omt(omt, false);
         rng_set_engine_seed(engine_seed);
-        REQUIRE(buffer.generate_omt(omt, {.worker_safe = worker_safe}).is_generated());
+        REQUIRE(buffer.generate_omt(omt, {.worker_safe = worker_safe, .selected_mapgen = nullptr})
+                    .is_generated());
         auto terrain = std::vector<ter_id>{};
         for (const auto offset : {point_zero, point_east, point_south, point_south_east}) {
             const auto* const sm = buffer.lookup_submap_in_memory(sm_pos + offset);
@@ -2148,9 +2149,11 @@ TEST_CASE("gives_a_postprocess_hook_the_same_numbers_on_either_path", "[map][rng
         overmaps.ter_set(omt, old_terrain);
     });
     overmaps.ter_set(omt, oter_id("test_random_map"));
-    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = false}).is_generated());
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = false, .selected_mapgen = nullptr})
+                .is_generated());
     buffer.unload_omt(omt, false);
-    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = true}).is_generated());
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = true, .selected_mapgen = nullptr})
+                .is_generated());
     run_deferred_mapgen_hooks();
     REQUIRE(draws.size() == 2);
     CHECK(draws[0] == draws[1]);
