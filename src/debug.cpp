@@ -362,7 +362,7 @@ static void debug_error_prompt(
                                     _( "Press <color_white>space bar</color> to continue the game." ),
                                     _( "Press <color_white>I</color> (or <color_white>i</color>) to also ignore this particular message in the future." )
 #if defined(TILES)
-                                    , _( "Press <color_white>C</color> or <color_white>Ctrl+C</color> to copy this message to the clipboard." )
+                                    , _( "Press <color_white>C</color> (or <color_white>c</color>) to copy this message to the clipboard." )
 #endif // TILES
                                 );
     auto copy_status = std::string{};
@@ -386,7 +386,6 @@ static void debug_error_prompt(
 #if defined(TILES)
             case 'c':
             case 'C':
-            case '\x03': // Ctrl+C
                 if( event.type == input_event_t::keyboard ) {
                     copy_status = SDL_SetClipboardText( formatted_report.c_str() )
                                   ? _( "\n Copied to clipboard." )
