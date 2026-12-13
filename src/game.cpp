@@ -1097,8 +1097,8 @@ bool game::start_game()
                                       u.start_location.obj();
     tripoint_abs_omt omtstart = overmap::invalid_tripoint;
 
-    // Overmap seeds include the reroll count. Count each retry, so that the retry generates another
-    // map. The game seed stays, because the weather and the forests of saved overmaps use it.
+    // Overmap and map seeds include the reroll count. Count each retry, so that the retry generates
+    // another map. The game seed stays, because the weather and the forests of saved overmaps use it.
     const auto query_gen_failed = [this]() -> bool {
         const auto retry = query_yn(
             _( "Try again?\n\nIt may require several attempts until the game finds a valid starting location." ) );
@@ -15116,9 +15116,11 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
     }
     const auto was_kept = kept_pocket_dimension_id_ == dim_id;
 
-    // A reset generates the dimension again. Overmap and map seeds include the reroll count, so
-    // that it generates with other results. Count it before the save, so that the saved game has it.
-    map_rerolls_ += remove_zones ? 0 : 1;
+    // A reset or a new visit after a delete generates the dimension again. Overmap and map seeds
+    // include the reroll count, so that it generates with other results. Lazy map jobs read the
+    // count, so let them finish first. Count it before the save, so that the saved game has it.
+    submap_loader.drain_lazy_loads();
+    ++map_rerolls_;
     // Save while the destination metadata is still intact.  If data deletion fails or the process
     // stops during cleanup, the next load can still recover the dimension's generation settings.
     if( !save( false ) ) {

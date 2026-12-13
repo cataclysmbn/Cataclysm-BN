@@ -973,7 +973,7 @@ class game : public submap_load_listener
         void place_player_overmap( const tripoint_abs_omt &om_dest );
 
         unsigned int get_seed() const;
-        /// The number of map rerolls. Overmap seeds include it.
+        /// The number of map rerolls. Overmap and map seeds include it.
         auto get_map_rerolls() const -> int;
 
         /** If invoked, NPCs will be reloaded before next turn. */
@@ -1291,8 +1291,8 @@ class game : public submap_load_listener
 
         /** Seed for all the random numbers that should have consistent randomness (weather). */
         unsigned int seed = 0;
-        /// Counts the new-game retries and the Lua dimension resets. Overmap seeds include this
-        /// count, so that a reroll generates another map.
+        /// Counts the new-game retries and the Lua dimension resets and deletes. Overmap and map
+        /// seeds include this count, so that a reroll generates another map.
         int map_rerolls_ = 0;
 
         // Preview for auto move route
