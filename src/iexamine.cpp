@@ -8597,6 +8597,8 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
     map &here = get_map();
     const furn_id furniture = here.furn( pos );
     data_vars::data_set *vars = here.furn_vars( pos );
+    // Add the JSON variables that furniture from older saves does not have.
+    vars->merge( furniture->default_vars, true );
     const tripoint_abs_ms abspos( bub_to_abs( pos ) );
     auto &grid = get_distribution_grid_tracker().grid_at( abspos );
     int battery = grid.get_resource();
