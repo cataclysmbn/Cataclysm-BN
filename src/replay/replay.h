@@ -20,8 +20,8 @@ namespace replay {
 /// when a copy fails.
 auto record_to(const std::filesystem::path& dir, const std::string& world)
     -> std::expected<void, std::string>;
-/// Copies `dir/world` and `dir/config` to a new `dir/play/`, and moves the save, config, memorial
-/// and graveyard paths there. Playback begins at `start()`. Gives the world to load.
+/// Copies `dir/world` and `dir/config` to a new `dir/play/` or numbered `dir/play-N/`, and moves
+/// the save, config, memorial and graveyard paths there. Gives the world to load.
 auto play_from(const std::filesystem::path& dir) -> std::expected<std::string, std::string>;
 /// During playback, sets the terminal options to the recorded size, without fullscreen or
 /// scaling. Call after the options load.

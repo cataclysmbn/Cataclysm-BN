@@ -155,6 +155,7 @@ auto record_to(const fs::path& dir, const std::string& world) -> std::expected<v
 }
 
 auto play_from(const fs::path& dir) -> std::expected<std::string, std::string> {
+    auto play_dir = dir / "play";
     try {
         auto in = std::ifstream(dir / "replay.jsonl");
         auto text = std::string{};
@@ -172,15 +173,16 @@ auto play_from(const fs::path& dir) -> std::expected<std::string, std::string> {
         };
         state.in = std::move(in);
         state.line = 1;
-        fs::remove_all(dir / "play");
-        fs::create_directories(dir / "play");
-        fs::copy(dir / "world", dir / "play" / "world", fs::copy_options::recursive);
-        fs::copy(dir / "config", dir / "play" / "config", fs::copy_options::recursive);
+        for (auto index = 1; !fs::create_directory(play_dir); ++index) {
+            play_dir = dir / ("play-" + std::to_string(index));
+        }
+        fs::copy(dir / "world", play_dir / "world", fs::copy_options::recursive);
+        fs::copy(dir / "config", play_dir / "config", fs::copy_options::recursive);
     } catch (const std::exception& err) { return std::unexpected(err.what()); }
-    PATH_INFO::set_savedir((dir / "play" / "world").string() + "/");
-    PATH_INFO::set_config_dir((dir / "play" / "config").string() + "/");
-    PATH_INFO::set_memorialdir((dir / "play" / "memorial").string() + "/");
-    PATH_INFO::set_graveyarddir((dir / "play" / "graveyard").string() + "/");
+    PATH_INFO::set_savedir((play_dir / "world").string() + "/");
+    PATH_INFO::set_config_dir((play_dir / "config").string() + "/");
+    PATH_INFO::set_memorialdir((play_dir / "memorial").string() + "/");
+    PATH_INFO::set_graveyarddir((play_dir / "graveyard").string() + "/");
     state.requested = mode::playing;
     return state.head.world;
 }
