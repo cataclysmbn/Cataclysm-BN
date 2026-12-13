@@ -39,6 +39,7 @@
 #include "color.h"
 #include "construction.h"
 #include "craft/construction_group.h"
+#include "craft/multicooker_job.h"
 #include "construction_partial.h"
 #include "craft_command.h"
 #include "item/cultivated_harvest.h"
@@ -8597,7 +8598,7 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
     const furn_id furniture = here.furn( pos );
     data_vars::data_set *vars = here.furn_vars( pos );
     const tripoint_abs_ms abspos( bub_to_abs( pos ) );
-    auto grid = get_distribution_grid_tracker().grid_at( abspos );
+    auto &grid = get_distribution_grid_tracker().grid_at( abspos );
     int battery = grid.get_resource();
     enum {
         mc_start, mc_stop, mc_take, mc_upgrade
@@ -8657,8 +8658,6 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
             p.i_add( std::move( dish ) );
         }
 
-        grid.mod_resource( vars->get( "COOKTIME", 0 ) * vars->get( "CRAFTSPEEDMULT",
-                           1.0 ) / 6000 * vars->get( "CHARGE_PER_MIN", 0.0 ) + vars->get( "CHARGE_START", 0.0 ) );
         vars->erase( "RESULT" );
         vars->erase( "ACTIVE" );
         vars->erase( "STARTTIME" );
@@ -8693,9 +8692,9 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
                 dishes.push_back( r );
                 const bool can_make = r->deduped_requirements().can_make_with_inventory(
                                           crafting_inv, r->get_component_filter() );
+                const auto cost = multicooker::calculate_job_cost( *vars, *r, 1 );
                 dmenu.addentry( counter++, can_make, -1, string_format( _( "%s (%1.f charges)" ), r->result_name(),
-                                r->time * vars->get( "CRAFTSPEEDMULT", 1.0 ) / 6000 * vars->get( "CHARGE_PER_MIN",
-                                        0.0 ) + vars->get( "CHARGE_START", 0.0 ) ) );
+                                static_cast<double>( cost.charges ) ) );
             }
         }
 
@@ -8721,9 +8720,9 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
             for( int i = 1; i < 51; i++ ) {
                 const bool can_make = meal->deduped_requirements().can_make_with_inventory(
                                           crafting_inv, meal->get_component_filter(), i );
+                const auto cost = multicooker::calculate_job_cost( *vars, *meal, i );
                 batchmenu.addentry( counter++, can_make, -1, string_format( _( "%s batches (%1.f charges)" ), i,
-                                    meal->batch_time( i, 1, 0 ) * vars->get( "CRAFTSPEEDMULT",
-                                            1.0 ) / 6000 * vars->get( "CHARGE_PER_MIN", 0.0 ) + vars->get( "CHARGE_START", 0.0 ) ) );
+                                    static_cast<double>( cost.charges ) ) );
             }
 
             batchmenu.query();
@@ -8735,11 +8734,7 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
             }
             batchcount++;
 
-            // Seems to be divided by 100;
-            // See the CHARGE_PER_MIN calc being 6000 instead of 60
-            int mealtime = meal->batch_time( batchcount, 1, 0 ) * vars->get( "CRAFTSPEEDMULT", 1.0 ) / 100;
-            int all_charges = mealtime / 6000 * vars->get( "CHARGE_PER_MIN", 0.0 ) + vars->get( "CHARGE_START",
-                              0.0 );
+            const auto all_charges = multicooker::calculate_job_cost( *vars, *meal, batchcount ).charges;
 
             if( battery < all_charges ) {
 
@@ -8760,12 +8755,8 @@ void iexamine::multicooker( player &p, const tripoint_bub_ms &pos )
                 p.consume_items( component, batchcount, filter );
             }
 
-            vars->set( "ACTIVE", true );
-            vars->set( "RECIPE", meal->ident().str() );
-            vars->set( "RESULT", meal->result().str() );
-            vars->set( "STARTTIME", to_turn<int>( calendar::turn ) );
-            vars->set( "COOKTIME", mealtime );
-            vars->set( "BATCHCOUNT", meal->makes_amount() * batchcount );
+            // The energy check above ran before the components were used, so this cannot fail.
+            multicooker::start_job( *vars, grid, *meal, batchcount );
 
             p.add_msg_if_player( m_good, _( "The %s begins to hum." ), furniture->name() );
 

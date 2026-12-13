@@ -787,7 +787,7 @@
       "CATEGORYIDS": "[ \"CSC_FOOD_MEAT\", \"CSC_FOOD_VEGGI\", \"CSC_FOOD_PASTA\" ]",
       "CHARGE_PER_MIN": "5",
       "CHARGE_START": "5",
-      "TIME_MULT": "0.75"
+      "CRAFTSPEEDMULT": "0.75"
     }
   },
   {

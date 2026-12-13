@@ -248,9 +248,9 @@ The following is an enchant info object
 - Multicooker
   - "CATEGORYIDS"; String is a json array of categories for applicable recipes
   - "RECIPEIDS": String is a json array of valid recipes
-  - "CHARGE_PER_MIN": Charges consumed per minute
+  - "CHARGE_PER_MIN": Grid charges for each minute of craft time, paid in full at the start
   - "CHARGE_START": Charges consumed at start
-  - "CRAFTSPEEDMULT": Multiplier on craft speed
+  - "CRAFTSPEEDMULT": Multiplier on craft time; `0.75` takes 75% of the recipe time
 
 ### Terrain
 
