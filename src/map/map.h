@@ -210,6 +210,9 @@ struct bash_results {
     bool success = false;
     // Did we bash furniture, terrain or vehicle
     bool bashed_solid = false;
+    /// Bash resistance of the furniture or terrain that was hit, after blocked and supported
+    /// strengths. 0 when no furniture or terrain was bashed.
+    int resistance = 0;
     // If there was recurrent bashing, it will be here
     std::vector<bash_results> subresults;
 

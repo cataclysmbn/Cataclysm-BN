@@ -1640,20 +1640,12 @@ auto map::vehicle_vehicle_collision(
         rl_vec2d final1 = (collision_axis_y * vel1_y_a + collision_axis_x * vel1_x_a) * 100.0;
         rl_vec2d final2 = (collision_axis_y * vel2_y_a + collision_axis_x * vel2_x_a) * 100.0;
 
-        veh.move.init(point_rel_ms(final1.as_point()));
-        if (final1.dot_product(veh.face_vec()) < 0) {
-            // Car is being pushed backwards. Make it move backwards
-            veh.velocity = -final1.magnitude();
-        } else {
-            veh.velocity = final1.magnitude();
-        }
-
-        veh2.move.init(point_rel_ms(final2.as_point()));
-        if (final2.dot_product(veh2.face_vec()) < 0) {
-            // Car is being pushed backwards. Make it move backwards
-            veh2.velocity = -final2.magnitude();
-        } else {
-            veh2.velocity = final2.magnitude();
+        // A vehicle moves along `move` times the sign of `velocity`. A vehicle that is pushed
+        // backwards gets a negative speed, so `move` points against its new velocity.
+        for (auto [v, vel] : {std::pair{&veh, final1}, std::pair{&veh2, final2}}) {
+            const auto backwards = vel.dot_product(v->face_vec()) < 0;
+            v->move.init(point_rel_ms((backwards ? vel * -1.0f : vel).as_point()));
+            v->velocity = backwards ? -vel.magnitude() : vel.magnitude();
         }
 
         // give veh2 the initiative to proceed next before veh1
@@ -1728,9 +1720,14 @@ auto map::vehicle_vehicle_collision(
         veh2.damage_all(dmg2_part / 2, dmg2_part, DT_BASH, tripoint_mnt_veh(epicenter2.raw()));
     }
 
-    if (dmg_veh1 > 800) { veh.skidding = true; }
-
-    if (dmg_veh2 > 800) { veh2.skidding = true; }
+    // Skid when the collision changes the speed of a vehicle by more than 5.3 m/s, the old limit of
+    // 800 damage for a 1500 kg car. A heavy vehicle that hits a light one keeps its course.
+    constexpr auto skid_delta_v_mps = 5.3f;
+    const auto skid_impulse = [](const vehicle& v) {
+        return skid_delta_v_mps * to_kilogram(v.total_mass());
+    };
+    if (dmg_veh1 > 0 && veh1_impulse > skid_impulse(veh)) { veh.skidding = true; }
+    if (dmg_veh2 > 0 && veh2_impulse > skid_impulse(veh2)) { veh2.skidding = true; }
 
     // Return the impulse of the collision
     return dmg_veh1;
@@ -4130,6 +4127,7 @@ auto map::bash_ter_furn(const tripoint_bub_ms& p, const bash_params& params) -> 
         }
         // Linear interpolation from str_min to str_max
         const int resistance = smin + (params.roll * (smax - smin));
+        result.resistance = resistance;
         if (params.strength >= resistance) { result.success = true; }
     }
 
@@ -4312,6 +4310,7 @@ auto bash_results::operator|=(const bash_results& other) -> bash_results& {
     did_bash |= other.did_bash;
     success |= other.success;
     bashed_solid |= other.bashed_solid;
+    resistance = std::max(resistance, other.resistance);
     subresults.push_back(other);
     return *this;
 }

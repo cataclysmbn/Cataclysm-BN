@@ -7,7 +7,7 @@
     "symbol": "{",
     "description": "A freezer that never runs out of juice!  Will preserve your bugs during tests.",
     "color": "blue",
-    "extend": { "flags": [ "FREEZER" ] }
+    "extend": { "flags": ["FREEZER"] },
   },
   {
     "type": "furniture",
@@ -18,7 +18,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "boltcut": { "duration": "5 seconds" }
+    "boltcut": { "duration": "5 seconds" },
   },
   {
     "type": "furniture",
@@ -29,7 +29,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "boltcut": { "result": "test_f_boltcut1", "duration": "5 seconds" }
+    "boltcut": { "result": "test_f_boltcut1", "duration": "5 seconds" },
   },
   {
     "type": "furniture",
@@ -40,7 +40,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "boltcut": { "duration": "80 seconds" }
+    "boltcut": { "duration": "80 seconds" },
   },
   {
     "type": "furniture",
@@ -51,7 +51,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "hacksaw": { "duration": "5 minutes" }
+    "hacksaw": { "duration": "5 minutes" },
   },
   {
     "type": "furniture",
@@ -62,7 +62,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "hacksaw": { "result": "test_f_hacksaw1", "duration": "5 minutes" }
+    "hacksaw": { "result": "test_f_hacksaw1", "duration": "5 minutes" },
   },
   {
     "type": "furniture",
@@ -73,7 +73,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "hacksaw": { "duration": "80 minutes" }
+    "hacksaw": { "duration": "80 minutes" },
   },
   {
     "type": "furniture",
@@ -84,7 +84,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "oxytorch": { "duration": "5 seconds" }
+    "oxytorch": { "duration": "5 seconds" },
   },
   {
     "type": "furniture",
@@ -95,7 +95,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "oxytorch": { "result": "test_f_oxytorch1", "duration": "5 seconds" }
+    "oxytorch": { "result": "test_f_oxytorch1", "duration": "5 seconds" },
   },
   {
     "type": "furniture",
@@ -106,7 +106,7 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": 8,
-    "oxytorch": { "duration": "80 seconds" }
+    "oxytorch": { "duration": "80 seconds" },
   },
   {
     "type": "furniture",
@@ -117,6 +117,17 @@
     "color": "blue",
     "move_cost_mod": 1,
     "required_str": -1,
-    "examine_action": "lua:test_lua_examine_furn"
-  }
+    "examine_action": "lua:test_lua_examine_furn",
+  },
+  {
+    "type": "furniture",
+    "id": "f_door_block_test",
+    "name": "door blocking test furniture",
+    "description": "Furniture that makes a door next to it harder to bash.",
+    "symbol": "#",
+    "color": "brown",
+    "move_cost_mod": 0,
+    "required_str": -1,
+    "flags": ["BLOCKSDOOR"],
+  },
 ]
