@@ -642,8 +642,9 @@ auto map::build_transparency_cache(const int zlev) -> bool {
     const auto process_smx = [&](int smx) {
         for (int smy = 0; smy < my_MAPSIZE; ++smy) {
             const auto sm_pos = tripoint_bub_sm(smx, smy, zlev);
-            auto* cur_submap = get_mapbuffer().lookup_submap_in_memory(
-                map_local_to_abs(*this, sm_pos));
+            const auto pos = map_local_to_abs(*this, sm_pos);
+            auto* cur_submap = has_active_load_region() ? active_submaps_.get_submap(pos) : nullptr;
+            if (!cur_submap) { cur_submap = get_mapbuffer().lookup_submap_in_memory(pos); }
             const auto sm_offset = project_to<coords::ms>(sm_pos);
 
             if (cur_submap == nullptr) {

@@ -8317,8 +8317,9 @@ void map::build_outside_cache(const int zlev) {
                 continue;
             }
             const auto sm_pos = tripoint_bub_sm(smx, smy, zlev);
-            auto* cur_submap = get_mapbuffer().lookup_submap_in_memory(
-                map_local_to_abs(*this, sm_pos));
+            const auto pos = map_local_to_abs(*this, sm_pos);
+            auto* cur_submap = has_active_load_region() ? active_submaps_.get_submap(pos) : nullptr;
+            if (!cur_submap) { cur_submap = get_mapbuffer().lookup_submap_in_memory(pos); }
             if (cur_submap == nullptr) { continue; }
             cur_submap->rebuild_outside_cache(above, sm_pos);
 

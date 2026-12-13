@@ -1309,6 +1309,28 @@ auto submap::rebuild_absorption_cache( const map &m, const tripoint_bub_sm &grid
     // We are by neccesity rebuilding the sound wall cache as well, so lets zero that out.
     std::ranges::fill( std::span( &sound_wall_cache[0][0], SEEX * SEEY ), false );
 
+    // On open terrain only the indoor mask can change the default absorption.
+    // Check the actual tiles since uniform terrain need not set is_uniform.
+    const auto ground = get_ter( point_sm_ms::zero() );
+    const auto &terrain = ground.obj();
+    const auto bare_ground = [&]( const auto & p ) {
+        return get_ter( p ) == ground && get_furn( p ) == f_null;
+    };
+    if( !lev_cache.veh_in_active_range && !terrain.has_flag( TFLAG_NO_SCENT ) &&
+        !terrain.has_flag( TFLAG_BLOCK_WIND ) && !terrain.has_flag( TFLAG_WALL ) &&
+        !terrain.has_flag( TFLAG_CONNECT_TO_WALL ) &&
+        std::ranges::all_of( submap_tiles(), bare_ground ) ) {
+        if( default_terrain_absorption != SOUND_ABSORPTION_OPEN_FIELD ) {
+            for( const auto &p : submap_tiles() ) {
+                if( !outside_cache[p.x()][p.y()] ) {
+                    absorption_cache[p.x()][p.y()] = SOUND_ABSORPTION_OPEN_FIELD;
+                }
+            }
+        }
+        absorption_dirty = false;
+        return;
+    }
+
     // const point_bub_ms abs_p = project_to<coords::ms>( grid_pos ).xy();
     // For use when checking the vehicle cache.
     const tripoint_bub_ms abs_trip = project_to<coords::ms>( grid_pos );
@@ -1750,8 +1772,11 @@ bool map::build_absorption_cache( const int zlev )
         for( int smy = 0; smy < my_MAPSIZE; ++smy ) {
 
             const auto sm_pos = tripoint_bub_sm( smx, smy, zlev );
-            auto *cur_submap = get_mapbuffer().lookup_submap_in_memory(
-                                   map_local_to_abs( *this, sm_pos ) );
+            const auto pos = map_local_to_abs( *this, sm_pos );
+            auto *cur_submap = has_active_load_region() ? active_submaps_.get_submap( pos ) : nullptr;
+            if( !cur_submap ) {
+                cur_submap = get_mapbuffer().lookup_submap_in_memory( pos );
+            }
             const auto sm_offset = project_to<coords::ms>( sm_pos );
 
             if( cur_submap == nullptr ) {
