@@ -15,7 +15,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <mutex>
 #include <utility>
 
 // ── four_quadrants ────────────────────────────────────────────────────────────
@@ -36,48 +35,20 @@ void exp_lookup::reset(float t) noexcept {
 // Precomputed table for open-air transparency — always valid, never changes.
 static const exp_lookup s_openair_lookup{LIGHT_TRANSPARENCY_OPEN_AIR};
 
-// ── Z-distance table ───────────────────────────────────────
-// Precomputes round(sqrt(dx² + dy² + (dz * Z_LEVEL_SCALE)²)) for every
-// (dx, dy, dz) triple that cast_zlight_segment can encounter. Replaces the
-// per-tile sqrt() call and applies a 1.8× z-level scaling to correct the
-// physics: one z-level is ~1.8 horizontal tiles in height.
-//
-// Table layout: [dy * (Z+1) * (R+1) + dz * (R+1) + dx]
-// where R = g_max_view_distance, Z = full overmap z span.
-// Rebuilt whenever those two runtime values change.
-
-static std::mutex s_zdist_mutex;
-static std::vector<uint16_t> s_zdist_table;
-static int s_zdist_R = -1;
-static int s_zdist_Z = -1;
-
-static void rebuild_zdist_table() {
-    const std::lock_guard<std::mutex> lock(s_zdist_mutex);
-    const int R = g_max_view_distance;
-    const int Z = OVERMAP_HEIGHT + OVERMAP_DEPTH;
-    if (R == s_zdist_R && Z == s_zdist_Z) { return; }
-    s_zdist_R = R;
-    s_zdist_Z = Z;
-    s_zdist_table.resize(static_cast<size_t>(R + 1) * (Z + 1) * (R + 1));
-    for (int dy = 0; dy <= R; ++dy) {
-        for (int dz = 0; dz <= Z; ++dz) {
-            const float fz = static_cast<float>(dz) * Z_LEVEL_SCALE;
-            const float fz2 = fz * fz;
-            for (int dx = 0; dx <= R; ++dx) {
-                const float d = std::sqrt(static_cast<float>(dx * dx + dy * dy) + fz2);
-                s_zdist_table
-                    [static_cast<size_t>(dy) * (Z + 1) * (R + 1) + static_cast<size_t>(dz) * (R + 1)
-                     + dx] = static_cast<uint16_t>(std::lround(d));
-            }
+namespace {
+/// Attenuation uses horizontal distance even when a ray crosses levels.
+/// The runtime bubble radius is bounded by MAX_VIEW_DISTANCE.
+const auto horizontal_distances = [] {
+    auto table = std::array<std::array<uint16_t, MAX_VIEW_DISTANCE + 1>, MAX_VIEW_DISTANCE + 1>{};
+    for (auto dy = 0; dy <= MAX_VIEW_DISTANCE; ++dy) {
+        for (auto dx = 0; dx <= dy; ++dx) {
+            const auto d = std::sqrt(static_cast<float>(dx * dx + dy * dy));
+            table[dy][dx] = static_cast<uint16_t>(std::lround(d));
         }
     }
-}
-
-static auto zdist_lookup(int dx, int dy, int dz) noexcept -> int {
-    return s_zdist_table
-        [static_cast<size_t>(dy) * (s_zdist_Z + 1) * (s_zdist_R + 1)
-         + static_cast<size_t>(dz) * (s_zdist_R + 1) + dx];
-}
+    return table;
+}();
+} // namespace
 
 template <bool UseAtomic> static void atomic_float_max(float& cell, float val) noexcept {
     if constexpr (UseAtomic) {
@@ -444,8 +415,8 @@ static void cast_zlight_segment(
 
     const quadrant quad = xf.source_quadrant();
 
-    const auto check_blocked = [&](const tripoint& p) -> bool {
-        const auto& bc = blocked_caches[p.z + OVERMAP_DEPTH];
+    const auto check_blocked =
+        [quad](const cache_grid_ref<const diagonal_blocks>& bc, const tripoint& p) -> bool {
         switch (quad) {
             case quadrant::NW:
                 return bc.at(p.x, p.y).nw;
@@ -472,6 +443,10 @@ static void cast_zlight_segment(
         bool started_block = false;
         float current_transparency = 0.0f;
         bool current_floor = false;
+        // calc() is pure and cumulative_transparency only changes between rows, so reuse the last
+        // result while dist_2d repeats within this row.
+        auto calc_dist = -1;
+        const auto& distances = horizontal_distances[distance];
 
         const int z_start_init =
             (z_skip != -1)
@@ -492,6 +467,15 @@ static void cast_zlight_segment(
             if (current.z > max_z || current.z < min_z) { continue; }
 
             const int z_index = current.z + OVERMAP_DEPTH;
+            // Copy the views once per level to avoid reloading them after each callback.
+            const auto ic = input_arrays[z_index];
+            const auto bc = blocked_caches[z_index];
+            const auto out = output_caches[z_index];
+            const auto has_floor_level = xf.zz >= 0 || z_index + 1 < OVERMAP_LAYERS;
+            const auto floor_grid =
+                has_floor_level
+                    ? floor_caches[xf.zz < 0 ? z_index + 1 : z_index]
+                    : cache_grid_ref<const char>{};
 
             const int x_start =
                 (x_skip != -1)
@@ -506,20 +490,14 @@ static void cast_zlight_segment(
                 current.x = offset.x() + world_xy.x;
                 current.y = offset.y() + world_xy.y;
 
-                const auto& ic = input_arrays[z_index];
                 if (!(current.x >= 0 && current.y >= 0 && current.x < ic.sx && current.y < ic.sy)) {
                     continue;
                 }
 
-                if (check_blocked(current)) { return; }
+                if (check_blocked(bc, current)) { return; }
 
                 const float new_transparency = ic.at(current.x, current.y);
-                const bool new_floor =
-                    ((xf.zz < 0)
-                         ? (z_index + 1 < OVERMAP_LAYERS
-                                ? floor_caches[z_index + 1].at(current.x, current.y)
-                                : false)
-                         : floor_caches[z_index].at(current.x, current.y));
+                const auto new_floor = has_floor_level && floor_grid.at(current.x, current.y);
 
                 if (!started_block) {
                     started_block = true;
@@ -527,18 +505,19 @@ static void cast_zlight_segment(
                     current_floor = new_floor;
                 }
 
-                const int dist_2d = zdist_lookup(delta.x, delta.y, 0) + offset_distance;
+                const auto dist_2d = distances[delta.x] + offset_distance;
 
                 if (cumulative_transparency == LIGHT_TRANSPARENCY_OPEN_AIR) {
                     const int lookup_idx = std::min(dist_2d, exp_lookup::size - 1);
                     last_intensity = numerator * s_openair_lookup.values[lookup_idx];
-                } else {
+                } else if (dist_2d != calc_dist) {
                     last_intensity = model.calc(numerator, cumulative_transparency, dist_2d);
+                    calc_dist = dist_2d;
                 }
 
                 const auto idx = current.x * ic.sy + current.y;
-                if (output_caches[z_index].data != nullptr) {
-                    float& out_cell = output_caches[z_index].at(current.x, current.y);
+                if (out.data != nullptr) {
+                    auto& out_cell = out.at(current.x, current.y);
                     atomic_float_max<UseAtomic>(out_cell, last_intensity);
                 }
                 if (callback.update != nullptr) {
@@ -640,9 +619,6 @@ void cast_zlight(
     int offset_distance, float numerator, const light_model& model,
     light_update_callback callback) {
     ZoneScoped;
-
-    // Ensure the z-distance lookup table matches current runtime settings.
-    rebuild_zdist_table();
 
     if (parallel_enabled && !is_pool_worker_thread()) {
         parallel_for_chunked(0, static_cast<int>(k_zlight_xforms.size()), 1, [&](int i) {

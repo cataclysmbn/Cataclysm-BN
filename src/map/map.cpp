@@ -118,6 +118,7 @@
 #include <cassert>
 #include <climits>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -128,6 +129,7 @@
 #include <queue>
 #include <ranges>
 #include <shared_mutex>
+#include <span>
 #include <type_traits>
 #include <unordered_map>
 #include <variant>
@@ -6442,8 +6444,8 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
     const auto* const distance_table =
         trigdist
             ? &get_rl_dist_lookup_table(rl_dist_lookup_table_dimensions{
-                  .max_dx = reference_cache.cache_x - 1,
-                  .max_dy = reference_cache.cache_y - 1,
+                  .max_dx = reference_cache.cache_y - 1,
+                  .max_dy = reference_cache.cache_x - 1,
                   .max_dz = max_delta_z,
                   .trigdist = trigdist,
               })
@@ -6460,22 +6462,51 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             && dz > visibility_variables_cache.u_clairvoyance) {
             continue;
         }
+        const auto& vars = visibility_variables_cache;
         if (vc_cache.lightmap_deferred && has_seen_tile(vc_cache)) { ensure_lightmap(z); }
 
-        // Fill visibility_cache.  apparent_light_at is read-only per tile.
-        if (parallel_enabled && parallel_map_cache) {
-            parallel_for(0, vc_cache.cache_x, [&](int x) {
-                const auto dx = std::abs(x - player_pos.x());
-                for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                    const auto dy = std::abs(y - player_pos.y());
-                    const auto dist =
-                        distance_table != nullptr
-                            ? distance_table->distance_3d(dx, dy, dz)
-                            : std::max({dx, dy, dz});
-                    visibility_cache[vc_cache.idx(x, y)] = apparent_light_at(
-                        tripoint_bub_ms{x, y, z}, visibility_variables_cache, dist);
+        // With no rays, cameras or clairvoyance, apparent_light_at returns BLANK within
+        // unimpaired range and DARK beyond it. A column needs only two range boundaries.
+        const auto unseen =
+            !vc_cache.seen_cache_lit && !vc_cache.camera_cache_lit && z != zlev
+            && vc_cache.visibility_cache_dirty && dz > vars.u_clairvoyance
+            && vars.vision_threshold > 0.0f;
+        const auto parallel = !unseen && parallel_enabled && parallel_map_cache;
+        const auto fill_column = [&](const auto x) {
+            const auto dx = std::abs(x - player_pos.x());
+            // Horizontal distance is symmetric. Use a contiguous row as y varies.
+            const auto distances =
+                distance_table ? distance_table->row_3d(dx, dz) : std::span<const uint16_t>{};
+            const auto column =
+                std::span(visibility_cache).subspan(vc_cache.idx(x, 0), vc_cache.cache_y);
+            if (unseen) {
+                const auto range = vars.u_unimpaired_range;
+                const auto count =
+                    distance_table
+                        ? static_cast<int>(
+                              std::ranges::upper_bound(distances, range) - distances.begin())
+                        : (std::max(dx, dz) <= range ? range + 1 : 0);
+                std::ranges::fill(column, lit_level::DARK);
+                if (count > 0) {
+                    const auto first = std::max(0, player_pos.y() - count + 1);
+                    const auto last = std::min(vc_cache.cache_y, player_pos.y() + count);
+                    std::fill(column.begin() + first, column.begin() + last, lit_level::BLANK);
                 }
-            });
+                return;
+            }
+            for (auto y = 0; y < vc_cache.cache_y; ++y) {
+                const auto dy = std::abs(y - player_pos.y());
+                const auto dist = distance_table ? distances[dy] : std::max({dx, dy, dz});
+                const auto ll = apparent_light_at(tripoint_bub_ms{x, y, z}, vars, dist);
+                column[y] = ll;
+                if (!parallel && z == zlev) {
+                    sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
+                        (ll == lit_level::BRIGHT || ll == lit_level::LIT);
+                }
+            }
+        };
+        if (parallel) {
+            parallel_for(0, vc_cache.cache_x, fill_column);
             // Overmap discovery accumulation: serial, reads from the parallel-filled cache.
             // Kept separate because sm_squares_seen is not thread-safe to write from workers.
             if (z == zlev) {
@@ -6488,26 +6519,7 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
                 }
             }
         } else {
-            // Serial path: merge visibility fill and overmap discovery into one pass,
-            // avoiding a second full scan of the cache at the player's z-level.
-            const bool count_discovery = (z == zlev);
-            for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
-                const auto dx = std::abs(x - player_pos.x());
-                for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                    const auto dy = std::abs(y - player_pos.y());
-                    const auto dist =
-                        distance_table != nullptr
-                            ? distance_table->distance_3d(dx, dy, dz)
-                            : std::max({dx, dy, dz});
-                    const auto ll = apparent_light_at(
-                        tripoint_bub_ms{x, y, z}, visibility_variables_cache, dist);
-                    visibility_cache[vc_cache.idx(x, y)] = ll;
-                    if (count_discovery) {
-                        sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                            (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                    }
-                }
-            }
+            std::ranges::for_each(std::views::iota(0, vc_cache.cache_x), fill_column);
         }
     }
 

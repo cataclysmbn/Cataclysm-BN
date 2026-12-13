@@ -2494,32 +2494,50 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
             const float* const new_origin_seen = new_origin_cache.seen_cache.data();
             const int cache_sz = new_origin_cache.cache_x * new_origin_cache.cache_y;
 
-            // Accurate path only: 2D cast at the target level used to gate blind-spot fill.
-            // Prevents the pyramid artifact by excluding tiles unreachable at their own level.
-            std::vector<float> temp_seen;
-            if (use_3d_shadowcasting) { temp_seen.resize(cache_sz); }
+            // The 2D cast depends only on the horizontal origin and these two grids.
+            // Upper levels often have identical inputs. Reuse the last cast within this view.
+            const auto identical = [](const auto& lhs, const auto& rhs) {
+                return lhs.size() == rhs.size()
+                    && std::memcmp(lhs.data(), rhs.data(), std::span(lhs).size_bytes()) == 0;
+            };
+            auto last_cast = static_cast<const level_cache*>(nullptr);
+            auto temp_seen = std::vector<float>{};
+            auto seam = std::vector<float>{};
 
             // Per-tile vertical obstruction mask, accumulated cumulatively per direction.
             std::vector<char> vert_blocked(cache_sz);
 
+            // If the whole interval has no floors, no oblique ray can cross one.
+            // If all its tiles are also transparent, the DDA cannot reject a ray either.
+            struct fill_path {
+                bool floors_clear = true;
+                bool dda_clear = true;
+            };
+
             // Process one z-level using the current vert_blocked state.
-            const auto process_z_level = [&](int z) {
+            const auto process_z_level = [&](int z, const fill_path& path) {
                 auto& zc = get_cache(z);
 
                 // Skip a level where cast_zlight lit no tile and no tile has an open vertical path
                 // to a seen tile on the origin level. Such a level stays dark.
                 const auto can_change =
-                    std::ranges::any_of(std::views::iota(0, cache_sz), [&](int idx) {
-                        return zc.seen_cache[idx] > 0.0f
-                            || (!vert_blocked[idx] && new_origin_seen[idx] > 0.0f);
-                    });
+                    path.floors_clear
+                    || std::ranges::any_of(std::views::iota(0, cache_sz), [&](int idx) {
+                           return zc.seen_cache[idx] > 0.0f
+                               || (!vert_blocked[idx] && new_origin_seen[idx] > 0.0f);
+                       });
                 zc.seen_cache_lit = can_change;
                 if (!can_change) { return; }
 
                 // Accurate path: 2D cast at the target level gates both the DDA check
                 // and the blind-spot fill; only tiles reachable at their own level are kept.
-                if (use_3d_shadowcasting) {
-                    std::fill(temp_seen.begin(), temp_seen.end(), light_transparency_solid);
+                if (use_3d_shadowcasting && !path.dda_clear
+                    && (!last_cast
+                        || !identical(last_cast->transparency_cache, zc.transparency_cache)
+                        || !identical(
+                            last_cast->vehicle_obscured_cache, zc.vehicle_obscured_cache))) {
+                    last_cast = &zc;
+                    temp_seen.assign(cache_sz, light_transparency_solid);
                     temp_seen[zc.idx(new_origin.x(), new_origin.y())] = VISIBILITY_FULL;
                     castLightAll(
                         temp_seen.data(), zc.transparency_cache.data(),
@@ -2527,19 +2545,28 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
                         0, VISIBILITY_FULL, k_sight_model, &weather_lookup_);
                 }
 
-                for (int x = 0; x < zc.cache_x; ++x) {
-                    for (int y = 0; y < zc.cache_y; ++y) {
+                // A clear interval cannot reject a lit tile. Only the steep blind spot
+                // around the origin can change before the seam pass.
+                const auto height = Z_LEVEL_SCALE * std::abs(z - new_origin.z());
+                const auto radius =
+                    use_3d_shadowcasting && path.dda_clear
+                        ? static_cast<int>(std::ceil(height)) - 1
+                        : std::max(zc.cache_x, zc.cache_y);
+                const auto x_end = std::min(zc.cache_x, new_origin.x() + radius + 1);
+                const auto y_end = std::min(zc.cache_y, new_origin.y() + radius + 1);
+                for (auto x = std::max(0, new_origin.x() - radius); x < x_end; ++x) {
+                    for (auto y = std::max(0, new_origin.y() - radius); y < y_end; ++y) {
                         const int tile_idx = zc.idx(x, y);
                         float& sc = zc.seen_cache[tile_idx];
                         if (sc > 0.0f) {
                             // cast_zlight lit this tile; validate to correct octant leaks.
-                            if (!use_3d_shadowcasting) {
-                                continue; // fast path: trust cast_zlight
-                            }
+                            if (!use_3d_shadowcasting || path.dda_clear) { continue; }
                             if (temp_seen[tile_idx] > 0.0f) {
                                 // Horizontal path confirmed by 2D cast; transparency confirmed
                                 // by cast_zlight.  Only a floor on the oblique path can block.
-                                if (floor_crossing_blocked(x, y, z)) { sc = 0.0f; }
+                                if (!path.floors_clear && floor_crossing_blocked(x, y, z)) {
+                                    sc = 0.0f;
+                                }
                                 continue;
                             }
                             // temp_seen == 0: possible octant leak; full DDA to verify.
@@ -2560,10 +2587,9 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
                         const float new_origin_vis = new_origin_seen[tile_idx];
                         if (!vert_blocked[tile_idx] && new_origin_vis > 0.0f) {
                             if (use_3d_shadowcasting) {
-                                const float fdz = static_cast<float>(std::abs(z - new_origin.z()));
                                 const float fdh = static_cast<float>(std::max(
                                     std::abs(x - new_origin.x()), std::abs(y - new_origin.y())));
-                                if (fdz * Z_LEVEL_SCALE > fdh && is_3d_clear(x, y, z)) {
+                                if (height > fdh && (path.dda_clear || is_3d_clear(x, y, z))) {
                                     sc = new_origin_vis;
                                 }
                             } else {
@@ -2579,24 +2605,22 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
                 // east (x+1) neighbour is lit, and whose oblique floor-crossing path
                 // is clear, is a seam artefact and should be lit.
                 //
-                // Reading neighbours from a snapshot of seen_cache (overwriting the
-                // now-unused temp_seen buffer) prevents cascade: a tile filled in
-                // this pass cannot itself become a neighbour source for other tiles
-                // in the same pass.
+                // Read a snapshot so a tile filled in this pass cannot light its neighbours.
                 if (use_3d_shadowcasting) {
-                    std::ranges::copy(zc.seen_cache, temp_seen.begin());
+                    seam = zc.seen_cache;
                     for (int x = 1; x < zc.cache_x - 1; ++x) {
                         for (int y = 1; y < zc.cache_y - 1; ++y) {
                             const int tile_idx = zc.idx(x, y);
-                            if (temp_seen[tile_idx] > 0.0f || vert_blocked[tile_idx]) { continue; }
+                            if (seam[tile_idx] > 0.0f || vert_blocked[tile_idx]) { continue; }
                             if (new_origin_seen[tile_idx] <= 0.0f) { continue; }
                             const float best = std::ranges::max(
-                                {temp_seen[zc.idx(x, y + 1)],  // south
-                                 temp_seen[zc.idx(x + 1, y)],  // east
-                                 temp_seen[zc.idx(x, y - 1)],  // north
-                                 temp_seen[zc.idx(x - 1, y)]}, // west
+                                {seam[zc.idx(x, y + 1)],  // south
+                                 seam[zc.idx(x + 1, y)],  // east
+                                 seam[zc.idx(x, y - 1)],  // north
+                                 seam[zc.idx(x - 1, y)]}, // west
                                 std::less<float>{});
-                            if (best > 0.0f && !floor_crossing_blocked(x, y, z)) {
+                            if (best > 0.0f
+                                && (path.floors_clear || !floor_crossing_blocked(x, y, z))) {
                                 zc.seen_cache[tile_idx] = best;
                             }
                         }
@@ -2633,26 +2657,37 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
                 }
             };
 
-            constexpr int z_lo = -OVERMAP_DEPTH;
-            constexpr int z_hi = OVERMAP_HEIGHT;
-
-            // Going down: crossing from z=k to z=k-1 is blocked by floor_cache[k].
-            // Accumulate one level at a time so each step is a single OR-sweep.
-            std::fill(vert_blocked.begin(), vert_blocked.end(), 0);
-            for (int z = new_origin.z() - 1; z >= z_lo; --z) {
-                const auto& fc = get_cache(z + 1).floor_cache;
-                std::ranges::
-                    transform(vert_blocked, fc, vert_blocked.begin(), [](char a, char b) -> char {
-                        return a | b;
-                    });
-                process_z_level(z);
-            }
+            const auto transparent = [&](const int z) {
+                return std::ranges::none_of(get_cache_ref(z).transparency_cache, [](const auto t) {
+                    return t <= LIGHT_TRANSPARENCY_SOLID;
+                });
+            };
+            const auto origin_clear = transparent(new_origin.z());
+            const auto process_direction = [&](const int step) {
+                std::ranges::fill(vert_blocked, 0);
+                auto path = fill_path{.dda_clear = origin_clear};
+                for (auto z = new_origin.z() + step; inbounds_z(z); z += step) {
+                    // The floor belongs to the higher of the two levels.
+                    const auto& fc = get_cache_ref(step > 0 ? z : z + 1).floor_cache;
+                    path.floors_clear =
+                        path.floors_clear
+                        && std::ranges::none_of(fc, [](const auto c) { return c != 0; });
+                    if (!path.floors_clear) {
+                        std::ranges::transform(
+                            vert_blocked, fc, vert_blocked.begin(),
+                            [](char a, char b) -> char { return a | b; });
+                    }
+                    path.dda_clear = path.dda_clear && path.floors_clear && transparent(z);
+                    process_z_level(z, path);
+                }
+            };
+            process_direction(-1);
 
             // Fixed vehicle-roof shadow stamp: when viewed from above, zero out
             // seen_cache at any tile directly beneath a vehicle roof.  This gives a
             // shadow footprint glued to the vehicle (no mirror-position artifact)
             // at the cost of perspective accuracy.
-            for (int z = new_origin.z() - 1; z >= z_lo; --z) {
+            for (int z = new_origin.z() - 1; z >= -OVERMAP_DEPTH; --z) {
                 const auto& vfc = vehicle_floor_caches[z + 1 + OVERMAP_DEPTH];
                 const auto sc = seen_caches[z + OVERMAP_DEPTH];
                 const auto vfc_span = std::span(vfc.data, static_cast<size_t>(vfc.sx * vfc.sy));
@@ -2663,16 +2698,7 @@ void map::build_seen_cache(const tripoint_bub_ms& origin, const int target_z) {
                     });
             }
 
-            // Going up: crossing from z=k-1 to z=k is blocked by floor_cache[k].
-            std::fill(vert_blocked.begin(), vert_blocked.end(), 0);
-            for (int z = new_origin.z() + 1; z <= z_hi; ++z) {
-                const auto& fc = get_cache(z).floor_cache;
-                std::ranges::
-                    transform(vert_blocked, fc, vert_blocked.begin(), [](char a, char b) -> char {
-                        return a | b;
-                    });
-                process_z_level(z);
-            }
+            process_direction(1);
         }
     }
 
