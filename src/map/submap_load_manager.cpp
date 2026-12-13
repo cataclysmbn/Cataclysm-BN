@@ -464,7 +464,7 @@ auto submap_load_manager::start_lazy_omt_job(const omt_key& key) -> lazy_omt_sta
         const auto terrain_type = get_overmapbuffer(key.first).ter(key.second);
         const auto mapgen_id = terrain_type->get_mapgen_id();
         if (mapgen_id_has_direct_lua_generator(mapgen_id)) {
-            const auto selected_mapgen = pick_mapgen_func(mapgen_id);
+            const auto selected_mapgen = pick_mapgen_func_at(key.first, key.second);
             if (mapgen_function_needs_main_thread(selected_mapgen)) {
                 auto result = load_lazy_omt_zlevel_data(
                     mb, key.second,

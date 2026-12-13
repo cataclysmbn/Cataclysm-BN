@@ -214,7 +214,8 @@ jobs:
               --dir "$download_dir" \
               --clobber
             rm -rf "gfx/$tileset"
-            unzip -q "$download_dir/$tileset.zip" -d gfx
+            # windows-2022 images from 20261207 have no unzip.
+            (cd gfx && cmake -E tar xf "$download_dir/$tileset.zip")
           done
 
           cat >gfx/CDDA-Tilesets-2026-05-03-CREDITS.txt <<'EOF'

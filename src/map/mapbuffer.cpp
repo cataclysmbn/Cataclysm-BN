@@ -24,7 +24,9 @@
 #include "map_iterator.h"
 #include "map_mutation_hooks.h"
 #include "mapdata.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/rng_scope.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -3396,6 +3398,12 @@ auto mapbuffer::generate_omt(
         && lookup_submap_in_memory(base + point_south)
         && lookup_submap_in_memory(base + point_south_east);
     if (all_loaded) { return {}; }
+    // The time and the thread of this work differ between runs and clients.
+    const auto scope = rng_scope(mapgen_rng_seed({
+        .dim = dimension_id_,
+        .omt = omt_addr,
+        .use = mapgen_rng_use::generate,
+    }));
 
     if (const auto uniform_terrain = uniform_terrain_for_omt(dimension_id_, omt_addr)) {
         ZoneScopedN("mapbuffer_generate_uniform_omt");
@@ -3416,8 +3424,11 @@ auto mapbuffer::generate_omt(
             {
                 .defer_postprocess_hooks = options.defer_postprocess_hooks,
                 .worker_safe = options.worker_safe,
-                .use_selected_mapgen = options.use_selected_mapgen,
-                .selected_mapgen = options.selected_mapgen,
+                .use_selected_mapgen = true,
+                .selected_mapgen =
+                    options.use_selected_mapgen
+                        ? options.selected_mapgen
+                        : pick_mapgen_func_at(dimension_id_, omt_addr),
             });
         if (generate_result.needs_main_thread()) { return generate_result; }
         if (!generate_result.is_generated()) { return generate_result; }

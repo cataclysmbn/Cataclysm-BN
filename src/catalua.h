@@ -78,6 +78,8 @@ void run_on_mapgen_postprocess_hooks( lua_state &state, mapgen_constructor &m,
 struct mapgen_hook_batch_item {
     tripoint_abs_omt omt_pos;
     time_point when;
+    /// The hooks of this tile draw from an engine with this seed.
+    unsigned int seed;
 };
 
 /**

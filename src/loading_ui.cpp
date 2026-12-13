@@ -24,7 +24,7 @@
 #include "mod_manager.h"
 #include "output.h"
 #include "math/point.h"
-#include "rng.h"
+#include "math/rng_scope.h"
 #include "sdltiles.h"
 #include "sdl/sdl_wrappers.h"
 #include "utils/string_utils.h"
@@ -214,7 +214,8 @@ auto choose_loading_image_paths() -> std::vector<std::string>
     const auto &world_info = *world_generator->active_world->info;
     const auto candidate_set = get_loading_image_paths( world_info.active_mod_order );
     auto candidates = std::vector<std::string>( candidate_set.begin(), candidate_set.end() );
-    std::shuffle( candidates.begin(), candidates.end(), rng_get_engine() );
+    // Only tiles shows loading images.
+    std::shuffle( candidates.begin(), candidates.end(), rng_gfx_engine() );
     return candidates;
 }
 

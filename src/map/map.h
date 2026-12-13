@@ -210,6 +210,9 @@ struct bash_results {
     bool success = false;
     // Did we bash furniture, terrain or vehicle
     bool bashed_solid = false;
+    /// Bash resistance of the furniture or terrain that was hit, after blocked and supported
+    /// strengths. 0 when no furniture or terrain was bashed.
+    int resistance = 0;
     // If there was recurrent bashing, it will be here
     std::vector<bash_results> subresults;
 
@@ -1039,7 +1042,7 @@ private:
      * @param range Vision range of F
      * @param bresenham_slope Indicates the start offset of Bresenham line used to connect
      * the two points, and may subsequently be used to form a path between them.
-     * Set to zero if the function returns false.
+     * Set to zero if F or T is out of range or out of bounds.
      **/
     auto sees(const tripoint_bub_ms& F, const tripoint_bub_ms& T, int range, int& bresenham_slope)
         const -> bool;
