@@ -6,6 +6,7 @@
 #include "clone_ptr.h"
 #include "cursesdef.h"
 #include "debug.h"
+#include "flag.h"
 #include "game.h"
 #include "input.h"
 #include "inventory.h"
@@ -180,16 +181,18 @@ void game::item_action_menu() {
     const auto& gen = item_action_generator::generator();
     const action_map& item_actions = gen.get_item_action_map();
 
-    // HACK: A bit of a hack for now. If more pseudos get implemented, this should be un-hacked
     std::vector<item*> pseudos;
-    if (u.has_active_bionic(bio_tools)) {
-        item* toolset = item::spawn_temporary("toolset", calendar::turn);
-        pseudos.push_back(toolset);
+    for (bionic bio : u.get_bionic_collection()) {
+        const itype_id fake = bio.info().fake_item;
+        if (bio.info().has_flag(flag_BIONIC_TOOLS) && !fake.is_null() && fake.str() != "") {
+            item* fakeitem = g->add_fake_item(item::spawn(fake));
+            pseudos.push_back(fakeitem);
+        }
     }
-    if (u.has_active_bionic(bio_claws)) {
-        item* bio_claws_item =
-            item::spawn_temporary(static_cast<std::string>(bio_claws_weapon), calendar::turn);
-        pseudos.push_back(bio_claws_item);
+
+    for (const itype_id& fake : u.get_enchantment_fake_items()) {
+        item* fakeitem = g->add_fake_item(item::spawn(fake));
+        pseudos.push_back(fakeitem);
     }
 
     item_action_map iactions = gen.map_actions_to_items(u, pseudos);
