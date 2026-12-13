@@ -17391,7 +17391,7 @@ void game::tick_temporary_pocket_dimensions()
     // Visit all pocket dimension items in the player's possession.
     // If a pocket has expired (last_player_exit + lifetime < now), close it.
     u.visit_items( [&]( item * it ) {
-        if( !it->pocket_dim.has_value() || !it->pocket_dim->pocket_info.has_value() ) {
+        if( !it->pocket_dim || !it->pocket_dim->pocket_info.has_value() ) {
             return VisitResponse::NEXT;
         }
         auto &pd = *it->pocket_dim->pocket_info;
@@ -17401,7 +17401,7 @@ void game::tick_temporary_pocket_dimensions()
         if( *pd.last_player_exit + *pd.lifetime < calendar::turn ) {
             add_msg( m_bad, _( "The %s flickers and goes dark — the pocket dimension has collapsed." ),
                      it->tname() );
-            it->pocket_dim = std::nullopt;
+            it->pocket_dim.reset();
         }
         return VisitResponse::NEXT;
     } );
