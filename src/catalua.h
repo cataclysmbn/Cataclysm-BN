@@ -4,6 +4,7 @@
 #include "character.h"
 #include "math/point.h"
 #include "type_id.h"
+#include <functional>
 #include <memory>
 #include <filesystem>
 #include <span>
@@ -70,6 +71,10 @@ auto run_lua_activity_callback( const std::string &callback_id, player &who,
                                 player_activity &act ) -> void;
 auto get_lua_callback( lua_state &state, const std::string table_name,
                        const std::string &callback_id ) -> sol::protected_function;
+/// Runs `game.<table_name>[callback_id]` with the table that `fill_params` fills.
+/// Returns false if there is no such function.
+auto run_lua_callback( std::string table_name, const std::string &callback_id,
+                       const std::function < auto( sol::table & ) -> void > &fill_params ) -> bool;
 void run_on_mapgen_postprocess_hooks( lua_state &state, mapgen_constructor &m,
                                       const tripoint_abs_omt &p,
                                       const time_point &when );

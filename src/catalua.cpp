@@ -193,18 +193,18 @@ auto get_lua_callback( lua_state &state, const std::string table_name,
 }
 
 auto run_lua_callback( const std::string table_name, const std::string &callback_id,
-                       const std::function<void( sol::table & )> &fill_params ) -> void
+                       const std::function<void( sol::table & )> &fill_params ) -> bool
 {
     lua_state *state = get_active_lua_state();
     if( state == nullptr ) {
         debugmsg( "Lua callback '%s' requested before Lua state was initialized", callback_id );
-        return;
+        return false;
     }
 
     sol::protected_function callback = get_lua_callback( *state, table_name, callback_id );
     if( callback == sol::lua_nil ) {
         debugmsg( "Lua callback '%s' was not found in game.%s", callback_id, table_name );
-        return;
+        return false;
     }
 
     try {
@@ -216,6 +216,7 @@ auto run_lua_callback( const std::string table_name, const std::string &callback
         debugmsg( "Failed to run Lua callback '%s' from game.%s: %s", callback_id, table_name,
                   e.what() );
     }
+    return true;
 }
 
 auto make_lua_activity_data_table( sol::state &lua, const player_activity &act ) -> sol::table
@@ -350,6 +351,8 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["addiction_functions"] = lua.create_table();
     gt["examine_functions"] = lua.create_table();
     gt["harvest_functions"] = lua.create_table();
+    gt["computer_functions"] = lua.create_table();
+    gt["computer_failure_functions"] = lua.create_table();
     gt["activity_functions"] = lua.create_table();
 
     gt["recipe_functions"] = lua.create_table();
