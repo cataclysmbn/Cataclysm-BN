@@ -106,6 +106,7 @@ class MonsterGroup;
 struct uilist_entry;
 struct book_recipe;
 struct MonsterGroupEntry;
+struct harvest_entry;
 struct mongroup;
 class ammunition_type;
 struct ammo_effect;
@@ -217,6 +218,7 @@ LUNA_VAL( mission, "Mission" );
 LUNA_VAL( mission_type, "MissionType" );
 LUNA_VAL( monster, "Monster" );
 LUNA_VAL( MonsterGroupEntry, "MonsterGroupEntry" );
+LUNA_VAL( harvest_entry, "HarvestEntry" );
 LUNA_VAL( mongroup, "Mongroup" );
 LUNA_VAL( npc, "Npc" );
 LUNA_VAL( npc_opinion, "NpcOpinion" );
@@ -260,6 +262,9 @@ LUNA_ID( ammo_effect, "AmmunitionEffect" )
 LUNA_ID( activity_type, "ActivityType" )
 LUNA_ID( bionic_data, "BionicData" )
 LUNA_ID( body_part_type, "BodyPartType" )
+LUNA_ID( construction, "Construction" )
+LUNA_ID( construction_category, "ConstructionCategory" )
+LUNA_ID( construction_group, "ConstructionGroup" )
 LUNA_ID( disease_type, "DiseaseType" )
 LUNA_VAL_WITH_ID( enchantment, "Enchantment" )
 LUNA_ID( enchantment_value, "EnchantmentValue" )

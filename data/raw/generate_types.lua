@@ -573,6 +573,7 @@ doc_gen_func.impl = function()
 ---@field name? string @display/debug name, also forwarded as callback params.name
 ---@field pos? TripointBubMs @activity target position; stored and forwarded as TripointAbsMs
 ---@field data? table @serializable named payload forwarded as callback params.data
+---@field targets? Item[] @items the activity works on, such as the corpses for ACT_BUTCHER; read back with params.activity.targets
 ---@field interruptable? boolean @whether pause can cancel this activity; defaults to true
 
 ---@class LuaActivityCallbackParams
@@ -623,6 +624,9 @@ doc_gen_func.impl = function()
 ---@field on_installed? fun(params: BionicCallbackParams)
 ---@field on_removed? fun(params: BionicCallbackParams)
 
+---@class ConstructionFunctionTable
+---@field on_complete? fun(params: OnConstructionCompleteParams)
+
 ---@alias MapgenFunction fun(...: any): any
 
 ---@class game
@@ -640,6 +644,7 @@ doc_gen_func.impl = function()
 ---@field iranged_functions table<string, table<string, function>>
 ---@field bionic_functions table<string, BionicFunctionTable>
 ---@field mutation_functions table<string, table<string, function>>
+---@field construction_functions table<string, ConstructionFunctionTable>
 ---@field horde_behaviours table<string, function>
 ---@field monster_ai_functions table<string, function>
 ---@field monster_attitude_functions table<string, function>
@@ -803,6 +808,12 @@ item_consume_params = {}
 ---@field hot_result boolean
 ---@field dehydrated_result boolean
 on_craft_result = {}
+
+---@class OnConstructionCompleteParams
+---@field char Character @the builder, which can be an NPC
+---@field pos TripointBubMs
+---@field construction ConstructionId
+on_construction_complete = {}
 
 ---@class OnCharacterResetStatsParams
 ---@field character Character

@@ -305,7 +305,7 @@ void reg_item( sol::state &lua )
         sol::usertype<item> ut = luna::new_usertype<item>( lua, luna::no_bases, luna::no_constructor );
 
         luna::set_fx( ut, "get_type", &item::typeId );
-        DOC( "Almost for a corpse." );
+        DOC( "Monster type of a corpse. Null id if the item has none. Use `:obj()` on the id to read its species, flags and other data." );
         luna::set_fx( ut, "get_mtype",
         []( const item & it ) { return it.get_mtype() ? it.get_mtype()->id : mtype_id::NULL_ID(); } );
 
@@ -523,6 +523,8 @@ void reg_item( sol::state &lua )
 
         SET_FX( ammo_data );
         SET_FX( ammo_required );
+        DOC( "Whether the item holds enough ammo or charges for `qty` uses. Defaults to 1." );
+        luna::set_fx( ut, "ammo_sufficient", []( const UT_CLASS & it, sol::optional<int> qty ) -> bool { return it.ammo_sufficient( qty.value_or( 1 ) ); } );
         SET_FX( ammo_current );
 
         SET_FX( ammo_consume );

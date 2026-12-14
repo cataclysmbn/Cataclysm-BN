@@ -194,10 +194,7 @@ void worldfactory::init()
         size_t name_index = world_dir.find_last_of( "/\\" );
         worldname = world_dir.substr( name_index + 1 );
 
-        // create and store the world
-        all_worlds[worldname] = std::make_unique<WORLDINFO>();
-        // give the world a name
-        all_worlds[worldname]->world_name = worldname;
+        all_worlds[worldname] = std::make_unique<WORLDINFO>( worldname );
         // Record the world save format. V2 is identified by the presence of a map.sqlite3 file.
         if( file_exist( world_dir + "/map.sqlite3" ) ) {
             all_worlds[worldname]->world_save_format = save_format::V2_COMPRESSED_SQLITE3;

@@ -144,6 +144,7 @@
 - [Formatting & Linting](dev/workflow/formatting.md)
 - [Developer Tooling](dev/workflow/tooling.md)
 - [Profiling with tracy](dev/workflow/tracy.md)
+- [Recording and replaying a session](dev/workflow/replay.md)
 - [Recording terminal captures](dev/workflow/terminal_capture.md)
 - [Working with both BN and DDA](dev/workflow/working_with_both_bn_and_dda_in_git.md)
 - [Failed to create glyph error](dev/workflow/failed_to_create_glyph_error.md)

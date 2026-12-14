@@ -636,6 +636,7 @@
     "method": "json",
     "om_terrain": [ [ "farm_1_apiary_roof" ] ],
     "object": {
+      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "                        ",

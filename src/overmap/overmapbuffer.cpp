@@ -33,6 +33,7 @@
 #include "overmapbuffer_registry.h"
 #include "popup.h"
 #include "profile.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "simple_pathfinding.h"
 #include "thread_pool.h"
@@ -298,12 +299,16 @@ void overmapbuffer::fix_npcs(overmap& new_overmap) {
 }
 
 auto overmapbuffer::save(const dimension_id& dim_id) -> void {
-    read_lock<std::shared_mutex> _l(mutex);
+    // Save the overmaps in parallel on the thread pool. Each overmap writes to its own files.
+    // This may throw io errors from std::ofstream.
+    const auto loaded = loaded_overmaps();
+    parallel_for(0, static_cast<int>(loaded.size()), [&](int i) { loaded[i]->save(dim_id); });
+}
 
-    for (auto& omp : overmaps) {
-        // Note: this may throw io errors from std::ofstream
-        omp.second->save(dim_id);
-    }
+auto overmapbuffer::loaded_overmaps() -> std::vector<overmap*> {
+    const auto _l = read_lock<std::shared_mutex>(mutex);
+    return overmaps | std::views::values | std::views::transform(&std::unique_ptr<overmap>::get)
+         | std::ranges::to<std::vector>();
 }
 
 void overmapbuffer::clear() {
@@ -1197,7 +1202,9 @@ struct find_task_generator {
 auto overmapbuffer::find_all(const tripoint_abs_omt& origin, const omt_find_params& params)
     -> std::vector<tripoint_abs_omt> {
     const auto concurrency = std::max(1u, std::thread::hardware_concurrency() - 1);
-    if (params.force_sync || concurrency == 1) {
+    // An async search can stop early, and a faster machine would generate more overmaps before it
+    // stops.
+    if (params.force_sync || concurrency == 1 || replay::active()) {
         return find_all_sync(origin, params);
     } else {
         return find_all_async(origin, params);

@@ -13,7 +13,8 @@
     "data/lua/**/*.lua",
     "data/raw/**/*.lua",
     "data/mods/**/*.lua",
-    "tests/**/*.lua"
+    "tests/**/*.lua",
+    "tests/data/**/*.jsonc"
   ],
   "excludes": [
     "build-scripts/problem-matchers/**",

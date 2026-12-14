@@ -739,8 +739,21 @@
     "copy-from": "zweihander",
     "looks_like": "zweihander",
     "name": "zweihänder +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 3,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 19 }, { "damage_type": "cut", "amount": 42 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 19 }, { "damage_type": "stab", "amount": 34 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -748,8 +761,21 @@
     "copy-from": "zweihander",
     "looks_like": "zweihander",
     "name": "zweihänder +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 4,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 32 }, { "damage_type": "cut", "amount": 46 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 4,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 32 }, { "damage_type": "stab", "amount": 37 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",

@@ -621,6 +621,7 @@ void options_manager::add_external( const std::string &sNameIn, const std::strin
             thisOpt.iMax = INT_MAX;
             thisOpt.iDefault = 0;
             thisOpt.iSet = 0;
+            thisOpt.format = "%i";
             break;
         case cOpt::CVT_FLOAT:
             thisOpt.fMin = -FLT_MAX;
