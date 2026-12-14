@@ -44,6 +44,7 @@ constexpr int LUA_API_VERSION = 2;
 #include "catalua/lua_action_menu.h"
 #include "catalua/lua_sidebar_widgets.h"
 #include "map/map.h"
+#include "map/trigger_zones.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
 #include "messages.h"
@@ -355,6 +356,7 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
 
     gt["recipe_functions"] = lua.create_table();
     gt["construction_functions"] = lua.create_table();
+    gt["trigger_zone_functions"] = lua.create_table();
 
     // dialogue callbacks, keyed by the id of the talk topic the selected response leads to
     gt["dialogue_functions"] = lua.create_table();
@@ -1347,6 +1349,57 @@ auto run_lua_construction_complete( const construction_id &built, Character &who
         check_func_result( res );
     } catch( const std::runtime_error &e ) {
         debugmsg( "Failed to run construction on_complete for '%s': %s", id, e.what() );
+    }
+}
+
+auto run_lua_trigger_zone_event( const trigger_zone_event event, const std::string &zone_id,
+                                 Character &who ) -> void
+{
+    const auto entering = event == trigger_zone_event::enter;
+    const auto *const hook = entering ? "on_character_enter_trigger_zone" :
+                             "on_character_exit_trigger_zone";
+    const auto *const callback = entering ? "on_character_enter" : "on_character_exit";
+    // A hook can remove the zone, and with it the name of its callbacks.
+    const auto callback_id = trigger_zones::callback_id( zone_id );
+    const auto who_id = who.getID();
+    const auto fill_params = [&]( sol::table & params ) -> void {
+        params["char"] = &who;
+        params["zone"] = trigger_zones::handle{ .id = zone_id };
+        params["pos"] = cata::detail::lua_coords::to_lua( who.bub_pos() );
+    };
+    if( has_hooks( hook ) ) {
+        run_hooks( hook, fill_params );
+        if( who.getID() != who_id || who.is_dead_state() ) {
+            return;
+        }
+    }
+
+    auto &lua = DynamicDataLoader::get_instance().lua->lua;
+    try {
+        const sol::object functions = lua.globals()["game"]["trigger_zone_functions"];
+        if( functions.get_type() != sol::type::table ) {
+            throw std::runtime_error( "game.trigger_zone_functions must be a table" );
+        }
+        const auto entry = functions.as<sol::table>().get<sol::object>( callback_id );
+        if( entry == sol::lua_nil ) {
+            return;
+        }
+        if( entry.get_type() != sol::type::table ) {
+            throw std::runtime_error( "trigger_zone_functions entry must be a table" );
+        }
+        const auto func = entry.as<sol::table>().get<sol::object>( callback );
+        if( func == sol::lua_nil ) {
+            return;
+        }
+        if( func.get_type() != sol::type::function ) {
+            throw std::runtime_error( string_format( "%s must be a function", callback ) );
+        }
+        auto params = lua.create_table();
+        fill_params( params );
+        sol::protected_function_result res = func.as<sol::protected_function>()( params );
+        check_func_result( res );
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run %s of trigger zone '%s': %s", callback, zone_id, e.what() );
     }
 }
 

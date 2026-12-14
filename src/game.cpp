@@ -102,6 +102,7 @@
 #include "map/mapdata.h"
 #include "map/submap.h"
 #include "map/submap_fields.h"
+#include "map/trigger_zones.h"
 #include "map/utils/map_functions.h"
 #include "map_item_stack.h"
 #include "map_iterator.h"
@@ -760,6 +761,7 @@ void game::setup( bool load_world_modfiles )
     set_active_dimension_id( dimension_id() );
     faction_manager_ptr->clear();
     mission::clear_all();
+    trigger_zones::reset();
     Messages::clear_messages();
     timed_events = timed_event_manager();
     explosion_handler::get_explosion_queue().clear();
@@ -2341,6 +2343,7 @@ bool game::do_turn()
                 if( handled_action ) {
                     ++moves_since_last_save;
                 }
+                trigger_zones::update_character( u );
 
                 if( !soundperf && u.moves != moves_before_action ) {
                     sounds::reset_markers();
@@ -2526,6 +2529,8 @@ bool game::do_turn()
         ZoneScopedN( "do_turn_cleanup_dead" );
         cleanup_dead();
     }
+    // Catches movement outside of the own actions of a character: vehicles, falls, teleports.
+    trigger_zones::update_all_characters();
 
     if( u.moves < 0 && get_option<bool>( "FORCE_REDRAW" ) ) {
         ZoneScopedN( "do_turn_force_redraw" );
@@ -4468,6 +4473,8 @@ bool game::load( const save_t &name )
     //needs all npcs and stats loaded
     u.activity->init_all_moves( u );
 
+    // Before the Lua state, so that `on_game_load` hooks see the zones.
+    trigger_zones::load( *get_active_world() );
     cata::load_world_lua_state( get_active_world(), "lua_state.json" );
 
     // Build caches once so any immediate post-load draws don't use uninitialized lighting/visibility,
@@ -4636,6 +4643,7 @@ bool game::save( bool quitting )
             !get_auto_notes_settings().save() ||
             !get_safemode().save_character() ||
             !cata::save_world_lua_state( get_active_world(), "lua_state.json" ) ||
+            !trigger_zones::save( *get_active_world() ) ||
             !save_uistate_data()
           ) {
             world->rollback_save_tx();
@@ -7057,6 +7065,7 @@ void game::npcmove()
             ZoneScopedN( "npc_move_iter" );
             int moves = npc_.moves;
             npc_.move();
+            trigger_zones::update_character( npc_ );
             if( moves == npc_.moves ) {
                 // Count every time we exit npc::move() without spending any moves.
                 turns++;
@@ -15170,6 +15179,7 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
         if( !zone_manager::get_manager().remove_dimension_zones( dim_id ) ) {
             return false;
         }
+        trigger_zones::remove_dimension( dim_id );
         loaded_dimensions_.erase( dim_id );
         if( was_kept ) {
             kept_pocket_dimension_id_ = dimension_id();

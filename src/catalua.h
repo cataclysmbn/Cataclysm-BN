@@ -68,6 +68,12 @@ auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &wh
 /// `game.construction_functions[id]` if it is set for this construction.
 auto run_lua_construction_complete( const construction_id &built, Character &who,
                                     const tripoint_abs_ms &pos ) -> void;
+enum class trigger_zone_event : int { enter, exit };
+/// Runs the `on_character_enter_trigger_zone` or `on_character_exit_trigger_zone` hooks, then
+/// `on_character_enter` or `on_character_exit` from `game.trigger_zone_functions` if it is set for
+/// this zone.
+auto run_lua_trigger_zone_event( trigger_zone_event event, const std::string &zone_id,
+                                 Character &who ) -> void;
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string;
 auto get_lua_activity_on_turn( const player_activity &act ) -> std::string;
 auto run_lua_activity_callback( const std::string &callback_id, player &who,

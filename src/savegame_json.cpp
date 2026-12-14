@@ -4647,6 +4647,10 @@ void submap::store( JsonOut &jsout ) const
         jsout.write( pr.second );
     }
     jsout.end_array();
+
+    if( !trigger_zones.empty() ) {
+        jsout.member( "trigger_zones", trigger_zones );
+    }
 }
 
 void submap::load( JsonIn &jsin, const std::string &member_name, int version,
@@ -4949,6 +4953,8 @@ void submap::load( JsonIn &jsin, const std::string &member_name, int version,
             jsin.read( t );
             transformer_last_run[p] = t;
         }
+    } else if( member_name == "trigger_zones" ) {
+        jsin.read( trigger_zones );
     } else {
         jsin.skip_value();
     }

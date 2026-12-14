@@ -9,6 +9,7 @@
 #include "catalua_luna.h"
 #include "hsv_color.h"
 #include "game/mission.h"
+#include "map/trigger_zones.h"
 #include "type_id.h"
 #include "concepts_utility.h"
 
@@ -226,6 +227,7 @@ LUNA_VAL( npc_personality, "NpcPersonality" );
 LUNA_VAL( omt_find_params, "OmtFindParams" );
 LUNA_VAL( overmapbuffer, "OvermapBuffer" );
 LUNA_VAL( player, "Player" );
+LUNA_VAL( trigger_zones::handle, "TriggerZone" );
 LUNA_VAL( point, "Point" );
 LUNA_VAL( string_input_popup, "PopupInputStr" );
 LUNA_VAL( query_popup, "QueryPopup" );

@@ -1246,6 +1246,7 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "get_evolution_day", &monster_evolution::today );
 
     reg_game_api_creature_queries( lib );
+    reg_game_api_trigger_zones( lib );
     reg_game_api_world_helpers( lib );
 
     luna::finalize_lib( lib );

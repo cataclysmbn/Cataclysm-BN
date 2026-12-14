@@ -75,6 +75,7 @@ void submap::swap(submap& first, submap& second) {
     std::swap(first.last_touched, second.last_touched);
     std::swap(first.last_actualized, second.last_actualized);
     std::swap(first.spawns, second.spawns);
+    std::swap(first.trigger_zones, second.trigger_zones);
     std::swap(first.vehicles, second.vehicles);
     std::swap(first.partial_constructions, second.partial_constructions);
     std::swap(first.active_furniture, second.active_furniture);
@@ -297,6 +298,14 @@ auto submap::contains_vehicle(vehicle* veh) -> bool {
     return match != vehicles.end();
 }
 
+auto submap::add_trigger_zone(const trigger_zone_part& part) -> void {
+    // Update mapgen can run several times on the same map.
+    if (std::ranges::contains(trigger_zones, part)) { return; }
+    // Uniform submaps are not saved.
+    is_uniform = false;
+    trigger_zones.push_back(part);
+}
+
 void submap::rotate(int turns) {
     turns = turns % 4;
 
@@ -359,6 +368,8 @@ void submap::rotate(int turns) {
     for (auto& elem : cosmetics) { elem.pos = rotate_point(elem.pos); }
 
     for (auto& elem : spawns) { elem.pos = rotate_point(elem.pos); }
+
+    for (auto& elem : trigger_zones) { elem = elem.rotated(turns); }
 
     for (auto& elem : vehicles) {
         const point_sm_ms new_pos = rotate_point(elem->sm_ms_pos);
