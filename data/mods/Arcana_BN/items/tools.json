@@ -205,8 +205,18 @@
     "price": "1500 USD",
     "price_postapoc": "75 USD",
     "to_hit": 2,
-    "bashing": 10,
-    "cutting": 32,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "cut", "amount": 32 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "stab", "amount": 32 } ] }
+      }
+    ],
     "material": [ "steel", "gold" ],
     "symbol": "/",
     "looks_like": "arming_sword",
@@ -266,12 +276,23 @@
     ],
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 10 },
             { "damage_type": "cut", "amount": 32 },
+            { "damage_type": "light", "amount": 11 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 10 },
+            { "damage_type": "stab", "amount": 32 },
             { "damage_type": "light", "amount": 11 }
           ]
         }

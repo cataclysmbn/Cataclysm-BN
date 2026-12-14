@@ -93,8 +93,19 @@
     "copy-from": "longsword",
     "looks_like": "longsword",
     "name": "longsword +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 37 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 37 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -102,8 +113,19 @@
     "copy-from": "longsword",
     "looks_like": "longsword",
     "name": "longsword +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 4,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "cut", "amount": 40 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 4,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "stab", "amount": 40 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -325,8 +347,19 @@
     "copy-from": "jian",
     "looks_like": "jian",
     "name": "jian +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 33 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 33 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -334,8 +367,19 @@
     "copy-from": "jian",
     "looks_like": "jian",
     "name": "jian +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 4,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "cut", "amount": 36 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 4,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "stab", "amount": 36 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -379,8 +423,19 @@
     "copy-from": "arming_sword",
     "looks_like": "arming_sword",
     "name": { "str": "arming sword +1" },
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "cut", "amount": 34 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "stab", "amount": 34 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -388,8 +443,19 @@
     "copy-from": "arming_sword",
     "looks_like": "arming_sword",
     "name": { "str": "arming sword +2" },
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "cut", "amount": 37 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "stab", "amount": 37 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -397,8 +463,19 @@
     "copy-from": "broadsword",
     "looks_like": "broadsword",
     "name": "broadsword +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 38 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 38 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -406,8 +483,19 @@
     "copy-from": "broadsword",
     "looks_like": "broadsword",
     "name": "broadsword +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 4,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "cut", "amount": 42 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 4,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "stab", "amount": 42 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -801,8 +889,19 @@
     "copy-from": "sword_xiphos",
     "looks_like": "sword_xiphos",
     "name": "xiphos +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 29 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 29 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -810,8 +909,19 @@
     "copy-from": "sword_xiphos",
     "looks_like": "sword_xiphos",
     "name": "xiphos +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 32 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 32 } ] }
+      }
+    ]
   },
   {
     "type": "GENERIC",

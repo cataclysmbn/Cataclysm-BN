@@ -43,8 +43,18 @@
     "techniques": [ "WBLOCK_2", "PRECISE", "VORPAL" ],
     "volume": "2500 ml",
     "//": "Extra-sharp because it is thus in mythos and also to compensate for lack of sick magic",
-    "cutting": 80,
-    "to_hit": 2,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 80 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 80 } ] }
+      }
+    ],
     "price": "2 kUSD"
   },
   {
@@ -91,7 +101,19 @@
     "name": { "str": "orichalcum longsword" },
     "description": "A variant of the longsword that is made of orichalcum instead of steel.  Sharper and easier to maintain than steel while just as dense, this longsword also has a thinner blade, which shaves off some weight.",
     "material": [ "orichalcum_metal" ],
-    "proportional": { "cutting": 1.1, "price": 5, "weight": 0.99 },
+    "proportional": { "price": 5, "weight": 0.99 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "cut", "amount": 37 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "stab", "amount": 37 } ] }
+      }
+    ],
     "color": "yellow"
   },
   {
@@ -111,7 +133,19 @@
     "name": { "str": "dragonbone longsword" },
     "description": "A variant of the longsword that is made of dragonbone.  This makes for a very powerful blade without sacrificing durability.  Even better than orichalcum, and you can sense that this isn't even its final form.",
     "material": [ "dragon_bone" ],
-    "proportional": { "cutting": 1.3, "price": 10, "weight": 0.8 },
+    "proportional": { "price": 10, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "cut", "amount": 44 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "stab", "amount": 44 } ] }
+      }
+    ],
     "color": "white"
   },
   {
@@ -164,12 +198,23 @@
     "//": "Roughly +25% acid damage",
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 13 },
             { "damage_type": "cut", "amount": 44 },
+            { "damage_type": "acid", "amount": 15 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 13 },
+            { "damage_type": "stab", "amount": 44 },
             { "damage_type": "acid", "amount": 15 }
           ]
         }

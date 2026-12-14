@@ -58,9 +58,18 @@
     "material": [ "steel" ],
     "volume": "2500 ml",
     "weight": "1500 g",
-    "bashing": 14,
-    "cutting": 28,
-    "to_hit": 1,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 28 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 28 } ] }
+      }
+    ],
     "price_postapoc": "25 USD",
     "flags": [ "SHEATH_SWORD", "NONCONDUCTIVE" ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 7 ] ],
@@ -490,9 +499,18 @@
     "techniques": [ "WBLOCK_2" ],
     "weight": "800 g",
     "volume": "2 L",
-    "bashing": 8,
-    "cutting": 30,
-    "to_hit": 2,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 30 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 30 } ] }
+      }
+    ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 8 ] ]
   },
   {
@@ -504,8 +522,19 @@
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "jian",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 25 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 25 } ] }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -519,8 +548,19 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "jian",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "cut", "amount": 3 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "stab", "amount": 3 } ] }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -638,9 +678,18 @@
     "techniques": [ "WBLOCK_2" ],
     "weight": "1814 g",
     "volume": "2750 ml",
-    "bashing": 13,
-    "cutting": 34,
-    "to_hit": 2,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "cut", "amount": 34 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "stab", "amount": 34 } ] }
+      }
+    ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 8 ] ]
   },
   {
@@ -652,8 +701,19 @@
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "longsword",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "cut", "amount": 28 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "stab", "amount": 28 } ] }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -667,8 +727,19 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "longsword",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "cut", "amount": 3 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "stab", "amount": 3 } ] }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -688,9 +759,18 @@
     "techniques": [ "WBLOCK_2" ],
     "weight": "1360 g",
     "volume": "2 L",
-    "bashing": 14,
-    "cutting": 31,
-    "to_hit": 1,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 31 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 31 } ] }
+      }
+    ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 8 ] ]
   },
   {
@@ -703,8 +783,19 @@
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "arming_sword",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 0,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 26 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 0,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 26 } ] }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -719,8 +810,19 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "arming_sword",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 0,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "cut", "amount": 3 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 0,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "stab", "amount": 3 } ] }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -735,9 +837,18 @@
     "volume": "2 L",
     "price": "120 USD",
     "price_postapoc": "25 USD",
-    "to_hit": 1,
-    "bashing": 3,
-    "cutting": 27,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 27 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 27 } ] }
+      }
+    ],
     "material": "bronze",
     "symbol": "!",
     "color": "yellow",
@@ -1361,9 +1472,18 @@
     "volume": "1750 ml",
     "price": "1200 USD",
     "price_postapoc": "50 USD",
-    "to_hit": 2,
-    "bashing": 8,
-    "cutting": 35,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 35 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 35 } ] }
+      }
+    ],
     "material": "steel",
     "symbol": "/",
     "color": "light_gray",
@@ -1380,8 +1500,19 @@
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "broadsword",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 29 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 29 } ] }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -1396,6 +1527,18 @@
     "repairs_like": "broadsword",
     "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
     "relative": { "to_hit": -1 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "cut", "amount": 3 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "stab", "amount": 3 } ] }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -1834,9 +1977,21 @@
     "flags": [ "DURABLE_MELEE", "NONCONDUCTIVE", "ALWAYS_TWOHAND" ],
     "weight": "2500 g",
     "volume": "6500 ml",
-    "bashing": 4,
-    "cutting": 26,
-    "to_hit": -1,
+    "//": "Reach attack is half the damage as you're only hitting with one end",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": -1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "cut", "amount": 32 } ] }
+      },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 5 }, { "damage_type": "cut", "amount": 16 } ] }
+      }
+    ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", -18 ] ]
   },
   {
@@ -2196,7 +2351,7 @@
     "//": "Roughly +25% fire damage",
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 1,
         "damage": {
           "values": [
@@ -2314,12 +2469,23 @@
     "//": "Roughly +25% fire damage",
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 8 },
             { "damage_type": "cut", "amount": 35 },
+            { "damage_type": "heat", "amount": 11 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 8 },
+            { "damage_type": "stab", "amount": 35 },
             { "damage_type": "heat", "amount": 11 }
           ]
         }
@@ -2423,12 +2589,23 @@
     "volume": "2500 ml",
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 3,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 4 },
             { "damage_type": "cut", "amount": 4 },
+            { "damage_type": "light", "amount": 30 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 4 },
+            { "damage_type": "stab", "amount": 4 },
             { "damage_type": "light", "amount": 30 }
           ]
         }
