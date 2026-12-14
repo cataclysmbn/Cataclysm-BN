@@ -145,7 +145,7 @@ auto fill_disk(const fs::path& dir) -> void {
 /// sets with the same seed and check that the extra world consumes no game randomness.
 TEST_CASE("world_discovery_keeps_the_replay_rng_in_sync", "[replay][world]") {
     const auto scope = replay_scope{};
-    Name::load_from_file("tests/data/name.json");
+    Name::load_from_file("tests/data/name.jsonc");
     const auto clear_names = on_out_of_scope([] { Name::clear(); });
     const auto dir = scope.root / "replay";
     const auto other = scope.root / "save" / "other";

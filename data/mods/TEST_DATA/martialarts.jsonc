@@ -1,0 +1,29 @@
+[
+  {
+    "type": "martial_art",
+    "id": "test_style_ma1",
+    "name": { "str": "Test Style 1" },
+    "description": "Test martial arts 1",
+    "initiate": ["You use a test martial art.", "%s enters a generic combat stance."],
+    "allow_melee": true,
+    "weapons": ["test_weapon1"],
+    "weapon_category": ["TEST_CAT1"],
+  },
+  {
+    "type": "technique",
+    "id": "test_tec_kick",
+    "name": "TEST kick",
+    "messages": ["You kick %s", "<npcname> kicks %s"],
+    "unarmed_allowed": true,
+    "force_unarmed": true,
+  },
+  {
+    "type": "martial_art",
+    "id": "test_style_kicks",
+    "name": { "str": "TEST kick style" },
+    "description": "Kicks with an item in hand.",
+    "initiate": ["You get ready to kick.", "%s gets ready to kick."],
+    "force_unarmed": true,
+    "techniques": ["test_tec_kick"],
+  },
+]
