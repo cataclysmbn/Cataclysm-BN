@@ -816,6 +816,21 @@ auto mapgen_constructor::translate(const ter_id& from, const ter_id& to) -> void
     });
 }
 
+auto mapgen_constructor::add_trigger_zone(
+    const std::string& id, const inclusive_rectangle<point_omt_ms>& area) -> void {
+    for (const auto& offset : all_submap_offsets()) {
+        const auto origin = project_to<coords::ms>(offset);
+        const auto from = point_sm_ms(
+            std::max(area.p_min.x() - origin.x(), 0), std::max(area.p_min.y() - origin.y(), 0));
+        const auto to = point_sm_ms(
+            std::min(area.p_max.x() - origin.x(), SEEX - 1),
+            std::min(area.p_max.y() - origin.y(), SEEY - 1));
+        auto* const sm = submap_at_grid(offset);
+        if (sm == nullptr || from.x() > to.x() || from.y() > to.y()) { continue; }
+        sm->add_trigger_zone({.id = id, .area = {from, to}});
+    }
+}
+
 auto mapgen_constructor::rotate(int turns, const bool setpos_safe) -> void {
     turns = turns % 4;
     if (turns == 0) { return; }
