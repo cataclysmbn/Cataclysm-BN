@@ -29,6 +29,9 @@
 #include "weather/weather.h"
 
 #include <algorithm>
+#include <functional>
+#include <memory>
+#include <utility>
 
 static const activity_id ACT_NULL = activity_id::NULL_ID();
 static const activity_id ACT_BOLTCUTTING("ACT_BOLTCUTTING");
@@ -1081,4 +1084,53 @@ TEST_CASE("clears_floating_trash_with_a_shovel", "[activity][rubble]") {
     process_activity(you);
     CHECK(g->m.furn(pos) == f_null);
     CHECK(g->m.ter(pos) == deep_water);
+}
+
+namespace {
+
+/// Runs a function on its first turn and records when it is destroyed.
+class probe_activity_actor: public activity_actor {
+public:
+    probe_activity_actor(bool& destroyed, std::function<void(player_activity&, Character&)> on_turn)
+        : destroyed(destroyed),
+          on_turn(std::move(on_turn)) {}
+    ~probe_activity_actor() override { destroyed = true; }
+
+    auto get_type() const -> activity_id override { return activity_id("ACT_MEDITATE"); }
+    void start(player_activity&, Character&) override { progress.emplace("probe", 100); }
+    void do_turn(player_activity& act, Character& who) override { on_turn(act, who); }
+    void finish(player_activity& act, Character&) override { act.set_to_null(); }
+    void serialize(JsonOut& jsout) const override { jsout.write_null(); }
+
+private:
+    bool& destroyed;
+    std::function<void(player_activity&, Character&)> on_turn;
+};
+
+} // namespace
+
+/// A running activity must stay alive until its turn ends when it resumes a suspended activity.
+TEST_CASE("resuming_a_suspended_activity_keeps_the_running_one_alive", "[activity]") {
+    clear_all_state();
+    auto& dummy = get_avatar();
+    const auto meditate = activity_id("ACT_MEDITATE");
+    auto destroyed = false;
+    auto destroyed_during_turn = false;
+    dummy.assign_activity(std::make_unique<player_activity>(
+        std::make_unique<probe_activity_actor>(destroyed, [&](player_activity& act, Character& who) {
+            act.set_to_null();
+            who.assign_activity(std::make_unique<player_activity>(meditate, 100));
+            destroyed_during_turn = destroyed;
+        })));
+    dummy.backlog.push_front(std::make_unique<player_activity>(meditate, 5000));
+
+    dummy.moves = 100;
+    dummy.activity->do_turn(dummy);
+
+    CHECK_FALSE(destroyed_during_turn);
+    CHECK(destroyed);
+    CHECK(dummy.backlog.empty());
+    CHECK(dummy.activity->id() == meditate);
+    CHECK(dummy.activity->moves_left == 5000);
+    clear_all_state();
 }

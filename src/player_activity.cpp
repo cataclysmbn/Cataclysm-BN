@@ -769,7 +769,14 @@ activity_ptr::activity_ptr( std::unique_ptr<player_activity> &&source )
     check_active();
     act = std::move( source );
 }
-activity_ptr &activity_ptr::operator=( activity_ptr && )  noexcept = default;
+activity_ptr &activity_ptr::operator=( activity_ptr &&source ) noexcept
+{
+    if( this != &source ) {
+        check_active();
+        act = std::move( source.act );
+    }
+    return *this;
+}
 activity_ptr &activity_ptr::operator=( std::unique_ptr<player_activity> &&source )
 {
     check_active();
