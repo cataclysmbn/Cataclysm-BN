@@ -58,6 +58,7 @@
     "material": [ "steel" ],
     "volume": "2500 ml",
     "weight": "1500 g",
+    "//": "Cut-and-thrust swords can select either.  Defaults to the cutting attack unless user's piercing weapons skill is high enough or target is well-armored.  Note: unless they're in different range brackets like on the zweihander, total damage should be identical, or else the weaker attack will almost never be selected by attack code regardless of user skill.",
     "attacks": [
       {
         "id": "CUT",
