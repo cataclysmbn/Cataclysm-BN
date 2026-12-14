@@ -276,6 +276,10 @@ Download the artifact for your platform from the workflow run or use
 uses LLVM-MinGW. The macOS arm64 app uses the [macOS Open SDK](https://github.com/tpoechtrager/osxcross-open-sdk).
 The Android arm64 APK uses the public PR debug key. Native release builds use the release workflows.
 
+Android stores the native libraries uncompressed inside the APK. CI compresses the download ZIP.
+When you add an SDL or JNI entry point that Android looks up by name, add it to
+`android/app/jni/libmain.map` and update the export check in `build-scripts/portable/symbols.sh`.
+
 #### Read a crash report
 
 Match `CI BUILD` in the crash log to the `symbols-<run ID>-<attempt>` artifact. It contains one

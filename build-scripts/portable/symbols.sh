@@ -69,6 +69,13 @@ case $platform in
         tmp=$(mktemp -d)
         trap 'rm -f "$tmp/libmain.so" "$tmp/libmain.so.debug" && rmdir "$tmp"' EXIT
         unzip -p "$input" lib/arm64-v8a/libmain.so >"$tmp/libmain.so"
+        # Check the packaged library after Gradle strips it.
+        exports=$(readelf --dyn-syms --wide "$tmp/libmain.so" |
+            awk '$7 != "UND" && ($5 == "GLOBAL" || $5 == "WEAK") {print $8}' | LC_ALL=C sort)
+        if [[ $exports != $'Java_org_libsdl_app_SDLActivity_onNativeVisibleDisplayFrameChanged\nSDL_main' ]]; then
+            echo "Unexpected libmain.so exports. Check the SDL and JNI entry points." >&2
+            exit 1
+        fi
         unzip -p "$symbols" 'arm64-v8a/libmain.so*' >"$tmp/libmain.so.debug"
         check_elf "$tmp/libmain.so" "$tmp/libmain.so.debug"
         cp "$symbols" "$output/native-debug-symbols.zip"

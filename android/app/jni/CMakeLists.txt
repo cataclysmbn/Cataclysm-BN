@@ -105,7 +105,13 @@ target_compile_options(main PRIVATE
     -Wno-unknown-warning-option
     -fsigned-char
     -ffast-math)
-target_link_options(main PRIVATE -fuse-ld=lld)
+# Export only the functions that Android and SDL look up by name, including when linking static libraries.
+set(main_exports "${CMAKE_CURRENT_SOURCE_DIR}/libmain.map")
+set_property(TARGET main APPEND PROPERTY LINK_DEPENDS "${main_exports}")
+target_link_options(main PRIVATE
+    -fuse-ld=lld
+    "LINKER:--version-script=${main_exports}"
+    "LINKER:--no-undefined-version")
 target_link_libraries(main PRIVATE
     hidapi
     SDL3

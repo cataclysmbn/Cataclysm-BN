@@ -163,7 +163,8 @@ jobs:
           name: android-arm64-pr-${{ github.event.pull_request.number || github.run_id }}
           path: out/artifacts/android-arm64.apk
           if-no-files-found: error
-          compression-level: 0
+          # The APK stores its native libraries uncompressed.
+          compression-level: 6
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() && steps.shaders.outcome == 'success' }}
         with:
