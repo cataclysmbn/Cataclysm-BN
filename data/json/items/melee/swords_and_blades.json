@@ -1974,7 +1974,7 @@
     "price_postapoc": "1250 cent",
     "material": [ "wood", "iron" ],
     "techniques": [ "WBLOCK_1", "SPIN" ],
-    "flags": [ "DURABLE_MELEE", "NONCONDUCTIVE", "ALWAYS_TWOHAND" ],
+    "flags": [ "DURABLE_MELEE", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "REACH_ATTACK" ],
     "weight": "2500 g",
     "volume": "6500 ml",
     "//": "Reach attack is half the damage as you're only hitting with one end",
