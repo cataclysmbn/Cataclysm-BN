@@ -100,6 +100,9 @@ extern "C" {
         }
 #endif
 #endif
+#if defined(CATA_CI_BUILD)
+        log_text << "\nCI BUILD: " << CATA_CI_BUILD;
+#endif
         log_text << "\nSTACK TRACE:\n";
         debug_write_backtrace( log_text );
         std::cerr << log_text.str();

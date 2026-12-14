@@ -21,6 +21,11 @@ if(NOT EXISTS "${CATA_SRC_DIR}/version.h")
     file(WRITE "${CATA_SRC_DIR}/version.h" "// NOLINT(cata-header-guard)\n#define VERSION \"unknown\"\n#define BUILD_TIMESTAMP \"${CATA_BUILD_TIMESTAMP}\"\n")
 endif()
 
+if (DEFINED ENV{GITHUB_RUN_ID})
+    set_property(SOURCE "${CATA_SRC_DIR}/crash.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
+        "CATA_CI_BUILD=\"$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\"")
+endif ()
+
 file(GLOB_RECURSE CATACLYSM_BN_SOURCES CONFIGURE_DEPENDS "${CATA_SRC_DIR}/*.cpp")
 list(FILTER CATACLYSM_BN_SOURCES EXCLUDE REGEX "/src/(lua|sol|third-party)/")
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${CATA_SRC_DIR}/lua/*.c")
@@ -28,7 +33,7 @@ file(GLOB SQLITE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sqlite3/
 file(GLOB CATALUA_BINDINGS_SOURCES CONFIGURE_DEPENDS "${CATA_SRC_DIR}/catalua_bindings*.cpp")
 
 foreach(catalua_src IN LISTS CATALUA_BINDINGS_SOURCES)
-    set_source_files_properties("${catalua_src}" PROPERTIES COMPILE_OPTIONS "-O0;-g0")
+    set_source_files_properties("${catalua_src}" PROPERTIES COMPILE_OPTIONS "-O0")
 endforeach()
 
 add_library(sqlite3 STATIC ${SQLITE_SOURCES})
