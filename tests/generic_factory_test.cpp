@@ -17,6 +17,7 @@
 #include "worldfactory.h"
 #include "xor_rand.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 #ifdef _MSC_VER
@@ -475,4 +476,12 @@ TEST_CASE("data_reload_clears_factory_side_caches", "[generic_factory][data_relo
     CHECK(clothing_mods::get_all_with(clothing_mod_type_warmth).size() == mods_before);
     CHECK(constructions::get_all_sorted() == constructions_before);
     CHECK(submap_loader.is_simulated(g->m.get_bound_dimension(), g->m.get_abs_sub()));
+}
+
+/// The construction menu and blueprint zones read this list, so each construction must be in it
+/// once. Looks for equal neighbors, which is enough because the list is sorted by id.
+TEST_CASE("sorted_constructions_have_no_duplicates", "[generic_factory][construction]") {
+    const auto& sorted = constructions::get_all_sorted();
+    REQUIRE_FALSE(sorted.empty());
+    CHECK(std::ranges::adjacent_find(sorted) == sorted.end());
 }
