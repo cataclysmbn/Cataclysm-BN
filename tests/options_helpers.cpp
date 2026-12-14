@@ -6,9 +6,6 @@ override_option::override_option(const std::string& option, const std::string& v
     : option_(option) {
     options_manager::cOpt& opt = get_options().get_option(option_);
     old_value_ = opt.getValue(true);
-    if (old_value_.empty() && opt.getType() == "int") {
-        old_value_ = std::to_string(opt.value_as<int>());
-    }
     opt.setValue(value);
 }
 
