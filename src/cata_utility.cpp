@@ -23,7 +23,7 @@
 #include "translations.h"
 #include "units.h"
 
-#if defined (_WIN32) && !defined (_MSC_VER)
+#if defined(_WIN32) && defined(__GLIBCXX__)
 #include <ext/stdio_filebuf.h>
 #endif
 
@@ -188,18 +188,9 @@ static std::ios_base::openmode cata_ios_mode_to_std( std::ios_base::openmode dir
     return ret;
 }
 
-#if defined (_WIN32) && !defined (_MSC_VER)
-// On Linux/MacOS, UTF-8 paths work out of the box, and we pass the string as is.
-// On Windows, narrow API does not recognize paths encoded with UTF-8,
-// so we have to jump through hoops to use wide API:
-// * with Visual Studio, there's a non-standard fstream constructor that
-//   accepts wstring for path; we just need to convert UTF-8 to UTF-16.
-// * when cross-compiling with mingw64, there's a non-standard __gnu_cxx::stdio_filebuf
-//   that allows creating fstream from FILE, and _wfopen that allows opening FILE
-//   using wide string for path.
-// Although Windows 10 insider build 17035 (November 2017) enables narrow API to use UTF-8
-// paths, we can't rely on it here for backwards compatibility.
-
+#if defined(_WIN32) && defined(__GLIBCXX__)
+// Windows paths need UTF-16. MSVC and libc++ accept wide paths directly.
+// MinGW with libstdc++ wraps a wide FILE handle in a GNU stream buffer.
 static std::wstring cata_ios_mode_to_c( bool out, cata_ios_mode m )
 {
     std::wstring ret;
@@ -265,7 +256,7 @@ void cata_ofstream::close()
     }
 }
 
-#else // defined (_WIN32) && !defined (_MSC_VER)
+#else // defined(_WIN32) && defined(__GLIBCXX__)
 
 cata_ofstream &cata_ofstream::operator=( cata_ofstream &&x )
 noexcept
@@ -279,8 +270,8 @@ cata_ofstream &cata_ofstream::open( const std::string &path )
 {
     std::ios_base::openmode mode = cata_ios_mode_to_std( std::ios_base::out, _mode );
 
-#if defined (_MSC_VER)
-    _stream = std::make_unique<std::ofstream>( utf8_to_wstr( path ), mode );
+#if defined(_WIN32)
+    _stream = std::make_unique<std::ofstream>( utf8_to_wstr( path ).c_str(), mode );
 #else
     _stream = std::make_unique<std::ofstream>( path, mode );
 #endif
@@ -300,7 +291,7 @@ void cata_ofstream::close()
     }
 }
 
-#endif // defined (_WIN32) && !defined (_MSC_VER)
+#endif // defined(_WIN32) && defined(__GLIBCXX__)
 
 cata_ofstream::cata_ofstream() = default;
 
@@ -340,7 +331,7 @@ std::ostream *cata_ofstream::operator->()
     return &*_stream;
 }
 
-#if defined (_WIN32) && !defined (_MSC_VER)
+#if defined(_WIN32) && defined(__GLIBCXX__)
 
 cata_ifstream &cata_ifstream::operator=( cata_ifstream &&x )
 noexcept
@@ -388,7 +379,7 @@ void cata_ifstream::close()
     }
 }
 
-#else // defined (_WIN32) && !defined (_MSC_VER)
+#else // defined(_WIN32) && defined(__GLIBCXX__)
 
 cata_ifstream &cata_ifstream::operator=( cata_ifstream &&x )
 noexcept
@@ -402,8 +393,8 @@ cata_ifstream &cata_ifstream::open( const std::string &path )
 {
     std::ios_base::openmode mode = cata_ios_mode_to_std( std::ios_base::in, _mode );
 
-#if defined (_MSC_VER)
-    _stream = std::make_unique<std::ifstream>( utf8_to_wstr( path ), mode );
+#if defined(_WIN32)
+    _stream = std::make_unique<std::ifstream>( utf8_to_wstr( path ).c_str(), mode );
 #else
     _stream = std::make_unique<std::ifstream>( path, mode );
 #endif
@@ -423,7 +414,7 @@ void cata_ifstream::close()
     }
 }
 
-#endif // defined (_WIN32) && !defined (_MSC_VER)
+#endif // defined(_WIN32) && defined(__GLIBCXX__)
 
 cata_ifstream::cata_ifstream() = default;
 
