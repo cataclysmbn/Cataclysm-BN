@@ -573,6 +573,7 @@ doc_gen_func.impl = function()
 ---@field name? string @display/debug name, also forwarded as callback params.name
 ---@field pos? TripointBubMs @activity target position; stored and forwarded as TripointAbsMs
 ---@field data? table @serializable named payload forwarded as callback params.data
+---@field targets? Item[] @items the activity works on, such as the corpses for ACT_BUTCHER; read back with params.activity.targets
 ---@field interruptable? boolean @whether pause can cancel this activity; defaults to true
 
 ---@class LuaActivityCallbackParams

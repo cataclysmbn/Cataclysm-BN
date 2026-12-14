@@ -32,6 +32,7 @@
 #include "game_constants.h"
 #include "iexamine.h"
 #include "init.h"
+#include "item/harvest.h"
 #include "json.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
@@ -1001,6 +1002,226 @@ TEST_CASE("lua_gapi_get_kill_count_sums_kills", "[lua]") {
                Catch::Contains("`species_ids` must be a list of ids"));
     CHECK_THAT(test_data.get<std::string>("error_with_string_ids"),
                Catch::Contains("`mon_ids` must be a list of ids"));
+}
+
+/// Checks that Lua can read the species and other type data of a corpse.
+/// The script gets real corpse items and follows item:get_mtype():obj(). Every result is compared
+/// with the C++ monster type. mon_zombie has two species, mon_dog is a type that is not a zombie,
+/// and mon_feral_human_pipe sets zombify_into. The skeleton has no blood, and the acidic zombie has
+/// acid blood. A rock has no monster type and must give a null id.
+TEST_CASE("lua_corpse_monster_type_bindings", "[lua][item][monster]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto lua = make_lua_state();
+
+    const auto zombie = mtype_id("mon_zombie");
+    const auto dog = mtype_id("mon_dog");
+    const auto feral = mtype_id("mon_feral_human_pipe");
+    const auto cyborg = mtype_id("mon_broken_cyborg");
+    auto zombie_corpse = item::make_corpse(zombie);
+    auto dog_corpse = item::make_corpse(dog);
+    auto feral_corpse = item::make_corpse(feral);
+    auto cyborg_corpse = item::make_corpse(cyborg);
+    auto skeleton_corpse = item::make_corpse(mtype_id("mon_skeleton"));
+    auto acidic_corpse = item::make_corpse(mtype_id("mon_zombie_acidic"));
+    auto rock = item::spawn("rock");
+
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    test_data["zombie_corpse"] = &*zombie_corpse;
+    test_data["dog_corpse"] = &*dog_corpse;
+    test_data["feral_corpse"] = &*feral_corpse;
+    test_data["skeleton_corpse"] = &*skeleton_corpse;
+    test_data["cyborg_corpse"] = &*cyborg_corpse;
+    test_data["acidic_corpse"] = &*acidic_corpse;
+    test_data["rock"] = &*rock;
+
+    run_lua_test_script(lua, "corpse_mtype_test.lua");
+
+    const auto check_type = [&](const std::string& key, const mtype_id& id) {
+        CAPTURE(key);
+        const sol::table out = test_data[key];
+        const auto& type = id.obj();
+        CHECK(out.get<std::string>("id") == id.str());
+        CHECK(out.get<int>("species_count") == static_cast<int>(type.species.size()));
+        const sol::table species = out["species"];
+        for (const auto& sp : type.species) {
+            CAPTURE(sp.str());
+            CHECK(species[sp.str()].get_or(false));
+        }
+        CHECK(out.get<int>("material_count") == static_cast<int>(type.mat.size()));
+        const sol::table materials = out["materials"];
+        for (const auto& mat : type.mat) {
+            CAPTURE(mat.str());
+            CHECK(materials[mat.str()].get_or(false));
+        }
+        CHECK(out.get<bool>("in_zombie") == type.in_species(species_id("ZOMBIE")));
+        CHECK(out.get<bool>("in_human") == type.in_species(species_id("HUMAN")));
+        CHECK(out.get<bool>("in_classic") == type.in_category("CLASSIC"));
+        CHECK(out.get<bool>("revives") == type.has_flag(MF_REVIVES));
+        CHECK(out.get<bool>("flesh") == type.made_of(material_id("flesh")));
+        CHECK(out.get<bool>("steel") == type.made_of(material_id("steel")));
+        CHECK(out.get<int>("hp") == type.hp);
+        CHECK(out.get<int>("speed") == type.speed);
+        CHECK(out.get<creature_size>("size") == type.size);
+        CHECK(out.get<units::volume>("volume") == type.volume);
+        CHECK(out.get<units::mass>("weight") == type.weight);
+        CHECK(out.get<std::string>("burn_into") == type.burn_into.str());
+        CHECK(out.get<std::string>("zombify_into") == type.zombify_into.str());
+        CHECK(out.get<std::string>("fungalize_into") == type.fungalize_into.str());
+        CHECK(out.get<bool>("can_fungalize") == type.fungalize_into.is_valid());
+        CHECK(out.get<std::string>("meat") == type.get_meat_itype().str());
+        const auto& entries = type.harvest->entries();
+        REQUIRE(out.get<int>("harvest_count") == static_cast<int>(entries.size()));
+        const sol::table harvest = out["harvest"];
+        auto index = 0;
+        for (const auto& entry : entries) {
+            const sol::table got = harvest[++index];
+            CAPTURE(index, entry.drop);
+            const auto is_group = entry.type == "bionic_group";
+            CHECK(got.get<std::string>("type") == entry.type);
+            CHECK(got.get<std::string>("item") == (is_group ? "none" : entry.drop));
+            CHECK(got.get<std::string>("group") == (is_group ? entry.drop : "none"));
+            CHECK(got.get<float>("mass_ratio") == Approx(entry.mass_ratio));
+            CHECK(got.get<float>("base_min") == Approx(entry.base_num.first));
+            CHECK(got.get<float>("base_max") == Approx(entry.base_num.second));
+            CHECK(got.get<float>("scale_min") == Approx(entry.scale_num.first));
+            CHECK(got.get<float>("scale_max") == Approx(entry.scale_num.second));
+            CHECK(got.get<int>("max") == entry.max);
+        }
+        CHECK(out.get<std::string>("description") == type.get_description());
+    };
+    check_type("zombie", zombie);
+    check_type("dog", dog);
+    check_type("feral", feral);
+    check_type("cyborg", cyborg);
+
+    // Fixed values, so that the comparisons above cannot all pass on empty data.
+    CHECK(test_data["zombie"]["species_count"].get<int>() == 2);
+    CHECK(test_data["zombie"]["in_zombie"].get<bool>());
+    CHECK(test_data["zombie"]["in_human"].get<bool>());
+    CHECK(test_data["zombie"]["revives"].get<bool>());
+    CHECK(test_data["zombie"]["burn_into"].get<std::string>() == "mon_zombie_scorched");
+    CHECK_FALSE(test_data["dog"]["in_zombie"].get<bool>());
+    CHECK_FALSE(test_data["dog"]["revives"].get<bool>());
+    CHECK(test_data["zombie"]["can_fungalize"].get<bool>());
+    CHECK_FALSE(feral->zombify_into.is_null());
+    CHECK(test_data["dog"]["blood"].get<std::string>() == "fd_blood");
+    CHECK(test_data["acidic"]["blood"].get<std::string>() == "fd_acid");
+    CHECK(test_data["skeleton"]["blood"].get<std::string>() == "none");
+    CHECK(test_data["zombie"]["blood_item"].get<std::string>() == "blood_tainted");
+    CHECK(test_data["cyborg"]["blood_item"].get<std::string>() == "blood");
+    CHECK(test_data["skeleton"]["blood_item"].get<std::string>() == "none");
+    // The broken cyborg covers all entry shapes: mass_ratio, base_num with scale_num, and groups.
+    CHECK(test_data["cyborg"]["harvest"][2]["group"].get<std::string>()
+          == "harvest_power_storage_civ");
+    CHECK(test_data.get<bool>("rock_is_null"));
+}
+
+/// Checks the `targets` option of assign_lua_activity.
+/// The built-in butchery activities must work on the corpse given in `targets`: a skilled avatar
+/// with a butcher knife skins a dog corpse, which flags it, then butchers it, which replaces it
+/// with meat. Without a tool the corpse must stay. A custom activity must get its target back in
+/// on_finish. A list that a binding returned must work like a Lua table, and bad values must give a
+/// debugmsg instead of an activity that silently has no targets.
+TEST_CASE("lua_activity_targets", "[lua][item][activity]") {
+    clear_all_state();
+    // Callbacks run in the live Lua state, so the test must use it too.
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto activities = lua.globals()["game"]["activity_functions"].get<sol::table>();
+    const auto cleanup = on_out_of_scope([&]() {
+        activities["TEST_TARGETS"] = sol::lua_nil;
+        lua.globals()["test_data"] = sol::lua_nil;
+        clear_all_state();
+    });
+    set_time(calendar::turn_zero + 12_hours);
+    auto& you = get_avatar();
+    clear_character(you);
+    you.set_skill_level(skill_id("survival"), 10);
+    auto& here = get_map();
+    const auto pos = you.bub_pos();
+    here.i_clear(pos);
+    here.add_item_or_charges(pos, item::make_corpse(mtype_id("mon_dog")));
+    const auto find_at_feet = [&](const auto& matches) -> item* {
+        for (auto* const it : here.i_at(pos)) {
+            if (matches(*it)) { return it; }
+        }
+        return nullptr;
+    };
+    const auto is_corpse = [](const item& it) { return it.is_corpse(); };
+    const auto is_meat = [](const item& it) { return it.typeId() == itype_id("meat"); };
+    REQUIRE(find_at_feet(is_corpse) != nullptr);
+
+    auto test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    const auto run_activity_on_corpse = [&](const std::string& type, const bool use_callback) {
+        test_data["target"] = find_at_feet(is_corpse);
+        test_data["type"] = type;
+        test_data["use_callback"] = use_callback;
+        run_lua_test_script(lua, "activity_targets_test.lua");
+        REQUIRE(you.has_activity(activity_id(type)));
+        CHECK(test_data.get<int>("assigned_count") == 1);
+        process_activity(you);
+    };
+
+    SECTION("butchery with a knife") {
+        you.i_add(item::spawn("knife_butcher"));
+        run_activity_on_corpse("ACT_SKIN", false);
+        auto* const skinned = find_at_feet(is_corpse);
+        REQUIRE(skinned != nullptr);
+        CHECK(skinned->has_flag(flag_id("SKINNED")));
+        CHECK(find_at_feet(is_meat) == nullptr);
+
+        run_activity_on_corpse("ACT_BUTCHER", false);
+        CHECK(find_at_feet(is_corpse) == nullptr);
+        CHECK(find_at_feet(is_meat) != nullptr);
+    }
+
+    SECTION("butchery without a tool") {
+        run_activity_on_corpse("ACT_BUTCHER", false);
+        CHECK(find_at_feet(is_corpse) != nullptr);
+        CHECK(find_at_feet(is_meat) == nullptr);
+    }
+
+    SECTION("custom activity") {
+        run_activity_on_corpse("ACT_WAIT", true);
+        CHECK(test_data.get<int>("finish_count") == 1);
+        CHECK(test_data.get<std::string>("finish_type") == "mon_dog");
+        CHECK(find_at_feet(is_corpse) != nullptr);
+    }
+
+    const auto assign_targets = [&](const std::string& targets) -> std::string {
+        return capture_debugmsg_during([&]() {
+            lua.script(
+                R"(gapi.get_avatar():assign_lua_activity({
+                type = ActivityTypeId.new("ACT_WAIT"),
+                duration = TimeDuration.from_turns(1),
+                targets = )"
+                + targets + "})");
+        });
+    };
+
+    SECTION("list returned by a binding") {
+        auto* const corpse = find_at_feet(is_corpse);
+        test_data["target"] = corpse;
+        CHECK(assign_targets("{ test_data.target }").empty());
+        CHECK(assign_targets("gapi.get_avatar():get_activity().targets").empty());
+        REQUIRE(you.activity->targets.size() == 1);
+        CHECK(&*you.activity->targets.front() == corpse);
+    }
+
+    SECTION("values that are not usable targets") {
+        test_data["target"] = find_at_feet(is_corpse);
+        const auto [targets, message] = GENERATE(table<std::string, std::string>({
+            {"{ 'corpse' }", "must only contain items"},
+            {"test_data.target", "must be a list of items"},
+            {"'corpse'", "must be a list of items"},
+            {"{ gapi.create_item(ItypeId.new('rock'), 1) }", "items placed in the world"},
+        }));
+        CAPTURE(targets);
+        CHECK_THAT(assign_targets(targets), Catch::Contains(message));
+        CHECK(you.activity->targets.empty());
+    }
 }
 
 TEST_CASE("lua_get_items_if_addiction_type_and_material_filters", "[lua][item]") {

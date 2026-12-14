@@ -1200,3 +1200,23 @@ if mtype.upgrades and not mtype.upgrade_group:is_null() then
     gdebug.log_info( "upgrades into group " .. mtype.upgrade_group:str() )
 end
 ```
+
+### Reading the species of a corpse
+
+`item:get_mtype()` gives the monster type id of a corpse, and `:obj()` gives its
+data. A type can have more than one species, so use `in_species` to test for one.
+
+```lua
+---@param item Item
+local function is_zombie_corpse( item )
+    return item:is_corpse() and item:get_mtype():obj():in_species( SpeciesTypeId.new( "ZOMBIE" ) )
+end
+
+---@param item Item
+local function log_corpse_species( item )
+    if not item:is_corpse() then return end
+    for _, species in pairs( item:get_mtype():obj():get_species() ) do
+        gdebug.log_info( species:str() )
+    end
+end
+```
