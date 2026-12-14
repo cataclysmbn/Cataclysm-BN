@@ -6429,22 +6429,32 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
 #endif
     };
 
+    // Count contiguous runs of SEEY cells once the whole view is ready. This also
+    // covers cached views and avoids dividing both tile coordinates on every visit.
+    const auto finish_visibility = [&](const bool reused) {
+        const auto& level = get_cache_ref(zlev);
+        const auto lit = [](const auto light) {
+            return light == lit_level::BRIGHT || light == lit_level::LIT;
+        };
+        auto counts = std::vector<int>(static_cast<std::size_t>(my_MAPSIZE) * my_MAPSIZE);
+        const auto grid = std::span(level.visibility_cache);
+        for (const auto p : flat_bubble_submaps()) {
+            const auto start = project_to<coords::ms>(p);
+            auto count = 0;
+            for (auto dx = 0; dx < SEEX; ++dx) {
+                const auto column = grid.subspan(level.idx(start.x() + dx, start.y()), SEEY);
+                count += std::ranges::count_if(column, lit);
+            }
+            counts[p.x() * my_MAPSIZE + p.y()] = count;
+        }
+        mark_visibility_caches_clean();
+        mark_overmap_seen(counts);
+        memorize_visible_symbols(reused);
+    };
+
 #if defined(CATA_SDL)
     if (cata_compute::uses_sdl_gpu_compute()) {
         SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
-        auto const mark_overmap_seen_from_visibility = [this](const level_cache& vc_cache) {
-            auto sm_squares_seen =
-                std::vector<int>(static_cast<size_t>(my_MAPSIZE) * my_MAPSIZE, 0);
-            for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
-                for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                    const auto ll = vc_cache.visibility_cache[vc_cache.idx(x, y)];
-                    sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                        (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                }
-            }
-            mark_overmap_seen(sm_squares_seen);
-        };
-
         const auto gpu_params = gpu_visibility_params(zlev, visibility_variables_cache);
         const auto rebuild_seen_cache = gpu_params.rebuild_seen_cache;
         auto gpu_visibility_work = cata_gpu::adopt_gpu_visibility(gpu_device, gpu_params);
@@ -6467,17 +6477,13 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             std::fill(origin_cache.camera_cache.begin(), origin_cache.camera_cache.end(), 0.0f);
             m_last_seen_cache_origin = player_pos;
         }
-        mark_visibility_caches_clean();
-        mark_overmap_seen_from_visibility(get_cache_ref(zlev));
-        memorize_visible_symbols(false);
+        finish_visibility(false);
         return;
     }
 #endif
 
     (void)while_gpu_pending;
     auto reused_view = false;
-
-    auto sm_squares_seen = std::vector<int>(static_cast<size_t>(my_MAPSIZE) * my_MAPSIZE, 0);
 
     const int min_z = -OVERMAP_DEPTH;
     const int max_z = OVERMAP_HEIGHT;
@@ -6532,6 +6538,8 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             vc_cache.current_view.reset();
         }
 
+        if (reuse) { continue; }
+
         // With no rays, cameras or clairvoyance, apparent_light_at returns BLANK within
         // unimpaired range and DARK beyond it. A column needs only two range boundaries.
         const auto unseen =
@@ -6564,47 +6572,25 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             for (auto y = 0; y < vc_cache.cache_y; ++y) {
                 const auto dy = std::abs(y - player_pos.y());
                 const auto dist = distance_table ? distances[dy] : std::max({dx, dy, dz});
-                const auto ll = apparent_light_at(tripoint_bub_ms{x, y, z}, vars, dist);
-                column[y] = ll;
-                if (!parallel && z == zlev) {
-                    sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                        (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                }
+                column[y] = apparent_light_at(tripoint_bub_ms{x, y, z}, vars, dist);
             }
         };
-        if (parallel || reuse) {
-            if (!reuse) { parallel_for(0, vc_cache.cache_x, fill_column); }
-            // Also count discovery when returning to a cached view.
-            // Kept separate because sm_squares_seen is not thread-safe to write from workers.
-            if (z == zlev) {
-                for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
-                    for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                        const auto ll = visibility_cache[vc_cache.idx(x, y)];
-                        sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                            (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                    }
-                }
-            }
+        if (parallel) {
+            parallel_for(0, vc_cache.cache_x, fill_column);
         } else {
             std::ranges::for_each(std::views::iota(0, vc_cache.cache_x), fill_column);
         }
     }
-
-    mark_overmap_seen(sm_squares_seen);
-
-    // Mark all z-levels touched by this run as clean so subsequent draws within
-    // the same turn can skip the rebuild entirely.
-    mark_visibility_caches_clean();
-    memorize_visible_symbols(reused_view);
+    finish_visibility(reused_view);
 }
 
 auto map::mark_overmap_seen(const std::vector<int>& sm_squares_seen) -> void {
     // Four submaps share one overmap tile: set each tile once.
     auto& overmaps = get_overmapbuffer(bound_dimension_);
     auto seen_omts = std::vector<point_abs_omt>{};
-    for (const auto p : bubble_submaps()) {
+    for (const auto p : flat_bubble_submaps()) {
         if (sm_squares_seen[p.x() * my_MAPSIZE + p.y()] > 36) { // 25% of the submap is visible
-            const auto omt = project_to<coords::omt>(map_local_to_abs(*this, p)).xy();
+            const auto omt = project_to<coords::omt>(map_local_to_abs(*this, p));
             if (std::ranges::find(seen_omts, omt) == seen_omts.end()) {
                 seen_omts.push_back(omt);
                 overmaps.set_seen(tripoint_abs_omt(omt, 0), true);
