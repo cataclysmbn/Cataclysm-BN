@@ -266,21 +266,22 @@ tar -czvf cataclysmbn-linux-tiles.tar.gz cataclysmbn-linux-tiles
 
 #### Build four packages on one Linux runner
 
-In your fork, open **Actions → Portable packages → Run workflow** and select the branch to build.
-The [workflow](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/.github/workflows/fork-portable.yml) runs the builds in sequence on Ubuntu.
-It uses LLVM-MinGW for Windows and the [macOS Open SDK](https://github.com/tpoechtrager/osxcross-open-sdk)
-for macOS. The Android APK uses the public PR debug key. Use these packages for playtesting.
+The [CI workflow](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/.github/workflows/ci.yml)
+runs one Ubuntu job per code PR. It checks formatting and game data, builds all four packages and
+runs the Linux curses and tiles tests. The workflow skips documentation-only PRs.
+To run the same job on a branch, select **Actions → CI → Run workflow**.
 
-Download `portable-<commit>` for Linux x64 (tiles and curses), Windows x64, macOS arm64 and Android arm64.
-The matching `symbols-<run ID>-<attempt>` artifact includes the same `SHA256SUMS` file. Run
-`sha256sum -c SHA256SUMS` in the package directory to check the downloads.
+Download the artifact for your platform from the workflow run or use
+[`just playtest`](../workflow/tooling.md). Linux x64 includes tiles and curses. The Windows x64 build
+uses LLVM-MinGW. The macOS arm64 app uses the [macOS Open SDK](https://github.com/tpoechtrager/osxcross-open-sdk).
+The Android arm64 APK uses the public PR debug key. Native release builds use the release workflows.
 
 #### Read a crash report
 
-Match `CI BUILD` in the crash log to the run ID and attempt in the symbol artifact name. The regular PR
-workflow publishes separate `symbols-<platform>-<run ID>-<attempt>` artifacts. On the release page, use
-the matching `-symbols.zip` or Windows `-pdb.zip`. The Linux and macOS archives include both frontends
-when the release ships tiles and curses.
+Match `CI BUILD` in the crash log to the `symbols-<run ID>-<attempt>` artifact. It contains one
+directory per platform. Use `SHA256SUMS` to check the downloaded archives, APK and Windows executable.
+On the release page, use the matching `-symbols.zip` or Windows `-pdb.zip`. The Linux and macOS archives
+include both frontends when the release ships tiles and curses.
 
 - **Linux**. Put the matching `.debug` file next to the executable for GDB. For a frame such as
   `[cataclysm-bn-tiles+0x1234]` in a position-independent executable, run

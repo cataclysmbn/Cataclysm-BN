@@ -48,7 +48,7 @@ if [[ $platform == macos ]]; then
     bash build-scripts/portable/symbols.sh "$platform" "$exe" "$symbols"
     file "$exe" | rg 'Mach-O 64-bit arm64'
     llvm-otool -L "$exe"
-    zip -qry out/artifacts/macos-arm64.zip Cataclysm.app
+    tar czf out/artifacts/macos-arm64.tar.gz Cataclysm.app
 else
     cmake --install "$build" --prefix "$stage" >/dev/null
     cp "$d"/win/bin/SDL3*.dll "$mingw"/x86_64-w64-mingw32/bin/{libc++,libunwind,libwinpthread-1}.dll "$stage/"
@@ -56,5 +56,4 @@ else
     bash build-scripts/portable/symbols.sh "$platform" "$exe" "$symbols"
     file "$exe" | rg 'PE32\+.*x86-64'
     llvm-readobj --coff-imports "$exe" | rg 'Name:'
-    (cd "$stage" && zip -qr "$d/../artifacts/windows-x64.zip" .)
 fi
