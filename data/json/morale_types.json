@@ -180,6 +180,11 @@
     "text": "Wheat Allergy"
   },
   {
+    "id": "morale_antinut",
+    "type": "morale_type",
+    "text": "Nut Allergy"
+  },
+  {
     "id": "morale_sweettooth",
     "type": "morale_type",
     "text": "Enjoyed sugary food"

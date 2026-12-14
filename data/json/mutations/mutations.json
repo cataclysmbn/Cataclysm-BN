@@ -1000,6 +1000,14 @@
   },
   {
     "type": "mutation",
+    "id": "ANTINUT",
+    "name": { "str": "Nut Intolerance" },
+    "points": -1,
+    "description": "You have a common allergy to peanuts and tree nuts.  It's possible for you to eat them, but you will suffer morale penalties and obtain less nutrition from them.",
+    "starting_trait": true
+  },
+  {
+    "type": "mutation",
     "id": "PROJUNK",
     "name": { "str": "Sweet Tooth" },
     "points": 1,
