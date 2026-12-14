@@ -209,8 +209,7 @@ TEST_CASE("estimated reading time for a book", "[reading][book][time]") {
 
         // Get some light
         dummy.i_add(item::spawn("atomic_lamp"));
-        REQUIRE(
-            character_funcs::fine_detail_vision_mod(dummy) == character_funcs::FINE_VISION_PERFECT);
+        REQUIRE(character_funcs::fine_detail_vision_mod(dummy) == character_funcs::Vision::PERFECT);
 
         WHEN("player has average intelligence") {
             dummy.int_max = 8;
@@ -298,8 +297,7 @@ TEST_CASE("reasons for not being able to read", "[reading][reasons]") {
 
         // Get some light
         dummy.i_add(item::spawn("atomic_lamp"));
-        REQUIRE(
-            character_funcs::fine_detail_vision_mod(dummy) == character_funcs::FINE_VISION_PERFECT);
+        REQUIRE(character_funcs::fine_detail_vision_mod(dummy) == character_funcs::Vision::PERFECT);
 
         THEN("you cannot read while illiterate") {
             dummy.toggle_trait(trait_ILLITERATE);
@@ -460,16 +458,14 @@ TEST_CASE("active night vision tiers allow fine detail vision in darkness", "[re
     SECTION("standard light amp goggles provide poor fine detail vision") {
         REQUIRE(!dummy.wear_item(item::spawn("goggles_nv_on"), false));
 
-        CHECK(character_funcs::fine_detail_vision_mod(dummy)
-              <= character_funcs::FINE_VISION_THRESHOLD);
+        CHECK(character_funcs::fine_detail_vision_mod(dummy) <= character_funcs::Vision::FINE);
         CHECK(character_funcs::can_see_fine_details(dummy));
     }
 
     SECTION("enhanced light amp goggles provide perfect fine detail vision") {
         REQUIRE(!dummy.wear_item(item::spawn("goggles_nv_enhanced_on"), false));
 
-        CHECK(
-            character_funcs::fine_detail_vision_mod(dummy) == character_funcs::FINE_VISION_PERFECT);
+        CHECK(character_funcs::fine_detail_vision_mod(dummy) == character_funcs::Vision::PERFECT);
         CHECK(character_funcs::can_see_fine_details(dummy));
     }
 }
