@@ -46,8 +46,9 @@ who:assign_lua_activity({
 Use `data` for serializable Lua state. `pos` is supplied in bubble coordinates when assigning and
 is reported to callbacks as absolute map-square coordinates.
 
-Use `targets` for the items the activity works on. Callbacks read them with
-`params.activity.targets`, which leaves out items that no longer exist.
+Use `targets` for the items the activity works on. They must be placed in the world, for example on
+the map or in an inventory. Callbacks read them with `params.activity.targets`, which leaves out
+items that no longer exist.
 
 The built-in butchery activities also take their corpses from `targets`:
 

@@ -258,7 +258,7 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
             const auto blood = x.bloodType();
             return blood == fd_null ? sol::nullopt : sol::make_optional( blood.id() );
         } );
-        DOC( "Item a syringe draws from a corpse of this type, such as `blood` or `animal_blood`. Nil if there is none. Does not check if the corpse has the `BLED` flag." );
+        DOC( "Item of the `blood` entry in the harvest of this type, such as `blood` or `animal_blood`. Nil if there is none. `ACT_BLEED` gives this item. A syringe gives it too, but always gives `acid` if the blood type is acid. Does not check if the corpse has the `BLED` flag." );
         luna::set_fx( ut, "get_blood_item", []( const UT_CLASS & x ) -> sol::optional<itype_id> {
             const auto &entries = x.harvest->entries();
             const auto blood = std::ranges::find( entries, "blood", &harvest_entry::type );

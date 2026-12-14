@@ -91,16 +91,33 @@ struct lua_activity_options {
 auto read_activity_targets( const sol::table &opts ) -> std::vector<item *>
 {
     auto result = std::vector<item *> {};
-    const auto targets = opts.get<sol::optional<sol::table>>( "targets" );
-    if( !targets ) {
+    const auto add_target = [&result]( item * it ) -> void {
+        // A safe_reference cannot track an item without a position.
+        if( it && it->has_position() )
+        {
+            result.push_back( it );
+        } else
+        {
+            debugmsg( "assign_lua_activity: targets option must only contain items placed in the world" );
+        }
+    };
+    const sol::object raw_targets = opts["targets"];
+    if( !raw_targets.valid() ) {
         return result;
     }
-    for( const auto &[_, value] : *targets ) {
-        if( value.is<item>() ) {
-            result.push_back( &value.as<item &>() );
-        } else {
-            debugmsg( "assign_lua_activity: targets option must only contain items" );
+    if( raw_targets.get_type() == sol::type::table ) {
+        for( const auto &[_, value] : raw_targets.as<sol::table>() ) {
+            if( value.is<item>() ) {
+                add_target( &value.as<item &>() );
+            } else {
+                debugmsg( "assign_lua_activity: targets option must only contain items" );
+            }
         }
+    } else if( raw_targets.is<std::vector<item *>>() ) {
+        // Lists returned by bindings are userdata, and iterating them as a sol::table gives nothing.
+        std::ranges::for_each( raw_targets.as<std::vector<item *>>(), add_target );
+    } else {
+        debugmsg( "assign_lua_activity: targets option must be a list of items" );
     }
     return result;
 }
@@ -172,16 +189,12 @@ auto reg_player_activity( sol::state &lua ) -> void
     luna::set_prop( ut, "coords", []( const player_activity & act ) -> std::vector<tripoint_abs_ms> {
         return act.coords;
     } );
-    luna::doc( "Items this activity works on, such as the corpses to butcher. Leaves out items that no longer exist." );
+    DOC( "Items this activity works on, such as the corpses to butcher. Leaves out items that no longer exist." );
     luna::set_prop( ut, "targets", []( const player_activity & act ) -> std::vector<item *> {
-        auto result = std::vector<item *> {};
-        for( const auto &target : act.targets )
-        {
-            if( target ) {
-                result.push_back( &*target );
-            }
-        }
-        return result;
+        return act.targets
+        | std::views::filter( []( const auto & target ) { return !!target; } )
+        | std::views::transform( []( const auto & target ) -> item * { return &*target; } )
+        | std::ranges::to<std::vector<item *>>();
     } );
     luna::set_fx( ut, "id", []( const player_activity & act ) -> activity_id { return act.id(); } );
     luna::set_fx( ut, "id_str", []( const player_activity & act ) -> std::string {
@@ -1354,7 +1367,7 @@ void cata::detail::reg_character( sol::state &lua )
         DOC( "* `data` (table, optional): Serializable Lua state passed back to the callbacks as `params.data`.  " );
         DOC( "* `pos` (TripointBubMs, optional): Activity position. Callbacks receive it as `params.pos` in absolute coordinates.  " );
         DOC( "* `name` (string, optional): Activity name, passed to the callbacks as `params.name`.  " );
-        DOC( "* `targets` (Item[], optional): Items the activity works on. Read them in the callbacks with `params.activity.targets`. The built-in butchery activities, such as `ACT_BUTCHER` and `ACT_BLEED`, take their corpses from here and set their own duration. Do not give them `on_finish`, because it replaces the built-in finish step.  " );
+        DOC( "* `targets` (Item[], optional): Items the activity works on. They must be placed in the world, for example on the map or in an inventory. Read them in the callbacks with `params.activity.targets`. The built-in butchery activities, such as `ACT_BUTCHER` and `ACT_BLEED`, take their corpses from here and set their own duration. Do not give them `on_finish`, because it replaces the built-in finish step.  " );
         DOC( "* `interruptable` (boolean, optional): Whether a key press can interrupt the activity. Defaults to true." );
         luna::set_fx( ut, "assign_lua_activity", []( UT_CLASS & c, const sol::table & opts ) -> void {
             c.assign_activity( make_lua_activity( parse_lua_activity_options( opts ) ) );

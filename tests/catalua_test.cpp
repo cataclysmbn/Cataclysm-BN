@@ -1021,6 +1021,7 @@ TEST_CASE("lua_corpse_monster_type_bindings", "[lua][item][monster]") {
     auto zombie_corpse = item::make_corpse(zombie);
     auto dog_corpse = item::make_corpse(dog);
     auto feral_corpse = item::make_corpse(feral);
+    auto cyborg_corpse = item::make_corpse(cyborg);
     auto skeleton_corpse = item::make_corpse(mtype_id("mon_skeleton"));
     auto acidic_corpse = item::make_corpse(mtype_id("mon_zombie_acidic"));
     auto rock = item::spawn("rock");
@@ -1031,7 +1032,6 @@ TEST_CASE("lua_corpse_monster_type_bindings", "[lua][item][monster]") {
     test_data["dog_corpse"] = &*dog_corpse;
     test_data["feral_corpse"] = &*feral_corpse;
     test_data["skeleton_corpse"] = &*skeleton_corpse;
-    auto cyborg_corpse = item::make_corpse(cyborg);
     test_data["cyborg_corpse"] = &*cyborg_corpse;
     test_data["acidic_corpse"] = &*acidic_corpse;
     test_data["rock"] = &*rock;
@@ -1122,7 +1122,8 @@ TEST_CASE("lua_corpse_monster_type_bindings", "[lua][item][monster]") {
 /// The built-in butchery activities must work on the corpse given in `targets`: a skilled avatar
 /// with a butcher knife skins a dog corpse, which flags it, then butchers it, which replaces it
 /// with meat. Without a tool the corpse must stay. A custom activity must get its target back in
-/// on_finish.
+/// on_finish. A list that a binding returned must work like a Lua table, and bad values must give a
+/// debugmsg instead of an activity that silently has no targets.
 TEST_CASE("lua_activity_targets", "[lua][item][activity]") {
     clear_all_state();
     // Callbacks run in the live Lua state, so the test must use it too.
@@ -1189,15 +1190,36 @@ TEST_CASE("lua_activity_targets", "[lua][item][activity]") {
         CHECK(find_at_feet(is_corpse) != nullptr);
     }
 
-    SECTION("value that is not an item") {
-        const auto dmsg = capture_debugmsg_during([&]() {
-            lua.script(R"(gapi.get_avatar():assign_lua_activity({
+    const auto assign_targets = [&](const std::string& targets) -> std::string {
+        return capture_debugmsg_during([&]() {
+            lua.script(
+                R"(gapi.get_avatar():assign_lua_activity({
                 type = ActivityTypeId.new("ACT_WAIT"),
                 duration = TimeDuration.from_turns(1),
-                targets = { "corpse" },
-            }))");
+                targets = )"
+                + targets + "})");
         });
-        CHECK_THAT(dmsg, Catch::Contains("targets option must only contain items"));
+    };
+
+    SECTION("list returned by a binding") {
+        auto* const corpse = find_at_feet(is_corpse);
+        test_data["target"] = corpse;
+        CHECK(assign_targets("{ test_data.target }").empty());
+        CHECK(assign_targets("gapi.get_avatar():get_activity().targets").empty());
+        REQUIRE(you.activity->targets.size() == 1);
+        CHECK(&*you.activity->targets.front() == corpse);
+    }
+
+    SECTION("values that are not usable targets") {
+        test_data["target"] = find_at_feet(is_corpse);
+        const auto [targets, message] = GENERATE(table<std::string, std::string>({
+            {"{ 'corpse' }", "must only contain items"},
+            {"test_data.target", "must be a list of items"},
+            {"'corpse'", "must be a list of items"},
+            {"{ gapi.create_item(ItypeId.new('rock'), 1) }", "items placed in the world"},
+        }));
+        CAPTURE(targets);
+        CHECK_THAT(assign_targets(targets), Catch::Contains(message));
         CHECK(you.activity->targets.empty());
     }
 }
