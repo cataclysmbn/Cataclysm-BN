@@ -965,7 +965,14 @@ if (APPLE AND RELEASE AND (TILES OR CURSES))
     else()
         set(CATA_OSX_DMG_VERSION unknown)
     endif()
+    option(CATA_OSX_SPLIT_SYMBOLS "Save a dSYM before packaging the disk image" OFF)
+    if (CATA_OSX_SPLIT_SYMBOLS)
+        set(CATA_OSX_SYMBOL_COMMAND
+            COMMAND bash build-scripts/portable/symbols.sh macos
+                "${CATA_OSX_RESOURCES_DIR}/$<TARGET_FILE_NAME:${CATA_OSX_GAME_TARGET}>" out/symbols)
+    endif()
     add_custom_target(dmgdist
+        ${CATA_OSX_SYMBOL_COMMAND}
         COMMAND plutil -convert binary1 "${CATA_OSX_APP_DIR}/Contents/Info.plist"
         COMMAND dmgbuild -s build-data/osx/dmgsettings.py "Cataclysm BN" "CataclysmBN-${CATA_OSX_DMG_VERSION}.dmg"
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"

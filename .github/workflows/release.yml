@@ -12,7 +12,8 @@ on:
 
 env:
   VCPKG_BINARY_SOURCES: "default"
-  EXPECTED_NIGHTLY_ASSET_COUNT: 15
+  # Windows 3, Linux 3, macOS 10, Android 5. Includes debug symbols.
+  EXPECTED_NIGHTLY_ASSET_COUNT: 21
 
 jobs:
   mods:

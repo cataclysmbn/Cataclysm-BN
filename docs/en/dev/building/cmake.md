@@ -264,6 +264,40 @@ tar -czvf cataclysmbn-linux-tiles.tar.gz cataclysmbn-linux-tiles
 > The `cataclysm-launcher` script sets up the correct working directory and library paths.
 > Use it to run the game from any location.
 
+#### Build four packages on one Linux runner
+
+In your fork, open **Actions → Portable packages → Run workflow** and select the branch to build.
+The [workflow](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/.github/workflows/fork-portable.yml) runs the builds in sequence on Ubuntu.
+It uses LLVM-MinGW for Windows and the [macOS Open SDK](https://github.com/tpoechtrager/osxcross-open-sdk)
+for macOS. The Android APK uses the public PR debug key. Use these packages for playtesting.
+
+Download `portable-<commit>` for Linux x64 (tiles and curses), Windows x64, macOS arm64 and Android arm64.
+The matching `symbols-<run ID>-<attempt>` artifact includes the same `SHA256SUMS` file. Run
+`sha256sum -c SHA256SUMS` in the package directory to check the downloads.
+
+#### Read a crash report
+
+Match `CI BUILD` in the crash log to the run ID and attempt in the symbol artifact name. The regular PR
+workflow publishes separate `symbols-<platform>-<run ID>-<attempt>` artifacts. On the release page, use
+the matching `-symbols.zip` or Windows `-pdb.zip`. The Linux and macOS archives include both frontends
+when the release ships tiles and curses.
+
+- **Linux**. Put the matching `.debug` file next to the executable for GDB. For a frame such as
+  `[cataclysm-bn-tiles+0x1234]` in a position-independent executable, run
+  `addr2line -Cfi -e cataclysm-bn-tiles.debug 0x1234`.
+- **Windows**. Open the `.dmp` in Visual Studio or WinDbg. Add the folder with the PDB to the symbol
+  path. The PDB GUID and age must match the EXE.
+- **macOS**. Check the architecture and UUID with `dwarfdump --uuid` on the executable and the dSYM.
+  Subtract the module offset from the frame address to get the load address. Run
+  `atos -arch arm64 -o cataclysm-bn-tiles.dSYM/Contents/Resources/DWARF/cataclysm-bn-tiles -l LOAD_ADDRESS FRAME_ADDRESS`
+  with the correct architecture and addresses.
+- **Android**. Extract the native symbols ZIP. For `[libmain.so+0x1234]`, run
+  `llvm-addr2line -Cfi -e arm64-v8a/libmain.so.dbg 0x1234` with the extracted file name.
+  Android App Bundles include their native symbols in the bundle metadata.
+
+Optimized builds can omit local variables and inline functions. Keep the original executable and its
+matching symbols together when investigating a crash.
+
 #### Portable vs System Install
 
 | Option          | `USE_PREFIX_DATA_DIR=OFF` | `USE_PREFIX_DATA_DIR=ON`   |

@@ -183,12 +183,23 @@ jobs:
         run: bash build-scripts/fetch-loading-screens.sh
 
       - name: create Linux tiles playtest package
+        shell: bash
         env:
           VERSION_LABEL: pr-${{ github.event.pull_request.number || github.run_id }}
         run: |
           mkdir -p lang/mo
           cmake --install build --prefix cataclysmbn-${VERSION_LABEL}
+          for exe in "cataclysmbn-${VERSION_LABEL}"/cataclysm-bn{,-tiles}; do
+            bash build-scripts/portable/symbols.sh linux "$exe" out/symbols
+          done
           tar -czvf cbn-linux-tiles-x64-${VERSION_LABEL}.tar.gz cataclysmbn-${VERSION_LABEL}
+
+      - name: Upload Linux debug symbols
+        uses: actions/upload-artifact@v6
+        with:
+          name: symbols-linux-tiles-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/symbols/
+          if-no-files-found: error
 
       - name: upload Linux tiles playtest package
         uses: actions/upload-artifact@v6
