@@ -1011,6 +1011,33 @@ The `type` field values affect NPC behavior. NPCs will:
 - Not move to the see the source of unseen sounds coming from `NPC_NO_INVESTIGATE` zones.
 - Not move to the see the source of unseen sounds coming from outside `NPC_INVESTIGATE_ONLY` zones.
 
+### Place a trigger zone for Lua with "place_trigger_zones"
+
+A trigger zone is an area that runs Lua callbacks when a character enters or leaves it. It is not
+related to the zones above. See [Trigger zones](../../lua/cookbook.md#trigger-zones) for the
+callbacks.
+
+| Field             | Description                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `id`              | (required, string) Key of the callbacks in `game.trigger_zone_functions`            |
+| `shape`           | (required, string) `"point"` or `"rect"`                                            |
+| `x`, `y`          | (required, integer) The point, or the north-west corner of the rect                 |
+| `width`, `height` | (required for `"rect"`, integer) Size in tiles, at least 1. Not used with `"point"` |
+
+```json
+"place_trigger_zones": [
+  { "id": "mymod_vault", "shape": "rect", "x": 4, "y": 6, "width": 8, "height": 5 },
+  { "id": "mymod_doorstep", "shape": "point", "x": 12, "y": 20 }
+]
+```
+
+- The zone rotates with the map. It also works in nested and update mapgen.
+- A zone can cross the edge between the overmap tiles of one mapgen, but must not reach outside of
+  the mapgen. It covers one z-level.
+- Every place that uses the mapgen gets a zone with this id. Touching zones with the same id act as
+  one zone.
+- Maps that are already generated in a save do not get new zones.
+
 ### Translate terrain type with "translate_ter"
 
 Translates one type of terrain into another type of terrain. There is no reason to do this with
